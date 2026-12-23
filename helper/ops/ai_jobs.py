@@ -25,7 +25,7 @@ from urllib.parse import quote
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from ops import SHA, HostError, clones, read_json, review_store, runner  # noqa: E402
+from ops import SECRET, SHA, HostError, clones, read_json, review_store, runner  # noqa: E402
 from ops import github, start  # noqa: E402
 
 CALLERS = {name: ("github", "extension") for name in ("ai_start", "ai_result", "ai_cancel")}
@@ -50,9 +50,10 @@ TAG_KEY = re.compile(r"data-[0-9a-f]{16}")
 NAMED = re.compile(r"""["'`]([A-Za-z0-9_@.\-/]{2,200})["'`]|(?<![\w/.\-])((?:[\w.\-]+/)*[\w\-]+\.[A-Za-z][A-Za-z0-9]{0,4})(?![\w/])""")
 TRY_ENDINGS = ("", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".py", "/index.ts", "/index.tsx", "/index.js", "/__init__.py")
 ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
-SECRET = re.compile(r"(?i)\b(?:sk|pk|ghp|gho|ghs|ghu|github_pat|xox[a-z])[-_][A-Za-z0-9_\-]{6,}|\bbearer\s+\S+|\b[A-Z][A-Z0-9_]{2,}=\S+"
-                    r"|[\w.+-]+@[\w-]+\.[\w.]+|(?=[A-Za-z0-9_\-+=]*\d)[A-Za-z0-9_\-+=]{24,}")
 ACTIVE = ("waiting", "running")
+# what a command needs to run and sign in; nothing else of the helper's environment reaches it
+KEEP_ENV = re.compile(r"(?i)(HOME|USER|LOGNAME|SHELL|TMPDIR|TERM|LANG|LC_\w+|XDG_\w+|ANTHROPIC_\w+|CLAUDE_\w+|AWS_\w+|GOOGLE_\w+|"
+                      r"OPENAI_\w+|CODEX_\w+|GEMINI_\w+|MISTRAL_\w+|OLLAMA_\w+|AZURE_\w+|CLOUD_ML_\w+|CLOUDSDK_\w+|VERTEX_\w+|HTTPS?_PROXY|ALL_PROXY|NO_PROXY|NODE_EXTRA_CA_CERTS|SSL_CERT_(FILE|DIR))")
 
 
 def allowed(msg, op):
@@ -357,10 +358,18 @@ def find_job(msg):
     return next((r for r in records() if r.get("kind") == kind and r.get("comment") == comment), None)
 
 
+def tools_open(argv):
+    """Whether this runs `claude` without switching its tools off."""
+    if os.path.basename(argv[0]) != "claude":
+        return False
+    return not any(a == "--tools=" or (a == "--tools" and argv[i + 1:i + 2] == [""]) for i, a in enumerate(argv))
+
+
 def ai_result(msg):
     allowed(msg, "ai_result")
     if msg.get("job") is None and msg.get("comment") is None:
-        return {"answer_command": command()[0]}
+        state, argv = command()[:2]
+        return {"answer_command": state, "answer_open_tools": state == "ok" and tools_open(argv)}
     expire()
     record = find_job(msg)
     if not record:
@@ -437,6 +446,10 @@ def tail(log):
     return log.read().decode("utf-8", "replace")
 
 
+def child_env(path, work):
+    return dict({k: v for k, v in os.environ.items() if KEEP_ENV.fullmatch(k)}, PATH=path, PWD=work)
+
+
 def run(record, prompt_path, cancel_path):
     """The fields that say how the job ended."""
     slot = take_slot()
@@ -456,7 +469,7 @@ def run(record, prompt_path, cancel_path):
             if os.path.exists(cancel_path):
                 return {"state": "cancelled"}
             try:
-                proc = subprocess.Popen(record["command"], cwd=work, env=dict(os.environ, PATH=record["path_env"], PWD=work),
+                proc = subprocess.Popen(record["command"], cwd=work, env=child_env(record["path_env"], work),
                                         stdin=prompt, stdout=out, stderr=err, start_new_session=True)
             except OSError as problem:
                 return {"state": "failed", "code": "no-start", "detail": safe_line(str(problem.strerror), "")}

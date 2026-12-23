@@ -61,6 +61,11 @@
     const parts = [];
     if (at.improve && flags.improve) parts.push(wrap('improve', UI.aiPanel.improve(at.improve, improveHandlers(node))));
     if (at.ask && flags.ask) parts.push(wrap('ask', UI.aiPanel.ask(at.ask, askHandlers(node))));
+    parts.forEach((part) => {
+      const kind = part.dataset.kind;
+      const old = at.body.querySelector('[data-kind="' + kind + '"]');
+      UI.aiPanel.keep(old || el('div', {}), part, at[kind], (was, now) => was.value !== now.value);
+    });
     at.body.replaceChildren(...parts);
     if (at.fresh || !parts.length || !at.node.isConnected) { at.fresh = !parts.length; PRR.block.redraw(); }
     if (focused) {
@@ -76,7 +81,13 @@
     if (target) target.focus();
   }
   const say = (node, words) => { const at = held.get(node); if (at && at.said) at.said.say(words); };
-  const copy = async (text) => { try { await navigator.clipboard.writeText(text); return true; } catch (e) { return false; } };
+  async function copy(node, text) {
+    let done = true;
+    try { await navigator.clipboard.writeText(text); } catch (e) { done = false; }
+    say(node, done ? 'Copied' : UI.notice.WORDS.copy);
+    return done;
+  }
+  const back = (node, name) => { if (PRR.block.focusBack) PRR.block.focusBack(node, name); };
 
   // ---- what a job or a reply that failed means -----------------------------------------------------------------------------------
 
@@ -97,9 +108,11 @@
     if (!reply.ok || reply.started === false) return reply;
     if (stale()) { client().cancel(reply.job); return null; }
     state.job = reply.job;
+    state.jobState = reply.job_state;
     if (kind === 'improve') await PRR.block.save(ctx, { node_id: node }, { suggestion: reply.job });
-    return client().wait(reply.job, { stopped: stale });
+    return watch(state, reply.job, stale);
   }
+  const watch = (state, job, stale) => client().wait(job, { stopped: stale, onState: (now) => { state.jobState = now; } });
 
   // ---- Improve with AI ----------------------------------------------------------------------------------------------------------
 
@@ -118,19 +131,19 @@
       undo: () => undo(node),
       dismiss: () => dismiss(node),
       close: () => dismiss(node),
-      copy: (text) => copy(text != null ? text : state.text),
+      copy: (text) => copy(node, text != null ? text : state.text),
       useFresh: () => { Object.assign(state, { text: state.fresh, original: state.fresh, based: state.freshBased, fresh: null }); draw(node); focusOn(node, 'improve', 'suggestion'); }
     };
   }
 
-  async function start(node, known) {
+  async function start(node, known, queue) {
     const at = entry(node);
     const state = at.improve || (at.improve = blank());
     if (state.running) return;
     const again = state.ran === true;
     const token = ++state.token;
     const stale = () => !live(node, 'improve', state) || state.token !== token;
-    Object.assign(state, { running: true, ran: true, job: null, problem: null, updated: null });
+    Object.assign(state, { running: true, ran: true, job: null, jobState: null, problem: null, updated: null });
     draw(node);
     const now = known || await PRR.block.refresh();
     if (stale()) return;
@@ -142,7 +155,8 @@
       draw(node);
       return;
     }
-    const reply = await run(node, 'improve', state, place({ kind: 'improve', comment: node, again, body: row.body, instruction: state.instruction }), stale);
+    const job = () => (stale() ? null : run(node, 'improve', state, place({ kind: 'improve', comment: node, again, body: row.body, instruction: state.instruction }), stale));
+    const reply = await (queue ? queue(job) : job());
     if (reply && !stale()) finish(node, state, reply);
   }
 
@@ -188,6 +202,7 @@
     at.improve = null;
     if (savedOf(node).suggestion) PRR.block.save(ctx, { node_id: node }, { suggestion: null });
     draw(node);
+    back(node, 'improve');
   }
 
   async function write(node, state, text, seen) {
@@ -231,7 +246,7 @@
     const { text, seen } = state.updated.undo;
     const reply = await write(node, state, text, seen);
     if (!reply) return;
-    state.updated = { message: reply.message || 'Your earlier text is back. Reload the page to see it.', undo: null };
+    state.updated = { said: 'Your earlier text is back.', message: reply.message || 'Reload the page to see it on GitHub.', undo: null };
     draw(node);
     PRR.block.redraw();
   }
@@ -245,7 +260,7 @@
       const state = held.get(row.node_id) && held.get(row.node_id).improve;
       if (state && (state.running || state.text != null)) return;
       if (state) state.updated = null;
-      start(row.node_id, now);
+      start(row.node_id, now, self.PRR_AI.bulk);
     });
   };
   P.openImprove = function (node) {
@@ -274,8 +289,8 @@
         focusOn(node, 'ask', 'question');
       },
       // closing keeps the job: its answer is found again when the box is opened
-      close: () => { state.token++; held.get(node).ask = null; draw(node); },
-      copy
+      close: () => { state.token++; held.get(node).ask = null; draw(node); back(node, 'ask'); },
+      copy: (text) => copy(node, text)
     };
   }
 
@@ -286,7 +301,7 @@
       const answer = ANSWERS.ask(reply.answer, reply.supplied);
       if (!answer.ok) Object.assign(state, { question: state.question || about.question || '', problem: { tone: 'error', text: WORDS.unusable, button: 'retry' } });
       else {
-        state.answers.push({ question: about.question || '', answer: answer.answer, parts: linked(answer, about.head) });
+        state.answers.push({ question: about.question || '', answer: answer.answer, parts: linked(answer, about.head), unchecked: answer.unchecked });
         say(node, 'Answer ready');
       }
     } else if (reply.job_state !== 'cancelled' && reply.job_state !== 'gone') {
@@ -299,7 +314,8 @@
     const parts = [];
     let rest = answer.answer;
     answer.links.forEach((link) => {
-      const at = rest.indexOf(link.text);
+      // not the start of a longer number, which may be a reference that did not check out
+      const at = rest.search(new RegExp(link.text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?!\\d)'));
       if (at < 0 || !/^[0-9a-f]{40}$/.test(head)) return;
       const lines = '#L' + link.line + (link.end !== link.line ? '-L' + link.end : '');
       parts.push(rest.slice(0, at), { text: link.text, href: 'https://github.com/' + ctx.owner + '/' + ctx.repo + '/blob/' + head + '/' + link.path.split('/').map(encodeURIComponent).join('/') + lines });
@@ -317,7 +333,7 @@
     const stale = () => !live(node, 'ask', state) || state.token !== token;
     const row = rowOf(node);
     if (!row) return;
-    Object.assign(state, { running: true, job: null, asked: words, question: '', problem: null });
+    Object.assign(state, { running: true, job: null, jobState: null, asked: words, question: '', problem: null });
     draw(node);
     const said = PRR.block.entry(data(), row, false);
     const reply = await run(node, 'ask', state, place({ kind: 'ask', comment: node, again: true, question: words, path: row.path, line: row.line,
@@ -332,7 +348,7 @@
   async function follow(node, state, job) {
     const token = ++state.token;
     const stale = () => !live(node, 'ask', state) || state.token !== token;
-    const reply = await client().wait(job, { stopped: stale });
+    const reply = await watch(state, job, stale);
     if (reply && !stale()) answered(node, state, reply);
   }
 
@@ -346,7 +362,7 @@
     if (!found || !live(node, 'ask', state) || state.running) return;
     if (found.job_state === 'done') answered(node, state, found);
     else if (found.job_state === 'waiting' || found.job_state === 'running') {
-      Object.assign(state, { running: true, job: found.job, asked: read(found.about).question || '' });
+      Object.assign(state, { running: true, job: found.job, jobState: found.job_state, asked: read(found.about).question || '' });
       draw(node);
       follow(node, state, found.job);
     }
@@ -360,7 +376,7 @@
     const token = state.token;
     const stale = () => !live(node, 'improve', state) || state.token !== token;
     draw(node);
-    const reply = await client().wait(job, { stopped: stale });
+    const reply = await watch(state, job, stale);
     if (reply && !stale()) finish(node, state, reply);
   }
 
@@ -400,7 +416,13 @@
   }
 
   P.reset = function () {
-    held.forEach((at) => { if (at.improve) at.improve.token++; if (at.ask) at.ask.token++; });
+    // switched off: jobs still waiting their turn are not wanted. Leaving the page keeps them, to be found again.
+    const off = PRR.flag && PRR.flag.on === false;
+    held.forEach((at) => [at.improve, at.ask].forEach((state) => {
+      if (!state) return;
+      state.token++;
+      if (off && state.running && state.job && state.jobState === 'waiting') client().cancel(state.job);
+    }));
     held.clear();
     askedAt = 0;
     available = false;

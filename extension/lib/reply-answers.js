@@ -2,12 +2,22 @@
   'use strict';
   if (root.PRR_REPLIES) return;
   const INVISIBLE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/;
-  const CODE = /(```[\s\S]*?```|~~~[\s\S]*?~~~|``[^\n]*?``|`[^`\n]+`)/;
+  // a backtick after an odd number of backslashes is plain text
+  const CODE = /(?<!(?<!\\)\\(?:\\\\)*)(```[\s\S]*?```|~~~[\s\S]*?~~~|``[^\n]*?``|`[^`\n]+`)/;
+  const DID = '(?:addressed|fixed|changed|updated|removed|added|renamed|moved|replaced|resolved|done)';
+  // a claim in the person's own name, or one that names a commit: never drafted without proof
   const CLAIM = new RegExp([
-    "\\b(?:i|we|it|this|that)(?:['\u2019](?:ve|s|m))?(?: have| has| is| was| am)?(?: now| already| just| also)?(?: been)? (?:addressed|fixed|changed|updated|removed|added|renamed|moved|replaced|resolved|done)\\b",
-    '\\b(?:addressed|fixed|changed|resolved|updated|done) (?:this |that |it )?(?:in|with|by)\\b',
-    "\\b(?:will|i['\u2019]ll|we['\u2019]ll|going to) (?:fix|change|update|address|add|remove|rename|move|do)\\b",
-    '^(?:addressed|fixed|changed|updated|removed|added|renamed|done|resolved)\\b',
+    "\\b(?:i|we)(?:['\u2019](?:ve|m|d))?(?: have| had| was| am)?(?: now| already| just| also)?(?: been)? " + DID + '\\b',
+    "\\b(?:i|we)(?:['\u2019]ll| will| am going to| are going to|['\u2019]m going to|['\u2019]re going to)(?: now| also)? (?:fix|change|update|address|add|remove|rename|move|do)\\b",
+    '\\b(?:addressed|fixed|resolved) (?:this |that |it )?in (?:commit\\b|[0-9a-f]{7,40}\\b)',
+    '^' + DID + '(?=[.!,:]|$| (?:it|this|that|in)\\b)'
+  ].join('|'), 'im');
+  // words that only sound like a change: the draft stays, with a note
+  const MAYBE = new RegExp([
+    "\\b(?:it|this|that)(?:['\u2019]s)?(?: has| is| was)?(?: now| already| just| also)?(?: been)? " + DID + '\\b',
+    '\\b' + DID + ' (?:this |that |it )?(?:in|with|by)\\b',
+    "\\b(?:will|going to) (?:fix|change|update|address|add|remove|rename|move|do)\\b",
+    '^' + DID + '\\b',
     '\\b(?:now|already) (?:addressed|fixed|handled|changed|updated|removed|added|renamed|resolved)\\b'
   ].join('|'), 'im');
   const SHAS = /\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b/gi;
@@ -23,11 +33,8 @@
   const oneOf = (value, list, other) => (list.includes(value) ? value : other);
 
   function json(raw) {
-    const body = String(raw || '').trim().replace(/^```(?:json)?\s*\n([\s\S]*?)\n```$/i, '$1');
-    try {
-      const value = JSON.parse(body);
-      return isObject(value) ? value : null;
-    } catch (e) { return null; }
+    const value = root.PRR_JSON.read(raw);
+    return isObject(value) ? value : null;
   }
 
   const prose = (value) => value.split(CODE).filter((_, i) => i % 2 === 0).join(' ');
@@ -105,14 +112,17 @@
 
     const wrong = unfit(reply, facts);
     if (wrong) return empty(wrong + ' Write the reply yourself.');
+    let doubt = '';
     if (!proof.length) {
-      const claimed = state === 'changed' ? true : CLAIM.test(prose(reply));
+      const said = prose(reply);
+      if (MAYBE.test(said)) doubt = 'Check this: no commit changes this line.';
+      const claimed = state === 'changed' ? true : CLAIM.test(said);
       if (claimed) return empty('The AI said the code changed, but no commit on this pull request changes that line. Write the reply yourself.');
     }
     if (state === 'changed') reply = ['It was addressed in ' + proof[0].sha.slice(0, 7) + '.', reply].filter(Boolean).join(' ');
     const nothing = note || NOTHING;
     if (!reply) return empty(nothing);
-    return out({});
+    return out({ why: doubt });
   }
 
   function reply(raw, facts, { repo } = {}) {

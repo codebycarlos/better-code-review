@@ -146,10 +146,9 @@ const ROW_OPS = [C.op.START_REVIEW, C.op.CANCEL_REVIEW, C.op.REVIEW_STATUS, C.op
   C.op.PR_CHECKS, C.op.PR_COMMENTS, C.op.COMMENT_SAVE, C.op.DELETE_AI, C.op.PENDING_COMMENTS, C.op.COMMENT_UPDATE, C.op.AI_START, C.op.AI_RESULT, C.op.AI_CANCEL,
   C.op.REPLY_SEND, C.op.REPLY_DRAFTS, C.op.REPLY_DRAFT_SAVE, C.op.REPLY_FACTS, C.op.CHANGES_CHECK,
   C.op.WALKTHROUGH_START, C.op.WALKTHROUGH_GET, C.op.WALKTHROUGH_CANCEL];
-// A GitHub tab may ask for these four, through `content.op`, after a real click on the page's own row.
-const CONTENT_OPS = [C.op.NOTE, C.op.PROMPT_TEXT, C.op.OPEN_EDITOR];
-const PANEL_OPS = ROW_OPS.concat([C.op.HELLO, C.op.LIST_REVIEWS, C.op.NOTE, C.op.PROMPT_TEXT, C.op.GET_PART,
-  C.op.ALL_REVIEWS, C.op.ARCHIVE, C.op.PR_STATE]);
+// A GitHub tab may ask for this one, through `content.op`, after a real click on the page's own row.
+const CONTENT_OPS = [C.op.OPEN_EDITOR];
+const PANEL_OPS = ROW_OPS.concat([C.op.HELLO, C.op.LIST_REVIEWS, C.op.GET_PART]);
 
 // A page never supplies a prompt, a path or a setting: those come from this browser's storage. An AI review is started with
 // the pull request's name and nothing else of the page's.

@@ -205,3 +205,74 @@ test('preferences pass axe in light and dark', { skip }, async () => {
     }
   }
 });
+
+test('with no answer command Preferences shows how to set one up, and warns about claude with tools', { skip }, async () => {
+  const sb = sandbox();
+  sb.commands('{"review": ["true"]}');
+  const ctx = await H.launch('light');
+  try {
+    const page = await openOptions(ctx, sb);
+    await page.waitForSelector('#setup-answer', { state: 'visible' });
+    assert.match(await page.locator('#answer-why').innerText(), /^No AI command for questions is set up, so Improve with AI/);
+    assert.match(await page.locator('#setup-answer .opt-cmd').innerText(), /"--tools", "",/);
+    assert.equal(await page.locator('#answer-warning').isHidden(), true);
+    sb.commands('{"review": ["true"], "answer": ["true"]}');
+    await toggle(page, 'helper');
+    await page.click('#recheck');
+    await page.waitForSelector('#setup-answer', { state: 'hidden' });
+    const real = sb.host;
+    sb.host = (msg) => (msg.op === 'ai_result' ? Object.assign(real(msg), { answer_open_tools: true }) : real(msg));
+    const second = await openOptions(ctx, sb);
+    await second.waitForSelector('#answer-warning', { state: 'visible' });
+    assert.match(await second.locator('#answer-warning').innerText(), /add --tools "" to it/);
+  } finally { await ctx.close(); }
+});
+
+test('the rows: a wrong editor name is tied to its field, a long note stays one line, and Save comes first', { skip }, async () => {
+  const sb = sandbox();
+  const ctx = await H.launch('light');
+  try {
+    const page = await openOptions(ctx, sb);
+    await page.setViewportSize({ width: 360, height: 800 });
+    await toggle(page, 'editor');
+    await page.fill('#editor', 'code --wait');
+    await page.press('#editor', 'Enter');
+    assert.equal(await page.getAttribute('#editor', 'aria-invalid'), 'true');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'editor');
+    await page.fill('#editor', 'code');
+    await page.press('#editor', 'Enter');
+    await page.waitForFunction(() => document.getElementById('editor').getAttribute('aria-invalid') === 'false');
+    await toggle(page, 'sounds');
+    await page.fill('#sounds_like', 'Short and friendly. '.repeat(120));
+    await page.click('#sounds-save');
+    await page.waitForFunction(() => document.getElementById('sounds-saved').textContent === 'Saved.');
+    assert.ok((await page.locator('#value-sounds').boundingBox()).height < 24);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+    assert.equal(await page.getByText('How your comments should sound', { exact: true }).count(), 1);
+    assert.equal(await page.locator('.opt-lead, #helper-facts').count(), 0);
+    assert.equal(await page.locator('#helper-status').isHidden(), true);
+    await toggle(page, 'prompt');
+    const [save, reset] = [await page.locator('#prompt-save').boundingBox(), await page.locator('#reset').boundingBox()];
+    assert.ok(save.x < reset.x && save.x < 80, 'Save is first, on the left: ' + save.x);
+  } finally { await ctx.close(); }
+});
+
+test('in forced colours a switch still looks different on and off', { skip }, async () => {
+  const ctx = await H.launch('light');
+  try {
+    const page = await ctx.newPage();
+    await page.emulateMedia({ forcedColors: 'active' });
+    await page.goto('chrome-extension://' + H.extensionId() + '/popup/popup.html');
+    await page.waitForSelector('.prrui-switch');
+    const look = (on) => page.evaluate((checked) => {
+      const node = document.querySelector('.prrui-switch');
+      node.setAttribute('aria-checked', checked);
+      const track = node.querySelector('.prrui-switch-track');
+      track.style.transition = 'none';
+      return [getComputedStyle(track).backgroundColor, getComputedStyle(node.querySelector('.prrui-switch-knob')).backgroundColor];
+    }, String(on));
+    const off = await look(false), on = await look(true);
+    assert.notEqual(on[0], off[0]);
+    assert.notEqual(off[1], off[0], 'the knob shows on its track');
+  } finally { await ctx.close(); }
+});

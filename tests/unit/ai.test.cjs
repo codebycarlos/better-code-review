@@ -8,7 +8,7 @@ const vm = require('node:vm');
 const page = { crypto: require('node:crypto').webcrypto };
 page.self = page;
 vm.createContext(page);
-for (const name of ['ai-answers.js', 'prompts.js', 'ai-client.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', '..', 'extension', 'lib', name), 'utf8'), page);
+for (const name of ['answer-json.js', 'ai-answers.js', 'prompts.js', 'ai-client.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', '..', 'extension', 'lib', name), 'utf8'), page);
 const { PRR_ANSWERS: A, PRR_PROMPTS: P, PRR_AI: AI } = page;
 const plain = (value) => JSON.parse(JSON.stringify(value));
 
@@ -48,7 +48,7 @@ test('an answer may point only at supplied lines', () => {
   const run = (answer) => A.ask(JSON.stringify({ answer }), supplied);
   assert.deepEqual(plain(run('Yes. `src/a.ts:12-14` at 10:30.').links), [{ text: 'src/a.ts:12-14', path: 'src/a.ts', line: 12, end: 14 }]);
   assert.equal(run('See a.ts:10').ok, true);
-  for (const bad of ['src/a.ts:21', 'src/b.ts:12', 'src/a.ts:15-30', 'see https://github.com', '[x](y)']) assert.equal(run(bad).ok, false, bad);
+  for (const bad of ['src/a.ts:21', 'src/b.ts:12', 'src/a.ts:15-30', 'see https://github.com', '[x](y)', '\\`see https://x.io`']) assert.equal(run(bad).ok, false, bad);
 });
 
 test('the client asks once a second until the job ends', async () => {
@@ -56,7 +56,7 @@ test('the client asks once a second until the job ends', async () => {
   const pauses = [];
   const client = AI.client(async () => replies.shift(), async (ms) => pauses.push(ms));
   assert.equal((await client.wait('j')).answer, 'a');
-  assert.deepEqual(pauses, [1000, 1000]);
+  assert.deepEqual(pauses, [3000, 1000]);
 });
 
 test('the worker builds the prompt from what the page sent', () => {
@@ -64,4 +64,38 @@ test('the worker builds the prompt from what the page sent', () => {
   assert.ok(fields.prompt.includes('The question: Why?'));
   assert.equal(fields.code.line, 2);
   assert.throws(() => AI.request({ kind: 'other' }));
+});
+
+test('a link written as code is not a link', () => {
+  assert.equal(A.ask(JSON.stringify({ answer: 'Set `https://api.example.com` as the base.' }), []).ok, true);
+});
+
+test('one reference that does not check out leaves the answer', () => {
+  const supplied = [{ path: 'src/a.ts', from: 10, to: 20 }];
+  const got = A.ask(JSON.stringify({ answer: 'See src/a.ts:12 and src/a.ts:99.' }), supplied);
+  assert.deepEqual([got.ok, got.links.length, got.unchecked], [true, 1, 1]);
+});
+
+test('hidden characters the person already wrote may stay', () => {
+  const own = 'Nice \u{1F469}\u200d\u{1F4BB} work';
+  assert.equal(A.improve(say(own + ', thanks.'), own).ok, true);
+  assert.equal(A.improve(say(own + '\u200d'), own).ok, false);
+  assert.equal(A.improve(say('Nice work\u200b'), own).ok, false);
+});
+
+test('a hidden tab is asked less often', async () => {
+  const replies = [{ ok: true, job_state: 'running' }, { ok: true, job_state: 'done' }];
+  const pauses = [];
+  page.document = { hidden: true };
+  await AI.client(async () => replies.shift(), async (ms) => pauses.push(ms)).wait('j');
+  delete page.document;
+  assert.deepEqual(pauses, [5000]);
+});
+
+test('no more than the limit run at once', async () => {
+  const queue = AI.limit(2);
+  let open = 0, most = 0;
+  const task = async () => { most = Math.max(most, ++open); await new Promise((r) => setImmediate(r)); open--; };
+  await Promise.all([1, 2, 3, 4, 5].map(() => queue(task)));
+  assert.equal(most, 2);
 });

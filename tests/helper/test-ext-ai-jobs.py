@@ -8,6 +8,7 @@ import subprocess
 import sys
 import time
 import unittest
+from unittest import mock
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -64,6 +65,11 @@ class Base(unittest.TestCase):
 
 
 class TestJobs(Base):
+    def test_claude_with_its_tools_on_is_reported(self):
+        for argv, is_open in ((["/x/claude", "-p"], True), (["/x/claude", "-p", "--tools", "Bash"], True), (["/x/claude", "-p", "--tools"], True),
+                              (["/x/claude", "-p", "--tools", ""], False), (["/x/claude", "--tools=", "-p"], False), (["/x/codex", "exec"], False)):
+            self.assertEqual(ai_jobs.tools_open(argv), is_open, argv)
+
     def test_an_answer_in_private_files_and_an_empty_folder(self):
         job = ai_jobs.ai_start(self.msg(about="x"))["job"]
         reply = self.until(job)
@@ -107,13 +113,27 @@ class TestJobs(Base):
         self.assertNotIn("answer", reply)
         self.assertEqual(self.until(ai_jobs.ai_start(self.msg("BIG"))["job"])["code"], "too-long")
 
+    def test_the_command_gets_only_what_it_needs_of_the_environment(self):
+        given = {"SOMETHING_PRIVATE": "1", "ANTHROPIC_BASE_URL": "u", "AWS_PROFILE": "p"}
+        with mock.patch.dict(os.environ, given):
+            env = ai_jobs.child_env("/bin", "/tmp/w")
+        self.assertNotIn("SOMETHING_PRIVATE", env)
+        self.assertEqual((env["ANTHROPIC_BASE_URL"], env["AWS_PROFILE"], env["PATH"], env["PWD"]), ("u", "p", "/bin", "/tmp/w"))
+        self.assertEqual(env["HOME"], str(self.home))
+
+    def test_the_running_command_does_not_see_the_rest(self):
+        self.fake.write_text("#!/bin/sh\ncat > /dev/null\necho \"seen=${SOMETHING_PRIVATE:-none}\"\n")
+        with mock.patch.dict(os.environ, {"SOMETHING_PRIVATE": "1"}):
+            reply = self.until(ai_jobs.ai_start(self.msg())["job"])
+        self.assertEqual(reply["answer"], "seen=none")
+
     def test_no_command_and_old_jobs(self):
         job = ai_jobs.ai_start(self.msg())["job"]
         self.until(job)
         os.utime(ai_jobs.job_path(job), (0, 0))
         self.assertEqual(self.ask(job)["job_state"], "gone")
         self.commands({"review": ["x"]})
-        self.assertEqual(ai_jobs.ai_result({"caller": "github"}), {"answer_command": "missing"})
+        self.assertEqual(ai_jobs.ai_result({"caller": "github"}), {"answer_command": "missing", "answer_open_tools": False})
         self.assertEqual(ai_jobs.ai_start(self.msg())["reason"], "no-command")
 
     def test_bad_messages(self):

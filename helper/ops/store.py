@@ -1,23 +1,22 @@
 """The saved reviews, as the helper reads them: the shared review format, checked by format/check_review.py.
 
-Only the reviewer writes the reviews folder. What the helper itself keeps is apart from it: notes in the comments folder
-beside it, and the archived flag, runs and caches in the state folder. A review is handed on in the shape the requests work with: meta, verdict, findings, comments, coverage.
+Only the reviewer writes the reviews folder. What the helper itself keeps is apart from it. A review is handed on in the shape the requests work with: meta, verdict, findings, comments, coverage.
 """
 import contextlib
-import datetime
 import fcntl
 import importlib.util
 import json
 import os
 import re
-import tempfile
+import datetime
 import time
+import tempfile
 from pathlib import Path
 
-FULL_PARTS = ("walkthrough", "story", "coverage")
 NAME = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9._-]{0,119}$")
 URL = re.compile(r"^https://github\.com/([^/]+)/([^/]+)/pull/(\d+)$", re.I)
 MAX_FILE_BYTES = 5 * 1024 * 1024
+UNREADABLE_MAX = 20
 
 
 class ReviewError(Exception):
@@ -71,15 +70,29 @@ def load_counted(path):
     try:
         with open(path, "rb") as f:
             raw = f.read(MAX_FILE_BYTES + 1)
-    except OSError as err:
-        raise ReviewError(str(err))
+    except OSError:
+        raise ReviewError("the file could not be opened")
     try:
-        review, _ = checker().read_review(raw)
+        review = checker().parse(raw)
+        written = len(checker().items(review, "findings"))
+        review, _ = checker().shown(review)
     except checker().Unreadable as err:
         if str(err) == "newer":
             raise ReviewError("This review was saved by a newer version. Update the extension to see it.")
         raise ReviewError(str(err))
-    return review, len(checker().parse(raw).get("findings") or []) - len(review["findings"])
+    except Exception:
+        raise ReviewError("the file could not be read")
+    return review, written - len(review["findings"])
+
+
+def named_pr(path):
+    """The match of URL on the pull request a file that cannot be read says it is of, or None."""
+    try:
+        with open(path, "rb") as f:
+            hit = re.search(rb'"pr"\s*:\s*"(https://github\.com/[^"\\]+)"', f.read(MAX_FILE_BYTES))
+    except OSError:
+        return None
+    return URL.match(hit.group(1).decode("utf-8", "replace")) if hit else None
 
 
 VERDICTS = {"approve": "Approve", "comment": "Comment", "request_changes": "Request changes"}
@@ -100,32 +113,19 @@ def shaped(data):
                          "comment": found.get("comment")})
     files = data.get("files") or {}
     unread = [{"path": f["path"], "read": False, "reason_not_read": f.get("why") or ""} for f in files.get("not_read") or []]
-    conventions = data.get("conventions")
     report = {"meta": {"owner": owner, "repo": repo, "pr": int(pr), "head_sha": data["head_sha"].lower(), "base_sha": "", "title": ""},
               "review_key": data["id"], "created_at": data["created_at"], "state": data["state"],
               "verdict": {"decision": VERDICTS.get(data.get("verdict"), ""), "counts": {}},
               "findings": findings, "comments": comments, "summary": {"text": data.get("summary") or ""},
-              "ran": {"not_run": [{"type": c["name"], "reason": c.get("note") or c["state"]}
-                                  for c in data.get("checks") or [] if c["state"] != "ran"]},
-              "shared": data}
+              "ticket": data.get("ticket"), "shared": data}
     if files:
         report["coverage"] = {"files": unread, "total": files.get("total")}
-    if conventions:
-        report["ledger"] = {"ran": conventions["state"] == "used", "rules": conventions.get("count")}
     return report
 
 
 def read_review(path):
     data, left_out = load_counted(path)
     return dict(shaped(data), left_out=left_out)
-
-
-def parts_of(report):
-    return ["coverage"] if report.get("coverage") else []
-
-
-def is_restored(report):
-    return False
 
 
 def files(folder):
@@ -142,24 +142,30 @@ def files(folder):
     return out
 
 
-def list_reviews(repo=None, pr=None, folder=None):
-    """One row per review that can be read, newest first. A file that cannot be read has no row."""
+def list_reviews(repo=None, pr=None, folder=None, unreadable=None):
+    """One row per review that can be read, newest first. A file that cannot be read has no row:
+    given a list as `unreadable`, those of this pull request are added to it as {file, reason}."""
+    def wanted(hit):
+        return ((not repo or (hit.group(1) + "/" + hit.group(2)).lower() == repo.lower())
+                and (pr is None or int(hit.group(3)) == int(pr or 0)))
     rows = []
     for path in files(folder or reviews_folder()):
         try:
             data = load(path)
-        except ReviewError:
+        except ReviewError as err:
+            if unreadable is not None and len(unreadable) < UNREADABLE_MAX:
+                hit = named_pr(path)
+                if hit and wanted(hit):
+                    unreadable.append({"file": os.path.basename(path), "reason": str(err)[:200]})
             continue
-        owner, name, number = URL.match(data["pr"]).groups()
-        slug = owner + "/" + name
-        if (repo and slug.lower() != repo.lower()) or (pr is not None and int(number) != int(pr or 0)):
+        hit = URL.match(data["pr"])
+        if not wanted(hit):
             continue
         rid = os.path.basename(path)[:-5]
-        rows.append({"id": rid, "repo": slug, "pr": int(number), "title": "", "head_sha": data["head_sha"].lower(),
-                     "created_at": data["created_at"], "state": data["state"], "key": data["id"],
-                     "verdict": VERDICTS.get(data.get("verdict"), ""), "findings": len(data.get("findings") or []),
-                     "parts": ["coverage"] if data.get("files") else [], "restored": False,
-                     "archived": flags(rid)["archived"]})
+        rows.append({"id": rid, "repo": hit.group(1) + "/" + hit.group(2), "pr": int(hit.group(3)),
+                     "head_sha": data["head_sha"].lower(), "created_at": data["created_at"], "state": data["state"],
+                     "key": data["id"], "verdict": VERDICTS.get(data.get("verdict"), ""),
+                     "findings": len(data.get("findings") or [])})
     rows.sort(key=lambda r: (r["created_at"], r["id"]), reverse=True)
     return rows
 
@@ -171,6 +177,7 @@ def fullness(row):
 
 def pick_review(rows, head_sha=""):
     """(row, matches_head): the newest finished review made at head_sha, else the newest finished one."""
+    rows = [r for r in rows if r.get("state", "done") == "done"]
     if not rows:
         return None, False
     same = [r for r in rows if r.get("head_sha") == head_sha] if head_sha else []
@@ -180,26 +187,6 @@ def pick_review(rows, head_sha=""):
 
 def data_folder():
     return Path(os.path.expanduser("~/.local/share/ai-pr-review"))
-
-
-def notes_path(rid):
-    """What the helper keeps about a whole review: the archived flag."""
-    return state_folder() / "notes" / (rid + ".json")
-
-
-def flags(rid):
-    data = read_json(notes_path(rid), {})
-    data = data if isinstance(data, dict) else {}
-    return {"archived": data.get("archived") is True, "archived_at": str(data.get("archived_at") or "")}
-
-
-def comments_path(rid):
-    """The comment file of the pull request a review is of, or None when the review cannot be read."""
-    try:
-        owner, repo, pr = URL.match(load(reviews_folder() / (rid + ".json"))["pr"]).groups()
-    except ReviewError:
-        return None
-    return data_folder() / "comments" / ("%s__%s__%s.json" % (owner, repo, pr))
 
 
 @contextlib.contextmanager
@@ -224,49 +211,3 @@ def read_comments(path):
 
 def now():
     return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
-def save_flags(rid, state):
-    if state["archived"]:
-        write_atomic(notes_path(rid), state)
-    elif notes_path(rid).exists():
-        notes_path(rid).unlink()
-
-
-def read_notes(rid, folder=None):
-    """{"notes": {finding id: text}, "archived": bool, "archived_at": str}. Notes are in the pull request's comment file,
-    under "finding:<review id>/<finding id>". Notes found in the state folder are moved there first."""
-    path, mark = comments_path(rid), "finding:%s/" % rid
-    if path is None:
-        return dict(flags(rid), notes={})
-    with locked(path.parent):
-        entries = read_comments(path)
-        before = read_json(notes_path(rid), {})
-        old = before.get("notes") if isinstance(before, dict) else None
-        if isinstance(old, dict):
-            for key, text in old.items():
-                if isinstance(text, str) and text:
-                    entries.setdefault(mark + key, {"note": text, "updated_at": now()})
-            write_atomic(path, {"schema": 1, "comments": entries})
-            save_flags(rid, flags(rid))
-    notes = {k[len(mark):]: v["note"] for k, v in entries.items() if k.startswith(mark) and isinstance(v, dict) and v.get("note")}
-    return dict(flags(rid), notes=notes)
-
-
-def write_notes(rid, notes=None, archived=None, folder=None):
-    read_notes(rid)
-    path, mark = comments_path(rid), "finding:%s/" % rid
-    if notes is not None and path is not None:
-        with locked(path.parent):
-            entries = read_comments(path)
-            for key in [k for k in entries if k.startswith(mark) and k[len(mark):] not in notes]:
-                del entries[key]
-            for key, text in notes.items():
-                if isinstance(text, str) and text:
-                    entry = entries.get(mark + key) or {}
-                    if entry.get("note") != text:
-                        entries[mark + key] = dict(entry, note=text, updated_at=now())
-            write_atomic(path, {"schema": 1, "comments": entries})
-    if archived is not None:
-        save_flags(rid, {"archived": bool(archived), "archived_at": now() if archived else ""})
-    return read_notes(rid)

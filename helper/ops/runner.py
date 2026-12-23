@@ -43,7 +43,13 @@ def send(pids, number):
             pass
 
 
-def living(pid):
+def born(pid):
+    """When the process started: a reused number has another time."""
+    return subprocess.run(["ps", "-o", "lstart=", "-p", str(pid)], capture_output=True, text=True,
+                          env=dict(os.environ, LC_ALL="C", TZ="UTC")).stdout.strip()
+
+
+def living(pid, since=None):
     try:
         os.waitpid(pid, os.WNOHANG)
     except OSError:
@@ -53,7 +59,7 @@ def living(pid):
     except OSError:
         return False
     state = subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True).stdout.strip()
-    return bool(state) and not state.startswith("Z")
+    return bool(state) and not state.startswith("Z") and (not since or born(pid) == since)
 
 
 def stop(pids):

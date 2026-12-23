@@ -7,7 +7,7 @@ const vm = require('node:vm');
 const page = { crypto: require('node:crypto').webcrypto };
 page.self = page;
 vm.createContext(page);
-for (const name of ['ai-answers.js', 'prompts.js', 'reply-answers.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', '..', 'extension', 'lib', name), 'utf8'), page);
+for (const name of ['answer-json.js', 'ai-answers.js', 'prompts.js', 'reply-answers.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', '..', 'extension', 'lib', name), 'utf8'), page);
 const { PRR_PROMPTS: P, PRR_REPLIES: R } = page;
 
 const SHA = '4a00f6d' + 'b'.repeat(33);
@@ -39,7 +39,7 @@ test('code writes the sentence, only from a commit that changes the line', () =>
 test('a claim with no proof, a new mention, a new link or an unknown commit empties the box', () => {
   const plain = { state: 'answered', proof: [] };
   assert.equal(read(Object.assign({ reply: 'Ten is the limit of the service.' }, plain)).reply, 'Ten is the limit of the service.');
-  for (const reply of ['Fixed, thanks.', 'This is addressed now.', "I'll change it.", 'I changed this.', 'Ask @cy about it.', 'See https://example.com/x', 'Look at 9f9f9f9a.']) {
+  for (const reply of ['Fixed, thanks.', 'Addressed in 9f9f9f9.', "I'll change it.", 'I changed this.', 'We have renamed it.', 'Ask @cy about it.', 'See https://example.com/x', 'Look at 9f9f9f9a.']) {
     assert.equal(read(Object.assign({ reply }, plain)).reply, '', reply);
   }
   assert.equal(read({ state: 'needs_you', proof: [], reply: '', note: 'Say why you chose ten.' }).why, 'Say why you chose ten.');
@@ -75,4 +75,12 @@ test('prompts keep GitHub text in a random tag, list every id and fit the helper
   assert.deepEqual(Array.from(P.repliesSchema([10, 12]).properties.replies.required), ['10', '12']);
   assert.ok(P.addressed(facts).startsWith('Say whether the change since a1a1a1a does what this comment asks.'));
   assert.ok(!/claude/i.test(one + ten + P.addressed(facts)));
+});
+
+test('words that only sound like a change keep the draft, with a note', () => {
+  for (const reply of ['This is addressed now.', 'The name is already handled by the caller.', 'The limit was changed in the service last year.']) {
+    const got = read({ state: 'answered', proof: [], reply });
+    assert.equal(got.reply, reply);
+    assert.equal(got.why, 'Check this: no commit changes this line.');
+  }
 });

@@ -2,8 +2,7 @@
 
 get_review reads a review by its id, or by the key a pending comment's marker holds (`review_key` with the pull request).
 
-list_reviews also says which review to show (`pick`): for the commit on the page the fullest one, so a review that holds
-the walkthrough, the story and the coverage wins over a lighter copy restored from GitHub (review_store.pick_review).
+list_reviews also says which review to show (`pick`): the newest finished one, made at the commit on the page if one was.
 """
 import datetime
 import json
@@ -12,13 +11,11 @@ import re
 import time
 from pathlib import Path
 
-from ops import HostError, RUN_ID, SHA, read_report, review_id_of, review_path, review_store, reviews_dir
+from ops import HostError, SHA, read_report, review_id_of, review_path, review_store, reviews_dir
 
 CALLERS = {"list_reviews": ("github", "extension"), "get_review": ("github", "extension")}
 PAGE_BYTES = 600000                                  # one reply must stay under Chrome's 1 MB limit
-LIMITS = {"headline": 300, "body": 4000, "convention": 300, "rule_title": 300, "severity": 40, "tier": 40, "quote": 300, "reason": 600, "summary": 4000,
-          "word": 40, "id": 120, "section": 200, "rule_text": 1200, "evidence": 600, "basis": 300}
-TYPES_MAX = 8
+LIMITS = {"headline": 300, "body": 65536, "convention": 300, "summary": 4000, "word": 40, "id": 120, "rule_text": 1200, "reason": 600}
 KEY_MAX = 200
 
 
@@ -55,10 +52,11 @@ def list_reviews(msg):
         if msg.get("caller") != "extension":
             raise HostError("not-allowed", "The pull request list is not open to this caller.")
         return board(msg.get("fresh") is True)
-    found = find_reviews(msg)
+    unreadable = []
+    found = find_reviews(msg, unreadable)
     given = str(msg.get("head") or "")
     row, same = pick(found["reviews"], given if SHA.fullmatch(given) else "")
-    return {"reviews": found["reviews"], "pick": row["id"] if row else "", "pick_matches_head": same}
+    return {"reviews": found["reviews"], "pick": row["id"] if row else "", "pick_matches_head": same, "unreadable": unreadable}
 
 
 def pick(rows, head):
@@ -66,13 +64,7 @@ def pick(rows, head):
     return review_store().pick_review(rows, head)
 
 
-def part_names(value):
-    store = review_store()
-    listed = value if isinstance(value, list) else []
-    return [name for name in store.FULL_PARTS if name in listed]
-
-
-def find_reviews(msg):
+def find_reviews(msg, unreadable=None):
     """The reviews of one pull request, with no caller check: for the helper's own modules (status.py)."""
     base = reviews_dir()
     if not os.path.isdir(base):
@@ -80,11 +72,11 @@ def find_reviews(msg):
     store = review_store()
     want = (str(msg.get("owner", "")), str(msg.get("repo", "")), str(msg.get("pr", "")))
     out = []
-    for row in store.list_reviews("%s/%s" % (want[0], want[1]), want[2], base):
+    for row in store.list_reviews("%s/%s" % (want[0], want[1]), want[2], base, unreadable):
         head = str(row.get("head_sha") or "")
         out.append({"id": row["id"], "owner": want[0], "repo": want[1], "pr": want[2], "head_sha": head if SHA.fullmatch(head) else "",
                     "created_at": row.get("created_at") or "", "findings": row.get("findings") or 0,
-                    "parts": part_names(row.get("parts")), "restored": False, "state": row["state"]})
+                    "state": row["state"]})
     return {"reviews": out}
 
 
@@ -92,41 +84,17 @@ def positive(value):
     return value if isinstance(value, int) and not isinstance(value, bool) and value > 0 else None
 
 
-def words(value, key, most):
-    """A list of short strings (the reviewer types of a finding), cut to `most` entries."""
-    rows = value if isinstance(value, list) else []
-    return [clip(one, key) for one in rows if isinstance(one, str)][:most]
-
-
-def second_look(finding):
-    """(outcome, reason) of the verifier's second look at a finding, empty text for what the review does not record.
-    A review may hold them flat (`verifier_outcome`, `verifier_reason`) or in one `verifier` dict."""
-    nested = finding.get("verifier") if isinstance(finding.get("verifier"), dict) else {}
-    outcome = finding.get("verifier_outcome") or nested.get("outcome")
-    reason = finding.get("verifier_reason") or nested.get("reason")
-    return clip(outcome, "word"), clip(reason, "reason")
-
-
 def slim(finding, comment):
     """One finding as the extension reads it. Every string is cut to a length and empty when the review holds none."""
     comment = comment or {}
     line = positive(finding.get("line")) or positive(comment.get("line"))
     start = positive(comment.get("start_line")) or positive(finding.get("start_line"))
-    outcome, verifier_reason = second_look(finding)
-    return {"id": str(finding.get("id")), "rank": positive(finding.get("rank")), "path": str(finding.get("path") or ""),
+    return {"id": str(finding.get("id")), "path": str(finding.get("path") or ""),
             "line": line, "start_line": start if line and start and start < line else None,
             "side": "LEFT" if comment.get("side") == "LEFT" else "RIGHT",
-            "tier": clip(finding.get("tier"), "tier"), "nitpick": comment.get("nitpick") is True, "severity": clip(finding.get("severity"), "severity"),
-            "headline": clip(finding.get("headline") or finding.get("summary"), "headline"), "body": clip(comment.get("body"), "body"),
-            "quote": clip(finding.get("quote"), "quote"),
-            "kind": clip(finding.get("kind"), "word"), "types": words(finding.get("types"), "word", TYPES_MAX),
-            "ticket_status": clip(finding.get("ticket_status"), "word"),
-            "rule_id": clip(finding.get("rule_id"), "word"), "section": clip(finding.get("section"), "section"),
-            "rule_title": clip(finding.get("rule_title"), "rule_title"), "convention": clip(finding.get("convention"), "convention"),
-            "convention_text": clip(finding.get("convention_text"), "rule_text"), "convention_why": clip(finding.get("convention_why"), "reason"),
-            "evidence": clip(finding.get("evidence"), "evidence"), "reason": clip(finding.get("reason"), "reason"),
-            "basis": clip(finding.get("basis"), "basis"), "verifier_outcome": outcome, "verifier_reason": verifier_reason,
-            "group": clip(finding.get("group"), "id")}
+            "headline": clip(finding.get("headline"), "headline"), "body": clip(comment.get("body"), "body"),
+            "convention": clip(finding.get("convention"), "convention"),
+            "convention_text": clip(finding.get("convention_text"), "rule_text")}
 
 
 COVERAGE_ROWS = 4000                                 # most rows of coverage sent: every unread file first, then the read ones
@@ -206,10 +174,8 @@ def get_review(msg):
         size += cost
         i += 1
     key = key_of(path, report)[:120]
-    store = review_store()
-    header = {"id": review_id_of(path), "key": key, "head_sha": sha_of(meta.get("head_sha")), "base_sha": sha_of(meta.get("base_sha")),
-              "title": str(meta.get("title") or "")[:300], "created_at": clip(report.get("created_at"), "word"),
-              "summary": clip(summary_of(report), "summary"), "parts": store.parts_of(report), "restored": store.is_restored(report)}
+    header = {"id": review_id_of(path), "key": key, "head_sha": sha_of(meta.get("head_sha")),
+              "created_at": clip(report.get("created_at"), "word"), "summary": clip(summary_of(report), "summary")}
     reply = {"review": header,
              "verdict": {"decision": str(verdict.get("decision") or "")[:40], "counts": verdict.get("counts") if isinstance(verdict.get("counts"), dict) else {}},
              "findings": page, "next": i if i < len(every) else None, "total": len(every), "left_out": report.get("left_out") or 0}
@@ -352,8 +318,7 @@ def reviewed():
         key = "%s/%s#%d" % (owner.lower(), repo.lower(), number)
         entry = pulls.setdefault(key, {"who": (owner, repo, number), "rows": [], "at": ""})
         entry["at"] = max(entry["at"], str(record.get("started_at") or ""))
-    out = [(key, *p["who"], p["rows"]) for key, p in sorted(pulls.items(), key=lambda kv: kv[1]["at"], reverse=True)
-           if not p["rows"] or not all(r["archived"] for r in p["rows"])]
+    out = [(key, *p["who"], p["rows"]) for key, p in sorted(pulls.items(), key=lambda kv: kv[1]["at"], reverse=True)]
     return [one for one in out if start.NAME.fullmatch(one[1]) and start.NAME.fullmatch(one[2])][:BOARD_MAX]
 
 

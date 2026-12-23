@@ -9,7 +9,7 @@
   const CSS = '.prr-checked{margin:16px 0 0;padding:0;list-style:none;border:1px solid var(--c-line);border-radius:6px}'
     + '.prr-checked>li{padding:8px 16px;border-top:1px solid var(--c-line)}.prr-checked>li:first-child{border-top:0}'
     + '.prr-checked .top{display:flex;justify-content:space-between;gap:16px}.prr-checked .name{font-weight:600}'
-    + '.prr-checked .side,.prr-checked .note,.prr-checked ul,.prr-none{color:var(--c-muted)}.prr-checked .note,.prr-checked ul{margin:2px 0 0;padding:0;font-size:12px;list-style:none}.prr-none{margin:16px 0 0}.prr-again{font:inherit;font-weight:500;padding:5px 12px;border:1px solid var(--c-line);border-radius:6px;background:var(--bgColor-muted,#f6f8fa);color:var(--c-fg);cursor:pointer}.prr-again:focus-visible{outline:2px solid var(--focus-outlineColor,#0969da);outline-offset:2px}[data-color-mode=dark] .prr-again{background:var(--bgColor-muted,#212830)}.prr-checks-list h2{font-size:16px;margin:16px 0 0}';
+    + '.prr-checked .side,.prr-checked .note,.prr-checked ul,.prr-none{color:var(--c-muted)}.prr-checked .note,.prr-checked ul{margin:2px 0 0;padding:0;font-size:12px;list-style:none}.prr-none{margin:16px 0 0}.prr-again{font:inherit;font-weight:500;height:32px;padding:0 12px;margin-top:8px;box-sizing:border-box;border:1px solid var(--c-line);border-radius:6px;background:var(--bgColor-muted,#f6f8fa);color:var(--c-fg);cursor:pointer}.prr-again:focus-visible{outline:2px solid var(--focus-outlineColor,#0969da);outline-offset:2px}[data-color-mode=dark] .prr-again{background:var(--bgColor-muted,#212830)}';
 
   const el = (...args) => UI.kit.el(...args);
   const count = (n) => (n ? UI.kit.plural(n, 'comment', 'comments') : 'No comments');
@@ -33,15 +33,13 @@
   }
 
   // data: {checks: [{name, state, note, titles}], conventions: {state, note} | null, files: {total, not_read}}.
-  // With conventions set up but not read, no review ran, and that is all there is to say.
   function build(data, handlers) {
     const conventions = data.conventions || {};
     const wrap = el('div', { class: 'prr-checks-list' });
     if (conventions.state === 'not_loaded') {
       const again = el('button', { type: 'button', class: 'prr-again' }, 'Try again');
       again.addEventListener('click', () => handlers.tryAgain());
-      wrap.append(el('h2', {}, 'No review ran'), el('p', {}, 'The conventions could not be loaded' + (conventions.note ? ': ' + conventions.note : '.')), again);
-      return wrap;
+      wrap.append(el('p', { class: 'prr-none' }, 'The conventions could not be loaded' + (conventions.note ? ': ' + conventions.note : '.')), again);
     }
     const rows = (data.checks || []).map((c) => {
       const side = c.state === 'ran' ? count((c.titles || []).length) : c.state === 'skipped' ? 'Not run' : 'Not checked';

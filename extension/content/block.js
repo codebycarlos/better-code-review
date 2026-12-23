@@ -14,15 +14,16 @@
   const ISSUE = '[id^="issuecomment-"]';
 
   let held = { key: '', at: 0, data: null }, reading = null, findings = new Map(), reviewKey = '', reviewed = false, editor = '';
-  const open = new Set();          // comments whose private note is showing, by node id
+  const open = new Map();          // node id -> the private note's box, held so typed text outlives a redraw
   const drawn = new Map();         // block key -> { node, signature }
+  const unmatched = new Set();     // page comments a fresh read did not know either
 
   const keyOf = (ctx) => ctx.owner + '/' + ctx.repo + '#' + ctx.pr;
   B.ask = async function (op, fields) {
     try {
       const reply = await chrome.runtime.sendMessage({ v: PRR.contract.version, type: PRR.contract.message.ROW_OP, op, fields });
       return reply || { ok: false, state: 'host-error' };
-    } catch (e) { return { ok: false, state: 'host-error' }; }
+    } catch (e) { return { ok: false, state: 'host-error', detail: /context invalidated/i.test(String(e)) ? 'The extension was reloaded.' : '' }; }
   };
 
   // ---- the page's own comments --------------------------------------------------------------------------------------------------
@@ -143,7 +144,7 @@
     const rest = thread.filter((r) => r !== first && !(r.pending && !r.mine));
     const note = (data.data[row.node_id] || {}).note || (data.data[first.node_id] || {}).note;
     const convention = conventionOf(first);
-    return { id: first.id, path: first.path, line: first.line, old: first.old, author: first.author, body: first.body || '',
+    return { id: first.id, chat: !row.thread || !!first.mine, path: first.path, line: first.line, old: first.old, author: first.author, body: first.body || '',
       replies: rest.map((r) => ({ author: r.author, body: r.body || '' })), note, convention: convention ? convention.title : '' };
   }
   function promptText(ctx, data, kind, rows) {
@@ -164,6 +165,19 @@
     } catch (e) { return false; }
   };
   B.entry = entry;
+  // your own pull request: what waits for you, and your AI review's comments that are not resolved, one a thread
+  B.toAddress = (data) => {
+    const kinds = B.kinds(data), leads = new Set(), taken = new Set();
+    return data.comments.filter((r) => {
+      const thread = r.thread || r.node_id;
+      const lead = !leads.has(thread);
+      leads.add(thread);
+      const wanted = kinds.get(r.node_id) === 'waiting' || (lead && !!r.ai && !r.resolved && (!r.pending || r.mine));
+      if (!wanted || taken.has(thread)) return false;
+      taken.add(thread);
+      return true;
+    });
+  };
   B.waiting = (data) => { const kinds = B.kinds(data); return data.comments.filter((r) => kinds.get(r.node_id) === 'waiting'); };
 
   // ---- the block ----------------------------------------------------------------------------------------------------------------
@@ -206,11 +220,16 @@
     const footer = UI.commentBlock.footer(view, handlers);
     if (footer) parts[1] = footer.root;
     if (open.has(row.node_id)) {
-      const note = UI.privateNote.build({ text: saved.note || '' }, {
-        save: async (text) => { const done = await save(ctx, row, { note: text }); if (done) { open.delete(row.node_id); B.redraw(); } return done; },
-        close: () => { open.delete(row.node_id); B.redraw(); }
-      });
-      parts.push(note.root);
+      const shut = () => { open.delete(row.node_id); B.redraw(); };
+      if (!open.get(row.node_id)) open.set(row.node_id, UI.privateNote.build({ text: saved.note || '' }, {
+        save: async (text) => {
+          const done = await save(ctx, row, { note: text });
+          if (done) { shut(); announce(row.node_id, 'Note saved'); B.focusBack(row.node_id, 'note'); }
+          return done;
+        },
+        close: () => { shut(); B.focusBack(row.node_id, 'note'); }
+      }).root);
+      parts.push(open.get(row.node_id));
     }
     if (PRR.reply) parts.push(PRR.reply.box(row.node_id));
     if (PRR.ai) parts.push(PRR.ai.box(row.node_id));
@@ -271,13 +290,38 @@
     paint();
     if (PRR.pageActions) PRR.pageActions.draw(last.ctx, last.data);
   };
+  const pageOf = (id) => (last.data ? B.onPage().find((p) => { const row = match(last.data, p); return !!row && row.node_id === id; }) : null);
+  function announce(id, words) {
+    const had = drawn.get(id);
+    if (!had) return;
+    const p = had.node.isConnected ? null : pageOf(id);
+    if (p) place(p, had.node);
+    const said = UI.kit.announcer();
+    had.said.replaceChildren(said.node);
+    said.say(words);
+  }
+  // after a box closes or the block is redrawn: the block's button of that name, or else the comment's three dots
+  B.focusBack = function (commentId, name) {
+    const had = drawn.get(commentId);
+    let target = had && had.node.isConnected ? had.root.querySelector('[data-act="' + name + '"]:not(:disabled)') : null;
+    if (!target) {
+      const p = pageOf(commentId);
+      const menu = p && p.comment ? C.kebab(p.comment) : null;
+      target = menu && menu.button;
+    }
+    if (target) target.focus({ preventScroll: true });
+  };
 
   B.apply = async function (ctx) {
     if (!editor && self.PRR_SETTINGS) {
       try { editor = EDITORS[(await self.PRR_SETTINGS.read()).editor] || 'editor'; } catch (e) { editor = 'editor'; }
     }
     let data = await read(ctx, false);
-    if (!data.partial && Date.now() - held.at > AGAIN_MS && B.onPage().some((p) => !match(data, p))) data = await read(ctx, true);
+    const strange = () => (data.partial ? [] : B.onPage().filter((p) => !match(data, p)).map((p) => p.nodeId || p.id));
+    if (Date.now() - held.at > AGAIN_MS && strange().some((key) => !unmatched.has(key))) {
+      data = await read(ctx, true);
+      strange().forEach((key) => unmatched.add(key));
+    }
     last = { ctx, data };
     const done = paint();
     if (PRR.pageActions) PRR.pageActions.draw(ctx, data);
@@ -286,6 +330,7 @@
     return done;
   };
   B.state = () => ({ reviewed, data: last.data });
+  B.ctx = () => last.ctx;
   B.refresh = async function () { if (last.ctx) { last.data = await read(last.ctx, true); B.redraw(); } return last.data; };
   B.remove = function () {
     drawn.forEach((had) => { had.node.remove(); if (had.label) had.label.remove(); });
@@ -293,7 +338,7 @@
     if (PRR.reply) PRR.reply.remove();
     if (PRR.pageActions) PRR.pageActions.remove();
   };
-  B.reset = function () { B.remove(); held = { key: '', at: 0, data: null }; reviewKey = ''; findings = new Map(); reviewed = false; open.clear(); last = { ctx: null, data: null }; if (PRR.ai) PRR.ai.reset(); if (PRR.reply) PRR.reply.reset(); };
+  B.reset = function () { B.remove(); held = { key: '', at: 0, data: null }; reviewKey = ''; findings = new Map(); reviewed = false; open.clear(); unmatched.clear(); last = { ctx: null, data: null }; if (PRR.ai) PRR.ai.reset(); if (PRR.reply) PRR.reply.reset(); };
 
   // ---- the three-dot menu ---------------------------------------------------------------------------------------------------------
 
@@ -311,7 +356,7 @@
     if (flags.improve && row.pending && row.mine) list.push({ key: 'improve', label: 'Improve with AI', hint: 'Suggests better wording', run: () => PRR.ai.openImprove(row.node_id) });
     if (flags.ask) list.push({ key: 'ask', label: 'Ask AI about this comment', hint: 'Your comment does not change', run: () => PRR.ai.openAsk(row.node_id) });
     list.push({ key: 'note', label: 'Add private note', run: () => {
-      open.add(row.node_id);
+      if (!open.has(row.node_id)) open.set(row.node_id, null);
       paint();
       const had = drawn.get(row.node_id);
       if (had && !had.node.isConnected) { const p = B.onPage().find((x) => match(last.data, x) === row); if (p) place(p, had.node); }

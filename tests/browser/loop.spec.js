@@ -275,3 +275,16 @@ test('the Comments side panel: each of 13 cards gives the line it prints', { ski
     assert.ok(got.cards.every((c) => c.path && c.path === got.cards[0].path), 'each card reads the path in its heading');
   } finally { await page.close(); }
 });
+
+test('a page that never stops changing is still drawn', { skip: H.skip }, async () => {
+  const page = await alone('react');
+  try {
+    await page.evaluate(() => {
+      self.PRR.config.debounceMs = 150;
+      window.noise = setInterval(() => document.body.appendChild(document.createElement('i')), 30);
+    });
+    const from = (await page.evaluate(() => window.ran.first));
+    await page.waitForTimeout(1600);
+    assert.ok(await page.evaluate(() => window.ran.first) > from);
+  } finally { await page.close(); }
+});

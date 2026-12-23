@@ -109,7 +109,7 @@ test('the row is added under Reviewers like GitHub draws one: icon, name, state,
     const button = s.page.locator(ROW + ' button');
     assert.equal(await button.count(), 1);
     assert.equal(await button.innerText(), 'Review');
-    assert.equal(await button.getAttribute('aria-label'), 'Start an AI review of this pull request');
+    assert.equal(await button.getAttribute('aria-label'), 'Run an AI review of this pull request');
     assert.equal(await s.page.locator(ROW + ' [role=status]').count(), 1, 'a polite live region announces the state');
     const ops = (await s.all()).map((c) => c.op);
     assert.ok(ops.includes('review_status'));
@@ -142,7 +142,7 @@ test('Review opens the confirmation; Escape closes it, hands focus back and star
   try {
     await openDialog(s);
     const text = await dialogText(s);
-    assert.match(text, /^Start an AI review of this pull request\? \| This starts your AI reviewer\./);
+    assert.match(text, /^Run an AI review of this pull request\? \| This starts your AI reviewer\./);
     assert.match(text, /The findings are added to your pending review\. Nothing is submitted\.$/);
     if (SHOTS) {
       fs.mkdirSync(SHOTS, { recursive: true });
@@ -205,15 +205,19 @@ test('a start the helper refuses is said in plain words and the row stays as it 
   } finally { await s.ctx.close(); }
 });
 
-test('while the row is visible it asks the helper every 5 seconds', { skip }, async () => {
-  const s = await session('light');
+test('while a review runs it asks the helper every 5 seconds, and far less with nothing running', { skip }, async () => {
+  const s = await session('light', (fx) => { fx.status.running = { stage: 'reading the change', stage_key: 'reading', done: null, of: null, started_at: '', elapsed_seconds: 1 }; });
   try {
     const before = (await s.calls('review_status')).length;
     await s.page.waitForTimeout(11500);
-    const times = (await s.calls('review_status')).map((c) => c.at);
-    const polls = times.slice(before - 1);
+    const polls = (await s.calls('review_status')).map((c) => c.at).slice(before - 1);
     assert.ok(polls.length >= 3, 'two polls in 11 seconds, got ' + (polls.length - 1));
     polls.slice(1).forEach((t, i) => assert.ok(inWindow(t - polls[i]), 'a gap of ' + (t - polls[i])));
+    await s.set({ running: null });
+    await until(s.page, () => document.querySelector('[data-prr-row="claude"]').dataset.prrState === 'not-reviewed');
+    const idle = (await s.calls('review_status')).length;
+    await s.page.waitForTimeout(11500);
+    assert.equal((await s.calls('review_status')).length, idle);
   } finally { await s.ctx.close(); }
 });
 
@@ -247,7 +251,7 @@ test('a failed review shows the reason, Try again opens the same confirmation, C
     if (copied !== null) assert.match(copied, /^The review failed\n.*\nline one\nline two$/s);
     await s.page.locator(ROW + ' button[data-prr-action="retry"]').click();
     await s.page.waitForSelector('[data-prr-confirm="open"]', { state: 'attached' });
-    assert.match(await dialogText(s), /^Start an AI review of this pull request\?/);
+    assert.match(await dialogText(s), /^Run an AI review of this pull request\?/);
   } finally { await s.ctx.close(); }
 });
 
@@ -255,14 +259,14 @@ test('a finished review shows the verdict pill, its two links and a small Re-rev
   const s = await session('light', (fx) => { fx.status.review = REVIEW; fx.total = 2; });
   try {
     await until(s.page, () => document.querySelector('[data-prr-row="claude"] a.prr-rr-link'));
-    assert.equal(await stateText(s), 'Reviewed: Changes requested');
+    assert.equal(await stateText(s), AT + ': Changes requested');
     assert.equal(await s.page.locator(ROW + ' .prr-rr-pill').getAttribute('data-tone'), 'warn');
     const links = s.page.locator(ROW + ' a.prr-rr-link');
     assert.deepEqual(await links.allInnerTexts(), ['2 pending comments', 'Checked 41 conventions']);
     assert.equal(await links.first().getAttribute('href'), '/acme/widgets/pull/42/files');
     assert.equal(await links.nth(1).getAttribute('href'), '/acme/widgets/pull/42/checks');
-    const again = s.page.locator(ROW + ' button');
-    assert.equal(await again.getAttribute('aria-label'), 'Re-start an AI review of this pull request');
+    const again = s.page.locator(ROW + ' button[data-prr-action=rereview]');
+    assert.equal(await again.getAttribute('aria-label'), 'Re-review this pull request with AI');
     assert.equal(await again.innerText(), '↻');
     await shoot(s, 'reviewed', 'light');
     await shoot(s, 'reviewed', 'dark');
@@ -273,7 +277,7 @@ test('a finished review shows the verdict pill, its two links and a small Re-rev
 });
 
 test('the other verdicts use GitHub words and pill colours', { skip }, async () => {
-  for (const [decision, text, tone] of [['Approve', 'Reviewed: Approved', 'ok'], ['Comment', 'Reviewed: Commented', 'neutral']]) {
+  for (const [decision, text, tone] of [['Approve', AT + ': Approved', 'ok'], ['Comment', AT + ': Commented', 'neutral']]) {
     const s = await session('light', (fx) => { fx.status.review = Object.assign({}, REVIEW, { decision }); });
     try {
       await until(s.page, REVIEWED);
@@ -288,7 +292,7 @@ test('new commits since the review: Re-review as a text button, the links stay',
   try {
     await until(s.page, () => document.querySelector('[data-prr-row="claude"]').dataset.prrState === 'new-commits');
     assert.equal(await stateText(s), 'New commits since the review');
-    assert.equal(await s.page.locator(ROW + ' button').innerText(), 'Re-review');
+    assert.deepEqual(await buttons(s), ['Read findings', 'Re-review']);
     assert.deepEqual(await s.page.locator(ROW + ' a.prr-rr-link').allInnerTexts(), ['See what changed', '2 pending comments', 'Checked 41 conventions']);
     assert.equal(await s.page.locator(ROW + ' a.prr-rr-link').first().getAttribute('href'), '/acme/widgets/compare/' + OLD_HEAD + '...' + HEAD);
     await shoot(s, 'new-commits', 'light');
@@ -299,48 +303,67 @@ const said = (state, reason, added, skipped, failed, total) => ({ state, reason,
 const lines = (s) => s.page.locator(ROW + ' .prr-rr-line').allInnerTexts();
 const buttons = (s) => s.page.locator(ROW + ' button').allInnerTexts();
 
-// every row of the design: the helper's comments, the state line, the grey line, the pull request's state
+// what the helper says about adding, the state line, the grey lines, the pull request's state
+const AT = 'Reviewed at ' + HEAD.slice(0, 7);
 const RESULTS = [
-  ['refused', said('partial', null, 8, 0, 6, 14), '8 of 14 comments were added', 'GitHub refused 6'],
-  ['review-deleted', said('failed', 'review-deleted', 0, 0, 0, 6), 'Your pending review was deleted, so 6 comments were not added', ''],
-  ['submitted', said('partial', 'submitted', 8, 0, 0, 14), 'You submitted your review', 'So 6 comments were not added'],
-  ['code-changed', said('partial', 'code-changed', 11, 0, 3, 14), 'New commits arrived during the review', '11 comments added. 3 were not, because their code changed'],
-  ['merged', said('none', 'closed', 0, 0, 0, 6), 'Merged, so no comments were added', '', 'MERGED'],
-  ['closed', said('none', 'closed', 0, 0, 0, 6), 'Closed, so no comments were added', '', 'CLOSED'],
-  ['read-failed', said('failed', 'read-failed', 0, 0, 0, 6), 'Could not read GitHub, so no comments were added', ''],
-  ['rate-limit', said('partial', 'rate-limit', 8, 0, 0, 14), 'GitHub asked us to slow down. 8 of 14 comments were added', ''],
-  ['busy', said('none', 'busy', 0, 0, 0, 14), 'Another review was adding comments, so none were added', ''],
-  ['all-there', said('none', null, 0, 9, 0, 9), 'Reviewed', 'No new comments. All 9 were already here'],
-  ['no-problems', said('none', null, 0, 0, 0, 0), 'Reviewed', 'No problems found']
+  ['refused', said('partial', 'GitHub refused these comments', 8, 0, 6, 14), '8 of 14 comments were added', 'GitHub refused these comments'],
+  ['why-as-written', said('partial', '**Merged**, so nothing was added', 0, 0, 1, 1), '0 of 1 comment was added', '**Merged**, so nothing was added', 'MERGED'],
+  ['all-there', said('done', null, 0, 9, 0, 0), AT + ': Changes requested', '']
 ];
 
-for (const theme of ['light', 'dark']) {
-  test('what adding came to, in the words of the design, with Read findings and nothing that adds (' + theme + ')', { skip }, async () => {
-    for (const [name, comments, text, grey, prState] of RESULTS) {
-      const s = await session(theme, (fx) => { fx.status.review = REVIEW; fx.status.comments = comments; fx.info.state = prState ?? 'OPEN'; });
-      try {
-        await until(s.page, () => document.querySelector('[data-prr-row="claude"]').dataset.prrState === 'result');
-        if (prState) await until(s.page, () => document.querySelectorAll('[data-prr-row="claude"] .prr-rr-line').length > 0);
-        assert.equal(await stateText(s), text, name);
-        if (grey) assert.equal((await lines(s))[0], grey, name);
-        assert.deepEqual(await buttons(s), ['Read findings'], name);
-        await shoot(s, 'result-' + name, theme);
-      } finally { await s.ctx.close(); }
-    }
-  });
-}
-
-test('Finishing while the helper adds, with the count and no button', { skip }, async () => {
-  for (const theme of ['light', 'dark']) {
-    const s = await session(theme, (fx) => { fx.status.review = REVIEW; fx.status.comments = said('adding', null, 5, 0, 0, 14); });
+test('a finished review with failed comments counts them and shows the why as written', { skip }, async () => {
+  for (const [name, comments, text, grey, prState] of RESULTS.slice(0, 2)) {
+    const s = await session('light', (fx) => { fx.status.review = REVIEW; fx.status.comments = comments; fx.info.state = prState ?? 'OPEN'; });
     try {
-      await until(s.page, () => document.querySelector('[data-prr-row="claude"]').dataset.prrState === 'adding');
-      assert.equal(await stateText(s), 'Finishing');
-      assert.equal((await lines(s))[0], 'Adding comments, 5 of 14');
-      assert.deepEqual(await buttons(s), []);
-      await shoot(s, 'finishing', theme);
+      await until(s.page, () => document.querySelector('[data-prr-row="claude"]').dataset.prrState === 'result');
+      assert.equal(await stateText(s), text, name);
+      assert.ok((await lines(s)).includes(grey), name);
+      assert.deepEqual(await buttons(s), ['Read findings'], name);
+      await shoot(s, 'result-' + name, 'light');
     } finally { await s.ctx.close(); }
   }
+});
+
+test('nothing new to add says so from the skipped count, and no findings says No problems found', { skip }, async () => {
+  const cases = [
+    [said('done', null, 0, 9, 0, 0), 2, 'No new comments. All 9 were already here'],
+    [null, 0, 'No problems found']
+  ];
+  for (const [comments, findings, grey] of cases) {
+    const s = await session('light', (fx) => { fx.status.review = Object.assign({}, REVIEW, { findings }); fx.status.comments = comments; });
+    try {
+      await until(s.page, () => document.querySelectorAll('[data-prr-row="claude"] .prr-rr-line').length > 0);
+      assert.equal(await stateText(s), comments ? AT : AT + ': Changes requested');
+      assert.equal((await lines(s))[0], grey);
+    } finally { await s.ctx.close(); }
+  }
+});
+
+test('the review message, a stopped run and an unreadable file are drawn as written', { skip }, async () => {
+  const s = await session('light', (fx) => {
+    fx.status.review = Object.assign({}, REVIEW, { message: 'Looked at `two` files.' });
+    fx.status.unreadable = [{ file: 'old.json', reason: 'findings is missing' }];
+  });
+  try {
+    await until(s.page, () => document.querySelectorAll('[data-prr-row="claude"] .prr-rr-line').length > 1);
+    assert.deepEqual(await lines(s), ['Looked at `two` files.', 'old.json: findings is missing']);
+    await s.set({ unreadable: [], last: { state: 'stopped', headline: 'Stopped', reason: 'You closed the reviewer', started_at: '', finished_at: '2026-12-20T11:00:00Z' } });
+    await s.poke();
+    await until(s.page, () => document.querySelector('[data-prr-row="claude"]').dataset.prrState === 'stopped');
+    assert.equal(await stateText(s), 'Stopped');
+    assert.deepEqual(await lines(s), ['You closed the reviewer']);
+    assert.deepEqual(await buttons(s), ['Try again', 'Read findings']);
+  } finally { await s.ctx.close(); }
+});
+
+test('after the extension is updated the row asks for the page to be reloaded', { skip }, async () => {
+  const s = await session('light', (fx) => { fx.down = 'host-error'; });
+  try {
+    await s.worker.evaluate(() => { chrome.runtime.sendNativeMessage = (n, m, cb) => cb({ v: 2, ok: false, state: 'host-error', detail: 'The extension was reloaded. Reload this page.' }); });
+    await s.poke();
+    await until(s.page, () => /finish the update/.test(document.querySelector('[data-prr-row="claude"]').textContent));
+    assert.equal(await stateText(s), 'Reload this page to finish the update.');
+  } finally { await s.ctx.close(); }
 });
 
 test('the helper says nothing about adding: nothing about it is shown, and the extension asks to add nothing', { skip }, async () => {
@@ -358,11 +381,10 @@ test('the helper says nothing about adding: nothing about it is shown, and the e
 
 test('Read findings shows each finding with its place, without the hidden mark', { skip }, async () => {
   for (const theme of ['light', 'dark']) {
-    const s = await session(theme, (fx) => { fx.status.review = REVIEW; fx.status.comments = said('partial', null, 1, 0, 1, 2); });
+    const s = await session(theme, (fx) => { fx.status.review = REVIEW; fx.status.comments = said('partial', null, 1, 0, 1, 2); fx.status.review = Object.assign({}, REVIEW, { head_sha: theme === 'dark' ? OLD_HEAD : HEAD }); });
     try {
-      await until(s.page, () => document.querySelector('[data-prr-row="claude"]').dataset.prrState === 'result');
       await s.page.locator(ROW + ' button[data-prr-action="findings"]').click();
-      await until(s.page, () => document.querySelectorAll('.prr-rr-findings code').length === 2);
+      await s.page.locator('.prr-rr-findings code').nth(1).waitFor();
       const text = await s.page.locator(ROW + ' .prr-rr-findings').innerText();
       assert.match(text, /a\.ts:1\s+First finding\./);
       assert.doesNotMatch(text, /pr-review/);
@@ -394,10 +416,13 @@ test('comments that cannot be read say so with Try again, which reads them witho
 test('no line at zero, and tab focus and a change in the page\'s pending comments read GitHub again', { skip }, async () => {
   const s = await session('light', (fx) => { fx.status.review = REVIEW; }, { html: H.fixture('real-conversation.html') });
   try {
-    await s.page.waitForTimeout(600);
+    await s.page.waitForTimeout(2300);
     assert.equal(await s.page.locator(ROW + ' a.prr-rr-link', { hasText: 'pending' }).count(), 0);
     await s.worker.evaluate(() => { self.__fx.total = 1; });
-    await s.page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    const reads = (await s.calls('pending_comments')).length;
+    await s.page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('focus')); });
+    await s.page.waitForTimeout(300);
+    assert.equal((await s.calls('pending_comments')).length, reads + 1, 'two events, one read');
     await until(s.page, () => /1 pending comment/.test(document.querySelector('[data-prr-row="claude"]').textContent));
     await s.worker.evaluate(() => { self.__fx.total = 0; });
     const before = (await s.calls('pending_comments')).length;
@@ -487,7 +512,7 @@ test('after 10 minutes without an update the row says Still running, offers Stop
   const s = await session('light', (fx) => { fx.status.running = { stage: 'reading the change', stage_key: 'reading', done: null, of: null, started_at: '2026-12-20T10:00:00Z', elapsed_seconds: 900, quiet_seconds: 601 }; });
   try {
     assert.equal(await stateText(s), 'Still running');
-    assert.match(await s.page.locator(ROW).innerText(), /No update for 10 minutes/);
+    assert.match(await s.page.locator(ROW).innerText(), /Last update at \d\d:\d\d/);
     assert.equal(await s.page.locator(ROW + ' button').innerText(), 'Stop');
     assert.equal((await s.calls('cancel_review')).length, 0);
   } finally { await s.ctx.close(); }

@@ -9,6 +9,7 @@ const path = require('node:path');
 const tmp = require('./tmp.js');
 const { execFileSync, execSync } = require('node:child_process');
 const H = require('./harness');
+const standIn = require('./helper-stand-in.js');
 
 const DEFAULT_AXE = path.join(__dirname, '..', '..', 'extension', 'node_modules', 'axe-core', 'axe.min.js');
 const AXE = String(process.env.PRR_AXE ?? DEFAULT_AXE);
@@ -106,30 +107,6 @@ const PART = {
   head_sha: HEAD
 };
 
-function installStub(fx) {
-  self.__fx = fx;
-  chrome.runtime.sendNativeMessage = (_name, msg, cb) => {
-    const f = self.__fx;
-    const ok = (extra) => Object.assign({ v: 2, ok: true }, JSON.parse(JSON.stringify(extra)));
-    const row = { id: 'rev-1', owner: 'acme', repo: 'widgets', pr: '42', head_sha: f.head, created_at: '2026-12-20T10:00:00Z', findings: f.findings.length };
-    let reply;
-    if (msg.op === 'review_status') reply = ok(f.status ?? { running: null, last: null, review: null, preset: 'standard', estimate: { percent: 3 }, limits: { running: 0, max: 3 } });
-    else if (msg.op === 'github_info') reply = ok({ login: 'secretperson', state: 'OPEN', author: 'someone', head: f.pageHead ?? f.head, own: false, unavailable: '' });
-    else if (msg.op === 'list_reviews' && msg.board) reply = ok({ error: '', checked_at: '2026-12-20T10:00:00Z', cards: ['turn', 'waiting', 'done'].map((group, i) => ({ owner: 'acme', repo: 'widgets', pr: 42 + i, title: 'Add the widget cache', own: i === 0, group, headline: '2 pending comments', detail: 'Only you see them', at: '' })) });
-    else if (msg.op === 'list_reviews') reply = ok({ reviews: f.none ? [] : [row], pick: f.none ? '' : row.id });
-    else if (msg.op === 'all_reviews') reply = ok({ reviews: f.reviews, total: f.reviews.length });
-    else if (msg.op === 'pr_state') reply = ok({ states: Object.fromEntries(msg.review_ids.map((id) => [id, { state: 'open', head_sha: f.head, comments: { total: 2, added: 2, submitted: false }, error: '' }])) });
-    else if (msg.op === 'get_review') reply = ok({ review: { id: 'rev-1', key: 'k', head_sha: f.head, title: 'Add the widget cache' }, verdict: { decision: 'Request changes', counts: {} }, findings: f.findings, next: null, total: f.findings.length, skipped: 0 });
-    else if (msg.op === 'pending_comments') reply = ok({ key: 'k', comments: f.findings.slice(0, 3).map((x, i) => ({ finding: x.id, comment_id: 1000 + i, comment_node_id: 'N' + i })), unavailable: '' });
-    else if (msg.op === 'get_part') reply = ok({ review: { id: 'rev-1', key: 'k', head_sha: f.head }, part: msg.part, data: (f.parts ?? {})[msg.part] ?? f.part, rows_key: null, next: null, total: 0 });
-    else if (msg.op === 'walkthrough_get') reply = ok({ answer_command: 'ok', run: null, walkthrough: null });
-    else if (msg.op === 'pr_checks') reply = ok(f.checks);
-    else if (msg.op === 'settings') reply = ok({ features: [{ key: 'detailed_walkthrough', value: false }] });
-    else reply = { v: 2, ok: false, state: 'bad-op', detail: msg.op };
-    setTimeout(() => cb(reply), 5);
-  };
-}
-
 const CHECKS = {
   base: 'main', head: HEAD, unavailable: '', cached: false, counts: { total: 3, failed: 2, cancelled: 0, pending: 0, passed: 1, skipped: 0, inherited: 1 },
   checks: [
@@ -145,12 +122,9 @@ function fixture() {
     findings.push({ id: 'f' + i, rank: i, path: 'src/file' + i + '.ts', line: 10 + i, start_line: null, side: 'RIGHT', tier, severity: tier === 'blocks' ? 'High' : '',
       headline: 'Headline ' + i, body: i === 3 ? 'Use a const.\n\n```suggestion\nconst answer = 42;\n```' : 'Body ' + i, quote: '', convention: '', rule_title: '' });
   }
-  const reviews = [];
-  for (let i = 1; i <= 8; i++) {
-    reviews.push({ id: 'acme-widgets-' + (100 + i), owner: 'acme', repo: 'widgets', pr: 100 + i, title: 'Change number ' + i, head_sha: HEAD,
-      created_at: new Date(Date.now() - i * 3600 * 1000).toISOString(), verdict: i % 2 ? 'Request changes' : 'Approve', findings: i, archived: i === 6 });
-  }
-  return { head: HEAD, findings, reviews, part: PART, checks: CHECKS };
+  const cards = ['turn', 'waiting', 'done'].map((group, i) => ({ owner: 'acme', repo: 'widgets', pr: 42 + i, title: 'Add the widget cache', own: i === 0, group, headline: '2 pending comments', detail: 'Only you see them', at: '' }));
+  const pending = findings.slice(0, 3).map((x, i) => ({ finding: x.id, comment_id: 1000 + i, comment_node_id: 'N' + i, path: x.path, line: x.line }));
+  return { head: HEAD, findings, cards, pending, part: PART, checks: CHECKS };
 }
 
 async function launchWith(scheme) {
@@ -164,7 +138,7 @@ async function launchWith(scheme) {
 async function conversation(scheme, size, none = false) {
   const ctx = await launchWith(scheme);
   const worker = ctx.serviceWorkers()[0];
-  await worker.evaluate(installStub, Object.assign(fixture(), { none }));
+  await worker.evaluate(standIn.install, Object.assign(fixture(), { none }));
   const page = await H.open(ctx, PR_URL, H.fixture('walkthrough-conversation.html'));
   await page.setViewportSize(size);
   await page.waitForSelector('[data-prr-row="claude"] .prr-rr-state', { timeout: 10000 });
@@ -199,7 +173,7 @@ test('the confirmation dialog traps focus, Escape closes it and focus returns to
     await page.locator('[data-prr-row="claude"] button').focus();
     await page.keyboard.press('Enter');
     await page.waitForSelector('[data-prr-confirm="open"]', { state: 'attached' });
-    assert.match(await page.locator('[data-prr-confirm]').getAttribute('data-prr-dialog'), /^Start an AI review of this pull request\?/);
+    assert.match(await page.locator('[data-prr-confirm]').getAttribute('data-prr-dialog'), /^Run an AI review of this pull request\?/);
     // The dialog's shadow root is closed, so focus inside it shows as its host. A modal dialog lets Tab leave for the browser's
     // own controls, which the page sees as its body: nothing behind the dialog takes focus.
     const inside = () => page.evaluate(() => document.activeElement === document.body || document.activeElement?.hasAttribute('data-prr-confirm') === true);
@@ -269,7 +243,7 @@ for (const [scheme, size] of THEMES) {
 async function panelPage(scheme, size) {
   const ctx = await launchWith(scheme);
   const worker = ctx.serviceWorkers()[0];
-  await worker.evaluate(installStub, fixture());
+  await worker.evaluate(standIn.install, fixture());
   await H.open(ctx, PR_URL, H.fixture('classic-conversation.html'));
   const tabId = await worker.evaluate(async () => (await chrome.tabs.query({ url: 'https://github.com/*' }))[0].id);
   const panel = await ctx.newPage();
@@ -368,7 +342,7 @@ for (const [scheme, size] of THEMES) {
   test('Checks tab labels: axe, focus rings and a spoken reason, ' + label(scheme, size), { skip }, async () => {
     const ctx = await launchWith(scheme);
     try {
-      await ctx.serviceWorkers()[0].evaluate(installStub, fixture());
+      await ctx.serviceWorkers()[0].evaluate(standIn.install, fixture());
       const page = await H.open(ctx, PR_URL + '/checks', H.fixture('checks-jobs.html').replace('__MODE__', scheme));
       await page.setViewportSize(size);
       await page.waitForFunction(() => document.documentElement.dataset.prrCheckNotesState === 'on', null, { timeout: 10000 });

@@ -58,11 +58,26 @@
           if (onState) onState(reply.job_state);
           if (ENDED.includes(reply.job_state)) return reply;
         }
-        await sleep(1000);
+        // slower while the job waits its turn, and slower still when nobody is looking
+        await sleep(root.document && root.document.hidden ? 5000 : reply.ok && reply.job_state === 'waiting' ? 3000 : 1000);
       }
     }
     return { available, start, wait, cancel, find };
   }
 
-  root.PRR_AI = Object.assign({ request, client }, client(viaWorker));
+  // runs at most `max` of the tasks given to it at once, the rest in order
+  function limit(max) {
+    let open = 0;
+    const waiting = [];
+    const next = () => {
+      if (open >= max || !waiting.length) return;
+      const { task, done, fail } = waiting.shift();
+      open++;
+      Promise.resolve().then(task).then(done, fail).finally(() => { open--; next(); });
+    };
+    return (task) => new Promise((done, fail) => { waiting.push({ task, done, fail }); next(); });
+  }
+
+  // one queue for every "all" button, so that the helper's own queue is never filled
+  root.PRR_AI = Object.assign({ request, client, limit, bulk: limit(6) }, client(viaWorker));
 })(typeof self === 'undefined' ? globalThis : self);

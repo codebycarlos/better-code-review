@@ -74,10 +74,10 @@ def pages(query, slug, pr, field):
 def row(node, viewer, extra):
     body = node.get("body") or ""
     author = (node.get("author") or {}).get("login") or ""
-    mark = gc.parse_marker(body)
+    mark = gc.parse_marker(body) if author == viewer else None
     out = {"id": node.get("databaseId"), "node_id": node.get("id") or "", "author": author, "mine": author == viewer,
            "pending": (node.get("pullRequestReview") or {}).get("state") == "PENDING",
-           "body": gc.strip_marker(body), "ai": bool(gc.MARK.search(body))}
+           "body": gc.strip_marker(body), "ai": author == viewer and bool(gc.MARK.search(body))}
     if node.get("diffHunk"):
         out["hunk"] = node["diffHunk"][-HUNK_MAX:]
     if mark:
@@ -210,8 +210,8 @@ def words(text):
     return "\n".join(line.rstrip() for line in str(text or "").replace("\r\n", "\n").split("\n")).strip()
 
 
-def on_github(node_id):
-    """(state, body) of one comment on a fresh read: ok, gone, not-yours or submitted."""
+def on_github(node_id, slug, pr):
+    """(state, body) of one comment on a fresh read: ok, gone, elsewhere (another pull request), not-yours or submitted."""
     try:
         data = gc.graphql(gc.ONE, id=node_id).get("data") or {}
     except gc.GitHubError as err:
@@ -223,6 +223,9 @@ def on_github(node_id):
         return "gone", ""
     if (node.get("author") or {}).get("login") != (data.get("viewer") or {}).get("login"):
         return "not-yours", ""
+    where = node.get("pullRequest") or {}
+    if where.get("number") != pr or str((where.get("repository") or {}).get("nameWithOwner")).lower() != slug.lower():
+        return "elsewhere", ""
     if (node.get("pullRequestReview") or {}).get("state") != "PENDING":
         return "submitted", node.get("body") or ""
     return "ok", node.get("body") or ""
@@ -231,6 +234,7 @@ def on_github(node_id):
 REFUSED = {"gone": "This comment is no longer on GitHub. Your text is kept.",
            "not-yours": "Only your own pending comments can be changed.",
            "submitted": "Your review was submitted. Nothing was written.",
+           "elsewhere": "This comment is on another pull request. Nothing was written.",
            "changed": "Your comment changed after this suggestion. Nothing was written."}
 
 
@@ -249,16 +253,17 @@ def comment_update(msg):
     text = gc.strip_marker(text)
     with store.locked(file_of(slug, pr).parent):   # a second press waits here, then finds its words already there
         try:
-            state, body = on_github(node)
+            state, body = on_github(node, slug, pr)
             if state != "ok":
                 return refused(state)
             if words(gc.strip_marker(body)) != words(text):
                 if words(gc.strip_marker(body)) != words(seen):
                     return refused("changed")
                 try:
-                    gc.edit_comment(node, text)
+                    if not gc.edit_comment(node, text, lambda now: words(now) in (words(seen), words(text))):
+                        return refused("changed")
                 except gc.GitHubError as err:
-                    state = on_github(node)[0]
+                    state = on_github(node, slug, pr)[0]
                     if state != "ok":
                         return refused(state)
                     if "newer version" in str(err):
@@ -268,7 +273,7 @@ def comment_update(msg):
             raise HostError("github", "GitHub could not be reached. Your text is kept. (%s)" % str(err)[:120])
     out = {"updated": True, "node_id": node, "body": text, "status": "ready"}
     try:
-        state, body = on_github(node)
+        state, body = on_github(node, slug, pr)
         if state == "submitted":
             out["message"] = SUBMITTED_SAME_MOMENT
         if body:
@@ -280,23 +285,24 @@ def comment_update(msg):
     return out
 
 
-def saved_bodies(review):
-    """{finding id: the words its comment was added with} of one saved review, {} when it cannot be read."""
-    if not store.NAME.fullmatch(review):
-        return {}
-    try:
-        found = store.load(store.reviews_folder() / (review + ".json"))
-    except store.ReviewError:
-        return {}
-    return {f["id"]: words(f.get("body")) for f in found.get("findings") or []}
+def saved_bodies(slug, pr, review):
+    """{finding id: the words its comment was added with} from the saved reviews of this pull request with that id."""
+    out = {}
+    for row in store.list_reviews(slug, pr):
+        if row["key"] != review:
+            continue
+        try:
+            found = store.load(store.reviews_folder() / (row["id"] + ".json"))
+        except store.ReviewError:
+            continue
+        for f in found.get("findings") or []:
+            out.setdefault(f["id"], set()).add(words(f.get("body")))
+    return out
 
 
-def unedited(body, review, finding, cache):
-    """Whether the words on GitHub are still the words the review saved. A nitpick is added under a line that says so."""
-    if review not in cache:
-        cache[review] = saved_bodies(review)
-    saved = cache[review].get(finding)
-    return bool(saved) and words(body) in (saved, "Nitpick\n\n" + saved)
+def unedited(body, saved):
+    """Whether the words on GitHub are still words a review saved for the finding."""
+    return bool(words(body)) and words(body) in saved
 
 
 def delete_ai(msg):
@@ -315,23 +321,26 @@ def delete_ai(msg):
         mark = one.get("marker")
         if not mark:
             continue
-        if unedited(one["body"], mark["review"], mark["finding"], cache):
-            ours.append((str(one.get("node_id") or ""), mark))
+        review = mark["review"]
+        if review not in cache:
+            cache[review] = saved_bodies(slug, pr, review)
+        saved = cache[review].get(mark["finding"], set())
+        if unedited(one["body"], saved):
+            ours.append((str(one.get("node_id") or ""), saved))
         else:
             kept += 1
     if ids is None:
         return {"ids": [node for node, _ in ours], "kept": kept}
     deleted, failed = 0, []
-    for node, mark in ours:
+    for node, saved in ours:
         if node not in ids:
             continue
         try:
-            # read once more: an edit made since the list was read keeps the comment
-            if not unedited(gc.strip_marker(gc.read_own(node)), mark["review"], mark["finding"], cache):
+            # delete_comment reads once more: an edit made since the list was read keeps the comment
+            if gc.delete_comment(node, lambda body: unedited(body, saved)):
+                deleted += 1
+            else:
                 kept += 1
-                continue
-            gc.delete_comment(node)
-            deleted += 1
         except Exception:
             failed.append(node)
     return {"deleted": deleted, "failed": failed, "kept": kept}

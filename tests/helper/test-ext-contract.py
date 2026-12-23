@@ -39,17 +39,17 @@ class TestContractVersion(unittest.TestCase):
     def test_a_newer_extension_is_told_to_run_the_installer(self):
         reply = talk({"v": 3, "op": "hello"})
         self.assertEqual((reply["ok"], reply["state"], reply["v"]), (False, "protocol", 2))
-        self.assertTrue(reply["detail"].endswith("Run ./install in the extension folder, then press Reload."), reply["detail"])
+        self.assertTrue(reply["detail"].endswith("Run ./install in the extension folder, then reload this extension on chrome://extensions."), reply["detail"])
 
     def test_an_older_extension_is_told_to_install_and_then_reload(self):
         for sent in (1, 0):
             reply = talk({"v": sent, "op": "hello"})
             self.assertEqual(reply["state"], "protocol")
-            self.assertIn("Run ./install in the extension folder, then press Reload.", reply["detail"])
+            self.assertIn("Run ./install in the extension folder, then reload this extension on chrome://extensions.", reply["detail"])
 
     def test_a_missing_version_is_told_to_install_and_then_reload(self):
         for msg in ({"op": "hello"}, {"v": True, "op": "hello"}, {"v": "2", "op": "hello"}):
-            self.assertIn("Run ./install in the extension folder, then press Reload.", talk(msg)["detail"], msg)
+            self.assertIn("Run ./install in the extension folder, then reload this extension on chrome://extensions.", talk(msg)["detail"], msg)
 
 
 if __name__ == "__main__":

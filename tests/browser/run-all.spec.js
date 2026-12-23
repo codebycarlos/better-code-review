@@ -1,4 +1,4 @@
-// The lock of tests/run-all.js: one run at a time, and a new run replaces the lock a dead run left.
+// The lock and the verdict of tests/browser/run-all.js: one run at a time, and a new run replaces the lock a dead run left.
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -60,4 +60,36 @@ test('the Chromium and Playwright the environment names win over a search', () =
   fs.writeFileSync(path.join(pkg, 'package.json'), '{}');
   assert.equal(runAll.playwrightDir({}, path.join(home, 'a', 'b')), pkg);
   assert.equal(runAll.playwrightDir({ PRR_PLAYWRIGHT: pkg + '-missing' }, home), pkg, 'a named folder that does not exist is passed over');
+});
+
+const summary = (pass, skipped, lines = []) => lines.concat('ℹ pass ' + pass, 'ℹ fail 0', 'ℹ skipped ' + skipped, '').join('\n');
+const SHOT = '﹣ dark theme (0.1ms) # set PRR_SHOTS to take screenshots';
+
+test('a run where browser tests did not run is not a pass', () => {
+  assert.equal(runAll.judge(summary(3, 0), 0).ok, true);
+  assert.equal(runAll.judge(summary(3, 1, [SHOT]), 0).ok, true, 'the screenshot test is the one allowed skip');
+  const none = runAll.judge(summary(0, 40, ['﹣ a (0ms) # no Chromium found (set PRR_CHROME)']), 0);
+  assert.equal(none.ok, false);
+  assert.match(none.line, /did not run \(no Chromium found/);
+  assert.equal(runAll.judge(summary(9, 2, [SHOT]), 0).ok, false);
+  assert.equal(runAll.judge('', 0).ok, false, 'nothing counted');
+  assert.equal(runAll.judge(summary(3, 0), 1).ok, false);
+});
+
+test('the runner has the unit tests and the review format test, and CI runs the runner', () => {
+  const files = runAll.suites();
+  const names = (list) => list.map((f) => path.basename(f));
+  assert.deepEqual(names(files.unit), fs.readdirSync(path.join(__dirname, '..', 'unit')).filter((f) => f.endsWith('.cjs')).sort());
+  assert.ok(names(files.python).includes('test_review_format.py'));
+  assert.ok(names(files.specs).includes('run-all.spec.js'));
+  const ci = fs.readFileSync(path.join(__dirname, '..', '..', '.github', 'workflows', 'ci.yml'), 'utf8');
+  assert.match(ci, /run: node tests\/browser\/run-all\.js$/m);
+});
+
+test('every test file the support files and the live check name is there', () => {
+  const root = path.join(__dirname, '..', '..');
+  const read = fs.readdirSync(__dirname).filter((f) => /\.(js|md)$/.test(f) && f !== 'run-all.spec.js');
+  const gone = read.flatMap((file) => (fs.readFileSync(path.join(__dirname, file), 'utf8').match(/\btests\/[\w/.-]+\.(js|py|md)\b/g) ?? [])
+    .filter((named) => !fs.existsSync(path.join(root, named))).map((named) => file + ': ' + named));
+  assert.deepEqual(gone, []);
 });

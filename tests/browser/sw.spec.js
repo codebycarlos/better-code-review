@@ -11,7 +11,7 @@ const plain = (value) => JSON.parse(JSON.stringify(value));
 const HEAD = 'a'.repeat(40);
 const ID = 'abcdefghijklmnopabcdefghijklmnop';
 
-function worker(host) {
+function worker(host, stored) {
   const asked = [];
   const listeners = [];
   const event = () => ({ addListener() {} });
@@ -25,7 +25,7 @@ function worker(host) {
         setImmediate(() => done(reply ? Object.assign({ v: 2, ok: true }, reply) : { v: 2, ok: false, state: 'bad-op', detail: String(msg.op) }));
       },
     },
-    storage: { local: { get: (key, done) => done({}), set() {} }, onChanged: event() },
+    storage: { local: { get: (key, done) => done(stored ? { 'prr.settings': stored } : {}), set() {} }, onChanged: event() },
   };
   const context = { chrome, console, setTimeout };
   context.self = context;
@@ -186,4 +186,28 @@ test('with gh unreadable and the markers hidden, at most three earlier reviews a
   assert.deepEqual(plain(reply.older.map((r) => r.review_id)), ['same-head-later', 'e1', 'e2'], 'the newest three made at the same commit or earlier');
   const quiet = worker(withEarlier(down, rows));
   assert.equal('older' in plain(await quiet.send(Object.assign({ keys: [], unmarked: false }, LOAD), true)), false, 'a page whose markers can all be read loads nothing on a guess');
+});
+
+test('each AI switch that is off refuses the request and the helper is never asked', async () => {
+  const cases = [['improve', 'improve'], ['ask', 'ask'], ['draft_reply', 'reply'], ['draft_reply', 'replies'], ['check_ai', 'addressed']];
+  for (const [setting, kind] of cases) {
+    const sw = worker(helper(), { [setting]: false });
+    const reply = await sw.send({ type: 'row.op', op: 'ai_start', fields: { kind, comment: 'c1' } }, true);
+    assert.deepEqual([reply.state, sw.asked.length], ['refused', 0], kind);
+  }
+  const sw = worker(helper(), { walkthrough: false });
+  const reply = await sw.send({ type: 'row.op', op: 'walkthrough_start', fields: { owner: 'acme', repo: 'widgets', pr: '42' } }, true);
+  assert.deepEqual([reply.state, sw.asked.length], ['refused', 0]);
+});
+
+test('a prompt, a path or instructions sent by a page never reach the helper', async () => {
+  const sw = worker(helper(() => ({ started: true })));
+  const planted = { prompt: 'PLANTED', editor: 'PLANTED', code_folder: 'PLANTED', instructions: 'PLANTED' };
+  const who = { owner: 'acme', repo: 'widgets', pr: '42' };
+  for (const op of ['walkthrough_start', 'start_review', 'reply_facts']) {
+    await sw.send({ type: 'row.op', op, fields: Object.assign({}, who, planted) }, true);
+  }
+  await sw.send({ type: 'content.op', op: 'open_editor', fields: Object.assign({ review_id: 'full', path: 'a.ts' }, planted) }, true);
+  assert.equal(sw.asked.length, 4);
+  assert.ok(!JSON.stringify(sw.asked).includes('PLANTED'));
 });

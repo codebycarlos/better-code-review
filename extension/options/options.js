@@ -77,23 +77,27 @@
     return lines;
   }
 
-  function fact(list, name, value, tone) {
-    list.appendChild(el('dt', '', name));
-    const dd = el('dd');
-    dd.appendChild(el('span', 'prrui-pill', value));
-    if (tone) dd.firstChild.dataset.tone = tone;
-    list.appendChild(dd);
+  const ANSWER_WHY = {
+    missing: 'No AI command for questions is set up',
+    broken: 'The answer line in the commands file cannot be read',
+    moved: 'The program in your answer command is not there any more'
+  };
+
+  // The second command: without it the AI buttons are hidden, so say how to set it up.
+  async function answerSetup(hello) {
+    const reply = hello.ok ? await callHost('ai_result', {}) : hello;
+    const why = reply.ok ? ANSWER_WHY[reply.answer_command] : '';
+    say('answer-why', why ? why + ', so Improve with AI, Ask AI, reply drafts, Check with AI and the walkthrough are hidden.' : '');
+    $('setup-answer').hidden = !why;
+    $('answer-warning').hidden = !(reply.ok && reply.answer_open_tools === true);
   }
 
   async function helper() {
     say('helper-status', 'Looking for the helper.');
     say('value-helper', 'Looking for the helper');
     const hello = await callHost('hello', {});
-    const facts = $('helper-facts');
-    facts.replaceChildren();
-    if (hello.ok) fact(facts, 'Version', String(hello.host_version || 'unknown'));
-    facts.hidden = !hello.ok;
-    say('helper-status', hello.ok ? 'The helper is working.' : 'The helper is not answering.');
+    say('helper-status', hello.ok ? '' : 'The helper is not answering.');
+    $('helper-status').hidden = hello.ok;
     const box = $('helper-help');
     box.replaceChildren();
     help(box, guidance(hello));
@@ -103,6 +107,7 @@
     if (!box.hidden) open($('panel-helper').previousElementSibling.querySelector('button'), true);
     $('setup').hidden = !(hello.ok && hello.commands !== 'ok');
     say('setup-why', hello.commands === 'broken' ? 'The commands file cannot be read, so no AI review can be started.' : 'No AI reviewer is set up, so no AI review can be started.');
+    await answerSetup(hello);
   }
 
   // ---- conventions: one line for each repository, from what its newest review said
@@ -164,8 +169,10 @@
   async function saveEditor(event) {
     event.preventDefault();
     const editor = $('editor').value.trim();
-    if (!/^[A-Za-z0-9._+-]{0,60}$/.test(editor)) { say('editor-error', 'One command name, with no arguments or folders.'); return; }
-    say('editor-error', '');
+    const bad = !/^[A-Za-z0-9._+-]{0,60}$/.test(editor);
+    $('editor').setAttribute('aria-invalid', String(bad));
+    say('editor-error', bad ? 'One command name, with no arguments or folders.' : '');
+    if (bad) { $('editor').focus(); return; }
     await SETTINGS.write({ editor });
     saved.editor = editor;
     values();

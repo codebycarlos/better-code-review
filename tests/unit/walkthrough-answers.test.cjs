@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
+require('../../extension/lib/answer-json.js');
 require('../../extension/lib/walkthrough-answers.js');
 require('../../extension/lib/walkthrough-prompt.js');
 
@@ -100,4 +101,14 @@ test('the prompt asks for the picture only when it is on', () => {
   assert.ok(text(true).includes('"picture"'));
   assert.ok(!text(false).includes('"picture"'));
   assert.ok(text(true).length <= 8000);
+});
+
+test('an answer with words around its JSON is read', () => {
+  const raw = 'Here it is.\n```json\n' + JSON.stringify({ changes: [change()] }) + '\n```';
+  assert.strictEqual(check(entry({}, { answers: [raw] })).ok, true);
+});
+
+test('the parts that could not be read are named', () => {
+  const out = check(entry({}, { answers: [JSON.stringify({ changes: [change()] }), 'I could not do it'] })).view;
+  assert.deepStrictEqual([out.unread, out.parts], [[2], 2]);
 });

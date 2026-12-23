@@ -24,17 +24,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: python3 -m unittest tests/test_review_format.py
       - name: Browser for the specs
         working-directory: extension
         run: |
           npm install
           npm install --no-save playwright axe-core
           npx playwright install --with-deps chromium
-      - name: Helper tests
-        run: |
-          status=0
-          for f in tests/helper/test-ext-*.py; do python3 "$f" || status=1; done
-          exit $status
-      - name: Browser specs
-        run: NODE_PATH="$PWD/extension/node_modules" node --test --test-reporter=spec tests/browser/*.spec.js
+      - name: Tests
+        run: node tests/browser/run-all.js

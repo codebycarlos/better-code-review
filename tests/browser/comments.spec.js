@@ -183,3 +183,173 @@ test('the same page with the roots open does hold them', { skip: S.skip }, async
     assert.strictEqual(await page.locator('.prr-note textarea').inputValue(), 'SECRET-NOTE');
   });
 });
+
+const FILES = ['classic-files-pending.html', '/files'];
+const onFiles = async (run) => withPage(await launch(), ...FILES, run, TOOLBAR);
+// the fake helper with one more answer: what start_review says, and each thing asked of the worker
+const hear = (page, started) => page.evaluate((reply) => {
+  const before = window.chrome.runtime.sendMessage;
+  window.asked = [];
+  window.chrome.runtime.sendMessage = async (m) => { window.asked.push(m.op || m.type); return m.op === 'start_review' ? reply : before(m); };
+}, started);
+const choose = async (page, name) => {
+  await page.locator('.prr-page-actions button[aria-haspopup]', { hasText: 'Actions' }).click();
+  await page.locator('.prr-menu:popover-open [role="menuitem"]', { hasText: name }).click();
+};
+const said = (page) => page.locator('.prr-page-said');
+// the dialog is in a closed root: Cancel has the focus, and its action is one Tab away
+const confirmIt = async (page) => { await page.locator('[data-prr-confirm]').waitFor({ state: 'attached' }); await page.keyboard.press('Tab'); await page.keyboard.press('Enter'); };
+const openNote = (page) => page.evaluate(() => {
+  const at = self.PRR.block.onPage()[0];
+  self.PRR.actions.items(self.PRR.block.hit(at.container)).find((item) => item.key === 'note').run();
+});
+
+test('Run AI review asks first, and Cancel starts nothing', { skip: S.skip }, async () => {
+  await onFiles(async (page) => {
+    await hear(page, { ok: true, started: true });
+    await choose(page, 'Run AI review');
+    const host = page.locator('[data-prr-confirm]');
+    await host.waitFor({ state: 'attached' });
+    await page.keyboard.press('Enter');
+    await host.waitFor({ state: 'detached' });
+    assert.ok(!(await page.evaluate(() => window.asked)).includes('start_review'));
+    await choose(page, 'Run AI review');
+    await confirmIt(page);
+    await page.waitForFunction(() => window.asked.includes('start_review'));
+    assert.match(await said(page).textContent(), /AI review started\..*Conversation tab\. Reload/);
+  });
+});
+
+test('a review that did not start says why in words, never the reason code', { skip: S.skip }, async () => {
+  await onFiles(async (page) => {
+    await hear(page, { ok: true, started: false, reason: 'some-code' });
+    await choose(page, 'Run AI review');
+    await confirmIt(page);
+    await said(page).getByText('The AI review did not start.').waitFor();
+    assert.doesNotMatch(await said(page).textContent(), /some-code/);
+  });
+});
+
+test('delete: only the counted ids go, the result says to reload, and focus lands on Actions', { skip: S.skip }, async () => {
+  await onFiles(async (page, rows) => {
+    const want = rows.filter((r, at) => at === 0).map((r) => r.node_id);
+    await choose(page, 'Delete all AI comments');
+    await confirmIt(page);
+    await said(page).getByText('1 deleted. Reload the page to see it on GitHub.').waitFor();
+    assert.deepStrictEqual(await page.evaluate(() => window.fake.deletes), [want]);
+    await page.waitForTimeout(400);
+    assert.strictEqual(await page.evaluate(focused), 'Actions');
+  });
+});
+
+test('a note keeps what was typed through a redraw, then says it saved and takes focus back to the comment', { skip: S.skip }, async () => {
+  await onFiles(async (page) => {
+    await openNote(page);
+    const box = page.locator('.prr-note textarea');
+    await box.fill('half a thought');
+    await page.evaluate(() => self.PRR.block.redraw());
+    await page.locator('[data-prr-block] button', { hasText: 'Set status' }).first().click();
+    await page.locator('.prr-menu:popover-open [role="menuitem"]', { hasText: 'Improve' }).click();
+    await page.waitForFunction(() => window.fake.saved.length === 1);
+    assert.strictEqual(await box.inputValue(), 'half a thought');
+    await page.getByRole('button', { name: 'Save note' }).click();
+    await page.locator('[data-prr-block] [role="status"]', { hasText: 'Note saved' }).waitFor({ state: 'attached' });
+    assert.ok(await page.evaluate(() => document.activeElement !== document.body), 'focus is not dropped');
+  });
+});
+
+test('focusBack: the named button of the block, or the comment\'s three dots', { skip: S.skip }, async () => {
+  await withPage(await launch(), 'react-menu-files.html', '/changes', async (page, rows) => {
+    const id = rows[0].node_id;
+    await page.evaluate((node) => self.PRR.block.focusBack(node, 'check'), id);
+    const label = () => page.evaluate(() => { let n = document.activeElement; while (n.shadowRoot && n.shadowRoot.activeElement) n = n.shadowRoot.activeElement; return n.dataset.act || n.dataset.testid || n.tagName; });
+    assert.strictEqual(await label(), 'comment-header-hamburger');
+  });
+});
+
+test('an extension reload is told apart from a helper that is missing', { skip: S.skip }, async () => {
+  await onFiles(async (page) => {
+    const got = await page.evaluate(() => {
+      window.chrome.runtime.sendMessage = async () => { throw new Error('Extension context invalidated.'); };
+      return self.PRR.block.ask({ type: 'row.op' });
+    });
+    assert.strictEqual(got.detail, 'The extension was reloaded.');
+  });
+});
+
+test('a comment the helper does not know is asked about once, not every time', { skip: S.skip }, async () => {
+  await onFiles(async (page) => {
+    await hear(page);
+    const reads = await page.evaluate(async () => {
+      window.fake.rows = window.fake.rows.slice(1);
+      self.PRR.block.reset();
+      let now = Date.now();
+      Date.now = () => now;
+      for (let turn = 0; turn < 3; turn += 1) { await self.PRR.block.apply(self.PRR.anchors.pageContext()); now += 20000; }
+      return window.asked.filter((op) => op === 'pr_comments').length;
+    });
+    assert.strictEqual(reads, 2);
+  });
+});
+
+test('Address takes the AI review comments of your own pull request, one a thread, and leaves resolved ones', { skip: S.skip }, async () => {
+  await onFiles(async (page) => {
+    const got = await page.evaluate(() => {
+      const row = (node_id, more) => Object.assign({ node_id, thread: node_id, author: 'me', mine: true, pending: false, ai: true, resolved: false }, more);
+      const data = { viewer: 'me', author: 'me', comments: [row('a'), row('b', { thread: 'a' }), row('c', { resolved: true }), row('d', { pending: true, mine: false }), row('e', { ai: false })] };
+      return self.PRR.block.toAddress(data).map((r) => r.node_id);
+    });
+    assert.deepStrictEqual(got, ['a']);
+  });
+});
+
+test('a menu row is named by its label and described by its hint, and the editor tabs own a panel', { skip: S.skip }, async () => {
+  await onFiles(async (page) => {
+    await page.locator('.prr-page-actions button[aria-haspopup]', { hasText: 'Actions' }).click();
+    const row = page.locator('.prr-menu:popover-open [role="menuitem"]').first();
+    const named = await row.evaluate((n) => n.getRootNode().getElementById(n.getAttribute('aria-labelledby'))?.textContent);
+    assert.match(named || '', /^Delete all AI comments/);
+    const tabs = await page.evaluate(() => {
+      const box = self.PRRUI.textbox.build ? self.PRRUI.textbox.build({ label: 'Text', value: '' }) : null;
+      if (!box) return null;
+      const panel = box.root.querySelector('[role="tabpanel"]'), tab = box.root.querySelector('[role="tab"]');
+      return [tab.getAttribute('aria-controls') === panel.id, panel.getAttribute('aria-labelledby') === tab.id];
+    });
+    assert.deepStrictEqual(tabs, [true, true]);
+  });
+});
+
+test('Next comment on a comment the diff no longer draws says where it is', { skip: S.skip }, async () => {
+  await onFiles(async (page, rows) => {
+    await page.evaluate(async (list) => {
+      window.fake.rows = list.concat([Object.assign({}, list[0], { id: 999, node_id: 'gone', thread: 'Tgone', path: 'src/nowhere.ts', line: 1 })]);
+      window.fake.data[list[0].node_id] = { status: 'addressed' };
+      self.PRR.block.reset();
+      await self.PRR.block.apply(self.PRR.anchors.pageContext());
+      self.PRR.block.redraw();
+    }, rows);
+    await page.getByRole('button', { name: 'Next comment' }).click();
+    await said(page).getByText('This comment is on an older version of the code.').waitFor();
+    assert.strictEqual(await said(page).getByRole('button', { name: 'See it on Conversation' }).count(), 1);
+  });
+});
+
+test('Copied holds the button\'s width, and a long unbroken convention title is not cut at 360 wide', { skip: S.skip }, async () => {
+  await onFiles(async (page) => {
+    await page.setViewportSize({ width: 360, height: 700 });
+    const got = await page.evaluate(async () => {
+      const UI = self.PRRUI;
+      const copy = UI.copyPrompt.forAll({ waiting: 2 }, { copy: async () => true });
+      const held = UI.commentBlock.convention({ aiReview: true, kind: 'pending', convention: { title: 'a'.repeat(200), text: 'x' } }, false);
+      const host = UI.shadow('div', 'prr-block', held, copy.root).host;
+      host.style.cssText = 'display: block; width: 320px';
+      document.body.prepend(host);
+      const width = () => copy.menu.button.getBoundingClientRect().width;
+      const before = width();
+      await copy.run('reply');
+      const title = held.querySelector('strong');
+      return { before, after: width(), cut: title.getBoundingClientRect().right > held.getBoundingClientRect().right };
+    });
+    assert.deepStrictEqual([got.after, got.cut], [got.before, false]);
+  });
+});

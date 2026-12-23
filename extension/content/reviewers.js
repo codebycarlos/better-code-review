@@ -35,7 +35,10 @@
     } catch (e) { return failure; }
   }
 
-  const words = (reply) => (reply.state === 'protocol' ? PRR.contract.protocolWords(reply) : WORDS[reply.state]) ?? PRR.clean(reply.detail, 200);
+  const words = (reply) => {
+    if (/extension was reloaded/i.test(reply.detail)) return 'Reload this page to finish the update.';
+    return (reply.state === 'protocol' ? PRR.contract.protocolWords(reply) : WORDS[reply.state]) ?? PRR.clean(reply.detail, 200);
+  };
 
   function remove() {
     if (mounted.row) mounted.row.destroy();

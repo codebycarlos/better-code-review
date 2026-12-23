@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Runs every test of the plugin, one run at a time on this machine: the extension specs, then the Python tests.
-// Usage: node tests/run-all.js [--specs-only | --python-only]. The extension README says what it locks and removes.
+// Runs every test, one run at a time on this machine: the browser specs, the unit tests, then the Python tests. CI runs this too.
+// Usage: node tests/browser/run-all.js [--specs-only | --python-only]
 'use strict';
 const fs = require('node:fs');
 const os = require('node:os');
@@ -47,7 +47,7 @@ function playwrightDir(env, cwd) {
   return [env.PRR_PLAYWRIGHT].concat(near).filter(Boolean).find((dir) => fs.existsSync(path.join(dir, 'package.json'))) ?? '';
 }
 const BINARIES = [['chrome-mac-arm64', 'Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing'],
-  ['chrome-mac', 'Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing'], ['chrome-mac', 'Chromium.app/Contents/MacOS/Chromium'], ['chrome-linux', 'chrome']];
+  ['chrome-mac', 'Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing'], ['chrome-mac', 'Chromium.app/Contents/MacOS/Chromium'], ['chrome-linux', 'chrome'], ['chrome-linux64', 'chrome']];
 function chromePath(env, home) {
   if (env.PRR_CHROME) return env.PRR_CHROME;
   const caches = [path.join(home, 'Library', 'Caches', 'ms-playwright'), path.join(home, '.cache', 'ms-playwright')].filter((dir) => fs.existsSync(dir));
@@ -62,18 +62,31 @@ function step(name, command, args, options) {
   if (!ok) console.log(out.split('\n').slice(-60).join('\n'));
   return { name, ok, out };
 }
-function specs(env) {
-  const files = fs.readdirSync(__dirname).filter((f) => f.endsWith('.spec.js')).sort().map((f) => path.join(__dirname, f));
-  const ran = step('extension specs', process.execPath, ['--test', '--test-concurrency=2'].concat(files), { cwd: EXT, env });
-  const count = (word) => Number((new RegExp('^. ' + word + ' (\\d+)$', 'm').exec(ran.out) ?? [0, 0])[1]);
-  const skipped = /Playwright is not installed|no Chromium found/.exec(ran.out);
-  console.log('extension specs: ' + count('pass') + ' passed, ' + count('fail') + ' failed, ' + count('skipped') + ' skipped' + (skipped ? ' (' + skipped[0] + ')' : ''));
-  return [ran];
+const testsIn = (folder, pattern) => fs.readdirSync(path.join(PLUGIN, 'tests', folder)).filter((f) => pattern.test(f)).sort().map((f) => path.join(PLUGIN, 'tests', folder, f));
+function suites() {
+  return { specs: testsIn('browser', /\.spec\.js$/), unit: testsIn('unit', /\.test\.cjs$/),
+    python: testsIn('helper', /^test-.*\.py$/).concat(path.join(PLUGIN, 'tests', 'test_review_format.py')) };
+}
+
+// the screenshot test is the one skip allowed: any other means a test did not run, and node still exits 0
+const ALLOWED_SKIP = /# set PRR_SHOTS to take screenshots$/gm;
+function judge(out, status) {
+  const count = (word) => Number((new RegExp('^. ' + word + ' (\\d+)$', 'm').exec(out) ?? [0, 0])[1]);
+  const passed = count('pass'), failed = count('fail'), skipped = count('skipped');
+  const unexpected = skipped - (out.match(ALLOWED_SKIP) ?? []).length;
+  const why = /Playwright is not installed|no Chromium found|axe[- ]core[^\n]*/.exec(out);
+  return { ok: status === 0 && passed > 0 && unexpected <= 0,
+    line: passed + ' passed, ' + failed + ' failed, ' + skipped + ' skipped' + (unexpected > 0 ? ': ' + unexpected + ' did not run' + (why ? ' (' + why[0] + ')' : '') : '') };
+}
+function nodeTests(name, files, env) {
+  const ran = step(name, process.execPath, ['--test', '--test-reporter=spec', '--test-concurrency=2'].concat(files), { cwd: EXT, env });
+  const verdict = judge(ran.out, ran.ok ? 0 : 1);
+  console.log(name + ': ' + verdict.line);
+  return { ...ran, ok: verdict.ok };
 }
 function python(env) {
-  const files = fs.readdirSync(path.join(PLUGIN, 'tests', 'helper')).filter((f) => /^test-.*\.py$/.test(f)).filter((f) => f !== 'test-ext-browser.py').sort();
-  const ran = files.map((f) => step('python ' + f, 'python3', ['-W', 'ignore', '-I', path.join(PLUGIN, 'tests', 'helper', f)], { cwd: PLUGIN, env }));
-  console.log('python tests: ' + ran.filter((r) => r.ok).length + ' of ' + ran.length + ' files passed (test-ext-browser.py left out: the specs ran above)');
+  const ran = suites().python.map((f) => step('python ' + path.basename(f), 'python3', ['-W', 'ignore', '-I', f], { cwd: PLUGIN, env }));
+  console.log('python tests: ' + ran.filter((r) => r.ok).length + ' of ' + ran.length + ' files passed');
   return ran;
 }
 
@@ -91,11 +104,15 @@ function main(argv) {
   const env = { ...process.env, TMPDIR: scratch, PR_REVIEW_NO_CLIPBOARD: '1', REVIEW_SETTINGS_FILE: path.join(scratch, 'review-settings.json'),
     PRR_PLAYWRIGHT: playwrightDir(process.env, process.cwd()), PRR_CHROME: chromePath(process.env, os.homedir()) };
   console.log('Playwright: ' + (env.PRR_PLAYWRIGHT ? env.PRR_PLAYWRIGHT : 'not found, set PRR_PLAYWRIGHT') + '\nChromium: ' + (env.PRR_CHROME ? env.PRR_CHROME : 'not found, set PRR_CHROME'));
-  const ran = (argv.includes('--python-only') ? [] : specs(env)).concat(argv.includes('--specs-only') ? [] : python(env));
+  const files = suites(), only = (name) => argv.includes('--' + name + '-only');
+  const ran = [];
+  if (!only('python')) ran.push(nodeTests('browser specs', files.specs, env));
+  if (!only('python') && !only('specs')) ran.push(nodeTests('unit tests', files.unit, env));
+  if (!only('specs')) ran.push(...python(env));
   const failed = ran.filter((r) => !r.ok).map((r) => r.name);
   console.log(failed.length ? 'FAILED: ' + failed.join(', ') : 'all passed');
   return failed.length ? 1 : 0;
 }
 
 if (require.main === module) process.exit(main(process.argv.slice(2)));
-module.exports = { LOCK_NAME, REFUSED, alive, lock, unlock, playwrightDir, chromePath };
+module.exports = { LOCK_NAME, REFUSED, alive, lock, unlock, playwrightDir, chromePath, suites, judge };

@@ -180,3 +180,29 @@ test('as shipped, a script of the page cannot read a suggestion', { skip: S.skip
     assert.ok(!(seen.text + seen.boxes).includes('SECRET-SUGGESTION'));
   }, { from: shipped });
 });
+
+it('an update that went public says so without also saying still pending', {}, async (page) => {
+  await page.evaluate(() => { window.fake.update = { ok: true, updated: true, message: 'You submitted the review, so this edit is public.' }; });
+  await suggested(page);
+  await press(page, 'Update comment');
+  await panel(page).getByText('Comment updated.', { exact: true }).waitFor();
+  assert.doesNotMatch(await panel(page).textContent(), /Still pending/);
+});
+
+it('Improve all starts six jobs and the rest wait their turn', { mine: 1 }, async (page) => {
+  await page.evaluate(() => {
+    const rows = window.fake.rows;
+    for (let i = rows.length; i < 9; i++) rows.push(Object.assign({}, rows[0], { id: 5000 + i, node_id: 'X' + i, thread: 'TX' + i }));
+    rows.forEach((r) => Object.assign(r, { pending: true, mine: true }));
+    window.fake.data = Object.fromEntries(rows.map((r) => [r.node_id, { status: 'improve' }]));
+    self.PRR.block.reset();
+    self.PRR.loop.schedule();
+  });
+  await page.waitForTimeout(1000);
+  await page.evaluate(() => self.PRR.ai.improveAll());
+  await started(page, 6);
+  await page.waitForTimeout(500);
+  assert.strictEqual(await page.evaluate(() => Object.keys(window.fake.jobs).length), 6);
+  await finish(page, 'job1', { comment: SUGGESTION });
+  await started(page, 7);
+});

@@ -61,7 +61,7 @@ function installStub(fx) {
       list_reviews: () => ok({ pick: 'rev-1', reviews: [{ id: 'rev-1', owner: 'acme', repo: 'widgets', pr: '42', head_sha: f.head, created_at: '2026-12-20T10:00:00Z', findings: 0 }] }),
       get_review: () => ok({ review: rev, verdict: { decision: 'Comment', counts: {} }, findings: [], next: null, total: 0, skipped: 0, coverage: f.coverage }),
       pending_comments: () => ok({ key: 'k', comments: [], unavailable: '' }),
-      get_part: () => ok({ review: rev, part: msg.part, data: f.parts[msg.part] ?? {}, rows_key: null, next: null, total: 0 }),
+      get_part: () => ok({ review: rev, part: msg.part, data: f.parts[msg.part] ?? { checks: [{ name: 'Bug check', state: 'clean', note: '', titles: [] }], conventions: { state: 'none' } }, rows_key: null, next: null, total: 0 }),
       settings: () => ok({ features: [{ key: 'detailed_walkthrough', value: true }] }),
       pr_checks: () => ok(f.checks),
       review_status: () => ok(f.status),

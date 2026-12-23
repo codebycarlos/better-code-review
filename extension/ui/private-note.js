@@ -4,7 +4,7 @@
   'use strict';
   const UI = (root.PRRUI = root.PRRUI || {});
   if (UI.privateNote) return;
-  const { el, icon, id, announcer } = UI.kit;
+  const { el, icon, id } = UI.kit;
 
   function build(data, on) {
     const titleId = id('prr-note');
@@ -12,7 +12,6 @@
     const editor = UI.textbox.build({ labelledby: titleId, describedby: helpId, placeholder: 'Note', value: data.text });
     const field = editor.field;
 
-    const said = announcer();
     const failed = el('div', {});
     const fail = () => failed.replaceChildren(UI.notice.build({ text: UI.notice.WORDS.note }).root);
     const close = el('button', { type: 'button', class: 'prr-button prr-button-icon prr-button-quiet', 'aria-label': 'Close private note' }, icon('x'));
@@ -23,7 +22,7 @@
     save.addEventListener('click', async () => {
       failed.replaceChildren();
       const done = await Promise.resolve(on.save(field.value)).catch(() => false);
-      if (done) said.say('Note saved'); else fail();
+      if (!done) fail();
     });
     if (data.error) fail();
 
@@ -31,7 +30,7 @@
       el('div', { class: 'prr-note-head' }, el('strong', { id: titleId }, 'Private note'), el('span', { class: 'prr-muted' }, 'Only you see this'), close),
       editor.root,
       el('p', { class: 'prr-muted prr-help', id: helpId }, 'Included when you use Copy prompt on this comment.'),
-      failed, el('div', { class: 'prr-actions' }, cancel, save), said.node);
+      failed, el('div', { class: 'prr-actions' }, cancel, save));
     return { root: box, field };
   }
 

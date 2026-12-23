@@ -149,13 +149,38 @@ class Saving(Base):
 class DeleteAll(Base):
     def setUp(self):
         Base.setUp(self)
-        self.saved = {"f1": "first words", "f2": "second words", "f3": "third words", "f4": "a small thing"}
-        patch = threads.saved_bodies
-        self.addCleanup(lambda: setattr(threads, "saved_bodies", patch))
-        threads.saved_bodies = lambda review: self.saved
+        self.save("acme-widgets-7-20260101", {"f1": "first words", "f2": "second words", "f3": "third words", "f4": "a small thing"})
         self.all = [comment(1, "first words\n\n" + MARK % "f1"), comment(2, "I changed this\n\n" + MARK % "f2"),
-                    comment(3, "typed by me"), comment(4, "Nitpick\n\na small thing\n\n" + MARK % "f4")]
+                    comment(3, "typed by me"), comment(4, "a small thing\n\n" + MARK % "f4")]
         self.world(self.all)
+
+    def save(self, name, bodies, pr=7, rid="rev-1"):
+        folder = store.reviews_folder()
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / (name + ".json")).write_text(json.dumps({
+            "format": 1, "id": rid, "pr": "https://github.com/acme/widgets/pull/%d" % pr, "head_sha": "a" * 40,
+            "created_at": "2026-01-01T00:00:00Z", "state": "done", "findings": [{"id": k, "body": v} for k, v in bodies.items()]}))
+
+    def test_a_review_of_another_pull_request_with_the_same_id_is_not_read(self):
+        self.save("acme-widgets-7-20260101", {}, pr=8)
+        self.assertEqual(self.ask("delete_ai"), {"ids": [], "kept": 3})
+
+    def test_a_marker_typed_by_somebody_else_is_not_an_ai_comment(self):
+        self.world([comment(1, "theirs\n\n" + MARK % "f1", pending=False, user="bo")])
+        first = self.ask("pr_comments")["comments"][0]
+        self.assertEqual((first["ai"], "finding" in first), (False, False))
+
+    def test_a_comment_submitted_after_the_list_was_read_is_not_deleted(self):
+        real = threads.gc.read_pending
+        self.addCleanup(setattr, threads.gc, "read_pending", real)
+
+        def then_submit(slug, pr):
+            out = real(slug, pr)
+            self.world([dict(c, pending=False) for c in self.all])
+            return out
+        threads.gc.read_pending = then_submit
+        out = self.ask("delete_ai", ids=["PRRC_1"])
+        self.assertEqual((out["deleted"], out["failed"], self.deleted()), (0, ["PRRC_1"], []))
 
     def test_the_count_leaves_out_typed_and_edited_comments_and_writes_nothing(self):
         self.assertEqual(self.ask("delete_ai"), {"ids": ["PRRC_1", "PRRC_4"], "kept": 1})
@@ -177,7 +202,7 @@ class DeleteAll(Base):
         self.assertEqual(self.ask("delete_ai", ids=["PRRC_1", "PRRC_4"])["failed"], ["PRRC_1"])
 
     def test_without_the_saved_review_every_ai_comment_is_kept(self):
-        threads.saved_bodies = lambda review: {}
+        (store.reviews_folder() / "acme-widgets-7-20260101.json").unlink()
         self.assertEqual(self.ask("delete_ai"), {"ids": [], "kept": 3})
 
 

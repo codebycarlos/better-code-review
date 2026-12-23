@@ -4,7 +4,7 @@
   'use strict';
   // One sentence for a contract mismatch that says what to do.
   function protocolWords() {
-    return 'The extension and its helper are different versions. Run ./install in the extension folder, then press Reload.';
+    return 'The extension and its helper are different versions. Run ./install in the extension folder, then reload this extension on chrome://extensions.';
   }
   root.PRR_CONTRACT = Object.freeze({
     protocolWords,
@@ -13,8 +13,7 @@
     message: Object.freeze({ LOAD: 'review.load', PART: 'review.part', CONTENT_OP: 'content.op', ROW_OP: 'row.op', OPEN_OPTIONS: 'open.options', PANEL_OP: 'panel.op' }),
     // Service worker -> helper (chrome.runtime.sendNativeMessage).
     op: Object.freeze({ HELLO: 'hello', LIST_REVIEWS: 'list_reviews', GET_REVIEW: 'get_review', GET_PART: 'get_part', PENDING_COMMENTS: 'pending_comments',
-                         NOTE: 'note', PROMPT_TEXT: 'prompt_text', OPEN_EDITOR: 'open_editor',
-                         ALL_REVIEWS: 'all_reviews', ARCHIVE: 'archive', PR_STATE: 'pr_state',
+                         OPEN_EDITOR: 'open_editor',
                          START_REVIEW: 'start_review', CANCEL_REVIEW: 'cancel_review', REVIEW_STATUS: 'review_status', GITHUB_INFO: 'github_info',
                          PR_CHECKS: 'pr_checks',
                          PR_COMMENTS: 'pr_comments', COMMENT_SAVE: 'comment_save', DELETE_AI: 'delete_ai',

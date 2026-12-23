@@ -105,3 +105,31 @@ test('as shipped, a script of the page cannot read an answer', { skip: S.skip, t
     assert.ok(!(seen.text + seen.boxes).includes('SECRET-ANSWER'));
   }, { from: shipped });
 });
+
+const active = (page) => page.evaluate(() => { let a = document.activeElement; while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement; return [a.tagName, a.getAttribute('data-at'), a.getAttribute('aria-label')]; });
+
+it('the field you type in stays, with the cursor, while an answer arrives', {}, async (page) => {
+  await open(page);
+  await ask(page, 'First?');
+  await field(page).fill('next words');
+  await field(page).evaluate((el) => el.setSelectionRange(4, 4));
+  const was = await field(page).elementHandle();
+  await finish(page, 'job1', { answer: 'Yes.' });
+  await panel(page).getByText('Yes.').waitFor();
+  assert.strictEqual(await was.evaluate((el) => el.isConnected && el.selectionStart), 4);
+  assert.strictEqual(await field(page).inputValue(), 'next words');
+  assert.strictEqual((await active(page))[1], 'question');
+  await field(page).press('Enter');
+  await started(page, 2);
+});
+
+it('Copy is announced, a reference that does not check out is said, and Close puts focus back', {}, async (page) => {
+  await open(page);
+  await ask(page, 'Where?');
+  await finish(page, 'job1', { answer: 'At src/a.ts:12 and src/a.ts:99.' }, SUPPLIED);
+  await panel(page).getByText('One reference could not be checked.').waitFor();
+  await panel(page).getByRole('button', { name: 'Copy' }).click();
+  await page.locator('[data-prr-block] [role="status"]').filter({ hasText: 'Copied' }).first().waitFor({ state: 'attached' });
+  await panel(page).getByRole('button', { name: 'Close' }).click();
+  assert.strictEqual((await active(page))[0] === 'BODY', false);
+});

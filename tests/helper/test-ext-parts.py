@@ -63,41 +63,12 @@ class Base(unittest.TestCase):
         self.path.write_text(json.dumps(review))
 
 
-class TestSummary(Base):
-    def test_verdict_text_and_counts(self):
-        got = ask("summary")
-        self.assertTrue(got["ok"], got)
-        data = got["data"]
-        self.assertEqual((data["decision"], data["total"], data["head_sha"]), ("Request changes", 2, SHA1))
-        self.assertEqual(data["text"], REVIEW["summary"])
-        self.assertEqual(data["severities"], {"Unrated": 2})
-        self.assertEqual(got["review"]["id"], ID)
-        self.assertIsNone(got["next"])
-
-    def test_every_verdict_and_none(self):
-        for given, shown in (("approve", "Approve"), ("comment", "Comment")):
-            self.edit(lambda r: r.update(verdict=given))
-            self.assertEqual(ask("summary")["data"]["decision"], shown)
-        self.edit(lambda r: r.pop("verdict"))
-        self.assertEqual(ask("summary")["data"]["decision"], "")
-
-    def test_text_is_cut(self):
-        self.edit(lambda r: r.update(summary="x" * 9000))
-        self.assertLessEqual(len(ask("summary")["data"]["text"]), 4000)
-
-
-class TestChecked(Base):
-    def test_rules_files_and_what_was_not_checked(self):
-        data = ask("checked")["data"]
-        self.assertEqual((data["conventions"]["ran"], data["conventions"]["rules"]), (True, 12))
-        self.assertEqual(data["files_not_read"], [{"path": "bun.lock", "reason": "Lockfile, generated"}])
-        self.assertEqual((data["files_read"], data["files_total"]), (19, 20))
-        self.assertEqual(data["checks_not_run"], [{"type": "visual-check", "reason": "No browser"}])
-        self.assertEqual(data["rules"], [])
-
-    def test_a_review_with_no_rules(self):
-        self.edit(lambda r: r.pop("conventions"))
-        self.assertIsNone(ask("checked")["data"]["conventions"])
+class TestTab(Base):
+    def test_checks_conventions_and_files_as_the_file_wrote_them(self):
+        data, _ = whole_part("tab")
+        self.assertEqual([(c["name"], c["state"], c["note"]) for c in data["checks"]], [("eslint", "ran", ""), ("visual-check", "skipped", "No browser")])
+        self.assertEqual(data["conventions"], {"state": "used", "note": ""})
+        self.assertEqual(data["files"], {"total": 20, "not_read": [{"path": "bun.lock"}]})
 
 
 class TestLimits(Base):
@@ -113,17 +84,17 @@ class TestLimits(Base):
 
     def test_a_bad_offset(self):
         for offset in (-1, "0", True, 100000):
-            self.assertEqual(ask("checked", offset=offset)["state"], "bad-message", offset)
+            self.assertEqual(ask("tab", offset=offset)["state"], "bad-message", offset)
 
     def test_an_unreadable_newer_too_big_or_linked_file(self):
         for content in ("{not json", json.dumps(dict(REVIEW, format=2)), " " * (5 * 1024 * 1024) + json.dumps(REVIEW)):
             self.path.write_text(content)
-            self.assertEqual(ask("summary")["state"], "review-unreadable", content[:20])
+            self.assertEqual(ask("tab")["state"], "review-unreadable", content[:20])
         other = self.home / "other.json"
         other.write_text(json.dumps(REVIEW))
         self.path.unlink()
         self.path.symlink_to(other)
-        self.assertEqual(ask("summary")["state"], "review-missing")
+        self.assertEqual(ask("tab")["state"], "review-missing")
 
 
 class TestRefusals(Base):
@@ -135,16 +106,16 @@ class TestRefusals(Base):
 
     def test_only_the_extension_and_github_may_ask(self):
         for caller in (None, "", "page", 7):
-            msg = {"v": 2, "op": "get_part", "review_id": ID, "part": "summary", "caller": caller}
+            msg = {"v": 2, "op": "get_part", "review_id": ID, "part": "tab", "caller": caller}
             self.assertEqual(ext_host.answer(msg)["state"], "not-allowed")
-        msg = {"v": 2, "op": "get_part", "review_id": ID, "part": "summary"}
+        msg = {"v": 2, "op": "get_part", "review_id": ID, "part": "tab"}
         self.assertEqual(ext_host.answer(msg)["state"], "not-allowed")
         for caller in ("github", "extension"):
-            self.assertTrue(ask("summary", caller=caller)["ok"])
+            self.assertTrue(ask("tab", caller=caller)["ok"])
 
     def test_a_missing_review_and_a_path_in_the_name(self):
         for name in ("nothing-here", "../etc/passwd", "", None):
-            msg = {"v": 2, "op": "get_part", "caller": "extension", "review_id": name, "part": "summary"}
+            msg = {"v": 2, "op": "get_part", "caller": "extension", "review_id": name, "part": "tab"}
             self.assertEqual(ext_host.answer(msg)["state"], "review-missing")
 
     def test_the_helper_finds_the_request_by_itself(self):

@@ -6,7 +6,7 @@
   const A = PRR.anchors, H = A.header, UI = self.PRRUI;
   const { el } = UI.kit;
   const P = (PRR.pageActions = {});
-  let bar = null, strip = null, signature = '', stripSignature = '', at = '';
+  let bar = null, actionsButton = null, strip = null, signature = '', stripSignature = '', at = '';
   const said = el('div', { class: 'prr-page-said' });
 
   const say = (tone, text, action) => said.replaceChildren(UI.notice.build({ tone, text, action }).root);
@@ -19,19 +19,33 @@
     const n = counted.ids.length;
     if (!n) { say('muted', 'There are no AI comments to delete.'); return; }
     const kept = counted.kept ? 'Comments you wrote or edited stay. ' + counted.kept + ' AI ' + (counted.kept === 1 ? 'comment stays' : 'comments stay') + ' because you edited ' + (counted.kept === 1 ? 'it.' : 'them.') : 'Comments you wrote or edited stay.';
-    await UI.confirm.ask({ title: 'Delete ' + n + ' AI ' + (n === 1 ? 'comment' : 'comments') + '?', lines: [kept, 'You cannot undo this.'], confirmLabel: 'Delete ' + comments(n), danger: true, run: () => remove(ctx, counted.ids) });
+    const pressed = await UI.confirm.ask({ title: 'Delete ' + n + ' AI ' + (n === 1 ? 'comment' : 'comments') + '?', lines: [kept, 'You cannot undo this.'], confirmLabel: 'Delete ' + comments(n), danger: true, run: () => remove(ctx, counted.ids) });
+    if (pressed) focusAfter();
+  }
+  // the dialog's opener was redrawn with the bar
+  function focusAfter() {
+    if (actionsButton && actionsButton.isConnected) { actionsButton.focus(); return; }
+    said.setAttribute('tabindex', '-1');
+    said.focus();
   }
   async function remove(ctx, ids) {
     const done = await PRR.block.ask(PRR.contract.op.DELETE_AI, fields(ctx, { ids }));
     if (!done.ok) { say('danger', UI.errors.words(done)); return; }
     await PRR.block.refresh();
     if (done.failed.length) say('danger', done.deleted + ' deleted. ' + done.failed.length + ' could not be deleted.', { label: 'Try again', onSelect: () => remove(ctx, done.failed) });
-    else say('success', done.deleted + ' deleted.');
+    else say('success', done.deleted + ' deleted. Reload the page to see it on GitHub.');
   }
   async function runReview(ctx, more, note) {
+    if (!more) {
+      const { data, reviewed } = PRR.block.state();
+      const input = { info: { state: data.state, own: data.viewer === data.author } };
+      const view = { key: reviewed && !(PRR.reply && PRR.reply.offers().moved) ? 'reviewed' : '' };
+      if (!(await UI.confirm.ask({ title: 'Start an AI review of this pull request?', lines: UI.reviewerState.confirmLines(input, view), confirmLabel: 'Review', opener: actionsButton }))) return;
+    }
     const reply = await PRR.block.ask(PRR.contract.op.START_REVIEW, fields(ctx, more));
     if (!reply.ok) say('danger', UI.errors.words(reply));
-    else say(reply.started ? 'success' : 'danger', reply.started ? 'AI review started.' + (note ? ' ' + note : '') : reply.message || reply.reason || 'The AI review did not start.');
+    else if (reply.started) say('success', 'AI review started.' + (note ? ' ' + note : '') + (ctx.onFiles ? ' Follow it under Reviewers on the Conversation tab. Reload when it ends to see the comments.' : ''));
+    else say('danger', (['prompt', 'no-clone', 'moved'].includes(reply.reason) && reply.message ? PRR.clean(reply.message, 300) : (UI.reviewerRefused || {})[reply.reason]) ?? 'The AI review did not start.');
   }
 
   const pendingRows = (data) => data.comments.filter((r) => r.pending && r.mine);
@@ -43,6 +57,7 @@
     return pendingRows(data).map((r) => ({ r, file: where(r) })).sort((a, b) => a.file - b.file || String(a.r.path).localeCompare(String(b.r.path)) || (a.r.line || 0) - (b.r.line || 0)).map((x) => x.r);
   }
   async function next() {
+    const ctx = PRR.block.ctx();
     const data = PRR.block.state().data;
     const list = ordered(data);
     const status = (r) => (data.data[r.node_id] || {}).status;
@@ -59,7 +74,11 @@
       else if (file) file.scrollIntoView();
       for (let i = 0; i < 20 && !(found && found.container.getClientRects().length); i++) { await new Promise((r) => setTimeout(r, 100)); found = elementOf(row); }
     }
-    if (!found) return;
+    if (!found) {
+      const hash = '#' + (row.thread ? 'discussion_r' : 'issuecomment-') + row.id;
+      say('muted', 'This comment is on an older version of the code.', { label: 'See it on Conversation', onSelect: () => location.assign('/' + ctx.owner + '/' + ctx.repo + '/pull/' + ctx.pr + hash) });
+      return;
+    }
     found.container.setAttribute('tabindex', '-1');
     found.container.scrollIntoView({ block: 'center' });
     found.container.focus({ preventScroll: true });
@@ -70,16 +89,18 @@
     if (!slot) { if (bar) bar.remove(); bar = null; P.problem = 'no place for the Actions button'; return; }
     P.problem = '';
     const aiPending = pendingRows(data).filter((r) => r.ai).length;
-    const mineToAnswer = data.viewer === data.author && data.state === 'open' ? PRR.block.waiting(data).length : 0;
+    const mine = data.viewer === data.author && data.state === 'open';
+    const mineToAnswer = mine ? PRR.block.waiting(data).length : 0;
+    const toAddress = mine ? PRR.block.toAddress(data).length : 0;
     const reviewed = PRR.block.state().reviewed;
     // null: Improve with AI is off or there is no comment of yours to improve
     const improve = PRR.ai && PRR.ai.flags().improve && pendingRows(data).length ? PRR.ai.marked() : null;
     const colleague = !!data.viewer && data.viewer !== data.author && data.state === 'open';
     const offers = PRR.reply ? PRR.reply.offers() : {};
-    const want = JSON.stringify([aiPending, mineToAnswer, reviewed, data.commands, improve, colleague, offers]);
+    const want = JSON.stringify([aiPending, mineToAnswer, toAddress, reviewed, data.commands, improve, colleague, offers]);
     if (bar && bar.isConnected && signature === want && bar.parentNode === slot.parent) return;
     if (bar) bar.remove();
-    const copy = UI.copyPrompt.forAll({ waiting: mineToAnswer }, { copy: (kind) => PRR.block.copy(ctx, kind, PRR.block.waiting) });
+    const copy = UI.copyPrompt.forAll({ waiting: mineToAnswer, address: toAddress }, { copy: (kind) => PRR.block.copy(ctx, kind, kind === 'address' ? PRR.block.toAddress : PRR.block.waiting) });
     const canRun = data.commands === 'ok';
     const improveAll = () => PRR.ai.improveAll();
     const { drafts, checks, newCommits } = offers;
@@ -98,7 +119,8 @@
       all.addEventListener('click', next[1]);
     }
     signature = want;
-    if (!copy && !actions) { bar = null; return; }
+    actionsButton = actions && actions.menu.button;
+    if (!copy && !actions && !said.firstChild) { bar = null; return; }
     bar = UI.shadow('div', 'prr-page-actions', copy && copy.root, copy && copy.failed, all, actions && actions.root, said).host;
     slot.parent.insertBefore(bar, slot.before);
   }
@@ -126,6 +148,7 @@
     if (bar) bar.remove();
     if (strip) strip.remove();
     said.replaceChildren();
+    actionsButton = null;
     bar = strip = null;
   };
 })(self.PRR);

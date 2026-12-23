@@ -6,8 +6,8 @@ Three tools run in the tab, pasted through the Chrome JavaScript tool:
 
 | Tool | Global | What it returns |
 |---|---|---|
-| `tests/live-check.js` | `PRR_LIVE` | What the installed extension drew, as JSON, and the rules that failed |
-| `tests/canary.js` | `PRR_CANARY` | The differences between the live page's structure and the outline saved beside a capture |
+| `tests/browser/live-check.js` | `PRR_LIVE` | What the installed extension drew, as JSON, and the rules that failed |
+| `tests/browser/canary.js` | `PRR_CANARY` | The differences between the live page's structure and the outline saved beside a capture |
 | `tests/browser/capture.js` | `PRR_CAPTURE` | A sanitised copy of the page, saved as a fixture |
 
 ## Never click
@@ -33,29 +33,17 @@ Capture a screenshot before each click and send the click in a later message, so
 
 ## Run it
 
+The local server that used to carry the tools into the tab and save what they made (`capture-cli.js`) is not in this repository. So nothing is saved to disk: saved outlines (`PRR_CANARY.checkSaved`) and new captures wait for that tool.
+
 To run the check on one pull request:
 
-1. In `extension/`, start the local server that carries the tools into the tab. It listens on `127.0.0.1` only and stops by itself.
-
-   ```sh
-   node tests/browser/capture-cli.js serve --port 47613 --minutes 30 --live-out /path/to/live.json
-   ```
-
-2. In a new tab, open the server's address for the page. The server saves what the tab holds, loads the tools and the saved outlines into the tab, and sends it on to GitHub.
-
-   ```text
-   http://127.0.0.1:47613/go/<owner>/<repo>/pull/<number>/changes
-   ```
-
-   The last part is `changes`, `checks` or nothing for the Conversation tab.
-
-3. Paste the loader alone. GitHub refuses it in a paste that also holds `await`.
+1. Open the page in the tab.
+2. Paste the whole of `tests/browser/canary.js`, then `capture.js`, then `live-check.js`, each in a paste of its own. A full page load loses them.
+3. Check they are there. It answers `PRR_CANARY`, `PRR_CAPTURE` and `PRR_LIVE`.
 
    ```js
-   new Function(JSON.parse(window.name).src)(); Object.keys(window).filter((k) => k.startsWith('PRR_'))
+   Object.keys(window).filter((k) => k.startsWith('PRR_'))
    ```
-
-   It answers `PRR_CANARY`, `PRR_CAPTURE` and `PRR_LIVE`. A click on a pull request tab keeps them. A full page load loses them: open the server's address again.
 
 4. Read the page. The argument names the page and its state, and is saved with the result.
 
@@ -63,16 +51,9 @@ To run the check on one pull request:
    const live = PRR_LIVE.run('files, panel closed'); ({ state: live.state, failed: live.failed })
    ```
 
-5. Compare the page with a saved outline. The answer names the state the page must be in (`needs`), and it refuses an outline saved on another tab.
+5. Repeat step 4 on each surface: Files changed, the Comments side panel open, a three-dot menu open, the Submit review dialog open, Conversation, Checks.
 
-   ```js
-   const c = PRR_CANARY.checkSaved('capture-react-files'); c.same ? 'same' : c.differences.slice(0, 5)
-   ```
-
-6. Repeat steps 4 and 5 on each surface: Files changed, the Comments side panel open, a three-dot menu open, the Submit review dialog open, Conversation, Checks.
-7. To finish, open `http://127.0.0.1:47613/done`. The server writes every result to the `--live-out` file and empties the tab's notebook. Close the tab.
-
-Return a few short fields with no `=`, `&` or `?` in them: the JavaScript tool blocks the rest. The whole result is in the `--live-out` file.
+Return a few short fields with no `=`, `&` or `?` in them: the JavaScript tool blocks the rest.
 
 ## What the rules check
 
@@ -93,19 +74,4 @@ The result also holds `data-prr-state`, `data-prr-detail`, every other `data-prr
 
 ## Capture a page
 
-A capture replaces the fixture of the same name. To add or refresh one:
-
-1. Put the page in the state to capture, then run the tool. `only` is optional: a list of selectors that limits the capture to those parts.
-
-   ```js
-   const t = await PRR_CAPTURE.take({ name: 'capture-react-files', state: 'Files changed, 13 pending comments, Comments side panel closed' }); ({ ok: t.ok, leaks: t.leaks, bytes: t.bytes })
-   ```
-
-   The tool refuses a capture that still holds an email, a token, an address with a query, a real commit, a script or the signed-in name.
-
-2. Open `/done` or another `/go/` address. The server checks the capture again and writes `tests/fixtures/<name>.html` and `<name>.outline.json`.
-3. Add or update the row in `tests/fixtures/INDEX.md`, then run `node tests/browser/capture-cli.js verify` and `node --test tests/browser/capture.spec.js tests/browser/coverage.spec.js`.
-
-A tab gets the saved outlines when it passes through `/go/`. To check the page against an outline saved a moment ago, open the `/go/` address once more.
-
-Restart the server after an edit to `tests/browser/capture-cli.js`. Edits to the three tools reach the tab at the next `/go/`.
+The saved pages are in `tests/browser/fixtures`, listed in its `INDEX.md`. `PRR_CAPTURE.take` makes a sanitised copy of a page, but writing it to a file needs the missing tool. After any change to a fixture, run `node --test tests/browser/capture.spec.js tests/browser/coverage.spec.js`.

@@ -7,18 +7,12 @@
   const STYLE_ID = 'prr-rr-style';
   const POLL_MS = 5000;
   const SOON_MS = 4000;
+  const IDLE_TIMES = 12;   // with nothing running, ask a twelfth as often
+  const FRESH_MS = 2000;
   const ICON = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAABmJLR0QA/wD/AP+gvaeTAAADjklEQVRYhcWXX2hbVRzHP+f+2V1I0xbr4jrRKal1qOBWR/cyHVKf7AIW6oqyIkb8U7XdHiYVH/awp8k2FqijimxKFbESnCNTfNgeRgvOQluUPbSpYaxg13UTTNLQ3twkx4csWWmS5V6bbt+ny/n97vl+z+/8zu93jmAFfIfmvemU1oeQ7cATgJvqIAlEQPys6emB6PHNC3mDyH88emDhVYE4DXiqRFoOCSlkYDboDRUE3CYfXilonSGlkPtmg96Q8B2a96Yt9S/Wf+WrEdez6SYlndL67gM5QK2lar0aityLLLa+sG0DTz+sVoXpyt9pRqasYoNkr4bEt3r8+W06Q+/VVoU8j+7BGCPTRSKaNKBm9WjLVh2AJz/6B9MqER4HMHTB9LEGWh7TSwnwKKV+ErfPwlrJV84hypyvkgLuBiGgY6dBY/2dXxvrFTp2GmVJ7gZHAlQFjnbVcHK/h1afXhjf5dM5ud/D0a4aVIdL0uw66ioEuz20bzcYvLjEuXGzYPtp3KSxXqHf7+YBt8KHQwnb22dLr9sQfPVuHS8/a3DkbJJPw8kin8GLSxw5m+SlZzZw+u1a3Ia9/bAlwL/DYHezTmhsmTOXlsr6nbm0RGhsmd3NOv4dRvUEhCdNRiMWna0bCexxlfUL7HHR2bqR0YhFeNIs6+dYQNKUvPlFjF/+MDnc4abfX9yle9pcHO5wc+FKire+jJM07eWA7SS0MtA3lGBxWdLT5mJqLl1IxFeeM+j3uxm+vMwnPyySydqd1YEAgEwWPh5e5LcZi7Honar2e9Ti4DcJzk2YSIe1y5EAAClzx24lrv+bLRqzi5I5kF+Foa/9fpKfo1xkSkZg4louvNPHGoBc6A9+myA8kVul7yGVr9+p5ZEG++16/GqJdlxOwMiURfdgjF1NOqoi6Glz4fOqBfLvP6hDkis+lZDJSi7PWIxGHAgAGJm2Cu2zpy139h/fpPLd+3UIAa+fijEzn6kooBJsJ6HPqzLcWwdA12cxojfWTg42C9HVmxn8LQYCeO1U9cghF4EEFS6lb3we58WndH79M8WNmIMqUxlxsfXAzUlgezVndYBJBcT5+0SOgLCi6ekBcttwrxFLadaAEj2+eUEKGYBSr4N1g0SIwNyJLbcUgNmgNySF3AfE7wF5DCE6rwUf/BFWPUabeq9vslStF0k70EyJN8P/xCIQEXA+pVkDcye23Mob/gOjTTXpPz3SUQAAAABJRU5ErkJggg==';
-  const REFUSED = {
-    'busy-pr': 'A review of this pull request is already running.',
-    'busy-total': 'Three reviews are already running. Wait for one to finish.',
-    'no-claude': 'The AI reviewer could not be started on this machine.',
-    'no-command': 'No AI reviewer is set up. See Preferences.',
-    'no-clone': 'No local copy of this repository was found. Clone it, then try again.'
-  };
   const LIGHT = '--prr-rr-fg:#1f2328;--prr-rr-muted:#59636e;--prr-rr-border:#d1d9e0;--prr-rr-btn:#f6f8fa;--prr-rr-btn-hover:#eff2f5;--prr-rr-danger:#d1242f;--prr-rr-focus:#0969da;--prr-rr-warn:#bc4c00;--prr-rr-warn-bg:#fff1e5;--prr-rr-ok:#1a7f37;--prr-rr-ok-bg:#dafbe1;--prr-rr-neutral-bg:#818b981f;--prr-rr-link:#0969da;';
   const DARK = '--prr-rr-fg:#f0f6fc;--prr-rr-muted:#9198a1;--prr-rr-border:#3d444d;--prr-rr-btn:#212830;--prr-rr-btn-hover:#262c36;--prr-rr-danger:#f85149;--prr-rr-focus:#4493f8;--prr-rr-warn:#f0883e;--prr-rr-warn-bg:#db6d281a;--prr-rr-ok:#3fb950;--prr-rr-ok-bg:#2ea04326;--prr-rr-neutral-bg:#656c7633;--prr-rr-link:#4493f8;';
   const CSS = [
-    '.prr-rr-answer{white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto;font-family:inherit}',
     ':root{' + LIGHT + '}',
     ':root[data-color-mode="dark"]{' + DARK + '}',
     '@media (prefers-color-scheme:dark){:root[data-color-mode="auto"],:root:not([data-color-mode]){' + DARK + '}}',
@@ -45,9 +39,22 @@
     '.prr-rr-text .prr-rr-line{margin:2px 0 0}',
     '.prr-rr-line.prr-rr-error{color:var(--fgColor-danger,var(--prr-rr-danger))}',
     '.prr-rr code{padding:.2em .4em;font:11px ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;background:var(--bgColor-neutral-muted,var(--prr-rr-neutral-bg));border-radius:6px}',
-    '.prr-rr-findings{margin:4px 0 0 28px;padding:0;list-style:none;overflow-wrap:anywhere}.prr-rr-findings li{padding:6px 0;border-top:1px solid var(--borderColor-default,var(--prr-rr-border))}.prr-rr-findings p{margin:4px 0 0}',
     '.prr-rr-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}'
   ].join('');
+
+  // Review text is drawn in a closed root, so a script of the page cannot read it. Colours and fonts are inherited.
+  const BOX_CSS = [
+    '.prr-rr-answer{margin:4px 0 0 28px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto;font-family:inherit;color:var(--fgColor-muted,var(--prr-rr-muted))}',
+    '.prr-rr-findings{margin:4px 0 0 28px;padding:0;list-style:none;overflow-wrap:anywhere}.prr-rr-findings li{padding:6px 0;border-top:1px solid var(--borderColor-default,var(--prr-rr-border))}.prr-rr-findings p{margin:4px 0 0}',
+    '.prr-rr-findings code{padding:.2em .4em;font:11px ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;background:var(--bgColor-neutral-muted,var(--prr-rr-neutral-bg));border-radius:6px}'
+  ].join('');
+  function boxed(node) {
+    const made = UI.shadow('div', 'prr-rr-box');
+    const style = document.createElement('style');
+    style.textContent = BOX_CSS;
+    made.root.append(style, node);
+    return made.host;
+  }
 
   function addStyle() {
     if (document.getElementById(STYLE_ID)) return;
@@ -77,7 +84,7 @@
   function mount(parent, ctx) {
     addStyle();
     const pr = ctx.pr;
-    const state = { status: null, info: null, started: false, startedIso: '', busy: false, error: '', needDetail: true, infoAsked: false, ticking: false, gone: false, timer: 0, signature: '', said: '', pending: { count: null, unavailable: '' }, pendingFor: '', asked: 0, open: false, findings: null };
+    const state = { status: null, info: null, started: false, startedIso: '', busy: false, error: '', needDetail: true, infoAsked: false, ticking: false, gone: false, timer: 0, signature: '', said: '', pending: { count: null, unavailable: '' }, pendingFor: '', asked: 0, paced: false, reading: false, readAt: 0, open: false, findings: null };
     const root = el('div', 'prr-rr');
     root.setAttribute('data-prr-row', 'claude');
     const main = el('div', 'prr-rr-main');
@@ -128,7 +135,7 @@
     function stateLine(v) {
       line.replaceChildren();
       if (v.key !== 'reviewed') { PRR.inline(line, v.text); return; }
-      line.appendChild(document.createTextNode(v.pill ? 'Reviewed: ' : 'Reviewed'));
+      line.appendChild(document.createTextNode(v.pill ? v.text + ': ' : v.text));
       if (!v.pill) return;
       const pill = el('span', 'prr-rr-pill', v.pill.text);
       pill.dataset.tone = v.pill.tone;
@@ -139,14 +146,15 @@
       extra.replaceChildren();
       why.replaceChildren();
       if (v.reason && v.reason !== state.error) why.appendChild(PRR.inline(el('p', 'prr-rr-line'), v.reason));
+      v.written.forEach((words) => why.appendChild(el('p', 'prr-rr-line', words)));
       if (v.unread) {
         const unread = el('p', 'prr-rr-line', 'Could not read your comments from GitHub ');
         unread.appendChild(button({ id: 'reread', label: 'Try again', aria: 'Try again: read your comments from GitHub' }, () => readPending()));
         extra.appendChild(unread);
       }
-      if (state.open && v.control && v.control.id === 'findings') extra.appendChild(findingList());
+      if (state.open && v.read) extra.appendChild(boxed(findingList()));
       // The reviewer's own words, as text and never as markup.
-      if (state.answerOpen && v.answer) extra.appendChild(el('pre', 'prr-rr-line prr-rr-answer', v.answer));
+      if (state.answerOpen && v.answer) extra.appendChild(boxed(el('pre', 'prr-rr-answer', v.answer)));
       if (state.error) {
         const err = PRR.inline(el('p', 'prr-rr-line prr-rr-error'), state.error);
         err.setAttribute('role', 'alert');
@@ -162,8 +170,10 @@
 
     function actions(v) {
       controls.replaceChildren();
-      if (v.control) controls.appendChild(button(v.control, (b) => act(v.control.id, b)));
-      if (v.second) controls.appendChild(button(v.second, (b) => act(v.second.id, b)));
+      const read = v.read ? UI.reviewerState.findings : null;
+      const after = v.control && v.control.id === 'rereview';
+      const specs = after ? [read, v.control, v.second] : [v.control, read, v.second];
+      specs.filter(Boolean).forEach((spec) => controls.appendChild(button(spec, (b) => act(spec.id, b))));
     }
 
     function render() {
@@ -172,13 +182,14 @@
       if (signature === state.signature) return;
       state.signature = signature;
       const hadFocus = root.contains(document.activeElement);
+      const had = hadFocus ? document.activeElement.dataset.prrAction : '';
       root.dataset.prrState = v.key;
       stateLine(v);
       details(v);
       actions(v);
-      const first = controls.querySelector('button');
+      const first = controls.querySelector('[data-prr-action="' + had + '"]') ?? controls.querySelector('button');
       if (hadFocus) { if (first) first.focus(); }
-      const said = v.reason ? v.text + '. ' + v.reason : v.text;
+      const said = [v.text, v.reason].concat(v.written).filter(Boolean).join('. ');
       if (said !== state.said) { state.said = said; live.textContent = said; }
     }
 
@@ -239,17 +250,21 @@
           }
         } else state.status = reply;
         render();
+        if (busy() !== state.paced) schedule();
       } finally { state.ticking = false; }
     }
 
+    const busy = () => state.started || Boolean(state.status && state.status.running);
+
     function schedule() {
       clearTimeout(state.timer);
-      state.timer = setTimeout(() => { tick(false).finally(() => { if (!state.gone) schedule(); }); }, pollMs);
+      state.paced = busy();
+      state.timer = setTimeout(() => { tick(false).finally(() => { if (!state.gone) schedule(); }); }, state.paced ? pollMs : pollMs * IDLE_TIMES);
     }
 
     async function startReview(opener) {
       const lines = UI.reviewerState.confirmLines(input(), view());
-      const yes = await UI.confirm.ask({ title: 'Start an AI review of this pull request?', lines, confirmLabel: 'Review', opener });
+      const yes = await UI.confirm.ask({ title: 'Run an AI review of this pull request?', lines, confirmLabel: 'Run AI review', opener });
       if (!yes) return;
       state.busy = true;
       state.error = '';
@@ -257,11 +272,12 @@
       const reply = await ctx.call('start_review', target());
       state.busy = false;
       if (!reply.ok) state.error = words(reply);
-      else if (reply.started === false) state.error = (['prompt', 'no-clone', 'moved'].includes(reply.reason) && reply.message ? PRR.clean(reply.message, 300) : REFUSED[reply.reason]) ?? 'The review did not start.';
+      else if (reply.started === false) state.error = (['prompt', 'no-clone', 'moved'].includes(reply.reason) && reply.message ? PRR.clean(reply.message, 300) : UI.reviewerRefused[reply.reason]) ?? 'The review did not start.';
       else {
         state.started = true;
         state.startedIso = new Date(Date.now() - SOON_MS).toISOString().slice(0, 19) + 'Z';
         state.needDetail = true;
+        schedule();
       }
       render();
       tick(true);
@@ -284,8 +300,11 @@
       const review = state.status ? state.status.review : null;
       if (!review) return;
       const mine = ++state.asked;
+      state.reading = true;
       const reply = await ctx.call('pending_comments', Object.assign(target(), { review_id: review.id, fresh: true }));
       if (state.gone || mine !== state.asked) return;
+      state.reading = false;
+      state.readAt = Date.now();
       const unavailable = reply.ok ? String(reply.unavailable || '') : String(reply.state);
       state.pending = { count: !unavailable && Number.isInteger(reply.total) ? reply.total : null, unavailable };
       render();
@@ -331,7 +350,7 @@
     async function copyDetails() {
       const last = state.status ? state.status.last : null;
       const v = view();
-      const lines = [v.text, v.reason].concat(last ? last.log_tail : []).filter(Boolean);
+      const lines = [v.text, v.reason].concat(v.written, last ? last.log_tail : []).filter(Boolean);
       const done = await (ctx.copy ? ctx.copy(lines.join('\n')) : copyText(lines.join('\n')));
       live.textContent = done ? 'Copied the details.' : 'Copying was blocked.';
     }
@@ -345,7 +364,12 @@
       return startReview(opener);
     }
 
-    function onVisible() { if (!document.hidden) { tick(false); readPending(); } }
+    // Coming back to a tab fires two events: one read of the pending review is enough.
+    function onVisible() {
+      if (document.hidden) return;
+      tick(false).finally(() => { if (!state.gone) schedule(); });
+      if (!state.reading && Date.now() - state.readAt > FRESH_MS) readPending();
+    }
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('focus', onVisible);
     render();

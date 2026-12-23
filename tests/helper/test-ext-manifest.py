@@ -167,18 +167,18 @@ class TestSources(unittest.TestCase):
         sys.path.insert(0, str(PLUGIN / "helper"))
         spec.loader.exec_module(host)
         modules = {p.stem for p in (PLUGIN / "helper" / "ops").glob("*.py") if p.stem != "__init__"}
-        self.assertEqual(modules, {"archive", "checks", "comments", "conventions", "github", "local", "parts", "reviews", "start", "status", "threads", "ai_jobs",
+        self.assertEqual(modules, {"checks", "comments", "conventions", "github", "local", "parts", "reviews", "start", "status", "threads", "ai_jobs",
                                    "local_clone", "store", "github_comments", "runner",
                                    "replies", "since", "walkthrough"})
-        for name in ("hello", "list_reviews", "get_review", "get_part", "pending_comments", "note", "prompt_text", "open_editor",
-                     "conventions", "all_reviews", "archive", "pr_state", "start_review", "cancel_review", "review_status", "github_info", "pr_checks", 
+        for name in ("hello", "list_reviews", "get_review", "get_part", "pending_comments", "open_editor",
+                     "conventions", "start_review", "cancel_review", "review_status", "github_info", "pr_checks", 
                      "pr_comments", "comment_save", "delete_ai",
                      "ai_start", "ai_result", "ai_cancel",
                      "reply_send", "reply_drafts", "reply_draft_save", "reply_facts", "since_check",
                      "walkthrough_start", "walkthrough_get", "walkthrough_cancel"):
             self.assertIn(name, host.OPS)
-        for name in ("delete_kind", "since"):
-            self.assertNotIn(name, host.OPS, "%s went with the side panel's pull request tab" % name)
+        for name in ("delete_kind", "since", "note", "prompt_text", "all_reviews", "archive", "pr_state"):
+            self.assertNotIn(name, host.OPS, "%s was removed" % name)
         for name in host.OPS:
             self.assertIn("`%s`" % name, (EXT / "CONTRACT.md").read_text(), name)
 

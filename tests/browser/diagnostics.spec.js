@@ -1,4 +1,4 @@
-// Copy page diagnostics against saved pages served as github.com: the report, what it leaves out, and the side panel's footer button
+// Copy page diagnostics against saved pages served as github.com: the report, what it leaves out, and no button for it in the side panel
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -140,25 +140,12 @@ test('the saved classic Files changed page: file headers, hunk headers, no comme
   } finally { await ctx.close(); }
 });
 
-test('the panel footer copies the report, or shows it to select when the page blocks copying', { skip }, async () => {
+test('the side panel has no Copy page diagnostics button', { skip }, async () => {
   const ctx = await H.launch();
   try {
-    await H.open(ctx, REACT, H.fixture('react-changes.html'));
-    const { tab } = await report(ctx);
     const panel = await ctx.newPage();
-    await panel.goto('chrome-extension://' + H.extensionId() + '/panel/panel.html?tab=' + tab);
-    assert.equal(await panel.locator('button#diag').textContent(), 'Copy page diagnostics');
-    await panel.click('button#diag');
-    await panel.waitForFunction(() => /^(Copied|Copying was blocked)/.test(document.querySelector('#diag-status').textContent), null, { timeout: 10000 });
-    const status = await panel.evaluate(() => ({ text: document.querySelector('#diag-status').textContent, hidden: document.querySelector('#diag-text').hidden, value: document.querySelector('#diag-text').value }));
-    if (/^Copied/.test(status.text)) assert.ok(status.hidden);
-    else assert.equal(status.hidden, false, status.text);
-    if (!status.hidden) assert.equal(JSON.parse(status.value).page.flavour, 'react');
-    // a tab that is not a GitHub page says what to do
-    const none = await ctx.newPage();
-    await none.goto('chrome-extension://' + H.extensionId() + '/panel/panel.html?tab=99999');
-    await none.click('button#diag');
-    await none.waitForFunction(() => document.querySelector('#diag-status').dataset.tone === 'danger', null, { timeout: 10000 });
-    assert.match(await none.textContent('#diag-status'), /Open a GitHub pull request page/);
+    await panel.goto('chrome-extension://' + H.extensionId() + '/panel/panel.html');
+    assert.equal(await panel.locator('#diag, footer').count(), 0);
+    assert.ok(!(await panel.textContent('body')).includes('diagnostics'));
   } finally { await ctx.close(); }
 });

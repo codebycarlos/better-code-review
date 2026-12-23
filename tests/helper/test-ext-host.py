@@ -22,9 +22,7 @@ FIXTURE = HERE.parent / "fixtures" / "extension" / "runs"
 REVIEW, OLDER = "vite-18185-review", "vite-18185-older"
 HEAD = "f91b5d1f83bb05592c8b974d5ddbff3f500dbaca"
 WHO = {"owner": "vitejs", "repo": "vite", "pr": "18185"}
-FINDING_KEYS = {"id", "rank", "path", "line", "start_line", "side", "tier", "nitpick", "severity", "headline", "body", "quote", "kind", "types", "ticket_status",
-                "rule_id", "section", "rule_title", "convention", "convention_text", "convention_why", "evidence", "reason", "basis",
-                "verifier_outcome", "verifier_reason", "group"}
+FINDING_KEYS = {"id", "path", "line", "start_line", "side", "headline", "body", "convention", "convention_text"}
 
 
 def frame(obj):
@@ -92,7 +90,7 @@ class TestList(HostCase):
 
     def test_no_reviews_folder_is_an_empty_list(self):
         shutil.rmtree(self.runs)
-        self.assertEqual(self.ask("list_reviews", **WHO), {"v": 2, "ok": True, "reviews": [], "pick": "", "pick_matches_head": False})
+        self.assertEqual(self.ask("list_reviews", **WHO), {"v": 2, "ok": True, "reviews": [], "pick": "", "pick_matches_head": False, "unreadable": []})
 
     def test_a_symlink_or_a_bad_file_is_skipped(self):
         os.symlink(self.file(), self.runs / "link.json")
@@ -159,8 +157,7 @@ class TestGetReview(HostCase):
         self.assertEqual(by_id["f5"]["convention"], "Explicit return types everywhere")
         self.assertEqual(set(f2), FINDING_KEYS)
         self.assertNotIn("decisions", reply)
-        self.assertEqual(set(reply["review"]), {"id", "key", "head_sha", "base_sha", "title", "created_at", "summary", "parts", "restored"})
-        self.assertEqual((reply["review"]["parts"], reply["review"]["restored"], reply["review"]["base_sha"]), ([], False, ""))
+        self.assertEqual(set(reply["review"]), {"id", "key", "head_sha", "created_at", "summary"})
 
     def test_the_summary_the_verdict_and_the_rule_text_are_sent(self):
         def fill(review):

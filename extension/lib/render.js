@@ -9,8 +9,8 @@
   PRR.render = true;
   PRR.version = chrome.runtime.getManifest().version;
   PRR.contract = root.PRR_CONTRACT;
-  // shadowMode: the mode of the shadow roots that hold review text. closed, so a script of the page cannot read text the
-  // reviewer has not posted. The specs load a copy with open roots, to look inside.
+  // shadowMode: the mode of the shadow roots that hold review text. closed, so a script of the page cannot read unposted text off
+  // the screen (it can still see keys as they are typed). The specs load a copy with open roots, to look inside.
   PRR.config = { graceMs: 10000, debounceMs: 150, shadowMode: 'closed' };
   // EXTENSION POINTS. Later tasks push functions here instead of editing this file.
   //   actions(finding, comment): return an item for the three-dot menu of the finding's comment, {key, label, icon, run(ctx)}, or null.

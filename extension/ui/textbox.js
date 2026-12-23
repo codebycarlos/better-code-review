@@ -4,7 +4,7 @@
   'use strict';
   const UI = (root.PRRUI = root.PRRUI || {});
   if (UI.textbox) return;
-  const { el } = UI.kit;
+  const { el, id } = UI.kit;
 
   function build(data) {
     const field = el('textarea', { class: 'prr-textarea', 'aria-labelledby': data.labelledby, 'aria-describedby': data.describedby, placeholder: data.placeholder });
@@ -12,7 +12,11 @@
     const preview = el('div', { class: 'prr-preview', hidden: true });
     const tab = (name, selected) => el('button', { type: 'button', role: 'tab', class: 'prr-tab', 'aria-selected': String(selected), tabindex: selected ? '0' : '-1' }, name);
     const tabs = [tab('Write', true), tab('Preview', false)];
+    const body = el('div', { class: 'prr-editor-body', id: id('prr-panel'), role: 'tabpanel' }, field, preview);
+    tabs.forEach((button) => { button.id = id('prr-tab'); button.setAttribute('aria-controls', body.id); });
+    body.setAttribute('aria-labelledby', tabs[0].id);
     function choose(at) {
+      body.setAttribute('aria-labelledby', tabs[at].id);
       tabs.forEach((button, i) => { button.setAttribute('aria-selected', String(i === at)); button.tabIndex = i === at ? 0 : -1; });
       field.hidden = at === 1;
       preview.hidden = at === 0;
@@ -27,7 +31,7 @@
         tabs[1 - i].focus();
       });
     });
-    return { root: el('div', { class: 'prr-editor' }, el('div', { class: 'prr-tabs', role: 'tablist' }, ...tabs), el('div', { class: 'prr-editor-body' }, field, preview)), field };
+    return { root: el('div', { class: 'prr-editor' }, el('div', { class: 'prr-tabs', role: 'tablist' }, ...tabs), body), field };
   }
 
   UI.textbox = { build };

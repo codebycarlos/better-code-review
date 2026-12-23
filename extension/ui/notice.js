@@ -1,5 +1,5 @@
 // A message about something that did not work: what happened, what to do next, and at most one button.
-// build({ tone: 'error' | 'warning', text, action: { label, onSelect } })
+// build({ tone: 'error' | 'warning' | 'success' | 'muted', text, action: { label, onSelect } })
 (function (root) {
   'use strict';
   const UI = (root.PRRUI = root.PRRUI || {});
@@ -16,12 +16,13 @@
   };
 
   function build(data) {
-    const tone = data.tone === 'warning' ? 'warning' : 'error';
+    const tone = ['warning', 'success', 'muted'].includes(data.tone) ? data.tone : 'error';
+    const calm = tone === 'success' || tone === 'muted';
     const action = data.action
       ? el('button', { type: 'button', class: 'prr-button prr-button-small' }, data.action.label)
       : null;
     if (action) action.addEventListener('click', () => data.action.onSelect());
-    return { root: el('div', { class: 'prr-notice-box prr-' + tone, role: 'alert' }, icon('alert'), el('p', {}, data.text), action) };
+    return { root: el('div', { class: 'prr-notice-box prr-' + tone, role: calm ? 'status' : 'alert' }, tone === 'muted' ? null : icon(tone === 'success' ? 'check' : 'alert'), el('p', {}, data.text), action) };
   }
 
   UI.notice = { build, WORDS };

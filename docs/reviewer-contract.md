@@ -45,7 +45,7 @@ For your editor or your own tests, there is also a JSON Schema in `format/review
 | Rule | Detail |
 |---|---|
 | Folder | `~/.local/share/ai-pr-review/reviews/`. It is always this one. Create it if it is missing |
-| Name | Letters, digits, `.`, `_` and `-`, up to 120 characters, then `.json`. The name has no meaning. A name that starts with a dot is ignored |
+| Name | Letters, digits, `.`, `_` and `-`, up to 120 characters, then `.json`. It starts with a letter, a digit or `_`, and any other name is ignored. The name has no meaning, and need not match `id` |
 | One file | One review of one pull request. A new review is a new file |
 | Size | 5 MB at most, in UTF-8 |
 | Writing | Write to a name that starts with a dot in the same folder, then rename it. Then nobody reads half a file |
@@ -61,9 +61,8 @@ It looks when a pull request page opens and when the user comes back to its tab.
 
 | Place | Review |
 |---|---|
-| The AI review row | The newest one, by `created_at` |
-| Findings, checks and summary | The newest one that is `done` |
-| The ticket | The newest one that is `done` and has a `ticket` |
+| What is running, or how the last run ended | The newest one, by `created_at` |
+| The review, its findings, checks, summary and ticket | Of those that are `done`, the newest one made at the commit on the page. With none at that commit, the newest `done` one |
 | The convention under a comment | The one named in the comment’s hidden mark |
 
 So the last finished review stays on the page while a new one runs or after one fails. A review of an older commit is still shown, with the commit it was for.
@@ -82,14 +81,14 @@ So the last finished review stays on the page while a new one runs or after one 
 
 An **id** has 1 to 120 characters: letters, digits and `. _ : / # @ + -`. It cannot start or end with `-`, or hold two in a row, because that would break the hidden mark.
 
-If one of these fields is missing or wrong, the extension leaves out the whole file. The row says that the review could not be read, and why. When `pr` itself is the problem, only Diagnostics lists the file. When `created_at` is, the time the file was saved decides which review is newest.
+If one of these fields is missing or wrong, the extension leaves out the whole file. It names the file and the reason on the pull request that `pr` gives, and the other reviews still show. A file with no readable `pr` belongs to no pull request, so only the check command can tell you about it.
 
 ## A finding
 
 | Field | Type | Required | What the extension does with it |
 |---|---|---|---|
 | `id` | id | Yes | Connects the finding to its comment. Unique in the file. `_summary` is reserved |
-| `body` | text, up to 65,536 | Yes | Shown in Read findings. It must be exactly the text you added to GitHub, without the hidden mark. Delete all AI comments compares the two, and keeps a comment when they differ, because then somebody edited it |
+| `body` | text, up to 65,536 | Yes | Shown in Read findings. It must be exactly the text you added to GitHub, without the hidden mark, with any label or suggestion you put in it. Delete all AI comments compares the two, and keeps a comment when they differ, because then somebody edited it |
 | `title` | text, up to 200 | No | One line for lists. Without it, the first line of `body` |
 | `path` | text, up to 1,000 | No | The file, from the top of the repository. Without it, the finding is about the whole pull request |
 | `line` | number from 1 | No | The line, or the last line of several. Needs `path`. Without it, the finding is about the whole file |
@@ -115,10 +114,12 @@ Save the file as soon as you start, with `state` set to `running`. Save it again
 | `failed` | The review failed, with `message` and Try again |
 | `stopped` | Stopped, with `message` |
 
+A review that is not `done` never replaces the last `done` one.
+
 | Field | Type | What the extension does with it |
 |---|---|---|
 | `progress` | object | `text` (required, up to 80) says what is happening. `done` and `total` are numbers, shown as 2 of 5. Used only while `running` |
-| `message` | text, up to 200 | One plain sentence under the row. Always give one for `failed`. It is shown as written, so say what happened and what to do |
+| `message` | text, up to 200 | One plain sentence under the row, for any `state`. Always give one for `failed`. It is shown as written, so say what happened and what to do |
 
 - **Quiet for 10 minutes.** When the file has not been saved for 10 minutes, the row says Still running, with the time of the last update. Save it again at least that often, even if nothing changed.
 - **Quiet for 2 hours.** The row says the review ended without saying why.
@@ -127,7 +128,7 @@ Save the file as soon as you start, with `state` set to `running`. Save it again
 
 ## Optional parts
 
-A mistake in one of these leaves out that whole part, and nothing else. Diagnostics says why.
+A mistake in one of these leaves out that whole part, and nothing else. The check command says why.
 
 | Field | Type | What the extension does with it |
 |---|---|---|
@@ -212,7 +213,8 @@ All three values follow the rules for an id. The extension finds marks with this
 - Read the parts in any order, and ignore names you do not know. If there are two marks, the last one counts.
 - A comment with a mark gets the AI review label, even when its review file is gone or the version is unknown. An unknown version is never edited.
 - The mark is removed from everything the extension shows or copies. When the extension edits a comment because the user asked, it keeps the mark.
-- A mark is not proof. Anyone can type one. The extension edits and deletes only the user’s own pending comments.
+- A mark is not proof. Anyone can type one. The extension edits and deletes only the user’s own pending comments of the pull request on the page.
+- Delete all AI comments finds the review by the `review=` id, whatever the file is called. It deletes a comment only while its words are still the `body` of that finding. A comment you edited, or whose review file is gone, is kept.
 
 Do not write a looser pattern. An earlier one froze on long text that was almost a mark.
 
@@ -236,7 +238,7 @@ Put it in each finding’s `comment`:
 | `result` | `added`, `already_there` or `not_added` | Required |
 | `why` | text, up to 200 | Why it was not added |
 
-The row counts them: 8 of 14 comments were added. It does not count `already_there`, and when every finding has that result it says No new comments. Without `comment`, it says nothing about adding.
+The row counts them: 8 of 14 comments were added. The total is `added` plus `not_added`: it does not count `already_there`, and when every finding has that result it says No new comments. The reason shown is the `why` of the first `not_added` finding, as you wrote it. Without `comment`, it says nothing about adding.
 
 Your `message` is the line under it. The extension never uses `result` to decide which comments exist. If you changed the text when you added it, save the new text in `body`.
 
@@ -249,7 +251,7 @@ A Chrome extension cannot know how to run your reviewer, so tell it in `~/.confi
 ```json
 {
   "review": ["/path/to/your-reviewer", "--pr", "{pr}", "--out", "{file}", "--since={since}"],
-  "answer": ["/full/path/to/my-ai", "--read-only"]
+  "answer": ["/full/path/to/my-ai", "--no-tools"]
 }
 ```
 
@@ -270,6 +272,7 @@ The extension replaces these inside any argument of `review`:
 When there is no commit to start after, every argument that contains `{since}` is dropped, so write `--since={since}` as one argument. Other text in braces stays as it is. Nothing else in the command is read.
 
 Both use whatever account that program is signed in to, and the extension never chooses, shows or stores one.
+`answer` gets only what a program needs to run and sign in: your home folder, `PATH`, language and proxy settings, and variables that start with `ANTHROPIC_`, `CLAUDE_`, `OPENAI_`, `CODEX_`, `GEMINI_`, `MISTRAL_`, `OLLAMA_`, `AZURE_`, `AWS_`, `GOOGLE_`, `VERTEX_`, `CLOUD_ML_`, `CLOUDSDK_` or `XDG_`. If yours needs another one, point `answer` at a small script that sets it.
 
 If your reviewer needs a model or a key, choose it there or in your own settings.
 
@@ -300,6 +303,12 @@ The last three are environment variables, for reviewers that prefer them to plac
 Improve, Ask AI, Draft reply, Check with AI and the walkthrough are not part of this contract. They belong to the extension, with its own prompts and its own checks on the answer. Each can be switched off in the extension’s Preferences.
 
 They all use the `answer` command. The prompt comes in on standard input, and the answer goes out on standard output. The program must end with code 0, change nothing, and finish within 3 minutes. You can leave `answer` out. Then none of them is shown.
+
+The prompt holds text that other people wrote, such as comments and code. So the `answer` command must have no tools, no access to files or the network, and no connected servers. With Claude Code, this is the safe line, with the full path of `claude` as the first item:
+
+```
+claude -p --model claude-sonnet-5-6 --effort low --safe-mode --restricted --strict-mcp-config --tools "" --permission-mode dontAsk --no-session-persistence
+```
 
 ## Versions
 

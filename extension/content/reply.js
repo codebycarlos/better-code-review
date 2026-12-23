@@ -1,4 +1,4 @@
-// Draft reply with AI, the drafts your coding session saved, Check with AI if addressed and Review new commits.
+// Draft reply with AI, the drafts your coding session saved, Check with AI and Review new commits with AI.
 // Reply is the one thing here that others see. It goes only from a real press of that button, and is never sent again by itself.
 (function (PRR) {
   'use strict';
@@ -18,6 +18,7 @@
   const client = () => self.PRR_AI.client(PRR.block.ask);
   const place = (more) => Object.assign({ owner: ctx.owner, repo: ctx.repo, pr: ctx.pr }, more);
   const data = () => PRR.block.state().data;
+  const back = (node, name) => { if (PRR.block.focusBack) PRR.block.focusBack(node, name); };
   const rowOf = (node) => (data() ? data().comments.find((r) => r.node_id === node) : null);
   const helper = () => !!data() && !data().partial;
   const isOpen = () => helper() && data().state === 'open';
@@ -96,7 +97,14 @@
     const parts = [];
     if (check) parts.push(el('div', { 'data-kind': 'check' }, UI.replyPanel.check(check, { cancel: () => cancelCheck(node) })));
     if (show.draft) parts.push(el('div', { 'data-kind': 'draft' }, UI.replyPanel.draft(Object.assign({ canDraft: R.flags().draft }, at.draft), draftHandlers(node))));
+    const fresh = parts.find((part) => part.dataset.kind === 'draft');
+    if (fresh) UI.aiPanel.keep(at.body, fresh, at.draft, (was, now) => was.prrBuilt !== now.value);
     at.body.replaceChildren(...parts);
+    if (fresh) {
+      const field = fresh.querySelector('textarea');
+      const button = fresh.querySelector('[data-at="send"]');
+      if (field && button) button.disabled = !!at.draft.sending || !field.value.trim();
+    }
     if (focused) {
       const box = at.body.querySelector('[data-kind="' + focused[0] + '"]');
       const next = box && (box.querySelector('[data-at="' + focused[1] + '"]:not(:disabled)') || box.querySelector('textarea, button:not(:disabled)'));
@@ -125,10 +133,19 @@
   const lastOf = (row) => { const last = lastPosted(row); return { id: last.id, body: typeof last.body === 'string' ? last.body : null }; };
   const current = (node, state, token) => held.has(node) && held.get(node).draft === state && state.token === token;
 
-  function keep(node, state) {
+  async function keep(node, state) {
     clearTimeout(state.timer);
     state.timer = 0;
-    return PRR.block.ask(op().REPLY_DRAFT_SAVE, place({ node_id: node, text: state.text }));
+    const reply = await PRR.block.ask(op().REPLY_DRAFT_SAVE, place({ node_id: node, text: state.text }));
+    if (!held.has(node) || held.get(node).draft !== state || state.sent) return;
+    if (reply.ok) {
+      if (!state.problem || !state.problem.unsaved) return;
+      state.problem = null;
+    } else {
+      state.problem = { tone: 'error', unsaved: true, text: 'Your draft was not saved. Copy it before you reload. ' + UI.errors.words(reply) };
+      say(node, state.problem.text);
+    }
+    draw(node);
   }
 
   function draftHandlers(node) {
@@ -158,6 +175,7 @@
     if (!state.text && !state.ai) held.get(node).draft = null;
     draw(node);
     if (held.get(node).draft) focusOn(node, 'text');
+    else back(node, 'draft');
   }
   function dismiss(node) {
     const state = held.get(node).draft;
@@ -168,6 +186,7 @@
     if (state.running) dropJob(state.job);
     if (!sent) PRR.block.ask(op().REPLY_DRAFT_SAVE, place({ node_id: node, text: '' }));
     draw(node);
+    back(node, 'draft');
   }
 
   async function send(event, button, node, state) {
@@ -268,8 +287,8 @@
     const gone = () => ready.every(stale);
     if (reply.ok && reply.started !== false) {
       if (gone()) { client().cancel(reply.job); return; }
-      ready.forEach((x) => { if (!stale(x)) x.state.job = reply.job; });
-      reply = await client().wait(reply.job, { stopped: gone });
+      ready.forEach((x) => { if (!stale(x)) Object.assign(x.state, { job: reply.job, jobState: reply.job_state }); });
+      reply = await client().wait(reply.job, { stopped: gone, onState: (now) => ready.forEach((x) => { x.state.jobState = now; }) });
     }
     if (!reply) return;
     const live = ready.filter((x) => !stale(x));
@@ -309,40 +328,95 @@
     if (state.job) client().cancel(state.job);
     held.get(node).check = null;
     draw(node);
+    back(node, 'check');
   }
 
-  R.check = async function (node) {
+  const checked = new Map();       // node id -> the last reply in its thread when it was last checked
+
+  // `bulk`, from "check all": {facts(), queue(task)}. Answers 'answered', 'failed' or nothing.
+  R.check = async function (node, bulk) {
     const at = entry(node);
     if (at.check && at.check.running) return;
-    const state = (at.check = { running: true, job: null, problem: null, unchanged: false, token: 0 });
+    const state = (at.check = { running: true, job: null, jobState: null, problem: null, unchanged: false, token: 0 });
     const stale = () => !held.has(node) || held.get(node).check !== state || state.token !== 0;
-    const stop = (more) => { Object.assign(state, { running: false }, more); say(node, more.problem ? more.problem.text : 'AI review ready'); draw(node); };
+    let ended;
+    const stop = (more) => { Object.assign(state, { running: false }, more); ended = more.problem ? 'failed' : 'answered'; say(node, more.problem ? more.problem.text : 'AI review ready'); draw(node); };
     draw(node);
-    focusOn(node, 'cancel');
+    if (!bulk) focusOn(node, 'cancel');
     const row = rowOf(node);
     if (!row) return;
+    const last = lastPosted(row).id;
     const known = factsOfRow(row);
-    if (known && known.changed === false) { stop({ unchanged: true }); return; }
-    const got = await PRR.block.ask(op().REPLY_FACTS, place({ comment_ids: [row.id] }));
+    if (known && known.changed === false) { stop({ unchanged: true }); return ended; }
+    let got = bulk ? await bulk.facts() : null;
+    // a group too large to read in one go is asked for one at a time
+    const whole = got && got.ok && got.facts[String(row.id)];
+    if (!got || (whole && /too much to read/i.test(whole.missing || ''))) got = await PRR.block.ask(op().REPLY_FACTS, place({ comment_ids: [row.id] }));
     if (stale()) return;
     const facts = got.ok ? got.facts[String(row.id)] : null;
-    if (!facts || facts.missing) { stop({ problem: { tone: 'error', text: (facts && facts.missing) || got.message || UI.errors.words(got) } }); return; }
-    if (!facts.history_changed && !(facts.commits || []).some((c) => c.touches)) { stop({ unchanged: true }); return; }
-    let reply = await client().start(place({ kind: 'addressed', comment: node, facts }));
-    if (reply.ok && reply.started !== false) {
-      if (stale()) { client().cancel(reply.job); return; }
+    if (!facts || facts.missing) { stop({ problem: { tone: 'error', text: (facts && facts.missing) || got.message || UI.errors.words(got) } }); return ended; }
+    if (!facts.history_changed && !(facts.commits || []).some((c) => c.touches)) { stop({ unchanged: true }); return ended; }
+    const job = async () => {
+      if (stale()) return null;
+      let reply = await client().start(place({ kind: 'addressed', comment: node, facts }));
+      if (!reply.ok || reply.started === false) return reply;
+      if (stale()) { client().cancel(reply.job); return null; }
       state.job = reply.job;
-      reply = await client().wait(reply.job, { stopped: stale });
-    }
+      state.jobState = reply.job_state;
+      return client().wait(reply.job, { stopped: stale, onState: (now) => { state.jobState = now; } });
+    };
+    const reply = await (bulk ? bulk.queue(job) : job());
     if (!reply || stale()) return;
-    if (reply.job_state !== 'done') { stop({ problem: failure(reply) }); return; }
+    if (reply.job_state !== 'done') { stop({ problem: failure(reply) }); return ended; }
     const result = self.PRR_REPLIES.addressed(reply.answer, facts, { head: got.head });
-    if (!result.ok) { stop({ problem: { tone: 'error', text: result.reason } }); return; }
+    if (!result.ok) { stop({ problem: { tone: 'error', text: result.reason } }); return ended; }
     const saved = await PRR.block.save(ctx, { node_id: node }, { ai: { answer: result.answer, why: result.why.slice(0, 300), sha: result.sha } });
+    if (saved) checked.set(node, last);
     stop(saved ? {} : { problem: { tone: 'error', text: 'The AI answered, but it could not be saved. Try again.' } });
+    return ended;
   };
-  const toCheck = () => submitted().filter(isNewer);
-  R.checkAll = () => toCheck().forEach((row) => R.check(row.node_id));
+
+  // nothing to pay for: marked Addressed, or already answered for these commits and these replies
+  function settled(row) {
+    const saved = data().data[row.node_id] || {};
+    if (saved.status === 'addressed') return true;
+    if (!saved.ai || !since || saved.ai.sha !== since.head) return false;
+    return !factsOfRow(row).newer_reply || checked.get(row.node_id) === lastPosted(row).id;
+  }
+  const toCheck = () => submitted().filter((row) => isNewer(row) && !settled(row));
+
+  R.checkAll = async function () {
+    const rows = toCheck().filter((row) => { const at = held.get(row.node_id); return !(at && at.check && at.check.running); });
+    if (elsewhere) elsewhere.remove();
+    const groups = new Map();
+    const need = rows.filter((row) => factsOfRow(row).changed !== false);
+    for (let at = 0; at < need.length; at += BATCH) {
+      const list = need.slice(at, at + BATCH);
+      let read = null;
+      const facts = () => (read = read || PRR.block.ask(op().REPLY_FACTS, place({ comment_ids: list.map((r) => r.id) })));
+      list.forEach((r) => groups.set(r.node_id, facts));
+    }
+    const here = ctx;
+    const ended = await Promise.all(rows.map((row) => R.check(row.node_id, { facts: groups.get(row.node_id), queue: self.PRR_AI.bulk })));
+    if (ctx && here && ctx.pr === here.pr && ctx.repo === here.repo) tellElsewhere(rows, ended);
+  };
+
+  // answers on comments GitHub has not drawn here would otherwise show nowhere
+  let elsewhere = null;
+  function tellElsewhere(rows, ended) {
+    const drawn = PRR.block.onPage();
+    const hidden = (row) => !drawn.some((p) => p.nodeId === row.node_id || p.id === String(row.id));
+    const count = (kind) => rows.filter((row, i) => ended[i] === kind && hidden(row)).length;
+    const answers = count('answered'), failed = count('failed');
+    const slot = PRR.anchors.header.actions();
+    if ((!answers && !failed) || !slot) return;
+    const words = [answers ? UI.kit.plural(answers, 'answer is', 'answers are') : '', failed ? UI.kit.plural(failed, 'check that failed is', 'checks that failed are') : '']
+      .filter(Boolean).join(' and ');
+    const link = el('a', { href: 'https://github.com/' + ctx.owner + '/' + ctx.repo + '/pull/' + ctx.pr }, 'See Conversation');
+    elsewhere = UI.shadow('div', 'prr-page-actions', el('p', { role: 'status' }, words + ' on comments not shown here. ', link)).host;
+    elsewhere.dataset.prrElsewhere = '';
+    slot.parent.insertBefore(elsewhere, slot.before);
+  }
 
   // ---- what Actions and the button beside it offer -----------------------------------------------------------------------------------
 
@@ -410,6 +484,11 @@
     });
   }
 
+  async function move(from, to, text) {
+    const saved = await PRR.block.ask(op().REPLY_DRAFT_SAVE, place({ node_id: to, text }));
+    if (saved.ok) await PRR.block.ask(op().REPLY_DRAFT_SAVE, place({ node_id: from, text: '' }));
+  }
+
   // ---- reading ----------------------------------------------------------------------------------------------------------------------
 
   async function load(now) {
@@ -423,14 +502,21 @@
     if (data() !== now) return;
     since = found.ok ? found : null;
     if (drafts && drafts.ok) {
-      Object.keys(drafts.drafts).forEach((node) => {
-        const row = rowOf(node);
+      Object.keys(drafts.drafts).forEach((from) => {
+        let node = from, row = rowOf(node);
+        // saved under another comment of the thread, as a coding session does: it belongs to the one that waits
+        const to = row && waiting().find((r) => r.thread === row.thread);
+        if (to && to.node_id !== from && !drafts.drafts[to.node_id]) {
+          node = to.node_id;
+          row = to;
+          move(from, node, String(drafts.drafts[from].text));
+        }
         if (!row || row.pending || row.mine || !row.thread || row.resolved) return;
         const at = entry(node);
         const state = at.draft || (at.draft = blank());
-        if (state.running || state.sending || state.sent || state.timer || state.text === drafts.drafts[node].text) return;
+        if (state.running || state.sending || state.sent || state.timer || state.text === drafts.drafts[from].text) return;
         if (state.text && state.ran) return;
-        setText(state, String(drafts.drafts[node].text));
+        setText(state, String(drafts.drafts[from].text));
         state.last = lastOf(row);
       });
     }
@@ -455,11 +541,24 @@
     const now = data();
     if (helper() && loadedFor !== now) { loadedFor = now; await load(now); }
   };
-  R.remove = () => document.querySelectorAll('[data-prr-points]').forEach((n) => n.remove());
+  R.remove = () => document.querySelectorAll('[data-prr-points], [data-prr-elsewhere]').forEach((n) => n.remove());
   R.reset = function () {
     R.remove();
-    held.forEach((at) => { if (at.draft) { at.draft.token++; clearTimeout(at.draft.timer); } });
+    const off = PRR.flag && PRR.flag.on === false;
+    const drop = new Set();
+    held.forEach((at) => {
+      if (at.draft) {
+        at.draft.token++;
+        clearTimeout(at.draft.timer);
+        if (off && at.draft.running && at.draft.jobState === 'waiting') drop.add(at.draft.job);
+      }
+      // a waiting check is paid for and then seen by nobody, so leaving the page drops it too
+      const check = at.check;
+      if (check && check.running) { check.token++; if (check.jobState === 'waiting') drop.add(check.job); }
+    });
+    drop.forEach((job) => client().cancel(job));
     held.clear();
+    checked.clear();
     since = null; loadedFor = null; ctx = null; askedAt = 0;
   };
 })(self.PRR);

@@ -26,7 +26,7 @@ const JS = /\/\/[^\n]*|\/\*[\s\S]*?\*\/|\/(?![*/\s])(?:\\.|\[(?:\\.|[^\]\n])*\]|
 const PY = /#[^\n]*|"""[\s\S]*?"""|'((?:\\.|[^'\\\n])*)'|"((?:\\.|[^"\\\n])*)"/g;
 const strings = (text, pattern) => Array.from(text.matchAll(pattern), (m) => m[1] ?? m[2] ?? m[3]).filter((s) => s !== undefined);
 // a lower-case key, a selector, a path or the source of a pattern is code, not words
-const isCode = (s) => /^(\\\\b|\^\(\?:)/.test(s) || /^[a-z0-9_.\-:/]*$/.test(s) || /^[.#[]/.test(s);
+const isCode = (s) => /^(\\\\b|\^?\(\?:)/.test(s) || /^[a-z0-9_.\-:/]*$/.test(s) || /^[.#[]/.test(s);
 
 // the prompts sent to the AI are not on screen; the Copy prompt texts above them are pasted and read, so they stay checked
 const AI_PROMPTS = /\/\/ Improve and Ask AI\.[\s\S]*/;
@@ -36,7 +36,7 @@ function shown(file) {
   if (file.endsWith(path.join('lib', 'prompts.js'))) text = text.replace(AI_PROMPTS, '');
   if (file.endsWith('.js')) return strings(text, JS).filter((s) => !isCode(s));
   if (file.endsWith('.py')) return strings(text, PY).filter((s) => !isCode(s));
-  const body = text.replace(/<!--[\s\S]*?-->|<(script|style)\b[\s\S]*?<\/\1>/g, ' ');
+  const body = text.replace(/<!--[\s\S]*?-->|<(script|style|code)\b[\s\S]*?<\/\1>/g, ' ');
   const attributes = Array.from(body.matchAll(/\b(?:aria-label|title|placeholder|alt)="([^"]*)"/g), (m) => m[1]);
   return attributes.concat(body.split(/<[^>]*>/).map((s) => s.trim()).filter(Boolean));
 }

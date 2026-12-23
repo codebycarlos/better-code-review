@@ -70,13 +70,13 @@ button:focus-visible, .prr-textarea:focus-visible, .prr-input:focus-visible, .pr
 .prr-ai + .prr-ai { margin-top: 8px; }
 .prr-ai .prr-note-head strong { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .prr-ai .prr-textarea, .prr-ai .prr-preview { min-height: 76px; }
+.prr-ai .prr-textarea { field-sizing: content; max-height: 240px; }
 .prr-line { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
-.prr-line .prr-button { height: 32px; }
 .prr-ai .prr-note-head { flex-wrap: nowrap; }
 .prr-head-words { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; min-width: 0; }
 .prr-head-end { display: flex; gap: 8px; margin-left: auto; }
 .prr-ai .prr-head-end .prr-button-icon { margin-left: 0; }
-.prr-input { flex: 1 1 200px; box-sizing: border-box; min-width: 0; height: 32px; margin: 0; padding: 0 12px; border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: 6px; background: var(--bgColor-default, #fff); color: var(--fgColor-default, #1f2328); font: inherit; }
+.prr-input { flex: 1 1 200px; box-sizing: border-box; min-width: 0; height: 28px; margin: 0; padding: 0 8px; border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: 6px; background: var(--bgColor-default, #fff); color: var(--fgColor-default, #1f2328); font: inherit; font-size: 12px; }
 .prr-working { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .prr-done > .prr-icon { color: var(--fgColor-success, #1a7f37); }
 .prr-spinner { flex: none; box-sizing: border-box; width: 16px; height: 16px; border: 2px solid var(--borderColor-default, #d1d9e0); border-top-color: var(--fgColor-muted, #59636e); border-radius: 50%; animation: prr-spin 0.8s linear infinite; }
@@ -98,6 +98,7 @@ button:focus-visible, .prr-textarea:focus-visible, .prr-input:focus-visible, .pr
 .prr-segment-ready { background: var(--bgColor-success-emphasis, #1f883d); }
 
 @media (forced-colors: active) { .prr-segment { background: GrayText; } .prr-segment-ready { background: CanvasText; } .prr-segment-improve { background: Highlight; } }
+@media (forced-colors: active) { .prr-tab[aria-selected="true"] { border-bottom-color: Highlight; } }
 
 /* on the page: the parts under a comment and beside GitHub's top buttons */
 .prr-reply .prr-actions { align-items: center; }
@@ -112,7 +113,7 @@ button:focus-visible, .prr-textarea:focus-visible, .prr-input:focus-visible, .pr
 .prr-point-words { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
 .prr-point-words { flex: 1 1 220px; }
 .prr-reply .prr-note-head { flex-wrap: nowrap; align-items: baseline; }
-.prr-reply .prr-note-head strong { white-space: nowrap; }
+.prr-reply .prr-note-head strong { flex: none; white-space: nowrap; }
 :host(.prr-block) { display: block; margin: 8px 0; font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; text-align: left; white-space: normal; }
 :host(.prr-block) > * { margin-top: 8px; }
 :host(.prr-block.prr-in-thread) { margin: 8px 12px; }

@@ -1,8 +1,7 @@
 /* The preferences page. Tokens and buttons come from ../ui/base.css; light and dark follow the browser. */
 html { background: var(--prr-bg); }
 .opt-main { max-width: 680px; margin: 0 auto; padding: 24px var(--prr-gutter) 48px; }
-.opt-h1 { margin: 0 0 4px; font-size: 24px; font-weight: 600; }
-.opt-lead { margin: 0 0 16px; color: var(--prr-fg-muted); overflow-wrap: anywhere; }
+.opt-h1 { margin: 0 0 16px; font-size: 24px; font-weight: 600; }
 .opt-h2 { margin: 0 0 4px; padding: 0; font-size: 16px; font-weight: 600; }
 .opt-card { display: block; min-width: 0; margin: 0 0 16px; padding: 16px; background: var(--prr-bg); border: 1px solid var(--prr-border); border-radius: var(--prr-radius); }
 .opt-card[hidden] { display: none; }
@@ -21,6 +20,8 @@ html { background: var(--prr-bg); }
 .opt-panel[hidden] { display: none; }
 .opt-banner { margin: 0 0 16px; }
 .opt-panel form .opt-input { margin-bottom: 12px; }
+.opt-panel form .opt-small { margin: 0 0 8px; }
+#value-sounds { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .opt-input {
   display: block; width: 100%; min-height: 32px; padding: 5px 12px; font: inherit; color: var(--prr-fg); background: var(--prr-bg);
   border: 1px solid var(--prr-border); border-radius: var(--prr-radius);
@@ -28,9 +29,6 @@ html { background: var(--prr-bg); }
 .opt-input[aria-invalid="true"] { border-color: var(--prr-danger); }
 .opt-error { margin: 4px 0 0; font-size: 12px; color: var(--prr-danger); overflow-wrap: anywhere; }
 .opt-error:empty { display: none; }
-.opt-facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0 0 12px; }
-.opt-facts dt { color: var(--prr-fg-muted); }
-.opt-facts dd { margin: 0; overflow-wrap: anywhere; }
 .opt-help { margin: 0 0 12px; padding: 12px; background: var(--prr-bg-subtle); border: 1px solid var(--prr-border); border-radius: var(--prr-radius); }
 .opt-help p { margin: 0 0 8px; }
 .opt-help p:last-child { margin: 0; }
@@ -43,7 +41,7 @@ html { background: var(--prr-bg); }
 .opt-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .opt-preview { margin: 12px 0; padding: 12px; background: var(--prr-bg-subtle); border: 1px solid var(--prr-border); border-radius: var(--prr-radius); }
 .opt-preview output { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
-.opt-end { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.opt-end { display: flex; justify-content: flex-start; gap: 8px; margin-top: 12px; }
 .opt-repos { margin: 0 0 12px; padding: 0; list-style: none; border: 1px solid var(--prr-border); border-radius: var(--prr-radius); }
 .opt-repos li { display: grid; padding: 8px 12px; overflow-wrap: anywhere; }
 .opt-repos li + li { border-top: 1px solid var(--prr-border); }
@@ -52,4 +50,3 @@ html { background: var(--prr-bg); }
 .opt-saved { margin: 0; font-weight: 600; color: var(--prr-success); }
 .opt-saved[data-tone="danger"] { color: var(--prr-danger); }
 .opt-saved:empty { display: none; }
-@media (max-width: 480px) { .opt-facts { grid-template-columns: 1fr; gap: 0; } .opt-facts dd { margin-bottom: 8px; } }

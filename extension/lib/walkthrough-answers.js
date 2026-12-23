@@ -12,11 +12,6 @@
   const clean = (v, max) => (typeof v === 'string' ? v.replace(HIDDEN, '').trim().slice(0, max) : '');
   const squash = (s) => String(s).replace(/\s+/g, ' ').trim();
 
-  function json(raw) {
-    const text = String(raw).trim().replace(/^```(?:json)?\s*|\s*```$/g, '');
-    try { return object(JSON.parse(text)); } catch (e) { return {}; }
-  }
-
   // The lines of one file to show: the asked range, else its first hunk
   function excerpt(file, from, to) {
     const rows = file.lines;
@@ -154,7 +149,9 @@
   // entry: {head, commits, files, ticket, not_read, answers} from walkthrough_get
   function check(entry) {
     const facts = { files: list(entry.files), commits: list(entry.commits) };
-    const answers = list(entry.answers).map(json);
+    const read = list(entry.answers).map((raw) => root.PRR_JSON.read(raw));
+    const unread = read.map((a, i) => (a ? 0 : i + 1)).filter(Boolean);
+    const answers = read.map(object);
     const taken = new Set(), boxes = [];
     const maps = answers.map((a) => boxesOf(a, facts, taken, boxes));
     if (!boxes.length) return { ok: false, reason: 'The AI answer could not be read.' };
@@ -178,7 +175,7 @@
         head: entry.head,
         summary: answers.map((a) => clean(a.summary, 900)).filter(Boolean).join(' '),
         ticket: ticketOf(entry.ticket, answers, maps),
-        outOfScope: out, boxes, picture: drawn ? drawn : null, notRead: list(entry.not_read)
+        outOfScope: out, boxes, picture: drawn ? drawn : null, notRead: list(entry.not_read), unread, parts: answers.length
       }
     };
   }

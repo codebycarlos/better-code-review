@@ -14,8 +14,10 @@
     const held = data.aiReview && data.kind !== 'quiet' ? data.convention : null;
     if (!held) return null;
     const bodyId = id('prr-convention');
+    const title = el('strong', {}, held.title);
+    title.style.cssText = 'min-width: 0; overflow-wrap: anywhere';
     const head = el('button', { type: 'button', class: 'prr-convention-head', 'aria-expanded': String(!closed), 'aria-controls': bodyId },
-      icon(closed ? 'closed' : 'open'), el('span', { class: 'prr-muted' }, 'Convention'), el('strong', {}, held.title));
+      icon(closed ? 'closed' : 'open'), el('span', { class: 'prr-muted' }, 'Convention'), title);
     const body = el('div', { class: 'prr-convention-body', id: bodyId, hidden: closed },
       el('p', {}, held.text), held.code ? el('pre', {}, el('code', {}, held.code)) : null);
     head.addEventListener('click', () => {
@@ -31,7 +33,8 @@
   function footer(data, on) {
     const pending = data.kind === 'pending', waiting = data.kind === 'waiting';
     if (!pending && !waiting && !data.posted) return null;
-    const copy = pending || waiting ? UI.copyPrompt.forComment({ yours: pending, ownPullRequest: data.ownPullRequest }, on) : null;
+    const mine = !!data.posted && data.ownPullRequest && data.aiReview;
+    const copy = pending || waiting || mine ? UI.copyPrompt.forComment({ yours: pending || mine, ownPullRequest: data.ownPullRequest, ai: data.aiReview, posted: mine }, on) : null;
     const ask = (label, name, run) => {
       const button = el('button', { type: 'button', class: 'prr-button', 'data-act': name }, label);
       button.addEventListener('click', run);
@@ -39,7 +42,7 @@
     };
     const status = pending || data.posted ? UI.setStatus.build(data, on) : null;
     const row = el('div', { class: 'prr-actions' }, copy && copy.root, waiting && data.draft ? ask('Draft reply with AI', 'draft', on.draft) : null,
-      data.check ? ask('Check with AI if addressed', 'check', on.check) : null, status ? status.root : null);
+      data.check ? ask('Check with AI', 'check', on.check) : null, status ? status.root : null);
     return { root: el('div', { class: 'prr-footer' }, copy && copy.failed, row), copy, status };
   }
 

@@ -73,6 +73,7 @@ def save(args):
 
 
 def main(argv):
+    os.umask(0o077)
     if argv[:2] != ["reply", "save"]:
         print(USAGE, file=sys.stderr)
         return 2

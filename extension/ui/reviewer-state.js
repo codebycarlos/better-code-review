@@ -22,16 +22,16 @@
   const same = (a, b) => str(a).toLowerCase() === str(b).toLowerCase();
 
   const CONTROLS = {
-    review: { id: 'review', label: 'Review', aria: 'Start an AI review of this pull request', kind: 'default' },
+    review: { id: 'review', label: 'Review', aria: 'Run an AI review of this pull request', kind: 'default' },
     retry: { id: 'retry', label: 'Try again', aria: 'Try again: start an AI review of this pull request', kind: 'default' },
-    rereview: { id: 'rereview', label: 'Re-review', aria: 'Re-start an AI review of this pull request', kind: 'default' },
-    rereviewIcon: { id: 'rereview', label: 'Re-review', aria: 'Re-start an AI review of this pull request', kind: 'icon' },
+    rereview: { id: 'rereview', label: 'Re-review', aria: 'Re-review this pull request with AI', kind: 'default' },
+    rereviewIcon: { id: 'rereview', label: 'Re-review', aria: 'Re-review this pull request with AI', kind: 'icon' },
     cancel: { id: 'cancel', label: 'Stop', aria: 'Stop the review', kind: 'default' },
     findings: { id: 'findings', label: 'Read findings', aria: 'Read the findings of this review', kind: 'default' }
   };
 
   function base(key, text, extra) {
-    return Object.assign({ key, text, code: '', pill: null, control: null, second: null, reason: '', links: [], notes: [], unread: false }, extra ?? {});
+    return Object.assign({ key, text, code: '', pill: null, control: null, second: null, read: false, reason: '', written: [], links: [], notes: [], unread: false }, extra ?? {});
   }
 
   function notes(info) {
@@ -64,21 +64,9 @@
   }
 
   function failure(status) {
+    if (status.state === 'host-error' && /extension was reloaded/i.test(str(status.detail))) return base('unavailable', 'Reload this page to finish the update.');
     if (status.state === 'host-missing') return base('no-helper', 'Run `./install` in the extension folder', { code: './install' });
     return base('unavailable', first(status.state === 'protocol' && root.PRR && root.PRR.contract ? root.PRR.contract.protocolWords(status) : '', FAILED_HELPER[status.state], clean(status.detail, 200), 'Something went wrong. Try again.'));
-  }
-
-  // A start counts only while no saved review is newer than it.
-  function startedAfter(last, review) {
-    if (!review) return true;
-    return str(last.started_at) > str(review.created_at);
-  }
-
-  function lastOne(status, state, review) {
-    const last = status.last;
-    if (!last) return null;
-    if (last.state !== state) return null;
-    return startedAfter(last, review) ? last : null;
   }
 
   // A partial run saved this review itself, so the review is newer than the start: it is matched on the run's own times.
@@ -90,9 +78,16 @@
     return !last.finished_at || made <= str(last.finished_at) ? last : null;
   }
 
+  const clock = (ms) => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+
+  // written: the reviewer's own words, drawn exactly as given.
   function running(status) {
-    if (status.running.quiet_seconds >= QUIET_SECONDS) return base('reviewing', 'Still running', { reason: 'No update for 10 minutes', control: CONTROLS.cancel });
-    return base('reviewing', 'Reviewing… ' + clean(status.running.stage, 80), { control: CONTROLS.cancel });
+    const run = status.running;
+    const written = run.message ? [clean(run.message, 200)] : [];
+    const saved = Math.round((Date.now() - run.quiet_seconds * 1000) / 60000) * 60000;
+    if (run.quiet_seconds >= QUIET_SECONDS) return base('reviewing', 'Still running', { reason: 'Last update at ' + clock(saved), control: CONTROLS.cancel, written });
+    const count = Number.isInteger(run.done) && Number.isInteger(run.of) && !str(run.stage).includes(run.done + ' of ' + run.of) ? ', ' + run.done + ' of ' + run.of : '';
+    return base('reviewing', 'Reviewing… ' + clean(run.stage, 80) + count, { control: CONTROLS.cancel, written });
   }
 
   function isStale(review, head) {
@@ -104,63 +99,59 @@
 
   const comments_ = (n) => noun(n, 'comment was', 'comments were');
 
-  // What adding the comments came to, in the words of the design: {text, reason}, or null when there is nothing to say
-  // beyond an ordinary finished review.
-  function outcome(comments, info) {
-    const { state, reason, added, skipped, total } = comments;
-    const left = Math.max(0, total - added - skipped);
-    const say = (text, second) => ({ text, reason: second ?? '' });
-    const some = added + ' of ' + comments_(total) + ' added';
-    switch (reason) {
-      case 'review-deleted': return say('Your pending review was deleted, so ' + comments_(left) + ' not added');
-      case 'submitted': return say('You submitted your review', 'So ' + comments_(left) + ' not added');
-      case 'closed': return say((info && info.state === 'MERGED' ? 'Merged' : 'Closed') + ', so no comments were added');
-      case 'rate-limit': return say('GitHub asked us to slow down. ' + some);
-      case 'busy': return say('Another review was adding comments, so none were added');
-      case 'read-failed': return say('Could not read GitHub, so no comments were added');
-      case 'code-changed': return say('New commits arrived during the review', noun(added, 'comment', 'comments') + ' added. ' + left + (left === 1 ? ' was not, because its code changed' : ' were not, because their code changed'));
-      default: break;
-    }
-    if (state === 'partial' || state === 'failed') return say(some, 'GitHub refused ' + left);
-    if (added > 0) return null;
-    if (total === 0) return say('Reviewed', 'No problems found');
-    return say('Reviewed', 'No new comments. ' + (total === 1 ? 'The 1 was' : 'All ' + total + ' were') + ' already here');
+  // What adding the comments came to: {text, reason, written}, or null when an ordinary finished review says it all.
+  function outcome(comments) {
+    const { added, skipped, failed, total, reason } = comments;
+    if (failed > 0) return { text: added + ' of ' + comments_(total) + ' added', written: reason ? [clean(reason, 200)] : [] };
+    if (added > 0 || !skipped) return null;
+    return { reason: 'No new comments. ' + (skipped === 1 ? 'The 1 was' : 'All ' + skipped + ' were') + ' already here' };
   }
 
-  // "Adding comments, 5 of 14", while the helper is still at it.
-  function finishing(comments) {
-    const done = comments.added + comments.skipped + comments.failed;
-    return base('adding', 'Finishing', { reason: 'Adding comments, ' + done + ' of ' + comments.total });
+  // How the newest run ended, when it did not end as a review.
+  function unfinished(status, review) {
+    const last = status.last;
+    if (!last) return null;
+    // A review file saved by hand has no start time: its end stands for it.
+    if (review && !(first(last.started_at, last.finished_at) > str(review.created_at))) return null;
+    const written = last.reason ? [clean(last.reason, 200)] : [];
+    const said = (headline) => first(clean(last.headline, 120), headline);
+    const copy = { id: 'copy', label: 'Copy details', aria: 'Copy the details of the failed review' };
+    switch (last.state) {
+      case 'failed': return base('failed', said('The review failed'), { written, control: CONTROLS.retry, second: copy });
+      case 'stopped': return base('stopped', said('Stopped'), { written, control: CONTROLS.retry });
+      case 'unreadable': return base('unreadable', said('The review could not be read'), { written, control: CONTROLS.retry });
+      case 'no_review': return base('no-review', 'The AI review finished, but saved no review, so no comments were added.', { answer: str(last.answer),
+        control: str(last.answer) ? { id: 'answer', label: 'Read the answer', aria: 'Read the answer of the AI review', kind: 'default' } : null,
+        second: { id: 'prompt', label: 'Edit prompt', aria: 'Edit the AI review prompt', kind: 'default' } });
+      case 'cancelled': return base('cancelled', 'Review cancelled', { control: CONTROLS.review });
+      default: return null;
+    }
+  }
+
+  function finished(status, info, input) {
+    const review = status.review;
+    const head = first(input.head, info ? info.head : '');
+    const found = links(review, input);
+    const comments = status.comments;
+    const told = comments ? outcome(comments) : null;
+    const own = review.message ? [clean(review.message, 200)] : [];
+    const unread = Boolean(input.pending && input.pending.unavailable);
+    const sha = str(review.head_sha).slice(0, 7);
+    const at = sha ? 'Reviewed at ' + sha : 'Reviewed';
+    if (isStale(review, head)) return base('new-commits', 'New commits since the review', { control: CONTROLS.rereview, links: changesLink(review, input, head).concat(found), unread, written: own });
+    const partial = partOf(status, review);
+    if (partial && !(comments && comments.failed > 0)) {
+      return base('partial', first(clean(partial.headline, 120), 'Reviewed, but not every check ran'), { reason: clean(partial.reason, 200), control: CONTROLS.rereview, links: found, unread, written: own });
+    }
+    if (told) return base('result', told.text ?? at, { reason: told.reason ?? '', written: (told.written ?? []).concat(own), links: found, unread });
+    return base('reviewed', at, { pill: DECISIONS[review.decision] ?? null, reason: review.findings === 0 ? 'No problems found' : '', control: CONTROLS.rereviewIcon, links: found, unread, written: own });
   }
 
   function ended(status, info, input) {
     const review = status.review;
-    const failed = lastOne(status, 'failed', review);
-    if (failed) {
-      const copy = { id: 'copy', label: 'Copy details', aria: 'Copy the details of the failed review' };
-      return base('failed', first(clean(failed.headline, 120), 'The review failed'), { reason: clean(failed.reason, 200), control: CONTROLS.retry, second: copy });
-    }
-    if (lastOne(status, 'no_review', review)) {
-      const said = str(status.last.answer);
-      return base('no-review', 'The AI review finished, but saved no review, so no comments were added.', { answer: said, control: said ? { id: 'answer', label: 'Read the answer', aria: 'Read the answer of the AI review', kind: 'default' } : null,
-        second: { id: 'prompt', label: 'Edit prompt', aria: 'Edit the AI review prompt', kind: 'default' } });
-    }
-    if (lastOne(status, 'cancelled', review)) return base('cancelled', 'Review cancelled', { control: CONTROLS.review });
-    if (!review) return base('not-reviewed', 'Not reviewed', { control: CONTROLS.review });
-    const head = first(input.head, info ? info.head : '');
-    const found = links(review, input);
-    const comments = status.comments;
-    const told = comments ? outcome(comments, info) : null;
-    const unread = Boolean(input.pending && input.pending.unavailable);
-    const stale = isStale(review, head);
-    if (stale && !(comments && comments.reason === 'code-changed')) return base('new-commits', 'New commits since the review', { control: CONTROLS.rereview, links: changesLink(review, input, head).concat(found), unread });
-    const missing = comments && (comments.state === 'partial' || comments.state === 'failed');
-    const partial = partOf(status, review);
-    if (partial && !(told && missing)) {
-      return base('partial', first(clean(partial.headline, 120), 'Reviewed, but not every check ran'), { reason: clean(partial.reason, 200), control: CONTROLS.findings, second: CONTROLS.rereview, links: found, unread });
-    }
-    if (told) return base('result', told.text, { reason: told.reason, control: CONTROLS.findings, links: found, unread });
-    return base('reviewed', 'Reviewed', { pill: DECISIONS[review.decision] ?? null, control: CONTROLS.rereviewIcon, links: found, unread });
+    const other = unfinished(status, review);
+    if (other) return other;
+    return review ? finished(status, info, input) : base('not-reviewed', 'Not reviewed', { control: CONTROLS.review });
   }
 
   function mismatch(info, pageUser) {
@@ -187,24 +178,33 @@
       return base('login-mismatch', '`gh` is signed in as ' + info.login, { reason: 'Run `gh auth login` to sign in as the person using this page.' });
     }
     let view;
-    const comments = status.comments;
-    // Adding is the last part of a review, so it is said over the running stage.
-    const adding = comments && (comments.state === 'adding' || (comments.state === 'waiting' && !status.running));
-    const stopped = lastOne(status, 'failed', status.review) || lastOne(status, 'cancelled', status.review);
-    if (adding && !stopped && !input.started) view = finishing(comments);
-    else if (status.running) view = running(status);
+    if (status.running) view = running(status);
     else if (input.started) view = base('reviewing', 'Reviewing… starting', { control: CONTROLS.cancel });
     else view = ended(status, info, input);
+    // A finished review can be read whatever happened since.
+    view.read = Boolean(status.review);
+    // Files the helper could not read, each with its reason.
+    const bad = Array.isArray(status.unreadable) ? status.unreadable : [];
+    view.written = view.written.concat(bad.map((u) => clean(u.file + ': ' + u.reason, 300)).filter((line) => !view.written.includes(line)));
     view.notes = notes(info);
     // With no AI reviewer set up, nothing that needs one is offered.
     if (status.commands && status.commands !== 'ok') ['control', 'second'].forEach((slot) => { if (AI.includes(view[slot] && view[slot].id)) view[slot] = null; });
     return view;
   }
 
-  function confirmLines(input, view) {
-    const status = input.status ?? {};
+  // Why a review did not start, by the helper's reason. Actions says the same words.
+  const REFUSED = {
+    'busy-pr': 'A review of this pull request is already running.',
+    'busy-total': 'Three reviews are already running. Wait for one to finish.',
+    'no-claude': 'The AI reviewer could not be started on this machine.',
+    'no-command': 'No AI reviewer is set up. See Preferences.',
+    'no-clone': 'No local copy of this repository was found. Clone it, then try again.'
+  };
+
+  // input: { info: { state, own } }, both optional; view: the row's view, when there is one.
+  function confirmLines(input = {}, view = {}) {
     const info = infoOf(input);
-    const state = info ? info.state : '';
+    const state = info ? str(info.state).toUpperCase() : '';
     const own = info ? info.own : false;
     const lines = ['This starts your AI reviewer.'];
     const shut = state === 'MERGED' || state === 'CLOSED';
@@ -215,5 +215,6 @@
     return lines;
   }
 
-  UI.reviewerState = { compute, confirmLines, mount() { return { update() {}, destroy() {} }; } };
+  UI.reviewerRefused = REFUSED;
+  UI.reviewerState = { compute, confirmLines, findings: CONTROLS.findings, mount() { return { update() {}, destroy() {} }; } };
 })(self);

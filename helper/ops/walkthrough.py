@@ -23,6 +23,9 @@ PARTS_MAX = 6
 ABOUT_CHARS = 6000
 COMMITS_MAX = 100
 LINE_CHARS = 300
+ART_LINE_CHARS = 5000
+ART_LINES = 200
+ART_NOTE = "[artwork or very long lines: not shown]"
 KEPT_CHARS = 450000
 KEPT_HEADS = 3
 HUNK = re.compile(r"^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@(.*)$")
@@ -91,6 +94,8 @@ def parse_diff(text):
             elif line.startswith("rename to "):
                 current["status"], current["path"] = "renamed", unquoted(line[10:])
         elif line.startswith("+"):
+            if len(line) > ART_LINE_CHARS:
+                current["art"] = True
             current["lines"].append(["+", new, line[1:][:LINE_CHARS]])
             new += 1
         elif line.startswith("-"):
@@ -100,6 +105,10 @@ def parse_diff(text):
             current["lines"].append([" ", new, line[1:][:LINE_CHARS]])
             old += 1
             new += 1
+    for f in files:
+        big_drawing = f["path"].lower().endswith(".svg") and len(f["lines"]) > ART_LINES
+        if f.pop("art", False) or big_drawing:
+            f["lines"], f["left_out"] = [], True
     return [f for f in files if f["path"]]
 
 
@@ -115,6 +124,9 @@ def split(files):
     parts, now, chars, short = [], [], 0, []
     for f in files:
         rows = ["File: %s (%s)" % (f["path"], f["status"])] + [as_row(*line) for line in f["lines"]]
+        if f.get("left_out"):
+            rows.append(ART_NOTE)
+            short.append(f["path"])
         size = sum(len(r) + 1 for r in rows)
         too_long = len(rows) > PART_LINES or size > PART_CHARS
         if too_long:
@@ -340,6 +352,8 @@ def walkthrough_get(msg):
         finished = bool(had) and not record["run"]
         if finished:
             save(stem, record)
+    if out["run"] and out["run"]["state"] in ai_jobs.ACTIVE:
+        return out
     made = record["made"]
     latest = made[-1] if made else None
     entry = next((e for e in reversed(made) if e.get("head") == head), latest)

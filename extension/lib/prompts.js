@@ -37,16 +37,27 @@
       'Give me only the new comment. Post nothing on GitHub.']
   };
 
-  const clean = (text) => (root.PRR && root.PRR.marks ? root.PRR.marks.strip(String(text || '')) : String(text || '').replace(/<!--[\s\S]*?-->/g, '')).replace(/\r\n/g, '\n').trim();
+  const INVISIBLE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\u{e0000}-\u{e007f}]/gu;
+  const COMMENT = /<!--[\s\S]*?-->/g;
+  // what GitHub does not show is not pasted into a session; our own hidden mark is not worth a word
+  function shown(text) {
+    const marked = root.PRR && root.PRR.marks ? root.PRR.marks.strip(String(text || '')) : String(text || '').replace(/<!--\s*pr-review:[\s\S]*?-->/g, '');
+    const got = root.PRR_ANSWERS ? root.PRR_ANSWERS.hide(marked) : { text: marked.replace(COMMENT, ''), marks: marked.match(COMMENT) || [] };
+    const bare = got.text.replace(INVISIBLE, '');
+    return { text: bare.replace(/\r\n/g, '\n').trim(), hidden: got.marks.length > 0 || bare !== got.text };
+  }
+  const clean = (text) => shown(text).text;
   const indent = (text, by) => clean(text).split('\n').map((line) => (line ? by + line : '')).join('\n');
   function where(c) {
     if (!c.path) return 'no file';
     if (!c.line) return c.path + ', whole file';
     return c.path + ':' + c.line + (c.old ? ' (old version of the file)' : '');
   }
-  function entry(c, at) {
+  function entry(c, at, drafting) {
     const out = [(at + 1) + '. ' + (c.id ? '[' + c.id + '] ' : '') + where(c) + ', by ' + (c.author || 'unknown'), indent(c.body, '   ')];
     (c.replies || []).forEach((r) => out.push('   Reply by ' + (r.author || 'unknown') + ':', indent(r.body, '     ')));
+    if ([c.body].concat((c.replies || []).map((r) => r.body)).some((text) => shown(text).hidden)) out.push('   Hidden text was removed from this comment.');
+    if (drafting && c.chat) out.push('   No draft can be saved for this one: give it to me here.');
     if (c.convention) out.push('   Convention: ' + c.convention);
     if (c.note) out.push('   My note:', indent(c.note, '     '));
     return out.join('\n');
@@ -54,8 +65,10 @@
 
   function build(kind, data) {
     const list = data.comments;
-    const head = TEXTS[kind](list.length, data.repo + ' #' + data.pr, data.helper === true).join('\n');
-    return head + '\n\n' + list.map(entry).join('\n\n') + '\n';
+    const saves = data.helper === true && list.some((c) => !c.chat);
+    const drafting = saves && (kind === 'address' || kind === 'reply');
+    const head = TEXTS[kind](list.length, data.repo + ' #' + data.pr, saves).join('\n');
+    return head + '\n\n' + list.map((c, at) => entry(c, at, drafting)).join('\n\n') + '\n';
   }
 
   // Improve and Ask AI. Whatever comes from GitHub, the review or the code sits in a tag with a random key.

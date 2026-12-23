@@ -58,6 +58,7 @@ function fake(setup) {
   const answer = (m) => {
     if (m.type !== 'row.op') return { ok: false };
     state.calls.push({ op: m.op, fields: m.fields });
+    if (m.op === 'walkthrough_get' && state.fail > 0) { state.fail -= 1; return { ok: false }; }
     if (m.op === 'walkthrough_get') return { ok: true, answer_command: state.command, run: state.run, walkthrough: state.walkthrough, stale: state.stale, since: state.since };
     if (m.op === 'walkthrough_start') {
       if (state.start) return Object.assign({ ok: true, started: false }, state.start);
@@ -114,6 +115,7 @@ async function withPage(setup, run, { html, url = URL, from = OPEN, width = 1280
 
 const t = (name, run) => test(name, { skip: S.skip, timeout: 120000 }, run);
 const wt = (page, selector) => page.locator(host + ' ' + selector);
+const shown = (page, text) => wt(page, 'span:not([role]):text-is("' + text + '")');
 const create = (page) => wt(page, 'button:text-is("Create walkthrough")');
 
 t('the button sits under the description, and nothing starts before it is pressed', () => withPage({}, async (page) => {
@@ -126,7 +128,7 @@ t('the button sits under the description, and nothing starts before it is presse
 t('pressing it sends the instructions, waits, and draws the sections in order with every box closed', () => withPage({}, async (page) => {
   await create(page).focus();
   await page.keyboard.press('Enter');
-  await wt(page, '[role=status]').waitFor();
+  await shown(page, 'AI is writing the walkthrough…').waitFor();
   const [sent] = await calls(page, 'walkthrough_start');
   assert.deepEqual([sent.fields.owner, sent.fields.repo, sent.fields.pr, sent.fields.again], ['acme', 'widgets', 42, false]);
   assert.match(sent.fields.instructions, /"picture"/);
@@ -135,7 +137,9 @@ t('pressing it sends the instructions, waits, and draws the sections in order wi
   assert.deepEqual(await wt(page, 'h3').allInnerTexts(), ['Summary', 'Ticket', 'Potentially out of scope', 'A missing item no longer breaks the total', 'Orders over 50 get a discount', 'Other changes']);
   assert.equal(await wt(page, 'details[open]').count(), 0);
   assert.equal(await wt(page, 'svg.pic').count(), 1);
-  assert.match(await wt(page, 'svg.pic').getAttribute('aria-label'), /Summary line \(new\), asks for, to Add up the total \(new\)\./);
+  assert.equal(await wt(page, 'svg.pic').getAttribute('aria-label'), 'Picture of the change, described in the list below');
+  assert.match((await wt(page, 'ul.hidden li').allTextContents()).join(' '), /Summary line \(changed\), asks for, to Add up the total \(changed\)\./);
+  assert.deepEqual([...new Set(await wt(page, 'svg .flag').allTextContents())], ['Changed']);
   assert.equal(await wt(page, 'ul.hidden li').count(), 3);
   assert.match(await wt(page, '.point').nth(2).innerText(), /Not here\s+The receipt shows it too\.\s+No change adds it/);
 }));
@@ -167,7 +171,7 @@ t('Cancel goes back to the button', () => withPage({ run: { state: 'running' } }
 t('a failure says why and Try again starts over', () => withPage({ run: { state: 'failed', detail: 'The AI command did not finish.' } }, async (page) => {
   assert.equal(await wt(page, '[role=alert]').innerText(), 'The AI command did not finish.');
   await wt(page, 'button:text-is("Try again")').click();
-  await wt(page, '[role=status]').waitFor();
+  await shown(page, 'AI is writing the walkthrough…').waitFor();
 }));
 
 t('a refusal to start and an unreadable answer are failures too', async () => {
@@ -182,11 +186,76 @@ t('a refusal to start and an unreadable answer are failures too', async () => {
 });
 
 t('after a push the old one stays, says how many commits came since, and Update asks again', () => withPage(DONE({ stale: true, since: 2 }), async (page) => {
-  assert.equal(await wt(page, '[role=status]').innerText(), '2 new commits since this was made');
+  await shown(page, '2 new commits since this was made').waitFor();
   await wt(page, 'button:text-is("Update")').click();
-  await wt(page, '[role=status]:text-is("AI is writing the walkthrough…")').waitFor();
+  await shown(page, 'AI is writing the walkthrough…').waitFor();
   assert.equal((await calls(page, 'walkthrough_start'))[0].fields.again, true);
 }));
+
+t('one failed read keeps the box, and three say it could not be read', () => withPage({ run: { state: 'running' } }, async (page) => {
+  await page.evaluate(() => { window.fake.fail = 1; });
+  await page.waitForTimeout(1600);
+  assert.equal(await shown(page, 'AI is writing the walkthrough…').count(), 1);
+  assert.equal(await wt(page, '[role=alert]').count(), 0);
+  await page.evaluate(() => { window.fake.fail = 3; });
+  await wt(page, '[role=alert]:text-is("The walkthrough could not be read. Try again.")').waitFor();
+}));
+
+t('Try again after a failed update uses the finished parts again', () => withPage(DONE({ run: { state: 'failed', detail: 'No.' }, stale: true }), async (page) => {
+  await wt(page, 'button:text-is("Try again")').click();
+  await page.waitForFunction(() => window.fake.calls.some((c) => c.op === 'walkthrough_start'));
+  assert.equal((await calls(page, 'walkthrough_start'))[0].fields.again, false);
+}));
+
+t('the start and the end are read out, the focus is kept, and the buttons are GitHub size', () => withPage({}, async (page) => {
+  const said = wt(page, '[role=status][aria-live], .hidden[role=status]');
+  assert.equal((await create(page).boundingBox()).height, 28);
+  await create(page).focus();
+  await page.keyboard.press('Enter');
+  await wt(page, 'button:text-is("Cancel")').waitFor();
+  assert.equal(await said.textContent(), 'AI is writing the walkthrough…');
+  assert.equal(await wt(page, 'button:text-is("Cancel")').evaluate((b) => b.getRootNode().activeElement === b), true);
+  await page.evaluate((found) => { window.fake.run = null; window.fake.walkthrough = found; }, ENTRY());
+  await wt(page, 'h2').waitFor();
+  assert.equal(await said.textContent(), 'Walkthrough ready');
+  assert.equal(await wt(page, 'h2').evaluate((h) => h.getRootNode().activeElement === h), true);
+}));
+
+t('a part of the answer that cannot be read is named', () => {
+  const found = ENTRY();
+  found.answers.push('I could not do it');
+  return withPage({ walkthrough: found }, async (page) => {
+    assert.equal(await wt(page, ':text-is("Part 2 of 2 of the AI answer could not be read.")').count(), 1);
+  });
+});
+
+t('a wide picture is a named stop for the Tab key, and a narrow frame gets one column', async () => {
+  const wide = ANSWER();
+  for (const id of ['a', 'b', 'c', 'd']) {
+    wide.picture.nodes.push({ id, label: 'Part ' + id, changed: false });
+    wide.picture.edges.push({ from: 'page', to: id, label: 'shows' });
+  }
+  await withPage(DONE({}, wide), async (page) => {
+    assert.deepEqual([await wt(page, '.picture').getAttribute('tabindex'), await wt(page, '.picture').getAttribute('aria-label')], ['0', 'Picture, scrolls sideways']);
+  }, { width: 700 });
+  await withPage(DONE(), async (page) => {
+    assert.equal(await wt(page, '.picture').getAttribute('tabindex'), null);
+  });
+  await withPage(DONE({}, wide), async (page) => {
+    await page.addStyleTag({ content: pageStyle('light') });
+    await page.waitForTimeout(200);
+    const got = await wt(page, '.picture').evaluate((p) => ({ inside: p.scrollWidth <= p.clientWidth, lefts: new Set([...p.querySelectorAll('rect')].map((r) => r.getAttribute('x'))).size, scale: p.querySelector('svg').getBoundingClientRect().width / Number(p.querySelector('svg').getAttribute('width')) }));
+    assert.deepEqual(got, { inside: true, lefts: 1, scale: 1 });
+    assert.equal(await wt(page, '.picture').getAttribute('tabindex'), null);
+  }, { width: 360 });
+  await withPage(DONE(), async (page) => {
+    await page.addStyleTag({ content: pageStyle('light') });
+    await page.waitForTimeout(200);
+    await wt(page, 'svg.pic').waitFor({ state: 'attached' });
+    if (SHOTS) await wt(page, '.picture').screenshot({ path: path.join(SHOTS, 'picture-360.png') });
+    assert.equal(await wt(page, '.picture').evaluate((p) => p.scrollWidth <= p.clientWidth), true);
+  }, { width: 360 });
+});
 
 t('a bad picture is left out without a word, and the picture switch hides a good one', async () => {
   const bad = ANSWER();

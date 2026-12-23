@@ -11,7 +11,7 @@ test.after(async () => { if (browser) await browser.close(); });
 const BAR = { extra: '<div class="diffbar"><div class="diffbar-item"><button type="button" class="js-reviews-toggle">Review changes</button></div></div>' };
 const it = (name, setup, run) => test(name, { skip: S.skip, timeout: 60000 }, async () => A.withPage(await launch(), setup, run, BAR));
 
-const check = (page) => page.getByRole('button', { name: 'Check with AI if addressed' }).first();
+const check = (page) => page.getByRole('button', { name: 'Check with AI', exact: true }).first();
 const actions = async (page) => { await page.getByRole('button', { name: 'Actions' }).click(); };
 
 it('the AI\u2019s opinion is one line that changes no status and goes out of date after a push', {}, async (page) => {
@@ -19,12 +19,12 @@ it('the AI\u2019s opinion is one line that changes no status and goes out of dat
   await check(page).click();
   await started(page);
   await finish(page, 'job1', { answer: 'addressed', why: 'The guard now runs first.', quote: '+return item ? price : 0;' });
-  await page.getByText(/AI review says: looks addressed at ccccccc\. The guard now runs first\./).waitFor();
+  await page.getByText(/AI says: looks addressed at ccccccc\. The guard now runs first\./).waitFor();
   assert.strictEqual(await page.evaluate(() => window.fake.data[window.fake.rows[0].node_id].status), undefined);
   assert.strictEqual(await page.evaluate(() => window.fake.sends.length + window.fake.updates.length), 0);
   await page.evaluate(() => { window.fake.since = { head: 'e'.repeat(40) }; });
   await reload(page);
-  await page.getByText(/AI review said: looks addressed at ccccccc\./).waitFor();
+  await page.getByText(/AI said: looks addressed at ccccccc\./).waitFor();
 });
 
 it('addressed without a quote from the changed lines is unsure', {}, async (page) => {
@@ -32,7 +32,7 @@ it('addressed without a quote from the changed lines is unsure', {}, async (page
   await check(page).click();
   await started(page);
   await finish(page, 'job1', { answer: 'addressed', why: 'Trust me.', quote: 'nothing of the sort' });
-  await page.getByText(/AI review could not tell\./).waitFor();
+  await page.getByText(/AI could not tell\./).waitFor();
 });
 
 it('nothing near the comment changed: the AI is not asked', {}, async (page) => {
@@ -65,11 +65,37 @@ it('Actions checks every posted comment, and Review new commits sends only a fla
 it('after a force push it says the whole pull request is reviewed', {}, async (page) => {
   await A.arrange(page, 'posted', { since: { forced: true, commits: 0 } });
   await actions(page);
-  await page.getByText('The history changed, so this reviews the whole pull request.').waitFor();
+  await page.getByText('History changed, so this reviews everything.').waitFor();
 });
 
 it('a review command with no {since} hides Review new commits', {}, async (page) => {
   await A.arrange(page, 'posted', { since: { command: false } });
   await actions(page);
   assert.strictEqual(await page.getByRole('menuitem', { name: /Review new commits/ }).count(), 0);
+});
+
+it('check all leaves out a comment marked Addressed, and one already answered for these commits', {}, async (page) => {
+  await A.arrange(page, 'posted', {}, 4);
+  await page.evaluate(() => {
+    const [a, b] = window.fake.rows;
+    window.fake.data = { [a.node_id]: { status: 'addressed' }, [b.node_id]: { ai: { answer: 'partly', why: 'x', sha: 'c'.repeat(40) } } };
+  });
+  await reload(page);
+  await page.evaluate(() => { self.PRR.reply.checkAll(); });
+  await started(page, 2);
+  await page.waitForTimeout(500);
+  assert.strictEqual(await calls(page, 'ai_start'), 2);
+  assert.strictEqual(await calls(page, 'reply_facts'), 1);
+});
+
+it('after check all, answers on comments not drawn here are counted with a way to them', {}, async (page) => {
+  await A.arrange(page, 'posted', {}, 12);
+  const drawn = await page.evaluate(() => self.PRR.block.onPage().filter((p) => !p.issue).length);
+  await page.evaluate(() => { self.PRR.reply.checkAll(); });
+  for (let n = 1; n <= 12; n++) {
+    await started(page, n);
+    await finish(page, 'job' + n, { answer: 'not_addressed', why: 'Same.', quote: '' });
+  }
+  await page.getByText(new RegExp((12 - drawn) + ' answers are on comments not shown here')).waitFor();
+  assert.strictEqual(await page.getByRole('link', { name: 'See Conversation' }).getAttribute('href'), 'https://github.com/acme/widgets/pull/42');
 });

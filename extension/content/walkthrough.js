@@ -11,7 +11,7 @@
   const named = (key, fallback) => (OPS[key] ? OPS[key] : fallback);
   const OP = { start: named('WALKTHROUGH_START', 'walkthrough_start'), get: named('WALKTHROUGH_GET', 'walkthrough_get'), cancel: named('WALKTHROUGH_CANCEL', 'walkthrough_cancel') };
   const POLL_MS = 1000;
-  const fresh = (key) => ({ key, got: null, settings: null, problem: '', busy: false, pressed: false, host: null, view: null, timer: 0, drawn: '' });
+  const fresh = (key) => ({ key, got: null, settings: null, problem: '', busy: false, misses: 0, host: null, view: null, timer: 0, drawn: '' });
   let now = fresh('');
   PRR.walkthrough = { host: () => now.host };
 
@@ -72,25 +72,39 @@
   async function read(page, state) {
     const got = await send(OP.get, Object.assign(fields(page), { head: pageHead() }));
     if (now !== state) return;
+    clearTimeout(state.timer);
+    if (got.ok === false) return missed(page, state);
+    state.misses = 0;
     state.got = got;
     schedule();
     const run = got.run ? got.run.state : '';
-    clearTimeout(state.timer);
     if (['waiting', 'running'].includes(run)) state.timer = setTimeout(() => read(page, state), POLL_MS);
+  }
+
+  // one poll can fail while the job goes on, so the last good reply stays
+  function missed(page, state) {
+    state.misses += 1;
+    if (state.misses < 3) {
+      state.timer = setTimeout(() => read(page, state), POLL_MS);
+    } else if (state.got) {
+      state.problem = 'The walkthrough could not be read. Try again.';
+      state.got = Object.assign({}, state.got, { run: null });
+      schedule();
+    }
   }
 
   async function create(page, state) {
     if (state.busy) return;
     state.busy = true;
-    const retry = Boolean(state.problem) || state.pressed;
-    const again = retry || Boolean(state.got.walkthrough);
+    // after a failed run the finished parts are used again, not paid for twice
+    const failed = Boolean(state.got.run) && state.got.run.state === 'failed';
+    const again = Boolean(state.got.walkthrough) && !failed;
     state.problem = '';
     state.got = Object.assign({}, state.got, { run: { state: 'waiting' } });
     schedule();
     const instructions = self.PRR_WALKTHROUGH_PROMPT.text(state.settings.picture !== false);
     const reply = await send(OP.start, Object.assign(fields(page), { instructions, again }));
     state.busy = false;
-    state.pressed = true;
     if (now !== state) return;
     if (!reply.started) {
       state.problem = reply.message ? reply.message : 'The walkthrough could not be started.';

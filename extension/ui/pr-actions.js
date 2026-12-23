@@ -11,7 +11,7 @@
 
   const draftWords = (n) => 'Draft ' + UI.kit.plural(n, 'reply', 'replies') + ' with AI';
   const CHECK = 'Check with AI what was addressed';
-  const FORCED = 'The history changed, so this reviews the whole pull request.';
+  const FORCED = 'History changed, so this reviews everything.';
 
   function build(data, on) {
     const mine = [];
@@ -26,7 +26,7 @@
       { title: 'Comments waiting for you', items: data.drafts ? [{ label: draftWords(data.drafts), hint: 'You check and send each one', onSelect: () => on.draftAll() }] : [] },
       { title: 'Your submitted comments', items: data.checks ? [{ label: CHECK, count: data.checks, hint: 'Reads the new commits. Posts nothing.', onSelect: () => on.checkAll() }] : [] },
       { title: 'This pull request', items: data.canRun === false ? [] : [{ label: data.reviewed ? 'Run AI review again' : 'Run AI review', hint: 'Adds pending comments only you see', onSelect: () => on.runReview() }].concat(data.newCommits
-        ? [{ label: 'Review new commits', hint: data.newCommits.forced ? FORCED : UI.kit.plural(data.newCommits.count, 'commit', 'commits') + ' since your review. Adds pending comments.', onSelect: () => on.reviewNew() }] : []) }
+        ? [{ label: 'Review new commits with AI', hint: data.newCommits.forced ? FORCED : UI.kit.plural(data.newCommits.count, 'commit', 'commits') + ' since your review. Adds pending comments.', onSelect: () => on.reviewNew() }] : []) }
     ] });
     return { root: menu.root, menu };
   }

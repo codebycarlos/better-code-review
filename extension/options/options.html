@@ -10,7 +10,6 @@
 <body>
   <main class="opt-main">
     <h1 class="opt-h1">Review pull requests preferences</h1>
-    <p class="opt-lead">Every setting the extension has. Each row opens in place.</p>
 
     <p id="off-note" class="prrui-notice opt-banner" role="status" hidden>Review pull requests is off, so nothing is added to GitHub. These preferences still save. Turn it on from the toolbar icon.</p>
 
@@ -21,6 +20,16 @@
       <code class="opt-cmd">{"review": ["/path/to/your-reviewer", "--pr", "{pr}", "--out", "{file}", "--since={since}"]}</code>
       <p>The program gets the prompt on standard input and writes its review to <code>{file}</code>. In the list, <code>{pr}</code> is the pull request’s address, <code>{file}</code> is where to write and <code>{since}</code> is the commit to start after. With no commit to start after, an argument holding <code>{since}</code> is left out.</p>
     </section>
+
+    <section id="setup-answer" class="opt-card" aria-labelledby="h-answer" hidden>
+      <h2 id="h-answer" class="opt-h2">Set up AI help</h2>
+      <p id="answer-why"></p>
+      <p>Add an <code>answer</code> line to <code>~/.config/ai-pr-review/commands.json</code>. With Claude Code, use the full path of <code>claude</code>:</p>
+      <code class="opt-cmd">"answer": ["/full/path/to/claude", "-p", "--model", "claude-sonnet-5-6", "--effort", "low", "--safe-mode", "--restricted", "--strict-mcp-config", "--tools", "", "--permission-mode", "dontAsk", "--no-session-persistence"]</code>
+      <p>The program must have no tools and no access to files or the network.</p>
+    </section>
+
+    <p id="answer-warning" class="prrui-notice opt-banner" role="status" hidden>Your <code>answer</code> command runs <code>claude</code> with tools. It reads text other people wrote, so add <code>--tools ""</code> to it.</p>
 
     <div class="opt-list">
       <section class="opt-item" aria-labelledby="h-prompt">
@@ -43,8 +52,8 @@
       </div>
       <p id="prompt-saved" class="opt-saved" role="status" aria-live="polite"></p>
       <div class="opt-end">
-        <button type="button" id="reset" class="prrui-btn">Reset to default</button>
         <button type="button" id="prompt-save" class="prrui-btn" data-kind="primary">Save</button>
+        <button type="button" id="reset" class="prrui-btn">Reset to default</button>
       </div>
         </div>
       </section>
@@ -55,9 +64,8 @@
         </button></h2>
         <div id="panel-sounds" class="opt-panel" hidden>
       <form id="sounds-form" novalidate>
-        <label for="sounds_like" class="opt-label">How your comments should sound</label>
         <p id="sounds-help" class="opt-muted opt-small">Sent with Improve with AI and reply drafts only.</p>
-        <textarea id="sounds_like" class="opt-input opt-prompt" rows="3" maxlength="4000" aria-describedby="sounds-help"></textarea>
+        <textarea id="sounds_like" class="opt-input opt-prompt" rows="3" maxlength="4000" aria-labelledby="h-sounds" aria-describedby="sounds-help"></textarea>
         <div class="opt-actions">
           <button type="submit" id="sounds-save" class="prrui-btn" data-kind="primary">Save</button>
           <p id="sounds-saved" class="opt-saved" role="status" aria-live="polite"></p>
@@ -103,7 +111,7 @@
         <div id="panel-editor" class="opt-panel" hidden>
       <form id="editor-form" novalidate>
         <label for="editor" class="opt-label">Editor command</label>
-        <p id="editor-help" class="opt-muted opt-small">The program that opens a file from a pending comment's three-dot menu. One command name, with no arguments.</p>
+        <p id="editor-help" class="opt-muted opt-small">Opens a file from a comment's three-dot menu. One command name, no arguments.</p>
         <input id="editor" class="opt-input" type="text" list="editor-list" spellcheck="false" autocomplete="off" aria-describedby="editor-help editor-error">
         <datalist id="editor-list"><option value="zed"><option value="code"><option value="cursor"><option value="subl"><option value="idea"></datalist>
         <p id="editor-error" class="opt-error" role="alert"></p>
@@ -121,8 +129,8 @@
         </button></h2>
         <div id="panel-folder" class="opt-panel" hidden>
       <form id="folder-form" novalidate>
-        <label for="code_folder" class="opt-label">Folder with your copies</label>
-        <p id="folder-help" class="opt-muted opt-small">Where your copies of repositories are. Left empty, ~/Code.</p>
+        <label for="code_folder" class="opt-label">Folder</label>
+        <p id="folder-help" class="opt-muted opt-small">Where your repositories are. The default is ~/Code.</p>
         <input id="code_folder" class="opt-input" type="text" spellcheck="false" autocomplete="off" placeholder="~/Code" aria-describedby="folder-help">
         <div class="opt-actions">
           <button type="submit" id="folder-save" class="prrui-btn" data-kind="primary">Save</button>
@@ -138,7 +146,6 @@
         </button></h2>
         <div id="panel-helper" class="opt-panel" hidden>
       <p id="helper-status" class="opt-muted" role="status" aria-live="polite">Looking for the helper.</p>
-      <dl id="helper-facts" class="opt-facts" hidden></dl>
       <div id="helper-help" class="opt-help" hidden></div>
       <button type="button" id="recheck" class="prrui-btn">Check again</button>
         </div>

@@ -12,7 +12,7 @@ SAFE = re.compile(r"^[A-Za-z0-9._:/#@+-]{1,120}$")
 MARK = re.compile(r"<!--[ \t]*pr-review:(\d+)((?:[ \t]+[a-z_]+=[^\s>]+)+)[ \t]*-->", re.ASCII)
 REVIEWS = ".[] | {id: .id, node_id: .node_id, state: .state, user: .user.login}"
 COMMENTS = ".[] | {id: .id, node_id: .node_id, path: .path, line: .line, start_line: .start_line, side: .side, body: .body, user: .user.login}"
-ONE = """query($id:ID!){viewer{login} node(id:$id){... on PullRequestReviewComment{body author{login} pullRequestReview{state}}}}"""
+ONE = """query($id:ID!){viewer{login} node(id:$id){... on PullRequestReviewComment{body author{login} pullRequestReview{state} pullRequest{number repository{nameWithOwner}}}}}"""
 EDIT = """mutation($id:ID!,$body:String!){updatePullRequestReviewComment(input:{pullRequestReviewCommentId:$id,body:$body}){clientMutationId}}"""
 DELETE = """mutation($id:ID!){deletePullRequestReviewComment(input:{id:$id}){clientMutationId}}"""
 
@@ -108,14 +108,35 @@ def read_own(node_id):
     return body
 
 
-def edit_comment(node_id, text):
-    """Replaces the words of one comment and keeps its mark."""
+def closed(text):
+    """The text with a code block left open closed, so that a mark added after it stays hidden."""
+    fence = ""
+    for line in text.split("\n"):
+        hit = re.match(r" {0,3}(`{3,}|~{3,})(.*)", line)
+        if not hit:
+            continue
+        if not fence:
+            fence = hit.group(1)
+        elif hit.group(1).startswith(fence) and not hit.group(2).strip():
+            fence = ""
+    return text + "\n" + fence if fence else text
+
+
+def edit_comment(node_id, text, still=lambda body: True):
+    """Replaces the words of one comment and keeps its mark. False, with nothing written, when `still`
+    says the words read just now are no longer the ones to replace."""
     old = read_own(node_id)
+    if not still(strip_marker(old)):
+        return False
     marks = [hit.group(0) for hit in MARK.finditer(old)]
-    body = strip_marker(text) + ("\n\n" + marks[-1] if marks else "")
+    body = closed(strip_marker(text)) + "\n\n" + marks[-1] if marks else strip_marker(text)
     graphql(EDIT, id=node_id, body=body)
+    return True
 
 
-def delete_comment(node_id):
-    read_own(node_id)
+def delete_comment(node_id, unchanged=lambda body: True):
+    """Deletes one comment, unless `unchanged` says the words read just now are not the ones to delete."""
+    if not unchanged(strip_marker(read_own(node_id))):
+        return False
     graphql(DELETE, id=node_id)
+    return True

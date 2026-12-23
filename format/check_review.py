@@ -9,7 +9,6 @@ A field this version does not know is a warning, not an error. --strict makes it
 
 The extension's helper loads files with read_review(), so this command and the extension always agree.
 """
-import copy
 import json
 import re
 import sys
@@ -128,15 +127,24 @@ def parse(raw):
         raise Unreadable("the file is not JSON in UTF-8 (%s)" % err)
     if not isinstance(review, dict):
         raise Unreadable("the file must hold one object")
+    try:
+        json.dumps(review, ensure_ascii=False).encode("utf-8")
+    except UnicodeEncodeError:
+        raise Unreadable("the file holds half of an emoji or other character pair")
+    except RecursionError:
+        raise Unreadable("the file is nested too deeply")
     return review
 
 
 def read_review(raw):
-    """(review, left out) from the bytes of a file, the way the extension shows it. Raises Unreadable.
+    return shown(parse(raw))
+
+
+def shown(review):
+    """(review, left out) from a parsed file, changed in place to the way the extension shows it. Raises Unreadable.
 
     Text and lists that are too long are cut. A finding with a mistake is left out, and so is an optional part with one.
     A mistake in a required field makes the whole file unreadable."""
-    review = copy.deepcopy(parse(raw))
     version = review.get("format")
     if fits("integer", version) and version > SCHEMA["properties"]["format"]["const"]:
         raise Unreadable("newer")

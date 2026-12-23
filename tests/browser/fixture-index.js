@@ -1,4 +1,4 @@
-// Reads tests/fixtures/INDEX.md, the table of every fixture and its kind, for the specs.
+// Reads tests/browser/fixtures/INDEX.md, the table of every fixture and its kind, for the specs.
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');

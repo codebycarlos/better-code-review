@@ -14,7 +14,7 @@ sys.path.insert(0, str(HERE.parent.parent / "helper"))
 sys.path.insert(0, str(HERE))
 
 import ext_fixtures  # noqa: E402
-from ops import HostError, ai_jobs, walkthrough  # noqa: E402
+from ops import HostError, ai_jobs, store, walkthrough  # noqa: E402
 
 ANSWER = """#!/bin/sh
 input=$(cat)
@@ -131,6 +131,39 @@ class TestWalkthrough(Base):
         entry = self.settled()["walkthrough"]
         self.assertEqual(len(entry["answers"]), 3)
         self.assertEqual(entry["not_read"], ["three.ts"])
+
+    def test_while_it_is_remade_only_the_run_is_sent(self):
+        self.start()
+        self.settled(A)
+        (self.home / "bin" / "fake-answer").write_text("#!/bin/sh\ncat > /dev/null\nsleep 30\n")
+        self.pull([A, B])
+        self.start()
+        with mock.patch.object(walkthrough, "since") as asked:
+            reply = self.get(B)
+        self.assertIsNone(reply["walkthrough"])
+        self.assertIn(reply["run"]["state"], ("waiting", "running"))
+        asked.assert_not_called()
+
+    def test_artwork_and_very_long_lines_go_in_by_name_only(self):
+        icon = big("icon.svg", 20)
+        art = big("art.svg", 300)
+        packed = "diff --git a/min.js b/min.js\n--- a/min.js\n+++ b/min.js\n@@ -0,0 +1 @@\n+" + "x" * 6000 + "\n"
+        parts, short = walkthrough.split(walkthrough.parse_diff(icon + art + packed))
+        text = "\n".join(parts)
+        self.assertEqual(short, ["art.svg", "min.js"])
+        self.assertLess(len(text), 1000)
+        self.assertIn("File: min.js (changed)\n" + walkthrough.ART_NOTE, text)
+        self.assertIn("20+ x", text)
+
+    def test_the_ticket_of_the_review_file_is_used(self):
+        review = {"format": 1, "id": "one", "pr": "https://github.com/acme/widgets/pull/42", "head_sha": A, "state": "done", "findings": [],
+                  "created_at": "2026-01-01T00:00:00Z",
+                  "ticket": {"state": "read", "title": "Totals", "points": [{"text": "No error", "state": "met"}]}}
+        folder = store.reviews_folder()
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "one.json").write_text(json.dumps(review))
+        ticket = walkthrough.ticket_of("acme", "widgets", 42, A)
+        self.assertEqual((ticket["title"], ticket["points"][0]["text"]), ("Totals", "No error"))
 
     def test_cancel_leaves_nothing_running(self):
         self.start("SLEEP")

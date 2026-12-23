@@ -58,14 +58,14 @@
     const title = suggested ? 'AI suggestion' : 'Improve this comment';
     box.append(head(title, titleId, suggested ? 'Your comment has not changed yet' : state.updated ? '' : 'Only you see this', on));
     if (state.updated) {
-      box.append(el('div', { class: 'prr-working prr-done' }, icon('check'), el('span', { role: 'status' }, 'Comment updated. Still pending.'),
+      box.append(el('div', { class: 'prr-working prr-done' }, icon('check'), el('span', { role: 'status' }, state.updated.said || (state.updated.message ? 'Comment updated.' : 'Comment updated. Still pending.')),
         state.updated.undo ? press('Undo', 'undo', on.undo, 'quiet', { 'aria-disabled': state.sending ? 'true' : null }) : null));
       box.append(el('p', { class: 'prr-muted prr-help' }, state.updated.message || 'Reload the page to see it on GitHub.'));
       if (state.problem) box.append(problem(state.problem, on));
       return box;
     }
     if (state.problem) box.append(problem(state.problem, on));
-    const instruct = (go) => line({ label: 'Tell the AI what to change', placeholder: 'Tell the AI what to change, for example: friendlier', value: state.instruction,
+    const instruct = (go) => line({ label: 'Tell the AI what to change', placeholder: 'For example: friendlier', value: state.instruction,
       at: 'instruction', go, typed: on.instruction, submit: on.start, blocked: state.running });
     if (suggested) {
       box.querySelector('.prr-head-end').prepend(copyButton(() => state.text, on));
@@ -96,7 +96,7 @@
     return out;
   }
 
-  // {question, running, asked, problem, answers: [{question, answer, parts}]}
+  // {question, running, asked, problem, answers: [{question, answer, parts, unchecked}]}
   function ask(state, on) {
     const titleId = id('prr-ai');
     const box = el('div', { class: 'prr-note prr-ai', role: 'group', 'aria-labelledby': titleId });
@@ -104,7 +104,8 @@
     (state.answers || []).forEach((one, at) => {
       const copy = copyButton(() => one.answer, on);
       copy.dataset.at = 'copy-' + at;
-      box.append(el('div', { class: 'prr-qa' }, el('div', { class: 'prr-note-head' }, el('strong', {}, one.question), copy), answerText(one.parts || [one.answer])));
+      box.append(el('div', { class: 'prr-qa' }, el('div', { class: 'prr-note-head' }, el('strong', {}, one.question), copy), answerText(one.parts || [one.answer]),
+        one.unchecked ? el('p', { class: 'prr-muted prr-help' }, one.unchecked === 1 ? 'One reference could not be checked.' : 'Some references could not be checked.') : null));
     });
     if (state.running) box.append(el('div', { class: 'prr-qa' }, state.asked ? el('strong', {}, state.asked) : null, working('AI is writing an answer. You can carry on.', on)));
     if (state.problem) box.append(problem(state.problem, on));
@@ -114,5 +115,31 @@
     return box;
   }
 
-  UI.aiPanel = { improve, ask };
+  // The field being typed in stays the same element from one drawing to the next, so the cursor does not move.
+  // `fresh` is the drawing about to be shown; `changed` says that its text is new and replaces what is in the field.
+  function keep(old, fresh, owner, changed) {
+    const by = (field) => field.dataset.at;
+    const had = new Map();
+    old.querySelectorAll('input, textarea').forEach((field) => had.set(by(field), field));
+    fresh.querySelectorAll('input, textarea').forEach((field) => {
+      const was = had.get(by(field));
+      field.prrOwner = owner;
+      field.prrBuilt = field.value;
+      if (!was || was.prrOwner !== owner) return;
+      if (changed(was, field)) was.value = field.value;
+      was.prrBuilt = field.prrBuilt;
+      was.readOnly = field.readOnly;
+      was.placeholder = field.placeholder;
+      // a text box moves whole: its Write and Preview tabs belong to the old field
+      const editor = was.closest('.prr-editor');
+      const label = field.getAttribute('aria-labelledby');
+      if (label) was.setAttribute('aria-labelledby', label);
+      const note = field.getAttribute('aria-describedby');
+      if (note) was.setAttribute('aria-describedby', note);
+      if (editor) field.closest('.prr-editor').replaceWith(editor);
+      else field.replaceWith(was);
+    });
+  }
+
+  UI.aiPanel = { improve, ask, keep };
 })(self);

@@ -23,6 +23,7 @@ FIXTURE = HERE.parent / "fixtures" / "extension" / "runs"
 REVIEW = "vite-18185-review"
 HOST = SCRIPTS / "host.py"
 sys.path.insert(0, str(SCRIPTS))
+sys.path.insert(0, str(HERE))
 
 import host as ext_host  # noqa: E402
 import ops  # noqa: E402
@@ -30,7 +31,7 @@ import ext_fixtures  # noqa: E402
 
 NO_CALLER_NEEDED = {"hello"}          # reads nothing private: the protocol, the extension's version and which tools exist
 BAD_CALLERS = [None, "", "evil", "GITHUB", "Extension", 5, True, ["github"], {"x": 1}]
-REVIEW_OPS = ("get_review", "get_part", "note", "prompt_text", "open_editor", "pending_comments", "review_status")
+REVIEW_OPS = ("get_review", "get_part", "open_editor", "pending_comments", "review_status")
 TRAVERSAL = ["../x", "..", ".", "a/b", "/etc/passwd", "..%2f", "%2e%2e", "a\0b", "", " ", "x" * 5000, 5, None, ["a"], {"a": 1}, REVIEW + "/../" + REVIEW,
              REVIEW + ".notes", REVIEW + "\n", "-rf", "~"]
 
@@ -96,10 +97,6 @@ class TestEveryRequestIsAllowListed(Sandbox):
                 self.assertEqual((reply["ok"], reply.get("state")), (False, "not-allowed"), "%s with caller %r: %r" % (name, caller, reply))
             reply = ext_host.answer({"v": 2, "op": name})
             self.assertEqual(reply.get("state"), "not-allowed", "%s with no caller" % name)
-
-    def test_only_the_extensions_own_pages_may_reach_the_archive(self):
-        for name in ("archive", "all_reviews", "pr_state"):
-            self.assertEqual(self.ask(name, caller="github")["state"], "not-allowed", name)
 
     def test_a_page_cannot_name_its_own_caller_through_the_service_worker(self):
         sw = (PLUGIN / "extension" / "sw.js").read_text()
@@ -173,15 +170,6 @@ class TestBadInputIsRefusedCalmly(Sandbox):
         for bad in (0, -1, True, "3", 10 ** 12, 1.5):
             self.assertEqual(self.ask("open_editor", review_id=REVIEW, path="src/a.ts", line=bad)["state"], "bad-message", bad)
         self.assertEqual(self.started, [], "no editor was started")
-
-    def test_a_note_has_a_size_limit_and_a_plain_finding_id(self):
-        self.put_review()
-        long = "x" * 4001
-        self.assertEqual(self.ask("note", review_id=REVIEW, finding_id="f1", text=long)["state"], "bad-message")
-        self.assertEqual(self.ask("note", review_id=REVIEW, finding_id="a b\n<x>", text="a")["state"], "bad-message")
-        self.assertEqual(self.ask("note", review_id=REVIEW, finding_id="../../x", text="a")["state"], "finding-missing", "an id is only ever a lookup key")
-        self.assertEqual(self.ask("note", review_id=REVIEW, finding_id="f1", text=["a"])["state"], "bad-message")
-        self.assertEqual(os.listdir(self.runs / REVIEW).count("notes.json"), 0)
 
 
 def frame(data):

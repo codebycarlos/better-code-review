@@ -34,9 +34,10 @@
         box.append(el('div', { class: 'prr-menu-title', id: titleId, role: 'presentation' }, group.title));
       }
       group.items.forEach((item) => {
+        const labelId = id('prr-label');
         const hintId = item.hint ? id('prr-hint') : null;
-        const row = el('button', { type: 'button', role: 'menuitem', tabindex: '-1', class: 'prr-menu-item', 'aria-describedby': hintId, 'aria-disabled': item.disabled ? 'true' : null },
-          el('span', { class: 'prr-menu-label' }, item.label, item.count != null ? el('span', { class: 'prr-count' }, String(item.count)) : null),
+        const row = el('button', { type: 'button', role: 'menuitem', tabindex: '-1', class: 'prr-menu-item', 'aria-labelledby': labelId, 'aria-describedby': hintId, 'aria-disabled': item.disabled ? 'true' : null },
+          el('span', { class: 'prr-menu-label', id: labelId }, item.label, item.count != null ? el('span', { class: 'prr-count' }, String(item.count)) : null),
           item.hint ? el('span', { class: 'prr-menu-hint', id: hintId }, item.hint) : null);
         // one row is lit at a time: the pointer moves the focus, so the arrow keys carry on from where it is
         row.addEventListener('pointermove', () => { if (row.getRootNode().activeElement !== row) row.focus({ preventScroll: true }); });

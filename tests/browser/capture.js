@@ -1,5 +1,5 @@
 // Serialises the page in front of it to a sanitised fixture: GitHub's structure stays and everything private goes.
-// tests/fixtures/INDEX.md lists what it made, and tests/browser/LIVE-CHECK.md gives the steps and the rules it follows.
+// tests/browser/fixtures/INDEX.md lists what it made, and tests/browser/LIVE-CHECK.md gives the steps and the rules it follows.
 // It runs as a pasted script (PRR_CAPTURE, after canary.js) and as a Node module, and it only reads the page.
 (function (root, factory) {
   const inNode = typeof module === 'object' ? Boolean(module.exports) : false;

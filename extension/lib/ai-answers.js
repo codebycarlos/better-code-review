@@ -3,7 +3,8 @@
   'use strict';
   if (root.PRR_ANSWERS) return;
   const INVISIBLE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/;
-  const CODE = /(```[\s\S]*?```|~~~[\s\S]*?~~~|``[^\n]*?``|`[^`\n]+`)/;
+  // a backtick after an odd number of backslashes is plain text
+  const CODE = /(?<!(?<!\\)\\(?:\\\\)*)(```[\s\S]*?```|~~~[\s\S]*?~~~|``[^\n]*?``|`[^`\n]+`)/;
   const NITPICK = /^\s*(?:\*\*|__|\*|_)?nit(?:pick)?\b(?:\*\*|__|\*|_)?:?/i;
   const no = (reason) => ({ ok: false, reason });
 
@@ -27,11 +28,14 @@
   const restore = (text, marks) => (marks.length ? text + '\n\n' + marks.join('\n') : text);
 
   function json(raw) {
-    const text = String(raw || '').trim().replace(/^```(?:json)?\s*\n([\s\S]*?)\n```$/i, '$1');
-    try {
-      const value = JSON.parse(text);
-      return value && typeof value === 'object' && !Array.isArray(value) ? value : null;
-    } catch (e) { return null; }
+    const value = root.PRR_JSON.read(raw);
+    return Array.isArray(value) ? null : value;
+  }
+  const hiddenIn = (text) => text.match(new RegExp(INVISIBLE, 'g')) || [];
+  // hidden characters the person's own text holds, such as the joiner in an emoji, may stay
+  function newHidden(next, before) {
+    const own = hiddenIn(before);
+    return hiddenIn(next).some((c) => { const at = own.indexOf(c); if (at < 0) return true; own.splice(at, 1); return false; });
   }
 
   const codes = (text) => text.split(CODE).filter((_, i) => i % 2);
@@ -51,7 +55,7 @@
     const next = value.comment.replace(/\r\n/g, '\n').trim();
     if (!next) return no('The AI returned an empty comment. Your text is unchanged.');
     if (next.length > before.text.length * 3 + 600 || next.length > 60000) return no('The AI returned something far longer than your comment. Your text is unchanged.');
-    if (INVISIBLE.test(next) || hide(next).marks.length) return no('The suggestion holds hidden text. Your text is unchanged.');
+    if (newHidden(next, before.text) || hide(next).marks.length) return no('The suggestion holds hidden text. Your text is unchanged.');
     const kept = codes(next);
     if (codes(before.text).some((c) => !kept.includes(c))) return no('The suggestion changed or dropped code from your comment. Your text is unchanged.');
     const opening = before.text.match(NITPICK);
@@ -61,7 +65,7 @@
     return { ok: true, comment: restore(next, before.marks) };
   }
 
-  // The answer to Ask AI, against the ranges of code that were supplied: {ok, answer, links: [{text, path, line, end}]}.
+  // The answer to Ask AI, against the ranges of code that were supplied: {ok, answer, links: [{text, path, line, end}], unchecked}.
   function ask(raw, supplied) {
     const value = json(raw);
     if (!value || typeof value.answer !== 'string') return no('The AI did not answer in the expected form. Ask again.');
@@ -69,10 +73,10 @@
     if (!answer) return no('The AI returned an empty answer. Ask again.');
     if (answer.length > 6000) return no('The AI returned a far longer answer than asked for. Ask again.');
     if (INVISIBLE.test(answer)) return no('The answer holds hidden text. Ask again.');
-    if (/(?:https?:\/\/|www\.)\S|\]\(|<a\s|<img\s/i.test(answer)) return no('The answer holds a link of its own. Ask again.');
+    if (/(?:https?:\/\/|www\.)\S|\]\(|<a\s|<img\s/i.test(prose(answer))) return no('The answer holds a link of its own. Ask again.');
     const ranges = Array.isArray(supplied) ? supplied : [];
-    const bad = no('The answer points to a file or line the AI was not given. Ask again.');
     const found = [];
+    let unchecked = 0;
     const refs = /([^\s`'"(<,;:]+):(\d+)(?:\s?[-\u2013]\s?(\d+))?/g;
     for (const hit of answer.matchAll(refs)) {
       const name = hit[1].replace(/^[*_]+/, '');
@@ -80,10 +84,11 @@
       if (!range.length) range = ranges.filter((r) => r.path.endsWith('/' + name));
       if (!range.length && !/\.[a-z]\w*$|\//i.test(name)) continue;
       const line = Number(hit[2]), end = Number(hit[3] || hit[2]);
-      if (range.length !== 1 || line < range[0].from || end > range[0].to || end < line) return bad;
+      if (range.length !== 1 || line < range[0].from || end > range[0].to || end < line) { unchecked++; continue; }
       found.push({ text: hit[0].slice(hit[0].indexOf(name)), path: range[0].path, line, end });
     }
-    return { ok: true, answer, links: found };
+    if (unchecked && !found.length) return no('The answer points to a file or line the AI was not given. Ask again.');
+    return { ok: true, answer, links: found, unchecked };
   }
 
   root.PRR_ANSWERS = { hide, restore, improve, ask };

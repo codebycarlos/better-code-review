@@ -1,4 +1,4 @@
-// Shared setup of actions.spec.js and submit.spec.js.
+// Shared setup of menu.spec.js and submit.spec.js: the real helper with a stand-in gh.
 'use strict';
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const tmp = require('./tmp.js');
-const { execSync } = require('node:child_process');
+const H = require('./harness');
 
 const EXT = path.resolve(__dirname, '..', '..', 'extension');
 const PLUGIN = path.resolve(EXT, '..');
@@ -23,38 +23,8 @@ const MARKER = (finding) => '<!-- pr-review:1 review=vitejs/vite#18185@f91b5d1f8
 const SUMMARY = 'Six findings, all small. Fix the unchecked result first.';
 const REASON = 'The result of the call is used on the next line and nothing checks it.';
 
-function loadPlaywright() {
-  const tries = [process.env.PRR_PLAYWRIGHT, 'playwright'];
-  try { tries.push(path.join(execSync('npm root -g', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(), 'playwright')); } catch (e) { /* no npm */ }
-  for (const t of tries.filter(Boolean)) { try { return require(t); } catch (e) { /* next */ } }
-  return null;
-}
-const pw = loadPlaywright();
-const chromePath = String(process.env.PRR_CHROME ?? (pw ? pw.chromium.executablePath() : ''));
-const noPlaywright = pw ? '' : 'Playwright is not installed (set PRR_PLAYWRIGHT to its folder)';
-const noChrome = fs.existsSync(chromePath) ? '' : 'no Chromium found (set PRR_CHROME)';
-const missing = noPlaywright ? noPlaywright : noChrome;
-const skip = missing ? missing : false;
-
-function extensionId() {
-  const key = Buffer.from(JSON.parse(fs.readFileSync(path.join(EXT, 'manifest.json'), 'utf8')).key, 'base64');
-  const hex = crypto.createHash('sha256').update(key).digest('hex').slice(0, 32);
-  return hex.replace(/./g, (c) => String.fromCharCode(97 + parseInt(c, 16)));
-}
-
-// a copy without the tests: what ./install copies, with sw.js as it is. The panels under a comment sit in closed shadow
-// roots, which a spec cannot look inside, so the copy opens them; asShipped leaves the roots closed, as the build has them.
-const SHIPPED_MODE = "shadowMode: 'closed'";
-function copyExtension(asShipped) {
-  const dir = tmp.mk('prr-d4-ext-');
-  fs.cpSync(EXT, dir, { recursive: true, filter: (src) => !/node_modules|[\\/]tests([\\/]|$)/.test(src) });
-  if (asShipped) return dir;
-  const file = path.join(dir, 'lib', 'render.js');
-  const text = fs.readFileSync(file, 'utf8');
-  if (!text.includes(SHIPPED_MODE)) throw new Error('lib/render.js no longer says ' + SHIPPED_MODE + ': the specs cannot open the shadow roots');
-  fs.writeFileSync(file, text.replace(SHIPPED_MODE, "shadowMode: 'open'"));
-  return dir;
-}
+const { playwright: pw, chromePath, skip, extensionId } = H;
+const copyExtension = (asShipped) => H.copyExtension({ asShipped });
 
 // The fixtures are in the reviewer's old report shape, which the specs' `report` hooks change. The helper reads the shared
 // format (format/review.schema.json) from one folder under HOME, so each is written out in it.

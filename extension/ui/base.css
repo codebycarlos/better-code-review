@@ -120,3 +120,10 @@ code, pre { font-family: var(--prr-mono); }
 .prrui-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+
+/* Forced colours drop background colour, which is all that tells on from off. */
+@media (forced-colors: active) {
+  .prrui-switch-knob { background: ButtonText; }
+  .prrui-switch[aria-checked="true"] .prrui-switch-track { background: Highlight; }
+  .prrui-switch-track, .prrui-switch-knob { forced-color-adjust: none; }
+}

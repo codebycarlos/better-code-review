@@ -32,7 +32,7 @@
     + '.warn{display:flex;gap:8px;align-items:flex-start;margin:16px 0 0;padding:8px 16px;color:var(--c-fg);background:var(--c-attnbg);border:1px solid var(--c-attnline);border-radius:6px}.warn svg{flex:none;margin-top:3px;fill:var(--c-attn)}'
     + '.muted{color:var(--c-muted)}.more{margin:16px 0 0}.more a{color:var(--c-link)}a:focus-visible,input:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--focus-outlineColor,#0969da);outline-offset:2px}';
 
-  let key = '', review = null, loading = null, failedAt = 0, running = false, again = false;
+  let key = '', review = null, loading = null, failedAt = 0, running = false, again = false, bare = false;
   const taken = [];
   let group = null, host = null, shown = '', parts = new Map(), partsFor = '';
   PRR.checks = { selected: () => (host ? host.isConnected : false) };
@@ -205,7 +205,7 @@
     more.appendChild(go);
     wrap.appendChild(more);
     root.appendChild(wrap);
-    return { node, slot, status };
+    return { node, slot };
   }
 
   function warning(head) {
@@ -227,13 +227,14 @@
   async function tryAgain(ctx, box) {
     const reply = await PRR.block.ask(PRR.contract.op.START_REVIEW, { owner: ctx.owner, repo: ctx.repo, pr: ctx.pr });
     const words = reply.ok ? (reply.started ? 'AI review started.' : reply.message || 'The AI review did not start.') : self.PRRUI.errors.words(reply);
-    box.appendChild(PRR.el('p', 'muted', words));
+    box.textContent = words;
   }
   async function fillTab(ctx, built, promise) {
     const data = await promise;
     if (!data) { built.slot.appendChild(PRR.el('p', 'muted', 'This part could not be shown.')); return; }
-    if (data.conventions && data.conventions.state === 'not_loaded') built.status.hidden = true;
-    built.slot.appendChild(self.PRRUI.checksList.build(data, { tryAgain: () => tryAgain(ctx, built.slot) }));
+    const said = PRR.el('p', 'muted');
+    said.setAttribute('role', 'status');
+    built.slot.append(self.PRRUI.checksList.build(data, { tryAgain: () => tryAgain(ctx, said) }), said);
   }
 
   function render(ctx, data) {
@@ -297,8 +298,13 @@
         loading = null;
         if (key !== now) return;
         if (!reply.ok) { failedAt = Date.now(); cleanup(); stamp(reply.state === 'no-review' ? 'no-review' : 'message', reply.state); return; }
+        // the contract: a review that lists no checks has no page here
+        const tab = await partsOf(reply.review.id).get('tab');
+        if (key !== now) return;
+        bare = !!tab && !(tab.checks || []).length && (tab.conventions || {}).state !== 'not_loaded';
         review = reply;
       }
+      if (bare) { cleanup(); stamp('no-checks'); return; }
       addDocStyle();
       placeGroup(tpl, review);
       const link = group.querySelector('[' + OURS + '="row"]');

@@ -4,9 +4,12 @@ Nothing here can bill: the review command of commands.json is a stand-in script 
 import json
 import os
 import stat
+import subprocess
 import sys
+import threading
 import time
 import unittest
+from unittest import mock
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -14,7 +17,7 @@ sys.path.insert(0, str(HERE.parent.parent / "helper"))
 sys.path.insert(0, str(HERE))
 
 import ext_fixtures  # noqa: E402
-from ops import HostError, runner, start  # noqa: E402
+from ops import HostError, runner, start, store  # noqa: E402
 
 
 class Base(unittest.TestCase):
@@ -88,6 +91,74 @@ class TestCancel(Base):
 
     def test_cancel_with_nothing_running_does_nothing(self):
         self.assertEqual(start.cancel_review(self.msg())["reason"], "not-running")
+
+
+class TestPartSix(Base):
+    def record(self):
+        return start.read_record("acme-widgets-42")
+
+    def go(self, **kw):
+        return start.start_review(dict({"caller": "github", "owner": "acme", "repo": "widgets", "pr": 42, "prompt": "Review it"}, **kw))
+
+    def test_a_plain_review_is_never_narrowed_to_the_new_commits(self):
+        self.commands([str(self.reviewer), "{pr}", "--since={since}"])
+        done = [{"state": "done", "head_sha": "a" * 40}]
+        shim = self.home / "bin" / "gh"
+        shim.parent.mkdir()
+        shim.write_text("#!/bin/sh\necho %s\n" % ("b" * 40))
+        shim.chmod(0o755)
+        path = "%s%s%s" % (shim.parent, os.pathsep, os.environ["PATH"])
+        with mock.patch.object(store, "list_reviews", return_value=done), mock.patch.dict(os.environ, {"PATH": path}):
+            self.assertEqual(self.go(), {"started": True})
+        self.assertNotIn("AI_PR_REVIEW_SINCE", self.record()["env"])
+        self.assertFalse([a for a in self.record()["command"] if a.startswith("--since")])
+
+    def test_new_commits_only_is_refused_when_github_cannot_be_read(self):
+        with mock.patch.object(start, "since_submitted", side_effect=HostError("github", "x")):
+            reply = self.go(since_review=True)
+        self.assertEqual(reply, {"started": False, "reason": "github", "message": "GitHub could not be read. Try again."})
+        self.assertIsNone(self.record())
+
+    def test_a_reused_process_number_is_not_the_review(self):
+        self.go()
+        record = self.record()
+        self.assertTrue(start.alive(record))
+        self.assertFalse(start.alive(dict(record, born="Mon Jan  1 00:00:00 2001")))
+        runner.stop([record["pid"]] + runner.descendants(record["pid"]))
+
+    def test_two_presses_at_once_start_one_review(self):
+        real = start.running_count
+
+        def slow():
+            time.sleep(0.3)
+            return real()
+
+        replies = []
+        with mock.patch.object(start, "running_count", slow):
+            both = [threading.Thread(target=lambda: replies.append(self.go())) for _ in range(2)]
+            [t.start() for t in both]
+            [t.join() for t in both]
+        self.assertEqual(sorted(r["started"] for r in replies), [False, True])
+
+    def test_a_config_without_a_review_list_is_no_reviewer_rather_than_broken(self):
+        path = self.home / ".config" / "ai-pr-review" / "commands.json"
+        path.write_text(json.dumps({"answer": ["x"]}))
+        self.assertEqual(start.commands(), ("missing", None))
+
+    def test_run_folders_and_the_prompt_are_private(self):
+        seen = []
+        real = subprocess.Popen
+
+        def spy(args, **kw):
+            if args[-1].endswith(".prompt"):
+                seen.append(stat.S_IMODE(os.stat(args[-1]).st_mode))
+            return real(args, **kw)
+
+        os.makedirs(start.folder(), mode=0o755)
+        with mock.patch.object(start.subprocess, "Popen", spy):
+            self.go()
+        self.assertEqual(seen, [0o600])
+        self.assertEqual(stat.S_IMODE(os.stat(start.folder()).st_mode), 0o700)
 
 
 if __name__ == "__main__":

@@ -25,6 +25,10 @@ if state.get("down"):
     sys.exit("error connecting to api.github.com")
 if state.get("gone"):
     sys.exit("gh: Could not resolve to a node with the global id of 'N1'.")
+if not edit and "after_first_read" in state:
+    later = dict(state, body=state.pop("after_first_read"))
+    with open(home + "/state.json", "w") as f:
+        json.dump(later, f)
 if edit:
     state["body"] = fields["body"]
     if state.get("submit_on_edit"):
@@ -34,7 +38,8 @@ if edit:
     print("{}")
 else:
     print(json.dumps({"data": {"viewer": {"login": "me"}, "node": {"body": state["body"], "author": {"login": state["author"]},
-          "pullRequestReview": {"state": state["review"]}}}}))
+          "pullRequestReview": {"state": state["review"]},
+          "pullRequest": {"number": state.get("pr", 42), "repository": {"nameWithOwner": "acme/widgets"}}}}}))
 """
 
 
@@ -69,6 +74,20 @@ class CommentUpdate(unittest.TestCase):
 
     def entry(self):
         return store.read_comments(threads.file_of("acme/widgets", 42)).get("N1", {})
+
+    def test_a_comment_of_another_pull_request_is_not_written(self):
+        self.set(pr=43)
+        out = self.update()
+        self.assertEqual((out["updated"], out["reason"], self.edits()), (False, "elsewhere", 0))
+
+    def test_an_edit_made_between_the_two_reads_is_not_overwritten(self):
+        self.set(after_first_read="typed just now\n\n" + MARK)
+        out = self.update()
+        self.assertEqual((out["updated"], out["reason"], self.edits()), (False, "changed", 0))
+
+    def test_an_open_code_block_is_closed_before_the_mark(self):
+        self.update(text="look:\n```js\nx()")
+        self.assertEqual(self.body(), "look:\n```js\nx()\n```\n\n" + MARK)
 
     def test_edits_in_place_keeps_the_mark_and_sets_ready(self):
         threads.comment_save({"caller": "github", "owner": "acme", "repo": "widgets", "pr": 42, "node_id": "N1", "note": "mine", "suggestion": "abc-1"})

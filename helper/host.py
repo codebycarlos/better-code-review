@@ -35,7 +35,7 @@ def extension_version():
 def mismatch_detail(sent):
     """What to do when the extension and this helper speak different contracts."""
     return ("The extension and its helper are different versions (contract %s, helper %d). "
-            "Run ./install in the extension folder, then press Reload." % (str(sent)[:10], PROTOCOL))
+            "Run ./install in the extension folder, then reload this extension on chrome://extensions." % (str(sent)[:10], PROTOCOL))
 
 
 def hello(msg):
@@ -100,7 +100,7 @@ def read_message(stream):
 
 
 def send(stream, obj):
-    data = json.dumps(obj, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    data = json.dumps(obj, separators=(",", ":"), ensure_ascii=False).encode("utf-8", errors="replace")
     if len(data) >= MAX_REPLY:
         data = json.dumps({"v": PROTOCOL, "ok": False, "state": "host-error", "detail": "The reply was over 1 MB."}).encode("utf-8")
     stream.write(struct.pack("<I", len(data)) + data)
@@ -108,6 +108,7 @@ def send(stream, obj):
 
 
 def main():
+    os.umask(0o077)
     stdin, stdout = sys.stdin.buffer, sys.stdout.buffer
     while True:
         msg = read_message(stdin)

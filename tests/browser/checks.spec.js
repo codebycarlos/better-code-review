@@ -315,3 +315,37 @@ test('the shipped setting is closed, and no block opens a root by name', { skip:
     assert.match(read(file), /attachShadow\(\{ mode: PRR\.config\.shadowMode \}\)/, file);
   }
 });
+
+test('a review that lists no checks gets no AI review page', { skip }, async () => {
+  const ctx = await launch('light', (report) => { delete report.checks; delete report.conventions; });
+  try {
+    const page = await open(ctx, URL + '#ai-review', pageFor('light', REVIEWED));
+    assert.equal(await state(page), 'no-checks');
+    assert.equal(await page.locator('[data-prr-checks="group"]').count(), 0);
+    assert.equal(await pane(page).count(), 0);
+    assert.equal(await page.locator('#gh-pane').isVisible(), true);
+  } finally { await ctx.close(); }
+});
+
+test('conventions that did not load are a line above the list, and Try again says its answer in one place', { skip }, async () => {
+  const ctx = await launch('light', (report) => { report.conventions = { state: 'not_loaded', note: 'tests.md could not be read.' }; });
+  try {
+    const page = await open(ctx, URL + '#ai-review', pageFor('light', REVIEWED));
+    await filled(page);
+    const read = () => page.evaluate(() => {
+      const root = document.getElementById('prr-checks-pane').shadowRoot;
+      return { text: root.querySelector('[data-part="tab"]').textContent, said: root.querySelectorAll('[role="status"]').length,
+               paragraphs: root.querySelectorAll('[data-part="tab"] > p').length, height: root.querySelector('.prr-again').getBoundingClientRect().height };
+    });
+    const press = () => page.evaluate(() => document.getElementById('prr-checks-pane').shadowRoot.querySelector('.prr-again').click());
+    const before = await read();
+    assert.match(before.text, /The conventions could not be loaded: tests\.md could not be read\./);
+    assert.doesNotMatch(before.text, /No review ran/);
+    assert.equal(before.height, 32);
+    await press();
+    await press();
+    await page.waitForFunction(() => document.getElementById('prr-checks-pane').shadowRoot.querySelector('[data-part="tab"] > p[role="status"]').textContent !== '', null, { timeout: 10000 });
+    const after = await read();
+    assert.deepEqual([after.said, after.paragraphs], [before.said, before.paragraphs], 'no paragraph is added by a press');
+  } finally { await ctx.close(); }
+});

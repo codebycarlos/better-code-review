@@ -26,7 +26,7 @@ const skip = (noPlaywright || noChrome) || false;
 
 // a copy of the extension without its tests, so the loaded folder is what ./install copies, with one change:
 // the shadow roots that hold review text are closed in the build, and a spec cannot look inside a closed root, so the
-// copy opens them. asShipped: true leaves the copy as the build is (tests/checks.spec.js and tests/walkthrough.spec.js check the roots are closed).
+// copy opens them. asShipped: true leaves the copy as the build is (tests/browser/checks.spec.js and walkthrough.spec.js check the roots are closed).
 const SHIPPED_MODE = "shadowMode: 'closed'";
 function copyExtension(opts = {}) {
   const dir = tmp.mk('prr-ext-');

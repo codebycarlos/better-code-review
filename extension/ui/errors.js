@@ -18,7 +18,7 @@
   const UNKNOWN = 'Could not do that. Reload the page and try again.';
   const RELOADED = 'Reload this page to finish the update.';
   const SWITCHED_OFF = 'Review pull requests is switched off. Switch it on from the toolbar icon.';
-  const VERSIONS = 'The extension and its helper are different versions. Run ./install in the extension folder, then press Reload.';
+  const VERSIONS = 'The extension and its helper are different versions. Run ./install in the extension folder, then reload this extension on chrome://extensions.';
   const NO_CLONE = 'No local clone of this repository was found under ~/Code.';
   const HELPER_NO_CLONE = /^No local clone of \S+ was found under ~\/Code\.$/;
   const CLONE_FIX = 'Clone it under ~/Code.';

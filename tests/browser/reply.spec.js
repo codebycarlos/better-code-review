@@ -27,7 +27,7 @@ it('a draft waits in an editable box with its proof, and nothing is sent by draf
   await draft(page);
   assert.strictEqual(await box(page).inputValue(), 'It was addressed in bbbbbbb. The guard is in.');
   assert.match(await panel(page).textContent(), /AI agrees with this comment\. Proof: bbbbbbb, src\/a\.ts line 12/);
-  assert.match(await panel(page).textContent(), /Only you see this until you press Reply/);
+  assert.match(await panel(page).textContent(), /Only you see this/);
   assert.strictEqual((await sends(page)).length, 0);
 });
 
@@ -110,4 +110,58 @@ it('switched off, or with no answer command: nothing drawn and nothing started',
 it('no answer command draws no Draft reply button', { command: 'missing' }, async (page) => {
   await A.arrange(page, 'waiting');
   assert.strictEqual(await draftButton(page).count(), 0);
+});
+
+const focused = (page) => page.evaluate(() => { let a = document.activeElement; while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement; return a.getAttribute('data-act') || a.tagName; });
+
+it('a draft that could not be saved says so and keeps the text', {}, async (page) => {
+  await A.arrange(page, 'waiting');
+  await draft(page);
+  await page.evaluate(() => {
+    const first = window.chrome.runtime.sendMessage;
+    window.chrome.runtime.sendMessage = async (m) => (m.op === 'reply_draft_save' ? { ok: false, state: 'host-error' } : first(m));
+  });
+  await box(page).fill('My own words.');
+  await panel(page).getByText(/Your draft was not saved/).waitFor();
+  assert.strictEqual(await box(page).inputValue(), 'My own words.');
+  assert.strictEqual(await box(page).evaluate((el) => el.getRootNode().activeElement === el), true);
+});
+
+it('Dismiss puts focus back on Draft reply', {}, async (page) => {
+  await A.arrange(page, 'waiting');
+  await draft(page);
+  await panel(page).getByRole('button', { name: 'Dismiss' }).click();
+  await page.waitForTimeout(200);
+  assert.strictEqual(await focused(page), 'draft');
+});
+
+it('switching off cancels a draft job that is still waiting its turn', {}, async (page) => {
+  await A.arrange(page, 'waiting');
+  await page.evaluate(() => {
+    const first = window.chrome.runtime.sendMessage;
+    window.chrome.runtime.sendMessage = async (m) => {
+      const out = await first(m);
+      if (m.op === 'ai_start') { out.job_state = 'waiting'; window.fake.jobs[out.job].reply.job_state = 'waiting'; }
+      return out;
+    };
+  });
+  await draftButton(page).click();
+  await started(page);
+  await page.waitForTimeout(200);
+  await page.evaluate(() => { self.PRR.flag.on = false; self.PRR.block.reset(); });
+  await page.waitForFunction(() => window.fake.jobs.job1.reply.job_state === 'cancelled');
+});
+
+it('a draft saved under another comment of the thread moves to the one that waits', {}, async (page) => {
+  await A.arrange(page, 'waiting');
+  await page.evaluate(() => {
+    const rows = window.fake.rows;
+    window.fake.drafts = { OLDER: { text: 'From a session.' } };
+    rows.unshift(Object.assign({}, rows[0], { id: rows[0].id - 1, node_id: 'OLDER' }));
+    self.PRR.block.reset();
+    self.PRR.loop.schedule();
+  });
+  await page.waitForFunction(() => Object.keys(window.fake.drafts).join() !== 'OLDER');
+  await box(page).waitFor();
+  assert.strictEqual(await box(page).inputValue(), 'From a session.');
 });

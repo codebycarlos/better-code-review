@@ -9,8 +9,9 @@ import shutil
 import subprocess
 import sys
 import time
+from pathlib import Path
 
-from ops import HostError, SHA, clones, read_json, review_store, runner
+from ops import HostError, clones, read_json, review_store, runner
 
 CALLERS = {"start_review": ("github", "extension"), "cancel_review": ("github", "extension")}
 MAX_AT_ONCE = 3
@@ -32,6 +33,8 @@ def commands():
     if not os.path.exists(path):
         return "missing", None
     data = read_json(path)
+    if isinstance(data, dict) and "review" not in data:
+        return "missing", None
     found = data.get("review") if isinstance(data, dict) else None
     if not isinstance(found, list) or not found or not all(isinstance(a, str) and "\0" not in a for a in found) or not found[0]:
         return "broken", None
@@ -71,7 +74,7 @@ def read_record(stem):
 
 def alive(record):
     pid = record.get("pid")
-    return record.get("state") == "running" and isinstance(pid, int) and pid > 1 and runner.living(pid)
+    return record.get("state") == "running" and isinstance(pid, int) and pid > 1 and runner.living(pid, record.get("born"))
 
 
 def running_count():
@@ -97,6 +100,26 @@ def start_review(msg):
         return refused("no-command", "No AI reviewer is set up. See Preferences.")
     if not shutil.which(os.path.expanduser(command[0]), path=search_path()):
         return refused("moved", "The AI reviewer has moved or was removed. Install it again.")
+    since = ""
+    if msg.get("since_review") is True:
+        try:
+            since = since_submitted(msg)
+        except HostError as err:
+            if err.state != "github":
+                raise
+            return refused("github", "GitHub could not be read. Try again.")
+    make_private(folder())
+    # held from the busy check to the record, so two presses cannot both start
+    with review_store().locked(Path(folder())):
+        return launch(msg, owner, repo, pr, stem, prompt, command, since)
+
+
+def make_private(path):
+    os.makedirs(path, mode=0o700, exist_ok=True)
+    os.chmod(path, 0o700)
+
+
+def launch(msg, owner, repo, pr, stem, prompt, command, since):
     old = read_record(stem)
     if old and alive(old):
         return refused("busy-pr")
@@ -107,14 +130,12 @@ def start_review(msg):
     if clone is None:
         return refused("no-clone", clones().missing_words(owner, repo))
     reviews = str(review_store().reviews_folder())
-    os.makedirs(reviews, exist_ok=True)
-    os.makedirs(folder(), exist_ok=True)
+    make_private(reviews)
     name = "%s-%s" % (stem, time.strftime("%Y%m%d-%H%M%S", time.gmtime()))
     name = name[-120:].lstrip(".-")
     env = {"AI_PR_REVIEW_PR": "https://github.com/%s/%s/pull/%d" % (owner, repo, pr),
            "AI_PR_REVIEW_FILE": os.path.join(reviews, name + ".json"),
            "PATH": search_path()}
-    since = since_submitted(msg) if msg.get("since_review") is True else since_of(owner, repo, pr)
     if since:
         env["AI_PR_REVIEW_SINCE"] = since
     command = filled([os.path.expanduser(command[0])] + command[1:], env["AI_PR_REVIEW_PR"], env["AI_PR_REVIEW_FILE"], since)
@@ -122,14 +143,14 @@ def start_review(msg):
               "prompt": prompt, "state": "running", "started_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
     path = record_path(stem)
     prompt_file = path[:-5] + ".prompt"
-    with open(prompt_file, "w", encoding="utf-8") as f:
+    with os.fdopen(os.open(prompt_file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
         f.write(prompt)
     # The runner waits for its pid to be in the record before it reads it.
     proc = subprocess.Popen([sys.executable, "-I", "-c",
                              "import runpy,sys,time;sys.stdin.read();sys.argv=sys.argv[1:];runpy.run_path(sys.argv[0],run_name='__main__')",
                              runner.__file__, path, prompt_file],
                             stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-    runner.write(path, dict(record, pid=proc.pid))
+    runner.write(path, dict(record, pid=proc.pid, born=runner.born(proc.pid)))
     proc.stdin.close()
     return {"started": True}
 
@@ -140,20 +161,6 @@ def since_submitted(msg):
     found = checks.since_check({"caller": msg.get("caller"), "owner": msg.get("owner"), "repo": msg.get("repo"), "pr": msg.get("pr"),
                                 "comment_ids": [], "code_folder": msg.get("code_folder")})
     return "" if found["force_pushed"] or not found["review"] else found["review"]["sha"]
-
-
-def since_of(owner, repo, pr):
-    """The commit of the newest finished review, when the pull request has moved past it (Review new commits)."""
-    done = [r for r in review_store().list_reviews("%s/%s" % (owner, repo), pr) if r["state"] == "done"]
-    if not done:
-        return ""
-    try:
-        head = subprocess.run(["gh", "pr", "view", str(pr), "-R", "%s/%s" % (owner, repo), "--json", "headRefOid", "--jq", ".headRefOid"],
-                              capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=20).stdout.strip()
-    except (OSError, subprocess.TimeoutExpired):
-        return ""
-    old = done[0]["head_sha"]
-    return old if SHA.fullmatch(head) and head != old else ""
 
 
 def cancel_review(msg):

@@ -15,7 +15,7 @@
   const OWN = (loop.OWN = LEFT + ', ' + MARKS);
   const COMES_BACK = '.prr-label, .prr-addr-row, .prr-wt-host, .prr-rr-host';
   const watchers = [];
-  let timer = 0, waiting = 0, started = false;
+  let timer = 0, waiting = 0, since = 0, started = false;
 
   const ours = (loop.ours = (node) => (node.nodeType === 1 ? node.matches(OWN) : true));
   const comesBack = (node) => (node.nodeType === 1 ? node.matches(COMES_BACK) : false);
@@ -71,6 +71,7 @@
   loop.now = async function () {
     clearTimeout(timer);
     timer = 0;
+    since = 0;
     const moved = read();
     if (gate.layout === 'none') delete html.dataset.prrLayout; else html.dataset.prrLayout = gate.layout;
     clearTimeout(waiting);
@@ -80,7 +81,12 @@
     await Promise.all(runs);
     finish();
   };
-  loop.schedule = function () { clearTimeout(timer); timer = setTimeout(loop.now, PRR.config.debounceMs); };
+  // the debounce never puts a change off for more than a second, so a page that keeps changing is still drawn
+  loop.schedule = function () {
+    clearTimeout(timer);
+    since = since || Date.now();
+    timer = setTimeout(loop.now, Math.max(0, Math.min(PRR.config.debounceMs, since + 1000 - Date.now())));
+  };
 
   loop.start = function () {
     if (started) return;

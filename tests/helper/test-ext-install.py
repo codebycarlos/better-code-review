@@ -65,6 +65,15 @@ class CommandTest(unittest.TestCase):
         self.assertIn("left alone", self.run_quietly(self.installer.uninstall))
         self.assertEqual(self.command.read_text(), "mine\n")
 
+    def test_a_backup_can_be_read_by_this_account_only(self):
+        kept = self.installer.share() / "comments"
+        kept.mkdir(parents=True)
+        (kept / "one.json").write_text("{}")
+        self.installer.backup()
+        target = next(self.installer.share().glob("backup-*"))
+        self.assertEqual(target.stat().st_mode & 0o777, 0o700)
+        self.assertEqual((target / "comments" / "one.json").read_text(), "{}")
+
     def test_uninstall_removes_the_command_and_keeps_comments(self):
         self.put()
         kept = self.installer.share() / "comments"

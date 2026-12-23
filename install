@@ -83,6 +83,7 @@ def backup():
         return
     stamp = time.strftime("%Y%m%d-%H%M%S", time.gmtime()) + "-%09d" % (time.time_ns() % 1000000000)
     target = share() / ("backup-" + stamp)
+    target.mkdir(mode=0o700, parents=True)
     for folder in found:
         shutil.copytree(folder, target / folder.name, symlinks=True)
     for old in sorted(share().glob("backup-*"))[:-2]:

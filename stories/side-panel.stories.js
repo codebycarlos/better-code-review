@@ -51,4 +51,4 @@ export const Empty = { render: show(board({ cards: [] })) };
 export const Offline = { render: show(board({ error: 'offline', checked_at: ago(12) })) };
 export const SignedOut = { render: show(board({ error: 'signed-out', cards: [], checked_at: '' })) };
 export const NoGh = { render: show(board({ error: 'no-gh', cards: [], checked_at: '' })) };
-export const NoHelper = { render: show({ ok: false }, 'The helper is not set up. Run ./install in the extension folder, then press Reload.') };
+export const NoHelper = { render: show({ ok: false }, 'The helper is not set up. Run ./install in the extension folder, then reload this extension on chrome://extensions.') };

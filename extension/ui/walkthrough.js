@@ -4,6 +4,7 @@
   const UI = (root.PRRUI = root.PRRUI || {});
   const LIGHT = '--w-fg:var(--fgColor-default,#1f2328);--w-muted:var(--fgColor-muted,#59636e);--w-bg:var(--bgColor-default,#fff);--w-head:var(--bgColor-muted,#f6f8fa);--w-line:var(--borderColor-default,#d1d9e0);--w-link:var(--fgColor-accent,#0969da);--w-attn:var(--fgColor-attention,#9a6700);--w-ok:var(--fgColor-success,#1a7f37);--w-focus:var(--focus-outlineColor,#0969da);--w-btn:var(--button-default-bgColor-rest,#f6f8fa);--w-add:var(--diffBlob-additionLine-bgColor,#dafbe1);--w-del:var(--diffBlob-deletionLine-bgColor,#ffebe9);--w-kw:var(--color-prettylights-syntax-keyword,#cf222e);--w-str:var(--color-prettylights-syntax-string,#0a3069);--w-con:var(--color-prettylights-syntax-constant,#0550ae);--w-com:var(--color-prettylights-syntax-comment,#59636e);--w-fn:var(--color-prettylights-syntax-entity,#6639ba);';
   const DARK = '--w-fg:var(--fgColor-default,#f0f6fc);--w-muted:var(--fgColor-muted,#9198a1);--w-bg:var(--bgColor-default,#0d1117);--w-head:var(--bgColor-muted,#151b23);--w-line:var(--borderColor-default,#3d444d);--w-link:var(--fgColor-accent,#4493f8);--w-attn:var(--fgColor-attention,#d29922);--w-ok:var(--fgColor-success,#3fb950);--w-focus:var(--focus-outlineColor,#4493f8);--w-btn:var(--button-default-bgColor-rest,#212830);--w-add:var(--diffBlob-additionLine-bgColor,#12261e);--w-del:var(--diffBlob-deletionLine-bgColor,#25171c);--w-kw:var(--color-prettylights-syntax-keyword,#ff7b72);--w-str:var(--color-prettylights-syntax-string,#a5d6ff);--w-con:var(--color-prettylights-syntax-constant,#79c0ff);--w-com:var(--color-prettylights-syntax-comment,#9198a1);--w-fn:var(--color-prettylights-syntax-entity,#d2a8ff);';
+  const WRITING = 'AI is writing the walkthrough…';
   const STYLES = [
     ':host{display:block;margin:16px 0}',
     '.w{' + LIGHT + 'font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif;color:var(--w-fg);text-align:left;overflow-wrap:anywhere}',
@@ -17,7 +18,7 @@
     '.body{padding:12px 16px;display:flex;flex-direction:column;gap:10px}',
     '.muted{color:var(--w-muted);font-weight:400}.strong{font-weight:600}',
     'a{color:var(--w-link);text-decoration:none}a:hover{text-decoration:underline}',
-    'button{font-family:inherit;font-size:13px;font-weight:500;line-height:20px;color:var(--w-fg);background:var(--w-btn);border:1px solid var(--w-line);border-radius:6px;padding:4px 12px;cursor:pointer}',
+    'button{font-family:inherit;font-size:12px;font-weight:500;line-height:20px;color:var(--w-fg);background:var(--w-btn);border:1px solid var(--w-line);border-radius:6px;padding:3px 12px;cursor:pointer}',
     ':is(button,a,summary,.picture,.code):focus-visible{outline:2px solid var(--w-focus);outline-offset:-2px}',
     '.row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}',
     'summary{display:flex;gap:10px;align-items:center;padding:10px 16px;cursor:pointer;list-style:none;background:var(--w-head)}summary::-webkit-details-marker{display:none}',
@@ -150,11 +151,11 @@
   function done(state) {
     const view = state.view;
     const main = el('section', { class: 'card', 'aria-label': 'Walkthrough' },
-      el('div', { class: 'head' }, el('h2', {}, 'Walkthrough'), el('span', { class: 'muted' }, 'Written for ' + view.head.slice(0, 7))));
-    if (state.stale) main.append(el('div', { class: 'foot' }, el('span', { role: 'status' }, newCommits(state)), button('Update', state.create)));
+      el('div', { class: 'head' }, el('h2', { tabindex: '-1' }, 'Walkthrough'), el('span', { class: 'muted' }, 'Written for ' + view.head.slice(0, 7))));
+    if (state.stale) main.append(el('div', { class: 'foot' }, el('span', {}, newCommits(state)), button('Update', state.create)));
     const short = view.notRead.length ? note('Too long to read in full: ' + view.notRead.join(', ')) : null;
     main.append(el('h3', { class: 'sub' }, 'Summary'),
-      el('div', { class: 'body' }, ...[el('p', {}, view.summary), ...answerLine(view.ticket), pictureOf(state), short].filter(given)));
+      el('div', { class: 'body' }, ...[el('p', {}, view.summary), ...answerLine(view.ticket), pictureOf(state), short, unreadParts(view)].filter(given)));
     if (view.ticket) main.append(el('h3', { class: 'sub' }, 'Ticket'), el('div', { class: 'body' }, ...ticketParts(view.ticket).filter(given)));
     if (view.outOfScope.length) {
       main.append(el('h3', { class: 'sub' }, 'Potentially out of scope'), el('div', { class: 'body' },
@@ -166,9 +167,25 @@
 
   const card = (...children) => el('div', { class: 'card' }, el('div', { class: 'foot' }, ...children));
 
+  function unreadParts(view) {
+    const some = view.unread;
+    if (!some || !some.length) return null;
+    const named = some.length === 1 ? 'Part ' + some[0] : 'Parts ' + some.slice(0, -1).join(', ') + ' and ' + some[some.length - 1];
+    return note(named + ' of ' + view.parts + ' of the AI answer could not be read.');
+  }
+
+  function refocus(element, held, phase, moved) {
+    const same = Array.from(element.querySelectorAll('button')).find((b) => b.textContent === held.textContent);
+    if (same) return same.focus();
+    const card = held.tagName === 'SUMMARY' && element.querySelector('details[data-id="' + held.parentNode.dataset.id + '"] > summary');
+    if (card) return card.focus();
+    const next = moved && element.querySelector(phase === 'done' ? 'h2' : 'button');
+    if (next) next.focus();
+  }
+
   function draw(state) {
     if (state.phase === 'start') return [el('div', { class: 'row' }, button('Create walkthrough', state.create))];
-    if (state.phase === 'waiting') return [card(el('span', { role: 'status' }, 'AI is writing the walkthrough…'), button('Cancel', state.cancel))];
+    if (state.phase === 'waiting') return [card(el('span', {}, WRITING), button('Cancel', state.cancel))];
     if (state.phase === 'failed') {
       const failed = card(el('span', { role: 'alert' }, state.message), button('Try again', state.create));
       return state.view ? [failed, ...done(state)] : [failed];
@@ -181,20 +198,25 @@
     mount(parent) {
       const style = el('style', {}, STYLES);
       const element = el('div', { class: 'w' });
-      parent.append(style, element);
+      // outside the part that is replaced, so a screen reader hears the change
+      const live = el('div', { class: 'hidden', role: 'status' });
+      parent.append(style, live, element);
+      let was = '';
       return {
         element,
         update(state) {
           const open = new Set(Array.from(element.querySelectorAll('details[open]'), (d) => d.dataset.id));
           const active = element.getRootNode().activeElement;
-          const focused = element.contains(active) ? active.textContent : '';
+          const held = element.contains(active) ? active : null;
           element.replaceChildren(...draw(state));
           element.querySelectorAll('details').forEach((d) => { d.open = open.has(d.dataset.id); });
-          if (!focused) return;
-          const again = Array.from(element.querySelectorAll('button')).find((b) => b.textContent === focused);
-          if (again) again.focus();
+          if (state.phase === 'waiting') live.textContent = WRITING;
+          else if (state.phase !== 'done') live.textContent = '';
+          else if (was === 'waiting') live.textContent = 'Walkthrough ready';
+          if (held) refocus(element, held, state.phase, state.phase !== was);
+          was = state.phase;
         },
-        destroy() { style.remove(); element.remove(); }
+        destroy() { style.remove(); live.remove(); element.remove(); }
       };
     }
   };

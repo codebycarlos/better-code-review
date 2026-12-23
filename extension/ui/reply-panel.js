@@ -42,7 +42,7 @@
       box.append(el('p', { class: 'prr-answer' }, state.sent.message || 'Reply sent.', ' ', state.sent.url ? link(state.sent.url, 'See your reply') : null));
       return box;
     }
-    box.append(el('div', { class: 'prr-note-head' }, el('strong', { id: titleId }, 'Draft reply'), el('span', { class: 'prr-muted prr-head-words', id: noteId }, 'Only you see this until you press Reply')));
+    box.append(el('div', { class: 'prr-note-head' }, el('strong', { id: titleId }, 'Draft reply'), el('span', { class: 'prr-muted prr-head-words', id: noteId }, 'Only you see this')));
     if (state.running) {
       box.append(working('AI is drafting a reply', on));
       if (!state.text) return box;
@@ -57,7 +57,9 @@
     const off = () => !!state.sending || !area.field.value.trim();
     const send = button(state.sending ? 'Sending' : 'Reply', 'send', (event) => on.send(event, send), 'primary');
     send.disabled = off();
-    area.field.addEventListener('input', () => { on.text(area.field.value); send.disabled = off(); });
+    area.field.addEventListener('input', () => on.text(area.field.value));
+    // on the box, so that it still works for a field kept from the last drawing
+    box.addEventListener('input', (event) => { send.disabled = !!state.sending || !event.target.value.trim(); });
     if (state.sending) area.field.readOnly = true;
     box.append(area.root);
     box.append(el('div', { class: 'prr-actions' }, button('Dismiss', 'dismiss', () => on.dismiss(), null, { disabled: !!state.sending }),
@@ -74,8 +76,8 @@
     else if (state.unchanged) box.append(el('p', {}, 'Nothing near this comment has changed since you wrote it, so the AI was not asked.'));
     else if (a) {
       const known = ANSWERS[a.answer];
-      const says = a.old ? 'AI review said: ' : 'AI review says: ';
-      const words = known ? says + known[0] + (known[1] ? ' at ' + a.sha.slice(0, 7) : '') + '.' : a.old ? 'AI review could not tell.' : 'AI review could not tell.';
+      const says = a.old ? 'AI said: ' : 'AI says: ';
+      const words = known ? says + known[0] + (known[1] ? ' at ' + a.sha.slice(0, 7) : '') + '.' : 'AI could not tell.';
       box.append(el('p', { class: a.old ? 'prr-muted' : null }, words, a.why ? ' ' + a.why : '', a.old ? ' Commits were pushed since this check.' : ''));
     }
     if (state.problem) box.append(problem(state.problem));
