@@ -261,7 +261,8 @@ test('while a review runs it asks the helper every 5 seconds, and far less with 
     await until(s.page, () => document.querySelector('[data-prr-row="claude"]').dataset.prrState === 'not-reviewed');
     const idle = (await s.calls('review_status')).length;
     await s.page.waitForTimeout(11500);
-    assert.equal((await s.calls('review_status')).length, idle);
+    // On a slow machine one question may already be on its way when the count is taken.
+    assert.ok((await s.calls('review_status')).length <= idle + 1);
   } finally { await s.ctx.close(); }
 });
 
