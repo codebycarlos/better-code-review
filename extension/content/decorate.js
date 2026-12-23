@@ -9,7 +9,7 @@
   const C = PRR.anchors.comments;
   const LABEL = 'prr-label';
   const PREFIX = 40;
-  const TIER = { blocks: 'Blocking', fix: 'Should fix', question: 'Question', nitpick: 'Nitpick' };
+  const TIER = { blocks: 'Blocking', fix: 'Should address', question: 'Question', nitpick: 'Nitpick' };
   const LEVEL = { high: 'High', medium: 'Medium', low: 'Low' };
   const VARIANT = { Blocking: 'danger', High: 'attention' };
   const ORIGIN = { text: 'AI review', title: 'Added by an AI review' };
@@ -154,7 +154,7 @@
     if (!body || norm(body) === norm(was)) return text;
     if (was && text.includes(was)) return text.replace(was, () => body);
     const place = f.path ? ' in ' + f.path + (f.line ? ':' + f.line : '') : '';
-    return 'Fix this review finding' + place + '\n\n' + body + '\n\nDo not change anything else.\n';
+    return 'Address this review finding' + place + '\n\n' + body + '\n\nDo not change anything else.\n';
   };
 
   // Blocking, Should fix, Nitpick or Question. A review that names no such tier shows its High, Medium or Low. '' when it has neither.

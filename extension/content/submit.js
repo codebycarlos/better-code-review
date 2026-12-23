@@ -1,7 +1,7 @@
 // Help in GitHub's Submit review dialog, and only there: the anchor asks for the dialog's review choices, so an inline comment
 // (a dialog with a text box too) never gets it, and each pass removes any help found outside the open dialog.
 // It never presses Submit review and never picks a review type: the only thing it does to GitHub's controls is fill the empty
-// summary box, and only when the reviewer presses "Insert the AI summary". It then reads the box back and says so only when the
+// summary box, and only when the reviewer presses "Insert AI summary". It then reads the box back and says so only when the
 // text is there; when the page put the box back, it offers "Copy summary". data-prr-submit-state on <html> says what happened.
 (function (PRR) {
   'use strict';
@@ -111,7 +111,7 @@
   function build(dialog, box, summary, suggested, radios, own) {
     const wrap = PRR.el('div', HELP);
     const about = PRR.el('span', 'prr-submit-about', ABOUT);
-    const press = PRR.el('button', 'prr-btn Button Button--small Button--secondary', "Insert the AI summary");
+    const press = PRR.el('button', 'prr-btn Button Button--small Button--secondary', "Insert AI summary");
     press.type = 'button';
     const copy = PRR.el('button', 'prr-btn prr-submit-copy Button Button--small Button--secondary', 'Copy summary');
     copy.type = 'button';

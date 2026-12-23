@@ -91,7 +91,7 @@ test('summary: a GitHub-coloured pill, the headline, the text and the counts', {
     assert.match(await page.locator('.prr-pill').getAttribute('class'), /prr-pill-warn/);
     assert.equal(await page.locator('.prr-strong').innerText(), 'Request changes suggested. 14 findings, 7 should fix');
     assert.match(await page.locator('.prr-summary').innerText(), /Still to fix: no tracking for opening a tool/);
-    assert.deepEqual(await page.locator('.prr-count').allInnerTexts(), ['0\nBlocking', '7\nShould fix', '2\nNitpick', '5\nQuestion']);
+    assert.deepEqual(await page.locator('.prr-count').allInnerTexts(), ['0\nBlocking', '7\nShould address', '2\nNitpick', '5\nQuestion']);
     assert.match(await page.locator('.prr-meta').first().innerText(), /By severity: Medium 7, Low 2, Not rated 5/);
     assert.match(await page.locator('.prr-meta code').innerText(), /^1234567$/);
     const pill = await page.locator('.prr-pill').evaluate((n) => { const s = getComputedStyle(n); return [s.color, s.backgroundColor]; });
@@ -122,7 +122,7 @@ test('checked: the rule groups, the filter that stops its keys, the tools and wh
     const heads = await page.locator('.prr-checked details > summary').allInnerTexts();
     assert.deepEqual(heads, ['Broken (5)', 'Ok (62)', 'Checked by a tool (1)', 'Not applicable (82)']);
     assert.equal(await page.locator('.prr-checked details[open]').count(), 1, 'only the broken group is open');
-    const filter = page.getByLabel('Filter rules');
+    const filter = page.getByLabel('Filter conventions');
     await filter.click();
     await page.keyboard.type('a');
     assert.equal(await page.evaluate(() => window.seenKeys), 0, 'a key typed in the filter does not reach the page');
@@ -153,7 +153,7 @@ test('details: who read the change, the passes, and the token and time figures o
     const { page } = await open(browser, 'light');
     await page.evaluate((part) => window.PRR_UI.details.mount(document.getElementById('host'), part), parts.details);
     const text = await page.locator('.prr-details').innerText();
-    for (const word of ['Read by', '5 reviewers', '6 agents ran', 'Pipeline', 'standard', 'Split into', 'Rules check', '2 passes', 'General check', 'Second look', 'Did not run', 'Visual check']) {
+    for (const word of ['Read by', '5 reviewers', '6 agents ran', 'Pipeline', 'standard', 'Split into', 'Conventions check', '2 passes', 'General check', 'Final check', 'Did not run', 'Visual check']) {
       assert.ok(text.includes(word), word);
     }
     assert.ok(!/Tokens|Time/.test(text), 'no token or time line when the review has none');

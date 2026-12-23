@@ -115,7 +115,7 @@ def rule_lines(finding):
     has_rule = bool(name or number or full)
     if not has_rule:
         return []
-    head = "Team rule" + (" " + number if number else "") + (": " + name if name else "")
+    head = "Team convention" + (" " + number if number else "") + (": " + name if name else "")
     second_name = convention != name
     return ["", head] + ([convention] if second_name else []) + ([full] if full else [])
 
@@ -134,7 +134,7 @@ def prompt_text(msg):
     mine = note_of(read_notes(path), wanted).strip()
     said = FENCE.sub("", body).strip() or str(finding.get("headline") or finding.get("summary") or "").strip()
     place = spot(finding, comment)
-    lines = ["Fix this review finding in %s" % place if place else "Fix this review finding"]
+    lines = ["Address this review finding in %s" % place if place else "Address this review finding"]
     if comment.get("side") == "LEFT":
         lines.append("It is about the old version of the file.")
     if said:
@@ -143,7 +143,7 @@ def prompt_text(msg):
     if finding.get("quote"):
         lines += ["", "Flagged code:", "```", str(finding["quote"]), "```"]
     if fix_text:
-        lines += ["", "Suggested fix:", "```", fix_text, "```"]
+        lines += ["", "Suggested change:", "```", fix_text, "```"]
     if mine:
         lines += ["", "My note for you:", mine]
     lines += ["", "Do not change anything else."]

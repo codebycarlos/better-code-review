@@ -1,6 +1,6 @@
 # How to set up conventions
 
-Conventions are your team's written rules for code. They are optional: AI reviews work without them.
+Conventions are your team's written conventions for code. They are optional: AI reviews work without them.
 
 The browser extension never reads them. Your AI reviewer does, so put them where your reviewer looks.
 Most reviewers read a file in the repository, such as `AGENTS.md` or `CLAUDE.md`.

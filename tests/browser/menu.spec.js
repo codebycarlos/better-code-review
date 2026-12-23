@@ -36,8 +36,8 @@ test('React page: the comment in the diff and the same comment in the Comments p
     const s = await state(page);
     assert.match(s.s, /^decorated 2 of 2/, JSON.stringify(s));
     assert.deepEqual(JSON.parse(s.decorated).by, { id: 2 });
-    assert.deepEqual(await labels(page, DIFF), ['AI review', 'Should fix']);
-    assert.deepEqual(await labels(page, PANEL), ['AI review', 'Should fix']);
+    assert.deepEqual(await labels(page, DIFF), ['AI review', 'Should address']);
+    assert.deepEqual(await labels(page, PANEL), ['AI review', 'Should address']);
     const look = await page.locator(DIFF + ' .prr-label').first().evaluate((n) => { const badge = n.previousElementSibling; return { before: badge.textContent.trim(), same: n.className === badge.className + ' prr-label', variant: n.getAttribute('data-variant'), testid: n.getAttribute('data-testid') }; });
     assert.deepEqual(look, { before: 'Pending', same: true, variant: 'secondary', testid: null });
     assert.equal(await page.locator('.prr-under, .prr-row-actions').count(), 0, 'nothing is drawn under either comment');
@@ -91,7 +91,7 @@ test('React page: the arrow keys walk GitHub\'s items and ours in the order show
     await S.item(page, 'Copy prompt to address').focus();
     await page.keyboard.press('Space');
     await S.said(page, 'Copied. Paste it into Claude.');
-    assert.match(await page.evaluate(() => navigator.clipboard.readText()), /^Fix this review finding in packages\/vite\/src\/node\/plugins\/asset\.ts:30\n/);
+    assert.match(await page.evaluate(() => navigator.clipboard.readText()), /^Address this review finding in packages\/vite\/src\/node\/plugins\/asset\.ts:30\n/);
     assert.deepEqual(await page.evaluate(() => [window.__fixture.isOpen(), document.querySelectorAll('.prr-menu-item').length, window.__fixture.chosen]), [false, 0, []], 'the menu closed, and no item of GitHub\'s was chosen');
     assert.equal(await focused(page), 'comment-header-hamburger', 'focus is back on the three dots');
     await page.keyboard.press('Enter');                                   // the three dots have focus: Enter opens the menu again
@@ -184,7 +184,7 @@ test('React page: a menu with no item to copy says so in the menu and on the pag
   try {
     // GitHub draws its items another way: the list is there, and none of its children is an item with a label
     const page = await openReact(ctx, (h) => h.split('role="menuitem"').join('role="option"'));
-    assert.deepEqual(await labels(page, DIFF), ['AI review', 'Should fix'], 'the labels do not depend on the menu');
+    assert.deepEqual(await labels(page, DIFF), ['AI review', 'Should address'], 'the labels do not depend on the menu');
     await dots(page, DIFF).click();
     await page.waitForSelector('.prr-menu-item');
     const miss = await page.locator('.prr-menu-item').evaluateAll((list) => list.map((n) => [n.dataset.prrItem, n.textContent, n.getAttribute('aria-disabled'), n.getAttribute('role')]));
@@ -208,7 +208,7 @@ test('Conversation tab: the review-thread card gets the labels after Pending, ma
     const s = await state(page);
     assert.match(s.s, /^decorated 1 of 1/, JSON.stringify(s));
     assert.deepEqual(JSON.parse(s.decorated).by, { id: 1 });
-    assert.deepEqual(await labels(page, CONV), ['AI review', 'Should fix']);
+    assert.deepEqual(await labels(page, CONV), ['AI review', 'Should address']);
     const look = await page.locator(CONV + ' .prr-label').first().evaluate((n) => ({ before: n.previousElementSibling.textContent, classes: n.className, title: n.title }));
     assert.equal(look.before, 'Pending');
     assert.match(look.classes, /^Label /);
@@ -251,7 +251,7 @@ test('Conversation tab: the menu GitHub fetches on first open has our items at o
     await S.shoot(page, 'kebab-conversation-menu-light', CONV);
     await S.item(page, 'Copy prompt to address').click();
     await S.said(page, 'Copied. Paste it into Claude.');
-    assert.match(await page.evaluate(() => navigator.clipboard.readText()), /^Fix this review finding in packages\/vite\/src\/node\/plugins\/asset\.ts:30\n/);
+    assert.match(await page.evaluate(() => navigator.clipboard.readText()), /^Address this review finding in packages\/vite\/src\/node\/plugins\/asset\.ts:30\n/);
     assert.deepEqual(await page.evaluate(() => [document.querySelector('details[open] > details-menu') !== null, document.activeElement.tagName, window.__fixture.chosen]), [false, 'SUMMARY', ['Copy prompt to address']]);
     assert.deepEqual(await page.locator('.prr-under').evaluateAll((list) => list.map((h) => [h.dataset.prrSurface, !!h.closest('#discussion_r5000001'), h.previousElementSibling.className.includes('js-comment-body') || !!h.previousElementSibling.querySelector('.js-comment-body')])), [['conversation', true, true]]);
   } finally { await ctx.close(); }
@@ -292,7 +292,7 @@ test('Conversation tab: a comment whose words were edited is matched by its mark
     await page.waitForFunction(() => window.__fixture.loads === 1);
     await page.waitForFunction(() => Array.from(document.querySelectorAll('.prr-menu-item')).some((n) => n.textContent === 'Open in Zed'), null, { timeout: 15000 });
     assert.deepEqual(await S.items(page), OWN, 'the items arrive in the menu that is open');
-    assert.deepEqual(await labels(page, CONV), ['AI review', 'Should fix']);
+    assert.deepEqual(await labels(page, CONV), ['AI review', 'Should address']);
     assert.deepEqual(JSON.parse((await state(page)).decorated).by, { marker: 1 });
   } finally { await ctx.close(); }
 });
@@ -308,7 +308,7 @@ test('Conversation tab: a card that arrives later (Load more) is labelled, and i
     assert.deepEqual([quiet.s, quiet.d, quiet.notice], ['no-comments', 'conversation, no review comments', '']);
     await page.evaluate((html) => document.getElementById('js-progressive-timeline-item-container').insertAdjacentHTML('beforeend', html), card);
     await page.waitForSelector('.prr-label');
-    assert.deepEqual(await labels(page, CONV), ['AI review', 'Should fix']);
+    assert.deepEqual(await labels(page, CONV), ['AI review', 'Should address']);
     await page.locator(CONV + ' summary').click();
     await page.waitForSelector('.prr-menu-item');
     assert.deepEqual(await S.items(page), OWN);

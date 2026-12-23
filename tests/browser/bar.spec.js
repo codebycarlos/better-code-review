@@ -145,7 +145,7 @@ test('the bar is drawn once, right above the list of diffs, as one folded line w
     assert.equal(await toggle(s).innerText(), 'AI review');
     assert.equal(await toggle(s).getAttribute('aria-expanded'), 'false');
     assert.equal(await s.page.locator(HOST + ' .panel').isVisible(), false);
-    assert.equal(await partText(s, 'comments'), '13 comments (2 Blocking, 6 Should fix, 5 Nitpick)');
+    assert.equal(await partText(s, 'comments'), '13 comments (2 Blocking, 6 Should address, 5 Nitpick)');
     assert.equal(await partText(s, 'reviewed'), 'reviewed at ccccccc, 2 commits behind');
     assert.equal(await part(s, 'compare').locator('a').getAttribute('href'), '/acme/widgets/compare/' + REVIEWED + '..' + HEAD);
     assert.equal(await part(s, 'compare').innerText(), 'See what changed');
@@ -195,8 +195,8 @@ test('the viewed count is the number of pressed Viewed buttons, read and never c
     assert.equal(await s.page.evaluate(() => document.documentElement.dataset.prrBarViewed), '6/20');
     await toggle(s).click();
     const groups = await s.page.locator(HOST + ' .groups > li .gh').allInnerTexts();
-    assert.equal(groups[0].replace(/\s+/g, ' '), '1. Logic 4 of 4 viewed · 2 Blocking, 5 Should fix, 4 Nitpick');
-    assert.equal(groups[1].replace(/\s+/g, ' '), '2. Types 2 of 3 viewed · 1 Should fix, 1 Nitpick');
+    assert.equal(groups[0].replace(/\s+/g, ' '), '1. Logic 4 of 4 viewed · 2 Blocking, 5 Should address, 4 Nitpick');
+    assert.equal(groups[1].replace(/\s+/g, ' '), '2. Types 2 of 3 viewed · 1 Should address, 1 Nitpick');
     await next(s).click();
     await pressFiles(s, FILES.slice(6));
     await viewedIs(s, '20 of 20 files viewed');
@@ -212,7 +212,7 @@ test('the viewed part is left out when a file header has no Viewed button, and w
     await s.page.evaluate((hash) => document.querySelector('#diff-' + hash + ' button[aria-label$="Viewed"]').remove(), sha(FILES[3]));
     await until(s, (host) => !document.querySelector(host).shadowRoot.querySelector('[data-part="viewed"]'), HOST);
     assert.equal(await s.page.evaluate(() => document.documentElement.dataset.prrBarViewed), undefined);
-    assert.equal(await partText(s, 'comments'), '13 comments (2 Blocking, 6 Should fix, 5 Nitpick)', 'the rest of the line stays');
+    assert.equal(await partText(s, 'comments'), '13 comments (2 Blocking, 6 Should address, 5 Nitpick)', 'the rest of the line stays');
     await toggle(s).click();
     assert.doesNotMatch((await s.page.locator(HOST + ' .groups').innerText()), /viewed/i, 'no group claims a count either');
   } finally { await s.ctx.close(); }
@@ -257,7 +257,7 @@ test('the disclosure opens the groups in reading order, with file rows that go t
     const rows = s.page.locator(HOST + ' .groups > li').nth(1).locator('.files li');
     assert.equal(await rows.count(), 4);
     assert.equal(await rows.first().locator('a').getAttribute('href'), '#diff-' + sha(FILES[0]));
-    assert.equal((await rows.first().innerText()).replace(/\s+/g, ' '), 'src/file-2.ts 1 Blocking, 1 Should fix, 1 Nitpick');
+    assert.equal((await rows.first().innerText()).replace(/\s+/g, ' '), 'src/file-2.ts 1 Blocking, 1 Should address, 1 Nitpick');
     await rows.nth(2).locator('a').click();
     await until(s, (hash) => location.hash === '#diff-' + hash, sha(FILES[2]));
     assert.equal((await here(s)).path, '/acme/widgets/pull/42/changes');
@@ -304,7 +304,7 @@ test('each file header gets one chip with its place in its group, and the why of
 test('a review with no file roles and no chapters has no groups and no chips, and the bar still counts', { skip }, async () => {
   const s = await session((fx) => { fx.part.files = []; });
   try {
-    assert.equal(await partText(s, 'comments'), '13 comments (2 Blocking, 6 Should fix, 5 Nitpick)');
+    assert.equal(await partText(s, 'comments'), '13 comments (2 Blocking, 6 Should address, 5 Nitpick)');
     assert.equal(await partText(s, 'viewed'), '0 of 20 files viewed');
     assert.equal(await s.page.locator('[data-prr-chip="group"]').count(), 0);
     await toggle(s).click();

@@ -10,7 +10,7 @@
   const HOST = 'prr-bar-host';
   const PREVIEW = 'GitHub\'s preview pull request layout is on. The review bar is drawn on the standard layout only.';
   const COPY_FAILED = 'Could not copy the prompt. Reload the page and try again.';
-  const WORDS = ['Blocking', 'Should fix', 'Nitpick', 'Question'];
+  const WORDS = ['Blocking', 'Should address', 'Nitpick', 'Question'];
   const SHA = /^[0-9a-f]{40}$/;
   const LINES_MAX = 8;
   const DOT = ' · ';

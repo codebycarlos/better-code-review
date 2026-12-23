@@ -36,7 +36,7 @@
     partly: 'The change does part of what the ticket asks for.',
     extra: 'The change does this and the ticket does not ask for it.'
   };
-  const OUTCOME = { confirmed: 'Confirmed by a second reviewer', downgraded: 'Lowered after a second look', not_checked: 'Not checked' };
+  const OUTCOME = { confirmed: 'Confirmed by the Final check', downgraded: 'Lowered by the Final check', not_checked: 'Not checked' };
 
   const shared = self.PRR || {};
   const plain = (text, max) => String(text == null ? '' : text).slice(0, max).trim();
@@ -72,7 +72,7 @@
     if (kind === 'rule') {
       const name = title || convention;
       const both = title && convention && convention !== title;
-      return { kind, line: 'Team rule' + (number ? ' ' + number : '') + (name ? ': ' + name : ''), section: named(f.section, 200), detail: both ? convention : '' };
+      return { kind, line: 'Team convention' + (number ? ' ' + number : '') + (name ? ': ' + name : ''), section: named(f.section, 200), detail: both ? convention : '' };
     }
     if (kind === 'ticket') {
       const context = ctx || {};
@@ -98,13 +98,13 @@
     const context = ctx || {};
     const add = (key, label, text, more) => { if (text) out.push(Object.assign({ key, label, text }, more)); };
     const rule = clean(f.convention_text, 1200), why = clean(f.convention_why, 600), reason = clean(f.reason, 600);
-    add('rule', 'The rule', rule, { clamp: true });
+    add('rule', 'The convention', rule, { clamp: true });
     add('why', 'Why it exists', why);
     add('here', 'In this change', reason);
     const quote = clean(f.quote, 300) || clean(f.evidence, 600);
     const above = quote && flat(context.anchored).includes(flat(quote));
     add('code', 'Flagged code', above ? '' : quote, { code: true });
-    add('second', 'Second look', secondLook(f, [reason, why]));
+    add('second', 'Final check', secondLook(f, [reason, why]));
     return out;
   }
 

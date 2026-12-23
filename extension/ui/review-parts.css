@@ -1,0 +1,68 @@
+/* The comment and pull request controls. GitHub's own variables colour them, in light and dark. */
+:host, .prr-part { font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; color: var(--fgColor-default, #1f2328); }
+[hidden] { display: none !important; }
+p { margin: 0; }
+.prr-icon { display: inline-block; flex: none; fill: currentColor; }
+.prr-muted { color: var(--fgColor-muted, #59636e); }
+.prr-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.prr-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; height: 32px; margin: 0; padding: 0 12px; border: 1px solid var(--button-default-borderColor-rest, #d1d9e0); border-radius: 6px; background: var(--button-default-bgColor-rest, #f6f8fa); color: var(--button-default-fgColor-rest, #25292e); font: inherit; font-weight: 500; white-space: nowrap; cursor: pointer; }
+.prr-button:hover { background: var(--button-default-bgColor-hover, #eff2f5); }
+.prr-button-small { height: 28px; font-size: 12px; }
+.prr-button-icon { width: 32px; padding: 0; color: var(--fgColor-muted, #59636e); }
+.prr-button-quiet, .prr-button-icon[aria-haspopup] { border-color: transparent; background: transparent; }
+.prr-button-primary { border-color: #1f232826; background: var(--button-primary-bgColor-rest, #1f883d); color: var(--button-primary-fgColor-rest, #fff); }
+.prr-button-primary:hover { background: var(--button-primary-bgColor-hover, #1c8139); }
+button:focus-visible, .prr-textarea:focus-visible { outline: 2px solid var(--focus-outlineColor, #0969da); outline-offset: -2px; }
+.prr-button-primary:focus-visible { outline-offset: 2px; }
+
+.prr-anchor { position: relative; display: inline-block; }
+.prr-menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 100; box-sizing: border-box; width: max-content; min-width: 192px; max-width: min(320px, calc(100vw - 16px)); padding: 8px; border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: 12px; background: var(--overlay-bgColor, #fff); box-shadow: var(--shadow-floating-small, 0 6px 12px -3px #25292e14, 0 6px 18px 0 #25292e1f); text-align: left; white-space: normal; }
+.prr-menu-header, .prr-menu-title { padding: 4px 8px 6px; font-size: 12px; font-weight: 600; color: var(--fgColor-muted, #59636e); }
+.prr-menu-footer { padding-left: 8px; padding-right: 8px; font-size: 12px; color: var(--fgColor-muted, #59636e); }
+.prr-menu-divided { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--borderColor-muted, #d1d9e0b3); }
+.prr-menu-item { display: flex; flex-direction: column; align-items: flex-start; width: 100%; padding: 6px 8px; border: 0; border-radius: 6px; background: transparent; color: var(--fgColor-default, #1f2328); font: inherit; text-align: left; cursor: pointer; }
+.prr-menu-item:hover, .prr-menu-item:focus { background: var(--control-transparent-bgColor-hover, #818b981a); }
+.prr-menu-label { display: flex; align-items: center; gap: 8px; }
+.prr-menu-hint { font-size: 12px; color: var(--fgColor-muted, #59636e); }
+.prr-count { padding: 0 6px; border-radius: 2em; background: var(--bgColor-neutral-muted, #818b981f); font-size: 12px; font-weight: 500; }
+
+.prr-dot { width: 8px; height: 8px; border-radius: 50%; }
+.prr-dot-improve { background: var(--bgColor-accent-emphasis, #0969da); }
+.prr-dot-ready { background: var(--bgColor-success-emphasis, #1f883d); }
+
+.prr-label-ai { display: inline-block; padding: 0 7px; border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: 2em; font-size: 12px; font-weight: 500; line-height: 18px; color: var(--fgColor-muted, #59636e); white-space: nowrap; }
+.prr-convention { border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: 6px; overflow: hidden; }
+.prr-convention-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; width: 100%; padding: 8px 12px; border: 0; background: var(--bgColor-muted, #f6f8fa); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.prr-convention-body { padding: 12px; border-top: 1px solid var(--borderColor-default, #d1d9e0); overflow-wrap: anywhere; }
+.prr-convention-body pre { margin: 8px 0 0; padding: 12px; overflow: auto; border-radius: 6px; background: var(--bgColor-muted, #f6f8fa); font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+.prr-footer { display: flex; flex-direction: column; gap: 8px; }
+.prr-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+
+.prr-notice-box { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 12px; border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: 6px; background: var(--bgColor-muted, #f6f8fa); }
+.prr-notice-box p { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; }
+.prr-error > .prr-icon { color: var(--fgColor-danger, #d1242f); }
+.prr-warning > .prr-icon, .prr-submit-check > .prr-icon { color: var(--fgColor-attention, #9a6700); }
+.prr-submit-check { display: flex; align-items: center; gap: 8px; }
+
+.prr-note { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: 6px; background: var(--bgColor-default, #fff); }
+.prr-note-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.prr-note-head .prr-button-icon { margin-left: auto; }
+.prr-editor { border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: 6px; overflow: hidden; }
+.prr-tabs { display: flex; background: var(--bgColor-muted, #f6f8fa); border-bottom: 1px solid var(--borderColor-default, #d1d9e0); }
+.prr-tab { margin: 0 0 -1px; padding: 8px 16px; border: 1px solid transparent; border-radius: 6px 6px 0 0; background: transparent; color: var(--fgColor-muted, #59636e); font: inherit; cursor: pointer; }
+.prr-tab[aria-selected="true"] { border-color: var(--borderColor-default, #d1d9e0); border-bottom-color: var(--bgColor-default, #fff); background: var(--bgColor-default, #fff); color: var(--fgColor-default, #1f2328); }
+.prr-editor-body { padding: 8px; background: var(--bgColor-default, #fff); }
+.prr-textarea, .prr-preview { display: block; box-sizing: border-box; width: 100%; min-height: 100px; padding: 8px 12px; border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: 6px; background: var(--bgColor-default, #fff); color: var(--fgColor-default, #1f2328); font: inherit; resize: vertical; white-space: pre-wrap; overflow-wrap: anywhere; }
+.prr-preview { border-color: transparent; }
+.prr-help { font-size: 12px; }
+
+.prr-strip { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 8px 12px; border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: 6px; background: var(--bgColor-muted, #f6f8fa); }
+.prr-segments { display: flex; flex: 1 1 160px; gap: 2px; height: 8px; min-width: 0; }
+.prr-segments-many { gap: 1px; }
+.prr-segment { flex: 1 1 0; min-width: 0; background: var(--borderColor-default, #d1d9e0); }
+.prr-segment-improve { background: var(--bgColor-accent-emphasis, #0969da); }
+.prr-segment-ready { background: var(--bgColor-success-emphasis, #1f883d); }
+
+@media (forced-colors: active) { .prr-segment { background: GrayText; } .prr-segment-ready { background: CanvasText; } .prr-segment-improve { background: Highlight; } }

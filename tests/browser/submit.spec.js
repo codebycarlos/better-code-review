@@ -1,4 +1,4 @@
-// GitHub's Submit review dialog: Insert the AI summary, Copy summary and the line naming the suggested review type. The extension never
+// GitHub's Submit review dialog: Insert AI summary, Copy summary and the line naming the suggested review type. The extension never
 // picks a type, and the help is drawn in the Submit review dialog only: never in an inline comment, which is a dialog with a text box too.
 // Set PRR_PLAYWRIGHT, PRR_CHROME and PRR_SHOTS (a folder for screenshots).
 'use strict';

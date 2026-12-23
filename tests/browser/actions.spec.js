@@ -20,7 +20,7 @@ test('the comment gets two labels and no row; the menu holds the four actions ab
   try {
     const page = await S.openRows(ctx);
     const labels = await page.locator('.prr-label').evaluateAll((list) => list.map((n) => ({ text: n.textContent, classes: n.className, after: n.previousElementSibling.textContent, title: n.title })));
-    assert.deepEqual(labels.map((l) => l.text), ['AI review', 'Should fix']);
+    assert.deepEqual(labels.map((l) => l.text), ['AI review', 'Should address']);
     assert.equal(labels[0].after, 'Pending', 'straight after GitHub\'s own label');
     assert.match(labels[0].classes, /\bLabel\b/);
     assert.match(labels[0].classes, /Label--secondary/);
@@ -45,8 +45,8 @@ test('Copy prompt to address copies the helper\'s text, closes the menu, says so
     await S.choose(page, 'Copy prompt to address');
     await S.said(page, 'Copied. Paste it into Claude.');
     const text = await page.evaluate(() => navigator.clipboard.readText());
-    assert.match(text, /^Fix this review finding in packages\/vite\/src\/node\/plugins\/asset\.ts:30\n\nCheck the result before using it\./);
-    assert.match(text, /\n\nTeam rule 1\.1: Names say what a value is\n/);
+    assert.match(text, /^Address this review finding in packages\/vite\/src\/node\/plugins\/asset\.ts:30\n\nCheck the result before using it\./);
+    assert.match(text, /\n\nTeam convention 1\.1: Names say what a value is\n/);
     assert.match(text, /\n\nFlagged code:\n```\nwithTrailingSlash\n```\n/);
     assert.match(text, /\n\nDo not change anything else\.\n$/);
     assert.ok(!/Convention:|General|Finding:|Where:/.test(text), text);
@@ -210,10 +210,10 @@ test('Show reason opens a panel with the team rule and the reason, and quotes th
     await panel.waitFor();
     assert.equal(ctx.pages().length, before, 'no new tab');
     const text = await panel.innerText();
-    assert.equal(await panel.locator('h4').innerText(), 'Team rule 1.1: Names say what a value is', 'the first line says what the finding rests on');
+    assert.equal(await panel.locator('h4').innerText(), 'Team convention 1.1: Names say what a value is', 'the first line says what the finding rests on');
     for (const part of ['Name the function after what it returns', 'In this change', REASON]) assert.ok(text.includes(part), part);
     assert.ok(!text.includes('Flagged code'), 'the commented line is already above the comment');
-    assert.ok(!/Why it was kept|Convention:|General|The rule|Why it exists|Second look/.test(text), 'a part with no text is left out: ' + text);
+    assert.ok(!/Why it was kept|Convention:|General|The convention|Why it exists|Final check/.test(text), 'a part with no text is left out: ' + text);
     await S.shoot(page, 'kebab-reason-light');
     const close = panel.getByRole('button', { name: 'Close reason' });
     const size = await close.boundingBox();
@@ -240,11 +240,11 @@ test('Show reason with every field: the rule in three lines with Show more, why 
     await S.choose(page, 'Show reason');
     const panel = page.getByRole('region', { name: 'AI review reason' });
     await panel.waitFor();
-    assert.equal(await panel.locator('h4').innerText(), 'Team rule 3.8: Explicit return types');
+    assert.equal(await panel.locator('h4').innerText(), 'Team convention 3.8: Explicit return types');
     assert.equal(await panel.locator('.prr-reason-section').innerText(), 'TypeScript');
     assert.equal(await panel.locator('.prr-reason-detail').innerText(), 'Annotate the return type of callbacks');
-    assert.deepEqual(await panel.locator('dt').allInnerTexts(), ['The rule', 'Why it exists', 'Second look']);
-    assert.equal(await panel.locator('dd[data-part="second"]').innerText(), 'Lowered after a second look. Only one caller reads the value.');
+    assert.deepEqual(await panel.locator('dt').allInnerTexts(), ['The convention', 'Why it exists', 'Final check']);
+    assert.equal(await panel.locator('dd[data-part="second"]').innerText(), 'Lowered by the Final check. Only one caller reads the value.');
     const rule = panel.locator('dd[data-part="rule"] p');
     const more = panel.getByRole('button', { name: 'Show more' });
     const short = (await rule.boundingBox()).height;
@@ -287,9 +287,9 @@ test('a finding with no rule says Reviewer\'s judgement, a ticket finding names 
     await S.choose(page, 'Show reason', 2);
     const judged = page.getByRole('region', { name: 'AI review reason' });
     assert.equal(await judged.locator('h4').innerText(), 'Reviewer\'s judgement');
-    assert.deepEqual(await judged.locator('dt').allInnerTexts(), ['Second look']);
+    assert.deepEqual(await judged.locator('dt').allInnerTexts(), ['Final check']);
     assert.equal(await judged.locator('dd').innerText(), 'Confirmed by a second reviewer.');
-    assert.ok(!/General|Convention:|Team rule/.test(await judged.innerText()));
+    assert.ok(!/General|Convention:|Team convention/.test(await judged.innerText()));
   } finally { await ctx.close(); }
 });
 
@@ -415,7 +415,7 @@ test('a comment from an earlier review keeps the menu: the reason, the note and 
     const old = S.pending({ id: 6000001, line: 30, text: 'An earlier comment.', raw: 'An earlier comment.\n\n' + marker });
     const page = await S.openRows(ctx, [old]);
     await page.bringToFront();
-    assert.deepEqual(await page.locator('.prr-label').evaluateAll((list) => list.map((n) => n.textContent)), ['AI review', 'Should fix', 'Older review']);
+    assert.deepEqual(await page.locator('.prr-label').evaluateAll((list) => list.map((n) => n.textContent)), ['AI review', 'Should address', 'Older review']);
     await S.openMenu(page);
     assert.deepEqual(await S.items(page), NAMES);
     await S.item(page, 'Show reason').click();

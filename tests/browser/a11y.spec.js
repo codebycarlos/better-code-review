@@ -198,7 +198,7 @@ for (const [scheme, size] of THEMES) {
       await page.keyboard.press('Enter');
       const panel = page.getByRole('region', { name: 'AI review reason' });
       await panel.waitFor();
-      assert.deepEqual(await panel.locator('dt').allInnerTexts(), ['The rule', 'Why it exists', 'In this change', 'Flagged code', 'Second look']);
+      assert.deepEqual(await panel.locator('dt').allInnerTexts(), ['The convention', 'Why it exists', 'In this change', 'Flagged code', 'Final check']);
       assert.equal(await page.locator(scope + ' h4').count(), 1, 'one heading: what the finding rests on');
       assert.deepEqual(await names(page, scope), [], 'every control has a name');
       assert.deepEqual(await violations(page, [scope]), [], 'axe: the reason panel');

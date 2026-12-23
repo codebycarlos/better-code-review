@@ -42,7 +42,7 @@ test('classic Files page: the labels follow Pending in the comment\'s header, ma
     const s = await state(page);
     assert.match(s.s, /^decorated 1 of 1/, JSON.stringify(s));
     assert.deepEqual(JSON.parse(s.decorated).by, { id: 1 });
-    assert.deepEqual(await labels(page), ['AI review', 'Should fix']);
+    assert.deepEqual(await labels(page), ['AI review', 'Should address']);
     const look = await page.locator(COMMENT + ' .prr-label').first().evaluate((n) => ({
       before: n.previousElementSibling.textContent, classes: n.className, title: n.title,
       inHeading: !!n.closest('h3'), besidePending: n.parentElement === n.previousElementSibling.parentElement, inBody: !!n.closest('.comment-body')
@@ -115,7 +115,7 @@ test('classic Files page: a menu that is open and loaded holds our items, and a 
     await page.waitForFunction(() => /^decorated/.test(document.documentElement.dataset.prrState), null, { timeout: 15000 });
     const s = await state(page);
     assert.deepEqual(JSON.parse(s.decorated).by, { marker: 1 }, JSON.stringify(s));
-    assert.deepEqual(await labels(page), ['AI review', 'Should fix']);
+    assert.deepEqual(await labels(page), ['AI review', 'Should address']);
     await page.waitForSelector('.prr-menu-item');
     assert.deepEqual(await menu(page), OWN.concat(['-', 'Edit', 'Delete']));
     await S.item(page, 'Show reason').click();

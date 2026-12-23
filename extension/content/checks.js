@@ -236,7 +236,7 @@
     return strip;
   }
 
-  const TIER = { blocks: 'Blocking', fix: 'Should fix', nitpick: 'Nitpick', question: 'Question' };
+  const TIER = { blocks: 'Blocking', fix: 'Should address', nitpick: 'Nitpick', question: 'Question' };
   async function hrefOf(ctx, f) {
     if (f.comment_id) return filesUrl(ctx) + '#r' + encodeURIComponent(String(f.comment_id));
     if (f.path) return filesUrl(ctx) + '#diff-' + await sha256(f.path);

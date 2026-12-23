@@ -14,7 +14,7 @@
     Approve: { label: 'Approved', tone: 'ok', icon: 'check', phrase: 'Approval suggested' },
     Comment: { label: 'Commented', tone: 'neutral', icon: 'comment', phrase: 'Comment suggested' }
   };
-  const TIERS = [['blocks', 'Blocking'], ['fix', 'Should fix'], ['nitpick', 'Nitpick'], ['question', 'Question']];
+  const TIERS = [['blocks', 'Blocking'], ['fix', 'Should address'], ['nitpick', 'Nitpick'], ['question', 'Question']];
   const LIGHT = '--p-fg:var(--fgColor-default,#1f2328);--p-muted:var(--fgColor-muted,#59636e);--p-bg:var(--bgColor-default,#fff);--p-bg2:var(--bgColor-muted,#f6f8fa);--p-line:var(--borderColor-default,#d1d9e0);--p-ok:var(--fgColor-success,#1a7f37);--p-okbg:var(--bgColor-success-muted,#dafbe1);--p-warn:var(--fgColor-severe,#bc4c00);--p-warnbg:var(--bgColor-severe-muted,#fff1e5);--p-warnline:var(--borderColor-severe-emphasis,#bc4c0066);--p-neutralbg:var(--bgColor-neutral-muted,#818b981f)';
   const DARK = '--p-fg:var(--fgColor-default,#f0f6fc);--p-muted:var(--fgColor-muted,#9198a1);--p-bg:var(--bgColor-default,#0d1117);--p-bg2:var(--bgColor-muted,#151b23);--p-line:var(--borderColor-default,#3d444d);--p-ok:var(--fgColor-success,#3fb950);--p-okbg:var(--bgColor-success-muted,#2ea04326);--p-warn:var(--fgColor-severe,#f0883e);--p-warnbg:var(--bgColor-severe-muted,rgba(219,109,40,.1));--p-warnline:var(--borderColor-severe-muted,#db6d2866);--p-neutralbg:var(--bgColor-neutral-muted,#656c7633)';
   const CSS = '.prr-part{' + LIGHT + ';color:var(--p-fg);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif;overflow-wrap:anywhere;box-sizing:border-box}'
@@ -83,7 +83,7 @@
     const total = count(known.total);
     const tiers = known.tiers || {};
     const should = count(tiers.blocks) + count(tiers.fix);
-    const found = total ? plural(total, 'finding', 'findings') + (should ? ', ' + should + ' should fix' : '') : 'No findings';
+    const found = total ? plural(total, 'finding', 'findings') + (should ? ', ' + should + ' should address' : '') : 'No findings';
     return (info ? info.phrase + '. ' : '') + found;
   }
 

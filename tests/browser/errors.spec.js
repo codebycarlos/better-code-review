@@ -49,9 +49,9 @@ const RULE = { rule_id: '3.8', section: 'TypeScript', rule_title: 'Explicit retu
 
 test('the first line of the reason says what the finding rests on', () => {
   const line = (f, ctx) => R.model(f, ctx).line;
-  assert.equal(line(RULE), 'Team rule 3.8: Explicit return types');
-  assert.equal(line({ convention: 'Annotate the return type of callbacks' }), 'Team rule: Annotate the return type of callbacks');
-  assert.equal(line({ rule_id: 'Annotate the return type of callbacks', convention: 'Annotate the return type of callbacks' }), 'Team rule: Annotate the return type of callbacks', 'a restored review keeps the name where the number goes');
+  assert.equal(line(RULE), 'Team convention 3.8: Explicit return types');
+  assert.equal(line({ convention: 'Annotate the return type of callbacks' }), 'Team convention: Annotate the return type of callbacks');
+  assert.equal(line({ rule_id: 'Annotate the return type of callbacks', convention: 'Annotate the return type of callbacks' }), 'Team convention: Annotate the return type of callbacks', 'a restored review keeps the name where the number goes');
   assert.equal(line({ kind: 'ticket' }, { title: 'ABC-12: Count page views' }), 'Ticket: ABC-12');
   assert.equal(line({ basis: 'ticket' }, { title: 'Count page views' }), 'Ticket');
   assert.equal(line({ convention: 'General', kind: 'observation' }), 'Reviewer\'s judgement');
@@ -74,7 +74,7 @@ test('a part with no text is left out, and a finding with nothing to show has no
 test('the second look is said in words', () => {
   const second = (f) => (R.model(f).parts.find((p) => p.key === 'second') || { text: '' }).text;
   assert.equal(second({ verifier_outcome: 'confirmed' }), 'Confirmed by a second reviewer.');
-  assert.equal(second({ verifier_outcome: 'downgraded', verifier_reason: 'One caller only.' }), 'Lowered after a second look. One caller only.');
+  assert.equal(second({ verifier_outcome: 'downgraded', verifier_reason: 'One caller only.' }), 'Lowered by the Final check. One caller only.');
   assert.equal(second({ verifier_outcome: 'not_checked' }), 'Not checked.');
   assert.equal(second({ verifier_outcome: 'something-else', verifier_reason: 'It fits.' }), 'It fits.');
   assert.equal(second({ reason: 'Same words.', verifier_reason: 'Same  words.' }), '', 'a sentence already shown is not said twice');

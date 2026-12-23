@@ -124,16 +124,16 @@ class Prompt(Base):
         local.note(self.msg(finding_id="f1", text="Sam owns this file."))
         text = local.prompt_text(self.msg(finding_id="f1"))["text"]
         self.assertEqual(text, "\n".join([
-            "Fix this review finding in %s:30" % self.PLACE, "",
+            "Address this review finding in %s:30" % self.PLACE, "",
             "Check the result before using it.", "", "A `null` here would throw two lines down.", "",
-            "Team rule: Name the function after what it returns", "",
+            "Team convention: Name the function after what it returns", "",
             "My note for you:", "Sam owns this file.", "",
             "Do not change anything else.", ""]))
 
     def test_a_range_on_the_old_side_names_both_lines(self):
         self.edit(lambda d: d["findings"][0].update(start_line=28, side="LEFT"))
         text = local.prompt_text(self.msg(finding_id="f1"))["text"]
-        self.assertTrue(text.startswith("Fix this review finding in %s:28-30\nIt is about the old version of the file.\n" % self.PLACE), text)
+        self.assertTrue(text.startswith("Address this review finding in %s:28-30\nIt is about the old version of the file.\n" % self.PLACE), text)
 
     def test_a_finding_with_no_written_rule_names_none(self):
         def change(data):
@@ -141,14 +141,14 @@ class Prompt(Base):
             data["findings"][0]["body"] = "Not checked."
         self.edit(change)
         text = local.prompt_text(self.msg(finding_id="f1"))["text"]
-        self.assertEqual(text, "Fix this review finding in %s:30\n\nNot checked.\n\nDo not change anything else.\n" % self.PLACE)
+        self.assertEqual(text, "Address this review finding in %s:30\n\nNot checked.\n\nDo not change anything else.\n" % self.PLACE)
 
     def test_the_marker_and_a_missing_note_stay_out(self):
         self.edit(lambda d: d["findings"][0].update(body="Text.\n\n```suggestion\nfixed();\n```\n"))
         text = local.prompt_text(self.msg(finding_id="f1"))["text"]
         self.assertNotIn("pr-review:", text)
         self.assertNotIn("My note", text)
-        self.assertIn("Suggested fix:\n```\nfixed();\n```", text)
+        self.assertIn("Suggested change:\n```\nfixed();\n```", text)
 
     def test_an_unknown_finding_is_refused(self):
         self.assertEqual(self.state(local.prompt_text, self.msg(finding_id="zz")), "finding-missing")

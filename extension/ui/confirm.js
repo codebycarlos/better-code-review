@@ -1,13 +1,13 @@
 // The confirmation before a paid review, drawn like GitHub's own dialog inside a closed shadow root.
-// Contract: PRRUI.confirm = { ask(options) -> Promise<boolean>, mount(parent, ctx) }; options are { title, lines, confirmLabel, cancelLabel, opener }.
+// Contract: PRRUI.confirm = { ask(options) -> Promise<boolean>, mount(parent, ctx) }; options are { title, lines, confirmLabel, cancelLabel, danger, opener }.
 (function (root) {
   'use strict';
   const UI = (root.PRRUI = root.PRRUI || {});
   const TITLE_ID = 'prr-confirm-title';
   const BODY_ID = 'prr-confirm-body';
   const FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif';
-  const LIGHT = '--c-fg:#1f2328;--c-muted:#59636e;--c-bg:#ffffff;--c-border:#d1d9e0;--c-btn:#f6f8fa;--c-btn-hover:#eff2f5;--c-green:#1f883d;--c-green-hover:#1a7f37;--c-back:#1b1f2480;--c-focus:#0969da;';
-  const DARK = '--c-fg:#f0f6fc;--c-muted:#9198a1;--c-bg:#151b23;--c-border:#3d444d;--c-btn:#212830;--c-btn-hover:#262c36;--c-green:#238636;--c-green-hover:#2ea043;--c-back:#010409cc;--c-focus:#4493f8;';
+  const LIGHT = '--c-red:#cf222e;--c-fg:#1f2328;--c-muted:#59636e;--c-bg:#ffffff;--c-border:#d1d9e0;--c-btn:#f6f8fa;--c-btn-hover:#eff2f5;--c-green:#1f883d;--c-green-hover:#1a7f37;--c-back:#1b1f2480;--c-focus:#0969da;';
+  const DARK = '--c-red:#b62324;--c-fg:#f0f6fc;--c-muted:#9198a1;--c-bg:#151b23;--c-border:#3d444d;--c-btn:#212830;--c-btn-hover:#262c36;--c-green:#238636;--c-green-hover:#2ea043;--c-back:#010409cc;--c-focus:#4493f8;';
   const CSS = [
     ':host{all:initial;' + LIGHT + '}',
     ':host-context(html[data-color-mode="dark"]){' + DARK + '}',
@@ -22,6 +22,7 @@
     'button:hover{background:var(--button-default-bgColor-hover,var(--c-btn-hover))}',
     'button.go{border-color:transparent;background:var(--button-primary-bgColor-rest,var(--c-green));color:#fff}',
     'button.go:hover{background:var(--button-primary-bgColor-hover,var(--c-green-hover))}',
+    'button.go.danger,button.go.danger:hover{background:var(--button-danger-bgColor-hover,var(--c-red));color:#fff}',
     'button:focus-visible{outline:2px solid var(--focus-outlineColor,var(--c-focus));outline-offset:2px}'
   ].join('');
 
@@ -48,7 +49,7 @@
     options.lines.forEach((line) => body.appendChild(node('p', '', line)));
     const cancel = node('button', 'no', options.cancelLabel);
     cancel.type = 'button';
-    const go = node('button', 'go', options.confirmLabel);
+    const go = node('button', options.danger ? 'go danger' : 'go', options.confirmLabel);
     go.type = 'button';
     const foot = node('div', 'foot');
     foot.append(cancel, go);
@@ -62,7 +63,8 @@
       title: String(given.title ?? 'Start an AI review of this pull request?'),
       lines: (given.lines ?? []).map(String),
       confirmLabel: String(given.confirmLabel ?? 'Review'),
-      cancelLabel: String(given.cancelLabel ?? 'Cancel')
+      cancelLabel: String(given.cancelLabel ?? 'Cancel'),
+      danger: given.danger === true
     };
     const opener = given.opener ?? document.activeElement;
     const canFocus = opener ? typeof opener.focus === 'function' : false;

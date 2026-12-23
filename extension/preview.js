@@ -45,6 +45,7 @@ fs.mkdirSync(hosts, { recursive: true, mode: 0o700 });
 fs.writeFileSync(path.join(hosts, HOST + '.json'), JSON.stringify({
   name: HOST, description: 'Preview helper', path: HELPER, type: 'stdio', allowed_origins: ['chrome-extension://' + extensionId() + '/']
 }));
-spawn(chrome, ['--user-data-dir=' + PROFILE, '--no-first-run', '--disable-extensions-except=' + __dirname, '--load-extension=' + __dirname,
+// Without --use-mock-keychain macOS asks for the keychain password and no page loads until it is answered. Cookies in this profile are not safely encrypted.
+spawn(chrome, ['--user-data-dir=' + PROFILE, '--use-mock-keychain', '--no-first-run', '--disable-extensions-except=' + __dirname, '--load-extension=' + __dirname,
   process.argv[2] || 'https://github.com/pulls'], { detached: true, stdio: 'ignore' }).unref();
 console.log('The preview is open. Close its window when you have finished.');

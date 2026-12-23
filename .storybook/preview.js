@@ -1,0 +1,37 @@
+// The extension's own files, in the order a later manifest would load them.
+import '../extension/ui/kit.js';
+import '../extension/ui/menu.js';
+import '../extension/ui/notice.js';
+import '../extension/ui/copy-prompt.js';
+import '../extension/ui/set-status.js';
+import '../extension/ui/comment-block.js';
+import '../extension/ui/private-note.js';
+import '../extension/ui/pr-actions.js';
+import '../extension/ui/progress-strip.js';
+import '../extension/ui/submit-check.js';
+import '../extension/ui/confirm.js';
+import '../extension/ui/review-parts.css';
+import '../stories/github.css';
+
+export default {
+  globalTypes: {
+    theme: {
+      description: 'GitHub theme',
+      toolbar: { title: 'Theme', items: [{ value: 'light', title: 'Light' }, { value: 'dark', title: 'Dark' }], dynamicTitle: true }
+    }
+  },
+  initialGlobals: { theme: 'light' },
+  decorators: [(story, context) => {
+    document.documentElement.setAttribute('data-color-mode', context.globals.theme);
+    document.querySelectorAll('[data-prr-confirm]').forEach((node) => node.remove());
+    return story();
+  }],
+  parameters: {
+    layout: 'fullscreen',
+    options: { storySort: { order: ['To approve', '5a'] } },
+    viewport: { options: {
+      wide: { name: '1280 wide', styles: { width: '1280px', height: '800px' } },
+      narrow: { name: '400 wide', styles: { width: '400px', height: '800px' } }
+    } }
+  }
+};

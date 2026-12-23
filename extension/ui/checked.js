@@ -19,9 +19,9 @@
   const TOOL_WORDS = { ran: ['Ran', 'check', 'ok'], skipped: ['Skipped', 'dash', 'muted'], failed: ['Failed', 'x', 'bad'] };
   const TIER_WORDS = { 'repo-lint': 'Repository lint', 'bundled-lint': 'Bundled lint', pattern: 'Pattern check', 'bundled-betterer': 'Bundled check' };
   const CHECK_WORDS = {
-    'conventions-check': 'Rules check', 'general-check': 'General check', 'ticket-check': 'Ticket check', 'security-check': 'Security check',
+    'conventions-check': 'Conventions check', 'general-check': 'General check', 'ticket-check': 'Ticket check', 'security-check': 'Security check',
     'tests-check': 'Tests check', 'accessibility-check': 'Accessibility check', 'visual-check': 'Visual check', explainer: 'Walkthrough',
-    verifier: 'Second look', writer: 'Comment wording'
+    verifier: 'Final check', writer: 'Comment wording'
   };
   const LIGHT = '--p-fg:var(--fgColor-default,#1f2328);--p-muted:var(--fgColor-muted,#59636e);--p-bg:var(--bgColor-default,#fff);--p-bg2:var(--bgColor-muted,#f6f8fa);--p-line:var(--borderColor-default,#d1d9e0);--p-ok:var(--fgColor-success,#1a7f37);--p-bad:var(--fgColor-danger,#d1242f);--p-neutralbg:var(--bgColor-neutral-muted,#818b981f)';
   const DARK = '--p-fg:var(--fgColor-default,#f0f6fc);--p-muted:var(--fgColor-muted,#9198a1);--p-bg:var(--bgColor-default,#0d1117);--p-bg2:var(--bgColor-muted,#151b23);--p-line:var(--borderColor-default,#3d444d);--p-ok:var(--fgColor-success,#3fb950);--p-bad:var(--fgColor-danger,#f85149);--p-neutralbg:var(--bgColor-neutral-muted,#656c7633)';
@@ -111,8 +111,8 @@
     const holder = el('div', 'prr-filter-row');
     const input = el('input', 'prr-filter');
     input.type = 'search';
-    input.placeholder = 'Filter rules';
-    input.setAttribute('aria-label', 'Filter rules');
+    input.placeholder = 'Filter conventions';
+    input.setAttribute('aria-label', 'Filter conventions');
     ['keydown', 'keyup', 'keypress'].forEach((name) => input.addEventListener(name, (event) => event.stopPropagation()));
     input.addEventListener('input', () => onInput(input.value.trim().toLowerCase()));
     holder.appendChild(input);
@@ -127,7 +127,7 @@
   }
 
   function ruleRow(rule, status) {
-    const title = rule.title || 'Untitled rule';
+    const title = rule.title || 'Untitled convention';
     const muted = rule.status === 'broken' ? afterTitle(rule.summary, title) : '';
     const label = rule.number ? rule.number + ' ' + title : title;
     const item = row(status.icon, status.tone, label, muted, rule.section);
@@ -137,7 +137,7 @@
 
   function factsLine(info) {
     const facts = [];
-    if (Number.isInteger(info.rules)) facts.push(plural(info.rules, 'rule', 'rules'));
+    if (Number.isInteger(info.rules)) facts.push(plural(info.rules, 'convention', 'conventions'));
     if (Number.isInteger(info.ok)) facts.push(info.ok + ' ok');
     if (Number.isInteger(info.broken)) facts.push(info.broken + ' broken');
     if (Number.isInteger(info.not_applicable)) facts.push(info.not_applicable + ' not applicable');
@@ -171,7 +171,7 @@
     parts.wrap.insertBefore(el('p', 'prr-muted', factsLine(info)), parts.frame);
     const rules = list(part.rules);
     if (!rules.length) {
-      none(parts.frame, 'The rule table is not part of this review.');
+      none(parts.frame, 'The convention table is not part of this review.');
       return parts.wrap;
     }
     const groups = [];

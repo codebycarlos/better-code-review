@@ -140,7 +140,7 @@ function callerOf(sender) {
 // The side panel (an extension page) asks for one helper request with `panel.op`. Only these may be asked, and the helper
 // still decides who may use each: `caller` is set here from the sender, never taken from the message.
 const PANEL_OP = C.message.PANEL_OP;
-// The Claude row and the page's own surfaces may ask for these, through `row.op`; the side panel may ask for them too.
+// The AI review row and the page's own surfaces may ask for these, through `row.op`; the side panel may ask for them too.
 // The last four only read: facts from gh and git, or from the saved review.
 const ROW_OPS = [C.op.START_REVIEW, C.op.CANCEL_REVIEW, C.op.REVIEW_STATUS, C.op.GITHUB_INFO, C.op.GET_REVIEW,
   C.op.PR_CHECKS, C.op.MECHANICAL, C.op.ADDRESSED, C.op.PENDING_COMMENTS];

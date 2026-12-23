@@ -1,0 +1,42 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The extension on a saved page</title>
+<body>
+<script>
+// The real extension on a saved, invented page. A fake chrome runs the real service worker; only the helper is faked.
+(async function () {
+  const listeners = [];
+  const event = { addListener() {} };
+  const store = { get: (keys, done) => { const out = typeof keys === 'object' && !Array.isArray(keys) && keys ? keys : {}; if (done) done(out); return Promise.resolve(out); }, set: (v, done) => { if (done) done(); return Promise.resolve(); } };
+  window.chrome = {
+    runtime: {
+      id: 'story', lastError: undefined,
+      getManifest: () => ({ version: '1.0.0' }),
+      getURL: (p) => new URL('../ext/' + p, base).href,
+      onMessage: { addListener: (fn) => listeners.push(fn) }, onInstalled: event, onStartup: event,
+      sendNativeMessage: (host, message, done) => setTimeout(() => done({ v: message.v, ok: false, state: 'no-review' }), 0),
+      sendMessage: (message, done) => new Promise((resolve) => {
+        const reply = (value) => { if (done) done(value); resolve(value); };
+        listeners.some((fn) => fn(message, { id: 'story', url: location.href }, reply) === true);
+      })
+    },
+    storage: { local: store, sync: store, onChanged: event }
+  };
+  window.importScripts = () => {};
+  const base = location.href;
+  const get = async (p) => (await fetch(new URL(p, base))).text();
+  const saved = new DOMParser().parseFromString(await get('../saved/react-files.html'), 'text/html');
+  saved.querySelectorAll('script').forEach((node) => node.remove());
+  const manifest = JSON.parse(await get('../ext/manifest.json'));
+  history.replaceState(null, '', '/acme/widgets/pull/42/changes');
+  document.head.append(...saved.head.querySelectorAll('style'));
+  document.body.replaceChildren(...saved.body.childNodes);
+  const content = manifest.content_scripts.find((entry) => entry.css);
+  content.css.forEach((p) => { const link = document.createElement('link'); link.rel = 'stylesheet'; link.href = new URL('../ext/' + p, base).href; document.head.append(link); });
+  const order = ['lib/protocol.js', 'lib/switch.js', 'lib/settings.js', 'sw.js'].concat(content.js);
+  for (const p of order.filter((p, i) => order.indexOf(p) === i)) {
+    await new Promise((done) => { const script = document.createElement('script'); script.src = new URL('../ext/' + p, base).href; script.onload = script.onerror = done; document.body.append(script); });
+  }
+  document.documentElement.dataset.storyReady = 'true';
+})();
+</script>

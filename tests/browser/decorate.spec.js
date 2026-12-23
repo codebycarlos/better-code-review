@@ -167,7 +167,7 @@ test('two labels sit in the header of GitHub\'s own pending comment, matched by 
         body: document.querySelector('#r5000001 .js-comment-body').textContent, afterBody: document.querySelector('#r5000001 .js-comment-body').nextElementSibling.className,
         textareaKept: document.querySelector('#r5000001 .js-comment-edit-form textarea').value.includes('pr-review:1') };
     });
-    assert.deepEqual(where.labels, [['AI review', 'origin', 'f1', 'SPAN'], ['Should fix', 'severity', 'f1', 'SPAN']]);
+    assert.deepEqual(where.labels, [['AI review', 'origin', 'f1', 'SPAN'], ['Should address', 'severity', 'f1', 'SPAN']]);
     for (const c of where.classes) { assert.match(c, /^Label /, 'GitHub\'s own label class'); assert.match(c, /Label--secondary/); assert.ok(!/Label--attention/.test(c), 'not the colour of Pending'); }
     assert.equal(where.title, 'Added by an AI review');
     assert.deepEqual([where.before, where.header, where.inText], ['Pending', true, false], 'straight after GitHub\'s Pending label, in the comment\'s header');
@@ -185,7 +185,7 @@ test('the severity label says the tier in words, a blocking finding in red, and 
     const four = pending({ id: 5000014, line: 31, text: 'Four.', raw: 'Four.\n\n' + MARKER('f4') });
     const page = await open(ctx, URL_OK, [two, F1, four]);
     const labels = await page.evaluate(() => Array.from(document.querySelectorAll('.prr-label')).map((n) => n.dataset.prrFinding + ' ' + n.textContent));
-    assert.deepEqual(labels.sort(), ['f1 AI review', 'f1 Should fix', 'f2 AI review', 'f2 Nitpick', 'f4 AI review', 'f4 Question']);
+    assert.deepEqual(labels.sort(), ['f1 AI review', 'f1 Should address', 'f2 AI review', 'f2 Nitpick', 'f4 AI review', 'f4 Question']);
   } finally { await ctx.close(); }
 });
 
@@ -237,7 +237,7 @@ test('a second pass adds nothing, and GitHub redrawing a comment\'s header bring
     await page.evaluate(() => { document.querySelectorAll('.prr-label').forEach((n) => n.remove()); document.dispatchEvent(new Event('turbo:render')); });
     await settle(page);
     assert.equal(await page.locator('.prr-label').count(), 2);
-    assert.deepEqual(await page.evaluate(() => Array.from(document.querySelectorAll('.prr-label')).map((n) => n.textContent)), ['AI review', 'Should fix']);
+    assert.deepEqual(await page.evaluate(() => Array.from(document.querySelectorAll('.prr-label')).map((n) => n.textContent)), ['AI review', 'Should address']);
   } finally { await ctx.close(); }
 });
 
@@ -341,7 +341,7 @@ test('new page: a comment is matched by GitHub\'s comment id although the marker
     assert.deepEqual(JSON.parse(s.decorated).by, { id: 1 });
     const where = await placed(page);
     assert.equal(where.length, 1);
-    assert.deepEqual([where[0].finding, where[0].text, where[0].next], ['f1', 'AI review', 'Should fix']);
+    assert.deepEqual([where[0].finding, where[0].text, where[0].next], ['f1', 'AI review', 'Should address']);
     assert.equal(where[0].classes, 'CommentHeaderBadge__8Nb prc-Label-Label-x9 prr-label', 'the classes of GitHub\'s Pending label, whatever their hashes are');
     assert.equal(where[0].variant, 'secondary', 'in the neutral colour, not the colour of Pending');
     assert.equal(where[0].before, 'pending-badge', 'straight after GitHub\'s label');
@@ -492,7 +492,7 @@ test('real React markup: "AI review" follows Pending on each comment matched to 
         variant: first.getAttribute('data-variant'), sameClasses: first.className === badge.className + ' prr-label', hidden: first.getAttribute('aria-hidden'), named: first.hasAttribute('aria-label') || first.hasAttribute('aria-describedby'),
         next: first.nextElementSibling.dataset.prrLabel, nextText: first.nextElementSibling.textContent, count: comment.querySelectorAll('.prr-label[data-prr-label="origin"]').length, visible: first.getBoundingClientRect().width > 0 };
     }));
-    assert.deepEqual(rows.map((r) => [r.comment, r.finding, r.nextText]).sort(), [['r4991340514', 'f1', 'Should fix'], ['r4991340601', 'f2', 'Nitpick']]);
+    assert.deepEqual(rows.map((r) => [r.comment, r.finding, r.nextText]).sort(), [['r4991340514', 'f1', 'Should address'], ['r4991340601', 'f2', 'Nitpick']]);
     for (const r of rows) {
       assert.deepEqual([r.text, r.title, r.size, r.component, r.variant, r.sameClasses], ['AI review', 'Added by an AI review', 'small', 'Label', 'secondary', true], r.comment);
       assert.deepEqual([r.hidden, r.named], [null, false], 'the label is read out as its own words, never as "This review comment is pending"');
@@ -617,10 +617,10 @@ test('ten pending comments that an earlier review added keep their labels and sa
     const stamp = JSON.parse(s.decorated);
     assert.deepEqual([stamp.pending, stamp.anchored, stamp.matched, stamp.labelled, stamp.older, stamp.findings, stamp.by], [12, 12, 11, 11, 10, 11, { marker: 11 }]);
     for (let i = 0; i < 10; i++) {
-      assert.deepEqual(await labelsOf(page, 6000001 + i), [['AI review', 'origin', 'e' + (i + 1), 'Added by an AI review'], ['Should fix', 'severity', 'e' + (i + 1), ''],
+      assert.deepEqual(await labelsOf(page, 6000001 + i), [['AI review', 'origin', 'e' + (i + 1), 'Added by an AI review'], ['Should address', 'severity', 'e' + (i + 1), ''],
         ['Older review', 'older', 'e' + (i + 1), OLDER_TITLE]], 'comment ' + (i + 1));
     }
-    assert.deepEqual(await labelsOf(page, 5000001), [['AI review', 'origin', 'f1', 'Added by an AI review'], ['Should fix', 'severity', 'f1', '']], 'a comment of the review shown is as before');
+    assert.deepEqual(await labelsOf(page, 5000001), [['AI review', 'origin', 'f1', 'Added by an AI review'], ['Should address', 'severity', 'f1', '']], 'a comment of the review shown is as before');
     assert.deepEqual(await labelsOf(page, 6000099), [], 'a marker that names a review nobody saved matches nothing, and its text is not tried');
     assert.match(await page.locator('#r6000001 .prr-label[data-prr-label="older"]').getAttribute('class'), /Label--secondary/);
     assert.deepEqual(rowsOf(JSON.parse(s.selfcheck)), [true, ROWS, 12], 'the self-check of each surface still passes');
@@ -630,7 +630,7 @@ test('ten pending comments that an earlier review added keep their labels and sa
     assert.equal(await page.locator('.prr-label').count(), 32);
     await page.evaluate(() => { document.querySelectorAll('#r6000001 .prr-label').forEach((n) => n.remove()); document.dispatchEvent(new Event('turbo:render')); });
     await settle(page);
-    assert.deepEqual((await labelsOf(page, 6000001)).map((l) => l[0]), ['AI review', 'Should fix', 'Older review']);
+    assert.deepEqual((await labelsOf(page, 6000001)).map((l) => l[0]), ['AI review', 'Should address', 'Older review']);
     assert.equal(await page.locator('.prr-label').count(), 32);
     await shoot(page, 'older-review');
   } finally { await ctx.close(); }
@@ -673,7 +673,7 @@ test('new page: a comment whose hidden marker names an earlier review is matched
     const stamp = JSON.parse(s.decorated);
     assert.deepEqual([stamp.by, stamp.older, stamp.labelled], [{ id: 1 }, 1, 1]);
     const labels = await page.evaluate(() => Array.from(document.querySelectorAll('.prr-label')).map((n) => [n.textContent, n.dataset.prrLabel, n.dataset.prrFinding, n.getAttribute('data-variant'), n.title]));
-    assert.deepEqual(labels, [['AI review', 'origin', 'e7', 'secondary', 'Added by an AI review'], ['Should fix', 'severity', 'e7', 'secondary', ''], ['Older review', 'older', 'e7', 'secondary', OLDER_TITLE]]);
+    assert.deepEqual(labels, [['AI review', 'origin', 'e7', 'secondary', 'Added by an AI review'], ['Should address', 'severity', 'e7', 'secondary', ''], ['Older review', 'older', 'e7', 'secondary', OLDER_TITLE]]);
     assert.equal(await page.locator('[data-testid="pending-badge"]').count(), 1, 'GitHub\'s label is still the only one with its test id');
   } finally { await ctx.close(); }
 });
@@ -690,8 +690,8 @@ test('new page: with gh signed out and the markers hidden, file, line and openin
     const stamp = JSON.parse(s.decorated);
     assert.deepEqual([stamp.by, stamp.older], [{ text: 2 }, 1]);
     const texts = (id) => page.evaluate((dom) => Array.from(document.querySelectorAll('#' + dom + ' .prr-label')).map((n) => n.textContent + ' ' + n.dataset.prrFinding), 'r' + id);
-    assert.deepEqual(await texts(4991340601), ['AI review e4', 'Should fix e4', 'Older review e4']);
-    assert.deepEqual(await texts(4991340602), ['AI review f1', 'Should fix f1'], 'the review shown is tried first');
+    assert.deepEqual(await texts(4991340601), ['AI review e4', 'Should address e4', 'Older review e4']);
+    assert.deepEqual(await texts(4991340602), ['AI review f1', 'Should address f1'], 'the review shown is tried first');
     assert.deepEqual(await texts(4991340603), []);
   } finally { await ctx.close(); }
 });

@@ -3,9 +3,9 @@
 (function (root) {
   'use strict';
   const CHECK_WORDS = {
-    'conventions-check': 'Rules check', 'general-check': 'General check', 'ticket-check': 'Ticket check', 'security-check': 'Security check',
+    'conventions-check': 'Conventions check', 'general-check': 'General check', 'ticket-check': 'Ticket check', 'security-check': 'Security check',
     'tests-check': 'Tests check', 'accessibility-check': 'Accessibility check', 'visual-check': 'Visual check', explainer: 'Walkthrough',
-    verifier: 'Second look', writer: 'Comment wording'
+    verifier: 'Final check', writer: 'Comment wording'
   };
   const LIGHT = '--p-fg:var(--fgColor-default,#1f2328);--p-muted:var(--fgColor-muted,#59636e);--p-bg:var(--bgColor-default,#fff);--p-bg2:var(--bgColor-muted,#f6f8fa);--p-line:var(--borderColor-default,#d1d9e0);--p-neutralbg:var(--bgColor-neutral-muted,#818b981f)';
   const DARK = '--p-fg:var(--fgColor-default,#f0f6fc);--p-muted:var(--fgColor-muted,#9198a1);--p-bg:var(--bgColor-default,#0d1117);--p-bg2:var(--bgColor-muted,#151b23);--p-line:var(--borderColor-default,#3d444d);--p-neutralbg:var(--bgColor-neutral-muted,#656c7633)';
@@ -157,7 +157,7 @@
     const notRun = list(part.not_run);
     if (notRun.length) wrap.appendChild(rowsBlock('Did not run', notRun.map((item) => row(checkWord(item.type), item.reason, ''))));
     const removed = list(part.removed);
-    if (removed.length) wrap.appendChild(rowsBlock('Removed after a second look', removed.map((item) => row(item.item, item.reason, ''))));
+    if (removed.length) wrap.appendChild(rowsBlock('Removed by the Final check', removed.map((item) => row(item.item, item.reason, ''))));
     return wrap;
   }
 

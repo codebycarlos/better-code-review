@@ -43,7 +43,7 @@ def hello(msg):
     version = extension_version()
     return {"protocol": PROTOCOL, "host_version": version, "extension_version": version,
             "commands": start.commands()[0],
-            "tools": {name: bool(shutil.which(name)) for name in TOOLS}}
+            "tools": {name: bool(shutil.which(name, path=start.search_path())) for name in TOOLS}}
 
 
 def collect_ops():
