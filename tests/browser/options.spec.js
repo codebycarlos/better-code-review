@@ -126,7 +126,11 @@ test('the AI review prompt: each message, the preview, save, reset and the saved
     await toggle(second, 'features');
     assert.deepEqual([await second.isChecked('#improve'), await second.isChecked('#ask')], [true, true], 'on by default');
     await second.uncheck('#improve');
-    await second.waitForFunction(() => document.getElementById('value-features').textContent === 'On: Ask AI, Draft reply with AI, Check with AI');
+    await second.waitForFunction(() => document.getElementById('value-features').textContent === 'On: Ask AI, Draft reply with AI, Check with AI, Walkthrough, Picture');
+    await second.uncheck('#walkthrough');
+    assert.equal(await second.isDisabled('#picture'), true, 'no picture without the walkthrough');
+    await second.check('#walkthrough');
+    await second.waitForFunction(() => !document.getElementById('picture').disabled);
     assert.deepEqual(await stored(), { prompt: 'Look at {{pr_url}}', editor: 'code', code_folder: '~/Projects', sounds_like: 'Short and friendly.', improve: false, ask: true, draft_reply: true, check_ai: true, walkthrough: true, picture: true });
     const third = await openOptions(ctx, sb);
     assert.deepEqual([await third.inputValue('#sounds_like'), await third.isChecked('#improve'), await third.isChecked('#ask')], ['Short and friendly.', false, true]);
