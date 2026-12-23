@@ -8,8 +8,8 @@ const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const BANNED = /\b(claude|rules?|verifiers?|fix(es|ed)?)\b/i;
-// the allowed places: setup help that names Claude Code, and model names
-const ALLOWED = /Claude (Code|Opus|Sonnet|Haiku|Fable)/g;
+// the allowed places: setup help that names Claude Code, model names, and the CSS that ui/styles.js holds as a string
+const ALLOWED = /Claude (Code|Opus|Sonnet|Haiku|Fable)|position: fixed/g;
 // files a later release deletes
 const GOING = ['ui/bar.js', 'ui/addressed.js', 'content/bar.js', 'content/addressed.js', 'content/anchors/bar.js'];
 

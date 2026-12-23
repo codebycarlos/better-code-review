@@ -13,7 +13,6 @@ sys.path.insert(0, str(HERE.parent.parent / "helper"))
 
 sys.path.insert(0, str(HERE))
 
-import browser_spec  # noqa: E402
 import ext_fixtures  # noqa: E402
 import host as ext_host  # noqa: E402
 from ops import HostError, parts  # noqa: E402
@@ -157,13 +156,6 @@ class TestRefusals(Base):
         self.edit(lambda r: r.update(diff="SECRET-DIFF-TEXT"))
         for part in parts.PARTS:
             self.assertNotIn("SECRET-DIFF-TEXT", json.dumps(ask(part)))
-
-
-class TestUiSpec(unittest.TestCase):
-    def test_spec(self):
-        """Runs tests/browser/ui-parts.spec.js: the three modules drawn in a plain page. See browser_spec.py for when it skips."""
-        spec = HERE.parent / "browser" / "ui-parts.spec.js"
-        browser_spec.run(self, [spec], "the ui modules' browser spec", 300)
 
 
 if __name__ == "__main__":

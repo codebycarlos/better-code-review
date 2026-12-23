@@ -41,11 +41,6 @@ const fixture = () => ({
   status: {
     running: null, last: null, preset: 'standard', estimate: { percent: null }, limits: { running: 0, max: 3 }, comments: { on_github: 0, unavailable: '' },
     review: { id: 'rev-1', head_sha: HEAD, created_at: '2026-12-20T10:00:00Z', findings: 0, matches_head: true, decision: 'Comment', rules: 3 }
-  },
-  addressed: {
-    login: 'reviewer', head: HEAD, total: 2, counts: { Resolved: 2 }, threads_known: true, unavailable: '',
-    comments: [101, 102].map((id) => ({ id, path: 'src/cache.ts', line: 10 + id, pending: false, state: 'Resolved', resolved: true, outdated: false, changed: null, replies: 0,
-      url: PR + '#discussion_r' + id, excerpt: 'Please rename ' + id, hunk: [], compare_url: '' }))
   }
 });
 
@@ -70,8 +65,7 @@ function installStub(fx) {
       settings: () => ok({ features: [{ key: 'detailed_walkthrough', value: true }] }),
       pr_checks: () => ok(f.checks),
       review_status: () => ok(f.status),
-      github_info: () => ok({ login: 'secretperson', state: 'OPEN', author: 'someone', head: f.head, own: false, unavailable: '' }),
-      addressed: () => ok(f.addressed)
+      github_info: () => ok({ login: 'secretperson', state: 'OPEN', author: 'someone', head: f.head, own: false, unavailable: '' })
     };
     const make = replies[msg.op];
     const reply = make ? make() : { v: 2, ok: false, state: 'bad-op', detail: msg.op };
@@ -341,7 +335,7 @@ test('a tab opened with the switch off draws nothing, asks nothing, then draws o
   const s = await session();
   try {
     await setSwitch(s, false);
-    const page = await H.open(s.ctx, PR + '/changes', H.fixture('react-files.html'));
+    const page = await H.open(s.ctx, PR, V3.conversationWith([{ dom: 'r101', text: 'Please rename 101' }]));
     await until(page, () => document.documentElement.dataset.prrState === 'off');
     await page.waitForTimeout(500);
     assert.deepEqual(await page.evaluate(ours), []);
@@ -351,49 +345,10 @@ test('a tab opened with the switch off draws nothing, asks nothing, then draws o
     assert.deepEqual([refused.ok, refused.state], [false, 'not-allowed'], 'the service worker refuses a tab that asks anyway');
     assert.equal((await asked(s)).helper, 0, 'the helper is not called');
 
-    const chips = { states: { prrChipsState: 'on' }, counts: { '[data-prr-chip]': 1 } };
     await setSwitch(s, true);
-    await until(page, drawn, chips);
-    await until(page, () => document.documentElement.dataset.prrState === 'no-comments');
-    await offThenOn(s, page, drawn, chips);
-  } finally { await s.ctx.close(); }
-});
-
-test('content/bar.js: off removes the review bar and the group chips on the file headers, on draws them again', { skip }, async () => {
-  const s = await session();
-  try {
-    const page = await H.open(s.ctx, PR + '/changes', H.fixture('capture-react-files-viewed.html'));
-    const shown = { states: { prrBarState: 'shown', prrBarViewed: '0/20' }, counts: { '.prr-bar-host': 1, '[data-prr-chip="group"]': 2 } };
+    const shown = { states: {}, counts: { '.prr-rr-host': 1 } };
     await until(page, drawn, shown);
-    await setSwitch(s, false);
-    await until(page, () => document.documentElement.dataset.prrBarState === 'off');
-    assert.equal(await page.evaluate(count, '.prr-bar-host'), 0, 'no review bar');
-    assert.equal(await page.evaluate(count, '[data-prr-chip]'), 0, 'no chip on a file header');
-    await setSwitch(s, true);
     await offThenOn(s, page, drawn, shown);
-  } finally { await s.ctx.close(); }
-});
-
-test('content/walkthrough.js: off removes the Walkthrough block, on draws it again', { skip }, async () => {
-  const s = await session();
-  try {
-    const page = await H.open(s.ctx, PR, H.fixture('walkthrough-conversation.html'));
-    await offThenOn(s, page, drawn, { states: { prrWalkthroughState: 'shown' }, counts: { '.prr-wt-host': 1 } });
-    await setSwitch(s, false);
-    await until(page, () => document.documentElement.dataset.prrWalkthroughState === 'idle');
-    assert.equal(await page.evaluate(count, '.prr-wt-host'), 0);
-  } finally { await s.ctx.close(); }
-});
-
-test('content/addressed.js: off removes the chips on your comments, their marks, also the Claude row; on draws them again', { skip }, async () => {
-  const s = await session();
-  try {
-    const html = V3.conversationWith([{ dom: 'r101', text: 'Please rename 101' }, { dom: 'discussion_r102', text: 'Please rename 102' }]);
-    const page = await H.open(s.ctx, PR, html);
-    await offThenOn(s, page, drawn, { states: { prrAddressedState: 'shown' }, counts: { '[data-prr-chip="addressed"]': 2, '[data-prr-addressed]': 2, '.prr-rr-host': 1 } });
-    await setSwitch(s, false);
-    await until(page, () => document.documentElement.dataset.prrAddressedState === 'idle');
-    assert.equal(await page.locator('#r101').getAttribute('data-prr-addressed'), null);
   } finally { await s.ctx.close(); }
 });
 

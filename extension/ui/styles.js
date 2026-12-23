@@ -1,5 +1,12 @@
-/* The comment and pull request controls. GitHub's own variables colour them, in light and dark. */
-:host, .prr-part { font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; color: var(--fgColor-default, #1f2328); }
+// The styles of the comment and pull request controls, and the closed shadow root they are drawn in on the page.
+// GitHub's own variables colour them, in light and dark. The root is closed because notes, convention text and counts come
+// from this computer, and a script of the page must not read them. Every aria id stays inside one root.
+// Contract: PRRUI.styles is the CSS; PRRUI.shadow(tag, className, ...children) -> { host, root }.
+(function (root) {
+  'use strict';
+  const UI = (root.PRRUI = root.PRRUI || {});
+  if (UI.shadow) return;
+  UI.styles = `:host, .prr-part { font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; color: var(--fgColor-default, #1f2328); }
 [hidden] { display: none !important; }
 p { margin: 0; }
 .prr-icon { display: inline-block; flex: none; fill: currentColor; }
@@ -17,12 +24,13 @@ button:focus-visible, .prr-textarea:focus-visible { outline: 2px solid var(--foc
 .prr-button-primary:focus-visible { outline-offset: 2px; }
 
 .prr-anchor { position: relative; display: inline-block; }
-.prr-menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 100; box-sizing: border-box; width: max-content; min-width: 192px; max-width: min(320px, calc(100vw - 16px)); padding: 8px; border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: 12px; background: var(--overlay-bgColor, #fff); box-shadow: var(--shadow-floating-small, 0 6px 12px -3px #25292e14, 0 6px 18px 0 #25292e1f); text-align: left; white-space: normal; }
+.prr-menu { position: fixed; inset: auto; margin: 0; overflow: auto; max-height: calc(100vh - 16px); color: var(--fgColor-default, #1f2328); font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; box-sizing: border-box; width: max-content; min-width: 192px; max-width: min(320px, calc(100vw - 16px)); padding: 8px; border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: 12px; background: var(--overlay-bgColor, #fff); box-shadow: var(--shadow-floating-small, 0 6px 12px -3px #25292e14, 0 6px 18px 0 #25292e1f); text-align: left; white-space: normal; }
 .prr-menu-header, .prr-menu-title { padding: 4px 8px 6px; font-size: 12px; font-weight: 600; color: var(--fgColor-muted, #59636e); }
 .prr-menu-footer { padding-left: 8px; padding-right: 8px; font-size: 12px; color: var(--fgColor-muted, #59636e); }
 .prr-menu-divided { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--borderColor-muted, #d1d9e0b3); }
 .prr-menu-item { display: flex; flex-direction: column; align-items: flex-start; width: 100%; padding: 6px 8px; border: 0; border-radius: 6px; background: transparent; color: var(--fgColor-default, #1f2328); font: inherit; text-align: left; cursor: pointer; }
-.prr-menu-item:hover, .prr-menu-item:focus { background: var(--control-transparent-bgColor-hover, #818b981a); }
+.prr-menu-group { display: flex; flex-direction: column; gap: 4px; }
+.prr-menu-item:focus { background: var(--control-transparent-bgColor-hover, #818b981a); }
 .prr-menu-label { display: flex; align-items: center; gap: 8px; }
 .prr-menu-hint { font-size: 12px; color: var(--fgColor-muted, #59636e); }
 .prr-count { padding: 0 6px; border-radius: 2em; background: var(--bgColor-neutral-muted, #818b981f); font-size: 12px; font-weight: 500; }
@@ -66,3 +74,23 @@ button:focus-visible, .prr-textarea:focus-visible { outline: 2px solid var(--foc
 .prr-segment-ready { background: var(--bgColor-success-emphasis, #1f883d); }
 
 @media (forced-colors: active) { .prr-segment { background: GrayText; } .prr-segment-ready { background: CanvasText; } .prr-segment-improve { background: Highlight; } }
+
+/* on the page: the parts under a comment and beside GitHub's top buttons */
+:host(.prr-block) { display: block; margin: 8px 0; font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; text-align: left; white-space: normal; }
+:host(.prr-block) > * { margin-top: 8px; }
+:host(.prr-block.prr-in-thread) { margin: 8px 12px; }
+:host(.prr-page-actions), .prr-page-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.prr-page-said:empty { display: none; }
+`;
+  UI.shadow = function (tag, className, ...children) {
+    const PRR = root.PRR;
+    const host = document.createElement(tag);
+    host.className = className;
+    const shadow = host.attachShadow({ mode: PRR.config.shadowMode });
+    const style = document.createElement('style');
+    style.textContent = UI.styles;
+    shadow.append(style, ...children.filter(Boolean));
+    host.addEventListener('keydown', (event) => event.stopPropagation());     // GitHub's own shortcuts
+    return { host, root: shadow };
+  };
+})(self);

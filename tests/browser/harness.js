@@ -83,4 +83,4 @@ function extensionId() {
   return crypto.createHash('sha256').update(key).digest('hex').slice(0, 32).replace(/./g, (c) => String.fromCharCode(97 + parseInt(c, 16)));
 }
 
-module.exports = { skip, launch, open, diagnose, fixture, pluginFixture, extensionId, EXT, copyExtension };
+module.exports = { playwright: pw, chromePath, skip, launch, open, diagnose, fixture, pluginFixture, extensionId, EXT, copyExtension };

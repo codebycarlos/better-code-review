@@ -55,7 +55,7 @@ class Base(unittest.TestCase):
         old = os.environ.copy()
         self.addCleanup(lambda: (os.environ.clear(), os.environ.update(old)))
         os.environ.update(PATH=str(self.bin) + os.pathsep + "/usr/bin" + os.pathsep + "/bin", GH_TABLE=str(self.table_file), GH_CALLS=str(self.calls),
-                          PR_REVIEW_WORK_DIR=str(self.root / "state"))
+                          HOME=str(self.root))
         old_extra = start.EXTRA_PATH
         start.EXTRA_PATH = ()
         self.addCleanup(lambda: setattr(start, "EXTRA_PATH", old_extra))
@@ -193,7 +193,7 @@ class TestChecks(Base):
     def test_an_old_answer_is_read_again(self):
         self.table_for([check("a", "pass")])
         self.ask("pr_checks")
-        for path in (start.folder() / "cache").iterdir():
+        for path in (Path(start.folder()) / "cache").iterdir():
             data = json.loads(path.read_text())
             data["at"] = time.time() - 61
             path.write_text(json.dumps(data))
@@ -216,7 +216,7 @@ class TestChecks(Base):
         self.assertTrue(reply["ok"])
         self.assertIn("gh is not installed", reply["unavailable"])
         self.assertEqual(reply["checks"], [])
-        self.assertFalse((start.folder() / "cache").exists())
+        self.assertFalse((Path(start.folder()) / "cache").exists())
 
     def test_gh_signed_out_gives_gh_own_line(self):
         self.given({"pr view": {"fail": "You are not logged into any GitHub hosts. Run gh auth login.", "code": 4}})

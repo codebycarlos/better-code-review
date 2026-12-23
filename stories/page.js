@@ -46,7 +46,7 @@ export function comment(options = {}) {
       el('header', { class: 'gh-head' }, el('span', { class: 'gh-avatar', 'aria-hidden': 'true' }), el('strong', {}, author),
         el('span', { class: 'prr-muted' }, data.when || 'now'), data.kind === 'pending' ? el('span', { class: 'gh-pending' }, 'Pending') : null,
         UI.commentBlock.label(data), threeDots(data, on, mine)),
-      el('div', { class: 'gh-body' }, ...lines.map((line) => el('p', {}, line))),
+      el('div', { class: 'gh-body' }, ...lines.map((line) => el('p', {}, ...line.split('`').map((part, i) => (i % 2 ? el('code', {}, part) : part))))),
       UI.commentBlock.convention(data, data.conventionClosed),
       footer ? footer.root : null
     ].filter(Boolean));

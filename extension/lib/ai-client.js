@@ -1,0 +1,63 @@
+// Improve and Ask AI as background jobs, with no screen code. A content script calls start, wait, cancel and find; the service worker
+// calls request to turn what the page sent into the helper's ai_start fields, so that a page never supplies a prompt.
+(function (root) {
+  'use strict';
+  if (root.PRR_AI) return;
+  const ENDED = ['done', 'failed', 'cancelled', 'gone'];
+
+  // input: {kind: 'improve' | 'ask', comment, owner, repo, pr, again, ...what the prompt of that kind takes}
+  function request(input, soundsLike) {
+    const kind = input.kind;
+    if (kind !== 'improve' && kind !== 'ask') throw new Error('Unknown AI action.');
+    const fields = { kind, comment: String(input.comment), owner: input.owner, repo: input.repo, pr: input.pr, again: input.again === true };
+    if (kind === 'improve') {
+      fields.prompt = root.PRR_PROMPTS.improve({ body: input.body, instruction: input.instruction, sounds_like: soundsLike });
+      fields.about = JSON.stringify({ body: String(input.body || ''), instruction: String(input.instruction || '') });
+    } else {
+      fields.prompt = root.PRR_PROMPTS.ask(input);
+      fields.code = { head: input.head, path: input.path || '', line: input.line || input.start_line || null, diff_hunk: String(input.diff_hunk || '').slice(0, 20000) };
+      fields.about = JSON.stringify({ question: String(input.question || '') });
+    }
+    return fields;
+  }
+
+  function viaWorker(op, fields) {
+    const contract = root.PRR_CONTRACT;
+    return new Promise((resolve) => {
+      const fail = (detail) => resolve({ ok: false, state: 'host-error', detail: String(detail).slice(0, 200) });
+      try {
+        root.chrome.runtime.sendMessage({ v: contract.version, type: contract.message.ROW_OP, op, fields }, (reply) => {
+          const err = root.chrome.runtime.lastError;
+          if (err) fail(err.message); else if (!reply) fail('The extension sent no reply.'); else resolve(reply);
+        });
+      } catch (e) { fail(e); }
+    });
+  }
+
+  function client(send, pause) {
+    const sleep = pause || ((ms) => new Promise((done) => root.setTimeout(done, ms)));
+    const available = () => send('ai_result', {}).then((r) => r.ok === true && r.answer_command === 'ok');
+    const start = (input) => send('ai_start', input);
+    const cancel = (job) => send('ai_cancel', { job });
+    const find = (kind, comment) => send('ai_result', { kind, comment: String(comment) }).then((r) => (r.ok && r.job ? r : null));
+    // Asks once a second until the job ends. Three failed asks in a row end it. `stopped()` true ends the asking, not the job.
+    async function wait(job, options) {
+      const { onState, stopped } = options || {};
+      let failures = 0;
+      for (;;) {
+        if (stopped && stopped()) return null;
+        const reply = await send('ai_result', { job });
+        failures = reply.ok ? 0 : failures + 1;
+        if (failures >= 3) return reply;
+        if (reply.ok) {
+          if (onState) onState(reply.job_state);
+          if (ENDED.includes(reply.job_state)) return reply;
+        }
+        await sleep(1000);
+      }
+    }
+    return { available, start, wait, cancel, find };
+  }
+
+  root.PRR_AI = Object.assign({ request, client }, client(viaWorker));
+})(typeof self === 'undefined' ? globalThis : self);

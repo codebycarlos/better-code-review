@@ -143,7 +143,7 @@ const PANEL_OP = C.message.PANEL_OP;
 // The AI review row and the page's own surfaces may ask for these, through `row.op`; the side panel may ask for them too.
 // The last four only read: facts from gh and git, or from the saved review.
 const ROW_OPS = [C.op.START_REVIEW, C.op.CANCEL_REVIEW, C.op.REVIEW_STATUS, C.op.GITHUB_INFO, C.op.GET_REVIEW,
-  C.op.PR_CHECKS, C.op.MECHANICAL, C.op.ADDRESSED, C.op.PENDING_COMMENTS];
+  C.op.PR_CHECKS, C.op.PR_COMMENTS, C.op.COMMENT_SAVE, C.op.DELETE_AI, C.op.PENDING_COMMENTS];
 // A GitHub tab may ask for these four, through `content.op`, after a real click on the page's own row.
 const CONTENT_OPS = [C.op.NOTE, C.op.PROMPT_TEXT, C.op.OPEN_EDITOR];
 const PANEL_OPS = ROW_OPS.concat([C.op.HELLO, C.op.LIST_REVIEWS, C.op.NOTE, C.op.PROMPT_TEXT, C.op.GET_PART,
@@ -154,7 +154,7 @@ const PANEL_OPS = ROW_OPS.concat([C.op.HELLO, C.op.LIST_REVIEWS, C.op.NOTE, C.op
 async function sendOp(op, given, caller) {
   const fields = Object.assign({}, given && typeof given === 'object' ? given : {});
   delete fields.prompt; delete fields.editor; delete fields.code_folder;
-  if (op === C.op.OPEN_EDITOR || op === C.op.MECHANICAL || op === C.op.START_REVIEW) {
+  if (op === C.op.OPEN_EDITOR || op === C.op.START_REVIEW) {
     const held = await SETTINGS.read();
     Object.assign(fields, { editor: held.editor, code_folder: held.code_folder });
     if (op === C.op.START_REVIEW) {

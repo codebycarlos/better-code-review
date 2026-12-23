@@ -5,13 +5,20 @@ import '../extension/ui/notice.js';
 import '../extension/ui/copy-prompt.js';
 import '../extension/ui/set-status.js';
 import '../extension/ui/comment-block.js';
+import '../extension/ui/textbox.js';
 import '../extension/ui/private-note.js';
 import '../extension/ui/pr-actions.js';
 import '../extension/ui/progress-strip.js';
 import '../extension/ui/submit-check.js';
 import '../extension/ui/confirm.js';
-import '../extension/ui/review-parts.css';
+import '../extension/ui/checks-list.js';
+import '../extension/ui/styles.js';
 import '../stories/github.css';
+
+// stories draw the parts straight into the page, so they can be looked at and checked
+const styles = document.createElement('style');
+styles.textContent = self.PRRUI.styles;
+document.head.append(styles);
 
 export default {
   globalTypes: {

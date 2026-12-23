@@ -207,7 +207,7 @@ test('open: what users will see, the criteria met, surprises, untested files, wh
     assert.equal(await s.page.locator(BLOCK + ' [data-section="surprises"] a').getAttribute('href'), '/acme/widgets/pull/42/files#diff-' + sha('src/track.ts'));
     assert.equal(await flat('untested'), 'No changed test names this file. src/tab.ts');
     assert.equal(await flat('declined'), 'Event names Owned by the analytics team.');
-    assert.equal(await flat('unplaced'), 'Question: Is the old event still sent?');
+    assert.equal(await flat('unplaced'), 'Is the old event still sent?');
     await shoot(s, 'sections', 'light');
     await shoot(s, 'sections', 'dark');
   } finally { await s.ctx.close(); }

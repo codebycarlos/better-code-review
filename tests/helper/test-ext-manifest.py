@@ -10,7 +10,7 @@ PLUGIN = Path(__file__).resolve().parent.parent.parent
 EXT = PLUGIN / "extension"
 MANIFEST = json.loads((EXT / "manifest.json").read_text())
 SVG_NAMESPACE = "http://www.w3.org/2000/svg"
-SVG_DRAWERS = ("ui/summary.js", "ui/checked.js", "ui/errors.js", "content/checks.js", "content/menu.js")      # these draw their icons with createElementNS
+SVG_DRAWERS = ("ui/kit.js", "ui/errors.js", "content/checks.js", "content/menu.js")      # these draw their icons with createElementNS
 SOURCES = [p for p in EXT.rglob("*") if p.is_file() and p.suffix in (".js", ".css") and "node_modules" not in p.parts and "tests" not in p.parts]
 
 
@@ -145,11 +145,12 @@ class TestSources(unittest.TestCase):
     def test_the_switch_is_one_stored_flag_and_every_loop_tests_it(self):
         self.assertEqual((EXT / "lib" / "switch.js").read_text().count("const KEY = 'prr.enabled';"), 1)
         for path in SOURCES:
-            if path.suffix == ".js" and path.name != "switch.js":
+            # The preferences page and its settings keep their own keys; no content script may.
+            if path.suffix == ".js" and path.name not in ("switch.js", "settings.js", "options.js"):
                 self.assertNotIn("chrome.storage", path.read_text(), "%s reads storage itself" % path.relative_to(EXT))
         main = MANIFEST["content_scripts"][0]["js"]
         self.assertLess(main.index("content/anchors/page.js"), main.index("lib/off.js"))
-        self.assertLess(main.index("lib/off.js"), main.index("content/decorate.js"))
+        self.assertLess(main.index("lib/off.js"), main.index("content/block.js"))
         self.assertEqual([s["js"] for s in MANIFEST["content_scripts"] if s.get("run_at") == "document_start"], [["lib/switch.js"]])
         # A loop is a content script that watches the page. Each tests the switch itself or asks the page anchors, which test it.
         for name in main:
@@ -165,9 +166,12 @@ class TestSources(unittest.TestCase):
         sys.path.insert(0, str(PLUGIN / "helper"))
         spec.loader.exec_module(host)
         modules = {p.stem for p in (PLUGIN / "helper" / "ops").glob("*.py") if p.stem != "__init__"}
-        self.assertEqual(modules, {"addressed", "archive", "checks", "comments", "conventions", "github", "local", "mechanical", "parts", "reviews", "start", "status"})
+        self.assertEqual(modules, {"archive", "checks", "comments", "conventions", "github", "local", "parts", "reviews", "start", "status", "threads", "ai_jobs",
+                                   "local_clone", "store", "github_comments", "runner"})
         for name in ("hello", "list_reviews", "get_review", "get_part", "pending_comments", "note", "prompt_text", "open_editor",
-                     "conventions", "all_reviews", "archive", "pr_state", "start_review", "cancel_review", "review_status", "github_info", "pr_checks", "mechanical", "addressed"):
+                     "conventions", "all_reviews", "archive", "pr_state", "start_review", "cancel_review", "review_status", "github_info", "pr_checks", 
+                     "pr_comments", "comment_save", "delete_ai",
+                     "ai_start", "ai_result", "ai_cancel"):
             self.assertIn(name, host.OPS)
         for name in ("delete_kind", "since"):
             self.assertNotIn(name, host.OPS, "%s went with the side panel's pull request tab" % name)

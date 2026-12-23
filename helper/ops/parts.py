@@ -16,7 +16,7 @@ from ops import HostError, SHA, read_report, review_id_of, review_path
 from ops.reviews import page_bytes
 
 CALLERS = {"get_part": ("github", "extension")}
-PARTS = ("summary", "checked", "details", "walkthrough")
+PARTS = ("summary", "checked", "details", "walkthrough", "tab")
 DECISIONS = {"request changes": "Request changes", "request_changes": "Request changes", "changes_requested": "Request changes",
              "comment": "Comment", "approve": "Approve", "approved": "Approve"}
 TIERS = ("blocks", "fix", "nitpick", "question")
@@ -131,6 +131,19 @@ def checked_part(report):
                                "broken": whole(ledger.get("violated")), "not_applicable": whole(ledger.get("not_applicable"))}
         rows = rule_rows(ledger)
     return head, "rules", rows
+
+
+def tab_part(report):
+    """What the Checks tab draws: the review file's own checks, conventions and files, names as the reviewer wrote them."""
+    shared = mapping(report.get("shared"))
+    titles = {str(f.get("id")): text(f.get("title") or f.get("path"), 200) or "Comment" for f in dicts(shared.get("findings"))}
+    checks = [{"name": text(c.get("name"), 60), "state": text(c.get("state"), 10), "note": text(c.get("note"), 300),
+               "titles": [titles[i] for i in strings(c.get("findings")) if i in titles][:LISTS]} for c in dicts(shared.get("checks"))]
+    conventions, files = mapping(shared.get("conventions")), mapping(shared.get("files"))
+    head = {"conventions": {"state": text(conventions.get("state"), 20), "note": text(conventions.get("note"), 300)} if conventions else None,
+            "files": {"total": whole(files.get("total")),
+                      "not_read": [{"path": text(f.get("path"), 300)} for f in dicts(files.get("not_read"))][:LISTS]}}
+    return head, "checks", checks
 
 
 def tokens_of(source):
@@ -365,7 +378,7 @@ def walkthrough_part(report):
     return data, "files", walk_file_rows(report)
 
 
-BUILDERS = {"summary": summary_part, "checked": checked_part, "details": details_part, "walkthrough": walkthrough_part}
+BUILDERS = {"summary": summary_part, "checked": checked_part, "details": details_part, "walkthrough": walkthrough_part, "tab": tab_part}
 
 
 def offset_of(msg):

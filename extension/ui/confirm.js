@@ -1,5 +1,7 @@
-// The confirmation before a paid review, drawn like GitHub's own dialog inside a closed shadow root.
-// Contract: PRRUI.confirm = { ask(options) -> Promise<boolean>, mount(parent, ctx) }; options are { title, lines, confirmLabel, cancelLabel, danger, opener }.
+// The confirmation before a paid review, a native modal <dialog> styled like GitHub's, inside a closed shadow root.
+// Every modal of the extension is this one.
+// Contract: PRRUI.confirm = { ask(options) -> Promise<boolean>, mount(parent, ctx) }; options are { title, lines, confirmLabel, cancelLabel, danger, opener, run }.
+// With run(), the dialog stays open and cannot be closed until it settles.
 (function (root) {
   'use strict';
   const UI = (root.PRRUI = root.PRRUI || {});
@@ -12,17 +14,17 @@
     ':host{all:initial;' + LIGHT + '}',
     ':host-context(html[data-color-mode="dark"]){' + DARK + '}',
     '@media (prefers-color-scheme:dark){:host-context(html[data-color-mode="auto"]),:host-context(html:not([data-color-mode])){' + DARK + '}}',
-    '.back{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;background:var(--overlay-backdrop-bgColor,var(--c-back));font:14px/1.5 ' + FONT + ';color:var(--c-fg)}',
-    '.dialog{box-sizing:border-box;width:480px;max-width:100%;max-height:100%;overflow:auto;border-radius:12px;background:var(--overlay-bgColor,var(--bgColor-default,var(--c-bg)));color:var(--fgColor-default,var(--c-fg));border:1px solid var(--borderColor-default,var(--c-border));box-shadow:var(--shadow-floating-large,0 24px 48px #1f23283d)}',
-    '.dialog:focus{outline:none}',
-    'h2{margin:0;padding:16px 16px 8px;font-size:14px;font-weight:600;line-height:1.5}',
-    '.body{padding:0 16px 16px}.body p{margin:0 0 8px;overflow-wrap:anywhere}.body p:last-child{margin-bottom:0}',
+    'dialog{box-sizing:border-box;width:480px;max-width:calc(100% - 32px);max-height:calc(100% - 32px);margin:auto;padding:0;overflow:auto;border-radius:12px;background:var(--overlay-bgColor,var(--bgColor-default,var(--c-bg)));color:var(--fgColor-default,var(--c-fg));border:1px solid var(--borderColor-default,var(--c-border));box-shadow:var(--shadow-floating-large,0 24px 48px #1f23283d);font:14px/1.5 ' + FONT + '}',
+    'dialog::backdrop{background:var(--overlay-backdrop-bgColor,var(--c-back,#1b1f2480))}',
+    'h2{margin:0;padding:16px;border-bottom:1px solid var(--borderColor-muted,var(--c-border));font-size:14px;font-weight:600;line-height:1.5}',
+    '.body{padding:16px}.body p{margin:0 0 8px;overflow-wrap:anywhere}.body p:last-child{margin-bottom:0}',
     '.foot{display:flex;justify-content:flex-end;gap:8px;padding:16px;border-top:1px solid var(--borderColor-muted,var(--c-border))}',
     'button{appearance:none;min-height:32px;padding:0 12px;border:1px solid var(--button-default-borderColor-rest,var(--c-border));border-radius:6px;background:var(--button-default-bgColor-rest,var(--c-btn));color:var(--fgColor-default,var(--c-fg));font:inherit;font-weight:500;cursor:pointer}',
     'button:hover{background:var(--button-default-bgColor-hover,var(--c-btn-hover))}',
     'button.go{border-color:transparent;background:var(--button-primary-bgColor-rest,var(--c-green));color:#fff}',
     'button.go:hover{background:var(--button-primary-bgColor-hover,var(--c-green-hover))}',
     'button.go.danger,button.go.danger:hover{background:var(--button-danger-bgColor-hover,var(--c-red));color:#fff}',
+    'button:disabled{opacity:.6;cursor:default}',
     'button:focus-visible{outline:2px solid var(--focus-outlineColor,var(--c-focus));outline-offset:2px}'
   ].join('');
 
@@ -35,13 +37,9 @@
 
   function build(options) {
     const style = node('style', '', CSS);
-    const back = node('div', 'back');
-    const dialog = node('div', 'dialog');
-    dialog.setAttribute('role', 'dialog');
-    dialog.setAttribute('aria-modal', 'true');
+    const dialog = node('dialog');
     dialog.setAttribute('aria-labelledby', TITLE_ID);
     dialog.setAttribute('aria-describedby', BODY_ID);
-    dialog.tabIndex = -1;
     const title = node('h2', '', options.title);
     title.id = TITLE_ID;
     const body = node('div', 'body');
@@ -49,13 +47,13 @@
     options.lines.forEach((line) => body.appendChild(node('p', '', line)));
     const cancel = node('button', 'no', options.cancelLabel);
     cancel.type = 'button';
+    cancel.autofocus = true;
     const go = node('button', options.danger ? 'go danger' : 'go', options.confirmLabel);
     go.type = 'button';
     const foot = node('div', 'foot');
     foot.append(cancel, go);
     dialog.append(title, body, foot);
-    back.appendChild(dialog);
-    return { style, back, dialog, cancel, go };
+    return { style, dialog, cancel, go };
   }
 
   function ask(given) {
@@ -64,7 +62,8 @@
       lines: (given.lines ?? []).map(String),
       confirmLabel: String(given.confirmLabel ?? 'Review'),
       cancelLabel: String(given.cancelLabel ?? 'Cancel'),
-      danger: given.danger === true
+      danger: given.danger === true,
+      run: typeof given.run === 'function' ? given.run : null
     };
     const opener = given.opener ?? document.activeElement;
     const canFocus = opener ? typeof opener.focus === 'function' : false;
@@ -74,38 +73,42 @@
       host.setAttribute('data-prr-dialog', options.title + ' | ' + options.lines.join(' | '));
       const shadow = host.attachShadow({ mode: 'closed' });
       const parts = build(options);
-      shadow.append(parts.style, parts.back);
-      let finished = false;
+      shadow.append(parts.style, parts.dialog);
+      let finished = false, running = false;
 
       function finish(answer) {
         if (finished) return;
         finished = true;
-        document.removeEventListener('keydown', onKey, true);
+        if (parts.dialog.open) parts.dialog.close();
         host.remove();
-        if (canFocus) opener.focus();
+        if (canFocus && opener.isConnected) opener.focus();
         resolve(answer);
       }
+      const dismiss = () => { if (!running) finish(false); };
 
-      function onKey(event) {
-        if (event.key === 'Escape') {
-          event.preventDefault();
-          event.stopPropagation();
-          finish(false);
-          return;
+      parts.cancel.addEventListener('click', dismiss);
+      parts.go.addEventListener('click', async (event) => {
+        if (!event.isTrusted || running) return;
+        if (options.run) {
+          running = true;
+          parts.cancel.disabled = parts.go.disabled = true;
+          try { await options.run(); } catch (e) { /* the caller's run() says what failed */ }
         }
-        if (event.key !== 'Tab') return;
-        const order = [parts.cancel, parts.go];
-        const at = order.indexOf(shadow.activeElement);
-        const next = event.shiftKey ? at - 1 : at + 1;
-        event.preventDefault();
-        order[(next + order.length) % order.length].focus();
-      }
-
-      parts.cancel.addEventListener('click', () => finish(false));
-      parts.go.addEventListener('click', (event) => { if (event.isTrusted) finish(true); });
-      parts.back.addEventListener('mousedown', (event) => { if (event.target === parts.back) finish(false); });
-      document.addEventListener('keydown', onKey, true);
+        finish(true);
+      });
+      // Escape
+      parts.dialog.addEventListener('cancel', (event) => { event.preventDefault(); dismiss(); });
+      // a second Escape in a row cannot be cancelled: the browser closes the dialog, so a running one opens again
+      parts.dialog.addEventListener('close', () => { if (finished) return; if (running) parts.dialog.showModal(); else finish(false); });
+      // a press outside the box lands on the dialog element itself, as its backdrop
+      parts.dialog.addEventListener('mousedown', (event) => {
+        const box = parts.dialog.getBoundingClientRect();
+        const outside = event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
+        if (event.target === parts.dialog && outside) dismiss();
+      });
+      parts.dialog.addEventListener('keydown', (event) => event.stopPropagation());
       document.body.appendChild(host);
+      parts.dialog.showModal();
       parts.cancel.focus();
     });
   }

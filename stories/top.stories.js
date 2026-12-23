@@ -11,7 +11,9 @@ function top({ waiting = 0, aiPending = 0, reviewed = true, own = true, open = t
     copy ? copy.root : null, UI.prActions.build({ aiPending, reviewed }, handlers).root, own ? button('Code') : button('Submit review', 'primary'));
   return copy ? [bar, copy.failed] : [bar];
 }
-const at = (options) => () => screen('top', ...top(options), file('src/cart/total.ts', comment({ kind: 'waiting', ownPullRequest: true, when: '2 hours ago' })));
+// the sample comment is someone's turn only while something waits on an open pull request
+const at = (options) => () => screen('top', ...top(options), file('src/cart/total.ts',
+  comment({ kind: options.waiting && options.open !== false ? 'waiting' : 'quiet', ownPullRequest: true, author: 'sam-k', when: '2 hours ago' })));
 const click = (selector) => ({ canvasElement }) => canvasElement.querySelector(selector).click();
 const actions = ({ canvasElement }) => [...canvasElement.querySelectorAll('.gh-toolbar button[aria-haspopup]')].find((b) => b.textContent === 'Actions').click();
 
@@ -20,5 +22,5 @@ export const CopyPromptForAllComments = { render: at({ waiting: 3 }), play: clic
 export const CopyPromptForOneComment = { render: at({ waiting: 1 }), play: click('.gh-toolbar .prr-copy button') };
 export const NothingWaiting = { render: at({ waiting: 0 }) };
 export const Merged = { render: at({ waiting: 3, open: false }) };
-export const ActionsWithAiComments = { render: at({ own: false, aiPending: 17 }), play: actions };
-export const ActionsNeverReviewed = { render: at({ own: false, reviewed: false }), play: actions };
+export const ActionsWithAiComments = { render: at({ own: false, waiting: 1, aiPending: 17 }), play: actions };
+export const ActionsNeverReviewed = { render: at({ own: false, waiting: 1, reviewed: false }), play: actions };

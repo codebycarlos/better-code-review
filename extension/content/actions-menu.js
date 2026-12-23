@@ -1,0 +1,113 @@
+// The page-level parts: Actions, Copy prompt for every waiting comment, the progress strip and Next comment.
+// The one write to GitHub here is Delete all AI comments, which the helper carries out on your own pending comments only.
+(function (PRR) {
+  'use strict';
+  if (PRR.pageActions) return;
+  const A = PRR.anchors, H = A.header, UI = self.PRRUI;
+  const { el } = UI.kit;
+  const P = (PRR.pageActions = {});
+  let bar = null, strip = null, signature = '', stripSignature = '', at = '';
+  const said = el('div', { class: 'prr-page-said' });
+
+  const say = (tone, text, action) => said.replaceChildren(UI.notice.build({ tone, text, action }).root);
+  const fields = (ctx, more) => Object.assign({ owner: ctx.owner, repo: ctx.repo, pr: ctx.pr }, more);
+  const comments = (n) => UI.kit.plural(n, 'comment', 'comments');
+
+  async function deleteAll(ctx) {
+    const counted = await PRR.block.ask(PRR.contract.op.DELETE_AI, fields(ctx));
+    if (!counted.ok) { say('danger', UI.errors.words(counted)); return; }
+    const n = counted.ids.length;
+    if (!n) { say('muted', 'There are no AI comments to delete.'); return; }
+    const kept = counted.kept ? 'Comments you wrote or edited stay. ' + counted.kept + ' AI ' + (counted.kept === 1 ? 'comment stays' : 'comments stay') + ' because you edited ' + (counted.kept === 1 ? 'it.' : 'them.') : 'Comments you wrote or edited stay.';
+    await UI.confirm.ask({ title: 'Delete ' + n + ' AI ' + (n === 1 ? 'comment' : 'comments') + '?', lines: [kept, 'You cannot undo this.'], confirmLabel: 'Delete ' + comments(n), danger: true, run: () => remove(ctx, counted.ids) });
+  }
+  async function remove(ctx, ids) {
+    const done = await PRR.block.ask(PRR.contract.op.DELETE_AI, fields(ctx, { ids }));
+    if (!done.ok) { say('danger', UI.errors.words(done)); return; }
+    await PRR.block.refresh();
+    if (done.failed.length) say('danger', done.deleted + ' deleted. ' + done.failed.length + ' could not be deleted.', { label: 'Try again', onSelect: () => remove(ctx, done.failed) });
+    else say('success', done.deleted + ' deleted.');
+  }
+  async function runReview(ctx) {
+    const reply = await PRR.block.ask(PRR.contract.op.START_REVIEW, fields(ctx));
+    if (!reply.ok) say('danger', UI.errors.words(reply));
+    else say(reply.started ? 'success' : 'danger', reply.started ? 'AI review started.' : reply.message || reply.reason || 'The AI review did not start.');
+  }
+
+  const pendingRows = (data) => data.comments.filter((r) => r.pending && r.mine);
+  const elementOf = (row) => PRR.block.onPage().find((p) => p.nodeId === row.node_id || p.id === String(row.id));
+  // Next goes to the next comment with no status in page order, and wraps. With every one marked, to the next marked Improve.
+  function ordered(data) {
+    const files = H.files();
+    const where = (r) => { const file = H.file(r.path); return file ? files.indexOf(file) : files.length; };
+    return pendingRows(data).map((r) => ({ r, file: where(r) })).sort((a, b) => a.file - b.file || String(a.r.path).localeCompare(String(b.r.path)) || (a.r.line || 0) - (b.r.line || 0)).map((x) => x.r);
+  }
+  async function next() {
+    const data = PRR.block.state().data;
+    const list = ordered(data);
+    const status = (r) => (data.data[r.node_id] || {}).status;
+    const from = list.findIndex((r) => r.node_id === at);
+    const after = list.slice(from + 1).concat(list.slice(0, from + 1));
+    const row = after.find((r) => !status(r)) || after.find((r) => status(r) === 'improve') || after[0];
+    if (!row) return;
+    at = row.node_id;
+    let found = elementOf(row);
+    if (!found || !found.container.getClientRects().length) {
+      const file = H.file(row.path);
+      const toggle = file && H.expander(file);
+      if (toggle) toggle.click();
+      else if (file) file.scrollIntoView();
+      for (let i = 0; i < 20 && !(found && found.container.getClientRects().length); i++) { await new Promise((r) => setTimeout(r, 100)); found = elementOf(row); }
+    }
+    if (!found) return;
+    found.container.setAttribute('tabindex', '-1');
+    found.container.scrollIntoView({ block: 'center' });
+    found.container.focus({ preventScroll: true });
+  }
+
+  function drawBar(ctx, data) {
+    const slot = H.actions();
+    if (!slot) { if (bar) bar.remove(); bar = null; P.problem = 'no place for the Actions button'; return; }
+    P.problem = '';
+    const aiPending = pendingRows(data).filter((r) => r.ai).length;
+    const mineToAnswer = data.viewer === data.author && data.state === 'open' ? PRR.block.waiting(data).length : 0;
+    const reviewed = PRR.block.state().reviewed;
+    const want = JSON.stringify([aiPending, mineToAnswer, reviewed, data.commands]);
+    if (bar && bar.isConnected && signature === want && bar.parentNode === slot.parent) return;
+    if (bar) bar.remove();
+    const copy = UI.copyPrompt.forAll({ waiting: mineToAnswer }, { copy: (kind) => PRR.block.copy(ctx, kind, PRR.block.waiting) });
+    const canRun = data.commands === 'ok';
+    const actions = aiPending || canRun ? UI.prActions.build({ aiPending, reviewed }, { deleteAll: () => deleteAll(ctx), runReview: () => runReview(ctx) }) : null;
+    if (actions && !canRun) actions.root.querySelectorAll('[role="menu"] [role="group"]').forEach((group) => { if (/This pull request/.test(group.textContent)) group.remove(); });
+    signature = want;
+    if (!copy && !actions) { bar = null; return; }
+    bar = UI.shadow('div', 'prr-page-actions', copy && copy.root, copy && copy.failed, actions && actions.root, said).host;
+    slot.parent.insertBefore(bar, slot.before);
+  }
+  function drawStrip(ctx, data) {
+    const first = ctx.onFiles ? H.firstFile() : null;
+    const statuses = pendingRows(data).map((r) => (data.data[r.node_id] || {}).status || null);
+    const want = JSON.stringify(statuses);
+    if (strip && strip.isConnected && want === stripSignature) return;
+    if (strip) strip.remove();
+    strip = null;
+    stripSignature = want;
+    const made = first ? UI.progressStrip.build({ statuses }, { next }) : null;
+    if (!made) return;
+    strip = UI.shadow('div', 'prr-strip-host', made.root).host;
+    first.before(strip);
+  }
+
+  P.problem = '';
+  P.draw = function (ctx, data) {
+    if (!ctx || !data || PRR.isOff()) return;
+    drawBar(ctx, data);
+    drawStrip(ctx, data);
+  };
+  P.remove = function () {
+    if (bar) bar.remove();
+    if (strip) strip.remove();
+    said.replaceChildren();
+    bar = strip = null;
+  };
+})(self.PRR);

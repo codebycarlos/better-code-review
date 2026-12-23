@@ -1,0 +1,310 @@
+// What the extension draws on every review comment of the page: the AI review label, the convention, Copy prompt, Set status and
+// the private note. The comments come from the page; who wrote each one, whether it is pending or resolved, and what was marked
+// on it come from the helper, which reads GitHub. With no helper the page's own comments are still enough for Copy prompt.
+// Nothing here writes to GitHub.
+(function (PRR) {
+  'use strict';
+  if (PRR.block) return;
+  const A = PRR.anchors, C = A.comments, UI = self.PRRUI;
+  const { el } = UI.kit;
+  const B = (PRR.block = {});
+  const KEEP_MS = 60000, AGAIN_MS = 10000;
+  const BOTS = /^(github-actions|vercel|netlify|codecov|codecov-commenter|linear|sonarcloud|dependabot|renovate|changeset-bot)(\[bot\])?$/i;
+  const EDITORS = { zed: 'Zed', code: 'VS Code', 'code-insiders': 'VS Code Insiders', codium: 'VSCodium', cursor: 'Cursor', subl: 'Sublime Text', idea: 'IntelliJ IDEA', 'nvim-qt': 'Neovim' };
+  const ISSUE = '[id^="issuecomment-"]';
+
+  let held = { key: '', at: 0, data: null }, reading = null, findings = new Map(), reviewKey = '', reviewed = false, editor = '';
+  const open = new Set();          // comments whose private note is showing, by node id
+  const drawn = new Map();         // block key -> { node, signature }
+
+  const keyOf = (ctx) => ctx.owner + '/' + ctx.repo + '#' + ctx.pr;
+  B.ask = async function (op, fields) {
+    try {
+      const reply = await chrome.runtime.sendMessage({ v: PRR.contract.version, type: PRR.contract.message.ROW_OP, op, fields });
+      return reply || { ok: false, state: 'host-error' };
+    } catch (e) { return { ok: false, state: 'host-error' }; }
+  };
+
+  // ---- the page's own comments --------------------------------------------------------------------------------------------------
+
+  const login = () => { const m = document.querySelector('meta[name="user-login"]'); return m ? m.getAttribute('content') : ''; };
+  function authorOf(node) {
+    const link = node.querySelector('.timeline-comment-header a.author, a.author, [data-testid="author-link"], [data-testid="comment-header"] a[data-hovercard-url^="/users/"], [data-testid="comment-header"] a');
+    return link ? (link.textContent || '').trim() : '';
+  }
+
+  // Every comment GitHub has drawn, in page order: { key, id, nodeId, issue, container, bodyEl, after, comment }.
+  B.onPage = function () {
+    const found = C.all().filter((c) => C.surface(c) !== 'panel').map((c) => ({ id: String(c.id || ''), nodeId: c.nodeId || '', issue: false, container: c.container, bodyEl: c.bodyEl, comment: c }));
+    document.querySelectorAll(ISSUE).forEach((node) => {
+      const id = /^issuecomment-(\d+)$/.exec(node.id);
+      const bodyEl = id && node.querySelector('.js-comment-body');
+      if (bodyEl) found.push({ id: id[1], nodeId: '', issue: true, container: node, bodyEl, comment: { id: id[1], nodeId: '', flavour: 'classic', container: node, bodyEl, insertAfter: bodyEl } });
+    });
+    found.sort((a, b) => (a.container.compareDocumentPosition(b.container) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+    return found.filter((p) => p.bodyEl);
+  };
+
+  const CARD = 'review-thread-collapsible, .js-resolvable-timeline-thread-container, [data-testid="review-thread"]';
+  // What the page alone says, for when the helper cannot be asked.
+  function fromPage(pages) {
+    const me = login();
+    const threads = new Map();
+    const comments = pages.map((p, at) => {
+      const card = p.issue ? null : p.container.closest(CARD);
+      if (card && !threads.has(card)) threads.set(card, 'page-' + at);
+      const pending = !p.issue && C.isPending(p.comment);
+      const author = pending ? me : authorOf(p.container);
+      const line = p.issue ? null : C.lineOf(p.comment);
+      return { id: Number(p.id) || p.id, node_id: p.nodeId || p.id, author, mine: pending || (!!me && author === me), pending, body: C.drawnText(p.comment).trim(),
+        ai: false, thread: p.issue ? '' : threads.get(card) || 'page-' + at, resolved: false, path: p.issue ? '' : C.pathOf(p.comment) || '', line: typeof line === 'number' ? line : (line && line.line) || null };
+    });
+    const author = document.querySelector('.gh-header-meta .author, [data-testid="issue-pr-title-metadata"] a');
+    return { viewer: me, author: author ? author.textContent.trim() : '', state: 'open', comments, data: {}, commands: 'missing', partial: true };
+  }
+
+  async function read(ctx, fresh) {
+    const key = keyOf(ctx);
+    if (!fresh && held.key === key && Date.now() - held.at < KEEP_MS) return held.data;
+    if (reading) return reading;
+    reading = (async () => {
+      const reply = await B.ask(PRR.contract.op.PR_COMMENTS, { owner: ctx.owner, repo: ctx.repo, pr: ctx.pr });
+      let data = reply.ok && !reply.unavailable ? reply : null;
+      if (data) await loadReview(ctx, data);
+      else data = Object.assign(fromPage(B.onPage()), { data: reply.data || {}, commands: reply.commands || 'missing' });
+      held = { key, at: Date.now(), data };
+      return data;
+    })();
+    try { return await reading; } finally { reading = null; }
+  }
+
+  // A saved review adds only the convention box.
+  async function loadReview(ctx, data) {
+    const keys = Array.from(new Set(data.comments.map((r) => r.review).filter(Boolean))).sort();
+    const wanted = keyOf(ctx) + ' ' + keys.join(' ');
+    if (wanted === reviewKey) return;
+    let reply = null;
+    try {
+      reply = await chrome.runtime.sendMessage({ v: PRR.contract.version, type: PRR.contract.message.LOAD, owner: ctx.owner, repo: ctx.repo, pr: ctx.pr, head: A.head(), keys, unmarked: [] });
+    } catch (e) { reply = null; }
+    reviewKey = wanted;
+    reviewed = !!(reply && reply.ok);
+    findings = new Map();
+    if (!reviewed) return;
+    [reply].concat(reply.older || []).forEach((set) => (set.findings || []).forEach((f) => findings.set((set.review && set.review.key ? set.review.key : '') + '\n' + f.id, f)));
+  }
+  function findingOf(row) {
+    if (!row.ai) return null;
+    const exact = findings.get((row.review || '') + '\n' + row.finding);
+    if (exact) return exact;
+    const hit = Array.from(findings.entries()).find(([k]) => k.endsWith('\n' + row.finding));
+    return hit ? hit[1] : null;
+  }
+  function conventionOf(row) {
+    const f = findingOf(row);
+    const title = f && (f.rule_title || f.convention);
+    return title ? { title, text: f.convention_text || f.convention || '' } : null;
+  }
+
+  // ---- what each comment is -----------------------------------------------------------------------------------------------------
+
+  // Node id -> 'pending' | 'waiting' | 'posted' | 'quiet' | 'earlier'. Comments without a line count as one thread.
+  B.kinds = function (data) {
+    const threads = new Map();
+    data.comments.forEach((r) => { const k = r.thread || ''; if (!threads.has(k)) threads.set(k, []); threads.get(k).push(r); });
+    const kinds = new Map();
+    threads.forEach((rows, thread) => {
+      const posted = rows.filter((r) => !r.pending);
+      const replied = rows.some((r) => r.pending && r.mine);
+      const lastMine = posted.map((r) => r.mine).lastIndexOf(true);
+      rows.forEach((r) => {
+        if (r.pending) { kinds.set(r.node_id, r.mine ? 'pending' : 'quiet'); return; }
+        const at = posted.indexOf(r);
+        const waits = !r.mine && !BOTS.test(r.author) && data.state === 'open' && !r.resolved;
+        if (!thread) kinds.set(r.node_id, r.mine ? 'posted' : waits && at > lastMine ? 'waiting' : 'quiet');
+        else if (at !== posted.length - 1) kinds.set(r.node_id, 'earlier');
+        else kinds.set(r.node_id, r.mine ? 'posted' : waits && !replied ? 'waiting' : 'quiet');
+      });
+    });
+    return kinds;
+  };
+  const own = (data) => !!data.viewer && data.viewer === data.author;
+
+  function match(data, p) {
+    return data.comments.find((r) => (p.nodeId && r.node_id === p.nodeId) || (String(r.id) === p.id && !r.path === p.issue)) ||
+      data.comments.find((r) => String(r.id) === p.id) || null;
+  }
+
+  // ---- Copy prompt --------------------------------------------------------------------------------------------------------------
+
+  function entry(data, row, whole) {
+    const thread = row.thread ? data.comments.filter((r) => r.thread === row.thread) : [row];
+    const first = whole ? thread[0] : row;
+    const rest = thread.filter((r) => r !== first && !(r.pending && !r.mine));
+    const note = (data.data[row.node_id] || {}).note || (data.data[first.node_id] || {}).note;
+    const convention = conventionOf(first);
+    return { id: first.id, path: first.path, line: first.line, old: first.old, author: first.author, body: first.body || '',
+      replies: rest.map((r) => ({ author: r.author, body: r.body || '' })), note, convention: convention ? convention.title : '' };
+  }
+  function promptText(ctx, data, kind, rows) {
+    if (!rows.length) throw new Error('nothing to copy');
+    const whole = kind === 'address' || kind === 'reply';
+    return self.PRR_PROMPTS.build(kind, { repo: ctx.owner + '/' + ctx.repo, pr: ctx.pr, comments: rows.map((r) => entry(data, r, whole)) });
+  }
+  // `pick` names the rows from a fresh read. The write starts inside the click, so the text may still be on its way.
+  B.copy = async function (ctx, kind, pick) {
+    const text = read(ctx, true).then((data) => promptText(ctx, data, kind, pick(data)));
+    const plain = async () => navigator.clipboard.writeText(await text);
+    try {
+      if (window.ClipboardItem && navigator.clipboard.write) {
+        const blob = text.then((t) => new Blob([t], { type: 'text/plain' }));
+        try { await navigator.clipboard.write([new ClipboardItem({ 'text/plain': blob })]); } catch (e) { await plain(); }
+      } else await plain();
+      return true;
+    } catch (e) { return false; }
+  };
+  B.waiting = (data) => { const kinds = B.kinds(data); return data.comments.filter((r) => kinds.get(r.node_id) === 'waiting'); };
+
+  // ---- the block ----------------------------------------------------------------------------------------------------------------
+
+  async function save(ctx, row, fields) {
+    const reply = await B.ask(PRR.contract.op.COMMENT_SAVE, Object.assign({ owner: ctx.owner, repo: ctx.repo, pr: ctx.pr, node_id: row.node_id }, fields));
+    if (!reply.ok) return false;
+    if (held.data) held.data.data[row.node_id] = { status: reply.status || undefined, note: reply.note || undefined };
+    return true;
+  }
+  async function openInEditor(ctx, row, host) {
+    let reply = null;
+    try {
+      reply = await chrome.runtime.sendMessage({ v: PRR.contract.version, type: PRR.contract.message.CONTENT_OP, op: PRR.contract.op.OPEN_EDITOR, fields: Object.assign({ owner: ctx.owner, repo: ctx.repo, path: row.path }, row.line ? { line: row.line } : {}) });
+    } catch (e) { reply = null; }
+    host(reply && reply.ok ? { tone: 'success', text: 'Opened in ' + (editor || 'your editor') } : { tone: 'danger', text: UI.errors.words(reply || {}) });
+  }
+
+  function build(ctx, data, p, row, kind) {
+    const saved = data.data[row.node_id] || {};
+    const view = { kind: kind === 'earlier' ? 'quiet' : kind, aiReview: !!row.ai, convention: conventionOf(row), status: saved.status || null,
+      ownPullRequest: own(data), file: !!row.path, editor: editor || 'editor' };
+    if (kind === 'earlier') view.aiReview = false;
+    const said = el('div', {});
+    const handlers = {
+      copy: (k) => B.copy(ctx, k, (fresh) => fresh.comments.filter((r) => r.node_id === row.node_id)),
+      set: async (status) => {
+        if (!(await save(ctx, row, { status }))) { said.replaceChildren(UI.notice.build({ tone: 'danger', text: 'Could not save the status. Try again.' }).root); return; }
+        B.redraw();
+        const again = drawn.get(row.node_id);
+        const button = again && again.root.querySelector('.prr-actions > .prr-anchor:last-child button');
+        if (button) button.focus();
+      }
+    };
+    const parts = [UI.commentBlock.convention(view), null, said];
+    const footer = UI.commentBlock.footer(view, handlers);
+    if (footer) parts[1] = footer.root;
+    if (open.has(row.node_id)) {
+      const note = UI.privateNote.build({ text: saved.note || '' }, {
+        save: async (text) => { const done = await save(ctx, row, { note: text }); if (done) { open.delete(row.node_id); B.redraw(); } return done; },
+        close: () => { open.delete(row.node_id); B.redraw(); }
+      });
+      parts.push(note.root);
+    }
+    const { host: node, root: shadow } = UI.shadow('div', 'prr-block', ...parts);
+    if (p.container.closest('[data-testid="review-thread"]')) node.classList.add('prr-in-thread');
+    node.dataset.prrBlock = String(row.node_id);
+    return { node, root: shadow, empty: !parts.some((part) => part && (part !== said || said.firstChild)), label: UI.commentBlock.label(view), said };
+  }
+
+  const headerOf = (p) => (p.issue ? p.container.querySelector('.timeline-comment-header h3, .timeline-comment-header') : C.header(p.comment));
+  // GitHub's newer page marks a thread's box aria-hidden: the block goes after the outermost such box, so it can be read
+  function place(p, node) {
+    let hidden = null;
+    for (let at = p.container.closest('[aria-hidden="true"]'); at; at = at.parentElement.closest('[aria-hidden="true"]')) hidden = at;
+    if (hidden) {
+      while (hidden.nextElementSibling && hidden.nextElementSibling.hasAttribute('data-prr-block')) hidden = hidden.nextElementSibling;
+      hidden.after(node);
+      return;
+    }
+    if (p.issue) { p.bodyEl.after(node); return; }
+    const card = p.container.closest('.js-resolvable-timeline-thread-container, .js-inline-comments-container, .js-line-comments');
+    const reply = card ? card.querySelector('.inline-comment-form-container') : null;
+    const inCard = card ? Array.from(card.querySelectorAll('.js-comment-body')) : [];
+    if (reply && inCard[inCard.length - 1] === p.bodyEl) reply.before(node);
+    else C.after(p.comment).after(node);
+  }
+
+  let last = { ctx: null, data: null };
+  function paint() {
+    const { ctx, data } = last;
+    if (!ctx || PRR.isOff()) return { comments: 0, blocks: 0 };
+    const kinds = B.kinds(data);
+    const pages = B.onPage();
+    const seen = new Set();
+    pages.forEach((p) => {
+      const row = match(data, p);
+      if (!row) return;
+      const key = row.node_id, kind = kinds.get(key);
+      const signature = JSON.stringify([kind, row.ai, conventionOf(row), data.data[key] || null, open.has(key), own(data), editor]);
+      const had = drawn.get(key);
+      seen.add(key);
+      if (had && had.node.isConnected && had.signature === signature) return;
+      if (had) { had.node.remove(); if (had.label) had.label.remove(); }
+      p.container.querySelectorAll('[data-prr-block], .prr-label-ai').forEach((n) => n.remove());
+      const made = build(ctx, data, p, row, kind);
+      // with no convention, footer or note there is nothing to put under the comment
+      if (!made.empty) place(p, made.node);
+      const header = made.label ? headerOf(p) : null;
+      if (header) header.append(made.label);
+      drawn.set(key, { node: made.node, root: made.root, label: made.label, said: made.said, signature });
+    });
+    drawn.forEach((had, key) => { if (!seen.has(key)) { had.node.remove(); if (had.label) had.label.remove(); drawn.delete(key); } });
+    return { comments: pages.length, blocks: Array.from(drawn.values()).filter((d) => d.node.isConnected).length };
+  }
+  B.redraw = function () {
+    paint();
+    if (PRR.pageActions) PRR.pageActions.draw(last.ctx, last.data);
+  };
+
+  B.apply = async function (ctx) {
+    if (!editor && self.PRR_SETTINGS) {
+      try { editor = EDITORS[(await self.PRR_SETTINGS.read()).editor] || 'editor'; } catch (e) { editor = 'editor'; }
+    }
+    let data = await read(ctx, false);
+    if (!data.partial && Date.now() - held.at > AGAIN_MS && B.onPage().some((p) => !match(data, p))) data = await read(ctx, true);
+    last = { ctx, data };
+    const done = paint();
+    if (PRR.pageActions) PRR.pageActions.draw(ctx, data);
+    return done;
+  };
+  B.state = () => ({ reviewed, data: last.data });
+  B.refresh = async function () { if (last.ctx) { last.data = await read(last.ctx, true); B.redraw(); } return last.data; };
+  B.remove = function () {
+    drawn.forEach((had) => { had.node.remove(); if (had.label) had.label.remove(); });
+    drawn.clear();
+    if (PRR.pageActions) PRR.pageActions.remove();
+  };
+  B.reset = function () { B.remove(); held = { key: '', at: 0, data: null }; reviewKey = ''; findings = new Map(); reviewed = false; open.clear(); last = { ctx: null, data: null }; };
+
+  // ---- the three-dot menu ---------------------------------------------------------------------------------------------------------
+
+  // The comment a GitHub menu belongs to, and what the extension adds to that menu.
+  B.hit = function (node) {
+    if (!last.data) return null;
+    const p = B.onPage().find((x) => x.container.contains(node));
+    const row = p && match(last.data, p);
+    return row ? { comment: p.comment, row, finding: { id: String(row.node_id) } } : null;
+  };
+  PRR.actions = { items(hit) {
+    const ctx = last.ctx, row = hit.row;
+    const list = [{ key: 'note', label: 'Add private note', run: () => {
+      open.add(row.node_id);
+      paint();
+      const had = drawn.get(row.node_id);
+      if (had && !had.node.isConnected) { const p = B.onPage().find((x) => match(last.data, x) === row); if (p) place(p, had.node); }
+      const field = had && had.root.querySelector('textarea');
+      if (field) field.focus();
+    } }];
+    if (row.path) list.push({ key: 'editor', label: 'Open in ' + (editor || 'editor'), run: () => {
+      openInEditor(ctx, row, (said) => { const had = drawn.get(row.node_id); if (had) had.said.replaceChildren(UI.notice.build(said).root); });
+    } });
+    return list;
+  } };
+})(self.PRR);

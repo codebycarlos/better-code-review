@@ -9,7 +9,7 @@
   const WORDS = {
     unreachable: 'GitHub could not be reached. Your text is kept.',
     gone: 'This comment is no longer on GitHub. Your text is kept.',
-    submitted: 'Your review was submitted. Nothing was written.',
+    submitted: 'You have already submitted this review, so this change was not saved.',
     copy: 'Could not copy. Try again.',
     note: 'Could not save the note. Your text is kept. Try again.',
     newer: 'This review was saved by a newer version. Update the extension to see it.'

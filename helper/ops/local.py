@@ -15,6 +15,7 @@ from ops import HostError, clones, read_report, review_id_of, review_path, revie
 
 CALLERS = {"note": ("github", "extension"), "prompt_text": ("github", "extension"), "open_editor": ("github", "extension")}
 NOTE_MAX = 4000
+REPO_PART = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9._-]{0,99}$")
 FINDING_ID = re.compile(r"^[A-Za-z0-9._:/#@+-]{1,120}$")
 MARKER = re.compile(r"<!--[ \t]*pr-review:.*?-->", re.S)
 FENCE = re.compile(r"```suggestion[^\n]*\n(.*?)```", re.S)
@@ -187,17 +188,27 @@ def inside(real, root):
 
 
 def open_editor(msg):
-    """Opens a file of the review's checkout in the configured editor, at a line. A path outside the checkout is refused."""
+    """Opens a file of the repository's checkout in the configured editor, at a line. A path outside the checkout is refused.
+    The repository is the review's, or without a review the owner and repo given."""
     allowed(msg, "open_editor")
-    path = review_path(msg.get("review_id"))
+    path = review_path(msg.get("review_id")) if msg.get("review_id") else None
+    owner, repo = (str(msg.get(k) or "") for k in ("owner", "repo"))
+    if path is None and not all(REPO_PART.fullmatch(v) for v in (owner, repo)):
+        raise HostError("bad-message", "a review_id, or an owner and a repo, is needed")
     given, line = msg.get("path"), msg.get("line")
     if not isinstance(given, str) or not given or "\0" in given or len(given) > 4096:
         raise HostError("bad-message", "path must be a file path")
     if line is not None and (isinstance(line, bool) or not isinstance(line, int) or not 1 <= line <= MAX_LINE):
         raise HostError("bad-message", "line must be a whole number from 1")
-    root = checkout_of(path, msg.get("code_folder"))
-    if root is None:
-        raise no_checkout(path)
+    if path is None:
+        folder = msg.get("code_folder")
+        root = clones().checkout((), owner, repo, "", folder if isinstance(folder, str) else "")
+        if root is None:
+            raise HostError("no-checkout", clones().missing_words(owner, repo))
+    else:
+        root = checkout_of(path, msg.get("code_folder"))
+        if root is None:
+            raise no_checkout(path)
     real = os.path.realpath(given if os.path.isabs(given) else os.path.join(root, given))
     if not inside(real, root):
         raise HostError("outside-checkout", "That path is outside the checkout.")

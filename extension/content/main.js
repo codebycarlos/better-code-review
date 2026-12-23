@@ -8,10 +8,7 @@
   document.documentElement.dataset.prrBuild = /^[\w.+-]{1,40}$/.test(buildFromInstall) ? buildFromInstall : 'dev';
   const A = PRR.anchors;
   const OFF = 'The extra actions are off on this page: GitHub changed its layout. Your comments are unaffected.';
-  const OLDER = 'The PR has new commits since this review.';
-  const AGAIN_MS = 20000;   // a review is read again at most this often while a pending comment has no finding
-  let loadedAt = 0, key = '', review = null, loading = null, running = false, again = false;
-  const asked = new Set();   // the review keys of the page's markers already sent with a load: a new one is asked for once
+  let key = '', running = false, again = false;
 
   function notice(text) {
     let node = document.querySelector('.prr-notice');
@@ -20,25 +17,16 @@
     node.textContent = text;
   }
 
-  function reset() { review = null; loading = null; asked.clear(); PRR.decorate.remove(); notice(''); A.restartClock(); }
+  function reset() { PRR.block.reset(); notice(''); A.restartClock(); }
 
   function switchedOff() {
     key = '';
     reset();
   }
 
-  async function load(ctx, named) {
-    try {
-      return await chrome.runtime.sendMessage(PRR.decorate.request(ctx, named));
-    } catch (e) { return { ok: false, state: 'host-error', detail: 'The extension was reloaded. Reload this page.' }; }
-  }
-
-  // Which page flavour and how many comment containers were found: "react page, 13 comment containers".
-  function where(kind, found) {
-    const list = Array.isArray(found) ? found : null;
-    const flavour = list ? A.comments.kinds(list) : found.kind;
-    const count = list ? list.length : found.comments;
-    return (flavour === 'none' ? kind : flavour) + ' page, ' + count + ' comment container' + (count === 1 ? '' : 's');
+  function where(kind) {
+    const found = PRR.block.onPage();
+    return kind + ' page, ' + found.length + ' comment container' + (found.length === 1 ? '' : 's');
   }
 
   async function apply() {
@@ -54,44 +42,24 @@
       if (now !== key) { reset(); key = now; }
 
       const kind = A.pageKind();
-      // The Conversation tab has no diff to wait for: without a thread card it has nothing for this loop, and that is not a changed layout.
-      const quiet = ctx.onConversation && (kind === 'unknown' || !A.comments.all().length);
-      if (quiet) { PRR.decorate.remove(); document.documentElement.dataset.prrDecorated = '0'; notice(''); PRR.setState('no-comments', 'conversation, no review comments'); return; }
-      if (A.waiting()) { PRR.setState('loading'); return; }
-      const failed = kind === 'unknown' ? ['page'] : PRR.selfcheck.rows(kind);
+      // the Conversation tab has no diff to wait for, and needs none
+      if (A.waiting() && !ctx.onConversation) { PRR.setState('loading'); return; }
+      const failed = kind === 'unknown' ? (ctx.onConversation ? [] : ['page']) : PRR.selfcheck.rows(kind);
       if (failed.length) {
-        PRR.decorate.remove();
+        PRR.block.remove();
         notice(OFF);
         PRR.setState('off', failed.join(','));
         return;
       }
-      const pending = PRR.decorate.pending();
-      if (!pending.length) { document.documentElement.dataset.prrDecorated = '0'; notice(''); PRR.setState('no-comments', where(kind, A.comments.all())); return; }
-      // A marker that names a review not asked for yet (a comment drawn late, or one whose edit box just opened) is one more load.
-      const named = PRR.decorate.named(pending);
-      if (review && named.keys.some((k) => !asked.has(k))) { review = null; loading = null; }
-      if (!review) {
-        if (!loading) {
-          named.keys.forEach((k) => asked.add(k));
-          loading = load(ctx, named);
-        }
-        const reply = await loading;
-        if (key !== now) return;
-        if (!reply.ok) { loading = null; notice(''); PRR.setState('message', reply.state + (reply.detail ? ': ' + reply.detail : '')); return; }
-        review = reply;
-        loadedAt = Date.now();
-        await A.comments.learnPaths(PRR.decorate.paths(reply));
-        document.documentElement.dataset.prrReview = reply.review.id;
-      }
-      const result = PRR.decorate.all(review);
-      notice(review.stale ? OLDER : '');
+      notice('');
+      const result = await PRR.block.apply(ctx);
+      if (key !== now) return;
       document.documentElement.dataset.prrDecorated = JSON.stringify(result);
-      PRR.hooks.counter.forEach((fn) => fn({ findings: review.findings, decorated: result.findings }));
-      PRR.setState(result.matched ? 'decorated ' + result.matched + ' of ' + result.pending : 'no-match', where(kind, result));
+      PRR.setState(result.blocks ? 'decorated ' + result.blocks + ' of ' + result.comments : 'no-comments', where(kind));
       PRR.menu.refresh();
       // a three-dot menu that could not take the actions stays reported until one takes them
       if (PRR.menu.problem) PRR.setState('menu-miss', PRR.menu.problem);
-      if (result.matched < result.pending && Date.now() - loadedAt > AGAIN_MS) { review = null; loading = null; }
+      else if (PRR.pageActions.problem) PRR.setState('actions-miss', PRR.pageActions.problem);
     } catch (e) {
       PRR.setState('message', String(e));
     } finally {

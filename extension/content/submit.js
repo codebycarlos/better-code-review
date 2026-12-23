@@ -162,6 +162,23 @@
     document.querySelectorAll('.' + HELP).forEach((node) => { if (!(dialog ? dialog.contains(node) : false)) node.remove(); });
   }
 
+  // needs no AI review: only your own statuses
+  let improveHost = null, improveWords = '';
+  function improveLine(dialog) {
+    const data = PRR.block ? PRR.block.state().data : null;
+    const improve = data ? data.comments.filter((r) => r.pending && r.mine && (data.data[r.node_id] || {}).status === 'improve').length : 0;
+    const made = self.PRRUI.submitCheck.build({ improve });
+    const words = made ? made.root.textContent : '';
+    const had = dialog.querySelector('.prr-submit-check-host');
+    if (had && had === improveHost && improveWords === words) return;
+    if (had) had.remove();
+    const box = made ? boxOf(dialog) : null;
+    if (!box) return;
+    improveHost = self.PRRUI.shadow('div', 'prr-submit-check-host', made.root).host;
+    improveWords = words;
+    S.helpAfter(dialog, box).insertAdjacentElement('afterend', improveHost);
+  }
+
   async function check() {
     const ctx = A.pageContext();
     const dialog = ctx ? S.dialog().elements[0] : null;
@@ -169,6 +186,7 @@
     if (!dialog) { state('idle'); return; }
     if (!info.has(dialog)) info.set(dialog, { verified: null });
     const mine = info.get(dialog);
+    improveLine(dialog);
     const reply = await reviewFor(ctx);
     if (!reply) { state('no-review'); return; }
     const own = await ownPull(ctx);

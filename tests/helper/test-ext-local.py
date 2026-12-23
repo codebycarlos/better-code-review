@@ -26,7 +26,8 @@ class Base(unittest.TestCase):
         self.root = root = self.home.parent
         ext_fixtures.put_run(self.home, FIXTURE / REVIEW)
         self.path = ext_fixtures.reviews_folder(self.home) / (REVIEW + ".json")
-        self.notes = ext_fixtures.state_folder(self.home) / "notes" / (REVIEW + ".json")
+        self.notes = self.home / ".local/share/ai-pr-review/comments"
+        self.flags = ext_fixtures.state_folder(self.home) / "notes" / (REVIEW + ".json")
         (self.home / "Code").mkdir()
         self.bin = root / "bin"
         self.bin.mkdir()
@@ -87,21 +88,26 @@ class Note(Base):
     def test_a_finding_with_no_note_reads_empty(self):
         self.assertEqual(local.note(self.msg(finding_id="f1")), {"finding_id": "f1", "note": ""})
 
-    def test_a_note_is_saved_in_the_state_folder_and_read_back(self):
+    def saved(self):
+        """The note of each finding, from the pull request's comment file."""
+        mark = "finding:%s/" % REVIEW
+        entries = json.loads(next(self.notes.glob("*.json")).read_text())["comments"]
+        return {k[len(mark):]: v["note"] for k, v in entries.items() if k.startswith(mark)}
+
+    def test_a_note_is_saved_in_the_comment_file_and_read_back(self):
         before = self.path.read_bytes()
         self.assertEqual(local.note(self.msg(finding_id="f1", text="Ask Sam first."))["note"], "Ask Sam first.")
-        self.assertEqual(json.loads(self.notes.read_text())["notes"], {"f1": "Ask Sam first."})
+        self.assertEqual(self.saved(), {"f1": "Ask Sam first."})
         self.assertEqual(local.note(self.msg(finding_id="f1"))["note"], "Ask Sam first.")
         self.assertEqual(self.path.read_bytes(), before, "the review file is never rewritten")
 
     def test_a_second_note_keeps_the_first_and_the_archived_flag(self):
         local.note(self.msg(finding_id="f1", text="one"))
-        data = json.loads(self.notes.read_text())
-        data["archived"] = True
-        self.notes.write_text(json.dumps(data))
+        self.flags.parent.mkdir(parents=True, exist_ok=True)
+        self.flags.write_text(json.dumps({"archived": True}))
         local.note(self.msg(finding_id="f2", text="two"))
-        data = json.loads(self.notes.read_text())
-        self.assertEqual((data["notes"], data["archived"]), ({"f1": "one", "f2": "two"}, True))
+        self.assertEqual(self.saved(), {"f1": "one", "f2": "two"})
+        self.assertTrue(json.loads(self.flags.read_text())["archived"])
 
     def test_empty_text_removes_the_note(self):
         local.note(self.msg(finding_id="f1", text="one"))
@@ -114,7 +120,7 @@ class Note(Base):
         self.assertEqual(self.state(local.note, self.msg(finding_id="f1", text=5)), "bad-message")
         self.assertEqual(self.state(local.note, self.msg(finding_id="f1", text="x" * 4001)), "bad-message")
         self.assertEqual(self.state(local.note, self.msg(review_id="../x", finding_id="f1")), "review-missing")
-        self.assertFalse(self.notes.exists())
+        self.assertFalse(self.notes.exists() and list(self.notes.glob("*.json")))
 
 
 class Prompt(Base):

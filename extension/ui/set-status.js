@@ -14,7 +14,7 @@
       { label: WORDS.ready, hint: 'You are happy to post it', onSelect: set('ready') }
     ] }];
     if (status) groups.push({ items: [{ label: 'Clear status', onSelect: set(null) }] });
-    const menu = UI.menu.build({ label: status ? 'Status: ' + WORDS[status] : 'Set status', dot: status, header: 'Your own tracking, only you see it', groups });
+    const menu = UI.menu.build({ label: status ? 'Status: ' + WORDS[status] : 'Set status', dot: status, menuName: 'Set status', groups });
     return { root: menu.root, menu };
   }
 

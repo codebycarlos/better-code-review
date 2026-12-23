@@ -1,6 +1,6 @@
 // A button with a menu, drawn like GitHub's action menu. Arrow keys, Home, End, Enter, Space and Escape work,
 // and closing returns focus to the button.
-// build({ label, icon, name, kind, header, footer, groups: [{ title, items: [{ label, hint, count, dot, onSelect }] }] })
+// build({ label, icon, name, kind, header, footer, menuName, groups: [{ title, items: [{ label, hint, count, dot, onSelect }] }] })
 (function (root) {
   'use strict';
   const UI = (root.PRRUI = root.PRRUI || {});
@@ -21,7 +21,9 @@
     }
     face(data.label, data.icon, data.dot);
 
-    const list = el('div', { class: 'prr-menu', id: menuId, role: 'menu', 'aria-label': data.name || data.label, hidden: true });
+    const list = el('div', { class: 'prr-menu', id: menuId, role: 'menu', 'aria-label': data.menuName || data.name || data.label, popover: 'auto' });
+    // the browser keeps it in the top layer and closes it on an outside press
+    button.popoverTargetElement = list;
     if (data.header) list.append(el('div', { class: 'prr-menu-header', role: 'presentation' }, data.header));
     const items = [];
     groups.forEach((group, at) => {
@@ -36,6 +38,8 @@
         const row = el('button', { type: 'button', role: 'menuitem', tabindex: '-1', class: 'prr-menu-item', 'aria-describedby': hintId },
           el('span', { class: 'prr-menu-label' }, item.label, item.count != null ? el('span', { class: 'prr-count' }, String(item.count)) : null),
           item.hint ? el('span', { class: 'prr-menu-hint', id: hintId }, item.hint) : null);
+        // one row is lit at a time: the pointer moves the focus, so the arrow keys carry on from where it is
+        row.addEventListener('pointermove', () => { if (row.getRootNode().activeElement !== row) row.focus({ preventScroll: true }); });
         row.addEventListener('click', () => { close(true); if (item.onSelect) item.onSelect(); });
         items.push(row);
         box.append(row);
@@ -47,31 +51,38 @@
 
     const wrap = el('span', { class: 'prr-anchor' }, button, list);
     const focus = (at) => items[(at + items.length) % items.length].focus();
-    const outside = (event) => { if (!event.composedPath().includes(wrap)) close(false); };
+    const isOpen = () => list.matches(':popover-open');
 
+    // under the button, its right edges level, kept inside the window
     function place() {
-      list.style.transform = '';
-      const box = list.getBoundingClientRect();
-      const width = document.documentElement.clientWidth;
-      const shift = box.left < 8 ? 8 - box.left : Math.min(0, width - 8 - box.right);
-      if (shift) list.style.transform = 'translateX(' + shift + 'px)';
+      const from = button.getBoundingClientRect();
+      const page = document.documentElement;
+      const width = list.offsetWidth, height = list.offsetHeight;
+      const under = from.bottom + 4;
+      const above = under + height > page.clientHeight - 8 && from.top - 4 - height >= 8;
+      list.style.left = Math.max(8, Math.min(from.right - width, page.clientWidth - 8 - width)) + 'px';
+      list.style.top = (above ? from.top - 4 - height : under) + 'px';
     }
+    const follow = (on) => ['scroll', 'resize'].forEach((type) => window[on ? 'addEventListener' : 'removeEventListener'](type, place, true));
     function open(at) {
-      list.hidden = false;
+      if (!isOpen()) list.showPopover();
       button.setAttribute('aria-expanded', 'true');
       place();
+      follow(true);
       focus(at || 0);
-      document.addEventListener('pointerdown', outside, true);
     }
     function close(returnFocus) {
-      if (list.hidden) return;
-      list.hidden = true;
-      button.setAttribute('aria-expanded', 'false');
-      document.removeEventListener('pointerdown', outside, true);
+      if (!isOpen()) return;
+      list.hidePopover();
       if (returnFocus) button.focus();
     }
+    list.addEventListener('beforetoggle', (event) => {
+      if (event.newState !== 'closed') return;
+      button.setAttribute('aria-expanded', 'false');
+      follow(false);
+    });
 
-    button.addEventListener('click', () => (list.hidden ? open(0) : close(true)));
+    button.addEventListener('click', (event) => { event.preventDefault(); if (isOpen()) close(true); else open(0); });
     button.addEventListener('keydown', (event) => {
       if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
       event.preventDefault();

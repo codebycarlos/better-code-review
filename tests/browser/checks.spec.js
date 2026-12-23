@@ -32,13 +32,17 @@ const pageFor = (mode, sha) => PAGE.replace('__MODE__', mode).replace('__COMMIT_
 
 // a runs folder holding the saved review, and a launcher that starts the helper with no gh on its PATH
 function hostFor(profile, mutate) {
-  const runs = fs.realpathSync(tmp.mk('prr-checks-runs-'));
+  const home = fs.realpathSync(tmp.mk('prr-checks-runs-'));
+  const runs = path.join(home, '.local', 'share', 'ai-pr-review', 'reviews');
+  fs.mkdirSync(runs, { recursive: true });
   const report = JSON.parse(fs.readFileSync(PARTS_FIXTURE, 'utf8'));
+  report.pr = 'https://github.com/acme/widgets/pull/12';
+  report.head_sha = REVIEWED;
   if (mutate) mutate(report);
   fs.writeFileSync(path.join(runs, 'fixture-parts.json'), JSON.stringify(report));
   const python = execSync('command -v python3').toString().trim();
   const launcher = path.join(profile, 'host.sh');
-  fs.writeFileSync(launcher, '#!/bin/sh\nexec /usr/bin/env -i PATH=/var/empty HOME=/var/empty REVIEW_RUNS_DIR=' + JSON.stringify(runs) + ' ' + JSON.stringify(python) + ' ' + JSON.stringify(path.join(PLUGIN, 'helper', 'host.py')) + '\n', { mode: 0o755 });
+  fs.writeFileSync(launcher, '#!/bin/sh\nexec /usr/bin/env -i PATH=/var/empty HOME=' + JSON.stringify(home) + ' ' + JSON.stringify(python) + ' ' + JSON.stringify(path.join(PLUGIN, 'helper', 'host.py')) + '\n', { mode: 0o755 });
   const hosts = path.join(profile, 'NativeMessagingHosts');
   fs.mkdirSync(hosts);
   fs.writeFileSync(path.join(hosts, 'com.ai_pr_review.helper.json'), JSON.stringify({
@@ -79,7 +83,7 @@ const openSuite = (page) => page.locator('#sidebar_check_suite_104 > summary spa
 const filled = (page) => page.waitForFunction(() => {
   const host = document.getElementById('prr-checks-pane');
   const root = host && host.shadowRoot;
-  return !!root && !!root.querySelector('[data-part="summary"] .prr-strong') && !!root.querySelector('[data-part="checked"] h3') && !!root.querySelector('[data-part="details"] h3') && !!root.querySelector('[data-part="findings"] li');
+  return !!root && !!root.querySelector('[data-part="tab"] .prr-checked li');
 }, null, { timeout: 15000 });
 
 test('the row sits in a group of its own with GitHub-looking classes, and GitHub\'s pane stays', { skip }, async () => {
@@ -145,16 +149,13 @@ test('a click on the row shows the review in a shadow pane and hides GitHub\'s p
       const root = document.getElementById('prr-checks-pane').shadowRoot;
       const text = (sel) => Array.from(root.querySelectorAll(sel)).map((n) => n.textContent.trim());
       return {
-        title: text('h1'), headline: text('[data-part="summary"] .prr-strong'), headings: text('h3'),
-        links: Array.from(root.querySelectorAll('[data-part="findings"] a')).map((a) => a.getAttribute('href')),
+        title: text('h1'), names: text('.prr-checked .name'), sides: text('.prr-checked .side'),
         more: root.querySelector('.more a').getAttribute('href'), warn: root.querySelectorAll('.warn').length
       };
     });
     assert.deepEqual(got.title, ['AI review']);
-    assert.match(got.headline[0], /^Request changes suggested/);
-    assert.ok(got.headings.includes('What was checked') && got.headings.includes('Review details') && got.headings.includes('Findings'), JSON.stringify(got.headings));
-    assert.equal(got.links.length, 13, 'one of the 14 findings has no file, and the helper leaves it out');
-    assert.ok(got.links.every((h) => h.startsWith('/acme/widgets/pull/12/files#diff-')), got.links[0]);
+    assert.deepEqual(got.names, ['Conventions', 'Bugs', 'Accessibility', 'Security', 'Files']);
+    assert.deepEqual(got.sides.slice(2), ['Not run', 'Not checked', '4 of 5 read']);
     assert.equal(got.more, '/acme/widgets/pull/12/files');
     assert.equal(got.warn, 0, 'no warning when the head commit is the reviewed one');
     assert.equal(await page.evaluate(() => document.documentElement.dataset.prrChecksDetail || ''), '');
@@ -274,15 +275,14 @@ test('without the list, nothing is added and the state says no-anchor', { skip }
   } finally { await ctx.close(); }
 });
 
-test('typing in the pane\'s filter triggers no GitHub shortcut, and review text is never markup', { skip }, async () => {
-  const hostile = (report) => { report.findings[0].headline = '<img src=x onerror="window.__owned=1"> <b>bold</b>'; };
+test('typing in the pane triggers no GitHub shortcut, and review text is never markup', { skip }, async () => {
+  const hostile = (report) => { report.checks[0].note = '<img src=x onerror="window.__owned=1"> <b>bold</b>'; };
   const ctx = await launch('light', hostile);
   try {
     const page = await open(ctx, URL + '#ai-review', pageFor('light', REVIEWED));
     await filled(page);
-    const field = page.locator('#prr-checks-pane input[type=search]');
-    await field.click();
-    await field.pressSequentially('gj');
+    await page.locator('#prr-checks-pane h1').click();
+    await page.keyboard.type('gj');
     assert.equal(await page.evaluate(() => window.__keys), 0);
     const markup = await page.evaluate(() => {
       const root = document.getElementById('prr-checks-pane').shadowRoot;
@@ -310,7 +310,7 @@ test('as shipped, the pane\'s shadow root is closed: a script of the page cannot
 test('the shipped setting is closed, and no block opens a root by name', { skip: false }, () => {
   const read = (file) => fs.readFileSync(path.join(H.EXT, file), 'utf8');
   assert.match(read('lib/render.js'), /shadowMode: 'closed'/);
-  for (const file of ['content/checks.js', 'content/walkthrough.js', 'content/under.js']) {
+  for (const file of ['content/checks.js', 'content/walkthrough.js', 'ui/styles.js']) {
     assert.ok(!/attachShadow\(\{\s*mode:\s*'open'/.test(read(file)), file);
     assert.match(read(file), /attachShadow\(\{ mode: PRR\.config\.shadowMode \}\)/, file);
   }

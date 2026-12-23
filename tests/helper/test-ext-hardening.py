@@ -26,10 +26,11 @@ sys.path.insert(0, str(SCRIPTS))
 
 import host as ext_host  # noqa: E402
 import ops  # noqa: E402
+import ext_fixtures  # noqa: E402
 
 NO_CALLER_NEEDED = {"hello"}          # reads nothing private: the protocol, the extension's version and which tools exist
 BAD_CALLERS = [None, "", "evil", "GITHUB", "Extension", 5, True, ["github"], {"x": 1}]
-REVIEW_OPS = ("get_review", "get_part", "note", "prompt_text", "open_editor", "pending_comments", "mechanical", "review_status")
+REVIEW_OPS = ("get_review", "get_part", "note", "prompt_text", "open_editor", "pending_comments", "review_status")
 TRAVERSAL = ["../x", "..", ".", "a/b", "/etc/passwd", "..%2f", "%2e%2e", "a\0b", "", " ", "x" * 5000, 5, None, ["a"], {"a": 1}, REVIEW + "/../" + REVIEW,
              REVIEW + ".notes", REVIEW + "\n", "-rf", "~"]
 
@@ -58,6 +59,8 @@ class Sandbox(unittest.TestCase):
             p.start()
         self.addCleanup(lambda: [p.stop() for p in self.patches])
         self.addCleanup(self.tmp.cleanup)
+
+    popen = subprocess.Popen
 
     def record(self, argv, *args, **kwargs):
         """Nothing starts: every attempt is noted, and fails as a missing program would."""
@@ -130,7 +133,7 @@ class TestBadInputIsRefusedCalmly(Sandbox):
             for name in REVIEW_OPS:
                 reply = self.ask(name, review_id=review_id, finding_id="f1", finding_ids=["f1"], kind="fix", confirmed=True, path="a.ts", line=1, part="checks",
                                  owner="vitejs", repo="vite", pr="18185")
-                if name in ("mechanical", "review_status"):         # the review is optional for these: a bad id is ignored, never opened
+                if name == "review_status":         # the review is optional for these: a bad id is ignored, never opened
                     continue
                 self.assertFalse(reply["ok"], "%s accepted review_id %r" % (name, review_id))
                 self.assertNotEqual(reply["state"], "host-error", "%s %r: %r" % (name, review_id, reply))
@@ -145,18 +148,24 @@ class TestBadInputIsRefusedCalmly(Sandbox):
         self.assertNotIn("evil-link", ids)
         self.assertNotIn("bad name", ids)
 
+    def put_review(self):
+        home = Path(os.environ["HOME"])
+        ext_fixtures.put_run(home, FIXTURE / REVIEW)
+        return home
+
     def test_the_editor_opens_only_files_inside_the_checkout(self):
-        checkout = self.runs.parent / "checkout"
+        checkout = self.put_review() / "Code" / "vite"
         (checkout / "src").mkdir(parents=True)
         (checkout / "src" / "a.ts").write_text("x")
+        real = subprocess.run
+        env = dict(os.environ, GIT_CONFIG_GLOBAL="/dev/null", GIT_CONFIG_SYSTEM="/dev/null")
+        with mock.patch.object(subprocess, "Popen", self.popen):
+            for args in (["init", "-q"], ["remote", "add", "origin", "git@github.com:vitejs/vite.git"]):
+                real(["git", "-C", str(checkout)] + args, check=True, capture_output=True, env=env)
         secret = self.runs.parent / "secret.txt"
         secret.write_text("s")
         (checkout / "link.ts").symlink_to(secret)
         (checkout / "linkdir").symlink_to(self.runs.parent)
-        start = self.runs / REVIEW / "start.json"
-        data = json.loads(start.read_text())
-        data["checkout"] = str(checkout)
-        start.write_text(json.dumps(data))
         for path in ("../secret.txt", str(secret), "link.ts", "linkdir/secret.txt", "src/../../secret.txt", "/etc/passwd", "~/x"):
             reply = self.ask("open_editor", review_id=REVIEW, path=path, line=3)
             self.assertFalse(reply["ok"], path)
@@ -166,6 +175,7 @@ class TestBadInputIsRefusedCalmly(Sandbox):
         self.assertEqual(self.started, [], "no editor was started")
 
     def test_a_note_has_a_size_limit_and_a_plain_finding_id(self):
+        self.put_review()
         long = "x" * 4001
         self.assertEqual(self.ask("note", review_id=REVIEW, finding_id="f1", text=long)["state"], "bad-message")
         self.assertEqual(self.ask("note", review_id=REVIEW, finding_id="a b\n<x>", text="a")["state"], "bad-message")

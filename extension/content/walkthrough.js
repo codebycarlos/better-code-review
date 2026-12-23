@@ -70,7 +70,7 @@
 
   function unplacedOf(part) {
     const rows = Array.isArray(part.unplaced) ? part.unplaced.filter(Boolean) : [];
-    return rows.map((f) => ({ word: PRR.decorate ? PRR.decorate.severity(f) : '', headline: String(f.headline ?? '') }));
+    return rows.map((f) => ({ word: '', headline: String(f.headline ?? '') }));
   }
 
   function remove() {

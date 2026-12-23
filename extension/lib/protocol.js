@@ -16,7 +16,8 @@
                          NOTE: 'note', PROMPT_TEXT: 'prompt_text', OPEN_EDITOR: 'open_editor',
                          ALL_REVIEWS: 'all_reviews', ARCHIVE: 'archive', PR_STATE: 'pr_state',
                          START_REVIEW: 'start_review', CANCEL_REVIEW: 'cancel_review', REVIEW_STATUS: 'review_status', GITHUB_INFO: 'github_info',
-                         PR_CHECKS: 'pr_checks', MECHANICAL: 'mechanical', ADDRESSED: 'addressed' }),
+                         PR_CHECKS: 'pr_checks',
+                         PR_COMMENTS: 'pr_comments', COMMENT_SAVE: 'comment_save', DELETE_AI: 'delete_ai' }),
     // Every failed reply carries one of these in `state`.
     state: Object.freeze(['host-missing', 'host-error', 'no-review', 'review-missing', 'review-unreadable', 'bad-message', 'bad-op', 'protocol',
       'not-allowed', 'finding-missing', 'no-place', 'refused', 'head-moved', 'github', 'outside-checkout', 'no-checkout', 'no-file', 'editor-missing']),

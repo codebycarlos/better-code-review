@@ -8,7 +8,7 @@
   const A = PRR.anchors, K = A.checks;
   const HASH = '#ai-review';
   const PART_MESSAGE = 'review.part';
-  const PARTS = ['summary', 'checked', 'details'];
+  const PARTS = ['tab'];
   const MAX_PAGES = 200;
   const html = document.documentElement;
   const OURS = 'data-prr-checks';
@@ -30,11 +30,7 @@
     + '.wrap *{box-sizing:border-box}h1{margin:0;font-size:16px;font-weight:600;line-height:1.5}.status{margin:2px 0 0;font-size:12px;color:var(--c-muted)}'
     + 'code{font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--bgColor-neutral-muted,#818b981f);padding:.2em .4em;border-radius:6px}'
     + '.warn{display:flex;gap:8px;align-items:flex-start;margin:16px 0 0;padding:8px 16px;color:var(--c-fg);background:var(--c-attnbg);border:1px solid var(--c-attnline);border-radius:6px}.warn svg{flex:none;margin-top:3px;fill:var(--c-attn)}'
-    + '.box{margin:16px 0 0;padding:16px;border:1px solid var(--c-line);border-radius:6px;background:var(--c-bg)}.box>*:last-child{margin-bottom:0}'
-    + '.summary .prr-strong{font-size:20px;line-height:1.25;margin-bottom:12px}'
-    + 'h3{margin:0 0 8px;font-size:16px;font-weight:600}.findings ul{margin:0;padding:0;list-style:none}.findings li{display:flex;gap:8px;padding:6px 0;border-top:1px solid var(--c-line)}.findings li:first-child{border-top:0}'
-    + '.findings a,.more a{color:var(--c-link);text-decoration:none}.findings a:hover,.more a:hover{text-decoration:underline}.findings .where{flex:none;font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}.findings .tier{flex:none;color:var(--c-muted);min-width:76px}'
-    + '.muted{color:var(--c-muted)}.more{margin:16px 0 0}a:focus-visible,input:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--focus-outlineColor,#0969da);outline-offset:2px}';
+    + '.muted{color:var(--c-muted)}.more{margin:16px 0 0}.more a{color:var(--c-link)}a:focus-visible,input:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--focus-outlineColor,#0969da);outline-offset:2px}';
 
   let key = '', review = null, loading = null, failedAt = 0, running = false, again = false;
   const taken = [];
@@ -45,7 +41,6 @@
     html.dataset.prrChecksState = state;
     if (detail) html.dataset.prrChecksDetail = String(detail).slice(0, 200); else delete html.dataset.prrChecksDetail;
   };
-  const sha256 = async (text) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))).map((b) => b.toString(16).padStart(2, '0')).join('');
   const short = (sha) => String(sha).slice(0, 7);
   const decisionOf = (data) => (data.verdict ? data.verdict.decision : '');
   const headOf = (data) => (data.review ? data.review.head_sha : '');
@@ -190,7 +185,7 @@
     stopKeys(node);
     // closed: the pane holds review text that is not posted yet, and a script of the page must not read it
     const root = node.attachShadow({ mode: PRR.config.shadowMode });
-    root.appendChild(PRR.el('style', '', PANE_CSS));
+    root.appendChild(PRR.el('style', '', PANE_CSS + self.PRRUI.checksList.CSS));
     const wrap = PRR.el('div', 'wrap');
     const title = PRR.el('h1', '', 'AI review');
     title.tabIndex = -1;
@@ -201,23 +196,16 @@
     status.appendChild(PRR.el('code', '', short(head)));
     wrap.appendChild(status);
     if (data.stale) wrap.appendChild(warning(head));
-    const slots = {};
-    PARTS.forEach((name) => {
-      const box = PRR.el('div', 'box ' + name);
-      box.dataset.part = name;
-      slots[name] = box;
-      wrap.appendChild(box);
-    });
-    const finds = PRR.el('div', 'box findings');
-    finds.dataset.part = 'findings';
-    wrap.appendChild(finds);
+    const slot = PRR.el('div', '');
+    slot.dataset.part = 'tab';
+    wrap.appendChild(slot);
     const more = PRR.el('p', 'more');
     const go = PRR.el('a', '', 'View the findings on Files changed');
     go.setAttribute('href', filesUrl(ctx));
     more.appendChild(go);
     wrap.appendChild(more);
     root.appendChild(wrap);
-    return { node, slots, finds };
+    return { node, slot, status };
   }
 
   function warning(head) {
@@ -236,48 +224,23 @@
     return strip;
   }
 
-  const TIER = { blocks: 'Blocking', fix: 'Should address', nitpick: 'Nitpick', question: 'Question' };
-  async function hrefOf(ctx, f) {
-    if (f.comment_id) return filesUrl(ctx) + '#r' + encodeURIComponent(String(f.comment_id));
-    if (f.path) return filesUrl(ctx) + '#diff-' + await sha256(f.path);
-    return '';
+  async function tryAgain(ctx, box) {
+    const reply = await PRR.block.ask(PRR.contract.op.START_REVIEW, { owner: ctx.owner, repo: ctx.repo, pr: ctx.pr });
+    const words = reply.ok ? (reply.started ? 'AI review started.' : reply.message || 'The AI review did not start.') : self.PRRUI.errors.words(reply);
+    box.appendChild(PRR.el('p', 'muted', words));
   }
-  async function fillFindings(ctx, box, findings) {
-    box.appendChild(PRR.el('h3', '', 'Findings'));
-    if (!findings.length) { box.appendChild(PRR.el('p', 'muted', 'This review has no findings.')); return; }
-    const list = PRR.el('ul');
-    for (const f of findings) {
-      const li = PRR.el('li');
-      li.appendChild(PRR.el('span', 'tier', TIER[f.tier] || 'Finding'));
-      const line = f.line ? ':' + f.line : '';
-      const place = f.path ? f.path + line : '';
-      const href = await hrefOf(ctx, f);
-      const label = [PRR.clean(f.headline, 200), place, 'Finding'].find(Boolean);
-      const link = PRR.el(href ? 'a' : 'span', '', label);
-      if (href) link.setAttribute('href', href);
-      li.appendChild(link);
-      if (place) li.appendChild(PRR.el('span', 'where muted', place));
-      list.appendChild(li);
-    }
-    box.appendChild(list);
-  }
-
-  async function fillPart(name, box, promise) {
-    const mod = self.PRR_UI ? self.PRR_UI[name] : null;
+  async function fillTab(ctx, built, promise) {
     const data = await promise;
-    const failed = () => box.appendChild(PRR.el('p', 'muted', 'This part could not be shown.'));
-    const ready = mod ? !!data : false;
-    if (!ready) { failed(); return; }
-    try { mod.mount(box, data, name === 'summary' ? { heading: false } : {}); } catch (e) { failed(); }
+    if (!data) { built.slot.appendChild(PRR.el('p', 'muted', 'This part could not be shown.')); return; }
+    if (data.conventions && data.conventions.state === 'not_loaded') built.status.hidden = true;
+    built.slot.appendChild(self.PRRUI.checksList.build(data, { tryAgain: () => tryAgain(ctx, built.slot) }));
   }
 
   function render(ctx, data) {
     const built = buildPane(ctx, data);
     host = built.node;
     shown = data.review.id;
-    const got = partsOf(data.review.id);
-    PARTS.forEach((name) => fillPart(name, built.slots[name], got.get(name)));
-    fillFindings(ctx, built.finds, data.findings || []);
+    fillTab(ctx, built, partsOf(data.review.id).get('tab'));
   }
 
   function reveal(pane, ctx, data) {

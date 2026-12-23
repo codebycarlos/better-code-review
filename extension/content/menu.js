@@ -10,7 +10,7 @@
   'use strict';
   if (PRR.menu) return;
   const C = PRR.anchors.comments;
-  const D = PRR.decorate;
+  const D = PRR.block;
   const ITEM = 'prr-menu-item', DIVIDER = 'prr-menu-divider';
   const OURS = '.' + ITEM + ', .' + DIVIDER;
   const MISS = 'AI review actions unavailable here';

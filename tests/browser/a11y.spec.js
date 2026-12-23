@@ -9,8 +9,6 @@ const path = require('node:path');
 const tmp = require('./tmp.js');
 const { execFileSync, execSync } = require('node:child_process');
 const H = require('./harness');
-const ACT = require('./actions-support.js');
-const V3 = require('./v3-support.js');
 
 const DEFAULT_AXE = path.join(__dirname, '..', '..', 'extension', 'node_modules', 'axe-core', 'axe.min.js');
 const AXE = String(process.env.PRR_AXE ?? DEFAULT_AXE);
@@ -36,13 +34,6 @@ async function violations(page, scopes, exclude = []) {
   const weighty = result.violations.filter((v) => ['serious', 'critical'].includes(v.impact));
   return weighty.map((v) => v.id + ' (' + v.impact + '): ' + v.nodes.slice(0, 3).map((n) => n.target.join(' ') + ' ' + n.html.slice(0, 80) + ' ' + (n.any[0] ? n.any[0].message : '')).join(' | '));
 }
-
-// The fixture page has none of GitHub's stylesheet. Our menu items take GitHub's own classes and so its sizes: this is GitHub's
-// rule for a menu item, so axe measures our items at the size they have on github.com (29px tall on the live Conversation tab,
-// measured 2026-12-20). GitHub's own three-dot button is left out of that scan: its size is not ours to set.
-const GITHUB_MENU = '.dropdown-item{display:block;padding:4px 8px 4px 16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.5;font-size:14px}' +
-  '.btn-link.dropdown-item{width:100%;text-align:left;background:none;border:0}';
-const THREE_DOTS = 'summary.timeline-comment-action';
 
 // GitHub's own styles are absent here: this sets the theme attribute and colours GitHub would
 async function theme(page, scheme) {
@@ -131,14 +122,12 @@ function installStub(fx) {
     else if (msg.op === 'pending_comments') reply = ok({ key: 'k', comments: f.findings.slice(0, 3).map((x, i) => ({ finding: x.id, comment_id: 1000 + i, comment_node_id: 'N' + i })), unavailable: '' });
     else if (msg.op === 'get_part') reply = ok({ review: { id: 'rev-1', key: 'k', head_sha: f.head }, part: msg.part, data: (f.parts ?? {})[msg.part] ?? f.part, rows_key: null, next: null, total: 0 });
     else if (msg.op === 'pr_checks') reply = ok(f.checks);
-    else if (msg.op === 'addressed') reply = ok(f.addressed);
     else if (msg.op === 'settings') reply = ok({ features: [{ key: 'detailed_walkthrough', value: false }] });
     else reply = { v: 2, ok: false, state: 'bad-op', detail: msg.op };
     setTimeout(() => cb(reply), 5);
   };
 }
 
-const OLD = 'b'.repeat(40);
 const CHECKS = {
   base: 'main', head: HEAD, unavailable: '', cached: false, counts: { total: 3, failed: 2, cancelled: 0, pending: 0, passed: 1, skipped: 0, inherited: 1 },
   checks: [
@@ -147,21 +136,6 @@ const CHECKS = {
     { name: 'build', workflow: 'Build', state: 'passed', link: 'https://github.com/acme/widgets/actions/runs/700/job/7001', inherited: null, note: '' }
   ]
 };
-const COMPARE_URL = 'https://github.com/acme/widgets/compare/' + OLD + '...' + HEAD;
-const OLD_REVIEW = {
-  running: null, last: null, preset: 'standard', estimate: { percent: 3 }, limits: { running: 0, max: 3 }, comments: { on_github: 1, unavailable: '' },
-  review: { id: 'rev-1', head_sha: OLD, created_at: '2026-12-20T10:00:00Z', findings: 1, matches_head: false, decision: 'Comment', rules: 3 }
-};
-const addressedRow = (id, state, more) => Object.assign({
-  id, path: 'src/cache.ts', line: 10 + id, pending: false, state, resolved: state === 'Resolved', outdated: state === 'Outdated', changed: state === 'Code changed nearby' ? true : null,
-  replies: state === 'Replied' ? 1 : 0, url: 'https://github.com/acme/widgets/pull/42#discussion_r' + id, excerpt: 'Please rename ' + id, hunk: [], compare_url: COMPARE_URL
-}, more);
-const ADDRESSED = {
-  login: 'reviewer', head: HEAD, total: 3, threads_known: true, unavailable: '',
-  counts: { Resolved: 1, Outdated: 0, 'Code changed nearby': 1, Replied: 1, 'No change': 0, 'Not known': 0 },
-  comments: [addressedRow(101, 'Code changed nearby', { hunk: ['@@ -8,3 +8,3 @@', ' keep', '-old', '+new'] }), addressedRow(102, 'Resolved'), addressedRow(105, 'Replied')]
-};
-
 function fixture() {
   const findings = [];
   for (let i = 1; i <= 6; i++) {
@@ -174,57 +148,13 @@ function fixture() {
     reviews.push({ id: 'acme-widgets-' + (100 + i), owner: 'acme', repo: 'widgets', pr: 100 + i, title: 'Change number ' + i, head_sha: HEAD,
       created_at: new Date(Date.now() - i * 3600 * 1000).toISOString(), verdict: i % 2 ? 'Request changes' : 'Approve', findings: i, archived: i === 6 });
   }
-  return { head: HEAD, findings, reviews, part: PART, checks: CHECKS, addressed: ADDRESSED };
+  return { head: HEAD, findings, reviews, part: PART, checks: CHECKS };
 }
 
 async function launchWith(scheme) {
   const ctx = await H.launch(scheme);
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'https://github.com' }).catch(() => {});
   return ctx;
-}
-
-for (const [scheme, size] of THEMES) {
-  test('Show reason panel and a failure under the comment: axe and keyboard, ' + label(scheme, size), { skip }, async () => {
-    const ctx = await ACT.launch({ colorScheme: scheme, report: (data) => { Object.assign(data.findings.find((f) => f.id === 'f1'), FULL_REASON); } });
-    try {
-      const page = await ACT.openRows(ctx);
-      await page.setViewportSize(size);
-      await page.addScriptTag({ content: AXE_SOURCE });
-      await page.addStyleTag({ content: GITHUB_MENU });
-      await theme(page, scheme);
-      const scope = '.prr-under';
-      await ACT.openMenu(page);
-      await ACT.item(page, 'Show reason').focus();
-      await page.keyboard.press('Enter');
-      const panel = page.getByRole('region', { name: 'AI review reason' });
-      await panel.waitFor();
-      assert.deepEqual(await panel.locator('dt').allInnerTexts(), ['The convention', 'Why it exists', 'In this change', 'Flagged code', 'Final check']);
-      assert.equal(await page.locator(scope + ' h4').count(), 1, 'one heading: what the finding rests on');
-      assert.deepEqual(await names(page, scope), [], 'every control has a name');
-      assert.deepEqual(await violations(page, [scope]), [], 'axe: the reason panel');
-      const ring = await focusRing(page, scope);
-      assert.deepEqual(ring.problems, [], 'focus rings');
-      assert.ok(ring.checked >= 3, 'the panel, Close reason and Show more');
-      const sizes = await page.locator(scope + ' button').evaluateAll((list) => list.filter((n) => n.getClientRects().length).map((n) => { const r = n.getBoundingClientRect(); return Math.min(r.width, r.height); }));
-      assert.ok(sizes.length >= 2 && sizes.every((s) => s >= 24), 'targets of 24px or more: ' + sizes);
-      await panel.getByRole('button', { name: 'Show more' }).focus();
-      await page.keyboard.press('Enter');
-      await panel.getByRole('button', { name: 'Show less' }).waitFor();
-      assert.deepEqual(await violations(page, [scope]), [], 'axe: the whole rule shown');
-      await page.keyboard.press('Escape');
-      assert.equal(await page.locator(scope).count(), 0, 'Escape closes the panel');
-      assert.equal(await page.evaluate(() => document.activeElement.matches('summary')), true, 'focus is back on the three dots');
-      await ACT.choose(page, 'Open in Zed');
-      await ACT.said(page, 'No local clone of vitejs/vite was found under ~/Code. Clone it under ~/Code.');
-      assert.deepEqual(await names(page, scope), [], 'Dismiss has a name');
-      assert.deepEqual(await violations(page, [scope]), [], 'axe: the failure, contrast included');
-      const failed = await focusRing(page, scope);
-      assert.deepEqual(failed.problems, [], 'focus ring on Dismiss');
-      assert.equal(await page.locator(scope + ' [role=status], ' + scope + ' [role=alert], ' + scope + ' [aria-live]').count(), 0, 'no live region under a comment');
-      assert.equal(await page.locator('.prr-live [role=status][aria-live=polite]').count(), 1, 'one polite live region for the page');
-      assert.deepEqual(await violations(page, ['.prr-live']), [], 'axe: the live region');
-    } finally { await ctx.close(); }
-  });
 }
 
 // ---------- the Claude row, its dialog and the Walkthrough block ----------
@@ -268,8 +198,9 @@ test('the confirmation dialog traps focus, Escape closes it and focus returns to
     await page.keyboard.press('Enter');
     await page.waitForSelector('[data-prr-confirm="open"]', { state: 'attached' });
     assert.match(await page.locator('[data-prr-confirm]').getAttribute('data-prr-dialog'), /^Start an AI review of this pull request\?/);
-    // the dialog's shadow root is closed, which makes focus inside it show as its host
-    const inside = () => page.evaluate(() => document.activeElement?.hasAttribute('data-prr-confirm') === true);
+    // The dialog's shadow root is closed, so focus inside it shows as its host. A modal dialog lets Tab leave for the browser's
+    // own controls, which the page sees as its body: nothing behind the dialog takes focus.
+    const inside = () => page.evaluate(() => document.activeElement === document.body || document.activeElement?.hasAttribute('data-prr-confirm') === true);
     assert.equal(await inside(), true, 'focus starts in the dialog');
     for (let i = 0; i < 5; i += 1) { await page.keyboard.press('Tab'); assert.equal(await inside(), true, 'Tab ' + (i + 1) + ' stays inside'); }
     for (let i = 0; i < 3; i += 1) { await page.keyboard.press('Shift+Tab'); assert.equal(await inside(), true, 'Shift+Tab stays inside'); }
@@ -282,11 +213,16 @@ test('the confirmation dialog traps focus, Escape closes it and focus returns to
 // ---------- the Checks entry ----------
 
 function checksHost(profile) {
-  const runs = fs.realpathSync(tmp.mk('prr-a11y-runs-'));
-  fs.copyFileSync(path.join(H.EXT, '..', 'tests', 'fixtures', 'extension', 'review-parts.json'), path.join(runs, 'fixture-parts.json'));
+  const home = fs.realpathSync(tmp.mk('prr-a11y-runs-'));
+  const runs = path.join(home, '.local', 'share', 'ai-pr-review', 'reviews');
+  fs.mkdirSync(runs, { recursive: true });
+  const report = JSON.parse(fs.readFileSync(path.join(H.EXT, '..', 'tests', 'fixtures', 'extension', 'review-parts.json'), 'utf8'));
+  report.pr = 'https://github.com/acme/widgets/pull/12';
+  report.head_sha = '1234567890abcdef1234567890abcdef12345678';
+  fs.writeFileSync(path.join(runs, 'fixture-parts.json'), JSON.stringify(report));
   const python = execSync('command -v python3').toString().trim();
   const launcher = path.join(profile, 'host.sh');
-  fs.writeFileSync(launcher, '#!/bin/sh\nexec /usr/bin/env -i PATH=/var/empty HOME=/var/empty REVIEW_RUNS_DIR=' + JSON.stringify(runs) + ' ' + JSON.stringify(python) + ' '
+  fs.writeFileSync(launcher, '#!/bin/sh\nexec /usr/bin/env -i PATH=/var/empty HOME=' + JSON.stringify(home) + ' ' + JSON.stringify(python) + ' '
     + JSON.stringify(path.join(H.EXT, '..', 'helper', 'host.py')) + '\n', { mode: 0o755 });
   const hosts = path.join(profile, 'NativeMessagingHosts');
   fs.mkdirSync(hosts);
@@ -318,7 +254,7 @@ for (const [scheme, size] of THEMES) {
       assert.deepEqual((await focusRing(page, entry)).problems, [], 'focus ring on the entry');
       await page.locator('[data-prr-checks="row"]').click();
       await page.waitForFunction(() => document.documentElement.dataset.prrChecksState === 'selected');
-      await page.waitForFunction(() => !!document.getElementById('prr-checks-pane')?.shadowRoot?.querySelector('[data-part="findings"] li'), null, { timeout: 15000 });
+      await page.waitForFunction(() => !!document.getElementById('prr-checks-pane')?.shadowRoot?.querySelector('[data-part="tab"] .prr-checked li'), null, { timeout: 15000 });
       assert.deepEqual(await violations(page, ['#prr-checks-pane']), [], 'axe on the pane');
       assert.deepEqual(await names(page, '#prr-checks-pane'), [], 'every control has a name');
       assert.deepEqual((await focusRing(page, '#prr-checks-pane')).problems, [], 'focus rings in the pane');
@@ -365,79 +301,6 @@ for (const [scheme, size] of THEMES) {
       }
       seen.delete(-1);
       assert.ok(seen.size >= Math.min(want, 5), 'Tab moves through the controls: ' + seen.size + ' of ' + want);
-    } finally { await s.ctx.close(); }
-  });
-}
-
-// ---------- the review bar on Files changed ----------
-
-async function barPage(scheme, size) {
-  const ctx = await launchWith(scheme);
-  const worker = ctx.serviceWorkers()[0];
-  await worker.evaluate(installStub, fixture());
-  const page = await H.open(ctx, PR_URL + '/changes', H.fixture('capture-react-files-viewed.html'));
-  await page.setViewportSize(size);
-  await page.waitForFunction(() => document.documentElement.dataset.prrBarState === 'shown', null, { timeout: 10000 });
-  await page.addScriptTag({ content: AXE_SOURCE });
-  await theme(page, scheme);
-  return { ctx, page };
-}
-
-for (const [scheme, size] of THEMES) {
-  test('Review bar: axe, names, keyboard and focus, ' + label(scheme, size), { skip }, async () => {
-    const s = await barPage(scheme, size);
-    try {
-      const { page } = s;
-      const host = '.prr-bar-host';
-      const toggle = page.locator(host + ' button.toggle');
-      assert.equal(await toggle.getAttribute('aria-expanded'), 'false', 'folded at first');
-      await toggle.focus();
-      await page.keyboard.press('Enter');
-      assert.equal(await toggle.getAttribute('aria-expanded'), 'true', 'Enter opens the groups');
-      assert.deepEqual(await names(page, host), [], 'every control has a name');
-      assert.deepEqual(await violations(page, [host]), [], 'axe on the bar');
-      const ring = await focusRing(page, host);
-      assert.deepEqual(ring.problems, [], 'focus rings');
-      assert.ok(ring.checked >= 4, 'controls found: ' + ring.checked);
-      assert.equal(await page.locator(host + ' [role=status]').count(), 1, 'the result of a copy is announced');
-      await page.keyboard.press('Shift');
-      const chip = page.locator('[data-prr-chip="group"]').first();
-      assert.ok(await chip.getAttribute('aria-description'), 'the group chip says why the group exists');
-    } finally { await s.ctx.close(); }
-  });
-}
-
-// ---------- the See what changed link and the addressed chip ----------
-
-async function reReview(scheme, size) {
-  const ctx = await launchWith(scheme);
-  const worker = ctx.serviceWorkers()[0];
-  await worker.evaluate(installStub, Object.assign(fixture(), { head: OLD, pageHead: HEAD, status: OLD_REVIEW }));
-  const comments = [{ dom: 'r101', text: 'Please rename 101' }, { dom: 'discussion_r102', text: 'Please rename 102' }, { dom: 'r103', text: 'Please rename 103', pending: true }];
-  const page = await H.open(ctx, PR_URL, V3.conversationWith(comments));
-  await page.setViewportSize(size);
-  await page.waitForFunction(() => document.documentElement.dataset.prrAddressedState === 'shown', null, { timeout: 10000 });
-  await page.waitForSelector('[data-prr-row="claude"] .prr-rr-state', { timeout: 10000 });
-  await page.waitForTimeout(300);
-  await page.addScriptTag({ content: AXE_SOURCE });
-  await theme(page, scheme);
-  return { ctx, page, worker };
-}
-
-for (const [scheme, size] of THEMES) {
-  test('addressed chips and the See what changed link: axe, names and focus, ' + label(scheme, size), { skip }, async () => {
-    const s = await reReview(scheme, size);
-    try {
-      const { page } = s;
-      assert.equal(await page.locator('[data-prr-chip="addressed"]').count(), 2, 'a chip on each submitted comment');
-      const scopes = ['.prr-addr-row', '[data-prr-row="claude"]'];
-      assert.deepEqual(await violations(page, scopes), [], 'axe');
-      assert.deepEqual(await names(page, scopes.join(',')), [], 'every control has a name');
-      const ring = await focusRing(page, scopes.join(','));
-      assert.deepEqual(ring.problems, [], 'focus rings');
-      const chip = page.locator('[data-prr-chip="addressed"]').first();
-      assert.ok((await chip.getAttribute('aria-label') ?? await chip.innerText()).trim().length > 0, 'the chip says its state in words');
-      assert.ok(await page.locator('[data-prr-row="claude"] a.prr-rr-link', { hasText: 'See what changed' }).count() >= 1, 'the See what changed link is a real link');
     } finally { await s.ctx.close(); }
   });
 }

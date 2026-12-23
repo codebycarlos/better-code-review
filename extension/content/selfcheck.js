@@ -7,7 +7,7 @@
   const C = PRR.anchors.comments;
   PRR.pendingCheck = function () {
     const labels = C.pendingLabels().length;
-    const pending = PRR.decorate.pending().length;
+    const pending = PRR.block.onPage().filter((p) => !p.issue && C.isPending(p.comment)).length;
     return { surface: 'pending', ok: pending > 0 || labels === 0, checked: labels, labels, pending };
   };
   PRR.hooks.selfcheck.push(PRR.pendingCheck);
@@ -18,7 +18,7 @@
   const FAILED = ['no-anchor', 'no-box', 'unverified', 'error'];
   const NONE = ['idle', 'loading', 'no-comments', 'empty', 'signed-out', 'no-review', 'no-coverage', 'none', 'none-skipped'];
   const THREW = /^\w*Error\b|"error"|is not loaded/;
-  const OUTSIDE = [{ name: 'file chips', stamp: 'prrChips', count: 'prrChips', surfaces: ['file chips'], failed: '' }];
+  const OUTSIDE = [];
   let rows = null;
 
   const answer = (surface, status, reason) => ({ surface, ok: status !== 'failed', status, reason });

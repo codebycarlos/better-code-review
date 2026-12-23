@@ -4,16 +4,9 @@
   "surfaces": {
     "file header path": "The capture tool writes a file name inside a code element as the word text, so no capture shows the path a file header states.",
     "checks head commit": "The capture tool writes every data-url of the Checks tab as #, and no check was picked on the captured page, so no capture shows where the head commit is read.",
-    "files head commit": "Read from end_commit_oid in a query string on the classic Files changed page. The capture tool removes query strings, and no capture of the classic page exists.",
-    "page data": "The capture tool removes every script element, and the page's own data sits in one. The anchor read it on the live Files changed page on 21 Dec 2026."
+    "files head commit": "Read from end_commit_oid in a query string on the classic Files changed page. The capture tool removes query strings, and no capture of the classic page exists."
   },
   "candidates": {
-    "bar place: .js-diff-progressive-container": "Classic Files changed page (the feature preview off). No tool capture of it exists: the copies in tests/fixtures are cut down by hand.",
-    "page data: script[data-target=\"react-app.embeddedData\"]": "The capture tool removes every script element, so no capture holds it. The anchor read it on the live Files changed page on 21 Dec 2026.",
-    "viewed controls: button[aria-pressed][data-telemetry-action$=\"toggle_viewed\"]": "The capture tool writes every data-telemetry-action as x, so the value is not in a capture. The candidate before it finds the same buttons.",
-    "viewed controls: input.js-reviewed-checkbox": "Classic Files changed page (the feature preview off). No tool capture of it exists: the copies in tests/fixtures are cut down by hand.",
-    "viewed controls: input[type=\"checkbox\"][name=\"viewed\"]": "Classic Files changed page (the feature preview off). No tool capture of it exists: the copies in tests/fixtures are cut down by hand.",
-    "viewed counter: .js-review-count": "Classic Files changed page (the feature preview off). No tool capture of it exists: the copies in tests/fixtures are cut down by hand.",
     "description: [data-testid=issue-body-viewer]": "Not on any page captured on 20 Dec 2026 (Files changed, Conversation, Checks). Nothing proves GitHub draws it on a pull request.",
     "description: [data-testid=issue-body]": "Not on any page captured on 20 Dec 2026 (Files changed, Conversation, Checks). Nothing proves GitHub draws it on a pull request.",
     "description: section[aria-labelledby]:has(heading=Description)": "GitHub's preview pull request layout. No capture of that layout exists.",

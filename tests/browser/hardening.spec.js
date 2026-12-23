@@ -56,7 +56,7 @@ test('the extension pages hold no inline script, no inline handler and no remote
 
 test('every link the extension draws goes to github.com or to the same page', () => {
   // The places that set an href. A new one fails here so someone reads where its address comes from.
-  const KNOWN = { 'content/checks.js': 3, 'panel/reviews.js': 1, 'ui/bar.js': 2, 'ui/reviewer-row.js': 1, 'ui/walkthrough.js': 1 };
+  const KNOWN = { 'content/checks.js': 2, 'panel/reviews.js': 1, 'ui/reviewer-row.js': 1, 'ui/walkthrough.js': 1 };
   const seen = {};
   for (const file of SCRIPTS) {
     const text = code(file);
@@ -339,7 +339,7 @@ test('a page the scripts cannot read (GitHub changed its markup) shows one calm 
       await page.goto(URL_FILES, { waitUntil: 'domcontentloaded' });
       await page.waitForTimeout(1800);
       const s = await stateOf(page);
-      assert.ok(['off', 'no-comments', 'no-match', 'message', 'loading', 'idle'].includes(s.s) || /^decorated/.test(s.s), name + ' ' + JSON.stringify(s));
+      assert.ok(['off', 'no-comments', 'no-match', 'message', 'loading', 'idle', 'actions-miss'].includes(s.s) || /^decorated/.test(s.s), name + ' ' + JSON.stringify(s));
       const notice = await page.evaluate(() => (document.querySelector('.prr-notice') || {}).textContent || '');
       assert.ok(!notice || /^(The extra actions are off|The PR has new commits)/.test(notice), name + ': ' + notice);
       assert.deepEqual(errors, [], name);

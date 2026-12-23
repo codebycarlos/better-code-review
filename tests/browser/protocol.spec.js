@@ -18,7 +18,7 @@ test('every mismatch says one thing: run ./install, then press Reload', () => {
 });
 
 test('no surface still says Update both', () => {
-  for (const f of ['sw.js', 'options/options.js', 'panel/panel.js', 'ui/reviewer-state.js', 'content/actions.js', 'content/reviewers.js']) {
+  for (const f of ['sw.js', 'options/options.js', 'panel/panel.js', 'ui/reviewer-state.js', 'content/actions-menu.js', 'content/reviewers.js']) {
     assert.doesNotMatch(fs.readFileSync(path.join(ROOT, f), 'utf8'), /Update both/, f);
   }
 });

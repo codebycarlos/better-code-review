@@ -21,9 +21,9 @@ const SURFACES = {
   'submit counter': 'submit.js', 'submit summary box': 'submit.js', 'file header path': 'files.js', 'file header hash': 'files.js',
   'reviewers form': 'reviewers.js', 'checks rows': 'checks.js', 'checks jobs': 'checks.js', 'checks row template': 'checks.js',
   'checks head commit': 'checks.js', 'files head commit': 'page.js', 'page layout': 'layout.js',
-  'bar place': 'bar.js', 'viewed controls': 'bar.js', 'viewed counter': 'bar.js', 'page data': 'bar.js'
+  'actions place': 'header.js', 'first file': 'header.js'
 };
-const PROBED_LISTS = ['bar.candidates', 'bar.countCandidates', 'bar.dataCandidates', 'bar.viewedCandidates', 'checks.candidates', 'description.candidates', 'files.candidates', 'hunks.candidates', 'reviewers.candidates', 'submit.candidates',
+const PROBED_LISTS = ['checks.candidates', 'description.candidates', 'files.candidates', 'hunks.candidates', 'reviewers.candidates', 'submit.candidates',
   'submit.dialogCandidates', 'tabs.candidates'];
 
 function anchorSource() {
@@ -67,8 +67,7 @@ async function probe(paths) {
     'reviewers form': one(block ? A.reviewers.mountPoint(block).after : null), 'checks rows': counted(A.checks.rows(list).length),
     'checks jobs': counted(A.checks.jobs(list).length), 'checks row template': one(A.checks.rowTemplate(list).list),
     'checks head commit': one(A.checks.head()), 'files head commit': one(A.head()), 'page layout': one(['react', 'classic', 'preview'].includes(A.layout.kind())),
-    'bar place': listed(A.bar.find()), 'viewed controls': listed(A.bar.viewedControls()), 'viewed counter': listed(A.bar.count()),
-    'page data': listed(A.bar.data())
+    'actions place': one(A.header.actions()), 'first file': one(A.header.firstFile())
   };
   const html = document.documentElement;
   return { surfaces, lists, kind: A.pageKind(), selfcheck: html.getAttribute('data-prr-selfcheck'), state: html.getAttribute('data-prr-state') };

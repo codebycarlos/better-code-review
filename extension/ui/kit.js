@@ -1,5 +1,5 @@
 // Shared pieces of the comment and pull request controls: elements, Octicons and a line that screen readers hear.
-// Every builder takes plain data and calls the handlers it is given. Styles are in ui/review-parts.css.
+// Every builder takes plain data and calls the handlers it is given. Styles are in ui/styles.js.
 (function (root) {
   'use strict';
   const UI = (root.PRRUI = root.PRRUI || {});

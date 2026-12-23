@@ -1,0 +1,34 @@
+// A text box like GitHub's own, with its Write and Preview tabs and no formatting bar.
+// build({ labelledby, describedby, placeholder, value }) -> { root, field }
+(function (root) {
+  'use strict';
+  const UI = (root.PRRUI = root.PRRUI || {});
+  if (UI.textbox) return;
+  const { el } = UI.kit;
+
+  function build(data) {
+    const field = el('textarea', { class: 'prr-textarea', 'aria-labelledby': data.labelledby, 'aria-describedby': data.describedby, placeholder: data.placeholder });
+    field.value = data.value || '';
+    const preview = el('div', { class: 'prr-preview', hidden: true });
+    const tab = (name, selected) => el('button', { type: 'button', role: 'tab', class: 'prr-tab', 'aria-selected': String(selected), tabindex: selected ? '0' : '-1' }, name);
+    const tabs = [tab('Write', true), tab('Preview', false)];
+    function choose(at) {
+      tabs.forEach((button, i) => { button.setAttribute('aria-selected', String(i === at)); button.tabIndex = i === at ? 0 : -1; });
+      field.hidden = at === 1;
+      preview.hidden = at === 0;
+      preview.textContent = field.value.trim() || 'Nothing to preview';
+    }
+    tabs.forEach((button, i) => {
+      button.addEventListener('click', () => choose(i));
+      button.addEventListener('keydown', (event) => {
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+        event.preventDefault();
+        choose(1 - i);
+        tabs[1 - i].focus();
+      });
+    });
+    return { root: el('div', { class: 'prr-editor' }, el('div', { class: 'prr-tabs', role: 'tablist' }, ...tabs), el('div', { class: 'prr-editor-body' }, field, preview)), field };
+  }
+
+  UI.textbox = { build };
+})(self);
