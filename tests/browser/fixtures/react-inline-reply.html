@@ -1,0 +1,124 @@
+<!doctype html>
+<!-- An inline pending comment with its reply box open, as the React Files changed page (/pull/N/changes) draws it signed in on the
+     normal layout. While the reviewer is in the comment, GitHub turns its diff cell from role=gridcell into
+     td[role=dialog][aria-labelledby=inline-dialog-heading-<id>], headed "Comment view", and "Write a reply" becomes a textarea: a
+     dialog with a text box that is not the Submit review dialog. It holds no review choices. Captured 20 December 2026 from a real
+     pull request, then sanitised: the roles, ids, aria and data attributes and the class names with their hashes are GitHub's; the
+     path, code, names, times and words are invented. Left out: the icons, the tooltips, the formatting buttons, the rows this
+     extension had added, and every attribute that is not a class, id, role, aria, data-testid, data-component, data-diff-cell,
+     data-diff-side, data-line-number, name, value, type, placeholder, for or tabindex. The table and the two cells before the
+     comment's cell were read attribute by attribute, not copied as markup. The style block stands in for GitHub's stylesheet.
+     The Submit review dialog itself is react-submit-dialog.html. -->
+<html lang="en" data-color-mode="auto" data-light-theme="light" data-dark-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>An invented pull request - Pull Request #18185</title>
+<style>
+  body { margin: 0; padding: 24px; font: 14px/1.5 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; background: #fff; color: #1f2328; }
+  .d-flex { display: flex; } .flex-row { flex-direction: row; } .gap-1 { gap: 4px; } .gap-2 { gap: 8px; } .p-2 { padding: 8px; } .border { border: 1px solid #d1d9e0; } .rounded-2 { border-radius: 6px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  table { width: 100%; font: 12px ui-monospace, monospace; border-collapse: collapse; }
+  td { vertical-align: top; }
+  [class*="markersWrapper__"] { flex: 1; font: 14px/1.5 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+  [class*="textArea__"] { display: inline-flex; width: 100%; } [class*="inputWrapper__"] { display: flex; } [class*="container__YpJHmd"] { flex: 1; }
+  textarea { box-sizing: border-box; width: 100%; min-height: 100px; padding: 8px 12px; border: 1px solid #d1d9e0; border-radius: 6px; font: inherit; }
+  fieldset { margin: 0; padding: 0; border: 0; }
+  button { font: inherit; }
+  @media (prefers-color-scheme: dark) { body, textarea { background: #0d1117; color: #f0f6fc; border-color: #3d444d; } }
+</style>
+</head>
+<body>
+<h1>An invented pull request</h1>
+<div data-testid="diff-content">
+<table aria-label="Diff for: src/app.ts" class="tab-size width-full diffLines__Iq8Z6r" role="grid">
+<tbody>
+<tr class="diffLineRow__K43czL">
+  <td class="focusableGridCell__2EfBCc emptyDiffLine__ismMVY" data-diff-cell="empty" data-diff-side="left" role="gridcell" tabindex="-1"></td>
+  <td class="focusableGridCell__2EfBCc newDiffLineNumber__zAip2k" data-diff-cell="line-number" data-diff-side="right" data-line-number="12" role="gridcell" tabindex="-1">12</td>
+  <td class="diffTextCell__iDACzF focusableGridCell__2EfBCc" data-diff-cell="text" data-diff-side="right" data-line-number="12" role="dialog" tabindex="-1" aria-labelledby="inline-dialog-heading-_R_6fb71apld9ddm5_">
+    <h1 id="inline-dialog-heading-_R_6fb71apld9ddm5_" class="sr-only">Comment view</h1>
+    <code class="diffText__zi7oZU syntaxHighlightedLine__EXaUlS"><span class="diffTextMarker__-vA2jp">+</span><div class="diffTextInner__YYVuoH"> <span class="pl-k">const</span> <span class="pl-s1">total</span> <span class="pl-c1">=</span> <span class="pl-c1">2</span><span class="pl-kos">;</span></div></code>
+    <div class="d-flex pt-1 markersDialogActive__C9Pn0N" aria-hidden="false">
+      <div class="markersWrapper__QhVNdX">
+        <div class="mt-1 border rounded-2 color-border-default color-shadow-small mb-1" tabindex="0">
+          <div class="rounded-2 bgColor-default" aria-hidden="false">
+            <div class="px-1 ReviewThreadContainer__dO-Lq2" aria-hidden="false">
+              <button data-component="IconButton" type="button" class="prc-Button-ButtonBase-9n-Xk prc-Button-IconButton-fyge7" aria-labelledby="_R_5ipufb71apld9ddm5_" aria-hidden="false" tabindex="0"></button>
+              <h2 class="inlineReviewThreadHeading__Lpd8RP" aria-hidden="false">Comment on line <span class="text-semibold fgColor-default" aria-hidden="false">R12</span></h2>
+              <div class="ResolvableContainer__dW4hi_" aria-hidden="false"></div>
+            </div>
+            <div data-testid="review-thread" aria-hidden="false">
+              <div class="ReviewThreadContainer__SkWCuG" aria-hidden="false">
+                <div aria-hidden="false">
+                  <div id="r5000001" tabindex="0" class="ReviewThreadContainer__zrJcUC anchorable__CYZLsP" aria-hidden="false" role="document" aria-roledescription="comment" aria-label="Comment 1">
+                    <div class="ReviewThreadInnerContainer__cag4y4" aria-hidden="false">
+                      <div data-testid="comment-header" class="ActivityHeaderContainer__sf0_ID" aria-hidden="false">
+                        <div class="activityHeader__V45NcJ ActivityHeaderGridLayout__Ip6-X-" aria-hidden="false">
+                          <h3 class="sr-only" aria-hidden="false">reviewer commented <relative-time data-component="RelativeTime" aria-hidden="false">on Jan 1, 2026</relative-time></h3>
+                          <div class="AvatarContainer__ybjZo9" aria-hidden="false"><a class="avatarLink__sqWzwe prc-Link-Link-9ZwDx" data-component="Link" href="#" aria-label="@reviewer's profile" aria-keyshortcuts="Alt+ArrowUp" aria-hidden="false" tabindex="0"></a></div>
+                          <div class="narrowViewportWrapper__C5cNkS CommentHeaderContentContainer__qvr9Sa" data-testid="comment-header-left-side-items" aria-hidden="false">
+                            <div class="TitleContainer__9rC_Bh" aria-hidden="false"><a class="AuthorName__V4JPE4 AuthorLink__aW5AQQ color-fg-default prc-Link-Link-9ZwDx" data-component="Link" href="#" data-testid="avatar-link" aria-keyshortcuts="Alt+ArrowUp" aria-hidden="false" tabindex="0">reviewer</a></div>
+                            <div class="footer__7ecx1m FooterContainer__CesLbt" aria-hidden="false"><span class="HeaderMutedText__fi4I0n" aria-hidden="false"><a class="HeaderLink__tMdYUU prc-Link-Link-9ZwDx" data-component="Link" href="#" aria-hidden="false" tabindex="0"><relative-time data-component="RelativeTime" aria-hidden="false">1h ago</relative-time></a></span></div>
+                          </div>
+                          <div data-testid="comment-header-right-side-items" class="narrowViewportWrapper__C5cNkS ActionsContainer__acCGII" aria-hidden="false">
+                            <div class="BadgesContainer__muaZQX" aria-hidden="false">
+                              <div class="BadgesGroupContainer__W96yO7" aria-hidden="false"><span class="CommentHeaderBadge__8NbBEC prc-Label-Label-qG-Zu" data-testid="pending-badge" aria-label="This review comment is pending" aria-describedby="_R_5kiqqipufb71apld9ddm5_" data-component="Label" aria-hidden="false">Pending</span></div>
+                              <div class="ActionsButtonsContainer__ZaEPJ0" aria-hidden="false"><button data-component="IconButton" type="button" aria-label="Actions for reviewer's comment, 9:00 AM today" data-testid="comment-header-hamburger" aria-haspopup="true" aria-expanded="false" tabindex="0" class="prc-Button-ButtonBase-9n-Xk CommentActionsIconButton__rdmp8b prc-Button-IconButton-fyge7" aria-describedby="_R_v6kiqqipufb71apld9ddm5_" id="_R_16kiqqipufb71apld9ddm5_" aria-hidden="false"></button></div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="ReviewThreadWrapper__vspFQB" aria-hidden="false">
+                      <div class="BodyHTMLContainer__vHY_bu" aria-hidden="false">
+                        <div aria-hidden="false"><div class="markdown-body safe-html-box__Uwc6Al Container__ZAxOBo SafeHTMLBox__N9Ecgv SafeHTMLBoxWrapped__qUULz2" aria-hidden="false"><p aria-hidden="false">An invented pending comment about <code class="notranslate" aria-hidden="false">total</code>.</p> </div></div>
+                        <div class="d-flex flex-direction-column gap-2" aria-hidden="false"><div class="ReactionViewerContainer__sX2VEJ" aria-hidden="false"><div role="toolbar" aria-label="Reactions" class="d-flex gap-1 flex-wrap" aria-hidden="false"><button data-component="IconButton" type="button" aria-haspopup="true" aria-expanded="false" tabindex="0" class="prc-Button-ButtonBase-9n-Xk ReactionViewerAnchorButton__BIXMSn prc-Button-IconButton-fyge7" aria-labelledby="_R_1mdsqqipufb71apld9ddm5_" id="_R_6dsqqipufb71apld9ddm5_" aria-hidden="false"></button></div></div></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div id="react-issue-comment-composer" class="rounded-bottom-2 p-2 bgColor-inset" tabindex="0" aria-hidden="false">
+                  <div>
+                    <div class="AddCommentEditor__xqiGcu">
+                      <div class="commentBoxContainer__ENsp3V">
+                        <div aria-live="polite" aria-atomic="true"></div><div aria-live="assertive" aria-atomic="true"></div><div aria-live="polite" aria-atomic="true"></div>
+                        <fieldset aria-disabled="false" class="fieldSet__Iyv63E">
+                          <div class="hidden__EIV12Y"></div>
+                          <legend class="InputLabel__32rNJS sr-only inputLabel__xF585x">Add diff comment</legend>
+                          <div class="container__l8D3Du">
+                            <span class="sr-only" id="_r_1ka_" aria-live="polite">Markdown input: edit mode selected.</span>
+                            <markdown-toolbar for="_r_1kb_" role="toolbar" tabindex="0"></markdown-toolbar>
+                            <div>
+                              <div class="ConversationCommentBox__0Itdcg hideMarkdownFooter__iPqkLt isReplying__BCJ2jO writeWrapper__4K2MB1">
+                                <div class="header__3BFPRT">
+                                  <div class="viewSwitchWrapper__lIhT06"><div class="viewSwitch__eVlS4z"><nav aria-label="View mode" class="tabNav__P8vAGk"><div role="tablist" aria-label="View mode" class="tabList__ud6oLF"><button type="button" role="tab" tabindex="0" aria-selected="true" class="tabNavLink__58OJcs active__1LHN62">Write</button><button type="button" role="tab" tabindex="-1" aria-selected="false" class="tabNavLink__58OJcs">Preview</button></div></nav></div></div>
+                                  <div class="toolbar__GIIR8l"><div class="actionBar__cGVjVf prc-ActionBar-Nav-9spON" data-component="ActionBar"><div role="toolbar" class="prc-ActionBar-List-9uz46" aria-label="Formatting tools"></div></div><button data-component="IconButton" type="button" aria-haspopup="true" aria-expanded="false" tabindex="0" class="prc-Button-ButtonBase-9n-Xk prc-Button-IconButton-fyge7" aria-labelledby="_r_1m1_" id="_r_1lv_"></button></div>
+                                </div>
+                                <div><div class="inputWrapper__Y2hEnV"><div class="container__YpJHmd"><span class="textArea__nu8suQ prc-components-TextInputBaseWrapper-wY-n0" data-component="TextInput"><textarea data-component="Textarea" aria-required="false" aria-invalid="false" class="prc-Textarea-TextArea-snlco focus-visible" id="_r_1kb_" placeholder="Leave a comment" aria-label="Markdown value" aria-describedby="_r_1ka_" tabindex="0"></textarea></span></div></div></div>
+                                <div role="status"></div>
+                                <div class="container__Sx9cv_"><div><button data-component="Button" type="button" class="prc-Button-ButtonBase-9n-Xk button__EnzL0K"><span data-component="buttonContent" class="prc-Button-ButtonContent-Iohp5"><span data-component="leadingVisual" class="prc-Button-Visual-YNt2F prc-Button-LeadingVisual-UySKu prc-Button-VisualWrap-E4cnq"></span><span data-component="text" class="prc-Button-Label-FWkx3">Paste, drop, or click to add files</span></span></button></div></div>
+                              </div>
+                              <div class="footer__9gRDKx" data-testid="markdown-editor-footer"><div class="childrenStyling__k3JZmY"><button data-component="Button" type="button" class="prc-Button-ButtonBase-9n-Xk py-1 px-2"><span data-component="buttonContent" class="prc-Button-ButtonContent-Iohp5"><span data-component="text" class="prc-Button-Label-FWkx3">Cancel</span></span></button><div><button aria-disabled="true" data-component="Button" type="button" class="prc-Button-ButtonBase-9n-Xk py-1 px-2"><span data-component="buttonContent" class="prc-Button-ButtonContent-Iohp5"><span data-component="leadingVisual" class="prc-Button-Visual-YNt2F prc-Button-LeadingVisual-UySKu prc-Button-VisualWrap-E4cnq"></span><span data-component="text" class="prc-Button-Label-FWkx3">Add review comment</span></span></button></div></div></div>
+                            </div>
+                          </div>
+                        </fieldset>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <button data-component="IconButton" type="button" class="prc-Button-ButtonBase-9n-Xk closeMarkersDialogButton__vgfgzR ml-2 position-relative mt-1 prc-Button-IconButton-fyge7" aria-labelledby="_r_1k6_"></button>
+    </div>
+    <div aria-hidden="false" class="d-flex flex-row addCommentButton__h_C4t1"><button data-component="Button" type="button" aria-label="Add comment" class="prc-Button-ButtonBase-9n-Xk fgColor-muted bgColor-accent-emphasis borderColor-accent-emphasis fgColor-onEmphasis px-0 addCommentButtonNew__zrLl3i actionBarHeight__6G4Owz actionBarStartCommentWidth__hGpI2N"></button></div>
+    <div aria-hidden="false" class="d-flex flex-row action-bar-position__viAbCD"><div class="action-bar-button-group__z3FGi6 action-bar-button-group--no-leading__fkFDxh prc-ButtonGroup-ButtonGroup-vFUrY" data-component="ButtonGroup"><div class="prc-ButtonGroup-Item-PqvDl"></div><div class="prc-ButtonGroup-Item-PqvDl"><button data-component="Button" type="button" aria-haspopup="true" aria-label="More actions" aria-expanded="false" tabindex="0" class="prc-Button-ButtonBase-9n-Xk fgColor-muted actionBarArrowSizing__PsIW6w" id="_r_1k2_"></button></div></div></div>
+  </td>
+</tr>
+</tbody>
+</table>
+</div>
+</body>
+</html>

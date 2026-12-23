@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saved reviews</title>
+<link rel="stylesheet" href="../ui/base.css">
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+  <main class="prr-main">
+    <p id="off-note" class="prr-off-note" role="status" hidden>Review pull requests is off, so nothing is added to GitHub. This panel still works. Turn it on from the toolbar icon.</p>
+    <div id="reviews"></div>
+  </main>
+  <footer class="prr-foot">
+    <button type="button" id="diag" class="prrui-btn">Copy page diagnostics</button>
+    <p id="diag-status" class="prr-diag-status" role="status" aria-live="polite"></p>
+    <textarea id="diag-text" class="prr-diag-text" readonly hidden aria-label="Page diagnostics"></textarea>
+  </footer>
+  <script src="../lib/protocol.js"></script>
+  <script src="../lib/render.js"></script>
+  <script src="../lib/switch.js"></script>
+  <script src="../lib/off-note.js"></script>
+  <script src="reviews.js"></script>
+  <script src="panel.js"></script>
+</body>
+</html>

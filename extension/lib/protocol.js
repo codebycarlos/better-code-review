@@ -1,0 +1,25 @@
+// The message contract, version 2: one file for both sides. The service worker loads it with importScripts and the
+// content scripts list it first in manifest.json. CONTRACT.md is the prose; tests/helper/test-ext-manifest.py keeps them in step.
+(function (root) {
+  'use strict';
+  // One sentence for a contract mismatch that says what to do.
+  function protocolWords() {
+    return 'The extension and its helper are different versions. Run ./install in the extension folder, then press Reload.';
+  }
+  root.PRR_CONTRACT = Object.freeze({
+    protocolWords,
+    version: 2,
+    // Content script -> service worker (chrome.runtime.sendMessage).
+    message: Object.freeze({ LOAD: 'review.load', PART: 'review.part', CONTENT_OP: 'content.op', ROW_OP: 'row.op', OPEN_OPTIONS: 'open.options', PANEL_OP: 'panel.op' }),
+    // Service worker -> helper (chrome.runtime.sendNativeMessage).
+    op: Object.freeze({ HELLO: 'hello', LIST_REVIEWS: 'list_reviews', GET_REVIEW: 'get_review', GET_PART: 'get_part', PENDING_COMMENTS: 'pending_comments',
+                         NOTE: 'note', PROMPT_TEXT: 'prompt_text', OPEN_EDITOR: 'open_editor',
+                         ALL_REVIEWS: 'all_reviews', ARCHIVE: 'archive', PR_STATE: 'pr_state',
+                         START_REVIEW: 'start_review', CANCEL_REVIEW: 'cancel_review', REVIEW_STATUS: 'review_status', GITHUB_INFO: 'github_info',
+                         PR_CHECKS: 'pr_checks', MECHANICAL: 'mechanical', ADDRESSED: 'addressed' }),
+    // Every failed reply carries one of these in `state`.
+    state: Object.freeze(['host-missing', 'host-error', 'no-review', 'review-missing', 'review-unreadable', 'bad-message', 'bad-op', 'protocol',
+      'not-allowed', 'finding-missing', 'no-place', 'refused', 'head-moved', 'github', 'outside-checkout', 'no-checkout', 'no-file', 'editor-missing']),
+    hostName: 'com.ai_pr_review.helper'
+  });
+})(self);

@@ -1,0 +1,373 @@
+<!doctype html>
+<!-- One file of the classic Files changed page (/pull/N/files) with a pending inline comment, its three-dot menu shut.
+     Read on the live page on 20 Dec 2026, signed in and read-only, with GitHub's "New Files Changed Experience" preview
+     switched off for the capture. No capture script is kept in the repo: the markup was serialised with JavaScript run in the page
+     (outerHTML of the named element), and scripts replaced what is listed under "Changed on purpose".
+     Tag names, nesting, class names, ids, roles and attribute names are GitHub's.
+     Changed on purpose: the comment text, the code, the author (reviewer), the file (the test review's
+     packages/vite/src/node/plugins/asset.ts, and the sha-256 of that path in every diff- id), the lines (29 and 30), the comment id
+     (5000001) and the thread id; every link, image address, token and form value is dropped and every icon is an empty svg.
+     The table keeps four of the file's rows: the hunk row, a deleted line, the added line the comment is on, and the comment's
+     row. Three parts are cut down to their outer element, marked data-fixture-cut: the minimise form, the reactions and the
+     reply box. copilot-diff-entry is written bare: its attributes were not read.
+     <template id="fixture-menu-loaded"> holds what GitHub puts in the three-dot menu once it is opened, read after a real click
+     on it: Edit, and Delete inside its form.
+     Facts the extension relies on, all visible below:
+       - the file is div.file[data-tagsearch-path] and its header div.file-header[data-path] > div.file-info
+       - the comment is div#r<id>.js-pending-review-comment inside tr.inline-comments, and the line is td[data-line-number] in the row above
+       - the Pending label is span.Label.Label--warning with the word alone, the last child of the header's h3 > div
+       - the three-dot menu is div.timeline-comment-actions > details > summary + details-menu[role=menu][src][preload]. Until it
+         is opened it holds an include-fragment with a spinner and a "Quote reply" item. GitHub then loads Edit and Delete in its
+         place, and the edit form (form.js-comment-update) gets its text box, the raw text with the marker, only then
+     TEST ONLY: the style block, and the script at the end, which stands in for GitHub's details-menu element and its deferred
+     load. 120 ms after the first open it swaps the include-fragment for the captured items and gives the edit form a text box
+     holding window.__fixtureRaw. A click on a menu item closes the menu and focuses the three dots; Enter and Space click the
+     focused item, the arrow keys move between items, Escape closes. No form is ever sent. -->
+<html lang="en" data-color-mode="light" data-light-theme="light" data-dark-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <title>Fix asset names by reviewer &middot; Pull Request #18185 &middot; vitejs/vite</title>
+  <style>
+    /* TEST ONLY: enough layout to click things. None of it is GitHub's. */
+    body { margin: 24px; font: 14px/1.5 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .d-flex { display: flex; } .flex-items-center { align-items: center; } .flex-row-reverse { flex-direction: row-reverse; } .d-none, [hidden], tool-tip, template { display: none; }
+    .Label, .Counter { display: inline-block; padding: 0 7px; border: 1px solid; border-radius: 2em; font-size: 12px; line-height: 18px; }
+    .ml-1 { margin-left: 4px; }
+    details > summary { display: inline-block; min-width: 28px; height: 28px; list-style: none; cursor: pointer; }
+    .dropdown-menu { position: absolute; right: 0; z-index: 2; padding: 4px 0; background: #fff; border: 1px solid #d1d9e0; border-radius: 6px; }
+    .dropdown-item { display: block; width: 100%; padding: 4px 8px 4px 16px; border: 0; background: none; text-align: left; font: inherit; cursor: pointer; }
+    .dropdown-divider { height: 0; margin: 8px 0; border-top: 1px solid #d1d9e0; }
+    .position-relative { position: relative; } .d-inline-block { display: inline-block; }
+    table.diff-table { width: 100%; border-collapse: collapse; }
+    /* GitHub hides the edit form until Edit is pressed */
+    form.js-comment-update { display: none; }
+    /* GitHub's anchored-position element places the open dialog; here it sits where a test can click in it */
+    #review-changes-modal { inset: 60px auto auto 40px; max-height: 80vh; overflow: auto; }
+  </style>
+</head>
+<body>
+<div id="files" class="diff-view commentable js-diff-container" data-hpc="">
+  <div class="js-diff-progressive-container">
+    <copilot-diff-entry>
+      <div id="diff-91776e7c6039d23a070162f02a69cd46046a2095bd5ecb384ae9e27f2ea5288f" data-details-container-group="file" class="file js-file js-details-container js-targetable-element show-inline-notes Details
+               Details--on open
+              
+              
+              
+              has-inline-notes
+              
+              " data-file-type=".ts" data-file-deleted="false" data-tagsearch-path="packages/vite/src/node/plugins/asset.ts" data-targets="diff-file-filter.diffEntries">
+        <div class="file-header d-flex flex-md-row flex-column flex-md-items-center file-header--expandable js-file-header js-skip-tagsearch sticky-file-header secondary-sticky-header" data-path="packages/vite/src/node/plugins/asset.ts" data-short-path="91776e7" data-anchor="" data-file-type=".ts" data-file-deleted="false">
+          <div class="file-info flex-auto min-width-0 mb-md-0 mb-2">
+            <button data-telemetry-action="pull_requests.diff.toggle_file" type="button" class="btn-octicon js-details-target" aria-label="Toggle diff contents" aria-expanded="true" style="width: 22px;">
+              <svg aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-chevron-down Details-content--hidden"></svg>
+              <svg aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-chevron-right Details-content--shown"></svg>
+            </button>
+            <div class="js-expand-full-wrapper d-inline-block">
+              <button data-telemetry-action="pull_requests.diff.expand_file" type="button" class="btn-link color-fg-muted no-underline js-expand-full directional-expander tooltipped tooltipped-se" aria-label="Expand all" data-url="">
+                <svg aria-label="Expand all" aria-hidden="false" role="img" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-unfold"></svg>
+              </button>
+              <button data-telemetry-action="pull_requests.diff.collapse_file" type="button" class="btn-link color-fg-muted no-underline js-collapse-diff tooltipped tooltipped-se" aria-label="Collapse expanded lines" hidden="">
+                <svg aria-label="Collapse added diff lines" aria-hidden="false" role="img" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-fold"></svg>
+              </button>
+            </div>
+            <span class="sr-only">9 changes: 8 additions &amp; 1 deletion</span>
+            <span class="diffstat" aria-hidden="true">
+              9
+              <span class="diffstat-block-added"></span>
+              <span class="diffstat-block-added"></span>
+              <span class="diffstat-block-added"></span>
+              <span class="diffstat-block-added"></span>
+              <span class="diffstat-block-neutral"></span>
+            </span>
+            <span class="Truncate">
+              <a title="packages/vite/src/node/plugins/asset.ts" class="Link--primary Truncate-text" href="#">packages/vite/src/node/plugins/asset.ts</a>
+              <span data-view-component="true">
+                <clipboard-copy data-telemetry-action="pull_requests.diff.copy_path" data-copy-feedback="Copied!" aria-label="Copy" value="" data-view-component="true" class="Link--onHover color-fg-muted ml-2 tmp-ml-2 mr-2 tmp-mr-2" tabindex="0" role="button">
+                  <svg aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-copy"></svg>
+                  <svg style="display: none;" aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-check color-fg-success"></svg>
+                </clipboard-copy>
+                <div aria-live="polite" aria-atomic="true" class="sr-only" data-clipboard-copy-feedback=""></div>
+              </span>
+            </span>
+          </div>
+          <div class="file-actions pt-0 mb-md-0 mb-2 ml-md-2 flex-shrink-0 flex-md-justify-end">
+            <div class="d-flex flex-justify-end">
+              <div class="js-replace-file-header-review d-flex">
+                <form class="js-toggle-user-reviewed-file-form d-flex flex-items-stretch hide-sm" data-autosubmit="true" data-turbo="false" action="" accept-charset="UTF-8" method="post">
+                  <input type="hidden" name="authenticity_token" value="">
+                  <input type="hidden" name="path" value="">
+                  <label class="js-reviewed-toggle ml-2 mr-1 px-2 py-1 rounded-2 f6 text-normal d-flex flex-items-center border color-fg-muted color-border-muted" style="cursor:pointer;">
+                    <input id="packages/vite/src/node/plugins/asset.ts-viewed-file" class="mr-1 js-reviewed-checkbox" type="checkbox" name="viewed" value="viewed" aria-describedby="tooltip-5956f7ae-c9df-46c0-aef1-495a1285b772">
+                    <tool-tip id="tooltip-5956f7ae-c9df-46c0-aef1-495a1285b772" for="packages/vite/src/node/plugins/asset.ts-viewed-file" popover="manual" data-direction="w" data-type="description" data-view-component="true" class="sr-only position-absolute" role="tooltip">Marking files as viewed can help keep track of your progress, but will not affect your submitted review</tool-tip>
+                    Viewed
+                  </label>
+                </form>
+              </div>
+              <button data-telemetry-action="pull_requests.diff.open_file_comment" data-path="packages/vite/src/node/plugins/asset.ts" data-anchor="" data-side="right" id="icon-button-5baa6300-c739-4b76-a689-4a4f9c8ee52a" aria-labelledby="tooltip-0cf70a39-4e24-4b78-98d9-20c36372e135" type="button" data-view-component="true" class="Button Button--iconOnly Button--invisible Button--medium js-add-file-comment ml-0 tmp-ml-0">
+                <svg aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-comment Button-visual"></svg>
+              </button>
+              <tool-tip id="tooltip-0cf70a39-4e24-4b78-98d9-20c36372e135" for="icon-button-5baa6300-c739-4b76-a689-4a4f9c8ee52a" popover="manual" data-direction="s" data-type="label" data-view-component="true" class="sr-only position-absolute" aria-hidden="true" role="tooltip">Comment on this file</tool-tip>
+              <details class="js-file-header-dropdown dropdown details-overlay details-reset pr-2 pl-2">
+                <summary data-telemetry-action="pull_requests.diff.open_file_actions" class="height-full" aria-haspopup="menu" role="button">
+                  <div class="height-full d-flex flex-items-center Link--secondary">
+                    <svg aria-label="Show options" role="img" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-kebab-horizontal"></svg>
+                  </div>
+                </summary>
+                <details-menu class="dropdown-menu dropdown-menu-sw show-more-popover color-fg-default position-absolute f5" style="width:max-content; min-width:185px; z-index:99; right: -4px;" role="menu">
+                  <label role="menuitemradio" class="dropdown-item btn-link text-normal d-block tmp-pl-5" tabindex="0" aria-checked="true" data-telemetry-action="pull_requests.diff.toggle_comments">
+                    <span class="position-absolute tmp-ml-n4">
+                      <svg aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-check"></svg>
+                    </span>
+                    <input type="checkbox" checked="" class="d-none js-toggle-file-notes">
+                    Show comments
+                  </label>
+                  <div role="none" class="dropdown-divider"></div>
+                  <a href="#" class="tmp-pl-5 dropdown-item btn-link" rel="nofollow" role="menuitem">View file</a>
+                  <a href="#" role="menuitem" class="tmp-pl-5 dropdown-item btn-link" rel="nofollow" aria-label="Change this file using the online editor">Edit file</a>
+                  <a href="#" role="menuitem" class="tmp-pl-5 dropdown-item menu-item-danger btn-link" rel="nofollow" aria-label="Delete this file">Delete file</a>
+                  <div role="none" class="dropdown-divider"></div>
+                  <span data-target="copilot-diff-entry.menuItemsSlot"></span>
+                  <a class="tmp-pl-5 dropdown-item btn-link js-remove-unless-platform" data-platforms="windows,mac" role="menuitem" href="#" aria-label="Open this file in GitHub Desktop">Open in desktop</a>
+                </details-menu>
+              </details>
+            </div>
+          </div>
+        </div>
+        <div class="js-file-content Details-content--hidden position-relative">
+          <div class="data highlight js-blob-wrapper">
+            <template class="js-file-alert-template"></template>
+            <template class="js-line-alert-template"></template>
+            <table class=" diff-table js-diff-table tab-size  " data-tab-size="4" data-diff-anchor="" data-paste-markdown-skip="">
+              <thead class="sr-only">
+                <tr>
+                  <th scope="col">Original file line number</th>
+                  <th scope="col">Diff line number</th>
+                  <th scope="col">Diff line change</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="js-expandable-line js-skip-tagsearch" data-position="0">
+                  <td class="blob-num blob-num-expandable" colspan="2">
+                    <a href="#" id="expand-up-link-0-diff-91776e7c6039d23a070162f02a69cd46046a2095bd5ecb384ae9e27f2ea5288f" class="js-expand directional-expander single-expander" aria-label="Expand Up" data-url="" data-left-range="1-11" data-right-range="1-11" aria-labelledby="tooltip-319bc2ce-fcfa-4004-b56b-85db1cedfa5f">
+                      <svg aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-fold-up"></svg>
+                    </a>
+                    <tool-tip id="tooltip-319bc2ce-fcfa-4004-b56b-85db1cedfa5f" for="expand-up-link-0-diff-91776e7c6039d23a070162f02a69cd46046a2095bd5ecb384ae9e27f2ea5288f" popover="manual" data-direction="ne" data-type="label" data-view-component="true" class="sr-only position-absolute" aria-hidden="true" role="tooltip">Expand Up</tool-tip>
+                  </td>
+                  <td class="blob-code blob-code-inner blob-code-hunk">@@ -22,14 +23,18 @@</td>
+                </tr>
+                <tr data-hunk="" class="show-top-border">
+                  <td id="diff-91776e7c6039d23a070162f02a69cd46046a2095bd5ecb384ae9e27f2ea5288fL29" data-line-number="29" class="blob-num blob-num-deletion js-linkable-line-number"></td>
+                  <td class="blob-num blob-num-deletion empty-cell"></td>
+                  <td class="blob-code blob-code-deletion  js-file-line">
+                    <button data-telemetry-action="pull_requests.diff.open_line_comment" data-path="packages/vite/src/node/plugins/asset.ts" data-anchor="" data-position="23" data-side="left" data-line="29" data-original-line="-const line = true;" aria-label="Add line comment" type="button" data-view-component="true" class="add-line-comment js-add-line-comment js-add-single-line-comment btn-link">
+                      <svg aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-plus"></svg>
+                    </button>
+                    <span class="blob-code-inner blob-code-marker js-skip-tagsearch" data-code-marker="-">const line1 = true;</span>
+                  </td>
+                </tr>
+                <tr data-hunk="" class="show-top-border">
+                  <td class="blob-num blob-num-addition empty-cell"></td>
+                  <td id="diff-91776e7c6039d23a070162f02a69cd46046a2095bd5ecb384ae9e27f2ea5288fR30" data-line-number="30" class="blob-num blob-num-addition js-linkable-line-number js-blob-rnum"></td>
+                  <td class="blob-code blob-code-addition  js-file-line">
+                    <button data-telemetry-action="pull_requests.diff.open_line_comment" data-path="packages/vite/src/node/plugins/asset.ts" data-anchor="" data-position="24" data-side="right" data-line="30" data-original-line="+const line = true;" aria-label="Add line comment" type="button" data-view-component="true" class="add-line-comment js-add-line-comment js-add-single-line-comment btn-link">
+                      <svg aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-plus"></svg>
+                    </button>
+                    <span class="blob-code-inner blob-code-marker " data-code-marker="+">const line1 = true;</span>
+                  </td>
+                </tr>
+                <tr class="inline-comments js-inline-comments-container js-skip-tagsearch">
+                  <td class="line-comments  p-0 p-md-2 js-line-comments js-quote-selection-container" data-quote-markdown=".js-comment-body" colspan="3">
+                    <div class="comment-holder">
+                      <turbo-frame id="review-thread-or-comment-id-7000001" target="_top">
+                        <review-thread-collapsible class="review-thread-component js-comment-container js-resolvable-timeline-thread-container border rounded-2 d-block open" data-resolved="false">
+                          <div class="d-flex flex-items-start p-2 rounded-top-2 bgColor-muted " hidden="" data-action="mouseenter:review-thread-collapsible#preload">
+                            <button data-telemetry-action="pull_requests.review.toggle_thread" data-target="review-thread-collapsible.button" data-action="click:review-thread-collapsible#toggle" id="icon-button-214c490a-34a1-4e48-9b79-2e2a0f3f38e4" aria-expanded="true" aria-labelledby="tooltip-70fc2de0-df34-4b2b-9d7c-f45875f7319a" type="button" data-view-component="true" class="Button Button--iconOnly Button--invisible Button--small flex-shrink-0 mr-2 review-thread-chevron">
+                              <svg aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-chevron-right Button-visual"></svg>
+                            </button>
+                            <tool-tip id="tooltip-70fc2de0-df34-4b2b-9d7c-f45875f7319a" for="icon-button-214c490a-34a1-4e48-9b79-2e2a0f3f38e4" popover="manual" data-direction="s" data-type="label" data-view-component="true" class="sr-only position-absolute" aria-hidden="true" role="tooltip">Comment thread</tool-tip>
+                            <span class="flex-auto flex-self-center d-flex flex-wrap flex-items-center"></span>
+                          </div>
+                          <div data-target="review-thread-collapsible.body">
+                            <div class="js-inline-comments-container">
+                              <div class="js-line-comments js-suggested-changes-container js-suggested-changes-contents js-quote-selection-container" data-quote-markdown=".js-comment-body">
+                                <div class="js-comments-holder">
+                                  <div id="r5000001" class="timeline-comment-group js-minimizable-comment-group js-targetable-element my-0 comment previewable-edit js-task-list-container js-comment review-comment js-minimize-container js-pending-review-comment current-user unminimized-comment">
+                                    <div class="ml-n1 flex-items-center clearfix d-flex flex-row flex-items-start" data-morpheus-enabled="false">
+                                      <h3 class="f5 text-normal py-2" style="flex: 1 1 auto">
+                                        <div class="d-flex flex-items-center flex-wrap gap-1">
+                                          <span class="d-inline-flex">
+                                            <img alt="@reviewer" size="24" height="24" width="24" data-view-component="true" class="avatar circle mr-2 tmp-mr-2">
+                                          </span>
+                                          <strong>
+                                            <a class="author Link--primary text-bold css-overflow-wrap-anywhere " show_full_name="false" href="#" aria-keyshortcuts="Alt+ArrowUp">reviewer</a>
+                                          </strong>
+                                          <span title="Label: Pending" data-view-component="true" class="Label Label--warning ml-1 tmp-ml-1">Pending</span>
+                                        </div>
+                                      </h3>
+                                      <div class="d-flex flex-row-reverse flex-items-center flex-shrink-0 tmp-pl-3">
+                                        <div class="timeline-comment-actions flex-shrink-0 d-flex flex-items-center">
+                                          <details class="details-overlay details-reset position-relative d-inline-block">
+                                            <summary data-dd-action-name="comment.open_menu" data-view-component="true" class="timeline-comment-action Link--secondary Button--link Button--medium Button" aria-haspopup="menu" role="button">
+                                              <span class="Button-content">
+                                                <span class="Button-label">
+                                                  <svg aria-label="Show options" role="img" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-kebab-horizontal"></svg>
+                                                </span>
+                                              </span>
+                                            </summary>
+                                            <details-menu class="dropdown-menu dropdown-menu-sw show-more-popover color-fg-default" style="width:185px" src="/fixture/deferred" preload="" role="menu">
+                                              <include-fragment data-nonce="" data-view-component="true" class="js-comment-header-actions-deferred-include-fragment">
+                                                <p class="text-center tmp-mt-3" data-hide-on-error="">
+                                                  <span data-view-component="true">
+                                                    <svg aria-label="Loading..." style="box-sizing: content-box; color: var(--color-icon-primary);" width="32" height="32" viewBox="0 0 16 16" fill="none" role="img" data-view-component="true" class="anim-rotate"></svg>
+                                                  </span>
+                                                </p>
+                                                <p class="ml-1 mb-2 mt-2" data-show-on-error="" hidden="">
+                                                  <svg aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-alert"></svg>
+                                                  Sorry, something went wrong.
+                                                </p>
+                                                <button type="button" class="dropdown-item btn-link js-comment-quote-reply" data-dd-action-name="comment.quote_reply" data-hotkey="r" role="menuitem">Quote reply</button>
+                                                <div data-show-on-forbidden-error="" hidden="">
+                                                  <div class="Box">
+                                                    <div class="blankslate-container">
+                                                      <div data-view-component="true" class="blankslate blankslate-spacious color-bg-default rounded-2">
+                                                        <h3 data-view-component="true" class="blankslate-heading">Uh oh!</h3>
+                                                        <p data-view-component="true" class="blankslate-description"></p>
+                                                        <p class="color-fg-muted my-2 mb-2 ws-normal">
+                                                          There was an error while loading.
+                                                          <a class="Link--inTextBlock" data-turbo="false" href="#" aria-label="Please reload this page">Please reload this page</a>
+                                                          .
+                                                        </p>
+                                                        <p></p>
+                                                      </div>
+                                                    </div>
+                                                  </div>
+                                                </div>
+                                              </include-fragment>
+                                            </details-menu>
+                                          </details>
+                                        </div>
+                                        <div class="d-none d-sm-flex"></div>
+                                      </div>
+                                    </div>
+                                    <div class="tmp-ml-5">
+                                      <div class="edit-comment-hide">
+                                        <div class="js-minimize-comment d-none" data-fixture-cut=""></div>
+                                        <task-lists disabled="" sortable="">
+                                          <div class="comment-body markdown-body js-comment-body soft-wrap user-select-contain d-block css-overflow-wrap-anywhere">
+                                            <p>Check the result before using it.</p>
+                                          </div>
+                                        </task-lists>
+                                        <template class="js-suggested-changes-template" data-comment-pending="true" data-outdated-comment="false" data-head-oid-is-loaded="true"></template>
+                                        <div class="form-group flex-auto warn m-0 color-fg-attention js-error-message-placeholder" hidden="">
+                                          <div class="position-relative warning m-0" style="max-width: inherit;">
+                                            <span class="js-error-message"></span>
+                                            <span class="text-bold btn-link js-refresh-after-suggestion">Refresh and try again.</span>
+                                          </div>
+                                        </div>
+                                      </div>
+                                    </div>
+                                    <form class="mt-2 js-comment-update" data-type="json" data-turbo="false" action="" accept-charset="UTF-8" method="post">
+                                      <input type="hidden" name="_method" value="" autocomplete="off">
+                                      <input type="hidden" name="authenticity_token" value="" autocomplete="off">
+                                      <include-fragment loading="lazy" src="/fixture/deferred" data-nonce="" data-view-component="true" class="previewable-comment-form js-comment-edit-form-deferred-include-fragment">
+                                        <p class="text-center tmp-mt-3" data-hide-on-error="">
+                                          <span data-view-component="true">
+                                            <svg aria-label="Loading..." style="box-sizing: content-box; color: var(--color-icon-primary);" width="32" height="32" viewBox="0 0 16 16" fill="none" role="img" data-view-component="true" class="anim-rotate"></svg>
+                                          </span>
+                                        </p>
+                                        <p class="ml-1 mb-2 mt-2" data-show-on-error="" hidden="">
+                                          <svg aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-alert"></svg>
+                                          Sorry, something went wrong.
+                                        </p>
+                                        <div data-show-on-forbidden-error="" hidden="">
+                                          <div class="Box">
+                                            <div class="blankslate-container">
+                                              <div data-view-component="true" class="blankslate blankslate-spacious color-bg-default rounded-2">
+                                                <h3 data-view-component="true" class="blankslate-heading">Uh oh!</h3>
+                                                <p data-view-component="true" class="blankslate-description"></p>
+                                                <p class="color-fg-muted my-2 mb-2 ws-normal">
+                                                  There was an error while loading.
+                                                  <a class="Link--inTextBlock" data-turbo="false" href="#" aria-label="Please reload this page">Please reload this page</a>
+                                                  .
+                                                </p>
+                                                <p></p>
+                                              </div>
+                                            </div>
+                                          </div>
+                                        </div>
+                                      </include-fragment>
+                                    </form>
+                                    <div class="tmp-ml-5 edit-comment-hide">
+                                      <div data-view-component="true" class="comment-reactions just-bottom js-reactions-container js-reaction-buttons-container social-reactions reactions-container d-flex" data-fixture-cut=""></div>
+                                    </div>
+                                  </div>
+                                </div>
+                                <div class="review-thread-reply border-bottom " data-fixture-cut=""></div>
+                              </div>
+                            </div>
+                          </div>
+                        </review-thread-collapsible>
+                      </turbo-frame>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </copilot-diff-entry>
+  </div>
+</div>
+<template id="fixture-menu-loaded">
+  <button data-telemetry-action="pull_requests.review.edit_comment" type="button" role="menuitem" class="dropdown-item btn-link js-comment-edit-button" aria-label="Edit comment">Edit</button>
+  <form class="width-full inline-form js-comment-delete" data-turbo="false" action="" accept-charset="UTF-8" method="post">
+    <input type="hidden" name="_method" value="" autocomplete="off">
+    <input type="hidden" name="authenticity_token" value="">
+    <input type="hidden" name="input[id]" value="">
+    <button data-telemetry-action="pull_requests.review.delete_comment" type="submit" role="menuitem" class="dropdown-item menu-item-danger btn-link" aria-label="Delete comment" data-confirm="Are you sure you want to delete this?">Delete</button>
+  </form>
+</template>
+<script>
+// TEST ONLY: a stand-in for GitHub's details-menu element and its deferred load (see the note at the top). Nothing here is GitHub's code.
+(function () {
+  const loaded = new WeakSet();
+  const items = (details) => Array.from(details.querySelectorAll('[role="menuitem"]')).filter((n) => !n.closest('include-fragment'));
+  const shut = (details) => { details.removeAttribute('open'); details.querySelector('summary').focus(); };
+  window.__fixture = { loads: 0, chosen: [] };
+  document.addEventListener('toggle', (e) => {
+    const details = e.target;
+    const menu = details.querySelector && details.querySelector(':scope > details-menu[src]');
+    const waiting = menu ? menu.querySelector('include-fragment') : null;
+    const store = document.getElementById('fixture-menu-loaded');
+    if (!waiting || !store || !details.open || loaded.has(details)) return;
+    loaded.add(details);
+    setTimeout(() => {
+      waiting.replaceWith(store.content.cloneNode(true));
+      const box = document.createElement('textarea');
+      box.name = 'pull_request_review_comment[body]';
+      box.value = window.__fixtureRaw || '';
+      details.closest('.js-comment').querySelector('form.js-comment-update include-fragment').replaceWith(box);
+      window.__fixture.loads++;
+    }, 120);
+  }, true);
+  document.addEventListener('click', (e) => {
+    const item = e.target.closest('details-menu [role="menuitem"]');
+    if (!item) return;
+    window.__fixture.chosen.push(item.textContent.trim());
+    shut(item.closest('details'));
+  });
+  document.addEventListener('keydown', (e) => {
+    const details = e.target.closest && e.target.closest('details[open]');
+    if (!details || !details.querySelector(':scope > details-menu')) return;
+    const all = items(details), at = all.indexOf(document.activeElement);
+    if (e.key === 'Escape') { shut(details); return; }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); all[(at + (e.key === 'ArrowDown' ? 1 : -1) + all.length) % all.length].focus(); return; }
+    if ((e.key === 'Enter' || e.key === ' ') && at >= 0) { e.preventDefault(); e.stopPropagation(); all[at].click(); }
+  });
+  document.addEventListener('submit', (e) => e.preventDefault(), true);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+/* The labels this extension adds beside GitHub's Pending label are copies of that label and take GitHub's own styles. A page
+   with no Pending label to copy (an older classic page) gets this plain one. Everything under a comment is styled inside its
+   shadow root, in content/under.js. */
+.prr-label-plain {
+  display: inline-block; margin-left: 4px; padding: 0 7px; border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: 2em;
+  font-size: 12px; font-weight: 500; line-height: 18px; color: var(--fgColor-muted, #59636e); white-space: nowrap;
+}
+.prr-under { display: block; }
+/* `code` in a line of text this extension draws on the page itself (the reviewer row) */
+.prr-code { padding: .2em .4em; font: 85% ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; background: var(--bgColor-neutral-muted, #818b981f); border-radius: 6px; }
+
+.prr-notice {
+  position: fixed; right: 16px; bottom: 16px; z-index: 100; max-width: 420px; padding: 8px 16px; border: 1px solid var(--borderColor-attention-emphasis, #9a6700); border-radius: 6px;
+  background: var(--bgColor-attention-muted, #fff8c5); color: var(--fgColor-default, #1f2328); font: 14px/1.5 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; box-shadow: var(--shadow-floating-small, 0 6px 12px -3px #25292e29);
+}

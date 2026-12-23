@@ -1,0 +1,30 @@
+// The one helper that says which side to update when the helper and the extension speak different contract versions.
+'use strict';
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const ROOT = path.join(__dirname, '..', '..', 'extension');
+const sandbox = { self: {} };
+vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'lib', 'protocol.js'), 'utf8'), sandbox);
+const CONTRACT = sandbox.self.PRR_CONTRACT;
+const words = CONTRACT.protocolWords;
+const seen = (helper, ext) => ({ state: 'protocol', detail: 'The helper speaks contract ' + helper + ', this extension speaks ' + ext + '.' });
+
+test('every mismatch says one thing: run ./install, then press Reload', () => {
+  for (const reply of [seen(3, 2), seen(1, 2), {}, null, { detail: 'anything' }]) assert.equal(words(reply), 'The extension and its helper are different versions. Run ./install in the extension folder, then press Reload.');
+});
+
+test('no surface still says Update both', () => {
+  for (const f of ['sw.js', 'options/options.js', 'panel/panel.js', 'ui/reviewer-state.js', 'content/actions.js', 'content/reviewers.js']) {
+    assert.doesNotMatch(fs.readFileSync(path.join(ROOT, f), 'utf8'), /Update both/, f);
+  }
+});
+
+test('the contract is version 2 and names no removed request', () => {
+  assert.equal(CONTRACT.version, 2);
+  const ops = Object.values(CONTRACT.op);
+  for (const gone of ['delete_kind', 'since', 'decisions']) assert.equal(ops.includes(gone), false, gone);
+});

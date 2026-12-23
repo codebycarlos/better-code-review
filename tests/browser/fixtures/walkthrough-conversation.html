@@ -1,0 +1,32 @@
+<!doctype html>
+<!-- Synthetic classic Conversation page. Invented text the diagnostics must never print: SECRET-DESC-TEXT, secretperson. -->
+<html lang="en" data-color-mode="dark">
+<head><meta charset="utf-8"><title>Synthetic conversation page</title><meta name="user-login" content="secretperson"></head>
+<body>
+<nav class="tabnav-tabs d-flex" aria-label="Pull request tabs">
+  <a class="tabnav-tab selected" href="/acme/widgets/pull/42">Conversation <span class="Counter">3</span></a>
+  <a class="tabnav-tab" href="/acme/widgets/pull/42/commits">Commits</a>
+  <a class="tabnav-tab" href="/acme/widgets/pull/42/checks">Checks</a>
+  <a class="tabnav-tab" href="/acme/widgets/pull/42/files">Files changed</a>
+</nav>
+<div id="repo-content-pjax-container">
+  <div class="js-discussion">
+    <div class="timeline-comment js-comment-container" id="issue-1234567">
+      <div class="comment-body markdown-body js-comment-body"><p>SECRET-DESC-TEXT</p></div>
+    </div>
+  </div>
+  <div class="js-discussion">
+    <div class="timeline-comment js-comment-container" id="issuecomment-1"><div class="comment-body markdown-body"><p>A later comment.</p>
+      <a href="/acme/widgets/pull/42/commits/cccccccccccccccccccccccccccccccccccccccc">last commit</a></div></div>
+  </div>
+  <div id="partial-discussion-sidebar">
+    <div class="discussion-sidebar-item">
+      <details class="js-reviewer-menu"><summary><span class="discussion-sidebar-heading">Reviewers</span></summary></details>
+      <span class="js-reviewer-list"><a href="/secretperson" aria-label="secretperson">secretperson</a></span>
+    </div>
+    <div class="discussion-sidebar-item"><span class="discussion-sidebar-heading">Assignees</span></div>
+  </div>
+  <details id="review-changes-modal" class="js-reviews-container"><summary>Submit review <span class="Counter">1</span></summary></details>
+</div>
+</body>
+</html>

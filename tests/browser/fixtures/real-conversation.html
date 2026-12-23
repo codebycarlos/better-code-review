@@ -1,0 +1,118 @@
+<!doctype html>
+<!-- The Conversation tab of a pull request, in the structure GitHub draws signed in on the normal layout, which is the classic page
+     and not the Overview feature preview (captured December 2026 from a real pull request, then sanitised: the class names, ids' form,
+     roles and labels are GitHub's; every name and text is invented). It holds, in page order: the description (div#pullrequest-<n>
+     inside div#issue-<n>), a later comment, a pending review with one review comment, and the sidebar's Reviewers block: the form with
+     the menu and the suggested reviewers, a notice, and "Still in progress?". The tab strip is the stand-in the other fixtures use and
+     is not from the capture. The style block stands in for GitHub's stylesheet.
+     Invented text the diagnostics must never print: SECRET-DESC-TEXT, SECRET-REVIEW-TEXT, secretperson. -->
+<html lang="en" data-color-mode="dark">
+<head><meta charset="utf-8"><title>Conversation, sanitised copy of the real structure</title><meta name="user-login" content="secretperson">
+<style>
+  body { margin: 0; font: 14px/1.5 -apple-system, "Segoe UI", sans-serif; }
+  [hidden] { display: none !important; }
+  .prc-PageLayout-Content-xWL-A { display: grid; grid-template-columns: 840px 296px; gap: 24px; padding: 16px 32px; }
+  .TimelineItem { display: flex; position: relative; padding: 16px 0; margin-left: 16px; }
+  .TimelineItem-body { flex: auto; min-width: 0; }
+  .TimelineItem-avatar { position: absolute; left: -72px; width: 40px; height: 40px; }
+  .timeline-comment { border: 1px solid #3d444d; border-radius: 6px; }
+  .tmp-ml-n3 { margin-left: -16px; }
+  .timeline-comment-header { padding: 8px 16px; border-bottom: 1px solid #3d444d; }
+  .comment-body { padding: 16px; }
+  .d-flex { display: flex; } .py-2 { padding: 8px 0; } .mr-1 { margin-right: 4px; } .mb-2 { margin-bottom: 8px; } .flex-1 { flex: 1; }
+  .discussion-sidebar-item { padding: 16px 0; font-size: 12px; border-bottom: 1px solid #3d444d; }
+</style></head>
+<body>
+<nav class="tabnav-tabs d-flex" aria-label="Pull request tabs">
+  <a class="tabnav-tab selected" href="/acme/widgets/pull/42">Conversation <span class="Counter">2</span></a>
+  <a class="tabnav-tab" href="/acme/widgets/pull/42/commits">Commits</a>
+  <a class="tabnav-tab" href="/acme/widgets/pull/42/checks">Checks</a>
+  <a class="tabnav-tab" href="/acme/widgets/pull/42/files">Files changed</a>
+</nav>
+<div class="prc-PageLayout-Content-xWL-A">
+  <div class="pull-discussion-timeline js-pull-discussion-timeline js-quote-selection-container js-review-state-classes">
+    <div class="js-discussion ml-0 pl-0 tmp-ml-md-6 tmp-pl-md-3 js-socket-channel">
+      <rails-partial class="d-contents__KzrRnz">
+        <div class="TimelineItem TimelineItem--condensed pt-0 js-comment-container js-socket-channel js-updatable-content">
+          <a class="TimelineItem-avatar circle d-md-block d-none" href="/someone"></a>
+          <div id="issue-1234567" class="timeline-comment-group js-minimizable-comment-group js-targetable-element TimelineItem-body my-0">
+            <div id="pullrequest-7654321" class="timeline-comment-group js-minimizable-comment-group js-targetable-element my-0 comment previewable-edit js-task-list-container js-comment editable-comment timeline-comment--caret reorderable-task-lists timeline-comment tmp-ml-n3 unminimized-comment">
+              <div class="timeline-comment-header clearfix d-flex flex-row flex-items-start"><h3 class="f5 text-normal"><strong>someone</strong> commented</h3><div class="timeline-comment-actions"></div></div>
+              <div><task-lists><div class="comment-body markdown-body js-comment-body soft-wrap user-select-contain d-block"><p>SECRET-DESC-TEXT</p></div></task-lists></div>
+              <form id="issue-1234567-edit-form" class="js-comment-update" hidden><textarea name="pull_request[body]" aria-label="Comment body"></textarea></form>
+              <div class="pr-review-reactions"><div class="comment-reactions"></div></div>
+            </div>
+          </div>
+        </div>
+      </rails-partial>
+      <rails-partial class="d-contents__KzrRnz">
+        <div id="js-timeline-progressive-loader"></div>
+        <div class="js-timeline-item js-timeline-progressive-focus-container">
+          <div class="TimelineItem js-comment-container">
+            <div id="issuecomment-1" class="timeline-comment-group js-minimizable-comment-group js-targetable-element TimelineItem-body">
+              <div class="timeline-comment unminimized-comment comment previewable-edit js-task-list-container js-comment timeline-comment--caret reorderable-task-lists">
+                <div class="timeline-comment-header clearfix d-flex"><h3 class="f5 text-normal"><strong>a-bot</strong> commented</h3></div>
+                <div class="edit-comment-hide"><task-lists><div class="comment-body markdown-body js-comment-body soft-wrap user-select-contain d-block"><p>A later comment.</p>
+                  <a href="/acme/widgets/pull/42/commits/cccccccccccccccccccccccccccccccccccccccc">last commit</a></div></task-lists></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="js-timeline-item js-timeline-progressive-focus-container">
+          <div class="is-pending">
+            <div id="pullrequestreview-99" class="js-comment js-updatable-content js-socket-channel js-targetable-element js-minimize-container">
+              <div class="TimelineItem">
+                <div class="TimelineItem-body">
+                  <turbo-frame id="review-thread-or-comment-id-77">
+                    <review-thread-collapsible class="review-thread-component js-comment-container js-resolvable-timeline-thread-container open">
+                      <div>
+                        <div class="js-inline-comments-container">
+                          <div class="js-line-comments js-suggested-changes-container js-suggested-changes-contents js-quote-selection-container">
+                            <div class="js-comments-holder">
+                              <div id="discussion_r55" class="timeline-comment-group js-minimizable-comment-group js-targetable-element comment previewable-edit js-task-list-container js-comment review-comment js-minimize-container js-pending-review-comment current-user unminimized-comment">
+                                <div class="edit-comment-hide"><task-lists><div class="comment-body markdown-body js-comment-body soft-wrap user-select-contain css-overflow-wrap-anywhere"><p>SECRET-REVIEW-TEXT</p></div></task-lists></div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </review-thread-collapsible>
+                  </turbo-frame>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </rails-partial>
+    </div>
+  </div>
+  <div id="partial-discussion-sidebar" class="js-socket-channel js-updatable-content">
+    <div class="discussion-sidebar-item sidebar-assignee js-discussion-sidebar-item position-relative js-socket-channel js-updatable-content">
+      <form id="pull-request-reviewers-form-1234567" class="js-issue-sidebar-form" aria-label="Select reviewers">
+        <input type="hidden" name="partial_last_updated" id="partial_last_updated" class="form-control">
+        <div class="js-large-teams-check-warning-container"></div>
+        <details id="reviewers-select-menu" class="details-reset details-overlay select-menu hx_rsm">
+          <summary class="text-bold discussion-sidebar-heading discussion-sidebar-toggle hx_rsm-trigger" role="button" aria-haspopup="menu">Reviewers</summary>
+          <details-menu class="js-discussion-sidebar-menu select-menu-modal position-absolute right-0 hx_rsm-modal"><div class="select-menu-header rounded-top-2"><span class="select-menu-title">Request up to 15 reviewers</span></div></details-menu>
+        </details>
+        <span class="css-truncate">
+          <p class="color-fg-muted">Suggestions</p>
+          <div class="d-flex flex-items-center mb-2 position-relative">
+            <span class="d-flex min-width-0 js-hovercard-left flex-1"><a class="assignee Link--primary width-fit" href="/secretperson"><span class="css-overflow-wrap-anywhere width-fit v-align-middle">secretperson</span></a></span>
+            <div class="position-relative flex-shrink-0"><button id="suggested-reviewer-1" class="js-suggested-reviewer Button--link Button--medium Button" type="button" name="suggested_reviewer_id"><span class="Button-content"><span class="Button-label">Request</span></span></button></div>
+          </div>
+        </span>
+      </form>
+      <div class="discussion-sidebar-item js-notice">
+        <div class="rounded-2 tmp-p-3 border position-relative"><span class="Label Label--accent">An offer</span><div class="f4 text-bold">An invented notice</div></div>
+      </div>
+      <div class="py-2 d-flex">
+        <span class="mr-1">Still in progress?</span>
+        <details class="details-reset details-overlay details-overlay-dark d-inline"><summary class="btn-link Link--muted Link--inTextBlock" role="button">Convert to draft</summary></details>
+      </div>
+    </div>
+    <div class="discussion-sidebar-item sidebar-assignee js-discussion-sidebar-item"><div class="discussion-sidebar-heading text-bold">Assignees</div></div>
+  </div>
+</div>
+</body>
+</html>

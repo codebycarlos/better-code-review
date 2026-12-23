@@ -1,0 +1,116 @@
+{
+  "manifest_version": 3,
+  "name": "Review pull requests",
+  "version": "0.1.0",
+  "description": "Marks the pending review comments that hold saved AI review findings and adds actions to their three-dot menu. Posts nothing.",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png"
+    },
+    "default_title": "Review pull requests",
+    "default_popup": "popup/popup.html"
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAsVMcLWli4TAWqfBUoZZjupfK3Vp+npV8rHlUGaop7u6An6znx8blUzO1i6cgVmI410BORbNKKZ4PyVtoUSGx+ki4+qIEsxuBq1GXhQ+Yihr8+xLS0ASgsaKN9KkrBgqV6qSRbvx4YMv9qONP/hl/iyM8Sub2SeECXP0wQ1Tp1eqvMpaIJPCh4Q9qncAghKHqfP2JCjI3HBI8c0bbta/6AQY0qpZbioGtor+HOHHD0lnodTheR5wRbNbOIyYXFF6/62l7rnFGxRuyyFjQ+DJZ2MaBVliN3of3kM7WpC1nmi9QjGZUi73h/KIAWQv1NbGZRVoEoJAOPGScDWI6vrIeWwIDAQAB",
+  "permissions": [
+    "nativeMessaging",
+    "sidePanel",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://github.com/*"
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'; base-uri 'none'"
+  },
+  "options_ui": {
+    "page": "options/options.html",
+    "open_in_tab": true
+  },
+  "side_panel": {
+    "default_path": "panel/panel.html"
+  },
+  "commands": {
+    "open-side-panel": {
+      "suggested_key": { "default": "Alt+Shift+R" },
+      "description": "Open the review side panel"
+    }
+  },
+  "background": {
+    "service_worker": "sw.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://github.com/*"
+      ],
+      "js": [
+        "lib/switch.js",
+        "lib/protocol.js",
+        "lib/settings.js",
+        "lib/render.js",
+        "ui/chip.js",
+        "ui/summary.js",
+        "ui/checked.js",
+        "ui/details.js",
+        "ui/reviewer-state.js",
+        "ui/confirm.js",
+        "ui/errors.js",
+        "ui/reason.js",
+        "ui/reviewer-row.js",
+        "ui/walkthrough.js",
+        "ui/bar.js",
+        "ui/addressed.js",
+        "content/anchors/page.js",
+        "lib/off.js",
+        "content/anchors/comments.js",
+        "content/anchors/submit.js",
+        "content/anchors/reviewers.js",
+        "content/anchors/checks.js",
+        "content/anchors/files.js",
+        "content/anchors/hunks.js",
+        "content/anchors/description.js",
+        "content/anchors/tabs.js",
+        "content/anchors/layout.js",
+        "lib/loop.js",
+        "content/anchors/bar.js",
+        "content/under.js",
+        "content/decorate.js",
+        "content/actions.js",
+        "content/menu.js",
+        "content/addressed.js",
+        "content/checks.js",
+        "content/check-notes.js",
+        "content/diagnostics.js",
+        "content/reading.js",
+        "content/files.js",
+        "content/reviewers.js",
+        "content/selfcheck.js",
+        "content/submit.js",
+        "content/bar.js",
+        "content/walkthrough.js",
+        "content/main.js"
+      ],
+      "css": [
+        "content/overlay.css"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://github.com/*"
+      ],
+      "js": [
+        "lib/switch.js"
+      ],
+      "run_at": "document_start"
+    }
+  ]
+}

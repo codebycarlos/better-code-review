@@ -1,0 +1,163 @@
+"""Starting and stopping an AI review: start_review and cancel_review.
+
+The reviewer is the `review` list of ~/.config/ai-pr-review/commands.json, run with no shell. {pr}, {file} and {since}
+are replaced inside its arguments, and nothing else in it is read. With no usable list, nothing starts. A GitHub tab names the pull request only; the service worker adds the prompt.
+"""
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+
+from ops import HostError, SHA, clones, read_json, review_store, runner
+
+CALLERS = {"start_review": ("github", "extension"), "cancel_review": ("github", "extension")}
+MAX_AT_ONCE = 3
+PROMPT_MAX = 12000
+PLACEHOLDER = re.compile(r"\{(pr|file|since)\}")
+NAME = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9._-]{0,99}$")
+EXTRA_PATH = ("~/.local/bin", "/opt/homebrew/bin", "/usr/local/bin")
+
+
+def search_path():
+    """PATH with the usual install places added. Chrome starts the helper with a short PATH."""
+    have = [p for p in os.environ.get("PATH", "").split(os.pathsep) if p]
+    return os.pathsep.join(have + [p for p in map(os.path.expanduser, EXTRA_PATH) if p not in have])
+
+
+def commands():
+    """(state, review command): state is ok, missing or broken."""
+    path = os.path.expanduser("~/.config/ai-pr-review/commands.json")
+    if not os.path.exists(path):
+        return "missing", None
+    data = read_json(path)
+    found = data.get("review") if isinstance(data, dict) else None
+    if not isinstance(found, list) or not found or not all(isinstance(a, str) and "\0" not in a for a in found) or not found[0]:
+        return "broken", None
+    return "ok", found
+
+
+def filled(command, pr, file, since):
+    """The command with {pr}, {file} and {since} replaced. With no since commit, an argument holding {since} is dropped."""
+    values = {"pr": pr, "file": file, "since": since}
+    return [PLACEHOLDER.sub(lambda m: values[m.group(1)], arg) for arg in command if since or "{since}" not in arg]
+
+
+def allowed(msg, op):
+    if not isinstance(msg, dict) or msg.get("caller") not in CALLERS[op]:
+        raise HostError("not-allowed", "%s is not open to this caller." % op)
+
+
+def target(msg):
+    owner, repo, pr = (str(msg.get(k, "")) for k in ("owner", "repo", "pr"))
+    if not NAME.fullmatch(owner) or not NAME.fullmatch(repo) or not (pr.isascii() and pr.isdigit() and 0 < len(pr) <= 9 and int(pr)):
+        raise HostError("bad-message", "owner, repo and pr are needed")
+    return owner, repo, int(pr), "%s-%s-%d" % (owner, repo, int(pr))
+
+
+def folder():
+    return str(review_store().state_folder() / "runs")
+
+
+def record_path(stem):
+    return os.path.join(folder(), stem.lower() + ".json")
+
+
+def read_record(stem):
+    data = read_json(record_path(stem))
+    return data if isinstance(data, dict) else None
+
+
+def alive(record):
+    pid = record.get("pid")
+    return record.get("state") == "running" and isinstance(pid, int) and pid > 1 and runner.living(pid)
+
+
+def running_count():
+    try:
+        names = os.listdir(folder())
+    except OSError:
+        return 0
+    return sum(1 for n in names if n.endswith(".json") and not n.startswith(".") and alive(read_json(os.path.join(folder(), n)) or {}))
+
+
+def refused(reason, message=""):
+    return {"started": False, "reason": reason, "message": message}
+
+
+def start_review(msg):
+    allowed(msg, "start_review")
+    owner, repo, pr, stem = target(msg)
+    prompt = msg.get("prompt")
+    if not isinstance(prompt, str) or not prompt.strip() or len(prompt) > PROMPT_MAX or "\0" in prompt or prompt.startswith("/"):
+        raise HostError("bad-message", "the prompt is not usable")
+    state, command = commands()
+    if state != "ok":
+        return refused("no-command", "No AI reviewer is set up. See Preferences.")
+    if not shutil.which(os.path.expanduser(command[0]), path=search_path()):
+        return refused("moved", "The AI reviewer has moved or was removed. Install it again.")
+    old = read_record(stem)
+    if old and alive(old):
+        return refused("busy-pr")
+    if running_count() >= MAX_AT_ONCE:
+        return refused("busy-total")
+    code_folder = msg.get("code_folder") if isinstance(msg.get("code_folder"), str) else ""
+    clone = clones().checkout((), owner, repo, "", code_folder)
+    if clone is None:
+        return refused("no-clone", clones().missing_words(owner, repo))
+    reviews = str(review_store().reviews_folder())
+    os.makedirs(reviews, exist_ok=True)
+    os.makedirs(folder(), exist_ok=True)
+    name = "%s-%s" % (stem, time.strftime("%Y%m%d-%H%M%S", time.gmtime()))
+    name = name[-120:].lstrip(".-")
+    env = {"AI_PR_REVIEW_PR": "https://github.com/%s/%s/pull/%d" % (owner, repo, pr),
+           "AI_PR_REVIEW_FILE": os.path.join(reviews, name + ".json"),
+           "PATH": search_path()}
+    since = since_of(owner, repo, pr)
+    if since:
+        env["AI_PR_REVIEW_SINCE"] = since
+    command = filled([os.path.expanduser(command[0])] + command[1:], env["AI_PR_REVIEW_PR"], env["AI_PR_REVIEW_FILE"], since)
+    record = {"owner": owner, "repo": repo, "pr": pr, "name": name, "command": command, "cwd": clone, "env": env,
+              "prompt": prompt, "state": "running", "started_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+    path = record_path(stem)
+    prompt_file = path[:-5] + ".prompt"
+    with open(prompt_file, "w", encoding="utf-8") as f:
+        f.write(prompt)
+    # The runner waits for its pid to be in the record before it reads it.
+    proc = subprocess.Popen([sys.executable, "-I", "-c",
+                             "import runpy,sys,time;sys.stdin.read();sys.argv=sys.argv[1:];runpy.run_path(sys.argv[0],run_name='__main__')",
+                             runner.__file__, path, prompt_file],
+                            stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    runner.write(path, dict(record, pid=proc.pid))
+    proc.stdin.close()
+    return {"started": True}
+
+
+def since_of(owner, repo, pr):
+    """The commit of the newest finished review, when the pull request has moved past it (Review new commits)."""
+    done = [r for r in review_store().list_reviews("%s/%s" % (owner, repo), pr) if r["state"] == "done"]
+    if not done:
+        return ""
+    try:
+        head = subprocess.run(["gh", "pr", "view", str(pr), "-R", "%s/%s" % (owner, repo), "--json", "headRefOid", "--jq", ".headRefOid"],
+                              capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=20).stdout.strip()
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    old = done[0]["head_sha"]
+    return old if SHA.fullmatch(head) and head != old else ""
+
+
+def cancel_review(msg):
+    allowed(msg, "cancel_review")
+    stem = target(msg)[3]
+    record = read_record(stem)
+    if not record or not alive(record):
+        return {"cancelled": False, "reason": "not-running"}
+    pids = [record["pid"]] + runner.descendants(record["pid"])
+    runner.write(record_path(stem), dict(record, state="cancelled", finished_at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())))
+    runner.stop(pids)
+    return {"cancelled": True}
+
+
+OPS = {"start_review": start_review, "cancel_review": cancel_review}

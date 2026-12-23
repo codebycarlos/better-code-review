@@ -1,0 +1,190 @@
+// The preferences page against the real helper code (helper/host.py, run by python3 for each message) in a temporary HOME:
+// the AI review prompt and each of its messages, each state of the Conventions section, and the reviewer setup help.
+// Nothing reaches GitHub or a model. PRR_SHOTS: a folder for light and dark screenshots.
+'use strict';
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const tmp = require('./tmp.js');
+const { execFileSync } = require('node:child_process');
+const H = require('./harness');
+
+const SHOTS = String(process.env.PRR_SHOTS ?? '');
+const SCRIPTS = path.join(H.EXT, '..', 'helper');
+const URL = 'chrome-extension://' + H.extensionId() + '/options/options.html';
+const RUN = 'import sys, json; sys.path.insert(0, sys.argv[1]); import ext_host; print(json.dumps(ext_host.answer(json.loads(sys.stdin.read()))))';
+const AXE = String(process.env.PRR_AXE ?? path.join(__dirname, '..', '..', 'extension', 'node_modules', 'axe-core', 'axe.min.js'));
+const skip = H.skip || (fs.existsSync(AXE) ? false : 'axe-core is not installed');
+
+function sandbox() {
+  const dir = tmp.mk('prr-opt-');
+  const reviews = path.join(dir, '.local', 'share', 'ai-pr-review', 'reviews');
+  fs.mkdirSync(reviews, { recursive: true });
+  const env = { PATH: '/usr/bin:/bin', HOME: dir };
+  const host = (msg) => JSON.parse(execFileSync('python3', ['-I', '-c', RUN, SCRIPTS], { input: JSON.stringify(msg), env }).toString());
+  const review = (name, repo, daysAgo, conventions) => fs.writeFileSync(path.join(reviews, name + '.json'), JSON.stringify({ format: 1, id: name,
+    pr: 'https://github.com/' + repo + '/pull/1', head_sha: 'a'.repeat(40), created_at: new Date(Date.now() - daysAgo * 86400000).toISOString().slice(0, 19) + 'Z',
+    state: 'done', findings: [], conventions }));
+  const commands = (text) => {
+    fs.mkdirSync(path.join(dir, '.config', 'ai-pr-review'), { recursive: true });
+    fs.writeFileSync(path.join(dir, '.config', 'ai-pr-review', 'commands.json'), text);
+  };
+  return { host, review, commands };
+}
+
+async function openOptions(ctx, sb) {
+  const page = await ctx.newPage();
+  await page.exposeFunction('prrHost', (msg) => sb.host(msg));
+  await page.addInitScript(() => { chrome.runtime.sendNativeMessage = (name, msg, cb) => { window.prrHost(msg).then((r) => cb(r)); }; });
+  await page.goto(URL);
+  await page.waitForFunction(() => document.documentElement.dataset.ready === 'true' && document.querySelector('#conventions li'));
+  return page;
+}
+
+const toggle = (page, key) => page.click('[aria-controls="panel-' + key + '"]');
+
+async function axe(page) {
+  await page.evaluate(fs.readFileSync(AXE, 'utf8'));
+  const found = await page.evaluate(async () => (await window.axe.run(document)).violations.map((v) => v.id + ' ' + v.nodes.map((n) => n.target.join(' ')).join(', ')));
+  assert.deepEqual(found, []);
+}
+
+async function shot(page, name, selector) {
+  if (!SHOTS) return;
+  fs.mkdirSync(SHOTS, { recursive: true });
+  const file = path.join(SHOTS, name + '.png');
+  if (selector) await page.locator(selector).screenshot({ path: file });
+  else await page.screenshot({ path: file, fullPage: true });
+}
+
+test('the AI review prompt: each message, the preview, save, reset and the saved value', { skip }, async () => {
+  const sb = sandbox();
+  const ctx = await H.launch('light');
+  try {
+    const page = await openOptions(ctx, sb);
+    const head = page.locator('[aria-controls="panel-prompt"]');
+    assert.equal(await head.getAttribute('aria-expanded'), 'false');
+    await head.press('Enter');
+    assert.equal(await head.getAttribute('aria-expanded'), 'true');
+    assert.equal(await head.evaluate((n) => n === document.activeElement), true, 'focus stays on the row');
+    const box = page.locator('#prompt');
+    const error = page.locator('#prompt-error');
+    const saved = page.locator('#prompt-saved');
+    assert.equal(await box.inputValue(), 'Please do a PR review of {{pr_url}}');
+    const says = async (text, words) => { await box.fill(text); assert.equal(await error.innerText(), words); };
+    await says('  ', 'The prompt is empty. Write one, or select Reset to default.');
+    const missing = 'Add {{pr_url}}, so the reviewer knows which pull request to review. Select Insert PR link.';
+    await says('Review it', missing);
+    await says('Review {pr_url}', missing + ' {pr_url} needs two braces on each side.');
+    for (const name of ['pr_ulr', 'PR_URL']) {
+      await says('{{pr_url}} {{' + name + '}}', '{{' + name + '}} is not a placeholder. The only one is {{pr_url}}. To send it as plain text, write \\{{' + name + '}}.');
+    }
+    await says('{{pr_url}}' + 'a'.repeat(3993), 'The prompt is too long by 3 characters. Shorten it, then save.');
+    await says('/review {{pr_url}}', 'The prompt cannot start with /. Start with a word.');
+    await says('{{pr_url}} \u0007', 'The prompt has a hidden character that cannot be sent. Retype that part.');
+    await page.click('#prompt-save');
+    assert.equal(await saved.innerText(), '', 'a prompt with a problem is not saved');
+
+    await box.fill('Review {{pr_url}} then {{ pr_url }} \\{{title}} { "a": 1 } ${{ a.b }}');
+    const url = 'https://github.com/owner/repo/pull/123';
+    assert.equal(await page.locator('#preview').innerText(), 'Review ' + url + ' then ' + url + ' {{title}} { "a": 1 } ${{ a.b }}');
+    await page.click('#prompt-save');
+    await page.waitForFunction(() => document.getElementById('prompt-saved').textContent === 'Saved.');
+    await page.click('#reset');
+    assert.equal(await saved.innerText(), 'Default text restored. Select Save to use it.');
+    const stored = () => page.evaluate(() => new Promise((r) => chrome.storage.local.get('prr.settings', (got) => r(got['prr.settings']))));
+    assert.match((await stored()).prompt, /^Review /, 'Reset does not save');
+    await box.fill('');
+    await page.click('#insert');
+    assert.equal(await box.inputValue(), '{{pr_url}}');
+    assert.equal(await page.locator('#count').innerText(), '10 / 4,000');
+
+    const real = sb.host;
+    sb.host = (msg) => (msg.op === 'conventions' ? Object.assign(real(msg), { running: 1 }) : real(msg));
+    const second = await openOptions(ctx, sb);
+    await toggle(second, 'prompt');
+    await second.fill('#prompt', 'Look at {{pr_url}}');
+    await second.click('#prompt-save');
+    await second.waitForFunction(() => document.getElementById('prompt-saved').textContent === 'Saved. An AI review is running and keeps the old prompt. The next one uses this.');
+
+    await toggle(second, 'editor');
+    await second.fill('#editor', 'code');
+    await second.click('#editor-save');
+    await second.waitForFunction(() => document.getElementById('value-editor').textContent === 'Open in VS Code');
+    await toggle(second, 'folder');
+    await second.fill('#code_folder', '~/Projects');
+    await second.click('#folder-save');
+    await second.waitForFunction(() => document.getElementById('value-folder').textContent === '~/Projects');
+    assert.deepEqual(await stored(), { prompt: 'Look at {{pr_url}}', editor: 'code', code_folder: '~/Projects' });
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('Conventions: each state, newest first, five at most; setup help for a missing and a broken commands file', { skip }, async () => {
+  const sb = sandbox();
+  const ctx = await H.launch('light');
+  try {
+    let page = await openOptions(ctx, sb);
+    assert.match(await page.locator('#value-helper').innerText(), /^(Working|Needs attention), version /);
+    assert.equal(await page.locator('#value-conventions').innerText(), 'No AI review yet');
+    await toggle(page, 'conventions');
+    assert.equal(await page.locator('#conventions li').innerText(), 'Run an AI review to see if your reviewer finds any');
+    assert.equal(await page.locator('#setup').isVisible(), true);
+    assert.match(await page.locator('#setup-why').innerText(), /^No AI reviewer is set up/);
+    sb.commands('{');
+    await page.click('#recheck');
+    await page.waitForFunction(() => /cannot be read/.test(document.getElementById('setup-why').textContent));
+    sb.commands('{"review": ["true"]}');
+    sb.review('counted', 'acme/app', 2, { state: 'used', count: 42 });
+    sb.review('older', 'acme/app', 9, { state: 'none' });
+    sb.review('uncounted', 'acme/web', 3, { state: 'used' });
+    sb.review('none', 'acme/site', 4, { state: 'none' });
+    sb.review('unloaded', 'acme/docs', 5, { state: 'not_loaded', note: 'docs/tests.md could not be read.' });
+    sb.review('one', 'acme/one', 6, { state: 'used', count: 1 });
+    sb.review('sixth', 'acme/six', 7, { state: 'none' });
+    await page.close();
+    page = await openOptions(ctx, sb);
+    assert.equal(await page.locator('#setup').isHidden(), true);
+    assert.equal(await page.locator('#value-conventions').innerText(), 'acme/app: 42 conventions checked, 2 days ago');
+    await toggle(page, 'conventions');
+    const lines = (await page.locator('#conventions li').allInnerTexts()).map((t) => t.replace(/\s*\n\s*/g, ' | '));
+    assert.deepEqual(lines, ['acme/app | 42 conventions checked, 2 days ago', 'acme/web | Conventions checked, 3 days ago', 'acme/site | None set up. AI reviews still work',
+      'acme/docs | Set up, but the last review could not read them | docs/tests.md could not be read.', 'acme/one | 1 convention checked, 6 days ago']);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('the conventions guide the button opens is in this repository', () => {
+  assert.ok(fs.existsSync(path.join(H.EXT, '..', 'docs', 'guides', 'conventions.md')));
+});
+
+test('preferences pass axe in light and dark', { skip }, async () => {
+  for (const scheme of ['light', 'dark']) {
+    const sb = sandbox();
+    sb.review('counted', 'acme/app', 2, { state: 'used', count: 42 });
+    sb.review('none', 'acme/site', 4, { state: 'none' });
+    const ctx = await H.launch(scheme);
+    try {
+      const page = await openOptions(ctx, sb);
+      await axe(page);
+      await shot(page, 'preferences-' + scheme);
+      await toggle(page, 'conventions');
+      await axe(page);
+      await shot(page, 'conventions-open-' + scheme);
+      await toggle(page, 'prompt');
+      await page.fill('#prompt', 'Review {pr_url}');
+      await axe(page);
+      const popup = await ctx.newPage();
+      await popup.goto('chrome-extension://' + H.extensionId() + '/popup/popup.html');
+      await popup.setViewportSize({ width: 360, height: 420 });
+      await popup.waitForTimeout(800);
+      await shot(popup, 'popup-' + scheme);
+    } finally {
+      await ctx.close();
+    }
+  }
+});

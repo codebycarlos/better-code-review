@@ -1,0 +1,51 @@
+// The extension's own settings, in chrome.storage.local, and the AI review prompt: its check and how it is filled in.
+(function (root) {
+  'use strict';
+  const KEY = 'prr.settings';
+  const PROMPT = 'Please do a PR review of {{pr_url}}';
+  const LIMIT = 4000;
+  // A placeholder, or the same text after a backslash, which is sent as written without it.
+  const TOKEN = /(\\?)\{\{ *([A-Za-z0-9_-]+) *\}\}/g;
+
+  function error(prompt) {
+    const text = String(prompt ?? '');
+    if (!text.trim()) return 'The prompt is empty. Write one, or select Reset to default.';
+    if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(text)) return 'The prompt has a hidden character that cannot be sent. Retype that part.';
+    const names = [...text.matchAll(TOKEN)].filter((m) => !m[1]).map((m) => m[2]);
+    const unknown = names.find((name) => name !== 'pr_url');
+    if (unknown) return '{{' + unknown + '}} is not a placeholder. The only one is {{pr_url}}. To send it as plain text, write \\{{' + unknown + '}}.';
+    if (!names.length) {
+      const single = /(^|[^{\\$]){pr_url}(?!})/.test(text) ? ' {pr_url} needs two braces on each side.' : '';
+      return 'Add {{pr_url}}, so the reviewer knows which pull request to review. Select Insert PR link.' + single;
+    }
+    if (text.length > LIMIT) return 'The prompt is too long by ' + (text.length - LIMIT) + ' characters. Shorten it, then save.';
+    if (text.trimStart().startsWith('/')) return 'The prompt cannot start with /. Start with a word.';
+    return '';
+  }
+
+  // All placeholders in one pass, so nothing in the address is read again.
+  function render(prompt, url) {
+    return String(prompt).replace(TOKEN, (whole, escaped, name) => (escaped ? whole.slice(1) : name === 'pr_url' ? url : whole));
+  }
+
+  function read() {
+    return new Promise((resolve) => {
+      chrome.storage.local.get(KEY, (got) => {
+        const held = (got && got[KEY]) || {};
+        const str = (value, other) => (typeof value === 'string' ? value : other);
+        resolve({ prompt: str(held.prompt, PROMPT), editor: str(held.editor, 'zed'), code_folder: str(held.code_folder, '') });
+      });
+    });
+  }
+
+  function write(changes) {
+    return read().then((now) => new Promise((resolve, reject) => {
+      chrome.storage.local.set({ [KEY]: Object.assign(now, changes) }, () => {
+        const err = chrome.runtime.lastError;
+        if (err) reject(new Error(err.message)); else resolve();
+      });
+    }));
+  }
+
+  root.PRR_SETTINGS = { KEY, PROMPT, LIMIT, error, render, read, write };
+})(self);

@@ -1,0 +1,154 @@
+<!doctype html>
+<!--
+  GitHub's pull request page, PREVIEW layout (the Conversation tab is named Overview), Overview selected. Captured from the live page on
+  20 Dec 2026, signed in, 1470px wide, while the preview was switched on. The extension draws no review bar on this layout.
+  What is GitHub's: the element tree from div.application-main down to the tab strip and to the element that holds the tab's content,
+  with the classes, ids, roles, labels and data attributes the page had. The inside of the strip was not captured beyond each link's
+  class, name and address: the links stand directly in the nav here, without their icons and counters.
+  What is invented: every text, name, link and count, and the boxes marked data-stand-in.
+  At 1470px the strip and the content are 1372px wide at x=49: 1012px of content, a 40px gap and a 320px sidebar.
+-->
+<html lang="en" data-color-mode="light" data-light-theme="light" data-dark-theme="dark">
+<head><meta charset="utf-8"><title>Pull request, preview layout, Overview</title>
+<style>
+  :root,[data-color-mode=light]{--bgColor-default:#fff;--bgColor-muted:#f6f8fa;--bgColor-neutral-muted:#818b981f;--bgColor-attention-muted:#fff8c5;--fgColor-default:#1f2328;--fgColor-muted:#59636e;--fgColor-accent:#0969da;--fgColor-attention:#9a6700;--fgColor-success:#1a7f37;--fgColor-danger:#d1242f;--borderColor-default:#d1d9e0;--borderColor-muted:#d1d9e0b3;--borderColor-attention-muted:#d4a72c66;--focus-outlineColor:#0969da}
+  [data-color-mode=dark]{--bgColor-default:#0d1117;--bgColor-muted:#151b23;--bgColor-neutral-muted:#656c7633;--bgColor-attention-muted:#bb800926;--fgColor-default:#f0f6fc;--fgColor-muted:#9198a1;--fgColor-accent:#4493f8;--fgColor-attention:#d29922;--fgColor-success:#3fb950;--fgColor-danger:#f85149;--borderColor-default:#3d444d;--borderColor-muted:#3d444db3;--borderColor-attention-muted:#bb800966;--focus-outlineColor:#4493f8}
+  :root{--base-size-8:8px;--base-size-12:12px;--base-size-16:16px;--base-size-24:24px;--base-size-32:32px;--base-size-40:40px;--borderWidth-thin:1px;--borderRadius-medium:6px;--breakpoint-large:1012px}
+  /* GitHub's base stylesheet sizes every box by its border. */
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bgColor-default);color:var(--fgColor-default);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif}
+  a{color:var(--fgColor-accent)}
+  /* Stands for GitHub's global bar and repository bar, 100px tall on the live page. */
+  .header-wrapper{height:99px;border-bottom:1px solid var(--borderColor-default);background:var(--bgColor-muted)}
+
+  /* Primer utilities and Primer React PageLayout and PageHeader, as read from the live page's stylesheets. */
+  .container-xl{max-width:1280px;margin-left:auto;margin-right:auto}
+  .tmp-mt-4{margin-top:var(--base-size-24,24px)!important}
+  .tmp-px-3{padding-right:var(--base-size-16,16px)!important;padding-left:var(--base-size-16,16px)!important}
+  @media (min-width:768px){.tmp-px-md-4{padding-right:var(--base-size-24,24px)!important;padding-left:var(--base-size-24,24px)!important}}
+  @media (min-width:1012px){.tmp-px-lg-5{padding-right:var(--base-size-32,32px)!important;padding-left:var(--base-size-32,32px)!important}}
+  .flex-auto{flex:1 1 auto!important}
+  .d-none{display:none!important}
+  .d-flex{display:flex!important}
+  .flex-column{flex-direction:column!important}
+  .gap-3{gap:16px!important}
+  .width-full{width:100%!important}
+  .mr-2{margin-right:8px!important}
+  .ml-2{margin-left:8px!important}
+  .fg-muted{color:var(--fgColor-muted)!important}
+  .sr-only,.prc-VisuallyHidden-VisuallyHidden-Q0qSB,.prc-src-InternalVisuallyHidden-2YaI6{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  .octicon{display:inline-block;overflow:visible;vertical-align:text-bottom;fill:currentColor}
+  .prc-CounterLabel-CounterLabel-X-kRU{display:inline-block;padding:2px 6px;font-size:12px;font-weight:500;line-height:1;border-radius:2em;background:var(--bgColor-neutral-muted)}
+  .Container__qkpM1i{container:diffComparisonViewer / inline-size}
+  .pullRequestLayoutVariables__fZp87z{--PullRequest_contentMaxWidth:var(--breakpoint-large);--PullRequest_contentSidebarGap:var(--base-size-40);--PullRequest_pagePanelMinGap:var(--base-size-24)}
+  .prc-PageLayout-PageLayoutRoot--KH-d{--spacing:0;--region-order-content:2;--pane-width-large:320px;padding:var(--spacing)}
+  .prc-PageLayout-PageLayoutRoot--KH-d:where([data-has-sidebar]){flex-direction:row;display:flex}
+  :where([data-has-sidebar])>.prc-PageLayout-PageLayoutWrapper-2BhU2{flex-shrink:1;min-width:0}
+  .prc-PageLayout-SidebarWrapper-kLG4B{order:1;flex:0 0 auto}
+  .HiddenSidePanel__Dh4Um7{display:none}
+  .prc-PageLayout-PageLayoutWrapper-2BhU2{flex-wrap:wrap;width:100%;height:100%;margin-left:auto;margin-right:auto;display:flex}
+  .prc-PageLayout-Header-0of-R{margin-bottom:var(--spacing);width:100%}
+  .prc-PageLayout-HeaderContent-gdFfN{padding:var(--spacing)}
+  .prc-PageLayout-HorizontalDivider-JLVqp{display:none}
+  .prc-PageLayout-PageLayoutContent-BneH9{flex-wrap:wrap;flex:1 1 100%;max-width:100%;display:flex}
+  .prc-PageLayout-ContentWrapper-gR9eG{flex-direction:column;flex:1 1 0px;order:var(--region-order-content);width:100%;min-width:1px;display:flex}
+  .prc-PageLayout-Content-xWL-A{padding:var(--spacing);flex-grow:1;width:100%;max-width:100%;margin-left:auto;margin-right:auto}
+  .prc-PageLayout-PaneWrapper-pHPop{order:3;display:flex;flex-direction:row-reverse}
+  .prc-PageLayout-Pane-AyzHK{width:var(--pane-width-large)}
+  .prc-PageHeader-PageHeader-YLwBQ{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"title-area actions" "description description" "navigation navigation"}
+  .prc-PageHeader-TitleArea-2n2J0{grid-area:title-area;gap:8px;flex-direction:row;display:flex;align-items:flex-start;font-size:20px;font-weight:600;line-height:41px}
+  .prc-PageHeader-Actions-wawWm{grid-area:actions;padding-left:8px;margin-top:8px;gap:8px;align-items:center;justify-content:flex-end;display:flex;height:33px}
+  .prc-PageHeader-Description-w-ejP{grid-area:description;padding-top:8px;gap:8px;align-items:center;display:flex;line-height:32px}
+  .prc-PageHeader-Navigation--uLav{grid-area:navigation;display:block;padding-top:8px}
+
+  /* The preview layout's header: a sticky bar across the page, and a header and tab strip held to the content column plus the sidebar. As read from the live page's stylesheets. */
+  .StickyHeaderSlot__nKEFKa{position:sticky;top:0;height:49px;margin:0 -32px;border-bottom:1px solid var(--borderColor-muted);background:var(--bgColor-default)}
+  .constrainedHeader__3mxXgT{max-width:calc(var(--PullRequest_contentMaxWidth) + var(--PullRequest_contentSidebarGap) + var(--pane-width-large));margin-inline:auto}
+  .headerBorderBottom__EGA2X_{border-bottom:solid var(--borderWidth-thin) var(--borderColor-muted);margin-inline:-32px;padding-inline:32px}
+  .updatedHeaderTopSpacing__9qFBSZ{margin-top:var(--base-size-16)}
+  .navigation__c5Tcxp{padding-block-start:var(--base-size-8)}
+  .prc-UnderlineNav-UnderlineWrapper-GWONT{display:flex;position:relative;padding-top:8px;margin-bottom:-1px;gap:8px}
+  .prc-components-UnderlineItem-7fP-n{padding:8px;color:var(--fgColor-default);text-decoration:none;line-height:30px;white-space:nowrap}
+  .prc-components-UnderlineItem-7fP-n[aria-current=page]{box-shadow:inset 0 -2px 0 #fd8c73;font-weight:600}
+  .wrapper__rjK5E1 [class^="prc-PageLayout-PageLayoutContent"]{width:100%;margin-block:var(--base-size-24);gap:var(--base-size-24) var(--PullRequest_contentSidebarGap);justify-content:center}
+  .content__Gga5Vm,.content__Gga5Vm>.prc-PageLayout-Content-xWL-A{max-width:var(--PullRequest_contentMaxWidth)}
+  .stand-in{border:1px solid var(--borderColor-default);border-radius:6px;padding:16px;margin:0 0 16px}
+</style>
+</head>
+<body class="logged-in env-production page-responsive">
+<div class="logged-in env-production page-responsive">
+<div class="position-relative header-wrapper"></div>
+<div class="application-main">
+<div>
+<main id="js-repo-pjax-container">
+<div id="repository-container-header" hidden></div>
+<turbo-frame id="repo-content-turbo-frame">
+<div id="repo-content-pjax-container" class="repository-content">
+<react-app class="loaded">
+<div>
+  <a id="code-view-repo-link" hidden></a>
+  <div id="diff-comparison-viewer-container" class="Container__qkpM1i tmp-px-3 tmp-px-md-4 tmp-px-lg-5 pullRequestLayoutVariables__fZp87z ContainerSidePanel__47M93r">
+    <div class="stickyHeader__OQ39Id StickyHeaderSlot__nKEFKa StickyHeaderSlotPersistent__sFnx7j StickyHeaderPanelClosed__HqSlN3" data-testid="diff-comparison-viewer-sticky-header-slot"><div class="StickyHeaderBoundarySensor__vLojkh"></div><div class="StickyHeaderSlotBar__gLJ9o_" data-testid="diff-comparison-viewer-sticky-header-bar"></div></div>
+    <div class="prc-PageLayout-PageLayoutRoot--KH-d" data-component="SplitPageLayout" data-has-sidebar="true">
+      <div class="prc-PageLayout-SidebarWrapper-kLG4B SidePanel__asNvOi HiddenSidePanel__Dh4Um7"><div class="prc-PageLayout-VerticalDivider-9QRmK prc-PageLayout-SidebarVerticalDivider-0Rl0V" data-component="PageLayout.VerticalDivider"></div><div class="prc-PageLayout-Sidebar-iciWg" data-component="SplitPageLayout.Sidebar"></div></div>
+      <div class="prc-PageLayout-PageLayoutWrapper-2BhU2">
+          <header class="prc-PageLayout-Header-0of-R" data-component="SplitPageLayout.Header">
+            <div class="prc-PageLayout-HeaderContent-gdFfN">
+              <div class="js-pull-header-details" hidden></div>
+              <div class="topBanners__XBQkmL constrainedHeader__3mxXgT"></div>
+              <div class="headerBorderBottom__EGA2X_">
+                <div class="prc-PageHeader-PageHeader-YLwBQ flex-items-center constrainedHeader__3mxXgT headerContainer__8EHzEz updatedHeaderTopSpacing__9qFBSZ actionsAboveTitleOnNarrow__Q6VWPJ" data-component="PageHeader">
+                  <div class="prc-PageHeader-TitleArea-2n2J0" data-component="TitleArea"><div class="titleWithAction__ouGvRe">Count page views</div></div>
+                  <div class="prc-PageHeader-Actions-wawWm flex-items-center gap-2 position-relative" data-component="PH_Actions"><div class="d-flex gap-2"><span class="fg-muted">Code</span></div></div>
+                  <div class="prc-PageHeader-Description-w-ejP d-flex flex-column flex-items-start" data-component="PageHeader.Description"><div class="d-flex width-full flex-items-center gap-2 flex-wrap min-width-0"><span class="fg-muted">Open. octo-dev opened 3 days ago</span></div></div>
+                  <div class="prc-PageHeader-Navigation--uLav navigation__c5Tcxp" data-component="PH_Navigation">
+                    <div class="flex-auto">
+                      <h2 class="prc-src-InternalVisuallyHidden-2YaI6">Pull request</h2>
+                      <nav class="prc-components-UnderlineWrapper-eT-Yj prc-UnderlineNav-UnderlineWrapper-GWONT box-shadow-none navStackingContext__27fLtP shiftOverContainerBottomBorder__1Nx6JB" aria-label="Pull request">
+                        <a class="prc-components-UnderlineItem-7fP-n position-relative flex-shrink-0 text-normal overrideLineHeight__GtbvBn" aria-current="page" href="/acme/widgets/pull/42">Overview</a>
+                        <a class="prc-components-UnderlineItem-7fP-n position-relative flex-shrink-0 text-normal overrideLineHeight__GtbvBn" href="/acme/widgets/pull/42/commits">Commits</a>
+                        <a class="prc-components-UnderlineItem-7fP-n position-relative flex-shrink-0 text-normal overrideLineHeight__GtbvBn" href="/acme/widgets/pull/42/checks">Checks</a>
+                        <a class="prc-components-UnderlineItem-7fP-n position-relative flex-shrink-0 text-normal overrideLineHeight__GtbvBn" href="/acme/widgets/pull/42/changes">Files changed</a>
+                      </nav>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="prc-PageLayout-HorizontalDivider-JLVqp prc-PageLayout-HeaderHorizontalDivider-odAHl" data-component="PageLayout.HorizontalDivider"></div>
+          </header>
+          <div class="prc-PageLayout-PageLayoutContent-BneH9">
+            <div class="width-full layout__i0tp-u">
+              <div class="prc-PageLayout-PageLayoutRoot--KH-d wrapper__rjK5E1" data-component="SplitPageLayout">
+                <div class="prc-PageLayout-PageLayoutWrapper-2BhU2">
+                  <div class="prc-PageLayout-PageLayoutContent-BneH9">
+                    <div class="prc-PageLayout-ContentWrapper-gR9eG content__Gga5Vm" data-component="SplitPageLayout.Content">
+                      <div class="prc-PageLayout-Content-xWL-A">
+                        <div class="stand-in" data-stand-in="description"><p>The description of the change.</p></div>
+                        <div class="stand-in" data-stand-in="timeline" style="height:1400px"><p>The timeline, tall enough for the page to scroll. <a href="/acme/widgets/pull/42/commits/cccccccccccccccccccccccccccccccccccccccc">last commit</a></p></div>
+                      </div>
+                    </div>
+                    <div class="prc-PageLayout-PaneWrapper-pHPop panel__DOwr-P">
+                      <div class="prc-PageLayout-HorizontalDivider-JLVqp prc-PageLayout-PaneHorizontalDivider-9tbnE" data-component="PageLayout.HorizontalDivider"></div>
+                      <div class="prc-PageLayout-Pane-AyzHK" role="region" data-component="SplitPageLayout.Pane"><div class="stand-in" data-stand-in="sidebar">Reviewers, labels and the rest of the sidebar.</div></div>
+                      <div class="prc-PageLayout-VerticalDivider-9QRmK prc-PageLayout-PaneVerticalDivider-le57g" data-component="PageLayout.VerticalDivider"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div hidden><span class="js-add-to-batch-enabled"></span><span class="js-unchanged-suggestion"></span><span class="js-closed-pull"></span></div>
+            </div>
+          </div>
+      </div>
+    </div>
+  </div>
+</div>
+</react-app>
+</div>
+</turbo-frame>
+</main>
+</div>
+</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,73 @@
+{
+ "schema": 3,
+ "review_key": "vitejs/vite#18185@000000000000",
+ "meta": {
+  "owner": "vitejs",
+  "repo": "vite",
+  "pr": 18185,
+  "title": "refactor: replace `parse` with `splitFileAndPostfix`",
+  "head_sha": "0000000000000000000000000000000000000000"
+ },
+ "verdict": {
+  "decision": "Comment",
+  "counts": {
+   "fix": 6
+  }
+ },
+ "findings": [
+  {
+   "id": "f1",
+   "rank": 1,
+   "tier": "fix",
+   "severity": "Medium",
+   "headline": "`splitFileAndPostfix` result is not checked",
+   "summary": "`splitFileAndPostfix` result is not checked",
+   "path": "packages/vite/src/node/plugins/asset.ts",
+   "line": 30,
+   "convention": "Name the function after what it returns",
+   "rule_title": "Names say what a value is",
+   "rule_id": "1.1"
+  },
+  {
+   "id": "f2",
+   "rank": 2,
+   "tier": "nitpick",
+   "severity": "Low",
+   "headline": "This import block could be one line",
+   "summary": "This import block could be one line",
+   "path": "packages/vite/src/node/plugins/asset.ts",
+   "line": 4,
+   "convention": "Keep imports sorted",
+   "rule_title": "Names say what a value is",
+   "rule_id": "1.1"
+  }
+ ],
+ "comments": [
+  {
+   "id": "c-f1",
+   "finding": "f1",
+   "path": "packages/vite/src/node/plugins/asset.ts",
+   "line": 30,
+   "side": "RIGHT",
+   "body": "Check the result before using it.\n\nA `null` here would throw two lines down.",
+   "nitpick": false,
+   "status": "drafted",
+   "error": ""
+  },
+  {
+   "id": "c-f2",
+   "finding": "f2",
+   "path": "packages/vite/src/node/plugins/asset.ts",
+   "line": 4,
+   "side": "RIGHT",
+   "body": "The four lines can be one import.",
+   "nitpick": true,
+   "status": "drafted",
+   "error": "",
+   "start_line": 1
+  }
+ ],
+ "delivery": {
+  "state": "drafted"
+ }
+}

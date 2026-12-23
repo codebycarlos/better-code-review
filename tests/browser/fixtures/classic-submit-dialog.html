@@ -1,0 +1,330 @@
+<!doctype html>
+<!-- The review button of the classic Files changed page's toolbar and the Submit review dialog it opens ("Finish your
+     review"), read with the dialog open after a real click on the button, with nothing typed, and closed with Escape.
+     Read on the live page on 20 Dec 2026, signed in and read-only, with GitHub's "New Files Changed Experience" preview
+     switched off for the capture. No capture script is kept in the repo: the markup was serialised with JavaScript run in the page
+     (outerHTML of the named element), and scripts replaced what is listed under "Changed on purpose".
+     Tag names, nesting, class names, ids, roles and attribute names are GitHub's.
+     Changed on purpose: every link, token and form value is dropped and every icon is an empty svg. The toolbar is cut down to
+     the three elements around the button. Cut down to their outer element, marked data-fixture-cut: the formatting toolbar and
+     the preview pane. The dialog's inline style lost the position GitHub's anchored-position element gave it (inset).
+     Facts the extension relies on, all visible below:
+       - the button is button.js-reviews-toggle[popovertarget=review-changes-modal], its text "Review changes", with the count
+         of pending comments in span.Counter
+       - the dialog is anchored-position#review-changes-modal[role=dialog][popover=auto], a native popover: it stays in the page
+         while it is shut, and Escape closes it
+       - the summary box is textarea[name="pull_request_review[body]"] inside tab-container, in div.Overlay-body
+       - the review choices are input[type=radio][name="pull_request_review[event]"] with the values comment, approve and reject
+       - the dialog's own Submit review button is in div.Overlay-footer
+     TEST ONLY: the style block (it also places the open dialog), and the script at the end. No form is ever sent. -->
+<html lang="en" data-color-mode="light" data-light-theme="light" data-dark-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <title>Fix asset names by reviewer &middot; Pull Request #18185 &middot; vitejs/vite</title>
+  <style>
+    /* TEST ONLY: enough layout to click things. None of it is GitHub's. */
+    body { margin: 24px; font: 14px/1.5 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .d-flex { display: flex; } .flex-items-center { align-items: center; } .flex-row-reverse { flex-direction: row-reverse; } .d-none, [hidden], tool-tip, template { display: none; }
+    .Label, .Counter { display: inline-block; padding: 0 7px; border: 1px solid; border-radius: 2em; font-size: 12px; line-height: 18px; }
+    .ml-1 { margin-left: 4px; }
+    details > summary { display: inline-block; min-width: 28px; height: 28px; list-style: none; cursor: pointer; }
+    .dropdown-menu { position: absolute; right: 0; z-index: 2; padding: 4px 0; background: #fff; border: 1px solid #d1d9e0; border-radius: 6px; }
+    .dropdown-item { display: block; width: 100%; padding: 4px 8px 4px 16px; border: 0; background: none; text-align: left; font: inherit; cursor: pointer; }
+    .dropdown-divider { height: 0; margin: 8px 0; border-top: 1px solid #d1d9e0; }
+    .position-relative { position: relative; } .d-inline-block { display: inline-block; }
+    table.diff-table { width: 100%; border-collapse: collapse; }
+    /* GitHub hides the edit form until Edit is pressed */
+    form.js-comment-update { display: none; }
+    /* GitHub's anchored-position element places the open dialog; here it sits where a test can click in it */
+    #review-changes-modal { inset: 60px auto auto 40px; max-height: 80vh; overflow: auto; }
+  </style>
+</head>
+<body>
+<div class="pr-toolbar d-flex js-toggle-stuck js-observe-sticky-header-height" data-target="diff-layout.diffToolbar">
+  <div class="diffbar details-collapse js-details-container Details flex-1 d-flex flex-items-center width-full flex-wrap gap-2">
+    <div class="flex-grow-0 flex-shrink-0 pr-review-tools">
+      <div class="diffbar-item dropdown js-reviews-container">
+        <button data-telemetry-action="pull_requests.review.open_review_dialog" id="overlay-show-review-changes-modal" popovertarget="review-changes-modal" aria-haspopup="true" type="button" data-view-component="true" class="js-reviews-toggle Button--primary Button--small Button">
+          <span class="Button-content">
+            <span class="Button-label">
+              <span class="js-review-changes" data-pending-message="Finish your review" data-message="Review changes">
+                Review
+                <span class="hide-sm hide-md">changes</span>
+              </span>
+            </span>
+            <span class="Button-visual Button-trailingVisual">
+              <span class="d-flex" aria-hidden="true">
+                <span title="13" data-view-component="true" class="Counter js-pending-review-comment-count">13</span>
+              </span>
+              <span class="sr-only">
+                (
+                <span title="13" data-view-component="true" class="Counter js-pending-review-comment-count">13</span>
+                )
+              </span>
+            </span>
+          </span>
+          <span class="Button-visual Button-trailingAction">
+            <svg aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-triangle-down"></svg>
+          </span>
+        </button>
+        <anchored-position style="width: min(640px, -2rem + 100vw);" role="dialog" id="review-changes-modal" anchor="overlay-show-review-changes-modal" align="start" side="outside-bottom" anchor-offset="normal" popover="auto" aria-labelledby="overlay-title-review-changes-modal" data-view-component="true">
+          <div data-view-component="true" class="Overlay Overlay--size-auto">
+            <header data-view-component="true" class="Overlay-header Overlay-header--divided">
+              <div class="Overlay-headerContentWrap">
+                <div class="Overlay-titleWrap">
+                  <h1 id="overlay-title-review-changes-modal" class="Overlay-title ">Finish your review</h1>
+                </div>
+                <div class="Overlay-actionWrap">
+                  <button popovertarget="review-changes-modal" popovertargetaction="hide" data-close-dialog-id="review-changes-modal" aria-label="Close" type="button" data-view-component="true" class="close-button Overlay-closeButton">
+                    <svg aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-x"></svg>
+                  </button>
+                </div>
+              </div>
+            </header>
+            <form id="pull_requests_submit_review" data-turbo="false" action="" accept-charset="UTF-8" method="post">
+              <input type="hidden" name="_method" value="" autocomplete="off">
+              <input type="hidden" name="authenticity_token" value="">
+              <div data-view-component="true" class="Overlay-body tmp-pt-3">
+                <input type="hidden" name="head_sha" id="head_sha" value="" autocomplete="off" class="form-control">
+                <label for="pull_request_review_body" data-view-component="true" class="sr-only position-absolute">Comment</label>
+                <tab-container class="js-previewable-comment-form write-selected Box CommentBox" data-preview-url="">
+                  <input type="hidden" value="" class="js-data-preview-url-csrf">
+                  <div class="tabnav CommentBox-header width-full">
+                    <div class="tabnav-tabs" role="tablist" aria-label="Add a comment">
+                      <button type="button" class="btn-link tabnav-tab write-tab js-write-tab" role="tab" id="write_tab_previewable-comment-form-component-d2f7e1dc-97d3-4137-80f1-db0dd09cfba4" aria-selected="true" tabindex="0">Write</button>
+                      <button type="button" class="btn-link tabnav-tab preview-tab js-preview-tab" role="tab" id="preview_tab_previewable-comment-form-component-d2f7e1dc-97d3-4137-80f1-db0dd09cfba4" aria-selected="false" tabindex="-1">Preview</button>
+                    </div>
+                    <markdown-toolbar role="presentation" for="pull_request_review_body" data-no-focus="true" data-view-component="true" class="CommentBox-toolbar" data-fixture-cut=""></markdown-toolbar>
+                    <dialog-helper>
+                      <dialog id="saved_replies_menu_pull_request_review_body-dialog" aria-modal="true" aria-labelledby="saved_replies_menu_pull_request_review_body-dialog-title" aria-describedby="saved_replies_menu_pull_request_review_body-dialog-description" data-view-component="true" class="Overlay Overlay-whenNarrow Overlay--size-medium Overlay--motion-scaleFade Overlay--placement-bottom-whenNarrow js-saved-reply-container Overlay--disableScroll">
+                        <div data-view-component="true" class="Overlay-header">
+                          <div class="Overlay-headerContentWrap">
+                            <div class="Overlay-titleWrap">
+                              <h1 class="Overlay-title " id="saved_replies_menu_pull_request_review_body-dialog-title">Select a reply</h1>
+                            </div>
+                            <div class="Overlay-actionWrap">
+                              <button data-close-dialog-id="" aria-label="Close" type="button" data-view-component="true" class="close-button Overlay-closeButton">
+                                <svg aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-x"></svg>
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                        <scrollable-region data-labelled-by="" data-catalyst="" style="overflow: auto;">
+                          <div data-view-component="true" class="Overlay-body">
+                            <include-fragment aria-label="Loading" role="menuitem" loading="lazy" src="/fixture/deferred" data-nonce="" data-view-component="true" class="js-saved-reply-include-fragment">
+                              <span data-view-component="true">
+                                <svg style="box-sizing: content-box; color: var(--color-icon-primary);" width="32" height="32" viewBox="0 0 16 16" fill="none" aria-hidden="true" data-view-component="true" class="tmp-my-6 mx-auto tmp-mx-auto d-block anim-rotate"></svg>
+                                <span class="sr-only">Loading</span>
+                              </span>
+                              <div data-show-on-forbidden-error="" hidden="">
+                                <div class="Box">
+                                  <div class="blankslate-container">
+                                    <div data-view-component="true" class="blankslate blankslate-spacious color-bg-default rounded-2">
+                                      <h3 data-view-component="true" class="blankslate-heading">Uh oh!</h3>
+                                      <p data-view-component="true" class="blankslate-description"></p>
+                                      <p class="color-fg-muted my-2 mb-2 ws-normal">
+                                        There was an error while loading.
+                                        <a class="Link--inTextBlock" data-turbo="false" href="#" aria-label="Please reload this page">Please reload this page</a>
+                                        .
+                                      </p>
+                                      <p></p>
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            </include-fragment>
+                          </div>
+                        </scrollable-region>
+                        <div data-view-component="true" class="Overlay-footer Overlay-footer--alignEnd Overlay-footer--divided">
+                          <a href="#" data-view-component="true" class="Button--invisible Button--medium Button Button--fullWidth">
+                            <span class="Button-content Button-content--alignStart">
+                              <span class="Button-visual Button-leadingVisual">
+                                <svg aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-plus"></svg>
+                              </span>
+                              <span class="Button-label">Create a new saved reply</span>
+                            </span>
+                          </a>
+                        </div>
+                      </dialog>
+                    </dialog-helper>
+                  </div>
+                  <div class="comment-form-error js-comment-form-error" role="alert" hidden="">There was an error creating your PullRequestReview.</div>
+                  <file-attachment class="js-upload-markdown-image is-default" input="fc-pull_request_review_body" role="tabpanel" aria-labelledby="write_tab_previewable-comment-form-component-d2f7e1dc-97d3-4137-80f1-db0dd09cfba4" data-tab-container-no-tabstop="true" data-upload-repository-id="" data-upload-policy-url="">
+                    <input type="hidden" value="" class="js-data-upload-policy-url-csrf">
+                    <div class="js-write-bucket position-relative">
+                      <input type="hidden" name="saved_reply_id" id="pull_request_review_body_saved_reply_id" class="js-resettable-field" value="" data-reset-value="">
+                      <text-expander keys=": @ #" data-issue-url="" data-mention-url="" multiword="#" data-emoji-url="">
+                        <div class="CommentBox-container">
+                          <textarea name="pull_request_review[body]" id="pull_request_review_body" placeholder=" " class="js-comment-field js-paste-markdown js-task-list-field js-quick-submit FormControl-textarea CommentBox-input js-session-resumable js-saved-reply-shortcut-comment-field" data-target="copilot-mentions-hint.inputField" dir="auto" aria-describedby="placeholder_previewable-comment-form-component-d2f7e1dc-97d3-4137-80f1-db0dd09cfba4"></textarea>
+                          <p class="CommentBox-placeholder" id="placeholder_previewable-comment-form-component-d2f7e1dc-97d3-4137-80f1-db0dd09cfba4" data-comment-box-placeholder="" aria-hidden="true">Leave a comment</p>
+                        </div>
+                      </text-expander>
+                      <input accept=".gif,.jpeg,.jpg,.mov,.mp4,.png,.svg,.webm,.webp,.bmp,.c,.copilotmd,.cpp,.cpuprofile,.cs,.css,.csv,.debug,.dmp,.doc,.docx,.drawio,.eml,.fodg,.fodp,.fods,.fodt,.gz,.htm,.html,.ipynb,.java,.js,.json,.jsonc,.log,.md,.mp3,.msg,.odf,.odg,.odp,.ods,.odt,.patch,.pdb,.pdf,.php,.pptx,.py,.rtf,.sh,.sql,.tgz,.tif,.tiff,.ts,.tsv,.tsx,.txt,.wav,.xls,.xlsm,.xlsx,.xml,.yaml,.yml,.zip" type="file" multiple="" hidden="" id="fc-pull_request_review_body">
+                      <div class="file-attachment-errors" aria-live="polite" aria-atomic="true">
+                        <x-banner data-dismiss-scheme="none" data-view-component="true" data-catalyst="">
+                          <div data-view-component="true" class="rounded-bottom-2 bad-file repository-required Banner flash Banner--error flash-error Banner--full flash-full border-bottom-0">
+                            <div class="Banner-visual">
+                              <svg aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-stop"></svg>
+                            </div>
+                            <div data-view-component="true" class="Banner-message">
+                              <p class="Banner-title" data-target="x-banner.titleText">We don’t support that file type.</p>
+                              <p>Try again with GIF, JPEG, JPG, MOV, MP4, PNG, SVG, WEBM, WEBP, BMP, C, COPILOTMD, CPP, CPUPROFILE, CS, CSS, CSV, DEBUG, DMP, DOC, DOCX, DRAWIO, EML, FODG, FODP, FODS, FODT, GZ, HTM, HTML, IPYNB, JAVA, JS, JSON, JSONC, LOG, MD, MP3, MSG, ODF, ODG, ODP, ODS, ODT, PATCH, PDB, PDF, PHP, PPTX, PY, RTF, SH, SQL, TGZ, TIF, TIFF, TS, TSV, TSX, TXT, WAV, XLS, XLSM, XLSX, XML, YAML, YML or ZIP.</p>
+                            </div>
+                          </div>
+                        </x-banner>
+                        <x-banner data-dismiss-scheme="none" data-view-component="true" data-catalyst="">
+                          <div data-view-component="true" class="rounded-bottom-2 bad-permissions Banner flash Banner--error flash-error Banner--full flash-full border-bottom-0">
+                            <div class="Banner-visual">
+                              <svg aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-stop"></svg>
+                            </div>
+                            <div data-view-component="true" class="Banner-message">
+                              <p class="Banner-title" data-target="x-banner.titleText">Attaching documents requires write permission to this repository.</p>
+                              <p>Try again with GIF, JPEG, JPG, MOV, MP4, PNG, SVG, WEBM, WEBP, BMP, C, COPILOTMD, CPP, CPUPROFILE, CS, CSS, CSV, DEBUG, DMP, DOC, DOCX, DRAWIO, EML, FODG, FODP, FODS, FODT, GZ, HTM, HTML, IPYNB, JAVA, JS, JSON, JSONC, LOG, MD, MP3, MSG, ODF, ODG, ODP, ODS, ODT, PATCH, PDB, PDF, PHP, PPTX, PY, RTF, SH, SQL, TGZ, TIF, TIFF, TS, TSV, TSX, TXT, WAV, XLS, XLSM, XLSX, XML, YAML, YML or ZIP.</p>
+                            </div>
+                          </div>
+                        </x-banner>
+                        <x-banner data-dismiss-scheme="none" data-view-component="true" data-catalyst="">
+                          <div data-view-component="true" class="rounded-bottom-2 too-big js-upload-too-big Banner flash Banner--error flash-error Banner--full flash-full border-bottom-0">
+                            <div class="Banner-visual">
+                              <svg aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-stop"></svg>
+                            </div>
+                            <div data-view-component="true" class="Banner-message">
+                              <p class="Banner-title" data-target="x-banner.titleText"></p>
+                            </div>
+                          </div>
+                        </x-banner>
+                        <x-banner data-dismiss-scheme="none" data-view-component="true" data-catalyst="">
+                          <div data-view-component="true" class="rounded-bottom-2 empty Banner flash Banner--error flash-error Banner--full flash-full border-bottom-0">
+                            <div class="Banner-visual">
+                              <svg aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-stop"></svg>
+                            </div>
+                            <div data-view-component="true" class="Banner-message">
+                              <p class="Banner-title" data-target="x-banner.titleText">This file is empty.</p>
+                              <p>Try again with a file that’s not empty.</p>
+                            </div>
+                          </div>
+                        </x-banner>
+                        <x-banner data-dismiss-scheme="none" data-view-component="true" data-catalyst="">
+                          <div data-view-component="true" class="rounded-bottom-2 hidden-file Banner flash Banner--error flash-error Banner--full flash-full border-bottom-0">
+                            <div class="Banner-visual">
+                              <svg aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-stop"></svg>
+                            </div>
+                            <div data-view-component="true" class="Banner-message">
+                              <p class="Banner-title" data-target="x-banner.titleText">This file is hidden.</p>
+                              <p>Try again with another file.</p>
+                            </div>
+                          </div>
+                        </x-banner>
+                        <x-banner data-dismiss-scheme="none" data-view-component="true" data-catalyst="">
+                          <div data-view-component="true" class="rounded-bottom-2 failed-request Banner flash Banner--error flash-error Banner--full flash-full border-bottom-0">
+                            <div class="Banner-visual">
+                              <svg aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-stop"></svg>
+                            </div>
+                            <div data-view-component="true" class="Banner-message">
+                              <p class="Banner-title" data-target="x-banner.titleText">Something went really wrong, and we can’t process that file.</p>
+                              <p>Try again.</p>
+                            </div>
+                          </div>
+                        </x-banner>
+                      </div>
+                    </div>
+                    <div class="pr-2 pl-2 pb-2 d-flex flex-items-center">
+                      <div data-view-component="true" class="border-right color-border-muted d-inline-block mr-1 tmp-mr-1 pr-2 tmp-pr-2">
+                        <a href="#" target="_blank" rel="noopener noreferrer" data-view-component="true" class="Button--invisible Button--small Button">
+                          <span class="Button-content">
+                            <span class="Button-visual Button-leadingVisual">
+                              <svg aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-markdown"></svg>
+                            </span>
+                            <span class="Button-label">
+                              Markdown
+                              <span class="hide-sm">is supported</span>
+                            </span>
+                          </span>
+                        </a>
+                      </div>
+                      <button data-file-attachment-for="fc-pull_request_review_body" type="button" data-view-component="true" class="Button--invisible Button--small Button">
+                        <span class="Button-content">
+                          <span class="Button-visual Button-leadingVisual">
+                            <svg aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-image"></svg>
+                          </span>
+                          <span class="Button-label">
+                            <span class="hide-md hide-lg hide-xl">Add files</span>
+                            <span class="hide-sm ">Paste, drop, or click to add files</span>
+                          </span>
+                        </span>
+                      </button>
+                    </div>
+                  </file-attachment>
+                  <div role="tabpanel" class="js-preview-panel overflow-auto CommentBox-comment" aria-labelledby="preview_tab_previewable-comment-form-component-d2f7e1dc-97d3-4137-80f1-db0dd09cfba4" hidden="">
+                    <input type="hidden" name="path" value="" class="js-path">
+                    <input type="hidden" name="line" value="" class="js-line-number">
+                    <input type="hidden" name="start_line" value="" class="js-start-line-number">
+                    <input type="hidden" name="preview_side" value="" class="js-side">
+                    <input type="hidden" name="preview_start_side" value="" class="js-start-side">
+                    <input type="hidden" name="start_commit_oid" value="" class="js-start-commit-oid">
+                    <input type="hidden" name="end_commit_oid" value="" class="js-end-commit-oid">
+                    <input type="hidden" name="base_commit_oid" value="" class="js-base-commit-oid">
+                    <input type="hidden" name="comment_id" value="" class="js-comment-id">
+                    <div class="comment js-suggested-changes-container" data-thread-side="">
+                      <div class="comment-body markdown-body js-preview-body" data-skip-sizing="" style="max-height:50vh;" data-fixture-cut=""></div>
+                    </div>
+                  </div>
+                  <div class="comment-form-error mb-2 js-comment-update-error" hidden=""></div>
+                </tab-container>
+                <fieldset class="tmp-mt-3">
+                  <legend class="sr-only">Type of review</legend>
+                  <div class="d-flex flex-column gap-2">
+                    <div class="FormControl-radio-wrap">
+                      <input data-dd-action-name="pr.review.select_comment" aria-describedby="caption-86a07e8b-a19b-4e24-92bc-1882c1593c81" class="FormControl-radio" type="radio" value="comment" checked="checked" name="pull_request_review[event]" id="pull_request_review[event]_comment">
+                      <span class="FormControl-radio-labelWrap">
+                        <label data-dd-action-name="pr.review.select_comment" class="FormControl-label" for="pull_request_review[event]_comment">Comment</label>
+                        <span class="FormControl-caption" id="caption-86a07e8b-a19b-4e24-92bc-1882c1593c81">Submit general feedback without explicit approval.</span>
+                      </span>
+                    </div>
+                    <div class="FormControl-radio-wrap">
+                      <input data-dd-action-name="pr.review.select_approve" aria-describedby="caption-0e004423-e450-4913-b82c-9e73eebc648c" class="FormControl-radio" type="radio" value="approve" name="pull_request_review[event]" id="pull_request_review[event]_approve">
+                      <span class="FormControl-radio-labelWrap">
+                        <label data-dd-action-name="pr.review.select_approve" class="FormControl-label" for="pull_request_review[event]_approve">Approve</label>
+                        <span class="FormControl-caption" id="caption-0e004423-e450-4913-b82c-9e73eebc648c">Submit feedback and approve merging these changes.</span>
+                      </span>
+                    </div>
+                    <div class="FormControl-radio-wrap">
+                      <input data-dd-action-name="pr.review.select_request_changes" aria-describedby="caption-0bd3b46f-f19f-42a0-8ce7-19760c5e3171" class="FormControl-radio" type="radio" value="reject" name="pull_request_review[event]" id="pull_request_review[event]_reject">
+                      <span class="FormControl-radio-labelWrap">
+                        <label data-dd-action-name="pr.review.select_request_changes" class="FormControl-label" for="pull_request_review[event]_reject">Request changes</label>
+                        <span class="FormControl-caption" id="caption-0bd3b46f-f19f-42a0-8ce7-19760c5e3171">Submit feedback that must be addressed before merging.</span>
+                      </span>
+                    </div>
+                  </div>
+                </fieldset>
+              </div>
+              <div data-view-component="true" class="Overlay-footer Overlay-footer--alignEnd Overlay-footer--divided flex-row-reverse flex-justify-start">
+                <button data-dd-action-name="pr.review.submit" data-disable-with="" type="submit" data-view-component="true" class="Button--primary Button--small Button float-left">
+                  <span class="Button-content">
+                    <span class="Button-label">Submit review</span>
+                  </span>
+                </button>
+                <button name="cancel" value="" data-dd-action-name="pr.review.discard" data-confirm="Are you sure you want to cancel? You will lose all your pending comments." data-disable-with="" type="submit" data-view-component="true" class="review-cancel-button Button--secondary Button--small Button float-left mr-1 tmp-mr-1">
+                  <span class="Button-content">
+                    <span class="Button-label">Abandon review</span>
+                  </span>
+                </button>
+                <span class="review-title-with-count color-fg-muted float-left mt-1 ml-1">
+                  <span class="js-pending-review-comment-count">13</span>
+                  pending
+                  <span class="js-pending-comment-count-type" data-singular-string="comment" data-plural-string="comments">comments</span>
+                </span>
+              </div>
+            </form>
+          </div>
+        </anchored-position>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+// TEST ONLY: no form in this file is ever sent.
+document.addEventListener('submit', (e) => e.preventDefault(), true);
+</script>
+</body>
+</html>

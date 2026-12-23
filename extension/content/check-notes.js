@@ -1,0 +1,132 @@
+// Labels on GitHub's own rows of the Checks tab. A failed check gets one label beside its name: "Also failing on the base branch"
+// or "Passes on the base branch". A workflow with such checks gets one line under its name, so the fact shows while the box is folded.
+// GitHub draws the list, the states and the links. Nothing here repeats them.
+// <html data-prr-check-notes-state> is idle, off, no-anchor, loading, none, on or message; data-prr-check-notes-count is the labelled rows.
+// A page that is not a Checks tab gets the state and nothing else.
+(function (PRR) {
+  'use strict';
+  if (PRR.checkNotes) return;
+  const K = PRR.anchors.checks;
+  const OURS = 'data-prr-check-note';
+  const STYLE = 'prr-check-note-style';
+  const CSS = '.prr-check-note-line{display:block;font-size:12px;font-weight:400;line-height:1.5;color:var(--fgColor-muted,#59636e)}';
+  const REFRESH_MS = 60000;   // the helper keeps its answer this long, so asking sooner tells nothing new
+  const LABEL = { yes: ['Also failing on the base branch', 'attention'], no: ['Passes on the base branch', 'danger'] };
+  const html = document.documentElement;
+  let key = '', found = null, base = '', loadedAt = 0, loading = null, running = false, again = false;
+  PRR.checkNotes = { count: () => document.querySelectorAll('[' + OURS + '="job"]').length };
+
+  function stamp(state, detail) {
+    html.dataset.prrCheckNotesState = state;
+    if (state === 'idle') delete html.dataset.prrCheckNotesCount; else html.dataset.prrCheckNotesCount = String(PRR.checkNotes.count());
+    if (detail) html.dataset.prrCheckNotesDetail = String(detail).slice(0, 200); else delete html.dataset.prrCheckNotesDetail;
+  }
+  function context() {
+    const m = location.pathname.match(/^\/([^/]+)\/([^/]+)\/pull\/(\d+)\/checks(?:\/|$)/);
+    return m ? { owner: m[1], repo: m[2], pr: m[3] } : null;
+  }
+  async function op(name, fields) {
+    const failure = { ok: false, state: 'host-error' };
+    try {
+      const reply = await chrome.runtime.sendMessage({ v: PRR.contract.version, type: PRR.contract.message.ROW_OP, op: name, fields });
+      return reply ? reply : failure;
+    } catch (e) { return failure; }
+  }
+  // "<run>/<job>" -> {inherited, note} for each failed check the helper could compare with the base branch.
+  function indexOf(reply) {
+    const out = new Map();
+    (Array.isArray(reply.checks) ? reply.checks : []).forEach((c) => {
+      if (!c || c.state !== 'failed' || typeof c.inherited !== 'boolean') return;
+      const at = K.jobKey(c.link);
+      if (at) out.set(at, { inherited: c.inherited, note: typeof c.note === 'string' ? c.note : '' });
+    });
+    return out;
+  }
+
+  function addStyle() {
+    if (document.getElementById(STYLE)) return;
+    const style = document.createElement('style');
+    style.id = STYLE;
+    style.textContent = CSS;
+    (document.head || html).appendChild(style);
+  }
+  function removeAll() { document.querySelectorAll('[' + OURS + ']').forEach((n) => n.remove()); }
+
+  function label(link, row, kept) {
+    const [text, tone] = row.inherited ? LABEL.yes : LABEL.no;
+    const next = link.nextElementSibling;
+    const have = next && next.getAttribute(OURS) === 'job' ? next : null;
+    if (have && have.textContent === text) { kept.add(have); return; }
+    const chip = PRR.chip({ text, tone, title: row.note, kind: 'check-base' });
+    chip.setAttribute(OURS, 'job');
+    link.after(chip);
+    kept.add(chip);
+  }
+  function lineText(rows) {
+    const n = rows.length, also = rows.filter((r) => r.inherited).length, on = ' on ' + (base || 'the base branch');
+    if (!also) return (n === 1 ? 'The failed check passes' : 'All ' + n + ' failed checks pass') + on;
+    if (also < n) return also + ' of ' + n + ' failed checks also fail' + on;
+    return (n === 1 ? 'The failed check also fails' : 'All ' + n + ' failed checks also fail') + on;
+  }
+  function line(suite, rows, kept) {
+    const text = lineText(rows);
+    const have = suite.head.querySelector('[' + OURS + '="suite"]');
+    if (have && have.textContent === text) { kept.add(have); return; }
+    const node = PRR.el('span', 'prr-check-note-line', text);
+    node.setAttribute(OURS, 'suite');
+    if (suite.title) suite.title.after(node); else suite.head.appendChild(node);
+    kept.add(node);
+  }
+  function draw(list) {
+    const kept = new Set(), suites = new Map();
+    K.jobs(list).forEach((link) => {
+      const row = found.get(K.jobKey(link.getAttribute('href')));
+      if (!row) return;
+      label(link, row, kept);
+      const suite = K.suiteOf(link);
+      if (!suite.head) return;
+      if (!suites.has(suite.box)) suites.set(suite.box, { suite, rows: [] });
+      suites.get(suite.box).rows.push(row);
+    });
+    suites.forEach(({ suite, rows }) => line(suite, rows, kept));
+    document.querySelectorAll('[' + OURS + ']').forEach((n) => { if (!kept.has(n)) n.remove(); });
+  }
+
+  async function apply() {
+    if (running) { again = true; return; }
+    running = true;
+    try {
+      const ctx = PRR.isOff() ? null : context();
+      if (!ctx) { if (key) { key = ''; found = null; loading = null; removeAll(); } stamp('idle'); return; }
+      const now = ctx.owner + '/' + ctx.repo + '#' + ctx.pr;
+      if (now !== key) { key = now; found = null; loading = null; loadedAt = 0; removeAll(); }
+      const list = K.find().elements[0];
+      if (!list) { removeAll(); stamp('no-anchor', 'list'); return; }
+      if (!K.jobs(list).length) { removeAll(); stamp('no-anchor', 'jobs'); return; }
+      const fresh = found ? Date.now() - loadedAt < REFRESH_MS : false;
+      if (!fresh) {
+        if (loadedAt && Date.now() - loadedAt < REFRESH_MS) return;
+        if (!found) stamp('loading');
+        loading = loading || op('pr_checks', ctx);
+        const reply = await loading;
+        loading = null;
+        if (key !== now) return;
+        loadedAt = Date.now();
+        if (!reply.ok || reply.unavailable) { found = null; removeAll(); stamp('message', reply.ok ? reply.unavailable : reply.state); return; }
+        found = indexOf(reply);
+        base = typeof reply.base === 'string' ? reply.base : '';
+      }
+      addStyle();
+      draw(list);
+      stamp(PRR.checkNotes.count() ? 'on' : 'none');
+    } catch (e) {
+      stamp('message', String(e));
+    } finally {
+      running = false;
+      if (again) { again = false; schedule(); }
+    }
+  }
+
+  const schedule = () => PRR.loop.schedule();
+  PRR.loop.register('check-notes', apply, { surfaces: ['check notes'], stamp: 'prrCheckNotes' });
+})(self.PRR);

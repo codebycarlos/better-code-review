@@ -1,0 +1,10 @@
+/* The toolbar popup. Tokens, the buttons, the switch and the focus ring come from ../ui/base.css; light and dark follow the browser. */
+html { background: var(--prr-bg); }
+body { width: 300px; }
+.pop-main { padding: 12px var(--prr-gutter); }
+.pop-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pop-label { font-weight: 600; }
+.pop-status { margin: 4px 0 0; font-size: 12px; color: var(--prr-fg-muted); }
+.pop-build { margin: 2px 0 12px; font-size: 12px; color: var(--prr-fg-muted); overflow-wrap: anywhere; }
+.pop-actions { display: flex; align-items: center; gap: 8px; padding-top: 12px; border-top: 1px solid var(--prr-border); }
+.pop-actions .prrui-btn { flex: 1 1 0; }

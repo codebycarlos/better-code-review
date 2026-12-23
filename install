@@ -1,0 +1,272 @@
+#!/usr/bin/env python3
+"""Installs the helper and the extension. Safe to run again.
+
+    ./install              install or update
+    ./install --rollback   put the extension that was there before back
+
+Everything is written under the home folder. AI_PR_REVIEW_EXTENSION_DIR names another folder for the copy Chrome loads.
+"""
+import base64
+import filecmp
+import hashlib
+import json
+import os
+import shlex
+import shutil
+import struct
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+HOST_NAME = "com.ai_pr_review.helper"
+MARKER = ".pr-review-extension-copy"
+SKIP = shutil.ignore_patterns("node_modules", "tests", "__pycache__", ".git", ".DS_Store")
+RUNNING = "An AI review is running. Wait for it to finish, or stop it."
+DONE = ("Open chrome://extensions and press Reload on Review pull requests. Do not press Remove. "
+        "If the popup says the helper is missing, restart Chrome.")
+# (macOS folder under ~/Library/Application Support, Linux folder under ~/.config, always written)
+BROWSERS = (("Google/Chrome", "google-chrome", True), ("Chromium", "chromium", False), ("Microsoft Edge", "microsoft-edge", False),
+            ("BraveSoftware/Brave-Browser", "BraveSoftware/Brave-Browser", False), ("Arc/User Data", None, False))
+
+
+class Stop(Exception):
+    pass
+
+
+def home():
+    return Path(os.path.expanduser("~"))
+
+
+def share():
+    return home() / ".local" / "share" / "ai-pr-review"
+
+
+def state():
+    return home() / ".local" / "state" / "ai-pr-review"
+
+
+def extension_dir():
+    named = os.environ.get("AI_PR_REVIEW_EXTENSION_DIR")
+    return Path(os.path.expanduser(named)) if named else home() / "Downloads" / "pr-review-extension"
+
+
+def living(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except OSError:
+        pass
+    return True
+
+
+def review_running():
+    for path in (state() / "runs").glob("*.json"):
+        try:
+            record = json.loads(path.read_text(encoding="utf-8"))
+            pid = record.get("pid")
+            if record.get("state") == "running" and isinstance(pid, int) and pid > 1 and living(pid):
+                return True
+        except (OSError, ValueError, AttributeError):
+            continue
+    return False
+
+
+def backup():
+    """Copies reviews/ and comments/ aside and keeps the newest two backups."""
+    found = [share() / name for name in ("reviews", "comments") if (share() / name).is_dir()]
+    if not found:
+        return
+    stamp = time.strftime("%Y%m%d-%H%M%S", time.gmtime()) + "-%09d" % (time.time_ns() % 1000000000)
+    target = share() / ("backup-" + stamp)
+    for folder in found:
+        shutil.copytree(folder, target / folder.name, symlinks=True)
+    for old in sorted(share().glob("backup-*"))[:-2]:
+        shutil.rmtree(old)
+
+
+def version():
+    return str(json.loads((ROOT / "extension" / "manifest.json").read_text(encoding="utf-8"))["version"])
+
+
+def say_hello(launcher):
+    body = json.dumps({"v": 2, "op": "hello"}).encode()
+    try:
+        done = subprocess.run([str(launcher)], input=struct.pack("<I", len(body)) + body, capture_output=True, timeout=30,
+                              env={"HOME": str(home()), "PATH": "/usr/bin:/bin"})
+        size = struct.unpack("<I", done.stdout[:4])[0]
+        reply = json.loads(done.stdout[4:4 + size])
+    except (OSError, subprocess.TimeoutExpired, struct.error, ValueError) as err:
+        raise Stop("The new helper did not answer (%s). Nothing was changed for Chrome." % type(err).__name__)
+    if not reply.get("ok") or reply.get("host_version") != version():
+        raise Stop("The new helper gave a wrong answer: %s. Nothing was changed for Chrome." % str(reply)[:200])
+
+
+def install_helper():
+    """Stages the helper, checks it answers, then puts it at helper/<version>/. Returns its launcher."""
+    base = share() / "helper"
+    final, staged, old = base / version(), base / (".new-%d" % os.getpid()), base / (".old-%d" % os.getpid())
+    shutil.rmtree(staged, ignore_errors=True)
+    shutil.copytree(ROOT / "helper", staged / "helper", ignore=SKIP)
+    shutil.copytree(ROOT / "format", staged / "format", ignore=shutil.ignore_patterns("examples", "__pycache__"))
+    (staged / "extension").mkdir()
+    shutil.copy2(ROOT / "extension" / "manifest.json", staged / "extension" / "manifest.json")
+    path = os.pathsep.join(dict.fromkeys(os.environ.get("PATH", "/usr/bin:/bin").split(os.pathsep)))
+    launcher = staged / "launcher"
+    launcher.write_text('#!/bin/sh\n# Chrome starts native hosts with a short PATH. This is the PATH ./install saw.\nPATH=%s\nexport PATH\n'
+                        'exec %s "$(dirname "$0")/helper/host.py" "$@"\n' % (shlex.quote(path), shlex.quote(sys.executable)), encoding="utf-8")
+    launcher.chmod(0o755)
+    try:
+        say_hello(launcher)
+    except Stop:
+        shutil.rmtree(staged)
+        raise
+    if final.exists():
+        final.rename(old)
+    staged.rename(final)
+    shutil.rmtree(old, ignore_errors=True)
+    return final / "launcher"
+
+
+def extension_id():
+    key = json.loads((ROOT / "extension" / "manifest.json").read_text(encoding="utf-8"))["key"]
+    digest = hashlib.sha256(base64.b64decode(key)).hexdigest()[:32]
+    return "".join(chr(ord("a") + int(c, 16)) for c in digest)
+
+
+def register(launcher):
+    body = {"name": HOST_NAME, "description": "AI PR review helper", "path": str(launcher), "type": "stdio",
+            "allowed_origins": ["chrome-extension://%s/" % extension_id()]}
+    mac = sys.platform == "darwin"
+    for mac_name, linux_name, always in BROWSERS:
+        if not mac and not linux_name:
+            continue
+        root = home() / "Library" / "Application Support" / mac_name if mac else home() / ".config" / linux_name
+        if not (always or root.is_dir()):
+            continue
+        folder = root / "NativeMessagingHosts"
+        folder.mkdir(parents=True, exist_ok=True)
+        temp = folder / (HOST_NAME + ".tmp")
+        temp.write_text(json.dumps(body, indent=2) + "\n", encoding="utf-8")
+        temp.replace(folder / (HOST_NAME + ".json"))
+
+
+def check_copy(target):
+    if target.is_symlink() or (target.exists() and any(target.iterdir()) and not (target / MARKER).is_file()):
+        raise Stop("%s is not a folder this installer made, so it was left alone. Move it away, then run ./install again." % target)
+
+
+def files_of(folder):
+    """The files that make the extension, leaving out what installing adds."""
+    return {p.relative_to(folder).as_posix(): p for p in folder.rglob("*")
+            if p.is_file() and p.name not in (MARKER, "build.json", ".DS_Store") and not {"tests", "node_modules", "__pycache__"} & set(p.relative_to(folder).parts)}
+
+
+def same_extension(source, copy):
+    a, b = files_of(source), files_of(copy)
+    if a.keys() != b.keys():
+        return False
+    for name in a:
+        if name == "manifest.json":
+            one, two = (json.loads(p.read_text(encoding="utf-8")) for p in (a[name], b[name]))
+            one.pop("version_name", None)
+            two.pop("version_name", None)
+            if one != two:
+                return False
+        elif not filecmp.cmp(a[name], b[name], shallow=False):
+            return False
+    return True
+
+
+def replace_contents(source, target):
+    """Replaces the files inside target and keeps the folder itself, which Chrome loads by path."""
+    target.mkdir(parents=True, exist_ok=True)
+    for old in target.iterdir():
+        if old.is_dir() and not old.is_symlink():
+            shutil.rmtree(old)
+        else:
+            old.unlink()
+    shutil.copytree(source, target, dirs_exist_ok=True)
+
+
+def commit():
+    try:
+        done = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--short", "HEAD"], capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    return done.stdout.strip() if done.returncode == 0 else ""
+
+
+def install_extension():
+    target, previous, source = extension_dir(), share() / "extension-previous", ROOT / "extension"
+    fresh = share() / (".extension-%d" % os.getpid())
+    shutil.rmtree(fresh, ignore_errors=True)
+    shutil.copytree(source, fresh, ignore=SKIP)
+    manifest = json.loads((fresh / "manifest.json").read_text(encoding="utf-8"))
+    sha = commit()
+    build = manifest["version"] + ("+" + sha if sha else "")
+    manifest["version_name"] = build
+    (fresh / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    (fresh / "build.json").write_text(json.dumps({"version": manifest["version"], "sha": sha, "build": build,
+                                                  "installed": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}) + "\n", encoding="utf-8")
+    (fresh / MARKER).write_text("Made by ./install. It is replaced on the next install.\n", encoding="utf-8")
+    # Installing the same files twice must not overwrite the one kept for --rollback.
+    if (target / "manifest.json").is_file() and not same_extension(source, target):
+        shutil.rmtree(previous, ignore_errors=True)
+        shutil.copytree(target, previous)
+    replace_contents(fresh, target)
+    shutil.rmtree(fresh)
+
+
+def ask_code_folder():
+    """Asks once, at a terminal, where the repositories are. No answer leaves it empty, which means ~/Code."""
+    path = home() / ".config" / "ai-pr-review" / "extension.json"
+    if path.exists() or not sys.stdin.isatty():
+        return
+    answer = input("Which folder holds your copies of repositories? Press Enter for ~/Code: ").strip()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"code_folder": answer}) + "\n", encoding="utf-8")
+
+
+def install():
+    if review_running():
+        raise Stop(RUNNING)
+    check_copy(extension_dir())
+    backup()
+    launcher = install_helper()
+    register(launcher)
+    install_extension()
+    ask_code_folder()
+    print(DONE)
+
+
+def rollback():
+    target, previous = extension_dir(), share() / "extension-previous"
+    if review_running():
+        raise Stop(RUNNING)
+    if not (previous / "manifest.json").is_file():
+        raise Stop("There is no earlier extension to go back to.")
+    check_copy(target)
+    replace_contents(previous, target)
+    print("The earlier extension is back in %s. %s" % (target, DONE))
+
+
+def main(args):
+    if args not in ([], ["--rollback"]):
+        print(__doc__.strip(), file=sys.stderr)
+        return 2
+    if sys.platform == "win32":
+        print("The helper is not supported on Windows.", file=sys.stderr)
+        return 1
+    try:
+        rollback() if args else install()
+    except (Stop, OSError) as err:
+        print(str(err), file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

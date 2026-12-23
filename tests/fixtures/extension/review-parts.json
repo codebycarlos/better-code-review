@@ -1,0 +1,115 @@
+{
+  "format": 1,
+  "id": "acme-app-12-c",
+  "pr": "https://github.com/acme/app/pull/12",
+  "head_sha": "4f1c2ab09d3e5f6789a0b1c2d3e4f5061728394a",
+  "created_at": "2026-01-15T10:30:00Z",
+  "state": "done",
+  "message": "GitHub refused 1 comment.",
+  "findings": [
+    {
+      "id": "basket-total",
+      "title": "The total is never reset",
+      "path": "src/basket.ts",
+      "line": 42,
+      "start_line": 40,
+      "body": "`total` is never reset, so the second basket starts with the first one's price.\n\nCould `clear()` set it to 0?",
+      "comment": {
+        "result": "added"
+      }
+    },
+    {
+      "id": "price-name",
+      "title": "Price has no unit",
+      "path": "src/price.ts",
+      "line": 7,
+      "side": "RIGHT",
+      "body": "Is this pence or pounds? `priceInPence` would say it.",
+      "convention": {
+        "title": "Names say the unit",
+        "text": "A number that has a unit carries the unit in its name.",
+        "url": "https://example.com/guide#units"
+      },
+      "comment": {
+        "result": "already_there"
+      }
+    },
+    {
+      "id": "old-test",
+      "title": "The refund test was removed",
+      "path": "test/refund.test.ts",
+      "line": 18,
+      "side": "LEFT",
+      "body": "This was the only test of a refund. Is it covered somewhere else?",
+      "comment": {
+        "result": "not_added",
+        "why": "GitHub refused it."
+      }
+    },
+    {
+      "id": "no-voucher",
+      "title": "Vouchers are not in this change",
+      "body": "The ticket asks for vouchers, and nothing here adds them."
+    }
+  ],
+  "summary": "The basket works. One total is wrong after a clear, and vouchers are missing.",
+  "verdict": "request_changes",
+  "checks": [
+    {
+      "name": "Conventions",
+      "state": "ran",
+      "note": "1 of 12 broken",
+      "findings": [
+        "price-name"
+      ]
+    },
+    {
+      "name": "Bugs",
+      "state": "ran",
+      "findings": [
+        "basket-total",
+        "old-test"
+      ]
+    },
+    {
+      "name": "Accessibility",
+      "state": "skipped",
+      "note": "No screens changed."
+    },
+    {
+      "name": "Security",
+      "state": "failed",
+      "note": "It took too long."
+    }
+  ],
+  "conventions": {
+    "state": "used",
+    "count": 12
+  },
+  "files": {
+    "total": 5,
+    "not_read": [
+      {
+        "path": "package-lock.json",
+        "why": "Written by a tool."
+      }
+    ]
+  },
+  "ticket": {
+    "state": "read",
+    "title": "Empty the basket",
+    "url": "https://example.com/tickets/7",
+    "answer": "Mostly. Vouchers are missing.",
+    "points": [
+      {
+        "text": "A shopper can empty the basket",
+        "state": "met"
+      },
+      {
+        "text": "Vouchers are removed too",
+        "state": "missing",
+        "note": "No change adds it."
+      }
+    ]
+  }
+}

@@ -1,0 +1,107 @@
+"""review_status: what is running for a pull request, how the last run ended, and the review to show."""
+import calendar
+import os
+import time
+
+from ops import HostError, read_report, review_path, review_store, start
+
+CALLERS = {"review_status": ("github", "extension")}
+QUIET_DEAD_SECONDS = 2 * 60 * 60
+
+
+def seconds(stamp):
+    try:
+        return calendar.timegm(time.strptime(str(stamp)[:19], "%Y-%m-%dT%H:%M:%S"))
+    except ValueError:
+        return 0
+
+
+def load(row):
+    try:
+        return read_report(review_path(row["id"]))["shared"]
+    except HostError:
+        return {}
+
+
+def quiet(name):
+    try:
+        return max(0, int(time.time() - os.path.getmtime(os.path.join(str(review_store().reviews_folder()), name + ".json"))))
+    except OSError:
+        return 0
+
+
+def running_reply(started_at, data, name):
+    progress = data.get("progress") or {}
+    return {"stage": progress.get("text", ""), "stage_key": "", "done": progress.get("done"), "of": progress.get("total"),
+            "started_at": started_at, "elapsed_seconds": max(0, int(time.time() - seconds(started_at))), "quiet_seconds": quiet(name)}
+
+
+def ended(state, headline, reason="", at="", started="", answer=""):
+    return {"state": state, "headline": headline, "reason": reason, "not_added": 0, "checks": [], "log_tail": [],
+            "started_at": started, "finished_at": at, "answer": answer}
+
+
+def comments_of(data):
+    """What adding the comments came to, from the review's own findings, else None."""
+    results = [f["comment"]["result"] for f in data.get("findings") or [] if f.get("comment")]
+    if not results:
+        return None
+    failed = results.count("not_added")
+    why = next((f["comment"].get("why") or "" for f in data["findings"] if (f.get("comment") or {}).get("result") == "not_added"), "")
+    return {"state": "partial" if failed else "done", "reason": why, "added": results.count("added"),
+            "skipped": results.count("already_there"), "failed": failed, "total": len(results)}
+
+
+def review_status(msg):
+    if not isinstance(msg, dict) or msg.get("caller") not in CALLERS["review_status"]:
+        raise HostError("not-allowed", "review_status is not open to this caller.")
+    owner, repo, pr, stem = start.target(msg)
+    rows = review_store().list_reviews("%s/%s" % (owner, repo), pr)
+    record = start.read_record(stem)
+    running = last = None
+    newest = load(rows[0]) if rows else {}
+    if record and start.alive(record):
+        data = next((load(r) for r in rows if r["id"] == record["name"]), {})
+        running = running_reply(record["started_at"], data, record["name"])
+    elif record and (not rows or record["name"] >= rows[0]["id"] or seconds(record["started_at"]) >= seconds(rows[0]["created_at"])):
+        own = next((load(r) for r in rows if r["id"] == record["name"]), None)
+        at, begun, answer = record.get("finished_at", ""), record.get("started_at", ""), record.get("answer", "")
+        if record.get("state") == "cancelled":
+            last = ended("cancelled", "AI review cancelled", at=at, started=begun)
+        elif record.get("state") == "timeout":
+            last = ended("failed", "The AI review failed", "It ran for 45 minutes and was stopped.", at, begun, answer)
+        elif own and own.get("state") in ("failed", "stopped"):
+            last = ended("failed", "The AI review failed", own.get("message", ""), at, begun, answer)
+        elif own and own.get("state") == "running":
+            last = ended("failed", "The AI review ended early", "", at, begun, answer)
+        elif own is None and record.get("exit_code") == 0:
+            last = ended("no_review", "The AI review finished, but saved no review, so no comments were added.", "", at, begun, answer)
+        elif own is None:
+            last = ended("failed", "The AI review failed", answer.strip().splitlines()[-1][:200] if answer.strip() else "", at, begun, answer)
+    if running is None and last is None and newest:
+        name = rows[0]["id"]
+        if newest.get("state") == "running":
+            if quiet(name) > QUIET_DEAD_SECONDS:
+                last = ended("failed", "The AI review ended without saying why", at=newest["created_at"])
+            else:
+                running = running_reply(newest["created_at"], newest, name)
+        elif newest.get("state") in ("failed", "stopped"):
+            last = ended("failed", "The AI review failed", newest.get("message", ""), at=newest["created_at"])
+    done = [r for r in rows if r["state"] == "done"]
+    review = comments = None
+    if done:
+        head = str(msg.get("head") or "")
+        row, same = review_store().pick_review(done, head)
+        data = load(row)
+        skipped = [c for c in data.get("checks") or [] if c["state"] == "failed"]
+        review = {"id": row["id"], "head_sha": row["head_sha"], "created_at": row["created_at"], "findings": row["findings"],
+                  "matches_head": same if head else None, "decision": row["verdict"], "rules": (data.get("conventions") or {}).get("count")}
+        comments = comments_of(data)
+        if skipped and last is None and running is None:
+            last = ended("partial", "Reviewed, but this check did not run", ", ".join(c["name"] for c in skipped)[:200], at=row["created_at"])
+    state = start.commands()[0]
+    return {"running": running, "last": last, "review": review, "comments": comments, "commands": state,
+            "limits": {"running": start.running_count(), "max": start.MAX_AT_ONCE}}
+
+
+OPS = {"review_status": review_status}

@@ -1,0 +1,122 @@
+/* Tokens and base styles for every extension page and every ui/ module: GitHub's Primer values, light and dark by the browser's
+   colour scheme. The side panel is not GitHub's page, so it carries its own copy of the tokens instead of reading GitHub's variables.
+   A module styles itself with these tokens and a class that starts with prrui-. */
+:root {
+  color-scheme: light dark;
+  --prr-fg: #1f2328;
+  --prr-fg-muted: #59636e;
+  --prr-bg: #ffffff;
+  --prr-bg-subtle: #f6f8fa;
+  --prr-bg-inset: #eff2f5;
+  --prr-border: #d1d9e0;
+  --prr-border-muted: #d1d9e0b3;
+  --prr-accent: #0969da;
+  --prr-accent-bg: #ddf4ff;
+  --prr-success: #1a7f37;
+  --prr-success-bg: #dafbe1;
+  --prr-success-solid: #1f883d;
+  --prr-attention: #9a6700;
+  --prr-attention-bg: #fff8c5;
+  --prr-danger: #d1242f;
+  --prr-danger-bg: #ffebe9;
+  --prr-danger-solid: #cf222e;
+  --prr-btn-bg: #f6f8fa;
+  --prr-btn-hover: #eff2f5;
+  --prr-on-solid: #ffffff;
+  --prr-switch-off: #6e7681;
+  --prr-switch-off-edge: #59636e;
+  --prr-focus: #0969da;
+  --prr-gutter: 16px;
+  --prr-radius: 6px;
+  --prr-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+  --prr-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --prr-fg: #f0f6fc;
+    --prr-fg-muted: #9198a1;
+    --prr-bg: #0d1117;
+    --prr-bg-subtle: #151b23;
+    --prr-bg-inset: #010409;
+    --prr-border: #3d444d;
+    --prr-border-muted: #3d444db3;
+    --prr-accent: #4493f8;
+    --prr-accent-bg: #388bfd1a;
+    --prr-success: #3fb950;
+    --prr-success-bg: #2ea04326;
+    --prr-success-solid: #238636;
+    --prr-attention: #d29922;
+    --prr-attention-bg: #bb800926;
+    --prr-danger: #f85149;
+    --prr-danger-bg: #f851491a;
+    --prr-danger-solid: #da3633;
+    --prr-btn-bg: #212830;
+    --prr-btn-hover: #262c36;
+    --prr-switch-off-edge: #9198a1;
+    --prr-focus: #4493f8;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--prr-bg); color: var(--prr-fg); font: 14px/1.5 var(--prr-font); }
+a { color: var(--prr-accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+code, pre { font-family: var(--prr-mono); }
+:focus-visible { outline: 2px solid var(--prr-focus); outline-offset: 2px; }
+
+.prrui-btn {
+  appearance: none; display: inline-flex; align-items: center; justify-content: center; min-height: 28px; padding: 3px 12px;
+  font: inherit; font-size: 12px; font-weight: 500; line-height: 20px; white-space: nowrap; cursor: pointer;
+  color: var(--prr-fg); background: var(--prr-btn-bg); border: 1px solid var(--prr-border); border-radius: var(--prr-radius);
+}
+.prrui-btn:hover { background: var(--prr-btn-hover); }
+.prrui-btn[disabled], .prrui-btn[aria-disabled="true"] { opacity: .6; cursor: default; }
+.prrui-btn[data-kind="primary"] { color: var(--prr-on-solid); background: var(--prr-success-solid); border-color: transparent; }
+.prrui-btn[data-kind="primary"]:hover { filter: brightness(1.08); }
+.prrui-btn[data-kind="danger"] { color: var(--prr-danger); }
+.prrui-btn[data-kind="danger-solid"] { color: var(--prr-on-solid); background: var(--prr-danger-solid); border-color: transparent; }
+.prrui-btn[data-kind="danger-solid"]:hover { filter: brightness(1.08); }
+
+/* The on/off switch of every extension page: a <button role="switch" aria-checked> that holds a track and a knob.
+   A small pill in GitHub's colours: green when on, grey when off, a white round knob that sits right when on.
+   The button is 24px tall so it stays an easy target; the track drawn inside it is 16px. */
+.prrui-switch {
+  appearance: none; display: inline-flex; align-items: center; flex: none; width: 32px; height: 24px; margin: 0; padding: 0;
+  background: none; border: 0; border-radius: 12px; cursor: pointer;
+}
+.prrui-switch-track {
+  position: relative; display: block; width: 32px; height: 16px; border-radius: 8px;
+  background: var(--bgColor-neutral-emphasis, var(--prr-switch-off)); border: 1px solid var(--prr-switch-off-edge);
+  transition: background-color .12s ease-out, border-color .12s ease-out;
+}
+.prrui-switch-knob {
+  position: absolute; top: 1px; left: 1px; width: 12px; height: 12px; border-radius: 50%;
+  background: var(--prr-on-solid); box-shadow: 0 1px 1px #1f232833; transition: transform .12s ease-out;
+}
+.prrui-switch[aria-checked="true"] .prrui-switch-track {
+  background: var(--bgColor-success-emphasis, var(--prr-success-solid)); border-color: var(--bgColor-success-emphasis, var(--prr-success-solid));
+}
+.prrui-switch[aria-checked="true"] .prrui-switch-knob { transform: translateX(16px); }
+.prrui-switch[disabled] { opacity: .6; cursor: default; }
+
+.prrui-pill {
+  display: inline-block; padding: 0 8px; font-size: 12px; font-weight: 500; line-height: 18px; white-space: nowrap;
+  color: var(--prr-fg-muted); border: 1px solid var(--prr-border); border-radius: 2em;
+}
+.prrui-pill[data-tone="success"] { color: var(--prr-success); border-color: var(--prr-success); background: var(--prr-success-bg); }
+.prrui-pill[data-tone="attention"] { color: var(--prr-attention); border-color: var(--prr-attention); background: var(--prr-attention-bg); }
+.prrui-pill[data-tone="danger"] { color: var(--prr-danger); border-color: var(--prr-danger); background: var(--prr-danger-bg); }
+.prrui-pill[data-tone="accent"] { color: var(--prr-accent); border-color: var(--prr-accent); background: var(--prr-accent-bg); }
+
+.prrui-box { margin: 0; border: 1px solid var(--prr-border); border-radius: var(--prr-radius); background: var(--prr-bg); }
+.prrui-box > :first-child { border-top-left-radius: inherit; border-top-right-radius: inherit; }
+.prrui-muted { color: var(--prr-fg-muted); }
+.prrui-notice {
+  margin: 0; padding: 8px 12px; font-size: 12px; color: var(--prr-fg); background: var(--prr-attention-bg);
+  border: 1px solid var(--prr-attention); border-radius: var(--prr-radius); overflow-wrap: anywhere;
+}
+.prrui-notice[data-tone="danger"] { background: var(--prr-danger-bg); border-color: var(--prr-danger); }
+.prrui-notice[data-tone="success"] { background: var(--prr-success-bg); border-color: var(--prr-success); }
+.prrui-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }

@@ -1,0 +1,97 @@
+<!doctype html>
+<!-- The Checks tab of a pull request, in the structure GitHub draws signed in on the normal layout (captured December 2026 from a real
+     pull request, then sanitised: the class names, ids' form, roles and labels are GitHub's; every name and text is invented).
+     The left list is an aside of check suites, each a details element in its own box, with no ul or li. The style block stands in for
+     GitHub's stylesheet. The ids gh-pane and js-selected-check-run are GitHub's or a hook for the spec; the test fills in the colour
+     mode and the head commit link. -->
+<html lang="en" data-color-mode="__MODE__">
+<head><meta charset="utf-8"><title>Checks, sanitised copy of the real structure</title>
+<style>
+:root[data-color-mode="light"]{--fgColor-default:#1f2328;--fgColor-muted:#59636e;--fgColor-success:#1a7f37;--fgColor-accent:#0969da;--fgColor-attention:#9a6700;--fgColor-onEmphasis:#fff;--bgColor-default:#fff;--bgColor-muted:#f6f8fa;--bgColor-accent-emphasis:#0969da;--bgColor-neutral-muted:#818b981f;--bgColor-attention-muted:#fff8c5;--borderColor-default:#d1d9e0;--borderColor-attention-muted:#d4a72c66;--focus-outlineColor:#0969da}
+:root[data-color-mode="dark"]{--fgColor-default:#f0f6fc;--fgColor-muted:#9198a1;--fgColor-success:#3fb950;--fgColor-accent:#4493f8;--fgColor-attention:#d29922;--fgColor-onEmphasis:#fff;--bgColor-default:#0d1117;--bgColor-muted:#151b23;--bgColor-accent-emphasis:#1f6feb;--bgColor-neutral-muted:#656c7633;--bgColor-attention-muted:#bb800926;--borderColor-default:#3d444d;--borderColor-attention-muted:#bb800966;--focus-outlineColor:#1f6feb}
+body{margin:0;background:var(--bgColor-default);color:var(--fgColor-default);font:14px/1.5 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+.actions-grid-container{display:grid;grid-template-columns:minmax(280px,1fr) 2fr;min-height:560px}
+.d-flex{display:flex}.flex-column{flex-direction:column}.flex-auto{flex:auto}.flex-1{flex:1}.flex-items-center{align-items:center}.flex-justify-center{justify-content:center}
+.d-inline-block{display:inline-block}.d-block{display:block}.position-relative{position:relative}.width-full{width:100%}.text-left{text-align:left}.text-center{text-align:center}.v-align-middle{vertical-align:middle}
+.color-bg-subtle{background:var(--bgColor-muted)}.color-bg-default{background:var(--bgColor-default)}.color-fg-muted{color:var(--fgColor-muted)}.color-fg-default{color:var(--fgColor-default)}.color-fg-success{color:var(--fgColor-success)}
+.border-top{border-top:1px solid var(--borderColor-default)}.border-bottom{border-bottom:1px solid var(--borderColor-default)}.border-left{border-left:1px solid var(--borderColor-default)}
+.f5{font-size:14px}.f6{font-size:12px}.h5{font-size:14px;font-weight:600}.text-normal{font-weight:400}.no-underline{text-decoration:none}.Link--primary{color:var(--fgColor-default)}
+.pt-1{padding-top:4px}.pl-2{padding-left:8px}.py-2{padding-top:8px;padding-bottom:8px}.tmp-pl-3{padding-left:16px}.tmp-pr-3{padding-right:16px}.tmp-py-3{padding-top:16px;padding-bottom:16px}
+.my-1{margin-top:4px;margin-bottom:4px}.mr-1,.tmp-mr-1{margin-right:4px}.mr-2{margin-right:8px}.ml-1{margin-left:4px}.ml-2{margin-left:8px}.mb-0{margin-bottom:0}
+[hidden]{display:none!important}
+.octicon{fill:currentColor;vertical-align:text-bottom}
+.details-reset>summary{list-style:none;cursor:pointer}.details-reset>summary::-webkit-details-marker{display:none}
+.Details-element[open]>summary .Details-content--closed,.Details-element:not([open])>summary .Details-content--open{display:none}
+.SideNav-subItem{color:var(--fgColor-accent);text-decoration:none}
+.checks-list-item.selected{background:var(--bgColor-accent-emphasis)}.checks-list-item.selected .selected-color-white{color:var(--fgColor-onEmphasis)}
+.CheckRunContainer,.js-selected-check-run{padding:16px 24px}
+.check-page-commit-message{font-size:14px;margin:0;padding:16px}
+</style></head>
+<body>
+<nav aria-label="Pull request tabs"><a href="/acme/widgets/pull/12">Conversation</a> <a href="/acme/widgets/pull/12/checks" aria-current="page">Checks</a> <a href="/acme/widgets/pull/12/files">Files changed</a></nav>
+<div class="checksRoot__a1B2c3 constrainedContent__d4E5f6">
+<rails-partial>
+<div class="d-flex flex-column width-full"><h2 class="check-page-commit-message">An invented commit title</h2></div>
+<div class="actions-grid-container flex-auto">
+  <aside class="d-flex flex-column color-bg-subtle border-top js-check-suites-sidebar" aria-label="Check suites">
+    <div id="check_suite_101" class="js-socket-channel js-updatable-content">
+      <details id="sidebar_check_suite_101" class="checks-list-item Details-element details-reset">
+        <summary class="pt-1 summary-reset checks-list-item tmp-pl-3 border-right-0 border-left-0 border-top-0 border-bottom f6 text-left width-full color-bg-default"><div class="d-flex tmp-pr-3 flex-items-center"><span class="my-1 mr-1 ml-2 tmp-py-3"><span class="Details-content--open" role="button" aria-label="Hide details"><svg class="octicon octicon-chevron-down selected-color-white mr-1 tmp-mr-1" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M12.78 5.22a.749.749 0 0 1 0 1.06l-4.25 4.25a.749.749 0 0 1-1.06 0L3.22 6.28a.749.749 0 1 1 1.06-1.06L8 8.939l3.72-3.719a.749.749 0 0 1 1.06 0Z"></path></svg></span><span class="Details-content--closed" role="button" aria-label="Show details"><svg class="octicon octicon-chevron-right selected-color-white mr-1 tmp-mr-1" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"></path></svg></span></span><span class="d-inline-block flex-auto h5 color-fg-default"><span class="v-align-middle f5 tmp-py-3">Package build</span></span></div></summary>
+        <div class="border-bottom color-bg-subtle">
+        </div>
+      </details>
+    </div>
+    <div id="check_suite_102" class="js-socket-channel js-updatable-content"></div>
+    <div id="check_suite_103" class="js-socket-channel js-updatable-content">
+      <details id="sidebar_check_suite_103" class="checks-list-item Details-element details-reset" open>
+        <summary class="pt-1 summary-reset checks-list-item tmp-pl-3 border-right-0 border-left-0 border-top-0 border-bottom f6 text-left width-full color-bg-default"><div class="d-flex tmp-pr-3 flex-items-center"><span class="my-1 mr-1 ml-2 tmp-py-3"><span class="Details-content--open" role="button" aria-label="Hide details"><svg class="octicon octicon-chevron-down selected-color-white mr-1 tmp-mr-1" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M12.78 5.22a.749.749 0 0 1 0 1.06l-4.25 4.25a.749.749 0 0 1-1.06 0L3.22 6.28a.749.749 0 1 1 1.06-1.06L8 8.939l3.72-3.719a.749.749 0 0 1 1.06 0Z"></path></svg></span><span class="Details-content--closed" role="button" aria-label="Show details"><svg class="octicon octicon-chevron-right selected-color-white mr-1 tmp-mr-1" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"></path></svg></span></span><span class="d-inline-block flex-auto h5 color-fg-default"><span class="v-align-middle f5 tmp-py-3">Licence scan</span></span></div></summary>
+        <div class="border-bottom color-bg-subtle">
+        <div class="d-flex position-relative checks-list-item selected" id="js-selected-check-run">
+          <div class="checks-list-item-name pl-2 flex-1">
+            <div class="d-flex flex-items-center mb-0 ml-1 color-fg-muted">
+              <span class="checks-list-item-icon d-inline-block text-center ml-1 mr-2 v-align-middle selected-color-white"><div class="d-flex flex-items-center flex-justify-center"><svg class="octicon octicon-check selected-color-white color-fg-success" viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="This check passed"><path d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"></path></svg></div></span>
+              <span class="f5 text-normal"><a class="d-inline-block SideNav-subItem v-align-middle text-left py-2 selected-color-white" href="/acme/widgets/pull/12/checks?check_run_id=111"><span>Secrets scan</span></a></span>
+            </div>
+          </div>
+        </div>
+        </div>
+      </details>
+    </div>
+    <div id="check_suite_104" class="js-socket-channel js-updatable-content">
+      <details id="sidebar_check_suite_104" class="checks-list-item Details-element details-reset">
+        <summary class="pt-1 summary-reset checks-list-item tmp-pl-3 border-right-0 border-left-0 border-top-0 border-bottom f6 text-left width-full color-bg-default"><div class="d-flex tmp-pr-3 flex-items-center"><span class="my-1 mr-1 ml-2 tmp-py-3"><span class="Details-content--open" role="button" aria-label="Hide details"><svg class="octicon octicon-chevron-down selected-color-white mr-1 tmp-mr-1" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M12.78 5.22a.749.749 0 0 1 0 1.06l-4.25 4.25a.749.749 0 0 1-1.06 0L3.22 6.28a.749.749 0 1 1 1.06-1.06L8 8.939l3.72-3.719a.749.749 0 0 1 1.06 0Z"></path></svg></span><span class="Details-content--closed" role="button" aria-label="Show details"><svg class="octicon octicon-chevron-right selected-color-white mr-1 tmp-mr-1" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"></path></svg></span></span><span class="d-inline-block flex-auto h5 color-fg-default"><a class="position-relative d-block f5 Link--primary selected-color-white no-underline tmp-py-3" href="/acme/widgets/actions/runs/104"><span>Code linting</span><span class="f6 text-normal d-block color-fg-muted tmp-mr-3">on: push</span></a></span></div></summary>
+        <div class="border-bottom color-bg-subtle">
+        <div class="d-flex position-relative checks-list-item">
+          <div class="checks-list-item-name pl-2 flex-1">
+            <div class="d-flex flex-items-center mb-0 ml-1 color-fg-muted">
+              <span class="checks-list-item-icon d-inline-block text-center ml-1 mr-2 v-align-middle selected-color-white"><div class="d-flex flex-items-center flex-justify-center"><svg class="octicon octicon-check selected-color-white color-fg-success" viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="This job succeeded"><path d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"></path></svg></div></span>
+              <span class="f5 text-normal"><a class="d-inline-block SideNav-subItem v-align-middle text-left py-2 selected-color-white" href="/acme/widgets/pull/12/checks?check_run_id=222"><span>lint</span></a></span>
+            </div>
+          </div>
+        </div>
+        <div class="d-flex position-relative checks-list-item">
+          <div class="checks-list-item-name pl-2 flex-1">
+            <div class="d-flex flex-items-center mb-0 ml-1 color-fg-muted">
+              <span class="checks-list-item-icon d-inline-block text-center ml-1 mr-2 v-align-middle selected-color-white"><div class="d-flex flex-items-center flex-justify-center"><svg class="octicon octicon-check selected-color-white color-fg-success" viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="This job succeeded"><path d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"></path></svg></div></span>
+              <span class="f5 text-normal"><a class="d-inline-block SideNav-subItem v-align-middle text-left py-2 selected-color-white" href="/acme/widgets/pull/12/checks?check_run_id=333"><span>types</span></a></span>
+            </div>
+          </div>
+        </div>
+        </div>
+      </details>
+    </div>
+  </aside>
+  <section class="js-selected-check-run d-flex flex-auto border-top border-left" aria-label="Check run summary" id="gh-pane">
+    <div class="flex-auto min-width-0"><div id="check_run_111" class="js-socket-channel js-updatable-content">
+      <h1 class="f5">Licence scan / Secrets scan</h1>
+      <div class="f6 color-fg-muted">succeeded 3 weeks ago in 1s</div>
+      <h2 class="h5">No secrets present</h2>
+      <div><strong>DETAILS</strong><p>GITHUB-PANE-TEXT</p></div>
+    </div></div>
+  </section>
+</div>
+</rails-partial>
+</div>
+__COMMIT__
+<script>window.__keys = 0; document.addEventListener('keydown', function () { window.__keys++; });</script>
+</body></html>

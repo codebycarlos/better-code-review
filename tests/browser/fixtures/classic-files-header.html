@@ -1,0 +1,405 @@
+<!doctype html>
+<!-- The classic Files changed page (/pull/N/files) around one file: the toolbar with every menu shut, the file tree and
+     the file's header.
+     Read on the live page on 20 Dec 2026, signed in and read-only, with GitHub's "New Files Changed Experience" preview
+     switched off for the capture. No capture script is kept in the repo: the markup was serialised with JavaScript run in the page
+     (outerHTML of the named element), and scripts replaced what is listed under "Changed on purpose".
+     Tag names, nesting, class names, ids, roles and attribute names are GitHub's.
+     Changed on purpose: the comment text, the code, the author (reviewer), the file (the test review's
+     packages/vite/src/node/plugins/asset.ts, and the sha-256 of that path in every diff- id), the lines (29 and 30), the comment id
+     (5000001) and the thread id; every link, image address, token and form value is dropped and every icon is an empty svg.
+     The pull request's title and number are the test review's. The file tree keeps one directory, one directory inside it and
+     one file, renamed to the test review's path. Cut down to their outer element, marked data-fixture-cut: every menu and
+     popover of the toolbar, its forms, the Copilot partial, the Submit review form, the blankslate and the file's rows.
+     copilot-diff-entry is written bare: its attributes were not read.
+     Facts the extension relies on, all visible below:
+       - the head commit is in [data-url*="end_commit_oid="], in the toolbar
+       - the review button is button.js-reviews-toggle with span.Counter, beside anchored-position#review-changes-modal
+       - the file tree is file-tree > nav > ul[role=tree]; a file is li#file-tree-item-diff-<sha256 of the path>
+       - the file is div#diff-<sha256 of the path>.file[data-tagsearch-path] > div.file-header[data-path] > div.file-info, which
+         ends with the name (a[title]) and the copy button
+     TEST ONLY: the style block, and the script at the end. No form is ever sent. -->
+<html lang="en" data-color-mode="light" data-light-theme="light" data-dark-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <title>Fix asset names by reviewer &middot; Pull Request #18185 &middot; vitejs/vite</title>
+  <style>
+    /* TEST ONLY: enough layout to click things. None of it is GitHub's. */
+    body { margin: 24px; font: 14px/1.5 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .d-flex { display: flex; } .flex-items-center { align-items: center; } .flex-row-reverse { flex-direction: row-reverse; } .d-none, [hidden], tool-tip, template { display: none; }
+    .Label, .Counter { display: inline-block; padding: 0 7px; border: 1px solid; border-radius: 2em; font-size: 12px; line-height: 18px; }
+    .ml-1 { margin-left: 4px; }
+    details > summary { display: inline-block; min-width: 28px; height: 28px; list-style: none; cursor: pointer; }
+    .dropdown-menu { position: absolute; right: 0; z-index: 2; padding: 4px 0; background: #fff; border: 1px solid #d1d9e0; border-radius: 6px; }
+    .dropdown-item { display: block; width: 100%; padding: 4px 8px 4px 16px; border: 0; background: none; text-align: left; font: inherit; cursor: pointer; }
+    .dropdown-divider { height: 0; margin: 8px 0; border-top: 1px solid #d1d9e0; }
+    .position-relative { position: relative; } .d-inline-block { display: inline-block; }
+    table.diff-table { width: 100%; border-collapse: collapse; }
+    /* GitHub hides the edit form until Edit is pressed */
+    form.js-comment-update { display: none; }
+    /* GitHub's anchored-position element places the open dialog; here it sits where a test can click in it */
+    #review-changes-modal { inset: 60px auto auto 40px; max-height: 80vh; overflow: auto; }
+  </style>
+</head>
+<body>
+<diff-layout sidebar-hidden="" style="--observed-header-height: 60px;">
+  <button data-telemetry-action="pull_requests.diff.open_file_list" data-hotkey="t" data-action="click:diff-layout#handleOpenFilesListHotkeyEvent" hidden="hidden" type="button" data-view-component="true" class="btn"></button>
+  <div class="pr-toolbar d-flex js-toggle-stuck js-observe-sticky-header-height" data-target="diff-layout.diffToolbar">
+    <div class="diffbar details-collapse js-details-container Details flex-1 d-flex flex-items-center width-full flex-wrap gap-2">
+      <div class="show-if-stuck mr-2 hide-md hide-sm">
+        <div id="pull-state" class="js-socket-channel js-updatable-content" data-url="">
+          <span reviewable_state="ready" title="Status: Open" data-view-component="true" class="State State--open">
+            <svg data-component="Octicon" height="16" class="octicon octicon-git-pull-request" viewBox="0 0 16 16" version="1.1" width="16" aria-hidden="true"></svg>
+            Open
+          </span>
+        </div>
+      </div>
+      <div class="flex-auto min-width-0">
+        <div class="show-if-stuck hide-md hide-sm">
+          <h1 class="d-flex text-bold f5">
+            <a class="js-issue-title css-truncate css-truncate-target Link--primary width-fit markdown-title js-smoothscroll-anchor" href="#">Fix asset names</a>
+            <span class="gh-header-number color-fg-muted pl-1">#18185</span>
+          </h1>
+        </div>
+        <div class="d-flex flex-items-center flex-wrap" style="gap: 4px 16px;" data-pjax="#repo-content-pjax-container" data-turbo-frame="repo-content-turbo-frame">
+          <instrument-files style="display: none;"></instrument-files>
+          <file-tree-toggle data-action="toggle-sidebar:diff-layout#toggleSidebar" data-url="" class="d-none d-md-inline-block d-lg-inline-block d-xl-inline-block">
+            <div data-view-component="true" class="position-relative d-inline-block">
+              <button data-telemetry-action="pull_requests.diff.show_file_tree" id="show-file-tree-button" data-target="file-tree-toggle.showFileTreeButton diff-layout.showFileTreeButton" data-action="click:file-tree-toggle#toggleFileTree" data-prefer-file-tree-visible="true" type="button" data-view-component="true" class="btn-octicon Link--muted diffbar-item m-0 tmp-m-0 p-0 tmp-p-0" aria-labelledby="tooltip-43816e83-97fb-4561-9a84-d20cb988cf62">
+                <svg aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-sidebar-collapse"></svg>
+              </button>
+              <tool-tip id="tooltip-43816e83-97fb-4561-9a84-d20cb988cf62" for="show-file-tree-button" popover="manual" data-direction="ne" data-type="label" data-view-component="true" class="sr-only position-absolute" aria-hidden="true" role="tooltip">Show file tree</tool-tip>
+            </div>
+            <div data-view-component="true" class="position-relative d-inline-block">
+              <button data-telemetry-action="pull_requests.diff.hide_file_tree" id="hide-file-tree-button" data-target="file-tree-toggle.hideFileTreeButton" data-action="click:file-tree-toggle#toggleFileTree" data-prefer-file-tree-visible="false" hidden="hidden" type="button" data-view-component="true" class="btn-octicon Link--muted diffbar-item m-0 tmp-m-0 p-0 tmp-p-0" aria-labelledby="tooltip-0c4bfa72-6de2-4c0d-90f6-ec6d04b5ec08">
+                <svg aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-sidebar-expand"></svg>
+              </button>
+              <tool-tip id="tooltip-0c4bfa72-6de2-4c0d-90f6-ec6d04b5ec08" for="hide-file-tree-button" popover="manual" data-direction="ne" data-type="label" data-view-component="true" class="sr-only position-absolute" aria-hidden="true" role="tooltip">Hide file tree</tool-tip>
+            </div>
+          </file-tree-toggle>
+          <details class="details-reset details-overlay diffbar-item diffbar-range-menu select-menu  js-diffbar-range-menu ml-0">
+            <summary data-telemetry-action="pull_requests.diff.open_commit_range" data-hotkey="c" data-view-component="true" class="Link--muted select-menu-button btn-link" aria-haspopup="menu" role="button">
+              Changes from
+              <strong>all commits</strong>
+            </summary>
+            <details-menu class="select-menu-modal position-absolute" style="z-index: 99;" role="menu" data-fixture-cut=""></details-menu>
+          </details>
+          <file-filter data-target="diff-file-filter.fileFilter" data-action="file-filter-change:diff-file-filter#applyFilter">
+            <details class="diffbar-item details-reset details-overlay">
+              <summary data-telemetry-action="pull_requests.diff.open_file_filter" class="Link--muted select-menu-button" aria-haspopup="menu" data-target="file-filter.summary" role="button">
+                <strong class="js-file-filter-text css-truncate css-truncate-target" data-target="file-filter.fileFilterActiveText">File filter</strong>
+              </summary>
+              <details-menu class="SelectMenu js-file-filter" role="menu" data-fixture-cut=""></details-menu>
+            </details>
+          </file-filter>
+          <div class="js-reset-filters diffbar-item hide-sm" data-target="diff-file-filter.resetFilters" hidden="" data-fixture-cut=""></div>
+          <div class="position-relative diffbar-item ml-0">
+            <details class="details-reset details-overlay toc-select js-conversations-details select-menu ml-0">
+              <summary data-telemetry-action="pull_requests.diff.open_conversations" data-view-component="true" class="Link--muted select-menu-button btn-link" aria-haspopup="menu" role="button">
+                <strong class="js-conversation-menu-button">Conversations</strong>
+              </summary>
+              <details-menu class="select-menu-modal position-absolute" style="z-index: 99;" id="conversations-menu" src="/fixture/deferred" preload="" role="menu" data-fixture-cut=""></details-menu>
+            </details>
+          </div>
+          <details class="details-reset details-overlay diffbar-item toc-select select-menu ml-0 d-md-none" data-target="diff-layout.tocMenu">
+            <summary data-telemetry-action="pull_requests.diff.open_file_list" data-target="diff-layout.tocMenuButton" data-view-component="true" class="Link--muted select-menu-button btn-link" aria-haspopup="menu" role="button">
+              <strong>Jump to</strong>
+            </summary>
+            <details-menu class="select-menu-modal position-absolute" style="z-index: 99;" src="/fixture/deferred" preload="" role="menu" data-fixture-cut=""></details-menu>
+          </details>
+          <div class="hide-sm hide-md">
+            <details-toggle data-catalyst="">
+              <details data-target="details-toggle.detailsTarget" data-view-component="true" class="diffbar-item details-reset details-overlay position-relative text-center">
+                <summary role="button" data-target="details-toggle.summaryTarget" data-action="click:details-toggle#toggle" aria-expanded="false" data-view-component="true">
+                  <svg aria-label="Diff settings" role="img" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-gear color-fg-muted"></svg>
+                  <div class="dropdown-caret color-fg-muted"></div>
+                </summary>
+                <div data-view-component="true">
+                  <div data-view-component="true" class="Popover position-absolute mt-2 tmp-mt-2 pt-1 tmp-pt-1 right-0 left-0" data-fixture-cut=""></div>
+                </div>
+              </details>
+            </details-toggle>
+          </div>
+          <div class="ml-2 hide-sm hide-md">
+            <form data-turbo="false" action="" accept-charset="UTF-8" method="post" data-fixture-cut=""></form>
+          </div>
+          <div class="hide-lg hide-xl">
+            <details-toggle data-catalyst="">
+              <details data-target="details-toggle.detailsTarget" data-view-component="true" class="diffbar-item details-reset details-overlay position-relative text-center">
+                <summary role="button" data-target="details-toggle.summaryTarget" data-action="click:details-toggle#toggle" aria-expanded="false" data-view-component="true">
+                  <svg aria-label="Diff settings" role="img" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-gear color-fg-muted"></svg>
+                  <div class="dropdown-caret color-fg-muted"></div>
+                </summary>
+                <div data-view-component="true">
+                  <div data-view-component="true" class="Popover position-fixed mt-2 tmp-mt-2 pt-1 tmp-pt-1 right-0 left-0" data-fixture-cut=""></div>
+                </div>
+              </details>
+            </details-toggle>
+          </div>
+          <div class="js-socket-channel js-updatable-content js-pull-refresh-on-pjax" data-url="/fixture?end_commit_oid=0123456789abcdef0123456789abcdef01234567"></div>
+        </div>
+      </div>
+      <div class="flex-grow-0 flex-shrink-0 pr-review-tools">
+        <div class="diffbar-item dropdown js-batched-suggested-changes-container tmp-mr-3" hidden="">
+          <details class="details-reset details-overlay js-dropdown-details position-relative" id="commit-suggestions-modal">
+            <summary data-telemetry-action="pull_requests.suggestions.open_batch" data-view-component="true" class="js-batched-suggested-changes-toggle btn-sm btn">
+              Sign off and apply suggestions
+              <span title="0" data-view-component="true" class="Counter js-pending-batched-suggested-changes-count d-inline-block">0</span>
+              <span class="dropdown-caret"></span>
+            </summary>
+            <div class="SelectMenu right-lg-0">
+              <div class="pull-request-suggested-changes-menu SelectMenu-modal top-0 p-0 mt-sm-2" style="max-width: calc(100vw - 32px);" id="commit-suggestions" data-fixture-cut=""></div>
+            </div>
+          </details>
+        </div>
+        <span class="diffbar-item hide-md hide-sm tmp-mr-3" style="min-width: 110px">
+          <progress-bar ratio="0 / 20">
+            <div class="d-flex flex-justify-center flex-items-center width-full mb-1">
+              <div>
+                <span class="js-review-count">0 / 20</span>
+                files viewed
+              </div>
+            </div>
+            <span class="Progress mt-n1">
+              <div class="color-bg-accent-emphasis js-review-progress" style="transition: width 0.2s ease-out; width: 0%;"></div>
+            </span>
+          </progress-bar>
+        </span>
+        <div style="display: inline-block; float: left">
+          <react-partial partial-name="copilot-code-chat" data-ssr="true" data-attempted-ssr="true" data-react-profiling="false" data-fixture-cut=""></react-partial>
+        </div>
+        <div class="diffbar-item dropdown js-reviews-container">
+          <a href="#" target="_blank" aria-label="Review this pull request in a codespace" data-view-component="true" class="Button--secondary Button--small Button d-inline-flex mr-2 tmp-mr-2">
+            <span class="Button-content">
+              <span class="Button-label">Review in codespace</span>
+            </span>
+          </a>
+        </div>
+        <div class="diffbar-item dropdown js-reviews-container">
+          <button data-telemetry-action="pull_requests.review.open_review_dialog" id="overlay-show-review-changes-modal" popovertarget="review-changes-modal" aria-haspopup="true" type="button" data-view-component="true" class="js-reviews-toggle Button--primary Button--small Button">
+            <span class="Button-content">
+              <span class="Button-label">
+                <span class="js-review-changes" data-pending-message="Finish your review" data-message="Review changes">
+                  Review
+                  <span class="hide-sm hide-md">changes</span>
+                </span>
+              </span>
+              <span class="Button-visual Button-trailingVisual">
+                <span class="d-flex" aria-hidden="true">
+                  <span title="13" data-view-component="true" class="Counter js-pending-review-comment-count">13</span>
+                </span>
+                <span class="sr-only">
+                  (
+                  <span title="13" data-view-component="true" class="Counter js-pending-review-comment-count">13</span>
+                  )
+                </span>
+              </span>
+            </span>
+            <span class="Button-visual Button-trailingAction">
+              <svg aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-triangle-down"></svg>
+            </span>
+          </button>
+          <anchored-position style="width: min(640px, -2rem + 100vw);" role="dialog" id="review-changes-modal" anchor="overlay-show-review-changes-modal" align="start" side="outside-bottom" anchor-offset="normal" popover="auto" aria-labelledby="overlay-title-review-changes-modal" data-view-component="true">
+            <div data-view-component="true" class="Overlay Overlay--size-auto">
+              <header data-view-component="true" class="Overlay-header Overlay-header--divided">
+                <div class="Overlay-headerContentWrap">
+                  <div class="Overlay-titleWrap">
+                    <h1 id="overlay-title-review-changes-modal" class="Overlay-title ">Finish your review</h1>
+                  </div>
+                  <div class="Overlay-actionWrap">
+                    <button popovertarget="review-changes-modal" popovertargetaction="hide" data-close-dialog-id="review-changes-modal" aria-label="Close" type="button" data-view-component="true" class="close-button Overlay-closeButton">
+                      <svg aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-x"></svg>
+                    </button>
+                  </div>
+                </div>
+              </header>
+              <form id="pull_requests_submit_review" data-turbo="false" action="" accept-charset="UTF-8" method="post" data-fixture-cut=""></form>
+            </div>
+          </anchored-position>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="diff-layout-component" side="left" responsive="true" data-target="diff-layout.layoutContainer" data-view-component="true" class="Layout Layout--flowRow-until-md Layout--gutter-condensed hx_Layout--sidebar-hidden hx_Layout wants-full-width-container Layout--sidebarPosition-start Layout--sidebarPosition-flowRow-none">
+    <div style="top: calc(var(--base-sticky-header-height, 0px) + var(--observed-header-height, 60px));" data-target="diff-layout.sidebarContainer" data-action="scroll:diff-layout.sidebarContainer#handleSidebarScroll" data-view-component="true" class="Layout-sidebar overflow-y-auto hx_Layout--sidebar diff-sidebar position-sticky">
+      <div>
+        <svg xmlns="http://www.w3.org/2000/svg" hidden="" aria-hidden="true"></svg>
+        <div class="subnav-search mx-0 mb-2">
+          <input type="text" id="file-tree-filter-field" class="form-control input-block tmp-pl-5 js-filterable-field" placeholder="Filter changed files" aria-label="Filter changed files" autocomplete="off" data-target="diff-layout.fileTreePathFilter">
+          <svg aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-search subnav-search-icon"></svg>
+        </div>
+        <experimental-action-list data-arrow-navigation="true">
+          <file-tree data-target="diff-layout.fileTree">
+            <nav aria-label="File Tree Navigation">
+              <ul class="ActionList ActionList--tree ActionList--full" role="tree" aria-label="File Tree" data-filterable-for="file-tree-filter-field" data-filterable-type="substring" data-tree-entry-type="root" data-target="diff-file-filter.treeRoot" data-action="">
+                <li class="ActionList-item ActionList-item--hasSubItem js-tree-node" aria-level="1" role="treeitem" style="--ActionList-tree-depth: 1;" data-skip-substring-filter="" data-tree-entry-type="directory">
+                  <button data-telemetry-action="pull_requests.diff.toggle_directory" class="ActionList-content" aria-expanded="true" type="button" data-action="click:experimental-action-list#handleItemWithSubItemClick">
+                    <span class="ActionList-item-action ActionList-item-action--leading">
+                      <svg aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-chevron-down ActionList-item-collapseIcon"></svg>
+                    </span>
+                    <span class="ActionList-item-visual ActionList-item-visual--leading">
+                      <svg aria-label="Directory" aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-file-directory-fill hx_color-icon-directory"></svg>
+                    </span>
+                    <span class="ActionList-item-label ActionList-item-label--truncate">packages/vite</span>
+                  </button>
+                  <ul class="ActionList ActionList--subGroup" data-filterable-for="file-tree-filter-field" data-filterable-type="substring" role="group">
+                    <li class="ActionList-item ActionList-item--hasSubItem ActionList-item--subItem js-tree-node" aria-level="2" role="treeitem" style="--ActionList-tree-depth: 2;" data-skip-substring-filter="" data-tree-entry-type="directory">
+                      <button data-telemetry-action="pull_requests.diff.toggle_directory" class="ActionList-content" aria-expanded="true" type="button" data-action="click:experimental-action-list#handleItemWithSubItemClick">
+                        <span class="ActionList-item-action ActionList-item-action--leading">
+                          <svg aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-chevron-down ActionList-item-collapseIcon"></svg>
+                        </span>
+                        <span class="ActionList-item-visual ActionList-item-visual--leading">
+                          <svg aria-label="Directory" aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-file-directory-fill hx_color-icon-directory"></svg>
+                        </span>
+                        <span class="ActionList-item-label ActionList-item-label--truncate">src/node/plugins</span>
+                      </button>
+                      <ul class="ActionList ActionList--subGroup" data-filterable-for="file-tree-filter-field" data-filterable-type="substring" role="group">
+                        <li id="file-tree-item-diff-91776e7c6039d23a070162f02a69cd46046a2095bd5ecb384ae9e27f2ea5288f" class="ActionList-item ActionList-item--subItem js-tree-node" role="treeitem" aria-level="3" style="--ActionList-tree-depth: 3;" data-action="" data-target="file-tree.fileTreeNode" data-targets="
+      diff-file-filter.treeEntries
+      file-tree.fileTreeNodes
+    " data-file-type=".ts" data-file-deleted="false" data-codeowners="" data-tree-entry-type="file">
+                          <span data-filterable-item-text="" hidden="">packages/vite/src/node/plugins/asset.ts</span>
+                          <a class="ActionList-content hx_ActionList-content" href="#" data-turbo="false">
+                            <span class="ActionList-item-visual ActionList-item-visual--leading hx_ActionList-item-visual">
+                              <svg aria-label="File" aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-file color-fg-muted"></svg>
+                            </span>
+                            <span class="ActionList-item-label ActionList-item-label--truncate hx_ActionList-item-label">asset.ts</span>
+                            <span class="ActionList-item-visual ActionList-item-visual--trailing hx_ActionList-item-visual">
+                              <svg title="modified" aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-diff-modified color-fg-attention"></svg>
+                            </span>
+                          </a>
+                        </li>
+                      </ul>
+                    </li>
+                  </ul>
+                </li>
+              </ul>
+            </nav>
+          </file-tree>
+        </experimental-action-list>
+      </div>
+    </div>
+    <div data-target="diff-layout.mainContainer" data-view-component="true" class="Layout-main">
+      <template id="js-inline-comments-single-container-template"></template>
+      <template class="js-comment-button-template"></template>
+      <div id="files" class="diff-view commentable js-diff-container" data-hpc="">
+        <div class="container-md js-file-filter-blankslate" data-target="diff-file-filter.blankslate" hidden="" data-fixture-cut=""></div>
+        <div class="js-diff-progressive-container">
+          <copilot-diff-entry>
+            <div id="diff-91776e7c6039d23a070162f02a69cd46046a2095bd5ecb384ae9e27f2ea5288f" data-details-container-group="file" class="file js-file js-details-container js-targetable-element show-inline-notes Details
+               Details--on open
+              
+              
+              
+              has-inline-notes
+              
+              " data-file-type=".ts" data-file-deleted="false" data-tagsearch-path="packages/vite/src/node/plugins/asset.ts" data-targets="diff-file-filter.diffEntries">
+              <div class="file-header d-flex flex-md-row flex-column flex-md-items-center file-header--expandable js-file-header js-skip-tagsearch sticky-file-header secondary-sticky-header" data-path="packages/vite/src/node/plugins/asset.ts" data-short-path="91776e7" data-anchor="" data-file-type=".ts" data-file-deleted="false">
+                <div class="file-info flex-auto min-width-0 mb-md-0 mb-2">
+                  <button data-telemetry-action="pull_requests.diff.toggle_file" type="button" class="btn-octicon js-details-target" aria-label="Toggle diff contents" aria-expanded="true" style="width: 22px;">
+                    <svg aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-chevron-down Details-content--hidden"></svg>
+                    <svg aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-chevron-right Details-content--shown"></svg>
+                  </button>
+                  <div class="js-expand-full-wrapper d-inline-block">
+                    <button data-telemetry-action="pull_requests.diff.expand_file" type="button" class="btn-link color-fg-muted no-underline js-expand-full directional-expander tooltipped tooltipped-se" aria-label="Expand all" data-url="">
+                      <svg aria-label="Expand all" aria-hidden="false" role="img" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-unfold"></svg>
+                    </button>
+                    <button data-telemetry-action="pull_requests.diff.collapse_file" type="button" class="btn-link color-fg-muted no-underline js-collapse-diff tooltipped tooltipped-se" aria-label="Collapse expanded lines" hidden="">
+                      <svg aria-label="Collapse added diff lines" aria-hidden="false" role="img" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-fold"></svg>
+                    </button>
+                  </div>
+                  <span class="sr-only">9 changes: 8 additions &amp; 1 deletion</span>
+                  <span class="diffstat" aria-hidden="true">
+                    9
+                    <span class="diffstat-block-added"></span>
+                    <span class="diffstat-block-added"></span>
+                    <span class="diffstat-block-added"></span>
+                    <span class="diffstat-block-added"></span>
+                    <span class="diffstat-block-neutral"></span>
+                  </span>
+                  <span class="Truncate">
+                    <a title="packages/vite/src/node/plugins/asset.ts" class="Link--primary Truncate-text" href="#">packages/vite/src/node/plugins/asset.ts</a>
+                    <span data-view-component="true">
+                      <clipboard-copy data-telemetry-action="pull_requests.diff.copy_path" data-copy-feedback="Copied!" aria-label="Copy" value="" data-view-component="true" class="Link--onHover color-fg-muted ml-2 tmp-ml-2 mr-2 tmp-mr-2" tabindex="0" role="button">
+                        <svg aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-copy"></svg>
+                        <svg style="display: none;" aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-check color-fg-success"></svg>
+                      </clipboard-copy>
+                      <div aria-live="polite" aria-atomic="true" class="sr-only" data-clipboard-copy-feedback=""></div>
+                    </span>
+                  </span>
+                </div>
+                <div class="file-actions pt-0 mb-md-0 mb-2 ml-md-2 flex-shrink-0 flex-md-justify-end">
+                  <div class="d-flex flex-justify-end">
+                    <div class="js-replace-file-header-review d-flex">
+                      <form class="js-toggle-user-reviewed-file-form d-flex flex-items-stretch hide-sm" data-autosubmit="true" data-turbo="false" action="" accept-charset="UTF-8" method="post">
+                        <input type="hidden" name="authenticity_token" value="">
+                        <input type="hidden" name="path" value="">
+                        <label class="js-reviewed-toggle ml-2 mr-1 px-2 py-1 rounded-2 f6 text-normal d-flex flex-items-center border color-fg-muted color-border-muted" style="cursor:pointer;">
+                          <input id="packages/vite/src/node/plugins/asset.ts-viewed-file" class="mr-1 js-reviewed-checkbox" type="checkbox" name="viewed" value="viewed" aria-describedby="tooltip-5956f7ae-c9df-46c0-aef1-495a1285b772">
+                          <tool-tip id="tooltip-5956f7ae-c9df-46c0-aef1-495a1285b772" for="packages/vite/src/node/plugins/asset.ts-viewed-file" popover="manual" data-direction="w" data-type="description" data-view-component="true" class="sr-only position-absolute" role="tooltip">Marking files as viewed can help keep track of your progress, but will not affect your submitted review</tool-tip>
+                          Viewed
+                        </label>
+                      </form>
+                    </div>
+                    <button data-telemetry-action="pull_requests.diff.open_file_comment" data-path="packages/vite/src/node/plugins/asset.ts" data-anchor="" data-side="right" id="icon-button-5baa6300-c739-4b76-a689-4a4f9c8ee52a" aria-labelledby="tooltip-0cf70a39-4e24-4b78-98d9-20c36372e135" type="button" data-view-component="true" class="Button Button--iconOnly Button--invisible Button--medium js-add-file-comment ml-0 tmp-ml-0">
+                      <svg aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-comment Button-visual"></svg>
+                    </button>
+                    <tool-tip id="tooltip-0cf70a39-4e24-4b78-98d9-20c36372e135" for="icon-button-5baa6300-c739-4b76-a689-4a4f9c8ee52a" popover="manual" data-direction="s" data-type="label" data-view-component="true" class="sr-only position-absolute" aria-hidden="true" role="tooltip">Comment on this file</tool-tip>
+                    <details class="js-file-header-dropdown dropdown details-overlay details-reset pr-2 pl-2">
+                      <summary data-telemetry-action="pull_requests.diff.open_file_actions" class="height-full" aria-haspopup="menu" role="button">
+                        <div class="height-full d-flex flex-items-center Link--secondary">
+                          <svg aria-label="Show options" role="img" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-kebab-horizontal"></svg>
+                        </div>
+                      </summary>
+                      <details-menu class="dropdown-menu dropdown-menu-sw show-more-popover color-fg-default position-absolute f5" style="width:max-content; min-width:185px; z-index:99; right: -4px;" role="menu">
+                        <label role="menuitemradio" class="dropdown-item btn-link text-normal d-block tmp-pl-5" tabindex="0" aria-checked="true" data-telemetry-action="pull_requests.diff.toggle_comments">
+                          <span class="position-absolute tmp-ml-n4">
+                            <svg aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-check"></svg>
+                          </span>
+                          <input type="checkbox" checked="" class="d-none js-toggle-file-notes">
+                          Show comments
+                        </label>
+                        <div role="none" class="dropdown-divider"></div>
+                        <a href="#" class="tmp-pl-5 dropdown-item btn-link" rel="nofollow" role="menuitem">View file</a>
+                        <a href="#" role="menuitem" class="tmp-pl-5 dropdown-item btn-link" rel="nofollow" aria-label="Change this file using the online editor">Edit file</a>
+                        <a href="#" role="menuitem" class="tmp-pl-5 dropdown-item menu-item-danger btn-link" rel="nofollow" aria-label="Delete this file">Delete file</a>
+                        <div role="none" class="dropdown-divider"></div>
+                        <span data-target="copilot-diff-entry.menuItemsSlot"></span>
+                        <a class="tmp-pl-5 dropdown-item btn-link js-remove-unless-platform" data-platforms="windows,mac" role="menuitem" href="#" aria-label="Open this file in GitHub Desktop">Open in desktop</a>
+                      </details-menu>
+                    </details>
+                  </div>
+                </div>
+              </div>
+              <div class="js-file-content Details-content--hidden position-relative">
+                <div class="data highlight js-blob-wrapper">
+                  <template class="js-file-alert-template"></template>
+                  <template class="js-line-alert-template"></template>
+                  <table class=" diff-table js-diff-table tab-size  " data-tab-size="4" data-diff-anchor="" data-paste-markdown-skip="">
+                    <thead class="sr-only">
+                      <tr>
+                        <th scope="col">Original file line number</th>
+                        <th scope="col">Diff line number</th>
+                        <th scope="col">Diff line change</th>
+                      </tr>
+                    </thead>
+                    <tbody data-fixture-cut=""></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </copilot-diff-entry>
+        </div>
+      </div>
+      <button data-telemetry-action="pull_requests.diff.toggle_all_file_notes" type="button" class="js-toggle-all-file-notes" data-hotkey="i" style="display:none">Toggle all file notes</button>
+      <button data-telemetry-action="pull_requests.diff.toggle_all_annotations" type="button" class="js-toggle-all-file-annotations" data-hotkey="a" style="display:none">Toggle all file annotations</button>
+      <svg aria-hidden="true" width="100px" height="84px" viewBox="0 0 340 84" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" class="diff-placeholder-svg position-absolute bottom-0"></svg>
+    </div>
+  </div>
+</diff-layout>
+<script>
+// TEST ONLY: no form in this file is ever sent.
+document.addEventListener('submit', (e) => e.preventDefault(), true);
+</script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+/* The preferences page. Tokens and buttons come from ../ui/base.css; light and dark follow the browser. */
+html { background: var(--prr-bg); }
+.opt-main { max-width: 680px; margin: 0 auto; padding: 24px var(--prr-gutter) 48px; }
+.opt-h1 { margin: 0 0 4px; font-size: 24px; font-weight: 600; }
+.opt-lead { margin: 0 0 16px; color: var(--prr-fg-muted); overflow-wrap: anywhere; }
+.opt-h2 { margin: 0 0 4px; padding: 0; font-size: 16px; font-weight: 600; }
+.opt-card { display: block; min-width: 0; margin: 0 0 16px; padding: 16px; background: var(--prr-bg); border: 1px solid var(--prr-border); border-radius: var(--prr-radius); }
+.opt-card[hidden] { display: none; }
+.opt-muted { margin: 0 0 12px; color: var(--prr-fg-muted); overflow-wrap: anywhere; }
+.opt-small { margin: 4px 0 0; font-size: 12px; }
+.opt-list { background: var(--prr-bg); border: 1px solid var(--prr-border); border-radius: var(--prr-radius); }
+.opt-item + .opt-item { border-top: 1px solid var(--prr-border); }
+.opt-item .opt-h2 { margin: 0; font-size: 14px; }
+.opt-head { display: flex; align-items: flex-start; gap: 8px; width: 100%; padding: 12px 16px; font: inherit; text-align: left; color: var(--prr-fg); background: none; border: 0; cursor: pointer; }
+.opt-head:hover { background: var(--prr-bg-subtle); }
+.opt-chev { flex: none; margin-top: 2px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.opt-head[aria-expanded="true"] .opt-chev { transform: rotate(90deg); }
+.opt-title { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.opt-value { font-size: 12px; font-weight: 400; color: var(--prr-fg-muted); }
+.opt-panel { padding: 4px 16px 16px 40px; }
+.opt-panel[hidden] { display: none; }
+.opt-banner { margin: 0 0 16px; }
+.opt-panel form .opt-input { margin-bottom: 12px; }
+.opt-input {
+  display: block; width: 100%; min-height: 32px; padding: 5px 12px; font: inherit; color: var(--prr-fg); background: var(--prr-bg);
+  border: 1px solid var(--prr-border); border-radius: var(--prr-radius);
+}
+.opt-input[aria-invalid="true"] { border-color: var(--prr-danger); }
+.opt-error { margin: 4px 0 0; font-size: 12px; color: var(--prr-danger); overflow-wrap: anywhere; }
+.opt-error:empty { display: none; }
+.opt-facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0 0 12px; }
+.opt-facts dt { color: var(--prr-fg-muted); }
+.opt-facts dd { margin: 0; overflow-wrap: anywhere; }
+.opt-help { margin: 0 0 12px; padding: 12px; background: var(--prr-bg-subtle); border: 1px solid var(--prr-border); border-radius: var(--prr-radius); }
+.opt-help p { margin: 0 0 8px; }
+.opt-help p:last-child { margin: 0; }
+.opt-cmd { display: block; margin: 4px 0 8px; padding: 6px 12px; overflow-x: auto; font: 12px/1.5 var(--prr-mono); color: var(--prr-fg); background: var(--prr-bg-inset); border-radius: var(--prr-radius); user-select: all; }
+.opt-label { display: block; margin: 0 0 4px; font-weight: 600; }
+.opt-h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
+.opt-prompt { resize: vertical; margin-bottom: 8px; }
+.opt-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.opt-preview { margin: 12px 0; padding: 12px; background: var(--prr-bg-subtle); border: 1px solid var(--prr-border); border-radius: var(--prr-radius); }
+.opt-preview output { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
+.opt-end { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.opt-repos { margin: 0 0 12px; padding: 0; list-style: none; border: 1px solid var(--prr-border); border-radius: var(--prr-radius); }
+.opt-repos li { display: grid; padding: 8px 12px; overflow-wrap: anywhere; }
+.opt-repos li + li { border-top: 1px solid var(--prr-border); }
+.opt-repos .opt-muted { margin: 0; }
+.opt-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.opt-saved { margin: 0; font-weight: 600; color: var(--prr-success); }
+.opt-saved[data-tone="danger"] { color: var(--prr-danger); }
+.opt-saved:empty { display: none; }
+@media (max-width: 480px) { .opt-facts { grid-template-columns: 1fr; gap: 0; } .opt-facts dd { margin-bottom: 8px; } }

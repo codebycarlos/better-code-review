@@ -1,0 +1,251 @@
+// Service worker: the only place that talks to the helper. A content script never reaches it any other way.
+'use strict';
+importScripts('lib/protocol.js', 'lib/switch.js', 'lib/settings.js');
+const C = self.PRR_CONTRACT;
+const SWITCH = self.PRR_SWITCH;
+const SETTINGS = self.PRR_SETTINGS;
+const MAX_PAGES = 200;
+const KEEP_MS = 20000;
+const bad = (state, detail) => ({ v: C.version, ok: false, state, detail: String(detail || '').slice(0, 200) });
+const recent = new Map();           // owner/repo#pr@review -> {at, reply}: one gh read per 20 seconds, however often the page redraws
+const earlier = new Map();          // owner/repo#pr@key or owner/repo#pr#id -> {at, review}: an earlier review is read once and kept 5 minutes
+const EARLIER_KEEP_MS = 300000;
+const EARLIER_KEPT = 30;            // most earlier reviews kept at once
+const NAMED_MAX = 8;                // most reviews loaded because a marker names them
+const GUESSED_MAX = 3;              // most earlier reviews loaded when no marker can be read
+
+// Asks the helper one thing. Every failure becomes {ok:false, state, detail}.
+function callHost(op, fields, caller) {
+  return new Promise((resolve) => {
+    const fail = (state, detail) => resolve({ v: C.version, ok: false, state, detail: String(detail || '').slice(0, 200) });
+    try {
+      chrome.runtime.sendNativeMessage(C.hostName, Object.assign({ v: C.version, op }, fields || {}, { caller: caller || 'extension' }), (reply) => {
+        const err = chrome.runtime.lastError;
+        if (err) return fail(/not found|forbidden/i.test(err.message) ? 'host-missing' : 'host-error', err.message);
+        if (!reply || typeof reply !== 'object') return fail('host-error', 'The helper sent no reply.');
+        if (reply.v !== C.version) return fail('protocol', 'The helper speaks contract ' + reply.v + ', this extension speaks ' + C.version + '.');
+        resolve(reply);
+      });
+    } catch (e) { fail('host-error', e); }
+  });
+}
+
+// The helper names the review to show (`pick`): the fullest made for this head, else the fullest at the newest review's commit, marked stale.
+function pickedReview(list) {
+  return list.reviews.find((r) => r && r.id === list.pick) || null;
+}
+
+// GitHub's ids for the findings' pending comments. Never fatal: without them the page is matched by marker, file, line and text.
+// `fresh` skips the 20-second keep: the side panel shows what GitHub holds now. `unavailable` says why the ids could not be read.
+// `others` are the pending comments whose marker names another review of the pull request, each with that review's key.
+async function pendingIds(msg, reviewId, caller, fresh) {
+  const key = msg.owner + '/' + msg.repo + '#' + msg.pr + '@' + reviewId;
+  const hit = recent.get(key);
+  if (!fresh && hit && Date.now() - hit.at < KEEP_MS) return hit.reply;
+  const reply = await callHost(C.op.PENDING_COMMENTS, { owner: msg.owner, repo: msg.repo, pr: msg.pr, review_id: reviewId, ...(fresh ? { fresh: true } : {}) }, caller);
+  const comments = reply.ok && Array.isArray(reply.comments) ? reply.comments : [];
+  const others = reply.ok && Array.isArray(reply.others) ? reply.others.filter((c) => c && typeof c.review === 'string') : [];
+  const unavailable = reply.ok ? String(reply.unavailable || '') : String(reply.detail || reply.state || 'GitHub could not be read.');
+  const answer = { comments, others, unavailable: unavailable.slice(0, 200) };
+  if (reply.ok && !unavailable) recent.set(key, { at: Date.now(), reply: answer });
+  return answer;
+}
+
+function withIds(findings, comments) {
+  const by = new Map(comments.map((c) => [String(c.finding), c]));
+  return findings.map((f) => {
+    const c = by.get(String(f.id));
+    return c ? Object.assign({}, f, { comment_id: c.comment_id, comment_node_id: c.comment_node_id }) : f;
+  });
+}
+
+// Every page of one review, named by its id or by the key a marker holds: {ok: true, first, findings}, or the failed reply.
+async function readReview(fields, caller) {
+  const findings = [];
+  let first = null, offset = 0;
+  for (let pages = 0; pages < MAX_PAGES; pages++) {
+    const page = await callHost(C.op.GET_REVIEW, Object.assign({}, fields, { offset }), caller);
+    if (!page.ok) return page;
+    if (!Array.isArray(page.findings) || (!first && (!page.review || typeof page.review !== 'object'))) return bad('review-unreadable', 'The helper sent a page with no findings.');
+    first = first || page;
+    findings.push(...page.findings);
+    if (page.next == null) return { ok: true, first, findings };
+    if (!Number.isInteger(page.next) || page.next <= offset) return bad('review-unreadable', 'The helper sent a page that does not move on.');   // never loop on a reply that repeats
+    offset = page.next;
+  }
+  // A review read only in part is never shown as the whole review.
+  return bad('review-unreadable', 'The review is too long to read in full.');
+}
+
+// An earlier review of the same pull request, read once and kept: {review_id, review, findings}, or null when it cannot be read.
+// `name` is the cache key and `fields` name the review to the helper. A miss is kept 20 seconds, so a key no review holds is not asked for on every pass.
+async function earlierReview(name, fields, caller) {
+  const hit = earlier.get(name);
+  if (hit && Date.now() - hit.at < (hit.review ? EARLIER_KEEP_MS : KEEP_MS)) return hit.review;
+  const got = await readReview(fields, caller);
+  const review = got.ok ? { review_id: got.first.review.id, review: got.first.review, findings: got.findings } : null;
+  if (earlier.size >= EARLIER_KEPT) earlier.delete(earlier.keys().next().value);
+  earlier.set(name, { at: Date.now(), review });
+  return review;
+}
+
+// The other reviews the page's pending comments came from: the ones their markers name, as gh read them (`ids.others`) or as the
+// page read them (`msg.keys`). No other review is loaded, with one exception: when gh could not be read and the page hides the
+// markers (`msg.unmarked`), the newest earlier reviews of the pull request are loaded, so the comments can be found by file, line and text.
+async function earlierReviews(msg, list, picked, shown, ids, caller) {
+  const pr = msg.owner + '/' + msg.repo + '#' + msg.pr;
+  const where = { owner: msg.owner, repo: msg.repo, pr: msg.pr };
+  const fromPage = Array.isArray(msg.keys) ? msg.keys.filter((k) => typeof k === 'string' && k && k.length <= 200) : [];
+  const keys = Array.from(new Set(ids.others.map((c) => c.review).concat(fromPage))).filter((k) => k !== shown.key).slice(0, NAMED_MAX);
+  const out = [], have = new Set([picked.id]);
+  const add = (one, comments) => {
+    if (!one || have.has(one.review_id)) return;
+    have.add(one.review_id);
+    // A review saved as a folder holds no date of its own: the list of reviews has the one the helper read from the folder.
+    const row = list.reviews.find((r) => r && r.id === one.review_id);
+    const dated = one.review.created_at || !row ? one.review : Object.assign({}, one.review, { created_at: String(row.created_at || '') });
+    out.push({ review_id: one.review_id, review: dated, findings: withIds(one.findings, comments) });
+  };
+  for (const key of keys) add(await earlierReview(pr + '@' + key, Object.assign({ review_key: key }, where), caller), ids.others.filter((c) => c.review === key));
+  if (ids.unavailable && msg.unmarked === true) {
+    const before = (r) => r && typeof r.id === 'string' && (r.head_sha === picked.head_sha || String(r.created_at || '') <= String(picked.created_at || ''));
+    const rows = list.reviews.filter(before).sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+    for (const row of rows.filter((r) => !have.has(r.id)).slice(0, GUESSED_MAX)) add(await earlierReview(pr + '#' + row.id, { review_id: row.id }, caller), []);
+  }
+  return out;
+}
+
+async function loadReview(msg, caller, fresh) {
+  const list = await callHost(C.op.LIST_REVIEWS, { owner: msg.owner, repo: msg.repo, pr: msg.pr, head: String(msg.head || '') }, caller);
+  if (!list.ok) return list;
+  if (!Array.isArray(list.reviews)) return bad('host-error', 'The helper sent a list of reviews that is not a list.');
+  if (!list.reviews.length) return { v: C.version, ok: false, state: 'no-review', detail: msg.owner + '/' + msg.repo + '#' + msg.pr };
+  const picked = pickedReview(list);
+  if (!picked) return bad('host-error', 'The helper named no review to show.');
+  const got = await readReview({ review_id: picked.id }, caller);
+  if (!got.ok) return got;
+  const first = got.first;
+  const ids = await pendingIds(msg, picked.id, caller, fresh);
+  const older = await earlierReviews(msg, list, picked, first.review, ids, caller);
+  return { v: C.version, ok: true, review_id: picked.id, review: first.review, verdict: first.verdict, coverage: Array.isArray(first.coverage) ? first.coverage : undefined,
+           findings: withIds(got.findings, ids.comments), left_out: Number.isInteger(first.left_out) ? first.left_out : 0,
+           stale: !!msg.head && picked.head_sha !== msg.head, pending_unavailable: ids.unavailable, older: older.length ? older : undefined };
+}
+
+// Who sent a message: a page of this extension (the side panel) or a content script on a GitHub tab.
+function callerOf(sender) {
+  return sender.url && sender.url.indexOf('chrome-extension://' + chrome.runtime.id + '/') === 0 ? 'extension' : 'github';
+}
+
+// The side panel (an extension page) asks for one helper request with `panel.op`. Only these may be asked, and the helper
+// still decides who may use each: `caller` is set here from the sender, never taken from the message.
+const PANEL_OP = C.message.PANEL_OP;
+// The Claude row and the page's own surfaces may ask for these, through `row.op`; the side panel may ask for them too.
+// The last four only read: facts from gh and git, or from the saved review.
+const ROW_OPS = [C.op.START_REVIEW, C.op.CANCEL_REVIEW, C.op.REVIEW_STATUS, C.op.GITHUB_INFO, C.op.GET_REVIEW,
+  C.op.PR_CHECKS, C.op.MECHANICAL, C.op.ADDRESSED, C.op.PENDING_COMMENTS];
+// A GitHub tab may ask for these four, through `content.op`, after a real click on the page's own row.
+const CONTENT_OPS = [C.op.NOTE, C.op.PROMPT_TEXT, C.op.OPEN_EDITOR];
+const PANEL_OPS = ROW_OPS.concat([C.op.HELLO, C.op.LIST_REVIEWS, C.op.NOTE, C.op.PROMPT_TEXT, C.op.GET_PART,
+  C.op.ALL_REVIEWS, C.op.ARCHIVE, C.op.PR_STATE]);
+
+// A page never supplies a prompt, a path or a setting: those come from this browser's storage. An AI review is started with
+// the pull request's name and nothing else of the page's.
+async function sendOp(op, given, caller) {
+  const fields = Object.assign({}, given && typeof given === 'object' ? given : {});
+  delete fields.prompt; delete fields.editor; delete fields.code_folder;
+  if (op === C.op.OPEN_EDITOR || op === C.op.MECHANICAL || op === C.op.START_REVIEW) {
+    const held = await SETTINGS.read();
+    Object.assign(fields, { editor: held.editor, code_folder: held.code_folder });
+    if (op === C.op.START_REVIEW) {
+      const problem = SETTINGS.error(held.prompt);
+      if (problem) return { v: C.version, ok: true, started: false, reason: 'prompt', message: problem };
+      const { owner, repo, pr } = fields;
+      if (![owner, repo].every((name) => /^[A-Za-z0-9_][A-Za-z0-9._-]{0,99}$/.test(String(name))) || !/^[0-9]{1,9}$/.test(String(pr))) {
+        return bad('bad-message', 'owner, repo and pr are needed');
+      }
+      const url = 'https://github.com/' + owner + '/' + repo + '/pull/' + pr;
+      return callHost(op, { owner, repo, pr, prompt: SETTINGS.render(held.prompt, url), code_folder: held.code_folder }, caller);
+    }
+  }
+  return callHost(op, fields, caller);
+}
+
+// Answers one message. True when the reply comes later.
+function answer(msg, caller, sendResponse) {
+  if (msg.type === C.message.LOAD) {
+    loadReview(msg, caller, msg.fresh === true).then(sendResponse, (e) => sendResponse(bad('host-error', e)));
+    return true;
+  }
+  if (msg.type === C.message.PART) {
+    // A content script reads one more page of a part (the Checks entry), by the review's id.
+    callHost(C.op.GET_PART, { review_id: msg.review_id, part: msg.part, offset: msg.offset }, caller).then(sendResponse, (e) => sendResponse(bad('host-error', e)));
+    return true;
+  }
+  if (msg.type === C.message.CONTENT_OP || msg.type === C.message.ROW_OP) {
+    const allowed = msg.type === C.message.ROW_OP ? ROW_OPS : CONTENT_OPS;
+    if (allowed.indexOf(msg.op) < 0) { sendResponse(bad('bad-op', 'A page may not ask for ' + String(msg.op).slice(0, 40))); return false; }
+    sendOp(msg.op, msg.fields, caller).then(sendResponse, (e) => sendResponse(bad('host-error', e)));
+    return true;
+  }
+  if (msg.type === C.message.OPEN_OPTIONS) {
+    chrome.runtime.openOptionsPage();
+    sendResponse({ v: C.version, ok: true });
+    return false;
+  }
+  if (msg.type === PANEL_OP) {
+    if (caller !== 'extension') { sendResponse(bad('not-allowed', 'The side panel is the only sender of panel.op.')); return false; }
+    if (PANEL_OPS.indexOf(msg.op) < 0) { sendResponse(bad('bad-op', 'The side panel may not ask for ' + String(msg.op).slice(0, 40))); return false; }
+    sendOp(msg.op, msg.fields, caller).then(sendResponse, (e) => sendResponse(bad('host-error', e)));
+    return true;
+  }
+  sendResponse(bad('bad-message', 'Unknown type ' + String(msg.type).slice(0, 40)));
+  return false;
+}
+
+const SWITCHED_OFF = 'Review pull requests is switched off.';
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  // Only our own pages and content scripts.
+  if (sender.id !== chrome.runtime.id || !msg || msg.v !== C.version) return false;
+  const caller = callerOf(sender);
+  if (caller === 'extension') return answer(msg, caller, sendResponse);
+  // A GitHub tab is answered only while the switch is on: the content scripts ask nothing while it is off, and this holds if one does.
+  SWITCH.read().then((on) => {
+    if (on) answer(msg, caller, sendResponse);
+    else sendResponse(bad('not-allowed', SWITCHED_OFF));
+  });
+  return true;
+});
+
+// The toolbar icon reads OFF while the switch is off and carries no badge while it is on.
+function badge(on) {
+  if (!chrome.action) return;
+  chrome.action.setBadgeBackgroundColor({ color: '#59636e' });
+  chrome.action.setBadgeText({ text: on ? '' : 'OFF' });
+}
+SWITCH.watch(badge);
+SWITCH.ready.then(badge);
+
+// The side panel: Chrome's own, one per tab, opened from its button in the toolbar, the shortcut, or the panel's own entry.
+// A click on the toolbar button opens the popup (popup/popup.html), which holds the switch and a button that opens the panel.
+const PANEL_PAGE = 'panel/panel.html';
+function panelSetup() {
+  if (!chrome.sidePanel) return;
+  chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: false }).catch(() => {});
+}
+function panelForTab(tab) {
+  if (!chrome.sidePanel || !tab || tab.id == null) return;
+  chrome.sidePanel.setOptions({ tabId: tab.id, path: PANEL_PAGE + '?tab=' + tab.id, enabled: true }).catch(() => {});
+}
+chrome.runtime.onInstalled.addListener(panelSetup);
+chrome.runtime.onStartup.addListener(panelSetup);
+if (chrome.tabs && chrome.tabs.onUpdated) {
+  chrome.tabs.onUpdated.addListener((id, change, tab) => { if (change.status === 'loading' || change.url) panelForTab(tab); });
+  chrome.tabs.onCreated.addListener(panelForTab);
+}
+if (chrome.commands && chrome.commands.onCommand) {
+  chrome.commands.onCommand.addListener((name, tab) => {
+    if (name !== 'open-side-panel' || !tab || tab.id == null || !chrome.sidePanel) return;
+    chrome.sidePanel.open({ tabId: tab.id }).catch(() => {});
+  });
+}

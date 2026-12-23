@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review pull requests: preferences</title>
+<link rel="stylesheet" href="../ui/base.css">
+<link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main class="opt-main">
+    <h1 class="opt-h1">Review pull requests preferences</h1>
+    <p class="opt-lead">Every setting the extension has. Each row opens in place.</p>
+
+    <p id="off-note" class="prrui-notice opt-banner" role="status" hidden>Review pull requests is off, so nothing is added to GitHub. These preferences still save. Turn it on from the toolbar icon.</p>
+
+    <section id="setup" class="opt-card" aria-labelledby="h-setup" hidden>
+      <h2 id="h-setup" class="opt-h2">Set up your AI reviewer</h2>
+      <p id="setup-why"></p>
+      <p>Create <code>~/.config/ai-pr-review/commands.json</code> with the program that does the review:</p>
+      <code class="opt-cmd">{"review": ["/path/to/your-reviewer", "--pr", "{pr}", "--out", "{file}", "--since={since}"]}</code>
+      <p>The program gets the prompt on standard input and writes its review to <code>{file}</code>. In the list, <code>{pr}</code> is the pull request’s address, <code>{file}</code> is where to write and <code>{since}</code> is the commit to start after. With no commit to start after, an argument holding <code>{since}</code> is left out.</p>
+    </section>
+
+    <div class="opt-list">
+      <section class="opt-item" aria-labelledby="h-prompt">
+        <h2 class="opt-h2"><button type="button" class="opt-head" aria-expanded="false" aria-controls="panel-prompt">
+          <svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg>
+          <span class="opt-title"><span id="h-prompt" class="opt-name">AI review prompt</span><span id="value-prompt" class="opt-value">What to ask for when you start an AI review</span></span>
+        </button></h2>
+        <div id="panel-prompt" class="opt-panel" hidden>
+      <p id="prompt-help" class="opt-muted">This is what your AI reviewer is asked to do when you start an AI review. The reviewer may add instructions of its own. Comments go to your pending review. Nothing is submitted until you submit it.</p>
+      <textarea id="prompt" class="opt-input opt-prompt" rows="6" spellcheck="true" aria-labelledby="h-prompt" aria-describedby="prompt-help prompt-plain prompt-error"></textarea>
+      <div class="opt-row">
+        <button type="button" id="insert" class="prrui-btn">Insert PR link</button>
+        <span id="count" class="opt-muted opt-small"></span>
+      </div>
+      <p id="prompt-plain" class="opt-muted opt-small">{{pr_url}} becomes the link to the pull request. To write it as plain text, put \ before it.</p>
+      <p id="prompt-error" class="opt-error" role="alert"></p>
+      <div class="opt-preview">
+        <h3 id="h-preview" class="opt-h3">What is sent</h3>
+        <output id="preview" for="prompt" aria-labelledby="h-preview"></output>
+      </div>
+      <p id="prompt-saved" class="opt-saved" role="status" aria-live="polite"></p>
+      <div class="opt-end">
+        <button type="button" id="reset" class="prrui-btn">Reset to default</button>
+        <button type="button" id="prompt-save" class="prrui-btn" data-kind="primary">Save</button>
+      </div>
+        </div>
+      </section>
+      <section class="opt-item" aria-labelledby="h-conventions">
+        <h2 class="opt-h2"><button type="button" class="opt-head" aria-expanded="false" aria-controls="panel-conventions">
+          <svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg>
+          <span class="opt-title"><span id="h-conventions" class="opt-name">Conventions</span><span id="value-conventions" class="opt-value">Looking for the last reviews</span></span>
+        </button></h2>
+        <div id="panel-conventions" class="opt-panel" hidden>
+      <p>Conventions are your team’s written rules for code. They are optional. Your AI reviewer reads them, not this extension.</p>
+      <ul id="conventions" class="opt-repos"></ul>
+      <div class="opt-actions">
+        <button type="button" id="guide" class="prrui-btn">How to set up conventions</button>
+        <span class="opt-muted opt-small">Opens the guide on GitHub</span>
+      </div>
+        </div>
+      </section>
+      <section class="opt-item" aria-labelledby="h-editor">
+        <h2 class="opt-h2"><button type="button" class="opt-head" aria-expanded="false" aria-controls="panel-editor">
+          <svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg>
+          <span class="opt-title"><span id="h-editor" class="opt-name">Editor</span><span id="value-editor" class="opt-value"></span></span>
+        </button></h2>
+        <div id="panel-editor" class="opt-panel" hidden>
+      <form id="editor-form" novalidate>
+        <label for="editor" class="opt-label">Editor command</label>
+        <p id="editor-help" class="opt-muted opt-small">The program that opens a file from a pending comment's three-dot menu. One command name, with no arguments.</p>
+        <input id="editor" class="opt-input" type="text" list="editor-list" spellcheck="false" autocomplete="off" aria-describedby="editor-help editor-error">
+        <datalist id="editor-list"><option value="zed"><option value="code"><option value="cursor"><option value="subl"><option value="idea"></datalist>
+        <p id="editor-error" class="opt-error" role="alert"></p>
+        <div class="opt-actions">
+          <button type="submit" id="editor-save" class="prrui-btn" data-kind="primary">Save</button>
+          <p id="editor-saved" class="opt-saved" role="status" aria-live="polite"></p>
+        </div>
+      </form>
+        </div>
+      </section>
+      <section class="opt-item" aria-labelledby="h-folder">
+        <h2 class="opt-h2"><button type="button" class="opt-head" aria-expanded="false" aria-controls="panel-folder">
+          <svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg>
+          <span class="opt-title"><span id="h-folder" class="opt-name">Code folder</span><span id="value-folder" class="opt-value"></span></span>
+        </button></h2>
+        <div id="panel-folder" class="opt-panel" hidden>
+      <form id="folder-form" novalidate>
+        <label for="code_folder" class="opt-label">Folder with your copies</label>
+        <p id="folder-help" class="opt-muted opt-small">Where your copies of repositories are. Left empty, ~/Code.</p>
+        <input id="code_folder" class="opt-input" type="text" spellcheck="false" autocomplete="off" placeholder="~/Code" aria-describedby="folder-help">
+        <div class="opt-actions">
+          <button type="submit" id="folder-save" class="prrui-btn" data-kind="primary">Save</button>
+          <p id="folder-saved" class="opt-saved" role="status" aria-live="polite"></p>
+        </div>
+      </form>
+        </div>
+      </section>
+      <section class="opt-item" aria-labelledby="h-helper">
+        <h2 class="opt-h2"><button type="button" class="opt-head" aria-expanded="false" aria-controls="panel-helper">
+          <svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg>
+          <span class="opt-title"><span id="h-helper" class="opt-name">Helper</span><span id="value-helper" class="opt-value">Looking for the helper</span></span>
+        </button></h2>
+        <div id="panel-helper" class="opt-panel" hidden>
+      <p id="helper-status" class="opt-muted" role="status" aria-live="polite">Looking for the helper.</p>
+      <dl id="helper-facts" class="opt-facts" hidden></dl>
+      <div id="helper-help" class="opt-help" hidden></div>
+      <button type="button" id="recheck" class="prrui-btn">Check again</button>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script src="../lib/protocol.js"></script>
+  <script src="../lib/render.js"></script>
+  <script src="../lib/switch.js"></script>
+  <script src="../lib/settings.js"></script>
+  <script src="../lib/off-note.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

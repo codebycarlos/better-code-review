@@ -1,0 +1,9 @@
+{
+  "1-no-commit.json": "head_sha is missing",
+  "2-unknown-state.json": "state must be one of",
+  "3-time-without-zone.json": "created_at is not in the right form",
+  "4-line-without-file.json": "findings[0] has line but no path",
+  "5-id-breaks-the-mark.json": "findings[0].id is not in the right form",
+  "6-same-id-twice.json": "findings[1].id is used twice",
+  "7-unknown-ticket-state.json": "ticket.state must be one of"
+}

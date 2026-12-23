@@ -1,0 +1,213 @@
+// The preferences page (Chrome's options page for the extension): the extension's own settings, kept in chrome.storage.local,
+// what the last reviews said about conventions, and the helper's state.
+// Text from the helper or a review reaches the page only through textContent.
+'use strict';
+(function () {
+  const C = self.PRR_CONTRACT;
+  const SETTINGS = self.PRR_SETTINGS;
+  const el = PRR.el;
+  const $ = (id) => document.getElementById(id);
+  const GUIDE = 'https://github.com/codebycarlos/ai-pr-review-extension/blob/main/docs/guides/conventions.md';
+  const EXAMPLE = 'https://github.com/owner/repo/pull/123';
+  let saved = null;      // the settings as storage holds them
+
+  // Asks the helper one thing. Every failure becomes {ok:false, state, detail}.
+  function callHost(op, fields) {
+    return new Promise((resolve) => {
+      const fail = (state, detail) => resolve({ ok: false, state, detail: String(detail || '').slice(0, 300) });
+      try {
+        chrome.runtime.sendNativeMessage(C.hostName, Object.assign({ v: C.version, op }, fields || {}, { caller: 'extension' }), (reply) => {
+          const err = chrome.runtime.lastError;
+          if (err) return fail(/not found|forbidden/i.test(err.message) ? 'host-missing' : 'host-error', err.message);
+          if (!reply || typeof reply !== 'object') return fail('host-error', 'The helper sent no reply.');
+          if (reply.v !== C.version) return fail('protocol', 'The helper speaks contract ' + reply.v + ', this extension speaks ' + C.version + '.');
+          resolve(reply);
+        });
+      } catch (e) { fail('host-error', e); }
+    });
+  }
+
+  function say(id, text, tone) {
+    const node = $(id);
+    node.textContent = text || '';
+    if (tone) node.dataset.tone = tone; else delete node.dataset.tone;
+  }
+
+  // ---- rows: each opens in place, under its own button, which keeps the focus
+  function open(head, on) {
+    head.setAttribute('aria-expanded', String(on));
+    $(head.getAttribute('aria-controls')).hidden = !on;
+  }
+
+  const EDITORS = { zed: 'Zed', code: 'VS Code', cursor: 'Cursor', subl: 'Sublime Text', idea: 'IntelliJ IDEA' };
+  function values() {
+    say('value-editor', saved.editor ? 'Open in ' + (EDITORS[saved.editor] || saved.editor) : 'None set');
+    say('value-folder', saved.code_folder || '~/Code');
+  }
+
+  // ---- helper state and what to do when something is missing (each command is exact)
+  function help(parent, lines) {
+    lines.forEach((line) => {
+      if (line.cmd) parent.appendChild(el('code', 'opt-cmd', line.cmd));
+      else parent.appendChild(el('p', '', line.text));
+    });
+  }
+
+  function guidance(hello) {
+    const lines = [];
+    if (!hello.ok) {
+      if (hello.state === 'host-missing') {
+        lines.push({ text: 'The helper is not installed. Open a terminal in the extension folder and run:' }, { cmd: './install' }, { text: 'Then reload this extension on chrome://extensions.' });
+      } else if (hello.state === 'protocol') {
+        lines.push({ text: C.protocolWords(hello) });
+      } else {
+        lines.push({ text: 'The helper did not answer: ' + (hello.detail || hello.state) + '. Press Check again.' });
+      }
+      return lines;
+    }
+    const tools = hello.tools || {};
+    if (tools.gh === false) {
+      lines.push({ text: 'The GitHub command line tool (gh) is not installed. Reviews and comments need it. Install it, then sign in:' }, { cmd: 'brew install gh' }, { cmd: 'gh auth login' },
+        { text: 'Without Homebrew, see cli.github.com for the installers.' });
+    }
+    if (tools.python3 === false) lines.push({ text: 'python3 was not found on the helper\'s PATH:' }, { cmd: 'brew install python' });
+    return lines;
+  }
+
+  function fact(list, name, value, tone) {
+    list.appendChild(el('dt', '', name));
+    const dd = el('dd');
+    dd.appendChild(el('span', 'prrui-pill', value));
+    if (tone) dd.firstChild.dataset.tone = tone;
+    list.appendChild(dd);
+  }
+
+  async function helper() {
+    say('helper-status', 'Looking for the helper.');
+    say('value-helper', 'Looking for the helper');
+    const hello = await callHost('hello', {});
+    const facts = $('helper-facts');
+    facts.replaceChildren();
+    if (hello.ok) fact(facts, 'Version', String(hello.host_version || 'unknown'));
+    facts.hidden = !hello.ok;
+    say('helper-status', hello.ok ? 'The helper is working.' : 'The helper is not answering.');
+    const box = $('helper-help');
+    box.replaceChildren();
+    help(box, guidance(hello));
+    box.hidden = !box.firstChild;
+    const version = 'version ' + String(hello.host_version || 'unknown');
+    say('value-helper', !hello.ok ? (hello.state === 'host-missing' ? 'Not installed' : 'Not answering') : (box.hidden ? 'Working, ' : 'Needs attention, ') + version);
+    if (!box.hidden) open($('panel-helper').previousElementSibling.querySelector('button'), true);
+    $('setup').hidden = !(hello.ok && hello.commands !== 'ok');
+    say('setup-why', hello.commands === 'broken' ? 'The commands file cannot be read, so no AI review can be started.' : 'No AI reviewer is set up, so no AI review can be started.');
+  }
+
+  // ---- conventions: one line for each repository, from what its newest review said
+  function ago(iso) {
+    const days = Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 86400000));
+    if (!Number.isFinite(days)) return '';
+    return days === 0 ? 'today' : days === 1 ? '1 day ago' : days + ' days ago';
+  }
+
+  function conventionLine(row) {
+    if (row.state === 'none') return 'None set up. AI reviews still work';
+    if (row.state === 'not_loaded') return 'Set up, but the last review could not read them';
+    const count = Number.isInteger(row.count) ? row.count + (row.count === 1 ? ' convention checked' : ' conventions checked') : 'Conventions checked';
+    return count + ', ' + ago(row.created_at);
+  }
+
+  async function conventions() {
+    const reply = await callHost('conventions', {});
+    const list = $('conventions');
+    list.replaceChildren();
+    if (!reply.ok) { say('value-conventions', 'Not known while the helper is not answering'); return; }
+    const rows = Array.isArray(reply.repos) ? reply.repos : [];
+    say('value-conventions', !rows.length ? 'No AI review yet' : (rows.length > 1 ? rows[0].repo + ': ' : '') + conventionLine(rows[0]));
+    if (!rows.length) list.appendChild(el('li', '', 'Run an AI review to see if your reviewer finds any'));
+    rows.forEach((row) => {
+      const item = el('li');
+      item.append(el('strong', '', String(row.repo)), el('span', '', conventionLine(row)));
+      if (row.state === 'not_loaded' && row.note) item.appendChild(el('span', 'opt-muted', String(row.note)));
+      list.appendChild(item);
+    });
+  }
+
+  // ---- the AI review prompt
+  function drawPrompt() {
+    const text = $('prompt').value;
+    const problem = SETTINGS.error(text);
+    say('count', text.length.toLocaleString('en-GB') + ' / ' + SETTINGS.LIMIT.toLocaleString('en-GB'));
+    say('prompt-error', problem);
+    $('prompt').setAttribute('aria-invalid', String(Boolean(problem)));
+    say('preview', problem ? '' : SETTINGS.render(text, EXAMPLE));
+    $('preview').parentNode.hidden = Boolean(problem);
+  }
+
+  const unsaved = () => Boolean(saved) && ($('prompt').value !== saved.prompt || $('editor').value.trim() !== saved.editor || $('code_folder').value.trim() !== saved.code_folder);
+
+  async function running() {
+    const reply = await callHost('conventions', {});
+    return Boolean(reply.ok && reply.running > 0);
+  }
+
+  async function savePrompt() {
+    const text = $('prompt').value;
+    if (SETTINGS.error(text)) { drawPrompt(); $('prompt').focus(); return; }
+    await SETTINGS.write({ prompt: text });
+    saved.prompt = text;
+    say('prompt-saved', (await running()) ? 'Saved. An AI review is running and keeps the old prompt. The next one uses this.' : 'Saved.');
+  }
+
+  async function saveEditor(event) {
+    event.preventDefault();
+    const editor = $('editor').value.trim();
+    if (!/^[A-Za-z0-9._+-]{0,60}$/.test(editor)) { say('editor-error', 'One command name, with no arguments or folders.'); return; }
+    say('editor-error', '');
+    await SETTINGS.write({ editor });
+    saved.editor = editor;
+    values();
+    say('editor-saved', 'Saved.');
+  }
+
+  async function saveFolder(event) {
+    event.preventDefault();
+    const folder = $('code_folder').value.trim();
+    await SETTINGS.write({ code_folder: folder });
+    saved.code_folder = folder;
+    values();
+    say('folder-saved', 'Saved.');
+  }
+
+  async function start() {
+    saved = await SETTINGS.read();
+    ['prompt', 'editor', 'code_folder'].forEach((id) => { $(id).value = saved[id]; });
+    drawPrompt();
+    values();
+    document.querySelectorAll('.opt-head').forEach((head) => head.addEventListener('click', () => open(head, head.getAttribute('aria-expanded') !== 'true')));
+    $('prompt').addEventListener('input', () => { say('prompt-saved', ''); drawPrompt(); });
+    $('insert').addEventListener('click', () => {
+      const box = $('prompt');
+      box.setRangeText('{{pr_url}}', box.selectionStart, box.selectionEnd, 'end');
+      box.focus();
+      box.dispatchEvent(new Event('input'));
+    });
+    $('reset').addEventListener('click', () => {
+      $('prompt').value = SETTINGS.PROMPT;
+      drawPrompt();
+      say('prompt-saved', 'Default text restored. Select Save to use it.');
+    });
+    $('prompt-save').addEventListener('click', savePrompt);
+    ['editor', 'folder'].forEach((key) => {
+      $(key + '-form').addEventListener('submit', key === 'editor' ? saveEditor : saveFolder);
+      $(key + '-form').addEventListener('input', () => say(key + '-saved', ''));
+    });
+    $('guide').addEventListener('click', () => window.open(GUIDE, '_blank', 'noopener'));
+    $('recheck').addEventListener('click', () => { helper(); conventions(); });
+    window.addEventListener('beforeunload', (event) => { if (unsaved()) event.preventDefault(); });
+    document.documentElement.dataset.ready = 'true';
+    await helper();
+    await conventions();
+  }
+
+  start();
+})();

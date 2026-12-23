@@ -1,0 +1,7 @@
+{
+  "name": "ai-pr-review-extension",
+  "private": true,
+  "description": "Test setup only: the extension itself has no dependencies and no build step.",
+  "scripts": { "test": "node --test ../tests/browser/", "preview": "node preview.js" },
+  "devDependencies": { "playwright": "^1.55.0" }
+}
