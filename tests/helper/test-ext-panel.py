@@ -189,8 +189,8 @@ class TestBoard(unittest.TestCase):
         reply = self.ask()
         self.assertEqual((reply["error"], reply["checked_at"], reply["cards"][0]["headline"]), ("signed-out", "", "Not checked on GitHub yet"))
         os.remove(self.gh / "gh")
-        os.environ["PATH"] = "/usr/bin:/bin"
-        start_path, start.search_path = start.search_path, lambda: "/usr/bin:/bin"
+        os.environ["PATH"] = str(self.gh)
+        start_path, start.search_path = start.search_path, lambda: str(self.gh)
         self.addCleanup(setattr, start, "search_path", start_path)
         self.assertEqual(self.ask()["error"], "no-gh")
 

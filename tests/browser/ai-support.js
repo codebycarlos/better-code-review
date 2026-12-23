@@ -68,6 +68,12 @@ function fake(setup) {
 const row = (n, extra) => Object.assign({ id: n, node_id: 'N' + n, author: 'sam-k', mine: false, pending: false, body: 'Comment ' + n, ai: false, thread: 'T' + n, resolved: false, path: 'src/a.ts', line: 12, old: false }, extra);
 const MINE = { mine: true, pending: true, author: 'me', body: BODY };
 
+// the first comment is read from the helper, then the drawing has had time to finish; a slow machine takes over a second for the first
+const settled = async (page) => {
+  await page.waitForFunction(() => { const first = self.PRR.block.onPage()[0]; return !first || self.PRR.block.hit(first.container) !== null; }, null, { timeout: 15000 });
+  await page.waitForTimeout(900);
+};
+
 // setup: {settings, command, mine: how many of the page's comments are your pending ones, data: status and so on by place}
 async function withPage(browser, setup, run, { fixture = 'classic-files-pending.html', suffix = '/files', from = OPEN, extra = '' } = {}) {
   const ctx = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'], viewport: { width: 1280, height: 900 } });
@@ -86,7 +92,7 @@ async function withPage(browser, setup, run, { fixture = 'classic-files-pending.
     const data = {};
     (setup.data || []).forEach((value, at) => { if (value) data[rows[at].node_id] = value; });
     await page.evaluate(([list, kept]) => { window.fake.rows = list; window.fake.data = kept; self.PRR.block.reset(); self.PRR.loop.schedule(); }, [rows, data]);
-    await page.waitForTimeout(900);
+    await settled(page);
     await run(page, rows);
     assert.deepStrictEqual(errors, []);
   } finally { await ctx.close(); }
@@ -105,7 +111,7 @@ const finish = (page, job, value, more) => page.evaluate(([j, v, m]) => window.f
 // what a reload does: nothing held in the page is left, the helper still has its jobs and notes
 const reload = async (page) => {
   await page.evaluate(() => { self.PRR.block.reset(); self.PRR.loop.schedule(); });
-  await page.waitForTimeout(900);
+  await settled(page);
 };
 const host = () => Array.from(document.querySelectorAll('[data-prr-block]'), (n) => n.textContent + n.innerHTML).join('');
 

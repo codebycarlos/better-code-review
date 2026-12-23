@@ -10,7 +10,7 @@ const OWN = path.join('ui', 'confirm.js');
 const MAKES = /aria-modal|(?<!\[)\brole=["']dialog|setAttribute\(\s*["']role["']\s*,\s*["']dialog|\brole:\s*["']dialog|createElement\(\s*["']dialog|\bshowModal\(/;
 const BOXES = /(?<![\w.])(window\.)?(alert|confirm|prompt)\(/;
 
-const files = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(path.join(dir, e.name)) : /\.(js|html)$/.test(e.name) ? [path.join(dir, e.name)] : []));
+const files = (dir) => fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.name !== 'node_modules').flatMap((e) => (e.isDirectory() ? files(path.join(dir, e.name)) : /\.(js|html)$/.test(e.name) ? [path.join(dir, e.name)] : []));
 const code = (file) => fs.readFileSync(file, 'utf8').replace(/^\s*\/\/.*$/gm, '');
 const named = (pattern) => files(ROOT).map((f) => path.relative(ROOT, f)).filter((f) => f !== OWN && pattern.test(code(path.join(ROOT, f))));
 
