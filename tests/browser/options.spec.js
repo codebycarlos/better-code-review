@@ -14,7 +14,7 @@ const H = require('./harness');
 const SHOTS = String(process.env.PRR_SHOTS ?? '');
 const SCRIPTS = path.join(H.EXT, '..', 'helper');
 const URL = 'chrome-extension://' + H.extensionId() + '/options/options.html';
-const RUN = 'import sys, json; sys.path.insert(0, sys.argv[1]); import ext_host; print(json.dumps(ext_host.answer(json.loads(sys.stdin.read()))))';
+const RUN = 'import sys, json; sys.path.insert(0, sys.argv[1]); import host as ext_host; print(json.dumps(ext_host.answer(json.loads(sys.stdin.read()))))';
 const AXE = String(process.env.PRR_AXE ?? path.join(__dirname, '..', '..', 'extension', 'node_modules', 'axe-core', 'axe.min.js'));
 const skip = H.skip || (fs.existsSync(AXE) ? false : 'axe-core is not installed');
 
@@ -117,7 +117,19 @@ test('the AI review prompt: each message, the preview, save, reset and the saved
     await second.fill('#code_folder', '~/Projects');
     await second.click('#folder-save');
     await second.waitForFunction(() => document.getElementById('value-folder').textContent === '~/Projects');
-    assert.deepEqual(await stored(), { prompt: 'Look at {{pr_url}}', editor: 'code', code_folder: '~/Projects' });
+    assert.deepEqual(await stored(), { prompt: 'Look at {{pr_url}}', editor: 'code', code_folder: '~/Projects', sounds_like: '', improve: true, ask: true, draft_reply: true, check_ai: true, walkthrough: true, picture: true });
+
+    await toggle(second, 'sounds');
+    await second.fill('#sounds_like', 'Short and friendly.');
+    await second.click('#sounds-save');
+    await second.waitForFunction(() => document.getElementById('value-sounds').textContent === 'Short and friendly.');
+    await toggle(second, 'features');
+    assert.deepEqual([await second.isChecked('#improve'), await second.isChecked('#ask')], [true, true], 'on by default');
+    await second.uncheck('#improve');
+    await second.waitForFunction(() => document.getElementById('value-features').textContent === 'On: Ask AI, Draft reply with AI, Check with AI');
+    assert.deepEqual(await stored(), { prompt: 'Look at {{pr_url}}', editor: 'code', code_folder: '~/Projects', sounds_like: 'Short and friendly.', improve: false, ask: true, draft_reply: true, check_ai: true, walkthrough: true, picture: true });
+    const third = await openOptions(ctx, sb);
+    assert.deepEqual([await third.inputValue('#sounds_like'), await third.isChecked('#improve'), await third.isChecked('#ask')], ['Short and friendly.', false, true]);
   } finally {
     await ctx.close();
   }
@@ -135,6 +147,7 @@ test('Conventions: each state, newest first, five at most; setup help for a miss
     assert.equal(await page.locator('#setup').isVisible(), true);
     assert.match(await page.locator('#setup-why').innerText(), /^No AI reviewer is set up/);
     sb.commands('{');
+    await toggle(page, 'helper');
     await page.click('#recheck');
     await page.waitForFunction(() => /cannot be read/.test(document.getElementById('setup-why').textContent));
     sb.commands('{"review": ["true"]}');

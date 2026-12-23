@@ -1,4 +1,4 @@
-// The side panel: the list of saved reviews and the Copy page diagnostics button
+// The side panel: the pull request list and the Copy page diagnostics button
 // It asks the helper only through the service worker, and review text reaches the page as text
 (function () {
   'use strict';
@@ -84,5 +84,12 @@
   }
 
   $('diag').addEventListener('click', diagnostics);
-  UI.reviews.mount($('reviews'), { words, open, call: (op, fields) => send({ type: PANEL_OP, op, fields }) });
+  const currentUrl = async () => { const tab = await currentTab(); return (tab && tab.url) || ''; };
+  // The card of the pull request in the tab says so, so the panel hears when the tab moves
+  const onTab = (changed) => {
+    if (!chrome.tabs || !chrome.tabs.onUpdated) return;
+    chrome.tabs.onUpdated.addListener((_id, info) => { if (info.url) changed(); });
+    chrome.tabs.onActivated.addListener(changed);
+  };
+  UI.reviews.mount($('reviews'), { words, open, currentUrl, onTab, call: (op, fields) => send({ type: PANEL_OP, op, fields }) });
 })();

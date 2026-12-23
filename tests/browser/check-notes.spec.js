@@ -44,8 +44,7 @@ function installStub(fx) {
     self.__calls.push(msg.op);
     const ok = (extra) => Object.assign({ v: 2, ok: true }, JSON.parse(JSON.stringify(extra)));
     let reply;
-    if (msg.op === 'settings') reply = ok({ features: f.features });
-    else if (msg.op === 'pr_checks') reply = f.down ? { v: 2, ok: false, state: 'host-error', detail: 'gh is not signed in' } : ok(f.checks);
+    if (msg.op === 'pr_checks') reply = f.down ? { v: 2, ok: false, state: 'host-error', detail: 'gh is not signed in' } : ok(f.checks);
     else if (msg.op === 'list_reviews') reply = ok({ reviews: [], pick: '' });
     else reply = { v: 2, ok: false, state: 'bad-op', detail: msg.op };
     setTimeout(() => cb(reply), 5);
@@ -61,9 +60,10 @@ async function session(scheme, shape, html) {
   });
   if (!ctx.serviceWorkers().length) await ctx.waitForEvent('serviceworker', { timeout: 15000 });
   const worker = ctx.serviceWorkers()[0];
-  const fx = { features: [], checks: CHECKS(), down: false };
+  const fx = { switchedOff: false, checks: CHECKS(), down: false };
   if (shape) shape(fx);
   await worker.evaluate(installStub, fx);
+  if (fx.switchedOff) await worker.evaluate(() => chrome.storage.local.set({ 'prr.enabled': false }));
   const page = await H.open(ctx, URL, html ?? H.fixture('checks-jobs.html').replace('__MODE__', scheme));
   await page.waitForFunction(() => !['loading', undefined].includes(document.documentElement.dataset.prrCheckNotesState), null, { timeout: 10000 });
   return { ctx, worker, page };
@@ -77,9 +77,10 @@ test('a failed check is labelled beside GitHub\'s own row, and the workflow says
     assert.equal(await state(s), 'on');
     assert.equal(await s.page.evaluate(() => document.documentElement.dataset.prrCheckNotesCount), '3');
     assert.match(await rowOf(s, '5002').innerText(), /^eslint\s*Passes on the base branch$/);
-    assert.equal(await rowOf(s, '5002').locator(NOTE).getAttribute('data-tone'), 'danger');
     assert.equal(await rowOf(s, '6001').locator(NOTE).textContent(), 'Also failing on the base branch');
-    assert.equal(await rowOf(s, '6001').locator(NOTE).getAttribute('data-tone'), 'attention');
+    const looks = (job) => rowOf(s, job).locator(NOTE).evaluate((n) => { const c = getComputedStyle(n); return [c.color, c.borderTopWidth, c.backgroundColor]; });
+    assert.deepEqual(await looks('6001'), await looks('5002'), 'plain grey text, the same for both facts');
+    assert.deepEqual((await looks('5002')).slice(1), ['0px', 'rgba(0, 0, 0, 0)']);
     assert.match(await rowOf(s, '6001').locator(NOTE).getAttribute('aria-description'), /also failed on main/);
     assert.equal(await rowOf(s, '6003').locator(NOTE).count(), 0, 'a passing check gets no label');
     assert.equal(await rowOf(s, '5001').locator(NOTE).count(), 0);
@@ -122,9 +123,9 @@ test('GitHub redrawing a row gets its label back, once', { skip }, async () => {
 });
 
 test('the switch off, a helper that cannot read gh, and a page with no job rows all add nothing', { skip }, async () => {
-  const off = await session('light', (fx) => { fx.features = [{ key: 'failing_checks', value: false }]; });
+  const off = await session('light', (fx) => { fx.switchedOff = true; });
   try {
-    assert.equal(await state(off), 'off');
+    assert.equal(await state(off), 'idle');
     assert.equal(await off.page.locator(NOTE).count(), 0);
     assert.equal(await off.worker.evaluate(() => self.__calls.includes('pr_checks')), false, 'the helper is not asked for the checks');
   } finally { await off.ctx.close(); }

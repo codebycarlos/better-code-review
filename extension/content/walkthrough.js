@@ -1,5 +1,5 @@
-// The Walkthrough block under the pull request's description on the Conversation page.
-// <html data-prr-walkthrough-state> is shown, empty, no-review, no-anchor, idle or off.
+// The walkthrough under the pull request's description on the Conversation page. With no AI command, or with the switch off,
+// nothing is drawn and nothing is started. <html data-prr-walkthrough-state> is shown, idle, no-anchor or off.
 (function (PRR) {
   'use strict';
   if (PRR.walkthrough) return;
@@ -7,138 +7,174 @@
   const html = document.documentElement;
   const UI = (self.PRRUI = self.PRRUI || {});
   const CONVERSATION = /^\/([^/]+)\/([^/]+)\/pull\/(\d+)\/?$/;
-  const PART_MESSAGE = PRR.contract.message.PART;
-  const ROW_OP = PRR.contract.message.ROW_OP;
-  const KEEP_MS = 20000;
-  const mounted = { key: '', host: null, view: null };
-  let cache = { key: '', at: 0 };
-  let running = false, again = false;
-  PRR.walkthrough = { host: () => mounted.host };
+  const OPS = PRR.contract.op;
+  const named = (key, fallback) => (OPS[key] ? OPS[key] : fallback);
+  const OP = { start: named('WALKTHROUGH_START', 'walkthrough_start'), get: named('WALKTHROUGH_GET', 'walkthrough_get'), cancel: named('WALKTHROUGH_CANCEL', 'walkthrough_cancel') };
+  const POLL_MS = 1000;
+  const fresh = (key) => ({ key, got: null, settings: null, problem: '', busy: false, pressed: false, host: null, view: null, timer: 0, drawn: '' });
+  let now = fresh('');
+  PRR.walkthrough = { host: () => now.host };
 
-  function stamp(state, detail) {
-    html.dataset.prrWalkthroughState = state;
-    if (detail) html.dataset.prrWalkthroughDetail = String(detail).slice(0, 200);
-    else delete html.dataset.prrWalkthroughDetail;
+  const stamp = (state) => { html.dataset.prrWalkthroughState = state; };
+
+  function send(op, fields) {
+    return new Promise((resolve) => {
+      const answered = (reply) => {
+        const failed = chrome.runtime.lastError;
+        if (failed) return resolve({ ok: false });
+        resolve(reply ? reply : { ok: false });
+      };
+      try {
+        chrome.runtime.sendMessage({ v: PRR.contract.version, type: PRR.contract.message.ROW_OP, op, fields }, answered);
+      } catch (e) { resolve({ ok: false }); }
+    });
   }
-
-  async function ask(message) {
-    const failure = { ok: false, state: 'host-error' };
-    try {
-      return (await chrome.runtime.sendMessage(Object.assign({ v: PRR.contract.version }, message))) ?? failure;
-    } catch (e) { return failure; }
-  }
-
-  const sha256 = async (text) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))).map((b) => b.toString(16).padStart(2, '0')).join('');
 
   // the head commit this page shows: the files page's stamp, else the newest commit link
   function pageHead() {
     const own = A.head();
     if (own) return own;
     const links = Array.from(document.querySelectorAll('a[href*="/commits/"], a[href*="/commit/"]'));
-    const shas = links.map((a) => (a.getAttribute('href').match(/\/commits?\/([0-9a-f]{40})/) ?? [])[1]).filter(Boolean);
+    const shas = links.map((a) => a.getAttribute('href').match(/\/commits?\/([0-9a-f]{40})/)).filter(Boolean).map((m) => m[1]);
     return shas.length ? shas[shas.length - 1] : '';
   }
 
-  async function anchorsOf(part) {
-    const paths = new Set();
-    const list = (v) => (Array.isArray(v) ? v : []);
-    const rows = list(part.reading).concat(list(part.surprises)).filter(Boolean);
-    rows.forEach((r) => { if (typeof r.path === 'string') paths.add(r.path); });
-    list(part.untested).forEach((p) => { if (typeof p === 'string') paths.add(p); });
-    paths.delete('');
-    const found = {};
-    for (const path of paths) found[path] = await sha256(path);
-    return found;
-  }
-
-  async function load(page, key) {
-    const loaded = await ask({ type: PRR.contract.message.LOAD, owner: page.owner, repo: page.repo, pr: page.pr, head: pageHead() });
-    if (!loaded.ok) return { failed: loaded.state };
-    const reply = await ask({ type: PART_MESSAGE, review_id: loaded.review.id, part: 'walkthrough', offset: 0 });
-    if (!reply.ok) return { failed: reply.state };
-    const anchors = await anchorsOf(reply.data);
-    return { key, at: Date.now(), part: reply.data, reviewHead: String(reply.review.head_sha ?? ''), detailed: true, anchors };
-  }
-
-  function isEmpty(part) {
-    const count = (list) => (Array.isArray(list) ? list.length : 0);
-    const criteria = count(Object(part.detailed).criteria);
-    const lists = ['reading', 'chapters', 'changes', 'surprises', 'untested', 'declined', 'unplaced'].map((name) => count(part[name]));
-    const items = lists.reduce((sum, n) => sum + n, criteria);
-    return part.story ? false : items === 0;
-  }
-
-  function unplacedOf(part) {
-    const rows = Array.isArray(part.unplaced) ? part.unplaced.filter(Boolean) : [];
-    return rows.map((f) => ({ word: '', headline: String(f.headline ?? '') }));
-  }
-
   function remove() {
-    if (mounted.view) mounted.view.destroy();
-    if (mounted.host) mounted.host.remove();
-    mounted.key = '';
-    mounted.host = null;
-    mounted.view = null;
+    if (now.host) now.host.remove();
+    now.host = null;
+    now.view = null;
+    now.drawn = '';
   }
 
-  // the block sits after the box that holds the description, never inside it
-  function outerOf(node) {
-    const wrapper = node.closest('.timeline-comment-group, .TimelineItem, [data-testid="issue-viewer-container"]');
-    return wrapper ?? node;
+  function reset(key) {
+    clearTimeout(now.timer);
+    remove();
+    now = fresh(key);
   }
 
-  function place(anchor) {
-    const outer = outerOf(anchor);
-    // GitHub pulls the description box left of its column with a negative margin (16px, seen signed in). The block gets the
-    // same margin, and its left edge then lines up with the box above it.
-    const pull = getComputedStyle(outer).marginLeft;
-    mounted.host.style.marginLeft = /^-\d/.test(pull) ? pull : '';
-    const sits = outer.nextElementSibling === mounted.host;
-    if (!sits) outer.after(mounted.host);
-  }
-
-  function view(page, key, data) {
-    if (key !== mounted.key) {
-      remove();
-      mounted.key = key;
-      mounted.host = PRR.el('div', 'prr-wt-host');
-      // closed: the block holds review text that is not posted yet, and a script of the page must not read it
-      const shadow = mounted.host.attachShadow({ mode: PRR.config.shadowMode });
-      const filesUrl = '/' + page.owner + '/' + page.repo + '/pull/' + page.pr + '/files';
-      mounted.view = UI.walkthrough.mount(shadow, { filesUrl });
+  function place(found) {
+    const outer = found.closest('.timeline-comment-group, .TimelineItem, [data-testid="issue-viewer-container"]') || found;
+    const host = now.host;
+    if (!host) {
+      now.host = document.createElement('div');
+      now.host.className = 'prr-wt-host';
+      now.view = UI.walkthrough.mount(now.host.attachShadow({ mode: PRR.config.shadowMode }));
+      now.drawn = '';
     }
-    mounted.view.update({ part: data.part, reviewHead: data.reviewHead, pageHead: pageHead(), detailed: data.detailed, anchors: data.anchors, unplaced: unplacedOf(data.part) });
+    if (outer.nextElementSibling === now.host) return;
+    const margin = parseFloat(getComputedStyle(outer).marginLeft);
+    if (margin < 0) now.host.style.marginLeft = margin + 'px';
+    outer.after(now.host);
   }
 
-  async function apply() {
-    if (running) { again = true; return; }
-    running = true;
-    try {
-      const match = PRR.isOff() ? null : CONVERSATION.exec(location.pathname);
-      if (!match) { remove(); stamp('idle'); return; }
-      const page = { owner: match[1], repo: match[2], pr: match[3] };
-      const key = page.owner + '/' + page.repo + '#' + page.pr;
-      const found = A.description.find();
-      if (!found.elements.length) { remove(); stamp('no-anchor', found.tried.map((t) => t.count + ' ' + t.by).join('; ')); return; }
-      if (!UI.walkthrough) { stamp('off', 'The walkthrough is not loaded.'); return; }
-      const fresh = cache.key === key ? Date.now() - cache.at < KEEP_MS : false;
-      if (!fresh) {
-        const got = await load(page, key);
-        if (got.failed) { remove(); stamp(got.failed === 'no-review' ? 'no-review' : 'off', got.failed); return; }
-        cache = got;
-      }
-      if (isEmpty(cache.part)) { remove(); stamp('empty'); return; }
-      view(page, key, cache);
-      place(found.elements[0]);
-      stamp('shown');
-    } catch (e) {
-      stamp('off', String(e));
-    } finally {
-      running = false;
-      if (again) { again = false; schedule(); }
+  const fields = (page) => ({ owner: page.owner, repo: page.repo, pr: Number(page.pr) });
+
+  async function read(page, state) {
+    const got = await send(OP.get, Object.assign(fields(page), { head: pageHead() }));
+    if (now !== state) return;
+    state.got = got;
+    schedule();
+    const run = got.run ? got.run.state : '';
+    clearTimeout(state.timer);
+    if (['waiting', 'running'].includes(run)) state.timer = setTimeout(() => read(page, state), POLL_MS);
+  }
+
+  async function create(page, state) {
+    if (state.busy) return;
+    state.busy = true;
+    const retry = Boolean(state.problem) || state.pressed;
+    const again = retry || Boolean(state.got.walkthrough);
+    state.problem = '';
+    state.got = Object.assign({}, state.got, { run: { state: 'waiting' } });
+    schedule();
+    const instructions = self.PRR_WALKTHROUGH_PROMPT.text(state.settings.picture !== false);
+    const reply = await send(OP.start, Object.assign(fields(page), { instructions, again }));
+    state.busy = false;
+    state.pressed = true;
+    if (now !== state) return;
+    if (!reply.started) {
+      state.problem = reply.message ? reply.message : 'The walkthrough could not be started.';
+      state.got = Object.assign({}, state.got, { run: null });
+      schedule();
+      return;
     }
+    await read(page, state);
+  }
+
+  async function cancel(page, state) {
+    await send(OP.cancel, fields(page));
+    await read(page, state);
+  }
+
+  function phaseOf(got, checked, problem) {
+    const run = got.run ? got.run.state : '';
+    if (['waiting', 'running'].includes(run)) return ['waiting', ''];
+    if (problem) return ['failed', problem];
+    if (run === 'failed') return ['failed', got.run.detail ? got.run.detail : 'The AI command did not finish.'];
+    if (!checked) return ['start', ''];
+    return checked.ok ? ['done', ''] : ['failed', checked.reason];
+  }
+
+  // What to draw, from the helper's last reply.
+  function model(page, state) {
+    const got = state.got;
+    const checked = got.walkthrough ? self.PRR_WALKTHROUGH.check(got.walkthrough) : null;
+    const [phase, message] = phaseOf(got, checked, state.problem);
+    const passed = checked ? checked.ok : false;
+    return {
+      phase, message, view: passed ? checked.view : null, stale: got.stale === true, since: Number(got.since), pr: page.pr,
+      repoUrl: '/' + page.owner + '/' + page.repo, showPicture: state.settings.picture !== false,
+      create: () => create(page, state), cancel: () => cancel(page, state)
+    };
+  }
+
+  async function begin(page, state) {
+    state.settings = await self.PRR_SETTINGS.read();
+    if (now !== state) return;
+    if (state.settings.walkthrough === false) return schedule();
+    await read(page, state);
+  }
+
+  function silent() {
+    if (!now.got) return true;
+    return now.got.answer_command !== 'ok';
+  }
+
+  function apply() {
+    const match = location.pathname.match(CONVERSATION);
+    if (!match) { reset(''); stamp('idle'); return; }
+    if (PRR.isOff()) { reset(''); stamp('idle'); return; }
+    const page = { owner: match[1], repo: match[2], pr: match[3] };
+    const key = (page.owner + '/' + page.repo + '#' + page.pr).toLowerCase();
+    if (now.key !== key) {
+      reset(key);
+      begin(page, now);
+    }
+    if (silent()) { remove(); stamp('off'); return; }
+    const found = A.description.find();
+    if (!found.elements.length) { remove(); stamp('no-anchor'); return; }
+    place(found.elements[0]);
+    const next = model(page, now);
+    const same = JSON.stringify([next, now.got.walkthrough]);
+    if (same !== now.drawn) {
+      now.view.update(next);
+      now.drawn = same;
+    }
+    stamp('shown');
   }
 
   const schedule = () => PRR.loop.schedule();
+
+  // Preferences are changed in another tab, so they are read again on the way back to this one
+  async function recheck() {
+    const state = now;
+    if (document.visibilityState !== 'visible') return;
+    if (!state.settings) return;
+    const next = await self.PRR_SETTINGS.read();
+    const changed = ['walkthrough', 'picture'].some((name) => next[name] !== state.settings[name]);
+    if ([now === state, changed].every(Boolean)) { reset(''); schedule(); }
+  }
+  document.addEventListener('visibilitychange', recheck);
+  window.addEventListener('focus', recheck);
   PRR.loop.register('walkthrough', apply, { surfaces: ['walkthrough'], stamp: 'prrWalkthrough' });
 })(self.PRR);

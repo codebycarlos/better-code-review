@@ -1,4 +1,4 @@
-// Specs for the Claude row under Reviewers, run against a stand-in helper. Nothing here can bill: no claude, no gh, no GitHub.
+// Specs for the AI review row under Reviewers, run against a stand-in helper. Nothing here can bill: no claude, no gh, no GitHub.
 // PRR_PLAYWRIGHT and PRR_CHROME choose the packages. PRR_SHOTS is a folder for screenshots.
 'use strict';
 const { test } = require('node:test');
@@ -103,7 +103,7 @@ test('the row is added under Reviewers like GitHub draws one: icon, name, state,
   try {
     assert.equal(await s.page.evaluate(() => document.documentElement.dataset.prrReviewersState), 'row');
     assert.equal(await s.page.locator('#partial-discussion-sidebar ' + ROW).count(), 1);
-    assert.equal(await s.page.locator(ROW + ' .prr-rr-name').innerText(), 'Claude');
+    assert.equal(await s.page.locator(ROW + ' .prr-rr-name').innerText(), 'AI review');
     assert.match(await s.page.locator(ROW + ' img.prr-rr-avatar').getAttribute('src'), /^data:image\/png;base64,/);
     assert.equal(await stateText(s), 'Not reviewed');
     const button = s.page.locator(ROW + ' button');
@@ -142,7 +142,7 @@ test('Review opens the confirmation; Escape closes it, hands focus back and star
   try {
     await openDialog(s);
     const text = await dialogText(s);
-    assert.match(text, /^Start an AI review of this pull request\? \| It uses your Claude plan\. Preset: standard\./);
+    assert.match(text, /^Start an AI review of this pull request\? \| This starts your AI reviewer\./);
     assert.match(text, /The findings are added to your pending review\. Nothing is submitted\.$/);
     if (SHOTS) {
       fs.mkdirSync(SHOTS, { recursive: true });
@@ -258,7 +258,7 @@ test('a finished review shows the verdict pill, its two links and a small Re-rev
     assert.equal(await stateText(s), 'Reviewed: Changes requested');
     assert.equal(await s.page.locator(ROW + ' .prr-rr-pill').getAttribute('data-tone'), 'warn');
     const links = s.page.locator(ROW + ' a.prr-rr-link');
-    assert.deepEqual(await links.allInnerTexts(), ['2 pending comments', 'Checked 41 rules']);
+    assert.deepEqual(await links.allInnerTexts(), ['2 pending comments', 'Checked 41 conventions']);
     assert.equal(await links.first().getAttribute('href'), '/acme/widgets/pull/42/files');
     assert.equal(await links.nth(1).getAttribute('href'), '/acme/widgets/pull/42/checks');
     const again = s.page.locator(ROW + ' button');
@@ -289,7 +289,7 @@ test('new commits since the review: Re-review as a text button, the links stay',
     await until(s.page, () => document.querySelector('[data-prr-row="claude"]').dataset.prrState === 'new-commits');
     assert.equal(await stateText(s), 'New commits since the review');
     assert.equal(await s.page.locator(ROW + ' button').innerText(), 'Re-review');
-    assert.deepEqual(await s.page.locator(ROW + ' a.prr-rr-link').allInnerTexts(), ['See what changed', '2 pending comments', 'Checked 41 rules']);
+    assert.deepEqual(await s.page.locator(ROW + ' a.prr-rr-link').allInnerTexts(), ['See what changed', '2 pending comments', 'Checked 41 conventions']);
     assert.equal(await s.page.locator(ROW + ' a.prr-rr-link').first().getAttribute('href'), '/acme/widgets/compare/' + OLD_HEAD + '...' + HEAD);
     await shoot(s, 'new-commits', 'light');
   } finally { await s.ctx.close(); }

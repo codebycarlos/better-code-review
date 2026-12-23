@@ -1,6 +1,6 @@
 // A button with a menu, drawn like GitHub's action menu. Arrow keys, Home, End, Enter, Space and Escape work,
 // and closing returns focus to the button.
-// build({ label, icon, name, kind, header, footer, menuName, groups: [{ title, items: [{ label, hint, count, dot, onSelect }] }] })
+// build({ label, icon, name, kind, header, footer, menuName, groups: [{ title, items: [{ label, hint, count, dot, disabled, onSelect }] }] })
 (function (root) {
   'use strict';
   const UI = (root.PRRUI = root.PRRUI || {});
@@ -35,12 +35,12 @@
       }
       group.items.forEach((item) => {
         const hintId = item.hint ? id('prr-hint') : null;
-        const row = el('button', { type: 'button', role: 'menuitem', tabindex: '-1', class: 'prr-menu-item', 'aria-describedby': hintId },
+        const row = el('button', { type: 'button', role: 'menuitem', tabindex: '-1', class: 'prr-menu-item', 'aria-describedby': hintId, 'aria-disabled': item.disabled ? 'true' : null },
           el('span', { class: 'prr-menu-label' }, item.label, item.count != null ? el('span', { class: 'prr-count' }, String(item.count)) : null),
           item.hint ? el('span', { class: 'prr-menu-hint', id: hintId }, item.hint) : null);
         // one row is lit at a time: the pointer moves the focus, so the arrow keys carry on from where it is
         row.addEventListener('pointermove', () => { if (row.getRootNode().activeElement !== row) row.focus({ preventScroll: true }); });
-        row.addEventListener('click', () => { close(true); if (item.onSelect) item.onSelect(); });
+        row.addEventListener('click', () => { if (item.disabled) return; close(true); if (item.onSelect) item.onSelect(); });
         items.push(row);
         box.append(row);
       });

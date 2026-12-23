@@ -1,0 +1,112 @@
+// Shared by improve.spec.js and ask.spec.js: the content scripts on a fixture page with a stand-in helper.
+// Headless only. Nothing here reaches GitHub or an AI: every request but the fixture itself is refused.
+'use strict';
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const S = require('./harness.js');
+
+const OPEN = S.copyExtension();
+const entry = JSON.parse(fs.readFileSync(path.join(S.EXT, 'manifest.json'), 'utf8')).content_scripts[0];
+const HEAD = 'a'.repeat(40);
+const BODY = '`find` can return nothing here.';
+const SUGGESTION = 'Could `find` return nothing here?';
+
+// runs in the page: `fake` is the helper, and keeps what it was asked
+function fake(setup) {
+  const state = Object.assign({ rows: [], data: {}, jobs: {}, calls: [], updates: [], settings: {}, command: 'ok', update: null }, setup);
+  let made = 0;
+  const answer = (m) => {
+    if (m.type !== 'row.op') return { ok: false, state: 'no-review' };
+    const f = m.fields;
+    state.calls.push(m.op);
+    if (m.op === 'pr_comments') return { ok: true, viewer: 'me', author: 'sam-k', state: 'open', comments: JSON.parse(JSON.stringify(state.rows)), data: JSON.parse(JSON.stringify(state.data)), commands: 'ok' };
+    if (m.op === 'comment_save') {
+      const now = Object.assign({}, state.data[f.node_id]);
+      ['status', 'note', 'suggestion'].forEach((k) => { if (k in f) now[k] = f[k] || undefined; });
+      state.data[f.node_id] = now;
+      return Object.assign({ ok: true, node_id: f.node_id }, now);
+    }
+    if (m.op === 'ai_start') {
+      const job = 'job' + (++made);
+      const about = f.kind === 'improve' ? { body: f.body, instruction: f.instruction } : { question: f.question, head: f.head };
+      state.jobs[job] = { kind: f.kind, comment: f.comment, fields: f, reply: { ok: true, job, job_state: 'running', about: JSON.stringify(about), supplied: [] } };
+      return { ok: true, started: true, job, job_state: 'running' };
+    }
+    if (m.op === 'ai_result') {
+      if (f.job) return state.jobs[f.job] ? state.jobs[f.job].reply : { ok: true, job: f.job, job_state: 'gone' };
+      if (f.kind) {
+        const found = Object.values(state.jobs).reverse().find((j) => j.kind === f.kind && j.comment === f.comment);
+        return found ? found.reply : { ok: true, job: null };
+      }
+      return { ok: true, answer_command: state.command };
+    }
+    if (m.op === 'ai_cancel') { Object.assign(state.jobs[f.job].reply, { job_state: 'cancelled' }); return { ok: true }; }
+    if (m.op === 'comment_update') {
+      state.updates.push(f);
+      if (state.update) return state.update;
+      state.rows.find((r) => r.node_id === f.node_id).body = f.text;
+      state.data[f.node_id] = { status: 'ready' };
+      return { ok: true, updated: true, node_id: f.node_id, body: f.text, status: 'ready' };
+    }
+    return { ok: false, state: 'bad-op' };
+  };
+  state.finish = (job, value, more) => Object.assign(state.jobs[job].reply, { job_state: 'done', answer: JSON.stringify(value) }, more);
+  const event = { addListener() {}, removeListener() {} };
+  const get = (keys, done) => {
+    const out = keys === 'prr.settings' ? { 'prr.settings': state.settings } : keys && !Array.isArray(keys) && typeof keys === 'object' ? keys : {};
+    if (done) done(out);
+    return Promise.resolve(out);
+  };
+  window.fake = state;
+  window.chrome = {
+    runtime: { id: 'fake', sendMessage: async (m) => { await new Promise((r) => setTimeout(r, 20)); return answer(m); }, getManifest: () => ({}), onMessage: event, getURL: (p) => p },
+    storage: { local: { get, set: async () => {} }, sync: { get, set: async () => {} }, onChanged: event }
+  };
+}
+
+const row = (n, extra) => Object.assign({ id: n, node_id: 'N' + n, author: 'sam-k', mine: false, pending: false, body: 'Comment ' + n, ai: false, thread: 'T' + n, resolved: false, path: 'src/a.ts', line: 12, old: false }, extra);
+const MINE = { mine: true, pending: true, author: 'me', body: BODY };
+
+// setup: {settings, command, mine: how many of the page's comments are your pending ones, data: status and so on by place}
+async function withPage(browser, setup, run, { fixture = 'classic-files-pending.html', suffix = '/files', from = OPEN, extra = '' } = {}) {
+  const ctx = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'], viewport: { width: 1280, height: 900 } });
+  try {
+    const url = 'https://github.com/acme/widgets/pull/42' + suffix;
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    await page.route('**/*', (route) => (route.request().url() === url ? route.fulfill({ contentType: 'text/html', body: extra + S.fixture(fixture) }) : route.abort()));
+    await page.goto(url, { waitUntil: 'domcontentloaded' });
+    await page.evaluate('(' + fake + ')(' + JSON.stringify({ settings: setup.settings || {}, command: setup.command || 'ok' }) + ')');
+    for (const file of entry.js) await page.addScriptTag({ content: fs.readFileSync(path.join(from, file), 'utf8') });
+    for (const file of entry.css) await page.addStyleTag({ content: fs.readFileSync(path.join(from, file), 'utf8') });
+    const found = await page.evaluate(() => self.PRR.block.onPage().filter((p) => !p.issue).map((p) => ({ id: p.id, nodeId: p.nodeId })));
+    const rows = found.map((p, at) => row(Number(p.id) || at + 1, Object.assign({ node_id: p.nodeId || 'N' + p.id }, at < (setup.mine || 1) ? MINE : {})));
+    const data = {};
+    (setup.data || []).forEach((value, at) => { if (value) data[rows[at].node_id] = value; });
+    await page.evaluate(([list, kept]) => { window.fake.rows = list; window.fake.data = kept; self.PRR.block.reset(); self.PRR.loop.schedule(); }, [rows, data]);
+    await page.waitForTimeout(900);
+    await run(page, rows);
+    assert.deepStrictEqual(errors, []);
+  } finally { await ctx.close(); }
+}
+
+// the three-dot menu's entry for the first comment, pressed
+const menu = (page, key) => page.evaluate((wanted) => {
+  const item = self.PRR.actions.items(self.PRR.block.hit(self.PRR.block.onPage()[0].container)).find((i) => i.key === wanted);
+  if (!item) return false;
+  item.run();
+  return true;
+}, key);
+const calls = (page, op) => page.evaluate((name) => window.fake.calls.filter((c) => c === name).length, op);
+const started = (page, count = 1) => page.waitForFunction((n) => Object.keys(window.fake.jobs).length >= n, count);
+const finish = (page, job, value, more) => page.evaluate(([j, v, m]) => window.fake.finish(j, v, m), [job, value, more || {}]);
+// what a reload does: nothing held in the page is left, the helper still has its jobs and notes
+const reload = async (page) => {
+  await page.evaluate(() => { self.PRR.block.reset(); self.PRR.loop.schedule(); });
+  await page.waitForTimeout(900);
+};
+const host = () => Array.from(document.querySelectorAll('[data-prr-block]'), (n) => n.textContent + n.innerHTML).join('');
+
+module.exports = { S, OPEN, HEAD, BODY, SUGGESTION, withPage, menu, calls, started, finish, reload, host };

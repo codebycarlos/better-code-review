@@ -34,7 +34,7 @@ test('the words for the failures a reviewer meets', () => {
   assert.equal(words('not-allowed', 'Review pull requests is switched off.'), 'Review pull requests is switched off. Switch it on from the toolbar icon.');
   assert.equal(words('not-allowed', 'note is not open to this caller.'), UNKNOWN);
   assert.equal(words('protocol', 'The helper speaks contract 1, this extension speaks 2.'), 'The extension and its helper are different versions. Run ./install in the extension folder, then press Reload.');
-  assert.equal(words('host-error', 'The extension was reloaded. Reload this page.'), 'The extension was reloaded. Reload this page.');
+  assert.equal(words('host-error', 'The extension was reloaded. Reload this page.'), 'Reload this page to finish the update.');
   assert.equal(words('host-error', 'Traceback (most recent call last)'), 'The helper did not answer. Reload the page and try again.');
   assert.equal(words('review-missing'), 'That review is no longer saved. Reload the page to load the newest one.');
   assert.equal(words('editor-missing', 'zed is not installed. Change Editor in the settings.'), 'zed is not installed. Change Editor in the settings.');
@@ -73,7 +73,7 @@ test('a part with no text is left out, and a finding with nothing to show has no
 
 test('the second look is said in words', () => {
   const second = (f) => (R.model(f).parts.find((p) => p.key === 'second') || { text: '' }).text;
-  assert.equal(second({ verifier_outcome: 'confirmed' }), 'Confirmed by a second reviewer.');
+  assert.equal(second({ verifier_outcome: 'confirmed' }), 'Confirmed by the Final check.');
   assert.equal(second({ verifier_outcome: 'downgraded', verifier_reason: 'One caller only.' }), 'Lowered by the Final check. One caller only.');
   assert.equal(second({ verifier_outcome: 'not_checked' }), 'Not checked.');
   assert.equal(second({ verifier_outcome: 'something-else', verifier_reason: 'It fits.' }), 'It fits.');

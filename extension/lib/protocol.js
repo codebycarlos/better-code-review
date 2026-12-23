@@ -17,7 +17,10 @@
                          ALL_REVIEWS: 'all_reviews', ARCHIVE: 'archive', PR_STATE: 'pr_state',
                          START_REVIEW: 'start_review', CANCEL_REVIEW: 'cancel_review', REVIEW_STATUS: 'review_status', GITHUB_INFO: 'github_info',
                          PR_CHECKS: 'pr_checks',
-                         PR_COMMENTS: 'pr_comments', COMMENT_SAVE: 'comment_save', DELETE_AI: 'delete_ai' }),
+                         PR_COMMENTS: 'pr_comments', COMMENT_SAVE: 'comment_save', DELETE_AI: 'delete_ai',
+                         COMMENT_UPDATE: 'comment_update', AI_START: 'ai_start', AI_RESULT: 'ai_result', AI_CANCEL: 'ai_cancel',
+                         REPLY_SEND: 'reply_send', REPLY_DRAFTS: 'reply_drafts', REPLY_DRAFT_SAVE: 'reply_draft_save', REPLY_FACTS: 'reply_facts', CHANGES_CHECK: 'since_check',
+                         WALKTHROUGH_START: 'walkthrough_start', WALKTHROUGH_GET: 'walkthrough_get', WALKTHROUGH_CANCEL: 'walkthrough_cancel' }),
     // Every failed reply carries one of these in `state`.
     state: Object.freeze(['host-missing', 'host-error', 'no-review', 'review-missing', 'review-unreadable', 'bad-message', 'bad-op', 'protocol',
       'not-allowed', 'finding-missing', 'no-place', 'refused', 'head-moved', 'github', 'outside-checkout', 'no-checkout', 'no-file', 'editor-missing']),

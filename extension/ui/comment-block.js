@@ -26,19 +26,29 @@
     return el('div', { class: 'prr-convention' }, head, body);
   }
 
-  // The buttons under the comment: Copy prompt then Set status on your pending one, Copy prompt alone on a waiting one.
+  // The buttons under the comment: Copy prompt then Set status on your pending one, Copy prompt then Draft reply with AI on a
+  // waiting one, and Check with AI then Set status on one you posted.
   function footer(data, on) {
-    const pending = data.kind === 'pending';
-    if (!pending && data.kind !== 'waiting') return null;
-    const copy = UI.copyPrompt.forComment({ yours: pending, ownPullRequest: data.ownPullRequest }, on);
-    const status = pending ? UI.setStatus.build(data, on) : null;
-    const row = el('div', { class: 'prr-actions' }, copy.root, status ? status.root : null);
-    return { root: el('div', { class: 'prr-footer' }, copy.failed, row), copy, status };
+    const pending = data.kind === 'pending', waiting = data.kind === 'waiting';
+    if (!pending && !waiting && !data.posted) return null;
+    const copy = pending || waiting ? UI.copyPrompt.forComment({ yours: pending, ownPullRequest: data.ownPullRequest }, on) : null;
+    const ask = (label, name, run) => {
+      const button = el('button', { type: 'button', class: 'prr-button', 'data-act': name }, label);
+      button.addEventListener('click', run);
+      return button;
+    };
+    const status = pending || data.posted ? UI.setStatus.build(data, on) : null;
+    const row = el('div', { class: 'prr-actions' }, copy && copy.root, waiting && data.draft ? ask('Draft reply with AI', 'draft', on.draft) : null,
+      data.check ? ask('Check with AI if addressed', 'check', on.check) : null, status ? status.root : null);
+    return { root: el('div', { class: 'prr-footer' }, copy && copy.failed, row), copy, status };
   }
 
   // Added after GitHub's own items in the three-dot menu.
   function privateItems(data, on) {
-    const items = [{ label: 'Add private note', onSelect: () => on.note() }];
+    const items = [];
+    if (data.improve) items.push({ label: 'Improve with AI', hint: 'Suggests better wording', onSelect: () => on.improve() });
+    if (data.ask) items.push({ label: 'Ask AI about this comment', hint: 'Your comment does not change', onSelect: () => on.ask() });
+    items.push({ label: 'Add private note', onSelect: () => on.note() });
     if (data.file) items.push({ label: 'Open in ' + (data.editor || 'editor'), onSelect: () => on.openInEditor() });
     return { title: 'Only you see these', items };
   }

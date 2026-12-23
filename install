@@ -3,6 +3,7 @@
 
     ./install              install or update
     ./install --rollback   put the extension that was there before back
+    ./install --uninstall  remove the helper and the `ai-pr-review` command; your reviews and comments are kept
 
 Everything is written under the home folder. AI_PR_REVIEW_EXTENSION_DIR names another folder for the copy Chrome loads.
 """
@@ -22,6 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 HOST_NAME = "com.ai_pr_review.helper"
 MARKER = ".pr-review-extension-copy"
+COMMAND_MARK = "# Written by the AI PR review ./install."
 SKIP = shutil.ignore_patterns("node_modules", "tests", "__pycache__", ".git", ".DS_Store")
 RUNNING = "An AI review is running. Wait for it to finish, or stop it."
 DONE = ("Open chrome://extensions and press Reload on Review pull requests. Do not press Remove. "
@@ -139,11 +141,7 @@ def extension_id():
 def register(launcher):
     body = {"name": HOST_NAME, "description": "AI PR review helper", "path": str(launcher), "type": "stdio",
             "allowed_origins": ["chrome-extension://%s/" % extension_id()]}
-    mac = sys.platform == "darwin"
-    for mac_name, linux_name, always in BROWSERS:
-        if not mac and not linux_name:
-            continue
-        root = home() / "Library" / "Application Support" / mac_name if mac else home() / ".config" / linux_name
+    for root, always in native_folders():
         if not (always or root.is_dir()):
             continue
         folder = root / "NativeMessagingHosts"
@@ -151,6 +149,59 @@ def register(launcher):
         temp = folder / (HOST_NAME + ".tmp")
         temp.write_text(json.dumps(body, indent=2) + "\n", encoding="utf-8")
         temp.replace(folder / (HOST_NAME + ".json"))
+
+
+def command_path():
+    return home() / ".local" / "bin" / "ai-pr-review"
+
+
+def our_command(path):
+    try:
+        return not path.is_symlink() and COMMAND_MARK in path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return False
+
+
+def install_command(launcher):
+    """Puts `ai-pr-review` on the person's path, and leaves alone a file of that name this install did not write."""
+    path = command_path()
+    if (path.exists() or path.is_symlink()) and not our_command(path):
+        print("%s is not a file this installer wrote, so it was left alone. `ai-pr-review reply save` will not work "
+              "until you move it away and run ./install again." % path)
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    seen = os.pathsep.join(dict.fromkeys(os.environ.get("PATH", "/usr/bin:/bin").split(os.pathsep)))
+    temp = path.with_name(".ai-pr-review.new")
+    temp.write_text('#!/bin/sh\n%s\nPATH=%s\nexport PATH\nexec %s %s "$@"\n'
+                    % (COMMAND_MARK, shlex.quote(seen), shlex.quote(sys.executable), shlex.quote(str(launcher.parent / "helper" / "cli.py"))),
+                    encoding="utf-8")
+    temp.chmod(0o755)
+    temp.replace(path)
+    if str(path.parent) not in seen.split(os.pathsep):
+        print("The ai-pr-review command is in %s, which is not on your PATH. Add it to use `ai-pr-review reply save`." % path.parent)
+
+
+def native_folders():
+    mac = sys.platform == "darwin"
+    for mac_name, linux_name, always in BROWSERS:
+        if not mac and not linux_name:
+            continue
+        root = home() / "Library" / "Application Support" / mac_name if mac else home() / ".config" / linux_name
+        yield root, always
+
+
+def uninstall():
+    if review_running():
+        raise Stop(RUNNING)
+    path = command_path()
+    if our_command(path):
+        path.unlink()
+    elif path.exists() or path.is_symlink():
+        print("%s is not a file this installer wrote, so it was left alone." % path)
+    for root, _ in native_folders():
+        (root / "NativeMessagingHosts" / (HOST_NAME + ".json")).unlink(missing_ok=True)
+    shutil.rmtree(share() / "helper", ignore_errors=True)
+    print("The helper is removed. Your reviews and comments are kept in %s. Remove the extension on chrome://extensions." % share())
 
 
 def check_copy(target):
@@ -237,6 +288,7 @@ def install():
     backup()
     launcher = install_helper()
     register(launcher)
+    install_command(launcher)
     install_extension()
     ask_code_folder()
     print(DONE)
@@ -254,14 +306,14 @@ def rollback():
 
 
 def main(args):
-    if args not in ([], ["--rollback"]):
+    if args not in ([], ["--rollback"], ["--uninstall"]):
         print(__doc__.strip(), file=sys.stderr)
         return 2
     if sys.platform == "win32":
         print("The helper is not supported on Windows.", file=sys.stderr)
         return 1
     try:
-        rollback() if args else install()
+        {(): install, ("--rollback",): rollback, ("--uninstall",): uninstall}[tuple(args)]()
     except (Stop, OSError) as err:
         print(str(err), file=sys.stderr)
         return 1

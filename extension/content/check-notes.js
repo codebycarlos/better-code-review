@@ -1,7 +1,7 @@
-// Labels on GitHub's own rows of the Checks tab. A failed check gets one label beside its name: "Also failing on the base branch"
+// Labels on GitHub's own rows of the Checks tab. A failed check gets grey text beside its name: "Also failing on the base branch"
 // or "Passes on the base branch". A workflow with such checks gets one line under its name, so the fact shows while the box is folded.
 // GitHub draws the list, the states and the links. Nothing here repeats them.
-// <html data-prr-check-notes-state> is idle, off, no-anchor, loading, none, on or message; data-prr-check-notes-count is the labelled rows.
+// <html data-prr-check-notes-state> is idle, no-anchor, loading, none, on or message; data-prr-check-notes-count is the labelled rows.
 // A page that is not a Checks tab gets the state and nothing else.
 (function (PRR) {
   'use strict';
@@ -9,9 +9,10 @@
   const K = PRR.anchors.checks;
   const OURS = 'data-prr-check-note';
   const STYLE = 'prr-check-note-style';
-  const CSS = '.prr-check-note-line{display:block;font-size:12px;font-weight:400;line-height:1.5;color:var(--fgColor-muted,#59636e)}';
+  const CSS = '.prr-check-note-line{display:block;font-size:12px;font-weight:400;line-height:1.5;color:var(--fgColor-muted,#59636e)}'
+    + '.prr-check-note{margin-left:8px;font-size:12px;font-weight:400;color:var(--fgColor-muted,#59636e)}';
   const REFRESH_MS = 60000;   // the helper keeps its answer this long, so asking sooner tells nothing new
-  const LABEL = { yes: ['Also failing on the base branch', 'attention'], no: ['Passes on the base branch', 'danger'] };
+  const LABEL = { yes: 'Also failing on the base branch', no: 'Passes on the base branch' };
   const html = document.documentElement;
   let key = '', found = null, base = '', loadedAt = 0, loading = null, running = false, again = false;
   PRR.checkNotes = { count: () => document.querySelectorAll('[' + OURS + '="job"]').length };
@@ -53,14 +54,19 @@
   function removeAll() { document.querySelectorAll('[' + OURS + ']').forEach((n) => n.remove()); }
 
   function label(link, row, kept) {
-    const [text, tone] = row.inherited ? LABEL.yes : LABEL.no;
+    const text = row.inherited ? LABEL.yes : LABEL.no;
     const next = link.nextElementSibling;
     const have = next && next.getAttribute(OURS) === 'job' ? next : null;
     if (have && have.textContent === text) { kept.add(have); return; }
-    const chip = PRR.chip({ text, tone, title: row.note, kind: 'check-base' });
-    chip.setAttribute(OURS, 'job');
-    link.after(chip);
-    kept.add(chip);
+    const node = PRR.el('span', 'prr-check-note', text);
+    node.setAttribute(OURS, 'job');
+    if (row.note) {
+      node.title = row.note;
+      node.tabIndex = 0;
+      node.setAttribute('aria-description', row.note);
+    }
+    link.after(node);
+    kept.add(node);
   }
   function lineText(rows) {
     const n = rows.length, also = rows.filter((r) => r.inherited).length, on = ' on ' + (base || 'the base branch');

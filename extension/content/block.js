@@ -1,7 +1,7 @@
 // What the extension draws on every review comment of the page: the AI review label, the convention, Copy prompt, Set status and
 // the private note. The comments come from the page; who wrote each one, whether it is pending or resolved, and what was marked
 // on it come from the helper, which reads GitHub. With no helper the page's own comments are still enough for Copy prompt.
-// Nothing here writes to GitHub.
+// Improve with AI and Ask AI are content/ai.js, which this draws into the block.
 (function (PRR) {
   'use strict';
   if (PRR.block) return;
@@ -149,7 +149,7 @@
   function promptText(ctx, data, kind, rows) {
     if (!rows.length) throw new Error('nothing to copy');
     const whole = kind === 'address' || kind === 'reply';
-    return self.PRR_PROMPTS.build(kind, { repo: ctx.owner + '/' + ctx.repo, pr: ctx.pr, comments: rows.map((r) => entry(data, r, whole)) });
+    return self.PRR_PROMPTS.build(kind, { repo: ctx.owner + '/' + ctx.repo, pr: ctx.pr, helper: !data.partial, comments: rows.map((r) => entry(data, r, whole)) });
   }
   // `pick` names the rows from a fresh read. The write starts inside the click, so the text may still be on its way.
   B.copy = async function (ctx, kind, pick) {
@@ -163,6 +163,7 @@
       return true;
     } catch (e) { return false; }
   };
+  B.entry = entry;
   B.waiting = (data) => { const kinds = B.kinds(data); return data.comments.filter((r) => kinds.get(r.node_id) === 'waiting'); };
 
   // ---- the block ----------------------------------------------------------------------------------------------------------------
@@ -170,9 +171,10 @@
   async function save(ctx, row, fields) {
     const reply = await B.ask(PRR.contract.op.COMMENT_SAVE, Object.assign({ owner: ctx.owner, repo: ctx.repo, pr: ctx.pr, node_id: row.node_id }, fields));
     if (!reply.ok) return false;
-    if (held.data) held.data.data[row.node_id] = { status: reply.status || undefined, note: reply.note || undefined };
+    if (held.data) held.data.data[row.node_id] = { status: reply.status || undefined, note: reply.note || undefined, suggestion: reply.suggestion || undefined, ai: reply.ai || undefined };
     return true;
   }
+  B.save = save;
   async function openInEditor(ctx, row, host) {
     let reply = null;
     try {
@@ -186,8 +188,11 @@
     const view = { kind: kind === 'earlier' ? 'quiet' : kind, aiReview: !!row.ai, convention: conventionOf(row), status: saved.status || null,
       ownPullRequest: own(data), file: !!row.path, editor: editor || 'editor' };
     if (kind === 'earlier') view.aiReview = false;
+    if (PRR.reply) Object.assign(view, PRR.reply.footer(row));
     const said = el('div', {});
     const handlers = {
+      draft: () => PRR.reply.draft(row.node_id),
+      check: () => PRR.reply.check(row.node_id),
       copy: (k) => B.copy(ctx, k, (fresh) => fresh.comments.filter((r) => r.node_id === row.node_id)),
       set: async (status) => {
         if (!(await save(ctx, row, { status }))) { said.replaceChildren(UI.notice.build({ tone: 'danger', text: 'Could not save the status. Try again.' }).root); return; }
@@ -207,6 +212,8 @@
       });
       parts.push(note.root);
     }
+    if (PRR.reply) parts.push(PRR.reply.box(row.node_id));
+    if (PRR.ai) parts.push(PRR.ai.box(row.node_id));
     const { host: node, root: shadow } = UI.shadow('div', 'prr-block', ...parts);
     if (p.container.closest('[data-testid="review-thread"]')) node.classList.add('prr-in-thread');
     node.dataset.prrBlock = String(row.node_id);
@@ -242,10 +249,11 @@
       const row = match(data, p);
       if (!row) return;
       const key = row.node_id, kind = kinds.get(key);
-      const signature = JSON.stringify([kind, row.ai, conventionOf(row), data.data[key] || null, open.has(key), own(data), editor]);
+      const signature = JSON.stringify([kind, row.ai, conventionOf(row), data.data[key] || null, open.has(key), own(data), editor, !!(PRR.ai && PRR.ai.box(key)), PRR.reply && PRR.reply.sig(row)]);
       const had = drawn.get(key);
       seen.add(key);
       if (had && had.node.isConnected && had.signature === signature) return;
+      const active = had && had.root.activeElement;     // an AI box moves into the new block and keeps the focus
       if (had) { had.node.remove(); if (had.label) had.label.remove(); }
       p.container.querySelectorAll('[data-prr-block], .prr-label-ai').forEach((n) => n.remove());
       const made = build(ctx, data, p, row, kind);
@@ -254,6 +262,7 @@
       const header = made.label ? headerOf(p) : null;
       if (header) header.append(made.label);
       drawn.set(key, { node: made.node, root: made.root, label: made.label, said: made.said, signature });
+      if (active && active.isConnected && made.node.isConnected && made.root.contains(active)) active.focus({ preventScroll: true });
     });
     drawn.forEach((had, key) => { if (!seen.has(key)) { had.node.remove(); if (had.label) had.label.remove(); drawn.delete(key); } });
     return { comments: pages.length, blocks: Array.from(drawn.values()).filter((d) => d.node.isConnected).length };
@@ -272,6 +281,8 @@
     last = { ctx, data };
     const done = paint();
     if (PRR.pageActions) PRR.pageActions.draw(ctx, data);
+    if (PRR.ai) PRR.ai.refresh(ctx);
+    if (PRR.reply) PRR.reply.refresh(ctx);
     return done;
   };
   B.state = () => ({ reviewed, data: last.data });
@@ -279,9 +290,10 @@
   B.remove = function () {
     drawn.forEach((had) => { had.node.remove(); if (had.label) had.label.remove(); });
     drawn.clear();
+    if (PRR.reply) PRR.reply.remove();
     if (PRR.pageActions) PRR.pageActions.remove();
   };
-  B.reset = function () { B.remove(); held = { key: '', at: 0, data: null }; reviewKey = ''; findings = new Map(); reviewed = false; open.clear(); last = { ctx: null, data: null }; };
+  B.reset = function () { B.remove(); held = { key: '', at: 0, data: null }; reviewKey = ''; findings = new Map(); reviewed = false; open.clear(); last = { ctx: null, data: null }; if (PRR.ai) PRR.ai.reset(); if (PRR.reply) PRR.reply.reset(); };
 
   // ---- the three-dot menu ---------------------------------------------------------------------------------------------------------
 
@@ -294,14 +306,18 @@
   };
   PRR.actions = { items(hit) {
     const ctx = last.ctx, row = hit.row;
-    const list = [{ key: 'note', label: 'Add private note', run: () => {
+    const list = [];
+    const flags = PRR.ai ? PRR.ai.flags() : {};
+    if (flags.improve && row.pending && row.mine) list.push({ key: 'improve', label: 'Improve with AI', hint: 'Suggests better wording', run: () => PRR.ai.openImprove(row.node_id) });
+    if (flags.ask) list.push({ key: 'ask', label: 'Ask AI about this comment', hint: 'Your comment does not change', run: () => PRR.ai.openAsk(row.node_id) });
+    list.push({ key: 'note', label: 'Add private note', run: () => {
       open.add(row.node_id);
       paint();
       const had = drawn.get(row.node_id);
       if (had && !had.node.isConnected) { const p = B.onPage().find((x) => match(last.data, x) === row); if (p) place(p, had.node); }
-      const field = had && had.root.querySelector('textarea');
+      const field = had && had.root.querySelector('.prr-note:not(.prr-ai) textarea');
       if (field) field.focus();
-    } }];
+    } });
     if (row.path) list.push({ key: 'editor', label: 'Open in ' + (editor || 'editor'), run: () => {
       openInEditor(ctx, row, (said) => { const had = drawn.get(row.node_id); if (had) had.said.replaceChildren(UI.notice.build(said).root); });
     } });

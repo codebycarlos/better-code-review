@@ -15,7 +15,10 @@
       return { parent: item.parentNode, before: item };
     }
     const group = Array.from(document.querySelectorAll('[data-component="PH_Actions"]')).find((n) => !n.closest('[class*="stickyHeader__"]'));
-    if (!group) return null;
+    if (!group) {
+      const title = one('.gh-header-show .gh-header-actions');
+      return title ? { parent: title, before: null } : null;
+    }
     let code = Array.from(group.querySelectorAll('button')).find((b) => (b.textContent || '').trim() === 'Code') || null;
     while (code && code.parentNode !== group) code = code.parentNode;
     return { parent: group, before: code };

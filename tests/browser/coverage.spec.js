@@ -1,5 +1,6 @@
-// Selector coverage: each anchor in content/anchors/ runs against the real captures that tests/fixtures/INDEX.md lists for its surface.
-// A surface or a candidate that no capture proves fails here unless tests/browser/coverage-gaps.json lists it with a reason.
+// Selector coverage: each anchor in content/anchors/ runs against every page that fixtures/INDEX.md lists for its surface.
+// The pages in the repo are made up or cut down, so a pass says the anchors read that markup, not that GitHub still draws it.
+// A surface or a candidate that no page holds fails here unless coverage-gaps.json lists it with a reason.
 'use strict';
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -73,15 +74,16 @@ async function probe(paths) {
   return { surfaces, lists, kind: A.pageKind(), selfcheck: html.getAttribute('data-prr-selfcheck'), state: html.getAttribute('data-prr-state') };
 }
 
+const proving = index.rows().filter((row) => row.surfaces.length > 0);
 const seen = {};
 let ctx = null;
 before(async () => {
   if (H.skip) return;
   ctx = await H.launch();
   const source = anchorSource();
-  for (const row of index.captures()) {
+  for (const row of proving) {
     const text = fs.readFileSync(path.join(index.FIXTURES, row.file), 'utf8');
-    const meta = capture.parse(text).meta;
+    const meta = row.kind === 'capture' ? capture.parse(text).meta : { route: row.url, paths: -1 };
     const page = await H.open(ctx, 'https://github.com' + meta.route, text);
     await page.evaluate(source);
     const paths = Array.from({ length: Number(meta.paths) + 1 }, (unused, k) => capture.pathFor(k));
@@ -91,11 +93,11 @@ before(async () => {
 });
 after(async () => { if (ctx) await ctx.close(); });
 
-const claimsOf = (surface) => index.captures().filter((row) => row.surfaces.includes(surface)).map((row) => row.file);
+const claimsOf = (surface) => proving.filter((row) => row.surfaces.includes(surface)).map((row) => row.file);
 const stale = (listed, live) => Object.keys(listed).filter((key) => !live.includes(key));
 
 test('INDEX.md claims only surfaces this spec probes, and every anchor file has a probe', { skip: H.skip }, () => {
-  const unknown = index.captures().flatMap((row) => row.surfaces.filter((s) => !Object.hasOwn(SURFACES, s)).map((s) => row.file + ': ' + s));
+  const unknown = proving.flatMap((row) => row.surfaces.filter((s) => !Object.hasOwn(SURFACES, s)).map((s) => row.file + ': ' + s));
   assert.deepEqual(unknown, [], 'a surface in INDEX.md that this spec does not know');
   const files = fs.readdirSync(ANCHORS).filter((file) => file.endsWith('.js'));
   assert.deepEqual(files.filter((file) => !Object.values(SURFACES).includes(file)), [], 'an anchor file with no probe in this spec');
@@ -106,23 +108,23 @@ test('every candidate list in content/anchors is probed', { skip: H.skip }, () =
   assert.deepEqual(lists, PROBED_LISTS, 'the named candidate lists the anchors hold differ from the lists this spec runs');
 });
 
-test('a claimed surface is found on its capture', { skip: H.skip }, (t) => {
+test('a claimed surface is found on its page', { skip: H.skip }, (t) => {
   const found = (file) => Object.entries(seen[file].surfaces).filter(([, hit]) => hit.count > 0).map(([name, hit]) => name + ' ' + hit.count);
-  index.captures().forEach((row) => t.diagnostic(row.file + ' (' + seen[row.file].kind + ', ' + seen[row.file].state + '): ' + found(row.file).join(', ')));
-  const missing = index.captures().flatMap((row) => row.surfaces.filter((s) => seen[row.file].surfaces[s].count === 0).map((s) => row.file + ': ' + s));
+  proving.forEach((row) => t.diagnostic(row.file + ' (' + seen[row.file].kind + ', ' + seen[row.file].state + '): ' + found(row.file).join(', ')));
+  const missing = proving.flatMap((row) => row.surfaces.filter((s) => seen[row.file].surfaces[s].count === 0).map((s) => row.file + ': ' + s));
   const open = missing.filter((key) => !Object.hasOwn(GAPS.missing, key));
-  assert.deepEqual(open, [], 'the anchor finds nothing on a real capture that shows its surface');
+  assert.deepEqual(open, [], 'the anchor finds nothing on a page that claims its surface');
   assert.deepEqual(stale(GAPS.missing, missing), [], 'tests/browser/coverage-gaps.json lists a missing surface that is now found: remove the entry');
 });
 
-test('every surface has a real capture', { skip: H.skip }, () => {
+test('every surface has a page that holds it', { skip: H.skip }, () => {
   const bare = Object.keys(SURFACES).filter((surface) => claimsOf(surface).length === 0);
   const open = bare.filter((surface) => !Object.hasOwn(GAPS.surfaces, surface));
-  assert.deepEqual(open, [], 'no real capture claims this surface, so nothing proves its anchor');
-  assert.deepEqual(stale(GAPS.surfaces, bare), [], 'tests/browser/coverage-gaps.json lists a surface that a capture now claims: remove the entry');
+  assert.deepEqual(open, [], 'no page claims this surface, so nothing runs its anchor');
+  assert.deepEqual(stale(GAPS.surfaces, bare), [], 'tests/browser/coverage-gaps.json lists a surface that a page now claims: remove the entry');
 });
 
-test('every candidate finds something on a real capture', { skip: H.skip }, (t) => {
+test('every candidate finds something on some page', { skip: H.skip }, (t) => {
   const hits = new Map();
   Object.values(seen).forEach((result) => Object.keys(result.surfaces).forEach((surface) => result.surfaces[surface].tried.forEach((tried) => {
     const key = surface + ': ' + tried.by;
@@ -130,9 +132,9 @@ test('every candidate finds something on a real capture', { skip: H.skip }, (t) 
   })));
   const unproven = Array.from(hits.keys()).filter((key) => hits.get(key) === 0).sort();
   const open = unproven.filter((key) => !Object.hasOwn(GAPS.candidates, key));
-  t.diagnostic(unproven.length + ' of ' + hits.size + ' candidates have no real capture: ' + unproven.join(' ; '));
-  assert.deepEqual(open, [], 'a candidate that no real capture proves, and no reason given');
-  assert.deepEqual(stale(GAPS.candidates, unproven), [], 'tests/browser/coverage-gaps.json lists a candidate that a capture now proves: remove the entry');
+  t.diagnostic(unproven.length + ' of ' + hits.size + ' candidates are on no page: ' + unproven.join(' ; '));
+  assert.deepEqual(open, [], 'a candidate that no page holds, and no reason given');
+  assert.deepEqual(stale(GAPS.candidates, unproven), [], 'tests/browser/coverage-gaps.json lists a candidate that a page now holds: remove the entry');
 });
 
 test('every gap gives a reason', () => {
@@ -140,10 +142,10 @@ test('every gap gives a reason', () => {
   assert.deepEqual(entries.filter(([, reason]) => String(reason).trim().length < 20).map(([key]) => key), []);
 });
 
-test('the extension passes its own self-check on each capture with comments', { skip: H.skip }, () => {
-  const failed = index.captures().filter((row) => seen[row.file].surfaces['pending comments'].count > 0)
+test('the extension passes its own self-check on each page with comments', { skip: H.skip }, () => {
+  const failed = proving.filter((row) => seen[row.file].surfaces['pending comments'].count > 0)
     .filter((row) => JSON.parse(String(seen[row.file].selfcheck)).ok !== true).map((row) => row.file);
   const open = failed.filter((file) => !Object.hasOwn(GAPS.selfcheck, file));
-  assert.deepEqual(open, [], 'data-prr-selfcheck is not ok on a real capture');
+  assert.deepEqual(open, [], 'data-prr-selfcheck is not ok on a fixture page');
   assert.deepEqual(stale(GAPS.selfcheck, failed), [], 'tests/browser/coverage-gaps.json lists a self-check failure that now passes: remove the entry');
 });

@@ -9,11 +9,24 @@ const H = require('./harness');
 const capture = require('./capture.js');
 const canary = require('./canary.js');
 const live = require('./live-check.js');
-const cli = require('./capture-cli.js');
 const index = require('./fixture-index.js');
 
 const read = (file) => fs.readFileSync(path.join(index.FIXTURES, file), 'utf8');
 const outlineOf = (file) => JSON.parse(read(file.replace(/\.html$/, '.outline.json')));
+const TOOL = ['canary.js', 'capture.js', 'live-check.js'].map((file) => fs.readFileSync(path.join(__dirname, file), 'utf8')).join('\n;\n');
+// No capture is kept in the repo, so the tests that need one have the tool make it from a made-up page.
+const URL_OF_MADE = 'https://github.com/owner/repo/pull/1/changes';
+let madeUp = null;
+async function made() {
+  if (madeUp) return madeUp;
+  const page = await pageOf(URL_OF_MADE, read('react-menu-files.html'));
+  madeUp = await page.evaluate(async () => ({
+    ...(await self.PRR_CAPTURE.sanitise(document, { name: 'capture-made-up', state: 'a made-up page', date: '2026-01-01' })),
+    outline: self.PRR_CANARY.outline(document, [])
+  }));
+  await page.close();
+  return madeUp;
+}
 const HEX = 'c0ffee1234567890c0ffee1234567890c0ffee12';
 const DIRTY = [
   ['email', 'mailto jane.doe@example.com'],
@@ -46,20 +59,17 @@ test('every capture is as the tool wrote it, with an outline beside it', async (
     const saved = outlineOf(row.file);
     const meta = capture.parse(read(row.file)).meta;
     assert.deepEqual([saved.route, saved.state], [meta.route, meta.state], row.file + ': the outline names another page');
-    assert.deepEqual(capture.scan(JSON.stringify(saved), []).concat(cli.pathIds(saved)), [], row.file + ': the outline holds private text');
+    assert.deepEqual(capture.scan(JSON.stringify(saved), []), [], row.file + ': the outline holds private text');
   }
-  const leaky = { landmarks: { 'file-tree': { up: [], tree: ['li role:treeitem #apps/real/folder .item'] } } };
-  assert.match(await cli.saveCapture({ name: 'capture-react-comment-menu', html: read('capture-react-comment-menu.html'), outline: leaky }), /the outline holds an id that is a path/);
   assert.equal(canary.idForm('apps/real/folder'), 'PATH');
 });
 
-test('an edited capture is refused', async () => {
-  const text = read('capture-react-comment-menu.html');
+test('an edited capture is refused', { skip: H.skip }, async () => {
+  const { text, leaks } = await made();
+  assert.deepEqual([leaks, await capture.verify(text, [])], [[], []]);
   assert.match((await capture.verify(text.replace('Pending', 'Pending '), [])).join(' '), /checksum differs/);
   assert.match((await capture.verify(text.replace('Pending', 'jane.doe@example.com'), [])).join(' '), /email/);
   assert.match((await capture.verify(text.split('\n').slice(2).join('\n'), [])).join(' '), /no capture header/);
-  assert.match(await cli.saveCapture({ name: 'capture-other-name', html: text, outline: {} }), /^refused capture-other-name: the header does not name/);
-  assert.match(await cli.saveCapture({ name: '../escape', html: text, outline: {} }), /^refused .*not a capture name/);
 });
 
 const day = (iso) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -73,12 +83,6 @@ test('INDEX.md lists every fixture, and a capture row says what the capture head
     const meta = capture.parse(read(row.file)).meta;
     assert.deepEqual([row.captured, row.url, row.layout], [day(meta.captured), meta.route, meta.layout], row.file);
   });
-});
-
-test('the address the server sends a tab to is a pull request page and nothing else', () => {
-  ['acme/widgets/pull/42', 'acme/widgets/pull/42/changes', 'acme/widgets/pull/42/checks'].forEach((p) => assert.match(p, cli.PULL));
-  ['acme/widgets/settings', 'acme/widgets/pull/42/changes?w=1', 'acme/widgets/pull/42/../../settings', 'login'].forEach((p) => assert.doesNotMatch(p, cli.PULL));
-  assert.equal(canary.routeOf('/acme/widgets/pull/42/changes'), '/owner/repo/pull/1/changes');
 });
 
 const surface = (comments, pending, rows) => ({ comments, pending, rows, repeats: 0 });
@@ -138,7 +142,7 @@ before(async () => { if (!H.skip) ctx = await H.launch(); });
 after(async () => { if (ctx) await ctx.close(); });
 async function pageOf(url, html) {
   const page = await H.open(ctx, url, html);
-  await page.evaluate(cli.source() + '\n;0');
+  await page.evaluate(TOOL + '\n;0');
   return page;
 }
 
@@ -158,24 +162,24 @@ test('the sanitiser removes what is private from a page, keeps the structure, an
 
 const noIds = (line) => String(line).replace(/ #\S+/g, '');
 const headsOf = (outline) => Object.entries(outline.landmarks).filter(([, mark]) => mark).map(([name, mark]) => name + ': ' + noIds(mark.tree[0]));
-test('each capture holds the landmarks of the outline saved beside it', { skip: H.skip }, async () => {
-  for (const row of index.captures()) {
-    const text = read(row.file);
-    const saved = outlineOf(row.file);
-    const page = await pageOf('https://github.com' + capture.parse(text).meta.route, text);
+test('a capture holds the landmarks of the page it was made from', { skip: H.skip }, async () => {
+  const { text, outline } = await made();
+  const rows = index.captures().map((row) => ({ name: row.file, text: read(row.file), saved: outlineOf(row.file) }));
+  for (const { name, text: body, saved } of rows.concat({ name: 'made up', text, saved: outline })) {
+    const page = await pageOf('https://github.com' + capture.parse(body).meta.route, body);
     const now = await page.evaluate((only) => self.PRR_CANARY.outline(document, only), saved.only);
     await page.close();
-    assert.ok(headsOf(saved).length > 2, row.file + ': the outline shows too few landmarks to compare anything');
-    assert.deepEqual(headsOf(now), headsOf(saved), row.file + ': the capture and its outline are not of the same page');
+    assert.ok(headsOf(saved).length > 2, name + ': the outline shows too few landmarks to compare anything');
+    assert.deepEqual(headsOf(now), headsOf(saved), name + ': the capture and its outline are not of the same page');
   }
 });
 
 test('the live check reads a capture as the page it is, and sees help drawn outside the Submit dialog', { skip: H.skip }, async () => {
-  const text = read('capture-react-files-panel.html');
-  const page = await pageOf('https://github.com' + capture.parse(text).meta.route, text);
+  const { text } = await made();
+  const page = await pageOf(URL_OF_MADE, text);
   const seen = await page.evaluate(() => self.PRR_LIVE.read(document));
   assert.deepEqual([seen.tab, seen.layout, seen.panelOpen], ['files', 'react', true]);
-  assert.deepEqual([seen.surfaces.diff.pending, seen.surfaces.panel.pending, seen.counts.pendingLabels], [13, 13, 26]);
+  assert.deepEqual([seen.surfaces.diff.pending, seen.surfaces.panel.pending, seen.counts.pendingLabels], [1, 1, 2]);
   const doctored = await page.evaluate(() => {
     const stray = document.createElement('div');
     stray.className = 'prr-submit-help';

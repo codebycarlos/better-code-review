@@ -1,4 +1,4 @@
-// The rows pass: self-check, load the saved review once and mark each matching pending comment. lib/loop.js runs it again when the page changes.
+// The rows pass: self-check, then draw the block under each comment. lib/loop.js runs it again when the page changes.
 // It runs on a pull request's Files changed page and on its Conversation tab, where the same pending comments are drawn as thread cards.
 (function (PRR) {
   'use strict';
@@ -69,6 +69,6 @@
   }
 
   const schedule = () => PRR.loop.schedule();
-  PRR.loop.register('rows', apply, { surfaces: ['rows', 'menus', 'pending'] });
+  PRR.loop.register('rows', apply, { surfaces: ['pending'] });
   PRR.loop.start();
 })(self.PRR);

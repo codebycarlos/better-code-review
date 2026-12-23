@@ -33,7 +33,10 @@
       chrome.storage.local.get(KEY, (got) => {
         const held = (got && got[KEY]) || {};
         const str = (value, other) => (typeof value === 'string' ? value : other);
-        resolve({ prompt: str(held.prompt, PROMPT), editor: str(held.editor, 'zed'), code_folder: str(held.code_folder, '') });
+        resolve({ prompt: str(held.prompt, PROMPT), editor: str(held.editor, 'zed'), code_folder: str(held.code_folder, ''),
+          sounds_like: str(held.sounds_like, ''), improve: held.improve !== false, ask: held.ask !== false,
+          draft_reply: held.draft_reply !== false, check_ai: held.check_ai !== false,
+          walkthrough: held.walkthrough !== false, picture: held.picture !== false });
       });
     });
   }

@@ -1,37 +1,20 @@
 {
-  "missing": {
-  },
-  "surfaces": {
-    "file header path": "The capture tool writes a file name inside a code element as the word text, so no capture shows the path a file header states.",
-    "checks head commit": "The capture tool writes every data-url of the Checks tab as #, and no check was picked on the captured page, so no capture shows where the head commit is read.",
-    "files head commit": "Read from end_commit_oid in a query string on the classic Files changed page. The capture tool removes query strings, and no capture of the classic page exists."
-  },
+  "missing": {},
+  "surfaces": {},
   "candidates": {
-    "description: [data-testid=issue-body-viewer]": "Not on any page captured on 20 Dec 2026 (Files changed, Conversation, Checks). Nothing proves GitHub draws it on a pull request.",
-    "description: [data-testid=issue-body]": "Not on any page captured on 20 Dec 2026 (Files changed, Conversation, Checks). Nothing proves GitHub draws it on a pull request.",
-    "description: section[aria-labelledby]:has(heading=Description)": "GitHub's preview pull request layout. No capture of that layout exists.",
-    "file headers: .file-header[data-path]": "Classic Files changed page (the feature preview off). No tool capture of it exists: the copies in the fix-classic-files branch are cut down by hand.",
-    "file headers: .file[data-tagsearch-path] .file-header": "Classic Files changed page (the feature preview off). No tool capture of it exists: the copies in the fix-classic-files branch are cut down by hand.",
-    "file headers: [class*=\"DiffFileHeader\"]": "Not on any page captured on 20 Dec 2026 (Files changed, Conversation, Checks). Nothing proves GitHub draws it on a pull request.",
-    "file headers: [data-testid=file-header]": "Not on any page captured on 20 Dec 2026 (Files changed, Conversation, Checks). Nothing proves GitHub draws it on a pull request.",
-    "hunks: [data-hunk-start-line]": "Not on any page captured on 20 Dec 2026 (Files changed, Conversation, Checks). Nothing proves GitHub draws it on a pull request.",
-    "hunks: [data-testid=hunk-header]": "Not on any page captured on 20 Dec 2026 (Files changed, Conversation, Checks). Nothing proves GitHub draws it on a pull request.",
-    "hunks: td.blob-code-hunk": "Classic Files changed page (the feature preview off). No tool capture of it exists: the copies in the fix-classic-files branch are cut down by hand.",
-    "hunks: td[data-diff-cell]:text(@@ -a,b +c,d @@)": "The capture tool writes text inside a code element as the word text, so the hunk's own words are not in a capture. The candidate before it finds the same cells.",
-    "hunks: tr:has(td.blob-code-hunk)": "Classic Files changed page (the feature preview off). No tool capture of it exists: the copies in the fix-classic-files branch are cut down by hand.",
-    "reviewers: [aria-label=Reviewers]": "Not on any page captured on 20 Dec 2026 (Files changed, Conversation, Checks). Nothing proves GitHub draws it on a pull request.",
-    "reviewers: [data-testid=sidebar-section]:has(heading=Reviewers)": "GitHub's preview pull request layout. No capture of that layout exists.",
-    "submit button: #review-changes-modal": "Classic Files changed page (the feature preview off). No tool capture of it exists: the copies in the fix-classic-files branch are cut down by hand.",
-    "submit button: [aria-label^=\"Submit review\"]": "Not on any page captured on 20 Dec 2026 (Files changed, Conversation, Checks). Nothing proves GitHub draws it on a pull request.",
-    "submit button: button.js-reviews-toggle": "Classic Files changed page (the feature preview off). No tool capture of it exists: the copies in tests/fixtures are cut down by hand.",
-    "submit button: button:text(Submit review)": "The capture tool writes this button's label as the word text, so its words are not in a capture. The candidate before it finds the same button.",
-    "submit button: button[data-testid=submit-review-button]": "Not on any page captured on 20 Dec 2026 (Files changed, Conversation, Checks). Nothing proves GitHub draws it on a pull request.",
-    "submit button: summary:text(Submit review)": "Classic Files changed page (the feature preview off). No tool capture of it exists: the copies in the fix-classic-files branch are cut down by hand.",
-    "submit dialog: #review-changes-modal:has(input[name=\"pull_request_review[event]\"])": "Classic Files changed page (the feature preview off). No tool capture of it exists: the copies in the fix-classic-files branch are cut down by hand.",
-    "submit dialog: #review-changes-modal:has(input[type=radio]):has(textarea)": "Classic Files changed page (the feature preview off). No tool capture of it exists: the copies in the fix-classic-files branch are cut down by hand.",
-    "tabs: [role=tablist]": "Not on any page captured on 20 Dec 2026 (Files changed, Conversation, Checks). Nothing proves GitHub draws it on a pull request.",
-    "tabs: nav.tabnav-tabs": "Classic Files changed page (the feature preview off). No tool capture of it exists: the copies in the fix-classic-files branch are cut down by hand.",
-    "tabs: nav[aria-label=\"Pull request tabs\"]": "Not on any page captured on 20 Dec 2026 (Files changed, Conversation, Checks). Nothing proves GitHub draws it on a pull request."
+    "description: [data-testid=issue-body-viewer]": "No page in fixtures/ holds this element and no capture exists, so nothing proves GitHub draws it on a pull request.",
+    "description: [data-testid=issue-body]": "No page in fixtures/ holds this element and no capture exists, so nothing proves GitHub draws it on a pull request.",
+    "description: section[aria-labelledby]:has(heading=Description)": "GitHub's preview pull request layout. The made-up preview page has no such element, and no capture exists.",
+    "file headers: [data-testid=file-header]": "No page in fixtures/ holds this element and no capture exists, so nothing proves GitHub draws it on a pull request.",
+    "hunks: [data-hunk-start-line]": "No page in fixtures/ holds this element and no capture exists, so nothing proves GitHub draws it on a pull request.",
+    "hunks: [data-testid=hunk-header]": "No page in fixtures/ holds this element and no capture exists, so nothing proves GitHub draws it on a pull request.",
+    "reviewers: [aria-label=Reviewers]": "No page in fixtures/ holds this element and no capture exists, so nothing proves GitHub draws it on a pull request.",
+    "reviewers: [data-testid=sidebar-section]:has(heading=Reviewers)": "GitHub's preview pull request layout. The made-up preview page has no such element, and no capture exists.",
+    "submit button: [aria-label^=\"Submit review\"]": "No page in fixtures/ holds this element and no capture exists, so nothing proves GitHub draws it on a pull request.",
+    "submit button: button[data-testid=submit-review-button]": "No page in fixtures/ holds this element and no capture exists, so nothing proves GitHub draws it on a pull request.",
+    "submit dialog: #review-changes-modal:has(input[name=\"pull_request_review[event]\"])": "The classic Submit review dialog. The cut-down classic pages hold its button but not an open dialog the anchor accepts.",
+    "submit dialog: #review-changes-modal:has(input[type=radio]):has(textarea)": "The classic Submit review dialog. The cut-down classic pages hold its button but not an open dialog the anchor accepts.",
+    "tabs: [role=tablist]": "No page in fixtures/ holds this element and no capture exists, so nothing proves GitHub draws it on a pull request."
   },
   "selfcheck": {}
 }

@@ -28,11 +28,11 @@ const events = (page) => page.evaluate(() => window.__events);
 const DIALOG = '#mount [role="dialog"]', BOX = '#mount textarea';
 const radio = (page, value) => page.locator('#mount input[name="reviewEvent"][value="' + value + '"]');
 const checked = (page) => page.evaluate(() => Array.from(document.querySelectorAll('#mount input[name="reviewEvent"]')).filter((r) => r.checked).map((r) => r.value));
-const INSERT = 'Insert Claude\'s summary';
+const INSERT = 'Insert AI summary';
 const ABOUT = 'Your AI reviewer wrote a summary of this review. Insert it into the box above, then edit it. Nothing is submitted.';
 const status = (page, text) => page.waitForFunction((t) => { const n = document.querySelector('.prr-submit-status'); return n ? n.textContent === t : false; }, text, { timeout: 8000 });
 // words the help shows: none of them may be on a page outside the Submit review dialog
-const HELP_WORDS = /Insert Claude|Copy summary|Nothing (was|is) submitted|Could not insert|review suggests/;
+const HELP_WORDS = /Insert AI|Copy summary|Nothing (was|is) submitted|Could not insert|review suggests/;
 const QUIET = { input: 0, change: 0, submitted: 0, discarded: 0, radioClicks: 0, radioChanges: 0 };
 
 test('with the dialog closed nothing happens', { skip }, async () => {
@@ -46,7 +46,7 @@ test('with the dialog closed nothing happens', { skip }, async () => {
   } finally { await ctx.close(); }
 });
 
-test('an empty summary box gets an Insert Claude\'s summary button under one line that says what it does, and the suggested type is named and not chosen', { skip }, async () => {
+test('an empty summary box gets an Insert AI summary button under one line that says what it does, and the suggested type is named and not chosen', { skip }, async () => {
   const ctx = await S.launch({ decision: 'Request changes' });
   try {
     const page = await open(ctx);

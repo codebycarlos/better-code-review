@@ -5,18 +5,23 @@
   if (root.PRR_AI) return;
   const ENDED = ['done', 'failed', 'cancelled', 'gone'];
 
-  // input: {kind: 'improve' | 'ask', comment, owner, repo, pr, again, ...what the prompt of that kind takes}
+  // input: {kind: 'improve' | 'ask' | 'reply' | 'replies' | 'addressed', comment, owner, repo, pr, again, ...what the prompt of that kind takes}
   function request(input, soundsLike) {
     const kind = input.kind;
-    if (kind !== 'improve' && kind !== 'ask') throw new Error('Unknown AI action.');
+    if (!['improve', 'ask', 'reply', 'replies', 'addressed'].includes(kind)) throw new Error('Unknown AI action.');
     const fields = { kind, comment: String(input.comment), owner: input.owner, repo: input.repo, pr: input.pr, again: input.again === true };
     if (kind === 'improve') {
       fields.prompt = root.PRR_PROMPTS.improve({ body: input.body, instruction: input.instruction, sounds_like: soundsLike });
       fields.about = JSON.stringify({ body: String(input.body || ''), instruction: String(input.instruction || '') });
-    } else {
+    } else if (kind === 'reply') fields.prompt = root.PRR_PROMPTS.reply(input.facts, { sounds_like: soundsLike });
+    else if (kind === 'replies') fields.prompt = root.PRR_PROMPTS.replies(input.list, { sounds_like: soundsLike });
+    else if (kind === 'addressed') fields.prompt = root.PRR_PROMPTS.addressed(input.facts);
+    else {
       fields.prompt = root.PRR_PROMPTS.ask(input);
-      fields.code = { head: input.head, path: input.path || '', line: input.line || input.start_line || null, diff_hunk: String(input.diff_hunk || '').slice(0, 20000) };
-      fields.about = JSON.stringify({ question: String(input.question || '') });
+      // with no commit to read there is no code to add, and the answer may then name no line
+      const head = /^[0-9a-f]{40}$/.test(input.head) ? input.head : '';
+      if (head) fields.code = { head, path: input.path || '', line: input.line || input.start_line || null, diff_hunk: String(input.diff_hunk || '').slice(0, 20000) };
+      fields.about = JSON.stringify({ question: String(input.question || ''), head });
     }
     return fields;
   }

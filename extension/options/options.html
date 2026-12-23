@@ -48,13 +48,46 @@
       </div>
         </div>
       </section>
+      <section class="opt-item" aria-labelledby="h-sounds">
+        <h2 class="opt-h2"><button type="button" class="opt-head" aria-expanded="false" aria-controls="panel-sounds">
+          <svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg>
+          <span class="opt-title"><span id="h-sounds" class="opt-name">How your comments should sound</span><span id="value-sounds" class="opt-value"></span></span>
+        </button></h2>
+        <div id="panel-sounds" class="opt-panel" hidden>
+      <form id="sounds-form" novalidate>
+        <label for="sounds_like" class="opt-label">How your comments should sound</label>
+        <p id="sounds-help" class="opt-muted opt-small">Sent with Improve with AI and reply drafts only.</p>
+        <textarea id="sounds_like" class="opt-input opt-prompt" rows="3" maxlength="4000" aria-describedby="sounds-help"></textarea>
+        <div class="opt-actions">
+          <button type="submit" id="sounds-save" class="prrui-btn" data-kind="primary">Save</button>
+          <p id="sounds-saved" class="opt-saved" role="status" aria-live="polite"></p>
+        </div>
+      </form>
+        </div>
+      </section>
+      <section class="opt-item" aria-labelledby="h-features">
+        <h2 class="opt-h2"><button type="button" class="opt-head" aria-expanded="false" aria-controls="panel-features">
+          <svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg>
+          <span class="opt-title"><span id="h-features" class="opt-name">AI features</span><span id="value-features" class="opt-value"></span></span>
+        </button></h2>
+        <div id="panel-features" class="opt-panel" hidden>
+      <p class="opt-muted opt-small">A feature that is off draws nothing and starts no AI.</p>
+      <label class="opt-check"><input type="checkbox" id="improve"> Improve with AI</label>
+      <label class="opt-check"><input type="checkbox" id="ask"> Ask AI</label>
+      <label class="opt-check"><input type="checkbox" id="draft_reply"> Draft reply with AI</label>
+      <label class="opt-check"><input type="checkbox" id="check_ai"> Check with AI what was addressed</label>
+      <label class="opt-check"><input type="checkbox" id="walkthrough"> Walkthrough</label>
+      <label class="opt-check opt-check-under"><input type="checkbox" id="picture"> Picture in the walkthrough</label>
+      <p id="features-saved" class="opt-saved" role="status" aria-live="polite"></p>
+        </div>
+      </section>
       <section class="opt-item" aria-labelledby="h-conventions">
         <h2 class="opt-h2"><button type="button" class="opt-head" aria-expanded="false" aria-controls="panel-conventions">
           <svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg>
           <span class="opt-title"><span id="h-conventions" class="opt-name">Conventions</span><span id="value-conventions" class="opt-value">Looking for the last reviews</span></span>
         </button></h2>
         <div id="panel-conventions" class="opt-panel" hidden>
-      <p>Conventions are your team’s written conventions for code. They are optional. Your AI reviewer reads them, not this extension.</p>
+      <p>Conventions are your team’s written rules for code. They are optional. Your AI reviewer reads them, not this extension.</p>
       <ul id="conventions" class="opt-repos"></ul>
       <div class="opt-actions">
         <button type="button" id="guide" class="prrui-btn">How to set up conventions</button>

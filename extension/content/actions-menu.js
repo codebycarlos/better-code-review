@@ -28,10 +28,10 @@
     if (done.failed.length) say('danger', done.deleted + ' deleted. ' + done.failed.length + ' could not be deleted.', { label: 'Try again', onSelect: () => remove(ctx, done.failed) });
     else say('success', done.deleted + ' deleted.');
   }
-  async function runReview(ctx) {
-    const reply = await PRR.block.ask(PRR.contract.op.START_REVIEW, fields(ctx));
+  async function runReview(ctx, more, note) {
+    const reply = await PRR.block.ask(PRR.contract.op.START_REVIEW, fields(ctx, more));
     if (!reply.ok) say('danger', UI.errors.words(reply));
-    else say(reply.started ? 'success' : 'danger', reply.started ? 'AI review started.' : reply.message || reply.reason || 'The AI review did not start.');
+    else say(reply.started ? 'success' : 'danger', reply.started ? 'AI review started.' + (note ? ' ' + note : '') : reply.message || reply.reason || 'The AI review did not start.');
   }
 
   const pendingRows = (data) => data.comments.filter((r) => r.pending && r.mine);
@@ -72,16 +72,34 @@
     const aiPending = pendingRows(data).filter((r) => r.ai).length;
     const mineToAnswer = data.viewer === data.author && data.state === 'open' ? PRR.block.waiting(data).length : 0;
     const reviewed = PRR.block.state().reviewed;
-    const want = JSON.stringify([aiPending, mineToAnswer, reviewed, data.commands]);
+    // null: Improve with AI is off or there is no comment of yours to improve
+    const improve = PRR.ai && PRR.ai.flags().improve && pendingRows(data).length ? PRR.ai.marked() : null;
+    const colleague = !!data.viewer && data.viewer !== data.author && data.state === 'open';
+    const offers = PRR.reply ? PRR.reply.offers() : {};
+    const want = JSON.stringify([aiPending, mineToAnswer, reviewed, data.commands, improve, colleague, offers]);
     if (bar && bar.isConnected && signature === want && bar.parentNode === slot.parent) return;
     if (bar) bar.remove();
     const copy = UI.copyPrompt.forAll({ waiting: mineToAnswer }, { copy: (kind) => PRR.block.copy(ctx, kind, PRR.block.waiting) });
     const canRun = data.commands === 'ok';
-    const actions = aiPending || canRun ? UI.prActions.build({ aiPending, reviewed }, { deleteAll: () => deleteAll(ctx), runReview: () => runReview(ctx) }) : null;
-    if (actions && !canRun) actions.root.querySelectorAll('[role="menu"] [role="group"]').forEach((group) => { if (/This pull request/.test(group.textContent)) group.remove(); });
+    const improveAll = () => PRR.ai.improveAll();
+    const { drafts, checks, newCommits } = offers;
+    const reviewNew = () => runReview(ctx, { since_review: true }, newCommits.forced ? UI.prActions.FORCED : '');
+    const actions = aiPending || canRun || improve != null || drafts || checks ? UI.prActions.build({ aiPending, reviewed, improve, drafts, checks, newCommits, canRun },
+      { deleteAll: () => deleteAll(ctx), runReview: () => runReview(ctx), improve: improveAll, draftAll: () => PRR.reply.draftAll(), checkAll: () => PRR.reply.checkAll(), reviewNew }) : null;
+    // one more button beside Actions: the first that fits
+    const open = data.state === 'open', own = data.viewer === data.author;
+    let next = null;
+    if (open && own && drafts && offers.pushedSinceComments) next = [UI.prActions.draftWords(drafts), () => PRR.reply.draftAll(), 'prr-draft-all'];
+    else if (colleague && improve) next = [UI.prActions.improveWords(improve), improveAll, 'prr-improve-all'];
+    else if (colleague && offers.moved && checks) next = [UI.prActions.CHECK, () => PRR.reply.checkAll(), 'prr-check-all'];
+    let all = null;
+    if (next) {
+      all = el('button', { type: 'button', class: 'prr-button ' + next[2] }, next[0]);
+      all.addEventListener('click', next[1]);
+    }
     signature = want;
     if (!copy && !actions) { bar = null; return; }
-    bar = UI.shadow('div', 'prr-page-actions', copy && copy.root, copy && copy.failed, actions && actions.root, said).host;
+    bar = UI.shadow('div', 'prr-page-actions', copy && copy.root, copy && copy.failed, all, actions && actions.root, said).host;
     slot.parent.insertBefore(bar, slot.before);
   }
   function drawStrip(ctx, data) {

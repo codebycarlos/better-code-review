@@ -36,6 +36,8 @@ html { background: var(--prr-bg); }
 .opt-help p:last-child { margin: 0; }
 .opt-cmd { display: block; margin: 4px 0 8px; padding: 6px 12px; overflow-x: auto; font: 12px/1.5 var(--prr-mono); color: var(--prr-fg); background: var(--prr-bg-inset); border-radius: var(--prr-radius); user-select: all; }
 .opt-label { display: block; margin: 0 0 4px; font-weight: 600; }
+.opt-check { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+.opt-check-under { margin-left: 24px; }
 .opt-h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
 .opt-prompt { resize: vertical; margin-bottom: 8px; }
 .opt-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }

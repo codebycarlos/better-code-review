@@ -8,6 +8,9 @@ the walkthrough, the story and the coverage wins over a lighter copy restored fr
 import datetime
 import json
 import os
+import re
+import time
+from pathlib import Path
 
 from ops import HostError, RUN_ID, SHA, read_report, review_id_of, review_path, review_store, reviews_dir
 
@@ -43,8 +46,15 @@ def allowed(msg, op):
 
 
 def list_reviews(msg):
-    """The reviews of one pull request, and `pick`: the id of the one to show for `head` (the commit on the page)."""
+    """The reviews of one pull request, and `pick`: the id of the one to show for `head` (the commit on the page).
+
+    With `board`, the side panel's cards for every reviewed pull request instead (ops.board).
+    """
     allowed(msg, "list_reviews")
+    if msg.get("board"):
+        if msg.get("caller") != "extension":
+            raise HostError("not-allowed", "The pull request list is not open to this caller.")
+        return board(msg.get("fresh") is True)
     found = find_reviews(msg)
     given = str(msg.get("head") or "")
     row, same = pick(found["reviews"], given if SHA.fullmatch(given) else "")
@@ -206,6 +216,234 @@ def get_review(msg):
     if coverage is not None:
         reply["coverage"] = coverage
     return reply
+
+
+# --- the side panel's cards -------------------------------------------------------------------------------------------
+
+BOARD_CACHE = ".panel-cache.json"
+BOARD_MAX = 50                                   # pull requests on the board, newest review first
+BOARD_BATCH = 25                                 # pull requests in one GraphQL query
+FRESH_SECONDS = 60
+PRESS_SECONDS = 5                                # the refresh button reads GitHub again after this long
+SIGNED_OUT = re.compile(r"auth login|HTTP 401|Bad credentials|not logged", re.I)
+GONE = "Could not resolve"
+FIELDS = """pullRequest(number: %d) {
+  title state isDraft headRefOid mergedAt closedAt updatedAt reviewDecision author { login }
+  reviews(last: 60) { nodes { state submittedAt author { login } commit { oid } comments { totalCount } } }
+  commits(last: 60) { nodes { commit { oid } } }
+  reviewThreads(last: 60) { nodes { isResolved first: comments(first: 1) { nodes { author { login } } }
+    last: comments(last: 1) { nodes { createdAt author { login } } } } }
+}"""
+
+
+def many(count, one, more=""):
+    return "%d %s" % (count, one if count == 1 else more or one + "s")
+
+
+def node_list(value):
+    return [n for n in ((value or {}).get("nodes") or []) if isinstance(n, dict)]
+
+
+def login_of(node):
+    return str(((node or {}).get("author") or {}).get("login") or "")
+
+
+def facts_of(pull, viewer):
+    """What one card needs of a pull request, from the GraphQL answer."""
+    reviews = node_list(pull.get("reviews"))
+    mine = [r for r in reviews if login_of(r) == viewer]
+    sent = [r for r in mine if r.get("state") in ("APPROVED", "CHANGES_REQUESTED", "COMMENTED")]
+    # A later comment does not take back an approval or a request for changes.
+    ruled = [r for r in sent if r["state"] != "COMMENTED"]
+    newest = sent[-1] if sent else None
+    seen = sha_of((newest.get("commit") or {}).get("oid")) if newest else ""
+    head = sha_of(pull.get("headRefOid"))
+    pushed = 0
+    if seen and head and seen != head:
+        commits = [(c.get("commit") or {}).get("oid") for c in node_list(pull.get("commits"))]
+        pushed = len(commits) - 1 - commits.index(seen) if seen in commits else -1
+    own = bool(viewer) and login_of(pull).lower() == viewer.lower()
+    waiting = []
+    for thread in node_list(pull.get("reviewThreads")):
+        first, last = node_list(thread.get("first")), node_list(thread.get("last"))
+        if thread.get("isResolved") or not first or not last or login_of(last[0]) == viewer:
+            continue
+        if own or login_of(first[0]) == viewer:
+            waiting.append((login_of(last[0]), str(last[0].get("createdAt") or "")))
+    return {"title": str(pull.get("title") or "")[:300], "state": str(pull.get("state") or ""), "own": own,
+            "draft": pull.get("isDraft") is True, "merged_at": pull.get("mergedAt") or "", "closed_at": pull.get("closedAt") or "",
+            "updated_at": pull.get("updatedAt") or "", "decision": pull.get("reviewDecision") or "",
+            "pending": sum(((r.get("comments") or {}).get("totalCount") or 0) for r in mine if r.get("state") == "PENDING"),
+            "verdict": (ruled[-1] if ruled else newest)["state"] if newest else "",
+            "reviewed_at": (newest.get("submittedAt") or "") if newest else "", "pushed": pushed,
+            "replies": len(waiting), "repliers": len({w[0] for w in waiting}), "replied_at": max([w[1] for w in waiting] or [""])}
+
+
+def ask(batch):
+    """(viewer, {key: facts or None}) for [(key, owner, repo, number)], in one GraphQL query."""
+    from ops.github import clean_login, gh
+    parts = ["p%d: repository(owner: %s, name: %s) { %s }" % (i, json.dumps(o), json.dumps(r), FIELDS % n)
+             for i, (_key, o, r, n) in enumerate(batch)]
+    query = "query { viewer { login } %s }" % " ".join(parts)
+    data = json.loads(gh(["api", "graphql", "-f", "query=" + query])).get("data") or {}
+    viewer = clean_login((data.get("viewer") or {}).get("login"))
+    found = {}
+    for i, (key, _owner, _repo, _number) in enumerate(batch):
+        pull = (data.get("p%d" % i) or {}).get("pullRequest")
+        found[key] = facts_of(pull, viewer) if isinstance(pull, dict) else None
+    return viewer, found
+
+
+def read_github(batch):
+    """The facts of a batch. One repository that is gone fails the whole query, so then each is asked alone."""
+    try:
+        return ask(batch)[1]
+    except RuntimeError as err:
+        if GONE not in str(err):
+            raise
+    found = {}
+    for one in batch:
+        try:
+            found.update(ask([one])[1])
+        except RuntimeError as err:
+            if GONE not in str(err):
+                raise
+            found[one[0]] = None
+    return found
+
+
+def why_not(err):
+    text = str(err)
+    if "not installed" in text:
+        return "no-gh"
+    return "signed-out" if SIGNED_OUT.search(text) else "offline"
+
+
+def stale(entry, fresh, now):
+    if not entry:
+        return True
+    age = now - entry["at"]
+    if (entry.get("facts") or {}).get("state") == "MERGED":
+        return False
+    return age >= (PRESS_SECONDS if fresh else FRESH_SECONDS)
+
+
+def reviewed():
+    """[(key, owner, repo, number, rows)] for each pull request with a review or an AI review run, newest first."""
+    from ops import start
+    pulls = {}
+    base = reviews_dir()
+    for row in review_store().list_reviews(None, None, base) if os.path.isdir(base) else []:
+        owner, _, repo = row["repo"].partition("/")
+        key = "%s#%d" % (row["repo"].lower(), row["pr"])
+        pulls.setdefault(key, {"who": (owner, repo, row["pr"]), "rows": [], "at": row["created_at"]})["rows"].append(row)
+    try:
+        names = os.listdir(start.folder())
+    except OSError:
+        names = []
+    for name in names:
+        if not name.endswith(".json") or name.startswith("."):
+            continue
+        record = read_json_file(os.path.join(start.folder(), name))
+        owner, repo, number = record.get("owner"), record.get("repo"), record.get("pr")
+        if not (isinstance(owner, str) and isinstance(repo, str) and start.NAME.fullmatch(owner) and start.NAME.fullmatch(repo)
+                and positive(number)):
+            continue
+        key = "%s/%s#%d" % (owner.lower(), repo.lower(), number)
+        entry = pulls.setdefault(key, {"who": (owner, repo, number), "rows": [], "at": ""})
+        entry["at"] = max(entry["at"], str(record.get("started_at") or ""))
+    out = [(key, *p["who"], p["rows"]) for key, p in sorted(pulls.items(), key=lambda kv: kv[1]["at"], reverse=True)
+           if not p["rows"] or not all(r["archived"] for r in p["rows"])]
+    return [one for one in out if start.NAME.fullmatch(one[1]) and start.NAME.fullmatch(one[2])][:BOARD_MAX]
+
+
+def read_json_file(path):
+    data = review_store().read_json(path, {})
+    return data if isinstance(data, dict) else {}
+
+
+def card_of(facts, running, last, findings):
+    """(group, headline, detail, at): facts from GitHub and about the run, never words an AI wrote."""
+    state = (facts or {}).get("state")
+    if state == "MERGED":
+        return "done", "Merged", "Merged", facts["merged_at"]
+    if state == "CLOSED":
+        return "done", "Closed without merging", "Closed", facts["closed_at"]
+    if running:
+        return "waiting", "AI review running", "Started", running["started_at"]
+    if last and last["state"] == "failed":
+        return "turn", last["headline"], last["reason"], last["finished_at"] if not last["reason"] else ""
+    if not facts:
+        return "waiting", "Not checked on GitHub yet", "", ""
+    if facts["pending"]:
+        return "turn", many(facts["pending"], "pending comment"), "Only you see them", ""
+    if facts["replies"]:
+        if facts["own"]:
+            count = many(facts["replies"], "comment needs", "comments need")
+            return "turn", count + " a reply", "From " + many(facts["repliers"], "reviewer"), ""
+        return "turn", many(facts["replies"], "reply", "replies") + " to your comments", "Latest reply", facts["replied_at"]
+    if facts["own"]:
+        if facts["decision"] == "APPROVED":
+            return "turn", "Approved", "Ready for you to merge", ""
+        if facts["decision"] == "CHANGES_REQUESTED":
+            return "turn", "Changes requested", "Last updated", facts["updated_at"]
+        return "waiting", "Waiting for a review", "Last updated", facts["updated_at"]
+    if facts["verdict"]:
+        if facts["pushed"]:
+            count = many(facts["pushed"], "commit") if facts["pushed"] > 0 else "new commits"
+            return "turn", "Author pushed " + count, "Since your review,", facts["reviewed_at"]
+        if facts["verdict"] == "APPROVED":
+            return "done", "You approved", "Approved", facts["reviewed_at"]
+        did = "You requested changes" if facts["verdict"] == "CHANGES_REQUESTED" else "You commented"
+        return "waiting", "Waiting for the author", did, facts["reviewed_at"]
+    return "turn", "AI review ready", many(findings, "finding") + ", none sent by you", ""
+
+
+def board(fresh):
+    """The cards, one for each pull request, and when GitHub was last read. An old answer is kept when GitHub cannot be read."""
+    from ops import start, status
+    store = review_store()
+    path = os.path.join(str(store.state_folder()), BOARD_CACHE)
+    cache = read_json_file(path)
+    pulls = reviewed()
+    now = time.time()
+    have = {key: entry for key, entry in cache.items() if isinstance(entry, dict) and isinstance(entry.get("at"), (int, float))}
+    wanted = [p[:4] for p in pulls if stale(have.get(p[0]), fresh, now)]
+    error = ""
+    for i in range(0, len(wanted), BOARD_BATCH):
+        try:
+            found = read_github(wanted[i:i + BOARD_BATCH])
+        except (RuntimeError, ValueError, AttributeError) as err:
+            error = why_not(err)
+            break
+        have.update({key: {"at": now, "facts": facts} for key, facts in found.items()})
+    if wanted:
+        have = {p[0]: have[p[0]] for p in pulls if p[0] in have}
+        try:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            store.write_atomic(Path(path), have)
+        except OSError:
+            pass
+    cards = []
+    for key, owner, repo, number, rows in pulls:
+        stem = "%s-%s-%d" % (owner, repo, number)
+        record = start.read_record(stem)
+        running, last = status.run_state(stem, rows) if record or (rows and rows[0]["state"] != "done") else (None, None)
+        facts = (have.get(key) or {}).get("facts")
+        done = [r for r in rows if r["state"] == "done"]
+        if not done and not running and not (last and last["state"] == "failed"):
+            continue                              # a cancelled run alone: there is nothing to come back to
+        group, headline, detail, at = card_of(facts, running, last, done[0]["findings"] if done else 0)
+        cards.append({"owner": owner, "repo": repo, "pr": number, "title": facts["title"] if facts else "",
+                      "own": bool(facts and facts["own"]), "group": group, "headline": headline, "detail": detail[:200], "at": at,
+                      "sort": (facts or {}).get("updated_at") or (rows[0]["created_at"] if rows else "")})
+    cards.sort(key=lambda c: c["sort"], reverse=True)
+    for card in cards:
+        del card["sort"]
+    # The age shown is that of the oldest answer still on the board; a merged pull request cannot change.
+    ages = [have[p[0]]["at"] for p in pulls if p[0] in have and (have[p[0]].get("facts") or {}).get("state") != "MERGED"]
+    checked = min(ages) if ages else (0 if error else now)
+    return {"cards": cards, "checked_at": utc(checked) if checked else "", "error": error}
 
 
 OPS = {"list_reviews": list_reviews, "get_review": get_review}

@@ -291,18 +291,18 @@ test('the popup has a Preferences button that opens the preferences page, and op
 });
 
 test('switching off in the popup clears the labels, the menu items and the panel of pending comments, with no helper call; on puts the labels back', { skip }, async () => {
-  const ctx = await ROWS.launch();
+  const ctx = await ROWS.launch({ pending: [{ id: 5000001, node_id: 'PRRC_fixture5000001', finding: 'f1' }] });
   try {
     const s = { ctx, worker: ctx.serviceWorkers()[0] };
     await s.worker.evaluate(countMessages);
     await s.worker.evaluate(countHelper);
     const page = await ROWS.openRows(ctx);
     assert.equal(await pageState(page), 'decorated 1 of 1');
-    assert.equal(await page.locator('.prr-label').count(), 2);
-    await ROWS.choose(page, 'Show reason');
-    await page.waitForSelector('.prr-under', { state: 'attached' });
+    assert.equal(await page.locator('.prr-label-ai').count(), 1);
+    await ROWS.choose(page, 'Add private note');
+    await page.getByRole('textbox', { name: 'Private note' }).waitFor();
     await ROWS.openMenu(page);
-    assert.equal(await page.locator('.prr-menu-item').count(), 4, 'a panel is open under the comment and the menu is open with our items in it');
+    assert.deepEqual(await ROWS.items(page), ['Add private note', 'Open in Zed'], 'a note is open under the comment and the menu is open with our items in it');
     await page.evaluate(() => { window.__sameDocument = true; });
     const popup = await openPopup(s);
 
@@ -325,7 +325,7 @@ test('switching off in the popup clears the labels, the menu items and the panel
 
     await popup.getByRole('switch', { name: 'Review pull requests' }).click();
     await until(page, () => document.documentElement.dataset.prrState === 'decorated 1 of 1');
-    assert.equal(await page.locator('.prr-label').count(), 2);
+    assert.equal(await page.locator('.prr-label-ai').count(), 1);
     assert.equal(await page.evaluate(() => window.__sameDocument), true, 'the page was not reloaded');
     assert.equal(await badge(s), '');
   } finally { await ctx.close(); }
@@ -402,7 +402,7 @@ test('the side panel plus the preferences page say the switch is off, both keep 
     assert.equal(await note.getAttribute('role'), 'status');
     await until(panel, () => document.querySelector('#reviews').children.length > 0);
     const fromPanel = await s.worker.evaluate(() => self.__calls.filter((c) => c.caller === 'extension').map((c) => c.op));
-    assert.ok(fromPanel.includes('all_reviews'), 'the panel still lists the reviews: ' + fromPanel);
+    assert.ok(fromPanel.includes('list_reviews'), 'the panel still lists the reviews: ' + fromPanel);
 
     const options = await s.ctx.newPage();
     await options.goto('chrome-extension://' + ID + '/options/options.html');

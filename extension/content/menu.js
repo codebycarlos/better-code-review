@@ -26,6 +26,7 @@
     info: ['M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z'],
     search: ['M10.68 11.74a6 6 0 0 1-7.922-8.982 6 6 0 0 1 8.982 7.922l3.04 3.04a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215ZM11.5 7a4.499 4.499 0 1 0-8.997 0A4.499 4.499 0 0 0 11.5 7Z']
   };
+  const KEY_ICONS = { improve: 'search', ask: 'info', note: 'comment', editor: 'code' };
   const M = (PRR.menu = { problem: '' });
   const html = document.documentElement;
 
@@ -55,6 +56,10 @@
     if (!e.isTrusted || item.disabled || !item.run) return;
     const after = [];
     try { Promise.resolve(item.run({ afterClose: (fn) => after.push(fn) })).catch(() => {}); } catch (err) { /* the item reports its own failures */ }
+    // a box the item put the cursor in keeps it: closing the menu would hand focus to the three dots
+    let box = document.activeElement;
+    while (box && box.shadowRoot && box.shadowRoot.activeElement) box = box.shadowRoot.activeElement;
+    if (box && (box.tagName === 'TEXTAREA' || box.tagName === 'INPUT')) after.push(() => box.focus());
     close();
     // GitHub gives focus back to the three-dot button when its menu closes, so what an item wants focused comes after that.
     const settle = () => after.forEach((fn) => { try { fn(); } catch (err) { /* the panel is gone */ } });
@@ -126,7 +131,7 @@
     words.set(li, label);
     live.set(li, item);
     const visual = li.querySelector('[data-component="ActionList.LeadingVisual"]');
-    if (visual) visual.replaceChildren(icon(item.icon));
+    if (visual) visual.replaceChildren(icon(KEY_ICONS[item.key]));
     if (item.disabled) {
       li.setAttribute('aria-disabled', 'true');
       li.style.cursor = 'default';

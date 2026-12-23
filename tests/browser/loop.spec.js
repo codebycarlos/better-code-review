@@ -115,8 +115,8 @@ const honest = (found) => {
   return { ok: failed.length === 0, verified: failed.length === 0 && checked.length > 0, checked };
 };
 
-test('the react layout: the new Files changed captures are read as react and the passes draw', { skip: H.skip }, async () => {
-  for (const file of ['capture-react-files.html', 'capture-react-files-panel.html', 'capture-react-comment-menu.html', 'capture-react-submit-dialog.html']) {
+test('the react layout: the new Files changed pages are read as react and the passes draw', { skip: H.skip }, async () => {
+  for (const file of ['react-files.html', 'react-menu-files.html', 'react-pending-real.html', 'react-inline-reply.html']) {
     const page = await show(file);
     try {
       const s = await state(page);
@@ -126,14 +126,14 @@ test('the react layout: the new Files changed captures are read as react and the
   }
 });
 
-test('the classic layout: the Conversation and Checks captures are read as classic and the passes draw', { skip: H.skip }, async () => {
-  for (const file of ['capture-conversation.html', 'capture-checks.html']) {
+test('the classic layout: the Conversation and Checks pages are read as classic and the passes draw', { skip: H.skip }, async () => {
+  for (const file of ['classic-menu-conversation.html', 'checks-page.html']) {
     const page = await show(file);
     try {
       const s = await state(page);
       assert.deepEqual([s.layout, s.selfcheck.layout], ['classic', 'classic'], file);
       assert.ok(!/-layout$/.test(s.state), file + ' ' + s.state);
-      if (file === 'capture-conversation.html') assert.ok(s.own > 0, file + ': something was drawn');
+      if (file === 'classic-menu-conversation.html') assert.ok(s.own > 0, file + ': something was drawn');
     } finally { await page.close(); }
   }
 });
@@ -170,7 +170,7 @@ test('every fixture is read as the layout INDEX.md names', { skip: H.skip }, asy
   // nothing on these two pages is recognised until the test that uses them opens a dialog or waits
   const later = ['submit-dialog.html', 'understand-nostrip.html'];
   const rows = index.rows().filter((row) => ['react', 'classic', 'preview'].includes(row.layout)).filter((row) => !later.includes(row.file));
-  assert.ok(rows.length > 20, 'the fixtures the index lists: ' + rows.length);
+  assert.ok(rows.length >= 18, 'the fixtures the index lists: ' + rows.length);
   const wrong = [];
   for (const row of rows) {
     const page = await show(row.file, row.url);
@@ -183,7 +183,7 @@ test('every fixture is read as the layout INDEX.md names', { skip: H.skip }, asy
 
 test('the self-check stamp: one answer for each surface, and verified is true only when one found something and none failed', { skip: H.skip }, async () => {
   const seen = {};
-  for (const file of ['capture-react-files.html', 'capture-conversation.html', 'capture-checks.html', 'react-changes.html', 'preview-conversation.html']) {
+  for (const file of ['react-menu-files.html', 'classic-menu-conversation.html', 'checks-page.html', 'react-changes.html', 'preview-conversation.html']) {
     const page = await show(file);
     try {
       const found = (await state(page)).selfcheck;
@@ -195,20 +195,20 @@ test('the self-check stamp: one answer for each surface, and verified is true on
     } finally { await page.close(); }
   }
   const names = (file) => seen[file].surfaces.map((s) => s.surface);
-  ['rows', 'menus', 'pending', 'addressed rows', 'checks tab', 'check notes', 'reviewers row', 'submit help', 'walkthrough', 'file chips'].forEach((surface) => assert.ok(names('capture-react-files.html').includes(surface), surface));
-  assert.deepEqual([seen['capture-react-files.html'].ok, seen['capture-react-files.html'].verified], [true, true], 'a real Files changed page with pending comments');
-  const rows = seen['capture-react-files.html'].surfaces.find((s) => s.surface === 'rows');
-  assert.deepEqual([rows.status, rows.pending], ['ok', 13]);
-  assert.deepEqual([seen['capture-conversation.html'].ok, seen['capture-checks.html'].ok], [true, true]);
-  const broken = seen['react-changes.html'];
+  ['pending', 'checks tab', 'check notes', 'reviewers row', 'submit help', 'walkthrough'].forEach((surface) => assert.ok(names('react-menu-files.html').includes(surface), surface));
+  assert.deepEqual([seen['react-menu-files.html'].ok, seen['react-menu-files.html'].verified], [true, true], 'a Files changed page with pending comments');
+  const rows = seen['react-menu-files.html'].surfaces.find((s) => s.surface === 'pending');
+  assert.deepEqual([rows.status, rows.pending], ['ok', 1]);
+  // cut down too: it has a check list and no jobs for the notes to label
+  assert.deepEqual(seen['checks-page.html'].surfaces.filter((s) => s.status === 'failed').map((s) => s.surface), ['check notes']);
+  const broken = seen['checks-page.html'];
   assert.deepEqual([broken.ok, broken.verified], [false, false], 'a surface that failed leaves the page unverified, whatever the others found');
-  assert.equal(broken.surfaces.find((s) => s.surface === 'menus').status, 'failed');
 });
 
 test('a surface with nothing to check says none-here, never ok: no pending comment, and a page where the rows pass stops before its checks', { skip: H.skip }, async () => {
-  const ROWS = ['rows', 'menus', 'pending'];
+  const ROWS = ['pending'];
   const seen = {};
-  for (const file of ['react-files.html', 'capture-checks.html', 'classic-conversation.html', 'capture-react-files.html', 'capture-conversation.html']) {
+  for (const file of ['react-files.html', 'checks-page.html', 'classic-conversation.html', 'react-menu-files.html', 'classic-menu-conversation.html']) {
     const page = await show(file);
     try { seen[file] = await state(page); } finally { await page.close(); }
   }
@@ -216,22 +216,22 @@ test('a surface with nothing to check says none-here, never ok: no pending comme
   const statuses = (file) => of(file).map((s) => s.status);
   // the checks ran and found no pending comment
   assert.equal(seen['react-files.html'].state, 'no-comments');
-  assert.deepEqual(statuses('react-files.html'), ['none-here', 'none-here', 'none-here']);
+  assert.deepEqual(statuses('react-files.html'), ['none-here']);
   // the rows pass stopped before its checks: the Checks tab is not a diff, and this Conversation tab has no review comment
-  for (const [file, pageState] of [['capture-checks.html', 'idle'], ['classic-conversation.html', 'no-comments']]) {
+  for (const [file, pageState] of [['checks-page.html', 'idle'], ['classic-conversation.html', 'no-comments']]) {
     assert.equal(seen[file].state, pageState, file);
-    assert.deepEqual(statuses(file), ['none-here', 'none-here', 'none-here'], file + ': each surface of the rows pass has an answer');
+    assert.deepEqual(statuses(file), ['none-here'], file + ': each surface of the rows pass has an answer');
     assert.deepEqual(of(file).filter((s) => !s.reason.startsWith(pageState)), [], file + ': the reason is the state of the page');
     assert.deepEqual(seen[file].selfcheck.checked.filter((name) => ROWS.includes(name)), [], file);
     assert.deepEqual({ ok: seen[file].selfcheck.ok, verified: seen[file].selfcheck.verified, checked: seen[file].selfcheck.checked }, honest(seen[file].selfcheck), file);
   }
-  // pending comments under Pending labels: all three were checked
-  assert.deepEqual(statuses('capture-react-files.html'), ['ok', 'ok', 'ok']);
-  assert.deepEqual(of('capture-react-files.html').map((s) => s.checked), [13, 13, 13]);
+  // pending comments under Pending labels were checked
+  assert.deepEqual(statuses('react-menu-files.html'), ['ok']);
+  assert.deepEqual(of('react-menu-files.html').map((s) => s.checked), [2]);
   // the Conversation tab draws no Pending label in a diff, so the labels check has nothing to read there
-  const conversation = of('capture-conversation.html');
-  assert.deepEqual(conversation.map((s) => s.status), ['ok', 'ok', 'none-here']);
-  assert.deepEqual([conversation[2].labels, conversation[2].pending, conversation[2].checked], [0, 13, 0]);
+  const conversation = of('classic-menu-conversation.html');
+  assert.deepEqual(conversation.map((s) => s.status), ['none-here']);
+  assert.deepEqual([conversation[0].labels, conversation[0].pending, conversation[0].checked], [0, 1, 0]);
 });
 
 const PANEL_LINES = [37, 14, 12, 11, 15, 19, 21, 32, 32, 41, 17, 87, 135];
@@ -239,37 +239,39 @@ function sources(files) {
   return 'self.PRR = { config: { graceMs: 0 }, version: "test", hooks: { selfcheck: [], actions: [], found: [], counter: [] } };\n' + files.map((file) => fs.readFileSync(path.join(H.EXT, file), 'utf8')).join('\n;\n');
 }
 
-test('the Comments side panel: each of the 13 cards gives its real line, and a card is matched by its comment id before its text', { skip: H.skip }, async () => {
+test('the Comments side panel: each of 13 cards gives the line it prints', { skip: H.skip }, async () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(H.EXT, 'manifest.json'), 'utf8'));
   const anchors = manifest.content_scripts.flatMap((entry) => entry.js).filter((file) => file.startsWith('content/anchors/'));
-  const page = await show('capture-react-files-panel.html');
+  const page = await show('react-menu-files.html');
   try {
-    await page.evaluate('self.chrome = Object.assign(self.chrome || {}, { runtime: { getManifest: () => ({ version: "test" }), getURL: (f) => f } });\n' + sources(['lib/protocol.js', 'lib/render.js'].concat(anchors, 'content/decorate.js')));
+    await page.evaluate('self.chrome = Object.assign(self.chrome || {}, { runtime: { getManifest: () => ({ version: "test" }), getURL: (f) => f } });\n' + sources(['lib/protocol.js', 'lib/render.js'].concat(anchors)));
+    await page.evaluate((lines) => {
+      const card = document.querySelector('[id^="paneldiscussion_r"]').closest('article');
+      lines.forEach((line, k) => {
+        const copy = card.cloneNode(true);
+        copy.querySelectorAll('[class^="prr-"], [class*=" prr-"]').forEach((n) => n.remove());
+        const box = copy.querySelector('[id^="paneldiscussion_r"]');
+        box.id = 'paneldiscussion_r' + (900001 + k);
+        box.setAttribute('data-marker-navigation-comment-id', 'PRRC_made_up_' + k);
+        Array.from(copy.querySelector('h2').children).find((n) => /^Lines? \d/.test(n.textContent.trim())).textContent = 'Line ' + line;
+        card.parentElement.insertBefore(copy, card);
+      });
+      card.remove();
+    }, PANEL_LINES);
     const got = await page.evaluate(() => {
-      const C = self.PRR.anchors.comments, D = self.PRR.decorate;
+      const C = self.PRR.anchors.comments;
       const all = C.all().filter(C.isPending);
       const cards = all.filter((c) => C.surface(c) === 'panel');
       const inDiff = all.filter((c) => C.surface(c) === 'diff');
       const read = (c) => ({ id: c.id, path: C.pathOf(c), line: C.lineOf(c), words: C.drawnText(c) });
       const label = (c) => Array.from(c.container.closest('article').querySelector('h2').children).map((n) => n.textContent.trim()).filter((t) => /^Line \d+$/.test(t)).join('|');
-      // for each comment: one finding that knows its id and sits on another line, and one with the comment's own path, line and words
-      const findings = cards.flatMap((c, k) => [
-        { id: 'id' + k, comment_id: c.id, path: 'elsewhere.ts', line: 1, body: 'other words' },
-        { id: 'text' + k, path: C.pathOf(c), line: C.lineOf(c), body: C.drawnText(c) }
-      ]);
-      const review = { review: { id: 'r', key: 'k' }, findings };
-      const match = (c) => { const hit = D.match(c, review); return hit ? hit.by + ':' + hit.finding.id.replace(/\d+$/, '') : 'none'; };
-      const withoutIds = { review: review.review, findings: findings.filter((f) => f.comment_id == null) };
-      const byText = (c) => { const hit = D.match(c, withoutIds); return hit ? hit.by : 'none'; };
-      return { cards: cards.map(read), diff: inDiff.map(read), labels: cards.map(label), matched: cards.concat(inDiff).map(match), text: cards.map(byText) };
+      return { cards: cards.map(read), diff: inDiff.map(read), labels: cards.map(label) };
     });
     assert.equal(got.cards.length, 13);
     assert.deepEqual(got.cards.map((c) => 'Line ' + c.line), got.labels, 'the line is the one the card prints after its path');
     assert.deepEqual(got.cards.filter((c) => c.line === 0), []);
-    const lineInDiff = new Map(got.diff.map((c) => [c.id, c.line]));
-    assert.deepEqual(got.cards.map((c) => c.line), got.cards.map((c) => lineInDiff.get(c.id)), 'the same comment in the diff sits on the same line');
     assert.deepEqual(got.cards.map((c) => c.line), PANEL_LINES);
-    assert.deepEqual(Array.from(new Set(got.matched)), ['id:id'], 'the finding that names the comment id wins over the one with the same path, line and words');
-    assert.deepEqual(Array.from(new Set(got.text)), ['text'], 'with no id to go by, a card is matched by its path, line and words: the line is right');
+    assert.equal(got.diff.length, 1);
+    assert.ok(got.cards.every((c) => c.path && c.path === got.cards[0].path), 'each card reads the path in its heading');
   } finally { await page.close(); }
 });

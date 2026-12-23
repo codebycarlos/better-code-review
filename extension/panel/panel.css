@@ -1,8 +1,7 @@
-/* The side panel's frame: the list of saved reviews and the footer. Tokens, buttons and pills come from ../ui/base.css. */
+/* The side panel: the pull request list and the footer. Tokens, buttons and pills come from ../ui/base.css. */
 html, body { height: 100%; }
 body { min-width: 0; overflow-x: hidden; }
 .prr-main { padding: var(--prr-gutter); }
-.prr-h1 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
 /* The line that says the switch is off: the look of a notice under a class of its own, since the ui/ modules own .prrui-notice. */
 .prr-off-note {
   margin: 0 0 12px; padding: 8px 12px; font-size: 12px; color: var(--prr-fg); background: var(--prr-attention-bg);
@@ -15,3 +14,42 @@ body { min-width: 0; overflow-x: hidden; }
 .prr-diag-status[data-tone="danger"] { color: var(--prr-danger); }
 .prr-diag-text { box-sizing: border-box; width: 100%; height: 120px; margin-top: 8px; font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--prr-fg); background: var(--prr-bg); border: 1px solid var(--prr-border); border-radius: var(--prr-radius); }
 .prr-diag-text[hidden] { display: none; }
+
+.prrv-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.prrv-h1 { flex: 1; min-width: 0; margin: 0; font-size: 16px; font-weight: 600; }
+.prrv-when { font-size: 12px; color: var(--prr-fg-muted); }
+.prrv-refresh { width: 28px; padding: 0; }
+.prrv-refresh[data-busy="true"] .prrv-icon { animation: prrv-turn 1s linear infinite; }
+.prrv-icon { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+.prrv-notice:empty, .prrv-wrong:empty { display: none; }
+.prrv-notice, .prrv-wrong { display: flex; align-items: flex-start; gap: 8px; margin: 0; overflow-wrap: anywhere; }
+.prrv-notice { margin-bottom: 12px; }
+.prrv-notice .prrv-icon { margin-top: 2px; color: var(--prr-attention); }
+.prrv-wrong { flex-basis: 100%; font-size: 12px; }
+.prrv-wrong .prrv-icon { color: var(--prr-danger); }
+
+.prrv-loading { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 32px 0; color: var(--prr-fg-muted); }
+.prrv-spinner { width: 16px; height: 16px; border: 2px solid var(--prr-border); border-top-color: var(--prr-accent); border-radius: 50%; animation: prrv-turn 1s linear infinite; }
+.prrv-empty { margin: 24px 0 4px; text-align: center; }
+.prrv-hint { margin: 0 0 16px; text-align: center; font-size: 12px; color: var(--prr-fg-muted); }
+@keyframes prrv-turn { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .prrv-spinner, .prrv-refresh .prrv-icon { animation: none !important; } }
+
+.prrv-group { margin-bottom: 12px; }
+.prrv-h2 { margin: 0 0 8px; font-size: 14px; }
+.prrv-toggle { display: inline-flex; align-items: center; gap: 6px; padding: 2px 4px 2px 0; font: inherit; font-weight: 600; color: var(--prr-fg); background: none; border: 0; border-radius: var(--prr-radius); cursor: pointer; }
+.prrv-count { font-weight: 400; color: var(--prr-fg-muted); }
+.prrv-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.prrv-list[hidden] { display: none; }
+.prrv-link { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; color: var(--prr-fg); border: 1px solid var(--prr-border); border-radius: var(--prr-radius); overflow-wrap: anywhere; }
+.prrv-link:hover { text-decoration: none; background: var(--prr-bg-subtle); }
+.prrv-link[aria-current="page"] { background: var(--prr-btn-bg); }
+.prrv-top { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--prr-fg-muted); }
+.prrv-where { min-width: 0; }
+.prrv-tag { flex: none; }
+.prrv-headline { font-weight: 600; }
+.prrv-sub { font-size: 12px; color: var(--prr-fg-muted); }
+
+.prrv-open { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.prrv-input { flex: 1; min-width: 0; min-height: 28px; padding: 3px 8px; font: inherit; font-size: 12px; color: var(--prr-fg); background: var(--prr-bg); border: 1px solid var(--prr-border); border-radius: var(--prr-radius); }

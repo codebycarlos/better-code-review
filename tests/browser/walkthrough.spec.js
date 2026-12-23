@@ -1,309 +1,290 @@
-// Specs for the Walkthrough block under the description on the Conversation page, run against a stand-in helper.
-// Nothing here can bill: no claude, no gh, no GitHub. PRR_PLAYWRIGHT and PRR_CHROME choose the packages, PRR_SHOTS a folder for screenshots.
+// The walkthrough under the description on the Conversation page, on made-up pages with a stand-in helper
 'use strict';
-const { test } = require('node:test');
+const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
-const tmp = require('./tmp.js');
-const { execSync } = require('node:child_process');
-const H = require('./harness');
+const S = require('./harness.js');
 
-function loadPlaywright() {
-  const tries = [process.env.PRR_PLAYWRIGHT, 'playwright'];
-  try { tries.push(path.join(execSync('npm root -g', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(), 'playwright')); } catch (e) { /* no npm */ }
-  for (const t of tries.filter(Boolean)) { try { return require(t); } catch (e) { /* next */ } }
-  return null;
-}
-const pw = loadPlaywright();
-const chromePath = String(process.env.PRR_CHROME ?? (pw ? pw.chromium.executablePath() : ''));
+const entry = () => JSON.parse(fs.readFileSync(path.join(S.EXT, 'manifest.json'), 'utf8')).content_scripts[0];
+const OPEN = S.copyExtension();
+const SHIPPED = S.copyExtension({ asShipped: true });
 const SHOTS = String(process.env.PRR_SHOTS ?? '');
-const skip = H.skip;
 const URL = 'https://github.com/acme/widgets/pull/42';
-const HEAD = 'c'.repeat(40);
-const OTHER = 'd'.repeat(40);
-const BLOCK = '.prr-wt-host';
+const OLD = 'c'.repeat(40);
 const sha = (p) => crypto.createHash('sha256').update(p).digest('hex');
 
-const PART = () => ({
-  story: 'The tab switch event is now counted once per switch. `track` sends it.',
-  reading: [
-    { path: 'src/track.ts', title: '`track`', text: '`track` sends the event.', advice: '' },
-    { path: 'src/tab.ts', title: 'Tab', text: 'Calls it on each switch.', advice: 'skim' },
-    { path: '', title: 'No file', text: 'A step with no file.', advice: '' }
+const hunk = (...rows) => [['@', 1, '@@ -1,6 +1,6 @@'], ...rows];
+const FILES = [
+  { path: 'src/cart/total.ts', status: 'changed', lines: hunk([' ', 1, 'export function total(cart: Cart) {'], ['-', 2, '  return cart.items.reduce((sum, i) => sum + find(i).price, 0);'], ['+', 2, '  // an item can have left the shop'], ['+', 3, '  return cart.items.reduce((sum, i) => sum + (find(i)?.price ?? 0), 0);'], [' ', 4, '}']) },
+  { path: 'src/cart/discount.ts', status: 'added', lines: hunk(['+', 1, 'export const discount = (total: number) => (total > 50 ? 5 : 0);']) },
+  { path: 'src/cart/summary.ts', status: 'changed', lines: hunk(['-', 4, "label: 'Total'"], ['+', 4, "label: 'Total after discount'"]) },
+  { path: 'docs/cart.md', status: 'changed', lines: hunk(['+', 2, 'Totals skip items that have left the shop.']) }
+];
+const ANSWER = () => ({
+  summary: 'The cart total no longer fails when an item has left the shop, and orders over 50 get a discount.',
+  changes: [
+    { title: 'A missing item no longer breaks the total', before: { text: 'The total failed with an error.', quote: 'find(i).price' }, after: { text: 'The item counts as zero.', quote: 'find(i)?.price ?? 0' }, files: [{ path: 'src/cart/total.ts' }], commits: ['aaaaaaa'] },
+    { title: 'Orders over 50 get a discount', files: [{ path: 'src/cart/discount.ts' }, { path: 'src/cart/summary.ts' }], commits: ['bbbbbbb', 'aaaaaaa'] }
   ],
-  chapters: [
-    { kind: 'commit', title: 'feat: count tab switches', text: 'Adds the counter.', sha: 'ccccccc', files: ['src/track.ts', 'src/tab.ts'] },
-    { kind: 'commit', title: 'test: cover it', text: '', sha: 'eeeeeee', files: ['test/track.test.ts'] }
-  ],
-  detailed: {
-    changes: [{ file: 'src/track.ts', line: 12, kind: 'rename', before: 'sent on load', after: 'sent per switch' }],
-    criteria: [{ text: 'Counts a switch', status: 'Met', reason: 'In `track`.', files: ['src/track.ts'] }]
-  },
-  head_sha: HEAD
+  points: [{ point: 1, change: 1, note: 'A missing item counts as zero' }, { point: 2, change: 2, note: '' }],
+  out_of_scope: [{ path: 'docs/cart.md', text: 'Adds a note to the documentation.' }],
+  picture: {
+    nodes: [
+      { id: 'page', label: 'Cart page', changed: false },
+      { id: 'sum', label: 'Summary line', path: 'src/cart/summary.ts', line: 4, changed: true },
+      { id: 'total', label: 'Add up the total', path: 'src/cart/total.ts', line: 3, changed: true },
+      { id: 'off', label: 'Work out the discount', path: 'src/cart/discount.ts', line: 1, changed: true }
+    ],
+    edges: [{ from: 'page', to: 'sum', label: 'shows' }, { from: 'sum', to: 'total', label: 'asks for' }, { from: 'sum', to: 'off', label: 'asks for' }]
+  }
 });
+const POINTS = [
+  { text: 'No error for a removed item.', state: 'met', note: '' },
+  { text: 'The discount is shown.', state: 'partly', note: '' },
+  { text: 'The receipt shows it too.', state: 'missing', note: '' }
+];
+const ENTRY = (answer) => ({
+  head: OLD, files: FILES, commits: [{ sha: 'a'.repeat(40), title: 'Guard the lookup' }, { sha: 'b'.repeat(40), title: 'Add the discount' }],
+  ticket: { state: 'read', title: 'Totals survive removed items', url: 'https://tickets.example.com/7', answer: '', points: POINTS },
+  not_read: [], answers: [JSON.stringify(answer ?? ANSWER())]
+});
+const DONE = (more, answer) => Object.assign({ walkthrough: ENTRY(answer) }, more);
 
-// the stand-in helper in the service worker: what the page asks, and what comes back
-function installStub(fx) {
-  self.__fx = fx;
-  self.__calls = [];
-  chrome.runtime.sendNativeMessage = (_name, msg, cb) => {
-    const f = self.__fx;
-    self.__calls.push({ op: msg.op, caller: msg.caller });
-    const ok = (extra) => Object.assign({ v: 2, ok: true }, JSON.parse(JSON.stringify(extra)));
-    let reply;
-    if (msg.op === 'list_reviews') reply = f.none ? ok({ reviews: [], pick: '' }) : ok({ pick: 'rev-1', reviews: [{ id: 'rev-1', owner: 'acme', repo: 'widgets', pr: '42', head_sha: f.reviewHead, created_at: '2026-12-20T10:00:00Z', findings: 0 }] });
-    else if (msg.op === 'get_review') reply = ok({ review: { id: 'rev-1', key: 'k', head_sha: f.reviewHead, title: 'T' }, verdict: { decision: 'Comment', counts: {} }, findings: [], next: null, total: 0, skipped: 0 });
-    else if (msg.op === 'pending_comments') reply = ok({ key: 'k', comments: [], unavailable: '' });
-    else if (msg.op === 'get_part') reply = ok({ review: { id: 'rev-1', key: 'k', head_sha: f.reviewHead }, part: msg.part, data: f.part, rows_key: null, next: null, total: 0 });
-    else if (msg.op === 'settings') reply = f.settingsDown ? { v: 2, ok: false, state: 'not-allowed', detail: 'no' } : ok({ features: [{ key: 'detailed_walkthrough', value: f.detailed }] });
-    else reply = { v: 2, ok: false, state: 'bad-op', detail: msg.op };
-    setTimeout(() => cb(reply), 5);
+// runs in the page: `fake` is the helper and the two settings, which files outside this part own
+function fake(setup) {
+  const state = Object.assign({ command: 'ok', run: null, walkthrough: null, stale: false, since: 0, settings: {}, start: null, calls: [] }, setup);
+  const answer = (m) => {
+    if (m.type !== 'row.op') return { ok: false };
+    state.calls.push({ op: m.op, fields: m.fields });
+    if (m.op === 'walkthrough_get') return { ok: true, answer_command: state.command, run: state.run, walkthrough: state.walkthrough, stale: state.stale, since: state.since };
+    if (m.op === 'walkthrough_start') {
+      if (state.start) return Object.assign({ ok: true, started: false }, state.start);
+      state.run = { state: 'running' };
+      return { ok: true, started: true, head: 'c'.repeat(40) };
+    }
+    if (m.op === 'walkthrough_cancel') { state.run = null; return { ok: true, cancelled: true }; }
+    return { ok: false };
+  };
+  window.fake = state;
+  const get = (keys, done) => {
+    const out = keys === 'prr.settings' ? { 'prr.settings': state.settings } : {};
+    if (done) done(out);
+    return Promise.resolve(out);
+  };
+  const event = { addListener() {}, removeListener() {} };
+  state.changeSettings = (settings) => { state.settings = settings; window.dispatchEvent(new Event('focus')); };
+  window.chrome = {
+    runtime: { id: 'fake', sendMessage: (m, done) => { const reply = answer(m); setTimeout(() => done && done(reply), 10); }, getManifest: () => ({}), onMessage: { addListener() {} }, getURL: (p) => p },
+    storage: { local: { get, set: async () => {} }, sync: { get, set: async () => {} }, onChanged: event }
   };
 }
 
-async function session(scheme, shape, options) {
-  const given = options ?? {};
-  const profile = tmp.mk('prr-profile-');
-  const ext = H.copyExtension({ asShipped: given.asShipped === true });
-  const ctx = await pw.chromium.launchPersistentContext(profile, {
-    executablePath: chromePath, headless: false, colorScheme: scheme, viewport: { width: 1000, height: 800 },
-    args: ['--headless=new', '--disable-extensions-except=' + ext, '--load-extension=' + ext]
+let browser;
+before(async () => { if (!S.skip) browser = await S.playwright.chromium.launch({ executablePath: S.chromePath, args: ['--headless=new'] }); });
+after(async () => { if (browser) await browser.close(); });
+
+const host = '.prr-wt-host';
+const stamp = (page) => page.evaluate(() => document.documentElement.dataset.prrWalkthroughState);
+const calls = (page, op) => page.evaluate((name) => window.fake.calls.filter((c) => c.op === name), op);
+
+async function withPage(setup, run, { html, url = URL, from = OPEN, width = 1280, scheme = 'light' } = {}) {
+  const ctx = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: scheme });
+  try {
+    const page = await ctx.newPage();
+    page.setDefaultTimeout(8000);
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    const body = html ?? S.fixture('walkthrough-conversation.html').replace('data-color-mode="dark"', 'data-color-mode="' + scheme + '"');
+    await page.route('**/*', (route) => (route.request().url() === url ? route.fulfill({ contentType: 'text/html', body }) : route.abort()));
+    await page.goto(url, { waitUntil: 'domcontentloaded' });
+    await page.evaluate('(' + fake + ')(' + JSON.stringify(setup) + ')');
+    for (const file of entry().js) {
+      await page.addScriptTag({ content: fs.readFileSync(path.join(from, file), 'utf8') });
+      if (file === 'lib/settings.js') await page.evaluate(() => { self.PRR_SETTINGS.read = async () => Object.assign({ walkthrough: true, picture: true }, window.fake.settings); });
+    }
+    for (const file of entry().css) await page.addStyleTag({ content: fs.readFileSync(path.join(from, file), 'utf8') });
+    await page.evaluate(() => self.PRR.loop.schedule());
+    await page.waitForTimeout(800);
+    await run(page);
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+}
+
+const t = (name, run) => test(name, { skip: S.skip, timeout: 120000 }, run);
+const wt = (page, selector) => page.locator(host + ' ' + selector);
+const create = (page) => wt(page, 'button:text-is("Create walkthrough")');
+
+t('the button sits under the description, and nothing starts before it is pressed', () => withPage({}, async (page) => {
+  assert.equal(await stamp(page), 'shown');
+  assert.equal(await page.evaluate(() => document.querySelector('#issue-1234567').nextElementSibling.className), 'prr-wt-host');
+  assert.equal(await create(page).count(), 1);
+  assert.equal((await calls(page, 'walkthrough_start')).length, 0);
+}));
+
+t('pressing it sends the instructions, waits, and draws the sections in order with every box closed', () => withPage({}, async (page) => {
+  await create(page).focus();
+  await page.keyboard.press('Enter');
+  await wt(page, '[role=status]').waitFor();
+  const [sent] = await calls(page, 'walkthrough_start');
+  assert.deepEqual([sent.fields.owner, sent.fields.repo, sent.fields.pr, sent.fields.again], ['acme', 'widgets', 42, false]);
+  assert.match(sent.fields.instructions, /"picture"/);
+  await page.evaluate((found) => { window.fake.run = null; window.fake.walkthrough = found; }, ENTRY());
+  await wt(page, 'h2').waitFor();
+  assert.deepEqual(await wt(page, 'h3').allInnerTexts(), ['Summary', 'Ticket', 'Potentially out of scope', 'A missing item no longer breaks the total', 'Orders over 50 get a discount', 'Other changes']);
+  assert.equal(await wt(page, 'details[open]').count(), 0);
+  assert.equal(await wt(page, 'svg.pic').count(), 1);
+  assert.match(await wt(page, 'svg.pic').getAttribute('aria-label'), /Summary line \(new\), asks for, to Add up the total \(new\)\./);
+  assert.equal(await wt(page, 'ul.hidden li').count(), 3);
+  assert.match(await wt(page, '.point').nth(2).innerText(), /Not here\s+The receipt shows it too\.\s+No change adds it/);
+}));
+
+t('a box opens by keyboard to before and after, the code, and links to Files changed and the commit', () => withPage(DONE(), async (page) => {
+  await wt(page, 'summary').first().focus();
+  await page.keyboard.press('Enter');
+  const box = wt(page, 'details[data-id=box0]');
+  assert.equal(await box.evaluate((d) => d.open), true);
+  assert.deepEqual(await box.locator('h4').allInnerTexts(), ['Before', 'After']);
+  assert.equal(await box.locator('tr.add').count(), 2);
+  assert.equal(await box.locator('.kw').first().innerText(), 'export');
+  assert.equal(await box.locator('a:text-is("View in Files changed")').getAttribute('href'), '/acme/widgets/pull/42/files#diff-' + sha('src/cart/total.ts'));
+  assert.equal(await box.locator('a:text-is("Whole file")').getAttribute('href'), '/acme/widgets/blob/' + OLD + '/src/cart/total.ts');
+  await box.locator('details summary').click();
+  assert.equal(await box.locator('a:text-is("aaaaaaa")').getAttribute('href'), '/acme/widgets/pull/42/commits/' + 'a'.repeat(40));
+  await page.evaluate(() => document.dispatchEvent(new Event('turbo:load')));
+  await page.waitForTimeout(400);
+  assert.equal(await box.evaluate((d) => d.open), true, 'a redraw keeps the box open');
+  assert.equal(await page.locator(host).count(), 1);
+}));
+
+t('Cancel goes back to the button', () => withPage({ run: { state: 'running' } }, async (page) => {
+  await wt(page, 'button:text-is("Cancel")').click();
+  await create(page).waitFor();
+  assert.equal((await calls(page, 'walkthrough_cancel')).length, 1);
+}));
+
+t('a failure says why and Try again starts over', () => withPage({ run: { state: 'failed', detail: 'The AI command did not finish.' } }, async (page) => {
+  assert.equal(await wt(page, '[role=alert]').innerText(), 'The AI command did not finish.');
+  await wt(page, 'button:text-is("Try again")').click();
+  await wt(page, '[role=status]').waitFor();
+}));
+
+t('a refusal to start and an unreadable answer are failures too', async () => {
+  await withPage({ start: { message: 'GitHub could not be read. Try again.' } }, async (page) => {
+    await create(page).click();
+    await wt(page, '[role=alert]').waitFor();
+    assert.equal(await wt(page, '[role=alert]').innerText(), 'GitHub could not be read. Try again.');
   });
-  if (!ctx.serviceWorkers().length) await ctx.waitForEvent('serviceworker', { timeout: 15000 });
-  const worker = ctx.serviceWorkers()[0];
-  const fx = { none: false, reviewHead: HEAD, part: PART(), detailed: false, settingsDown: false };
-  if (shape) shape(fx);
-  await worker.evaluate(installStub, fx);
-  const page = await H.open(ctx, given.url ?? URL, given.html ?? H.fixture('walkthrough-conversation.html'));
-  await page.waitForFunction(() => document.documentElement.dataset.prrWalkthroughState, null, { timeout: 10000 });
-  await page.waitForTimeout(300);
-  return { ctx, worker, page };
-}
-
-const state = (s) => s.page.evaluate(() => document.documentElement.dataset.prrWalkthroughState);
-const hosts = (s) => s.page.locator(BLOCK).count();
-const outer = (s) => s.page.locator(BLOCK + ' details.w');
-const inner = (s) => s.page.locator(BLOCK + ' details.inner');
-
-async function shoot(s, name, theme) {
-  await s.page.evaluate((mode) => {
-    document.documentElement.setAttribute('data-color-mode', mode);
-    const style = document.getElementById('shot-style') ?? document.head.appendChild(Object.assign(document.createElement('style'), { id: 'shot-style' }));
-    style.textContent = 'body{margin:0;padding:16px;background:' + (mode === 'dark' ? '#0d1117' : '#fff') + ';color:' + (mode === 'dark' ? '#f0f6fc' : '#1f2328') + ';font:14px -apple-system,Segoe UI,sans-serif}#partial-discussion-sidebar,nav,details#review-changes-modal{display:none}'
-      + '.timeline-comment{border:1px solid ' + (mode === 'dark' ? '#3d444d' : '#d1d9e0') + ';border-radius:6px;padding:16px;margin:0 0 0}';
-  }, theme);
-  await s.page.waitForTimeout(150);
-  if (!SHOTS) return;
-  fs.mkdirSync(SHOTS, { recursive: true });
-  await s.page.screenshot({ path: path.join(SHOTS, 'w-' + name + '-' + theme + '.png') });
-}
-
-test('the block follows the description, folded, with GitHub header words', { skip }, async () => {
-  const s = await session('light');
-  try {
-    assert.equal(await state(s), 'shown');
-    assert.equal(await hosts(s), 1);
-    const follows = await s.page.evaluate(() => document.querySelector('#issue-1234567').nextElementSibling.classList.contains('prr-wt-host'));
-    assert.ok(follows, 'it sits right after the description box');
-    assert.equal(await outer(s).evaluate((d) => d.open), false);
-    assert.equal(await outer(s).locator('summary').first().innerText(), "AI walkthrough\n2 files to read, 2 chapters");
-  } finally { await s.ctx.close(); }
+  await withPage(DONE({}, { nothing: true }), async (page) => {
+    assert.equal(await wt(page, '[role=alert]').innerText(), 'The AI answer could not be read.');
+  });
 });
 
-const REAL = H.fixture('real-conversation.html');
+t('after a push the old one stays, says how many commits came since, and Update asks again', () => withPage(DONE({ stale: true, since: 2 }), async (page) => {
+  assert.equal(await wt(page, '[role=status]').innerText(), '2 new commits since this was made');
+  await wt(page, 'button:text-is("Update")').click();
+  await wt(page, '[role=status]:text-is("AI is writing the walkthrough…")').waitFor();
+  assert.equal((await calls(page, 'walkthrough_start'))[0].fields.again, true);
+}));
 
-test('the real Conversation page (normal layout, signed in): the block follows the description box and lines up with it', { skip }, async () => {
-  const s = await session('light', null, { html: REAL });
-  try {
-    assert.equal(await state(s), 'shown');
-    assert.equal(await hosts(s), 1);
-    const got = await s.page.evaluate(() => {
-      const host = document.querySelector('.prr-wt-host'), box = document.getElementById('pullrequest-7654321');
-      return { after: host.previousElementSibling.id, parent: host.parentElement.id, inLater: document.querySelectorAll('.js-timeline-item .prr-wt-host').length, left: [host.getBoundingClientRect().left, box.getBoundingClientRect().left], width: [host.getBoundingClientRect().width, box.getBoundingClientRect().width], below: host.getBoundingClientRect().top >= box.getBoundingClientRect().bottom };
-    });
-    assert.deepEqual([got.after, got.parent, got.inLater], ['pullrequest-7654321', 'issue-1234567', 0], 'after the description, and never in a later comment or a review');
-    assert.equal(got.left[0], got.left[1], 'GitHub pulls the description 16px left of its column, and the block starts where it does');
-    assert.equal(got.width[0], got.width[1]);
-    assert.equal(got.below, true);
-  } finally { await s.ctx.close(); }
+t('a bad picture is left out without a word, and the picture switch hides a good one', async () => {
+  const bad = ANSWER();
+  bad.picture.edges[0].to = 'nowhere';
+  await withPage(DONE({}, bad), async (page) => {
+    assert.equal(await wt(page, 'svg').count(), 0);
+    assert.equal(await wt(page, '[role=alert]').count(), 0);
+    assert.equal(await wt(page, 'h3:text-is("Summary")').count(), 1);
+  });
+  await withPage(DONE({ settings: { picture: false } }), async (page) => {
+    assert.equal(await wt(page, 'svg').count(), 0);
+  });
 });
 
-test('a review comment is never taken for the description: with the description gone nothing is added', { skip }, async () => {
-  const gone = REAL.replace(/<rails-partial class="d-contents__KzrRnz">\s*<div class="TimelineItem TimelineItem--condensed[\s\S]*?<\/rails-partial>/, '');
-  assert.ok(!gone.includes('id="pullrequest-') && gone.includes('id="discussion_r55"') && gone.includes('A later comment.'));
-  const s = await session('light', null, { html: gone });
-  try {
-    assert.equal(await state(s), 'no-anchor');
-    assert.equal(await hosts(s), 0);
-  } finally { await s.ctx.close(); }
+t('with the answer command missing or the switch off, nothing is drawn and nothing starts', async () => {
+  await withPage({ command: 'missing' }, async (page) => {
+    assert.equal(await stamp(page), 'off');
+    assert.equal(await page.locator(host).count(), 0);
+  });
+  await withPage({ settings: { walkthrough: false } }, async (page) => {
+    assert.equal(await page.locator(host).count(), 0);
+    assert.equal((await calls(page, 'walkthrough_get')).length + (await calls(page, 'walkthrough_start')).length, 0);
+    await page.evaluate(() => window.fake.changeSettings({}));
+    await create(page).waitFor();
+  });
 });
 
-// The Overview feature preview draws the page another way. This page is written from one look at it, not from a capture.
-test('the Overview preview layout: the description is the section named Description, not the review comment before it', { skip }, async () => {
-  const preview = '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>preview</title></head><body><main>'
-    + '<section aria-labelledby="h-c"><h2 id="h-c" class="sr-only">Review comment</h2><div class="BodyHTMLContainer__a1"><div class="markdown-body"><p>A review comment.</p></div></div></section>'
-    + '<section aria-labelledby="h-d" id="desc"><h2 id="h-d" class="sr-only">Description</h2><div class="BodyHTMLContainer__a1"><div class="markdown-body"><p>The description.</p></div></div></section>'
-    + '<a href="/acme/widgets/pull/42/commits/' + HEAD + '">last commit</a></main></body></html>';
-  const s = await session('light', null, { html: preview });
-  try {
-    assert.equal(await state(s), 'shown');
-    assert.equal(await s.page.evaluate(() => document.querySelector('.prr-wt-host').previousElementSibling.id), 'desc');
-  } finally { await s.ctx.close(); }
+t('AI and GitHub text is drawn as text, never as markup', () => {
+  const hostile = '<img src=x onerror="document.title=1">';
+  const answer = ANSWER();
+  answer.summary = hostile;
+  answer.changes[0].title = hostile;
+  answer.picture.nodes[0].label = hostile;
+  return withPage(DONE({}, answer), async (page) => {
+    assert.equal(await wt(page, 'img').count(), 0);
+    assert.equal(await wt(page, 'h3:text-is("Summary") + .body > p').first().innerText(), hostile);
+    assert.notEqual(await page.title(), '1');
+  });
 });
 
-test('open: story, reading order linked to Files changed, chapters per commit', { skip }, async () => {
-  const s = await session('light');
-  try {
-    await outer(s).locator('summary').first().click();
-    assert.equal(await outer(s).evaluate((d) => d.open), true);
-    assert.match(await s.page.locator(BLOCK + ' .story').innerText(), /^The tab switch event is now counted once per switch\. track sends it\.$/);
-    const items = s.page.locator(BLOCK + ' ol > li');
-    assert.equal(await items.count(), 3);
-    const link = items.nth(0).locator('a');
-    assert.equal(await link.getAttribute('href'), '/acme/widgets/pull/42/files#diff-' + sha('src/track.ts'));
-    assert.equal(await items.nth(1).locator('a').getAttribute('href'), '/acme/widgets/pull/42/files#diff-' + sha('src/tab.ts'));
-    assert.equal(await items.nth(1).locator('.tag').innerText(), 'Skim');
-    assert.equal(await items.nth(2).locator('a').count(), 0, 'a step with no file has no link');
-    const chapters = s.page.locator(BLOCK + ' ul > li');
-    assert.equal(await chapters.count(), 2);
-    assert.match(await chapters.nth(0).innerText(), /^ccccccc feat: count tab switches\s+Adds the counter\.\s+2 files$/);
-    assert.equal(await s.page.locator(BLOCK + ' .note').count(), 0, 'same commit: no staleness note');
-    assert.equal(await s.page.locator(BLOCK + ' details.inner').count(), 0, 'setting off: no second level');
-    await shoot(s, 'open', 'light');
-    await shoot(s, 'open', 'dark');
-  } finally { await s.ctx.close(); }
+const REAL = () => S.fixture('real-conversation.html');
+
+t('on the real Conversation page it follows the description box and lines up with it', () => withPage({}, async (page) => {
+  const got = await page.evaluate(() => {
+    const own = document.querySelector('.prr-wt-host'), box = document.getElementById('pullrequest-7654321');
+    return { after: own.previousElementSibling.id, parent: own.parentElement.id, left: own.getBoundingClientRect().left - box.getBoundingClientRect().left };
+  });
+  assert.deepEqual(got, { after: 'pullrequest-7654321', parent: 'issue-1234567', left: 0 });
+}, { html: REAL() }));
+
+t('with no description box, or on Files changed, nothing is added', async () => {
+  const gone = REAL().replace(/<rails-partial class="d-contents__KzrRnz">\s*<div class="TimelineItem TimelineItem--condensed[\s\S]*?<\/rails-partial>/, '');
+  await withPage({}, async (page) => {
+    assert.equal(await stamp(page), 'no-anchor');
+    assert.equal(await page.locator(host).count(), 0);
+  }, { html: gone });
+  await withPage({}, async (page) => {
+    assert.equal(await stamp(page), 'idle');
+    assert.equal(await page.locator(host).count(), 0);
+  }, { url: URL + '/files' });
 });
 
-test('open: what users will see, the criteria met, surprises, untested files, what was not checked and findings with no line', { skip }, async () => {
-  const more = (fx) => {
-    fx.part.changes = [{ what: 'Tab switch count', before: 'Counted on load.', after: 'Counted once per switch.' }];
-    fx.part.detailed.criteria = [
-      { text: 'Counts a switch', status: 'Met', reason: 'In `track`.', files: ['src/track.ts'] },
-      { text: 'Counts once', status: 'Met', reason: '', files: [] },
-      { text: 'Has a test', status: 'Met', reason: '', files: [] },
-      { text: 'Reports the tab name', status: 'Not found', reason: 'No name is sent.', files: [] }
-    ];
-    fx.part.surprises = [{ text: 'A retry was added that the ticket does not ask for.', path: 'src/track.ts', line: 40 }];
-    fx.part.untested = ['src/tab.ts'];
-    fx.part.declined = [{ subject: 'Event names', reason: 'Owned by the analytics team.', category: 'scope' }];
-    fx.part.unplaced = [{ id: 'u1', tier: 'question', severity: '', kind: '', ticket_status: '', headline: 'Is the old event still sent?' }];
-  };
-  const s = await session('light', more);
-  try {
-    await outer(s).locator('summary').first().click();
-    const text = (name) => s.page.locator(BLOCK + ' [data-section="' + name + '"]').innerText();
-    const flat = async (name) => (await text(name)).replace(/\s+/g, ' ');
-    const titles = await s.page.locator(BLOCK + ' details.w > :not(summary) h4').allInnerTexts();
-    const ours = ['What users will see differently', 'Ticket criteria met', 'Surprises', 'Untested', 'Not checked', 'Findings with no line'];
-    assert.deepEqual(titles.filter((t) => ours.includes(t)), ours);
-    assert.equal(await flat('changes'), 'Tab switch count Before Counted on load. After Counted once per switch.');
-    assert.match(await flat('criteria'), /^3 of 4 met /);
-    assert.match(await flat('criteria'), /Reports the tab name/);
-    assert.doesNotMatch(await flat('criteria'), /Counts once/, 'a criterion that is met is counted, not listed');
-    assert.equal(await flat('surprises'), 'A retry was added that the ticket does not ask for. src/track.ts line 40');
-    assert.equal(await s.page.locator(BLOCK + ' [data-section="surprises"] a').getAttribute('href'), '/acme/widgets/pull/42/files#diff-' + sha('src/track.ts'));
-    assert.equal(await flat('untested'), 'No changed test names this file. src/tab.ts');
-    assert.equal(await flat('declined'), 'Event names Owned by the analytics team.');
-    assert.equal(await flat('unplaced'), 'Is the old event still sent?');
-    await shoot(s, 'sections', 'light');
-    await shoot(s, 'sections', 'dark');
-  } finally { await s.ctx.close(); }
-  const bare = await session('light');
-  try {
-    await outer(bare).locator('summary').first().click();
-    assert.equal(await bare.page.locator(BLOCK + ' [data-section="changes"], ' + BLOCK + ' [data-section="surprises"], ' + BLOCK + ' [data-section="unplaced"]').count(), 0, 'a review that holds none of them gets no empty heading');
-  } finally { await bare.ctx.close(); }
-});
+t('as shipped the shadow root is closed', () => withPage(DONE(), async (page) => {
+  const seen = await page.evaluate(() => {
+    const own = document.querySelector('.prr-wt-host');
+    return { root: own.shadowRoot, text: own.textContent, drawn: own.getBoundingClientRect().height > 20 };
+  });
+  assert.deepEqual(seen, { root: null, text: '', drawn: true });
+}, { from: SHIPPED }));
 
-test('a review for another commit says so', { skip }, async () => {
-  const s = await session('light', (fx) => { fx.reviewHead = OTHER; });
-  try {
-    await outer(s).locator('summary').first().click();
-    const note = s.page.locator(BLOCK + ' [role=note]');
-    assert.equal(await note.innerText(), 'This walkthrough is for commit ddddddd. The pull request is now at ccccccc.');
-    await shoot(s, 'stale', 'light');
-  } finally { await s.ctx.close(); }
-});
+const STATES = [
+  ['1-start', {}],
+  ['2-waiting', { run: { state: 'running' } }],
+  ['3-failed', { run: { state: 'failed', detail: 'The AI command did not finish.' } }],
+  ['4-done', DONE()],
+  ['5-box-open', DONE()],
+  ['6-stale', DONE({ stale: true, since: 2 })]
+];
+const pageStyle = (scheme) => 'body{margin:0;padding:16px;font:14px -apple-system,sans-serif;background:' + (scheme === 'dark' ? '#0d1117;color:#f0f6fc' : '#fff;color:#1f2328')
+  + '}nav,#partial-discussion-sidebar,#review-changes-modal,#issuecomment-1{display:none}#issue-1234567{border:1px solid #8886;border-radius:6px;padding:0 16px}';
 
-test('review text is drawn as text, never as markup', { skip }, async () => {
-  const hostile = '<img src=x onerror="document.title=1"><b>bold</b>';
-  const s = await session('light', (fx) => { fx.part.story = hostile; fx.part.reading[0].text = hostile; fx.part.chapters[0].title = hostile; });
-  try {
-    await outer(s).locator('summary').first().click();
-    assert.equal(await s.page.locator(BLOCK + ' img, ' + BLOCK + ' b').count(), 0);
-    assert.equal(await s.page.locator(BLOCK + ' .story').innerText(), hostile);
-    assert.notEqual(await s.page.title(), '1');
-  } finally { await s.ctx.close(); }
-});
-
-test('the keyboard opens and closes both levels', { skip }, async () => {
-  const s = await session('light', (fx) => { fx.detailed = true; });
-  try {
-    await s.page.locator(BLOCK + ' summary').first().focus();
-    await s.page.keyboard.press('Enter');
-    assert.equal(await outer(s).evaluate((d) => d.open), true);
-    await s.page.keyboard.press('Tab');
-    assert.equal(await s.page.evaluate(() => document.querySelector('.prr-wt-host').shadowRoot.activeElement.tagName), 'A', 'file links come next');
-    await s.page.locator(BLOCK + ' details.inner summary').focus();
-    await s.page.keyboard.press('Space');
-    assert.equal(await inner(s).evaluate((d) => d.open), true);
-    await s.page.locator(BLOCK + ' summary').first().focus();
-    await s.page.keyboard.press('Space');
-    assert.equal(await outer(s).evaluate((d) => d.open), false);
-  } finally { await s.ctx.close(); }
-});
-
-test('it is added once, survives redraws and comes back after a page swap', { skip }, async () => {
-  const s = await session('light');
-  try {
-    await outer(s).locator('summary').first().click();
-    for (let i = 0; i < 3; i++) await s.page.evaluate(() => document.dispatchEvent(new Event('turbo:load')));
-    await s.page.waitForTimeout(500);
-    assert.equal(await hosts(s), 1);
-    assert.equal(await outer(s).evaluate((d) => d.open), true, 'a redraw keeps the fold as it was');
-    await s.page.evaluate(() => { document.querySelector('.prr-wt-host').remove(); document.dispatchEvent(new Event('turbo:load')); });
-    await s.page.waitForFunction(() => document.querySelectorAll('.prr-wt-host').length === 1, null, { timeout: 5000 });
-    assert.equal(await state(s), 'shown');
-    const loads = await s.worker.evaluate(() => self.__calls.filter((c) => c.op === 'get_part').length);
-    assert.equal(loads, 1, 'the review is read once inside the keep time');
-  } finally { await s.ctx.close(); }
-});
-
-test('with no review, no description box or another page, nothing is added', { skip }, async () => {
-  const none = await session('light', (fx) => { fx.none = true; });
-  try {
-    assert.equal(await state(none), 'no-review');
-    assert.equal(await hosts(none), 0);
-  } finally { await none.ctx.close(); }
-  const bare = await session('light', null, { html: '<!doctype html><html><body><div class="x">no discussion</div></body></html>' });
-  try {
-    assert.equal(await state(bare), 'no-anchor');
-    assert.equal(await hosts(bare), 0);
-  } finally { await bare.ctx.close(); }
-  const files = await session('light', null, { url: URL + '/files' });
-  try {
-    assert.equal(await state(files), 'idle');
-    assert.equal(await hosts(files), 0);
-  } finally { await files.ctx.close(); }
-  const empty = await session('light', (fx) => { fx.part = { story: '', reading: [], chapters: [], detailed: null, head_sha: HEAD }; });
-  try {
-    assert.equal(await state(empty), 'empty');
-    assert.equal(await hosts(empty), 0);
-  } finally { await empty.ctx.close(); }
-});
-
-// Every other test here loads a copy with open shadow roots, to read them. This one loads the extension as it ships.
-test('as shipped, the block\'s shadow root is closed: a script of the page cannot read the walkthrough', { skip }, async () => {
-  const s = await session('light', null, { asShipped: true });
-  try {
-    assert.equal(await state(s), 'shown');
-    const seen = await s.page.evaluate(() => {
-      const host = document.querySelector('.prr-wt-host');
-      return { root: host.shadowRoot, text: host.textContent, kids: host.children.length, drawn: host.getBoundingClientRect().height > 20 };
-    });
-    assert.deepEqual(seen, { root: null, text: '', kids: 0, drawn: true });
-  } finally { await s.ctx.close(); }
+t('every state fits at 1280 and 400 wide, light and dark', async () => {
+  if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
+  for (const scheme of ['light', 'dark']) {
+    for (const width of [1280, 400]) {
+      for (const [name, setup] of STATES) {
+        await withPage(setup, async (page) => {
+          await page.addStyleTag({ content: pageStyle(scheme) });
+          if (name === '5-box-open') {
+            await wt(page, 'details[data-id=box0] > summary').click();
+            await wt(page, 'details[data-id=box0c] > summary').click();
+          }
+          await page.waitForTimeout(100);
+          const fits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+          assert.ok(fits, name + ' scrolls sideways at ' + width);
+          if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '-' + scheme + '-' + width + '.png'), fullPage: true });
+        }, { width, scheme });
+      }
+    }
+  }
 });

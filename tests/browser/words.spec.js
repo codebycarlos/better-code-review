@@ -8,14 +8,14 @@ const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const BANNED = /\b(claude|rules?|verifiers?|fix(es|ed)?)\b/i;
-// the allowed places: setup help that names Claude Code, model names, and the CSS that ui/styles.js holds as a string
-const ALLOWED = /Claude (Code|Opus|Sonnet|Haiku|Fable)|position: fixed/g;
+// the allowed places: setup help that names Claude Code, model names, the line in Preferences saying what conventions are, and CSS
+const ALLOWED = /Claude (Code|Opus|Sonnet|Haiku|Fable)|position: fixed|team’s written rules for code/g;
 // files a later release deletes
 const GOING = ['ui/bar.js', 'ui/addressed.js', 'content/bar.js', 'content/addressed.js', 'content/anchors/bar.js'];
 
 function walk(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    if (/^(node_modules|__pycache__|icons)$/.test(entry.name)) return [];
+    if (/^(node_modules|__pycache__|icons|vendor)$/.test(entry.name)) return [];
     const full = path.join(dir, entry.name);
     return entry.isDirectory() ? walk(full) : [full];
   });
@@ -25,11 +25,15 @@ function walk(dir) {
 const JS = /\/\/[^\n]*|\/\*[\s\S]*?\*\/|\/(?![*/\s])(?:\\.|\[(?:\\.|[^\]\n])*\]|[^/\\\n])+\/[dgimsuy]*(?=\s*[.,;:)\]}])|'((?:\\.|[^'\\\n])*)'|"((?:\\.|[^"\\\n])*)"|`((?:\\.|[^`\\])*)`/g;
 const PY = /#[^\n]*|"""[\s\S]*?"""|'((?:\\.|[^'\\\n])*)'|"((?:\\.|[^"\\\n])*)"/g;
 const strings = (text, pattern) => Array.from(text.matchAll(pattern), (m) => m[1] ?? m[2] ?? m[3]).filter((s) => s !== undefined);
-// a lower-case key, a selector or a path is code, not words
-const isCode = (s) => /^[a-z0-9_.\-:/]*$/.test(s) || /^[.#[]/.test(s);
+// a lower-case key, a selector, a path or the source of a pattern is code, not words
+const isCode = (s) => /^(\\\\b|\^\(\?:)/.test(s) || /^[a-z0-9_.\-:/]*$/.test(s) || /^[.#[]/.test(s);
+
+// the prompts sent to the AI are not on screen; the Copy prompt texts above them are pasted and read, so they stay checked
+const AI_PROMPTS = /\/\/ Improve and Ask AI\.[\s\S]*/;
 
 function shown(file) {
-  const text = fs.readFileSync(file, 'utf8');
+  let text = fs.readFileSync(file, 'utf8');
+  if (file.endsWith(path.join('lib', 'prompts.js'))) text = text.replace(AI_PROMPTS, '');
   if (file.endsWith('.js')) return strings(text, JS).filter((s) => !isCode(s));
   if (file.endsWith('.py')) return strings(text, PY).filter((s) => !isCode(s));
   const body = text.replace(/<!--[\s\S]*?-->|<(script|style)\b[\s\S]*?<\/\1>/g, ' ');

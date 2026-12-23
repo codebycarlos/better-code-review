@@ -54,7 +54,7 @@ function helper(over) {
     }
     if (msg.op === 'get_review') {
       return { review: { id: msg.review_id, key: 'k', head_sha: HEAD, base_sha: '', title: 'T', created_at: '', summary: '', parts: [], restored: false },
-               verdict: { decision: 'Comment', counts: {} }, findings: [finding('f1')], next: null, total: 2, skipped: 1, coverage: [{ path: 'src/a.ts', read: true, reason_not_read: '' }] };
+               verdict: { decision: 'Comment', counts: {} }, findings: [finding('f1')], next: null, total: 2, left_out: 1, coverage: [{ path: 'src/a.ts', read: true, reason_not_read: '' }] };
     }
     if (msg.op === 'pending_comments') return { key: 'k', comments: [{ finding: 'f1', comment_id: 7, comment_node_id: 'PRRC_x' }], unavailable: '' };
     return null;
@@ -67,7 +67,7 @@ test('review.load sends the head, loads the review the helper picked and names i
   assert.equal(reply.ok, true);
   assert.equal(reply.review_id, 'full');
   assert.equal(reply.review.id, 'full');
-  assert.deepEqual([reply.skipped, reply.stale, reply.pending_unavailable], [1, false, '']);
+  assert.deepEqual([reply.left_out, reply.stale, reply.pending_unavailable], [1, false, '']);
   assert.deepEqual(plain(reply.findings.map((f) => [f.id, f.comment_id])), [['f1', 7]]);
   assert.equal('decisions' in reply, false);
   const list = sw.asked.find((m) => m.op === 'list_reviews');

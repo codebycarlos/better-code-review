@@ -43,6 +43,9 @@
   function values() {
     say('value-editor', saved.editor ? 'Open in ' + (EDITORS[saved.editor] || saved.editor) : 'None set');
     say('value-folder', saved.code_folder || '~/Code');
+    say('value-sounds', saved.sounds_like || 'No preference');
+    const on = [saved.improve && 'Improve with AI', saved.ask && 'Ask AI', saved.draft_reply && 'Draft reply with AI', saved.check_ai && 'Check with AI', saved.walkthrough && 'Walkthrough', saved.walkthrough && saved.picture && 'Picture'].filter(Boolean);
+    say('value-features', on.length ? 'On: ' + on.join(', ') : 'All off');
   }
 
   // ---- helper state and what to do when something is missing (each command is exact)
@@ -143,7 +146,7 @@
     $('preview').parentNode.hidden = Boolean(problem);
   }
 
-  const unsaved = () => Boolean(saved) && ($('prompt').value !== saved.prompt || $('editor').value.trim() !== saved.editor || $('code_folder').value.trim() !== saved.code_folder);
+  const unsaved = () => Boolean(saved) && ($('prompt').value !== saved.prompt || $('editor').value.trim() !== saved.editor || $('code_folder').value.trim() !== saved.code_folder || $('sounds_like').value.trim() !== saved.sounds_like);
 
   async function running() {
     const reply = await callHost('conventions', {});
@@ -178,9 +181,32 @@
     say('folder-saved', 'Saved.');
   }
 
+  async function saveSounds(event) {
+    event.preventDefault();
+    const text = $('sounds_like').value.trim();
+    await SETTINGS.write({ sounds_like: text });
+    saved.sounds_like = text;
+    values();
+    say('sounds-saved', 'Saved.');
+  }
+
+  async function saveFeature(event) {
+    const { id, checked } = event.target;
+    await SETTINGS.write({ [id]: checked });
+    saved[id] = checked;
+    $('picture').disabled = !saved.walkthrough;
+    values();
+    say('features-saved', 'Saved.');
+  }
+
   async function start() {
     saved = await SETTINGS.read();
-    ['prompt', 'editor', 'code_folder'].forEach((id) => { $(id).value = saved[id]; });
+    ['prompt', 'editor', 'code_folder', 'sounds_like'].forEach((id) => { $(id).value = saved[id]; });
+    ['improve', 'ask', 'draft_reply', 'check_ai', 'walkthrough', 'picture'].forEach((id) => {
+      $(id).checked = saved[id];
+      $(id).addEventListener('change', saveFeature);
+    });
+    $('picture').disabled = !saved.walkthrough;
     drawPrompt();
     values();
     document.querySelectorAll('.opt-head').forEach((head) => head.addEventListener('click', () => open(head, head.getAttribute('aria-expanded') !== 'true')));
@@ -197,8 +223,9 @@
       say('prompt-saved', 'Default text restored. Select Save to use it.');
     });
     $('prompt-save').addEventListener('click', savePrompt);
-    ['editor', 'folder'].forEach((key) => {
-      $(key + '-form').addEventListener('submit', key === 'editor' ? saveEditor : saveFolder);
+    const savers = { editor: saveEditor, folder: saveFolder, sounds: saveSounds };
+    Object.keys(savers).forEach((key) => {
+      $(key + '-form').addEventListener('submit', savers[key]);
       $(key + '-form').addEventListener('input', () => say(key + '-saved', ''));
     });
     $('guide').addEventListener('click', () => window.open(GUIDE, '_blank', 'noopener'));

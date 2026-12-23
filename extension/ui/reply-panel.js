@@ -1,0 +1,105 @@
+// The parts of replying and of coming back to a review. No state is kept here.
+// draft(state, on), check(state, on), points(list, on). `on.send(event)` gets the press itself, so that only a real one sends.
+(function (root) {
+  'use strict';
+  const UI = (root.PRRUI = root.PRRUI || {});
+  if (UI.replyPanel) return;
+  const { el, icon, id, plural } = UI.kit;
+
+  function button(label, at, run, kind, more) {
+    const node = el('button', Object.assign({ type: 'button', class: 'prr-button prr-button-small' + (kind ? ' prr-button-' + kind : ''), 'data-at': at }, more || {}), label);
+    if (run) node.addEventListener('click', run);
+    return node;
+  }
+  const working = (words, on) => el('div', { class: 'prr-working' }, el('span', { class: 'prr-spinner', 'aria-hidden': 'true' }), el('span', {}, words), button('Cancel', 'cancel', () => on.cancel()));
+  function problem(held) {
+    return UI.notice.build({ tone: held.tone, text: held.text }).root;
+  }
+  const link = (href, text) => el('a', { href, target: '_blank', rel: 'noopener noreferrer' }, text);
+
+  const VIEWS = { agrees: 'AI agrees with this comment.', disagrees: 'AI disagrees with this comment.', unsure: 'AI is not sure about this comment.' };
+  function proofLine(ai) {
+    const line = el('p', { class: 'prr-answer' }, VIEWS[ai.view] || VIEWS.unsure);
+    if (ai.proof.length) {
+      line.append(' Proof: ');
+      ai.proof.forEach((p, i) => {
+        if (i) line.append(', ');
+        const words = p.sha.slice(0, 7) + ', ' + p.path + (p.start ? ' line ' + p.start : '');
+        line.append(p.url ? link(p.url, words) : words);
+      });
+    } else if (ai.unchanged) line.append(' Nothing changed in the code.');
+    return line;
+  }
+
+  // {running, text, ai: {view, proof, unchanged, why} | null, problem, sending, sent: {message, url} | null, canDraft}
+  function draft(state, on) {
+    const titleId = id('prr-reply'), noteId = id('prr-reply');
+    const box = el('div', { class: 'prr-note prr-ai prr-reply', role: 'group', 'aria-labelledby': titleId });
+    const close = el('button', { type: 'button', class: 'prr-button prr-button-icon prr-button-small', 'aria-label': 'Close', 'data-at': 'close' }, icon('x'));
+    close.addEventListener('click', () => on.dismiss());
+    if (state.sent) {
+      box.append(el('div', { class: 'prr-note-head' }, el('strong', { id: titleId }, 'Reply'), el('span', { class: 'prr-head-end' }, close)));
+      box.append(el('p', { class: 'prr-answer' }, state.sent.message || 'Reply sent.', ' ', state.sent.url ? link(state.sent.url, 'See your reply') : null));
+      return box;
+    }
+    box.append(el('div', { class: 'prr-note-head' }, el('strong', { id: titleId }, 'Draft reply'), el('span', { class: 'prr-muted prr-head-words', id: noteId }, 'Only you see this until you press Reply')));
+    if (state.running) {
+      box.append(working('AI is drafting a reply', on));
+      if (!state.text) return box;
+    }
+    if (state.ai) {
+      box.append(proofLine(state.ai));
+      if (state.ai.why) box.append(el('p', { class: 'prr-muted' }, state.ai.why));
+    }
+    if (state.problem) box.append(problem(state.problem));
+    const area = UI.textbox.build({ labelledby: titleId, describedby: noteId, placeholder: 'Write your reply', value: state.text || '' });
+    area.field.dataset.at = 'text';
+    const off = () => !!state.sending || !area.field.value.trim();
+    const send = button(state.sending ? 'Sending' : 'Reply', 'send', (event) => on.send(event, send), 'primary');
+    send.disabled = off();
+    area.field.addEventListener('input', () => { on.text(area.field.value); send.disabled = off(); });
+    if (state.sending) area.field.readOnly = true;
+    box.append(area.root);
+    box.append(el('div', { class: 'prr-actions' }, button('Dismiss', 'dismiss', () => on.dismiss(), null, { disabled: !!state.sending }),
+      state.canDraft && !state.running ? button(state.ran ? 'Try again' : 'Draft again with AI', 'again', () => on.again(), null, { disabled: !!state.sending }) : null, send));
+    return box;
+  }
+
+  // {running, problem, answer: {answer, why, sha, old} | null, unchanged}
+  const ANSWERS = { addressed: ['looks addressed', true], partly: ['partly addressed', true], not_addressed: ['not addressed yet', false] };
+  function check(state, on) {
+    const box = el('div', { class: 'prr-check', role: 'group', 'aria-label': 'AI review of this comment' });
+    const a = state.answer;
+    if (state.running) box.append(working('AI is checking what changed', on));
+    else if (state.unchanged) box.append(el('p', {}, 'Nothing near this comment has changed since you wrote it, so the AI was not asked.'));
+    else if (a) {
+      const known = ANSWERS[a.answer];
+      const says = a.old ? 'AI review said: ' : 'AI review says: ';
+      const words = known ? says + known[0] + (known[1] ? ' at ' + a.sha.slice(0, 7) : '') + '.' : a.old ? 'AI review could not tell.' : 'AI review could not tell.';
+      box.append(el('p', { class: a.old ? 'prr-muted' : null }, words, a.why ? ' ' + a.why : '', a.old ? ' Commits were pushed since this check.' : ''));
+    }
+    if (state.problem) box.append(problem(state.problem));
+    if (!state.running && (a || state.unchanged)) box.append(el('p', { class: 'prr-muted prr-help' }, 'Only you see this. Your status does not change.'));
+    return box;
+  }
+
+  // [{ where, title }]; on.copy(point) answers true or false
+  function points(list, on) {
+    const failed = el('div', {});
+    const items = list.map((point) => {
+      const copy = button('Copy prompt', 'copy', null, null, { 'aria-label': 'Copy prompt for ' + point.where });
+      copy.addEventListener('click', async () => {
+        failed.replaceChildren();
+        if (!(await on.copy(point))) { failed.append(UI.notice.build({ text: UI.notice.WORDS.copy }).root); return; }
+        copy.textContent = 'Copied';
+        said.say('Copied');
+        setTimeout(() => { copy.textContent = 'Copy prompt'; }, 1500);
+      });
+      return el('li', { class: 'prr-point' }, el('div', { class: 'prr-point-words' }, el('code', {}, point.where), el('span', {}, point.title)), copy);
+    });
+    const said = UI.kit.announcer();
+    return el('details', { class: 'prr-points' }, el('summary', {}, plural(list.length, 'more point', 'more points') + ' in this summary'), el('ul', {}, ...items), failed, said.node);
+  }
+
+  UI.replyPanel = { draft, check, points };
+})(self);

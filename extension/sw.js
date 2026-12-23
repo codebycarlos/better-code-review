@@ -1,6 +1,6 @@
 // Service worker: the only place that talks to the helper. A content script never reaches it any other way.
 'use strict';
-importScripts('lib/protocol.js', 'lib/switch.js', 'lib/settings.js');
+importScripts('lib/protocol.js', 'lib/switch.js', 'lib/settings.js', 'lib/ai-answers.js', 'lib/prompts.js', 'lib/ai-client.js', 'lib/walkthrough-prompt.js');
 const C = self.PRR_CONTRACT;
 const SWITCH = self.PRR_SWITCH;
 const SETTINGS = self.PRR_SETTINGS;
@@ -143,7 +143,9 @@ const PANEL_OP = C.message.PANEL_OP;
 // The AI review row and the page's own surfaces may ask for these, through `row.op`; the side panel may ask for them too.
 // The last four only read: facts from gh and git, or from the saved review.
 const ROW_OPS = [C.op.START_REVIEW, C.op.CANCEL_REVIEW, C.op.REVIEW_STATUS, C.op.GITHUB_INFO, C.op.GET_REVIEW,
-  C.op.PR_CHECKS, C.op.PR_COMMENTS, C.op.COMMENT_SAVE, C.op.DELETE_AI, C.op.PENDING_COMMENTS];
+  C.op.PR_CHECKS, C.op.PR_COMMENTS, C.op.COMMENT_SAVE, C.op.DELETE_AI, C.op.PENDING_COMMENTS, C.op.COMMENT_UPDATE, C.op.AI_START, C.op.AI_RESULT, C.op.AI_CANCEL,
+  C.op.REPLY_SEND, C.op.REPLY_DRAFTS, C.op.REPLY_DRAFT_SAVE, C.op.REPLY_FACTS, C.op.CHANGES_CHECK,
+  C.op.WALKTHROUGH_START, C.op.WALKTHROUGH_GET, C.op.WALKTHROUGH_CANCEL];
 // A GitHub tab may ask for these four, through `content.op`, after a real click on the page's own row.
 const CONTENT_OPS = [C.op.NOTE, C.op.PROMPT_TEXT, C.op.OPEN_EDITOR];
 const PANEL_OPS = ROW_OPS.concat([C.op.HELLO, C.op.LIST_REVIEWS, C.op.NOTE, C.op.PROMPT_TEXT, C.op.GET_PART,
@@ -153,7 +155,22 @@ const PANEL_OPS = ROW_OPS.concat([C.op.HELLO, C.op.LIST_REVIEWS, C.op.NOTE, C.op
 // the pull request's name and nothing else of the page's.
 async function sendOp(op, given, caller) {
   const fields = Object.assign({}, given && typeof given === 'object' ? given : {});
-  delete fields.prompt; delete fields.editor; delete fields.code_folder;
+  delete fields.prompt; delete fields.editor; delete fields.code_folder; delete fields.instructions;
+  // The page says what to work on; the prompt is written here, and only while that kind of AI action is switched on.
+  if (op === C.op.AI_START) {
+    const held = await SETTINGS.read();
+    const setting = { improve: 'improve', ask: 'ask', reply: 'draft_reply', replies: 'draft_reply', addressed: 'check_ai' }[fields.kind];
+    if (setting && !held[setting]) return bad('refused', 'This AI action is switched off in Preferences.');
+    let made;
+    try { made = PRR_AI.request(fields, held.sounds_like); } catch (e) { return bad('bad-message', 'The AI request could not be built.'); }
+    return callHost(op, Object.assign(made, { code_folder: held.code_folder }), caller);
+  }
+  if (op === C.op.WALKTHROUGH_START) {
+    const held = await SETTINGS.read();
+    if (!held.walkthrough) return bad('refused', 'The walkthrough is switched off in Preferences.');
+    fields.instructions = PRR_WALKTHROUGH_PROMPT.text(held.picture);
+  }
+  if (op === C.op.REPLY_FACTS || op === C.op.CHANGES_CHECK) fields.code_folder = (await SETTINGS.read()).code_folder;
   if (op === C.op.OPEN_EDITOR || op === C.op.START_REVIEW) {
     const held = await SETTINGS.read();
     Object.assign(fields, { editor: held.editor, code_folder: held.code_folder });
@@ -165,7 +182,7 @@ async function sendOp(op, given, caller) {
         return bad('bad-message', 'owner, repo and pr are needed');
       }
       const url = 'https://github.com/' + owner + '/' + repo + '/pull/' + pr;
-      return callHost(op, { owner, repo, pr, prompt: SETTINGS.render(held.prompt, url), code_folder: held.code_folder }, caller);
+      return callHost(op, Object.assign({ owner, repo, pr, prompt: SETTINGS.render(held.prompt, url), code_folder: held.code_folder }, fields.since_review === true ? { since_review: true } : {}), caller);
     }
   }
   return callHost(op, fields, caller);

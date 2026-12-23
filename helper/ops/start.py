@@ -114,7 +114,7 @@ def start_review(msg):
     env = {"AI_PR_REVIEW_PR": "https://github.com/%s/%s/pull/%d" % (owner, repo, pr),
            "AI_PR_REVIEW_FILE": os.path.join(reviews, name + ".json"),
            "PATH": search_path()}
-    since = since_of(owner, repo, pr)
+    since = since_submitted(msg) if msg.get("since_review") is True else since_of(owner, repo, pr)
     if since:
         env["AI_PR_REVIEW_SINCE"] = since
     command = filled([os.path.expanduser(command[0])] + command[1:], env["AI_PR_REVIEW_PR"], env["AI_PR_REVIEW_FILE"], since)
@@ -132,6 +132,14 @@ def start_review(msg):
     runner.write(path, dict(record, pid=proc.pid))
     proc.stdin.close()
     return {"started": True}
+
+
+def since_submitted(msg):
+    """The commit of your last submitted review, for Review new commits. Empty after a force push: the whole pull request."""
+    from ops import since as checks
+    found = checks.since_check({"caller": msg.get("caller"), "owner": msg.get("owner"), "repo": msg.get("repo"), "pr": msg.get("pr"),
+                                "comment_ids": [], "code_folder": msg.get("code_folder")})
+    return "" if found["force_pushed"] or not found["review"] else found["review"]["sha"]
 
 
 def since_of(owner, repo, pr):

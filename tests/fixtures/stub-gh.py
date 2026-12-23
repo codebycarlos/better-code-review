@@ -86,6 +86,19 @@ elif "graphql" in args:
                                                           "pullRequest": {"number": 7}, "repository": {"nameWithOwner": "acme/widgets"}}
         sys.stdout.write(json.dumps({"data": {"node": info}}))
         sys.exit(0)
+    if "reviewThreads(first" in query or "comments(first:100,after" in query:
+        # the reads of every comment, answered from the same rows as the REST route
+        nodes = []
+        for row in [json.loads(l) for l in read("reviewcomments").splitlines() if l] if "reviewThreads" in query else []:
+            comment = {"id": row["node_id"], "databaseId": row["id"], "body": row["body"], "author": {"login": row["user"]},
+                       "pullRequestReview": {"state": "PENDING"}}
+            nodes.append({"id": "PRRT_%s" % row["id"], "isResolved": False, "path": row["path"], "line": row["line"], "diffSide": "RIGHT",
+                          "subjectType": "LINE", "comments": {"nodes": [comment]}})
+        field = "reviewThreads" if "reviewThreads" in query else "comments"
+        pull = {"state": "OPEN", "author": {"login": read("author", "someone").strip()},
+                field: {"nodes": nodes, "pageInfo": {"hasNextPage": False, "endCursor": None}}}
+        sys.stdout.write(json.dumps({"data": {"viewer": {"login": read("viewer", "reviewer").strip()}, "repository": {"pullRequest": pull}}}))
+        sys.exit(0)
     body = [a for a in args if a.startswith("body=")][0]
     if "REFUSE" in body and "REFUSE_LINE" not in body:
         sys.stderr.write("GraphQL: Line must be part of the diff\n")

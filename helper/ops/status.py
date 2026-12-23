@@ -52,11 +52,8 @@ def comments_of(data):
             "skipped": results.count("already_there"), "failed": failed, "total": len(results)}
 
 
-def review_status(msg):
-    if not isinstance(msg, dict) or msg.get("caller") not in CALLERS["review_status"]:
-        raise HostError("not-allowed", "review_status is not open to this caller.")
-    owner, repo, pr, stem = start.target(msg)
-    rows = review_store().list_reviews("%s/%s" % (owner, repo), pr)
+def run_state(stem, rows):
+    """(running, last): what is running for a pull request and how the newest run ended. `rows` are its reviews, newest first."""
     record = start.read_record(stem)
     running = last = None
     newest = load(rows[0]) if rows else {}
@@ -87,6 +84,15 @@ def review_status(msg):
                 running = running_reply(newest["created_at"], newest, name)
         elif newest.get("state") in ("failed", "stopped"):
             last = ended("failed", "The AI review failed", newest.get("message", ""), at=newest["created_at"])
+    return running, last
+
+
+def review_status(msg):
+    if not isinstance(msg, dict) or msg.get("caller") not in CALLERS["review_status"]:
+        raise HostError("not-allowed", "review_status is not open to this caller.")
+    owner, repo, pr, stem = start.target(msg)
+    rows = review_store().list_reviews("%s/%s" % (owner, repo), pr)
+    running, last = run_state(stem, rows)
     done = [r for r in rows if r["state"] == "done"]
     review = comments = None
     if done:

@@ -115,12 +115,14 @@ function installStub(fx) {
     let reply;
     if (msg.op === 'review_status') reply = ok(f.status ?? { running: null, last: null, review: null, preset: 'standard', estimate: { percent: 3 }, limits: { running: 0, max: 3 } });
     else if (msg.op === 'github_info') reply = ok({ login: 'secretperson', state: 'OPEN', author: 'someone', head: f.pageHead ?? f.head, own: false, unavailable: '' });
+    else if (msg.op === 'list_reviews' && msg.board) reply = ok({ error: '', checked_at: '2026-12-20T10:00:00Z', cards: ['turn', 'waiting', 'done'].map((group, i) => ({ owner: 'acme', repo: 'widgets', pr: 42 + i, title: 'Add the widget cache', own: i === 0, group, headline: '2 pending comments', detail: 'Only you see them', at: '' })) });
     else if (msg.op === 'list_reviews') reply = ok({ reviews: f.none ? [] : [row], pick: f.none ? '' : row.id });
     else if (msg.op === 'all_reviews') reply = ok({ reviews: f.reviews, total: f.reviews.length });
     else if (msg.op === 'pr_state') reply = ok({ states: Object.fromEntries(msg.review_ids.map((id) => [id, { state: 'open', head_sha: f.head, comments: { total: 2, added: 2, submitted: false }, error: '' }])) });
     else if (msg.op === 'get_review') reply = ok({ review: { id: 'rev-1', key: 'k', head_sha: f.head, title: 'Add the widget cache' }, verdict: { decision: 'Request changes', counts: {} }, findings: f.findings, next: null, total: f.findings.length, skipped: 0 });
     else if (msg.op === 'pending_comments') reply = ok({ key: 'k', comments: f.findings.slice(0, 3).map((x, i) => ({ finding: x.id, comment_id: 1000 + i, comment_node_id: 'N' + i })), unavailable: '' });
     else if (msg.op === 'get_part') reply = ok({ review: { id: 'rev-1', key: 'k', head_sha: f.head }, part: msg.part, data: (f.parts ?? {})[msg.part] ?? f.part, rows_key: null, next: null, total: 0 });
+    else if (msg.op === 'walkthrough_get') reply = ok({ answer_command: 'ok', run: null, walkthrough: null });
     else if (msg.op === 'pr_checks') reply = ok(f.checks);
     else if (msg.op === 'settings') reply = ok({ features: [{ key: 'detailed_walkthrough', value: false }] });
     else reply = { v: 2, ok: false, state: 'bad-op', detail: msg.op };
@@ -179,7 +181,7 @@ for (const [scheme, size] of THEMES) {
     try {
       const { page } = s;
       assert.equal(await page.locator('[data-prr-row="claude"] [role=status]').count(), 1, 'live region on the row');
-      await page.locator('.prr-wt-host summary').first().click();
+      await page.locator('.prr-wt-host button').first().focus();
       const scopes = ['[data-prr-row="claude"]', '.prr-wt-host'];
       assert.deepEqual(await names(page, scopes.join(',')), [], 'every control has a name');
       assert.deepEqual(await violations(page, scopes), [], 'axe');
@@ -307,7 +309,7 @@ for (const [scheme, size] of THEMES) {
 
 // ---------- the preferences page (options/options.html), with the real helper and no gh ----------
 
-const RUN = 'import sys, json; sys.path.insert(0, sys.argv[1]); import ext_host; print(json.dumps(ext_host.answer(json.loads(sys.stdin.read()))))';
+const RUN = 'import sys, json; sys.path.insert(0, sys.argv[1]); import host as ext_host; print(json.dumps(ext_host.answer(json.loads(sys.stdin.read()))))';
 
 for (const [scheme, size] of THEMES) {
   test('preferences page: axe and keyboard, ' + label(scheme, size), { skip }, async () => {
