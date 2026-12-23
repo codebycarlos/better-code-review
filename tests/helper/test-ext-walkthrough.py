@@ -193,6 +193,18 @@ class TestWalkthrough(Base):
         with self.assertRaises(HostError):
             self.start("")
 
+    def test_a_large_walkthrough_still_fits_in_one_reply(self):
+        files = [{"path": "src/%d.ts" % n, "status": "added", "lines": [["+", i, "\u3042" * 200] for i in range(500)]} for n in range(4)]
+        answers = ['"x"\n' * 19000] * 6
+        walkthrough.save("acme-widgets-42", {"run": None, "made": [{"head": A, "commits": [], "files": files, "ticket": None,
+                                                                    "not_read": [], "answers": answers}]})
+        reply = self.get(A)
+        sent = json.dumps(reply, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+        self.assertLess(len(sent), 990 * 1000)
+        self.assertEqual(reply["walkthrough"]["answers"], answers)
+        self.assertEqual(len(reply["walkthrough"]["files"]), 4)
+        self.assertTrue(reply["walkthrough"]["files"][0]["lines"])
+
 
 if __name__ == "__main__":
     unittest.main()

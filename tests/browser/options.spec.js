@@ -110,6 +110,9 @@ test('the AI review prompt: each message, the preview, save, reset and the saved
     await second.waitForFunction(() => document.getElementById('prompt-saved').textContent === 'Saved. An AI review is running and keeps the old prompt. The next one uses this.');
 
     await toggle(second, 'editor');
+    await second.fill('#editor', 'code-insiders');
+    await second.click('#editor-save');
+    await second.waitForFunction(() => document.getElementById('value-editor').textContent === 'Open in VS Code Insiders');
     await second.fill('#editor', 'code');
     await second.click('#editor-save');
     await second.waitForFunction(() => document.getElementById('value-editor').textContent === 'Open in VS Code');

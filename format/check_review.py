@@ -154,10 +154,13 @@ def shown(review):
             continue
         if kind == "long":
             holder = review
-            for step in at[:-1]:
-                holder = holder[step]
-            limit = re.search(r"\d+", message)
-            holder[at[-1]] = holder[at[-1]][:int(limit.group())]
+            try:
+                for step in at[:-1]:
+                    holder = holder[step]
+                limit = re.search(r"\d+", message)
+                holder[at[-1]] = holder[at[-1]][:int(limit.group())]
+            except IndexError:      # inside a part of a list that has already been cut off
+                pass
             continue
         if at[:1] == ("findings",) and len(at) > 1:
             bad.add(at[1])

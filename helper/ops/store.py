@@ -89,9 +89,13 @@ def named_pr(path):
     """The match of URL on the pull request a file that cannot be read says it is of, or None."""
     try:
         with open(path, "rb") as f:
-            hit = re.search(rb'"pr"\s*:\s*"(https://github\.com/[^"\\]+)"', f.read(MAX_FILE_BYTES))
+            raw = f.read(MAX_FILE_BYTES)
     except OSError:
         return None
+    try:
+        return URL.match(json.loads(raw)["pr"])
+    except (ValueError, KeyError, TypeError, RecursionError):
+        hit = re.search(rb'"pr"\s*:\s*"(https://github\.com/[^"\\]+)"', raw)
     return URL.match(hit.group(1).decode("utf-8", "replace")) if hit else None
 
 

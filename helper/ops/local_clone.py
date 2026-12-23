@@ -8,7 +8,7 @@ import json
 import os
 import re
 
-NAME = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9._-]{0,99}$")
+NAME = re.compile(r"^(?!\.\.?$)[A-Za-z0-9_.][A-Za-z0-9._-]{0,99}$")
 ROOT = "Code"
 SAVED = "~/.config/ai-pr-review/extension.json"     # what ./install asked for
 DEPTH = 2
@@ -193,7 +193,10 @@ def checkout(named, owner, repo, branch="", code_folder=""):
     return find(owner, repo, branch, code_folder)
 
 
-def missing_words(owner, repo):
-    """What to tell the user after checkout() gives None."""
+def missing_words(owner, repo, code_folder=""):
+    """What to tell the user after checkout() gives None. It names the code folder that was looked in."""
     known = is_name(owner) and is_name(repo)
-    return "No local clone of %s was found under ~/Code." % ("%s/%s" % (owner, repo) if known else "this repository")
+    folder = os.path.normpath(os.path.join(home(), os.path.expanduser(code_folder or saved_folder() or ROOT)))
+    if folder == home() or folder.startswith(home() + os.sep):
+        folder = "~" + folder[len(home()):]
+    return "No local clone of %s was found under %s." % ("%s/%s" % (owner, repo) if known else "this repository", folder)

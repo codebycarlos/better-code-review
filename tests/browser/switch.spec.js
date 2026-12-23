@@ -5,6 +5,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const tmp = require('./tmp.js');
 const H = require('./harness');
+const standIn = require('./helper-stand-in.js');
 const V3 = require('./v3-support');
 const ROWS = require('./actions-support');
 
@@ -25,6 +26,8 @@ const OFF_WORDS = 'Off: GitHub looks as it does without the extension';
 const fixture = () => ({
   head: HEAD,
   coverage: [{ path: 'yarn.lock', chunk: 1, read: false, conventions: [], reason_not_read: 'Lockfile, generated' }],
+  features: [{ key: 'detailed_walkthrough', value: true }],
+  part: { checks: [{ name: 'Bug check', state: 'clean', note: '', titles: [] }], conventions: { state: 'none' } },
   parts: {
     walkthrough: {
       story: 'The tab switch event is now counted once per switch.', reading: [{ path: 'src/track.ts', title: '`track`', text: 'Sends the event.', advice: '' }], chapters: [], head_sha: HEAD,
@@ -50,28 +53,6 @@ function countMessages() {
   self.__seen = 0;
   chrome.runtime.onMessage.addListener((msg, sender) => { if (String(sender.url).startsWith('https://github.com/')) self.__seen += 1; return false; });
 }
-function installStub(fx) {
-  self.__fx = fx;
-  chrome.runtime.sendNativeMessage = (_name, msg, cb) => {
-    const f = self.__fx;
-    self.__calls.push({ op: msg.op, caller: msg.caller });
-    const ok = (extra) => Object.assign({ v: 2, ok: true }, JSON.parse(JSON.stringify(extra)));
-    const rev = { id: 'rev-1', key: 'k', head_sha: f.head, title: 'T' };
-    const replies = {
-      list_reviews: () => ok({ pick: 'rev-1', reviews: [{ id: 'rev-1', owner: 'acme', repo: 'widgets', pr: '42', head_sha: f.head, created_at: '2026-12-20T10:00:00Z', findings: 0 }] }),
-      get_review: () => ok({ review: rev, verdict: { decision: 'Comment', counts: {} }, findings: [], next: null, total: 0, skipped: 0, coverage: f.coverage }),
-      pending_comments: () => ok({ key: 'k', comments: [], unavailable: '' }),
-      get_part: () => ok({ review: rev, part: msg.part, data: f.parts[msg.part] ?? { checks: [{ name: 'Bug check', state: 'clean', note: '', titles: [] }], conventions: { state: 'none' } }, rows_key: null, next: null, total: 0 }),
-      settings: () => ok({ features: [{ key: 'detailed_walkthrough', value: true }] }),
-      pr_checks: () => ok(f.checks),
-      review_status: () => ok(f.status),
-      github_info: () => ok({ login: 'secretperson', state: 'OPEN', author: 'someone', head: f.head, own: false, unavailable: '' })
-    };
-    const make = replies[msg.op];
-    const reply = make ? make() : { v: 2, ok: false, state: 'bad-op', detail: msg.op };
-    setTimeout(() => cb(reply), 5);
-  };
-}
 function countHelper() {
   const real = chrome.runtime.sendNativeMessage.bind(chrome.runtime);
   chrome.runtime.sendNativeMessage = (name, msg, cb) => { self.__calls.push({ op: msg.op, caller: msg.caller }); return real(name, msg, cb); };
@@ -85,7 +66,7 @@ async function session(scheme = 'light') {
   if (!ctx.serviceWorkers().length) await ctx.waitForEvent('serviceworker', { timeout: 15000 });
   const worker = ctx.serviceWorkers()[0];
   await worker.evaluate(countMessages);
-  await worker.evaluate(installStub, fixture());
+  await worker.evaluate(standIn.install, fixture());
   return { ctx, worker };
 }
 
@@ -208,6 +189,31 @@ test('the popup holds one switch with a name and a state, pressed with Space and
     await setSwitch(s, true);
     await until(popup, () => document.getElementById('switch').getAttribute('aria-checked') === 'true');
     assert.equal(await popup.locator('#status').innerText(), 'On', 'a change made elsewhere shows in an open popup');
+  } finally { await s.ctx.close(); }
+});
+
+// the popup's own messages to the helper: none answered, answered by another version, or left to Chrome, which has no helper here
+async function popupWith(s, reply) {
+  const popup = await s.ctx.newPage();
+  if (reply !== undefined) {
+    await popup.addInitScript((answer) => { chrome.runtime.sendNativeMessage = (name, msg, cb) => { if (answer) setTimeout(() => cb(answer), 5); }; }, reply);
+  }
+  await popup.goto(POPUP);
+  return popup;
+}
+
+test('the popup says when the helper is missing or another version, and draws without waiting for it', { skip }, async () => {
+  const s = await session();
+  try {
+    const silent = await popupWith(s, null);
+    await until(silent, () => document.getElementById('status').textContent === 'On');
+    assert.equal(await silent.locator('#helper').isVisible(), false);
+    const missing = await popupWith(s);
+    await missing.locator('#helper').waitFor();
+    assert.equal(await missing.locator('#helper').innerText(), 'Run ./install in the extension folder');
+    const old = await popupWith(s, { v: 1, ok: true });
+    await old.locator('#helper').waitFor();
+    assert.match(await old.locator('#helper').innerText(), /The extension and its helper are different versions\./);
   } finally { await s.ctx.close(); }
 });
 

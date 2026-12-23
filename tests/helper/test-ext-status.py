@@ -146,6 +146,36 @@ class TestStatus(unittest.TestCase):
                 run()
             self.assertEqual(os.umask(0o022), 0o077)
 
+    def test_an_old_run_does_not_hide_a_newer_review(self):
+        self.record(name="acme-widgets-7-20261223-090000", exit_code=1, answer="it broke")
+        self.saved("2026-nightly", created_at="2026-12-21T10:00:00Z")
+        self.assertIsNone(self.ask()["last"])
+
+    def test_the_runs_own_file_with_a_wrong_pr_is_not_called_unsaved(self):
+        name = "acme-widgets-7-20261220-100000"
+        for pr, state, words in (("https://github.com/acme/widgets/pull/12", "done", "another pull request"),
+                                 ("https://github.com/acme/widgets/pull/12/files", "done", "pr "),
+                                 ("https://github.com/acme/widgets/pull/7", "finished", "state")):
+            self.record()
+            self.saved(name, pr=pr, state=state)
+            last = self.ask()["last"]
+            self.assertEqual(last["state"], "unreadable", pr)
+            self.assertIn(words, last["reason"])
+
+    def test_a_pr_written_with_escaped_slashes_is_still_this_pull_request(self):
+        review = {"format": 1, "id": "other", "pr": "https://github.com/acme/widgets/pull/7", "head_sha": HEAD,
+                  "created_at": STARTED, "state": "finished", "findings": []}
+        self.saved("other", raw=json.dumps(review).replace("/", "\\/"))
+        self.assertEqual([u["file"] for u in self.ask()["unreadable"]], ["other.json"])
+
+    def test_running_carries_the_message_and_whether_it_can_be_stopped(self):
+        now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        self.saved("by-script", state="running", message="Reading the diff", created_at=now)
+        running = self.ask()["running"]
+        self.assertEqual((running["message"], running["can_stop"]), ("Reading the diff", False))
+        self.record(state="running", started_at=now)
+        self.assertTrue(self.ask()["running"]["can_stop"])
+
 
 if __name__ == "__main__":
     unittest.main()

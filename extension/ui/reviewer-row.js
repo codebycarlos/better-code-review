@@ -10,31 +10,36 @@
   const IDLE_TIMES = 12;   // with nothing running, ask a twelfth as often
   const FRESH_MS = 2000;
   const ICON = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAABmJLR0QA/wD/AP+gvaeTAAADjklEQVRYhcWXX2hbVRzHP+f+2V1I0xbr4jrRKal1qOBWR/cyHVKf7AIW6oqyIkb8U7XdHiYVH/awp8k2FqijimxKFbESnCNTfNgeRgvOQluUPbSpYaxg13UTTNLQ3twkx4csWWmS5V6bbt+ny/n97vl+z+/8zu93jmAFfIfmvemU1oeQ7cATgJvqIAlEQPys6emB6PHNC3mDyH88emDhVYE4DXiqRFoOCSlkYDboDRUE3CYfXilonSGlkPtmg96Q8B2a96Yt9S/Wf+WrEdez6SYlndL67gM5QK2lar0aityLLLa+sG0DTz+sVoXpyt9pRqasYoNkr4bEt3r8+W06Q+/VVoU8j+7BGCPTRSKaNKBm9WjLVh2AJz/6B9MqER4HMHTB9LEGWh7TSwnwKKV+ErfPwlrJV84hypyvkgLuBiGgY6dBY/2dXxvrFTp2GmVJ7gZHAlQFjnbVcHK/h1afXhjf5dM5ud/D0a4aVIdL0uw66ioEuz20bzcYvLjEuXGzYPtp3KSxXqHf7+YBt8KHQwnb22dLr9sQfPVuHS8/a3DkbJJPw8kin8GLSxw5m+SlZzZw+u1a3Ia9/bAlwL/DYHezTmhsmTOXlsr6nbm0RGhsmd3NOv4dRvUEhCdNRiMWna0bCexxlfUL7HHR2bqR0YhFeNIs6+dYQNKUvPlFjF/+MDnc4abfX9yle9pcHO5wc+FKire+jJM07eWA7SS0MtA3lGBxWdLT5mJqLl1IxFeeM+j3uxm+vMwnPyySydqd1YEAgEwWPh5e5LcZi7Honar2e9Ti4DcJzk2YSIe1y5EAAClzx24lrv+bLRqzi5I5kF+Foa/9fpKfo1xkSkZg4louvNPHGoBc6A9+myA8kVul7yGVr9+p5ZEG++16/GqJdlxOwMiURfdgjF1NOqoi6Glz4fOqBfLvP6hDkis+lZDJSi7PWIxGHAgAGJm2Cu2zpy139h/fpPLd+3UIAa+fijEzn6kooBJsJ6HPqzLcWwdA12cxojfWTg42C9HVmxn8LQYCeO1U9cghF4EEFS6lb3we58WndH79M8WNmIMqUxlxsfXAzUlgezVndYBJBcT5+0SOgLCi6ekBcttwrxFLadaAEj2+eUEKGYBSr4N1g0SIwNyJLbcUgNmgNySF3AfE7wF5DCE6rwUf/BFWPUabeq9vslStF0k70EyJN8P/xCIQEXA+pVkDcye23Mob/gOjTTXpPz3SUQAAAABJRU5ErkJggg==';
-  const LIGHT = '--prr-rr-fg:#1f2328;--prr-rr-muted:#59636e;--prr-rr-border:#d1d9e0;--prr-rr-btn:#f6f8fa;--prr-rr-btn-hover:#eff2f5;--prr-rr-danger:#d1242f;--prr-rr-focus:#0969da;--prr-rr-warn:#bc4c00;--prr-rr-warn-bg:#fff1e5;--prr-rr-ok:#1a7f37;--prr-rr-ok-bg:#dafbe1;--prr-rr-neutral-bg:#818b981f;--prr-rr-link:#0969da;';
-  const DARK = '--prr-rr-fg:#f0f6fc;--prr-rr-muted:#9198a1;--prr-rr-border:#3d444d;--prr-rr-btn:#212830;--prr-rr-btn-hover:#262c36;--prr-rr-danger:#f85149;--prr-rr-focus:#4493f8;--prr-rr-warn:#f0883e;--prr-rr-warn-bg:#db6d281a;--prr-rr-ok:#3fb950;--prr-rr-ok-bg:#2ea04326;--prr-rr-neutral-bg:#656c7633;--prr-rr-link:#4493f8;';
+  const LIGHT = '--prr-rr-fg:#1f2328;--prr-rr-muted:#59636e;--prr-rr-border:#d1d9e0;--prr-rr-btn:#f6f8fa;--prr-rr-btn-hover:#eff2f5;--prr-rr-btn-active:#e6eaef;--prr-rr-danger:#d1242f;--prr-rr-focus:#0969da;--prr-rr-warn:#bc4c00;--prr-rr-warn-bg:#fff1e5;--prr-rr-ok:#1a7f37;--prr-rr-ok-bg:#dafbe1;--prr-rr-neutral-bg:#818b981f;--prr-rr-link:#0969da;';
+  const DARK = '--prr-rr-fg:#f0f6fc;--prr-rr-muted:#9198a1;--prr-rr-border:#3d444d;--prr-rr-btn:#212830;--prr-rr-btn-hover:#262c36;--prr-rr-btn-active:#2a313c;--prr-rr-danger:#f85149;--prr-rr-focus:#4493f8;--prr-rr-warn:#f0883e;--prr-rr-warn-bg:#db6d281a;--prr-rr-ok:#3fb950;--prr-rr-ok-bg:#2ea04326;--prr-rr-neutral-bg:#656c7633;--prr-rr-link:#4493f8;';
   const CSS = [
     ':root{' + LIGHT + '}',
     ':root[data-color-mode="dark"]{' + DARK + '}',
     '@media (prefers-color-scheme:dark){:root[data-color-mode="auto"],:root:not([data-color-mode]){' + DARK + '}}',
     '.prr-rr{box-sizing:border-box;margin:8px 0 0;font:12px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif;color:var(--fgColor-default,var(--prr-rr-fg))}',
     '.prr-rr *{box-sizing:border-box}',
-    '.prr-rr-main{display:flex;flex-wrap:wrap;align-items:center;gap:8px}',
+    '.prr-rr-main{display:grid;grid-template-columns:20px minmax(0,1fr) auto;column-gap:8px;align-items:start}',
     '.prr-rr-avatar{flex:none;width:20px;height:20px;border-radius:50%;box-shadow:0 0 0 1px var(--borderColor-default,var(--prr-rr-border))}',
-    '.prr-rr-text{flex:1 1 140px;min-width:0}',
-    '.prr-rr-name{display:block;font-weight:600}',
+    '.prr-rr-text{min-width:0}',
+    '.prr-rr-name{display:block;font-weight:600;line-height:20px}',
     '.prr-rr-state{color:var(--fgColor-muted,var(--prr-rr-muted));overflow-wrap:anywhere}',
     '.prr-rr-pill{display:inline-block;padding:0 7px;border:1px solid var(--borderColor-default,var(--prr-rr-border));border-radius:2em;font-weight:500;line-height:18px;white-space:nowrap}',
     '.prr-rr-pill[data-tone="warn"]{color:var(--fgColor-severe,var(--prr-rr-warn));background:var(--bgColor-severe-muted,var(--prr-rr-warn-bg));border-color:var(--borderColor-severe-muted,var(--prr-rr-warn))}',
     '.prr-rr-pill[data-tone="ok"]{color:var(--fgColor-success,var(--prr-rr-ok));background:var(--bgColor-success-muted,var(--prr-rr-ok-bg));border-color:transparent}',
     '.prr-rr-pill[data-tone="neutral"]{background:var(--bgColor-neutral-muted,var(--prr-rr-neutral-bg));border-color:transparent}',
-    '.prr-rr-controls{display:flex;flex:none;gap:4px}',
+    '.prr-rr-controls{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.prr-rr-controls:empty{display:none}',
+    // the refresh icon alone sits at the end of the first line, where GitHub puts its own
+    '.prr-rr-controls:has(>.prr-rr-icon:only-child){grid-column:3;grid-row:1;margin-top:-4px}',
     '.prr-rr-btn{appearance:none;min-height:28px;padding:0 12px;border:1px solid var(--button-default-borderColor-rest,var(--prr-rr-border));border-radius:6px;background:var(--button-default-bgColor-rest,var(--prr-rr-btn));color:var(--fgColor-default,var(--prr-rr-fg));font:inherit;font-weight:500;cursor:pointer;white-space:nowrap}',
-    '.prr-rr-btn:hover{background:var(--button-default-bgColor-hover,var(--prr-rr-btn-hover))}',
+    '.prr-rr-btn:where(:not(:disabled)):hover{background:var(--button-default-bgColor-hover,var(--prr-rr-btn-hover))}',
+    '.prr-rr-btn:where(:not(:disabled)):active{background:var(--button-default-bgColor-active,var(--prr-rr-btn-active))}',
     '.prr-rr-btn[disabled]{opacity:.6;cursor:default}',
     '.prr-rr-btn:focus-visible,.prr-rr-link:focus-visible{outline:2px solid var(--focus-outlineColor,var(--prr-rr-focus));outline-offset:1px}',
-    '.prr-rr-icon{width:28px;padding:0;font-size:14px;line-height:1}',
-    '.prr-rr-links{display:flex;flex-wrap:wrap;gap:4px 12px;margin:4px 0 0 28px;padding:0;list-style:none}',
-    '.prr-rr-link{display:inline-block;padding:4px 0;color:var(--fgColor-accent,var(--prr-rr-link));text-decoration:none}.prr-rr-link:hover{text-decoration:underline}',
+    '.prr-rr-icon{display:inline-flex;align-items:center;justify-content:center;width:28px;padding:0}',
+    '.prr-rr-icon svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}',
+    '.prr-rr-extra>:first-child{margin-top:8px}',
+    '.prr-rr-links{display:flex;flex-wrap:wrap;gap:0 12px;margin:4px 0 0 28px;padding:0;list-style:none}',
+    '.prr-rr-link{display:inline-block;padding:4px 0;color:var(--fgColor-accent,var(--prr-rr-link));text-decoration:none}.prr-rr-link:hover{text-decoration:underline}.prr-rr-link:active{color:var(--fgColor-default,var(--prr-rr-fg))}',
     '.prr-rr-line{margin:4px 0 0 28px;color:var(--fgColor-muted,var(--prr-rr-muted));overflow-wrap:anywhere}',
     '.prr-rr-text .prr-rr-line{margin:2px 0 0}',
     '.prr-rr-line.prr-rr-error{color:var(--fgColor-danger,var(--prr-rr-danger))}',
@@ -66,6 +71,17 @@
 
   const el = (tag, className, text) => PRR.el(tag, className, text);
   const asValue = (value) => (typeof value === 'function' ? value() : value);
+
+  function refreshIcon() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('aria-hidden', 'true');
+    const line = document.createElementNS(ns, 'path');
+    line.setAttribute('d', 'M13 8a5 5 0 1 1-1.5-3.6M13 2.5v2.7h-2.7');
+    svg.appendChild(line);
+    return svg;
+  }
 
   async function copyText(text) {
     try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* the page may not have focus */ }
@@ -116,7 +132,8 @@
 
     function button(spec, onClick) {
       const isIcon = spec.kind === 'icon';
-      const b = el('button', isIcon ? 'prr-rr-btn prr-rr-icon' : 'prr-rr-btn', isIcon ? '↻' : spec.label);
+      const b = el('button', isIcon ? 'prr-rr-btn prr-rr-icon' : 'prr-rr-btn', isIcon ? '' : spec.label);
+      if (isIcon) b.appendChild(refreshIcon());
       b.type = 'button';
       b.setAttribute('aria-label', spec.aria);
       b.dataset.prrAction = spec.id;
@@ -263,16 +280,11 @@
     }
 
     async function startReview(opener) {
-      const lines = UI.reviewerState.confirmLines(input(), view());
-      const yes = await UI.confirm.ask({ title: 'Run an AI review of this pull request?', lines, confirmLabel: 'Run AI review', opener });
-      if (!yes) return;
-      state.busy = true;
-      state.error = '';
-      render();
-      const reply = await ctx.call('start_review', target());
+      const going = () => { state.busy = true; state.error = ''; render(); };
+      const done = await UI.startReview({ call: () => ctx.call('start_review', target()), info: state.info, view: view(), opener, words, going });
+      if (!done) return;
       state.busy = false;
-      if (!reply.ok) state.error = words(reply);
-      else if (reply.started === false) state.error = (['prompt', 'no-clone', 'moved'].includes(reply.reason) && reply.message ? PRR.clean(reply.message, 300) : UI.reviewerRefused[reply.reason]) ?? 'The review did not start.';
+      if (!done.started) state.error = done.words;
       else {
         state.started = true;
         state.startedIso = new Date(Date.now() - SOON_MS).toISOString().slice(0, 19) + 'Z';
@@ -289,7 +301,7 @@
       const reply = await ctx.call('cancel_review', target());
       state.busy = false;
       state.started = false;
-      state.error = reply.ok ? '' : words(reply);
+      state.error = !reply.ok ? words(reply) : reply.cancelled === false ? 'Nothing was stopped. The review has already ended or was not started from here.' : '';
       state.needDetail = true;
       render();
       tick(true);

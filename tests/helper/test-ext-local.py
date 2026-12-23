@@ -96,6 +96,12 @@ class Editor(Base):
         self.assertEqual(self.state(local.open_editor, self.msg(path="src/a.ts", line="3")), "bad-message")
         self.assertEqual(self.state(local.open_editor, self.msg(path="a\0b")), "bad-message")
 
+    def test_no_local_clone_names_the_chosen_code_folder(self):
+        self.edit(lambda d: d.update(pr="https://github.com/vitejs/other/pull/1"))
+        with self.assertRaises(HostError) as got:
+            local.open_editor(self.msg(path="src/a.ts", code_folder="~/Projects"))
+        self.assertEqual(got.exception.detail, "No local clone of vitejs/other was found under ~/Projects.")
+
     def test_no_local_clone_says_which_clone_is_missing(self):
         self.edit(lambda d: d.update(pr="https://github.com/vitejs/other/pull/1"))
         with self.assertRaises(HostError) as got:

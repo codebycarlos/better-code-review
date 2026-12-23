@@ -103,7 +103,6 @@
         "content/menu.js",
         "content/checks.js",
         "content/check-notes.js",
-        "content/diagnostics.js",
         "content/reviewers.js",
         "content/selfcheck.js",
         "content/submit.js",

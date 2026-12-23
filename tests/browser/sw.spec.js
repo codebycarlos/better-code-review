@@ -211,3 +211,18 @@ test('a prompt, a path or instructions sent by a page never reach the helper', a
   assert.equal(sw.asked.length, 4);
   assert.ok(!JSON.stringify(sw.asked).includes('PLANTED'));
 });
+
+test('the fields a tab sends cannot replace the request that was allowed', async () => {
+  const sw = worker(helper(() => ({ opened: true })));
+  await sw.send({ type: 'content.op', op: 'open_editor', fields: { op: 'delete_ai', v: 9, review_id: 'full', path: 'a.ts' } }, true);
+  assert.deepEqual(sw.asked.map((m) => [m.op, m.v]), [['open_editor', 2]]);
+});
+
+test('a review can start in a repository whose name starts with a dot', async () => {
+  const sw = worker(helper(() => ({ started: true })));
+  const start = (repo) => sw.send({ type: 'row.op', op: 'start_review', fields: { owner: 'acme', repo, pr: '42' } }, true);
+  assert.equal((await start('.github')).ok, true);
+  assert.deepEqual(sw.asked.map((m) => [m.op, m.repo]), [['start_review', '.github']]);
+  for (const repo of ['.', '..']) assert.equal((await start(repo)).ok, false, repo);
+  assert.equal(sw.asked.length, 1);
+});

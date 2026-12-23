@@ -6,5 +6,7 @@ body { width: 300px; }
 .pop-label { font-weight: 600; }
 .pop-status { margin: 4px 0 0; font-size: 12px; color: var(--prr-fg-muted); }
 .pop-build { margin: 2px 0 12px; font-size: 12px; color: var(--prr-fg-muted); overflow-wrap: anywhere; }
+.pop-helper { margin: 0 0 12px; }
+.pop-helper code { font-size: 12px; }
 .pop-actions { display: flex; align-items: center; gap: 8px; padding-top: 12px; border-top: 1px solid var(--prr-border); }
 .pop-actions .prrui-btn { flex: 1 1 0; }

@@ -39,9 +39,8 @@
     $(head.getAttribute('aria-controls')).hidden = !on;
   }
 
-  const EDITORS = { zed: 'Zed', code: 'VS Code', cursor: 'Cursor', subl: 'Sublime Text', idea: 'IntelliJ IDEA' };
   function values() {
-    say('value-editor', saved.editor ? 'Open in ' + (EDITORS[saved.editor] || saved.editor) : 'None set');
+    say('value-editor', saved.editor ? 'Open in ' + (SETTINGS.EDITORS[saved.editor] || saved.editor) : 'None set');
     say('value-folder', saved.code_folder || '~/Code');
     say('value-sounds', saved.sounds_like || 'No preference');
     const on = [saved.improve && 'Improve with AI', saved.ask && 'Ask AI', saved.draft_reply && 'Draft reply with AI', saved.check_ai && 'Check with AI', saved.walkthrough && 'Walkthrough', saved.walkthrough && saved.picture && 'Picture'].filter(Boolean);

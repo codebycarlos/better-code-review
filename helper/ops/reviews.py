@@ -312,14 +312,14 @@ def reviewed():
             continue
         record = read_json_file(os.path.join(start.folder(), name))
         owner, repo, number = record.get("owner"), record.get("repo"), record.get("pr")
-        if not (isinstance(owner, str) and isinstance(repo, str) and start.NAME.fullmatch(owner) and start.NAME.fullmatch(repo)
+        if not (isinstance(owner, str) and isinstance(repo, str) and start.NAME.fullmatch(owner) and start.REPO.fullmatch(repo)
                 and positive(number)):
             continue
         key = "%s/%s#%d" % (owner.lower(), repo.lower(), number)
         entry = pulls.setdefault(key, {"who": (owner, repo, number), "rows": [], "at": ""})
         entry["at"] = max(entry["at"], str(record.get("started_at") or ""))
     out = [(key, *p["who"], p["rows"]) for key, p in sorted(pulls.items(), key=lambda kv: kv[1]["at"], reverse=True)]
-    return [one for one in out if start.NAME.fullmatch(one[1]) and start.NAME.fullmatch(one[2])][:BOARD_MAX]
+    return [one for one in out if start.NAME.fullmatch(one[1]) and start.REPO.fullmatch(one[2])][:BOARD_MAX]
 
 
 def read_json_file(path):

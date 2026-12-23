@@ -22,8 +22,7 @@ it('twelve comments give two AI calls and twelve drafts or reasons; no send all'
     const given = Object.fromEntries(ids.slice(1).map((id) => [String(id), { view: 'disagrees', state: 'answered', reply: 'No change needed for ' + id + '.', proof: [], note: '' }]));
     await finish(page, job, { replies: given });
   }
-  await page.waitForFunction(() => Object.keys(window.fake.drafts).length >= 1);
-  await page.waitForTimeout(500);
+  await page.waitForFunction(() => Object.keys(window.fake.drafts).length >= 10);
   assert.strictEqual(await page.evaluate(() => Object.keys(window.fake.drafts).length), 10);
   assert.strictEqual(await page.getByRole('button', { name: /send all|reply all/i }).count(), 0);
   assert.strictEqual(await page.evaluate(() => window.fake.sends.length), 0);

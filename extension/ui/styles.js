@@ -14,12 +14,21 @@ p { margin: 0; }
 .prr-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .prr-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; height: 32px; margin: 0; padding: 0 12px; border: 1px solid var(--button-default-borderColor-rest, #d1d9e0); border-radius: 6px; background: var(--button-default-bgColor-rest, #f6f8fa); color: var(--button-default-fgColor-rest, #25292e); font: inherit; font-weight: 500; white-space: nowrap; cursor: pointer; }
-.prr-button:hover { background: var(--button-default-bgColor-hover, #eff2f5); }
+.prr-button:where(:not(:disabled, [aria-disabled="true"])):hover { background: var(--button-default-bgColor-hover, #eff2f5); }
+.prr-button:where(:not(:disabled, [aria-disabled="true"])):active { background: var(--button-default-bgColor-active, #e6eaef); }
 .prr-button-small { height: 28px; font-size: 12px; }
 .prr-button-icon { width: 32px; padding: 0; color: var(--fgColor-muted, #59636e); }
 .prr-button-quiet, .prr-button-icon[aria-haspopup] { border-color: transparent; background: transparent; }
 .prr-button-primary { border-color: #1f232826; background: var(--button-primary-bgColor-rest, #1f883d); color: var(--button-primary-fgColor-rest, #fff); }
-.prr-button-primary:hover { background: var(--button-primary-bgColor-hover, #1c8139); }
+.prr-button-primary:where(:not(:disabled, [aria-disabled="true"])):hover { background: var(--button-primary-bgColor-hover, #1c8139); }
+.prr-button-primary:where(:not(:disabled, [aria-disabled="true"])):active { background: var(--button-primary-bgColor-active, #197935); }
+.prr-button-quiet:where(:not(:disabled, [aria-disabled="true"])):hover, .prr-button-icon[aria-haspopup]:where(:not(:disabled, [aria-disabled="true"])):hover { background: var(--control-transparent-bgColor-hover, #818b981a); }
+.prr-button-quiet:where(:not(:disabled, [aria-disabled="true"])):active, .prr-button-icon[aria-haspopup]:where(:not(:disabled, [aria-disabled="true"])):active { background: var(--control-transparent-bgColor-active, #818b9833); }
+.prr-menu-item:where(:not(:disabled, [aria-disabled="true"])):active { background: var(--control-transparent-bgColor-active, #818b9833); }
+.prr-tab:hover { color: var(--fgColor-default, #1f2328); }
+.prr-tab:active { background: var(--control-transparent-bgColor-active, #818b9833); }
+.prr-convention-head:hover { background: var(--control-transparent-bgColor-hover, #818b981a); }
+.prr-convention-head:active { background: var(--control-transparent-bgColor-active, #818b9833); }
 button:focus-visible, .prr-textarea:focus-visible, .prr-input:focus-visible, .prr-answer a:focus-visible { outline: 2px solid var(--focus-outlineColor, #0969da); outline-offset: -2px; }
 .prr-button-primary:focus-visible { outline-offset: 2px; }
 

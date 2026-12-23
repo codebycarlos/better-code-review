@@ -546,8 +546,9 @@
     R.remove();
     const off = PRR.flag && PRR.flag.on === false;
     const drop = new Set();
-    held.forEach((at) => {
+    held.forEach((at, node) => {
       if (at.draft) {
+        if (at.draft.timer && !at.draft.sent) keep(node, at.draft);
         at.draft.token++;
         clearTimeout(at.draft.timer);
         if (off && at.draft.running && at.draft.jobState === 'waiting') drop.add(at.draft.job);

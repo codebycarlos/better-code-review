@@ -5,11 +5,11 @@
 (function (PRR) {
   'use strict';
   const F = (PRR.anchors.files = { version: '1' });
-  // Tries each candidate in order. elements: the first that finds anything. by: its selector. fallback: the other selectors that also find something.
+  // Tries each candidate in order. elements: the first that finds anything. by: its selector.
   const scan = (list) => {
     const tried = list.map(([by, fn]) => { let nodes = []; try { nodes = Array.from(fn()); } catch (e) { /* a bad selector finds nothing */ } return { by, nodes }; });
     const hit = tried.find((t) => t.nodes.length);
-    return { elements: hit ? hit.nodes : [], by: hit ? hit.by : '', fallback: tried.filter((t) => t !== hit && t.nodes.length).map((t) => t.by), tried: tried.map((t) => ({ by: t.by, count: t.nodes.length })) };
+    return { elements: hit ? hit.nodes : [], by: hit ? hit.by : '', tried: tried.map((t) => ({ by: t.by, count: t.nodes.length })) };
   };
   const all = (sel) => () => document.querySelectorAll(sel);
 
@@ -24,10 +24,8 @@
       .map((box) => Array.from(box.children).find((c) => !c.querySelector('table') && c.querySelector('h3'))).filter(Boolean)]
   ];
   F.find = () => scan(F.candidates);
-  // what marks a classic page that has file boxes, for the page diagnostics
-  F.markers = ['.file[data-tagsearch-path]'];
 
-  // The path a header states, or ''. Used by the page code; diagnostics never prints it.
+  // The path a header states, or ''. Used by the page code.
   F.pathOf = (header) => {
     if (!header) return '';
     const own = header.getAttribute('data-path') || (header.closest('[data-tagsearch-path]') || header).getAttribute('data-tagsearch-path');

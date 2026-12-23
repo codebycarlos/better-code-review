@@ -18,7 +18,7 @@
     if (!counted.ok) { say('danger', UI.errors.words(counted)); return; }
     const n = counted.ids.length;
     if (!n) { say('muted', 'There are no AI comments to delete.'); return; }
-    const kept = counted.kept ? 'Comments you wrote or edited stay. ' + counted.kept + ' AI ' + (counted.kept === 1 ? 'comment stays' : 'comments stay') + ' because you edited ' + (counted.kept === 1 ? 'it.' : 'them.') : 'Comments you wrote or edited stay.';
+    const kept = counted.kept ? 'Comments you wrote or edited stay. ' + counted.kept + ' AI ' + (counted.kept === 1 ? 'comment stays' : 'comments stay') + ' because you edited ' + (counted.kept === 1 ? 'it or its review is' : 'them or their review is') + ' no longer saved.' : 'Comments you wrote or edited stay.';
     const pressed = await UI.confirm.ask({ title: 'Delete ' + n + ' AI ' + (n === 1 ? 'comment' : 'comments') + '?', lines: [kept, 'You cannot undo this.'], confirmLabel: 'Delete ' + comments(n), danger: true, run: () => remove(ctx, counted.ids) });
     if (pressed) focusAfter();
   }
@@ -36,16 +36,19 @@
     else say('success', done.deleted + ' deleted. Reload the page to see it on GitHub.');
   }
   async function runReview(ctx, more, note) {
-    if (!more) {
-      const { data, reviewed } = PRR.block.state();
-      const input = { info: { state: data.state, own: data.viewer === data.author } };
-      const view = { key: reviewed && !(PRR.reply && PRR.reply.offers().moved) ? 'reviewed' : '' };
-      if (!(await UI.confirm.ask({ title: 'Start an AI review of this pull request?', lines: UI.reviewerState.confirmLines(input, view), confirmLabel: 'Review', opener: actionsButton }))) return;
-    }
-    const reply = await PRR.block.ask(PRR.contract.op.START_REVIEW, fields(ctx, more));
-    if (!reply.ok) say('danger', UI.errors.words(reply));
-    else if (reply.started) say('success', 'AI review started.' + (note ? ' ' + note : '') + (ctx.onFiles ? ' Follow it under Reviewers on the Conversation tab. Reload when it ends to see the comments.' : ''));
-    else say('danger', (['prompt', 'no-clone', 'moved'].includes(reply.reason) && reply.message ? PRR.clean(reply.message, 300) : (UI.reviewerRefused || {})[reply.reason]) ?? 'The AI review did not start.');
+    const { data, reviewed } = PRR.block.state();
+    const done = await UI.startReview({
+      call: () => PRR.block.ask(PRR.contract.op.START_REVIEW, fields(ctx, more)),
+      ask: !more,
+      info: { state: data.state, own: data.viewer === data.author },
+      view: { key: reviewed && !(PRR.reply && PRR.reply.offers().moved) ? 'reviewed' : '' },
+      opener: actionsButton
+    });
+    if (!done) return;
+    if (!done.started) { say('danger', done.words); return; }
+    const row = PRR.reviewers && PRR.reviewers.row();
+    if (row) row.update();
+    say('success', 'AI review started.' + (note ? ' ' + note : '') + (ctx.onFiles ? ' Follow it under Reviewers on the Conversation tab. Reload when it ends to see the comments.' : ''));
   }
 
   const pendingRows = (data) => data.comments.filter((r) => r.pending && r.mine);

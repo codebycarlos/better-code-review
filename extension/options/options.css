@@ -12,6 +12,7 @@ html { background: var(--prr-bg); }
 .opt-item .opt-h2 { margin: 0; font-size: 14px; }
 .opt-head { display: flex; align-items: flex-start; gap: 8px; width: 100%; padding: 12px 16px; font: inherit; text-align: left; color: var(--prr-fg); background: none; border: 0; cursor: pointer; }
 .opt-head:hover { background: var(--prr-bg-subtle); }
+.opt-head:active { background: var(--prr-press); }
 .opt-chev { flex: none; margin-top: 2px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .opt-head[aria-expanded="true"] .opt-chev { transform: rotate(90deg); }
 .opt-title { display: grid; min-width: 0; overflow-wrap: anywhere; }

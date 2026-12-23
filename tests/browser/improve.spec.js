@@ -128,6 +128,27 @@ it('Cancel stops the job and Dismiss forgets the suggestion', {}, async (page, r
   assert.strictEqual(await page.locator('.prr-ai').count(), 0);
 });
 
+it('a reset while the comments are being read still draws them', {}, async (page) => {
+  await page.evaluate(() => {
+    const send = chrome.runtime.sendMessage;
+    let slow = true;
+    chrome.runtime.sendMessage = async (m) => {
+      const late = slow && m.op === 'pr_comments';
+      if (late) slow = false;
+      const reply = await send(m);
+      if (late) await new Promise((r) => setTimeout(r, 1500));
+      return reply;
+    };
+    const rows = window.fake.rows;
+    window.fake.rows = [];
+    self.PRR.block.reset(); self.PRR.loop.schedule();
+    window.later = rows;
+  });
+  await page.waitForFunction(() => window.fake.calls.filter((c) => c === 'pr_comments').length === 2);
+  await page.evaluate(() => { window.fake.rows = window.later; self.PRR.block.reset(); self.PRR.loop.schedule(); });
+  await page.waitForFunction(() => self.PRR.block.hit(self.PRR.block.onPage()[0].container) !== null, null, { timeout: 5000 });
+});
+
 it('after a reload a running job is followed and a finished one is shown', {}, async (page) => {
   await run(page);
   await reload(page);
@@ -198,7 +219,7 @@ it('Improve all starts six jobs and the rest wait their turn', { mine: 1 }, asyn
     self.PRR.block.reset();
     self.PRR.loop.schedule();
   });
-  await page.waitForTimeout(1000);
+  await page.waitForFunction(() => self.PRR.block.state().data?.comments.length === 9);
   await page.evaluate(() => self.PRR.ai.improveAll());
   await started(page, 6);
   await page.waitForTimeout(500);

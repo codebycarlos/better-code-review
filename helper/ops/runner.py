@@ -16,23 +16,35 @@ GRACE_SECONDS = 10
 ANSWER_CHARS = 20000
 
 
-def descendants(pid):
-    """pid's children, their children and so on, from ps."""
+def processes():
+    """{pid: (parent, group, born)} of what is running, from ps. Zombies and that ps are left out."""
     try:
-        listed = subprocess.run(["ps", "-axo", "pid=,ppid="], capture_output=True, text=True, timeout=10).stdout
+        ps = subprocess.Popen(["ps", "-axo", "pid=,ppid=,pgid=,stat=,lstart="], stdout=subprocess.PIPE, text=True,
+                              env=dict(os.environ, LC_ALL="C", TZ="UTC"))
+        listed = ps.communicate(timeout=10)[0]
     except (OSError, subprocess.TimeoutExpired):
-        return []
-    children = {}
+        return {}
+    found = {}
     for line in listed.splitlines():
-        parts = line.split()
-        if len(parts) == 2:
-            children.setdefault(int(parts[1]), []).append(int(parts[0]))
-    found, work = [], [pid]
-    while work:
-        for child in children.get(work.pop(), []):
-            found.append(child)
-            work.append(child)
+        parts = line.split(None, 4)
+        if len(parts) == 5 and int(parts[0]) != ps.pid and not parts[3].startswith("Z"):
+            found[int(parts[0])] = (int(parts[1]), int(parts[2]), parts[4].strip())
     return found
+
+
+def belonging(leader, since, known):
+    """{pid: born} of what a run has now: the group its runner leads, what was seen before, and their children and groups.
+    A process number cannot be reused while a group of that number has a member."""
+    now = processes()
+    found = {p for p, born_at in known.items() if p in now and now[p][2] == born_at}
+    reused = since and leader in now and now[leader][2] != since
+    if not reused:
+        found |= {p for p, (_, group, _) in now.items() if p == leader or group == leader}
+    while True:
+        more = {p for p, (parent, group, _) in now.items() if p > 1 and (parent in found or group in found)} - found
+        if not more:
+            return {p: now[p][2] for p in found}
+        found |= more
 
 
 def send(pids, number):
@@ -62,13 +74,22 @@ def living(pid, since=None):
     return bool(state) and not state.startswith("Z") and (not since or born(pid) == since)
 
 
-def stop(pids):
-    """SIGTERM, then SIGKILL for whatever is left after 10 seconds."""
-    send(pids, signal.SIGTERM)
+def stop(leader, since=None, spare=None):
+    """SIGTERM to all a run started, then SIGKILL for what is left after 10 seconds. `leader` is the run's runner, born at `since`."""
+    known, asked = {}, {spare}
     end = time.monotonic() + GRACE_SECONDS
-    while time.monotonic() < end and any(living(p) for p in pids):
+    while time.monotonic() < end + 5:
+        alive = belonging(leader, since, known)
+        known.update(alive)
+        left = sorted(set(alive) - {spare}, key=lambda p: p != leader)
+        if not left:
+            return
+        if time.monotonic() >= end:
+            send(left, signal.SIGKILL)
+        else:
+            send([p for p in left if p not in asked], signal.SIGTERM)
+            asked.update(left)
         time.sleep(0.1)
-    send([p for p in pids if living(p)], signal.SIGKILL)
 
 
 def write(path, record):
@@ -95,7 +116,7 @@ def main(record_path, prompt_path):
                 code = proc.wait(timeout=limit)
             except subprocess.TimeoutExpired:
                 ended = "timeout"
-                stop([proc.pid] + descendants(proc.pid))
+                stop(os.getpid(), spare=os.getpid())
                 code = proc.wait()
             size = log.seek(0, os.SEEK_END)
             log.seek(max(0, size - ANSWER_CHARS * 4))

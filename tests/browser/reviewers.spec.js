@@ -33,7 +33,7 @@ function installStub(fx) {
     else if (msg.op === 'github_info') reply = ok(copy(f.info));
     else if (msg.op === 'start_review') {
       reply = ok(copy(f.start));
-      if (reply.started) f.status.running = { stage: 'reading the pull request', stage_key: 'reading', done: null, of: null, started_at: '2026-12-20T10:00:00Z', elapsed_seconds: 1 };
+      if (reply.started) f.status.running = { stage: 'reading the pull request', stage_key: 'reading', done: null, of: null, started_at: '2026-12-20T10:00:00Z', can_stop: true, elapsed_seconds: 1 };
     } else if (msg.op === 'cancel_review') {
       f.status.running = null;
       f.status.last = { state: 'cancelled', reason: '', started_at: new Date(Date.now() - 1000).toISOString().slice(0, 19) + 'Z', finished_at: '', log_tail: [] };
@@ -181,7 +181,7 @@ test('confirming starts one review for this pull request, shows the stage and of
     assert.equal(started.length, 1);
     assert.deepEqual([started[0].fields.owner, started[0].fields.repo, started[0].fields.pr, started[0].caller], ['acme', 'widgets', '42', 'github']);
     assert.match(await stateText(s), /^Reviewing… /);
-    await s.set({ running: { stage: 'reviewers reading (2 of 5 done)', stage_key: 'reviewers', done: 2, of: 5, started_at: '', elapsed_seconds: 40 } });
+    await s.set({ running: { stage: 'reviewers reading (2 of 5 done)', stage_key: 'reviewers', done: 2, of: 5, started_at: '', can_stop: true, elapsed_seconds: 40 } });
     await s.poke();
     await until(s.page, () => document.querySelector('[data-prr-row="claude"] .prr-rr-state').textContent.includes('2 of 5'));
     assert.equal(await stateText(s), 'Reviewing… reviewers reading (2 of 5 done)');
@@ -205,6 +205,50 @@ test('a start the helper refuses is said in plain words and the row stays as it 
   } finally { await s.ctx.close(); }
 });
 
+test('the dialog and a refused start use the shared words, and show the helper message', { skip }, async () => {
+  const s = await session('light', (fx) => { fx.start = { started: false, reason: 'github', message: 'GitHub could not be read. Try again.' }; });
+  try {
+    await openDialog(s);
+    assert.match(await dialogText(s), /^Run an AI review of this pull request\? \|/);
+    await s.page.keyboard.press('Tab');
+    await s.page.keyboard.press('Enter');
+    await s.page.waitForSelector(ROW + ' [role=alert]');
+    assert.equal(await s.page.locator(ROW + ' [role=alert]').innerText(), 'GitHub could not be read. Try again.');
+  } finally { await s.ctx.close(); }
+});
+
+test('the row lines up: icon beside the first line, buttons on the text edge, a gap between them that hover keeps', { skip }, async () => {
+  const s = await session('light', (fx) => { fx.status.review = REVIEW; });
+  try {
+    const row = s.page.locator(ROW);
+    const read = () => row.evaluate((n) => {
+      const inside = n.shadowRoot ?? n;
+      const box = (el) => el.getBoundingClientRect();
+      const name = box(inside.querySelector('.prr-rr-name'));
+      const icon = box(inside.querySelector('.prr-rr-main').firstElementChild);
+      const buttons = Array.from(inside.querySelectorAll('.prr-rr-controls button'), box);
+      return { top: Math.abs(icon.top - name.top), edge: Math.abs(buttons[0].left - name.left), gap: buttons[1].left - buttons[0].right,
+        places: buttons.map((b) => [b.left, b.top, b.width]) };
+    });
+    await row.locator('.prr-rr-controls button').nth(1).waitFor();
+    const rest = await read();
+    assert.ok(rest.top <= 2, 'icon top ' + rest.top);
+    assert.ok(rest.edge <= 1, 'left edge ' + rest.edge);
+    assert.ok(rest.gap >= 8, 'gap ' + rest.gap);
+    const first = row.locator('.prr-rr-controls button').first();
+    const face = () => first.evaluate((n) => getComputedStyle(n).backgroundColor);
+    const still = await face();
+    await first.hover();
+    const hover = await face();
+    assert.deepEqual((await read()).places, rest.places, 'nothing moves on hover');
+    await s.page.mouse.down();
+    const pressed = await face();
+    await s.page.mouse.move(0, 0);
+    await s.page.mouse.up();
+    assert.equal(new Set([still, hover, pressed]).size, 3, 'rest, hover and pressed differ');
+  } finally { await s.ctx.close(); }
+});
+
 test('while a review runs it asks the helper every 5 seconds, and far less with nothing running', { skip }, async () => {
   const s = await session('light', (fx) => { fx.status.running = { stage: 'reading the change', stage_key: 'reading', done: null, of: null, started_at: '', elapsed_seconds: 1 }; });
   try {
@@ -222,7 +266,7 @@ test('while a review runs it asks the helper every 5 seconds, and far less with 
 });
 
 test('Stop stops the review and the row says it was cancelled', { skip }, async () => {
-  const s = await session('light', (fx) => { fx.status.running = { stage: 'checking the findings', stage_key: 'checking', done: null, of: null, started_at: '', elapsed_seconds: 10 }; });
+  const s = await session('light', (fx) => { fx.status.running = { stage: 'checking the findings', stage_key: 'checking', done: null, of: null, started_at: '', can_stop: true, elapsed_seconds: 10 }; });
   try {
     assert.equal(await stateText(s), 'Reviewing… checking the findings');
     await s.page.locator(ROW + ' button').click();
@@ -267,7 +311,7 @@ test('a finished review shows the verdict pill, its two links and a small Re-rev
     assert.equal(await links.nth(1).getAttribute('href'), '/acme/widgets/pull/42/checks');
     const again = s.page.locator(ROW + ' button[data-prr-action=rereview]');
     assert.equal(await again.getAttribute('aria-label'), 'Re-review this pull request with AI');
-    assert.equal(await again.innerText(), '↻');
+    assert.equal(await again.locator('svg path').count(), 1, 'the drawn refresh icon');
     await shoot(s, 'reviewed', 'light');
     await shoot(s, 'reviewed', 'dark');
     await again.click();
@@ -509,7 +553,7 @@ test('GitHub redrawing the sidebar does not lose the row or its polling', { skip
 
 
 test('after 10 minutes without an update the row says Still running, offers Stop and stops nothing by itself', { skip }, async () => {
-  const s = await session('light', (fx) => { fx.status.running = { stage: 'reading the change', stage_key: 'reading', done: null, of: null, started_at: '2026-12-20T10:00:00Z', elapsed_seconds: 900, quiet_seconds: 601 }; });
+  const s = await session('light', (fx) => { fx.status.running = { stage: 'reading the change', stage_key: 'reading', done: null, of: null, started_at: '2026-12-20T10:00:00Z', can_stop: true, elapsed_seconds: 900, quiet_seconds: 601 }; });
   try {
     assert.equal(await stateText(s), 'Still running');
     assert.match(await s.page.locator(ROW).innerText(), /Last update at \d\d:\d\d/);

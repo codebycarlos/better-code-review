@@ -37,8 +37,14 @@
       if (PRR.isOff()) { switchedOff(); return; }
       const ctx = A.pageContext();
       const here = ctx ? (ctx.onFiles || ctx.onConversation) : false;
-      if (!here) { if (key) { key = ''; reset(); } PRR.setState('idle'); return; }
-      const now = ctx.owner + '/' + ctx.repo + '#' + ctx.pr;
+      const now = ctx ? ctx.owner + '/' + ctx.repo + '#' + ctx.pr : '';
+      if (!here) {
+        // another tab of the same pull request keeps what was typed
+        if (key && key === now) { PRR.block.remove(); notice(''); A.restartClock(); }
+        else if (key) { key = ''; reset(); }
+        PRR.setState('idle');
+        return;
+      }
       if (now !== key) { reset(); key = now; }
 
       const kind = A.pageKind();

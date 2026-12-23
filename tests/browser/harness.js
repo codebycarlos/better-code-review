@@ -61,21 +61,6 @@ async function open(ctx, url, html) {
   return page;
 }
 
-// asks every open tab for its diagnostics through the service worker, as the side panel's footer button does; returns {tab, reply}
-async function diagnose(ctx) {
-  const worker = ctx.serviceWorkers()[0];
-  return worker.evaluate(async () => {
-    const tabs = await chrome.tabs.query({});
-    for (const t of tabs) {
-      try {
-        const reply = await chrome.tabs.sendMessage(t.id, { type: 'diagnostics.collect' });
-        if (reply) return { tab: t.id, reply };
-      } catch (e) { /* a tab without the content script */ }
-    }
-    return { tab: 0, reply: null };
-  });
-}
-
 const fixture = (name) => fs.readFileSync(path.join(FIXTURES, name), 'utf8');
 const pluginFixture = (name) => fs.readFileSync(path.join(PLUGIN_FIXTURES, name), 'utf8');
 function extensionId() {
@@ -83,4 +68,4 @@ function extensionId() {
   return crypto.createHash('sha256').update(key).digest('hex').slice(0, 32).replace(/./g, (c) => String.fromCharCode(97 + parseInt(c, 16)));
 }
 
-module.exports = { playwright: pw, chromePath, skip, launch, open, diagnose, fixture, pluginFixture, extensionId, EXT, copyExtension };
+module.exports = { playwright: pw, chromePath, skip, launch, open, fixture, pluginFixture, extensionId, EXT, copyExtension };

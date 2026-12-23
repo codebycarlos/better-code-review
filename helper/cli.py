@@ -51,7 +51,7 @@ def repo_named(args):
     at = args.index("--repo")
     value = "".join(args[at + 1:at + 2])
     owner, _, name = value.partition("/")
-    named = all(start.NAME.fullmatch(part) for part in (owner, name))
+    named = bool(start.NAME.fullmatch(owner) and start.REPO.fullmatch(name))
     if not named:
         raise Stop(USAGE)
     return value, args[:at] + args[at + 2:]

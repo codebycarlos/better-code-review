@@ -7,6 +7,8 @@
   // A placeholder, or the same text after a backslash, which is sent as written without it.
   const TOKEN = /(\\?)\{\{ *([A-Za-z0-9_-]+) *\}\}/g;
 
+  const EDITORS = { zed: 'Zed', code: 'VS Code', 'code-insiders': 'VS Code Insiders', codium: 'VSCodium', cursor: 'Cursor', subl: 'Sublime Text', idea: 'IntelliJ IDEA', 'nvim-qt': 'Neovim' };
+
   function error(prompt) {
     const text = String(prompt ?? '');
     if (!text.trim()) return 'The prompt is empty. Write one, or select Reset to default.';
@@ -50,5 +52,5 @@
     }));
   }
 
-  root.PRR_SETTINGS = { KEY, PROMPT, LIMIT, error, render, read, write };
+  root.PRR_SETTINGS = { KEY, PROMPT, LIMIT, EDITORS, error, render, read, write };
 })(self);

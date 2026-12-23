@@ -11,7 +11,7 @@ import subprocess
 from ops import HostError, clones, read_report, review_id_of, review_path, review_store
 
 CALLERS = {"open_editor": ("github", "extension")}
-REPO_PART = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9._-]{0,99}$")
+REPO_PART = re.compile(r"^(?!\.\.?$)[A-Za-z0-9_.][A-Za-z0-9._-]{0,99}$")
 MAX_LINE = 10000000
 PLAIN_NAME = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9._+-]{0,63}$")
 
@@ -48,9 +48,10 @@ def checkout_of(path, code_folder=""):
     return clones().checkout((), owner, repo, "", code_folder if isinstance(code_folder, str) else "")
 
 
-def no_checkout(path):
+def no_checkout(path, code_folder=""):
     """The no-checkout error for a review, naming the clone that is missing."""
-    return HostError("no-checkout", clones().missing_words(*repo_of(path)))
+    owner, repo = repo_of(path)
+    return HostError("no-checkout", clones().missing_words(owner, repo, code_folder if isinstance(code_folder, str) else ""))
 
 
 def inside(real, root):
@@ -74,11 +75,11 @@ def open_editor(msg):
         folder = msg.get("code_folder")
         root = clones().checkout((), owner, repo, "", folder if isinstance(folder, str) else "")
         if root is None:
-            raise HostError("no-checkout", clones().missing_words(owner, repo))
+            raise HostError("no-checkout", clones().missing_words(owner, repo, folder if isinstance(folder, str) else ""))
     else:
         root = checkout_of(path, msg.get("code_folder"))
         if root is None:
-            raise no_checkout(path)
+            raise no_checkout(path, msg.get("code_folder"))
     real = os.path.realpath(given if os.path.isabs(given) else os.path.join(root, given))
     if not inside(real, root):
         raise HostError("outside-checkout", "That path is outside the checkout.")

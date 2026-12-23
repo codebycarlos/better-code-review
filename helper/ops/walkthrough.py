@@ -26,7 +26,8 @@ LINE_CHARS = 300
 ART_LINE_CHARS = 5000
 ART_LINES = 200
 ART_NOTE = "[artwork or very long lines: not shown]"
-KEPT_CHARS = 450000
+KEPT_BYTES = 450000
+ENTRY_BYTES = 900000      # Chrome refuses a reply over 1 MB; the rest is for the other fields
 KEPT_HEADS = 3
 HUNK = re.compile(r"^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@(.*)$")
 TICKET_STATES = ("read", "none", "not_read")
@@ -155,17 +156,21 @@ def split(files):
     return parts, sorted(set(short))
 
 
-def trimmed(files):
+def size_of(value):
+    """Bytes of value as the reply sends it."""
+    return len(json.dumps(value, separators=(",", ":"), ensure_ascii=False).encode("utf-8", errors="replace")) + 1
+
+
+def trimmed(files, room=KEPT_BYTES):
     """The lines kept for drawing, within one reply to the browser."""
-    out, left = [], KEPT_CHARS
+    out, left = [], room - sum(size_of(dict(f, lines=[])) for f in files)
     for f in files:
         lines = []
         for row in f["lines"]:
-            left -= len(row[2]) + 12
+            left -= size_of(row)
             if left < 0:
                 break
             lines.append(row)
-        left -= len(f["path"]) + 40
         out.append(dict(f, lines=lines))
     return out
 
@@ -358,7 +363,7 @@ def walkthrough_get(msg):
     latest = made[-1] if made else None
     entry = next((e for e in reversed(made) if e.get("head") == head), latest)
     if entry:
-        out["walkthrough"] = entry
+        out["walkthrough"] = dict(entry, files=trimmed(entry["files"], ENTRY_BYTES - size_of(dict(entry, files=[]))))
         out["stale"], out["since"] = since(owner, repo, pr, entry, head)
     return out
 

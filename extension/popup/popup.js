@@ -21,6 +21,30 @@
   S.watch(show);
   S.ready.then(show);
 
+  // Asked once the popup is drawn. Only the two things a person has to put right are said, as the Reviewers row says them.
+  const C = self.PRR_CONTRACT;
+  const note = $('helper');
+  function say(...parts) {
+    note.replaceChildren(...parts);
+    note.hidden = false;
+  }
+  function missing() {
+    const code = document.createElement('code');
+    code.textContent = './install';
+    say('Run ', code, ' in the extension folder');
+  }
+  function answered(reply) {
+    const failed = chrome.runtime.lastError;
+    if (failed) {
+      if (/not found|forbidden/i.test(failed.message)) missing();
+      return;
+    }
+    const otherVersion = reply ? reply.v !== C.version : false;
+    if (otherVersion) say(C.protocolWords());
+  }
+  // the switch works with no helper
+  try { chrome.runtime.sendNativeMessage(C.hostName, { v: C.version, op: C.op.HELLO, caller: 'extension' }, answered); } catch (e) { /* no native messaging here */ }
+
   // the tab is read now: Chrome opens a side panel only straight from the click, with no wait in between
   let tabId = null;
   const canOpen = chrome.sidePanel ? !!chrome.tabs : false;

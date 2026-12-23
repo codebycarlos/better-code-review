@@ -284,7 +284,7 @@ If your reviewer needs a model or a key, choose it there or in your own settings
 | Working folder | The user’s clone of the repository. It can be on another branch and hold unsaved work, so change nothing in it |
 | `AI_PR_REVIEW_PR` | The address of the pull request, ready for `pr` |
 | `AI_PR_REVIEW_FILE` | The full path of the file to save. Its folder exists, and the file does not |
-| `AI_PR_REVIEW_SINCE` | Only for Review new commits: the commit to start after, ready for `since_sha` |
+| `AI_PR_REVIEW_SINCE` | Only for Review new commits with AI: the commit to start after, ready for `since_sha` |
 
 The last three are environment variables, for reviewers that prefer them to placeholders.
 
@@ -293,7 +293,7 @@ The last three are environment variables, for reviewers that prefer them to plac
 - **Save to the path you are given.** That is how the page knows that this review is the one it started.
 - **The review ends when the program ends.** If the file is still `running` then, the row says the review ended early.
 - **No file.** The row says that the review finished but saved nothing. Read the answer shows the last 20,000 characters the program printed, so print something useful. The extension does not turn printed text into findings.
-- **Stop** asks the program and everything it started to end (SIGTERM). Save `stopped` then, if you can. After 10 seconds the extension ends them by force. It does the same when a review has run for 45 minutes.
+- **Stop** asks the program and everything it started to end (SIGTERM). Save `stopped` then, if you can. After 10 seconds the extension ends them by force. It does the same when a review has run for 45 minutes. A program that starts its own session and outlives its parent cannot be found, so end such a program yourself.
 - **One at a time.** The extension does not start a second review of a pull request while one is running. It runs at most three reviews at once.
 - **Nobody can answer questions.** Do not wait for one.
 - **The program must exist.** When the first item of `review` is not found, nothing starts and the row says: The AI reviewer has moved or was removed. Install it again.

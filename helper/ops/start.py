@@ -15,9 +15,11 @@ from ops import HostError, clones, read_json, review_store, runner
 
 CALLERS = {"start_review": ("github", "extension"), "cancel_review": ("github", "extension")}
 MAX_AT_ONCE = 3
+STOPPING_SECONDS = 30
 PROMPT_MAX = 12000
 PLACEHOLDER = re.compile(r"\{(pr|file|since)\}")
 NAME = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9._-]{0,99}$")
+REPO = re.compile(r"^(?!\.\.?$)[A-Za-z0-9_.][A-Za-z0-9._-]{0,99}$")
 EXTRA_PATH = ("~/.local/bin", "/opt/homebrew/bin", "/usr/local/bin")
 
 
@@ -54,7 +56,7 @@ def allowed(msg, op):
 
 def target(msg):
     owner, repo, pr = (str(msg.get(k, "")) for k in ("owner", "repo", "pr"))
-    if not NAME.fullmatch(owner) or not NAME.fullmatch(repo) or not (pr.isascii() and pr.isdigit() and 0 < len(pr) <= 9 and int(pr)):
+    if not NAME.fullmatch(owner) or not REPO.fullmatch(repo) or not (pr.isascii() and pr.isdigit() and 0 < len(pr) <= 9 and int(pr)):
         raise HostError("bad-message", "owner, repo and pr are needed")
     return owner, repo, int(pr), "%s-%s-%d" % (owner, repo, int(pr))
 
@@ -73,8 +75,13 @@ def read_record(stem):
 
 
 def alive(record):
-    pid = record.get("pid")
-    return record.get("state") == "running" and isinstance(pid, int) and pid > 1 and runner.living(pid, record.get("born"))
+    pid, state = record.get("pid"), record.get("state")
+    if not isinstance(pid, int) or pid <= 1:
+        return False
+    # The runner ends before a stubborn reviewer does. The time limit frees the pull request if the helper dies while stopping.
+    if state == "stopping" and time.time() - record.get("stopping_at", 0) < STOPPING_SECONDS:
+        return True
+    return state in ("running", "stopping") and runner.living(pid, record.get("born"))
 
 
 def running_count():
@@ -128,7 +135,7 @@ def launch(msg, owner, repo, pr, stem, prompt, command, since):
     code_folder = msg.get("code_folder") if isinstance(msg.get("code_folder"), str) else ""
     clone = clones().checkout((), owner, repo, "", code_folder)
     if clone is None:
-        return refused("no-clone", clones().missing_words(owner, repo))
+        return refused("no-clone", clones().missing_words(owner, repo, code_folder))
     reviews = str(review_store().reviews_folder())
     make_private(reviews)
     name = "%s-%s" % (stem, time.strftime("%Y%m%d-%H%M%S", time.gmtime()))
@@ -169,9 +176,11 @@ def cancel_review(msg):
     record = read_record(stem)
     if not record or not alive(record):
         return {"cancelled": False, "reason": "not-running"}
-    pids = [record["pid"]] + runner.descendants(record["pid"])
-    runner.write(record_path(stem), dict(record, state="cancelled", finished_at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())))
-    runner.stop(pids)
+    runner.write(record_path(stem), dict(record, state="stopping", stopping_at=time.time()))
+    runner.stop(record["pid"], record.get("born"))
+    with review_store().locked(Path(folder())):
+        if (read_record(stem) or {}).get("pid") == record["pid"]:
+            runner.write(record_path(stem), dict(record, state="cancelled", finished_at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())))
     return {"cancelled": True}
 
 

@@ -28,7 +28,8 @@ function install(fx) {
       pending_comments: () => ok({ key: 'k', comments: f.pending ?? [], total: (f.pending ?? []).length }),
       walkthrough_get: () => ok({ answer_command: 'ok', run: null, walkthrough: null, stale: false, since: 0 }),
       walkthrough_cancel: () => ok({ cancelled: false }),
-      pr_checks: () => ok(f.checks)
+      pr_checks: () => ok(f.checks),
+      settings: () => ok({ features: f.features ?? [] })
     };
     const reply = f.down ? bad(f.down.state ?? 'down', f.down.detail ?? String(f.down)) : replies[msg.op] ? replies[msg.op]() : bad('bad-op', msg.op);
     setTimeout(() => cb(reply), 5);
@@ -36,7 +37,7 @@ function install(fx) {
 }
 
 // what review_status puts under running, last, review and comments when there is something to say
-const running = (over) => ({ stage: '', stage_key: '', done: null, of: null, started_at: '2026-12-20T10:00:00Z', elapsed_seconds: 0, quiet_seconds: 0, ...over });
+const running = (over) => ({ stage: '', stage_key: '', done: null, of: null, started_at: '2026-12-20T10:00:00Z', elapsed_seconds: 0, quiet_seconds: 0, message: '', can_stop: true, ...over });
 const last = (over) => ({ state: 'failed', headline: 'The AI review failed', reason: '', not_added: 0, checks: [], log_tail: [], started_at: '', finished_at: '', answer: '', ...over });
 const review = (over) => ({ id: 'rev-1', head_sha: '', created_at: '2026-12-20T10:00:00Z', findings: 0, matches_head: null, decision: 'comment', rules: null, message: '', ...over });
 const comments = (over) => ({ state: 'done', reason: '', added: 0, skipped: 0, failed: 0, total: 0, ...over });

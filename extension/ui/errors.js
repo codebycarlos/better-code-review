@@ -10,6 +10,7 @@
     '.prr-error-text{flex:1 1 auto;min-width:0;margin:2px 0 0;overflow-wrap:anywhere}',
     '.prr-error-dismiss{flex:none;appearance:none;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:24px;height:24px;margin:0;padding:0;border:0;border-radius:6px;background:transparent;color:var(--fgColor-muted,#59636e);cursor:pointer}',
     '.prr-error-dismiss:hover{background:var(--control-transparent-bgColor-hover,#818b981a)}',
+    '.prr-error-dismiss:active{background:var(--control-transparent-bgColor-active,#818b9833)}',
     '.prr-error-dismiss:focus-visible{outline:2px solid var(--focus-outlineColor,#0969da);outline-offset:-2px}',
     '.prr-icon{display:block;fill:currentColor}',
     '@media (forced-colors:active){.prr-error{color:CanvasText}.prr-error-dismiss{color:ButtonText;border:1px solid ButtonText}}'
@@ -19,9 +20,9 @@
   const RELOADED = 'Reload this page to finish the update.';
   const SWITCHED_OFF = 'Review pull requests is switched off. Switch it on from the toolbar icon.';
   const VERSIONS = 'The extension and its helper are different versions. Run ./install in the extension folder, then reload this extension on chrome://extensions.';
-  const NO_CLONE = 'No local clone of this repository was found under ~/Code.';
-  const HELPER_NO_CLONE = /^No local clone of \S+ was found under ~\/Code\.$/;
-  const CLONE_FIX = 'Clone it under ~/Code.';
+  const NO_CLONE = 'No local clone of this repository was found in your code folder.';
+  const HELPER_NO_CLONE = /^No local clone of \S+ was found under .+\.$/;
+  const CLONE_FIX = 'Clone it in your code folder.';
   const WORDS = {
     'host-missing': 'The helper is not installed. Run ./install in the extension folder.',
     'host-error': 'The helper did not answer. Reload the page and try again.',

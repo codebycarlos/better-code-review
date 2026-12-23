@@ -3,6 +3,7 @@ import contextlib
 import importlib.machinery
 import importlib.util
 import io
+import json
 import os
 import subprocess
 import sys
@@ -73,6 +74,18 @@ class CommandTest(unittest.TestCase):
         target = next(self.installer.share().glob("backup-*"))
         self.assertEqual(target.stat().st_mode & 0o777, 0o700)
         self.assertEqual((target / "comments" / "one.json").read_text(), "{}")
+
+    def test_a_reused_process_number_is_not_a_running_review(self):
+        runs = self.installer.state() / "runs"
+        runs.mkdir(parents=True)
+        other = subprocess.Popen(["sleep", "30"])
+        self.addCleanup(other.wait)
+        self.addCleanup(other.kill)
+        born = subprocess.run(["ps", "-o", "lstart=", "-p", str(other.pid)], capture_output=True, text=True,
+                              env=dict(os.environ, LC_ALL="C", TZ="UTC")).stdout.strip()
+        for since, running in (("Mon Jan  1 00:00:00 2001", False), (born, True)):
+            (runs / "acme-widgets-7.json").write_text(json.dumps({"state": "running", "pid": other.pid, "born": since}))
+            self.assertEqual(self.installer.review_running(), running, since)
 
     def test_uninstall_removes_the_command_and_keeps_comments(self):
         self.put()

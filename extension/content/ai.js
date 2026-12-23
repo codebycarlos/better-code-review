@@ -189,9 +189,16 @@
     state.token++;
     state.running = false;
     if (state.job) client().cancel(state.job);
-    PRR.block.save(ctx, { node_id: node }, { suggestion: null });
+    forget(node);
     draw(node);
     focusOn(node, 'improve', 'instruction');
+  }
+
+  // gone here before the save answers, or restore() picks the job up again
+  function forget(node) {
+    const saved = data() && data().data[node];
+    if (saved) delete saved.suggestion;
+    PRR.block.save(ctx, { node_id: node }, { suggestion: null });
   }
 
   function dismiss(node) {
@@ -200,7 +207,7 @@
     state.token++;
     if (state.running && state.job) client().cancel(state.job);
     at.improve = null;
-    if (savedOf(node).suggestion) PRR.block.save(ctx, { node_id: node }, { suggestion: null });
+    if (savedOf(node).suggestion) forget(node);
     draw(node);
     back(node, 'improve');
   }
@@ -231,10 +238,10 @@
     state.token++;                      // a suggestion still on its way is no longer wanted
     if (state.running && state.job) client().cancel(state.job);
     state.running = false;
-    const seen = state.based;
+    const seen = state.based, status = savedOf(node).status || '';
     const reply = await write(node, state, ANSWERS.restore(state.text.trim(), ANSWERS.hide(seen).marks), seen);
     if (!reply) return;
-    Object.assign(state, { text: null, original: null, fresh: null, updated: { message: reply.message, undo: reply.message ? null : { text: seen, seen: reply.body } } });
+    Object.assign(state, { text: null, original: null, fresh: null, updated: { message: reply.message, undo: reply.message ? null : { text: seen, seen: reply.body, status } } });
     draw(node);
     PRR.block.redraw();
     focusOn(node, 'improve', 'undo');
@@ -243,9 +250,10 @@
   async function undo(node) {
     const state = held.get(node) && held.get(node).improve;
     if (!state || state.sending || !state.updated || !state.updated.undo) return;
-    const { text, seen } = state.updated.undo;
+    const { text, seen, status } = state.updated.undo;
     const reply = await write(node, state, text, seen);
     if (!reply) return;
+    if (status !== 'ready') await PRR.block.save(ctx, { node_id: node }, { status });
     state.updated = { said: 'Your earlier text is back.', message: reply.message || 'Reload the page to see it on GitHub.', undo: null };
     draw(node);
     PRR.block.redraw();
@@ -331,10 +339,13 @@
     if (!state || state.running || !words) return;
     const token = ++state.token;
     const stale = () => !live(node, 'ask', state) || state.token !== token;
-    const row = rowOf(node);
-    if (!row) return;
+    if (!rowOf(node)) return;
     Object.assign(state, { running: true, job: null, jobState: null, asked: words, question: '', problem: null });
     draw(node);
+    await PRR.block.refresh();
+    if (stale()) return;
+    const row = rowOf(node);
+    if (!row) { Object.assign(state, { running: false, question: words }); draw(node); return; }
     const said = PRR.block.entry(data(), row, false);
     const reply = await run(node, 'ask', state, place({ kind: 'ask', comment: node, again: true, question: words, path: row.path, line: row.line,
       body: said.body, author: said.author, replies: said.replies, convention: said.convention, diff_hunk: row.hunk || '', head: PRR.anchors.head() }), stale);

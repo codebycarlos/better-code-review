@@ -38,6 +38,9 @@ body { min-width: 0; overflow-x: hidden; }
 .prrv-list[hidden] { display: none; }
 .prrv-link { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; color: var(--prr-fg); border: 1px solid var(--prr-border); border-radius: var(--prr-radius); overflow-wrap: anywhere; }
 .prrv-link:hover { text-decoration: none; background: var(--prr-bg-subtle); }
+.prrv-link:active { background: var(--prr-press); }
+.prrv-toggle:hover { color: var(--prr-accent); }
+.prrv-toggle:active { background: var(--prr-press); }
 .prrv-link[aria-current="page"] { background: var(--prr-btn-bg); }
 .prrv-top { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--prr-fg-muted); }
 .prrv-where { min-width: 0; }

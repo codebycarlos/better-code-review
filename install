@@ -12,6 +12,7 @@ import filecmp
 import hashlib
 import json
 import os
+import runpy
 import shlex
 import shutil
 import struct
@@ -54,22 +55,13 @@ def extension_dir():
     return Path(os.path.expanduser(named)) if named else home() / "Downloads" / "pr-review-extension"
 
 
-def living(pid):
-    try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return False
-    except OSError:
-        pass
-    return True
-
-
 def review_running():
+    living = runpy.run_path(str(ROOT / "helper" / "ops" / "runner.py"))["living"]
     for path in (state() / "runs").glob("*.json"):
         try:
             record = json.loads(path.read_text(encoding="utf-8"))
             pid = record.get("pid")
-            if record.get("state") == "running" and isinstance(pid, int) and pid > 1 and living(pid):
+            if record.get("state") in ("running", "stopping") and isinstance(pid, int) and pid > 1 and living(pid, record.get("born")):
                 return True
         except (OSError, ValueError, AttributeError):
             continue

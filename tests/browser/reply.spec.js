@@ -131,7 +131,7 @@ it('Dismiss puts focus back on Draft reply', {}, async (page) => {
   await A.arrange(page, 'waiting');
   await draft(page);
   await panel(page).getByRole('button', { name: 'Dismiss' }).click();
-  await page.waitForTimeout(200);
+  await page.waitForFunction(() => { let a = document.activeElement; while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement; return a.getAttribute('data-act') === 'draft'; });
   assert.strictEqual(await focused(page), 'draft');
 });
 

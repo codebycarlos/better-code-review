@@ -45,7 +45,7 @@ class Base(unittest.TestCase):
         for pr in range(1, 10):
             record = start.read_record("acme-widgets-%d" % pr)
             if record and start.alive(record):
-                runner.stop([record["pid"]] + runner.descendants(record["pid"]))
+                runner.stop(record["pid"], record.get("born"))
 
     def msg(self, **kw):
         return dict({"v": 2, "caller": "github", "owner": "acme", "repo": "widgets", "pr": "7", "prompt": "Review it."}, **kw)
@@ -92,6 +92,79 @@ class TestCancel(Base):
     def test_cancel_with_nothing_running_does_nothing(self):
         self.assertEqual(start.cancel_review(self.msg())["reason"], "not-running")
 
+    def script(self, body):
+        self.reviewer.write_text("#!/bin/sh\ncat > /dev/null\n" + body + "\n")
+
+    def left_behind(self, name):
+        """The process number a reviewer wrote to a file of this name, once it is there."""
+        path = self.home / name
+        end = time.monotonic() + 10
+        while time.monotonic() < end and not (path.exists() and path.read_text().endswith("\n")):
+            time.sleep(0.05)
+        pid = int(path.read_text().split()[0])
+        self.addCleanup(runner.send, [pid], 9)
+        return pid
+
+    def test_no_second_review_while_the_first_is_stopping(self):
+        self.script("trap '' TERM\nsleep 30")
+        start.start_review(self.msg())
+        time.sleep(0.5)
+        with mock.patch.object(runner, "GRACE_SECONDS", 3):
+            stopping = threading.Thread(target=start.cancel_review, args=(self.msg(),))
+            stopping.start()
+            time.sleep(1)
+            early = start.start_review(self.msg())
+            stopping.join()
+        self.assertEqual(early["reason"], "busy-pr")
+        self.assertEqual(start.read_record("acme-widgets-7")["state"], "cancelled")
+        self.assertTrue(start.start_review(self.msg())["started"])
+
+    def test_a_crash_while_stopping_does_not_block_the_next_review(self):
+        dead = {"state": "stopping", "pid": 999999, "born": "x"}
+        self.assertTrue(start.alive(dict(dead, stopping_at=time.time())))
+        self.assertFalse(start.alive(dict(dead, stopping_at=time.time() - 60)))
+
+    def test_stop_ends_a_program_whose_parent_has_ended(self):
+        self.script("(sleep 78 & echo $! > '%s/orphan')\nsleep 30" % self.home)
+        start.start_review(self.msg())
+        pid = self.left_behind("orphan")
+        start.cancel_review(self.msg())
+        self.assertFalse(runner.living(pid))
+
+    def test_stop_ends_a_program_started_during_the_stop(self):
+        self.script("trap 'sleep 77 & echo $! > \"%s/late\"' TERM\nsleep 30\nsleep 30" % self.home)
+        start.start_review(self.msg())
+        time.sleep(0.5)
+        with mock.patch.object(runner, "GRACE_SECONDS", 3):
+            start.cancel_review(self.msg())
+        self.assertFalse(runner.living(self.left_behind("late")))
+
+    def test_the_time_limit_ends_a_program_whose_parent_has_ended(self):
+        self.script("(sleep 76 & echo $! > '%s/orphan')\nsleep 30" % self.home)
+        with mock.patch.dict(os.environ, {"REVIEW_EXT_LIMIT_SECONDS": "1"}):
+            start.start_review(self.msg())
+        pid = self.left_behind("orphan")
+        end = time.monotonic() + 20
+        while time.monotonic() < end and start.read_record("acme-widgets-7")["state"] == "running":
+            time.sleep(0.1)
+        self.assertEqual(start.read_record("acme-widgets-7")["state"], "timeout")
+        self.assertFalse(runner.living(pid))
+
+    def test_a_group_whose_number_was_reused_is_left_alone(self):
+        other = subprocess.Popen(["sleep", "30"], start_new_session=True)
+        self.addCleanup(other.wait)
+        self.addCleanup(other.kill)
+        runner.stop(other.pid, "Mon Jan  1 00:00:00 2001")
+        self.assertIsNone(other.poll())
+
+    def test_a_repository_whose_name_starts_with_a_dot(self):
+        self.assertEqual(start.target(self.msg(repo=".github"))[1], ".github")
+        for repo in (".", "..", "-x"):
+            with self.assertRaises(HostError):
+                start.target(self.msg(repo=repo))
+        with self.assertRaises(HostError):
+            start.target(self.msg(owner=".acme"))
+
 
 class TestPartSix(Base):
     def record(self):
@@ -124,7 +197,7 @@ class TestPartSix(Base):
         record = self.record()
         self.assertTrue(start.alive(record))
         self.assertFalse(start.alive(dict(record, born="Mon Jan  1 00:00:00 2001")))
-        runner.stop([record["pid"]] + runner.descendants(record["pid"]))
+        runner.stop(record["pid"], record.get("born"))
 
     def test_two_presses_at_once_start_one_review(self):
         real = start.running_count

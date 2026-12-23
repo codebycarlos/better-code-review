@@ -7,11 +7,11 @@
 (function (PRR) {
   'use strict';
   const S = (PRR.anchors.submit = { version: '1' });
-  // Tries each candidate in order. elements: the first that finds anything. by: its selector. fallback: the other selectors that also find something.
+  // Tries each candidate in order. elements: the first that finds anything. by: its selector.
   const scan = (list) => {
     const tried = list.map(([by, fn]) => { let nodes = []; try { nodes = Array.from(fn()); } catch (e) { /* a bad selector finds nothing */ } return { by, nodes }; });
     const hit = tried.find((t) => t.nodes.length);
-    return { elements: hit ? hit.nodes : [], by: hit ? hit.by : '', fallback: tried.filter((t) => t !== hit && t.nodes.length).map((t) => t.by), tried: tried.map((t) => ({ by: t.by, count: t.nodes.length })) };
+    return { elements: hit ? hit.nodes : [], by: hit ? hit.by : '', tried: tried.map((t) => ({ by: t.by, count: t.nodes.length })) };
   };
   const all = (sel) => () => document.querySelectorAll(sel);
   // never the button inside the dialog: that one posts the review

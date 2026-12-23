@@ -10,7 +10,7 @@ PLUGIN = Path(__file__).resolve().parent.parent.parent
 EXT = PLUGIN / "extension"
 MANIFEST = json.loads((EXT / "manifest.json").read_text())
 SVG_NAMESPACE = "http://www.w3.org/2000/svg"
-SVG_DRAWERS = ("ui/kit.js", "ui/errors.js", "content/checks.js", "content/menu.js", "panel/reviews.js",
+SVG_DRAWERS = ("ui/kit.js", "ui/errors.js", "ui/reviewer-row.js", "content/checks.js", "content/menu.js", "panel/reviews.js",
                "ui/walkthrough-picture.js")      # these draw their icons with createElementNS
 SOURCES = [p for p in EXT.rglob("*") if p.is_file() and p.suffix in (".js", ".css") and "node_modules" not in p.parts and "tests" not in p.parts]
 

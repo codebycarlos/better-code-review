@@ -11,7 +11,7 @@
 
   const draftWords = (n) => 'Draft ' + UI.kit.plural(n, 'reply', 'replies') + ' with AI';
   const CHECK = 'Check with AI what was addressed';
-  const FORCED = 'History changed, so this reviews everything.';
+  const FORCED = 'The history changed, so this reviews the whole pull request.';
 
   function build(data, on) {
     const mine = [];

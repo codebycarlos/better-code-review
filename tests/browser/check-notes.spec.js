@@ -8,6 +8,7 @@ const path = require('node:path');
 const tmp = require('./tmp.js');
 const { execSync } = require('node:child_process');
 const H = require('./harness');
+const standIn = require('./helper-stand-in.js');
 
 function loadPlaywright() {
   const tries = [process.env.PRR_PLAYWRIGHT, 'playwright'];
@@ -36,21 +37,6 @@ const CHECKS = () => ({
   ]
 });
 
-function installStub(fx) {
-  self.__fx = fx;
-  self.__calls = [];
-  chrome.runtime.sendNativeMessage = (_name, msg, cb) => {
-    const f = self.__fx;
-    self.__calls.push(msg.op);
-    const ok = (extra) => Object.assign({ v: 2, ok: true }, JSON.parse(JSON.stringify(extra)));
-    let reply;
-    if (msg.op === 'pr_checks') reply = f.down ? { v: 2, ok: false, state: 'host-error', detail: 'gh is not signed in' } : ok(f.checks);
-    else if (msg.op === 'list_reviews') reply = ok({ reviews: [], pick: '' });
-    else reply = { v: 2, ok: false, state: 'bad-op', detail: msg.op };
-    setTimeout(() => cb(reply), 5);
-  };
-}
-
 async function session(scheme, shape, html) {
   const profile = tmp.mk('prr-profile-');
   const ext = H.copyExtension();
@@ -62,7 +48,7 @@ async function session(scheme, shape, html) {
   const worker = ctx.serviceWorkers()[0];
   const fx = { switchedOff: false, checks: CHECKS(), down: false };
   if (shape) shape(fx);
-  await worker.evaluate(installStub, fx);
+  await worker.evaluate(standIn.install, { none: true, ...fx });
   if (fx.switchedOff) await worker.evaluate(() => chrome.storage.local.set({ 'prr.enabled': false }));
   const page = await H.open(ctx, URL, html ?? H.fixture('checks-jobs.html').replace('__MODE__', scheme));
   await page.waitForFunction(() => !['loading', undefined].includes(document.documentElement.dataset.prrCheckNotesState), null, { timeout: 10000 });
@@ -114,10 +100,11 @@ test('GitHub redrawing a row gets its label back, once', { skip }, async () => {
       box.replaceWith(copy);
     });
     await s.page.waitForFunction(() => document.querySelectorAll('#check_suite_902 [data-prr-check-note="job"]').length === 2, null, { timeout: 10000 });
+    await s.page.waitForFunction(() => document.querySelector('#sidebar_check_suite_902 > summary [data-prr-check-note]'), null, { timeout: 10000 });
     await s.page.waitForTimeout(400);
     assert.equal(await s.page.locator(NOTE + '[data-prr-check-note="job"]').count(), 3);
     assert.equal(await s.page.locator('#sidebar_check_suite_902 > summary ' + NOTE).count(), 1);
-    const calls = await s.worker.evaluate(() => self.__calls.filter((op) => op === 'pr_checks').length);
+    const calls = await s.worker.evaluate(() => self.__calls.filter((c) => c.op === 'pr_checks').length);
     assert.equal(calls, 1, 'a redraw does not ask the helper again within the minute');
   } finally { await s.ctx.close(); }
 });
@@ -127,9 +114,9 @@ test('the switch off, a helper that cannot read gh, and a page with no job rows 
   try {
     assert.equal(await state(off), 'idle');
     assert.equal(await off.page.locator(NOTE).count(), 0);
-    assert.equal(await off.worker.evaluate(() => self.__calls.includes('pr_checks')), false, 'the helper is not asked for the checks');
+    assert.equal(await off.worker.evaluate(() => self.__calls.some((c) => c.op === 'pr_checks')), false, 'the helper is not asked for the checks');
   } finally { await off.ctx.close(); }
-  const down = await session('light', (fx) => { fx.down = true; });
+  const down = await session('light', (fx) => { fx.down = { state: 'host-error', detail: 'gh is not signed in' }; });
   try {
     assert.equal(await state(down), 'message');
     assert.equal(await down.page.locator(NOTE).count(), 0);
@@ -138,7 +125,7 @@ test('the switch off, a helper that cannot read gh, and a page with no job rows 
   try {
     assert.equal(await state(bare), 'no-anchor');
     assert.equal(await bare.page.locator(NOTE).count(), 0);
-    assert.equal(await bare.worker.evaluate(() => self.__calls.includes('pr_checks')), false);
+    assert.equal(await bare.worker.evaluate(() => self.__calls.some((c) => c.op === 'pr_checks')), false);
   } finally { await bare.ctx.close(); }
 });
 

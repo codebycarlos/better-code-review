@@ -30,10 +30,11 @@ def quiet(name):
         return 0
 
 
-def running_reply(started_at, data, name):
+def running_reply(started_at, data, name, can_stop=False):
     progress = data.get("progress") or {}
     return {"stage": progress.get("text", ""), "stage_key": "", "done": progress.get("done"), "of": progress.get("total"),
-            "started_at": started_at, "elapsed_seconds": max(0, int(time.time() - seconds(started_at))), "quiet_seconds": quiet(name)}
+            "started_at": started_at, "elapsed_seconds": max(0, int(time.time() - seconds(started_at))), "quiet_seconds": quiet(name),
+            "message": data.get("message", ""), "can_stop": can_stop}
 
 
 def ended(state, headline, reason="", at="", started="", answer=""):
@@ -53,9 +54,20 @@ def comments_of(data):
             "skipped": count("already_there"), "failed": failed, "total": added + failed}
 
 
-def own_fault(name, unreadable):
-    """Why the file the run was told to write was left out, or ""."""
-    return next(("%s: %s" % (u["file"], u["reason"]) for u in unreadable if u["file"] == name + ".json"), "")
+def own_fault(record, unreadable):
+    """Why the file the run was told to write was left out of its pull request's reviews, or ""."""
+    file = record["name"] + ".json"
+    listed = next(("%s: %s" % (file, u["reason"]) for u in unreadable if u["file"] == file), "")
+    path = os.path.join(str(review_store().reviews_folder()), file)
+    if listed or not os.path.isfile(path):
+        return listed
+    try:
+        saved = review_store().load(path)["pr"]
+    except review_store().ReviewError as err:
+        return "%s: %s" % (file, err)
+    owner, repo, pr = review_store().URL.match(saved).groups()
+    ours = "%s/%s/%d" % (record.get("owner"), record.get("repo"), record.get("pr", 0))
+    return "" if ("%s/%s/%d" % (owner, repo, int(pr))).lower() == ours.lower() else "%s: it names another pull request" % file
 
 
 def run_state(stem, rows, unreadable=()):
@@ -65,13 +77,13 @@ def run_state(stem, rows, unreadable=()):
     newest = load(rows[0]) if rows else {}
     if record and start.alive(record):
         data = next((load(r) for r in rows if r["id"] == record["name"]), {})
-        running = running_reply(record["started_at"], data, record["name"])
-    elif record and (not rows or record["name"] >= rows[0]["id"] or seconds(record["started_at"]) >= seconds(rows[0]["created_at"])):
+        running = running_reply(record["started_at"], data, record["name"], can_stop=True)
+    elif record and (not rows or rows[0]["id"] == record["name"] or seconds(record["started_at"]) >= seconds(rows[0]["created_at"])):
         own = next((load(r) for r in rows if r["id"] == record["name"]), None)
-        fault = own_fault(record["name"], unreadable)
+        fault = "" if own is not None else own_fault(record, unreadable)
         at, begun = record.get("finished_at", ""), record.get("started_at", "")
         answer = safe_text(record.get("answer", ""))
-        if record.get("state") == "cancelled":
+        if record.get("state") in ("cancelled", "stopping"):
             last = ended("cancelled", "AI review cancelled", at=at, started=begun)
         elif record.get("state") == "timeout":
             last = ended("failed", "The AI review failed", "It ran for 45 minutes and was stopped.", at, begun, answer)

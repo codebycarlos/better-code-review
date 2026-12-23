@@ -29,8 +29,8 @@ test('every state the helper can answer with has words that end in a full stop a
 test('the words for the failures a reviewer meets', () => {
   const words = (state, detail) => E.words({ ok: false, state, detail });
   assert.equal(words('host-missing'), 'The helper is not installed. Run ./install in the extension folder.');
-  assert.equal(words('no-checkout', 'No local clone of acme/widgets was found under ~/Code.'), 'No local clone of acme/widgets was found under ~/Code. Clone it under ~/Code.');
-  assert.equal(words('no-checkout', ''), 'No local clone of this repository was found under ~/Code. Clone it under ~/Code.');
+  assert.equal(words('no-checkout', 'No local clone of acme/widgets was found under ~/Projects.'), 'No local clone of acme/widgets was found under ~/Projects. Clone it in your code folder.');
+  assert.equal(words('no-checkout', ''), 'No local clone of this repository was found in your code folder. Clone it in your code folder.');
   assert.equal(words('not-allowed', 'Review pull requests is switched off.'), 'Review pull requests is switched off. Switch it on from the toolbar icon.');
   assert.equal(words('not-allowed', 'note is not open to this caller.'), UNKNOWN);
   assert.equal(words('protocol', 'The helper speaks contract 1, this extension speaks 2.'), 'The extension and its helper are different versions. Run ./install in the extension folder, then reload this extension on chrome://extensions.');

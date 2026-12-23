@@ -2,11 +2,11 @@
 (function (PRR) {
   'use strict';
   const H = (PRR.anchors.hunks = { version: '1' });
-  // Tries each candidate in order. elements: the first that finds anything. by: its selector. fallback: the other selectors that also find something.
+  // Tries each candidate in order. elements: the first that finds anything. by: its selector.
   const scan = (list) => {
     const tried = list.map(([by, fn]) => { let nodes = []; try { nodes = Array.from(fn()); } catch (e) { /* a bad selector finds nothing */ } return { by, nodes }; });
     const hit = tried.find((t) => t.nodes.length);
-    return { elements: hit ? hit.nodes : [], by: hit ? hit.by : '', fallback: tried.filter((t) => t !== hit && t.nodes.length).map((t) => t.by), tried: tried.map((t) => ({ by: t.by, count: t.nodes.length })) };
+    return { elements: hit ? hit.nodes : [], by: hit ? hit.by : '', tried: tried.map((t) => ({ by: t.by, count: t.nodes.length })) };
   };
   const all = (sel) => () => document.querySelectorAll(sel);
 
@@ -21,6 +21,4 @@
     ['td[data-diff-cell]:text(@@ -a,b +c,d @@)', () => Array.from(document.querySelectorAll('td[data-diff-cell], [class*="hunk" i]')).filter(atAt)]
   ];
   H.find = () => scan(H.candidates);
-  // what marks a classic page that has a diff table, for the page diagnostics
-  H.markers = ['table.diff-table'];
 })(self.PRR);

@@ -65,7 +65,7 @@ it('Actions checks every posted comment, and Review new commits sends only a fla
 it('after a force push it says the whole pull request is reviewed', {}, async (page) => {
   await A.arrange(page, 'posted', { since: { forced: true, commits: 0 } });
   await actions(page);
-  await page.getByText('History changed, so this reviews everything.').waitFor();
+  await page.getByText('The history changed, so this reviews the whole pull request.').waitFor();
 });
 
 it('a review command with no {since} hides Review new commits', {}, async (page) => {

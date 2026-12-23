@@ -19,7 +19,7 @@ function callHost(op, fields, caller) {
   return new Promise((resolve) => {
     const fail = (state, detail) => resolve({ v: C.version, ok: false, state, detail: String(detail || '').slice(0, 200) });
     try {
-      chrome.runtime.sendNativeMessage(C.hostName, Object.assign({ v: C.version, op }, fields || {}, { caller: caller || 'extension' }), (reply) => {
+      chrome.runtime.sendNativeMessage(C.hostName, Object.assign({}, fields, { v: C.version, op }, { caller: caller || 'extension' }), (reply) => {
         const err = chrome.runtime.lastError;
         if (err) return fail(/not found|forbidden/i.test(err.message) ? 'host-missing' : 'host-error', err.message);
         if (!reply || typeof reply !== 'object') return fail('host-error', 'The helper sent no reply.');
@@ -177,7 +177,7 @@ async function sendOp(op, given, caller) {
       const problem = SETTINGS.error(held.prompt);
       if (problem) return { v: C.version, ok: true, started: false, reason: 'prompt', message: problem };
       const { owner, repo, pr } = fields;
-      if (![owner, repo].every((name) => /^[A-Za-z0-9_][A-Za-z0-9._-]{0,99}$/.test(String(name))) || !/^[0-9]{1,9}$/.test(String(pr))) {
+      if (!/^[A-Za-z0-9_][A-Za-z0-9._-]{0,99}$/.test(String(owner)) || !/^(?!\.\.?$)[A-Za-z0-9_.][A-Za-z0-9._-]{0,99}$/.test(String(repo)) || !/^[0-9]{1,9}$/.test(String(pr))) {
         return bad('bad-message', 'owner, repo and pr are needed');
       }
       const url = 'https://github.com/' + owner + '/' + repo + '/pull/' + pr;

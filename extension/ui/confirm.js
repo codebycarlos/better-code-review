@@ -8,8 +8,8 @@
   const TITLE_ID = 'prr-confirm-title';
   const BODY_ID = 'prr-confirm-body';
   const FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif';
-  const LIGHT = '--c-red:#cf222e;--c-fg:#1f2328;--c-muted:#59636e;--c-bg:#ffffff;--c-border:#d1d9e0;--c-btn:#f6f8fa;--c-btn-hover:#eff2f5;--c-green:#1f883d;--c-green-hover:#1a7f37;--c-back:#1b1f2480;--c-focus:#0969da;';
-  const DARK = '--c-red:#b62324;--c-fg:#f0f6fc;--c-muted:#9198a1;--c-bg:#151b23;--c-border:#3d444d;--c-btn:#212830;--c-btn-hover:#262c36;--c-green:#238636;--c-green-hover:#2ea043;--c-back:#010409cc;--c-focus:#4493f8;';
+  const LIGHT = '--c-red:#cf222e;--c-fg:#1f2328;--c-muted:#59636e;--c-bg:#ffffff;--c-border:#d1d9e0;--c-btn:#f6f8fa;--c-btn-hover:#eff2f5;--c-btn-active:#e6eaef;--c-green:#1f883d;--c-green-hover:#1a7f37;--c-green-active:#197935;--c-red-hover:#a40e26;--c-red-active:#8b0820;--c-back:#1b1f2480;--c-focus:#0969da;';
+  const DARK = '--c-red:#b62324;--c-fg:#f0f6fc;--c-muted:#9198a1;--c-bg:#151b23;--c-border:#3d444d;--c-btn:#212830;--c-btn-hover:#262c36;--c-btn-active:#2a313c;--c-green:#238636;--c-green-hover:#2ea043;--c-green-active:#1c6a2e;--c-red-hover:#da3633;--c-red-active:#8e1519;--c-back:#010409cc;--c-focus:#4493f8;';
   const CSS = [
     ':host{all:initial;' + LIGHT + '}',
     ':host-context(html[data-color-mode="dark"]){' + DARK + '}',
@@ -20,10 +20,14 @@
     '.body{padding:16px}.body p{margin:0 0 8px;overflow-wrap:anywhere}.body p:last-child{margin-bottom:0}',
     '.foot{display:flex;justify-content:flex-end;gap:8px;padding:16px;border-top:1px solid var(--borderColor-muted,var(--c-border))}',
     'button{appearance:none;min-height:32px;padding:0 12px;border:1px solid var(--button-default-borderColor-rest,var(--c-border));border-radius:6px;background:var(--button-default-bgColor-rest,var(--c-btn));color:var(--fgColor-default,var(--c-fg));font:inherit;font-weight:500;cursor:pointer}',
-    'button:hover{background:var(--button-default-bgColor-hover,var(--c-btn-hover))}',
+    'button:where(:not(:disabled)):hover{background:var(--button-default-bgColor-hover,var(--c-btn-hover))}',
+    'button:where(:not(:disabled)):active{background:var(--button-default-bgColor-active,var(--c-btn-active))}',
     'button.go{border-color:transparent;background:var(--button-primary-bgColor-rest,var(--c-green));color:#fff}',
-    'button.go:hover{background:var(--button-primary-bgColor-hover,var(--c-green-hover))}',
-    'button.go.danger,button.go.danger:hover{background:var(--button-danger-bgColor-hover,var(--c-red));color:#fff}',
+    'button.go:where(:not(:disabled)):hover{background:var(--button-primary-bgColor-hover,var(--c-green-hover))}',
+    'button.go:where(:not(:disabled)):active{background:var(--button-primary-bgColor-active,var(--c-green-active))}',
+    'button.go.danger{background:var(--bgColor-danger-emphasis,var(--c-red));color:#fff}',
+    'button.go.danger:where(:not(:disabled)):hover{background:var(--button-danger-bgColor-hover,var(--c-red-hover))}',
+    'button.go.danger:where(:not(:disabled)):active{background:var(--button-danger-bgColor-active,var(--c-red-active))}',
     'button:disabled{opacity:.6;cursor:default}',
     'button:focus-visible{outline:2px solid var(--focus-outlineColor,var(--c-focus));outline-offset:2px}'
   ].join('');
@@ -58,9 +62,9 @@
 
   function ask(given) {
     const options = {
-      title: String(given.title ?? 'Start an AI review of this pull request?'),
+      title: String(given.title ?? 'Run an AI review of this pull request?'),
       lines: (given.lines ?? []).map(String),
-      confirmLabel: String(given.confirmLabel ?? 'Review'),
+      confirmLabel: String(given.confirmLabel ?? 'Run AI review'),
       cancelLabel: String(given.cancelLabel ?? 'Cancel'),
       danger: given.danger === true,
       run: typeof given.run === 'function' ? given.run : null

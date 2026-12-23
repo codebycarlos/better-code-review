@@ -3,11 +3,11 @@
 (function (PRR) {
   'use strict';
   const T = (PRR.anchors.tabs = { version: '1' });
-  // Tries each candidate in order. elements: the first that finds anything. by: its selector. fallback: the other selectors that also find something.
+  // Tries each candidate in order. elements: the first that finds anything. by: its selector.
   const scan = (list) => {
     const tried = list.map(([by, fn]) => { let nodes = []; try { nodes = Array.from(fn()); } catch (e) { /* a bad selector finds nothing */ } return { by, nodes }; });
     const hit = tried.find((t) => t.nodes.length);
-    return { elements: hit ? hit.nodes : [], by: hit ? hit.by : '', fallback: tried.filter((t) => t !== hit && t.nodes.length).map((t) => t.by), tried: tried.map((t) => ({ by: t.by, count: t.nodes.length })) };
+    return { elements: hit ? hit.nodes : [], by: hit ? hit.by : '', tried: tried.map((t) => ({ by: t.by, count: t.nodes.length })) };
   };
 
   const hrefOf = (a) => (a.getAttribute('href') || '').split(/[?#]/)[0];
@@ -26,16 +26,6 @@
     ['nav, ul (any, with links to /commits and /files)', strips('nav, ul')]
   ];
   T.find = () => scan(T.candidates);
-  // The element after the strip's container, which the page diagnostics outline.
-  const endsItsParent = (box) => (box.nextElementSibling ? false : box.parentElement !== null);
-  T.content = (strip) => {
-    let box = strip;
-    while (box) {
-      if (!endsItsParent(box)) break;
-      box = box.parentElement;
-    }
-    return box ? box.nextElementSibling : null;
-  };
 
   // The strip's links in page order, the Conversation one and the one GitHub marks as the current page.
   T.links = (strip) => (strip ? Array.from(strip.querySelectorAll('a[href]')) : []);

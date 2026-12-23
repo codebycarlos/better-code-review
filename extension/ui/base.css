@@ -22,6 +22,12 @@
   --prr-danger-solid: #cf222e;
   --prr-btn-bg: #f6f8fa;
   --prr-btn-hover: #eff2f5;
+  --prr-btn-active: #e6eaef;
+  --prr-success-hover: #1c8139;
+  --prr-success-active: #197935;
+  --prr-danger-hover: #a40e26;
+  --prr-danger-active: #8b0820;
+  --prr-press: #818b9833;
   --prr-on-solid: #ffffff;
   --prr-switch-off: #6e7681;
   --prr-switch-off-edge: #59636e;
@@ -52,6 +58,11 @@
     --prr-danger-solid: #da3633;
     --prr-btn-bg: #212830;
     --prr-btn-hover: #262c36;
+    --prr-btn-active: #2a313c;
+    --prr-success-hover: #29903b;
+    --prr-success-active: #1c6a2e;
+    --prr-danger-hover: #b62324;
+    --prr-danger-active: #8e1519;
     --prr-switch-off-edge: #9198a1;
     --prr-focus: #4493f8;
   }
@@ -67,15 +78,18 @@ code, pre { font-family: var(--prr-mono); }
 .prrui-btn {
   appearance: none; display: inline-flex; align-items: center; justify-content: center; min-height: 28px; padding: 3px 12px;
   font: inherit; font-size: 12px; font-weight: 500; line-height: 20px; white-space: nowrap; cursor: pointer;
-  color: var(--prr-fg); background: var(--prr-btn-bg); border: 1px solid var(--prr-border); border-radius: var(--prr-radius);
+  color: var(--fgColor-default, var(--prr-fg)); background: var(--button-default-bgColor-rest, var(--prr-btn-bg)); border: 1px solid var(--button-default-borderColor-rest, var(--prr-border)); border-radius: var(--prr-radius);
 }
-.prrui-btn:hover { background: var(--prr-btn-hover); }
+.prrui-btn:where(:not(:disabled, [aria-disabled="true"])):hover { background: var(--button-default-bgColor-hover, var(--prr-btn-hover)); }
+.prrui-btn:where(:not(:disabled, [aria-disabled="true"])):active { background: var(--button-default-bgColor-active, var(--prr-btn-active)); }
 .prrui-btn[disabled], .prrui-btn[aria-disabled="true"] { opacity: .6; cursor: default; }
-.prrui-btn[data-kind="primary"] { color: var(--prr-on-solid); background: var(--prr-success-solid); border-color: transparent; }
-.prrui-btn[data-kind="primary"]:hover { filter: brightness(1.08); }
-.prrui-btn[data-kind="danger"] { color: var(--prr-danger); }
-.prrui-btn[data-kind="danger-solid"] { color: var(--prr-on-solid); background: var(--prr-danger-solid); border-color: transparent; }
-.prrui-btn[data-kind="danger-solid"]:hover { filter: brightness(1.08); }
+.prrui-btn[data-kind="primary"] { color: var(--prr-on-solid); background: var(--button-primary-bgColor-rest, var(--prr-success-solid)); border-color: transparent; }
+.prrui-btn[data-kind="primary"]:where(:not(:disabled, [aria-disabled="true"])):hover { background: var(--button-primary-bgColor-hover, var(--prr-success-hover)); }
+.prrui-btn[data-kind="primary"]:where(:not(:disabled, [aria-disabled="true"])):active { background: var(--button-primary-bgColor-active, var(--prr-success-active)); }
+.prrui-btn[data-kind="danger"] { color: var(--fgColor-danger, var(--prr-danger)); }
+.prrui-btn[data-kind="danger-solid"] { color: var(--prr-on-solid); background: var(--bgColor-danger-emphasis, var(--prr-danger-solid)); border-color: transparent; }
+.prrui-btn[data-kind="danger-solid"]:where(:not(:disabled, [aria-disabled="true"])):hover { background: var(--button-danger-bgColor-hover, var(--prr-danger-hover)); }
+.prrui-btn[data-kind="danger-solid"]:where(:not(:disabled, [aria-disabled="true"])):active { background: var(--button-danger-bgColor-active, var(--prr-danger-active)); }
 
 /* The on/off switch of every extension page: a <button role="switch" aria-checked> that holds a track and a knob.
    A small pill in GitHub's colours: green when on, grey when off, a white round knob that sits right when on.
@@ -97,6 +111,8 @@ code, pre { font-family: var(--prr-mono); }
   background: var(--bgColor-success-emphasis, var(--prr-success-solid)); border-color: var(--bgColor-success-emphasis, var(--prr-success-solid));
 }
 .prrui-switch[aria-checked="true"] .prrui-switch-knob { transform: translateX(16px); }
+.prrui-switch:where(:not(:disabled)):hover .prrui-switch-track { filter: brightness(1.12); }
+.prrui-switch:where(:not(:disabled)):active .prrui-switch-track { filter: brightness(.88); }
 .prrui-switch[disabled] { opacity: .6; cursor: default; }
 
 .prrui-pill {

@@ -140,7 +140,7 @@ test('Set status saves, shows the count, and Copy prompt puts the text on the cl
     assert.match(await page.locator('.prr-strip p').textContent(), /1 of 1 marked/);
     await page.locator('[data-prr-block] button', { hasText: 'Copy prompt' }).first().click();
     await page.locator('.prr-menu:popover-open [role="menuitem"]', { hasText: 'Check this comment' }).click();
-    await page.waitForTimeout(400);
+    await page.waitForFunction(async () => (await navigator.clipboard.readText()).startsWith('Check whether'));
     assert.match(await page.evaluate(() => navigator.clipboard.readText()), /^Check whether this review comment on acme\/widgets #42 is right\./);
   });
 });
@@ -156,6 +156,20 @@ const secrets = async (list) => {
   const comment = self.PRR.block.onPage()[0].container;
   self.PRR.actions.items(self.PRR.block.hit(comment)).find((item) => item.key === 'note').run();
 };
+
+test('a finding of another review is not read as this comment\u2019s convention', { skip: S.skip }, async () => {
+  await withPage(await launch(), 'classic-files-pending.html', '/files', async (page, rows) => {
+    await page.evaluate(async (list) => {
+      Object.assign(list[0], { review: 'old-deleted', finding: 'f1' });
+      window.fake.review = { ok: true, review: { key: 'k1' }, findings: [{ id: 'f1', rule_title: 'Another title', convention_text: 'Another convention' }] };
+      window.fake.rows = list;
+      self.PRR.block.reset();
+      await self.PRR.block.apply(self.PRR.anchors.pageContext());
+    }, rows);
+    await page.locator('[data-prr-block] button', { hasText: 'Set status' }).first().waitFor();
+    assert.strictEqual(await page.locator('.prr-convention').count(), 0);
+  });
+});
 
 test('as shipped, a script of the page finds no private note and no convention text', { skip: S.skip }, async () => {
   await withPage(await launch(), 'classic-files-pending.html', '/files', async (page, rows) => {
@@ -220,6 +234,23 @@ test('Run AI review asks first, and Cancel starts nothing', { skip: S.skip }, as
   });
 });
 
+test('Run AI review from Actions warns on a merged pull request and shows the helper message', { skip: S.skip }, async () => {
+  await onFiles(async (page) => {
+    await hear(page, { ok: true, started: false, reason: 'github', message: 'GitHub could not be read. Try again.' });
+    await page.evaluate(() => {
+      const before = window.chrome.runtime.sendMessage;
+      window.chrome.runtime.sendMessage = async (m) => (m.op === 'pr_comments' ? { ok: true, viewer: 'me', author: 'me', state: 'merged', comments: [], data: {}, commands: 'ok' } : before(m));
+    });
+    await page.evaluate(() => self.PRR.block.refresh());
+    await choose(page, 'Run AI review');
+    const host = page.locator('[data-prr-confirm]');
+    await host.waitFor({ state: 'attached' });
+    assert.match(await host.getAttribute('data-prr-dialog'), /^Run an AI review of this pull request\? \|.*This pull request is merged\./);
+    await confirmIt(page);
+    await said(page).getByText('GitHub could not be read. Try again.').waitFor();
+  });
+});
+
 test('a review that did not start says why in words, never the reason code', { skip: S.skip }, async () => {
   await onFiles(async (page) => {
     await hear(page, { ok: true, started: false, reason: 'some-code' });
@@ -237,7 +268,7 @@ test('delete: only the counted ids go, the result says to reload, and focus land
     await confirmIt(page);
     await said(page).getByText('1 deleted. Reload the page to see it on GitHub.').waitFor();
     assert.deepStrictEqual(await page.evaluate(() => window.fake.deletes), [want]);
-    await page.waitForTimeout(400);
+    await page.waitForFunction('(' + focused + ')() === "Actions"');
     assert.strictEqual(await page.evaluate(focused), 'Actions');
   });
 });

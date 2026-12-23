@@ -1,5 +1,5 @@
 // The private note on a comment, in a box like GitHub's own without the formatting bar.
-// build({ text, error }, { save(text) -> true | false, close() })
+// build({ text, error }, { save(text) -> true | false | the words to show, close() })
 (function (root) {
   'use strict';
   const UI = (root.PRRUI = root.PRRUI || {});
@@ -13,7 +13,7 @@
     const field = editor.field;
 
     const failed = el('div', {});
-    const fail = () => failed.replaceChildren(UI.notice.build({ text: UI.notice.WORDS.note }).root);
+    const fail = (words) => failed.replaceChildren(UI.notice.build({ text: words || UI.notice.WORDS.note }).root);
     const close = el('button', { type: 'button', class: 'prr-button prr-button-icon prr-button-quiet', 'aria-label': 'Close private note' }, icon('x'));
     const cancel = el('button', { type: 'button', class: 'prr-button' }, 'Cancel');
     const save = el('button', { type: 'button', class: 'prr-button prr-button-primary' }, 'Save note');
@@ -22,7 +22,7 @@
     save.addEventListener('click', async () => {
       failed.replaceChildren();
       const done = await Promise.resolve(on.save(field.value)).catch(() => false);
-      if (!done) fail();
+      if (done !== true) fail(done);
     });
     if (data.error) fail();
 

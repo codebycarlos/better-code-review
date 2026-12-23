@@ -224,10 +224,16 @@
     return strip;
   }
 
+  let starting = false;
   async function tryAgain(ctx, box) {
-    const reply = await PRR.block.ask(PRR.contract.op.START_REVIEW, { owner: ctx.owner, repo: ctx.repo, pr: ctx.pr });
-    const words = reply.ok ? (reply.started ? 'AI review started.' : reply.message || 'The AI review did not start.') : self.PRRUI.errors.words(reply);
-    box.textContent = words;
+    if (starting) return;
+    starting = true;
+    const opener = box.getRootNode().activeElement;
+    const target = { owner: ctx.owner, repo: ctx.repo, pr: ctx.pr };
+    const info = await PRR.block.ask(PRR.contract.op.GITHUB_INFO, target);
+    const done = await self.PRRUI.startReview({ call: () => PRR.block.ask(PRR.contract.op.START_REVIEW, target), info, opener });
+    starting = false;
+    if (done) box.textContent = done.started ? 'AI review started.' : done.words;
   }
   async function fillTab(ctx, built, promise) {
     const data = await promise;

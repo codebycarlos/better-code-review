@@ -84,10 +84,11 @@
   function running(status) {
     const run = status.running;
     const written = run.message ? [clean(run.message, 200)] : [];
+    const control = run.can_stop === true ? CONTROLS.cancel : null;
     const saved = Math.round((Date.now() - run.quiet_seconds * 1000) / 60000) * 60000;
-    if (run.quiet_seconds >= QUIET_SECONDS) return base('reviewing', 'Still running', { reason: 'Last update at ' + clock(saved), control: CONTROLS.cancel, written });
+    if (run.quiet_seconds >= QUIET_SECONDS) return base('reviewing', 'Still running', { reason: 'Last update at ' + clock(saved), control, written });
     const count = Number.isInteger(run.done) && Number.isInteger(run.of) && !str(run.stage).includes(run.done + ' of ' + run.of) ? ', ' + run.done + ' of ' + run.of : '';
-    return base('reviewing', 'Reviewing… ' + clean(run.stage, 80) + count, { control: CONTROLS.cancel, written });
+    return base('reviewing', 'Reviewing… ' + clean(run.stage, 80) + count, { control, written });
   }
 
   function isStale(review, head) {
@@ -179,7 +180,7 @@
     }
     let view;
     if (status.running) view = running(status);
-    else if (input.started) view = base('reviewing', 'Reviewing… starting', { control: CONTROLS.cancel });
+    else if (input.started) view = base('reviewing', 'Reviewing… starting');
     else view = ended(status, info, input);
     // A finished review can be read whatever happened since.
     view.read = Boolean(status.review);
@@ -215,6 +216,20 @@
     return lines;
   }
 
+  // The one way the Reviewers row, the Actions menu and the Checks tab start an AI review. null when the answer is no.
+  async function start({ call, info, view, opener, ask = true, words, going }) {
+    if (ask) {
+      const lines = confirmLines({ info }, view);
+      if (!(await UI.confirm.ask({ title: 'Run an AI review of this pull request?', lines, confirmLabel: 'Run AI review', opener }))) return null;
+    }
+    if (going) going();
+    const reply = await call();
+    if (!reply.ok) return { started: false, words: (words ?? UI.errors.words)(reply) };
+    if (reply.started) return { started: true };
+    return { started: false, words: (reply.message ? clean(reply.message, 300) : REFUSED[reply.reason]) || 'The AI review did not start.' };
+  }
+
   UI.reviewerRefused = REFUSED;
+  UI.startReview = start;
   UI.reviewerState = { compute, confirmLines, findings: CONTROLS.findings, mount() { return { update() {}, destroy() {} }; } };
 })(self);
