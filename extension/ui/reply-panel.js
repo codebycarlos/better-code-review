@@ -31,7 +31,10 @@
     return line;
   }
 
-  // {running, text, ai: {view, proof, unchanged, why} | null, problem, sending, sent: {message, url} | null, canDraft}
+  // `code` between backticks is drawn as code
+  const coded = (text) => text.split(/`([^`\n]+)`/).map((piece, i) => (i % 2 ? el('code', {}, piece) : piece));
+
+  // {running, text, ai: {view, proof, unchanged, why, note} | null, problem, sending, sent: {message, url} | null, canDraft}
   function draft(state, on) {
     const titleId = id('prr-reply'), noteId = id('prr-reply');
     const box = el('div', { class: 'prr-note prr-ai prr-reply', role: 'group', 'aria-labelledby': titleId });
@@ -49,7 +52,8 @@
     }
     if (state.ai) {
       box.append(proofLine(state.ai));
-      if (state.ai.why) box.append(el('p', { class: 'prr-muted' }, state.ai.why));
+      if (state.ai.why) box.append(el('p', { class: 'prr-muted' }, ...coded(state.ai.why)));
+      if (state.ai.note && state.ai.note !== state.ai.why) box.append(el('p', { class: 'prr-muted' }, ...coded('Note from AI: ' + state.ai.note)));
     }
     if (state.problem) box.append(problem(state.problem));
     const area = UI.textbox.build({ labelledby: titleId, describedby: noteId, placeholder: 'Write your reply', value: state.text || '' });
@@ -78,7 +82,7 @@
       const known = ANSWERS[a.answer];
       const says = a.old ? 'AI said: ' : 'AI says: ';
       const words = known ? says + known[0] + (known[1] ? ' at ' + a.sha.slice(0, 7) : '') + '.' : 'AI could not tell.';
-      box.append(el('p', { class: a.old ? 'prr-muted' : null }, words, a.why ? ' ' + a.why : '', a.old ? ' Commits were pushed since this check.' : ''));
+      box.append(el('p', { class: a.old ? 'prr-muted' : null }, words, ...coded(a.why ? ' ' + a.why : ''), a.old ? ' Commits were pushed since this check.' : ''));
     }
     if (state.problem) box.append(problem(state.problem));
     if (!state.running && (a || state.unchanged)) box.append(el('p', { class: 'prr-muted prr-help' }, 'Only you see this. Your status does not change.'));

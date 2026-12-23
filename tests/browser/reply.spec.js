@@ -31,6 +31,14 @@ it('a draft waits in an editable box with its proof, and nothing is sent by draf
   assert.strictEqual((await sends(page)).length, 0);
 });
 
+it('the note from the AI is shown beside the draft, with its code drawn as code', {}, async (page) => {
+  await A.arrange(page, 'waiting');
+  await draft(page, { view: 'disagrees', state: 'answered', reply: 'The early return covers it.', proof: [], note: 'Your call if `total` should throw instead.' });
+  assert.match(await panel(page).textContent(), /Note from AI: Your call if total should throw instead\./);
+  assert.strictEqual(await panel(page).locator('p code').innerText(), 'total');
+  assert.strictEqual(await box(page).inputValue(), 'The early return covers it.');
+});
+
 it('a script click and a made-up event send nothing', {}, async (page) => {
   await A.arrange(page, 'waiting');
   await draft(page);

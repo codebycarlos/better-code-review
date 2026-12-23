@@ -26,7 +26,8 @@ const view = {
       { text: 'Old orders keep their price.', state: 'unsure', status: 'Not sure', change: 0, note: '' }
     ]
   },
-  outOfScope: [{ path: 'docs/cart.md', text: 'Adds a note to the documentation.' }],
+  outOfScope: [{ path: 'docs/cart.md', text: 'Adds a note to the documentation.' },
+    { path: 'src/cart/submit.ts', text: 'An empty cart is refused, the button text changes while the order is sent, and the order number is written to the log.' }],
   boxes: [
     { title: 'A missing item no longer breaks the total', before: 'The total failed with an error.', after: 'The item counts as zero.', files: [total], commits: [{ sha: 'a'.repeat(40), title: 'Guard the lookup' }] },
     { title: 'Orders over 50 get a discount', files: [], commits: [] }

@@ -1,0 +1,87 @@
+# Getting started
+
+## Before you start
+
+You need:
+
+- macOS or Linux
+- Google Chrome
+- Python 3
+- the [GitHub command line tool](https://cli.github.com), signed in. Run `gh auth login` once.
+
+An AI reviewer is optional. You can add one later.
+
+## Install
+
+1. Get the code and run the installer:
+
+   ```sh
+   git clone https://github.com/codebycarlos/ai-pr-review-extension.git
+   cd ai-pr-review-extension
+   ./install
+   ```
+
+2. The first time, in a terminal, it asks which folder holds your copies of repositories. Press Enter for `~/Code`. An AI review uses this folder to find your clone.
+3. Open `chrome://extensions` and turn on **Developer mode**.
+4. Press **Load unpacked** and choose `~/Downloads/pr-review-extension`. The installer put the extension there. To use another folder, set `AI_PR_REVIEW_EXTENSION_DIR` before you install.
+5. Open a pull request on GitHub.
+
+### What the installer does
+
+The extension has two parts. One runs in Chrome. The other is a small **helper** on your computer, which saves your notes and talks to GitHub.
+
+The installer:
+
+- stops if an AI review is running
+- backs up your saved reviews and comments, and keeps the newest two backups
+- installs the helper, then checks that it answers
+- puts the extension files in place
+- adds the `ai-pr-review` command to `~/.local/bin`. It tells you if that folder is not on your `PATH`.
+
+You can run it again at any time.
+
+## Your first five minutes
+
+1. On a pull request, open **Files changed**.
+2. Write a comment and choose **Start a review**. The comment is now pending, so only you see it.
+3. Under your comment, find **Copy prompt** and **Set status**.
+4. Select the three dots on the comment. You can add a private note there.
+5. Submit your review with GitHub's own button when you are ready.
+
+Next, read [Checking comments](checking-comments.md). If the pull request is yours, read [Replying](replying.md).
+
+## Add an AI reviewer
+
+The buttons that need AI appear only when you have set up a command for them. Preferences shows how. See [Connect your own reviewer](connect-your-own-reviewer.md).
+
+## Update
+
+1. Get the new version and install it:
+
+   ```sh
+   git pull
+   ./install
+   ```
+
+2. Open `chrome://extensions` and press **Reload** on Review pull requests. Do not press Remove.
+3. Reload the GitHub pages you have open.
+
+## Go back to the version before
+
+```sh
+./install --rollback
+```
+
+Then press **Reload** on `chrome://extensions`. This works only if an earlier version was installed.
+
+## Uninstall
+
+```sh
+./install --uninstall
+```
+
+This removes the helper, the `ai-pr-review` command and the link between Chrome and the helper. It keeps your reviews and comments. Then remove the extension on `chrome://extensions`.
+
+## If something is wrong
+
+See [Troubleshooting](troubleshooting.md).

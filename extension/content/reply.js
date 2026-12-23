@@ -259,7 +259,7 @@
     state.running = false;
     if (!result.ok) { fail(node, state, { tone: 'error', text: result.reason }); return; }
     const touched = (facts.commits || []).some((c) => c.touches);
-    state.ai = { view: result.view, proof: result.proof, unchanged: !touched && !facts.history_changed, why: result.why };
+    state.ai = { view: result.view, proof: result.proof, unchanged: !touched && !facts.history_changed, why: result.why, note: result.note };
     state.last = { id: facts.last_id, body: facts.thread && facts.thread.length ? facts.thread[facts.thread.length - 1].body : null };
     setText(state, result.reply);
     if (result.reply) keep(node, state);

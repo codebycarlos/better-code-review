@@ -21,6 +21,7 @@
     'button{font-family:inherit;font-size:12px;font-weight:500;line-height:20px;color:var(--w-fg);background:var(--w-btn);border:1px solid var(--w-line);border-radius:6px;padding:3px 12px;cursor:pointer}',
     ':is(button,a,summary,.picture,.code):focus-visible{outline:2px solid var(--w-focus);outline-offset:-2px}',
     '.row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}',
+    '.scope{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:8px 0;border-top:1px solid var(--w-line)}.scope code{justify-self:start}.scope span{grid-column:1/-1}',
     'summary{display:flex;gap:10px;align-items:center;padding:10px 16px;cursor:pointer;list-style:none;background:var(--w-head)}summary::-webkit-details-marker{display:none}',
     'summary::before{content:"";flex:none;width:6px;height:6px;border:solid var(--w-muted);border-width:0 2px 2px 0;transform:rotate(-45deg)}details[open]>summary::before{transform:rotate(45deg)}',
     'details[open]>summary{border-bottom:1px solid var(--w-line)}',
@@ -160,7 +161,7 @@
     if (view.outOfScope.length) {
       main.append(el('h3', { class: 'sub' }, 'Potentially out of scope'), el('div', { class: 'body' },
         note('The ticket and the description do not mention these.'),
-        el('ul', {}, ...view.outOfScope.map((o) => el('li', { class: 'row' }, el('code', {}, o.path), el('span', {}, o.text), fileLink(state, o.path))))));
+        el('ul', {}, ...view.outOfScope.map((o) => el('li', { class: 'scope' }, el('code', {}, o.path), fileLink(state, o.path), el('span', {}, o.text))))));
     }
     return [main, ...view.boxes.map((one, i) => box(state, view, one, i))];
   }

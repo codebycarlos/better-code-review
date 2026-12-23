@@ -18,8 +18,9 @@ it('the AI\u2019s opinion is one line that changes no status and goes out of dat
   await A.arrange(page, 'posted');
   await check(page).click();
   await started(page);
-  await finish(page, 'job1', { answer: 'addressed', why: 'The guard now runs first.', quote: '+return item ? price : 0;' });
+  await finish(page, 'job1', { answer: 'addressed', why: 'The `guard` now runs first.', quote: '+return item ? price : 0;' });
   await page.getByText(/AI says: looks addressed at ccccccc\. The guard now runs first\./).waitFor();
+  assert.strictEqual(await page.locator('.prr-check code').innerText(), 'guard');
   assert.strictEqual(await page.evaluate(() => window.fake.data[window.fake.rows[0].node_id].status), undefined);
   assert.strictEqual(await page.evaluate(() => window.fake.sends.length + window.fake.updates.length), 0);
   await page.evaluate(() => { window.fake.since = { head: 'e'.repeat(40) }; });

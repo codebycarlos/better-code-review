@@ -94,7 +94,7 @@ button:focus-visible, .prr-textarea:focus-visible, .prr-input:focus-visible, .pr
 .prr-qa, .prr-fresh { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .prr-qa .prr-note-head { align-self: stretch; flex-wrap: nowrap; justify-content: space-between; }
 .prr-answer { white-space: pre-wrap; overflow-wrap: anywhere; }
-.prr-answer code { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; padding: 2px 4px; border-radius: 6px; background: var(--bgColor-neutral-muted, #818b981f); }
+.prr-answer code, .prr-reply p code, .prr-check code { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; padding: 2px 4px; border-radius: 6px; background: var(--bgColor-neutral-muted, #818b981f); }
 .prr-answer a { color: var(--fgColor-accent, #0969da); text-decoration: underline; }
 .prr-button[aria-disabled="true"] { opacity: 0.6; cursor: default; }
 .prr-menu-item[aria-disabled="true"], .prr-menu-item[aria-disabled="true"] .prr-menu-hint { color: var(--fgColor-disabled, #818b98); cursor: default; }
