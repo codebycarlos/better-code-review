@@ -1,5 +1,6 @@
 // The extension's own files, in the order a later manifest would load them.
 import '../extension/ui/kit.js';
+import '../extension/ui/markdown.js';
 import '../extension/ui/menu.js';
 import '../extension/ui/notice.js';
 import '../extension/ui/copy-prompt.js';
@@ -15,6 +16,7 @@ import '../extension/ui/ai-panel.js';
 import '../extension/ui/reply-panel.js';
 import '../extension/ui/checks-list.js';
 import '../extension/ui/styles.js';
+import '../extension/content/overlay.css';
 import '../stories/github.css';
 
 // stories draw the parts straight into the page, so they can be looked at and checked

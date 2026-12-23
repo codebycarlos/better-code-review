@@ -1,16 +1,14 @@
-// The toolbar popup: the on/off switch, one line saying what the state means, the side panel and the preferences page.
+// The toolbar popup: the on/off switch, what has to be put right if anything does, the side panel and the preferences page.
 (function () {
   'use strict';
   const S = self.PRR_SWITCH;
   const $ = (id) => document.getElementById(id);
   const button = $('switch'), status = $('status'), panel = $('open-panel'), preferences = $('preferences');
-  const WORDS = { on: 'On', off: 'Off: GitHub looks as it does without the extension' };
-  const buildFromInstall = String(chrome.runtime.getManifest().version_name ?? '');
-  $('build').textContent = 'Build ' + (/^[\w.+-]{1,40}$/.test(buildFromInstall) ? buildFromInstall : 'dev');
+  const OFF = 'Off: GitHub looks as it does without the extension';
 
   function show(on) {
     button.setAttribute('aria-checked', String(on));
-    status.textContent = on ? WORDS.on : WORDS.off;
+    status.textContent = on ? '' : OFF;
   }
   // a button, so Space and Enter press it; the service worker and every GitHub tab hear the change from storage
   button.addEventListener('click', () => {
@@ -21,29 +19,46 @@
   S.watch(show);
   S.ready.then(show);
 
-  // Asked once the popup is drawn. Only the two things a person has to put right are said, as the Reviewers row says them.
+  // Asked once the popup is drawn. Only what a person has to put right is said. When nothing can work, the buttons go.
   const C = self.PRR_CONTRACT;
-  const note = $('helper');
-  function say(...parts) {
-    note.replaceChildren(...parts);
-    note.hidden = false;
-  }
-  function missing() {
-    const code = document.createElement('code');
-    code.textContent = './install';
-    say('Run ', code, ' in the extension folder');
-  }
-  function answered(reply) {
-    const failed = chrome.runtime.lastError;
-    if (failed) {
-      if (/not found|forbidden/i.test(failed.message)) missing();
-      return;
-    }
-    const otherVersion = reply ? reply.v !== C.version : false;
-    if (otherVersion) say(C.protocolWords());
+  const code = (text) => {
+    const node = document.createElement('code');
+    node.textContent = text;
+    return node;
+  };
+  function say(blocked, ...parts) {
+    $('helper').replaceChildren(...parts);
+    $('problem').hidden = false;
+    $('actions').hidden = blocked;
   }
   // the switch works with no helper
-  try { chrome.runtime.sendNativeMessage(C.hostName, { v: C.version, op: C.op.HELLO, caller: 'extension' }, answered); } catch (e) { /* no native messaging here */ }
+  function ask(op, then) {
+    try {
+      chrome.runtime.sendNativeMessage(C.hostName, { v: C.version, op, caller: 'extension' }, (reply) => {
+        const failed = chrome.runtime.lastError;
+        if (failed) {
+          if (/not found|forbidden/i.test(failed.message)) say(true, 'The helper is not installed. Run ', code('./install'), ' in the extension folder.');
+        } else if (reply && reply.v !== C.version) {
+          say(true, C.protocolWords());
+        } else if (reply) {
+          then(reply);
+        }
+      });
+    } catch (e) { /* no native messaging here */ }
+  }
+  ask(C.op.HELLO, (hello) => {
+    if (!hello.ok) return;
+    const noReviewer = () => {
+      if (hello.commands === 'ok') return;
+      say(false, 'No AI reviewer is set up. Comments, statuses and notes work without one.');
+      $('how').hidden = false;
+    };
+    if (hello.tools && hello.tools.gh === false) return noReviewer();
+    ask('github_signed_in', (github) => {
+      if (github.signed_in === false) say(true, 'GitHub is not signed in on this computer. Run ', code('gh auth login'), '.');
+      else noReviewer();
+    });
+  });
 
   // the tab is read now: Chrome opens a side panel only straight from the click, with no wait in between
   let tabId = null;

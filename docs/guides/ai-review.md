@@ -1,19 +1,19 @@
 # AI review
 
-An AI review reads a pull request and can add comments to your **pending** review. Only you see them. You check, change or delete them, then you submit.
+An AI review reads a pull request and can add comments to your **pending** review. Nobody else sees them until you submit. You check, change or delete them first.
 
 The extension does not review code itself. It starts your AI reviewer and shows what the reviewer saved. First, [connect a reviewer](connect-your-own-reviewer.md).
 
 ## Start a review
 
-Open the pull request. Under **Reviewers**, find the AI review row and press **Review**. A box asks you to confirm. Press **Run AI review**.
+Open the pull request. Under **Reviewers**, find the AI review row and press **Run AI review**. A box asks you to confirm. Press **Run AI review** there too.
 
 - You need a clone of the repository on your computer. It is [found by itself](settings.md#code-folder).
 - Only one review of a pull request can run at a time. At most three reviews run at once.
 - An AI review never submits your review.
-- On a merged or closed pull request, the review adds no comments. You can read its findings.
+- On a merged or closed pull request, the review adds no comments. The **Checks** tab shows what it checked.
 
-You can also start one from **Actions**, with **Run AI review** or **Run AI review again**.
+You can also start one from **Actions**, with **Run AI review** or **Run AI review again**. The row has its own **Actions** button too, with what you can do with the last review.
 
 ![The Actions menu with Delete all AI comments and Run AI review again.](../images/actions-menu.png)
 
@@ -49,15 +49,15 @@ A review that runs for 45 minutes is stopped.
 
 ## Read the result
 
-![The AI review row after a review, with Read findings, 2 pending comments and Checked 12 conventions.](../images/review-row.png)
+![The AI review row after a review, with 2 pending comments and Checked 12 conventions.](../images/review-row.png)
 
-Pending comments are in **Files changed**. Press **Read findings** to see the text of the findings, including any that are not on GitHub.
+Pending comments are in **Files changed**. The **Checks** tab names each finding. If GitHub refused some comments, the row says how many, and its **Actions** button has **Copy comments not added**.
 
 A new review does not add a comment that is already on the pull request.
 
 ## See what was checked
 
-Open the **Checks** tab. Your reviewer says what it checked, what it did not check, and why. Select a line to see its comments. If the reviewer does not report its checks, this table is not shown.
+Open the **Checks** tab. Your reviewer says what it checked, what it did not check, and why. Lines that failed come first. The **Conventions** line opens to show each convention, broken ones first. A finding links to its comment. If the checks could not be read, press **Try again**.
 
 ![The AI review table on the Checks tab, with a row for each check.](../images/checks-list.png)
 
@@ -67,9 +67,9 @@ Open the **Checks** tab. Your reviewer says what it checked, what it did not che
 |---|---|
 | The review failed, or The AI review failed | Read the line under it. It comes from your reviewer or the helper. Then press **Try again** |
 | Reviewed, but not every check ran | Read the Checks tab. Run the review again if you need the missing check |
-| Some comments were added, but not all | Read the reason under it, then press **Read findings** |
+| 1 of 2 comments were added | Read the reason under it, then choose **Copy comments not added** |
 | The AI review finished, but saved no review | Press **Read the answer** to see what the reviewer printed. Press **Edit prompt** if the prompt did not ask for a review |
-| The AI review ended early | Press **Try again** |
+| Stopped, or Review cancelled | Press **Try again** |
 | No local copy of this repository was found. Clone it, or set your code folder in Preferences. | Clone it. If you have a clone already, set your [code folder](settings.md#code-folder) |
 | Three reviews are already running. Wait for one to finish. | Wait |
 | No AI reviewer is set up. See Preferences. | [Connect a reviewer](connect-your-own-reviewer.md) |

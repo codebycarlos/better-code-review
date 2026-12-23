@@ -41,6 +41,7 @@ None yet. Capture public pages only.
 | `react-changes.html` | synthetic | 20 Dec 2026 | `/owner/repo/pull/1/changes` | react | page kind, tabs, submit button, file headers, hunks, comments in the diff, pending comments, pending labels, comment header, comment pending label, tab links, selected tab, conversation tab, submit counter, file header path, file header hash, page layout |
 | `walkthrough-conversation.html` | synthetic | 20 Dec 2026 | `/owner/repo/pull/1` | classic | tabs, submit button, description, reviewers, tab links, selected tab, conversation tab, submit counter, page layout |
 | `files-host.py` | synthetic | 20 Dec 2026 | - | - | - |
+| `real-page.css` | synthetic | 23 Dec 2026 | - | - | - |
 
 ## Add a capture
 

@@ -2,7 +2,7 @@
 <!-- One review thread card of a pull request's Conversation tab with a pending comment, as read on a live page on 20 Dec 2026
      (signed in, read-only, GitHub's "Overview" preview off). This tab is still GitHub's classic markup: no React, no hashed
      class names. Tag names, nesting, class names, ids and attributes are GitHub's. Changed on purpose: the comment text, the
-     code, the author (reviewer), the file (the test review's packages/vite/src/node/plugins/asset.ts), the lines (27 to 30),
+     code, the author (reviewer), the file (the test review's packages/core/src/node/plugins/label.ts), the lines (27 to 30),
      the comment id (5000001) and the thread id; every link, image address and form value is dropped and every icon is an empty
      svg. Four parts are cut down to their outer element, marked data-fixture-cut: the minimise form, the edit form, the
      reactions and the reply box.
@@ -21,7 +21,7 @@
 <html lang="en" data-color-mode="light" data-light-theme="light" data-dark-theme="dark">
 <head>
   <meta charset="utf-8">
-  <title>Fix asset names by reviewer &middot; Pull Request #18185 &middot; vitejs/vite</title>
+  <title>Fix label names by reviewer &middot; Pull Request #128 &middot; acme/parcels</title>
   <style>
     body { margin: 24px; font: 14px/1.5 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
     .d-flex { display: flex; } .flex-items-center { align-items: center; } .flex-row-reverse { flex-direction: row-reverse; } .d-none { display: none; }
@@ -34,6 +34,16 @@
     .position-relative { position: relative; } .d-inline-block { display: inline-block; }
     tool-tip { display: none; }
   </style>
+<style>
+/* the classic comment header: a row reversed on the right, so the three dots are last on screen */
+.d-flex { display: flex; } .flex-row { flex-direction: row; } .flex-row-reverse { flex-direction: row-reverse; }
+.flex-items-center { align-items: center; } .flex-items-start { align-items: flex-start; } .flex-wrap { flex-wrap: wrap; }
+.flex-shrink-0 { flex-shrink: 0; } .gap-1 { gap: 4px; } .d-none { display: none; } h3 { margin: 0; font-size: 14px; }
+.avatar { width: 24px; height: 24px; }
+.Label { padding: 0 7px; border: 1px solid #9a6700; border-radius: 2em; font-size: 12px; line-height: 18px; }
+.review-comment { padding: 8px 0; }
+.js-comments-holder { border: 1px solid light-dark(#d1d9e0, #3d444d); border-radius: 6px; padding: 0 16px; }
+</style>
 </head>
 <body>
 <div class="gh-header-show"><div class="gh-header-actions"></div></div>
@@ -46,7 +56,7 @@
         </button>
         <tool-tip id="tooltip-0d21729f-125e-4b8f-80aa-e26fb0197eb8" for="icon-button-efb7dd2c-c0bd-4a3c-92d4-60356297f02a" popover="manual" data-direction="s" data-type="label" data-view-component="true" class="sr-only position-absolute" aria-hidden="true" role="tooltip">Comment thread</tool-tip>
         <span class="flex-auto flex-self-center d-flex flex-wrap flex-items-center">
-          <a href="#" class="text-mono text-small Link--primary wb-break-all mr-2">packages/vite/src/node/plugins/asset.ts</a>
+          <a href="#" class="text-mono text-small Link--primary wb-break-all mr-2">packages/core/src/node/plugins/label.ts</a>
         </span>
       </div>
       <div data-target="review-thread-collapsible.body">
@@ -141,7 +151,7 @@
               </div>
             </div>
             <div class="review-thread-reply border-bottom " data-fixture-cut="children dropped">
-              <textarea name="comment[body]" id="new_inline_comment_discussion_diff-91776e7c6039d23a070162f02a69cd46046a2095bd5ecb384ae9e27f2ea5288f_5000001_15" placeholder=" " data-required-trimmed="Text field is empty" class="js-comment-field js-paste-markdown js-task-list-field js-quick-submit FormControl-textarea CommentBox-input js-size-to-fit size-to-fit js-session-resumable js-saved-reply-shortcut-comment-field" data-target="copilot-mentions-hint.inputField" dir="auto" aria-describedby="placeholder_previewable-comment-form-component-a86ba3b5-e052-4e58-99ae-1a446b2f369c" required></textarea>
+              <textarea name="comment[body]" id="new_inline_comment_discussion_diff-5425817a36b73fa98942f56cff759b44d22262c1d2c1ee3ea740766fc0044d18_5000001_15" placeholder=" " data-required-trimmed="Text field is empty" class="js-comment-field js-paste-markdown js-task-list-field js-quick-submit FormControl-textarea CommentBox-input js-size-to-fit size-to-fit js-session-resumable js-saved-reply-shortcut-comment-field" data-target="copilot-mentions-hint.inputField" dir="auto" aria-describedby="placeholder_previewable-comment-form-component-a86ba3b5-e052-4e58-99ae-1a446b2f369c" required></textarea>
             </div>
           </div>
         </div>

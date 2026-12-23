@@ -1,14 +1,14 @@
 # Walkthrough
 
-A walkthrough explains a pull request before you read the code. Only you see it.
+A walkthrough explains a pull request before you read the code. It is for you: nothing is added to the pull request.
 
 It is part of the extension, so it works with or without an AI review. It needs an [`answer` command](connect-your-own-reviewer.md#6-turn-on-the-other-ai-buttons).
 
 ## Create one
 
-Press **Create walkthrough** under the description. Nothing runs until you press it. You can press **Cancel** while it is written.
+Open **Actions** and choose **Create walkthrough with AI**. Nothing runs until you do, and nothing is shown on the page before that. The walkthrough then appears under the description. You can press **Cancel** while it is written. **Actions** also has **Go to walkthrough**.
 
-It is kept on your computer. When the author pushes again, you still see it, with the number of new commits. Press **Update** to make a new one.
+It is kept on your computer. The heading says which commit it was written for, and you can fold it. When the author pushes again, you still see it, with the number of new commits. Press **Update** to make a new one.
 
 ## What is in it
 

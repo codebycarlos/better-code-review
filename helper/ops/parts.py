@@ -12,8 +12,9 @@ from ops import HostError, SHA, read_report, review_id_of, review_path
 from ops.reviews import page_bytes
 
 CALLERS = {"get_part": ("github", "extension")}
-PARTS = ("tab",)
+PARTS = ("tab", "conventions")
 LISTS = 60                                          # most entries of any short list
+CONVENTIONS = 1000
 
 
 def allowed(msg, op):
@@ -48,16 +49,58 @@ def mapping(value):
     return value if isinstance(value, dict) else {}
 
 
-def tab_part(report):
-    """What the Checks tab draws: the review file's own checks, conventions and files, names as the reviewer wrote them."""
+def findings_of(shared):
+    """Each finding by its id: what a list on the page needs to name it and to find its comment."""
+    return {str(f.get("id")): {"id": str(f.get("id"))[:120], "title": text(f.get("title") or f.get("path"), 200) or "Comment",
+                               "path": text(f.get("path"), 300), "line": whole(f.get("line"))}
+            for f in dicts(shared.get("findings"))}
+
+
+def check_row(name, state, note, found):
+    """One check. The names are cut to a length; `ids` holds every finding, so the page can count its comments."""
+    return {"name": name, "state": state, "note": note, "found_count": len(found), "ids": [f["id"] for f in found][:CONVENTIONS],
+            "findings": found[:LISTS]}
+
+
+def conventions_part(report):
+    """Each convention the reviewer listed, its findings named by their titles."""
     shared = mapping(report.get("shared"))
-    titles = {str(f.get("id")): text(f.get("title") or f.get("path"), 200) or "Comment" for f in dicts(shared.get("findings"))}
-    checks = [{"name": text(c.get("name"), 60), "state": text(c.get("state"), 10), "note": text(c.get("note"), 300),
-               "titles": [titles[i] for i in strings(c.get("findings")) if i in titles][:LISTS]} for c in dicts(shared.get("checks"))]
+    found = findings_of(shared)
+    rows = [{"title": text(c.get("title"), 200), "state": text(c.get("state"), 20), "section": text(c.get("section"), 100),
+             "text": text(c.get("text"), 4000), "findings": [{"id": found[i]["id"], "title": found[i]["title"]} for i in strings(c.get("findings")) if i in found][:LISTS]}
+            for c in dicts(mapping(shared.get("conventions")).get("list"))[:CONVENTIONS]]
+    return {}, "conventions", rows
+
+
+def ticket_of(shared):
+    ticket = mapping(shared.get("ticket"))
+    if ticket.get("state") != "read":
+        return None
+    return {"points": [{"text": text(p.get("text"), 500), "state": text(p.get("state"), 10), "note": text(p.get("note"), 300)}
+                       for p in dicts(ticket.get("points"))][:LISTS]}
+
+
+def tab_part(report):
+    """What the Checks tab draws: the review file's own checks, conventions, ticket and files, names as the reviewer wrote them.
+    Findings that no check lists get a last row of their own."""
+    shared = mapping(report.get("shared"))
+    found = findings_of(shared)
+    listed = set()
+    checks = []
+    for c in dicts(shared.get("checks")):
+        ids = [i for i in dict.fromkeys(strings(c.get("findings"))) if i in found]
+        listed.update(ids)
+        checks.append(check_row(text(c.get("name"), 60), text(c.get("state"), 10), text(c.get("note"), 300), [found[i] for i in ids]))
+    other = [f for key, f in found.items() if key not in listed]
+    if checks and other:
+        checks.append(check_row("Other comments", "ran", "", other))
     conventions, files = mapping(shared.get("conventions")), mapping(shared.get("files"))
-    head = {"conventions": {"state": text(conventions.get("state"), 20), "note": text(conventions.get("note"), 300)} if conventions else None,
-            "files": {"total": whole(files.get("total")),
-                      "not_read": [{"path": text(f.get("path"), 300)} for f in dicts(files.get("not_read"))][:LISTS]}}
+    not_read = dicts(files.get("not_read"))
+    head = {"conventions": {"state": text(conventions.get("state"), 20), "note": text(conventions.get("note"), 300),
+                            "count": whole(conventions.get("count"))} if conventions else None,
+            "files": {"total": whole(files.get("total")), "not_read_count": len(not_read),
+                      "not_read": [{"path": text(f.get("path"), 300), "why": text(f.get("why"), 100)} for f in not_read][:LISTS]},
+            "ticket": ticket_of(shared), "created_at": text(shared.get("created_at"), 40)}
     return head, "checks", checks
 
 
@@ -95,7 +138,7 @@ def get_part(msg):
     offset = offset_of(msg)
     path = review_path(msg.get("review_id"))
     report = read_report(path)
-    head, rows_key, rows = tab_part(report)
+    head, rows_key, rows = (tab_part if part == "tab" else conventions_part)(report)
     if offset > len(rows):
         raise HostError("bad-message", "offset is past the last row")
     room = page_bytes() - (len(json.dumps(head)) if offset == 0 else 0) - 2000

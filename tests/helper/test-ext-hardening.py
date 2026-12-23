@@ -20,7 +20,7 @@ HERE = Path(__file__).resolve().parent
 PLUGIN = HERE.parent.parent
 SCRIPTS = PLUGIN / "helper"
 FIXTURE = HERE.parent / "fixtures" / "extension" / "runs"
-REVIEW = "vite-18185-review"
+REVIEW = "parcels-128-review"
 HOST = SCRIPTS / "host.py"
 sys.path.insert(0, str(SCRIPTS))
 sys.path.insert(0, str(HERE))
@@ -129,7 +129,7 @@ class TestBadInputIsRefusedCalmly(Sandbox):
         for review_id in TRAVERSAL + ["evil-link", "evil-file"]:
             for name in REVIEW_OPS:
                 reply = self.ask(name, review_id=review_id, finding_id="f1", finding_ids=["f1"], kind="fix", confirmed=True, path="a.ts", line=1, part="checks",
-                                 owner="vitejs", repo="vite", pr="18185")
+                                 owner="acme", repo="parcels", pr="128")
                 if name == "review_status":         # the review is optional for these: a bad id is ignored, never opened
                     continue
                 self.assertFalse(reply["ok"], "%s accepted review_id %r" % (name, review_id))
@@ -141,7 +141,7 @@ class TestBadInputIsRefusedCalmly(Sandbox):
         outside.mkdir()
         (self.runs / "evil-link").symlink_to(outside)
         os.mkdir(self.runs / "bad name")
-        ids = [r["id"] for r in self.ask("list_reviews", owner="vitejs", repo="vite", pr="18185")["reviews"]]
+        ids = [r["id"] for r in self.ask("list_reviews", owner="acme", repo="parcels", pr="128")["reviews"]]
         self.assertNotIn("evil-link", ids)
         self.assertNotIn("bad name", ids)
 
@@ -151,13 +151,13 @@ class TestBadInputIsRefusedCalmly(Sandbox):
         return home
 
     def test_the_editor_opens_only_files_inside_the_checkout(self):
-        checkout = self.put_review() / "Code" / "vite"
+        checkout = self.put_review() / "Code" / "parcels"
         (checkout / "src").mkdir(parents=True)
         (checkout / "src" / "a.ts").write_text("x")
         real = subprocess.run
         env = dict(os.environ, GIT_CONFIG_GLOBAL="/dev/null", GIT_CONFIG_SYSTEM="/dev/null")
         with mock.patch.object(subprocess, "Popen", self.popen):
-            for args in (["init", "-q"], ["remote", "add", "origin", "git@github.com:vitejs/vite.git"]):
+            for args in (["init", "-q"], ["remote", "add", "origin", "git@github.com:acme/parcels.git"]):
                 real(["git", "-C", str(checkout)] + args, check=True, capture_output=True, env=env)
         secret = self.runs.parent / "secret.txt"
         secret.write_text("s")

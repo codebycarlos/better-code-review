@@ -42,7 +42,7 @@ You can run it again at any time.
 ## Your first five minutes
 
 1. On a pull request, open **Files changed**.
-2. Write a comment and choose **Start a review**. The comment is now pending, so only you see it.
+2. Write a comment and choose **Start a review**. The comment is now pending, so nobody else sees it.
 3. Under your comment, find **Copy prompt** and **Set status**.
 4. Select the three dots on the comment. You can add a private note there.
 5. Submit your review with GitHub's own button when you are ready.

@@ -8,7 +8,7 @@
   const A = PRR.anchors, K = A.checks;
   const HASH = '#ai-review';
   const PART_MESSAGE = 'review.part';
-  const PARTS = ['tab'];
+  const PARTS = ['tab', 'conventions'];
   const MAX_PAGES = 200;
   const html = document.documentElement;
   const OURS = 'data-prr-checks';
@@ -22,16 +22,19 @@
   const DOC_CSS = '[data-prr-checks="group"] summary:focus-visible,[data-prr-checks="row"]:focus-visible{outline:2px solid var(--focus-outlineColor,#0969da);outline-offset:-2px}'
     + '[data-prr-checks="group"] svg.prr-checks-icon{fill:currentColor}';
   const LIGHT = '--c-fg:var(--fgColor-default,#1f2328);--c-muted:var(--fgColor-muted,#59636e);--c-bg:var(--bgColor-default,#fff);--c-line:var(--borderColor-default,#d1d9e0);'
-    + '--c-attn:var(--fgColor-attention,#9a6700);--c-attnbg:var(--bgColor-attention-muted,#fff8c5);--c-attnline:var(--borderColor-attention-muted,#d4a72c66);--c-link:var(--fgColor-accent,#0969da)';
+    + '--c-attn:var(--fgColor-attention,#9a6700);--c-attnbg:var(--bgColor-attention-muted,#fff8c5);--c-attnline:var(--borderColor-attention-muted,#d4a72c66);--c-link:var(--fgColor-accent,#0969da);--c-ok:var(--fgColor-success,#1a7f37);--c-bad:var(--fgColor-danger,#d1242f);--c-subtle:#f6f8fa';
   const DARK = '--c-fg:var(--fgColor-default,#f0f6fc);--c-muted:var(--fgColor-muted,#9198a1);--c-bg:var(--bgColor-default,#0d1117);--c-line:var(--borderColor-default,#3d444d);'
-    + '--c-attn:var(--fgColor-attention,#d29922);--c-attnbg:var(--bgColor-attention-muted,#bb800926);--c-attnline:var(--borderColor-attention-muted,#bb800966);--c-link:var(--fgColor-accent,#4493f8)';
-  const PANE_CSS = ':host{display:block}.wrap{' + LIGHT + ';color:var(--c-fg);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif;overflow-wrap:anywhere;padding:16px 24px}'
+    + '--c-attn:var(--fgColor-attention,#d29922);--c-attnbg:var(--bgColor-attention-muted,#bb800926);--c-attnline:var(--borderColor-attention-muted,#bb800966);--c-link:var(--fgColor-accent,#4493f8);--c-ok:var(--fgColor-success,#3fb950);--c-bad:var(--fgColor-danger,#f85149);--c-subtle:#151b23';
+  const PANE_CSS = ':host{display:block}.wrap{' + LIGHT + ';color:var(--c-fg);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif;overflow-wrap:break-word;padding:16px}'
     + '@media (prefers-color-scheme:dark){.wrap{' + DARK + '}}:host-context([data-color-mode=dark]) .wrap{' + DARK + '}:host-context([data-color-mode=light]) .wrap{' + LIGHT + '}'
     + '.wrap *{box-sizing:border-box}h1{margin:0;font-size:16px;font-weight:600;line-height:1.5}.status{margin:2px 0 0;font-size:12px;color:var(--c-muted)}'
+    + '.newer{margin:8px 0 0;font-size:12px;color:var(--c-muted)}.newer:empty{margin:0}.failed{margin:16px 0 0}'
     + 'code{font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--bgColor-neutral-muted,#818b981f);padding:.2em .4em;border-radius:6px}'
     + '.warn{display:flex;gap:8px;align-items:flex-start;margin:16px 0 0;padding:8px 16px;color:var(--c-fg);background:var(--c-attnbg);border:1px solid var(--c-attnline);border-radius:6px}.warn svg{flex:none;margin-top:3px;fill:var(--c-attn)}'
     + '.muted{color:var(--c-muted)}.more{margin:16px 0 0}.more a{color:var(--c-link)}a:focus-visible,input:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--focus-outlineColor,#0969da);outline-offset:2px}';
 
+  const POLL_MS = 10000;
+  let shownPane = null, polling = 0, refreshing = false;
   let key = '', review = null, loading = null, failedAt = 0, running = false, again = false, bare = false;
   const taken = [];
   let group = null, host = null, shown = '', parts = new Map(), partsFor = '';
@@ -100,7 +103,9 @@
   }
   function partsOf(reviewId) {
     if (partsFor !== reviewId) { parts = new Map(); partsFor = reviewId; }
-    PARTS.forEach((name) => { if (!parts.has(name)) parts.set(name, readPart(reviewId, name)); });
+    const held = parts;
+    // a failed read is not kept, so the next look asks again
+    PARTS.forEach((name) => { if (!held.has(name)) held.set(name, readPart(reviewId, name).then((data) => { if (!data) held.delete(name); return data; })); });
     return parts;
   }
 
@@ -178,6 +183,37 @@
 
   function stopKeys(node) { ['keydown', 'keyup', 'keypress'].forEach((type) => node.addEventListener(type, (e) => e.stopPropagation())); }
 
+  // "today", "yesterday", "3 days ago", or the date when it is older
+  function when(stamp) {
+    const then = new Date(stamp);
+    if (!stamp || Number.isNaN(then.getTime())) return '';
+    const midnight = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const days = Math.round((midnight(new Date()) - midnight(then)) / 86400000);
+    if (days <= 0) return 'today';
+    if (days === 1) return 'yesterday';
+    return days <= 30 ? days + ' days ago' : 'on ' + then.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  }
+  const createdOf = (data, tab) => (tab && tab.created_at) || (data.review && data.review.created_at) || '';
+  function reviewedAt(node, head, created) {
+    const age = when(created);
+    node.appendChild(document.createTextNode('Reviewed ' + (age ? age + ' ' : '') + 'at '));
+    node.appendChild(PRR.el('code', '', short(head)));
+  }
+
+  // "Changes requested. 15 comments. Reviewed 2 days ago at 1234567". A stale review names its commit in the warning.
+  function sayStatus(view, data) {
+    const { status, tab, map } = view;
+    const ids = new Set(), checks = (tab && tab.checks) || [];
+    checks.forEach((c) => (c.ids || []).forEach((id) => ids.add(id)));
+    status.textContent = (PHRASE[decisionOf(data)] || 'Reviewed') + '. ';
+    if (ids.size) status.appendChild(document.createTextNode(self.PRRUI.checksList.countWords(Array.from(ids), ids.size, map) + '. '));
+    if (!data.stale) reviewedAt(status, headOf(data), createdOf(data, tab));
+  }
+  function sayWarning(view, data) {
+    view.warn.textContent = '';
+    if (data.stale) view.warn.appendChild(warning(headOf(data), createdOf(data, view.tab)));
+  }
+
   function buildPane(ctx, data) {
     const node = PRR.el('div', '');
     node.setAttribute(OURS, 'pane');
@@ -185,38 +221,33 @@
     stopKeys(node);
     // closed: the pane holds review text that is not posted yet, and a script of the page must not read it
     const root = node.attachShadow({ mode: PRR.config.shadowMode });
-    root.appendChild(PRR.el('style', '', PANE_CSS + self.PRRUI.checksList.CSS));
+    root.appendChild(PRR.el('style', '', PANE_CSS + self.PRRUI.checksList.CSS + (self.PRRUI.markdownStyles || '')));
     const wrap = PRR.el('div', 'wrap');
     const title = PRR.el('h1', '', 'AI review');
     title.tabIndex = -1;
     wrap.appendChild(title);
-    const status = PRR.el('p', 'status');
-    const head = headOf(data);
-    status.appendChild(document.createTextNode('Reviewed at '));
-    status.appendChild(PRR.el('code', '', short(head)));
-    wrap.appendChild(status);
-    if (data.stale) wrap.appendChild(warning(head));
-    const slot = PRR.el('div', '');
-    slot.dataset.part = 'tab';
-    wrap.appendChild(slot);
+    const view = { node, title, status: PRR.el('p', 'status'), newer: PRR.el('p', 'newer'), warn: PRR.el('div', ''), slot: PRR.el('div', ''), list: null, tab: null, map: null };
+    view.newer.setAttribute('role', 'status');
+    view.slot.dataset.part = 'tab';
+    sayStatus(view, data);
+    sayWarning(view, data);
     const more = PRR.el('p', 'more');
-    const go = PRR.el('a', '', 'View the findings on Files changed');
+    const go = PRR.el('a', '', 'View comments on Files changed');
     go.setAttribute('href', filesUrl(ctx));
     more.appendChild(go);
-    wrap.appendChild(more);
+    wrap.append(view.status, view.newer, view.warn, view.slot, more);
     root.appendChild(wrap);
-    return { node, slot };
+    return view;
   }
 
-  function warning(head) {
+  function warning(head, created) {
     const now = K.head();
     const strip = PRR.el('div', 'warn');
     strip.setAttribute('role', 'status');
     strip.dataset.prrChecks = 'stale';
     strip.appendChild(icon('alert'));
     const text = PRR.el('span');
-    text.appendChild(document.createTextNode('Reviewed at '));
-    text.appendChild(PRR.el('code', '', short(head)));
+    reviewedAt(text, head, created);
     text.appendChild(document.createTextNode('. The pull request has moved on' + (now ? ' to ' : '.')));
     if (now) { text.appendChild(PRR.el('code', '', short(now))); text.appendChild(document.createTextNode('.')); }
     text.appendChild(document.createTextNode(' The findings may no longer match the code.'));
@@ -235,19 +266,90 @@
     starting = false;
     if (done) box.textContent = done.started ? 'AI review started.' : done.words;
   }
-  async function fillTab(ctx, built, promise) {
-    const data = await promise;
-    if (!data) { built.slot.appendChild(PRR.el('p', 'muted', 'This part could not be shown.')); return; }
-    const said = PRR.el('p', 'muted');
-    said.setAttribute('role', 'status');
-    built.slot.append(self.PRRUI.checksList.build(data, { tryAgain: () => tryAgain(ctx, said) }), said);
+  // GitHub's comments now: finding id -> comment id, or null when GitHub could not be read
+  async function commentsNow(ctx) {
+    let reply = null;
+    try { reply = await PRR.block.ask(PRR.contract.op.PR_COMMENTS, { owner: ctx.owner, repo: ctx.repo, pr: ctx.pr }); } catch (e) { return null; }
+    if (!reply || !reply.ok || reply.unavailable || !Array.isArray(reply.comments)) return null;
+    const map = new Map();
+    reply.comments.forEach((c) => { if (c.finding && c.id && !map.has(c.finding)) map.set(c.finding, c.id); });
+    return map;
+  }
+  // a newer run that the saved review does not hold yet
+  async function runNow(ctx) {
+    let reply = null;
+    try { reply = await PRR.block.ask(PRR.contract.op.REVIEW_STATUS, { owner: ctx.owner, repo: ctx.repo, pr: ctx.pr, head: K.head() || '' }); } catch (e) { return null; }
+    return reply && reply.ok ? reply : null;
   }
 
+  async function update(ctx, view, data) {
+    const [map, run] = await Promise.all([commentsNow(ctx), runNow(ctx)]);
+    if (shownPane !== view || !view.list) return;
+    view.map = map;
+    view.list.setComments(map);
+    sayStatus(view, data);
+    const last = run && run.last;
+    const newer = !!last && ['failed', 'unreadable'].includes(last.state) && String(last.finished_at || '') > String(createdOf(data, view.tab));
+    const words = run && run.running ? 'A new AI review is running.' : newer ? 'A newer AI review failed' + (last.reason ? ': ' + last.reason : '.') : '';
+    if (view.newer.textContent !== words) view.newer.textContent = words;
+    clearTimeout(polling);
+    polling = 0;
+    // it is asked for again until the run ends, which is when its review is read
+    if (run && run.running) polling = setTimeout(refresh, POLL_MS);
+    else if (run && run.review && run.review.id !== data.review.id && view.polled) refresh();
+    view.polled = !!(run && run.running);
+  }
+
+  async function fillTab(ctx, view, data) {
+    const asked = partsOf(data.review.id);
+    const [tab, listed] = await Promise.all([asked.get('tab'), asked.get('conventions')]);
+    if (!tab || !listed) {
+      const failed = PRR.el('p', 'muted failed', 'The checks could not be read.');
+      const retry = PRR.el('button', 'prr-again', 'Try again');
+      failed.setAttribute('role', 'alert');
+      retry.type = 'button';
+      retry.addEventListener('click', async () => {
+        view.slot.textContent = '';
+        ((await fillTab(ctx, view, data)) || view.title).focus();
+      });
+      view.slot.append(failed, retry);
+      return retry;
+    }
+    if (tab.conventions) tab.conventions.list = listed.conventions;
+    view.tab = tab;
+    const said = PRR.el('p', 'muted');
+    said.setAttribute('role', 'status');
+    view.list = self.PRRUI.checksList.build(Object.assign({ base: filesUrl(ctx) }, tab), { tryAgain: () => tryAgain(ctx, said) });
+    view.slot.append(view.list, said);
+    sayStatus(view, data);
+    sayWarning(view, data);
+    update(ctx, view, data);
+  }
+
+  // The tab was left and come back to, or a run was going: read again, and draw again only if the review is another one.
+  async function refresh() {
+    const ctx = PRR.isOff() ? null : context();
+    if (!ctx || refreshing) return;
+    if (!review) { failedAt = 0; schedule(); return; }
+    refreshing = true;
+    try {
+      const was = key;
+      const reply = await load(ctx);
+      if (!reply.ok || key !== was || !review) return;
+      if (reply.review.id !== review.review.id) { review = null; loading = null; cleanup(); schedule(); return; }
+      review = reply;
+      if (host && shownPane && shownPane.list) { sayStatus(shownPane, review); sayWarning(shownPane, review); await update(ctx, shownPane, review); }
+    } finally { refreshing = false; }
+  }
+  window.addEventListener('focus', refresh);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
+
   function render(ctx, data) {
-    const built = buildPane(ctx, data);
-    host = built.node;
+    const view = buildPane(ctx, data);
+    shownPane = view;
+    host = view.node;
     shown = data.review.id;
-    fillTab(ctx, built, partsOf(data.review.id).get('tab'));
+    fillTab(ctx, view, data);
   }
 
   function reveal(pane, ctx, data) {
@@ -274,6 +376,8 @@
   }
   function conceal() {
     remark();
+    clearTimeout(polling);
+    shownPane = null;
     if (host) { host.remove(); host = null; shown = ''; }
     document.querySelectorAll('[data-prr-hid]').forEach((p) => { p.hidden = false; delete p.dataset.prrHid; });
   }

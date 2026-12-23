@@ -101,7 +101,7 @@ function main(argv) {
   process.on('exit', () => unlock(file));
   ['SIGINT', 'SIGTERM'].forEach((signal) => process.on(signal, () => process.exit(130)));
   const scratch = tmp.mk('prr-run-');
-  const env = { ...process.env, TMPDIR: scratch, PR_REVIEW_NO_CLIPBOARD: '1', REVIEW_SETTINGS_FILE: path.join(scratch, 'review-settings.json'),
+  const env = { ...process.env, PRR_RUNNER: '1', TMPDIR: scratch, PR_REVIEW_NO_CLIPBOARD: '1', REVIEW_SETTINGS_FILE: path.join(scratch, 'review-settings.json'),
     PRR_PLAYWRIGHT: playwrightDir(process.env, process.cwd()), PRR_CHROME: chromePath(process.env, os.homedir()) };
   console.log('Playwright: ' + (env.PRR_PLAYWRIGHT ? env.PRR_PLAYWRIGHT : 'not found, set PRR_PLAYWRIGHT') + '\nChromium: ' + (env.PRR_CHROME ? env.PRR_CHROME : 'not found, set PRR_CHROME'));
   const files = suites(), only = (name) => argv.includes('--' + name + '-only');

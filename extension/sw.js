@@ -12,7 +12,6 @@ const earlier = new Map();          // owner/repo#pr@key or owner/repo#pr#id -> 
 const EARLIER_KEEP_MS = 300000;
 const EARLIER_KEPT = 30;            // most earlier reviews kept at once
 const NAMED_MAX = 8;                // most reviews loaded because a marker names them
-const GUESSED_MAX = 3;              // most earlier reviews loaded when no marker can be read
 
 // Asks the helper one thing. Every failure becomes {ok:false, state, detail}.
 function callHost(op, fields, caller) {
@@ -90,8 +89,7 @@ async function earlierReview(name, fields, caller) {
 }
 
 // The other reviews the page's pending comments came from: the ones their markers name, as gh read them (`ids.others`) or as the
-// page read them (`msg.keys`). No other review is loaded, with one exception: when gh could not be read and the page hides the
-// markers (`msg.unmarked`), the newest earlier reviews of the pull request are loaded, so the comments can be found by file, line and text.
+// page read them (`msg.keys`). No other review is loaded.
 async function earlierReviews(msg, list, picked, shown, ids, caller) {
   const pr = msg.owner + '/' + msg.repo + '#' + msg.pr;
   const where = { owner: msg.owner, repo: msg.repo, pr: msg.pr };
@@ -107,11 +105,6 @@ async function earlierReviews(msg, list, picked, shown, ids, caller) {
     out.push({ review_id: one.review_id, review: dated, findings: withIds(one.findings, comments) });
   };
   for (const key of keys) add(await earlierReview(pr + '@' + key, Object.assign({ review_key: key }, where), caller), ids.others.filter((c) => c.review === key));
-  if (ids.unavailable && msg.unmarked === true) {
-    const before = (r) => r && typeof r.id === 'string' && (r.head_sha === picked.head_sha || String(r.created_at || '') <= String(picked.created_at || ''));
-    const rows = list.reviews.filter(before).sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
-    for (const row of rows.filter((r) => !have.has(r.id)).slice(0, GUESSED_MAX)) add(await earlierReview(pr + '#' + row.id, { review_id: row.id }, caller), []);
-  }
   return out;
 }
 

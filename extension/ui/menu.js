@@ -1,5 +1,5 @@
 // A button with a menu, drawn like GitHub's action menu. Arrow keys, Home, End, Enter, Space and Escape work,
-// and closing returns focus to the button.
+// and closing returns focus to the button. A pointer press lights no row; a key press starts on the first.
 // build({ label, icon, name, kind, header, footer, menuName, groups: [{ title, items: [{ label, hint, count, dot, disabled, onSelect }] }] })
 (function (root) {
   'use strict';
@@ -21,7 +21,7 @@
     }
     face(data.label, data.icon, data.dot);
 
-    const list = el('div', { class: 'prr-menu', id: menuId, role: 'menu', 'aria-label': data.menuName || data.name || data.label, popover: 'auto' });
+    const list = el('div', { class: 'prr-menu', id: menuId, role: 'menu', tabindex: '-1', 'aria-label': data.menuName || data.name || data.label, popover: 'auto' });
     // the browser keeps it in the top layer and closes it on an outside press
     button.popoverTargetElement = list;
     if (data.header) list.append(el('div', { class: 'prr-menu-header', role: 'presentation' }, data.header));
@@ -70,7 +70,8 @@
       button.setAttribute('aria-expanded', 'true');
       place();
       follow(true);
-      focus(at || 0);
+      if (at === -1) list.focus({ preventScroll: true });
+      else focus(at || 0);
     }
     function close(returnFocus) {
       if (!isOpen()) return;
@@ -83,7 +84,7 @@
       follow(false);
     });
 
-    button.addEventListener('click', (event) => { event.preventDefault(); if (isOpen()) close(true); else open(0); });
+    button.addEventListener('click', (event) => { event.preventDefault(); if (isOpen()) close(true); else open(event.detail ? -1 : 0); });
     button.addEventListener('keydown', (event) => {
       if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
       event.preventDefault();
@@ -91,7 +92,7 @@
     });
     list.addEventListener('keydown', (event) => {
       const at = items.indexOf(event.target);
-      const moves = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: items.length - 1 };
+      const moves = { ArrowDown: at + 1, ArrowUp: at < 0 ? items.length - 1 : at - 1, Home: 0, End: items.length - 1 };
       if (event.key in moves) { event.preventDefault(); focus(moves[event.key]); return; }
       if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(true); return; }
       if (event.key === 'Tab') close(false);

@@ -1,0 +1,198 @@
+/* What GitHub's own styles do around our parts. Read from pictures of the signed-in page, so sizes are close, not exact.
+   One file for every fixture: harness.js adds it to each page it serves. */
+:root { color-scheme: light dark; }
+
+/* GitHub's colours (public Primer values), switched by the attributes GitHub puts on <html>. */
+:root, [data-color-mode="light"] {
+  color-scheme: light;
+  --bgColor-default: #ffffff;
+  --bgColor-muted: #f6f8fa;
+  --bgColor-neutral-muted: #818b981f;
+  --bgColor-neutral-emphasis: #59636e;
+  --bgColor-accent-emphasis: #0969da;
+  --bgColor-success-emphasis: #1f883d;
+  --bgColor-success-muted: #dafbe1;
+  --bgColor-attention-muted: #fff8c5;
+  --bgColor-severe-muted: #fff1e5;
+  --bgColor-danger-emphasis: #cf222e;
+  --bgColor-done-emphasis: #8250df;
+  --borderColor-default: #d1d9e0;
+  --borderColor-muted: #d1d9e0b3;
+  --borderColor-attention-muted: #d4a72c66;
+  --borderColor-attention-emphasis: #9a6700;
+  --borderColor-severe-muted: #fb8f4466;
+  --fgColor-default: #1f2328;
+  --fgColor-muted: #59636e;
+  --fgColor-disabled: #818b98;
+  --fgColor-accent: #0969da;
+  --fgColor-success: #1a7f37;
+  --fgColor-attention: #9a6700;
+  --fgColor-severe: #bc4c00;
+  --fgColor-danger: #d1242f;
+  --control-fgColor-disabled: #818b98;
+  --control-transparent-bgColor-hover: #818b981a;
+  --control-transparent-bgColor-active: #818b9826;
+  --button-default-bgColor-rest: #f6f8fa;
+  --button-default-bgColor-hover: #eff2f5;
+  --button-default-bgColor-active: #e6eaef;
+  --button-default-borderColor-rest: #d1d9e0;
+  --button-default-fgColor-rest: #25292e;
+  --button-primary-bgColor-rest: #1f883d;
+  --button-primary-bgColor-hover: #1c8139;
+  --button-primary-bgColor-active: #197935;
+  --button-primary-fgColor-rest: #ffffff;
+  --button-danger-bgColor-hover: #cf222e;
+  --button-danger-bgColor-active: #a40e26;
+  --focus-outlineColor: #0969da;
+  --overlay-bgColor: #ffffff;
+  --overlay-backdrop-bgColor: #c8d1da66;
+  --shadow-floating-small: 0 0 0 1px #d1d9e080,0 6px 12px -3px #25292e0a,0 6px 18px 0 #25292e1f;
+  --shadow-floating-large: 0 0 0 1px #d1d9e000,0 40px 80px 0 #25292e3d;
+  --diffBlob-additionLine-bgColor: #dafbe1;
+  --diffBlob-deletionLine-bgColor: #ffebe9;
+  --color-prettylights-syntax-comment: #59636e;
+  --color-prettylights-syntax-constant: #0550ae;
+  --color-prettylights-syntax-entity: #6639ba;
+  --color-prettylights-syntax-keyword: #cf222e;
+  --color-prettylights-syntax-string: #0a3069;
+}
+[data-color-mode="dark"] {
+  color-scheme: dark;
+  --bgColor-default: #0d1117;
+  --bgColor-muted: #151b23;
+  --bgColor-neutral-muted: #656c7633;
+  --bgColor-neutral-emphasis: #656c76;
+  --bgColor-accent-emphasis: #1f6feb;
+  --bgColor-success-emphasis: #238636;
+  --bgColor-success-muted: #2ea04326;
+  --bgColor-attention-muted: #bb800926;
+  --bgColor-severe-muted: #db6d281a;
+  --bgColor-danger-emphasis: #da3633;
+  --bgColor-done-emphasis: #8957e5;
+  --borderColor-default: #3d444d;
+  --borderColor-muted: #3d444db3;
+  --borderColor-attention-muted: #bb800966;
+  --borderColor-attention-emphasis: #9e6a03;
+  --borderColor-severe-muted: #db6d2866;
+  --fgColor-default: #f0f6fc;
+  --fgColor-muted: #9198a1;
+  --fgColor-disabled: #656c76;
+  --fgColor-accent: #4493f8;
+  --fgColor-success: #3fb950;
+  --fgColor-attention: #d29922;
+  --fgColor-severe: #db6d28;
+  --fgColor-danger: #f85149;
+  --control-fgColor-disabled: #656c76;
+  --control-transparent-bgColor-hover: #656c7633;
+  --control-transparent-bgColor-active: #656c7640;
+  --button-default-bgColor-rest: #212830;
+  --button-default-bgColor-hover: #262c36;
+  --button-default-bgColor-active: #2a313c;
+  --button-default-borderColor-rest: #3d444d;
+  --button-default-fgColor-rest: #f0f6fc;
+  --button-primary-bgColor-rest: #238636;
+  --button-primary-bgColor-hover: #29903b;
+  --button-primary-bgColor-active: #2e9a40;
+  --button-primary-fgColor-rest: #ffffff;
+  --button-danger-bgColor-hover: #b62324;
+  --button-danger-bgColor-active: #d03533;
+  --focus-outlineColor: #1f6feb;
+  --overlay-bgColor: #010409;
+  --overlay-backdrop-bgColor: #21283066;
+  --shadow-floating-small: 0 0 0 1px #3d444d,0 6px 12px -3px #01040966,0 6px 18px 0 #01040966;
+  --shadow-floating-large: 0 0 0 1px #3d444d,0 24px 48px 0 #010409;
+  --diffBlob-additionLine-bgColor: #2ea04326;
+  --diffBlob-deletionLine-bgColor: #f851491a;
+  --color-prettylights-syntax-comment: #9198a1;
+  --color-prettylights-syntax-constant: #79c0ff;
+  --color-prettylights-syntax-entity: #d2a8ff;
+  --color-prettylights-syntax-keyword: #ff7b72;
+  --color-prettylights-syntax-string: #a5d6ff;
+}
+@media (prefers-color-scheme: dark) {
+  [data-color-mode="auto"] {
+    color-scheme: dark;
+  --bgColor-default: #0d1117;
+  --bgColor-muted: #151b23;
+  --bgColor-neutral-muted: #656c7633;
+  --bgColor-neutral-emphasis: #656c76;
+  --bgColor-accent-emphasis: #1f6feb;
+  --bgColor-success-emphasis: #238636;
+  --bgColor-success-muted: #2ea04326;
+  --bgColor-attention-muted: #bb800926;
+  --bgColor-severe-muted: #db6d281a;
+  --bgColor-danger-emphasis: #da3633;
+  --bgColor-done-emphasis: #8957e5;
+  --borderColor-default: #3d444d;
+  --borderColor-muted: #3d444db3;
+  --borderColor-attention-muted: #bb800966;
+  --borderColor-attention-emphasis: #9e6a03;
+  --borderColor-severe-muted: #db6d2866;
+  --fgColor-default: #f0f6fc;
+  --fgColor-muted: #9198a1;
+  --fgColor-disabled: #656c76;
+  --fgColor-accent: #4493f8;
+  --fgColor-success: #3fb950;
+  --fgColor-attention: #d29922;
+  --fgColor-severe: #db6d28;
+  --fgColor-danger: #f85149;
+  --control-fgColor-disabled: #656c76;
+  --control-transparent-bgColor-hover: #656c7633;
+  --control-transparent-bgColor-active: #656c7640;
+  --button-default-bgColor-rest: #212830;
+  --button-default-bgColor-hover: #262c36;
+  --button-default-bgColor-active: #2a313c;
+  --button-default-borderColor-rest: #3d444d;
+  --button-default-fgColor-rest: #f0f6fc;
+  --button-primary-bgColor-rest: #238636;
+  --button-primary-bgColor-hover: #29903b;
+  --button-primary-bgColor-active: #2e9a40;
+  --button-primary-fgColor-rest: #ffffff;
+  --button-danger-bgColor-hover: #b62324;
+  --button-danger-bgColor-active: #d03533;
+  --focus-outlineColor: #1f6feb;
+  --overlay-bgColor: #010409;
+  --overlay-backdrop-bgColor: #21283066;
+  --shadow-floating-small: 0 0 0 1px #3d444d,0 6px 12px -3px #01040966,0 6px 18px 0 #01040966;
+  --shadow-floating-large: 0 0 0 1px #3d444d,0 24px 48px 0 #010409;
+  --diffBlob-additionLine-bgColor: #2ea04326;
+  --diffBlob-deletionLine-bgColor: #f851491a;
+  --color-prettylights-syntax-comment: #9198a1;
+  --color-prettylights-syntax-constant: #79c0ff;
+  --color-prettylights-syntax-entity: #d2a8ff;
+  --color-prettylights-syntax-keyword: #ff7b72;
+  --color-prettylights-syntax-string: #a5d6ff;
+  }
+}
+@media (prefers-color-scheme: light) { [data-color-mode="auto"] { color-scheme: light; } }
+body { margin: 0; font: 14px/1.5 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; background: light-dark(#fff, #0d1117); color: light-dark(#1f2328, #f0f6fc); }
+
+/* new Files changed: the comment card, and the diff cell that is wider than it */
+[class*="markersWrapper__"] { box-sizing: border-box; width: 100%; max-width: 738px; padding: 8px; }
+[class*="markersWrapper__"] > .border { border: 1px solid light-dark(#d1d9e0, #3d444d); border-radius: 6px; background: light-dark(#fff, #0d1117); }
+[class*="diffTextCell__"] { background: light-dark(#dafbe1, #12261e); }
+/* GitHub's class says tableLayoutFixed: a long part spills out of its card, it does not widen the table */
+[class*="tableLayoutFixed__"] { table-layout: fixed; width: 100%; }
+[class*="diffLineRow__"] > td:not([class*="diffTextCell__"]) { width: 44px; }
+/* the comment's header: name on the left; labels, then the three dots, at the right end */
+[class*="ActivityHeaderGridLayout__"], [class*="ActionsContainer__"], [class*="BadgesContainer__"], [class*="BadgesGroupContainer__"], [class*="CommentHeaderContentContainer__"], [class*="ActionsButtonsContainer__"] { display: flex; align-items: center; gap: 4px; }
+[class*="ActivityHeaderContainer__"] { display: flex; align-items: center; }
+[class*="ActivityHeaderGridLayout__"] { flex: 1; min-width: 0; }
+[class*="ActionsContainer__"] { margin-left: auto; }
+[class*="prc-Label-Label"] { padding: 0 7px; border: 1px solid #9a6700; border-radius: 2em; font-size: 12px; line-height: 18px; white-space: nowrap; }
+[data-testid="comment-header-hamburger"] { width: 28px; height: 28px; }
+[class*="prc-TooltipV2-Tooltip"] { display: none; }
+/* files are boxes that start right where the list starts */
+[class*="diffTargetable__"] { border: 1px solid light-dark(#d1d9e0, #3d444d); border-radius: 6px; }
+
+/* the bar that stays at the top of Files changed */
+section[class*="stickyHeader__"] { position: sticky; top: 0; z-index: 10; min-height: 56px; background: light-dark(#fff, #0d1117); border-bottom: 1px solid light-dark(#d1d9e0, #3d444d); }
+
+/* Conversation: every item draws the vertical line at its own left edge. The line is positioned, so it paints over
+   anything in the item that is not. In the picture it is 16px right of our button, whose margin is -16px: that is left 0. */
+.TimelineItem { position: relative; }
+.TimelineItem::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 2px; background: light-dark(#d1d9e0, #3d444d); }
+.timeline-comment { position: relative; background: light-dark(#fff, #0d1117); }
+@media (max-width: 767px) { .prc-PageLayout-Content-xWL-A { display: block !important; padding: 16px !important; } }
+/* narrow: GitHub wraps the header (its class is narrowViewportWrapper). The width where it does so is a guess */
+@media (max-width: 767px) { [class*="ActivityHeaderGridLayout__"], [class*="narrowViewportWrapper__"] { flex-wrap: wrap; } }

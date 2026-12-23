@@ -12,3 +12,5 @@ export const On = popup();
 export const Off = popup({ stored: { 'prr.enabled': false } });
 export const NoHelper = popup({ helper: 'missing' });
 export const DifferentVersion = popup({ helper: 'old' });
+export const NoReviewer = popup({ helper: 'no-reviewer' });
+export const SignedOut = popup({ helper: 'signed-out' });

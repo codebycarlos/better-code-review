@@ -1,4 +1,5 @@
-// In GitHub's Submit review box: a line while comments are still marked Improve. It never blocks Submit.
+// In GitHub's Submit review box: the summary button above the text box, and a line while comments are still marked Improve.
+// Neither blocks Submit.
 (function (root) {
   'use strict';
   const UI = (root.PRRUI = root.PRRUI || {});
@@ -12,5 +13,20 @@
     return { root: el('p', { class: 'prr-submit-check', role: 'status' }, icon('alert'), el('span', {}, words)) };
   }
 
-  UI.submitCheck = { build };
+  function button(label, extra) {
+    return el('button', { type: 'button', class: 'prr-button prr-button-small ' + extra }, label);
+  }
+
+  // The caller decides what shows: press and hint while there is a summary and the box is empty, copy when filling failed.
+  function help({ own } = {}) {
+    const press = button('Insert AI summary', 'prr-submit-press');
+    const hint = el('span', { class: 'prr-submit-about prr-muted' }, 'You can edit it before you submit');
+    const copy = button('Copy summary', 'prr-submit-copy');
+    copy.hidden = true;
+    const status = el('span', { class: 'prr-submit-status', role: 'status', 'aria-live': 'polite' });
+    const note = own ? el('p', { class: 'prr-submit-own prr-muted' }, 'This is your pull request, so GitHub only allows Comment.') : null;
+    return { root: el('div', { class: 'prr-submit-row' }, press, hint, copy, status, note), press, hint, copy, status, note };
+  }
+
+  UI.submitCheck = { build, help };
 })(self);

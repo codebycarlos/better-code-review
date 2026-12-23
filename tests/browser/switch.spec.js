@@ -95,6 +95,7 @@ const NONE_OF_OURS = '(' + ours + ')().length === 0';
 
 async function openPopup(s) {
   const popup = await s.ctx.newPage();
+  await popup.addInitScript(() => { chrome.runtime.sendNativeMessage = () => {}; });
   await popup.goto(POPUP);
   return popup;
 }
@@ -161,7 +162,8 @@ test('the popup holds one switch with a name and a state, pressed with Space and
     assert.equal(await control.count(), 1, 'named by its visible label');
     assert.equal(await popup.locator('#switch-label').isVisible(), true);
     assert.equal(await control.getAttribute('aria-checked'), 'true', 'on by default');
-    assert.equal(await popup.locator('#status').innerText(), 'On');
+    assert.equal(await popup.locator('#status').innerText(), '', 'on needs no words');
+    assert.equal(await popup.getByText(/Build /).count(), 0);
     assert.equal(await stored(s), undefined, 'nothing is stored until the switch is used');
     assert.equal(await badge(s), '');
 
@@ -179,7 +181,7 @@ test('the popup holds one switch with a name and a state, pressed with Space and
 
     await popup.keyboard.press('Enter');
     assert.equal(await control.getAttribute('aria-checked'), 'true');
-    assert.equal(await popup.locator('#status').innerText(), 'On');
+    assert.equal(await popup.locator('#status').innerText(), '');
     await badgeIs(s, '');
     assert.equal(await stored(s), true);
 
@@ -188,32 +190,46 @@ test('the popup holds one switch with a name and a state, pressed with Space and
     await badgeIs(s, 'OFF');
     await setSwitch(s, true);
     await until(popup, () => document.getElementById('switch').getAttribute('aria-checked') === 'true');
-    assert.equal(await popup.locator('#status').innerText(), 'On', 'a change made elsewhere shows in an open popup');
+    assert.equal(await popup.locator('#status').innerText(), '', 'a change made elsewhere shows in an open popup');
   } finally { await s.ctx.close(); }
 });
 
-// the popup's own messages to the helper: none answered, answered by another version, or left to Chrome, which has no helper here
-async function popupWith(s, reply) {
+// the popup's own messages to the helper: replies by op, or none at all, or left to Chrome, which has no helper here
+async function popupWith(s, replies) {
   const popup = await s.ctx.newPage();
-  if (reply !== undefined) {
-    await popup.addInitScript((answer) => { chrome.runtime.sendNativeMessage = (name, msg, cb) => { if (answer) setTimeout(() => cb(answer), 5); }; }, reply);
+  if (replies !== undefined) {
+    await popup.addInitScript((answers) => { chrome.runtime.sendNativeMessage = (name, msg, cb) => { if (answers) setTimeout(() => cb(answers[msg.op]), 5); }; }, replies);
   }
   await popup.goto(POPUP);
   return popup;
 }
+const answers = (hello, github) => ({ hello: Object.assign({ v: 2, ok: true, commands: 'ok', tools: {} }, hello), github_signed_in: Object.assign({ v: 2, ok: true, signed_in: true }, github) });
 
-test('the popup says when the helper is missing or another version, and draws without waiting for it', { skip }, async () => {
+test('the popup says only what has to be put right, and draws without waiting for the helper', { skip }, async () => {
   const s = await session();
   try {
     const silent = await popupWith(s, null);
-    await until(silent, () => document.getElementById('status').textContent === 'On');
-    assert.equal(await silent.locator('#helper').isVisible(), false);
-    const missing = await popupWith(s);
-    await missing.locator('#helper').waitFor();
-    assert.equal(await missing.locator('#helper').innerText(), 'Run ./install in the extension folder');
-    const old = await popupWith(s, { v: 1, ok: true });
-    await old.locator('#helper').waitFor();
-    assert.match(await old.locator('#helper').innerText(), /The extension and its helper are different versions\./);
+    await silent.waitForTimeout(300);
+    assert.equal(await silent.locator('#problem').isVisible(), false);
+    const fine = await popupWith(s, answers());
+    await fine.waitForTimeout(300);
+    assert.equal(await fine.locator('#problem').isVisible(), false);
+    assert.deepEqual((await fine.locator('main').innerText()).split(/\n+/), ['Review pull requests', 'Open side panel', 'Preferences']);
+    const cases = [
+      [undefined, 'The helper is not installed. Run ./install in the extension folder.', false],
+      [answers({ v: 1 }), 'The extension and its helper are different versions. Run ./install in the extension folder, then reload this extension on chrome://extensions.', false],
+      [answers({}, { signed_in: false }), 'GitHub is not signed in on this computer. Run gh auth login.', false],
+      [answers({ commands: 'missing' }), 'No AI reviewer is set up. Comments, statuses and notes work without one.', true]
+    ];
+    for (const [replies, words, buttons] of cases) {
+      const popup = await popupWith(s, replies);
+      await popup.locator('#problem').waitFor();
+      assert.equal(await popup.locator('#helper').innerText(), words);
+      assert.equal(await popup.locator('#actions').isVisible(), buttons, words);
+      assert.equal(await popup.getByRole('link', { name: 'How to add a reviewer' }).count(), buttons ? 1 : 0);
+      assert.equal(await popup.evaluate(() => document.body.scrollWidth <= 300), true);
+      if (process.env.PRR_SHOTS) await popup.locator('main').screenshot({ path: process.env.PRR_SHOTS + '/popup-state-' + cases.findIndex((c) => c[1] === words) + '.png' });
+    }
   } finally { await s.ctx.close(); }
 });
 
@@ -273,6 +289,7 @@ test('the popup has a Preferences button that opens the preferences page, and op
   const s = await session();
   try {
     const popup = await s.ctx.newPage();
+    await popup.addInitScript(() => { chrome.runtime.sendNativeMessage = () => {}; });
     await popup.addInitScript(() => { chrome.sidePanel.open = (options) => { window.__opened = options; return new Promise(() => {}); }; });
     await popup.goto(POPUP);
     const own = await s.worker.evaluate(async (url) => (await chrome.tabs.query({})).find((t) => String(t.url ?? t.pendingUrl).startsWith(url)).id, POPUP);
@@ -323,8 +340,8 @@ test('switching off in the popup clears the labels, the menu items and the panel
     assert.deepEqual(await asked(s), before, 'no message leaves the tab, so the helper is not called');
     assert.equal(await page.locator('.js-comment-body').first().innerText(), 'Check the result before using it.', 'GitHub\'s comment is untouched');
     assert.deepEqual(await page.locator('details[open] > details-menu > *').evaluateAll((list) => list.map((n) => n.textContent.trim())), ['Edit', 'Delete'], 'the open menu is GitHub\'s again');
-    await page.locator('summary.timeline-comment-action').click();
-    await page.locator('summary.timeline-comment-action').click();
+    await page.locator('summary.timeline-comment-action').press('Enter');
+    await page.locator('summary.timeline-comment-action').press('Enter');
     await page.waitForTimeout(300);
     assert.deepEqual(await page.evaluate(ours), [], 'opening the menu again adds nothing while the switch is off');
     assert.equal(await badge(s), 'OFF');

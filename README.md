@@ -8,7 +8,7 @@ Open a pull request and you can check each comment, improve its wording and repl
 
 You stay in control:
 
-- Comments from an AI review are pending. Only you see them until you submit your review.
+- Comments from an AI review are pending. Nobody else sees them until you submit your review.
 - The extension never submits a review for you.
 - It never adds, restores or removes a comment by itself.
 
@@ -38,9 +38,9 @@ Copy prompt puts the comment, its thread and clear instructions on your clipboar
 
 ### Work through your pending comments
 
-Mark each comment Improve or Ready. A strip counts them, and Next comment takes you to the next one. [Guide](docs/guides/checking-comments.md#set-status)
+Mark each comment Improve or Ready. A strip counts them, and Previous comment and Next comment move you through them. [Guide](docs/guides/checking-comments.md#set-status)
 
-![The progress strip above the changed files, with a Next comment button.](docs/images/progress.png)
+![The progress strip above the changed files, with Previous comment and Next comment buttons.](docs/images/progress.png)
 
 ### Keep private notes
 
@@ -48,17 +48,17 @@ The three dots on a comment let you add a note. It stays on your computer, and C
 
 ![The three dots menu on a comment, with Improve with AI, Ask AI about this comment, Add private note and Open in the editor.](docs/images/comment-menu.png)
 
-![A private note on a comment, marked Only you see this.](docs/images/private-note.png)
+![A private note on a comment.](docs/images/private-note.png)
 
 ### Improve a comment with AI
 
 Get better wording as a suggestion. Your comment changes only when you press Update comment. [Guide](docs/guides/checking-comments.md#improve-with-ai)
 
-![An AI suggestion under a comment, with Update comment, Try again and Dismiss.](docs/images/improve.png)
+![An AI suggestion under a comment, with Try again and Update comment.](docs/images/improve.png)
 
 ### Ask AI about a comment
 
-Ask if a comment is right, or what it means. Only you see the answer. [Guide](docs/guides/checking-comments.md#ask-ai-about-a-comment)
+Ask if a comment is right, or what it means. The answer is shown to you alone. [Guide](docs/guides/checking-comments.md#ask-ai-about-a-comment)
 
 ![A question to the AI about a comment, with its answer.](docs/images/ask-ai.png)
 
@@ -70,7 +70,7 @@ Comments you wrote or edited stay. [Guide](docs/guides/checking-comments.md#dele
 
 ### Submit with a summary
 
-Insert AI summary puts the review's summary in GitHub's box. You can edit it first. [Guide](docs/guides/checking-comments.md#submit-your-review)
+Insert AI summary, above GitHub's box, puts the review's summary in it. You can edit it before you submit. [Guide](docs/guides/checking-comments.md#submit-your-review)
 
 ![GitHub's Finish your review box with an Insert AI summary button and a note that 2 comments are still marked Improve.](docs/images/submit-check.png)
 
@@ -78,7 +78,7 @@ Insert AI summary puts the review's summary in GitHub's box. You can edit it fir
 
 The AI reads the comment and the commits, then writes a draft. You edit it and press Reply. [Guide](docs/guides/replying.md#draft-a-reply-with-ai)
 
-![A draft reply under a comment, marked Only you see this, with Dismiss and Reply buttons.](docs/images/reply-draft.png)
+![A draft reply under a comment, with its Reply button.](docs/images/reply-draft.png)
 
 ### Check what was addressed
 
@@ -96,7 +96,7 @@ Some review bots put extra points inside one long summary. Each one gets its own
 
 ### Read a walkthrough of the change
 
-Press Create walkthrough under the description. You get a short summary, a small picture and one box for each change. [Guide](docs/guides/walkthrough.md)
+Choose Create walkthrough with AI in Actions. Under the description you get a short summary, a small picture and one box for each change. [Guide](docs/guides/walkthrough.md)
 
 ![A walkthrough with a summary, a picture of the change, the points of the ticket, changes outside its scope and a box for each change.](docs/images/walkthrough.png)
 
@@ -118,7 +118,7 @@ The popup has a switch and two buttons. Everything else is in Preferences. [Guid
 
 <img src="docs/images/popup.png" width="320" alt="The popup with an on and off switch, Open side panel and Preferences.">
 
-![The Preferences page, with the AI review prompt, AI features, conventions, editor, code folder and helper.](docs/images/preferences.png)
+![The Preferences page, a list of sections: AI review prompt, conventions, how your comments should sound, AI features, editor, code folder and helper.](docs/images/preferences.png)
 
 ## What you need
 
@@ -180,6 +180,8 @@ Your reviews and comments are kept. Remove the extension itself on `chrome://ext
 | [Connect your own reviewer](docs/guides/connect-your-own-reviewer.md) | Build or connect an AI reviewer |
 | [Privacy](docs/guides/privacy.md) | See what is saved and what is sent |
 | [Troubleshooting](docs/guides/troubleshooting.md) | Solve a problem |
+
+To retake the pictures in `docs/images`, run `npm install` once, then `node scripts/docs-pictures.js`.
 
 ## Licence
 

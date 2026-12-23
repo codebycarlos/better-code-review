@@ -5,5 +5,7 @@
   "4-line-without-file.json": "findings[0] has line but no path",
   "5-id-breaks-the-mark.json": "findings[0].id is not in the right form",
   "6-same-id-twice.json": "findings[1].id is used twice",
-  "7-unknown-ticket-state.json": "ticket.state must be one of"
+  "7-unknown-ticket-state.json": "ticket.state must be one of",
+  "8-convention-names-no-finding.json": "conventions.list[0].findings[0] names a finding that is not in this file",
+  "9-unknown-convention-state.json": "conventions.list[0].state must be one of"
 }

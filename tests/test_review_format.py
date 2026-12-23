@@ -20,13 +20,13 @@ def small(**changes):
 class Format(unittest.TestCase):
     def test_valid_examples_have_no_problem(self):
         names = sorted((EXAMPLES / "valid").glob("*.json"))
-        self.assertEqual(len(names), 4)
+        self.assertEqual(len(names), 5)
         for name in names:
             self.assertEqual(c.problems(c.parse(name.read_bytes())), [], name.name)
 
     def test_invalid_examples_say_what_is_wrong(self):
         expected = json.loads((EXAMPLES / "invalid" / "expected.json").read_text(encoding="utf-8"))
-        self.assertEqual(len(expected), 7)
+        self.assertEqual(len(expected), 9)
         for name, words in expected.items():
             found = c.problems(c.parse((EXAMPLES / "invalid" / name).read_bytes()))
             lines = [c.place(at) + " " + message for at, kind, message in found]

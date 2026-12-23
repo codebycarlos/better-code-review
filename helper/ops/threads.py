@@ -35,7 +35,7 @@ BODIES_MAX_BYTES = 600_000
 
 COMMENT = "id databaseId body diffHunk author{login} pullRequestReview{state}"
 THREADS = """query($owner:String!,$repo:String!,$pr:Int!,$after:String){viewer{login} repository(owner:$owner,name:$repo){pullRequest(number:$pr){
-state author{login} reviewThreads(first:50,after:$after){pageInfo{hasNextPage endCursor} nodes{id isResolved path line originalLine diffSide subjectType
+state author{login} reviewThreads(first:50,after:$after){pageInfo{hasNextPage endCursor} nodes{id isResolved isOutdated path line originalLine diffSide subjectType
 comments(first:100){nodes{%s}}}}}}}""" % COMMENT
 ISSUE = """query($owner:String!,$repo:String!,$pr:Int!,$after:String){repository(owner:$owner,name:$repo){pullRequest(number:$pr){
 comments(first:100,after:$after){pageInfo{hasNextPage endCursor} nodes{id databaseId body author{login}}}}}}"""
@@ -96,10 +96,10 @@ def read_all(slug, pr):
         for thread in threads:
             whole = thread.get("subjectType") == "FILE"
             extra = {"thread": thread.get("id") or "", "resolved": bool(thread.get("isResolved")), "path": thread.get("path") or "",
-                     "line": None if whole else (thread.get("line") or thread.get("originalLine")), "old": thread.get("diffSide") == "LEFT"}
+                     "line": None if whole else (thread.get("line") or thread.get("originalLine")), "old": thread.get("diffSide") == "LEFT", "outdated": bool(thread.get("isOutdated"))}
             out.extend(row(node, viewer, extra) for node in (thread.get("comments") or {}).get("nodes") or [])
     for _, _, nodes in pages(ISSUE, slug, pr, "comments"):
-        out.extend(row(node, viewer, {"thread": "", "resolved": False, "path": "", "line": None, "old": False}) for node in nodes)
+        out.extend(row(node, viewer, {"thread": "", "resolved": False, "path": "", "line": None, "old": False, "outdated": False}) for node in nodes)
     return {"viewer": viewer, "author": author, "state": state, "comments": out}
 
 

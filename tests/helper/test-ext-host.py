@@ -19,9 +19,9 @@ import ext_fixtures  # noqa: E402
 PLUGIN = HERE.parent.parent
 HOST = PLUGIN / "helper" / "host.py"
 FIXTURE = HERE.parent / "fixtures" / "extension" / "runs"
-REVIEW, OLDER = "vite-18185-review", "vite-18185-older"
-HEAD = "f91b5d1f83bb05592c8b974d5ddbff3f500dbaca"
-WHO = {"owner": "vitejs", "repo": "vite", "pr": "18185"}
+REVIEW, OLDER = "parcels-128-review", "parcels-128-older"
+HEAD = "a1b2c3d4e5f6a7b8c9d0a1b2c3d4e5f6a7b8c9d0"
+WHO = {"owner": "acme", "repo": "parcels", "pr": "128"}
 FINDING_KEYS = {"id", "path", "line", "start_line", "side", "headline", "body", "convention", "convention_text"}
 
 
@@ -85,8 +85,8 @@ class TestList(HostCase):
         self.assertEqual(sorted(by_id), [OLDER, REVIEW])
         self.assertEqual(by_id[REVIEW]["head_sha"], HEAD)
         self.assertGreater(by_id[REVIEW]["created_at"], by_id[OLDER]["created_at"])
-        self.assertEqual(self.ask("list_reviews", owner="vitejs", repo="vite", pr="1")["reviews"], [])
-        self.assertEqual(self.ask("list_reviews", owner="x", repo="vite", pr="18185")["reviews"], [])
+        self.assertEqual(self.ask("list_reviews", owner="acme", repo="parcels", pr="1")["reviews"], [])
+        self.assertEqual(self.ask("list_reviews", owner="x", repo="parcels", pr="128")["reviews"], [])
 
     def test_no_reviews_folder_is_an_empty_list(self):
         shutil.rmtree(self.runs)
@@ -98,7 +98,7 @@ class TestList(HostCase):
         self.assertEqual(sorted(r["id"] for r in self.ask("list_reviews", **WHO)["reviews"]), [OLDER, REVIEW])
 
     def test_an_old_run_folder_is_not_read(self):
-        shutil.copytree(FIXTURE / REVIEW, self.runs / "vite-18185-folder")
+        shutil.copytree(FIXTURE / REVIEW, self.runs / "parcels-128-folder")
         self.assertEqual(len(self.ask("list_reviews", **WHO)["reviews"]), 2)
 
 
@@ -162,12 +162,12 @@ class TestGetReview(HostCase):
     def test_the_summary_the_verdict_and_the_rule_text_are_sent(self):
         def fill(review):
             review.update(summary="Six findings, all small.", verdict="request_changes")
-            review["findings"][0]["convention"] = {"title": "Log through the scoped logger", "text": "Every log goes through it. " * 100}
+            review["findings"][0]["convention"] = {"title": "Log through the scoped logger", "text": "Every log goes through it. " * 200}
         self.review(fill)
         reply = self.ask("get_review", review_id=REVIEW)
         self.assertEqual((reply["review"]["summary"], reply["verdict"]["decision"]), ("Six findings, all small.", "Request changes"))
         one = reply["findings"][0]
-        self.assertEqual((one["convention"], len(one["convention_text"])), ("Log through the scoped logger", 1200))
+        self.assertEqual((one["convention"], len(one["convention_text"])), ("Log through the scoped logger", 4000))
 
     def test_reading_writes_nothing(self):
         before = {p.name: p.read_bytes() for p in self.runs.iterdir()}
@@ -230,7 +230,7 @@ class TestGetReview(HostCase):
         self.assertEqual((len(reply["findings"]), reply["left_out"], reply["total"]), (9, 1, 9))
 
 
-KEY = "vitejs/vite#18185@f91b5d1f83bb"
+KEY = "acme/parcels#128@a1b2c3d4e5f6"
 STUB = HERE.parent / "fixtures" / "stub-gh.py"
 
 
@@ -340,7 +340,7 @@ class TestPendingComments(HostCase):
         self.assertEqual(self.gh_calls(), [])
 
 
-OLDER_KEY = "vitejs/vite#18185@000000000000"
+OLDER_KEY = "acme/parcels#128@000000000000"
 
 
 class TestReviewByKey(HostCase):
@@ -355,8 +355,8 @@ class TestReviewByKey(HostCase):
         self.assertEqual(set(by_key["findings"][0]), FINDING_KEYS)
 
     def test_a_key_no_review_of_this_pull_request_holds_is_missing(self):
-        self.assertEqual(self.ask("get_review", review_key="vitejs/vite#18185@ffffffffffff", **WHO)["state"], "review-missing")
-        self.assertEqual(self.ask("get_review", review_key=OLDER_KEY, owner="vitejs", repo="vite", pr="1")["state"], "review-missing")
+        self.assertEqual(self.ask("get_review", review_key="acme/parcels#128@ffffffffffff", **WHO)["state"], "review-missing")
+        self.assertEqual(self.ask("get_review", review_key=OLDER_KEY, owner="acme", repo="parcels", pr="1")["state"], "review-missing")
         self.assertEqual(self.ask("get_review", review_key=OLDER_KEY)["state"], "review-missing")
 
     def test_a_key_that_is_not_text_is_a_bad_message_and_an_id_wins_over_a_key(self):
@@ -365,8 +365,8 @@ class TestReviewByKey(HostCase):
         self.assertEqual(self.ask("get_review", review_id=REVIEW, review_key=OLDER_KEY, **WHO)["review"]["id"], REVIEW)
 
     def test_of_two_reviews_with_one_key_the_newest_is_read(self):
-        ext_fixtures.put_run(self.home, FIXTURE / OLDER, name="vite-18185-again", created="2026-12-21T10:00:00Z")
-        self.assertEqual(self.ask("get_review", review_key=OLDER_KEY, **WHO)["review"]["id"], "vite-18185-again")
+        ext_fixtures.put_run(self.home, FIXTURE / OLDER, name="parcels-128-again", created="2026-12-21T10:00:00Z")
+        self.assertEqual(self.ask("get_review", review_key=OLDER_KEY, **WHO)["review"]["id"], "parcels-128-again")
 
 
 class TestErrors(HostCase):

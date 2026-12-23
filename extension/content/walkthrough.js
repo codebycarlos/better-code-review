@@ -1,5 +1,6 @@
-// The walkthrough under the pull request's description on the Conversation page. With no AI command, or with the switch off,
-// nothing is drawn and nothing is started. <html data-prr-walkthrough-state> is shown, idle, no-anchor or off.
+// The walkthrough under the pull request's description on the Conversation page. Nothing is drawn until it is asked for from
+// Actions: offer() is null or {state: none, waiting, failed, done or stale, since}, and press() is what the menu item does.
+// <html data-prr-walkthrough-state> is shown, idle, no-anchor or off.
 (function (PRR) {
   'use strict';
   if (PRR.walkthrough) return;
@@ -11,9 +12,10 @@
   const named = (key, fallback) => (OPS[key] ? OPS[key] : fallback);
   const OP = { start: named('WALKTHROUGH_START', 'walkthrough_start'), get: named('WALKTHROUGH_GET', 'walkthrough_get'), cancel: named('WALKTHROUGH_CANCEL', 'walkthrough_cancel') };
   const POLL_MS = 1000;
-  const fresh = (key) => ({ key, got: null, settings: null, problem: '', busy: false, misses: 0, host: null, view: null, timer: 0, drawn: '' });
+  const fresh = (key) => ({ key, page: null, got: null, settings: null, folded: false, offer: null, problem: '', busy: false, misses: 0, host: null, view: null, timer: 0, drawn: '' });
   let now = fresh('');
-  PRR.walkthrough = { host: () => now.host };
+  let told = 'null';
+  PRR.walkthrough = { host: () => now.host, offer: () => now.offer, press };
 
   const stamp = (state) => { html.dataset.prrWalkthroughState = state; };
 
@@ -50,6 +52,15 @@
     clearTimeout(now.timer);
     remove();
     now = fresh(key);
+  }
+
+  // Actions shows the offer, so the bar is drawn again when it changes
+  function tell(offer) {
+    now.offer = offer;
+    const said = JSON.stringify(offer);
+    if (said === told) return;
+    told = said;
+    if (PRR.block && PRR.block.redrawBar) PRR.block.redrawBar();
   }
 
   function place(found) {
@@ -94,8 +105,13 @@
   }
 
   async function create(page, state) {
-    if (state.busy) return;
+    if (state.busy) {
+      // asked for again before the cancelled start answered
+      if (state.cancelled) { state.cancelled = false; state.got = Object.assign({}, state.got, { run: { state: 'waiting' } }); schedule(); }
+      return;
+    }
     state.busy = true;
+    state.cancelled = false;
     // after a failed run the finished parts are used again, not paid for twice
     const failed = Boolean(state.got.run) && state.got.run.state === 'failed';
     const again = Boolean(state.got.walkthrough) && !failed;
@@ -105,8 +121,10 @@
     const instructions = self.PRR_WALKTHROUGH_PROMPT.text(state.settings.picture !== false);
     const reply = await send(OP.start, Object.assign(fields(page), { instructions, again }));
     state.busy = false;
+    // the first cancel may have reached the helper before there was a run to stop
+    if (state.cancelled && reply.started) await send(OP.cancel, fields(page));
     if (now !== state) return;
-    if (!reply.started) {
+    if (!reply.started && !state.cancelled) {
       state.problem = reply.message ? reply.message : 'The walkthrough could not be started.';
       state.got = Object.assign({}, state.got, { run: null });
       schedule();
@@ -116,8 +134,31 @@
   }
 
   async function cancel(page, state) {
+    const held = Boolean(state.host) && document.activeElement === state.host;
+    state.cancelled = state.busy;
     await send(OP.cancel, fields(page));
     await read(page, state);
+    if (now !== state) return;
+    apply();
+    // the box went with the button that had the focus
+    if (held && !state.host && PRR.pageActions && PRR.pageActions.focus) PRR.pageActions.focus();
+  }
+
+  function fold(state, folded) {
+    state.folded = folded;
+    schedule();
+    return self.PRR_SETTINGS.foldWalkthrough(state.key, folded);
+  }
+
+  function press() {
+    const state = now;
+    const offer = state.offer;
+    if (!offer) return;
+    if (offer.state === 'none' || offer.state === 'stale') create(state.page, state);
+    else if (state.folded) fold(state, false);
+    apply();
+    if (!state.host) return;
+    state.view.show(offer.state === 'done' ? 'start' : 'center');
   }
 
   function phaseOf(got, checked, problem) {
@@ -137,8 +178,8 @@
     const passed = checked ? checked.ok : false;
     return {
       phase, message, view: passed ? checked.view : null, stale: got.stale === true, since: Number(got.since), pr: page.pr,
-      repoUrl: '/' + page.owner + '/' + page.repo, showPicture: state.settings.picture !== false,
-      create: () => create(page, state), cancel: () => cancel(page, state)
+      repoUrl: '/' + page.owner + '/' + page.repo, showPicture: state.settings.picture !== false, folded: state.folded,
+      create: () => create(page, state), cancel: () => cancel(page, state), fold: (folded) => fold(state, folded)
     };
   }
 
@@ -146,6 +187,9 @@
     state.settings = await self.PRR_SETTINGS.read();
     if (now !== state) return;
     if (state.settings.walkthrough === false) return schedule();
+    const folded = (await self.PRR_SETTINGS.foldedWalkthroughs()).includes(state.key);
+    if (now !== state) return;
+    state.folded = folded;
     await read(page, state);
   }
 
@@ -156,25 +200,31 @@
 
   function apply() {
     const match = location.pathname.match(CONVERSATION);
-    if (!match) { reset(''); stamp('idle'); return; }
-    if (PRR.isOff()) { reset(''); stamp('idle'); return; }
+    if (!match || PRR.isOff()) { reset(''); tell(null); stamp('idle'); return; }
     const page = { owner: match[1], repo: match[2], pr: match[3] };
     const key = (page.owner + '/' + page.repo + '#' + page.pr).toLowerCase();
     if (now.key !== key) {
       reset(key);
+      now.page = page;
       begin(page, now);
     }
-    if (silent()) { remove(); stamp('off'); return; }
+    if (silent()) { remove(); tell(null); stamp('off'); return; }
     const found = A.description.find();
-    if (!found.elements.length) { remove(); stamp('no-anchor'); return; }
-    place(found.elements[0]);
+    if (!found.elements.length) { remove(); tell(null); stamp('no-anchor'); return; }
     const next = model(page, now);
-    const same = JSON.stringify([next, now.got.walkthrough]);
-    if (same !== now.drawn) {
-      now.view.update(next);
-      now.drawn = same;
-    }
     stamp('shown');
+    if (next.phase === 'start') remove();
+    else draw(found.elements[0], next);
+    const state = next.phase === 'start' ? 'none' : next.phase === 'done' && next.stale ? 'stale' : next.phase;
+    tell({ state, since: next.since || 0 });
+  }
+
+  function draw(description, next) {
+    place(description);
+    const same = JSON.stringify([next, now.got.walkthrough]);
+    if (same === now.drawn) return;
+    now.view.update(next);
+    now.drawn = same;
   }
 
   const schedule = () => PRR.loop.schedule();

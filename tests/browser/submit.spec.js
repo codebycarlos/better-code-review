@@ -1,5 +1,5 @@
-// GitHub's Submit review dialog: Insert AI summary, Copy summary and the line naming the suggested review type. The extension never
-// picks a type, and the help is drawn in the Submit review dialog only: never in an inline comment, which is a dialog with a text box too.
+// GitHub's Submit review dialog: Insert AI summary above the text box, and Copy summary. The extension never
+// suggests or picks a review type, and the help is drawn in the Submit review dialog only: never in an inline comment, which is a dialog with a text box too.
 // Set PRR_PLAYWRIGHT, PRR_CHROME and PRR_SHOTS (a folder for screenshots).
 'use strict';
 const { test } = require('node:test');
@@ -8,6 +8,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const S = require('./actions-support.js');
 const H = require('./harness.js');
+const L = require('./layout.js');
 
 const { skip, SUMMARY } = S;
 const PAGE = fs.readFileSync(path.join(__dirname, 'fixtures', 'submit-dialog.html'), 'utf8');
@@ -29,10 +30,21 @@ const DIALOG = '#mount [role="dialog"]', BOX = '#mount textarea';
 const radio = (page, value) => page.locator('#mount input[name="reviewEvent"][value="' + value + '"]');
 const checked = (page) => page.evaluate(() => Array.from(document.querySelectorAll('#mount input[name="reviewEvent"]')).filter((r) => r.checked).map((r) => r.value));
 const INSERT = 'Insert AI summary';
-const ABOUT = 'Your AI reviewer wrote a summary of this review. Insert it into the box above, then edit it. Nothing is submitted.';
-const status = (page, text) => page.waitForFunction((t) => { const n = document.querySelector('.prr-submit-status'); return n ? n.textContent === t : false; }, text, { timeout: 8000 });
+const ABOUT = 'You can edit it before you submit';
+const OWN = 'This is your pull request, so GitHub only allows Comment.';
+// the button, then the hint on the same line, both above the text box
+async function aboveBox(page, box, wraps = false) {
+  const button = page.getByRole('button', { name: INSERT }), hint = page.locator('.prr-submit-about');
+  if (!wraps) await L.inOrder({ button, hint });
+  await L.apart({ button, hint }, 8);
+  const [b, t] = [await button.boundingBox(), await page.locator(box).boundingBox()];
+  const h = await hint.boundingBox();
+  assert.ok(Math.max(b.y + b.height, h.y + h.height) + 8 <= t.y, 'the button is above the text box: ' + (b.y + b.height) + ' against ' + t.y);
+  assert.equal(Math.round(b.height), 28);
+}
+const status = (page, text) => page.locator('.prr-submit-status').filter({ hasText: text }).waitFor({ timeout: 8000 });
 // words the help shows: none of them may be on a page outside the Submit review dialog
-const HELP_WORDS = /Insert AI|Copy summary|Nothing (was|is) submitted|Could not insert|review suggests/;
+const HELP_WORDS = /Insert AI|Copy summary|Nothing (was|is) submitted|Could not insert|edit it before/;
 const QUIET = { input: 0, change: 0, submitted: 0, discarded: 0, radioClicks: 0, radioChanges: 0 };
 
 test('with the dialog closed nothing happens', { skip }, async () => {
@@ -46,7 +58,7 @@ test('with the dialog closed nothing happens', { skip }, async () => {
   } finally { await ctx.close(); }
 });
 
-test('an empty summary box gets an Insert AI summary button under one line that says what it does, and the suggested type is named and not chosen', { skip }, async () => {
+test('an empty summary box gets Insert AI summary above it, and no review type is suggested or chosen', { skip }, async () => {
   const ctx = await S.launch({ decision: 'Request changes' });
   try {
     const page = await open(ctx);
@@ -54,27 +66,29 @@ test('an empty summary box gets an Insert AI summary button under one line that 
     await settled(page, ['offered']);
     const button = page.getByRole('button', { name: INSERT });
     assert.equal(await button.isVisible(), true);
-    assert.match(await button.getAttribute('class'), /Button--small/);
+    assert.match(await button.getAttribute('class'), /prr-button-small/);
     assert.equal(await page.locator('.prr-submit-about').textContent(), ABOUT);
-    assert.equal(await page.locator('.prr-submit-about').isVisible(), true);
+    await aboveBox(page, BOX);
     assert.equal(await page.getByRole('button', { name: 'Copy summary' }).count(), 0, 'Copy summary shows only when inserting failed');
     assert.equal(await page.locator('.prr-submit-status').textContent(), '');
     assert.deepEqual(await checked(page), ['comment'], 'GitHub\'s own choice stays: the extension picks no type');
-    assert.equal(await page.locator('.prr-submit-suggests').textContent(), 'AI review suggests: Request changes');
+    assert.equal(await page.getByText(/suggests/).count(), 0);
     const where = await page.evaluate(() => {
       const help = document.querySelector('.prr-submit-help');
-      const box = document.querySelector('#mount textarea');
-      return { after: help.previousElementSibling.className, holdsBox: help.previousElementSibling.contains(box), parent: help.parentElement.className, choicesNext: !!help.nextElementSibling.querySelector('[data-component="RadioGroup"]'), boxWidth: box.getBoundingClientRect().width, helpTop: help.getBoundingClientRect().top, boxBottom: box.getBoundingClientRect().bottom };
+      return { holdsBox: !!help.nextElementSibling.querySelector('textarea'), parent: help.parentElement.className };
     });
-    assert.match(where.after, /^commentBoxContainer__/, 'the help follows the whole comment box');
     assert.match(where.parent, /^AnchoredReviewBody__/);
-    assert.deepEqual([where.holdsBox, where.choicesNext], [true, true], 'between the comment box and the review choices');
-    assert.ok(where.boxWidth > 300, 'the help is not squeezed in beside the text box: ' + where.boxWidth);
-    assert.ok(where.helpTop >= where.boxBottom, 'and sits below it');
-    const s = await state(page);
-    assert.deepEqual(s.d, { summary: true, suggested: 'requestchanges', radios: ['comment', 'approve', 'requestchanges'] });
+    assert.equal(where.holdsBox, true, 'straight before the whole comment box');
+    assert.deepEqual((await state(page)).d, { summary: true });
     assert.deepEqual(await events(page), QUIET, 'opening the dialog fires nothing on GitHub\'s controls');
     await S.shoot(page, 'd4-submit-light', DIALOG, 20);
+    if (S.SHOTS) {
+      await page.addStyleTag({ content: '[role="dialog"] { width: auto !important; }' });
+      await page.setViewportSize({ width: 400, height: 900 });
+      await L.fits(page, 400, { button });
+      await aboveBox(page, BOX, true);
+      await S.shoot(page, 'd4-submit-400', DIALOG, 8);
+    }
   } finally { await ctx.close(); }
 });
 
@@ -128,37 +142,14 @@ test('a type the reviewer chose is left alone', { skip }, async () => {
   } finally { await ctx.close(); }
 });
 
-test('a dialog with no Request changes choice (the reviewer\'s own pull request) keeps Comment and shows no suggestion', { skip }, async () => {
-  const ctx = await S.launch({ decision: 'Request changes' });
-  try {
-    const page = await open(ctx, { noRequest: true });
-    await show(page);
-    await settled(page, ['offered']);
-    assert.deepEqual(await checked(page), ['comment']);
-    assert.equal(await page.locator('.prr-submit-suggests').isVisible(), false);
-    assert.deepEqual((await state(page)).d.radios, ['comment']);
-  } finally { await ctx.close(); }
-});
-
-test('on your own pull request the help suggests no verdict and says why', { skip }, async () => {
+test('on your own pull request the help says why GitHub only allows Comment', { skip }, async () => {
   const ctx = await S.launch({ decision: 'Request changes', author: 'reviewer' });
   try {
     const page = await open(ctx, { noRequest: true });
     await show(page);
     await settled(page, ['offered']);
-    assert.equal(await page.locator('.prr-submit-suggests').textContent(), 'This is your pull request, so GitHub only allows Comment.');
+    assert.equal(await page.locator('.prr-submit-own').textContent(), OWN);
     assert.deepEqual(await checked(page), ['comment']);
-  } finally { await ctx.close(); }
-});
-
-test('a verdict with no matching word suggests nothing', { skip }, async () => {
-  const ctx = await S.launch({ decision: 'Undecided' });
-  try {
-    const page = await open(ctx);
-    await show(page);
-    await settled(page, ['offered']);
-    assert.deepEqual(await checked(page), ['comment']);
-    assert.equal(await page.locator('.prr-submit-suggests').isVisible(), false);
   } finally { await ctx.close(); }
 });
 
@@ -169,8 +160,7 @@ test('a review with no summary text offers no button', { skip }, async () => {
     await show(page);
     await settled(page, ['no-summary']);
     assert.equal(await page.getByRole('button', { name: INSERT }).isVisible(), false);
-    assert.equal(await page.locator('.prr-submit-suggests').textContent(), 'AI review suggests: Approve', 'the type is still named');
-    assert.deepEqual(await checked(page), ['comment'], 'and still not chosen');
+    assert.deepEqual(await checked(page), ['comment']);
   } finally { await ctx.close(); }
 });
 
@@ -206,7 +196,7 @@ test('when GitHub removes what it did not draw, nothing is added and the state s
 test('a page with no review for this pull request says so and adds nothing', { skip }, async () => {
   const ctx = await S.launch({ decision: 'Request changes' });
   try {
-    const page = await S.serve(ctx, 'https://github.com/vitejs/vite/pull/99', html(), () => document.documentElement.dataset.prrAnchors);
+    const page = await S.serve(ctx, 'https://github.com/acme/parcels/pull/99', html(), () => document.documentElement.dataset.prrAnchors);
     await show(page);
     await settled(page, ['no-review']);
     assert.equal(await page.locator('.prr-submit-help').count(), 0);
@@ -214,7 +204,7 @@ test('a page with no review for this pull request says so and adds nothing', { s
 });
 
 // ---- The real captures (20 December 2026): the Submit review dialog, and the inline comment that is a dialog with a text box too. ----
-const URL_CHANGES = 'https://github.com/vitejs/vite/pull/18185/changes';
+const URL_CHANGES = 'https://github.com/acme/parcels/pull/128/changes';
 const REAL_DIALOG = H.fixture('react-submit-dialog.html');
 const REAL_REPLY = H.fixture('react-inline-reply.html');
 const REAL = '[role="dialog"][aria-labelledby="anchored-review-title"]';
@@ -230,12 +220,13 @@ test('on the real Submit review dialog the help is drawn once, inside the dialog
     await settled(page, ['offered']);
     assert.deepEqual(await helpPlaces(page), [true], 'one help block, in the Submit review dialog');
     assert.equal(await page.locator('.prr-submit-about').textContent(), ABOUT);
-    assert.equal(await page.locator('.prr-submit-suggests').textContent(), 'AI review suggests: Request changes');
     const where = await page.evaluate((sel) => {
       const dialog = document.querySelector(sel), help = dialog.querySelector('.prr-submit-help');
-      return { afterBox: help.previousElementSibling.contains(dialog.querySelector('textarea')), choicesNext: !!help.nextElementSibling.querySelector('input[name="reviewEvent"]') };
+      return { beforeBox: help.nextElementSibling.contains(dialog.querySelector('textarea')) };
     }, REAL);
-    assert.deepEqual(where, { afterBox: true, choicesNext: true }, 'between the summary box and the review choices');
+    assert.deepEqual(where, { beforeBox: true }, 'above the summary box');
+    await aboveBox(page, REAL + ' textarea');
+    await S.shoot(page, 'd4-submit-real', REAL, 8);
     await page.getByRole('button', { name: INSERT }).click();
     await status(page, 'Inserted. Nothing was submitted.');
     assert.equal(await page.locator(REAL + ' textarea').inputValue(), SUMMARY);
@@ -300,7 +291,7 @@ test('when the page puts the box back, the help says it could not insert and off
     assert.equal(await copy.isVisible(), true);
     assert.deepEqual(await helpPlaces(page), [true], 'still one help block, in the dialog');
     await copy.click();
-    await status(page, 'Copied. Paste it into the box above.');
+    await status(page, 'Copied. Paste it into the box below.');
     assert.equal(await page.evaluate(() => navigator.clipboard.readText()), SUMMARY);
     assert.equal(await page.locator(REAL + ' textarea').inputValue(), '', 'copying writes nothing into the box');
   } finally { await ctx.close(); }
@@ -345,7 +336,6 @@ test('the classic page: no help without the review choices or while the menu is 
     await settled(page, ['offered']);
     assert.equal(await page.locator('#review-changes-modal .prr-submit-help').count(), 1);
     assert.equal(await page.locator('.prr-submit-help').count(), 1);
-    assert.deepEqual((await state(page)).d.radios, ['comment', 'approve', 'requestchanges']);
     await page.getByRole('button', { name: INSERT }).click();
     await status(page, 'Inserted. Nothing was submitted.');
     assert.equal(await page.locator('textarea[name="pull_request_review[body]"]').inputValue(), SUMMARY);
@@ -368,5 +358,8 @@ test('dark theme', { skip: skip ? skip : (S.SHOTS ? false : 'set PRR_SHOTS to ta
     await show(page);
     await settled(page, ['offered']);
     await S.shoot(page, 'd4-submit-dark', DIALOG, 20);
+    await page.getByRole('button', { name: INSERT }).click();
+    await status(page, 'Inserted. Nothing was submitted.');
+    await S.shoot(page, 'd4-submit-filled-dark', DIALOG, 20);
   } finally { await ctx.close(); }
 });

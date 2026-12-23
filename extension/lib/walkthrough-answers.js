@@ -173,7 +173,7 @@
       ok: true,
       view: {
         head: entry.head,
-        summary: answers.map((a) => clean(a.summary, 900)).filter(Boolean).join(' '),
+        summary: answers.map((a) => clean(a.summary, 900).replace(/\s*\n\s*/g, ' ')).filter(Boolean).join('\n\n'),
         ticket: ticketOf(entry.ticket, answers, maps),
         outOfScope: out, boxes, picture: drawn ? drawn : null, notRead: list(entry.not_read), unread, parts: answers.length
       }

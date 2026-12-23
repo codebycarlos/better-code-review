@@ -11,8 +11,8 @@ A comment waits for you when the thread is not resolved and the last message is 
 A reply is easier to write, and easier to believe, when the change is already pushed.
 
 1. Press **Copy prompt**, then **Address all N comments**. Paste it into your coding session.
-2. Your session reads the code and says for each comment: address it, push back, or ask. Then it waits for you.
-3. Tell it what you agree with. It makes only those changes, commits them, and asks before it pushes.
+2. For each comment, your session reads the code and decides whether the comment is right. If it is right, it changes the code and runs the tests. If it is not an issue, it changes nothing for that comment and tells you why. If it is not sure, it asks you.
+3. On your own pull request, it commits what it changed and asks before it pushes. On someone else's, it does not commit or push.
 4. Push your changes.
 5. Reply to each comment. Write it yourself, use **Reply to all N comments**, or [draft it with AI](#draft-a-reply-with-ai).
 
@@ -28,17 +28,19 @@ This needs an [`answer` command](connect-your-own-reviewer.md#6-turn-on-the-othe
 
 Press **Draft reply with AI** under the comment.
 
-![A draft reply under a comment, with Dismiss and Reply.](../images/reply-draft.png)
+![A draft reply under a comment, with its Reply button.](../images/reply-draft.png)
 
-1. Read the line above the draft. It says if the AI agrees with the comment, and what changed.
-2. Edit the draft. You can also ask for another one.
-3. Press **Reply** to send it, or **Dismiss**.
+1. Read the lines with the draft. They say if the AI agrees with the comment, and what changed.
+2. Edit the draft. **Improve with AI** rewrites what is in the box, and **Undo** puts it back.
+3. Press **Reply** to send it, or close the box with the **X**, which is **Dismiss**.
 
-Nobody sees the draft until you press **Reply**. An AI draft can be wrong, so read it first.
+You can also write the reply, or notes for the AI, in the box first. If somebody replied after the draft was written, the button reads **Reply anyway**.
+
+Nothing is sent until you press **Reply**. An AI draft can be wrong, so read it first.
 
 ## Draft every reply
 
-After you push, **Draft N replies with AI** appears at the top of the page. It is also in **Actions**. Each draft waits under its own comment. You check and send each one. No button sends them all.
+After you push, **Draft N replies with AI** appears at the top of the page. It is also in **Actions**. Each draft waits under its own comment, and a line at the top counts them: "Drafting 3 replies", then "3 draft replies to check. None are sent until you press Reply." You check and send each one. No button sends them all.
 
 ## Points inside a summary
 

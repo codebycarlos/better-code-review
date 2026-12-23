@@ -165,7 +165,7 @@ mkdir -p ~/.local/share/ai-pr-review/reviews
 cp review.json ~/.local/share/ai-pr-review/reviews/my-first-review.json
 ```
 
-Open the pull request. The AI review row shows the review. **Read findings** shows the text.
+Open the pull request. The AI review row shows the review. The **Checks** tab names the finding.
 
 You need nothing more. A reviewer that you start yourself, or that runs on a timer, only has to save files in this folder.
 
@@ -181,7 +181,7 @@ To start a review from the page, say how to run your reviewer. Create `~/.config
 
 A command is a list: the full path, then each argument. There is no shell, so `~` and `$HOME` do not work here.
 
-Now press **Review** on the AI review row. The helper starts your program in your clone of the repository, and gives it:
+Now press **Run AI review** on the AI review row, then confirm. The helper starts your program in your clone of the repository, and gives it:
 
 | What | Where |
 |---|---|
@@ -196,7 +196,7 @@ The clone can hold your unsaved work, so a reviewer must change nothing in it. T
 
 ## 6. Turn on the other AI buttons
 
-**Improve with AI**, **Ask AI about this comment**, **Draft reply with AI**, **Check with AI** and **Create walkthrough** use a second command, `answer`:
+**Improve with AI**, **Ask AI about this comment**, **Draft reply with AI**, **Check with AI** and **Create walkthrough with AI** use a second command, `answer`:
 
 ```json
 {

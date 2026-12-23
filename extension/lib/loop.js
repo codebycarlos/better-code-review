@@ -13,7 +13,7 @@
   const LEFT = '[class^="prr-"], [class*=" prr-"], [id^="prr-"]';
   const MARKS = ['understand', 'checks', 'check-note', 'chip', 'probe', 'switch', 'ui', 'confirm'].map((name) => '[data-prr-' + name + ']').join(', ');
   const OWN = (loop.OWN = LEFT + ', ' + MARKS);
-  const COMES_BACK = '.prr-label, .prr-addr-row, .prr-wt-host, .prr-rr-host';
+  const COMES_BACK = '.prr-label, .prr-wt-host, .prr-rr-host';
   const watchers = [];
   let timer = 0, waiting = 0, since = 0, started = false;
 

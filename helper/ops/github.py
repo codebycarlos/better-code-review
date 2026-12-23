@@ -12,6 +12,8 @@ reply with `unavailable` set (the row then says nothing about the state), never 
     unavailable  why gh could not be read, or ""
 
 Who may call it (the CALLERS table): a GitHub tab (`caller` "github") and the extension's own pages (`caller` "extension").
+
+github_signed_in, for the toolbar popup only, says whether gh holds a sign-in at all.
 """
 import json
 import os
@@ -22,7 +24,7 @@ import subprocess
 from ops import SHA, HostError
 from ops import start
 
-CALLERS = {"github_info": ("github", "extension")}
+CALLERS = {"github_info": ("github", "extension"), "github_signed_in": ("extension",)}
 LOGIN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{0,38}(\[bot\])?$")
 STATES = ("OPEN", "MERGED", "CLOSED")
 TIMEOUT = 20
@@ -78,4 +80,14 @@ def github_info(msg):
     return out
 
 
-OPS = {"github_info": github_info}
+def github_signed_in(msg):
+    """Whether gh holds a sign-in for github.com. Reads only gh's own files, so it answers with no network. The token is not kept."""
+    allowed(msg, "github_signed_in")
+    try:
+        gh(["auth", "token", "--hostname", "github.com"])
+    except RuntimeError as err:
+        return {"signed_in": "no oauth token" not in str(err).lower() and "not logged" not in str(err).lower()}
+    return {"signed_in": True}
+
+
+OPS = {"github_info": github_info, "github_signed_in": github_signed_in}

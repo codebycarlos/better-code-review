@@ -167,25 +167,13 @@ test('a pending comment that gh says came from an earlier review loads that revi
 test('the page\'s own markers name the review to load, a key no review holds loads nothing, and no other review is read', async () => {
   const rows = [row('full'), row('before', { head_sha: 'b'.repeat(40), created_at: '2026-12-19T01:00:00Z' }), row('unnamed', { head_sha: 'c'.repeat(40), created_at: '2026-12-18T01:00:00Z' })];
   const sw = worker(withEarlier({ key: 'k', comments: [], unavailable: '' }, rows));
-  const reply = await sw.send(Object.assign({ keys: ['k', EARLIER_KEY, 'acme/widgets#42@unknown', 7, ''], unmarked: true }, LOAD), true);
+  const reply = await sw.send(Object.assign({ keys: ['k', EARLIER_KEY, 'acme/widgets#42@unknown', 7, ''] }, LOAD), true);
   assert.deepEqual(plain(reply.older.map((r) => r.review_id)), ['before']);
   assert.deepEqual(byKeyAsked(sw).map((r) => r[0]), [EARLIER_KEY, 'acme/widgets#42@unknown'], 'the key of the review shown is not asked for, and neither is a key that is not text');
   assert.deepEqual(sw.asked.filter((m) => m.op === 'get_review' && m.review_id).map((m) => m.review_id), ['full'], 'gh answered, so no review is loaded on a guess');
   const none = worker(withEarlier({ key: 'k', comments: [], unavailable: '' }, rows));
   assert.equal('older' in plain(await none.send(LOAD, true)), false, 'with no marker naming another review only the review shown is loaded');
   assert.equal(none.asked.filter((m) => m.op === 'get_review').length, 1);
-});
-
-test('with gh unreadable and the markers hidden, at most three earlier reviews are loaded for the text match', async () => {
-  const at = (day) => '2026-12-' + day + 'T01:00:00Z';
-  const rows = [row('full', { created_at: at(20) }), row('later-other-head', { head_sha: 'd'.repeat(40), created_at: at(21) }), row('same-head-later', { created_at: at(22) }),
-                row('e1', { head_sha: 'b'.repeat(40), created_at: at(19) }), row('e2', { head_sha: 'b'.repeat(40), created_at: at(18) }), row('e3', { head_sha: 'b'.repeat(40), created_at: at(17) })];
-  const down = { key: 'k', comments: [], unavailable: 'gh is signed out' };
-  const sw = worker(withEarlier(down, rows));
-  const reply = await sw.send(Object.assign({ keys: [], unmarked: true }, LOAD), true);
-  assert.deepEqual(plain(reply.older.map((r) => r.review_id)), ['same-head-later', 'e1', 'e2'], 'the newest three made at the same commit or earlier');
-  const quiet = worker(withEarlier(down, rows));
-  assert.equal('older' in plain(await quiet.send(Object.assign({ keys: [], unmarked: false }, LOAD), true)), false, 'a page whose markers can all be read loads nothing on a guess');
 });
 
 test('each AI switch that is off refuses the request and the helper is never asked', async () => {

@@ -133,3 +133,22 @@ it('Copy is announced, a reference that does not check out is said, and Close pu
   await panel(page).getByRole('button', { name: 'Close' }).click();
   assert.strictEqual((await active(page))[0] === 'BODY', false);
 });
+
+const WRITTEN = '**Yes**, but only here.\n\n- `find` returns nothing.\n\n```ts\nconst item = find(id); // ' + 'a long line '.repeat(20) + '\n```\n\nSee src/a.ts:12.';
+const drawn = (box) => box.evaluate((n) => {
+  const pre = n.querySelector('pre');
+  return { strong: n.querySelector('strong').textContent, items: n.querySelectorAll('li').length, raw: /\*\*|```/.test(n.textContent),
+    scrolls: pre.scrollWidth > pre.clientWidth, inside: pre.getBoundingClientRect().right <= n.closest('.prr-ai').getBoundingClientRect().right };
+});
+const DRAWN = { strong: 'Yes', items: 1, raw: false, scrolls: true, inside: true };
+
+it('an answer is drawn as markdown, its code scrolls inside the box, and the reference is still a link', {}, async (page) => {
+  await page.evaluate((head) => { self.PRR.anchors.head = () => head; }, HEAD);
+  await open(page);
+  await ask(page, 'Is this right?');
+  await finish(page, 'job1', { answer: WRITTEN }, SUPPLIED);
+  const box = panel(page).locator('.prr-answer');
+  await box.waitFor();
+  assert.deepStrictEqual(await drawn(box), DRAWN);
+  assert.deepStrictEqual(await box.locator('a').allTextContents(), ['src/a.ts:12']);
+});

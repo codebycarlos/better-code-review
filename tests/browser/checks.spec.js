@@ -149,13 +149,14 @@ test('a click on the row shows the review in a shadow pane and hides GitHub\'s p
       const root = document.getElementById('prr-checks-pane').shadowRoot;
       const text = (sel) => Array.from(root.querySelectorAll(sel)).map((n) => n.textContent.trim());
       return {
-        title: text('h1'), names: text('.prr-checked .name'), sides: text('.prr-checked .side'),
+        title: text('h1'), names: text('.prr-checked .name'), sides: text('.prr-checked .side'), status: root.querySelector('.status').textContent,
         more: root.querySelector('.more a').getAttribute('href'), warn: root.querySelectorAll('.warn').length
       };
     });
     assert.deepEqual(got.title, ['AI review']);
-    assert.deepEqual(got.names, ['Conventions', 'Bugs', 'Accessibility', 'Security', 'Files']);
-    assert.deepEqual(got.sides.slice(2), ['Not run', 'Not checked', '4 of 5 read']);
+    assert.deepEqual(got.names, ['Security', 'Conventions', 'Bugs', 'Ticket', 'Other comments', 'Files', 'Not needed (1)']);
+    assert.deepEqual(got.sides, ['Not checked', '12 checked, 1 broken', '2 found', '', '1 found', '4 of 5 read'], 'GitHub cannot be read, so nothing is called a comment');
+    assert.equal(got.status, 'Changes requested. 4 found. Reviewed on 15 January 2026 at 1234567');
     assert.equal(got.more, '/acme/widgets/pull/12/files');
     assert.equal(got.warn, 0, 'no warning when the head commit is the reviewed one');
     assert.equal(await page.evaluate(() => document.documentElement.dataset.prrChecksDetail || ''), '');
@@ -234,7 +235,7 @@ test('a moved head commit shows the warning strip with both commits', { skip }, 
       const strip = document.getElementById('prr-checks-pane').shadowRoot.querySelector('.warn');
       return strip ? strip.textContent : '';
     });
-    assert.match(warn, /Reviewed at 1234567\. The pull request has moved on to aaaaaaa\./);
+    assert.match(warn, /Reviewed on 15 January 2026 at 1234567\. The pull request has moved on to aaaaaaa\./);
     await shoot(page, 'checks-stale-light');
   } finally { await ctx.close(); }
 });
@@ -379,3 +380,270 @@ test('Try again asks first, warns on a merged pull request, and shows the helper
     await page.waitForFunction(() => document.getElementById('prr-checks-pane').shadowRoot.querySelector('[data-part="tab"] > p[role="status"]').textContent === 'GitHub could not be read. Try again.', null, { timeout: 10000 });
   } finally { await ctx.close(); }
 });
+
+const inPane = (page, work, arg) => page.evaluate('(' + work + ')(document.getElementById("prr-checks-pane").shadowRoot, ' + JSON.stringify(arg === undefined ? null : arg) + ')');
+const TOGGLE = '#prr-checks-pane .prr-conv > .prr-toggle';
+
+async function reviewed(mode, mutate, work) {
+  const ctx = await launch(mode, mutate);
+  try {
+    const page = await open(ctx, URL + '#ai-review', pageFor(mode, REVIEWED));
+    await filled(page);
+    await work(page);
+  } finally { await ctx.close(); }
+}
+
+test('the Conventions row opens onto every convention, the broken ones first, then by section', { skip }, async () => {
+  await reviewed('light', null, async (page) => {
+    const toggle = page.locator(TOGGLE);
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+    assert.match(await toggle.textContent(), /Conventions12 checked, 1 broken/);
+    assert.equal(await page.locator('#prr-checks-pane .prr-item-title').count(), 0, 'nothing is built while closed');
+    await toggle.click();
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+    assert.deepEqual(await page.locator('#prr-checks-pane .prr-group').allTextContents(), ['Broken1', 'Naming2', 'Money2', 'Screens2', 'Tests2', 'Style3']);
+    assert.equal(await page.locator('#prr-checks-pane .prr-item-title').count(), 12);
+    assert.equal(await page.locator('#prr-checks-pane .prr-item-title').first().textContent(), 'Names say the unit');
+    const states = await page.locator('#prr-checks-pane .prr-state').allTextContents();
+    assert.deepEqual([...new Set(states)].sort(), ['Broken', 'Checked by a tool', 'Does not apply', 'Followed']);
+    assert.equal(await page.locator('#prr-checks-pane .prr-item-findings li').textContent(), 'Finding: Price has no unit');
+    await toggle.click();
+    assert.equal(await page.locator('#prr-checks-pane .prr-conv-body').isVisible(), false);
+  });
+});
+
+test('a convention opens from the keyboard and its explanation is formatted', { skip }, async () => {
+  await reviewed('light', null, async (page) => {
+    await page.locator(TOGGLE).focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Space');
+    const text = page.locator('#prr-checks-pane .prr-item-text').first();
+    assert.equal(await text.isVisible(), true);
+    assert.equal(await text.locator('code').first().textContent(), 'priceInPence');
+    assert.equal(await text.locator('strong').textContent(), 'name');
+    assert.doesNotMatch(await text.textContent(), /[`*]/);
+    await shoot(page, 'conventions-open-light');
+    await page.setViewportSize({ width: 400, height: 900 });
+    // the saved page's sidebar has a fixed width, so it is taken away to leave the pane the whole 400px
+    await page.evaluate(() => { const aside = document.querySelector('aside[aria-label="Check suites"]'); (aside.closest('.Layout-sidebar') || aside).style.display = 'none'; });
+    await shoot(page, 'conventions-open-400');
+    assert.equal(await inPane(page, (root) => { const w = root.querySelector('.prr-checked'); return w.scrollWidth <= w.clientWidth; }), true);
+  });
+});
+
+test('the open row in dark', { skip }, async () => {
+  await reviewed('dark', null, async (page) => {
+    await page.locator(TOGGLE).click();
+    await page.locator('#prr-checks-pane .prr-item-head[aria-expanded]').first().click();
+    await shoot(page, 'conventions-open-dark');
+  });
+});
+
+test('a review that did not save the list shows the count and no disclosure', { skip }, async () => {
+  await reviewed('light', (report) => { delete report.conventions.list; report.conventions.count = 224; }, async (page) => {
+    assert.equal(await page.locator(TOGGLE).count(), 0);
+    assert.match(await page.locator('#prr-checks-pane .prr-checked > li', { hasText: 'Conventions' }).textContent(), /224 conventions checked\. This review did not save which\./);
+  });
+});
+
+for (const [state, side] of [['failed', 'Not checked'], ['skipped', 'Not run']]) {
+  test('a conventions check that ' + state + ', with no count and no list, says ' + side + ' and why, with no number', { skip }, async () => {
+    const without = (report) => {
+      delete report.conventions.list;
+      delete report.conventions.count;
+      delete report.conventions.note;
+      const check = report.checks.find((c) => c.name.toLowerCase() === 'conventions');
+      Object.assign(check, { state, note: 'The rules could not be opened.', findings: [] });
+    };
+    await reviewed('light', without, async (page) => {
+      const row = page.locator('#prr-checks-pane .prr-checked > li', { hasText: 'Conventions' });
+      await shoot(page, 'conventions-' + state);
+      assert.equal(await row.count(), 1);
+      assert.equal(await row.textContent(), 'Conventions' + side + 'The rules could not be opened.');
+    });
+  });
+}
+
+test('every name in the list starts in one column', { skip }, async () => {
+  await reviewed('light', null, async (page) => {
+    await shoot(page, 'column');
+    const lefts = await inPane(page, (root) => Array.from(root.querySelectorAll('.prr-checked > li > .top > .name, .prr-checked > li > .prr-toggle > .name'), (n) => Math.round(n.getBoundingClientRect().left)));
+    assert.ok(lefts.length > 3);
+    assert.deepEqual([...new Set(lefts)], [lefts[0]], lefts.join(' '));
+  });
+});
+
+test('500 conventions arrive in pages and are all listed', { skip }, async () => {
+  const many = (report) => {
+    report.conventions.count = 500;
+    report.conventions.list = Array.from({ length: 500 }, (_, i) => ({ title: 'Convention number ' + i, state: i % 100 ? 'followed' : 'broken', section: 'Section ' + (i % 7), text: 'Because `value` matters. '.repeat(120) }));
+  };
+  await reviewed('light', many, async (page) => {
+    assert.match(await page.locator(TOGGLE).textContent(), /500 checked, 5 broken/);
+    await page.locator(TOGGLE).click();
+    assert.equal(await page.locator('#prr-checks-pane .prr-item-title').count(), 500);
+  });
+});
+
+test('every finding of a check is shown, the rest behind a button, with code as code', { skip }, async () => {
+  const many = (report) => {
+    const extra = Array.from({ length: 6 }, (_, i) => ({ id: 'more-' + i, title: 'Check `item' + i + '` for null', body: 'Is it set?' }));
+    report.findings.push(...extra);
+    report.checks[1].findings = extra.map((f) => f.id);
+  };
+  await reviewed('light', many, async (page) => {
+    const bugs = page.locator('#prr-checks-pane .prr-checked > li').nth(2);
+    assert.equal(await bugs.locator('.titles li:visible').count(), 3);
+    assert.equal(await bugs.locator('.titles code').first().textContent(), 'item0');
+    assert.doesNotMatch(await bugs.textContent(), /`|and \d+ more/);
+    const more = bugs.locator('.prr-more');
+    assert.equal(await more.textContent(), 'Show all 6');
+    await more.focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await bugs.locator('.titles li:visible').count(), 6);
+    assert.deepEqual([await more.textContent(), await more.getAttribute('aria-expanded')], ['Show fewer', 'true']);
+    await shoot(page, 'conventions-findings-light');
+  });
+});
+
+// GitHub as the helper would report it: the comments that are there, and what the last run did.
+async function github(ctx, answers) {
+  const worker = ctx.serviceWorkers()[0];
+  await worker.evaluate((given) => {
+    self.__answers = given;
+    const real = chrome.runtime.sendNativeMessage.bind(chrome.runtime);
+    chrome.runtime.sendNativeMessage = (name, msg, cb) => {
+      if (msg.op === 'pr_comments') cb({ v: 2, ok: true, comments: self.__answers.comments });
+      else if (msg.op === 'review_status') cb(Object.assign({ v: 2, ok: true, running: null, last: null, review: null }, self.__answers.status));
+      else real(name, msg, cb);
+    };
+  }, answers);
+  return worker;
+}
+const comment = (finding, id) => ({ finding, id, mine: true });
+const ALL = [comment('basket-total', 901), comment('price-name', 902), comment('old-test', 903), comment('no-voucher', 904)];
+
+async function onGitHub(answers, mutate, work, mode = 'light') {
+  const ctx = await launch(mode, mutate);
+  try {
+    const worker = await github(ctx, answers);
+    const page = await open(ctx, URL + '#ai-review', pageFor(mode, REVIEWED));
+    await filled(page);
+    await work(page, worker);
+  } finally { await ctx.close(); }
+}
+const textsOf = (page, selector) => inPane(page, (root, sel) => Array.from(root.querySelectorAll(sel), (n) => n.textContent), selector);
+const until = (page, selector, pattern) => page.waitForFunction(([sel, source]) => {
+  const node = document.getElementById('prr-checks-pane').shadowRoot.querySelector(sel);
+  return !!node && new RegExp(source).test(node.textContent);
+}, [selector, pattern.source], { timeout: 10000 });
+
+test('counts are the comments on GitHub, and a title links to its own', { skip }, async () => {
+  await onGitHub({ comments: ALL.slice(0, 2) }, null, async (page) => {
+    await until(page, '.status', /4 on GitHub/);
+    assert.deepEqual(await textsOf(page, '.prr-checked .side'), ['Not checked', '12 checked, 1 broken', '1 of 2 on GitHub', '', '0 of 1 on GitHub', '4 of 5 read']);
+    assert.match((await textsOf(page, '.status'))[0], /^Changes requested\. 2 of 4 on GitHub\. Reviewed on/);
+    const links = await inPane(page, (root) => Array.from(root.querySelectorAll('.prr-checked .titles a'), (a) => [a.textContent, a.getAttribute('href')]));
+    assert.deepEqual(links, [['The total is never reset', '/acme/widgets/pull/12/files#r901']]);
+    assert.match((await textsOf(page, '.titles'))[0], /The refund test was removed/, 'a finding with no comment is plain text');
+    await shoot(page, 'checks-part-light');
+  });
+});
+
+test('every comment there is counted as comments, and Walkthrough and a Final check that ran are not listed', { skip }, async () => {
+  const older = (report) => {
+    report.checks.push({ name: 'Walkthrough', state: 'ran' }, { name: 'Final check', state: 'ran' }, { name: 'stylelint', state: 'ran', note: 'no changed files of this kind' });
+    delete report.checks[3].note;
+    report.checks[3].state = 'ran';
+  };
+  await onGitHub({ comments: ALL }, older, async (page) => {
+    await until(page, '.status', /4 comments/);
+    assert.deepEqual(await textsOf(page, '.prr-checked .name'), ['Conventions', 'Bugs', 'Security', 'Ticket', 'Other comments', 'Files', 'Not needed (2)']);
+    assert.deepEqual((await textsOf(page, '.prr-checked .side')).slice(1, 3), ['2 comments', 'No comments']);
+    assert.doesNotMatch((await textsOf(page, '.prr-checked'))[0], /Walkthrough|Final check|`/);
+    const last = page.locator('#prr-checks-pane .prr-toggle', { hasText: 'Not needed' });
+    await last.click();
+    assert.match((await textsOf(page, '.prr-checked > li:last-child'))[0], /AccessibilityNo screens changed\.stylelintno changed files of this kind/);
+  });
+});
+
+test('a Final check that failed is kept', { skip }, async () => {
+  await onGitHub({ comments: ALL }, (report) => report.checks.push({ name: 'Final check', state: 'failed' }), async (page) => {
+    assert.match((await textsOf(page, '.prr-checked'))[0], /Final checkNot checkedThe comments were not checked a second time\./);
+  });
+});
+
+test('the ticket says how many points were met, and lists the unmet ones first', { skip }, async () => {
+  await onGitHub({ comments: ALL }, null, async (page) => {
+    assert.match((await textsOf(page, '.prr-checked'))[0], /Ticket1 of 2 points met, 1 missing/);
+    await page.locator('#prr-checks-pane .prr-toggle', { hasText: 'Ticket' }).click();
+    assert.deepEqual(await textsOf(page, '.prr-point .prr-item-title'), ['Vouchers are removed too', 'A shopper can empty the basket']);
+    assert.deepEqual(await textsOf(page, '.prr-point .prr-state'), ['Missing', 'Met']);
+  });
+});
+
+test('files not read are one to a line with why, counted before the list is cut', { skip }, async () => {
+  const many = (report) => { report.files = { total: 500, not_read: Array.from({ length: 200 }, (_, i) => ({ path: 'data/file-' + i + '.json', why: 'Too big.' })) }; };
+  await onGitHub({ comments: ALL }, many, async (page) => {
+    assert.match((await textsOf(page, '.prr-checked'))[0], /300 of 500 read/);
+    const lines = page.locator('#prr-checks-pane .prr-unread li:visible');
+    assert.equal(await lines.count(), 5);
+    assert.equal(await lines.first().textContent(), 'data/file-0.json Too big.');
+    await page.locator('#prr-checks-pane .prr-more', { hasText: 'Show all 60' }).click();
+    assert.equal(await lines.count(), 60);
+    assert.match((await textsOf(page, '.prr-checked'))[0], /140 more are not listed here\./);
+  });
+});
+
+test('a newer run is said, and its review is read when the tab is looked at again', { skip }, async () => {
+  await onGitHub({ comments: ALL, status: { last: { state: 'failed', reason: 'It took too long.', finished_at: '2026-02-01T10:00:00Z' } } }, null, async (page, worker) => {
+    await until(page, '.newer', /A newer AI review failed: It took too long\./);
+    await worker.evaluate(() => { self.__answers.status = { running: { started_at: '2026-02-02T10:00:00Z' } }; });
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await until(page, '.newer', /A new AI review is running\./);
+  });
+});
+
+test('a failed read says so, and Try again reads it', { skip }, async () => {
+  const ctx = await launch();
+  try {
+    const worker = ctx.serviceWorkers()[0];
+    await worker.evaluate(() => {
+      const real = chrome.runtime.sendNativeMessage.bind(chrome.runtime);
+      self.__broken = true;
+      chrome.runtime.sendNativeMessage = (name, msg, cb) => (msg.op === 'get_part' && self.__broken ? cb({ v: 2, ok: false, state: 'host-error' }) : real(name, msg, cb));
+    });
+    const page = await open(ctx, URL + '#ai-review', pageFor('light', REVIEWED));
+    await until(page, '[data-part="tab"]', /The checks could not be read\./);
+    const focused = () => inPane(page, (root) => root.activeElement && root.activeElement.textContent);
+    await shoot(page, 'unread');
+    assert.equal(await inPane(page, (root) => root.querySelector('.failed').getAttribute('role')), 'alert');
+    await inPane(page, (root) => { const b = root.querySelector('.prr-again'); b.dataset.old = '1'; b.focus(); b.click(); });
+    await page.waitForFunction(() => { const b = document.getElementById('prr-checks-pane').shadowRoot.querySelector('.prr-again'); return b && !b.dataset.old; });
+    await page.waitForTimeout(100);
+    assert.equal(await focused(), 'Try again', 'focus is on the new button');
+    await worker.evaluate(() => { self.__broken = false; });
+    await inPane(page, (root) => root.querySelector('.prr-again').click());
+    await filled(page);
+    await page.waitForTimeout(100);
+    assert.equal(await focused(), 'AI review', 'focus is on the title');
+    assert.match((await textsOf(page, '.prr-checked'))[0], /Conventions/);
+  } finally { await ctx.close(); }
+});
+
+for (const mode of ['light', 'dark']) {
+  test('the whole page, ' + mode + ' and narrow', { skip }, async () => {
+    await onGitHub({ comments: ALL.slice(0, 3) }, null, async (page) => {
+      await until(page, '.status', /on GitHub/);
+      await shoot(page, 'page-' + mode);
+      for (const name of ['Conventions', 'Ticket', 'Not needed']) await page.locator('#prr-checks-pane .prr-toggle', { hasText: name }).click();
+      await shoot(page, 'page-open-' + mode);
+      await page.setViewportSize({ width: 400, height: 900 });
+      await page.evaluate(() => { const aside = document.querySelector('aside[aria-label="Check suites"]'); (aside.closest('.Layout-sidebar') || aside).style.display = 'none'; });
+      await shoot(page, 'page-open-400-' + mode);
+      assert.equal(await inPane(page, (root) => { const w = root.querySelector('.prr-checked'); return w.scrollWidth <= w.clientWidth; }), true);
+      assert.equal(await inPane(page, (root) => Array.from(root.querySelectorAll('.prr-checked .side'), (n) => n.getClientRects().length).every((n) => n <= 1)), true, 'a count never wraps');
+    }, mode);
+  });
+}

@@ -1,5 +1,5 @@
 // The one Copy prompt dropdown, under a comment and beside GitHub's top buttons. The handler copies and answers true or false.
-// forComment({ yours, ownPullRequest, ai, posted }, { copy(kind) }); forAll({ waiting, address }, { copy(kind) })
+// forComment({ yours, posted }, { copy(kind) }); forAll({ waiting, address }, { copy(kind) })
 (function (root) {
   'use strict';
   const UI = (root.PRRUI = root.PRRUI || {});
@@ -29,15 +29,13 @@
     return { root: el('span', { class: 'prr-copy' }, menu.root, said.node), failed, menu, run };
   }
 
+  const HINT = 'Your session changes the code, or says why it is not an issue';
+
   function forComment(data, on) {
-    const address = ['address', 'Address this comment', 'Your session says if it is right, then waits for you'];
-    const check = ['check', 'Check this comment', 'Your session checks whether it is right'];
-    if (data.yours) {
-      const items = data.ownPullRequest && data.ai ? [address, check] : [check];
-      if (!data.posted) items.push(['improve', 'Improve this comment', 'Your session suggests better wording']);
-      return dropdown(items, on);
-    }
-    return dropdown([data.ownPullRequest ? address : check, ['reply', 'Reply to this comment', 'Your session drafts the reply']], on);
+    const items = [['address', 'Address this comment', HINT]];
+    if (!data.yours) items.push(['reply', 'Reply to this comment', 'Your session drafts the reply']);
+    else if (!data.posted) items.push(['improve', 'Improve this comment', 'Your session suggests better wording']);
+    return dropdown(items, on);
   }
 
   // Beside GitHub's top buttons on your own pull request, while any comment waits for you or your AI review left one open.
@@ -45,7 +43,7 @@
     const n = data.waiting, open = data.address == null ? n : data.address;
     const all = (count) => (count === 1 ? 'this comment' : 'all ' + plural(count, 'comment', 'comments'));
     const items = [];
-    if (open) items.push(['address', 'Address ' + all(open), open === 1 ? 'Your session says if it is right, then waits for you' : 'Your session says which are right, then waits for you']);
+    if (open) items.push(['address', 'Address ' + all(open), open === 1 ? HINT : 'Your session changes the code where they are right, and explains the rest']);
     if (n) items.push(['reply', 'Reply to ' + all(n), n === 1 ? 'Your session drafts the reply' : 'Your session drafts the replies']);
     return items.length ? dropdown(items, on) : null;
   }

@@ -15,7 +15,7 @@ from ops import HostError, SHA, read_report, review_id_of, review_path, review_s
 
 CALLERS = {"list_reviews": ("github", "extension"), "get_review": ("github", "extension")}
 PAGE_BYTES = 600000                                  # one reply must stay under Chrome's 1 MB limit
-LIMITS = {"headline": 300, "body": 65536, "convention": 300, "summary": 4000, "word": 40, "id": 120, "rule_text": 1200, "reason": 600}
+LIMITS = {"headline": 300, "body": 65536, "convention": 300, "summary": 4000, "word": 40, "id": 120, "rule_text": 4000, "reason": 600}
 KEY_MAX = 200
 
 
@@ -89,7 +89,9 @@ def slim(finding, comment):
     comment = comment or {}
     line = positive(finding.get("line")) or positive(comment.get("line"))
     start = positive(comment.get("start_line")) or positive(finding.get("start_line"))
-    return {"id": str(finding.get("id")), "path": str(finding.get("path") or ""),
+    result = comment.get("comment")
+    lost = {"not_added": True} if isinstance(result, dict) and result.get("result") == "not_added" else {}
+    return {**lost, "id": str(finding.get("id")), "path": str(finding.get("path") or ""),
             "line": line, "start_line": start if line and start and start < line else None,
             "side": "LEFT" if comment.get("side") == "LEFT" else "RIGHT",
             "headline": clip(finding.get("headline"), "headline"), "body": clip(comment.get("body"), "body"),
@@ -341,7 +343,7 @@ def card_of(facts, running, last, findings):
     if not facts:
         return "waiting", "Not checked on GitHub yet", "", ""
     if facts["pending"]:
-        return "turn", many(facts["pending"], "pending comment"), "Only you see them", ""
+        return "turn", many(facts["pending"], "pending comment"), "Not submitted yet", ""
     if facts["replies"]:
         if facts["own"]:
             count = many(facts["replies"], "comment needs", "comments need")
@@ -361,7 +363,7 @@ def card_of(facts, running, last, findings):
             return "done", "You approved", "Approved", facts["reviewed_at"]
         did = "You requested changes" if facts["verdict"] == "CHANGES_REQUESTED" else "You commented"
         return "waiting", "Waiting for the author", did, facts["reviewed_at"]
-    return "turn", "AI review ready", many(findings, "finding") + ", none sent by you", ""
+    return "turn", "AI review ready", "Nothing sent by you yet", ""
 
 
 def board(fresh):

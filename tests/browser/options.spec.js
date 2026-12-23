@@ -122,8 +122,13 @@ test('the AI review prompt: each message, the preview, save, reset and the saved
     await second.waitForFunction(() => document.getElementById('value-folder').textContent === '~/Projects');
     assert.deepEqual(await stored(), { prompt: 'Look at {{pr_url}}', editor: 'code', code_folder: '~/Projects', sounds_like: '', improve: true, ask: true, draft_reply: true, check_ai: true, walkthrough: true, picture: true });
 
+    assert.equal(await second.locator('#value-features').textContent(), 'All on');
+    assert.equal(await second.locator('#value-sounds').textContent(), 'For Improve with AI and Draft reply');
     await toggle(second, 'sounds');
+    assert.equal(await second.locator('#sounds-help').innerText(), 'Saved on your computer. Sent to your AI when it writes for you.');
+    assert.equal(await second.locator('#sounds_like').getAttribute('maxlength'), '3000');
     await second.fill('#sounds_like', 'Short and friendly.');
+    assert.equal(await second.locator('#sounds-count').innerText(), '19 of 3,000');
     await second.click('#sounds-save');
     await second.waitForFunction(() => document.getElementById('value-sounds').textContent === 'Short and friendly.');
     await toggle(second, 'features');
@@ -150,7 +155,7 @@ test('Conventions: each state, newest first, five at most; setup help for a miss
     assert.match(await page.locator('#value-helper').innerText(), /^(Working|Needs attention), version /);
     assert.equal(await page.locator('#value-conventions').innerText(), 'No AI review yet');
     await toggle(page, 'conventions');
-    assert.equal(await page.locator('#conventions li').innerText(), 'Run an AI review to see if your reviewer finds any');
+    assert.equal((await page.locator('#conventions li').innerText()).replace(/\n+/g, ' | '), 'No AI review yet | Run an AI review to see if your reviewer finds any');
     assert.equal(await page.locator('#setup').isVisible(), true);
     assert.match(await page.locator('#setup-why').innerText(), /^No AI reviewer is set up/);
     sb.commands('{');
@@ -180,6 +185,35 @@ test('Conventions: each state, newest first, five at most; setup help for a miss
 
 test('the conventions guide the button opens is in this repository', () => {
   assert.ok(fs.existsSync(path.join(H.EXT, '..', 'docs', 'guides', 'conventions.md')));
+});
+
+test('the rows are in order, one column, evenly spaced, and fit 400px', { skip }, async () => {
+  const sb = sandbox();
+  sb.review('counted', 'acme/app', 2, { state: 'used', count: 42 });
+  for (const scheme of ['light', 'dark']) {
+    const ctx = await H.launch(scheme);
+    try {
+      const page = await openOptions(ctx, sb);
+      assert.deepEqual(await page.locator('.opt-name').allInnerTexts(), ['AI review prompt', 'Conventions', 'How your comments should sound', 'AI features', 'Editor', 'Code folder', 'Helper']);
+      for (const width of [900, 400]) {
+        await page.setViewportSize({ width, height: 900 });
+        for (const key of ['prompt', 'conventions', 'sounds', 'features', 'editor', 'folder', 'helper']) {
+          const head = page.locator('[aria-controls="panel-' + key + '"]');
+          if (await head.getAttribute('aria-expanded') !== 'true') await head.click();
+        }
+        const found = await page.evaluate(() => [...document.querySelectorAll('.opt-panel')].map((panel) => {
+          const box = panel.getBoundingClientRect();
+          const title = panel.closest('.opt-item').querySelector('.opt-title').getBoundingClientRect();
+          const inside = [...panel.querySelectorAll('input, textarea, button, p, ul, label')].map((n) => n.getBoundingClientRect()).filter((r) => r.width > 1);
+          const lefts = [...panel.querySelectorAll('input, textarea, p, ul, label')].map((n) => n.getBoundingClientRect()).filter((r) => r.width > 1).map((r) => r.left);
+          return { indent: lefts.length ? Math.min(...lefts) - title.left : 0, right: box.right - Math.max(...inside.map((r) => r.right)) };
+        }));
+        found.forEach((f) => { assert.ok(Math.abs(f.indent) < 1, 'lines up with the title: ' + f.indent); assert.ok(f.right >= 15.5, 'inside: ' + f.right); });
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+        await shot(page, 'preferences-all-' + scheme + '-' + width);
+      }
+    } finally { await ctx.close(); }
+  }
 });
 
 test('preferences pass axe in light and dark', { skip }, async () => {
@@ -231,7 +265,7 @@ test('with no answer command Preferences shows how to set one up, and warns abou
   } finally { await ctx.close(); }
 });
 
-test('the rows: a wrong editor name is tied to its field, a long note stays one line, and Save comes first', { skip }, async () => {
+test('the rows: a wrong editor name is tied to its field, a long note stays one line, and buttons end at the right', { skip }, async () => {
   const sb = sandbox();
   const ctx = await H.launch('light');
   try {
@@ -256,7 +290,9 @@ test('the rows: a wrong editor name is tied to its field, a long note stays one 
     assert.equal(await page.locator('#helper-status').isHidden(), true);
     await toggle(page, 'prompt');
     const [save, reset] = [await page.locator('#prompt-save').boundingBox(), await page.locator('#reset').boundingBox()];
-    assert.ok(save.x < reset.x && save.x < 80, 'Save is first, on the left: ' + save.x);
+    const field = await page.locator('#prompt').boundingBox();
+    assert.ok(Math.abs(save.x + save.width - field.x - field.width) < 1, 'Save ends where the field ends');
+    assert.equal(Math.round(save.x - reset.x - reset.width), 8);
   } finally { await ctx.close(); }
 });
 
@@ -277,5 +313,21 @@ test('in forced colours a switch still looks different on and off', { skip }, as
     const off = await look(false), on = await look(true);
     assert.notEqual(on[0], off[0]);
     assert.notEqual(off[1], off[0], 'the knob shows on its track');
+  } finally { await ctx.close(); }
+});
+
+test('with no helper the panel says so once', { skip }, async () => {
+  const ctx = await H.launch('light');
+  try {
+    const page = await ctx.newPage();
+    await page.addInitScript(() => { chrome.runtime.sendNativeMessage = (name, msg, cb) => cb({ v: 2, ok: false, state: 'host-missing' }); });
+    await page.goto(URL);
+    await page.waitForFunction(() => document.getElementById('value-helper').textContent === 'Not installed');
+    await shot(page, 'no-helper', '#panel-helper');
+    const said = await page.locator('#panel-helper').innerText();
+    assert.doesNotMatch(said, /not answering/i);
+    assert.equal(said.match(/not installed/g).length, 1);
+    assert.match(await page.locator('#helper-status').textContent(), /^The helper is not installed\./, 'the live region says it');
+    assert.doesNotMatch(await page.locator('body').innerText(), /not answering/i);
   } finally { await ctx.close(); }
 });

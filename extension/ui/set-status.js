@@ -14,6 +14,7 @@
     const groups = [{ items: offered.map((value) => ({ label: WORDS[value], hint: hints[value], onSelect: set(value) })) }];
     if (status) groups.push({ items: [{ label: 'Clear status', onSelect: set(null) }] });
     const menu = UI.menu.build({ label: status ? 'Status: ' + WORDS[status] : 'Set status', dot: status, menuName: 'Set status', groups });
+    menu.button.classList.add('prr-button-small');
     return { root: menu.root, menu };
   }
 

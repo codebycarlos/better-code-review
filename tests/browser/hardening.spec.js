@@ -49,14 +49,14 @@ test('the extension pages hold no inline script, no inline handler and no remote
     for (const tag of html.match(/<script\b[^>]*>/gi) || []) assert.match(tag, /\bsrc="[^":]+"/, rel(file) + ' has ' + tag);
     for (const m of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)) assert.equal(m[1].trim(), '', rel(file) + ' holds an inline script');
     assert.ok(!/\son[a-z]+\s*=/i.test(html), rel(file) + ' has an inline handler');
-    assert.ok(!/(src|href)="(https?:)?\/\//i.test(html), rel(file) + ' names a remote file');
+    assert.ok(!/(src|href)="(https?:)?\/\//i.test(html.replace(/<a [^>]*href="https:\/\/github\.com\/[^"]*"[^>]*>/g, '')), rel(file) + ' names a remote file');
     assert.ok(!/<(iframe|object|embed|base)\b/i.test(html), rel(file) + ' embeds something');
   }
 });
 
-test('every link the extension draws goes to github.com or to the same page', () => {
+test('every link the extension draws goes to github.com or the same page, or is an https link in written text', () => {
   // The places that set an href. A new one fails here so someone reads where its address comes from.
-  const KNOWN = { 'content/checks.js': 2, 'panel/reviews.js': 1, 'ui/reviewer-row.js': 1, 'ui/walkthrough.js': 1 };
+  const KNOWN = { 'content/checks.js': 2, 'panel/reviews.js': 1, 'ui/markdown.js': 1, 'ui/reviewer-row.js': 1, 'ui/walkthrough.js': 1 };
   const seen = {};
   for (const file of SCRIPTS) {
     const text = code(file);
@@ -64,6 +64,7 @@ test('every link the extension draws goes to github.com or to the same page', ()
     if (n) seen[rel(file)] = n;
   }
   assert.deepEqual(seen, KNOWN, 'a new place sets an href: check its address is built from owner, repo, number and a 40-character commit only');
+  assert.match(fs.readFileSync(path.join(H.EXT, 'ui', 'markdown.js'), 'utf8'), /!m\[7\]\.startsWith\('https:\/\/'\)/, 'a link in written text is https only');
 });
 
 // ---- manifest: only what is used ----------------------------------------------------------------------------------------------------
@@ -108,12 +109,12 @@ test('no file the extension loads comes from the network', () => {
 
 // ---- the browser ---------------------------------------------------------------------------------------------------------------------
 
-const REVIEW_ID = 'vite-18185-review';
-const URL_FILES = 'https://github.com/vitejs/vite/pull/18185/files';
-const PAGE = fs.existsSync(path.join(FIXTURES, 'files-changed-vite-18185.html')) ? fs.readFileSync(path.join(FIXTURES, 'files-changed-vite-18185.html'), 'utf8') : '';
+const REVIEW_ID = 'parcels-128-review';
+const URL_FILES = 'https://github.com/acme/parcels/pull/128/files';
+const PAGE = fs.existsSync(path.join(FIXTURES, 'files-changed-classic.html')) ? fs.readFileSync(path.join(FIXTURES, 'files-changed-classic.html'), 'utf8') : '';
 const TEMPLATE = fs.readFileSync(path.join(FIXTURES, 'pending-comment.html'), 'utf8');
-const ASSET = 'packages/vite/src/node/plugins/asset.ts';
-const MARKER = '<!-- pr-review:1 review=vitejs/vite#18185@f91b5d1f83bb finding=f1 -->';
+const ASSET = 'packages/core/src/node/plugins/label.ts';
+const MARKER = '<!-- pr-review:1 review=acme/parcels#128@a1b2c3d4e5f6 finding=f1 -->';
 const escapeHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 function pageWithPendingComment() {
@@ -131,7 +132,7 @@ function pageWithPendingComment() {
 function reviewsFolder() {
   const dir = tmp.mk('prr-reviews-');
   fs.cpSync(path.join(FIXTURES, 'runs'), dir, { recursive: true });
-  fs.utimesSync(path.join(dir, 'vite-18185-older', 'start.json'), 1.7e9, 1.7e9);
+  fs.utimesSync(path.join(dir, 'parcels-128-older', 'start.json'), 1.7e9, 1.7e9);
   fs.utimesSync(path.join(dir, REVIEW_ID, 'start.json'), 1.8e9, 1.8e9);
   return dir;
 }
@@ -155,7 +156,7 @@ function fakeHelper(body) {
     'n = struct.unpack("<I", sys.stdin.buffer.read(4))[0]', 'msg = json.loads(sys.stdin.buffer.read(n))', body, ''].join('\n'), { mode: 0o755 });
   return file;
 }
-const REVIEW_LIST = 'if msg["op"] == "list_reviews": reply({"ok": True, "pick": "r1", "reviews": [{"id": "r1", "owner": "vitejs", "repo": "vite", "pr": "18185", "head_sha": "' + 'f'.repeat(40) + '", "created_at": "2026-01-01T00:00:00Z", "findings": 1}]}); sys.exit(0)';
+const REVIEW_LIST = 'if msg["op"] == "list_reviews": reply({"ok": True, "pick": "r1", "reviews": [{"id": "r1", "owner": "acme", "repo": "parcels", "pr": "128", "head_sha": "' + 'f'.repeat(40) + '", "created_at": "2026-01-01T00:00:00Z", "findings": 1}]}); sys.exit(0)';
 
 async function launch(helper, extDir = null) {
   const profile = tmp.mk('prr-profile-');
@@ -215,7 +216,7 @@ const stateOf = (page) => page.evaluate(() => ({ s: document.documentElement.dat
 async function loadFrom(ctx) {
   const page = await ctx.newPage();
   await page.goto('chrome-extension://' + H.extensionId() + '/options/options.html');
-  const reply = await page.evaluate((v) => chrome.runtime.sendMessage({ v: 2, type: 'review.load', owner: 'vitejs', repo: 'vite', pr: '18185', head: v }), 'f'.repeat(40));
+  const reply = await page.evaluate((v) => chrome.runtime.sendMessage({ v: 2, type: 'review.load', owner: 'acme', repo: 'parcels', pr: '128', head: v }), 'f'.repeat(40));
   await page.close();
   return reply;
 }
@@ -249,7 +250,7 @@ test('a reply from the helper that is cut off, repeats or is not what was promis
 
 test('GitHub\'s page is intact whenever the helper is missing, crashes or sends half a reply', { skip }, async () => {
   const html = pageWithPendingComment();
-  const none = await require(process.env.PRR_PLAYWRIGHT).chromium.launch({ executablePath: String(process.env.PRR_CHROME), headless: true });
+  const none = await H.playwright.chromium.launch({ executablePath: String(process.env.PRR_CHROME), headless: true });
   try {   // the check itself holds on the page with no extension at all
     const page = await serve(await none.newContext(), URL_FILES, html);
     await page.goto(URL_FILES, { waitUntil: 'domcontentloaded' });

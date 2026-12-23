@@ -25,18 +25,18 @@ body { min-width: 0; overflow-x: hidden; }
 
 .prrv-loading { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 32px 0; color: var(--prr-fg-muted); }
 .prrv-spinner { width: 16px; height: 16px; border: 2px solid var(--prr-border); border-top-color: var(--prr-accent); border-radius: 50%; animation: prrv-turn 1s linear infinite; }
-.prrv-empty { margin: 16px 0; text-align: center; }
+.prrv-empty { margin: 16px 0 8px; text-align: center; }
 .prrv-hint { margin: 0 0 16px; text-align: center; font-size: 12px; color: var(--prr-fg-muted); }
 @keyframes prrv-turn { to { transform: rotate(1turn); } }
 @media (prefers-reduced-motion: reduce) { .prrv-spinner, .prrv-refresh .prrv-icon { animation: none !important; } }
 
 .prrv-group { margin-bottom: 12px; }
 .prrv-h2 { margin: 0 0 8px; font-size: 14px; }
-.prrv-toggle { display: inline-flex; align-items: center; gap: 6px; padding: 2px 4px 2px 0; font: inherit; font-weight: 600; color: var(--prr-fg); background: none; border: 0; border-radius: var(--prr-radius); cursor: pointer; }
+.prrv-toggle { display: inline-flex; align-items: center; gap: 8px; margin-left: -4px; padding: 4px; font: inherit; font-weight: 600; color: var(--prr-fg); background: none; border: 0; border-radius: var(--prr-radius); cursor: pointer; }
 .prrv-count { font-weight: 400; color: var(--prr-fg-muted); }
 .prrv-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .prrv-list[hidden] { display: none; }
-.prrv-link { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; color: var(--prr-fg); border: 1px solid var(--prr-border); border-radius: var(--prr-radius); overflow-wrap: anywhere; }
+.prrv-link { display: flex; flex-direction: column; gap: 4px; padding: 12px; color: var(--prr-fg); border: 1px solid var(--prr-border); border-radius: var(--prr-radius); overflow-wrap: anywhere; }
 .prrv-link:hover { text-decoration: none; background: var(--prr-bg-subtle); }
 .prrv-link:active { background: var(--prr-press); }
 .prrv-toggle:hover { color: var(--prr-accent); }

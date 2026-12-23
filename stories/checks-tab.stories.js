@@ -16,21 +16,36 @@ const tab = (data) => () => {
   return screen('checks-tab', style, box);
 };
 
-const ran = (name, titles = [], note = '') => ({ name, state: 'ran', note, titles });
-const off = (name, state, note) => ({ name, state, note, titles: [] });
+const ran = (name, titles = [], note = '') => ({ name, state: 'ran', note, ids: titles, found_count: titles.length, findings: titles.map((title) => ({ id: title, title })) });
+const off = (name, state, note) => ({ name, state, note, ids: [], found_count: 0, findings: [] });
 
-export const WithConventions = {
-  render: tab({
-    conventions: { state: 'used', note: '' },
-    checks: [
-      ran('Conventions', ['Cart total has no return type', 'This id is typed by hand', 'A lookup is not checked', 'A total is rounded twice'], '2 of 40 broken, 9 did not apply'),
-      ran('Ticket', ['Saved carts are not restored']), ran('General', ['The discount is applied twice']), ran('Security'), ran('Tests'),
-      ran('Lint', [], '1 of 2 ran. stylelint: no changed files of this kind'),
-      off('Accessibility', 'skipped', 'No UI files changed'),
-      off('One section', 'failed', 'Testing conventions: the reader did not show that it read them')
-    ],
-    files: { total: 23, not_read: [{ path: 'bun.lock' }, { path: 'src/cart/total.snap' }] }
-  })
+const reviewed = {
+  base: '/acme/widgets/pull/12/files',
+  conventions: { state: 'used', note: '', count: 4, list: [
+    { title: 'A lookup is checked before it is used', state: 'broken', section: 'Errors', text: 'Check what `find` returns.', findings: [{ id: 'A lookup is not checked', title: 'A lookup is not checked' }] },
+    { title: 'Totals are rounded once', state: 'followed', section: 'Money', text: 'Round at the **end**, not on each line.' },
+    { title: 'Every screen has a heading', state: 'not_applicable', section: 'Screens' },
+    { title: 'Imports are sorted', state: 'tool', section: 'Style' }
+  ] },
+  checks: [
+    ran('Conventions', ['A lookup is not checked'], '1 of 4 broken'),
+    ran('Ticket', ['Saved carts are not restored']), ran('General', ['The `discount` is applied twice']), ran('Security'), ran('Tests'),
+    ran('Lint', [], '1 of 2 ran. stylelint: no changed files of this kind'),
+    off('Accessibility', 'skipped', 'No UI files changed'),
+    off('Documentation', 'failed', 'It took too long.')
+  ],
+  ticket: { points: [{ text: 'A saved cart comes back', state: 'missing', note: 'Nothing reads it.' }, { text: 'A cart can be saved', state: 'met' }] },
+  files: { total: 23, not_read_count: 2, not_read: [{ path: 'bun.lock', why: 'Written by a tool.' }, { path: 'src/cart/total.snap', why: 'A test snapshot.' }] }
+};
+
+export const WithConventions = { render: tab(reviewed) };
+export const OnGitHub = {
+  render: () => {
+    const node = tab(reviewed)();
+    const list = (node.shadowRoot || node).querySelector('.prr-checks-list');
+    if (list) list.setComments(new Map([['Saved carts are not restored', 1], ['The `discount` is applied twice', 2]]));
+    return node;
+  }
 };
 export const NoConventions = { render: tab({ conventions: { state: 'none' }, checks: [ran('General', ['The discount is applied twice']), ran('Security'), ran('Tests')], files: {} }) };
 export const ConventionsNotLoaded = { render: tab({ conventions: { state: 'not_loaded', note: 'docs/conventions/tests.md could not be read.' }, checks: [], files: {} }) };

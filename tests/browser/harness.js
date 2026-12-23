@@ -7,22 +7,30 @@ const os = require('node:os');
 const path = require('node:path');
 const tmp = require('./tmp.js');
 const { execSync } = require('node:child_process');
+const runAll = require('./run-all.js');
 
 const EXT = path.resolve(__dirname, '..', '..', 'extension');
 const FIXTURES = path.join(__dirname, 'fixtures');
 const PLUGIN_FIXTURES = path.join(__dirname, '..', 'fixtures', 'extension');
 
 function loadPlaywright() {
-  const tries = [process.env.PRR_PLAYWRIGHT, 'playwright'];
+  const tries = [process.env.PRR_PLAYWRIGHT, 'playwright', runAll.playwrightDir({}, process.cwd())];
   try { tries.push(path.join(execSync('npm root -g', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(), 'playwright')); } catch (e) { /* no npm */ }
   for (const t of tries.filter(Boolean)) { try { return require(t); } catch (e) { /* next */ } }
   return null;
 }
 const pw = loadPlaywright();
-const chromePath = String(process.env.PRR_CHROME ?? (pw ? pw.chromium.executablePath() : ''));
+const wanted = pw ? pw.chromium.executablePath() : '';
+const chromePath = process.env.PRR_CHROME ?? (fs.existsSync(wanted) ? wanted : runAll.chromePath({}, os.homedir()));
+if (chromePath) process.env.PRR_CHROME = chromePath;
 const noPlaywright = pw ? '' : 'Playwright is not installed (set PRR_PLAYWRIGHT to its folder)';
 const noChrome = fs.existsSync(chromePath) ? '' : 'no Chromium found (set PRR_CHROME)';
 const skip = (noPlaywright || noChrome) || false;
+// run-all.js counts skips; a spec run alone would skip everything and still exit 0
+if (skip && !process.env.PRR_RUNNER) throw new Error(skip);
+
+const AXE = [path.join(EXT, 'node_modules'), path.join(EXT, '..', 'node_modules')].map((dir) => path.join(dir, 'axe-core', 'axe.min.js')).find((file) => fs.existsSync(file));
+if (!process.env.PRR_AXE && AXE) process.env.PRR_AXE = AXE;
 
 // a copy of the extension without its tests, so the loaded folder is what ./install copies, with one change:
 // the shadow roots that hold review text are closed in the build, and a spec cannot look inside a closed root, so the
@@ -61,7 +69,8 @@ async function open(ctx, url, html) {
   return page;
 }
 
-const fixture = (name) => fs.readFileSync(path.join(FIXTURES, name), 'utf8');
+const LOOK = '<style>' + fs.readFileSync(path.join(FIXTURES, 'real-page.css'), 'utf8') + '</style>';
+const fixture = (name) => fs.readFileSync(path.join(FIXTURES, name), 'utf8').replace('</head>', () => LOOK + '</head>');
 const pluginFixture = (name) => fs.readFileSync(path.join(PLUGIN_FIXTURES, name), 'utf8');
 function extensionId() {
   const key = Buffer.from(JSON.parse(fs.readFileSync(path.join(EXT, 'manifest.json'), 'utf8')).key, 'base64');

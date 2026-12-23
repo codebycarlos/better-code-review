@@ -33,9 +33,9 @@ it('Copy prompt asks for reply save only when the helper is there', {}, async (p
     const data = { repo: 'acme/widgets', pr: 42, comments: [{ id: 7, path: 'a.ts', line: 1, author: 'sam-k', body: 'x', replies: [] }] };
     return ['reply', 'address'].flatMap((kind) => [true, false].map((helper) => self.PRR_PROMPTS.build(kind, Object.assign({ helper }, data))));
   });
-  assert.match(got[0], /ai-pr-review reply save <comment id>\nPost nothing on GitHub\./);
+  assert.match(got[0], /ai-pr-review reply save <comment id> --repo \S+\nPost nothing on GitHub\./);
   assert.doesNotMatch(got[1], /reply save/);
-  assert.match(got[2], /ai-pr-review reply save <comment id>\nSay only what you did and tested\./);
+  assert.match(got[2], /ai-pr-review reply save <comment id> --repo \S+\nSay only what you did and tested\./);
   assert.doesNotMatch(got[3], /reply save/);
 });
 
@@ -56,4 +56,20 @@ it('the points inside a bot summary are listed under it, closed, with Copy promp
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   assert.match(copied, /Check the item exists\./);
   assert.doesNotMatch(copied, /reply save/);
+  assert.match(copied, /change the code to address it/);
+  await page.evaluate(() => { self.PRR.block.redraw(); self.PRR.block.reset(); self.PRR.loop.schedule(); });
+  await page.waitForTimeout(1200);
+  assert.strictEqual(await page.locator('.prr-points').count(), 1);
+});
+
+it('on your own pull request the header says drafting, then how many drafts wait, and nothing is sent', {}, async (page) => {
+  await A.arrange(page, 'waiting', {}, 3);
+  await page.getByRole('button', { name: 'Draft 3 replies with AI' }).click();
+  await page.getByText('Drafting 3 replies', { exact: true }).waitFor();
+  await page.waitForFunction(() => Object.keys(window.fake.jobs).length === 1);
+  const ids = await page.evaluate(() => window.fake.jobs.job1.fields.list.map((f) => f.id));
+  await finish(page, 'job1', { replies: Object.fromEntries(ids.map((id) => [String(id), { view: 'disagrees', state: 'answered', reply: 'No change needed.', proof: [], note: '' }])) });
+  await page.getByText('3 draft replies to check. None are sent until you press Reply.').waitFor();
+  assert.strictEqual(await page.getByText('Drafting 3 replies', { exact: true }).count(), 0);
+  assert.strictEqual(await page.evaluate(() => window.fake.sends.length), 0);
 });

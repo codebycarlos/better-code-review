@@ -12,7 +12,7 @@ const it = (name, setup, run, options) => test(name, { skip: S.skip, timeout: 60
 
 const panel = (page) => page.locator('.prr-ai').first();
 const suggestion = (page) => panel(page).locator('textarea');
-const press = (page, name) => panel(page).getByRole('button', { name, exact: true }).click();
+const press = (page, name) => panel(page).getByRole('button', { name, exact: true, includeHidden: true }).click();
 const run = async (page, instruction) => {
   assert.ok(await menu(page, 'improve'), 'the three dots offer Improve with AI');
   if (instruction) await panel(page).getByLabel('Tell the AI what to change').fill(instruction);
@@ -112,10 +112,11 @@ for (const [name, more, words] of [
     await panel(page).getByText(words).waitFor();
     assert.strictEqual(await panel(page).getByLabel('Tell the AI what to change').inputValue(), 'shorter');
     assert.strictEqual(await calls(page, 'comment_update'), 0);
+    assert.strictEqual(await panel(page).getByRole('button', { name: 'Try again', exact: true, includeHidden: true }).count(), 1);
   });
 }
 
-it('Cancel stops the job and Dismiss forgets the suggestion', {}, async (page, rows) => {
+it('Cancel stops the job and Close forgets the suggestion', {}, async (page, rows) => {
   await run(page);
   await press(page, 'Cancel');
   await page.waitForFunction(() => window.fake.jobs.job1.reply.job_state === 'cancelled');
@@ -123,7 +124,7 @@ it('Cancel stops the job and Dismiss forgets the suggestion', {}, async (page, r
   await started(page, 2);
   await finish(page, 'job2', { comment: SUGGESTION });
   await suggestion(page).waitFor();
-  await press(page, 'Dismiss');
+  await press(page, 'Close');
   await page.waitForFunction((node) => !window.fake.data[node].suggestion, rows[0].node_id);
   assert.strictEqual(await page.locator('.prr-ai').count(), 0);
 });
@@ -226,4 +227,113 @@ it('Improve all starts six jobs and the rest wait their turn', { mine: 1 }, asyn
   assert.strictEqual(await page.evaluate(() => Object.keys(window.fake.jobs).length), 6);
   await finish(page, 'job1', { comment: SUGGESTION });
   await started(page, 7);
+});
+
+const DARK = ['bgColor-default:#0d1117', 'bgColor-muted:#151b23', 'fgColor-default:#f0f6fc', 'fgColor-muted:#9198a1', 'borderColor-default:#3d444d',
+  'button-default-bgColor-rest:#212830', 'button-default-borderColor-rest:#3d444d', 'button-default-fgColor-rest:#f0f6fc', 'button-primary-bgColor-rest:#238636'].map((v) => '--' + v).join(';');
+const shot = async (page, name) => {
+  const dir = process.env.PRR_SHOTS;
+  if (!dir) return;
+  for (const [suffix, colorScheme, width] of [['light', 'light', 1280], ['dark', 'dark', 1280], ['400', 'light', 400]]) {
+    await page.emulateMedia({ colorScheme });
+    await page.setViewportSize({ width, height: 900 });
+    // the fixture has GitHub's page colours but not its variables
+    const vars = colorScheme === 'dark' ? await page.addStyleTag({ content: ':root{' + DARK + '}' }) : null;
+    await page.locator('[data-prr-block]').first().screenshot({ path: dir + '/' + name + '-' + suffix + '.png' });
+    if (vars) await vars.evaluate((n) => n.remove());
+  }
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.setViewportSize({ width: 1280, height: 900 });
+};
+
+it('one way to close each box, one quiet 28px X on the box padding, and nothing said before it is asked', {}, async (page) => {
+  await menu(page, 'ask');
+  await suggested(page);
+  const boxes = page.locator('.prr-ai');
+  assert.strictEqual(await boxes.count(), 2);
+  for (const box of await boxes.all()) {
+    assert.doesNotMatch(await box.textContent(), /Only you see this|Your comment has not changed\./);
+    assert.strictEqual(await box.getByRole('button', { name: /^(Dismiss|Copy)$/, includeHidden: true }).count(), 0);
+    const close = box.getByRole('button', { name: 'Close', includeHidden: true });
+    const [x, outer] = [await close.boundingBox(), await box.boundingBox()];
+    assert.deepStrictEqual([x.width, x.height], [28, 28]);
+    assert.ok(Math.abs(outer.x + outer.width - (x.x + x.width) - 13) < 1, 'the X is on the padding');
+    assert.strictEqual(await close.evaluate((b) => getComputedStyle(b).borderTopColor), 'rgba(0, 0, 0, 0)');
+  }
+  await shot(page, 'suggestion-and-ask');
+});
+
+it('at 400px a button that wraps stays on the right', {}, async (page) => {
+  await menu(page, 'improve');
+  await page.setViewportSize({ width: 400, height: 900 });
+  const right = async (name) => {
+    const [b, box] = [await panel(page).getByRole('button', { name, exact: true, includeHidden: true }).boundingBox(), await panel(page).boundingBox()];
+    assert.ok(Math.abs(box.x + box.width - (b.x + b.width) - 13) < 1, name + ' is on the right');
+  };
+  await right('Improve with AI');
+  await shot(page, 'instruction');
+  await page.setViewportSize({ width: 400, height: 900 });
+  await press(page, 'Improve with AI');
+  await started(page);
+  await right('Cancel');
+  await shot(page, 'waiting');
+  await finish(page, 'job1', { comment: SUGGESTION });
+  await suggestion(page).waitFor();
+  await page.setViewportSize({ width: 400, height: 900 });
+  await right('Try again');
+  await right('Update comment');
+});
+
+it('opening and closing a box does not make the page jump', {}, async (page) => {
+  await page.evaluate(() => {
+    for (const where of ['prepend', 'append']) { const pad = document.createElement('div'); pad.style.height = '2000px'; document.body[where](pad); }
+  });
+  const place = (fromBottom) => page.evaluate((gap) => {
+    const block = self.PRR.block.onPage()[0].container;
+    window.scrollBy(0, block.getBoundingClientRect().bottom - (window.innerHeight - gap));
+    return window.scrollY;
+  }, fromBottom);
+  const y = () => page.evaluate(() => window.scrollY);
+  for (const key of ['improve', 'ask']) {
+    const inView = await place(400);
+    await menu(page, key);
+    await page.waitForTimeout(200);
+    assert.strictEqual(await y(), inView, key + ' opened in view');
+    await panel(page).getByRole('button', { name: 'Close', includeHidden: true }).click();
+    await page.waitForTimeout(200);
+    assert.strictEqual(await y(), inView, key + ' closed');
+    const low = await place(0);
+    await menu(page, key);
+    await page.waitForTimeout(200);
+    const field = await panel(page).locator('input').boundingBox();
+    assert.ok(field.y + field.height <= 900, 'the field is in view');
+    assert.ok(await y() - low < 250, key + ' moved the page ' + (await y() - low) + 'px');
+    await panel(page).getByRole('button', { name: 'Close', includeHidden: true }).click();
+  }
+});
+
+it('PRR.ai.open opens Improve from the comment the page shows', {}, async (page) => {
+  await page.evaluate(() => self.PRR.ai.open(self.PRR.block.onPage()[0], 'improve'));
+  await panel(page).getByLabel('Tell the AI what to change').waitFor();
+});
+
+const WRITTEN = '**Yes**, but only here.\n\n- `find` returns nothing.\n\n```ts\nconst item = find(id); // ' + 'a long line '.repeat(20) + '\n```\n\nSee src/a.ts:12.';
+const drawn = (box) => box.evaluate((n) => {
+  const pre = n.querySelector('pre');
+  return { strong: n.querySelector('strong').textContent, items: n.querySelectorAll('li').length, raw: /\*\*|```/.test(n.textContent),
+    scrolls: pre.scrollWidth > pre.clientWidth, inside: pre.getBoundingClientRect().right <= n.closest('.prr-ai').getBoundingClientRect().right };
+});
+const DRAWN = { strong: 'Yes', items: 1, raw: false, scrolls: true, inside: true };
+
+it('a new suggestion is drawn as markdown, and Use this puts the text as written in the box', {}, async (page) => {
+  await suggested(page);
+  await press(page, 'Try again');
+  await started(page, 2);
+  await suggestion(page).fill('My own words.');
+  await finish(page, 'job2', { comment: WRITTEN });
+  const box = panel(page).locator('.prr-fresh .prr-answer');
+  await box.waitFor();
+  assert.deepStrictEqual(await drawn(box), DRAWN);
+  await press(page, 'Use this suggestion');
+  assert.strictEqual(await suggestion(page).inputValue(), WRITTEN);
 });

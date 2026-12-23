@@ -6,7 +6,7 @@
      (outerHTML of the named element), and scripts replaced what is listed under "Changed on purpose".
      Tag names, nesting, class names, ids, roles and attribute names are GitHub's.
      Changed on purpose: the comment text, the code, the author (reviewer), the file (the test review's
-     packages/vite/src/node/plugins/asset.ts, and the sha-256 of that path in every diff- id), the lines (29 and 30), the comment id
+     packages/core/src/node/plugins/label.ts, and the sha-256 of that path in every diff- id), the lines (29 and 30), the comment id
      (5000001) and the thread id; every link, image address, token and form value is dropped and every icon is an empty svg.
      The pull request's title and number are the test review's. The file tree keeps one directory, one directory inside it and
      one file, renamed to the test review's path. Cut down to their outer element, marked data-fixture-cut: every menu and
@@ -22,7 +22,7 @@
 <html lang="en" data-color-mode="light" data-light-theme="light" data-dark-theme="dark">
 <head>
   <meta charset="utf-8">
-  <title>Fix asset names by reviewer &middot; Pull Request #18185 &middot; vitejs/vite</title>
+  <title>Fix label names by reviewer &middot; Pull Request #128 &middot; acme/parcels</title>
   <style>
     /* TEST ONLY: enough layout to click things. None of it is GitHub's. */
     body { margin: 24px; font: 14px/1.5 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
@@ -57,8 +57,8 @@
       <div class="flex-auto min-width-0">
         <div class="show-if-stuck hide-md hide-sm">
           <h1 class="d-flex text-bold f5">
-            <a class="js-issue-title css-truncate css-truncate-target Link--primary width-fit markdown-title js-smoothscroll-anchor" href="#">Fix asset names</a>
-            <span class="gh-header-number color-fg-muted pl-1">#18185</span>
+            <a class="js-issue-title css-truncate css-truncate-target Link--primary width-fit markdown-title js-smoothscroll-anchor" href="#">Fix label names</a>
+            <span class="gh-header-number color-fg-muted pl-1">#128</span>
           </h1>
         </div>
         <div class="d-flex flex-items-center flex-wrap" style="gap: 4px 16px;" data-pjax="#repo-content-pjax-container" data-turbo-frame="repo-content-turbo-frame">
@@ -240,7 +240,7 @@
                     <span class="ActionList-item-visual ActionList-item-visual--leading">
                       <svg aria-label="Directory" aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-file-directory-fill hx_color-icon-directory"></svg>
                     </span>
-                    <span class="ActionList-item-label ActionList-item-label--truncate">packages/vite</span>
+                    <span class="ActionList-item-label ActionList-item-label--truncate">packages/core</span>
                   </button>
                   <ul class="ActionList ActionList--subGroup" data-filterable-for="file-tree-filter-field" data-filterable-type="substring" role="group">
                     <li class="ActionList-item ActionList-item--hasSubItem ActionList-item--subItem js-tree-node" aria-level="2" role="treeitem" style="--ActionList-tree-depth: 2;" data-skip-substring-filter="" data-tree-entry-type="directory">
@@ -254,16 +254,16 @@
                         <span class="ActionList-item-label ActionList-item-label--truncate">src/node/plugins</span>
                       </button>
                       <ul class="ActionList ActionList--subGroup" data-filterable-for="file-tree-filter-field" data-filterable-type="substring" role="group">
-                        <li id="file-tree-item-diff-91776e7c6039d23a070162f02a69cd46046a2095bd5ecb384ae9e27f2ea5288f" class="ActionList-item ActionList-item--subItem js-tree-node" role="treeitem" aria-level="3" style="--ActionList-tree-depth: 3;" data-action="" data-target="file-tree.fileTreeNode" data-targets="
+                        <li id="file-tree-item-diff-5425817a36b73fa98942f56cff759b44d22262c1d2c1ee3ea740766fc0044d18" class="ActionList-item ActionList-item--subItem js-tree-node" role="treeitem" aria-level="3" style="--ActionList-tree-depth: 3;" data-action="" data-target="file-tree.fileTreeNode" data-targets="
       diff-file-filter.treeEntries
       file-tree.fileTreeNodes
     " data-file-type=".ts" data-file-deleted="false" data-codeowners="" data-tree-entry-type="file">
-                          <span data-filterable-item-text="" hidden="">packages/vite/src/node/plugins/asset.ts</span>
+                          <span data-filterable-item-text="" hidden="">packages/core/src/node/plugins/label.ts</span>
                           <a class="ActionList-content hx_ActionList-content" href="#" data-turbo="false">
                             <span class="ActionList-item-visual ActionList-item-visual--leading hx_ActionList-item-visual">
                               <svg aria-label="File" aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-file color-fg-muted"></svg>
                             </span>
-                            <span class="ActionList-item-label ActionList-item-label--truncate hx_ActionList-item-label">asset.ts</span>
+                            <span class="ActionList-item-label ActionList-item-label--truncate hx_ActionList-item-label">label.ts</span>
                             <span class="ActionList-item-visual ActionList-item-visual--trailing hx_ActionList-item-visual">
                               <svg title="modified" aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-diff-modified color-fg-attention"></svg>
                             </span>
@@ -286,15 +286,15 @@
         <div class="container-md js-file-filter-blankslate" data-target="diff-file-filter.blankslate" hidden="" data-fixture-cut=""></div>
         <div class="js-diff-progressive-container">
           <copilot-diff-entry>
-            <div id="diff-91776e7c6039d23a070162f02a69cd46046a2095bd5ecb384ae9e27f2ea5288f" data-details-container-group="file" class="file js-file js-details-container js-targetable-element show-inline-notes Details
+            <div id="diff-5425817a36b73fa98942f56cff759b44d22262c1d2c1ee3ea740766fc0044d18" data-details-container-group="file" class="file js-file js-details-container js-targetable-element show-inline-notes Details
                Details--on open
               
               
               
               has-inline-notes
               
-              " data-file-type=".ts" data-file-deleted="false" data-tagsearch-path="packages/vite/src/node/plugins/asset.ts" data-targets="diff-file-filter.diffEntries">
-              <div class="file-header d-flex flex-md-row flex-column flex-md-items-center file-header--expandable js-file-header js-skip-tagsearch sticky-file-header secondary-sticky-header" data-path="packages/vite/src/node/plugins/asset.ts" data-short-path="91776e7" data-anchor="" data-file-type=".ts" data-file-deleted="false">
+              " data-file-type=".ts" data-file-deleted="false" data-tagsearch-path="packages/core/src/node/plugins/label.ts" data-targets="diff-file-filter.diffEntries">
+              <div class="file-header d-flex flex-md-row flex-column flex-md-items-center file-header--expandable js-file-header js-skip-tagsearch sticky-file-header secondary-sticky-header" data-path="packages/core/src/node/plugins/label.ts" data-short-path="91776e7" data-anchor="" data-file-type=".ts" data-file-deleted="false">
                 <div class="file-info flex-auto min-width-0 mb-md-0 mb-2">
                   <button data-telemetry-action="pull_requests.diff.toggle_file" type="button" class="btn-octicon js-details-target" aria-label="Toggle diff contents" aria-expanded="true" style="width: 22px;">
                     <svg aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-chevron-down Details-content--hidden"></svg>
@@ -318,7 +318,7 @@
                     <span class="diffstat-block-neutral"></span>
                   </span>
                   <span class="Truncate">
-                    <a title="packages/vite/src/node/plugins/asset.ts" class="Link--primary Truncate-text" href="#">packages/vite/src/node/plugins/asset.ts</a>
+                    <a title="packages/core/src/node/plugins/label.ts" class="Link--primary Truncate-text" href="#">packages/core/src/node/plugins/label.ts</a>
                     <span data-view-component="true">
                       <clipboard-copy data-telemetry-action="pull_requests.diff.copy_path" data-copy-feedback="Copied!" aria-label="Copy" value="" data-view-component="true" class="Link--onHover color-fg-muted ml-2 tmp-ml-2 mr-2 tmp-mr-2" tabindex="0" role="button">
                         <svg aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-copy"></svg>
@@ -335,13 +335,13 @@
                         <input type="hidden" name="authenticity_token" value="">
                         <input type="hidden" name="path" value="">
                         <label class="js-reviewed-toggle ml-2 mr-1 px-2 py-1 rounded-2 f6 text-normal d-flex flex-items-center border color-fg-muted color-border-muted" style="cursor:pointer;">
-                          <input id="packages/vite/src/node/plugins/asset.ts-viewed-file" class="mr-1 js-reviewed-checkbox" type="checkbox" name="viewed" value="viewed" aria-describedby="tooltip-5956f7ae-c9df-46c0-aef1-495a1285b772">
-                          <tool-tip id="tooltip-5956f7ae-c9df-46c0-aef1-495a1285b772" for="packages/vite/src/node/plugins/asset.ts-viewed-file" popover="manual" data-direction="w" data-type="description" data-view-component="true" class="sr-only position-absolute" role="tooltip">Marking files as viewed can help keep track of your progress, but will not affect your submitted review</tool-tip>
+                          <input id="packages/core/src/node/plugins/label.ts-viewed-file" class="mr-1 js-reviewed-checkbox" type="checkbox" name="viewed" value="viewed" aria-describedby="tooltip-5956f7ae-c9df-46c0-aef1-495a1285b772">
+                          <tool-tip id="tooltip-5956f7ae-c9df-46c0-aef1-495a1285b772" for="packages/core/src/node/plugins/label.ts-viewed-file" popover="manual" data-direction="w" data-type="description" data-view-component="true" class="sr-only position-absolute" role="tooltip">Marking files as viewed can help keep track of your progress, but will not affect your submitted review</tool-tip>
                           Viewed
                         </label>
                       </form>
                     </div>
-                    <button data-telemetry-action="pull_requests.diff.open_file_comment" data-path="packages/vite/src/node/plugins/asset.ts" data-anchor="" data-side="right" id="icon-button-5baa6300-c739-4b76-a689-4a4f9c8ee52a" aria-labelledby="tooltip-0cf70a39-4e24-4b78-98d9-20c36372e135" type="button" data-view-component="true" class="Button Button--iconOnly Button--invisible Button--medium js-add-file-comment ml-0 tmp-ml-0">
+                    <button data-telemetry-action="pull_requests.diff.open_file_comment" data-path="packages/core/src/node/plugins/label.ts" data-anchor="" data-side="right" id="icon-button-5baa6300-c739-4b76-a689-4a4f9c8ee52a" aria-labelledby="tooltip-0cf70a39-4e24-4b78-98d9-20c36372e135" type="button" data-view-component="true" class="Button Button--iconOnly Button--invisible Button--medium js-add-file-comment ml-0 tmp-ml-0">
                       <svg aria-hidden="true" data-component="Octicon" height="16" viewBox="0 0 16 16" version="1.1" width="16" data-view-component="true" class="octicon octicon-comment Button-visual"></svg>
                     </button>
                     <tool-tip id="tooltip-0cf70a39-4e24-4b78-98d9-20c36372e135" for="icon-button-5baa6300-c739-4b76-a689-4a4f9c8ee52a" popover="manual" data-direction="s" data-type="label" data-view-component="true" class="sr-only position-absolute" aria-hidden="true" role="tooltip">Comment on this file</tool-tip>

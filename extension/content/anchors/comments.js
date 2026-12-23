@@ -167,6 +167,29 @@
     const label = C.pendingLabel(c);
     return c.container.querySelector('[data-testid="comment-header"], .timeline-comment-header') || (label ? label.parentElement : null);
   };
+  // Our label goes among GitHub's own, left of the three dots. False when there is no such place.
+  C.placeLabel = function (c, label) {
+    const pending = c.flavour === 'react' ? c.container.querySelector('[data-testid="pending-badge"]') : C.pendingLabel(c);
+    let margin = '0 4px';
+    if (pending) {
+      // the React badge has 4px of its own after it and its row an 8px gap
+      margin = c.flavour === 'react' ? '0 4px 0 -4px' : '0 0 0 4px';
+      pending.after(label);
+    } else if (c.flavour === 'react') {
+      const group = c.container.querySelector('[class*="BadgesGroupContainer__"]');
+      const dots = c.container.querySelector('[class*="ActionsButtonsContainer__"]');
+      if (group) group.append(label);
+      else if (dots) dots.before(label);
+      else return false;
+    } else {
+      // the classic row is reversed: after the dots in the markup is left of them on screen
+      const actions = c.container.querySelector('.timeline-comment-actions');
+      if (!actions) return false;
+      actions.after(label);
+    }
+    label.style.margin = margin;
+    return true;
+  };
   // The three-dot menu of a comment: {button, details}. On the React page the button opens a menu drawn elsewhere (C.menuButton
   // names it from the menu); on the classic markup the button is the summary of a details element that holds the menu.
   const CLASSIC_MENU = ':scope > details-menu, :scope > [role="menu"]';

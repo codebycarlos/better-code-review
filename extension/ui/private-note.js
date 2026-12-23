@@ -14,9 +14,9 @@
 
     const failed = el('div', {});
     const fail = (words) => failed.replaceChildren(UI.notice.build({ text: words || UI.notice.WORDS.note }).root);
-    const close = el('button', { type: 'button', class: 'prr-button prr-button-icon prr-button-quiet', 'aria-label': 'Close private note' }, icon('x'));
-    const cancel = el('button', { type: 'button', class: 'prr-button' }, 'Cancel');
-    const save = el('button', { type: 'button', class: 'prr-button prr-button-primary' }, 'Save note');
+    const close = el('button', { type: 'button', class: 'prr-button prr-button-small prr-button-icon prr-button-quiet', 'aria-label': 'Close private note' }, icon('x'));
+    const cancel = el('button', { type: 'button', class: 'prr-button prr-button-small' }, 'Cancel');
+    const save = el('button', { type: 'button', class: 'prr-button prr-button-small prr-button-primary' }, 'Save note');
     close.addEventListener('click', () => on.close());
     cancel.addEventListener('click', () => on.close());
     save.addEventListener('click', async () => {
@@ -27,7 +27,7 @@
     if (data.error) fail();
 
     const box = el('section', { class: 'prr-note', 'aria-labelledby': titleId },
-      el('div', { class: 'prr-note-head' }, el('strong', { id: titleId }, 'Private note'), el('span', { class: 'prr-muted' }, 'Only you see this'), close),
+      el('div', { class: 'prr-note-head' }, el('strong', { id: titleId }, 'Private note'), close),
       editor.root,
       el('p', { class: 'prr-muted prr-help', id: helpId }, 'Included when you use Copy prompt on this comment.'),
       failed, el('div', { class: 'prr-actions' }, cancel, save));

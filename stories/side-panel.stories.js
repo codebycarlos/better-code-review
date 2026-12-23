@@ -15,9 +15,10 @@ const load = async () => {
 export default { title: 'Side panel', loaders: [load] };
 
 const ago = (min) => new Date(Date.now() - min * 60000).toISOString();
-const card = (pr, group, headline, detail, more) => ({ owner: 'acme', repo: 'widgets', pr, title: 'Change number ' + pr, own: false, group, headline, detail, at: '', ...more });
+const TITLES = { 42: 'Keep the cart total right', 43: 'Add a discount for large orders', 44: 'Show prices with two decimals', 45: 'Save the cart between visits', 46: 'Tidy the checkout form', 47: 'Fix the empty cart message' };
+const card = (pr, group, headline, detail, more) => ({ owner: 'acme', repo: 'widgets', pr, title: TITLES[pr], own: false, group, headline, detail, at: '', ...more });
 const cards = () => [
-  card(42, 'turn', '20 pending comments', 'Only you see them'),
+  card(42, 'turn', '20 pending comments', 'Not submitted yet'),
   card(43, 'turn', 'Author pushed 3 commits', 'Since your review,', { at: ago(2 * 1440) }),
   card(44, 'turn', '8 comments need a reply', 'From 3 reviewers', { own: true }),
   card(45, 'turn', 'The AI review failed', 'Ran out of AI plan usage'),

@@ -14,8 +14,12 @@
 
   let held = { key: '', at: 0, data: null }, reading = null, turn = 0, findings = new Map(), reviewKey = '', reviewed = false, editor = '';
   const open = new Map();          // node id -> the private note's box, held so typed text outlives a redraw
+  const saves = new Map();         // node id -> what was last saved on it, and when in the count of saves
+  let saved = 0;
+  const closed = new Set();     // convention boxes closed by hand
   const drawn = new Map();         // block key -> { node, signature }
   const unmatched = new Set();     // page comments a fresh read did not know either
+  const vanished = new Map();      // node id -> when its going from the page last had the comments read again
 
   const keyOf = (ctx) => ctx.owner + '/' + ctx.repo + '#' + ctx.pr;
   B.ask = async function (op, fields) {
@@ -66,8 +70,16 @@
   async function read(ctx, fresh) {
     const key = keyOf(ctx);
     if (!fresh && held.key === key && Date.now() - held.at < KEEP_MS) return held.data;
-    if (reading) return reading;
     const mine = turn;
+    if (reading) {
+      if (!fresh) return reading;
+      // one already on its way may have been asked before the change this read is for
+      const earlier = reading, data = await earlier.catch(() => null);
+      if (mine !== turn) return data;
+      if (reading === earlier) reading = null;
+      return reading || read(ctx, true);
+    }
+    const before = saved;
     const asked = (async () => {
       const reply = await B.ask(PRR.contract.op.PR_COMMENTS, { owner: ctx.owner, repo: ctx.repo, pr: ctx.pr });
       let data = reply.ok && !reply.unavailable ? reply : null;
@@ -75,6 +87,8 @@
       // a failed read keeps what was read before: an empty page reading would look like lost marks
       else if (held.key === key && !held.data.partial) data = held.data;
       else data = Object.assign(fromPage(B.onPage()), { data: reply.data || {}, commands: reply.commands || 'missing' });
+      // saved while this was on its way: GitHub's answer may be the older one
+      saves.forEach((s, node) => { if (s.at > before) data.data[node] = s.value; });
       // asked before a reset: it is not kept
       if (mine !== turn) return data;
       held = { key, at: Date.now(), data };
@@ -92,7 +106,7 @@
     if (wanted === reviewKey) return;
     let reply = null;
     try {
-      reply = await chrome.runtime.sendMessage({ v: PRR.contract.version, type: PRR.contract.message.LOAD, owner: ctx.owner, repo: ctx.repo, pr: ctx.pr, head: A.head(), keys, unmarked: [] });
+      reply = await chrome.runtime.sendMessage({ v: PRR.contract.version, type: PRR.contract.message.LOAD, owner: ctx.owner, repo: ctx.repo, pr: ctx.pr, head: A.head(), keys });
     } catch (e) { reply = null; }
     reviewKey = wanted;
     reviewed = !!(reply && reply.ok);
@@ -107,8 +121,10 @@
   }
   function conventionOf(row) {
     const f = findingOf(row);
-    const title = f && (f.rule_title || f.convention);
-    return title ? { title, text: f.convention_text || f.convention || '' } : null;
+    const title = f && f.convention;
+    if (!title) return null;
+    const text = f.convention_text || '';
+    return { title, text: text.trim() === title.trim() ? '' : text };
   }
 
   // ---- what each comment is -----------------------------------------------------------------------------------------------------
@@ -148,13 +164,14 @@
     const rest = thread.filter((r) => r !== first && !(r.pending && !r.mine));
     const note = (data.data[row.node_id] || {}).note || (data.data[first.node_id] || {}).note;
     const convention = conventionOf(first);
-    return { id: first.id, chat: !row.thread || !!first.mine, path: first.path, line: first.line, old: first.old, author: first.author, body: first.body || '',
+    return { id: first.id, mine: !!first.mine, chat: !row.thread || !!first.mine, path: first.path, line: first.line, old: first.old, author: first.author, body: first.body || '',
       replies: rest.map((r) => ({ author: r.author, body: r.body || '' })), note, convention: convention ? convention.title : '' };
   }
   function promptText(ctx, data, kind, rows) {
     if (!rows.length) throw new Error('nothing to copy');
     const whole = kind === 'address' || kind === 'reply';
-    return self.PRR_PROMPTS.build(kind, { repo: ctx.owner + '/' + ctx.repo, pr: ctx.pr, helper: !data.partial, comments: rows.map((r) => entry(data, r, whole)) });
+    const yours = data.viewer && data.author ? own(data) : null;
+    return self.PRR_PROMPTS.build(kind, { repo: ctx.owner + '/' + ctx.repo, pr: ctx.pr, own: yours, helper: !data.partial, comments: rows.map((r) => entry(data, r, whole)) });
   }
   // `pick` names the rows from a fresh read. The write starts inside the click, so the text may still be on its way.
   B.copy = async function (ctx, kind, pick) {
@@ -188,7 +205,11 @@
 
   async function save(ctx, row, fields) {
     const reply = await B.ask(PRR.contract.op.COMMENT_SAVE, Object.assign({ owner: ctx.owner, repo: ctx.repo, pr: ctx.pr, node_id: row.node_id }, fields));
-    if (reply.ok && held.data) held.data.data[row.node_id] = { status: reply.status || undefined, note: reply.note || undefined, suggestion: reply.suggestion || undefined, ai: reply.ai || undefined };
+    if (reply.ok && held.data) {
+      const value = { status: reply.status || undefined, note: reply.note || undefined, suggestion: reply.suggestion || undefined, ai: reply.ai || undefined };
+      held.data.data[row.node_id] = value;
+      saves.set(row.node_id, { at: ++saved, value });
+    }
     return reply;
   }
   B.save = async (ctx, row, fields) => (await save(ctx, row, fields)).ok;
@@ -203,7 +224,7 @@
   function build(ctx, data, p, row, kind) {
     const saved = data.data[row.node_id] || {};
     const view = { kind: kind === 'earlier' ? 'quiet' : kind, aiReview: !!row.ai, convention: conventionOf(row), status: saved.status || null,
-      ownPullRequest: own(data), file: !!row.path, editor: editor || 'editor' };
+      ownPullRequest: own(data), file: !!row.path, editor: editor || 'editor', conventionClosed: closed.has(row.node_id) };
     if (kind === 'earlier') view.aiReview = false;
     if (PRR.reply) Object.assign(view, PRR.reply.footer(row));
     const said = el('div', {});
@@ -211,6 +232,7 @@
       draft: () => PRR.reply.draft(row.node_id),
       check: () => PRR.reply.check(row.node_id),
       copy: (k) => B.copy(ctx, k, (fresh) => fresh.comments.filter((r) => r.node_id === row.node_id)),
+      conventionToggled: (shut) => { if (shut) closed.add(row.node_id); else closed.delete(row.node_id); },
       set: async (status) => {
         const reply = await save(ctx, row, { status });
         if (!reply.ok) { said.replaceChildren(UI.notice.build({ tone: 'danger', text: 'Could not save the status. ' + UI.errors.words(reply) }).root); return; }
@@ -218,9 +240,10 @@
         const again = drawn.get(row.node_id);
         const button = again && again.root.querySelector('.prr-actions > .prr-anchor:last-child button');
         if (button) button.focus();
+        if (status === 'improve' && row.pending && row.mine && PRR.ai && PRR.ai.open && PRR.ai.flags().improve) PRR.ai.open(row.node_id, 'improve');
       }
     };
-    const parts = [UI.commentBlock.convention(view), null, said];
+    const parts = [UI.commentBlock.convention(view, handlers), null, said];
     const footer = UI.commentBlock.footer(view, handlers);
     if (footer) parts[1] = footer.root;
     if (open.has(row.node_id)) {
@@ -239,26 +262,63 @@
     if (PRR.ai) parts.push(PRR.ai.box(row.node_id));
     const { host: node, root: shadow } = UI.shadow('div', 'prr-block', ...parts);
     if (p.container.closest('[data-testid="review-thread"]')) node.classList.add('prr-in-thread');
+    if (p.issue) node.classList.add('prr-in-comment');
     node.dataset.prrBlock = String(row.node_id);
     return { node, root: shadow, empty: !parts.some((part) => part && (part !== said || said.firstChild)), label: UI.commentBlock.label(view), said };
   }
 
-  const headerOf = (p) => (p.issue ? p.container.querySelector('.timeline-comment-header h3, .timeline-comment-header') : C.header(p.comment));
-  // GitHub's newer page marks a thread's box aria-hidden: the block goes after the outermost such box, so it can be read
-  function place(p, node) {
-    let hidden = null;
-    for (let at = p.container.closest('[aria-hidden="true"]'); at; at = at.parentElement.closest('[aria-hidden="true"]')) hidden = at;
-    if (hidden) {
-      while (hidden.nextElementSibling && hidden.nextElementSibling.hasAttribute('data-prr-block')) hidden = hidden.nextElementSibling;
-      hidden.after(node);
-      return;
+  // the block is always inside its own comment: its last part when the thread has a reply box, else after the text
+  function spot(p) {
+    const card = p.issue ? null : p.container.closest('.js-resolvable-timeline-thread-container, .js-inline-comments-container, .js-line-comments');
+    if (card && card.querySelector('.inline-comment-form-container')) {
+      const last = Array.from(p.container.children).filter((n) => !n.hasAttribute('data-prr-block')).pop();
+      if (last) return last;
     }
-    if (p.issue) { p.bodyEl.after(node); return; }
-    const card = p.container.closest('.js-resolvable-timeline-thread-container, .js-inline-comments-container, .js-line-comments');
-    const reply = card ? card.querySelector('.inline-comment-form-container') : null;
-    const inCard = card ? Array.from(card.querySelectorAll('.js-comment-body')) : [];
-    if (reply && inCard[inCard.length - 1] === p.bodyEl) reply.before(node);
-    else C.after(p.comment).after(node);
+    // a general comment's text is a table cell: the block goes after the table
+    let ref = p.issue ? (p.bodyEl.tagName === 'TD' && p.bodyEl.closest('table')) || p.bodyEl : C.after(p.comment);
+    while (ref.nextElementSibling && ref.nextElementSibling.hasAttribute('data-prr-points')) ref = ref.nextElementSibling;
+    return ref;
+  }
+  const inPlace = (at, node) => node.previousElementSibling === at;
+  function place(p, node, root) {
+    spot(p).after(node);
+    watcher.observe(document.body, { subtree: true, attributeFilter: ['aria-hidden'] });
+    watcher.observe(root, { subtree: true, childList: true });
+    follow(node, root);
+  }
+
+  // GitHub marks a thread aria-hidden until it is entered, and its own buttons are no Tab stop until then. Ours do the same.
+  const stops = new WeakMap();
+  function follow(node, root) {
+    node.removeAttribute('aria-hidden');
+    const hidden = !!(node.parentElement && node.parentElement.closest('[aria-hidden="true"]'));
+    root.querySelectorAll('a[href], button, input, textarea, select, summary, [tabindex]').forEach((n) => {
+      if (hidden) {
+        if (!stops.has(n)) stops.set(n, n.getAttribute('tabindex'));
+        n.setAttribute('tabindex', '-1');
+      } else if (stops.has(n)) {
+        const was = stops.get(n);
+        if (was === null) n.removeAttribute('tabindex'); else n.setAttribute('tabindex', was);
+        stops.delete(n);
+      }
+    });
+  }
+  let due = false;
+  const watcher = new MutationObserver(() => {
+    if (due) return;
+    due = true;
+    requestAnimationFrame(() => { due = false; drawn.forEach((had) => follow(had.node, had.root)); });
+  });
+
+  // what GitHub drew again around an unchanged block: the label put back, the block moved back under its comment
+  function tend(p, had) {
+    if (had.label && !had.label.isConnected) C.placeLabel(p.comment, had.label);
+    if (had.empty) return;
+    if (!inPlace(spot(p), had.node)) {
+      const active = had.root.activeElement;
+      place(p, had.node, had.root);
+      if (active) active.focus({ preventScroll: true });
+    } else follow(had.node, had.root);
   }
 
   let last = { ctx: null, data: null }, away = false;     // away: the blocks are off the page until the next apply
@@ -275,32 +335,46 @@
       const signature = JSON.stringify([kind, row.ai, conventionOf(row), data.data[key] || null, open.has(key), own(data), editor, !!(PRR.ai && PRR.ai.box(key)), PRR.reply && PRR.reply.sig(row)]);
       const had = drawn.get(key);
       seen.add(key);
-      if (had && had.node.isConnected && had.signature === signature) return;
+      if (had && (had.node.isConnected || had.empty) && had.signature === signature) { tend(p, had); return; }
       const active = had && had.root.activeElement;     // an AI box moves into the new block and keeps the focus
       if (had) { had.node.remove(); if (had.label) had.label.remove(); }
       p.container.querySelectorAll('[data-prr-block], .prr-label-ai').forEach((n) => n.remove());
       const made = build(ctx, data, p, row, kind);
       // with no convention, footer or note there is nothing to put under the comment
-      if (!made.empty) place(p, made.node);
-      const header = made.label ? headerOf(p) : null;
-      if (header) header.append(made.label);
-      drawn.set(key, { node: made.node, root: made.root, label: made.label, said: made.said, signature });
+      if (!made.empty) place(p, made.node, made.root);
+      if (made.label) C.placeLabel(p.comment, made.label);
+      drawn.set(key, { node: made.node, root: made.root, label: made.label, said: made.said, empty: made.empty, signature });
       if (active && active.isConnected && made.node.isConnected && made.root.contains(active)) active.focus({ preventScroll: true });
     });
-    drawn.forEach((had, key) => { if (!seen.has(key)) { had.node.remove(); if (had.label) had.label.remove(); drawn.delete(key); } });
+    drawn.forEach((had, key) => { if (!seen.has(key)) { had.node.remove(); if (had.label) had.label.remove(); drawn.delete(key); gone(data, key); } });
     return { comments: pages.length, blocks: Array.from(drawn.values()).filter((d) => d.node.isConnected).length };
+  }
+  // A comment deleted on GitHub leaves its file behind; a file GitHub unloads as you scroll takes its comments with it.
+  // One comment has this done at most once in AGAIN_MS, so a comment that is only folded away cannot loop.
+  function gone(data, key) {
+    const row = data.comments.find((r) => r.node_id === key);
+    if (!row || !row.path || Date.now() - (vanished.get(key) || 0) < AGAIN_MS) return;
+    setTimeout(() => {
+      const file = !away && PRR.anchors.header.file(row.path);
+      // a closed file takes its comments with it too
+      if (!file || PRR.anchors.header.expander(file) || pageOf(key)) return;
+      vanished.set(key, Date.now());
+      B.refresh();
+    }, 300);
   }
   B.redraw = function () {
     if (away) return;
     paint();
     if (PRR.pageActions) PRR.pageActions.draw(last.ctx, last.data);
   };
+  // the Actions bar and the strip alone, from the last data read
+  B.redrawBar = function () { if (!away && PRR.pageActions) PRR.pageActions.draw(last.ctx, last.data); };
   const pageOf = (id) => (last.data ? B.onPage().find((p) => { const row = match(last.data, p); return !!row && row.node_id === id; }) : null);
   function announce(id, words) {
     const had = drawn.get(id);
     if (!had) return;
     const p = had.node.isConnected ? null : pageOf(id);
-    if (p) place(p, had.node);
+    if (p) place(p, had.node, had.root);
     const said = UI.kit.announcer();
     had.said.replaceChildren(said.node);
     said.say(words);
@@ -340,6 +414,8 @@
   B.state = () => ({ reviewed, data: last.data });
   B.ctx = () => last.ctx;
   B.refresh = async function () { if (last.ctx) { await read(last.ctx, true); B.redraw(); } return last.data; };
+  // a run that added no comment still leaves a new review to read
+  B.reviewEnded = function () { reviewKey = ''; return B.refresh(); };
   B.remove = function () {
     away = true;
     drawn.forEach((had) => { had.node.remove(); if (had.label) had.label.remove(); });
@@ -347,7 +423,16 @@
     if (PRR.reply) PRR.reply.remove();
     if (PRR.pageActions) PRR.pageActions.remove();
   };
-  B.reset = function () { turn++; reading = null; B.remove(); held = { key: '', at: 0, data: null }; reviewKey = ''; findings = new Map(); reviewed = false; open.clear(); unmatched.clear(); last = { ctx: null, data: null }; if (PRR.ai) PRR.ai.reset(); if (PRR.reply) PRR.reply.reset(); };
+  B.reset = function () { closeUntouched(); turn++; reading = null; B.remove(); held = { key: '', at: 0, data: null }; reviewKey = ''; findings = new Map(); reviewed = false; closed.clear(); saves.clear(); unmatched.clear(); vanished.clear(); last = { ctx: null, data: null }; if (PRR.ai) PRR.ai.reset(); if (PRR.reply) PRR.reply.reset(); };
+
+  // A note box with unsaved words is kept. Comment ids are unique, so it shows on its own pull request only.
+  function closeUntouched() {
+    open.forEach((box, node) => {
+      const field = box && box.querySelector('textarea');
+      const here = !!held.data && held.data.comments.some((r) => r.node_id === node);
+      if (!field || (here && field.value === ((held.data.data[node] || {}).note || ''))) open.delete(node);
+    });
+  }
 
   // ---- the three-dot menu ---------------------------------------------------------------------------------------------------------
 
@@ -369,7 +454,7 @@
       if (!open.has(row.node_id)) { await B.refresh(); open.set(row.node_id, null); }
       paint();
       const had = drawn.get(row.node_id);
-      if (had && !had.node.isConnected) { const p = B.onPage().find((x) => (match(last.data, x) || {}).node_id === row.node_id); if (p) place(p, had.node); }
+      if (had && !had.node.isConnected) { const p = pageOf(row.node_id); if (p) place(p, had.node, had.root); }
       const field = had && had.root.querySelector('.prr-note:not(.prr-ai) textarea');
       if (field) field.focus();
     } });

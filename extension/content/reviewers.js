@@ -49,8 +49,11 @@
     mounted.pending = null;
   }
 
+  // the same answer Actions draws its item from
+  const newCommits = () => (PRR.reply && PRR.reply.offers ? PRR.reply.offers().newCommits : null);
+
   function context(page) {
-    return { pr: { owner: page.owner, repo: page.repo, pr: page.pr }, call, words, head: () => A.head(), pageUser: () => A.reviewers.userLogin(), pollMs: PRR.config.rowPollMs };
+    return { pr: { owner: page.owner, repo: page.repo, pr: page.pr }, call, words, head: () => A.head(), pageUser: () => A.reviewers.userLogin(), pollMs: PRR.config.rowPollMs, newCommits, ended: () => { if (PRR.block && PRR.block.reviewEnded) PRR.block.reviewEnded(); } };
   }
 
   // after point.after when the anchor names one, else last in the block
@@ -87,6 +90,7 @@
         mounted.row = UI.reviewerRow.mount(mounted.host, context(page));
       }
       place(A.reviewers.mountPoint(found.elements[0]));
+      mounted.row.redraw();
       // A submitted or deleted comment changes the pending comments the page draws: the row then reads GitHub again.
       const drawn = A.comments ? A.comments.all().filter((c) => A.comments.isPending(c) || c.container.classList.contains('js-pending-review-comment')).length : 0;
       if (mounted.pending !== null && drawn !== mounted.pending) mounted.row.reread();

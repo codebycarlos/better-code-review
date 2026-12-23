@@ -9,7 +9,7 @@ const H = require('./harness');
 const REACT = 'https://github.com/acme/widgets/pull/42/changes';
 const CONVERSATION = 'https://github.com/acme/widgets/pull/42';
 const CHECKS = 'https://github.com/acme/widgets/pull/42/checks';
-const CLASSIC_FILES = 'https://github.com/vitejs/vite/pull/18185/files';
+const CLASSIC_FILES = 'https://github.com/acme/parcels/pull/128/files';
 const SIDEBAR = '#partial-discussion-sidebar .discussion-sidebar-item:has(heading=Reviewers)';
 const skip = H.skip;
 
@@ -107,7 +107,7 @@ test('the Checks tab: the left list, its rows and the right pane', { skip }, asy
 });
 
 test('the saved classic Files changed page: file headers, hunk headers, no comments', { skip }, async () => {
-  await onPage(CLASSIC_FILES, H.pluginFixture('files-changed-vite-18185.html'), async (got, page) => {
+  await onPage(CLASSIC_FILES, H.pluginFixture('files-changed-classic.html'), async (got, page) => {
     assert.ok(got.files.count >= 3, 'a header for each file: ' + got.files.count);
     assert.equal(got.headersWithAPath, got.files.count);
     assert.equal(got.hunks.by, 'td.blob-code-hunk');

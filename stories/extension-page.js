@@ -3,7 +3,8 @@ function chromeStub(helper, version, stored) {
   const answer = (message) => {
     if (helper === 'missing') return undefined;
     const v = helper === 'old' ? version - 1 : version;
-    if (message.op === 'hello') return { v, ok: true, host_version: '2.0', commands: 'ok', tools: {} };
+    if (message.op === 'hello') return { v, ok: true, host_version: '2.0', commands: helper === 'no-reviewer' ? 'missing' : 'ok', tools: {} };
+    if (message.op === 'github_signed_in') return { v, ok: true, signed_in: helper !== 'signed-out' };
     return { v, ok: true, repos: [], running: 0, answer_command: 'ok' };
   };
   window.chrome = {

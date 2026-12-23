@@ -1,4 +1,5 @@
 // The AI review row in every state, drawn by its own files from answers a helper could give.
+import { seen } from './seen.js';
 export default { title: 'Reviewers row' };
 
 const load = async () => {
@@ -6,7 +7,11 @@ const load = async () => {
   self.chrome.runtime = self.chrome.runtime || { getManifest: () => ({ version: '0' }) };
   await import('../extension/lib/protocol.js');
   await import('../extension/lib/render.js');
+  self.PRR.config.shadowMode = 'open';
   await import('../extension/ui/confirm.js');
+  await import('../extension/ui/kit.js');
+  await import('../extension/ui/styles.js');
+  await import('../extension/ui/menu.js');
   await import('../extension/ui/reviewer-state.js');
   await import('../extension/ui/reviewer-row.js');
   return {};
@@ -47,6 +52,14 @@ export const SavedNoReview = row('no-review', last('no_review', { answer: 'I cou
 export const Cancelled = row('cancelled', last('cancelled'));
 export const NewCommits = row('new-commits', { ok: true, review: { ...review, matches_head: false } });
 export const Partial = row('partial', { ...last('partial', { reason: 'The security check did not run.' }), review });
-export const SomeCommentsAdded = row('result', { ok: true, review, comments: { added: 2, skipped: 0, failed: 1, total: 3, reason: 'GitHub refused one comment.' } });
+export const SomeCommentsAdded = row('result', { ok: true, review, comments: { added: 8, skipped: 0, failed: 6, total: 14 } });
 export const Reviewed = row('reviewed', { ok: true, review });
 export const NotReviewed = row('not-reviewed', { ok: true }, { state: 'MERGED', own: true });
+export const AllAlreadyThere = row('result', { ok: true, review, comments: { added: 0, skipped: 9, failed: 0, total: 9 } });
+export const MergedReviewed = row('reviewed', { ok: true, review }, { state: 'MERGED' });
+export const NoReviewer = row('not-reviewed', { ok: true, commands: 'none' });
+
+export const ActionsOpen = {
+  ...row('reviewed', { ok: true, review }),
+  play: async ({ canvasElement }) => (await seen(canvasElement, '.prr-rr-menu')).shadowRoot.querySelector('button[aria-haspopup]').click()
+};

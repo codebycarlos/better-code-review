@@ -6,6 +6,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const S = require('./harness.js');
+const L = require('./layout.js');
 
 const entry = () => JSON.parse(fs.readFileSync(path.join(S.EXT, 'manifest.json'), 'utf8')).content_scripts[0];
 const OPEN = S.copyExtension();
@@ -69,8 +70,9 @@ function fake(setup) {
     return { ok: false };
   };
   window.fake = state;
+  state.stored = Object.assign({}, state.stored);
   const get = (keys, done) => {
-    const out = keys === 'prr.settings' ? { 'prr.settings': state.settings } : {};
+    const out = keys === 'prr.settings' ? { 'prr.settings': state.settings } : keys in state.stored ? { [keys]: state.stored[keys] } : {};
     if (done) done(out);
     return Promise.resolve(out);
   };
@@ -78,7 +80,7 @@ function fake(setup) {
   state.changeSettings = (settings) => { state.settings = settings; window.dispatchEvent(new Event('focus')); };
   window.chrome = {
     runtime: { id: 'fake', sendMessage: (m, done) => { const reply = answer(m); setTimeout(() => done && done(reply), 10); }, getManifest: () => ({}), onMessage: { addListener() {} }, getURL: (p) => p },
-    storage: { local: { get, set: async () => {} }, sync: { get, set: async () => {} }, onChanged: event }
+    storage: { local: { get, set: async (more) => { Object.assign(state.stored, JSON.parse(JSON.stringify(more))); } }, sync: { get, set: async () => {} }, onChanged: event }
   };
 }
 
@@ -106,7 +108,8 @@ async function withPage(setup, run, { html, url = URL, from = OPEN, width = 1280
       if (file === 'lib/settings.js') await page.evaluate(() => { self.PRR_SETTINGS.read = async () => Object.assign({ walkthrough: true, picture: true }, window.fake.settings); });
     }
     for (const file of entry().css) await page.addStyleTag({ content: fs.readFileSync(path.join(from, file), 'utf8') });
-    await page.evaluate(() => self.PRR.loop.schedule());
+    // Actions is another part's: here only the calls that reach it are counted
+    await page.evaluate(() => { window.bar = []; self.PRR.block = Object.assign(self.PRR.block || {}, { redrawBar: () => window.bar.push(self.PRR.walkthrough.offer()) }); self.PRR.pageActions = Object.assign(self.PRR.pageActions || {}, { focus: () => { window.actionsFocused = true; } }); self.PRR.loop.schedule(); });
     await page.waitForTimeout(800);
     await run(page);
     assert.deepEqual(errors, []);
@@ -116,33 +119,104 @@ async function withPage(setup, run, { html, url = URL, from = OPEN, width = 1280
 const t = (name, run) => test(name, { skip: S.skip, timeout: 120000 }, run);
 const wt = (page, selector) => page.locator(host + ' ' + selector);
 const shown = (page, text) => wt(page, 'span:not([role]):text-is("' + text + '")');
-const create = (page) => wt(page, 'button:text-is("Create walkthrough")');
+const offer = (page) => page.evaluate(() => self.PRR.walkthrough.offer());
+const press = (page) => page.evaluate(() => self.PRR.walkthrough.press());
+const focused = (part) => part.evaluate((n) => n.getRootNode().activeElement === n);
+const inView = (page) => page.evaluate(() => { const b = document.querySelector('.prr-wt-host').getBoundingClientRect(); return b.top >= 0 && b.top < window.innerHeight; });
+// enough page below and above for a scroll to show
+const spaced = (html) => html.replace('<body>', '<body><div style="height:1400px"></div>').replace('</body>', '<div style="height:1400px"></div></body>');
 
-t('the button sits under the description, and nothing starts before it is pressed', () => withPage({}, async (page) => {
+t('before it is asked for there is no box and no button, only the offer for Actions', () => withPage({}, async (page) => {
   assert.equal(await stamp(page), 'shown');
-  assert.equal(await page.evaluate(() => document.querySelector('#issue-1234567').nextElementSibling.className), 'prr-wt-host');
-  assert.equal(await create(page).count(), 1);
+  assert.equal(await page.locator(host).count(), 0);
+  assert.deepEqual(await offer(page), { state: 'none', since: 0 });
+  assert.deepEqual(await page.evaluate(() => window.bar.at(-1)), { state: 'none', since: 0 });
   assert.equal((await calls(page, 'walkthrough_start')).length, 0);
 }));
 
-t('pressing it sends the instructions, waits, and draws the sections in order with every box closed', () => withPage({}, async (page) => {
-  await create(page).focus();
-  await page.keyboard.press('Enter');
-  await shown(page, 'AI is writing the walkthrough…').waitFor();
+t('press sends the instructions, puts the waiting box in view with its heading focused, then draws the sections', () => withPage({}, async (page) => {
+  await press(page);
+  assert.equal(await page.evaluate(() => document.querySelector('#issue-1234567').nextElementSibling.className), 'prr-wt-host', 'drawn at once');
+  assert.equal(await inView(page), true);
+  assert.equal(await focused(wt(page, 'h2')), true);
+  assert.equal(await wt(page, '[role=status]').textContent(), 'AI is writing the walkthrough…');
+  assert.equal((await offer(page)).state, 'waiting');
+  assert.equal((await wt(page, 'button:text-is("Cancel")').boundingBox()).height, 28);
   const [sent] = await calls(page, 'walkthrough_start');
   assert.deepEqual([sent.fields.owner, sent.fields.repo, sent.fields.pr, sent.fields.again], ['acme', 'widgets', 42, false]);
   assert.match(sent.fields.instructions, /"picture"/);
   await page.evaluate((found) => { window.fake.run = null; window.fake.walkthrough = found; }, ENTRY());
-  await wt(page, 'h2').waitFor();
+  await wt(page, 'section h3.sub').first().waitFor();
+  assert.equal((await offer(page)).state, 'done');
+  assert.equal(await wt(page, '[role=status]').textContent(), 'Walkthrough ready');
+  assert.equal(await focused(wt(page, 'h2')), true, 'the focus stays on the heading');
   assert.deepEqual(await wt(page, 'h3').allInnerTexts(), ['Summary', 'Ticket', 'Potentially out of scope', 'A missing item no longer breaks the total', 'Orders over 50 get a discount', 'Other changes']);
+  assert.ok((await wt(page, 'h3:text-is("Summary")').boundingBox()).width <= 1, 'no second bar under the title');
   assert.equal(await wt(page, 'details[open]').count(), 0);
   assert.equal(await wt(page, 'svg.pic').count(), 1);
   assert.equal(await wt(page, 'svg.pic').getAttribute('aria-label'), 'Picture of the change, described in the list below');
   assert.match((await wt(page, 'ul.hidden li').allTextContents()).join(' '), /Summary line \(changed\), asks for, to Add up the total \(changed\)\./);
   assert.deepEqual([...new Set(await wt(page, 'svg .flag').allTextContents())], ['Changed']);
+  assert.equal(await wt(page, 'svg rect.back').count(), 3, 'a plate behind each arrow label');
   assert.equal(await wt(page, 'ul.hidden li').count(), 3);
   assert.match(await wt(page, '.point').nth(2).innerText(), /Not here\s+The receipt shows it too\.\s+No change adds it/);
 }));
+
+t('a ticket point opens and focuses its change, and only a missing one says no change adds it', () => {
+  const answer = ANSWER();
+  answer.points = [{ point: 1, change: 2, note: '' }];
+  return withPage(DONE({}, answer), async (page) => {
+    assert.equal(await wt(page, 'details[data-id=box1] > summary .count').innerText(), 'Change 2 of 3');
+    assert.doesNotMatch(await wt(page, '.point').nth(1).innerText(), /No change adds it/);
+    await wt(page, 'button:text-is("Change 2")').focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await wt(page, 'details[data-id=box1]').evaluate((d) => d.open), true);
+    assert.equal(await focused(wt(page, 'details[data-id=box1] > summary')), true);
+  });
+});
+
+t('backticks are drawn as code, each part has its own paragraph, and with no ticket the note names only the description', () => {
+  const found = ENTRY();
+  const one = ANSWER(), two = { summary: 'Also `total()` is faster.' };
+  one.summary = 'The `cart` total is safe.';
+  one.changes[0].title = 'Guard `find`';
+  one.changes[0].after.text = 'It uses `0`.';
+  found.answers = [JSON.stringify(one), JSON.stringify(two)];
+  found.ticket = { state: 'none', title: '', url: '', answer: '', points: [] };
+  return withPage({ walkthrough: found }, async (page) => {
+    assert.deepEqual(await wt(page, 'h3:text-is("Summary") + .body > p').evaluateAll((all) => all.slice(0, 2).map((p) => p.textContent)), ['The cart total is safe.', 'Also total() is faster.']);
+    assert.deepEqual(await wt(page, 'h3:text-is("Summary") + .body > p > code').allTextContents(), ['cart', 'total()']);
+    assert.equal(await wt(page, 'details[data-id=box0] > summary code').textContent(), 'find');
+    assert.equal(await wt(page, 'details[data-id=box0] .two code').textContent(), '0');
+    assert.equal(await wt(page, 'p:text-is("The description does not mention these.")').count(), 1);
+  });
+});
+
+t('the fold button hides it all but the heading, and is remembered for this pull request', async () => {
+  await withPage(DONE(), async (page) => {
+    await wt(page, 'button[aria-label="Fold walkthrough"]').focus();
+    await page.keyboard.press('Enter');
+    await wt(page, 'button[aria-label="Unfold walkthrough"]').waitFor();
+    assert.equal(await wt(page, 'details').count(), 0);
+    assert.equal(await wt(page, '.body').count(), 0);
+    assert.equal(await focused(wt(page, 'button[aria-label="Unfold walkthrough"]')), true);
+    assert.deepEqual(await page.evaluate(() => window.fake.stored['prr.walkthrough.folded']), ['acme/widgets#42']);
+    await press(page);
+    await wt(page, 'details').first().waitFor();
+  });
+  await withPage(DONE({ stored: { 'prr.walkthrough.folded': ['acme/widgets#42'] } }), async (page) => {
+    assert.equal(await wt(page, 'details').count(), 0);
+    assert.equal(await wt(page, 'h2').count(), 1);
+  });
+});
+
+t('Go to walkthrough scrolls a finished one to the top and focuses its heading', () => withPage(DONE(), async (page) => {
+  await press(page);
+  const top = await page.evaluate(() => document.querySelector('.prr-wt-host').getBoundingClientRect().top);
+  assert.ok(Math.abs(top - 80) <= 2, 'at ' + top);
+  assert.equal(await focused(wt(page, 'h2')), true);
+  assert.equal((await calls(page, 'walkthrough_start')).length, 0);
+}, { html: spaced(S.fixture('walkthrough-conversation.html')) }));
 
 t('a box opens by keyboard to before and after, the code, and links to Files changed and the commit', () => withPage(DONE(), async (page) => {
   await wt(page, 'summary').first().focus();
@@ -162,21 +236,32 @@ t('a box opens by keyboard to before and after, the code, and links to Files cha
   assert.equal(await page.locator(host).count(), 1);
 }));
 
-t('Cancel goes back to the button', () => withPage({ run: { state: 'running' } }, async (page) => {
+t('Cancel with nothing older removes the box and gives the focus to Actions', () => withPage({}, async (page) => {
+  await press(page);
   await wt(page, 'button:text-is("Cancel")').click();
-  await create(page).waitFor();
+  await page.waitForFunction(() => window.actionsFocused);
+  assert.equal(await page.locator(host).count(), 0);
+  assert.equal((await offer(page)).state, 'none');
   assert.equal((await calls(page, 'walkthrough_cancel')).length, 1);
+}));
+
+t('Cancel with an older one shows it again and focuses its heading', () => withPage(DONE({ run: { state: 'running' } }), async (page) => {
+  await wt(page, 'button:text-is("Cancel")').click();
+  await wt(page, 'details').first().waitFor();
+  assert.equal(await focused(wt(page, 'h2')), true);
 }));
 
 t('a failure says why and Try again starts over', () => withPage({ run: { state: 'failed', detail: 'The AI command did not finish.' } }, async (page) => {
   assert.equal(await wt(page, '[role=alert]').innerText(), 'The AI command did not finish.');
+  assert.equal((await offer(page)).state, 'failed');
+  assert.equal(await wt(page, 'h2').innerText(), 'Walkthrough');
   await wt(page, 'button:text-is("Try again")').click();
   await shown(page, 'AI is writing the walkthrough…').waitFor();
 }));
 
 t('a refusal to start and an unreadable answer are failures too', async () => {
   await withPage({ start: { message: 'GitHub could not be read. Try again.' } }, async (page) => {
-    await create(page).click();
+    await press(page);
     await wt(page, '[role=alert]').waitFor();
     assert.equal(await wt(page, '[role=alert]').innerText(), 'GitHub could not be read. Try again.');
   });
@@ -187,6 +272,7 @@ t('a refusal to start and an unreadable answer are failures too', async () => {
 
 t('after a push the old one stays, says how many commits came since, and Update asks again', () => withPage(DONE({ stale: true, since: 2 }), async (page) => {
   await shown(page, '2 new commits since this was made').waitFor();
+  assert.deepEqual(await offer(page), { state: 'stale', since: 2 });
   await wt(page, 'button:text-is("Update")').click();
   await shown(page, 'AI is writing the walkthrough…').waitFor();
   assert.equal((await calls(page, 'walkthrough_start'))[0].fields.again, true);
@@ -207,20 +293,6 @@ t('Try again after a failed update uses the finished parts again', () => withPag
   assert.equal((await calls(page, 'walkthrough_start'))[0].fields.again, false);
 }));
 
-t('the start and the end are read out, the focus is kept, and the buttons are GitHub size', () => withPage({}, async (page) => {
-  const said = wt(page, '[role=status][aria-live], .hidden[role=status]');
-  assert.equal((await create(page).boundingBox()).height, 28);
-  await create(page).focus();
-  await page.keyboard.press('Enter');
-  await wt(page, 'button:text-is("Cancel")').waitFor();
-  assert.equal(await said.textContent(), 'AI is writing the walkthrough…');
-  assert.equal(await wt(page, 'button:text-is("Cancel")').evaluate((b) => b.getRootNode().activeElement === b), true);
-  await page.evaluate((found) => { window.fake.run = null; window.fake.walkthrough = found; }, ENTRY());
-  await wt(page, 'h2').waitFor();
-  assert.equal(await said.textContent(), 'Walkthrough ready');
-  assert.equal(await wt(page, 'h2').evaluate((h) => h.getRootNode().activeElement === h), true);
-}));
-
 t('a part of the answer that cannot be read is named', () => {
   const found = ENTRY();
   found.answers.push('I could not do it');
@@ -228,6 +300,9 @@ t('a part of the answer that cannot be read is named', () => {
     assert.equal(await wt(page, ':text-is("Part 2 of 2 of the AI answer could not be read.")').count(), 1);
   });
 });
+
+const pageStyle = (scheme) => 'body{margin:0;padding:16px;font:14px -apple-system,sans-serif;background:' + (scheme === 'dark' ? '#0d1117;color:#f0f6fc' : '#fff;color:#1f2328')
+  + '}nav,#partial-discussion-sidebar,#review-changes-modal,#issuecomment-1{display:none}#issue-1234567{border:1px solid #8886;border-radius:6px;padding:0 16px}';
 
 t('a wide picture is a named stop for the Tab key, and a narrow frame gets one column', async () => {
   const wide = ANSWER();
@@ -244,7 +319,7 @@ t('a wide picture is a named stop for the Tab key, and a narrow frame gets one c
   await withPage(DONE({}, wide), async (page) => {
     await page.addStyleTag({ content: pageStyle('light') });
     await page.waitForTimeout(200);
-    const got = await wt(page, '.picture').evaluate((p) => ({ inside: p.scrollWidth <= p.clientWidth, lefts: new Set([...p.querySelectorAll('rect')].map((r) => r.getAttribute('x'))).size, scale: p.querySelector('svg').getBoundingClientRect().width / Number(p.querySelector('svg').getAttribute('width')) }));
+    const got = await wt(page, '.picture').evaluate((p) => ({ inside: p.scrollWidth <= p.clientWidth, lefts: new Set([...p.querySelectorAll('rect:not(.back)')].map((r) => r.getAttribute('x'))).size, scale: p.querySelector('svg').getBoundingClientRect().width / Number(p.querySelector('svg').getAttribute('width')) }));
     assert.deepEqual(got, { inside: true, lefts: 1, scale: 1 });
     assert.equal(await wt(page, '.picture').getAttribute('tabindex'), null);
   }, { width: 360 });
@@ -274,12 +349,14 @@ t('with the answer command missing or the switch off, nothing is drawn and nothi
   await withPage({ command: 'missing' }, async (page) => {
     assert.equal(await stamp(page), 'off');
     assert.equal(await page.locator(host).count(), 0);
+    assert.equal(await offer(page), null);
   });
   await withPage({ settings: { walkthrough: false } }, async (page) => {
     assert.equal(await page.locator(host).count(), 0);
     assert.equal((await calls(page, 'walkthrough_get')).length + (await calls(page, 'walkthrough_start')).length, 0);
+    assert.equal(await offer(page), null);
     await page.evaluate(() => window.fake.changeSettings({}));
-    await create(page).waitFor();
+    await page.waitForFunction(() => self.PRR.walkthrough.offer());
   });
 });
 
@@ -298,13 +375,30 @@ t('AI and GitHub text is drawn as text, never as markup', () => {
 
 const REAL = () => S.fixture('real-conversation.html');
 
-t('on the real Conversation page it follows the description box and lines up with it', () => withPage({}, async (page) => {
+t('on the real Conversation page it follows the description box, lines up with it, and keeps GitHub\'s gaps', () => withPage(DONE(), async (page) => {
   const got = await page.evaluate(() => {
     const own = document.querySelector('.prr-wt-host'), box = document.getElementById('pullrequest-7654321');
-    return { after: own.previousElementSibling.id, parent: own.parentElement.id, left: own.getBoundingClientRect().left - box.getBoundingClientRect().left };
+    const a = own.getBoundingClientRect(), b = box.getBoundingClientRect(), item = own.closest('.TimelineItem').getBoundingClientRect();
+    return { after: own.previousElementSibling.id, parent: own.parentElement.id, left: a.left - b.left, above: a.top - b.bottom, below: item.bottom - a.bottom };
   });
-  assert.deepEqual(got, { after: 'pullrequest-7654321', parent: 'issue-1234567', left: 0 });
+  assert.deepEqual(got, { after: 'pullrequest-7654321', parent: 'issue-1234567', left: 0, above: 16, below: 16 });
 }, { html: REAL() }));
+
+t('GitHub\'s timeline line never crosses a box, at 1280 and 400, light and dark', async () => {
+  for (const scheme of ['light', 'dark']) {
+    for (const width of [1280, 400]) {
+      for (const [, setup] of STATES.slice(1)) {
+        await withPage(setup, async (page) => {
+          // tall enough that a whole card is in the window
+          await page.setViewportSize({ width, height: 3000 });
+          const all = wt(page, '.w > .card');
+          await all.first().waitFor();
+          for (let i = 0; i < await all.count(); i += 1) await L.notCrossed(all.nth(i), 'card ' + i + ' ' + scheme + ' ' + width);
+        }, { width, scheme, html: REAL().replace('data-color-mode="dark"', 'data-color-mode="' + scheme + '"') });
+      }
+    }
+  }
+});
 
 t('with no description box, or on Files changed, nothing is added', async () => {
   const gone = REAL().replace(/<rails-partial class="d-contents__KzrRnz">\s*<div class="TimelineItem TimelineItem--condensed[\s\S]*?<\/rails-partial>/, '');
@@ -327,23 +421,21 @@ t('as shipped the shadow root is closed', () => withPage(DONE(), async (page) =>
 }, { from: SHIPPED }));
 
 const STATES = [
-  ['1-start', {}],
+  ['1-none', {}],
   ['2-waiting', { run: { state: 'running' } }],
   ['3-failed', { run: { state: 'failed', detail: 'The AI command did not finish.' } }],
   ['4-done', DONE()],
   ['5-box-open', DONE()],
-  ['6-stale', DONE({ stale: true, since: 2 })]
+  ['6-stale', DONE({ stale: true, since: 2 })],
+  ['7-folded', DONE({ stored: { 'prr.walkthrough.folded': ['acme/widgets#42'] } })],
+  ['8-failed-with-old', DONE({ run: { state: 'failed', detail: 'The AI command did not finish.' } })]
 ];
-const pageStyle = (scheme) => 'body{margin:0;padding:16px;font:14px -apple-system,sans-serif;background:' + (scheme === 'dark' ? '#0d1117;color:#f0f6fc' : '#fff;color:#1f2328')
-  + '}nav,#partial-discussion-sidebar,#review-changes-modal,#issuecomment-1{display:none}#issue-1234567{border:1px solid #8886;border-radius:6px;padding:0 16px}';
-
 t('every state fits at 1280 and 400 wide, light and dark', async () => {
   if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
   for (const scheme of ['light', 'dark']) {
     for (const width of [1280, 400]) {
       for (const [name, setup] of STATES) {
         await withPage(setup, async (page) => {
-          await page.addStyleTag({ content: pageStyle(scheme) });
           if (name === '5-box-open') {
             await wt(page, 'details[data-id=box0] > summary').click();
             await wt(page, 'details[data-id=box0c] > summary').click();
@@ -352,8 +444,23 @@ t('every state fits at 1280 and 400 wide, light and dark', async () => {
           const fits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
           assert.ok(fits, name + ' scrolls sideways at ' + width);
           if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '-' + scheme + '-' + width + '.png'), fullPage: true });
-        }, { width, scheme });
+        }, { width, scheme, html: REAL().replace('data-color-mode="dark"', 'data-color-mode="' + scheme + '"') });
       }
     }
   }
 });
+
+t('Cancel while it is still starting cancels once the start answers', () => withPage({}, async (page) => {
+  await page.evaluate(() => {
+    const f = chrome.runtime.sendMessage;
+    chrome.runtime.sendMessage = (m, done) => {
+      if (m.op !== 'walkthrough_start') return f(m, done);
+      setTimeout(() => { window.fake.run = { state: 'running' }; done({ ok: true, started: true }); }, 1500);
+    };
+  });
+  await press(page);
+  await wt(page, 'button:text-is("Cancel")').click();
+  await page.waitForTimeout(2500);
+  assert.equal(await page.evaluate(() => window.fake.run), null);
+  assert.equal(await page.locator(host).count(), 0);
+}));

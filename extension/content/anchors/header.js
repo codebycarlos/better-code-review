@@ -24,11 +24,31 @@
     return { parent: group, before: code };
   };
 
+  // the bar GitHub keeps at the top of Files changed, or null
+  H.stickyBar = () => {
+    const slot = H.actions();
+    return slot ? slot.parent.closest('section[class*="stickyHeader__"], .pr-toolbar') : null;
+  };
+  // where the progress strip goes: before the list of files, so that the list's own spacing is not part of it
+  H.stripPlace = () => {
+    const before = one('[data-testid="progressive-diffs-list"]') || H.firstFile();
+    return before ? { parent: before.parentNode, before } : null;
+  };
+
   // the first file of Files changed, on both kinds of page
   const FILES = '.file[data-tagsearch-path], [id^="diff-"][role="region"]';
   H.firstFile = () => one(FILES);
   H.files = () => Array.from(document.querySelectorAll(FILES));
+  H.fileName = (file) => file.getAttribute('data-tagsearch-path') || ((file.querySelector('h3') || {}).textContent || '').replace(/[\u200e\u200f]/g, '').trim();
   H.file = (path) => H.files().find((n) =>
     n.getAttribute('data-tagsearch-path') === path || Array.from(n.querySelectorAll('h3, a')).some((h) => (h.textContent || '').replace(/[\u200e\u200f]/g, '').trim() === path));
-  H.expander = (file) => file.querySelector('.js-details-target[aria-expanded="false"], button[aria-label^="Expand"]');
+  // the control that opens a closed file, never the one that expands every line of an open one
+  const named = (button) => button.getAttribute('aria-label') || (document.getElementById(button.getAttribute('aria-labelledby') || '') || {}).textContent || '';
+  H.expander = (file) => file.querySelector('.js-details-target[aria-expanded="false"]') || Array.from(file.querySelectorAll('button')).find((b) => named(b).trim() === 'Expand file') || null;
+  H.loader = (file) => Array.from(file.querySelectorAll('button')).find((b) => /^load diff$/i.test((b.textContent || '').trim())) || null;
+  H.fileHeader = (node) => {
+    const file = node.closest(FILES);
+    return file ? file.querySelector('[class*="diffHeaderWrapper__"], .file-header') : null;
+  };
+  H.inFile = (node) => !!node.closest(FILES);
 })(self.PRR);

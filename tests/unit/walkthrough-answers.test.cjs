@@ -112,3 +112,8 @@ test('the parts that could not be read are named', () => {
   const out = check(entry({}, { answers: [JSON.stringify({ changes: [change()] }), 'I could not do it'] })).view;
   assert.deepStrictEqual([out.unread, out.parts], [[2], 2]);
 });
+
+test('each part keeps its own summary paragraph', () => {
+  const part = (summary) => JSON.stringify({ summary, changes: [change()] });
+  assert.strictEqual(check(entry({}, { answers: [part('One.\n\nStill one.'), part('Two.')] })).view.summary, 'One. Still one.\n\nTwo.');
+});

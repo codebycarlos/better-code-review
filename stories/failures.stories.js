@@ -1,9 +1,9 @@
-// Every failure the helper can answer with, in the words the page shows for it.
+// Every failure the helper can answer with, in the notice the page shows for it.
 export default { title: 'Failures' };
 
 const load = async () => {
   await import('../extension/lib/protocol.js');
-  self.PRR = Object.assign(self.PRR || {}, { contract: self.PRR_CONTRACT });
+  self.PRR = Object.assign(self.PRR || {}, { contract: self.PRR_CONTRACT, config: { shadowMode: 'open' } });
   await import('../extension/ui/errors.js');
   return {};
 };
@@ -12,15 +12,10 @@ const failed = (state) => ({
   loaders: [load],
   parameters: { failure: state },
   render: () => {
-    const root = document.createElement('div');
-    root.className = 'prr-part';
-    root.style.cssText = 'max-width:480px;padding:16px';
-    const style = document.createElement('style');
-    style.textContent = self.PRRUI.errors.css;
-    const message = self.PRRUI.errors.build({ dismiss: () => {} });
-    message.show(self.PRRUI.errors.words({ state }));
-    root.append(style, message.root);
-    return root;
+    const UI = self.PRRUI;
+    const made = UI.shadow('div', 'prr-block', UI.notice.build({ text: UI.errors.words({ state }) }).root);
+    made.host.style.maxWidth = '480px';
+    return made.host;
   }
 });
 

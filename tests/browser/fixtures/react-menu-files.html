@@ -8,7 +8,7 @@
           id is paneldiscussion_r<id> and the file and the line are words in the card's heading
      Tag names, nesting, class names with their hashes, React's generated ids, data- and aria- attributes are GitHub's.
      Changed on purpose: the comment text, the code, the author (reviewer), the file (the test review's
-     packages/vite/src/node/plugins/asset.ts and its sha-256), the line (30), the comment id (5000001), its node id and the
+     packages/core/src/node/plugins/label.ts and its sha-256), the line (30), the comment id (5000001), its node id and the
      thread id; every link and image address is dropped and every icon is an empty svg. The line above the comment is a copy
      of the commented line without its thread. The style block is not GitHub's stylesheet.
      Facts the extension relies on, all visible below:
@@ -24,7 +24,7 @@
 <html lang="en" data-color-mode="light" data-light-theme="light" data-dark-theme="dark">
 <head>
   <meta charset="utf-8">
-  <title>Fix asset names by reviewer &middot; Pull Request #18185 &middot; vitejs/vite</title>
+  <title>Fix label names by reviewer &middot; Pull Request #128 &middot; acme/parcels</title>
   <style>
     body { margin: 0; font: 14px/1.5 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
@@ -42,20 +42,25 @@
     #__primerPortalRoot__ li[data-component="ActionList.Divider"] { height: 1px; margin: 8px -8px; background: #d1d9e0b3; }
     #docked-side-panel-content { width: 420px; margin: 24px; border: 1px solid #d1d9e0; }
   </style>
+<style>
+/* GitHub's own spacing of the header's badges, from its stylesheet */
+.CommentHeaderBadge__8NbBEC { margin-right: 4px; }
+div[class*="BadgesGroupContainer__"] { column-gap: 8px; margin: 0 4px; }
+</style>
 </head>
 <body>
 <div><button class="prc-Button-ButtonBase-9n-Xk ReviewMenuButton__9e8CKv" type="button">Submit review</button></div>
 <div data-testid="diff-content" data-toolbar-inline="true">
-<div role="region" aria-labelledby="heading-_r_5c_" id="diff-91776e7c6039d23a070162f02a69cd46046a2095bd5ecb384ae9e27f2ea5288f" class="diffTargetable__jbrCub diff__GZFl4M" data-targeted="false">
+<div role="region" aria-labelledby="heading-_r_5c_" id="diff-5425817a36b73fa98942f56cff759b44d22262c1d2c1ee3ea740766fc0044d18" class="diffTargetable__jbrCub diff__GZFl4M" data-targeted="false">
   <div class="diff-file-header__CV6GPS">
-    <h3 id="heading-_r_5c_" class="file-name__8GKEHg file-name-truncate__1IBLuh">packages/vite/src/node/plugins/asset.ts</h3>
+    <h3 id="heading-_r_5c_" class="file-name__8GKEHg file-name-truncate__1IBLuh">packages/core/src/node/plugins/label.ts</h3>
   </div>
-  <table aria-label="Diff for: packages/vite/src/node/plugins/asset.ts" class="tab-size width-full diffLines__Iq8Z6r tableLayoutFixed__5FTnfJ" data-diff-anchor="diff-91776e7c6039d23a070162f02a69cd46046a2095bd5ecb384ae9e27f2ea5288f" data-tab-size="4" data-paste-markdown-skip="true" role="grid">
+  <table aria-label="Diff for: packages/core/src/node/plugins/label.ts" class="tab-size width-full diffLines__Iq8Z6r tableLayoutFixed__5FTnfJ" data-diff-anchor="diff-5425817a36b73fa98942f56cff759b44d22262c1d2c1ee3ea740766fc0044d18" data-tab-size="4" data-paste-markdown-skip="true" role="grid">
     <tbody>
       <tr class="diffLineRow__K43czL" data-row-selected="false">
-        <td style="background-color:var(--diffBlob-additionNum-bgColor, var(--diffBlob-addition-bgColor-num))" data-grid-cell-id="diff-91776e7c6039d23a070162f02a69cd46046a2095bd5ecb384ae9e27f2ea5288f-32-29-0" data-selected="false" class="focusableGridCell__2EfBCc emptyDiffLine__ismMVY newDiffLineNumber__zAip2k" data-diff-cell="empty" data-diff-side="left" role="gridcell" tabindex="-1"></td>
-        <td class="focusableGridCell__2EfBCc newDiffLineNumber__zAip2k" data-diff-cell="line-number" data-diff-side="right" data-diff-line-key="b:29-l:24-r:29" data-first-unified-line-number-cell="false" data-grid-cell-id="diff-91776e7c6039d23a070162f02a69cd46046a2095bd5ecb384ae9e27f2ea5288f-32-29-1" data-line-number="29" data-selected="false" role="gridcell" style="background-color:var(--diffBlob-additionNum-bgColor, var(--diffBlob-addition-bgColor-num))" tabindex="-1">29</td>
-        <td data-grid-cell-id="diff-91776e7c6039d23a070162f02a69cd46046a2095bd5ecb384ae9e27f2ea5288f-32-29-2" class="diffTextCell__iDACzF focusableGridCell__2EfBCc" data-diff-cell="text" style="background-color:var(--diffBlob-additionLine-bgColor, var(--diffBlob-addition-bgColor-line));padding-right:24px" data-diff-line-key="b:29-l:24-r:29" data-line-anchor="diff-91776e7c6039d23a070162f02a69cd46046a2095bd5ecb384ae9e27f2ea5288fR29" data-diff-side="right" data-line-number="29" data-selected="false" role="gridcell" tabindex="-1">
+        <td style="background-color:var(--diffBlob-additionNum-bgColor, var(--diffBlob-addition-bgColor-num))" data-grid-cell-id="diff-5425817a36b73fa98942f56cff759b44d22262c1d2c1ee3ea740766fc0044d18-32-29-0" data-selected="false" class="focusableGridCell__2EfBCc emptyDiffLine__ismMVY newDiffLineNumber__zAip2k" data-diff-cell="empty" data-diff-side="left" role="gridcell" tabindex="-1"></td>
+        <td class="focusableGridCell__2EfBCc newDiffLineNumber__zAip2k" data-diff-cell="line-number" data-diff-side="right" data-diff-line-key="b:29-l:24-r:29" data-first-unified-line-number-cell="false" data-grid-cell-id="diff-5425817a36b73fa98942f56cff759b44d22262c1d2c1ee3ea740766fc0044d18-32-29-1" data-line-number="29" data-selected="false" role="gridcell" style="background-color:var(--diffBlob-additionNum-bgColor, var(--diffBlob-addition-bgColor-num))" tabindex="-1">29</td>
+        <td data-grid-cell-id="diff-5425817a36b73fa98942f56cff759b44d22262c1d2c1ee3ea740766fc0044d18-32-29-2" class="diffTextCell__iDACzF focusableGridCell__2EfBCc" data-diff-cell="text" style="background-color:var(--diffBlob-additionLine-bgColor, var(--diffBlob-addition-bgColor-line));padding-right:24px" data-diff-line-key="b:29-l:24-r:29" data-line-anchor="diff-5425817a36b73fa98942f56cff759b44d22262c1d2c1ee3ea740766fc0044d18R29" data-diff-side="right" data-line-number="29" data-selected="false" role="gridcell" tabindex="-1">
           <code class="diffText__zi7oZU syntaxHighlightedLine__EXaUlS" data-diff-type="addition">
             <span class="diffTextMarker__-vA2jp" data-diff-text-marker="true">+</span>
             <div class="diffTextInner__YYVuoH" data-diff-text-inner="true">const options = resolveOptions(config)</div>
@@ -63,9 +68,9 @@
         </td>
       </tr>
       <tr class="diffLineRow__K43czL" data-row-selected="false">
-        <td style="background-color:var(--diffBlob-additionNum-bgColor, var(--diffBlob-addition-bgColor-num))" data-grid-cell-id="diff-91776e7c6039d23a070162f02a69cd46046a2095bd5ecb384ae9e27f2ea5288f-32-30-0" data-selected="false" class="focusableGridCell__2EfBCc emptyDiffLine__ismMVY newDiffLineNumber__zAip2k" data-diff-cell="empty" data-diff-side="left" role="gridcell" tabindex="-1"></td>
-        <td class="focusableGridCell__2EfBCc newDiffLineNumber__zAip2k" data-diff-cell="line-number" data-diff-side="right" data-diff-line-key="b:30-l:25-r:30" data-first-unified-line-number-cell="false" data-grid-cell-id="diff-91776e7c6039d23a070162f02a69cd46046a2095bd5ecb384ae9e27f2ea5288f-32-30-1" data-line-number="30" data-selected="false" role="gridcell" style="background-color:var(--diffBlob-additionNum-bgColor, var(--diffBlob-addition-bgColor-num))" tabindex="-1">30</td>
-        <td data-grid-cell-id="diff-91776e7c6039d23a070162f02a69cd46046a2095bd5ecb384ae9e27f2ea5288f-32-30-2" class="diffTextCell__iDACzF focusableGridCell__2EfBCc" data-diff-cell="text" style="background-color:var(--diffBlob-additionLine-bgColor, var(--diffBlob-addition-bgColor-line));padding-right:24px" data-diff-line-key="b:30-l:25-r:30" data-line-anchor="diff-91776e7c6039d23a070162f02a69cd46046a2095bd5ecb384ae9e27f2ea5288fR30" data-diff-side="right" data-line-number="30" data-selected="false" role="gridcell" tabindex="-1">
+        <td style="background-color:var(--diffBlob-additionNum-bgColor, var(--diffBlob-addition-bgColor-num))" data-grid-cell-id="diff-5425817a36b73fa98942f56cff759b44d22262c1d2c1ee3ea740766fc0044d18-32-30-0" data-selected="false" class="focusableGridCell__2EfBCc emptyDiffLine__ismMVY newDiffLineNumber__zAip2k" data-diff-cell="empty" data-diff-side="left" role="gridcell" tabindex="-1"></td>
+        <td class="focusableGridCell__2EfBCc newDiffLineNumber__zAip2k" data-diff-cell="line-number" data-diff-side="right" data-diff-line-key="b:30-l:25-r:30" data-first-unified-line-number-cell="false" data-grid-cell-id="diff-5425817a36b73fa98942f56cff759b44d22262c1d2c1ee3ea740766fc0044d18-32-30-1" data-line-number="30" data-selected="false" role="gridcell" style="background-color:var(--diffBlob-additionNum-bgColor, var(--diffBlob-addition-bgColor-num))" tabindex="-1">30</td>
+        <td data-grid-cell-id="diff-5425817a36b73fa98942f56cff759b44d22262c1d2c1ee3ea740766fc0044d18-32-30-2" class="diffTextCell__iDACzF focusableGridCell__2EfBCc" data-diff-cell="text" style="background-color:var(--diffBlob-additionLine-bgColor, var(--diffBlob-addition-bgColor-line));padding-right:24px" data-diff-line-key="b:30-l:25-r:30" data-line-anchor="diff-5425817a36b73fa98942f56cff759b44d22262c1d2c1ee3ea740766fc0044d18R30" data-diff-side="right" data-line-number="30" data-selected="false" role="gridcell" tabindex="-1">
           <code class="diffText__zi7oZU syntaxHighlightedLine__EXaUlS" data-diff-type="addition">
             <span class="diffTextMarker__-vA2jp" data-diff-text-marker="true">+</span>
             <div class="diffTextInner__YYVuoH" data-diff-text-inner="true">const dir = withTrailingSlash(options.dir)</div>
@@ -178,8 +183,8 @@
         </button>
         <span data-component="Tooltip" class="prc-TooltipV2-Tooltip-tLeuB" aria-hidden="true" data-direction="s" id="_r_vo_" popover="auto">Close review comment</span>
         <h2 class="d-flex flex-items-center flex-1 min-width-0 mr-2 ml-1 f6 text-semibold prc-Heading-Heading-MtWFE" data-component="Heading">
-          <a class="file-name-overflow__w2kn8A d-inline text-mono no-wrap overflow-hidden direction-rtl fgColor-default prc-Link-Link-9ZwDx" data-component="Link" data-muted="true" href="#" aria-labelledby="_r_vq_">‎packages/vite/src/node/plugins/asset.ts‎</a>
-          <span data-component="Tooltip" class="prc-TooltipV2-Tooltip-tLeuB" aria-hidden="true" data-direction="n" id="_r_vq_" popover="auto">packages/vite/src/node/plugins/asset.ts</span>
+          <a class="file-name-overflow__w2kn8A d-inline text-mono no-wrap overflow-hidden direction-rtl fgColor-default prc-Link-Link-9ZwDx" data-component="Link" data-muted="true" href="#" aria-labelledby="_r_vq_">‎packages/core/src/node/plugins/label.ts‎</a>
+          <span data-component="Tooltip" class="prc-TooltipV2-Tooltip-tLeuB" aria-hidden="true" data-direction="n" id="_r_vq_" popover="auto">packages/core/src/node/plugins/label.ts</span>
           <span class="f6 fgColor-muted text-normal no-wrap ml-2">Line 30</span>
         </h2>
         <a data-component="IconButton" type="button" href="#" class="prc-Button-ButtonBase-9n-Xk prc-Button-IconButton-fyge7" data-loading="false" data-no-visuals="true" data-size="small" data-variant="invisible" aria-labelledby="_r_vr_">

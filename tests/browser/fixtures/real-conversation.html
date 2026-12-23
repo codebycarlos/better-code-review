@@ -21,7 +21,14 @@
   .comment-body { padding: 16px; }
   .d-flex { display: flex; } .py-2 { padding: 8px 0; } .mr-1 { margin-right: 4px; } .mb-2 { margin-bottom: 8px; } .flex-1 { flex: 1; }
   .discussion-sidebar-item { padding: 16px 0; font-size: 12px; border-bottom: 1px solid #3d444d; }
-</style></head>
+</style><style>
+/* a general comment's card: its text is a table cell with its own padding */
+.timeline-comment { border: 1px solid light-dark(#d1d9e0, #3d444d); border-radius: 6px; }
+.timeline-comment-header { display: flex; padding: 8px 16px; border-bottom: 1px solid light-dark(#d1d9e0, #3d444d); }
+.d-block { display: block; }
+td.comment-body { padding: 16px; }
+</style>
+</head>
 <body>
 <nav class="tabnav-tabs d-flex" aria-label="Pull request tabs">
   <a class="tabnav-tab selected" href="/acme/widgets/pull/42">Conversation <span class="Counter">2</span></a>
@@ -52,8 +59,8 @@
             <div id="issuecomment-1" class="timeline-comment-group js-minimizable-comment-group js-targetable-element TimelineItem-body">
               <div class="timeline-comment unminimized-comment comment previewable-edit js-task-list-container js-comment timeline-comment--caret reorderable-task-lists">
                 <div class="timeline-comment-header clearfix d-flex"><h3 class="f5 text-normal"><strong>a-bot</strong> commented</h3></div>
-                <div class="edit-comment-hide"><task-lists><div class="comment-body markdown-body js-comment-body soft-wrap user-select-contain d-block"><p>A later comment.</p>
-                  <a href="/acme/widgets/pull/42/commits/cccccccccccccccccccccccccccccccccccccccc">last commit</a></div></task-lists></div>
+                <div class="edit-comment-hide"><task-lists><table class="d-block user-select-contain"><tbody class="d-block"><tr class="d-block"><td class="d-block comment-body markdown-body js-comment-body soft-wrap"><p>A later comment.</p>
+                  <a href="/acme/widgets/pull/42/commits/cccccccccccccccccccccccccccccccccccccccc">last commit</a></td></tr></tbody></table></task-lists></div>
               </div>
             </div>
           </div>

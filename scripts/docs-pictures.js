@@ -1,0 +1,100 @@
+// Retakes docs/images from the stories, headless: node scripts/docs-pictures.js [name ...]
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+
+const require = createRequire(import.meta.url);
+const tmp = require('../tests/browser/tmp.js');
+const { playwright, chromePath } = require('../tests/browser/harness.js');
+
+const ROOT = path.resolve(import.meta.dirname, '..');
+const OUT = path.join(ROOT, 'docs', 'images');
+const SITE = 'http://stories.test/';
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
+
+// file name, story title, story, then: width, fixed height, the element the picture starts at, a button to press
+const card = { from: 'section.file' };
+const SHOTS = [
+  ['actions-menu', '5a/2 Top of the pull request', 'ActionsWithAiComments'],
+  ['ask-ai', '5b/1 Improve and Ask AI', 'AskAnswer', card],
+  ['checks-list', '8b/11 Checks tab', 'WithConventions'],
+  ['coming-back', '6 and 7/Replies and coming back', 'ActionsComingBack'],
+  ['comment-menu', '5b/1 Improve and Ask AI', 'ThreeDotsWithAi', card],
+  ['comment', '5a/1 Comment blocks', 'YourPendingAiComment', card],
+  ['copy-prompt', '5a/2 Top of the pull request', 'CopyPromptForAllComments', { press: '.prr-page-actions .prr-copy > .prr-anchor > button' }],
+  ['delete-ai-comments', '5a/6 Delete all AI comments', 'ConfirmWithEditedOnesKept', { height: 480 }],
+  ['improve', '5b/1 Improve and Ask AI', 'Suggestion', card],
+  ['looks-addressed', '6 and 7/Replies and coming back', 'LooksAddressed'],
+  ['popup', 'Popup', 'On', { width: 320 }],
+  ['preferences', 'Preferences', 'Ready'],
+  ['private-note', '5a/3 Private note', 'Filled', card],
+  ['progress', '5a/4 Progress strip', 'PartlyMarked'],
+  ['reply-draft', '6 and 7/Replies and coming back', 'Draft'],
+  ['review-row', 'Reviewers row', 'Reviewed', { width: 340 }],
+  ['review-running', 'Reviewers row', 'Reviewing', { width: 340 }],
+  ['side-panel', 'Side panel', 'Cards', { width: 360 }],
+  ['submit-check', '5a/5 Submit review', 'StillMarkedImprove'],
+  ['summary-points', '6 and 7/Replies and coming back', 'HiddenPoints'],
+  ['walkthrough', '10/Walkthrough', 'Finished']
+];
+
+// runs in the page: the top and bottom of everything drawn, inside shadow roots and frames too
+function edges(from) {
+  let top = Infinity, bottom = 0;
+  const walk = (root, offset) => {
+    for (const node of root.querySelectorAll('*')) {
+      if (node.shadowRoot) walk(node.shadowRoot, offset);
+      if (node.tagName === 'IFRAME') { walk(node.contentDocument, offset + node.getBoundingClientRect().top); continue; }
+      const box = node.getBoundingClientRect();
+      const style = node.ownerDocument.defaultView.getComputedStyle(node);
+      const drawn = [...node.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim()) ||
+        /^(svg|input|textarea|button)$/i.test(node.tagName) || parseFloat(style.borderBottomWidth) > 0;
+      if (!drawn || box.width < 2 || box.height < 2 || !node.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+      top = Math.min(top, offset + box.top);
+      bottom = Math.max(bottom, offset + box.bottom);
+    }
+  };
+  walk(document.querySelector('#storybook-root'), 0);
+  const start = from && document.querySelector(from);
+  return { top: start ? start.getBoundingClientRect().top : top, bottom };
+}
+
+async function main() {
+  const only = process.argv.slice(2);
+  const site = tmp.mk('prr-stories-');
+  execFileSync(path.join(ROOT, 'node_modules', '.bin', 'storybook'), ['build', '-o', site, '--quiet'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
+  const stories = Object.values(JSON.parse(fs.readFileSync(path.join(site, 'index.json'), 'utf8')).entries);
+  const browser = await playwright.chromium.launch({ executablePath: chromePath, headless: true });
+  try {
+    for (const [name, title, story, opts = {}] of SHOTS.filter((s) => !only.length || only.includes(s[0]))) {
+      const entry = stories.find((s) => s.title === title && s.exportName === story);
+      const id = entry ? entry.id : stories.find((s) => s.title === title && s.name.replace(/ /g, '').toLowerCase() === story.toLowerCase()).id;
+      const width = opts.width || 800;
+      const context = await browser.newContext({ viewport: { width, height: opts.height || 1400 }, deviceScaleFactor: 2, colorScheme: 'light', reducedMotion: 'reduce' });
+      await context.route('**/*', (route) => {
+        const url = new URL(route.request().url());
+        const file = path.join(site, decodeURIComponent(url.pathname));
+        if (!url.href.startsWith(SITE) || !fs.existsSync(file)) return route.abort();
+        return route.fulfill({ path: file, contentType: TYPES[path.extname(file)] });
+      });
+      const page = await context.newPage();
+      await page.goto(SITE + 'iframe.html?viewMode=story&globals=theme:light&id=' + id);
+      await page.waitForFunction(() => ['completed', 'finished'].includes(window.__STORYBOOK_PREVIEW__?.currentRender?.phase));
+      await page.waitForTimeout(1200);
+      if (name === 'popup') await page.evaluate(() => { document.querySelector('iframe').style.width = '100%'; });
+      if (opts.press) await page.locator(opts.press).click();
+      let clip;
+      if (!opts.height) {
+        const { top, bottom } = await page.evaluate(edges, opts.from);
+        const y = Math.max(0, Math.floor(top) - 16);
+        clip = { x: 0, y, width, height: Math.ceil(bottom) + 16 - y };
+      }
+      await page.screenshot({ path: path.join(OUT, name + '.png'), clip, animations: 'disabled' });
+      await context.close();
+      console.log(name);
+    }
+  } finally { await browser.close(); }
+}
+
+main().catch((error) => { console.error(error); process.exitCode = 1; });

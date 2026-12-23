@@ -52,5 +52,16 @@
     }));
   }
 
-  root.PRR_SETTINGS = { KEY, PROMPT, LIMIT, EDITORS, error, render, read, write };
+  // The pull requests whose walkthrough is folded, newest last
+  const FOLDED = 'prr.walkthrough.folded';
+  async function foldedWalkthroughs() {
+    try { const got = await chrome.storage.local.get(FOLDED); return Array.isArray(got[FOLDED]) ? got[FOLDED] : []; } catch (e) { return []; }
+  }
+
+  async function foldWalkthrough(key, folded) {
+    const rest = (await foldedWalkthroughs()).filter((held) => held !== key);
+    try { await chrome.storage.local.set({ [FOLDED]: (folded ? rest.concat(key) : rest).slice(-200) }); } catch (e) { /* kept for this page only */ }
+  }
+
+  root.PRR_SETTINGS = { KEY, PROMPT, LIMIT, EDITORS, error, render, read, write, foldedWalkthroughs, foldWalkthrough };
 })(self);

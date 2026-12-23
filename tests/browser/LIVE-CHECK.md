@@ -25,7 +25,7 @@ Never click anything else. In particular:
 - **Submit review** inside the dialog, **Comment**, **Approve**, **Request changes** or any review choice.
 - **Resolve conversation**, **Reply**, **Edit**, **Delete**, **Update comment**, **Viewed**, a reaction or a suggestion.
 - Any item of an open menu, GitHub's or the extension's.
-- Any button the extension draws: **Try again** (after a failed add), **Remove comments not found again**, **Start**, **Cancel**, **Insert Claude's summary**.
+- Any button the extension draws, such as **Run AI review**, **Stop**, **Try again**, **Reply**, **Update comment**, **Save note** or **Insert AI summary**.
 - The account's settings and the feature preview switch.
 - Any text box: type nothing into the page.
 
@@ -70,7 +70,7 @@ Return a few short fields with no `=`, `&` or `?` in them: the JavaScript tool b
 | the self-check reads ok | `data-prr-selfcheck` does not say `ok` |
 | same nodes on coming back | The tab shows a view it showed before with a different number of `prr-` nodes |
 
-The result also holds `data-prr-state`, `data-prr-detail`, every other `data-prr-*state` stamp, and the counts of Pending labels, Claude review labels and `prr-` nodes.
+The result also holds `data-prr-state`, `data-prr-detail`, every other `data-prr-*state` stamp, and the counts of Pending labels, AI review labels and `prr-` nodes.
 
 ## Capture a page
 

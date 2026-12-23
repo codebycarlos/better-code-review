@@ -50,10 +50,25 @@
         <h3 id="h-preview" class="opt-h3">What is sent</h3>
         <output id="preview" for="prompt" aria-labelledby="h-preview"></output>
       </div>
-      <p id="prompt-saved" class="opt-saved" role="status" aria-live="polite"></p>
-      <div class="opt-end">
-        <button type="button" id="prompt-save" class="prrui-btn" data-kind="primary">Save</button>
+      <div class="opt-actions">
+        <p id="prompt-saved" class="opt-saved" role="status" aria-live="polite"></p>
         <button type="button" id="reset" class="prrui-btn">Reset to default</button>
+        <button type="button" id="prompt-save" class="prrui-btn" data-kind="primary">Save</button>
+      </div>
+        </div>
+      </section>
+      <section class="opt-item" aria-labelledby="h-conventions">
+        <h2 class="opt-h2"><button type="button" class="opt-head" aria-expanded="false" aria-controls="panel-conventions">
+          <svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg>
+          <span class="opt-title"><span id="h-conventions" class="opt-name">Conventions</span><span id="value-conventions" class="opt-value">Looking for the last reviews</span></span>
+        </button></h2>
+        <div id="panel-conventions" class="opt-panel" hidden>
+      <p>Your team’s written rules for code, such as “Names say the unit”. They are optional.</p>
+      <p class="opt-muted">Your AI reviewer reads them, not this extension. When a comment comes from one, the convention is shown under it.</p>
+      <ul id="conventions" class="opt-repos"></ul>
+      <div class="opt-actions opt-guide">
+        <button type="button" id="guide" class="prrui-btn">How to set up conventions</button>
+        <span class="opt-muted opt-small">Opens the guide on GitHub</span>
       </div>
         </div>
       </section>
@@ -64,11 +79,12 @@
         </button></h2>
         <div id="panel-sounds" class="opt-panel" hidden>
       <form id="sounds-form" novalidate>
-        <p id="sounds-help" class="opt-muted opt-small">Sent with Improve with AI and reply drafts only.</p>
-        <textarea id="sounds_like" class="opt-input opt-prompt" rows="3" maxlength="4000" aria-labelledby="h-sounds" aria-describedby="sounds-help"></textarea>
+        <p id="sounds-help" class="opt-muted opt-small">Saved on your computer. Sent to your AI when it writes for you.</p>
+        <textarea id="sounds_like" class="opt-input opt-prompt" rows="3" maxlength="3000" aria-labelledby="h-sounds" aria-describedby="sounds-help sounds-count"></textarea>
         <div class="opt-actions">
-          <button type="submit" id="sounds-save" class="prrui-btn" data-kind="primary">Save</button>
+          <span id="sounds-count" class="opt-muted opt-small"></span>
           <p id="sounds-saved" class="opt-saved" role="status" aria-live="polite"></p>
+          <button type="submit" id="sounds-save" class="prrui-btn" data-kind="primary">Save</button>
         </div>
       </form>
         </div>
@@ -89,20 +105,6 @@
       <p id="features-saved" class="opt-saved" role="status" aria-live="polite"></p>
         </div>
       </section>
-      <section class="opt-item" aria-labelledby="h-conventions">
-        <h2 class="opt-h2"><button type="button" class="opt-head" aria-expanded="false" aria-controls="panel-conventions">
-          <svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg>
-          <span class="opt-title"><span id="h-conventions" class="opt-name">Conventions</span><span id="value-conventions" class="opt-value">Looking for the last reviews</span></span>
-        </button></h2>
-        <div id="panel-conventions" class="opt-panel" hidden>
-      <p>Conventions are your team’s written rules for code. They are optional. Your AI reviewer reads them, not this extension.</p>
-      <ul id="conventions" class="opt-repos"></ul>
-      <div class="opt-actions">
-        <button type="button" id="guide" class="prrui-btn">How to set up conventions</button>
-        <span class="opt-muted opt-small">Opens the guide on GitHub</span>
-      </div>
-        </div>
-      </section>
       <section class="opt-item" aria-labelledby="h-editor">
         <h2 class="opt-h2"><button type="button" class="opt-head" aria-expanded="false" aria-controls="panel-editor">
           <svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg>
@@ -116,8 +118,8 @@
         <datalist id="editor-list"><option value="zed"><option value="code"><option value="cursor"><option value="subl"><option value="idea"></datalist>
         <p id="editor-error" class="opt-error" role="alert"></p>
         <div class="opt-actions">
-          <button type="submit" id="editor-save" class="prrui-btn" data-kind="primary">Save</button>
           <p id="editor-saved" class="opt-saved" role="status" aria-live="polite"></p>
+          <button type="submit" id="editor-save" class="prrui-btn" data-kind="primary">Save</button>
         </div>
       </form>
         </div>
@@ -133,8 +135,8 @@
         <p id="folder-help" class="opt-muted opt-small">Leave this empty: your clones are found by themselves. Set a folder only if a clone is not found, for example one in Documents, or to have that folder checked first.</p>
         <input id="code_folder" class="opt-input" type="text" spellcheck="false" autocomplete="off" placeholder="Found automatically" aria-describedby="folder-help">
         <div class="opt-actions">
-          <button type="submit" id="folder-save" class="prrui-btn" data-kind="primary">Save</button>
           <p id="folder-saved" class="opt-saved" role="status" aria-live="polite"></p>
+          <button type="submit" id="folder-save" class="prrui-btn" data-kind="primary">Save</button>
         </div>
       </form>
         </div>

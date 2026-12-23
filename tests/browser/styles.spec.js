@@ -28,7 +28,7 @@ test('in forced colours the chosen tab has a Highlight line under it', { skip: H
 });
 
 test('at 360 wide the reply panel heading keeps its own width', { skip: H.skip }, async () => {
-  const page = await draw('<div class="prr-note prr-ai prr-reply" style="width: 300px"><div class="prr-note-head"><strong>Replies since your comment</strong><span style="white-space: nowrap">Only you see this, on this computer</span></div></div>');
+  const page = await draw('<div class="prr-note prr-ai prr-reply" style="width: 300px"><div class="prr-note-head"><strong>Replies since your comment</strong><span style="white-space: nowrap">Checked against the latest commit</span></div></div>');
   assert.equal(await page.locator('strong').evaluate((n) => n.scrollWidth <= n.clientWidth), true);
 });
 

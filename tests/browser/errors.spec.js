@@ -12,9 +12,7 @@ vm.runInNewContext(read('lib/protocol.js'), sandbox);
 const CONTRACT = sandbox.self.PRR_CONTRACT;
 sandbox.self.PRR = { contract: CONTRACT };
 vm.runInNewContext(read('ui/errors.js'), sandbox);
-vm.runInNewContext(read('ui/reason.js'), sandbox);
 const E = sandbox.self.PRRUI.errors;
-const R = sandbox.self.PRRUI.reason;
 const UNKNOWN = 'Could not do that. Reload the page and try again.';
 
 test('every state the helper can answer with has words that end in a full stop and never the old "That did not work"', () => {
@@ -45,43 +43,90 @@ test('a state nobody knows, and no reply at all, get the general words', () => {
   for (const reply of [{ state: 'something-new', detail: 'secret detail' }, { state: 'constructor' }, {}, null, undefined]) assert.equal(E.words(reply), UNKNOWN);
 });
 
-const RULE = { rule_id: '3.8', section: 'TypeScript', rule_title: 'Explicit return types', convention: 'Annotate the return type of callbacks', convention_text: 'Every function states its return type.' };
+// menus, the confirm dialog and notices, drawn by the real modules on a blank page
+const H = require('./harness');
+const L = require('./layout');
 
-test('the first line of the reason says what the finding rests on', () => {
-  const line = (f, ctx) => R.model(f, ctx).line;
-  assert.equal(line(RULE), 'Team convention 3.8: Explicit return types');
-  assert.equal(line({ convention: 'Annotate the return type of callbacks' }), 'Team convention: Annotate the return type of callbacks');
-  assert.equal(line({ rule_id: 'Annotate the return type of callbacks', convention: 'Annotate the return type of callbacks' }), 'Team convention: Annotate the return type of callbacks', 'a restored review keeps the name where the number goes');
-  assert.equal(line({ kind: 'ticket' }, { title: 'ABC-12: Count page views' }), 'Ticket: ABC-12');
-  assert.equal(line({ basis: 'ticket' }, { title: 'Count page views' }), 'Ticket');
-  assert.equal(line({ convention: 'General', kind: 'observation' }), 'Reviewer\'s judgement');
-  assert.equal(line({ convention: 'General', rule_id: '3.8', rule_title: 'Explicit return types' }), 'Reviewer\'s judgement', 'General means no written rule');
-  assert.equal(line({ basis: 'reviewer_judgement', convention: 'Naming' }), 'Reviewer\'s judgement', 'the review\'s own basis decides');
-  assert.equal(line({}), 'Reviewer\'s judgement');
-});
+async function drawn(width, run) {
+  const browser = await H.playwright.chromium.launch({ executablePath: H.chromePath });
+  try {
+    const page = await browser.newPage({ viewport: { width, height: 700 } });
+    await page.setContent('<!doctype html><html><head></head><body style="margin:16px"></body></html>');
+    await page.evaluate(() => { self.PRR = { config: { shadowMode: 'open' } }; });
+    for (const name of ['kit', 'markdown', 'styles', 'menu', 'notice', 'confirm']) await page.addScriptTag({ path: path.join(ROOT, 'ui', name + '.js') });
+    await page.evaluate(() => {
+      const UI = self.PRRUI;
+      const menu = UI.menu.build({ label: 'Set status', menuName: 'Set status', groups: [{ items: [{ label: 'Improve', hint: 'You want better wording' }, { label: 'Ready', hint: 'You are happy to post it' }] }] });
+      const long = 'Could not save the status. The extension and its helper are different versions. Run ./install in the extension folder.';
+      const boxes = [['error', 'It failed.', 'Try again'], ['warning', 'It is gone.'], ['error', long, 'Try again']]
+        .map(([tone, text, label]) => UI.notice.build({ tone, text, action: label && { label, onSelect: () => {} } }).root);
+      const made = UI.shadow('div', 'prr-block', menu.root, ...boxes);
+      made.host.id = 'made';
+      document.body.append(made.host);
+    });
+    await run(page);
+  } finally { await browser.close(); }
+}
 
-test('a part with no text is left out, and a finding with nothing to show has no panel', () => {
-  const keys = (f, ctx) => R.model(f, ctx).parts.map((p) => p.key).join(' ');
-  assert.equal(keys(RULE), 'rule');
-  assert.equal(keys(Object.assign({ convention_why: 'So a reader knows.', quote: 'const a = 1', verifier_outcome: 'confirmed' }, RULE), { anchored: 'something else' }), 'rule why code second');
-  assert.equal(keys({ quote: 'const  a = 1' }, { anchored: 'export const a = 1;' }), '', 'the flagged code is the commented line');
-  assert.equal(R.model({ convention: 'General' }).show, false);
-  assert.equal(R.model({}).show, false);
-  assert.equal(R.model({ convention: 'General', verifier_reason: 'Checked against the caller.' }).show, true);
-  assert.equal(R.model({ convention: 'Naming' }).show, true, 'a rule with only a name still opens');
-});
+const active = (page) => page.evaluate(() => { const n = document.getElementById('made').shadowRoot.activeElement; return n ? n.getAttribute('role') + ' ' + n.textContent.slice(0, 7) : ''; });
 
-test('the second look is said in words', () => {
-  const second = (f) => (R.model(f).parts.find((p) => p.key === 'second') || { text: '' }).text;
-  assert.equal(second({ verifier_outcome: 'confirmed' }), 'Confirmed by the Final check.');
-  assert.equal(second({ verifier_outcome: 'downgraded', verifier_reason: 'One caller only.' }), 'Lowered by the Final check. One caller only.');
-  assert.equal(second({ verifier_outcome: 'not_checked' }), 'Not checked.');
-  assert.equal(second({ verifier_outcome: 'something-else', verifier_reason: 'It fits.' }), 'It fits.');
-  assert.equal(second({ reason: 'Same words.', verifier_reason: 'Same  words.' }), '', 'a sentence already shown is not said twice');
-  assert.equal(second({}), '');
-});
+test('a menu opened by pointer lights no row; opened by keyboard it starts on the first', { skip: H.skip }, () => drawn(700, async (page) => {
+  const button = page.locator('#made button[aria-haspopup]');
+  await button.click();
+  assert.match(await active(page), /^menu /);
+  await page.keyboard.press('ArrowUp');
+  assert.equal(await active(page), 'menuitem ReadyYo');
+  await page.keyboard.press('Escape');
+  await button.click();
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await active(page), 'menuitem Improve');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Enter');
+  assert.equal(await active(page), 'menuitem Improve');
+  const rows = page.locator('#made [role=menuitem]');
+  await L.apart({ first: rows.nth(0), second: rows.nth(1) }, 4);
+}));
 
-test('no view says General or Convention:', () => {
-  const all = [RULE, { convention: 'General' }, { convention: 'general', kind: 'ticket' }, { convention: 'General', section: 'General', reason: 'r' }].map((f) => JSON.stringify(R.model(f, { title: 'ABC-1: x' })));
-  all.forEach((text) => assert.doesNotMatch(text, /General|Convention:/i, text));
-});
+test('dialog buttons are 12px apart and no focus ring reaches the other one', { skip: H.skip }, () => drawn(400, async (page) => {
+  await page.evaluate(() => {
+    const attach = Element.prototype.attachShadow;
+    Element.prototype.attachShadow = function () { return (self.__root = attach.call(this, { mode: 'open' })); };
+    self.PRRUI.confirm.ask({ title: 'Delete 17 AI comments?', lines: ['You cannot undo this.'], confirmLabel: 'Delete 17 comments', danger: true });
+  });
+  const seen = () => page.evaluate(() => {
+    const [cancel, go] = self.__root.querySelectorAll('button');
+    const look = getComputedStyle(self.__root.activeElement);
+    return { gap: go.getBoundingClientRect().left - cancel.getBoundingClientRect().right, ring: parseFloat(look.outlineWidth) + parseFloat(look.outlineOffset), height: cancel.offsetHeight };
+  });
+  for (const key of ['', 'Tab']) {
+    if (key) await page.keyboard.press(key);
+    const now = await seen();
+    assert.equal(now.gap, 12);
+    assert.equal(now.height, 32);
+    assert.ok(now.ring < 12, 'the ring reaches ' + now.ring + 'px');
+  }
+}));
+
+for (const width of [700, 400]) {
+  test('a notice keeps its button on the right and its icon on the first line, ' + width, { skip: H.skip }, () => drawn(width, async (page) => {
+    const boxes = page.locator('#made .prr-notice-box');
+    for (let at = 0; at < 3; at++) {
+      const seen = await boxes.nth(at).evaluate((n) => {
+        const b = n.getBoundingClientRect();
+        const icon = n.querySelector(':scope > .prr-icon').getBoundingClientRect();
+        const text = n.querySelector('p');
+        const line = parseFloat(getComputedStyle(text).lineHeight);
+        const press = n.querySelector('button');
+        return {
+          height: b.height, lines: Math.round(text.clientHeight / line),
+          off: Math.abs((icon.top + icon.bottom) / 2 - (text.getBoundingClientRect().top + parseFloat(getComputedStyle(text).paddingTop) + line / 2)),
+          right: press ? b.right - press.getBoundingClientRect().right : null
+        };
+      });
+      assert.ok(seen.off <= 1.5, 'the icon is ' + seen.off + 'px off the first line');
+      if (seen.right !== null) assert.equal(Math.round(seen.right), 13);
+      if (seen.lines === 1) assert.equal(seen.height, 46, 'one line notices are one height');
+    }
+    await L.fits(page, width);
+  }));
+}

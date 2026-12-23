@@ -96,7 +96,7 @@ class TestBoard(unittest.TestCase):
         self.assertEqual(self.one(pull("CLOSED"))[:2], ("done", "Closed without merging"))
 
     def test_pending_comments(self):
-        self.assertEqual(self.one(pull(mine=[review("PENDING", comments=20)])), ("turn", "20 pending comments", "Only you see them"))
+        self.assertEqual(self.one(pull(mine=[review("PENDING", comments=20)])), ("turn", "20 pending comments", "Not submitted yet"))
 
     def test_commits_since_your_review(self):
         got = self.one(pull(head=NEWER, mine=[review("CHANGES_REQUESTED")], commits=(HEAD, "c" * 40, NEWER)))
@@ -122,7 +122,7 @@ class TestBoard(unittest.TestCase):
         self.assertEqual(self.one(pull(mine=[review("APPROVED")]))[:2], ("done", "You approved"))
 
     def test_an_ai_review_nothing_sent_from(self):
-        self.assertEqual(self.one(pull()), ("turn", "AI review ready", "1 finding, none sent by you"))
+        self.assertEqual(self.one(pull()), ("turn", "AI review ready", "Nothing sent by you yet"))
 
     def record(self, **kw):
         os.makedirs(start.folder(), exist_ok=True)

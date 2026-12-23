@@ -34,7 +34,7 @@ Nothing, until you use a button that needs AI. Then the extension starts the com
 - An AI review runs your reviewer in your clone, so it can read the code there.
 - **Ask AI** adds code from your clone to the question.
 - **Improve with AI** and reply drafts send [How your comments should sound](settings.md#how-your-comments-should-sound).
-- **Create walkthrough** sends the title, the description, the commit titles and the changed code. It also sends the ticket points, if an AI review reported them.
+- **Create walkthrough with AI** sends the title, the description, the commit titles and the changed code. It also sends the ticket points, if an AI review reported them.
 
 The command uses whatever account is signed in to that program. The extension never chooses, shows or stores one. You can [turn each feature off](settings.md#ai-features).
 

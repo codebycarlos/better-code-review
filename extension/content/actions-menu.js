@@ -1,4 +1,4 @@
-// The page-level parts: Actions, Copy prompt for every waiting comment, the progress strip and Next comment.
+// The page-level parts: Actions, Copy prompt for every waiting comment, the progress strip and moving between pending comments.
 // The one write to GitHub here is Delete all AI comments, which the helper carries out on your own pending comments only.
 (function (PRR) {
   'use strict';
@@ -6,10 +6,29 @@
   const A = PRR.anchors, H = A.header, UI = self.PRRUI;
   const { el } = UI.kit;
   const P = (PRR.pageActions = {});
-  let bar = null, actionsButton = null, strip = null, signature = '', stripSignature = '', at = '';
+  let bar = null, actionsButton = null, signature = '';
+  let strip = null, nav = null, watched = null, sizes = null, away = false;
+  let at = '', atIndex = -1, latest = 0, landedY = null;
   const said = el('div', { class: 'prr-page-said' });
+  const heard = UI.kit.announcer();
+  heard.node.classList.add('prr-announce');
+  let saidHost = null;
 
-  const say = (tone, text, action) => said.replaceChildren(UI.notice.build({ tone, text, action }).root);
+  function say(tone, text, action) {
+    said.replaceChildren(UI.notice.build({ tone, text, action }).root);
+    placeSaid();
+  }
+  // under GitHub's sticky bar, and staying there with it
+  function placeSaid() {
+    const slot = H.actions();
+    if (!slot) return;
+    const sticky = H.stickyBar();
+    const after = sticky || slot.parent;
+    if (!saidHost) saidHost = UI.shadow('div', 'prr-said-host', said, heard.node).host;
+    if (saidHost.previousSibling !== after) after.after(saidHost);
+    const top = sticky ? sticky.getBoundingClientRect().height + 'px' : '';
+    if (saidHost.style.top !== top) saidHost.style.top = top;
+  }
   const fields = (ctx, more) => Object.assign({ owner: ctx.owner, repo: ctx.repo, pr: ctx.pr }, more);
   const comments = (n) => UI.kit.plural(n, 'comment', 'comments');
 
@@ -18,10 +37,11 @@
     if (!counted.ok) { say('danger', UI.errors.words(counted)); return; }
     const n = counted.ids.length;
     if (!n) { say('muted', 'There are no AI comments to delete.'); return; }
-    const kept = counted.kept ? 'Comments you wrote or edited stay. ' + counted.kept + ' AI ' + (counted.kept === 1 ? 'comment stays' : 'comments stay') + ' because you edited ' + (counted.kept === 1 ? 'it or its review is' : 'them or their review is') + ' no longer saved.' : 'Comments you wrote or edited stay.';
+    const kept = counted.kept ? 'Comments you wrote or edited stay. ' + counted.kept + ' AI ' + (counted.kept === 1 ? 'comment also stays. You edited it, or its' : 'comments also stay. You edited them, or their') + ' review is no longer saved.' : 'Comments you wrote or edited stay.';
     const pressed = await UI.confirm.ask({ title: 'Delete ' + n + ' AI ' + (n === 1 ? 'comment' : 'comments') + '?', lines: [kept, 'You cannot undo this.'], confirmLabel: 'Delete ' + comments(n), danger: true, run: () => remove(ctx, counted.ids) });
     if (pressed) focusAfter();
   }
+  P.focus = () => { if (actionsButton && actionsButton.isConnected) actionsButton.focus(); };
   // the dialog's opener was redrawn with the bar
   function focusAfter() {
     if (actionsButton && actionsButton.isConnected) { actionsButton.focus(); return; }
@@ -53,43 +73,226 @@
 
   const pendingRows = (data) => data.comments.filter((r) => r.pending && r.mine);
   const elementOf = (row) => PRR.block.onPage().find((p) => p.nodeId === row.node_id || p.id === String(row.id));
-  // Next goes to the next comment with no status in page order, and wraps. With every one marked, to the next marked Improve.
-  function ordered(data) {
-    const files = H.files();
-    const where = (r) => { const file = H.file(r.path); return file ? files.indexOf(file) : files.length; };
-    return pendingRows(data).map((r) => ({ r, file: where(r) })).sort((a, b) => a.file - b.file || String(a.r.path).localeCompare(String(b.r.path)) || (a.r.line || 0) - (b.r.line || 0)).map((x) => x.r);
-  }
-  async function next() {
-    const ctx = PRR.block.ctx();
-    const data = PRR.block.state().data;
-    const list = ordered(data);
-    const status = (r) => (data.data[r.node_id] || {}).status;
-    const from = list.findIndex((r) => r.node_id === at);
-    const after = list.slice(from + 1).concat(list.slice(0, from + 1));
-    const row = after.find((r) => !status(r)) || after.find((r) => status(r) === 'improve') || after[0];
-    if (!row) return;
-    at = row.node_id;
-    let found = elementOf(row);
-    if (!found || !found.container.getClientRects().length) {
-      const file = H.file(row.path);
-      const toggle = file && H.expander(file);
-      if (toggle) toggle.click();
-      else if (file) file.scrollIntoView();
-      for (let i = 0; i < 20 && !(found && found.container.getClientRects().length); i++) { await new Promise((r) => setTimeout(r, 100)); found = elementOf(row); }
+  // GitHub's order of files is the file tree's, which names a file by the hash of its path
+  const hashes = new Map();
+  async function hash(path) {
+    if (!hashes.has(path)) {
+      const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(path));
+      hashes.set(path, Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, '0')).join(''));
     }
-    if (!found) {
-      const hash = '#' + (row.thread ? 'discussion_r' : 'issuecomment-') + row.id;
-      say('muted', 'This comment is on an older version of the code.', { label: 'See it on Conversation', onSelect: () => location.assign('/' + ctx.owner + '/' + ctx.repo + '/pull/' + ctx.pr + hash) });
+    return hashes.get(path);
+  }
+  const treeLink = (path) => (hashes.has(path) ? Array.from(document.querySelectorAll('a[href="#diff-' + hashes.get(path) + '"]')).find((a) => !H.inFile(a)) : null) || null;
+
+  // every pending comment in the order of the page: by file, then by place in it
+  function ordered(data) {
+    const list = pendingRows(data);
+    const links = Array.from(document.querySelectorAll('a[href^="#diff-"]'));
+    const files = H.files();
+    const byTree = list.every((r) => treeLink(r.path));
+    const byPage = list.every((r) => H.file(r.path));
+    const drawn = new Map(PRR.block.onPage().map((p) => [p.nodeId || p.id, p.container]));
+    const where = (r) => (byTree ? links.indexOf(treeLink(r.path)) : byPage ? files.indexOf(H.file(r.path)) : 0);
+    return list.map((r) => ({ r, file: where(r), node: drawn.get(r.node_id) })).sort((a, b) => {
+      const byFile = a.file - b.file || String(a.r.path).localeCompare(String(b.r.path));
+      if (byFile) return byFile;
+      if (a.node && b.node) return a.node.compareDocumentPosition(b.node) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
+      return (a.r.line || 0) - (b.r.line || 0);
+    }).map((x) => x.r);
+  }
+  const statusOf = (data, row) => (data.data[row.node_id] || {}).status || null;
+  function progress(data) {
+    const list = ordered(data);
+    return { statuses: list.map((r) => statusOf(data, r)), at: list.findIndex((r) => r.node_id === at) };
+  }
+
+  const drawnNow = (node) => !!node && node.getClientRects().length > 0;
+  // the comment if it can be seen, else the nearest thread card around it that can: a folded or resolved thread
+  function shown(row) {
+    const found = elementOf(row);
+    if (!found) return null;
+    if (drawnNow(found.container)) return found;
+    let card = found.container.closest(CARD);
+    while (card && !drawnNow(card)) card = card.parentElement.closest(CARD);
+    return card ? { container: card, folded: true } : null;
+  }
+  const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  async function until(look, ms) {
+    for (let waited = 0; !look() && waited < ms; waited += 100) await pause(100);
+    return look();
+  }
+
+  const MOVES = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+  function watchHand() {
+    const hand = { moved: false };
+    const note = () => { hand.moved = true; };
+    MOVES.forEach((type) => window.addEventListener(type, note, { capture: true, passive: true }));
+    hand.stop = () => MOVES.forEach((type) => window.removeEventListener(type, note, { capture: true }));
+    return hand;
+  }
+
+  const SEEK_MS = 6000, STUCK = 6;
+  const nameOf = (file) => PRR.anchors.header.fileName(file);
+  // With no file tree to press, scrolls the way the file lies so GitHub draws it. false: the reader took over.
+  async function seek(row, mine) {
+    const first = H.files()[0];
+    const way = first && String(row.path).localeCompare(nameOf(first)) < 0 ? -1 : 1;
+    const from = window.scrollY, hand = watchHand(), end = Date.now() + SEEK_MS;
+    let stuck = 0;
+    while (!hand.moved && mine === latest && !H.file(row.path) && stuck < STUCK && Date.now() < end) {
+      const before = window.scrollY;
+      window.scrollBy({ top: way * window.innerHeight * 0.8, behavior: 'instant' });
+      await pause(150);
+      stuck = Math.abs(window.scrollY - before) < 1 ? stuck + 1 : 0;
+    }
+    hand.stop();
+    if (hand.moved || mine !== latest) return false;
+    if (!H.file(row.path)) window.scrollTo({ top: from, behavior: 'instant' });
+    return true;
+  }
+
+  // Opens a closed file and asks GitHub for one it has not drawn. Presses nothing else. null: the reader took over.
+  async function reach(row, mine) {
+    if (shown(row)) return shown(row);
+    let file = H.file(row.path);
+    if (!file && row.path) {
+      await hash(row.path);
+      const link = treeLink(row.path);
+      if (link) { link.click(); await until(() => H.file(row.path) || shown(row), 5000); }
+      else if (!row.outdated && !(await seek(row, mine))) return null;
+      file = H.file(row.path);
+    }
+    if (mine !== latest || !file) return shown(row) || false;
+    const toggle = !shown(row) && H.expander(file);
+    if (toggle) toggle.click();
+    else if (!shown(row)) file.scrollIntoView({ behavior: 'instant' });
+    await until(() => shown(row) || H.loader(file), 1000);
+    const load = !shown(row) && H.loader(file);
+    if (load) load.click();
+    return (await until(() => shown(row), load ? 5000 : 1000)) || false;
+  }
+
+  // the height the sticky bar and the file's header take from the top of the window
+  function under(node) {
+    const sticky = H.stickyBar(), head = node && H.fileHeader(node);
+    return (sticky ? sticky.getBoundingClientRect().height : 0) + (head ? head.getBoundingClientRect().height : 0) + 16;
+  }
+  const CARD = '[data-testid="review-thread"], review-thread-collapsible, .js-resolvable-timeline-thread-container';
+  // the thread's heading for its first comment, the comment itself for a reply
+  function target(found) {
+    if (found.folded) return found.container;
+    const card = found.container.closest(CARD);
+    const first = card && PRR.block.onPage().find((p) => card.contains(p.container));
+    return card && first && first.container === found.container ? card : found.container;
+  }
+  function land(node, mine) {
+    const move = () => {
+      const by = node.getBoundingClientRect().top - under(node);
+      if (Math.abs(by) > 1) window.scrollBy({ top: by, behavior: 'instant' });
+      landedY = window.scrollY;
+    };
+    move();
+    // GitHub draws more as it scrolls, so look once more, unless the reader has moved
+    const hand = watchHand();
+    setTimeout(() => {
+      hand.stop();
+      if (!hand.moved && mine === latest && node.isConnected) move();
+    }, 300);
+  }
+
+  // Whether the reader has scrolled away from the comment they were taken to. A page that shifts keeps either the scroll
+  // position or the comment where it was; only a scroll changes both.
+  function scrolledAway(row) {
+    if (landedY == null || Math.abs(window.scrollY - landedY) <= 1) return false;
+    const found = shown(row);
+    if (!found) return true;
+    const box = target(found).getBoundingClientRect();
+    return box.bottom <= under(null) || box.top >= window.innerHeight;
+  }
+  // Next takes the first comment from the top of the screen down, Previous the last one from its foot up
+  function fromScreen(list, step) {
+    const tops = list.map((r) => { const found = shown(r); return found ? target(found).getBoundingClientRect().top : null; });
+    if (step > 0) {
+      const line = under(null);
+      const i = tops.findIndex((t) => t != null && t >= line - 1);
+      return i >= 0 ? i : (tops.reduce((last, t, n) => (t != null ? n : last), -1) + 1) % list.length;
+    }
+    const i = tops.reduce((last, t, n) => (t != null && t < window.innerHeight ? n : last), -1);
+    return i >= 0 ? i : (Math.max(0, tops.findIndex((t) => t != null)) + list.length - 1) % list.length;
+  }
+
+  // where the first press goes: the first comment with no status, or on from what is on the screen
+  function start(list, data, step) {
+    const inView = strip && strip.host.getBoundingClientRect().bottom > under(null);
+    if (!inView && list.some(shown)) return fromScreen(list, step);
+    if (step < 0) return list.length - 1;
+    return Math.max(0, list.findIndex((r) => !statusOf(data, r)));
+  }
+
+  const STATUS = { improve: 'Improve.', ready: 'Ready.', addressed: 'Addressed.' };
+  async function move(step) {
+    const mine = ++latest;
+    const data = PRR.block.state().data;
+    await Promise.all(pendingRows(data).filter((r) => r.path).map((r) => hash(r.path)));
+    if (mine !== latest) return;
+    const list = ordered(data), n = list.length;
+    if (!n) return;
+    const from = list.findIndex((r) => r.node_id === at);
+    let i, wrapped = '';
+    if (from >= 0 && scrolledAway(list[from])) i = fromScreen(list, step);
+    else if (from >= 0) {
+      i = (from + step + n) % n;
+      if (step > 0 && from === n - 1) wrapped = 'Back to the first comment. ';
+      if (step < 0 && from === 0) wrapped = 'Back to the last comment. ';
+    } else if (atIndex >= 0) i = Math.max(0, Math.min(n - 1, step > 0 ? atIndex : atIndex - 1));
+    else i = start(list, data, step);
+    await go(list, i, mine, wrapped);
+  }
+
+  async function go(list, i, mine, wrapped) {
+    const row = list[i], data = PRR.block.state().data;
+    at = row.node_id;
+    atIndex = i;
+    landedY = null;
+    said.replaceChildren();
+    update(data);
+    const found = await reach(row, mine);
+    if (mine !== latest || found === null) return;
+    if (!found) { lost(row, list, i); return; }
+    land(target(found), mine);
+    const line = row.line ? ', line ' + row.line : '';
+    placeSaid();
+    heard.say(wrapped + 'Comment ' + (i + 1) + ' of ' + list.length + '. ' + (row.path ? row.path + line + '. ' : '') + (STATUS[statusOf(data, row)] || 'No status.'));
+  }
+
+  function lost(row, list, i) {
+    const ctx = PRR.block.ctx();
+    if (row.path && !row.outdated) {
+      say('muted', 'GitHub has not loaded ' + row.path + ' yet.', { label: 'Try again', onSelect: () => go(list, i, ++latest, '') });
       return;
     }
-    found.container.setAttribute('tabindex', '-1');
-    found.container.scrollIntoView({ block: 'center' });
-    found.container.focus({ preventScroll: true });
+    const hash = '#' + (row.thread ? 'discussion_r' : 'issuecomment-') + row.id;
+    say('muted', row.path ? 'This comment is on an older version of the code.' : 'This comment is on the Conversation tab.',
+      { label: 'See it on Conversation', onSelect: () => location.assign('/' + ctx.owner + '/' + ctx.repo + '/pull/' + ctx.pr + hash) });
   }
+
+  // the count: back to the comment you are on, with the focus on its controls
+  async function here() {
+    if (atIndex < 0) { move(1); return; }
+    const mine = ++latest;
+    const list = ordered(PRR.block.state().data);
+    const i = list.findIndex((r) => r.node_id === at);
+    if (i < 0) return;
+    await go(list, i, mine, '');
+    if (mine === latest) PRR.block.focusBack(at, 'status');
+  }
+
+  const walkthrough = () => (PRR.walkthrough && PRR.walkthrough.offer ? PRR.walkthrough.offer() : null);
+  const menuOpen = () => !!bar && bar.parts.some((part) => part.querySelector('[aria-expanded="true"]'));
 
   function drawBar(ctx, data) {
     const slot = H.actions();
-    if (!slot) { if (bar) bar.remove(); bar = null; P.problem = 'no place for the Actions button'; return; }
+    if (!slot) { if (bar) bar.host.remove(); bar = null; P.problem = 'no place for the Actions button'; return; }
     P.problem = '';
     const aiPending = pendingRows(data).filter((r) => r.ai).length;
     const mine = data.viewer === data.author && data.state === 'open';
@@ -100,16 +303,17 @@
     const improve = PRR.ai && PRR.ai.flags().improve && pendingRows(data).length ? PRR.ai.marked() : null;
     const colleague = !!data.viewer && data.viewer !== data.author && data.state === 'open';
     const offers = PRR.reply ? PRR.reply.offers() : {};
-    const want = JSON.stringify([aiPending, mineToAnswer, toAddress, reviewed, data.commands, improve, colleague, offers]);
-    if (bar && bar.isConnected && signature === want && bar.parentNode === slot.parent) return;
-    if (bar) bar.remove();
+    const offered = walkthrough();
+    const want = JSON.stringify([aiPending, mineToAnswer, toAddress, reviewed, data.commands, improve, colleague, offers, offered]);
+    if (bar && bar.host.isConnected && bar.host.parentNode === slot.parent && (signature === want || menuOpen())) return;
+    if (bar) bar.host.remove();
     const copy = UI.copyPrompt.forAll({ waiting: mineToAnswer, address: toAddress }, { copy: (kind) => PRR.block.copy(ctx, kind, kind === 'address' ? PRR.block.toAddress : PRR.block.waiting) });
     const canRun = data.commands === 'ok';
     const improveAll = () => PRR.ai.improveAll();
     const { drafts, checks, newCommits } = offers;
     const reviewNew = () => runReview(ctx, { since_review: true }, newCommits.forced ? UI.prActions.FORCED : '');
-    const actions = aiPending || canRun || improve != null || drafts || checks ? UI.prActions.build({ aiPending, reviewed, improve, drafts, checks, newCommits, canRun },
-      { deleteAll: () => deleteAll(ctx), runReview: () => runReview(ctx), improve: improveAll, draftAll: () => PRR.reply.draftAll(), checkAll: () => PRR.reply.checkAll(), reviewNew }) : null;
+    const actions = aiPending || canRun || improve != null || drafts || checks || offered ? UI.prActions.build({ aiPending, reviewed, improve, drafts, checks, newCommits, canRun, walkthrough: offered },
+      { deleteAll: () => deleteAll(ctx), runReview: () => runReview(ctx), improve: improveAll, draftAll: () => PRR.reply.draftAll(), checkAll: () => PRR.reply.checkAll(), reviewNew, walkthrough: () => PRR.walkthrough.press() }) : null;
     // one more button beside Actions: the first that fits
     const open = data.state === 'open', own = data.viewer === data.author;
     let next = null;
@@ -123,22 +327,123 @@
     }
     signature = want;
     actionsButton = actions && actions.menu.button;
-    if (!copy && !actions && !said.firstChild) { bar = null; return; }
-    bar = UI.shadow('div', 'prr-page-actions', copy && copy.root, copy && copy.failed, all, actions && actions.root, said).host;
-    slot.parent.insertBefore(bar, slot.before);
+    if (!copy && !actions && !all) { bar = null; return; }
+    const parts = [copy && copy.root, actions && actions.root].filter(Boolean);
+    // a menu that was open while the data changed is drawn again once it shuts
+    parts.forEach((part) => part.addEventListener('toggle', (e) => { if (e.newState === 'closed') setTimeout(() => PRR.block.redrawBar()); }, true));
+    bar = { host: UI.shadow('div', 'prr-page-actions', copy && copy.root, copy && copy.failed, all, actions && actions.root).host, parts };
+    slot.parent.insertBefore(bar.host, slot.before);
   }
+
+  function update(data) {
+    const now = progress(data);
+    if (strip) strip.made.update(now);
+    if (nav) nav.made.update(now);
+  }
+
   function drawStrip(ctx, data) {
-    const first = ctx.onFiles ? H.firstFile() : null;
-    const statuses = pendingRows(data).map((r) => (data.data[r.node_id] || {}).status || null);
-    const want = JSON.stringify(statuses);
-    if (strip && strip.isConnected && want === stripSignature) return;
-    if (strip) strip.remove();
-    strip = null;
-    stripSignature = want;
-    const made = first ? UI.progressStrip.build({ statuses }, { next }) : null;
-    if (!made) return;
-    strip = UI.shadow('div', 'prr-strip-host', made.root).host;
-    first.before(strip);
+    const place = ctx.onFiles ? H.stripPlace() : null;
+    const now = progress(data);
+    if (!place || !now.statuses.length) { if (strip) strip.host.remove(); strip = null; return; }
+    if (strip && strip.host.isConnected) { strip.made.update(now); return; }
+    if (strip) strip.host.remove();
+    const made = UI.progressStrip.build(now, { move });
+    strip = { made, host: UI.shadow('div', 'prr-strip-host', made.root).host };
+    place.parent.insertBefore(strip.host, place.before);
+  }
+
+  function drawNav(ctx, data) {
+    const slot = H.actions(), sticky = H.stickyBar();
+    const now = progress(data);
+    if (!strip || !slot || !sticky) { if (nav) nav.host.remove(); nav = null; fit(); watch(); return; }
+    if (!nav) {
+      const made = UI.progressStrip.build(Object.assign({ compact: true }, now), { move, here });
+      nav = { made, host: UI.shadow('div', 'prr-nav-host', made.root).host };
+      nav.host.hidden = true;
+      ['mouseleave', 'focusout'].forEach((type) => nav.host.addEventListener(type, () => setTimeout(show)));
+    } else nav.made.update(now);
+    const before = bar ? bar.host : slot.before;
+    if (nav.host.parentNode !== slot.parent || nav.host.nextSibling !== before) slot.parent.insertBefore(nav.host, before);
+    watch();
+    show();
+    fit();
+  }
+
+  // the bar's controls come when the strip has left by the top, and stay while they are in use
+  function watch() {
+    const sticky = nav && H.stickyBar();
+    const key = sticky && strip ? strip.host : null;
+    if (watched && watched.strip === key && watched.bar === sticky) return;
+    if (watched) { watched.seen.disconnect(); if (sizes) sizes.disconnect(); }
+    watched = null;
+    away = false;
+    if (!key) return;
+    const height = Math.round(sticky.getBoundingClientRect().height);
+    const seen = new IntersectionObserver((entries) => {
+      const last = entries[entries.length - 1];
+      away = !last.isIntersecting && last.boundingClientRect.top < height + 1;
+      const held = away && strip && strip.host.matches(':focus-within') ? strip.host : null;
+      const back = held && held.matches(':focus-within') && strip.made.root.getRootNode().activeElement;
+      show();
+      if (back && nav) {
+        const name = back.textContent === 'Previous comment' ? 'Previous comment' : 'Next comment';
+        nav.made.root.querySelector('[aria-label="' + name + '"]').focus({ preventScroll: true });
+      }
+    }, { rootMargin: '-' + height + 'px 0px 0px 0px' });
+    seen.observe(key);
+    let width = 0;
+    sizes = new ResizeObserver(() => { if (sticky.clientWidth !== width) { width = sticky.clientWidth; fit(); } });
+    sizes.observe(sticky);
+    watched = { strip: key, bar: sticky, seen };
+  }
+
+  function show() {
+    if (!nav) return;
+    const hidden = !away && !nav.host.matches(':hover') && !nav.host.matches(':focus-within');
+    if (nav.host.hidden === hidden) return;
+    nav.host.hidden = hidden;
+    fit();
+  }
+
+  // What gives way on a narrower bar: the segments become a short line, then Actions leaves, then the count is shortened and
+  // dropped, and last the line and arrows together.
+  const GONE = 5, TITLE = 200;
+  const CONTROL = 'button, a[href], input, select, summary, [role="button"]';
+  const hosts = () => [nav && nav.host, bar && bar.host].filter(Boolean);
+  function apply(level) {
+    nav.made.level(Math.min(level, GONE - 1));
+    nav.host.style.display = level >= GONE ? 'none' : '';
+    if (bar) bar.host.style.display = level > 1 ? 'none' : '';
+  }
+  // GitHub's bar as it is without ours, which are only moved out of the flow so that the focus stays on them
+  function before(sticky) {
+    hosts().forEach((h) => Object.assign(h.style, { display: '', position: 'absolute', left: '0', top: '0', opacity: '0' }));
+    const nodes = Array.from(sticky.querySelectorAll('*')).filter((n) => !n.closest('.prr-nav-host, .prr-page-actions'))
+      .map((node) => ({ node, box: node.getBoundingClientRect(), control: node.matches(CONTROL), title: /hidden|clip/.test(getComputedStyle(node).overflowX) && node.textContent.trim() !== '' }))
+      .filter((n) => n.box.width > 0 && n.box.height > 0);
+    const was = { nodes, height: sticky.getBoundingClientRect().height, scroll: Math.max(sticky.scrollWidth, sticky.clientWidth) };
+    hosts().forEach((h) => Object.assign(h.style, { position: '', left: '', top: '', opacity: '' }));
+    return was;
+  }
+  const over = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+  function spills(sticky, was, level) {
+    const box = sticky.getBoundingClientRect();
+    if (sticky.scrollWidth > was.scroll + 1 || box.height > was.height + 1) return true;
+    const now = was.nodes.map((n) => Object.assign({ now: n.node.getBoundingClientRect() }, n));
+    const controls = now.filter((n) => n.control);
+    const ours = hosts().map((h) => h.getBoundingClientRect()).filter((r) => r.width > 0);
+    return now.some((n) => n.now.height > n.box.height + 1 || (n.title && level < GONE - 1 && n.now.width < Math.min(n.box.width, TITLE) - 1)) ||
+      controls.some((n, i) => n.now.width < n.box.width - 1 || (n.now.right > box.right + 1 && n.box.right <= box.right + 1) ||
+        (n.now.left < box.left - 1 && n.box.left >= box.left - 1) || ours.some((r) => over(r, n.now)) ||
+        controls.slice(i + 1).some((m) => !n.node.contains(m.node) && !m.node.contains(n.node) && over(n.now, m.now) && !over(n.box, m.box)));
+  }
+  function fit() {
+    const sticky = nav && !nav.host.hidden && H.stickyBar();
+    if (!sticky) { hosts().forEach((h) => { h.style.display = ''; }); return; }
+    const was = before(sticky);
+    let level = 0;
+    apply(level);
+    while (level < GONE && spills(sticky, was, level)) apply(++level);
   }
 
   P.problem = '';
@@ -146,12 +451,21 @@
     if (!ctx || !data || PRR.isOff()) return;
     drawBar(ctx, data);
     drawStrip(ctx, data);
+    drawNav(ctx, data);
+    placeSaid();
+    const unknown = ctx.onFiles ? pendingRows(data).filter((r) => r.path && !hashes.has(r.path)) : [];
+    if (unknown.length) Promise.all(unknown.map((r) => hash(r.path))).then(() => PRR.block.redrawBar());
   };
   P.remove = function () {
-    if (bar) bar.remove();
-    if (strip) strip.remove();
+    [bar, strip, nav].forEach((part) => { if (part) part.host.remove(); });
+    if (saidHost) saidHost.remove();
     said.replaceChildren();
     actionsButton = null;
-    bar = strip = null;
+    bar = strip = nav = null;
+    at = '';
+    atIndex = -1;
+    landedY = null;
+    latest++;
+    watch();
   };
 })(self.PRR);

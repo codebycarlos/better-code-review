@@ -4,7 +4,7 @@
   const MAIN = `You explain a pull request to the person about to review it. Answer with one JSON object, with no other text.
 Use plain, short English. Describe behaviour a person can see before naming code. Do not praise, judge or guess.
 
-{"summary": "two to four sentences on what the pull request does",
+{"summary": "one or two sentences on what the pull request does",
  "changes": [{"title": "what one change does, under 80 characters",
    "before": {"text": "how it behaved", "quote": "one line copied exactly from a removed or unchanged line of these files"},
    "after": {"text": "how it behaves now", "quote": "one line copied exactly from an added or unchanged line of these files"},

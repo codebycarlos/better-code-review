@@ -1,5 +1,5 @@
-// The AI review row: drawn like one of GitHub's own reviewer rows, on the Conversation page and at the top of the side panel.
-// Contract: PRRUI.reviewerRow = { mount(parent, ctx) -> { update(data), destroy(), element } }; ctx has pr and call, and may have words, copy, open, head, pageUser, pollMs. The returned row also has reread().
+// The AI review row: drawn like one of GitHub's own reviewer rows, on the Conversation page.
+// Contract: PRRUI.reviewerRow = { mount(parent, ctx) -> { update(data), destroy(), element } }; ctx has pr and call, and may have words, copy, open, head, pageUser, pollMs, newCommits. The returned row also has reread() and redraw().
 (function (root) {
   'use strict';
   const PRR = root.PRR;
@@ -19,24 +19,22 @@
     '.prr-rr{box-sizing:border-box;margin:8px 0 0;font:12px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif;color:var(--fgColor-default,var(--prr-rr-fg))}',
     '.prr-rr *{box-sizing:border-box}',
     '.prr-rr-main{display:grid;grid-template-columns:20px minmax(0,1fr) auto;column-gap:8px;align-items:start}',
-    '.prr-rr-avatar{flex:none;width:20px;height:20px;border-radius:50%;box-shadow:0 0 0 1px var(--borderColor-default,var(--prr-rr-border))}',
-    '.prr-rr-text{min-width:0}',
-    '.prr-rr-name{display:block;font-weight:600;line-height:20px}',
+    '.prr-rr-avatar{grid-column:1;grid-row:1;width:20px;height:20px;border-radius:50%;box-shadow:0 0 0 1px var(--borderColor-default,var(--prr-rr-border))}',
+    // the buttons sit level with the name, so the words below have the whole width
+    '.prr-rr-text{display:contents}.prr-rr-text>*{grid-column:2/-1;min-width:0}',
+    '.prr-rr-text>.prr-rr-name{grid-column:2;grid-row:1;display:block;font-weight:600;line-height:20px;white-space:nowrap}',
     '.prr-rr-state{color:var(--fgColor-muted,var(--prr-rr-muted));overflow-wrap:anywhere}',
     '.prr-rr-pill{display:inline-block;padding:0 7px;border:1px solid var(--borderColor-default,var(--prr-rr-border));border-radius:2em;font-weight:500;line-height:18px;white-space:nowrap}',
     '.prr-rr-pill[data-tone="warn"]{color:var(--fgColor-severe,var(--prr-rr-warn));background:var(--bgColor-severe-muted,var(--prr-rr-warn-bg));border-color:var(--borderColor-severe-muted,var(--prr-rr-warn))}',
     '.prr-rr-pill[data-tone="ok"]{color:var(--fgColor-success,var(--prr-rr-ok));background:var(--bgColor-success-muted,var(--prr-rr-ok-bg));border-color:transparent}',
     '.prr-rr-pill[data-tone="neutral"]{background:var(--bgColor-neutral-muted,var(--prr-rr-neutral-bg));border-color:transparent}',
-    '.prr-rr-controls{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.prr-rr-controls:empty{display:none}',
-    // the refresh icon alone sits at the end of the first line, where GitHub puts its own
-    '.prr-rr-controls:has(>.prr-rr-icon:only-child){grid-column:3;grid-row:1;margin-top:-4px}',
+    '.prr-rr-controls{grid-column:3;grid-row:1;display:flex;gap:8px;margin:-4px 0 8px}.prr-rr-controls:empty{display:none}',
     '.prr-rr-btn{appearance:none;min-height:28px;padding:0 12px;border:1px solid var(--button-default-borderColor-rest,var(--prr-rr-border));border-radius:6px;background:var(--button-default-bgColor-rest,var(--prr-rr-btn));color:var(--fgColor-default,var(--prr-rr-fg));font:inherit;font-weight:500;cursor:pointer;white-space:nowrap}',
     '.prr-rr-btn:where(:not(:disabled)):hover{background:var(--button-default-bgColor-hover,var(--prr-rr-btn-hover))}',
     '.prr-rr-btn:where(:not(:disabled)):active{background:var(--button-default-bgColor-active,var(--prr-rr-btn-active))}',
     '.prr-rr-btn[disabled]{opacity:.6;cursor:default}',
     '.prr-rr-btn:focus-visible,.prr-rr-link:focus-visible{outline:2px solid var(--focus-outlineColor,var(--prr-rr-focus));outline-offset:1px}',
-    '.prr-rr-icon{display:inline-flex;align-items:center;justify-content:center;width:28px;padding:0}',
-    '.prr-rr-icon svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}',
+    '.prr-rr-controls>.prr-rr-btn{padding-inline:8px}',
     '.prr-rr-extra>:first-child{margin-top:8px}',
     '.prr-rr-links{display:flex;flex-wrap:wrap;gap:0 12px;margin:4px 0 0 28px;padding:0;list-style:none}',
     '.prr-rr-link{display:inline-block;padding:4px 0;color:var(--fgColor-accent,var(--prr-rr-link));text-decoration:none}.prr-rr-link:hover{text-decoration:underline}.prr-rr-link:active{color:var(--fgColor-default,var(--prr-rr-fg))}',
@@ -47,12 +45,8 @@
     '.prr-rr-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}'
   ].join('');
 
-  // Review text is drawn in a closed root, so a script of the page cannot read it. Colours and fonts are inherited.
-  const BOX_CSS = [
-    '.prr-rr-answer{margin:4px 0 0 28px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto;font-family:inherit;color:var(--fgColor-muted,var(--prr-rr-muted))}',
-    '.prr-rr-findings{margin:4px 0 0 28px;padding:0;list-style:none;overflow-wrap:anywhere}.prr-rr-findings li{padding:6px 0;border-top:1px solid var(--borderColor-default,var(--prr-rr-border))}.prr-rr-findings p{margin:4px 0 0}',
-    '.prr-rr-findings code{padding:.2em .4em;font:11px ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;background:var(--bgColor-neutral-muted,var(--prr-rr-neutral-bg));border-radius:6px}'
-  ].join('');
+  // The answer is drawn in a closed root, so a script of the page cannot read it. Colours and fonts are inherited.
+  const BOX_CSS = '.prr-rr-answer{margin:4px 0 0 28px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto;font-family:inherit;color:var(--fgColor-muted,var(--prr-rr-muted))}';
   function boxed(node) {
     const made = UI.shadow('div', 'prr-rr-box');
     const style = document.createElement('style');
@@ -72,17 +66,6 @@
   const el = (tag, className, text) => PRR.el(tag, className, text);
   const asValue = (value) => (typeof value === 'function' ? value() : value);
 
-  function refreshIcon() {
-    const ns = 'http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(ns, 'svg');
-    svg.setAttribute('viewBox', '0 0 16 16');
-    svg.setAttribute('aria-hidden', 'true');
-    const line = document.createElementNS(ns, 'path');
-    line.setAttribute('d', 'M13 8a5 5 0 1 1-1.5-3.6M13 2.5v2.7h-2.7');
-    svg.appendChild(line);
-    return svg;
-  }
-
   async function copyText(text) {
     try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* the page may not have focus */ }
     const area = document.createElement('textarea');
@@ -100,7 +83,7 @@
   function mount(parent, ctx) {
     addStyle();
     const pr = ctx.pr;
-    const state = { status: null, info: null, started: false, startedIso: '', busy: false, error: '', needDetail: true, infoAsked: false, ticking: false, gone: false, timer: 0, signature: '', said: '', pending: { count: null, unavailable: '' }, pendingFor: '', asked: 0, paced: false, reading: false, readAt: 0, open: false, findings: null };
+    const state = { status: null, info: null, started: false, startedIso: '', busy: false, error: '', needDetail: true, infoAsked: false, ticking: false, gone: false, timer: 0, signature: '', said: '', pending: { count: null, unavailable: '' }, pendingFor: '', asked: 0, paced: false, reading: false, readAt: 0, answerOpen: false, copied: '', drawn: '' };
     const root = el('div', 'prr-rr');
     root.setAttribute('data-prr-row', 'claude');
     const main = el('div', 'prr-rr-main');
@@ -127,13 +110,11 @@
     const headNow = () => String(asValue(ctx.head) ?? '');
     const userNow = () => String(asValue(ctx.pageUser) ?? '');
     const target = () => ({ owner: pr.owner, repo: pr.repo, pr: pr.pr });
-    const input = () => ({ status: state.status, info: state.info, pageUser: userNow(), head: headNow(), pr, started: state.started, pending: state.pending });
+    const input = () => ({ newCommits: ctx.newCommits ? ctx.newCommits() : null, status: state.status, info: state.info, pageUser: userNow(), head: headNow(), pr, started: state.started, pending: state.pending });
     const view = () => UI.reviewerState.compute(input());
 
     function button(spec, onClick) {
-      const isIcon = spec.kind === 'icon';
-      const b = el('button', isIcon ? 'prr-rr-btn prr-rr-icon' : 'prr-rr-btn', isIcon ? '' : spec.label);
-      if (isIcon) b.appendChild(refreshIcon());
+      const b = el('button', 'prr-rr-btn', spec.label);
       b.type = 'button';
       b.setAttribute('aria-label', spec.aria);
       b.dataset.prrAction = spec.id;
@@ -169,9 +150,9 @@
         unread.appendChild(button({ id: 'reread', label: 'Try again', aria: 'Try again: read your comments from GitHub' }, () => readPending()));
         extra.appendChild(unread);
       }
-      if (state.open && v.read) extra.appendChild(boxed(findingList()));
       // The reviewer's own words, as text and never as markup.
       if (state.answerOpen && v.answer) extra.appendChild(boxed(el('pre', 'prr-rr-answer', v.answer)));
+      if (state.copied) extra.appendChild(el('p', 'prr-rr-line', state.copied));
       if (state.error) {
         const err = PRR.inline(el('p', 'prr-rr-line prr-rr-error'), state.error);
         err.setAttribute('role', 'alert');
@@ -185,27 +166,49 @@
       v.notes.forEach((note) => extra.appendChild(el('p', 'prr-rr-line', note)));
     }
 
+    let menu = null;
+
+    // Drawn again only when its own content changes: a poll must not close an open menu.
     function actions(v) {
-      controls.replaceChildren();
-      const read = v.read ? UI.reviewerState.findings : null;
-      const after = v.control && v.control.id === 'rereview';
-      const specs = after ? [read, v.control, v.second] : [v.control, read, v.second];
-      specs.filter(Boolean).forEach((spec) => controls.appendChild(button(spec, (b) => act(spec.id, b))));
+      const drawn = JSON.stringify([v.direct, v.menu, state.busy]);
+      if (drawn === state.drawn) return;
+      state.drawn = drawn;
+      if (menu) menu.close(false);
+      menu = null;
+      controls.replaceChildren(...v.direct.map((spec) => button(spec, (b) => act(spec.id, b))));
+      if (!v.menu.length) return;
+      const made = UI.menu.build({ label: 'Actions', name: 'AI review actions', groups: [{ items: v.menu.map((item) => ({ label: item.label, hint: item.hint, onSelect: () => act(item.id, made.button) })) }] });
+      made.button.classList.add('prr-button-small');
+      made.button.style.paddingInline = '8px'; // two buttons and the name share a narrow sidebar
+      made.button.disabled = state.busy;
+      controls.appendChild(UI.shadow('span', 'prr-rr-menu', made.root).host);
+      menu = made;
+    }
+
+    // What has the focus, so a redraw gives it back to the same thing and never to another.
+    function focused() {
+      const at = document.activeElement;
+      if (!root.contains(at)) return '';
+      if (at.dataset.prrAction) return '[data-prr-action="' + at.dataset.prrAction + '"]';
+      if (at.matches('a.prr-rr-link')) return 'a.prr-rr-link[href="' + window.CSS.escape(at.getAttribute('href')) + '"]';
+      return at.matches('.prr-rr-menu') ? '.prr-rr-menu' : '';
     }
 
     function render() {
       const v = view();
-      const signature = JSON.stringify([v, state.busy, state.error, state.open, state.findings, state.answerOpen]);
+      const signature = JSON.stringify([v, state.busy, state.error, state.answerOpen, state.copied]);
       if (signature === state.signature) return;
       state.signature = signature;
-      const hadFocus = root.contains(document.activeElement);
-      const had = hadFocus ? document.activeElement.dataset.prrAction : '';
+      // a button greyed while it works cannot hold the focus, so what had it is remembered until something can
+      const had = focused() || (document.activeElement === document.body && state.had) || '';
       root.dataset.prrState = v.key;
       stateLine(v);
       details(v);
       actions(v);
-      const first = controls.querySelector('[data-prr-action="' + had + '"]') ?? controls.querySelector('button');
-      if (hadFocus) { if (first) first.focus(); }
+      // a pressed button that is gone hands the focus to the button that took its place
+      const back = had && !root.contains(document.activeElement) ? root.querySelector(had) || root.querySelector('[data-prr-action], .prr-rr-menu') : null;
+      if (back) { if (back.matches('.prr-rr-menu')) menu.button.focus(); else back.focus(); }
+      state.had = had && !root.contains(document.activeElement) ? had : '';
       const said = [v.text, v.reason].concat(v.written).filter(Boolean).join('. ');
       if (said !== state.said) { state.said = said; live.textContent = said; }
     }
@@ -238,6 +241,7 @@
       const wasRunning = state.status ? Boolean(state.status.running) : false;
       if (next.running) state.started = false;
       const finishedSince = next.last ? next.last.started_at >= state.startedIso : false;
+      if (ctx.ended && !next.running && (wasRunning || (state.started && finishedSince))) ctx.ended();
       if (state.started) { if (finishedSince) state.started = false; }
       if (wasRunning) { if (!next.running) { state.needDetail = true; state.infoAsked = false; } }
     }
@@ -261,7 +265,7 @@
           const review = reply.review;
           const key = review ? JSON.stringify([review.id, reply.comments]) : '';
           if (key !== state.pendingFor) {
-            if (!review || state.pendingFor.split(',')[0] !== key.split(',')[0]) { state.pending = { count: null, unavailable: '' }; state.open = false; state.findings = null; }
+            if (!review || state.pendingFor.split(',')[0] !== key.split(',')[0]) { state.pending = { count: null, unavailable: '' }; state.copied = ''; state.answerOpen = false; }
             state.pendingFor = key;
             readPending();
           }
@@ -279,9 +283,11 @@
       state.timer = setTimeout(() => { tick(false).finally(() => { if (!state.gone) schedule(); }); }, state.paced ? pollMs : pollMs * IDLE_TIMES);
     }
 
-    async function startReview(opener) {
-      const going = () => { state.busy = true; state.error = ''; render(); };
-      const done = await UI.startReview({ call: () => ctx.call('start_review', target()), info: state.info, view: view(), opener, words, going });
+    // Review new commits starts at once, as it does from Actions.
+    async function startReview(opener, since) {
+      const going = () => { state.busy = true; state.error = ''; state.copied = ''; render(); };
+      const fields = since ? Object.assign(target(), { since_review: true }) : target();
+      const done = await UI.startReview({ call: () => ctx.call('start_review', fields), info: state.info, view: view(), ask: !since, opener, words, going });
       if (!done) return;
       state.busy = false;
       if (!done.started) state.error = done.words;
@@ -322,57 +328,44 @@
       render();
     }
 
-    async function readFindings() {
+    const copy = (text) => (ctx.copy ? ctx.copy(text) : copyText(text));
+
+    // The comments GitHub refused are nowhere on the page, so their place and full text can be copied.
+    async function copyRefused() {
       const review = state.status ? state.status.review : null;
       if (!review) return;
-      state.open = !state.open;
       state.error = '';
-      render();
-      if (!state.open || state.findings) return;
+      state.copied = '';
       const found = [];
       let offset = 0;
       for (let pages = 0; pages < 50 && offset != null; pages++) {
         const page = await ctx.call('get_review', { review_id: review.id, offset });
-        if (!page.ok) { state.error = words(page); state.open = false; render(); return; }
-        found.push(...page.findings);
-        state.leftOut = page.left_out || 0;
+        if (!page.ok) { state.error = words(page); render(); return; }
+        found.push(...page.findings.filter((f) => f.not_added));
         offset = page.next;
       }
-      state.findings = found;
+      const block = (f) => [f.path ? f.path + (f.line ? ':' + f.line : '') : '', String(f.body || f.headline || '').replace(/<!--[\s\S]*?-->/g, '').trim()].filter(Boolean).join('\n');
+      if (!found.length) state.error = 'The review holds no text for those comments.';
+      else state.copied = (await copy(found.map(block).join('\n\n'))) ? 'Copied ' + (found.length === 1 ? '1 comment' : found.length + ' comments') : 'Copying was blocked.';
       render();
-    }
-
-    function findingList() {
-      const list = el('ul', 'prr-rr-findings');
-      if (!state.findings) list.appendChild(el('li', '', 'Reading the findings…'));
-      else if (!state.findings.length) list.appendChild(el('li', '', 'No findings.'));
-      (state.findings ?? []).forEach((f) => {
-        const li = el('li');
-        if (f.path) li.appendChild(el('code', '', PRR.clean(f.line ? f.path + ':' + f.line : String(f.path), 200)));
-        li.appendChild(PRR.paragraphs(el('div'), f.body || f.headline || f.summary || ''));
-        list.appendChild(li);
-      });
-      if (state.findings && state.leftOut) {
-        const count = state.leftOut === 1 ? '1 finding is' : state.leftOut + ' findings are';
-        list.appendChild(el('li', '', count + ' not shown: the review file has a mistake there.'));
-      }
-      return list;
+      if (state.copied) live.textContent = state.copied;
     }
 
     async function copyDetails() {
       const last = state.status ? state.status.last : null;
       const v = view();
       const lines = [v.text, v.reason].concat(v.written, last ? last.log_tail : []).filter(Boolean);
-      const done = await (ctx.copy ? ctx.copy(lines.join('\n')) : copyText(lines.join('\n')));
+      const done = await copy(lines.join('\n'));
       live.textContent = done ? 'Copied the details.' : 'Copying was blocked.';
     }
 
     function act(id, opener) {
       if (id === 'cancel') return cancelReview();
-      if (id === 'findings') return readFindings();
+      if (id === 'copy-refused') return copyRefused();
+      if (id === 'since') return startReview(opener, true);
       if (id === 'copy') return copyDetails();
       if (id === 'answer') { state.answerOpen = !state.answerOpen; return render(); }
-      if (id === 'prompt') return chrome.runtime.sendMessage({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS });
+      if (id === 'prompt' || id === 'preferences') return chrome.runtime.sendMessage({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS });
       return startReview(opener);
     }
 
@@ -391,6 +384,7 @@
     return {
       element: root,
       reread: readPending,
+      redraw: render,
       update() { state.needDetail = true; tick(true); },
       destroy() {
         state.gone = true;

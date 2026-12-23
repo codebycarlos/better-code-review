@@ -1,21 +1,21 @@
 import '../extension/ui/reply-panel.js';
-import { screen, comment, file, el, handlers } from './page.js';
+import { screen, comment, file, el, handlers, press, top, seen } from './page.js';
 
 export default { title: '6 and 7/Replies and coming back' };
 
 const UI = self.PRRUI;
 const on = Object.fromEntries(['text', 'again', 'cancel', 'dismiss', 'send'].map((n) => [n, () => {}]));
-const HEAD = 'a'.repeat(40);
+const HEAD = '4f9c2e7'.padEnd(40, '0');
 const REPLY = 'Good catch. It now returns early when the item has left the cart.';
 
 const under = (node, mine) => () => {
-  const card = comment(mine ? { kind: 'posted', posted: true } : { kind: 'waiting', aiReview: false, author: 'sam-k' });
-  card.append(el('div', { class: 'prr-ai-box' }, node()));
+  const box = () => el('div', { class: 'prr-ai-box' }, node());
+  const card = comment(mine ? { kind: 'posted', under: box } : { kind: 'waiting', aiReview: false, convention: null, author: 'sam-k', under: box });
   return screen('ai', file('src/cart/total.ts', card));
 };
 const draft = (state) => under(() => UI.replyPanel.draft({ canDraft: true, ran: true, text: '', ...state }, on));
 const proof = [{ sha: HEAD, path: 'src/cart/total.ts', start: 12, url: 'https://github.com/acme/widgets/blob/' + HEAD + '/src/cart/total.ts#L12' }];
-const agrees = { view: 'agrees', proof, unchanged: false, why: 'It was addressed in aaaaaaa.' };
+const agrees = { view: 'agrees', proof, unchanged: false, why: 'It was addressed in 4f9c2e7.' };
 
 export const DraftWaiting = { render: draft({ running: true }) };
 export const Draft = { render: draft({ text: REPLY, ai: agrees }) };
@@ -39,18 +39,23 @@ export const CouldNotTell = { render: check(said('unsure', 'The file moved.')) }
 export const OutOfDate = { render: check(said('addressed', 'The guard now runs first.', true)) };
 export const NothingNearChanged = { render: check({ unchanged: true }) };
 
-export const WaitingForYou = { render: () => screen('ai', file('src/cart/total.ts', comment({ kind: 'waiting', aiReview: false, author: 'sam-k', draft: true }))) };
-const posted = (status) => () => screen('ai', file('src/cart/total.ts', comment({ kind: 'posted', posted: true, check: true, status })));
+export const WaitingForYou = { render: () => screen('ai', file('src/cart/total.ts', comment({ kind: 'waiting', aiReview: false, convention: null, author: 'sam-k', draft: true }))) };
+const posted = (status) => () => screen('ai', file('src/cart/total.ts', comment({ kind: 'posted', check: true, status })));
 export const PostedComment = { render: posted(null) };
 export const PostedAddressed = { render: posted('addressed') };
-export const PostedStatusMenu = { render: posted('addressed'), play: ({ canvasElement }) => canvasElement.querySelector('.prr-footer .prr-anchor button').click() };
+export const PostedStatusMenu = { render: posted('addressed'), play: press('.prr-actions > .prr-anchor:last-child button') };
 
-const top = (data, beside) => () => screen('top', el('div', { class: 'prr-page-actions' }, beside ? el('button', { type: 'button', class: 'prr-button' }, beside) : null, UI.prActions.build(data, handlers).root));
-const openActions = ({ canvasElement }) => canvasElement.querySelector('.prr-page-actions > .prr-anchor button').click();
-export const DraftAllBesideActions = { render: top({ aiPending: 0, drafts: 3 }, UI.prActions.draftWords(3)) };
-export const ActionsWithDrafts = { render: top({ aiPending: 0, drafts: 3, reviewed: true }), play: openActions };
-export const ActionsComingBack = { render: top({ aiPending: 0, checks: 2, reviewed: true, newCommits: { count: 3 } }, UI.prActions.CHECK), play: openActions };
-export const ActionsAfterForcePush = { render: top({ aiPending: 0, reviewed: true, newCommits: { count: 0, forced: true } }), play: openActions };
+const onTop = (options) => () => screen('top', top(options), file('src/cart/total.ts', comment({ kind: 'quiet', convention: null })));
+const openActions = async ({ canvasElement }) => {
+  const host = await seen(canvasElement, '.prr-page-actions');
+  [...host.shadowRoot.querySelectorAll('button[aria-haspopup]')].find((b) => b.textContent.trim() === 'Actions').click();
+};
+const drafts = { own: true, offers: { drafts: 3, pushedSinceComments: true } };
+const back = { own: false, offers: { checks: 2, moved: true, newCommits: { count: 3 } } };
+export const DraftAllBesideActions = { render: onTop(drafts) };
+export const ActionsWithDrafts = { render: onTop(drafts), play: openActions };
+export const ActionsComingBack = { render: onTop(back), play: openActions };
+export const ActionsAfterForcePush = { render: onTop({ own: false, offers: { newCommits: { count: 0, forced: true } } }), play: openActions };
 
 export const HiddenPoints = { render: () => screen('ai', el('div', { class: 'prr-ai-box' }, UI.replyPanel.points([
   { where: 'src/cart/total.ts:12', title: 'Check the item exists before reading its price.' },

@@ -117,6 +117,7 @@
     if (!at.node) make(node);
     fill(node);
     PRR.block.redraw();
+    tellDrafts();
   }
   function focusOn(node, name) {
     const at = held.get(node);
@@ -128,7 +129,7 @@
   // ---- the draft ------------------------------------------------------------------------------------------------------------------
 
   // `drawn` is the text the box was last built with: typing changes `text` alone, so nothing is rebuilt under the cursor
-  const blank = () => ({ text: '', drawn: '', ai: null, running: false, ran: false, job: null, problem: null, sending: false, sent: null, request: null, last: null, token: 0, timer: 0 });
+  const blank = () => ({ text: '', drawn: '', ai: null, running: false, improving: false, undo: null, ran: false, job: null, problem: null, edited: false, sending: false, sent: null, request: null, last: null, token: 0, timer: 0 });
   const setText = (state, text) => { state.text = text; state.drawn = text; };
   const lastOf = (row) => { const last = lastPosted(row); return { id: last.id, body: typeof last.body === 'string' ? last.body : null }; };
   const current = (node, state, token) => held.has(node) && held.get(node).draft === state && state.token === token;
@@ -153,10 +154,14 @@
     return {
       text: (value) => {
         state.text = value;
+        state.edited = true;
+        if (state.undo !== null) { state.undo = null; draw(node); }
         clearTimeout(state.timer);
         state.timer = setTimeout(() => keep(node, state), SAVE_AFTER_MS);
       },
       again: () => R.draft(node),
+      improve: () => improve(node),
+      undo: () => undo(node),
       cancel: () => cancelDraft(node),
       dismiss: () => dismiss(node),
       send: (event, button) => send(event, button, node, state)
@@ -171,6 +176,7 @@
     const state = held.get(node).draft;
     state.token++;
     state.running = false;
+    state.improving = false;
     dropJob(state.job);
     if (!state.text && !state.ai) held.get(node).draft = null;
     draw(node);
@@ -189,16 +195,55 @@
     back(node, 'draft');
   }
 
+  // rewrites what is in the box; Undo puts your words back
+  async function improve(node) {
+    const state = held.get(node).draft;
+    const before = state.text;
+    if (state.running || state.sending || !before.trim()) return;
+    const token = ++state.token;
+    const stale = () => !current(node, state, token);
+    Object.assign(state, { running: true, improving: true, job: null, problem: null, undo: null, drawn: before });
+    draw(node);
+    focusOn(node, 'cancel');
+    let reply = await client().start(place({ kind: 'improve', comment: node, again: true, body: before, instruction: '' }));
+    if (reply.ok && reply.started !== false) {
+      if (stale()) { client().cancel(reply.job); return; }
+      state.job = reply.job;
+      reply = await client().wait(reply.job, { stopped: stale });
+    }
+    if (!reply || stale()) return;
+    Object.assign(state, { running: false, improving: false });
+    const result = reply.job_state === 'done' ? self.PRR_ANSWERS.improve(reply.answer, before) : null;
+    if (!result || !result.ok) { fail(node, state, result ? { tone: 'error', text: 'The AI\u2019s answer could not be used. Your text is unchanged.' } : failure(reply)); return; }
+    state.undo = before;
+    setText(state, result.comment);
+    keep(node, state);
+    say(node, 'AI suggestion ready');
+    draw(node);
+    focusOn(node, 'text');
+  }
+  function undo(node) {
+    const state = held.get(node).draft;
+    setText(state, state.undo);
+    state.undo = null;
+    keep(node, state);
+    draw(node);
+    focusOn(node, 'text');
+  }
+
   async function send(event, button, node, state) {
     if (!event.isTrusted || state.sending || state.sent) return;
     const row = rowOf(node);
+    // what is sent is what the box shows
+    state.text = button.closest('[data-kind="draft"]').querySelector('textarea').value;
     const text = state.text.trim();
     if (!row || !text) return;
     button.disabled = true;
     state.sending = true;
     state.problem = null;
     state.token++;
-    if (state.running) { state.running = false; dropJob(state.job); }
+    if (state.running) { state.running = false; state.improving = false; dropJob(state.job); }
+    state.undo = null;
     // the same id again only after a press whose outcome is unknown: the helper then looks and does not post
     if (!state.request || state.request.text !== text) state.request = { id: self.crypto.randomUUID(), text };
     const last = state.last || lastOf(row);
@@ -221,13 +266,17 @@
     const known = reply.ok && reply.reason !== 'unknown';
     if (known) state.request = null;
     const words = reply.message || (reply.state === 'host-error' ? NO_PRESS : UI.errors.words(reply));
-    state.problem = { tone: ['changed', 'pending-review'].includes(reply.reason) ? 'warning' : 'error', text: words };
+    state.problem = { tone: ['changed', 'pending-review'].includes(reply.reason) ? 'warning' : 'error', text: words, changed: reply.reason === 'changed' };
     if (reply.reason === 'changed') {
       await PRR.block.refresh();
       const now = rowOf(node);
-      if (now) state.last = lastOf(now);
+      if (now) {
+        state.last = lastOf(now);
+        const newest = lastPosted(now);
+        if (newest.id !== last.id && !newest.mine && newest.author) state.problem.text = newest.author + ' replied after this draft.';
+      }
     }
-    say(node, words);
+    say(node, state.problem.text);
     draw(node);
     focusOn(node, 'send');
   }
@@ -245,7 +294,7 @@
   function begin(node) {
     const at = entry(node);
     const state = at.draft && !at.draft.sent ? at.draft : (at.draft = blank());
-    Object.assign(state, { running: true, ran: true, job: null, problem: null, token: state.token + 1 });
+    Object.assign(state, { running: true, improving: false, ran: true, job: null, problem: null, token: state.token + 1 });
     draw(node);
     return state;
   }
@@ -261,8 +310,15 @@
     const touched = (facts.commits || []).some((c) => c.touches);
     state.ai = { view: result.view, proof: result.proof, unchanged: !touched && !facts.history_changed, why: result.why, note: result.note };
     state.last = { id: facts.last_id, body: facts.thread && facts.thread.length ? facts.thread[facts.thread.length - 1].body : null };
-    setText(state, result.reply);
-    if (result.reply) keep(node, state);
+    if (result.reply) {
+      // an Undo still offered means the box was not typed in since, so it still leads to the person's words
+      if (state.undo === null && state.text.trim() && state.text !== result.reply) state.undo = state.text;
+      // the box is brought up to what was typed first, or an answer like the last one would not replace it
+      state.drawn = state.text;
+      draw(node);
+      setText(state, result.reply);
+      keep(node, state);
+    }
     say(node, result.reply ? 'Draft reply ready' : result.why);
     draw(node);
   }
@@ -316,7 +372,8 @@
   const undrafted = () => waiting().filter((r) => { const at = held.get(r.node_id); return !(at && at.draft && (at.draft.running || at.draft.text || at.draft.sent)); });
   R.draftAll = async function () {
     await PRR.block.refresh();
-    const list = undrafted().map((row) => { const state = begin(row.node_id); return { row, state, token: state.token }; });
+    const list = undrafted().map((row) => { const state = begin(row.node_id); state.bulk = true; return { row, state, token: state.token }; });
+    tellDrafts();
     for (let at = 0; at < list.length; at += BATCH) run(list.slice(at, at + BATCH), false);
   };
 
@@ -340,7 +397,8 @@
     const state = (at.check = { running: true, job: null, jobState: null, problem: null, unchanged: false, token: 0 });
     const stale = () => !held.has(node) || held.get(node).check !== state || state.token !== 0;
     let ended;
-    const stop = (more) => { Object.assign(state, { running: false }, more); ended = more.problem ? 'failed' : 'answered'; say(node, more.problem ? more.problem.text : 'AI review ready'); draw(node); };
+    const inCheck = () => { const box = at.body.querySelector('[data-kind="check"]'); return !!box && box.contains(at.node.getRootNode().activeElement); };
+    const stop = (more) => { const held = !!at.node && inCheck(); Object.assign(state, { running: false }, more); ended = more.problem ? 'failed' : 'answered'; say(node, more.problem ? more.problem.text : 'AI review ready'); draw(node); if (held && !inCheck()) back(node, 'check'); };
     draw(node);
     if (!bulk) focusOn(node, 'cancel');
     const row = rowOf(node);
@@ -418,6 +476,31 @@
     slot.parent.insertBefore(elsewhere, slot.before);
   }
 
+  // how the drafts on your own pull request stand, beside GitHub's top buttons
+  let progress = null;
+  function draftWords() {
+    const now = data();
+    if (!now || !now.viewer || now.viewer !== now.author) return '';
+    const drafts = waiting().map((r) => held.get(r.node_id)).filter((at) => at && at.draft && on.draft).map((at) => at.draft);
+    const running = drafts.filter((d) => d.running && d.bulk).length;
+    if (running) return 'Drafting ' + UI.kit.plural(running, 'reply', 'replies');
+    const ready = drafts.filter((d) => !d.running && !d.sent && d.text.trim()).length;
+    if (!ready) return '';
+    return ready === 1 ? '1 draft reply to check. It is not sent until you press Reply.' : ready + ' draft replies to check. None are sent until you press Reply.';
+  }
+  function tellDrafts() {
+    const words = ctx && !PRR.isOff() ? draftWords() : '';
+    const slot = words ? PRR.anchors.header.actions() : null;
+    if (!slot) { if (progress) progress.host.remove(); progress = null; return; }
+    if (!progress || !progress.host.isConnected) {
+      const line = el('p', { class: 'prr-muted', role: 'status' });
+      progress = { line, host: UI.shadow('div', 'prr-page-actions', line).host };
+      progress.host.dataset.prrProgress = '';
+      slot.parent.insertBefore(progress.host, slot.before);
+    }
+    if (progress.line.textContent !== words) progress.line.textContent = words;
+  }
+
   // ---- what Actions and the button beside it offer -----------------------------------------------------------------------------------
 
   R.offers = function () {
@@ -466,21 +549,22 @@
     return link ? clean(link) : '';
   }
   function copyPoint(point, author) {
-    const own = !!data().viewer && data().viewer === data().author;
-    const text = self.PRR_PROMPTS.build(own ? 'address' : 'check', { repo: ctx.owner + '/' + ctx.repo, pr: ctx.pr,
-      comments: [{ path: point.path, line: point.line, author, body: [point.title, point.more].filter(Boolean).join('\n\n'), replies: [] }] });
+    const { viewer, author: opener } = data();
+    const text = self.PRR_PROMPTS.build('address', { repo: ctx.owner + '/' + ctx.repo, pr: ctx.pr, own: viewer && opener ? viewer === opener : null, helper: helper(),
+      comments: [{ path: point.path, line: point.line, author, mine: false, body: [point.title, point.more].filter(Boolean).join('\n\n'), replies: [] }] });
     return navigator.clipboard.writeText(text).then(() => true, () => false);
   }
   function drawPoints() {
     document.querySelectorAll('.js-comment-body').forEach((body) => {
-      if (body.nextElementSibling && body.nextElementSibling.hasAttribute('data-prr-points')) return;
+      const at = (body.tagName === 'TD' && body.closest('table')) || body;
+      if (at.parentElement.querySelector(':scope > [data-prr-points]')) return;
       const author = authorOf(body);
       if (!BOT.test(author)) return;
       const list = pointsIn(body);
       if (!list.length) return;
       const host = UI.shadow('div', 'prr-block', UI.replyPanel.points(list, { copy: (point) => copyPoint(point, author) })).host;
       host.dataset.prrPoints = '';
-      body.after(host);
+      at.after(host);
     });
   }
 
@@ -514,13 +598,14 @@
         if (!row || row.pending || row.mine || !row.thread || row.resolved) return;
         const at = entry(node);
         const state = at.draft || (at.draft = blank());
-        if (state.running || state.sending || state.sent || state.timer || state.text === drafts.drafts[from].text) return;
+        if (state.running || state.sending || state.sent || state.edited || state.text === drafts.drafts[from].text) return;
         if (state.text && state.ran) return;
         setText(state, String(drafts.drafts[from].text));
         state.last = lastOf(row);
       });
     }
     PRR.block.redraw();
+    tellDrafts();
   }
 
   R.refresh = async function (next) {
@@ -537,11 +622,12 @@
     if (ctx !== next) return;
     if (PRR.isOff()) return;
     drawPoints();
+    tellDrafts();
     if (before !== JSON.stringify([on, available])) { loadedFor = null; PRR.block.redraw(); }
     const now = data();
     if (helper() && loadedFor !== now) { loadedFor = now; await load(now); }
   };
-  R.remove = () => document.querySelectorAll('[data-prr-points], [data-prr-elsewhere]').forEach((n) => n.remove());
+  R.remove = () => document.querySelectorAll('[data-prr-points], [data-prr-elsewhere], [data-prr-progress]').forEach((n) => n.remove());
   R.reset = function () {
     R.remove();
     const off = PRR.flag && PRR.flag.on === false;

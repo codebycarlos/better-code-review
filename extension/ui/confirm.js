@@ -18,7 +18,7 @@
     'dialog::backdrop{background:var(--overlay-backdrop-bgColor,var(--c-back,#1b1f2480))}',
     'h2{margin:0;padding:16px;border-bottom:1px solid var(--borderColor-muted,var(--c-border));font-size:14px;font-weight:600;line-height:1.5}',
     '.body{padding:16px}.body p{margin:0 0 8px;overflow-wrap:anywhere}.body p:last-child{margin-bottom:0}',
-    '.foot{display:flex;justify-content:flex-end;gap:8px;padding:16px;border-top:1px solid var(--borderColor-muted,var(--c-border))}',
+    '.foot{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:12px;padding:16px;border-top:1px solid var(--borderColor-muted,var(--c-border))}',
     'button{appearance:none;min-height:32px;padding:0 12px;border:1px solid var(--button-default-borderColor-rest,var(--c-border));border-radius:6px;background:var(--button-default-bgColor-rest,var(--c-btn));color:var(--fgColor-default,var(--c-fg));font:inherit;font-weight:500;cursor:pointer}',
     'button:where(:not(:disabled)):hover{background:var(--button-default-bgColor-hover,var(--c-btn-hover))}',
     'button:where(:not(:disabled)):active{background:var(--button-default-bgColor-active,var(--c-btn-active))}',
@@ -29,7 +29,8 @@
     'button.go.danger:where(:not(:disabled)):hover{background:var(--button-danger-bgColor-hover,var(--c-red-hover))}',
     'button.go.danger:where(:not(:disabled)):active{background:var(--button-danger-bgColor-active,var(--c-red-active))}',
     'button:disabled{opacity:.6;cursor:default}',
-    'button:focus-visible{outline:2px solid var(--focus-outlineColor,var(--c-focus));outline-offset:2px}'
+    'button:focus-visible{outline:2px solid var(--focus-outlineColor,var(--c-focus));outline-offset:-2px}',
+    'button.go:focus-visible{outline-offset:2px}'
   ].join('');
 
   function node(tag, className, text) {

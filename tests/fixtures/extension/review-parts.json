@@ -84,7 +84,21 @@
   ],
   "conventions": {
     "state": "used",
-    "count": 12
+    "count": 12,
+    "list": [
+      {"title": "Names say the unit", "state": "broken", "section": "Naming", "text": "A number with a unit carries it in its **name**.\n\nWrite `priceInPence`, not `price`.", "findings": ["price-name"]},
+      {"title": "Booleans read as a question", "state": "followed", "section": "Naming", "text": "Start with `is`, `has` or `can`."},
+      {"title": "Files are named after what they export", "state": "followed", "section": "Naming"},
+      {"title": "Money is kept in whole pence", "state": "followed", "section": "Money", "text": "Floating point cannot hold `0.1` exactly."},
+      {"title": "Totals are rounded once", "state": "followed", "section": "Money"},
+      {"title": "Every screen has a heading", "state": "not_applicable", "section": "Screens"},
+      {"title": "Buttons are real buttons", "state": "not_applicable", "section": "Screens"},
+      {"title": "Each change has a test", "state": "followed", "section": "Tests"},
+      {"title": "Tests do not sleep", "state": "followed", "section": "Tests"},
+      {"title": "Imports are sorted", "state": "tool", "section": "Style"},
+      {"title": "Lines are formatted the same way", "state": "tool", "section": "Style"},
+      {"title": "Comments say why, not what", "state": "followed", "section": "Style"}
+    ]
   },
   "files": {
     "total": 5,

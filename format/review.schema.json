@@ -278,6 +278,55 @@
           "minLength": 1,
           "maxLength": 300,
           "description": "One line. For not_loaded, why."
+        },
+        "list": {
+          "type": "array",
+          "maxItems": 1000,
+          "items": {
+            "type": "object",
+            "required": [
+              "title",
+              "state"
+            ],
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "description": "The convention in a few words."
+              },
+              "state": {
+                "enum": [
+                  "followed",
+                  "broken",
+                  "not_applicable",
+                  "tool"
+                ],
+                "description": "tool: a tool checks it, not the reviewer."
+              },
+              "section": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "description": "The heading it sits under."
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000,
+                "description": "The explanation."
+              },
+              "findings": {
+                "type": "array",
+                "maxItems": 1000,
+                "items": {
+                  "type": "string"
+                },
+                "description": "The ids of the findings it led to."
+              }
+            }
+          },
+          "description": "Each convention and how it came out."
         }
       },
       "description": "Whether there were written team conventions to check against."

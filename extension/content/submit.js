@@ -1,6 +1,6 @@
 // Help in GitHub's Submit review dialog, and only there: the anchor asks for the dialog's review choices, so an inline comment
 // (a dialog with a text box too) never gets it, and each pass removes any help found outside the open dialog.
-// It never presses Submit review and never picks a review type: the only thing it does to GitHub's controls is fill the empty
+// It never presses Submit review and never touches a review type: the only thing it does to GitHub's controls is fill the empty
 // summary box, and only when the reviewer presses "Insert AI summary". It then reads the box back and says so only when the
 // text is there; when the page put the box back, it offers "Copy summary". data-prr-submit-state on <html> says what happened.
 (function (PRR) {
@@ -11,16 +11,13 @@
   const HELP = 'prr-submit-help';
   const SETTLE_MS = 300;
   const READ_BACK_MS = 150;
-  const ABOUT = 'Your AI reviewer wrote a summary of this review. Insert it into the box above, then edit it. Nothing is submitted.';
   const CACHE_MS = 60000;
-  const TYPES = { comment: 'Comment', approve: 'Approve', requestchanges: 'Request changes' };
   const info = new WeakMap();
-  // per help element: the box it fills, and what pressing its button came to ('filled' or 'insert-failed')
-  const boxFor = new WeakMap(), outcome = new WeakMap();
+  // per help element: the box it fills and its parts, and what pressing its button came to ('filled' or 'insert-failed')
+  const drawn = new WeakMap(), outcome = new WeakMap();
   const API = (PRR.submit = {});
   let cache = { key: '', at: 0, reply: null }, running = false, again = false;
 
-  const flat = (text) => (text == null ? '' : String(text)).toLowerCase().replace(/[^a-z]+/g, '');
   function state(name, detail) {
     html.dataset.prrSubmitState = name;
     if (detail) html.dataset.prrSubmitDetail = JSON.stringify(detail); else delete html.dataset.prrSubmitDetail;
@@ -40,7 +37,6 @@
     return cache.reply;
   }
 
-  const OWN = 'This is your pull request, so GitHub only allows Comment.';
   const owned = new Map();
 
   async function ownPull(ctx) {
@@ -62,23 +58,6 @@
     return PRR.clean(typeof text === 'string' ? text : '', 6000);
   }
 
-  function suggestedOf(reply) {
-    const key = flat(reply.verdict ? reply.verdict.decision : '');
-    if (key === 'reject') return 'requestchanges';
-    return TYPES[key] ? key : '';
-  }
-
-  function radioKey(radio) {
-    const labels = radio.labels ? Array.from(radio.labels) : [];
-    const label = labels[0] ? labels[0] : radio.closest('label');
-    const words = flat(label ? label.textContent : radio.getAttribute('aria-label'));
-    const found = Object.keys(TYPES).find((k) => words.startsWith(k));
-    if (found) return found;
-    const value = flat(radio.value);
-    if (value === 'reject') return 'requestchanges';
-    return TYPES[value] ? value : '';
-  }
-
   // the dialog's own summary box, never a text box outside the dialog
   function boxOf(dialog) {
     const box = S.box(dialog);
@@ -86,12 +65,12 @@
   }
 
   // the throwaway element: does GitHub's own redraw leave an addition at the help's place alone (U2)
-  async function survives(after) {
+  async function survives(before) {
     const probe = document.createElement('span');
     probe.hidden = true;
     probe.setAttribute('data-prr-probe', '1');
-    const parent = after.parentNode;
-    after.insertAdjacentElement('afterend', probe);
+    const parent = before.parentNode;
+    before.insertAdjacentElement('beforebegin', probe);
     await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
     const kept = [probe.isConnected, probe.parentNode === parent].every(Boolean);
     probe.remove();
@@ -108,29 +87,15 @@
   const lines = (text) => String(text).replace(/\r\n?/g, '\n');
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-  function build(dialog, box, summary, suggested, radios, own) {
-    const wrap = PRR.el('div', HELP);
-    const about = PRR.el('span', 'prr-submit-about', ABOUT);
-    const press = PRR.el('button', 'prr-btn Button Button--small Button--secondary', "Insert AI summary");
-    press.type = 'button';
-    const copy = PRR.el('button', 'prr-btn prr-submit-copy Button Button--small Button--secondary', 'Copy summary');
-    copy.type = 'button';
-    copy.hidden = true;
-    const line = PRR.el('span', 'prr-submit-suggests');
-    const status = PRR.el('span', 'prr-submit-status');
-    status.setAttribute('role', 'status');
-    status.setAttribute('aria-live', 'polite');
-    const names = radios.map(radioKey);
-    const offered = names.length === 0 ? true : names.includes(suggested);
-    if (own) line.textContent = OWN;
-    else if ([!!suggested, offered].every(Boolean)) line.textContent = 'AI review suggests: ' + TYPES[suggested];
-    wrap.append(about, press, copy, line, status);
+  function build(dialog, box, summary, own) {
+    const made = self.PRRUI.submitCheck.help({ own });
+    const { press, hint, copy, status } = made;
+    const wrap = self.PRRUI.shadow('div', HELP, made.root).host;
     const empty = () => box.value.trim() === '';
     const refresh = () => {
       press.hidden = ![!!summary, empty()].every(Boolean);
-      about.hidden = press.hidden;
-      line.hidden = !line.textContent;
-      wrap.hidden = [press.hidden, copy.hidden, line.hidden, !status.textContent].every(Boolean);
+      hint.hidden = press.hidden;
+      wrap.hidden = [press.hidden, copy.hidden, !made.note, !status.textContent].every(Boolean);
     };
     refresh();
     box.addEventListener('input', refresh);
@@ -151,9 +116,9 @@
       if (!e.isTrusted) return;
       let done = true;
       try { await navigator.clipboard.writeText(summary); } catch (err) { done = false; }
-      status.textContent = done ? 'Copied. Paste it into the box above.' : 'Could not copy the summary.';
+      status.textContent = done ? 'Copied. Paste it into the box below.' : 'Could not copy the summary.';
     });
-    boxFor.set(wrap, box);
+    drawn.set(wrap, { box, press });
     return wrap;
   }
 
@@ -197,22 +162,20 @@
     // the page moved on while this waited: the dialog closed, or is no longer the Submit review dialog, or its box was drawn again
     const still = [dialog.isConnected, box.isConnected, dialog.contains(box), S.dialog().elements[0] === dialog].every(Boolean);
     if (!still) { schedule(); return; }
-    const summary = summaryOf(reply), suggested = own ? '' : suggestedOf(reply);
-    // the review type is the reviewer's to pick: the choices are read to word the suggestion, never clicked
-    const radios = Array.from(dialog.querySelectorAll('input[type="radio"]'));
+    const summary = summaryOf(reply);
     let wrap = dialog.querySelector('.' + HELP);
     // help built for a box GitHub has since replaced fills nothing: it is drawn again for the box that is there
-    if ([!!wrap, wrap ? boxFor.get(wrap) !== box : false].every(Boolean)) { wrap.remove(); wrap = null; }
+    if (wrap && drawn.get(wrap)?.box !== box) { wrap.remove(); wrap = null; }
     if (!wrap) {
-      const after = S.helpAfter(dialog, box);
-      if (![after !== dialog, dialog.contains(after)].every(Boolean)) { state('no-box'); return; }
-      wrap = build(dialog, box, summary, suggested, radios, own);
-      after.insertAdjacentElement('afterend', wrap);
+      const before = S.helpAfter(dialog, box);
+      if (![before !== dialog, dialog.contains(before)].every(Boolean)) { state('no-box'); return; }
+      wrap = build(dialog, box, summary, own);
+      before.insertAdjacentElement('beforebegin', wrap);
     }
-    const detail = { summary: !!summary, suggested, radios: radios.map(radioKey) };
+    const detail = { summary: !!summary };
     const came = outcome.get(wrap);
     if (came) { state(came, detail); return; }
-    const shown = !wrap.querySelector('button').hidden;
+    const shown = !drawn.get(wrap).press.hidden;
     state(shown ? 'offered' : (summary ? 'box-has-text' : 'no-summary'), detail);
   }
 
@@ -228,25 +191,4 @@
   document.addEventListener('toggle', (e) => { if (S.togglesInPlace(e.target)) schedule(); }, true);
   API.check = pass;
   PRR.loop.register('submit', pass, { surfaces: ['submit help'], stamp: 'prrSubmit' });
-
-  const CSS = `
-.prr-submit-help { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; font: 12px/20px -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; color: var(--fgColor-muted, #59636e); }
-.prr-submit-help[hidden], .prr-submit-help [hidden] { display: none; }
-.prr-submit-help .prr-submit-about { flex-basis: 100%; }
-.prr-submit-help .prr-btn {
-  appearance: none; box-sizing: border-box; height: 28px; padding: 0 8px; border: 1px solid var(--button-default-borderColor-rest, var(--borderColor-default, #d1d9e0)); border-radius: 6px; cursor: pointer;
-  background: var(--button-default-bgColor-rest, #f6f8fa); color: var(--button-default-fgColor-rest, var(--fgColor-default, #1f2328)); font: inherit; font-weight: 500;
-}
-.prr-submit-help .prr-btn:hover { background: var(--button-default-bgColor-hover, #eff2f5); }
-.prr-submit-help .prr-btn:focus-visible { outline: 2px solid var(--focus-outlineColor, #0969da); outline-offset: -2px; }
-`;
-  try {
-    const sheet = new CSSStyleSheet();
-    sheet.replaceSync(CSS);
-    document.adoptedStyleSheets = document.adoptedStyleSheets.concat(sheet);
-  } catch (e) {
-    const style = document.createElement('style');
-    style.textContent = CSS;
-    (document.head || document.documentElement).appendChild(style);
-  }
 })(self.PRR);

@@ -10,7 +10,6 @@ import os
 import re
 
 PROTOCOL = 2
-RUN_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 SHA = re.compile(r"^[0-9a-f]{40}$")
 SECRET = re.compile(r"(?i)\b(?:sk|pk|ghp|gho|ghs|ghu|github_pat|xox[a-z])[-_][A-Za-z0-9_\-]{6,}|\bbearer\s+\S+|\b[A-Z][A-Z0-9_]{2,}=\S+"
                     r"|[\w.+-]+@[\w-]+\.[\w.]+|(?=[A-Za-z0-9_\-+=]*\d)[A-Za-z0-9_\-+=]{24,}")

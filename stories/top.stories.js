@@ -1,26 +1,23 @@
-import { screen, comment, file, el, button, handlers } from './page.js';
+import { screen, comment, file, top, press, seen } from './page.js';
 
 export default { title: '5a/2 Top of the pull request' };
-const UI = self.PRRUI;
 
-function top({ waiting = 0, aiPending = 0, reviewed = true, own = true, open = true } = {}) {
-  const copy = own && open ? UI.copyPrompt.forAll({ waiting }, handlers) : null;
-  const words = !waiting ? 'No comments waiting for you' : UI.kit.plural(waiting, 'comment', 'comments') + ' waiting for you';
-  const bar = el('div', { class: 'gh-toolbar' }, el('h1', {}, 'Send the event only after the guard passes #42'),
-    own ? el('span', { class: 'prr-muted' }, open ? words : 'Merged') : null,
-    copy ? copy.root : null, UI.prActions.build({ aiPending, reviewed }, handlers).root, own ? button('Code') : button('Submit review', 'primary'));
-  return copy ? [bar, copy.failed] : [bar];
-}
+const many = (n, kind) => Array(n).fill(kind);
 // the sample comment is someone's turn only while something waits on an open pull request
-const at = (options) => () => screen('top', ...top(options), file('src/cart/total.ts',
-  comment({ kind: options.waiting && options.open !== false ? 'waiting' : 'quiet', ownPullRequest: true, author: 'sam-k', when: '2 hours ago' })));
-const click = (selector) => ({ canvasElement }) => canvasElement.querySelector(selector).click();
-const actions = ({ canvasElement }) => [...canvasElement.querySelectorAll('.gh-toolbar button[aria-haspopup]')].find((b) => b.textContent === 'Actions').click();
+const at = ({ waiting = 0, ...options }) => () => screen('top', top({ own: true, more: many(Math.max(0, waiting - 1), 'waiting'), ...options }),
+  file('src/cart/total.ts', comment({ kind: waiting && options.state !== 'merged' ? 'waiting' : 'quiet', author: 'sam-k', when: '2 hours ago' })));
+const review = (options) => () => screen('top', top({ own: false, ...options }), file('src/cart/total.ts', comment({})));
+const COPY = '.gh-header-actions .prr-copy button';
+const actions = async ({ canvasElement }) => {
+  const host = await seen(canvasElement, '.prr-page-actions');
+  [...host.shadowRoot.querySelectorAll('button[aria-haspopup]')].find((b) => b.textContent.trim() === 'Actions').click();
+};
 
 export const YourPullRequestThreeWaiting = { render: at({ waiting: 3 }) };
-export const CopyPromptForAllComments = { render: at({ waiting: 3 }), play: click('.gh-toolbar .prr-copy button') };
-export const CopyPromptForOneComment = { render: at({ waiting: 1 }), play: click('.gh-toolbar .prr-copy button') };
+export const CopyPromptForAllComments = { render: at({ waiting: 3 }), play: press(COPY) };
+export const CopyPromptForOneComment = { render: at({ waiting: 1 }), play: press(COPY) };
 export const NothingWaiting = { render: at({ waiting: 0 }) };
-export const Merged = { render: at({ waiting: 3, open: false }) };
-export const ActionsWithAiComments = { render: at({ own: false, waiting: 1, aiPending: 17 }), play: actions };
-export const ActionsNeverReviewed = { render: at({ own: false, waiting: 1, reviewed: false }), play: actions };
+export const Merged = { render: at({ waiting: 3, state: 'merged' }) };
+export const ActionsWithAiComments = { render: review({ more: many(16, 'ai') }), play: actions };
+export const ActionsNeverReviewed = { render: review({ reviewed: false }), play: actions };
+export const ImproveAllBesideActions = { render: review({ improve: 3 }) };

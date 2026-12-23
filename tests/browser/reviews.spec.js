@@ -19,7 +19,7 @@ function board(extra) {
   const card = (pr, group, headline, detail, more) => Object.assign({ owner: 'acme', repo: 'widgets', pr, title: 'Change number ' + pr, own: false, group, headline, detail, at: '' }, more);
   return Object.assign({
     ok: true, error: '', checked_at: ago(2), cards: [
-      card(42, 'turn', '20 pending comments', 'Only you see them'),
+      card(42, 'turn', '20 pending comments', 'Not submitted yet'),
       card(43, 'turn', 'Author pushed 3 commits', 'Since your review,', { at: ago(2 * 1440), title: '<img src=x onerror="window.__pwned=1"> retry loop' }),
       card(44, 'turn', '8 comments need a reply', 'From 3 reviewers', { own: true }),
       card(45, 'turn', 'The AI review failed', 'Ran out of AI plan usage'),
@@ -154,6 +154,24 @@ test('offline, signed out and a silent helper keep the old cards', { skip }, asy
     await s.set({ ok: false, state: 'host-error', detail: 'gone' });
     assert.match(await text(panel, '.prrv-notice'), /The helper did not answer/);
     assert.equal(await panel.locator('.prrv-row').count(), 7);
+  } finally { await s.ctx.close(); }
+});
+
+test('cards and lines sit on the 4px scale, and no focus ring cuts a chevron', { skip }, async () => {
+  const s = await setup(board());
+  try {
+    const { panel } = s;
+    await panel.waitForSelector('.prrv-row');
+    const look = await panel.locator('.prrv-link').first().evaluate((n) => [getComputedStyle(n).padding, getComputedStyle(n).rowGap]);
+    assert.deepEqual(look, ['12px', '4px']);
+    const toggle = panel.locator('.prrv-toggle').first();
+    const room = await toggle.evaluate((n) => n.querySelector('svg').getBoundingClientRect().left - n.getBoundingClientRect().left);
+    assert.ok(room >= 4, 'the ring has room around the chevron, ' + room);
+    assert.equal((await toggle.locator('svg').boundingBox()).x, (await panel.locator('.prrv-h1').boundingBox()).x, 'the chevron lines up with the title');
+    await s.set(board({ cards: [] }));
+    const line = await panel.locator('.prrv-empty').boundingBox();
+    const hint = await panel.locator('.prrv-hint').boundingBox();
+    assert.equal(Math.round(hint.y - line.y - line.height), 8);
   } finally { await s.ctx.close(); }
 });
 

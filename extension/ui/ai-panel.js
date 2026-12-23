@@ -14,14 +14,14 @@
   };
 
   function head(title, titleId, note, on) {
-    const close = el('button', { type: 'button', class: 'prr-button prr-button-small prr-button-icon', 'aria-label': 'Close', 'data-at': 'close' }, icon('x'));
+    const close = el('button', { type: 'button', class: 'prr-button prr-button-small prr-button-icon prr-button-quiet', 'aria-label': 'Close', 'data-at': 'close' }, icon('x'));
     close.addEventListener('click', () => on.close());
-    return el('div', { class: 'prr-note-head' }, el('span', { class: 'prr-head-words' }, el('strong', { id: titleId }, title), el('span', { class: 'prr-muted prr-help' }, note)),
+    return el('div', { class: 'prr-note-head' }, el('span', { class: 'prr-head-words' }, el('strong', { id: titleId }, title), note ? el('span', { class: 'prr-muted prr-help' }, note) : null),
       el('span', { class: 'prr-head-end' }, close));
   }
 
   function copyButton(text, on) {
-    const button = el('button', { type: 'button', class: 'prr-button prr-button-small prr-button-icon', 'aria-label': 'Copy', 'data-at': 'copy' }, icon('copy'));
+    const button = el('button', { type: 'button', class: 'prr-button prr-button-small prr-button-icon prr-button-quiet', 'aria-label': 'Copy', 'data-at': 'copy' }, icon('copy'));
     button.addEventListener('click', async () => {
       const done = await on.copy(text());
       button.replaceChildren(icon(done ? 'check' : 'alert'));
@@ -56,7 +56,7 @@
     const box = el('div', { class: 'prr-note prr-ai', role: 'group', 'aria-labelledby': titleId });
     const suggested = state.text != null && !state.updated;
     const title = suggested ? 'AI suggestion' : 'Improve this comment';
-    box.append(head(title, titleId, suggested ? 'Your comment has not changed yet' : state.updated ? '' : 'Only you see this', on));
+    box.append(head(title, titleId, suggested ? 'Your comment has not changed yet' : '', on));
     if (state.updated) {
       box.append(el('div', { class: 'prr-working prr-done' }, icon('check'), el('span', { role: 'status' }, state.updated.said || (state.updated.message ? 'Comment updated.' : 'Comment updated. Still pending.')),
         state.updated.undo ? press('Undo', 'undo', on.undo, 'quiet', { 'aria-disabled': state.sending ? 'true' : null }) : null));
@@ -68,50 +68,59 @@
     const instruct = (go) => line({ label: 'Tell the AI what to change', placeholder: 'For example: friendlier', value: state.instruction,
       at: 'instruction', go, typed: on.instruction, submit: on.start, blocked: state.running });
     if (suggested) {
-      box.querySelector('.prr-head-end').prepend(copyButton(() => state.text, on));
       const editor = UI.textbox.build({ labelledby: titleId, value: state.text });
       editor.field.rows = 3;
       editor.field.dataset.at = 'suggestion';
       editor.field.addEventListener('input', () => on.text(editor.field.value));
       box.append(editor.root);
       if (state.fresh != null) {
-        box.append(el('div', { class: 'prr-fresh' }, el('strong', {}, 'A new suggestion'), el('p', { class: 'prr-answer' }, state.fresh), press('Use this suggestion', 'fresh', on.useFresh)));
+        box.append(el('div', { class: 'prr-fresh' }, el('strong', {}, 'A new suggestion'), written(state.fresh), press('Use this suggestion', 'fresh', on.useFresh)));
       }
       if (state.running) box.append(working('AI is writing a suggestion. You can carry on.', on));
       box.append(instruct('Try again'));
-      box.append(el('div', { class: 'prr-actions' }, press('Dismiss', 'dismiss', on.dismiss),
-        press('Update comment', 'update', on.update, 'primary', { 'aria-disabled': state.sending ? 'true' : null })));
+      box.append(el('div', { class: 'prr-actions' }, press('Update comment', 'update', on.update, 'primary', { 'aria-disabled': state.sending ? 'true' : null })));
     } else if (state.running) box.append(working('AI is writing a suggestion. You can carry on.', on));
     else box.append(instruct('Improve with AI'));
     return box;
   }
 
-  // [string | {text, href}], with `code` between backticks
-  function answerText(parts) {
-    const out = el('p', { class: 'prr-answer' });
-    parts.forEach((part) => {
-      if (typeof part !== 'string') { out.append(el('a', { href: part.href, target: '_blank', rel: 'noopener noreferrer' }, part.text)); return; }
-      part.split(/`([^`\n]+)`/).forEach((piece, i) => { if (piece) out.append(i % 2 ? el('code', {}, piece) : piece); });
-    });
+  // the text drawn as written, then each checked reference in parts [string | {text, href}] made a link
+  function written(text, parts) {
+    const out = UI.markdown(text);
+    out.classList.add('prr-answer');
+    (parts || []).forEach((part) => { if (typeof part !== 'string') link(out, part); });
     return out;
+  }
+
+  function link(root, part) {
+    // not the start of a longer number
+    const find = new RegExp(part.text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?!\\d)');
+    const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+      const at = node.data.search(find);
+      if (at < 0 || node.parentElement.closest('a')) continue;
+      const found = node.splitText(at);
+      found.splitText(part.text.length);
+      found.replaceWith(el('a', { href: part.href, target: '_blank', rel: 'noopener noreferrer' }, part.text));
+      return;
+    }
   }
 
   // {question, running, asked, problem, answers: [{question, answer, parts, unchecked}]}
   function ask(state, on) {
     const titleId = id('prr-ai');
     const box = el('div', { class: 'prr-note prr-ai', role: 'group', 'aria-labelledby': titleId });
-    box.append(head('Ask AI about this comment', titleId, 'Only you see this', on));
+    box.append(head('Ask AI about this comment', titleId, '', on));
     (state.answers || []).forEach((one, at) => {
       const copy = copyButton(() => one.answer, on);
       copy.dataset.at = 'copy-' + at;
-      box.append(el('div', { class: 'prr-qa' }, el('div', { class: 'prr-note-head' }, el('strong', {}, one.question), copy), answerText(one.parts || [one.answer]),
+      box.append(el('div', { class: 'prr-qa' }, el('div', { class: 'prr-note-head' }, el('strong', {}, one.question), copy), written(one.answer, one.parts),
         one.unchecked ? el('p', { class: 'prr-muted prr-help' }, one.unchecked === 1 ? 'One reference could not be checked.' : 'Some references could not be checked.') : null));
     });
     if (state.running) box.append(el('div', { class: 'prr-qa' }, state.asked ? el('strong', {}, state.asked) : null, working('AI is writing an answer. You can carry on.', on)));
     if (state.problem) box.append(problem(state.problem, on));
     box.append(line({ label: 'Your question', placeholder: (state.answers || []).length ? 'Ask a further question' : 'Ask about this comment or its code', value: state.question,
       at: 'question', go: 'Ask AI', typed: on.question, submit: on.ask, blocked: state.running }));
-    box.append(el('p', { class: 'prr-muted prr-help' }, 'Your comment has not changed.'));
     return box;
   }
 

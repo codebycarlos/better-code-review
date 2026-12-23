@@ -56,7 +56,7 @@ Leave out what a formatter or linter already checks. Leave out what your team do
 
 ## What you see in the extension
 
-**Under a comment.** When a comment comes from a convention, the convention is shown with it.
+**Under a comment.** When a comment comes from a convention, a box shows its title and text. A long one shows its start, with **Show more**. You can close the box. It stays closed until you leave the page.
 
 ![A pending comment with the AI review label and a Convention box.](../images/comment.png)
 
@@ -68,7 +68,7 @@ Leave out what a formatter or linter already checks. Leave out what your team do
 | `none` | None set up. AI reviews still work |
 | `not_loaded` | Set up, but the last review could not read them |
 
-**On the Checks tab.** With `none`, one line says that none were checked. With `not_loaded`, it says that the conventions could not be loaded, with your reviewer's note.
+**On the Checks tab.** Open the Conventions row to see each convention: the broken ones first, then the rest by section. A reviewer that did not save the list gives only the count. With `none`, one line says that none were checked. With `not_loaded`, it says that the conventions could not be loaded, with your reviewer's note.
 
 If you see "could not read them", read the note, look at the file it names, check that your clone is up to date, and run the review again.
 

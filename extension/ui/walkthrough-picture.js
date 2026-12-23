@@ -99,7 +99,12 @@
       if (n.changed) art.append(svg('text', { x: left + n.width, y: top - 4, class: 'flag', 'text-anchor': 'end' }, 'Changed'));
       n.lines.forEach((line, i) => art.append(svg('text', { x: n.x, y: top + 22 + i * LINE, class: 'name', 'text-anchor': 'middle' }, line)));
     });
-    arrows.filter((a) => a.label).forEach((a) => art.append(svg('text', { x: a.x, y: a.y, class: 'on', 'text-anchor': a.anchor }, a.label)));
+    arrows.filter((a) => a.label).forEach((a) => {
+      // a plate behind the words, so no arrow shows between them
+      const wide = Math.ceil(a.label.length * 6.2) + 6;
+      art.append(svg('rect', { x: a.x - (a.anchor === 'end' ? wide - 3 : wide / 2), y: a.y - 12, width: wide, height: 16, class: 'back' }),
+        svg('text', { x: a.x, y: a.y, class: 'on', 'text-anchor': a.anchor }, a.label));
+    });
     return art;
   }
 

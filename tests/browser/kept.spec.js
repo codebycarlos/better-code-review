@@ -254,7 +254,7 @@ test('a dismissed suggestion does not come back while its save is still on the w
   await finish(s, suggestion);
   await page.block(1).locator('textarea').waitFor();
   await s.F(() => { self.F.delay.comment_save = 4000; });
-  await press(page.block(1), 'Dismiss');
+  await page.block(1).locator('button[aria-label="Close"]').click();
   const asked = (await s.calls('ai_result')).length;
   await page.touch();
   await until(async () => !(await s.saved('N9001')).suggestion, 'saved');
@@ -329,5 +329,5 @@ test('Delete all says why each kept comment stays', { skip: H.skip }, async (t) 
   await page.locator('.prr-menu:popover-open [role=menuitem]', { hasText: 'Delete all AI comments' }).click();
   const dialog = page.locator('[data-prr-confirm]');
   await dialog.waitFor({ state: 'attached' });
-  assert.match(await dialog.getAttribute('data-prr-dialog'), /2 AI comments stay because you edited them or their review is no longer saved\./);
+  assert.match(await dialog.getAttribute('data-prr-dialog'), /2 AI comments also stay\. You edited them, or their review is no longer saved\./);
 });

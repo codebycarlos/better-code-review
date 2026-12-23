@@ -55,8 +55,13 @@ async function focusRing(page, scope) {
     const all = [];
     const walk = (root) => root.querySelectorAll(picks + ', [tabindex]').forEach((n) => { all.push(n); });
     document.querySelectorAll(sel).forEach((r) => { walk(r); if (r.shadowRoot) walk(r.shadowRoot); });
-    const folded = (n) => { const d = n.closest('details:not([open])'); return d ? !d.querySelector(':scope > summary')?.contains(n) : false; };
-    all.filter((n) => !n.disabled).filter((n) => n.tabIndex >= 0).filter((n) => n.getClientRects().length > 0).filter((n) => !folded(n)).forEach((n) => {
+    // a closed card folds what it holds, its own inner cards' summaries too
+    const folded = (n) => {
+      for (let d = n.closest('details'); d; d = d.parentElement.closest('details')) if (!d.open) if (!d.querySelector(':scope > summary')?.contains(n)) return true;
+      return false;
+    };
+    const shown = all.filter((n) => !n.disabled).filter((n) => n.tabIndex >= 0).filter((n) => n.getClientRects().length > 0).filter((n) => !folded(n));
+    shown.forEach((n) => {
       n.focus();
       const s = getComputedStyle(n);
       const drawn = s.outlineStyle !== 'none' ? parseFloat(s.outlineWidth) > 0 : false;
@@ -66,7 +71,7 @@ async function focusRing(page, scope) {
       if (!ring) out.push('no focus ring: ' + n.tagName + ' ' + text);
       if (held !== n) out.push('cannot take focus: ' + n.tagName + ' ' + text);
     });
-    return { checked: all.length, problems: out };
+    return { checked: all.length, shown: shown.length, problems: out };
   }, [scope, CONTROLS]);
 }
 
@@ -120,9 +125,9 @@ function fixture() {
   for (let i = 1; i <= 6; i++) {
     const tier = i <= 2 ? 'blocks' : i <= 4 ? 'fix' : 'nitpick';
     findings.push({ id: 'f' + i, rank: i, path: 'src/file' + i + '.ts', line: 10 + i, start_line: null, side: 'RIGHT', tier, severity: tier === 'blocks' ? 'High' : '',
-      headline: 'Headline ' + i, body: i === 3 ? 'Use a const.\n\n```suggestion\nconst answer = 42;\n```' : 'Body ' + i, quote: '', convention: '', rule_title: '' });
+      headline: 'Headline ' + i, body: i === 3 ? 'Use a const.\n\n```suggestion\nconst answer = 42;\n```' : 'Body ' + i, quote: '', convention: '' });
   }
-  const cards = ['turn', 'waiting', 'done'].map((group, i) => ({ owner: 'acme', repo: 'widgets', pr: 42 + i, title: 'Add the widget cache', own: i === 0, group, headline: '2 pending comments', detail: 'Only you see them', at: '' }));
+  const cards = ['turn', 'waiting', 'done'].map((group, i) => ({ owner: 'acme', repo: 'widgets', pr: 42 + i, title: 'Add the widget cache', own: i === 0, group, headline: '2 pending comments', detail: 'Not submitted yet', at: '' }));
   const pending = findings.slice(0, 3).map((x, i) => ({ finding: x.id, comment_id: 1000 + i, comment_node_id: 'N' + i, path: x.path, line: x.line }));
   return { head: HEAD, findings, cards, pending, part: PART, checks: CHECKS };
 }
@@ -135,10 +140,25 @@ async function launchWith(scheme) {
 
 // ---------- the Claude row, its dialog and the Walkthrough block ----------
 
-async function conversation(scheme, size, none = false) {
+// a saved walkthrough, without which the page has no Walkthrough box
+const SAVED = {
+  head: HEAD, files: [{ path: 'src/track.ts', status: 'changed', lines: [['@', 1, '@@ -1,3 +1,3 @@'], ['+', 2, 'track(tab);']] }], commits: [{ sha: 'c'.repeat(40), title: 'Count tab switches' }],
+  ticket: { state: 'none', title: '', url: '', answer: '', points: [] }, not_read: [],
+  answers: [JSON.stringify({ summary: 'Each tab switch is counted once.', changes: [{ title: 'Tab switches are counted', files: [{ path: 'src/track.ts' }], commits: ['ccccccc'] }], points: [], out_of_scope: [] })]
+};
+
+async function conversation(scheme, size, none = false, saved = null) {
   const ctx = await launchWith(scheme);
   const worker = ctx.serviceWorkers()[0];
   await worker.evaluate(standIn.install, Object.assign(fixture(), { none }));
+  if (saved) {
+    await worker.evaluate((walkthrough) => {
+      const send = chrome.runtime.sendNativeMessage;
+      chrome.runtime.sendNativeMessage = (name, msg, cb) => (msg.op === 'walkthrough_get'
+        ? cb({ v: 2, ok: true, answer_command: 'ok', run: null, walkthrough, stale: false, since: 0 })
+        : send(name, msg, cb));
+    }, saved);
+  }
   const page = await H.open(ctx, PR_URL, H.fixture('walkthrough-conversation.html'));
   await page.setViewportSize(size);
   await page.waitForSelector('[data-prr-row="claude"] .prr-rr-state', { timeout: 10000 });
@@ -151,7 +171,7 @@ async function conversation(scheme, size, none = false) {
 
 for (const [scheme, size] of THEMES) {
   test('Claude row and Walkthrough block: axe and keyboard, ' + label(scheme, size), { skip }, async () => {
-    const s = await conversation(scheme, size);
+    const s = await conversation(scheme, size, false, SAVED);
     try {
       const { page } = s;
       assert.equal(await page.locator('[data-prr-row="claude"] [role=status]').count(), 1, 'live region on the row');
@@ -207,12 +227,12 @@ function checksHost(profile) {
 
 for (const [scheme, size] of THEMES) {
   test('Checks entry and pane: axe and keyboard, ' + label(scheme, size), { skip }, async () => {
-    const pw = require(process.env.PRR_PLAYWRIGHT);
+    const pw = H.playwright;
     const profile = tmp.mk('prr-profile-');
     checksHost(profile);
     const ext = H.copyExtension();
     const ctx = await pw.chromium.launchPersistentContext(profile, {
-      executablePath: String(process.env.PRR_CHROME ?? pw.chromium.executablePath()), headless: false, colorScheme: scheme, viewport: size,
+      executablePath: H.chromePath, headless: false, colorScheme: scheme, viewport: size,
       args: ['--headless=new', '--disable-extensions-except=' + ext, '--load-extension=' + ext]
     });
     try {
@@ -322,6 +342,10 @@ for (const scheme of ['light', 'dark']) {
       const page = await ctx.newPage();
       await page.setViewportSize({ width: 300, height: 160 });
       await page.addInitScript({ content: AXE_SOURCE });
+      // the two buttons show only once the helper has answered
+      await page.addInitScript(() => {
+        chrome.runtime.sendNativeMessage = (name, msg, cb) => cb({ ok: true, v: msg.v, commands: 'ok', tools: { gh: true }, signed_in: true });
+      });
       await page.goto('chrome-extension://' + H.extensionId() + '/popup/popup.html');
       await page.waitForTimeout(300);
       for (const state of ['on', 'off']) {
@@ -331,7 +355,7 @@ for (const scheme of ['light', 'dark']) {
       assert.deepEqual(await names(page, 'body'), [], 'every control has a name');
       const ring = await focusRing(page, 'body');
       assert.deepEqual(ring.problems, [], 'focus rings');
-      assert.equal(ring.checked, 3, 'the switch, Open side panel and Preferences');
+      assert.equal(ring.shown, 3, 'the switch, Open side panel and Preferences');
     } finally { await ctx.close(); }
   });
 }

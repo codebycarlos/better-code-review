@@ -27,7 +27,8 @@ it('a draft waits in an editable box with its proof, and nothing is sent by draf
   await draft(page);
   assert.strictEqual(await box(page).inputValue(), 'It was addressed in bbbbbbb. The guard is in.');
   assert.match(await panel(page).textContent(), /AI agrees with this comment\. Proof: bbbbbbb, src\/a\.ts line 12/);
-  assert.match(await panel(page).textContent(), /Only you see this/);
+  assert.match(await panel(page).textContent(), /Not sent until you press Reply/);
+  assert.doesNotMatch(await panel(page).textContent(), /Only you see this/);
   assert.strictEqual((await sends(page)).length, 0);
 });
 
@@ -172,4 +173,110 @@ it('a draft saved under another comment of the thread moves to the one that wait
   await page.waitForFunction(() => Object.keys(window.fake.drafts).join() !== 'OLDER');
   await box(page).waitFor();
   assert.strictEqual(await box(page).inputValue(), 'From a session.');
+});
+
+it('while a draft is open the buttons under the comment are hidden, and come back when it is closed', {}, async (page) => {
+  await A.arrange(page, 'waiting');
+  const copy = page.getByRole('button', { name: /Copy prompt/ }).first();
+  await copy.waitFor();
+  await draft(page);
+  assert.strictEqual(await copy.isVisible(), false);
+  await panel(page).getByRole('button', { name: 'Dismiss' }).click();
+  await copy.waitFor();
+});
+
+it('Improve with AI rewrites your notes, can be undone, and sends nothing', {}, async (page) => {
+  await A.arrange(page, 'waiting');
+  await draft(page);
+  await box(page).fill('guard in, thanks');
+  await panel(page).getByRole('button', { name: 'Improve with AI' }).click();
+  await started(page, 2);
+  await finish(page, 'job2', { comment: 'The guard is in now. Thanks.' });
+  await panel(page).getByRole('button', { name: 'Undo' }).waitFor();
+  assert.strictEqual(await box(page).inputValue(), 'The guard is in now. Thanks.');
+  await panel(page).getByRole('button', { name: 'Undo' }).click();
+  assert.strictEqual(await box(page).inputValue(), 'guard in, thanks');
+  assert.strictEqual((await sends(page)).length, 0);
+});
+
+it('when the thread changed, the buttons say Draft again with AI and Reply anyway', {}, async (page) => {
+  await A.arrange(page, 'waiting', { send: { ok: true, sent: false, reason: 'changed', message: 'The thread changed since you read it. Nothing was sent.' } });
+  await draft(page);
+  await send(page).click();
+  await panel(page).getByRole('button', { name: 'Reply anyway' }).waitFor();
+  await panel(page).getByRole('button', { name: 'Draft again with AI' }).waitFor();
+  await page.waitForTimeout(400);
+  assert.strictEqual((await sends(page)).length, 1);
+});
+
+const saved = async (page, text) => {
+  await page.evaluate((t) => { window.fake.drafts[window.fake.rows[0].node_id] = { text: t }; self.PRR.block.reset(); self.PRR.loop.schedule(); }, text);
+  await page.waitForFunction((t) => [...document.querySelectorAll('[data-prr-block]')].some((n) => n.shadowRoot.querySelector('[data-kind=draft] textarea')?.value === t), text);
+};
+const readAgain = async (page) => {
+  await page.evaluate(async () => { await self.PRR.block.refresh(); self.PRR.loop.schedule(); });
+  await page.waitForTimeout(1200);
+};
+const sentIs = async (page, text) => {
+  await send(page).click();
+  await page.waitForFunction(() => window.fake.sends.length);
+  assert.deepStrictEqual((await sends(page)).map((s) => s.text), [text]);
+};
+
+for (const [name, answer] of [['failed', 'return { ok: false, state: "host-error" };'], ['is slow', 'await new Promise((r) => setTimeout(r, 4000));']]) {
+  it('an older saved draft never replaces the box when the save ' + name, {}, async (page) => {
+    await A.arrange(page, 'waiting');
+    await saved(page, 'Old draft.');
+    await page.evaluate((body) => { const f = chrome.runtime.sendMessage; const Wait = Object.getPrototypeOf(async () => {}).constructor; const act = new Wait('m', 'f', 'if (m.op === "reply_draft_save") { ' + body + ' } return f(m);'); chrome.runtime.sendMessage = (m) => act(m, f); }, answer);
+    await box(page).fill('My own words.');
+    await page.waitForTimeout(800);
+    await readAgain(page);
+    assert.strictEqual(await box(page).inputValue(), 'My own words.');
+    await sentIs(page, 'My own words.');
+  });
+}
+
+it('what is sent is read from the box itself', {}, async (page) => {
+  await A.arrange(page, 'waiting');
+  await saved(page, 'Old draft.');
+  await box(page).evaluate((n) => { n.value = 'What the box shows.'; });
+  await sentIs(page, 'What the box shows.');
+});
+
+it('an emptied box stays empty, even when saving that fails', {}, async (page) => {
+  await A.arrange(page, 'waiting');
+  await saved(page, 'Old draft.');
+  await page.evaluate(() => { const f = chrome.runtime.sendMessage; chrome.runtime.sendMessage = async (m) => (m.op === 'reply_draft_save' ? { ok: false, state: 'host-error' } : f(m)); });
+  await box(page).fill('');
+  await page.waitForTimeout(800);
+  await readAgain(page);
+  assert.strictEqual(await box(page).inputValue(), '');
+  assert.strictEqual((await sends(page)).length, 0);
+});
+
+it('Draft again keeps what you typed, also while the AI runs, and offers Undo', {}, async (page) => {
+  await A.arrange(page, 'waiting');
+  await saved(page, 'Old draft.');
+  await box(page).fill('My own words.');
+  await page.waitForTimeout(800);
+  await page.locator('[data-kind=draft] [data-at=again]').first().click();
+  await started(page);
+  await box(page).fill('My own words, and more.');
+  await finish(page, 'job1', { view: 'agrees', reply: 'AI words.', proof: [], why: 'x', note: '' });
+  await panel(page).getByRole('button', { name: 'Undo' }).click();
+  assert.strictEqual(await box(page).inputValue(), 'My own words, and more.');
+});
+
+it('edits to an AI suggestion are kept over a visit to the list', {}, async (page) => {
+  await A.menu(page, 'improve');
+  await page.locator('[data-at=instruction-go]').first().click();
+  await started(page);
+  await finish(page, 'job1', { comment: A.SUGGESTION, reason: 'x', why: 'x' });
+  await page.locator('[data-at=suggestion]').fill('AI words, much edited by me');
+  const back = page.url();
+  for (const [where, wait] of [['/acme/widgets/pulls', 1000], [back, 3000]]) {
+    await page.evaluate((to) => { history.pushState({}, '', to); self.PRR.loop.schedule(); }, where);
+    await page.waitForTimeout(wait);
+  }
+  assert.strictEqual(await page.locator('[data-at=suggestion]').inputValue(), 'AI words, much edited by me');
 });

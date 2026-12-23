@@ -1,11 +1,12 @@
 // Puts the actions of a finding in GitHub's own three-dot menu of its pending comment, so the comment gets no buttons of its own.
-// React page and the Comments side panel: the menu is a Primer ActionMenu, drawn in #__primerPortalRoot__ only while it is open,
+// React page: the menu is a Primer ActionMenu, drawn in #__primerPortalRoot__ only while it is open,
 //   ul[role=menu][aria-labelledby=<the three-dot button's id>] > li[role=menuitem]. Each item here is a copy of one of GitHub's
 //   own items, made again every time the menu opens, so it takes GitHub's look whatever its class names are that day.
 // Classic markup (the Conversation tab, the old Files page): details > summary + details-menu[role=menu]. The menu holds an
 //   include-fragment until it is first opened, so the items go in when it opens and again when GitHub's own items arrive.
 // A copy has none of React's handlers, so each item listens for itself: a real click, and Enter or Space. Arrow keys are left
 // to GitHub. When the menu cannot take the items, the page says so (data-prr-state "menu-miss") and the menu gets one disabled line.
+// The Comments side panel gets no items: its comments carry no id to match a finding by.
 (function (PRR) {
   'use strict';
   if (PRR.menu) return;

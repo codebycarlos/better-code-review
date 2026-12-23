@@ -78,7 +78,13 @@
   function focusOn(node, kind, name) {
     const at = held.get(node);
     const target = at && at.body && at.body.querySelector('[data-kind="' + kind + '"] [data-at="' + name + '"]');
-    if (target) target.focus();
+    if (target) target.focus({ preventScroll: true });
+  }
+  function reveal(node, kind, name) {
+    focusOn(node, kind, name);
+    const at = held.get(node);
+    const box = at && at.body && at.body.querySelector('[data-kind="' + kind + '"]');
+    if (box) box.scrollIntoView({ block: 'nearest' });
   }
   const say = (node, words) => { const at = held.get(node); if (at && at.said) at.said.say(words); };
   async function copy(node, text) {
@@ -96,7 +102,7 @@
     const detail = String(reply.detail || '');
     if (reply.code === 'timeout') return { tone: 'error', text: WORDS.timeout, button: retry };
     if (reply.code === 'empty' || reply.code === 'too-long') return { tone: 'error', text: WORDS.unusable, button: retry };
-    if (/log(ged)? ?in|sign(ed)? ?in|authenticat|credential|api key/i.test(detail)) return { tone: 'error', text: WORDS.login };
+    if (/log(ged)? ?in|sign(ed)? ?in|authenticat|credential|api key/i.test(detail)) return { tone: 'error', text: WORDS.login, button: retry };
     if (/limit|quota|credit/i.test(detail)) return { tone: 'warning', text: WORDS.plan, button: retry };
     return { tone: 'error', text: WORDS.failed, button: retry };
   }
@@ -129,7 +135,6 @@
       cancel: () => cancel(node),
       update: () => update(node),
       undo: () => undo(node),
-      dismiss: () => dismiss(node),
       close: () => dismiss(node),
       copy: (text) => copy(node, text != null ? text : state.text),
       useFresh: () => { Object.assign(state, { text: state.fresh, original: state.fresh, based: state.freshBased, fresh: null }); draw(node); focusOn(node, 'improve', 'suggestion'); }
@@ -275,7 +280,15 @@
     const at = entry(node);
     if (!at.improve || at.improve.updated) at.improve = blank();
     draw(node);
-    focusOn(node, 'improve', at.improve.text != null ? 'suggestion' : 'instruction');
+    reveal(node, 'improve', at.improve.text != null ? 'suggestion' : 'instruction');
+  };
+  // `p` is a comment the page shows, as PRR.block.onPage() lists them, or its row or node id
+  P.open = function (p, kind) {
+    const hit = p && p.container ? PRR.block.hit(p.container) : null;
+    const node = hit ? hit.row.node_id : p && (p.node_id || p);
+    if (typeof node !== 'string' || !rowOf(node)) return;
+    if (kind === 'ask' && P.flags().ask) P.openAsk(node);
+    else if (kind === 'improve' && P.flags().improve) P.openImprove(node);
   };
 
   // ---- Ask AI -------------------------------------------------------------------------------------------------------------------
@@ -365,10 +378,10 @@
 
   P.openAsk = async function (node) {
     const at = entry(node);
-    if (at.ask) { focusOn(node, 'ask', 'question'); return; }
+    if (at.ask) { reveal(node, 'ask', 'question'); return; }
     const state = (at.ask = unasked());
     draw(node);
-    focusOn(node, 'ask', 'question');
+    reveal(node, 'ask', 'question');
     const found = await client().find('ask', node);
     if (!found || !live(node, 'ask', state) || state.running) return;
     if (found.job_state === 'done') answered(node, state, found);

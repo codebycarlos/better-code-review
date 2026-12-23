@@ -1,4 +1,5 @@
 import dagre from '../extension/vendor/dagre/dagre.min.js?raw';
+import '../extension/ui/markdown.js';
 import '../extension/ui/walkthrough-picture.js';
 import '../extension/ui/walkthrough.js';
 import { screen } from './page.js';
@@ -15,7 +16,7 @@ const total = {
   ]
 };
 const view = {
-  head: 'c'.repeat(40),
+  head: '8d31b6a'.padEnd(40, '0'),
   summary: 'The cart total no longer fails when an item has left the shop, and orders over 50 get a discount.',
   ticket: {
     state: 'read', title: 'Totals survive removed items', url: 'https://tickets.example.com/7', answer: '',
@@ -52,7 +53,6 @@ function story(state) {
 
 export default { title: '10/Walkthrough' };
 
-export const Start = { render: story({ phase: 'start' }) };
 export const Waiting = { render: story({ phase: 'waiting' }) };
 export const Failed = { render: story({ phase: 'failed', message: 'The AI command did not finish.' }) };
 export const Finished = { render: story({ phase: 'done', view }) };

@@ -1,11 +1,11 @@
 {
  "schema": 3,
- "review_key": "vitejs/vite#18185@000000000000",
+ "review_key": "acme/parcels#128@000000000000",
  "meta": {
-  "owner": "vitejs",
-  "repo": "vite",
-  "pr": 18185,
-  "title": "refactor: replace `parse` with `splitFileAndPostfix`",
+  "owner": "acme",
+  "repo": "parcels",
+  "pr": 128,
+  "title": "refactor: replace `scan` with `splitNameAndTail`",
   "head_sha": "0000000000000000000000000000000000000000"
  },
  "verdict": {
@@ -20,9 +20,9 @@
    "rank": 1,
    "tier": "fix",
    "severity": "Medium",
-   "headline": "`splitFileAndPostfix` result is not checked",
-   "summary": "`splitFileAndPostfix` result is not checked",
-   "path": "packages/vite/src/node/plugins/asset.ts",
+   "headline": "`splitNameAndTail` result is not checked",
+   "summary": "`splitNameAndTail` result is not checked",
+   "path": "packages/core/src/node/plugins/label.ts",
    "line": 30,
    "convention": "Name the function after what it returns",
    "rule_title": "Names say what a value is",
@@ -35,7 +35,7 @@
    "severity": "Low",
    "headline": "This import block could be one line",
    "summary": "This import block could be one line",
-   "path": "packages/vite/src/node/plugins/asset.ts",
+   "path": "packages/core/src/node/plugins/label.ts",
    "line": 4,
    "convention": "Keep imports sorted",
    "rule_title": "Names say what a value is",
@@ -46,7 +46,7 @@
   {
    "id": "c-f1",
    "finding": "f1",
-   "path": "packages/vite/src/node/plugins/asset.ts",
+   "path": "packages/core/src/node/plugins/label.ts",
    "line": 30,
    "side": "RIGHT",
    "body": "Check the result before using it.\n\nA `null` here would throw two lines down.",
@@ -57,7 +57,7 @@
   {
    "id": "c-f2",
    "finding": "f2",
-   "path": "packages/vite/src/node/plugins/asset.ts",
+   "path": "packages/core/src/node/plugins/label.ts",
    "line": 4,
    "side": "RIGHT",
    "body": "The four lines can be one import.",

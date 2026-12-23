@@ -48,6 +48,7 @@ function installStub(fx) {
   };
 }
 
+const L = require('./layout');
 const REVIEW = { id: 'rev-1', head_sha: HEAD, created_at: '2026-12-20T10:00:00Z', findings: 2, matches_head: true, decision: 'Request changes', rules: 41 };
 const base = () => ({
   status: { running: null, last: null, review: null, preset: 'standard', estimate: { percent: null }, limits: { running: 0, max: 3 } },
@@ -73,6 +74,15 @@ async function session(scheme, shape, options) {
   return { ctx, worker, page, calls, all, set, poke };
 }
 
+const DIRECT = ROW + ' .prr-rr-btn';
+const MENU = ROW + ' .prr-rr-menu button.prr-button';
+const direct = (s) => s.page.locator(DIRECT).allInnerTexts();
+const items = (s) => s.page.locator(ROW + ' .prr-menu-label').allTextContents();
+const linkTexts = (s) => s.page.locator(ROW + ' a.prr-rr-link').allInnerTexts();
+async function choose(s, label) {
+  await s.page.locator(MENU).click();
+  await s.page.locator(ROW + ' [role=menuitem]', { hasText: label }).click();
+}
 const until = (page, check) => page.waitForFunction(check, null, { timeout: 10000 });
 const stateText = (s) => s.page.locator(ROW + ' .prr-rr-state').innerText();
 const stateKey = (s) => s.page.locator(ROW).getAttribute('data-prr-state');
@@ -108,7 +118,7 @@ test('the row is added under Reviewers like GitHub draws one: icon, name, state,
     assert.equal(await stateText(s), 'Not reviewed');
     const button = s.page.locator(ROW + ' button');
     assert.equal(await button.count(), 1);
-    assert.equal(await button.innerText(), 'Review');
+    assert.equal(await button.innerText(), 'Run AI review');
     assert.equal(await button.getAttribute('aria-label'), 'Run an AI review of this pull request');
     assert.equal(await s.page.locator(ROW + ' [role=status]').count(), 1, 'a polite live region announces the state');
     const ops = (await s.all()).map((c) => c.op);
@@ -201,7 +211,7 @@ test('a start the helper refuses is said in plain words and the row stays as it 
     await s.page.waitForSelector(ROW + ' [role=alert]');
     assert.equal(await s.page.locator(ROW + ' [role=alert]').innerText(), 'Three reviews are already running. Wait for one to finish.');
     assert.equal(await stateKey(s), 'not-reviewed');
-    assert.equal(await s.page.locator(ROW + ' button').innerText(), 'Review');
+    assert.equal(await s.page.locator(ROW + ' button').innerText(), 'Run AI review');
   } finally { await s.ctx.close(); }
 });
 
@@ -217,36 +227,91 @@ test('the dialog and a refused start use the shared words, and show the helper m
   } finally { await s.ctx.close(); }
 });
 
-test('the row lines up: icon beside the first line, buttons on the text edge, a gap between them that hover keeps', { skip }, async () => {
-  const s = await session('light', (fx) => { fx.status.review = REVIEW; });
+test('one dropdown at the end of the row, level with the name, and no finding is repeated here', { skip }, async () => {
+  const s = await session('light', (fx) => { fx.status.review = REVIEW; fx.total = 2; });
   try {
     const row = s.page.locator(ROW);
-    const read = () => row.evaluate((n) => {
-      const inside = n.shadowRoot ?? n;
-      const box = (el) => el.getBoundingClientRect();
-      const name = box(inside.querySelector('.prr-rr-name'));
-      const icon = box(inside.querySelector('.prr-rr-main').firstElementChild);
-      const buttons = Array.from(inside.querySelectorAll('.prr-rr-controls button'), box);
-      return { top: Math.abs(icon.top - name.top), edge: Math.abs(buttons[0].left - name.left), gap: buttons[1].left - buttons[0].right,
-        places: buttons.map((b) => [b.left, b.top, b.width]) };
-    });
-    await row.locator('.prr-rr-controls button').nth(1).waitFor();
-    const rest = await read();
-    assert.ok(rest.top <= 2, 'icon top ' + rest.top);
-    assert.ok(rest.edge <= 1, 'left edge ' + rest.edge);
-    assert.ok(rest.gap >= 8, 'gap ' + rest.gap);
-    const first = row.locator('.prr-rr-controls button').first();
-    const face = () => first.evaluate((n) => getComputedStyle(n).backgroundColor);
-    const still = await face();
-    await first.hover();
-    const hover = await face();
-    assert.deepEqual((await read()).places, rest.places, 'nothing moves on hover');
-    await s.page.mouse.down();
-    const pressed = await face();
-    await s.page.mouse.move(0, 0);
-    await s.page.mouse.up();
-    assert.equal(new Set([still, hover, pressed]).size, 3, 'rest, hover and pressed differ');
+    await row.locator('a.prr-rr-link').first().waitFor();
+    assert.deepEqual(await direct(s), []);
+    assert.deepEqual(await items(s), ['Run AI review again']);
+    assert.doesNotMatch(await row.textContent(), /findings/i);
+    for (const width of [1280, 400]) {
+      await s.page.setViewportSize({ width, height: 800 });
+      const box = await row.boundingBox();
+      const button = await s.page.locator(MENU).boundingBox();
+      const name = await row.locator('.prr-rr-name').boundingBox();
+      assert.ok(Math.abs(button.x + button.width - box.x - box.width) <= 1, 'right edge level with the row at ' + width);
+      assert.ok(Math.abs(button.y + button.height / 2 - name.y - name.height / 2) <= 1, 'level with the name at ' + width);
+      assert.equal(button.height, 28);
+      await L.apart([row.locator('.prr-rr-name'), s.page.locator(MENU), row.locator('.prr-rr-state'), row.locator('.prr-rr-links')], 0);
+    }
   } finally { await s.ctx.close(); }
+});
+
+test('two buttons leave the name on one line in the sidebar', { skip }, async () => {
+  const s = await session('light', (fx) => { fx.status.last = { state: 'failed', reason: 'No.', started_at: '2026-12-21T00:00:00Z', log_tail: [] }; });
+  try {
+    await s.page.locator(MENU).waitFor();
+    const name = s.page.locator(ROW + ' .prr-rr-name');
+    assert.equal((await name.boundingBox()).height, 20);
+    await L.apart([name, s.page.locator(DIRECT), s.page.locator(MENU)], 0);
+  } finally { await s.ctx.close(); }
+});
+
+test('a poll leaves the open menu open, and focus stays on the link or button it was on', { skip }, async () => {
+  const s = await session('light', (fx) => { fx.status.review = REVIEW; fx.total = 2; });
+  try {
+    await s.page.locator(ROW + ' a.prr-rr-link').nth(1).waitFor();
+    await s.page.locator(MENU).click();
+    await s.set({ review: Object.assign({}, REVIEW, { message: 'A new line.' }) });
+    await s.poke();
+    await until(s.page, () => /A new line/.test(document.querySelector('[data-prr-row="claude"]').textContent));
+    assert.equal(await s.page.locator(ROW + ' [role=menuitem]').isVisible(), true, 'still open');
+    await s.page.keyboard.press('Escape');
+    await s.page.locator(ROW + ' a.prr-rr-link', { hasText: 'Checked' }).focus();
+    await s.worker.evaluate(() => { self.__fx.total = 5; });
+    await s.page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await s.set({ review: Object.assign({}, REVIEW, { message: 'Another.' }) });
+    await s.page.waitForTimeout(2200);
+    await s.poke();
+    await until(s.page, () => /Another/.test(document.querySelector('[data-prr-row="claude"]').textContent));
+    assert.equal(await s.page.evaluate(() => document.activeElement.getAttribute('href')), '/acme/widgets/pull/42/checks');
+  } finally { await s.ctx.close(); }
+});
+
+test('no AI reviewer set up: the row says why and opens Preferences', { skip }, async () => {
+  const s = await session('light', (fx) => { fx.status.commands = 'none'; });
+  try {
+    assert.equal(await stateText(s), 'Not reviewed');
+    assert.equal((await lines(s))[0], 'No AI reviewer is set up');
+    assert.deepEqual([await direct(s), await items(s)], [[], ['Open Preferences']]);
+  } finally { await s.ctx.close(); }
+});
+
+test('every state has its own direct button, menu items and links', () => {
+  const sandbox = {};
+  require('node:vm').runInNewContext(fs.readFileSync(path.join(__dirname, '../../extension/ui/reviewer-state.js'), 'utf8'), { self: sandbox });
+  const see = (status, more) => {
+    const v = sandbox.PRRUI.reviewerState.compute(Object.assign({ status: Object.assign({ ok: true }, status), head: HEAD, pr: { owner: 'acme', repo: 'widgets', pr: '42' }, pending: { count: 2 } }, more));
+    return JSON.parse(JSON.stringify([v.direct.map((d) => d.label), v.menu.map((m) => m.label), v.links.map((l) => l.text.split(' ')[0])]));
+  };
+  const old = Object.assign({}, REVIEW, { head_sha: OLD_HEAD, matches_head: false });
+  const some = { added: 8, skipped: 0, failed: 6, total: 14 };
+  const ended = (state, extra) => ({ last: Object.assign({ state, started_at: '2026-12-21T00:00:00Z' }, extra) });
+  const links = ['2', 'Checked'];
+  const again = 'Run AI review again';
+  const lost = 'Copy comments not added';
+  assert.deepEqual(see({}), [['Run AI review'], [], []]);
+  assert.deepEqual(see({ review: REVIEW, running: { stage: 'x', can_stop: true } }), [['Stop'], [], links]);
+  assert.deepEqual(see({ review: REVIEW }, { started: true }), [[], [], links]);
+  assert.deepEqual(see({ review: REVIEW }), [[], [again], links]);
+  assert.deepEqual(see({ review: REVIEW, comments: some }), [[], [again, lost], links]);
+  assert.deepEqual(see({ review: old }), [[], [again], ['See'].concat(links)]);
+  assert.deepEqual(see({ review: old, comments: some }, { newCommits: { count: 2 } }), [[], ['Review new commits with AI', again, lost], ['See'].concat(links)]);
+  assert.deepEqual(see(Object.assign({ review: REVIEW }, ended('failed'))), [['Try again'], ['Copy details'], links]);
+  for (const state of ['stopped', 'cancelled', 'unreadable']) assert.deepEqual(see(ended(state)), [['Try again'], [], []], state);
+  assert.deepEqual(see(ended('no_review', { answer: 'No.' })), [['Try again'], ['Read the answer', 'Edit prompt'], []]);
+  assert.deepEqual(see({ commands: 'none', review: REVIEW }), [[], ['Open Preferences'], links]);
 });
 
 test('while a review runs it asks the helper every 5 seconds, and far less with nothing running', { skip }, async () => {
@@ -273,8 +338,19 @@ test('Stop stops the review and the row says it was cancelled', { skip }, async 
     await s.page.locator(ROW + ' button').click();
     await until(s.page, () => document.querySelector('[data-prr-row="claude"]').dataset.prrState === 'cancelled');
     assert.equal(await stateText(s), 'Review cancelled');
-    assert.equal(await s.page.locator(ROW + ' button').innerText(), 'Review');
+    assert.equal(await s.page.locator(ROW + ' button').innerText(), 'Try again');
     assert.equal((await s.calls('cancel_review')).length, 1);
+  } finally { await s.ctx.close(); }
+});
+
+test('the focus on Stop goes to the button that takes its place', { skip }, async () => {
+  const s = await session('light', (fx) => { fx.status.running = { stage: 'checking the findings', stage_key: 'checking', done: null, of: null, started_at: '', can_stop: true, elapsed_seconds: 10 }; });
+  try {
+    await s.page.locator(ROW + ' button').focus();
+    await s.page.keyboard.press('Enter');
+    await until(s.page, () => document.querySelector('[data-prr-row="claude"]').dataset.prrState === 'cancelled');
+    const focused = await s.page.evaluate(() => { let at = document.activeElement; while (at.shadowRoot && at.shadowRoot.activeElement) at = at.shadowRoot.activeElement; return at.textContent.trim(); });
+    assert.equal(focused, 'Try again');
   } finally { await s.ctx.close(); }
 });
 
@@ -287,10 +363,10 @@ test('a failed review shows the reason, Try again opens the same confirmation, C
     assert.match(await s.page.locator(ROW + ' .prr-rr-line').first().innerText(), /^the session exited with code 1 <img/);
     assert.equal(await s.page.locator(ROW + ' img').count(), 1, 'only the avatar is an image');
     assert.equal(await s.page.evaluate(() => window.__pwned), undefined);
-    assert.deepEqual(await s.page.locator(ROW + ' button').allInnerTexts(), ['Try again', 'Copy details']);
+    assert.deepEqual([await direct(s), await items(s)], [['Try again'], ['Copy details']]);
     await shoot(s, 'failed', 'light');
     await shoot(s, 'failed', 'dark');
-    await s.page.locator(ROW + ' button[data-prr-action="copy"]').click();
+    await choose(s, 'Copy details');
     await s.page.waitForTimeout(200);
     const copied = await s.page.evaluate(() => navigator.clipboard.readText()).catch(() => null);
     if (copied !== null) assert.match(copied, /^The review failed\n.*\nline one\nline two$/s);
@@ -300,7 +376,7 @@ test('a failed review shows the reason, Try again opens the same confirmation, C
   } finally { await s.ctx.close(); }
 });
 
-test('a finished review shows the verdict pill, its two links and a small Re-review button', { skip }, async () => {
+test('a finished review shows the verdict pill, its two links and Run AI review again in the menu', { skip }, async () => {
   const s = await session('light', (fx) => { fx.status.review = REVIEW; fx.total = 2; });
   try {
     await until(s.page, () => document.querySelector('[data-prr-row="claude"] a.prr-rr-link'));
@@ -310,12 +386,9 @@ test('a finished review shows the verdict pill, its two links and a small Re-rev
     assert.deepEqual(await links.allInnerTexts(), ['2 pending comments', 'Checked 41 conventions']);
     assert.equal(await links.first().getAttribute('href'), '/acme/widgets/pull/42/files');
     assert.equal(await links.nth(1).getAttribute('href'), '/acme/widgets/pull/42/checks');
-    const again = s.page.locator(ROW + ' button[data-prr-action=rereview]');
-    assert.equal(await again.getAttribute('aria-label'), 'Re-review this pull request with AI');
-    assert.equal(await again.locator('svg path').count(), 1, 'the drawn refresh icon');
     await shoot(s, 'reviewed', 'light');
     await shoot(s, 'reviewed', 'dark');
-    await again.click();
+    await choose(s, 'Run AI review again');
     await s.page.waitForSelector('[data-prr-confirm="open"]', { state: 'attached' });
     assert.match(await dialogText(s), /Nothing has changed since the last review\./);
   } finally { await s.ctx.close(); }
@@ -332,12 +405,12 @@ test('the other verdicts use GitHub words and pill colours', { skip }, async () 
   }
 });
 
-test('new commits since the review: Re-review as a text button, the links stay', { skip }, async () => {
+test('new commits since the review: the links stay', { skip }, async () => {
   const s = await session('light', (fx) => { fx.status.review = Object.assign({}, REVIEW, { head_sha: OLD_HEAD, matches_head: false }); fx.total = 2; });
   try {
     await until(s.page, () => document.querySelector('[data-prr-row="claude"]').dataset.prrState === 'new-commits');
     assert.equal(await stateText(s), 'New commits since the review');
-    assert.deepEqual(await buttons(s), ['Read findings', 'Re-review']);
+    assert.deepEqual([await direct(s), await items(s)], [[], ['Run AI review again']]);
     assert.deepEqual(await s.page.locator(ROW + ' a.prr-rr-link').allInnerTexts(), ['See what changed', '2 pending comments', 'Checked 41 conventions']);
     assert.equal(await s.page.locator(ROW + ' a.prr-rr-link').first().getAttribute('href'), '/acme/widgets/compare/' + OLD_HEAD + '...' + HEAD);
     await shoot(s, 'new-commits', 'light');
@@ -346,27 +419,36 @@ test('new commits since the review: Re-review as a text button, the links stay',
 
 const said = (state, reason, added, skipped, failed, total) => ({ state, reason, added, skipped, failed, total });
 const lines = (s) => s.page.locator(ROW + ' .prr-rr-line').allInnerTexts();
-const buttons = (s) => s.page.locator(ROW + ' button').allInnerTexts();
 
 // what the helper says about adding, the state line, the grey lines, the pull request's state
 const AT = 'Reviewed at ' + HEAD.slice(0, 7);
 const RESULTS = [
   ['refused', said('partial', 'GitHub refused these comments', 8, 0, 6, 14), '8 of 14 comments were added', 'GitHub refused these comments'],
-  ['why-as-written', said('partial', '**Merged**, so nothing was added', 0, 0, 1, 1), '0 of 1 comment was added', '**Merged**, so nothing was added', 'MERGED'],
   ['all-there', said('done', null, 0, 9, 0, 0), AT + ': Changes requested', '']
 ];
 
-test('a finished review with failed comments counts them and shows the why as written', { skip }, async () => {
-  for (const [name, comments, text, grey, prState] of RESULTS.slice(0, 2)) {
-    const s = await session('light', (fx) => { fx.status.review = REVIEW; fx.status.comments = comments; fx.info.state = prState ?? 'OPEN'; });
-    try {
-      await until(s.page, () => document.querySelector('[data-prr-row="claude"]').dataset.prrState === 'result');
-      assert.equal(await stateText(s), text, name);
-      assert.ok((await lines(s)).includes(grey), name);
-      assert.deepEqual(await buttons(s), ['Read findings'], name);
-      await shoot(s, 'result-' + name, 'light');
-    } finally { await s.ctx.close(); }
-  }
+test('refused comments are counted, and their place and full text can be copied', { skip }, async () => {
+  const [name, comments, text, grey] = RESULTS[0];
+  const s = await session('light', (fx) => {
+    fx.status.review = REVIEW;
+    fx.status.comments = comments;
+    fx.findings = [{ id: 'f1', path: 'a.ts', line: 1, body: 'Added one.' }, { id: 'f2', path: 'b.ts', line: 2, body: 'Refused one.\n\n<!-- pr-review:1 -->', not_added: true }];
+  });
+  try {
+    await until(s.page, () => document.querySelector('[data-prr-row="claude"]').dataset.prrState === 'result');
+    assert.equal(await stateText(s), text, name);
+    assert.ok((await lines(s)).includes(grey), name);
+    assert.deepEqual(await items(s), ['Run AI review again', 'Copy comments not added']);
+    await choose(s, 'Copy comments not added');
+    await until(s.page, () => /Copied 1 comment/.test(document.querySelector('[data-prr-row="claude"]').textContent));
+    assert.equal(await s.page.evaluate(() => navigator.clipboard.readText()), 'b.ts:2\nRefused one.');
+    assert.equal(await s.page.locator(ROW + ' [role=status]').textContent(), 'Copied 1 comment', 'said to a screen reader');
+    await shoot(s, 'result-' + name, 'light');
+    await s.set({ review: Object.assign({}, REVIEW, { head_sha: OLD_HEAD, matches_head: false }) });
+    await s.poke();
+    await until(s.page, () => document.querySelector('[data-prr-row="claude"]').dataset.prrState === 'new-commits');
+    assert.equal((await lines(s))[0], text, 'still said after new commits');
+  } finally { await s.ctx.close(); }
 });
 
 test('nothing new to add says so from the skipped count, and no findings says No problems found', { skip }, async () => {
@@ -397,7 +479,7 @@ test('the review message, a stopped run and an unreadable file are drawn as writ
     await until(s.page, () => document.querySelector('[data-prr-row="claude"]').dataset.prrState === 'stopped');
     assert.equal(await stateText(s), 'Stopped');
     assert.deepEqual(await lines(s), ['You closed the reviewer']);
-    assert.deepEqual(await buttons(s), ['Try again', 'Read findings']);
+    assert.deepEqual([await direct(s), await items(s)], [['Try again'], []]);
   } finally { await s.ctx.close(); }
 });
 
@@ -422,22 +504,6 @@ test('the helper says nothing about adding: nothing about it is shown, and the e
     assert.deepEqual(ops.filter((op) => /add|delete/.test(op)), []);
     await shoot(s, 'pending', 'light');
   } finally { await s.ctx.close(); }
-});
-
-test('Read findings shows each finding with its place, without the hidden mark', { skip }, async () => {
-  for (const theme of ['light', 'dark']) {
-    const s = await session(theme, (fx) => { fx.status.review = REVIEW; fx.status.comments = said('partial', null, 1, 0, 1, 2); fx.status.review = Object.assign({}, REVIEW, { head_sha: theme === 'dark' ? OLD_HEAD : HEAD }); });
-    try {
-      await s.page.locator(ROW + ' button[data-prr-action="findings"]').click();
-      await s.page.locator('.prr-rr-findings code').nth(1).waitFor();
-      const text = await s.page.locator(ROW + ' .prr-rr-findings').innerText();
-      assert.match(text, /a\.ts:1\s+First finding\./);
-      assert.doesNotMatch(text, /pr-review/);
-      await shoot(s, 'findings', theme);
-      await s.page.locator(ROW + ' button[data-prr-action="findings"]').click();
-      assert.equal(await s.page.locator('.prr-rr-findings').count(), 0);
-    } finally { await s.ctx.close(); }
-  }
 });
 
 test('comments that cannot be read say so with Try again, which reads them without the cache', { skip }, async () => {
@@ -479,16 +545,16 @@ test('no line at zero, and tab focus and a change in the page\'s pending comment
 
 test('merged, closed and the reviewer\'s own pull request are allowed and labelled', { skip }, async () => {
   const cases = [
-    [{ state: 'MERGED' }, ['This pull request is merged. A review is still allowed.'], /This pull request is merged\. The AI review will not add comments\. You can read its findings here\./],
-    [{ state: 'CLOSED' }, ['This pull request is closed. A review is still allowed.'], /This pull request is closed\. The AI review will not add comments\./],
-    [{ own: true, author: 'secretperson' }, ['This is your pull request.'], /This is your pull request\. GitHub lets you submit only as Comment\./]
+    [{ state: 'MERGED' }, ['Merged, so an AI review adds no comments'], /This pull request is merged\. The AI review adds no comments\. The Checks tab shows what it checked\./],
+    [{ state: 'CLOSED' }, ['Closed, so an AI review adds no comments'], /This pull request is closed\. The AI review adds no comments\./],
+    [{ own: true, author: 'secretperson' }, ['This is your pull request'], /This is your pull request\. GitHub lets you submit only as Comment\./]
   ];
   for (const [info, notes, dialog] of cases) {
     const s = await session('light', (fx) => { Object.assign(fx.info, info); });
     try {
       await until(s.page, () => document.querySelectorAll('[data-prr-row="claude"] .prr-rr-line').length > 0);
       assert.deepEqual(await s.page.locator(ROW + ' .prr-rr-line').allInnerTexts(), notes);
-      assert.equal(await s.page.locator(ROW + ' button').innerText(), 'Review', 'the same control');
+      assert.equal(await s.page.locator(ROW + ' button').innerText(), 'Run AI review', 'the same control');
       if (info.state === 'MERGED') { await shoot(s, 'merged', 'light'); await shoot(s, 'merged', 'dark'); }
       await openDialog(s);
       assert.match(await dialogText(s), dialog);
@@ -574,7 +640,7 @@ test('a failed review shows the headline and grey line it was given, with Try ag
   } finally { await s.ctx.close(); }
 });
 
-test('a partial review says which check did not run and offers Read findings', { skip }, async () => {
+test('a partial review says which check did not run', { skip }, async () => {
   const s = await session('light', (fx) => {
     fx.status.review = REVIEW;
     fx.status.comments = { state: 'done', reason: null, added: 2, skipped: 0, failed: 0, total: 2 };
@@ -583,6 +649,34 @@ test('a partial review says which check did not run and offers Read findings', {
   try {
     assert.equal(await stateText(s), 'Reviewed, but Security did not run');
     assert.match(await s.page.locator(ROW).innerText(), /It took too long/);
-    assert.deepEqual(await s.page.locator(ROW + ' button').allInnerTexts(), ['Read findings', 'Re-review']);
+    assert.deepEqual([await direct(s), await items(s)], [[], ['Run AI review again']]);
   } finally { await s.ctx.close(); }
+});
+
+test('pictures of the row and its menu', { skip: skip || (SHOTS ? false : 'set PRR_SHOTS to take screenshots') }, async () => {
+  const comments = { added: 8, skipped: 0, failed: 6, total: 14 };
+  const cases = [
+    ['new-commits', (fx) => { fx.status.review = Object.assign({}, REVIEW, { head_sha: OLD_HEAD, matches_head: false, rules: 224 }); fx.status.comments = comments; fx.total = 20; }],
+    ['failed', (fx) => { fx.status.last = { state: 'failed', headline: 'Stopped after 45 minutes', reason: 'Nothing was added', started_at: '2026-12-21T00:00:00Z', log_tail: [] }; }],
+    ['none', null]
+  ];
+  for (const theme of ['light', 'dark']) {
+    for (const [name, shape] of cases) {
+      const s = await session(theme, shape, { html: H.fixture('real-conversation.html') });
+      try {
+        await s.page.evaluate((t) => document.documentElement.setAttribute('data-color-mode', t), theme);
+        for (const width of [1280, 400]) {
+          await s.page.setViewportSize({ width, height: 700 });
+          await s.page.waitForTimeout(600);
+          await s.page.locator('.prr-rr-host').scrollIntoViewIfNeeded();
+          const box = await s.page.locator(ROW).boundingBox();
+          const menu = s.page.locator(MENU);
+          const open = await menu.count() ? await menu.click().then(() => true) : false;
+          fs.mkdirSync(SHOTS, { recursive: true });
+          await s.page.screenshot({ path: path.join(SHOTS, name + '-' + theme + '-' + width + '.png'), clip: { x: Math.max(0, box.x - 16), y: Math.max(0, box.y - 16), width: Math.min(box.width + 32, width - Math.max(0, box.x - 16)), height: box.height + 130 } });
+          if (open) await s.page.keyboard.press('Escape');
+        }
+      } finally { await s.ctx.close(); }
+    }
+  }
 });

@@ -7,7 +7,7 @@
 Exit code: 0 when every file is right, 1 when one is wrong, 2 when it was called wrongly.
 A field this version does not know is a warning, not an error. --strict makes it an error.
 
-The extension's helper loads files with read_review(), so this command and the extension always agree.
+The program that shows reviews loads files with read_review(), so this command and that program always agree.
 """
 import json
 import re
@@ -104,6 +104,10 @@ def beyond_schema(review):
         for m, one in items(c, "findings"):
             if isinstance(one, str) and one not in seen:
                 yield ("checks", n, "findings", m), "wrong", "names a finding that is not in this file"
+    for n, c in items(review, "conventions", "list"):
+        for m, one in items(c, "findings"):
+            if isinstance(one, str) and one not in seen:
+                yield ("conventions", "list", n, "findings", m), "wrong", "names a finding that is not in this file"
 
 
 def problems(review):
@@ -141,7 +145,7 @@ def read_review(raw):
 
 
 def shown(review):
-    """(review, left out) from a parsed file, changed in place to the way the extension shows it. Raises Unreadable.
+    """(review, left out) from a parsed file, changed in place to the way it is shown. Raises Unreadable.
 
     Text and lists that are too long are cut. A finding with a mistake is left out, and so is an optional part with one.
     A mistake in a required field makes the whole file unreadable."""

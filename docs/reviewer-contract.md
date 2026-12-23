@@ -28,7 +28,7 @@ Save this as `~/.local/share/ai-pr-review/reviews/acme-app-12-a.json`:
 }
 ```
 
-Open that pull request. Under Reviewers, the AI review row says Reviewed at 4f1c2ab, and Read findings shows the text. Everything else on this page is optional.
+Open that pull request. Under Reviewers, the AI review row says Reviewed at 4f1c2ab, and the Checks tab names the finding. Everything else on this page is optional.
 
 Check a file before you use it:
 
@@ -88,7 +88,7 @@ If one of these fields is missing or wrong, the extension leaves out the whole f
 | Field | Type | Required | What the extension does with it |
 |---|---|---|---|
 | `id` | id | Yes | Connects the finding to its comment. Unique in the file. `_summary` is reserved |
-| `body` | text, up to 65,536 | Yes | Shown in Read findings. It must be exactly the text you added to GitHub, without the hidden mark, with any label or suggestion you put in it. Delete all AI comments compares the two, and keeps a comment when they differ, because then somebody edited it |
+| `body` | text, up to 65,536 | Yes | Copied by Copy comments not added. It must be exactly the text you added to GitHub, without the hidden mark, with any label or suggestion you put in it. Delete all AI comments compares the two, and keeps a comment when they differ, because then somebody edited it |
 | `title` | text, up to 200 | No | One line for lists. Without it, the first line of `body` |
 | `path` | text, up to 1,000 | No | The file, from the top of the repository. Without it, the finding is about the whole pull request |
 | `line` | number from 1 | No | The line, or the last line of several. Needs `path`. Without it, the finding is about the whole file |
@@ -101,7 +101,7 @@ If one of these fields is missing or wrong, the extension leaves out the whole f
 
 Count lines in the file as it is at `head_sha`. For `LEFT`, count them in the file before the pull request, as GitHub does on the left side of the diff. To suggest a change, put a GitHub `suggestion` block in `body`.
 
-A finding with a mistake is left out, and Read findings says how many were. The other findings are still shown.
+A finding with a mistake is left out. The other findings are still used.
 
 ## Progress and the end
 
@@ -158,6 +158,17 @@ Conventions are optional. A review without them is a normal review.
 | `state` | `used`, `none` or `not_loaded` | Yes | `used`: findings were checked against them. `none`: the user has not set any up for this repository. `not_loaded`: they are set up, and the reviewer could not read them |
 | `count` | number from 0 | No | How many were checked |
 | `note` | text, up to 300 | No | One line. For `not_loaded`, say why |
+| `list` | list, up to 1,000 | No | Each convention, shown one per row when the Conventions row on the Checks tab is opened. Without it, only the count shows |
+
+Each entry of `list`:
+
+| Field | Type | Required | What the extension does with it |
+|---|---|---|---|
+| `title` | text, up to 200 | Yes | The convention in a few words |
+| `state` | `followed`, `broken`, `not_applicable` or `tool` | Yes | Shown as Followed, Broken, Does not apply or Checked by a tool (`tool`: a tool checks it, not you). Broken ones come first |
+| `section` | text, up to 100 | No | Groups the rows under this heading |
+| `text` | text, up to 4,000 | No | The explanation, shown when the row is opened. Paragraphs, lists, bold, code and `https` links are drawn |
+| `findings` | list of finding ids | No | The findings a broken convention led to, named on its row |
 
 Never report `none` when reading them failed. `none` is shown as a plain line. `not_loaded` is shown as a problem.
 
@@ -175,7 +186,7 @@ The extension shows this in the Ticket section of its walkthrough. It also gives
 
 ## Rules for every value
 
-- **Text is plain.** Only `body` and `summary` are Markdown, and only GitHub draws it. The extension shows them as text, with code between backticks. HTML is never drawn.
+- **Text is plain.** Only `body`, `summary` and the `text` of a convention in `list` are Markdown. GitHub draws the first two, and the extension draws the third. The extension shows them as text, with code between backticks. HTML is never drawn.
 - **Treat everything as public.** Leave out keys, tokens and paths on your computer.
 - **Too long.** The extension shows only the first part, up to the limit. The check command calls it a mistake.
 - **Unknown field.** Ignored. The check command warns, because it is often a spelling mistake.
@@ -185,7 +196,7 @@ The extension shows this in the Ticket section of its walkthrough. It also gives
 
 ## Adding comments to GitHub
 
-The reviewer adds them, and the extension never does. It never adds a finding, puts a deleted one back, or removes one by itself. A reviewer may also add nothing. Then the findings are only in Read findings.
+The reviewer adds them, and the extension never does. It never adds a finding, puts a deleted one back, or removes one by itself. A reviewer may also add nothing. Then the Checks tab names them by title.
 
 Add comments to the user’s own pending review, so that only they see them. Never submit it.
 
@@ -320,6 +331,6 @@ claude -p --model claude-sonnet-5-6 --effort low --safe-mode --restricted --stri
 
 ## Examples
 
-`format/examples/valid/` has the smallest review, a running one, one with everything and one with no conventions set up. `format/examples/invalid/` has seven common mistakes, and `expected.json` says what the check command prints for each. You may copy them into your own tests.
+`format/examples/valid/` has the smallest review, a running one, one with everything, one with no conventions set up and one with a list of conventions. `format/examples/invalid/` has nine common mistakes, and `expected.json` says what the check command prints for each. You may copy them into your own tests.
 
 What a reviewer checks, how, and with which AI is its own business. The extension does not ask, and there is no field for it.

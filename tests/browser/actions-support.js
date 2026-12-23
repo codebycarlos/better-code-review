@@ -13,13 +13,13 @@ const PLUGIN = path.resolve(EXT, '..');
 const HELPER = path.join(PLUGIN, 'helper', 'host.py');
 const FIXTURES = path.join(PLUGIN, 'tests', 'fixtures', 'extension');
 const STUB_GH = path.join(FIXTURES, '..', 'stub-gh.py');
-const PAGE = fs.readFileSync(path.join(FIXTURES, 'files-changed-vite-18185.html'), 'utf8');
+const PAGE = fs.readFileSync(path.join(FIXTURES, 'files-changed-classic.html'), 'utf8');
 const TEMPLATE = fs.readFileSync(path.join(FIXTURES, 'pending-comment.html'), 'utf8');
-const ASSET = 'packages/vite/src/node/plugins/asset.ts';
-const URL_FILES = 'https://github.com/vitejs/vite/pull/18185/files';
-const URL_CONVERSATION = 'https://github.com/vitejs/vite/pull/18185';
+const ASSET = 'packages/core/src/node/plugins/label.ts';
+const URL_FILES = 'https://github.com/acme/parcels/pull/128/files';
+const URL_CONVERSATION = 'https://github.com/acme/parcels/pull/128';
 const SHOTS = String(process.env.PRR_SHOTS ?? '');
-const MARKER = (finding) => '<!-- pr-review:1 review=vitejs/vite#18185@f91b5d1f83bb finding=' + finding + ' -->';
+const MARKER = (finding) => '<!-- pr-review:1 review=acme/parcels#128@a1b2c3d4e5f6 finding=' + finding + ' -->';
 const SUMMARY = 'Six findings, all small. Fix the unchecked result first.';
 const REASON = 'The result of the call is used on the next line and nothing checks it.';
 
@@ -50,14 +50,14 @@ function reviewsFolder(home, opts) {
   const dir = path.join(home, '.local', 'share', 'ai-pr-review', 'reviews');
   fs.mkdirSync(dir, { recursive: true });
   const read = (run) => JSON.parse(fs.readFileSync(path.join(FIXTURES, 'runs', run, 'report.json'), 'utf8'));
-  const data = read('vite-18185-review');
+  const data = read('parcels-128-review');
   data.verdict.decision = opts.decision;
   data.summary = opts.summary ? { text: opts.summary } : null;
   if (opts.report) opts.report(data);                                  // a spec changes the saved report here
-  const older = read('vite-18185-older');
+  const older = read('parcels-128-older');
   older.review_key += '-older';
-  fs.writeFileSync(path.join(dir, 'vite-18185-older.json'), JSON.stringify(shared(older, '2026-01-01T00:00:00Z')));
-  fs.writeFileSync(path.join(dir, 'vite-18185-review.json'), JSON.stringify(shared(data, '2026-02-01T00:00:00Z')));
+  fs.writeFileSync(path.join(dir, 'parcels-128-older.json'), JSON.stringify(shared(older, '2026-01-01T00:00:00Z')));
+  fs.writeFileSync(path.join(dir, 'parcels-128-review.json'), JSON.stringify(shared(data, '2026-02-01T00:00:00Z')));
   return dir;
 }
 
@@ -65,10 +65,10 @@ function reviewsFolder(home, opts) {
 function editorKit() {
   const root = fs.realpathSync(tmp.mk('prr-editor-'));
   // a clone in the home folder, where the helper looks for one; `root` is the HOME of a browser launched with this kit
-  const checkout = path.join(root, 'Code', 'vite');
+  const checkout = path.join(root, 'Code', 'parcels');
   fs.mkdirSync(path.join(checkout, '.git'), { recursive: true });
   fs.writeFileSync(path.join(checkout, '.git', 'HEAD'), 'ref: refs/heads/main\n');
-  fs.writeFileSync(path.join(checkout, '.git', 'config'), '[remote "origin"]\n\turl = https://github.com/vitejs/vite.git\n');
+  fs.writeFileSync(path.join(checkout, '.git', 'config'), '[remote "origin"]\n\turl = https://github.com/acme/parcels.git\n');
   fs.mkdirSync(path.join(checkout, path.dirname(ASSET)), { recursive: true });
   fs.writeFileSync(path.join(checkout, ASSET), 'export {}\n');
   const bin = path.join(root, 'bin');

@@ -1,6 +1,6 @@
 // What is added to one review comment: the AI review label, the convention box, the buttons under it and the
 // items behind GitHub's three dots. GitHub's own comment is left as it is.
-// data: { kind: 'pending' | 'waiting' | 'posted' | 'quiet', aiReview, convention: { title, text, code }, status,
+// data: { kind: 'pending' | 'waiting' | 'posted' | 'quiet', aiReview, convention: { title, text }, conventionClosed, status,
 //         ownPullRequest, file, editor }. 'quiet' is a resolved comment, one you spoke last on, or a status bot's.
 (function (root) {
   'use strict';
@@ -10,20 +10,56 @@
 
   const label = (data) => (data.aiReview && data.kind !== 'quiet' ? el('span', { class: 'prr-label-ai' }, 'AI review') : null);
 
-  function convention(data, closed) {
+  // two texts that differ only in backticks, case or the closing full stop say the same thing
+  const same = (a, b) => [a, b].map((words) => words.replace(/[`*]/g, '').trim().replace(/[.:;]+$/, '').toLowerCase()).reduce((x, y) => x === y);
+
+  // the explanation without a first line that only repeats the title
+  function explanation(held) {
+    const lines = String(held.text || '').trim().split('\n');
+    if (same(lines[0], held.title)) lines.shift();
+    return lines.join('\n').trim();
+  }
+
+  const SHOWN = 6;
+  // Over six blocks (a list counts each of its items), five show and the rest wait behind a button. Whole blocks are
+  // hidden, so no line is cut in half and no hidden link takes the focus.
+  function shorten(body, text) {
+    const lists = Array.from(text.children).filter((node) => node.matches('ul, ol'));
+    const blocks = Array.from(text.children).flatMap((node) => (lists.includes(node) ? Array.from(node.children) : [node]));
+    if (blocks.length <= SHOWN) return;
+    const rest = blocks.slice(SHOWN - 1);
+    const more = el('button', { type: 'button', class: 'prr-more', 'aria-controls': body.id });
+    const show = (all) => {
+      rest.forEach((node) => { node.hidden = !all; });
+      lists.forEach((list) => { list.hidden = Array.from(list.children).every((item) => item.hidden); });
+      more.setAttribute('aria-expanded', String(all));
+      more.textContent = all ? 'Show less' : 'Show ' + rest.length + ' more';
+    };
+    more.addEventListener('click', () => show(more.getAttribute('aria-expanded') !== 'true'));
+    show(false);
+    body.append(more);
+  }
+
+  // The convention an AI comment is about: its short title, then the explanation when there is one.
+  // data.conventionClosed shuts it, on.conventionToggled(closed) hears each press.
+  function convention(data, on) {
     const held = data.aiReview && data.kind !== 'quiet' ? data.convention : null;
     if (!held) return null;
+    const words = [el('span', { class: 'prr-muted' }, 'Convention'), UI.markdown.inline(el('strong'), held.title)];
+    const text = explanation(held);
+    if (!text) return el('div', { class: 'prr-convention' }, el('div', { class: 'prr-convention-head' }, ...words));
+    const closed = !!data.conventionClosed;
     const bodyId = id('prr-convention');
-    const title = el('strong', {}, held.title);
-    title.style.cssText = 'min-width: 0; overflow-wrap: anywhere';
     const head = el('button', { type: 'button', class: 'prr-convention-head', 'aria-expanded': String(!closed), 'aria-controls': bodyId },
-      icon(closed ? 'closed' : 'open'), el('span', { class: 'prr-muted' }, 'Convention'), title);
-    const body = el('div', { class: 'prr-convention-body', id: bodyId, hidden: closed },
-      el('p', {}, held.text), held.code ? el('pre', {}, el('code', {}, held.code)) : null);
+      icon(closed ? 'closed' : 'open'), ...words);
+    const drawn = UI.markdown(text);
+    const body = el('div', { class: 'prr-convention-body', id: bodyId, hidden: closed }, drawn);
+    shorten(body, drawn);
     head.addEventListener('click', () => {
       body.hidden = !body.hidden;
       head.setAttribute('aria-expanded', String(!body.hidden));
       head.firstChild.replaceWith(icon(body.hidden ? 'closed' : 'open'));
+      if (on && on.conventionToggled) on.conventionToggled(body.hidden);
     });
     return el('div', { class: 'prr-convention' }, head, body);
   }
@@ -36,7 +72,7 @@
     const mine = !!data.posted && data.ownPullRequest && data.aiReview;
     const copy = pending || waiting || mine ? UI.copyPrompt.forComment({ yours: pending || mine, ownPullRequest: data.ownPullRequest, ai: data.aiReview, posted: mine }, on) : null;
     const ask = (label, name, run) => {
-      const button = el('button', { type: 'button', class: 'prr-button', 'data-act': name }, label);
+      const button = el('button', { type: 'button', class: 'prr-button prr-button-small', 'data-act': name }, label);
       button.addEventListener('click', run);
       return button;
     };
@@ -46,15 +82,5 @@
     return { root: el('div', { class: 'prr-footer' }, copy && copy.failed, row), copy, status };
   }
 
-  // Added after GitHub's own items in the three-dot menu.
-  function privateItems(data, on) {
-    const items = [];
-    if (data.improve) items.push({ label: 'Improve with AI', hint: 'Suggests better wording', onSelect: () => on.improve() });
-    if (data.ask) items.push({ label: 'Ask AI about this comment', hint: 'Your comment does not change', onSelect: () => on.ask() });
-    items.push({ label: 'Add private note', onSelect: () => on.note() });
-    if (data.file) items.push({ label: 'Open in ' + (data.editor || 'editor'), onSelect: () => on.openInEditor() });
-    return { title: 'Only you see these', items };
-  }
-
-  UI.commentBlock = { label, convention, footer, privateItems };
+  UI.commentBlock = { label, convention, footer };
 })(self);

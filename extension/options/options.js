@@ -9,6 +9,7 @@
   const $ = (id) => document.getElementById(id);
   const GUIDE = 'https://github.com/codebycarlos/ai-pr-review-extension/blob/main/docs/guides/conventions.md';
   const EXAMPLE = 'https://github.com/owner/repo/pull/123';
+  const SOUNDS_LIMIT = 3000;
   let saved = null;      // the settings as storage holds them
 
   // Asks the helper one thing. Every failure becomes {ok:false, state, detail}.
@@ -42,9 +43,9 @@
   function values() {
     say('value-editor', saved.editor ? 'Open in ' + (SETTINGS.EDITORS[saved.editor] || saved.editor) : 'None set');
     say('value-folder', saved.code_folder || 'Found automatically');
-    say('value-sounds', saved.sounds_like || 'No preference');
+    say('value-sounds', saved.sounds_like || 'For Improve with AI and Draft reply');
     const on = [saved.improve && 'Improve with AI', saved.ask && 'Ask AI', saved.draft_reply && 'Draft reply with AI', saved.check_ai && 'Check with AI', saved.walkthrough && 'Walkthrough', saved.walkthrough && saved.picture && 'Picture'].filter(Boolean);
-    say('value-features', on.length ? 'On: ' + on.join(', ') : 'All off');
+    say('value-features', on.length === 6 ? 'All on' : on.length ? 'On: ' + on.join(', ') : 'All off');
   }
 
   // ---- helper state and what to do when something is missing (each command is exact)
@@ -95,15 +96,17 @@
     say('helper-status', 'Looking for the helper.');
     say('value-helper', 'Looking for the helper');
     const hello = await callHost('hello', {});
-    say('helper-status', hello.ok ? '' : 'The helper is not answering.');
+    const lines = guidance(hello);
+    // the first line is the status, so the box below does not say it again
+    say('helper-status', hello.ok ? '' : lines.shift().text);
     $('helper-status').hidden = hello.ok;
     const box = $('helper-help');
     box.replaceChildren();
-    help(box, guidance(hello));
+    help(box, lines);
     box.hidden = !box.firstChild;
     const version = 'version ' + String(hello.host_version || 'unknown');
     say('value-helper', !hello.ok ? (hello.state === 'host-missing' ? 'Not installed' : 'Not answering') : (box.hidden ? 'Working, ' : 'Needs attention, ') + version);
-    if (!box.hidden) open($('panel-helper').previousElementSibling.querySelector('button'), true);
+    if (!hello.ok || !box.hidden) open($('panel-helper').previousElementSibling.querySelector('button'), true);
     $('setup').hidden = !(hello.ok && hello.commands !== 'ok');
     say('setup-why', hello.commands === 'broken' ? 'The commands file cannot be read, so no AI review can be started.' : 'No AI reviewer is set up, so no AI review can be started.');
     await answerSetup(hello);
@@ -127,10 +130,14 @@
     const reply = await callHost('conventions', {});
     const list = $('conventions');
     list.replaceChildren();
-    if (!reply.ok) { say('value-conventions', 'Not known while the helper is not answering'); return; }
+    if (!reply.ok) { say('value-conventions', 'Not known without the helper'); return; }
     const rows = Array.isArray(reply.repos) ? reply.repos : [];
     say('value-conventions', !rows.length ? 'No AI review yet' : (rows.length > 1 ? rows[0].repo + ': ' : '') + conventionLine(rows[0]));
-    if (!rows.length) list.appendChild(el('li', '', 'Run an AI review to see if your reviewer finds any'));
+    if (!rows.length) {
+      const item = el('li');
+      item.append(el('strong', '', 'No AI review yet'), el('span', 'opt-muted', 'Run an AI review to see if your reviewer finds any'));
+      list.appendChild(item);
+    }
     rows.forEach((row) => {
       const item = el('li');
       item.append(el('strong', '', String(row.repo)), el('span', '', conventionLine(row)));
@@ -148,6 +155,11 @@
     $('prompt').setAttribute('aria-invalid', String(Boolean(problem)));
     say('preview', problem ? '' : SETTINGS.render(text, EXAMPLE));
     $('preview').parentNode.hidden = Boolean(problem);
+  }
+
+  function countSounds() {
+    const length = $('sounds_like').value.length;
+    say('sounds-count', length.toLocaleString('en-GB') + ' of ' + SOUNDS_LIMIT.toLocaleString('en-GB'));
   }
 
   const unsaved = () => Boolean(saved) && ($('prompt').value !== saved.prompt || $('editor').value.trim() !== saved.editor || $('code_folder').value.trim() !== saved.code_folder || $('sounds_like').value.trim() !== saved.sounds_like);
@@ -190,6 +202,8 @@
   async function saveSounds(event) {
     event.preventDefault();
     const text = $('sounds_like').value.trim();
+    // text saved under the older, longer limit can be over it
+    if (text.length > SOUNDS_LIMIT) { say('sounds-saved', 'Too long to save. Shorten it first.', 'danger'); return; }
     await SETTINGS.write({ sounds_like: text });
     saved.sounds_like = text;
     values();
@@ -214,7 +228,9 @@
     });
     $('picture').disabled = !saved.walkthrough;
     drawPrompt();
+    countSounds();
     values();
+    $('sounds_like').addEventListener('input', countSounds);
     document.querySelectorAll('.opt-head').forEach((head) => head.addEventListener('click', () => open(head, head.getAttribute('aria-expanded') !== 'true')));
     $('prompt').addEventListener('input', () => { say('prompt-saved', ''); drawPrompt(); });
     $('insert').addEventListener('click', () => {

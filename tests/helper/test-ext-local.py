@@ -17,7 +17,7 @@ import ext_fixtures  # noqa: E402
 from ops import HostError, local  # noqa: E402
 
 FIXTURE = HERE.parent / "fixtures" / "extension" / "runs"
-REVIEW = "vite-18185-review"
+REVIEW = "parcels-128-review"
 
 
 class Base(unittest.TestCase):
@@ -48,7 +48,7 @@ class Base(unittest.TestCase):
         (folder / "src").mkdir(parents=True)
         (folder / "src" / "a.ts").write_text("x\n")
         env = dict(os.environ, GIT_CONFIG_GLOBAL="/dev/null", GIT_CONFIG_SYSTEM="/dev/null")
-        for args in (["init", "-q", "-b", branch], ["remote", "add", "origin", "git@github.com:vitejs/vite.git"]):
+        for args in (["init", "-q", "-b", branch], ["remote", "add", "origin", "git@github.com:acme/parcels.git"]):
             subprocess.run(["git", "-C", str(folder)] + args, check=True, capture_output=True, env=env)
         return folder
 
@@ -76,7 +76,7 @@ class Editor(Base):
 
     def setUp(self):
         Base.setUp(self)
-        self.folder = self.clone("wrap/vite")
+        self.folder = self.clone("wrap/parcels")
         (self.folder.parent / "secret.txt").write_text("no\n")
 
     def test_a_file_in_the_clone_opens_at_its_line_with_no_shell(self):
@@ -100,10 +100,10 @@ class Editor(Base):
         self.assertEqual(local.open_editor(self.msg(path="src/a.ts", code_folder="~/Projects")), {"opened": "src/a.ts"})
 
     def test_no_local_clone_says_which_clone_is_missing(self):
-        self.edit(lambda d: d.update(pr="https://github.com/vitejs/other/pull/1"))
+        self.edit(lambda d: d.update(pr="https://github.com/acme/other/pull/1"))
         with self.assertRaises(HostError) as got:
             local.open_editor(self.msg(path="src/a.ts"))
-        self.assertEqual((got.exception.state, got.exception.detail), ("no-checkout", "No local clone of vitejs/other was found on this computer."))
+        self.assertEqual((got.exception.state, got.exception.detail), ("no-checkout", "No local clone of acme/other was found on this computer."))
         self.assertFalse(self.log.exists())
 
     def test_an_editor_with_arguments_or_a_path_is_refused(self):

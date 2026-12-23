@@ -17,7 +17,7 @@ The version lives in `lib/protocol.js` (`version`), `helper/ops/__init__.py` (`P
 
 - The helper chooses the review to show. The page's commit goes to `list_reviews` as `head`, and the reply names the review in `pick`. `review.load` passes that name on as `review_id`.
 - A saved review is in the shared format (`format/review.schema.json`), and a finding and the review header carry only the fields below.
-- `get_part` has one part, `tab`, for the Checks tab.
+- `get_part` has two parts, `tab` and `conventions`, for the Checks tab.
 - The extension never adds, restores or removes a comment by itself.
 
 ## Replies
@@ -56,8 +56,8 @@ Sent with `chrome.runtime.sendMessage`. The service worker ignores any sender th
 
 | `type` | Request | Reply |
 |---|---|---|
-| `review.load` | `owner`, `repo`, `pr` (strings), `head` (the 40-character sha on the page, or `""`), optional `fresh: true` (skip the 20-second keep and read GitHub now; the page sends it on every load), optional `keys[]` (the review keys the page read from its pending comments' markers, at most 20) and `unmarked` (`true` when a pending comment on the page shows no marker) | `review_id` (the review file the helper chose), `review` (see [The review header](#the-review-header)), `verdict {decision, counts}`, `findings[]`, `left_out` (how many findings of the review file have a mistake and so are not in `findings`), `coverage[]` (from the review's first `get_review` page, absent for a review that holds none), `stale`, `pending_unavailable`, and `older[]` when an earlier review was loaded (see [Earlier reviews](#earlier-reviews)) |
-| `review.part` | `review_id`, `part` (`tab`), `offset` (from 0). Sent by the Checks entry | The helper's reply to `get_part`, unchanged. The worker sets `caller` from the sender |
+| `review.load` | `owner`, `repo`, `pr` (strings), `head` (the 40-character sha on the page, or `""`), optional `fresh: true` (skip the 20-second keep and read GitHub now; the page sends it on every load), optional `keys[]` (the review keys the page read from its pending comments' markers, at most 20) | `review_id` (the review file the helper chose), `review` (see [The review header](#the-review-header)), `verdict {decision, counts}`, `findings[]`, `left_out` (how many findings of the review file have a mistake and so are not in `findings`), `coverage[]` (from the review's first `get_review` page, absent for a review that holds none), `stale`, `pending_unavailable`, and `older[]` when an earlier review was loaded (see [Earlier reviews](#earlier-reviews)) |
+| `review.part` | `review_id`, `part` (`tab` or `conventions`), `offset` (from 0). Sent by the Checks entry | The helper's reply to `get_part`, unchanged. The worker sets `caller` from the sender |
 | `content.op` | `op` (`open_editor`), `fields`. Sent by the comment block under a comment, after a click | The helper's reply to that request, unchanged. Any other `op` gets `bad-op`. The worker sets `caller` from the sender |
 | `row.op` | `op` (one of `start_review`, `cancel_review`, `review_status`, `github_info`, `get_review`, `pending_comments`, `pr_checks`, `pr_comments`, `comment_save`, `delete_ai`, `comment_update`, `ai_start`, `ai_result`, `ai_cancel`, `reply_send`, `reply_drafts`, `reply_draft_save`, `reply_facts`, `since_check`, `walkthrough_start`, `walkthrough_get`, `walkthrough_cancel`), `fields`. Sent by the AI review row under Reviewers, the Checks tab, the comment blocks and the Actions menu. For `walkthrough_start` the worker writes `instructions` itself and answers `refused` when the walkthrough is off. For `ai_start` the service worker writes the prompt itself from `fields` (kinds `improve`, `ask`, `reply`, `replies`, `addressed`), and answers `refused` when that AI action is switched off. The worker sets `code_folder` for `reply_facts`, `since_check` and `start_review`. | The helper's reply to that request, unchanged. Any other `op` gets `bad-op` |
 | `panel.op` | `op`, `fields` (that request's fields). Sent by the side panel only, which asks for `list_reviews` with `board: true`. The service worker also passes on `hello`, `get_review`, `get_part` and the `row.op` requests | The helper's reply to that request, unchanged. A page of a GitHub tab gets `not-allowed`, and any other `op` gets `bad-op` |
@@ -79,10 +79,9 @@ A pending comment keeps the marker of the review that added it. After a second r
 
 - **Which reviews are loaded.** The ones a marker names. gh reads those keys into `others[]` of `pending_comments`, and the page sends the keys it read in `keys[]`. The key of the review shown is left out. At most 8 are loaded.
 - **How one is read.** `get_review` with `review_key`, `owner`, `repo` and `pr`, paged like the review shown. Of two reviews with one key a finished one is read first, then the newest. The service worker keeps each one 5 minutes, and keeps a key that no review holds for 20 seconds.
-- **Without a marker.** gh could not be read and the page sent `unmarked: true`. The service worker then loads up to 3 more reviews, newest first: those made at the commit of the review shown, or saved no later than it.
 - **What comes back.** `older[]` holds one `{review_id, review, findings[]}` for each earlier review, with `review` and `findings` as `get_review` sends them. A finding carries `comment_id` and `comment_node_id` when `others[]` named its comment. `review.created_at` is filled from `list_reviews` for a review that holds no date of its own.
 
-`keys[]`, `unmarked`, `older[]`, `review_key`, `others[]` and `comments.earlier`, `comments.not_found_again` (present only when `earlier` is non-zero) are optional fields, so the version stays 2. A helper that does not know them ignores them and the extension marks the comments of the review shown, as it did before.
+`keys[]`, `older[]`, `review_key` and `others[]` are optional fields, so the version stays 2. A helper that does not know them ignores them and the extension marks the comments of the review shown, as it did before.
 
 ### Which review is picked
 
@@ -109,7 +108,7 @@ A pull request can have more than one saved review. `list_reviews` and `review_s
 | `unreadable` | As above |
 | `commands`, `limits` | `commands` as in `hello`, `limits {running, max}` |
 
-`get_review` sends `review` (the header below), `verdict {decision, counts}`, `findings[]`, `next`, `total`, `left_out` (findings left out for a mistake) and on the first page `coverage[]` of `{path, read, reason_not_read}` (at most 200 000 bytes) when the review lists unread files.
+`get_review` sends `review` (the header below), `verdict {decision, counts}`, `findings[]` (a finding the reviewer could not add to GitHub has `not_added: true`), `next`, `total`, `left_out` (findings left out for a mistake) and on the first page `coverage[]` of `{path, read, reason_not_read}` (at most 200 000 bytes) when the review lists unread files.
 
 ### The review header
 
@@ -144,17 +143,30 @@ The comments of the page are matched to the ones `pr_comments` reads from GitHub
 | What | Where |
 |---|---|
 | The `AI review` label (class `prr-label-ai`), only on a comment the AI review added | In the comment's header. A resolved comment, one you spoke last on and a status bot's have none |
-| The block: the Convention box, the buttons under the comment, the private note and the AI boxes | A host `div.prr-block` with `data-prr-block` (the comment's node id) after the comment, in a closed shadow root. A comment with nothing to show has no block |
+| The block: the Convention box, the buttons under the comment, the private note and the AI boxes | A host `div.prr-block` with `data-prr-block` (the comment's node id) inside its comment, in a closed shadow root: before GitHub's reply box when the comment ends a thread, and after the text otherwise. It leaves the Tab order while GitHub marks the thread `aria-hidden`. A comment with nothing to show has no block |
 | The buttons | Your pending comment: Copy prompt, Set status. A comment waiting for you: Copy prompt, Draft reply with AI. One you posted: Check with AI, Set status, and Copy prompt when it is an AI review comment on your own pull request |
 
 ### The menu items
 
 Inside the comment's own three-dot menu, while it is open: `Improve with AI` (your pending comment), `Ask AI about this comment`, `Add private note` and `Open in <editor>` (a comment on a file). The first two show only when their AI commands are set up. Class `prr-menu-item`, with `data-prr-item` (`improve`, `ask`, `note`, `editor` or `miss`), and one divider of class `prr-menu-divider`.
 
-- On the React page and in GitHub's Comments side panel the menu is `ul[role="menu"]` in `#__primerPortalRoot__`, and the items sit in a group before GitHub's last group. On the classic markup it is `details-menu[role="menu"]`, and they are the first items.
+- GitHub's Comments side panel gets no items, because its comments carry no id to match. On the React page the menu is `ul[role="menu"]` in `#__primerPortalRoot__`, and the items sit in a group before GitHub's last group. On the classic markup it is `details-menu[role="menu"]`, and they are the first items.
 - Each item is a copy of one of GitHub's own items in the same menu, made again on every open.
 - An item acts on a trusted click and on a trusted Enter or Space, once for each press. The arrow keys are left to GitHub.
 - A menu the items cannot be added to gets one disabled line, `AI review actions unavailable here`, and `data-prr-state` reads `menu-miss` with the cause in `data-prr-detail`.
+
+## Calls between the page scripts
+
+| Call | What it does |
+|---|---|
+| `PRRUI.submitCheck.help({own})` | Builds the row above the review box: `{root, press, hint, copy, status, note}` |
+| `PRR.ai.open(p, kind)` | Opens the box for `ask` or `improve`, if that feature is on. `p` is a comment on the page, its row or its node id |
+| `PRR.block.redrawBar()` | Draws the Actions menu again |
+| `PRR.pageActions.focus()` | Puts the focus on the Actions button |
+| `PRR.walkthrough.offer()` | `null`, or `{state, since}` with `state` as `none`, `waiting`, `failed`, `done` or `stale` |
+| `PRR.walkthrough.press()` | Does what the walkthrough item in Actions does: creates it, or goes to it |
+
+The pull requests with a folded walkthrough are kept in `chrome.storage.local` under `prr.walkthrough.folded`.
 
 ## Service worker to helper
 
@@ -165,7 +177,7 @@ Sent with `chrome.runtime.sendNativeMessage` as `{"v": 2, "op": "...", ...}`. Th
 | `hello` | none | `protocol`, `extension_version` (from `extension/manifest.json`; `host_version` holds the same), `commands` (`ok`, `missing` or `broken`, for `~/.config/ai-pr-review/commands.json`), `tools {gh, python3: true or false}` |
 | `list_reviews` | `owner`, `repo`, `pr`, optional `head` (the 40-character sha on the page). Or `board: true` and optional `fresh`, for `extension` callers only | See [Reply shapes](#reply-shapes) and [Which review is picked](#which-review-is-picked). With `board`: `cards[]`, one for each reviewed pull request, `checked_at` and `error` |
 | `get_review` | `review_id`, or `review_key` (the key a marker holds, at most 200 characters) with `owner`, `repo` and `pr` when no id is given, and `offset` (from 0) | `review` (see [The review header](#the-review-header)), `verdict`, `findings[]`, `next`, `total`, `left_out`, and on the first page `coverage[]` of `{path, read, reason_not_read}` (unread files first, at most 200 000 bytes) when the review holds coverage |
-| `get_part` | `review_id`, `part` (`tab`), `offset` (from 0), `caller` as every request | `review {id, key, head_sha}`, `part`, `data` (`conventions`, `files` and `checks[]`), `rows_key`, `next`, `total`. Open to `github` and `extension` callers |
+| `get_part` | `review_id`, `part` (`tab` or `conventions`), `offset` (from 0), `caller` as every request | `review {id, key, head_sha}`, `part`, `data` (see [The two parts of `get_part`](#the-two-parts-of-get_part)), `rows_key`, `next`, `total`. Open to `github` and `extension` callers |
 | `pending_comments` | `owner`, `repo`, `pr`, `review_id`, optional `fresh` (skip the 20-second keep) | `total` (every comment in the pending review now, AI or yours; without it the row shows no number), optional `body`, `path` and `line` on each comment (what the copy buttons build their text from); `key`, `comments[]` of `{finding, comment_id, comment_node_id}`, `others[]` of `{finding, comment_id, comment_node_id, review}` when pending comments carry the marker of another review (`review` is that review's key, at most 400 rows), and `unavailable` (a reason) when gh could not be read |
 | `open_editor` | `review_id`, `path` (relative to the checkout, or absolute inside it), optional `line`, `editor` (one command name, default `zed`), `code_folder` | `opened`: the path relative to the checkout |
 | `start_review` | `owner`, `repo`, `pr`, `prompt` (at most 12000 characters; the service worker adds it), optional `code_folder` and `since_review: true` (Review new commits with AI: the helper uses the commit of your last submitted review as `{since}`, and none after a force push) | `{started: true}`, or `started: false` with a `reason` (`no-command`, `busy-pr`, `busy-total`, `no-clone`, `github` when GitHub could not be read) and a `message`. Runs the `review` list of `commands.json` in the local clone, with the prompt on stdin and `AI_PR_REVIEW_PR`, `AI_PR_REVIEW_FILE` and sometimes `AI_PR_REVIEW_SINCE` set |
@@ -173,8 +185,9 @@ Sent with `chrome.runtime.sendNativeMessage` as `{"v": 2, "op": "...", ...}`. Th
 | `cancel_review` | `owner`, `repo`, `pr` | `cancelled` |
 | `review_status` | `owner`, `repo`, `pr`, optional `head` | `running` (`{stage, stage_key, done, of, started_at, elapsed_seconds, quiet_seconds, message, can_stop}` or null), `last` (`{state (cancelled, failed, stopped, no_review, unreadable or partial), headline, reason, not_added, checks, log_tail, started_at, finished_at, answer}` or null), `review` (`{id, head_sha, created_at, findings, matches_head, decision, rules, message}` or null), `unreadable[]`, `comments` (`{state (partial or done), reason, added, skipped, failed, total}` or null), `commands` and `limits {running, max}` |
 | `github_info` | `owner`, `repo`, `pr` | `login`, `state` (`OPEN`, `MERGED`, `CLOSED` or empty), `author`, `head`, `own`, `unavailable` |
+| `github_signed_in` | none, for `extension` callers only | `signed_in`: false only when `gh` holds no sign-in for github.com. Asked by the toolbar popup |
 | `pr_checks` | `owner`, `repo`, `pr` | `base`, `checks[]` of `{name, workflow, state (failed, cancelled, pending, passed or skipped), link, inherited, note}` (failed first), `counts`, `unavailable`, `cached`. `inherited` is true when the same check also failed on the base branch. The extension labels GitHub's own rows on the Checks tab with it and draws no list of its own. Reads `gh` only, kept 60 seconds. Open to `github` and `extension` callers |
-| `pr_comments` | `owner`, `repo`, `pr` | `viewer`, `author`, `state`, `comments[]` (every review and issue comment: `id`, `node_id`, `author`, `mine`, `pending`, `body`, `ai` (your own comment with our hidden mark), `thread`, `resolved`, `path`, `line`, `old`), `data` (status and note by `node_id`) and `commands`. Reads `gh` only |
+| `pr_comments` | `owner`, `repo`, `pr` | `viewer`, `author`, `state`, `comments[]` (every review and issue comment: `id`, `node_id`, `author`, `mine`, `pending`, `body`, `ai` (your own comment with our hidden mark), `thread`, `resolved`, `path`, `line`, `old`, `outdated` (a thread on an older version of the code)), `data` (status and note by `node_id`) and `commands`. Reads `gh` only |
 | `comment_save` | `owner`, `repo`, `pr`, `node_id`, and `status` (`improve`, `ready`, `addressed` or empty), `note`, `suggestion` (the Improve job whose answer waits, or null) or `ai` (`{answer, why, sha}` or null: the last Check with AI if addressed) | The saved entry. Writes only the comment data file, `~/.local/share/ai-pr-review/comments/<owner>__<repo>__<pr>.json` |
 | `delete_ai` | `owner`, `repo`, `pr`, and optional `ids` | Without `ids`: the `ids` a delete would take and how many stay (`kept`), from a fresh read. With `ids`: reads again, then deletes only those that are still the viewer's own pending comments, carry the hidden mark and hold words a saved review of this pull request added for that finding. Each is read once more just before it goes. `deleted`, `failed`, `kept`. It never submits a review |
 | `comment_update` | `owner`, `repo`, `pr`, `node_id`, `text`, `seen` | Edits one of the viewer's own pending comments of this pull request in place, only while GitHub still holds `seen`, keeps the hidden mark, reads it back and sets the status `ready`. `updated: true` with `body` (and `message` when the review was submitted at that moment), or `updated: false` with `reason` (`changed`, `submitted`, `gone`, `elsewhere`, `not-yours` or `newer`) and `message`. A second identical request writes nothing |
@@ -191,7 +204,17 @@ Sent with `chrome.runtime.sendNativeMessage` as `{"v": 2, "op": "...", ...}`. Th
 | `walkthrough_cancel` | `owner`, `repo`, `pr` | `cancelled` |
 
 - Every message the service worker sends carries `caller`: `github` for a message that came from a content script on a GitHub tab, `extension` for one from a page of the extension (the side panel). Each module of `helper/ops/` holds a `CALLERS` table naming who may use each of its requests, and the helper answers `not-allowed` to anyone else. `open_editor` is open to both, and only after a click.
-- `get_part` pages like `get_review`: the first page's `data` has `conventions`, `files` and the first rows of `checks`, and later pages have only the next rows. `rows_key` is `checks`. The page joins the pages by adding each later page's `rows_key` list to the first page's.
+- `get_part` pages like `get_review`: the first page's `data` has `conventions`, `files` and the first rows of `checks`, and later pages have only the next rows. `rows_key` is `checks`, or `conventions` for that part. A helper that does not know `conventions` answers `bad-message`, and the page then shows the count alone. The page joins the pages by adding each later page's `rows_key` list to the first page's.
+### The two parts of `get_part`
+
+- `tab` sends, on the first page:
+  - `conventions`: `{state, note, count}`, or `null`.
+  - `files`: `{total, not_read_count, not_read[]}`, each of `not_read` as `{path, why}`.
+  - `ticket`: `{points[]}`, each `{text, state, note}`, or `null` when no ticket was read.
+  - `created_at`.
+  - `checks[]`: `{name, state, note, found_count, ids, findings[]}`. `ids` holds the finding ids of the check, and `findings` holds `{id, title, path, line}`. Findings that no check lists are in a last row named `Other comments`.
+- `conventions` sends `conventions[]` of `{title, state, section, text, findings}`, where `findings` holds `{id, title}`.
+
 - `review.load` returns `pending_unavailable`: the reason GitHub's comment ids could not be read (an empty string when they were). `fresh` skips the 20-second keep: the pages send it on load, tab focus, submit, delete and before copying.
 - The extension never adds, restores or removes a comment. `add_comments` and `delete_stale_comments` are gone, and an old tab that sends one gets `bad-op`.
 - `open_editor` reads the local clone of the review's repository (`helper/ops/local_clone.py`): a git checkout in `code_folder`, when one is set, or else anywhere up to five folders deep in the home folder, whose `remote.origin.url` ends in `owner/repo` or `owner/repo.git`. The helper only reads, never leaves the home folder, and refuses a path outside the checkout (`outside-checkout`).
@@ -199,7 +222,7 @@ Sent with `chrome.runtime.sendNativeMessage` as `{"v": 2, "op": "...", ...}`. Th
 - `pending_comments` reads the signed-in user's own pending review with gh, sorts the comments by the review their marker names (this review in `comments[]`, another in `others[]`), and is asked only for the pull request open on the page, never from `list_reviews`. The service worker keeps an answer 20 seconds and so does the helper. It returns `ok` with an empty list when gh is missing or signed out.
 - Chrome refuses a reply over 1 MB. `get_review` and `get_part` stop a page at 600 000 bytes (`REVIEW_EXT_PAGE_BYTES` changes it for tests). `next` is the offset of the next page, `null` on the last.
 - The helper reads a request of at most 1 MB: a header that claims more gets one `bad-message` reply and the helper stops. A body that is not JSON, or is nested too deep, gets `bad-message` and the helper carries on. The service worker answers `review-unreadable` for a review whose pages repeat, never end (200 pages) or lack `findings`, never a part of the review as if it were whole.
-- The helper never returns the diff, and reads saved reviews without changing them. It writes its own records and comment data on this computer. Three requests change GitHub: `comment_update` changes your own pending comment, which only you see, `delete_ai` removes your own pending AI comments whose words are unchanged, and `reply_send` posts one reply that others see at once, only from a real press of Reply (the page checks `event.isTrusted`).
+- The helper never returns the diff, and reads saved reviews without changing them. It writes its own records and comment data on this computer. Three requests change GitHub: `comment_update` changes your own pending comment, which nobody else sees yet, `delete_ai` removes your own pending AI comments whose words are unchanged, and `reply_send` posts one reply that others see at once, only from a real press of Reply (the page checks `event.isTrusted`).
 - Reviews are read from `~/.local/share/ai-pr-review/reviews`, in the format of `format/review.schema.json`. Comment data is under `~/.local/share/ai-pr-review/comments`, and run records are under `~/.local/state/ai-pr-review`.
 - Each new request is a new module of `helper/ops/`, collected in `helper/host.py`. New `state` values need a contract version bump only if an old extension would misread them.
 

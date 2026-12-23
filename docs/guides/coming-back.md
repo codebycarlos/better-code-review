@@ -22,7 +22,7 @@ When you are happy with a change, press **Set status**, then **Addressed**. This
 
 ## Review only the new commits
 
-Open **Actions** and choose **Review new commits with AI**. It asks for a review of what changed since your last submitted review.
+Open **Actions**, or the **Actions** button on the AI review row, and choose **Review new commits with AI**. It asks for a review of what changed since your last submitted review.
 
 ![The Actions menu after new commits, with Run AI review again and Review new commits with AI.](../images/coming-back.png)
 

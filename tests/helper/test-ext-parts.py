@@ -66,9 +66,54 @@ class Base(unittest.TestCase):
 class TestTab(Base):
     def test_checks_conventions_and_files_as_the_file_wrote_them(self):
         data, _ = whole_part("tab")
-        self.assertEqual([(c["name"], c["state"], c["note"]) for c in data["checks"]], [("eslint", "ran", ""), ("visual-check", "skipped", "No browser")])
-        self.assertEqual(data["conventions"], {"state": "used", "note": ""})
-        self.assertEqual(data["files"], {"total": 20, "not_read": [{"path": "bun.lock"}]})
+        self.assertEqual([(c["name"], c["state"], c["note"]) for c in data["checks"][:2]], [("eslint", "ran", ""), ("visual-check", "skipped", "No browser")])
+        self.assertEqual(data["conventions"], {"state": "used", "note": "", "count": 12})
+        self.assertEqual(data["files"], {"total": 20, "not_read_count": 1, "not_read": [{"path": "bun.lock", "why": "Lockfile, generated"}]})
+        self.assertIsNone(data["ticket"])
+        self.assertEqual(data["created_at"], "2026-12-20T10:00:00Z")
+
+    def test_a_check_names_its_findings_and_the_rest_get_a_row_of_their_own(self):
+        self.edit(lambda r: r["checks"][0].update(findings=["f1"]))
+        checks = whole_part("tab")[0]["checks"]
+        self.assertEqual(checks[0]["findings"], [{"id": "f1", "title": "One", "path": "src/a.ts", "line": 3}])
+        self.assertEqual((checks[0]["found_count"], checks[0]["ids"]), (1, ["f1"]))
+        self.assertEqual((checks[-1]["name"], checks[-1]["ids"]), ("Other comments", ["f2"]))
+
+    def test_counts_are_taken_before_a_list_is_cut(self):
+        self.edit(lambda r: r.update(findings=[{"id": "n%d" % i, "body": "b"} for i in range(90)],
+                                     checks=[{"name": "Bugs", "state": "ran", "findings": ["n%d" % i for i in range(90)]}],
+                                     files={"total": 500, "not_read": [{"path": "d/%d" % i} for i in range(200)]}))
+        data = whole_part("tab")[0]
+        check = data["checks"][0]
+        self.assertEqual((check["found_count"], len(check["ids"]), len(check["findings"]), len(data["checks"])), (90, 90, parts.LISTS, 1))
+        self.assertEqual((data["files"]["not_read_count"], len(data["files"]["not_read"])), (200, parts.LISTS))
+
+    def test_a_ticket_that_was_read_gives_its_points(self):
+        self.edit(lambda r: r.update(ticket={"state": "read", "points": [{"text": "Empties", "state": "missing", "note": "No"}]}))
+        self.assertEqual(whole_part("tab")[0]["ticket"], {"points": [{"text": "Empties", "state": "missing", "note": "No"}]})
+
+
+class TestConventions(Base):
+    def test_each_listed_convention_with_its_findings_named(self):
+        self.edit(lambda r: r["conventions"].update(list=[
+            {"title": "Names say the unit", "state": "broken", "section": "Naming", "text": "One.\n\n- two", "findings": ["f1"]},
+            {"title": "Imports are sorted", "state": "tool"}]))
+        data, replies = whole_part("conventions")
+        self.assertEqual(replies[0]["rows_key"], "conventions")
+        self.assertEqual(data["conventions"], [
+            {"title": "Names say the unit", "state": "broken", "section": "Naming", "text": "One.\n\n- two", "findings": [{"id": "f1", "title": "One"}]},
+            {"title": "Imports are sorted", "state": "tool", "section": "", "text": "", "findings": []}])
+
+    def test_no_list_gives_no_rows(self):
+        self.assertEqual(whole_part("conventions")[0], {"conventions": []})
+
+    def test_a_long_list_is_paged_and_every_row_arrives_once(self):
+        self.edit(lambda r: r["conventions"].update(list=[{"title": "c%d" % i, "state": "followed", "text": "x" * 4000} for i in range(500)]))
+        data, replies = whole_part("conventions")
+        self.assertGreater(len(replies), 2)
+        for reply in replies:
+            self.assertLess(len(json.dumps(reply)), 600000)
+        self.assertEqual([c["title"] for c in data["conventions"]], ["c%d" % i for i in range(500)])
 
 
 class TestLimits(Base):

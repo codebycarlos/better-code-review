@@ -39,8 +39,8 @@
       const here = ctx ? (ctx.onFiles || ctx.onConversation) : false;
       const now = ctx ? ctx.owner + '/' + ctx.repo + '#' + ctx.pr : '';
       if (!here) {
-        // another tab of the same pull request keeps what was typed
-        if (key && key === now) { PRR.block.remove(); notice(''); A.restartClock(); }
+        // another tab of the same pull request, or a page that is not one (the list), keeps what was typed
+        if (key && (key === now || !now)) { PRR.block.remove(); notice(''); A.restartClock(); }
         else if (key) { key = ''; reset(); }
         PRR.setState('idle');
         return;
