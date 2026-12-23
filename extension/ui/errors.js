@@ -20,9 +20,9 @@
   const RELOADED = 'Reload this page to finish the update.';
   const SWITCHED_OFF = 'Review pull requests is switched off. Switch it on from the toolbar icon.';
   const VERSIONS = 'The extension and its helper are different versions. Run ./install in the extension folder, then reload this extension on chrome://extensions.';
-  const NO_CLONE = 'No local clone of this repository was found in your code folder.';
-  const HELPER_NO_CLONE = /^No local clone of \S+ was found under .+\.$/;
-  const CLONE_FIX = 'Clone it in your code folder.';
+  const NO_CLONE = 'No local clone of this repository was found on this computer.';
+  const HELPER_NO_CLONE = /^No local clone of \S+ was found on this computer\.$/;
+  const CLONE_FIX = 'Clone it, or set your code folder in Preferences.';
   const WORDS = {
     'host-missing': 'The helper is not installed. Run ./install in the extension folder.',
     'host-error': 'The helper did not answer. Reload the page and try again.',

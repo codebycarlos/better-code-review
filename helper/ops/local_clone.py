@@ -1,17 +1,19 @@
 """Where a review's repository is checked out on this machine. The helper's Open in editor, mechanical changes and the AI review use it.
 
 checkout(named, owner, repo, branch) is the one entry: the folder the review names when it is still there, else the local clone of
-owner/repo under ~/Code. It reads folder names, .git, a git config file and HEAD. It starts no process, writes nothing, keeps nothing
-between calls and never leaves the home folder.
+owner/repo, found by its origin address: first in the code folder, when one is set in Preferences, then in the whole home folder.
+It reads folder names, .git, a git config file and HEAD. It starts no process, writes nothing, keeps nothing between calls and never
+leaves the home folder.
 """
-import json
 import os
 import re
+import sys
 
 NAME = re.compile(r"^(?!\.\.?$)[A-Za-z0-9_.][A-Za-z0-9._-]{0,99}$")
-ROOT = "Code"
-SAVED = "~/.config/ai-pr-review/extension.json"     # what ./install asked for
-DEPTH = 2
+DEPTH = 2                # below a chosen code folder
+HOME_DEPTH = 5           # below home, enough for ~/src/github.com/owner/repo
+# macOS asks the user before a program may read these, so they are read only when the code folder names one.
+PRIVATE = ("Desktop", "Documents", "Downloads", "Library", "Movies", "Music", "Pictures") if sys.platform == "darwin" else ()
 MAX_FOLDERS = 20000
 MAX_BYTES = 200000
 SKIP = ("node_modules",)
@@ -75,6 +77,25 @@ def folders(base, limit):
     return out[:MAX_FOLDERS]
 
 
+def home_folders(limit):
+    """(folder, depth) for the folders of the home folder, nearest first. Links are not followed. Inside a checkout it looks one level
+    down only: that finds a clone kept in another clone, and leaves the source folders alone."""
+    out, level = [], [(limit, False)]
+    for depth in range(1, HOME_DEPTH + 1):
+        below = []
+        for folder, last in level:
+            if last:
+                continue
+            in_checkout = os.path.exists(os.path.join(folder, ".git"))
+            for path in subfolders(folder, limit):
+                skipped = os.path.islink(path) or (folder == limit and os.path.basename(path) in PRIVATE)
+                if not skipped:
+                    below.append((path, in_checkout and folder != limit))
+        level = below[:MAX_FOLDERS - len(out)]
+        out.extend((path, depth) for path, _ in level)
+    return out
+
+
 def git_folders(folder, limit):
     """(own, shared, main) for a checkout: its own git folder (HEAD), the shared one (config), and True for the main checkout.
     None for a folder with no .git, and for one whose git folders are outside limit. A worktree's .git is a file naming its git folder."""
@@ -128,7 +149,7 @@ def branch_of(own):
 
 
 def worktrees_on(shared, branch, base):
-    """The linked worktrees of a clone that are on branch and still exist inside base (~/Code)."""
+    """The linked worktrees of a clone that are on branch and still exist inside base."""
     out = []
     try:
         names = sorted(os.listdir(os.path.join(shared, "worktrees")))
@@ -147,30 +168,27 @@ def worktrees_on(shared, branch, base):
     return out
 
 
-def saved_folder():
-    """The code folder given to ./install, or ''. The extension's own setting comes before it."""
-    try:
-        value = json.loads(read(os.path.expanduser(SAVED))).get("code_folder")
-    except (ValueError, AttributeError):
-        return ""
-    return value if isinstance(value, str) else ""
-
-
 def find(owner, repo, branch="", code_folder=""):
-    """The real path of the local clone of owner/repo under ~/Code, or None. With more than one, the order is: one whose current
-    branch is the review's branch (a worktree of the clone counts), then the main checkout before a worktree, then the nearest to
-    ~/Code, then by name."""
+    """The real path of the local clone of owner/repo, or None. The code folder comes first, then the home folder. With more than one
+    in the same place, the order is: one whose current branch is the review's branch (a worktree of the clone counts), then the main
+    checkout before a worktree, then the nearest to the top, then by name."""
     known = is_name(owner) and is_name(repo)
     if not known:
         return None
     limit = home()
-    base = os.path.realpath(os.path.join(limit, os.path.expanduser(code_folder or saved_folder() or ROOT)))
-    usable = inside(base, limit) and os.path.isdir(base)
-    if not usable:
-        return None
     branch = str(branch or "")
+    if code_folder:
+        base = os.path.realpath(os.path.join(limit, os.path.expanduser(code_folder)))
+        usable = inside(base, limit) and os.path.isdir(base)
+        got = best(folders(base, limit), base, limit, owner, repo, branch) if usable else None
+        if got:
+            return got
+    return best(home_folders(limit), limit, limit, owner, repo, branch)
+
+
+def best(places, base, limit, owner, repo, branch):
     found = {}
-    for folder, depth in folders(base, limit):
+    for folder, depth in places:
         git = git_folders(folder, limit)
         ours = git is not None and is_origin(origin_url(git[1]), owner, repo)
         if not ours:
@@ -180,7 +198,7 @@ def find(owner, repo, branch="", code_folder=""):
         on_branch = bool(branch) and branch_of(own) == branch
         found.setdefault(real, (not on_branch, not main, depth, real))
         for other in (worktrees_on(shared, branch, base) if branch else []):
-            found.setdefault(other, (False, True, DEPTH + 1, other))
+            found.setdefault(other, (False, True, HOME_DEPTH + 1, other))
     return min(found.values())[3] if found else None
 
 
@@ -193,10 +211,7 @@ def checkout(named, owner, repo, branch="", code_folder=""):
     return find(owner, repo, branch, code_folder)
 
 
-def missing_words(owner, repo, code_folder=""):
-    """What to tell the user after checkout() gives None. It names the code folder that was looked in."""
+def missing_words(owner, repo):
+    """What to tell the user after checkout() gives None."""
     known = is_name(owner) and is_name(repo)
-    folder = os.path.normpath(os.path.join(home(), os.path.expanduser(code_folder or saved_folder() or ROOT)))
-    if folder == home() or folder.startswith(home() + os.sep):
-        folder = "~" + folder[len(home()):]
-    return "No local clone of %s was found under %s." % ("%s/%s" % (owner, repo) if known else "this repository", folder)
+    return "No local clone of %s was found on this computer." % ("%s/%s" % (owner, repo) if known else "this repository")

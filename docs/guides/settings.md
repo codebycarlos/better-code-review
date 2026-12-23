@@ -41,7 +41,12 @@ The command that opens a file from a comment's three dots. The default is `zed`.
 
 ## Code folder
 
-The folder that holds your clones. The default is `~/Code`. An AI review starts in your clone of the repository.
+Leave this empty. The helper finds your clone of a repository by itself, wherever it is in your home folder, because each clone names its GitHub address.
+
+Set a folder in two cases:
+
+- **A clone is not found.** The helper looks five folders deep. On macOS it also skips Desktop, Documents, Downloads and your media folders, because macOS asks your permission before a program reads them.
+- **You have more than one clone of a repository.** The folder you set is checked first.
 
 ## Helper
 

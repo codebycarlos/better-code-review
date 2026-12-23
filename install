@@ -264,16 +264,6 @@ def install_extension():
     shutil.rmtree(fresh)
 
 
-def ask_code_folder():
-    """Asks once, at a terminal, where the repositories are. No answer leaves it empty, which means ~/Code."""
-    path = home() / ".config" / "ai-pr-review" / "extension.json"
-    if path.exists() or not sys.stdin.isatty():
-        return
-    answer = input("Which folder holds your copies of repositories? Press Enter for ~/Code: ").strip()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({"code_folder": answer}) + "\n", encoding="utf-8")
-
-
 def install():
     if review_running():
         raise Stop(RUNNING)
@@ -283,7 +273,6 @@ def install():
     register(launcher)
     install_command(launcher)
     install_extension()
-    ask_code_folder()
     print(DONE)
 
 

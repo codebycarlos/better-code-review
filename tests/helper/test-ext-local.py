@@ -72,7 +72,7 @@ class Callers(Base):
 
 
 class Editor(Base):
-    """A review names no checkout: the clone of its repository under ~/Code is used."""
+    """A review names no checkout: the clone of its repository is found by its origin address."""
 
     def setUp(self):
         Base.setUp(self)
@@ -96,17 +96,14 @@ class Editor(Base):
         self.assertEqual(self.state(local.open_editor, self.msg(path="src/a.ts", line="3")), "bad-message")
         self.assertEqual(self.state(local.open_editor, self.msg(path="a\0b")), "bad-message")
 
-    def test_no_local_clone_names_the_chosen_code_folder(self):
-        self.edit(lambda d: d.update(pr="https://github.com/vitejs/other/pull/1"))
-        with self.assertRaises(HostError) as got:
-            local.open_editor(self.msg(path="src/a.ts", code_folder="~/Projects"))
-        self.assertEqual(got.exception.detail, "No local clone of vitejs/other was found under ~/Projects.")
+    def test_a_wrong_code_folder_does_not_hide_a_clone_elsewhere(self):
+        self.assertEqual(local.open_editor(self.msg(path="src/a.ts", code_folder="~/Projects")), {"opened": "src/a.ts"})
 
     def test_no_local_clone_says_which_clone_is_missing(self):
         self.edit(lambda d: d.update(pr="https://github.com/vitejs/other/pull/1"))
         with self.assertRaises(HostError) as got:
             local.open_editor(self.msg(path="src/a.ts"))
-        self.assertEqual((got.exception.state, got.exception.detail), ("no-checkout", "No local clone of vitejs/other was found under ~/Code."))
+        self.assertEqual((got.exception.state, got.exception.detail), ("no-checkout", "No local clone of vitejs/other was found on this computer."))
         self.assertFalse(self.log.exists())
 
     def test_an_editor_with_arguments_or_a_path_is_refused(self):

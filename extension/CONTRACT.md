@@ -46,7 +46,7 @@ A failed reply has a `state` from this table and a `detail` of 200 characters or
 | `head-moved` | The pull request has new commits since the review. Nothing was added |
 | `github` | `gh` could not reach GitHub or is signed out |
 | `outside-checkout` | The path is not inside the review's checkout |
-| `no-checkout` | The folder the review names is gone or was never named, and the code folder (`~/Code` unless another was chosen) holds no local clone of its repository. `detail` names what is missing and the folder looked in, such as `No local clone of owner/repo was found under ~/Code.` |
+| `no-checkout` | The folder the review names is gone or was never named, and no local clone of its repository was found. `detail` names what is missing: `No local clone of owner/repo was found on this computer.` |
 | `no-file` | The file is not in the checkout |
 | `editor-missing` | The Editor setting names a program that is not installed, or none is set |
 
@@ -194,7 +194,7 @@ Sent with `chrome.runtime.sendNativeMessage` as `{"v": 2, "op": "...", ...}`. Th
 - `get_part` pages like `get_review`: the first page's `data` has `conventions`, `files` and the first rows of `checks`, and later pages have only the next rows. `rows_key` is `checks`. The page joins the pages by adding each later page's `rows_key` list to the first page's.
 - `review.load` returns `pending_unavailable`: the reason GitHub's comment ids could not be read (an empty string when they were). `fresh` skips the 20-second keep: the pages send it on load, tab focus, submit, delete and before copying.
 - The extension never adds, restores or removes a comment. `add_comments` and `delete_stale_comments` are gone, and an old tab that sends one gets `bad-op`.
-- `open_editor` reads the local clone of the review's repository (`helper/ops/local_clone.py`): a git checkout in `~/Code` or in `code_folder` whose `remote.origin.url` ends in `owner/repo` or `owner/repo.git`. The helper only reads, never leaves the home folder, and refuses a path outside the checkout (`outside-checkout`).
+- `open_editor` reads the local clone of the review's repository (`helper/ops/local_clone.py`): a git checkout in `code_folder`, when one is set, or else anywhere up to five folders deep in the home folder, whose `remote.origin.url` ends in `owner/repo` or `owner/repo.git`. The helper only reads, never leaves the home folder, and refuses a path outside the checkout (`outside-checkout`).
 - A review is one file in the reviews folder (`helper/ops/store.py`). `review_id` is its name without `.json`, which need not be the review's `id`.
 - `pending_comments` reads the signed-in user's own pending review with gh, sorts the comments by the review their marker names (this review in `comments[]`, another in `others[]`), and is asked only for the pull request open on the page, never from `list_reviews`. The service worker keeps an answer 20 seconds and so does the helper. It returns `ok` with an empty list when gh is missing or signed out.
 - Chrome refuses a reply over 1 MB. `get_review` and `get_part` stop a page at 600 000 bytes (`REVIEW_EXT_PAGE_BYTES` changes it for tests). `next` is the offset of the next page, `null` on the last.

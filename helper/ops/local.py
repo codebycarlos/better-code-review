@@ -48,10 +48,10 @@ def checkout_of(path, code_folder=""):
     return clones().checkout((), owner, repo, "", code_folder if isinstance(code_folder, str) else "")
 
 
-def no_checkout(path, code_folder=""):
+def no_checkout(path):
     """The no-checkout error for a review, naming the clone that is missing."""
     owner, repo = repo_of(path)
-    return HostError("no-checkout", clones().missing_words(owner, repo, code_folder if isinstance(code_folder, str) else ""))
+    return HostError("no-checkout", clones().missing_words(owner, repo))
 
 
 def inside(real, root):
@@ -75,11 +75,11 @@ def open_editor(msg):
         folder = msg.get("code_folder")
         root = clones().checkout((), owner, repo, "", folder if isinstance(folder, str) else "")
         if root is None:
-            raise HostError("no-checkout", clones().missing_words(owner, repo, folder if isinstance(folder, str) else ""))
+            raise HostError("no-checkout", clones().missing_words(owner, repo))
     else:
         root = checkout_of(path, msg.get("code_folder"))
         if root is None:
-            raise no_checkout(path, msg.get("code_folder"))
+            raise no_checkout(path)
     real = os.path.realpath(given if os.path.isabs(given) else os.path.join(root, given))
     if not inside(real, root):
         raise HostError("outside-checkout", "That path is outside the checkout.")

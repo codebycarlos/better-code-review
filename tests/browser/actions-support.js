@@ -64,7 +64,7 @@ function reviewsFolder(home, opts) {
 // a checkout holding the file the findings name, and an editor command that writes its arguments to a file
 function editorKit() {
   const root = fs.realpathSync(tmp.mk('prr-editor-'));
-  // a clone under ~/Code, where the helper looks for one; `root` is the HOME of a browser launched with this kit
+  // a clone in the home folder, where the helper looks for one; `root` is the HOME of a browser launched with this kit
   const checkout = path.join(root, 'Code', 'vite');
   fs.mkdirSync(path.join(checkout, '.git'), { recursive: true });
   fs.writeFileSync(path.join(checkout, '.git', 'HEAD'), 'ref: refs/heads/main\n');
@@ -112,7 +112,7 @@ async function launch(opts = {}) {
   if (o.author) fs.writeFileSync(path.join(gh.state, 'author'), o.author);
   const reviews = reviewsFolder(home, { decision: o.decision, summary: o.summary, report: o.report });
   const dirs = [o.editor ? o.editor.bin : '', gh.bin, process.env.PATH].filter(Boolean);
-  // HOME is a temporary folder: the reviews are read from it, and a spec must never find a real clone under ~/Code.
+  // HOME is a temporary folder: the reviews are read from it, and a spec must never find a real clone.
   const env = Object.assign({}, process.env, { PATH: dirs.join(path.delimiter), STUB_GH_DIR: gh.state, HOME: home });
   if (o.editor) env.REVIEW_EDITOR = 'prr-fake-editor';
   const ext = copyExtension(o.asShipped);

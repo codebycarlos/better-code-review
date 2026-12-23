@@ -2,6 +2,7 @@
 import json
 import os
 import stat
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -271,7 +272,7 @@ class Since(Base):
         self.assertEqual((got["changed"], got["line"]), (False, 26))
 
     def test_without_the_clone_github_is_read(self):
-        os.rename(self.clone, self.root / "elsewhere")
+        shutil.rmtree(self.clone)
         patch = "@@ -10 +10 @@\n-line 10\n+line ten"
         files = {self.other: [], self.top: [], self.fix: [{"filename": "a.py", "status": "modified", "changes": 2, "patch": patch}]}
         self.say(made=self.first, files=files)

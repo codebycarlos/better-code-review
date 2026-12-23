@@ -24,7 +24,7 @@ Find the words you see on screen.
 | Problem | What to do |
 |---|---|
 | Could not read your comments from GitHub | Press **Try again**. Check `gh auth status` |
-| No local clone of this repository was found | Clone it into your [code folder](settings.md#code-folder) |
+| No local clone of this repository was found | Clone it. If you have a clone already, set your [code folder](settings.md#code-folder) |
 | That file is not in your local clone. | Check out the pull request's branch and try again |
 | Your editor could not start. | Change **Editor** in Preferences |
 | There are no AI buttons under comments | Add an `answer` command. See [Turn on the other AI buttons](connect-your-own-reviewer.md#6-turn-on-the-other-ai-buttons) |

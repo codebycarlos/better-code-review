@@ -135,7 +135,7 @@ def launch(msg, owner, repo, pr, stem, prompt, command, since):
     code_folder = msg.get("code_folder") if isinstance(msg.get("code_folder"), str) else ""
     clone = clones().checkout((), owner, repo, "", code_folder)
     if clone is None:
-        return refused("no-clone", clones().missing_words(owner, repo, code_folder))
+        return refused("no-clone", clones().missing_words(owner, repo))
     reviews = str(review_store().reviews_folder())
     make_private(reviews)
     name = "%s-%s" % (stem, time.strftime("%Y%m%d-%H%M%S", time.gmtime()))

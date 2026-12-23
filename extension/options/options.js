@@ -41,7 +41,7 @@
 
   function values() {
     say('value-editor', saved.editor ? 'Open in ' + (SETTINGS.EDITORS[saved.editor] || saved.editor) : 'None set');
-    say('value-folder', saved.code_folder || '~/Code');
+    say('value-folder', saved.code_folder || 'Found automatically');
     say('value-sounds', saved.sounds_like || 'No preference');
     const on = [saved.improve && 'Improve with AI', saved.ask && 'Ask AI', saved.draft_reply && 'Draft reply with AI', saved.check_ai && 'Check with AI', saved.walkthrough && 'Walkthrough', saved.walkthrough && saved.picture && 'Picture'].filter(Boolean);
     say('value-features', on.length ? 'On: ' + on.join(', ') : 'All off');

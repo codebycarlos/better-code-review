@@ -21,10 +21,9 @@ An AI reviewer is optional. You can add one later.
    ./install
    ```
 
-2. The first time, in a terminal, it asks which folder holds your copies of repositories. Press Enter for `~/Code`. An AI review uses this folder to find your clone.
-3. Open `chrome://extensions` and turn on **Developer mode**.
-4. Press **Load unpacked** and choose `~/Downloads/pr-review-extension`. The installer put the extension there. To use another folder, set `AI_PR_REVIEW_EXTENSION_DIR` before you install.
-5. Open a pull request on GitHub.
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Press **Load unpacked** and choose `~/Downloads/pr-review-extension`. The installer put the extension there. To use another folder, set `AI_PR_REVIEW_EXTENSION_DIR` before you install.
+4. Open a pull request on GitHub.
 
 ### What the installer does
 
