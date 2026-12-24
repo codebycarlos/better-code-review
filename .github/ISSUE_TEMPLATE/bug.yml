@@ -1,0 +1,24 @@
+name: Report a bug
+description: Something does not work.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: This issue is public. Leave out private code, and check screenshots for it.
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened?
+      description: Drag a screenshot in here if it helps.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+  - type: textarea
+    id: details
+    attributes:
+      label: Versions
+      description: Filled in when you come here from the extension.
+      placeholder: Better Code Review 0.1.0, Chrome 140, macOS

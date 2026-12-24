@@ -47,6 +47,10 @@ The AI features need [an AI reviewer](docs/guides/connect-your-own-reviewer.md).
 - [Privacy](docs/guides/privacy.md)
 - [Troubleshooting](docs/guides/troubleshooting.md)
 
+## Feedback
+
+Found a bug or have an idea? [Open an issue](https://github.com/codebycarlos/better-code-review/issues/new/choose), or use the links in the toolbar popup.
+
 ## Development
 
 ```sh
