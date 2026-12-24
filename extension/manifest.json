@@ -100,6 +100,7 @@
         "content/anchors/layout.js",
         "lib/loop.js",
         "content/ai.js", "content/reply.js",
+        "content/github-box.js",
         "content/block.js",
         "content/actions-menu.js",
         "content/menu.js",
