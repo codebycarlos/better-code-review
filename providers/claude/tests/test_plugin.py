@@ -196,6 +196,10 @@ class Reviews(Base):
         self.assertIn("review.py", outer["args"][outer["args"].index("--allowedTools") + 1])
         self.assertEqual("0", outer["env"]["CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS"])
         self.assertGreater(int(outer["env"]["BASH_MAX_TIMEOUT_MS"]), 45 * 60 * 1000)
+        settings = json.loads(outer["args"][outer["args"].index("--settings") + 1])
+        hook = settings["hooks"]["PreToolUse"][0]
+        self.assertEqual("*", hook["matcher"])
+        self.assertEqual(2, subprocess.run(hook["hooks"][0]["command"], shell=True, capture_output=True).returncode)
         self.assertEqual("", inner["args"][inner["args"].index("--tools") + 1])
         self.assertEqual([], inner["cwd_files"])
 
@@ -224,6 +228,17 @@ class Reviews(Base):
         (self.data / "config.json").write_text(json.dumps({"review_minutes": 0.02}))
         self.fake(sleep=30)
         self.assertIn("time limit", self.review()[1]["message"])
+
+
+class SessionStart(Base):
+    def test_the_hook_is_quiet_and_changes_nothing_before_setup(self):
+        hooks = json.loads((PLUGIN / "hooks/hooks.json").read_text())["hooks"]["SessionStart"]
+        root = self.home / "a folder"
+        shutil.copytree(PLUGIN, root)
+        env = dict(self.env, CLAUDE_PLUGIN_ROOT=str(root))
+        ran = subprocess.run(hooks[0]["hooks"][0]["command"], shell=True, env=env, capture_output=True, text=True)
+        self.assertEqual((0, "", ""), (ran.returncode, ran.stdout, ran.stderr))
+        self.assertFalse(self.data.exists())
 
 
 class Setup(Base):

@@ -20,6 +20,10 @@ The extension shows its ID in Preferences. Reload your pull request page afterwa
 
 Setup remembers your `PATH` and Claude account. Run it again if either changes.
 
+You can also type `/better-code-review:review` and a pull request's address in Claude Code. After 2 minutes
+Claude Code moves the review to the background and tells you when it ends. Keep that session open. With
+`claude -p`, it is stopped after 10 minutes in the background.
+
 The AI buttons use your Claude usage. A review adds comments to your pending review. It never submits it.
 
 ## Add a convention

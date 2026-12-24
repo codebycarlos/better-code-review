@@ -1,1 +1,7 @@
-{ "modules": ["./register.ts"] }
+{
+  "hooks": {
+    "SessionStart": [
+      {"hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/setup.py\" --refresh", "timeout": 30}]}
+    ]
+  }
+}

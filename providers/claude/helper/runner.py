@@ -11,6 +11,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import reviews  # noqa: E402
 from common import ROOT, Failure, claude_args, claude_failure, manifest, run_claude  # noqa: E402
 
+# The skill's own command line needs the Bash tool. This hook refuses every call Claude makes with it,
+# and does not see that command line.
+NO_CALLS = {"hooks": {"PreToolUse": [{"matcher": "*", "hooks": [
+    {"type": "command", "command": "echo 'The review has already run. Use no tools.' >&2; exit 2"}]}]}}
+
 
 def main(review_id):
     reviews.remember(review_id, os.getpid())
@@ -32,7 +37,7 @@ def main(review_id):
     message = "Claude ended before the review finished. Run it again."
     try:
         script = 'Bash(python3 "%s/scripts/review.py" *)' % ROOT
-        args = claude_args("Bash", {"disableAllHooks": True}) + ["--plugin-dir", str(ROOT), "--allowedTools", script]
+        args = claude_args("Bash", NO_CALLS) + ["--plugin-dir", str(ROOT), "--allowedTools", script]
         with tempfile.TemporaryDirectory() as empty:
             _, result, err = run_claude(args, "/%s %s" % (command, job), empty, limit + 30,
                                         {"BASH_DEFAULT_TIMEOUT_MS": milliseconds, "BASH_MAX_TIMEOUT_MS": milliseconds,

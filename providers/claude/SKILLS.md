@@ -31,7 +31,7 @@ Claude has **no tools** here, because the text comes from strangers. So:
 
 - Keep each skill in its one `SKILL.md`. It cannot open other files.
 - Do not put a command line in it. It is not run.
-- Your plugin's hooks do not run.
+- Your plugin's hooks do not run for these five.
 
 A whole `improve` skill:
 
