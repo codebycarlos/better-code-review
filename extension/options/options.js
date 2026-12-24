@@ -5,6 +5,8 @@
 (function () {
   const C = self.PRR_CONTRACT;
   const SETTINGS = self.PRR_SETTINGS;
+  const EDITOR = self.PRR_EDITOR;
+  const BACKUP = self.PRR_BACKUP;
   const el = PRR.el;
   const $ = (id) => document.getElementById(id);
   const GUIDE = 'https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/conventions.md';
@@ -41,8 +43,9 @@
   }
 
   function values() {
-    say('value-editor', saved.editor ? 'Open in ' + (SETTINGS.EDITORS[saved.editor] || saved.editor) : 'None set');
-    say('value-folder', saved.code_folder || 'Found automatically');
+    say('value-editor', EDITOR.EDITORS[saved.editor] ? 'Open in ' + EDITOR.nameOf(saved.editor) : 'Asked the first time');
+    const count = Object.keys(saved.folders).length;
+    say('value-folder', count === 1 ? '1 folder set' : count ? count + ' folders set' : 'Asked the first time');
     say('value-sounds', saved.sounds_like || 'For Improve with AI and Draft reply');
     const on = [saved.improve && 'Improve with AI', saved.ask && 'Ask AI', saved.draft_reply && 'Draft reply with AI', saved.check_ai && 'Check with AI', saved.walkthrough && 'Walkthrough', saved.walkthrough && saved.picture && 'Picture'].filter(Boolean);
     say('value-features', on.length === 6 ? 'All on' : on.length ? 'On: ' + on.join(', ') : 'All off');
@@ -162,7 +165,7 @@
     say('sounds-count', length.toLocaleString('en-GB') + ' of ' + SOUNDS_LIMIT.toLocaleString('en-GB'));
   }
 
-  const unsaved = () => Boolean(saved) && ($('prompt').value !== saved.prompt || $('editor').value.trim() !== saved.editor || $('code_folder').value.trim() !== saved.code_folder || $('sounds_like').value.trim() !== saved.sounds_like);
+  const unsaved = () => Boolean(saved) && ($('prompt').value !== saved.prompt || $('editor').value !== chosen(saved.editor) || $('link').value.trim() !== saved.link || foldersTyped() || $('sounds_like').value.trim() !== saved.sounds_like);
 
   async function running() {
     const reply = await callHost('conventions', {});
@@ -177,26 +180,100 @@
     say('prompt-saved', (await running()) ? 'Saved. An AI review is running and keeps the old prompt. The next one uses this.' : 'Saved.');
   }
 
+  const chosen = (editor) => (EDITOR.EDITORS[editor] ? editor : '');
+  const folderInputs = () => Array.from($('folders').querySelectorAll('input'));
+  const foldersTyped = () => folderInputs().some((input) => input.value.trim() !== saved.folders[input.dataset.repo]) || Boolean($('new-repo').value.trim() || $('new-folder').value.trim());
+  const linkRow = () => { $('link-row').hidden = $('editor').value !== 'custom'; };
+
+  function drawFolders() {
+    $('folders').replaceChildren(...Object.keys(saved.folders).sort().map((repo, at) => {
+      const row = el('div', 'opt-field');
+      const label = el('label', 'opt-label', repo);
+      const input = el('input', 'opt-input');
+      label.htmlFor = input.id = 'folder-' + at;
+      input.type = 'text';
+      input.spellcheck = false;
+      input.dataset.repo = repo;
+      input.value = saved.folders[repo];
+      row.append(label, input);
+      return row;
+    }));
+  }
+
   async function saveEditor(event) {
     event.preventDefault();
-    const editor = $('editor').value.trim();
-    const bad = !/^[A-Za-z0-9._+-]{0,60}$/.test(editor);
-    $('editor').setAttribute('aria-invalid', String(bad));
-    say('editor-error', bad ? 'One command name, with no arguments or folders.' : '');
-    if (bad) { $('editor').focus(); return; }
-    await SETTINGS.write({ editor });
-    saved.editor = editor;
+    const editor = $('editor').value, link = $('link').value.trim();
+    const problem = editor === 'custom' ? EDITOR.patternProblem(link) : '';
+    $('link').setAttribute('aria-invalid', String(Boolean(problem)));
+    say('editor-error', problem);
+    if (problem) { $('link').focus(); return; }
+    await SETTINGS.write({ editor, link });
+    Object.assign(saved, { editor, link });
     values();
     say('editor-saved', 'Saved.');
   }
 
   async function saveFolder(event) {
     event.preventDefault();
-    const folder = $('code_folder').value.trim();
-    await SETTINGS.write({ code_folder: folder });
-    saved.code_folder = folder;
+    const folders = {};
+    const added = $('new-repo').value.trim().toLowerCase(), where = $('new-folder').value.trim();
+    let problem = '';
+    folderInputs().forEach((input) => {
+      const value = input.value.trim();
+      if (!value) return;
+      problem = problem || EDITOR.folderProblem(value);
+      folders[input.dataset.repo] = value;
+    });
+    if (added || where) {
+      problem = problem || (/^[a-z0-9._-]+\/[a-z0-9._-]+$/.test(added) ? EDITOR.folderProblem(where) : 'Give the repository as owner/repo.');
+      folders[added] = where;
+    }
+    say('folder-error', problem);
+    if (problem) return;
+    await SETTINGS.write({ folders });
+    saved.folders = folders;
+    $('new-repo').value = $('new-folder').value = '';
+    drawFolders();
     values();
     say('folder-saved', 'Saved.');
+  }
+
+  // ---- your data, out as one file and back
+  async function exportData() {
+    const data = await BACKUP.exportData();
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2) + '\n'], { type: 'application/json' }));
+    const link = el('a');
+    link.href = url;
+    link.download = 'better-code-review-' + data.made_at.slice(0, 10) + '.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    say('data-saved', 'Exported.');
+  }
+
+  async function importData() {
+    const file = $('import-file').files[0];
+    $('import-file').value = '';
+    if (!file) return;
+    try {
+      if (file.size > 20 * 1024 * 1024) throw new Error('This file is too large to be a Better Code Review export.');
+      const done = await BACKUP.importData(await file.text());
+      saved = await SETTINGS.read();
+      fill();
+      say('data-saved', done.comments ? 'Imported ' + done.comments + (done.comments === 1 ? ' comment.' : ' comments.') : 'Imported. Nothing on comments was new.');
+    } catch (e) { say('data-saved', e.message, 'danger'); }
+  }
+
+  // the fields as the saved settings have them
+  function fill() {
+    ['prompt', 'sounds_like', 'link'].forEach((id) => { $(id).value = saved[id]; });
+    $('editor').value = chosen(saved.editor);
+    ['improve', 'ask', 'draft_reply', 'check_ai', 'walkthrough', 'picture'].forEach((id) => { $(id).checked = saved[id]; });
+    $('picture').disabled = !saved.walkthrough;
+    linkRow();
+    drawFolders();
+    drawPrompt();
+    countSounds();
+    values();
   }
 
   async function saveSounds(event) {
@@ -221,15 +298,12 @@
 
   async function start() {
     saved = await SETTINGS.read();
-    ['prompt', 'editor', 'code_folder', 'sounds_like'].forEach((id) => { $(id).value = saved[id]; });
-    ['improve', 'ask', 'draft_reply', 'check_ai', 'walkthrough', 'picture'].forEach((id) => {
-      $(id).checked = saved[id];
-      $(id).addEventListener('change', saveFeature);
-    });
-    $('picture').disabled = !saved.walkthrough;
-    drawPrompt();
-    countSounds();
-    values();
+    fill();
+    ['improve', 'ask', 'draft_reply', 'check_ai', 'walkthrough', 'picture'].forEach((id) => $(id).addEventListener('change', saveFeature));
+    $('editor').addEventListener('change', linkRow);
+    $('export').addEventListener('click', exportData);
+    $('import').addEventListener('click', () => $('import-file').click());
+    $('import-file').addEventListener('change', importData);
     $('sounds_like').addEventListener('input', countSounds);
     document.querySelectorAll('.opt-head').forEach((head) => head.addEventListener('click', () => open(head, head.getAttribute('aria-expanded') !== 'true')));
     $('prompt').addEventListener('input', () => { say('prompt-saved', ''); drawPrompt(); });

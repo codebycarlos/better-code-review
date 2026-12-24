@@ -1,0 +1,87 @@
+// Everything you keep, as one JSON file, and reading such a file back. An import adds to what is here and never replaces
+// something newer.
+(function (root) {
+  'use strict';
+  const KEEP = root.PRR_KEEP;
+  const SETTINGS = 'prr.settings';
+  const VERSION = 1;
+  const isObject = (value) => !!value && typeof value === 'object' && !Array.isArray(value);
+  const NOT_OURS = 'This file is not a Better Code Review export.';
+
+  async function exportData() {
+    const all = await chrome.storage.local.get(null);
+    const comments = {};
+    Object.keys(all).filter((k) => k.startsWith(KEEP.PREFIX)).forEach((k) => { comments[k.slice(KEEP.PREFIX.length)] = all[k].comments; });
+    return { better_code_review: VERSION, made_at: new Date().toISOString(), settings: all[SETTINGS] || {}, comments };
+  }
+
+  const newer = (a, b) => String(a || '') > String(b || '');
+  // Two entries of one comment: the newer status wins, the newer draft wins, and two different notes are both kept.
+  function merge(here, there) {
+    if (!here) return there;
+    const out = newer(there.updated_at, here.updated_at) ? Object.assign({}, here, there) : Object.assign({}, there, here);
+    if (here.draft && there.draft) out.draft = newer(there.draft.at, here.draft.at) ? there.draft : here.draft;
+    if (here.note && there.note && here.note !== there.note) {
+      // whole paragraphs, so that importing the same file again adds nothing
+      const has = (all, part) => ('\n\n' + all + '\n\n').includes('\n\n' + part + '\n\n');
+      if (has(here.note, there.note)) out.note = here.note;
+      else if (has(there.note, here.note)) out.note = there.note;
+      else out.note = here.note + '\n\n' + there.note;
+    }
+    return out;
+  }
+
+  // The fields of an imported entry that are usable; anything else in the file is left out.
+  function clean(entry) {
+    if (!isObject(entry)) return null;
+    const out = {};
+    if (['improve', 'ready', 'addressed'].includes(entry.status)) out.status = entry.status;
+    if (typeof entry.note === 'string' && entry.note) out.note = entry.note;
+    if (typeof entry.suggestion === 'string' && entry.suggestion.length <= 120) out.suggestion = entry.suggestion;
+    if (isObject(entry.ai) && typeof entry.ai.answer === 'string' && typeof entry.ai.why === 'string') out.ai = { answer: entry.ai.answer, why: entry.ai.why, sha: String(entry.ai.sha || '') };
+    if (isObject(entry.draft) && typeof entry.draft.text === 'string' && entry.draft.text) out.draft = { text: entry.draft.text, at: String(entry.draft.at || '') };
+    if (!Object.keys(out).length) return null;
+    out.updated_at = String(entry.updated_at || '');
+    return out;
+  }
+
+  // {comments}: how many comments the file added to or changed. Throws a plain message for a file that cannot be used.
+  function importData(text) {
+    let file = null;
+    try { file = JSON.parse(text); } catch (e) { throw new Error(NOT_OURS); }
+    if (!isObject(file) || file.better_code_review !== VERSION || !isObject(file.comments)) throw new Error(NOT_OURS);
+    return KEEP.locked(async () => {
+      const held = await chrome.storage.local.get(null);
+      const items = {};
+      let changed = 0;
+      Object.keys(file.comments).forEach((pr) => {
+        if (!/^[a-z0-9._-]{1,100}\/[a-z0-9._-]{1,100}#[0-9]{1,9}$/.test(pr) || !isObject(file.comments[pr])) return;
+        const key = KEEP.PREFIX + pr;
+        const comments = Object.assign({}, held[key] && held[key].comments);
+        let touched = false;
+        Object.keys(file.comments[pr]).forEach((node) => {
+          const there = clean(file.comments[pr][node]);
+          if (!there || node === '__proto__' || node.length > 120) return;
+          const here = Object.prototype.hasOwnProperty.call(comments, node) ? comments[node] : null;
+          const made = merge(here, there);
+          if (here && JSON.stringify(made) === JSON.stringify(here)) return;
+          comments[node] = made;
+          touched = true;
+          changed++;
+        });
+        if (touched) items[key] = { schema: 1, comments };
+      });
+      // settings: only what is not set here
+      if (isObject(file.settings)) {
+        const mine = held[SETTINGS] || {};
+        const made = Object.assign({}, file.settings, mine);
+        made.folders = Object.assign({}, isObject(file.settings.folders) ? file.settings.folders : {}, mine.folders);
+        items[SETTINGS] = made;
+      }
+      if (Object.keys(items).length) await KEEP.put(items);
+      return { comments: changed };
+    });
+  }
+
+  root.PRR_BACKUP = { exportData, importData };
+})(self);

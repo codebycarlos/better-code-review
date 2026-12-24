@@ -112,10 +112,21 @@
         </button></h2>
         <div id="panel-editor" class="opt-panel" hidden>
       <form id="editor-form" novalidate>
-        <label for="editor" class="opt-label">Editor command</label>
-        <p id="editor-help" class="opt-muted opt-small">Opens a file from a comment's three-dot menu. One command name, no arguments.</p>
-        <input id="editor" class="opt-input" type="text" list="editor-list" spellcheck="false" autocomplete="off" aria-describedby="editor-help editor-error">
-        <datalist id="editor-list"><option value="zed"><option value="code"><option value="cursor"><option value="subl"><option value="idea"></datalist>
+        <label for="editor" class="opt-label">Editor</label>
+        <p id="editor-help" class="opt-muted opt-small">“Open in editor”, in a comment’s three-dot menu, opens the file with a link your editor understands.</p>
+        <select id="editor" class="opt-input" aria-describedby="editor-help editor-error">
+          <option value="">Ask the first time</option>
+          <option value="vscode">VS Code</option>
+          <option value="cursor">Cursor</option>
+          <option value="zed">Zed</option>
+          <option value="jetbrains">JetBrains</option>
+          <option value="custom">Another editor (custom link)</option>
+        </select>
+        <div id="link-row" class="opt-field" hidden>
+          <label for="link" class="opt-label">Link pattern</label>
+          <input id="link" class="opt-input" type="text" spellcheck="false" autocomplete="off" placeholder="myeditor://open?file={path}&amp;line={line}" aria-describedby="link-help">
+          <p id="link-help" class="opt-muted opt-small">{path} is the file, {line} the line number.</p>
+        </div>
         <p id="editor-error" class="opt-error" role="alert"></p>
         <div class="opt-actions">
           <p id="editor-saved" class="opt-saved" role="status" aria-live="polite"></p>
@@ -127,18 +138,40 @@
       <section class="opt-item" aria-labelledby="h-folder">
         <h2 class="opt-h2"><button type="button" class="opt-head" aria-expanded="false" aria-controls="panel-folder">
           <svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg>
-          <span class="opt-title"><span id="h-folder" class="opt-name">Code folder</span><span id="value-folder" class="opt-value"></span></span>
+          <span class="opt-title"><span id="h-folder" class="opt-name">Repository folders</span><span id="value-folder" class="opt-value"></span></span>
         </button></h2>
         <div id="panel-folder" class="opt-panel" hidden>
       <form id="folder-form" novalidate>
-        <label for="code_folder" class="opt-label">Folder</label>
-        <p id="folder-help" class="opt-muted opt-small">Leave this empty: your clones are found by themselves. Set a folder only if a clone is not found, for example one in Documents, or to have that folder checked first.</p>
-        <input id="code_folder" class="opt-input" type="text" spellcheck="false" autocomplete="off" placeholder="Found automatically" aria-describedby="folder-help">
+        <p class="opt-muted opt-small">Where your copy of each repository is on this computer. Give the full path. Empty a folder to forget it.</p>
+        <div id="folders"></div>
+        <div class="opt-field">
+          <label for="new-repo" class="opt-label">Add a repository</label>
+          <div class="opt-pair">
+            <input id="new-repo" class="opt-input" type="text" spellcheck="false" autocomplete="off" placeholder="owner/repo" aria-label="Repository, as owner/repo">
+            <input id="new-folder" class="opt-input" type="text" spellcheck="false" autocomplete="off" placeholder="/home/you/code/project" aria-label="Its folder">
+          </div>
+        </div>
+        <p id="folder-error" class="opt-error" role="alert"></p>
         <div class="opt-actions">
           <p id="folder-saved" class="opt-saved" role="status" aria-live="polite"></p>
           <button type="submit" id="folder-save" class="prrui-btn" data-kind="primary">Save</button>
         </div>
       </form>
+        </div>
+      </section>
+      <section class="opt-item" aria-labelledby="h-data">
+        <h2 class="opt-h2"><button type="button" class="opt-head" aria-expanded="false" aria-controls="panel-data">
+          <svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg>
+          <span class="opt-title"><span id="h-data" class="opt-name">Your data</span><span id="value-data" class="opt-value">Statuses, notes and drafts, kept in this browser</span></span>
+        </button></h2>
+        <div id="panel-data" class="opt-panel" hidden>
+      <p class="opt-muted opt-small">Export saves your statuses, private notes, unsent drafts and these preferences in one JSON file. Import adds a file’s contents to what is here; nothing newer is replaced.</p>
+      <div class="opt-row opt-start">
+        <button type="button" id="export" class="prrui-btn">Export data</button>
+        <button type="button" id="import" class="prrui-btn">Import data</button>
+        <input id="import-file" type="file" accept=".json,application/json" hidden>
+      </div>
+      <p id="data-saved" class="opt-saved" role="status" aria-live="polite"></p>
         </div>
       </section>
       <section class="opt-item" aria-labelledby="h-helper">
@@ -158,6 +191,9 @@
   <script src="../lib/render.js"></script>
   <script src="../lib/switch.js"></script>
   <script src="../lib/settings.js"></script>
+  <script src="../lib/keep.js"></script>
+  <script src="../lib/backup.js"></script>
+  <script src="../lib/editor-link.js"></script>
   <script src="../lib/off-note.js"></script>
   <script src="options.js"></script>
 </body>

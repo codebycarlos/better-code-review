@@ -53,3 +53,9 @@ html { background: var(--prr-bg); }
 .opt-saved { margin: 0; font-weight: 600; color: var(--prr-success); }
 .opt-saved[data-tone="danger"] { color: var(--prr-danger); }
 .opt-saved:empty { position: absolute; }
+.opt-field { margin: 12px 0; }
+.opt-field[hidden] { display: none; }
+.opt-field .opt-label { display: block; margin-bottom: 4px; overflow-wrap: anywhere; }
+.opt-pair { display: flex; flex-wrap: wrap; gap: 8px; }
+.opt-pair .opt-input { flex: 1 1 200px; }
+.opt-start { justify-content: flex-start; }
