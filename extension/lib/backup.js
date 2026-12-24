@@ -45,6 +45,18 @@
     return out;
   }
 
+  const TEXTS = { prompt: 4000, editor: 40, link: 500, sounds_like: 4000 };
+  const SWITCHES = ['improve', 'ask', 'draft_reply', 'check_ai', 'walkthrough', 'picture'];
+  // The settings of a file that are usable; anything else in it is left out.
+  function cleanSettings(settings) {
+    const out = {};
+    Object.keys(TEXTS).forEach((name) => { if (typeof settings[name] === 'string' && settings[name].length <= TEXTS[name]) out[name] = settings[name]; });
+    SWITCHES.forEach((name) => { if (typeof settings[name] === 'boolean') out[name] = settings[name]; });
+    out.folders = Object.fromEntries(Object.entries(isObject(settings.folders) ? settings.folders : {})
+      .filter(([repo, folder]) => /^[a-z0-9._-]{1,100}\/[a-z0-9._-]{1,100}$/.test(repo) && typeof folder === 'string' && folder.length <= 1000));
+    return out;
+  }
+
   // {comments}: how many comments the file added to or changed. Throws a plain message for a file that cannot be used.
   function importData(text) {
     let file = null;
@@ -74,8 +86,9 @@
       // settings: only what is not set here
       if (isObject(file.settings)) {
         const mine = held[SETTINGS] || {};
-        const made = Object.assign({}, file.settings, mine);
-        made.folders = Object.assign({}, isObject(file.settings.folders) ? file.settings.folders : {}, mine.folders);
+        const theirs = cleanSettings(file.settings);
+        const made = Object.assign({}, theirs, mine);
+        made.folders = Object.assign({}, theirs.folders, mine.folders);
         items[SETTINGS] = made;
       }
       if (Object.keys(items).length) await KEEP.put(items);
