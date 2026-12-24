@@ -267,7 +267,8 @@
         save: async (text) => {
           const reply = await save(ctx, row, { note: text });
           if (reply.ok) { shut(); announce(row.node_id, 'Note saved'); B.focusBack(row.node_id, 'note'); return true; }
-          return /extension was reloaded/i.test(reply.detail) ? 'Could not save the note. Copy your text. ' + UI.errors.words(reply) : false;
+          const why = reply.state === 'storage-full' || /extension was reloaded/i.test(reply.detail);
+          return why ? 'Could not save the note. Copy your text. ' + UI.errors.words(reply) : false;
         },
         close: () => { shut(); B.focusBack(row.node_id, 'note'); }
       }).root);

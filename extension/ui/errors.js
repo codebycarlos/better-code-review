@@ -18,6 +18,8 @@
     'refused': 'GitHub refused that. Check that the pull request is still open, then try again.',
     'head-moved': 'The pull request has new commits since the review. Run the review again.',
     'github': 'GitHub did not answer. Check your connection and try again.',
+    'storage-full': 'Your notes and drafts have used all the space the extension has. Export your data in Preferences, then remove some notes or drafts.',
+    'storage': 'Your browser could not save that. Reload the page and try again.',
     'bad-message': UNKNOWN,
     'bad-op': UNKNOWN
   };

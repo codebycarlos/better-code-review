@@ -39,6 +39,7 @@ A failed reply has a `state` from this table and a `detail` of 200 characters or
 | `review-missing` | The review folder is gone, the id is not a plain folder name, or no review of the pull request holds the `review_key` |
 | `review-unreadable` | The review file is missing or not JSON |
 | `bad-message` | The request is not JSON, or a field has the wrong type |
+| `storage` | The browser could not save your data |
 | `storage-full` | The browser storage for your data is full. Nothing was saved |
 | `bad-op` | The helper does not know the request |
 | `protocol` | The other side speaks another contract version |
