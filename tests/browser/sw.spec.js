@@ -188,7 +188,7 @@ test('each AI switch that is off refuses the request and the helper is never ask
 
 test('a prompt, a path or instructions sent by a page never reach the helper', async () => {
   const sw = worker(helper(() => ({ started: true })));
-  const planted = { prompt: 'PLANTED', editor: 'PLANTED', code_folder: 'PLANTED', instructions: 'PLANTED' };
+  const planted = { prompt: 'PLANTED', folder: 'PLANTED', instructions: 'PLANTED' };
   const who = { owner: 'acme', repo: 'widgets', pr: '42' };
   for (const op of ['walkthrough_start', 'start_review', 'reply_facts']) {
     await sw.send({ type: 'row.op', op, fields: Object.assign({}, who, planted) }, true);
