@@ -59,3 +59,5 @@ html { background: var(--prr-bg); }
 .opt-pair { display: flex; flex-wrap: wrap; gap: 8px; }
 .opt-pair .opt-input { flex: 1 1 200px; }
 .opt-start { justify-content: flex-start; }
+.opt-feedback { display: flex; flex-wrap: wrap; gap: 16px; margin: 24px 0 0; }
+.opt-feedback a { color: var(--prr-accent); }

@@ -1,0 +1,11 @@
+name: Give feedback
+description: An idea, or something that could be better.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: feedback
+    attributes:
+      label: What would you change?
+      description: This issue is public, so leave out private code.
+    validations:
+      required: true

@@ -12,3 +12,5 @@ body { width: 300px; }
 .pop-problem code { padding: 1px 4px; font: 12px var(--prr-mono); background: var(--prr-bg-inset); border-radius: var(--prr-radius); }
 .pop-problem a { color: var(--prr-accent); }
 .pop-actions { display: flex; align-items: center; gap: 8px; }
+.pop-feedback { display: flex; gap: 16px; font-size: 12px; }
+.pop-feedback a { color: var(--prr-accent); }

@@ -40,6 +40,10 @@ For messages on the AI review row, see [When something goes wrong](ai-review.md#
 
 For reply messages, see [Replying](replying.md#messages-when-you-reply).
 
+## Still stuck?
+
+Select **Report a bug** in the toolbar popup. It fills in your versions.
+
 ## Your own reviewer
 
 If your reviewer's file does not appear, check it from the top of this repo:

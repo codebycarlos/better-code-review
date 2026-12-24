@@ -10,11 +10,17 @@
   const OFF = 'The extra actions are off on this page: GitHub changed its layout. Your comments are unaffected.';
   let key = '', running = false, again = false;
 
-  function notice(text) {
+  function notice(text, failed) {
     let node = document.querySelector('.prr-notice');
     if (!text) { if (node) node.remove(); return; }
     if (!node) { node = PRR.el('div', 'prr-notice'); node.setAttribute('role', 'status'); document.body.appendChild(node); }
-    node.textContent = text;
+    if (node.dataset.said === text) return;
+    node.dataset.said = text;
+    const link = PRR.el('a', '', 'Report this');
+    link.href = self.PRR_FEEDBACK.bug(failed);
+    link.target = '_blank';
+    link.rel = 'noopener';
+    node.replaceChildren(text + ' ', link);
   }
 
   function reset() { PRR.block.reset(); notice(''); A.restartClock(); }
@@ -53,7 +59,7 @@
       const failed = kind === 'unknown' ? (ctx.onConversation ? [] : ['page']) : PRR.selfcheck.rows(kind);
       if (failed.length) {
         PRR.block.remove();
-        notice(OFF);
+        notice(OFF, failed);
         PRR.setState('off', failed.join(','));
         return;
       }

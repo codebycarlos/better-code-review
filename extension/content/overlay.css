@@ -7,5 +7,7 @@
   background: var(--bgColor-attention-muted, #fff8c5); color: var(--fgColor-default, #1f2328); font: 14px/1.5 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; box-shadow: var(--shadow-floating-small, 0 6px 12px -3px #25292e29);
 }
 
+.prr-notice a { color: var(--fgColor-accent, #0969da); text-decoration: underline; }
+
 /* "AI review" beside the author of a comment; everything under the comment is in its own shadow root (ui/styles.js) */
 .prr-label-ai { display: inline-block; padding: 0 7px; border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: 2em; font-size: 12px; font-weight: 500; line-height: 18px; color: var(--fgColor-muted, #59636e); white-space: nowrap; }

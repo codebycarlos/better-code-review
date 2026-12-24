@@ -109,6 +109,7 @@
         "content/selfcheck.js",
         "content/submit.js",
         "content/walkthrough.js",
+        "lib/feedback.js",
         "content/main.js"
       ],
       "css": [

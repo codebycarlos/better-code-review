@@ -333,6 +333,7 @@ test('a page the scripts cannot read (GitHub changed its markup) shows one calm 
       'comment ids renamed': (h) => h.replace(/id="r5000001"/g, 'id="note-1"'),
       'the whole page emptied': (h) => h.replace(/<body[\s\S]*<\/body>/i, '<body><main>Nothing here</main></body>')
     };
+    let offs = 0;
     for (const [name, change] of Object.entries(variants)) {
       const html = change(original);
       const page = await serve(ctx, URL_FILES, html);
@@ -344,10 +345,16 @@ test('a page the scripts cannot read (GitHub changed its markup) shows one calm 
       assert.ok(['off', 'no-comments', 'no-match', 'message', 'loading', 'idle', 'actions-miss'].includes(s.s) || /^decorated/.test(s.s), name + ' ' + JSON.stringify(s));
       const notice = await page.evaluate(() => (document.querySelector('.prr-notice') || {}).textContent || '');
       assert.ok(!notice || /^(The extra actions are off|The PR has new commits)/.test(notice), name + ': ' + notice);
+      if (s.s === 'off') {
+        const report = new URL(await page.locator('.prr-notice a').getAttribute('href')).searchParams.get('details');
+        assert.match(report, /^Better Code Review \S+, Chrome \d+, \w+\nChecks that failed: [\w, -]+$/, name);
+        offs += 1;
+      }
       assert.deepEqual(errors, [], name);
       if (!/emptied/.test(name)) assert.deepEqual(await intact(page, html), [], name);
       else assert.equal(await page.evaluate(() => document.body.textContent.includes('Nothing here')), true);
       await page.close();
     }
+    assert.ok(offs > 0, 'one of these layouts shows the notice');
   } finally { await ctx.close(); }
 });

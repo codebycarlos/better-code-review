@@ -355,7 +355,7 @@ for (const scheme of ['light', 'dark']) {
       assert.deepEqual(await names(page, 'body'), [], 'every control has a name');
       const ring = await focusRing(page, 'body');
       assert.deepEqual(ring.problems, [], 'focus rings');
-      assert.equal(ring.shown, 3, 'the switch, Open side panel and Preferences');
+      assert.equal(ring.shown, 5, 'the switch, Open side panel, Preferences and the two feedback links');
     } finally { await ctx.close(); }
   });
 }
