@@ -39,16 +39,17 @@ A feature that is off draws nothing and starts no AI. These switches do not chan
 
 ## Editor
 
-The command that opens a file from a comment's three dots. The default is `zed`. It takes one command name and no arguments. These names are known: `zed`, `code`, `code-insiders`, `codium`, `cursor`, `subl`, `idea` and `nvim-qt`. Another command must be on your `PATH`.
+Where **Open in editor** sends a file: VS Code, Cursor, Zed, a JetBrains editor, or a link pattern of your own. The first time you open a file, the extension asks. The link opens the app on your computer, so it needs no helper.
 
-## Code folder
+A pattern of your own uses `{path}` and `{line}`, and cannot start with `javascript:`, `data:` or `file:`.
 
-Leave this empty. The helper finds your clone of a repository by itself, wherever it is in your home folder, because each clone names its GitHub address.
+## Repository folders
 
-Set a folder in two cases:
+The folder of each repository on your computer, such as `/home/you/code/widgets`. The extension asks the first time it needs one. An AI review runs in this folder.
 
-- **A clone is not found.** The helper looks five folders deep. On macOS it also skips Desktop, Documents, Downloads and your media folders, because macOS asks your permission before a program reads them.
-- **You have more than one clone of a repository.** The folder you set is checked first.
+## Your data
+
+Statuses, private notes and unsent drafts are kept in this browser. **Export data** saves them and these preferences in one JSON file. **Import data** adds a file's contents to what is here, and replaces nothing newer. Removing the extension removes the data, so export first.
 
 ## Helper
 

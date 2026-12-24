@@ -48,16 +48,6 @@ Some review bots put extra points inside one long summary. The extension lists t
 
 ![A list of further points in a review summary, each with a Copy prompt button.](../images/summary-points.png)
 
-## Save drafts from your coding session
-
-Your coding session can save a draft for you. The prompts from **Copy prompt** ask for it:
-
-```sh
-echo "Done, the total is reset now." | ai-pr-review reply save COMMENT_ID
-```
-
-Add `--repo owner/repo` if you are not inside the clone. The draft appears under that comment on GitHub for you to check. The command posts nothing.
-
 ## Messages when you reply
 
 | Message | What to do |

@@ -33,7 +33,3 @@ export const NoPlace = failed('no-place');
 export const Refused = failed('refused');
 export const HeadMoved = failed('head-moved');
 export const GitHub = failed('github');
-export const OutsideCheckout = failed('outside-checkout');
-export const NoCheckout = failed('no-checkout');
-export const NoFile = failed('no-file');
-export const EditorMissing = failed('editor-missing');

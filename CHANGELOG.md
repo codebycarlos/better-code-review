@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Statuses, private notes and unsent drafts are kept in the browser and need no helper. Data saved by the helper is not moved over.
+- Open in editor is a link. Choose the editor and the folder of each repository.
+- Export and import your data in Preferences.
+- The helper no longer searches the disk for clones, and `ai-pr-review reply save` is gone.
+
 ## Reviewer contract, format 1
 
 - First version.

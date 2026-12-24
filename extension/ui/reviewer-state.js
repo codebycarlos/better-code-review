@@ -219,7 +219,7 @@
     'busy-total': 'Three reviews are already running. Wait for one to finish.',
     'no-claude': 'The AI reviewer could not be started on this machine.',
     'no-command': 'No AI reviewer is set up. See Preferences.',
-    'no-clone': 'No local copy of this repository was found. Clone it, or set your code folder in Preferences.'
+    'no-clone': 'Set the folder of this repository in Preferences, under Repository folders.'
   };
 
   // input: { info: { state, own } }, both optional; view: the row's view, when there is one.

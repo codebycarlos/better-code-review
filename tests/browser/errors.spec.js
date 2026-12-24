@@ -27,16 +27,12 @@ test('every state the helper can answer with has words that end in a full stop a
 test('the words for the failures a reviewer meets', () => {
   const words = (state, detail) => E.words({ ok: false, state, detail });
   assert.equal(words('host-missing'), 'The helper is not installed. Run ./install in the extension folder.');
-  assert.equal(words('no-checkout', 'No local clone of acme/widgets was found on this computer.'), 'No local clone of acme/widgets was found on this computer. Clone it, or set your code folder in Preferences.');
-  assert.equal(words('no-checkout', ''), 'No local clone of this repository was found on this computer. Clone it, or set your code folder in Preferences.');
   assert.equal(words('not-allowed', 'Better Code Review is switched off.'), 'Better Code Review is switched off. Switch it on from the toolbar icon.');
   assert.equal(words('not-allowed', 'note is not open to this caller.'), UNKNOWN);
   assert.equal(words('protocol', 'The helper speaks contract 1, this extension speaks 2.'), 'The extension and its helper are different versions. Run ./install in the extension folder, then reload this extension on chrome://extensions.');
   assert.equal(words('host-error', 'The extension was reloaded. Reload this page.'), 'Reload this page to finish the update.');
   assert.equal(words('host-error', 'Traceback (most recent call last)'), 'The helper did not answer. Reload the page and try again.');
   assert.equal(words('review-missing'), 'That review is no longer saved. Reload the page to load the newest one.');
-  assert.equal(words('editor-missing', 'zed is not installed. Change Editor in the settings.'), 'zed is not installed. Change Editor in the settings.');
-  assert.equal(words('editor-missing', ''), 'Your editor could not start. Change Editor in Preferences.');
 });
 
 test('a state nobody knows, and no reply at all, get the general words', () => {

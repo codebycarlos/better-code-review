@@ -8,7 +8,7 @@ The extension does not review code itself. It starts your AI reviewer and shows 
 
 Open the pull request. Under **Reviewers**, find the AI review row and press **Run AI review**. A box asks you to confirm. Press **Run AI review** there too.
 
-- You need a clone of the repository on your computer. It is [found by itself](settings.md#code-folder).
+- You need a clone of the repository on your computer. Tell the extension where it is, under [Repository folders](settings.md#repository-folders).
 - Only one review of a pull request can run at a time. At most three reviews run at once.
 - An AI review never submits your review.
 - On a merged or closed pull request, the review adds no comments. The **Checks** tab shows what it checked.
@@ -70,6 +70,6 @@ Open the **Checks** tab. Your reviewer says what it checked, what it did not che
 | 1 of 2 comments were added | Read the reason under it, then choose **Copy comments not added** |
 | The AI review finished, but saved no review | Press **Read the answer** to see what the reviewer printed. Press **Edit prompt** if the prompt did not ask for a review |
 | Stopped, or Review cancelled | Press **Try again** |
-| No local copy of this repository was found. Clone it, or set your code folder in Preferences. | Clone it. If you have a clone already, set your [code folder](settings.md#code-folder) |
+| Set the folder of this repository in Preferences, under Repository folders. | Add it under [Repository folders](settings.md#repository-folders) |
 | Three reviews are already running. Wait for one to finish. | Wait |
 | No AI reviewer is set up. See Preferences. | [Connect a reviewer](connect-your-own-reviewer.md) |

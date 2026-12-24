@@ -4,14 +4,14 @@
 
 | What | Where |
 |---|---|
-| Statuses, private notes and other work on comments | `~/.local/share/ai-pr-review/` |
+| Statuses, private notes and unsent reply drafts | Chrome's storage for this extension |
 | AI reviews | `~/.local/share/ai-pr-review/reviews/` |
 | Walkthroughs | `~/.local/share/ai-pr-review/` |
 | Backups made by `./install`. It keeps the newest two | `~/.local/share/ai-pr-review/` |
 | Your settings, such as the review prompt | Chrome's storage for this extension |
 | How to start your AI | `~/.config/ai-pr-review/commands.json` |
 
-AI suggestions for a comment are kept for 24 hours, and reply drafts saved from a session for 7 days. When a comment is gone from GitHub, your note and status for it are deleted after 30 days.
+AI suggestions for a comment are kept for 24 hours. Your statuses, notes and drafts stay until you clear them or remove the extension.
 
 These files can hold private code and names. Look before you share them.
 

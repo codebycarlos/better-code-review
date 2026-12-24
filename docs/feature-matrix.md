@@ -14,7 +14,6 @@ What each feature needs. The helper is installed by `./install`. "Reviewer" mean
 | Improve with AI (Try again, Cancel, Close, Update comment, Undo), Improve all marked comments (Improve comments with AI) | Yes | No | No | Yes |
 | Ask AI about this comment | Yes | No | No | Yes |
 | Draft reply with AI, Draft N replies with AI, Reply | Yes | No | No | Yes |
-| Drafts saved by `ai-pr-review reply save`, shown under their comment, and Reply | Yes | No | No | No |
 | Check with AI, Check with AI what was addressed | Yes | No | No | Yes |
 | Set status on a posted comment (Addressed, Clear status) | Yes | No | No | No |
 | Review new commits with AI (the command must take `{since}`) | Yes | No | Yes | No |

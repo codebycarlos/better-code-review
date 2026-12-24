@@ -21,7 +21,7 @@
                          WALKTHROUGH_START: 'walkthrough_start', WALKTHROUGH_GET: 'walkthrough_get', WALKTHROUGH_CANCEL: 'walkthrough_cancel' }),
     // Every failed reply carries one of these in `state`.
     state: Object.freeze(['host-missing', 'host-error', 'no-review', 'review-missing', 'review-unreadable', 'bad-message', 'bad-op', 'protocol',
-      'not-allowed', 'finding-missing', 'no-place', 'refused', 'head-moved', 'github', 'outside-checkout', 'no-checkout', 'no-file', 'editor-missing']),
+      'not-allowed', 'finding-missing', 'no-place', 'refused', 'head-moved', 'github']),
     hostName: 'com.ai_pr_review.helper'
   });
 })(self);

@@ -28,7 +28,7 @@ An AI reviewer is optional. You can add one later.
 
 ### What the installer does
 
-The extension has two parts. One runs in Chrome. The other is a small **helper** on your computer, which saves your notes and talks to GitHub.
+The extension has two parts. One runs in Chrome. The other is a small **helper** on your computer, which talks to GitHub and runs your AI. Your notes and statuses stay in the browser and need no helper.
 
 The installer:
 

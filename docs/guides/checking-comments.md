@@ -50,9 +50,9 @@ Select the three dots on a comment, then **Add private note**. Press **Save note
 
 ![A private note on a comment.](../images/private-note.png)
 
-The note is saved on your computer, not on GitHub. **Copy prompt** on that comment includes it.
+The note is saved in your browser, not on GitHub. **Copy prompt** on that comment includes it.
 
-The same menu has **Open in** followed by your [editor](settings.md#editor). It opens the file in your local clone.
+The same menu has **Open in** followed by your [editor](settings.md#editor). It opens the file in your local folder for the repository.
 
 ![The three dots menu on a comment.](../images/comment-menu.png)
 
