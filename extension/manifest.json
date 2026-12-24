@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Review pull requests",
+  "name": "Better Code Review",
   "version": "0.1.0",
-  "description": "Marks the pending review comments that hold saved AI review findings and adds actions to their three-dot menu. Posts nothing.",
+  "description": "Manage code review on GitHub: track and mark comments, keep private notes and copy prompts. AI help is one part.",
   "icons": {
     "16": "icons/icon-16.png",
     "32": "icons/icon-32.png",
@@ -15,7 +15,7 @@
       "32": "icons/icon-32.png",
       "48": "icons/icon-48.png"
     },
-    "default_title": "Review pull requests",
+    "default_title": "Better Code Review",
     "default_popup": "popup/popup.html"
   },
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAsVMcLWli4TAWqfBUoZZjupfK3Vp+npV8rHlUGaop7u6An6znx8blUzO1i6cgVmI410BORbNKKZ4PyVtoUSGx+ki4+qIEsxuBq1GXhQ+Yihr8+xLS0ASgsaKN9KkrBgqV6qSRbvx4YMv9qONP/hl/iyM8Sub2SeECXP0wQ1Tp1eqvMpaIJPCh4Q9qncAghKHqfP2JCjI3HBI8c0bbta/6AQY0qpZbioGtor+HOHHD0lnodTheR5wRbNbOIyYXFF6/62l7rnFGxRuyyFjQ+DJZ2MaBVliN3of3kM7WpC1nmi9QjGZUi73h/KIAWQv1NbGZRVoEoJAOPGScDWI6vrIeWwIDAQAB",

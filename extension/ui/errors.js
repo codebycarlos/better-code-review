@@ -5,7 +5,7 @@
   if (UI.errors) return;
   const UNKNOWN = 'Could not do that. Reload the page and try again.';
   const RELOADED = 'Reload this page to finish the update.';
-  const SWITCHED_OFF = 'Review pull requests is switched off. Switch it on from the toolbar icon.';
+  const SWITCHED_OFF = 'Better Code Review is switched off. Switch it on from the toolbar icon.';
   const VERSIONS = 'The extension and its helper are different versions. Run ./install in the extension folder, then reload this extension on chrome://extensions.';
   const NO_CLONE = 'No local clone of this repository was found on this computer.';
   const HELPER_NO_CLONE = /^No local clone of \S+ was found on this computer\.$/;

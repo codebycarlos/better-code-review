@@ -1,5 +1,5 @@
 {
-  "name": "ai-pr-review-dev",
+  "name": "better-code-review",
   "private": true,
   "description": "Development only. The extension has no dependencies and no build step.",
   "type": "module",

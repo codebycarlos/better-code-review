@@ -4,10 +4,11 @@
 
 You need:
 
-- macOS or Linux
-- Google Chrome
+- macOS or Linux. The installer does not run on Windows.
+- Google Chrome. The installer also sets up Chromium, Edge and Brave if it finds them, and Arc on macOS.
 - Python 3
 - the [GitHub command line tool](https://cli.github.com), signed in. Run `gh auth login` once.
+- pull requests on github.com. GitHub Enterprise addresses are not supported.
 
 An AI reviewer is optional. You can add one later.
 
@@ -16,8 +17,8 @@ An AI reviewer is optional. You can add one later.
 1. Get the code and run the installer:
 
    ```sh
-   git clone https://github.com/codebycarlos/ai-pr-review-extension.git
-   cd ai-pr-review-extension
+   git clone https://github.com/codebycarlos/better-code-review.git
+   cd better-code-review
    ./install
    ```
 
@@ -62,7 +63,7 @@ The buttons that need AI appear only when you have set up a command for them. Pr
    ./install
    ```
 
-2. Open `chrome://extensions` and press **Reload** on Review pull requests. Do not press Remove.
+2. Open `chrome://extensions` and press **Reload** on Better Code Review. Do not press Remove.
 3. Reload the GitHub pages you have open.
 
 ## Go back to the version before

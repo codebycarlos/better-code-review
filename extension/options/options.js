@@ -7,7 +7,7 @@
   const SETTINGS = self.PRR_SETTINGS;
   const el = PRR.el;
   const $ = (id) => document.getElementById(id);
-  const GUIDE = 'https://github.com/codebycarlos/ai-pr-review-extension/blob/main/docs/guides/conventions.md';
+  const GUIDE = 'https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/conventions.md';
   const EXAMPLE = 'https://github.com/owner/repo/pull/123';
   const SOUNDS_LIMIT = 3000;
   let saved = null;      // the settings as storage holds them

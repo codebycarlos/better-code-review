@@ -22,8 +22,10 @@ body { margin: 0; background: var(--bgColor-default); }
 .gh-column { display: flex; flex-direction: column; gap: 16px; max-width: 760px; margin: 0 auto; }
 .gh-box { border: 1px solid var(--borderColor-default); border-radius: 6px; }
 .gh-file { padding: 8px 12px; background: var(--bgColor-muted); border-bottom: 1px solid var(--borderColor-default); border-radius: 6px 6px 0 0; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
+/* as on GitHub, the comment box is padded, so what stands after the text keeps clear of the border */
+.gh-comment { padding: 0 16px 8px; }
 .gh-comment + .gh-comment { border-top: 1px solid var(--borderColor-muted); }
-.gh-head { display: flex; flex-direction: row-reverse; align-items: center; gap: 4px; padding: 8px 16px 0; }
+.gh-head { display: flex; flex-direction: row-reverse; align-items: center; gap: 4px; padding: 8px 0 0; }
 .gh-head h3 { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; min-width: 0; font-size: 14px; font-weight: 400; }
 .gh-head .author { font-weight: 600; }
 .gh-avatar { width: 24px; height: 24px; border-radius: 50%; background: var(--bgColor-neutral-muted); border: 1px solid var(--borderColor-default); }
@@ -34,7 +36,7 @@ body { margin: 0; background: var(--bgColor-default); }
 .gh-menu { position: absolute; right: 0; z-index: 2; display: block; width: max-content; max-width: 280px; padding: 4px 0; background: var(--overlay-bgColor); border: 1px solid var(--borderColor-default); border-radius: 6px; }
 .gh-menu .dropdown-item { display: block; width: 100%; padding: 4px 16px; border: 0; background: none; color: var(--fgColor-default); font: inherit; text-align: left; cursor: pointer; }
 .gh-menu .dropdown-divider { margin: 4px 0; border-top: 1px solid var(--borderColor-muted); }
-.gh-body { padding: 8px 16px 12px; }
+.gh-body { padding: 8px 0; }
 .gh-body p { margin: 0 0 8px; overflow-wrap: anywhere; }
 .gh-body p:last-child { margin: 0; }
 .gh-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }

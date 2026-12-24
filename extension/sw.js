@@ -212,7 +212,7 @@ function answer(msg, caller, sendResponse) {
   return false;
 }
 
-const SWITCHED_OFF = 'Review pull requests is switched off.';
+const SWITCHED_OFF = 'Better Code Review is switched off.';
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   // Only our own pages and content scripts.
   if (sender.id !== chrome.runtime.id || !msg || msg.v !== C.version) return false;

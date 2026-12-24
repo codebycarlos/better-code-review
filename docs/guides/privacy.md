@@ -23,7 +23,7 @@ The extension has no analytics and sends no usage reports.
 
 The extension reads pull requests and comments with your own GitHub sign-in, through `gh`.
 
-It changes your comments only when you press a button, such as **Update comment**, **Reply** or **Delete**. An AI reviewer that you start can add comments to your pending review. Nothing submits your review for you.
+It changes your comments only when you press a button, such as **Update comment**, **Reply** or **Delete**. An AI reviewer that you start can add comments to your pending review. Nothing submits your review for you. The extension never adds, restores or removes a comment by itself.
 
 A comment added by an AI reviewer can end with a hidden mark. GitHub does not show it, but anyone who reads the source of a posted comment can see it. It holds ids, not your notes.
 

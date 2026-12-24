@@ -5,7 +5,7 @@ const UI = self.PRRUI;
 
 const at = (data, on = {}) => () => {
   const note = UI.privateNote.build(data, { ...handlers, ...on }).root;
-  return screen('private-note', file('src/cart/total.ts', comment({}), note));
+  return screen('private-note', file('src/cart/total.ts', comment({ under: () => note })));
 };
 
 export const Empty = { render: at({ text: '' }) };

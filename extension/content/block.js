@@ -267,11 +267,23 @@
     return { node, root: shadow, empty: !parts.some((part) => part && (part !== said || said.firstChild)), label: UI.commentBlock.label(view), said };
   }
 
+  // GitHub indents a comment's text and reactions under the author's name. The block goes at the end of the last indented part, so
+  // that its edges are the text's edges. A comment with no indent keeps it as its own last part.
+  function lastPart(p) {
+    const parts = (node) => Array.from(node.children).filter((n) => !n.hasAttribute('data-prr-block'));
+    const all = parts(p.container);
+    const column = all.find((n) => n.contains(p.bodyEl));
+    const indent = (n) => getComputedStyle(n).marginLeft;
+    if (!column || !parseFloat(indent(column))) return all.pop();
+    const indented = all.filter((n) => indent(n) === indent(column)).pop();
+    return parts(indented).pop() || indented;
+  }
+
   // the block is always inside its own comment: its last part when the thread has a reply box, else after the text
   function spot(p) {
     const card = p.issue ? null : p.container.closest('.js-resolvable-timeline-thread-container, .js-inline-comments-container, .js-line-comments');
     if (card && card.querySelector('.inline-comment-form-container')) {
-      const last = Array.from(p.container.children).filter((n) => !n.hasAttribute('data-prr-block')).pop();
+      const last = lastPart(p);
       if (last) return last;
     }
     // a general comment's text is a table cell: the block goes after the table
@@ -282,6 +294,12 @@
   const inPlace = (at, node) => node.previousElementSibling === at;
   function place(p, node, root) {
     spot(p).after(node);
+    // where GitHub pads the text's own box, and not a box around it, the block takes the same space at each side
+    if (p.comment.flavour === 'classic' && !p.issue) {
+      const style = getComputedStyle(p.bodyEl);
+      node.style.marginLeft = parseFloat(style.paddingLeft) ? style.paddingLeft : '';
+      node.style.marginRight = parseFloat(style.paddingRight) ? style.paddingRight : '';
+    }
     watcher.observe(document.body, { subtree: true, attributeFilter: ['aria-hidden'] });
     watcher.observe(root, { subtree: true, childList: true });
     follow(node, root);

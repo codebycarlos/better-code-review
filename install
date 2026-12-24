@@ -27,7 +27,7 @@ MARKER = ".pr-review-extension-copy"
 COMMAND_MARK = "# Written by the AI PR review ./install."
 SKIP = shutil.ignore_patterns("node_modules", "tests", "__pycache__", ".git", ".DS_Store")
 RUNNING = "An AI review is running. Wait for it to finish, or stop it."
-DONE = ("Open chrome://extensions and press Reload on Review pull requests. Do not press Remove. "
+DONE = ("Open chrome://extensions and press Reload on Better Code Review. Do not press Remove. "
         "If the popup says the helper is missing, restart Chrome.")
 # (macOS folder under ~/Library/Application Support, Linux folder under ~/.config, always written)
 BROWSERS = (("Google/Chrome", "google-chrome", True), ("Chromium", "chromium", False), ("Microsoft Edge", "microsoft-edge", False),
@@ -132,7 +132,7 @@ def extension_id():
 
 
 def register(launcher):
-    body = {"name": HOST_NAME, "description": "AI PR review helper", "path": str(launcher), "type": "stdio",
+    body = {"name": HOST_NAME, "description": "Better Code Review helper", "path": str(launcher), "type": "stdio",
             "allowed_origins": ["chrome-extension://%s/" % extension_id()]}
     for root, always in native_folders():
         if not (always or root.is_dir()):

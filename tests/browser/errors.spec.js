@@ -29,7 +29,7 @@ test('the words for the failures a reviewer meets', () => {
   assert.equal(words('host-missing'), 'The helper is not installed. Run ./install in the extension folder.');
   assert.equal(words('no-checkout', 'No local clone of acme/widgets was found on this computer.'), 'No local clone of acme/widgets was found on this computer. Clone it, or set your code folder in Preferences.');
   assert.equal(words('no-checkout', ''), 'No local clone of this repository was found on this computer. Clone it, or set your code folder in Preferences.');
-  assert.equal(words('not-allowed', 'Review pull requests is switched off.'), 'Review pull requests is switched off. Switch it on from the toolbar icon.');
+  assert.equal(words('not-allowed', 'Better Code Review is switched off.'), 'Better Code Review is switched off. Switch it on from the toolbar icon.');
   assert.equal(words('not-allowed', 'note is not open to this caller.'), UNKNOWN);
   assert.equal(words('protocol', 'The helper speaks contract 1, this extension speaks 2.'), 'The extension and its helper are different versions. Run ./install in the extension folder, then reload this extension on chrome://extensions.');
   assert.equal(words('host-error', 'The extension was reloaded. Reload this page.'), 'Reload this page to finish the update.');

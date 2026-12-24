@@ -157,7 +157,7 @@ test('the popup holds one switch with a name and a state, pressed with Space and
   const s = await session();
   try {
     const popup = await openPopup(s);
-    const control = popup.getByRole('switch', { name: 'Review pull requests', exact: true });
+    const control = popup.getByRole('switch', { name: 'Better Code Review', exact: true });
     assert.equal(await popup.getByRole('switch').count(), 1, 'one switch');
     assert.equal(await control.count(), 1, 'named by its visible label');
     assert.equal(await popup.locator('#switch-label').isVisible(), true);
@@ -214,7 +214,7 @@ test('the popup says only what has to be put right, and draws without waiting fo
     const fine = await popupWith(s, answers());
     await fine.waitForTimeout(300);
     assert.equal(await fine.locator('#problem').isVisible(), false);
-    assert.deepEqual((await fine.locator('main').innerText()).split(/\n+/), ['Review pull requests', 'Open side panel', 'Preferences']);
+    assert.deepEqual((await fine.locator('main').innerText()).split(/\n+/), ['Better Code Review', 'Open side panel', 'Preferences']);
     const cases = [
       [undefined, 'The helper is not installed. Run ./install in the extension folder.', false],
       [answers({ v: 1 }), 'The extension and its helper are different versions. Run ./install in the extension folder, then reload this extension on chrome://extensions.', false],
@@ -309,7 +309,7 @@ test('the popup has a Preferences button that opens the preferences page, and op
     await button.click();
     const preferences = await opened;
     await preferences.waitForURL('chrome-extension://' + ID + '/options/options.html');
-    assert.equal(await preferences.title(), 'Review pull requests: preferences');
+    assert.equal(await preferences.title(), 'Better Code Review: preferences');
   } finally { await s.ctx.close(); }
 });
 
@@ -329,7 +329,7 @@ test('switching off in the popup clears the labels, the menu items and the panel
     await page.evaluate(() => { window.__sameDocument = true; });
     const popup = await openPopup(s);
 
-    await popup.getByRole('switch', { name: 'Review pull requests' }).click();
+    await popup.getByRole('switch', { name: 'Better Code Review' }).click();
     await until(page, () => document.documentElement.dataset.prrState === 'off');
     await until(page, NONE_OF_OURS).catch(() => {});
     assert.deepEqual(await page.evaluate(ours), []);
@@ -346,7 +346,7 @@ test('switching off in the popup clears the labels, the menu items and the panel
     assert.deepEqual(await page.evaluate(ours), [], 'opening the menu again adds nothing while the switch is off');
     assert.equal(await badge(s), 'OFF');
 
-    await popup.getByRole('switch', { name: 'Review pull requests' }).click();
+    await popup.getByRole('switch', { name: 'Better Code Review' }).click();
     await until(page, () => document.documentElement.dataset.prrState === 'decorated 1 of 1');
     assert.equal(await page.locator('.prr-label-ai').count(), 1);
     assert.equal(await page.evaluate(() => window.__sameDocument), true, 'the page was not reloaded');
@@ -421,7 +421,7 @@ test('the side panel plus the preferences page say the switch is off, both keep 
     await panel.goto('chrome-extension://' + ID + '/panel/panel.html?tab=' + tabId);
     const note = panel.locator('#off-note');
     await note.waitFor({ state: 'visible' });
-    assert.match(await note.innerText(), /^Review pull requests is off, so nothing is added to GitHub\. This panel still works\./);
+    assert.match(await note.innerText(), /^Better Code Review is off, so nothing is added to GitHub\. This panel still works\./);
     assert.equal(await note.getAttribute('role'), 'status');
     await until(panel, () => document.querySelector('#reviews').children.length > 0);
     const fromPanel = await s.worker.evaluate(() => self.__calls.filter((c) => c.caller === 'extension').map((c) => c.op));
@@ -430,7 +430,7 @@ test('the side panel plus the preferences page say the switch is off, both keep 
     const options = await s.ctx.newPage();
     await options.goto('chrome-extension://' + ID + '/options/options.html');
     await options.locator('#off-note').waitFor({ state: 'visible' });
-    assert.match(await options.locator('#off-note').innerText(), /^Review pull requests is off, so nothing is added to GitHub\. These preferences still save\./);
+    assert.match(await options.locator('#off-note').innerText(), /^Better Code Review is off, so nothing is added to GitHub\. These preferences still save\./);
     assert.equal(await options.locator('#recheck').isEnabled(), true);
 
     await setSwitch(s, true);
