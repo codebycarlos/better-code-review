@@ -1,0 +1,12 @@
+{
+  "name": "better-code-review",
+  "description": "Sample plugin for the Better Code Review Chrome extension",
+  "owner": { "name": "codebycarlos" },
+  "plugins": [
+    {
+      "name": "better-code-review",
+      "source": "./providers/claude",
+      "description": "Runs the extension's AI buttons with Claude on this computer"
+    }
+  ]
+}
