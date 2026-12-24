@@ -251,7 +251,7 @@ test('with no answer command Preferences shows how to set one up, and warns abou
     const page = await openOptions(ctx, sb);
     await page.waitForSelector('#setup-answer', { state: 'visible' });
     assert.match(await page.locator('#answer-why').innerText(), /^No AI command for questions is set up, so Improve with AI/);
-    assert.match(await page.locator('#setup-answer .opt-cmd').innerText(), /"--tools", "",/);
+    assert.match(await page.locator('#setup-answer .opt-cmd').innerText(), /"--tools", "", "--disallowedTools", "mcp__\*",/);
     assert.equal(await page.locator('#answer-warning').isHidden(), true);
     sb.commands('{"review": ["true"], "answer": ["true"]}');
     await toggle(page, 'helper');

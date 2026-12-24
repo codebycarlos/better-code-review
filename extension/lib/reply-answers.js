@@ -1,7 +1,9 @@
 (function (root) {
   'use strict';
   if (root.PRR_REPLIES) return;
-  const INVISIBLE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/;
+  // tag characters can carry a hidden message; the England, Scotland and Wales flags are the ones that use them
+  const FLAGS = /\u{1f3f4}\u{e0067}\u{e0062}(?:\u{e0065}\u{e006e}\u{e0067}|\u{e0073}\u{e0063}\u{e0074}|\u{e0077}\u{e006c}\u{e0073})\u{e007f}/gu;
+  const INVISIBLE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\u{e0000}-\u{e007f}]/u;
   // a backtick after an odd number of backslashes is plain text
   const CODE = /(?<!(?<!\\)\\(?:\\\\)*)(```[\s\S]*?```|~~~[\s\S]*?~~~|``[^\n]*?``|`[^`\n]+`)/;
   const DID = '(?:addressed|fixed|changed|updated|removed|added|renamed|moved|replaced|resolved|done)';
@@ -54,7 +56,7 @@
   function unfit(value, facts) {
     const known = supplied(facts);
     const lower = known.toLowerCase();
-    const hidden = [INVISIBLE.test(value), value.includes('<!--')].includes(true);
+    const hidden = [INVISIBLE.test(value.replace(FLAGS, '')), value.includes('<!--')].includes(true);
     if (value.length > REPLY_MAX) return 'The AI returned a far longer reply than asked for.';
     if (hidden) return 'The reply held hidden text.';
     if (links(value).some((l) => !known.includes(l))) return 'The reply added a link that the thread does not have.';
@@ -106,7 +108,7 @@
     let state = oneOf(value.state, STATES, 'needs_you');
     let reply = text(value.reply);
     const proof = proofs(value.proof, facts, repo);
-    const note = INVISIBLE.test(text(value.note)) ? '' : text(value.note).slice(0, 300);
+    const note = INVISIBLE.test(text(value.note).replace(FLAGS, '')) ? '' : text(value.note).slice(0, 300);
     const out = (more) => Object.assign({ ok: true, view, state, reply, proof, note, why: '' }, more);
     const empty = (why) => out({ reply: '', state: 'needs_you', why });
 

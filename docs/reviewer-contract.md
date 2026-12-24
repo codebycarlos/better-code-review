@@ -318,8 +318,10 @@ They all use the `answer` command. The prompt comes in on standard input, and th
 The prompt holds text that other people wrote, such as comments and code. So the `answer` command must have no tools, no access to files or the network, and no connected servers. With Claude Code, this is the safe line, with the full path of `claude` as the first item:
 
 ```
-claude -p --model claude-sonnet-5-6 --effort low --safe-mode --restricted --strict-mcp-config --tools "" --permission-mode dontAsk --no-session-persistence
+CLAUDE_CODE_DISABLE_ARTIFACT=1 claude -p --model claude-sonnet-5-6 --effort low --safe-mode --restricted --strict-mcp-config --tools "" --disallowedTools "mcp__*" --permission-mode dontAsk --no-session-persistence
 ```
+
+Run it in a new, empty folder and keep `--restricted`: otherwise `@path` in a stranger’s comment can attach a file from your computer, even with tools off. The extension’s helper makes that folder and sets the variable for you.
 
 ## Versions
 

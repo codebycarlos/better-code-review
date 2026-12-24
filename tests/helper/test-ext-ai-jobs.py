@@ -120,6 +120,7 @@ class TestJobs(Base):
         self.assertNotIn("SOMETHING_PRIVATE", env)
         self.assertEqual((env["ANTHROPIC_BASE_URL"], env["AWS_PROFILE"], env["PATH"], env["PWD"]), ("u", "p", "/bin", "/tmp/w"))
         self.assertEqual(env["HOME"], str(self.home))
+        self.assertEqual(env["CLAUDE_CODE_DISABLE_ARTIFACT"], "1")
 
     def test_the_running_command_does_not_see_the_rest(self):
         self.fake.write_text("#!/bin/sh\ncat > /dev/null\necho \"seen=${SOMETHING_PRIVATE:-none}\"\n")

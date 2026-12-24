@@ -2,7 +2,9 @@
 (function (root) {
   'use strict';
   if (root.PRR_ANSWERS) return;
-  const INVISIBLE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/;
+  // tag characters can carry a hidden message; the England, Scotland and Wales flags are the ones that use them
+  const FLAGS = /\u{1f3f4}\u{e0067}\u{e0062}(?:\u{e0065}\u{e006e}\u{e0067}|\u{e0073}\u{e0063}\u{e0074}|\u{e0077}\u{e006c}\u{e0073})\u{e007f}/gu;
+  const INVISIBLE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\u{e0000}-\u{e007f}]/u;
   // a backtick after an odd number of backslashes is plain text
   const CODE = /(?<!(?<!\\)\\(?:\\\\)*)(```[\s\S]*?```|~~~[\s\S]*?~~~|``[^\n]*?``|`[^`\n]+`)/;
   const NITPICK = /^\s*(?:\*\*|__|\*|_)?nit(?:pick)?\b(?:\*\*|__|\*|_)?:?/i;
@@ -31,7 +33,7 @@
     const value = root.PRR_JSON.read(raw);
     return Array.isArray(value) ? null : value;
   }
-  const hiddenIn = (text) => text.match(new RegExp(INVISIBLE, 'g')) || [];
+  const hiddenIn = (text) => text.replace(FLAGS, '').match(new RegExp(INVISIBLE, 'gu')) || [];
   // hidden characters the person's own text holds, such as the joiner in an emoji, may stay
   function newHidden(next, before) {
     const own = hiddenIn(before);
@@ -72,7 +74,7 @@
     const answer = value.answer.trim();
     if (!answer) return no('The AI returned an empty answer. Ask again.');
     if (answer.length > 6000) return no('The AI returned a far longer answer than asked for. Ask again.');
-    if (INVISIBLE.test(answer)) return no('The answer holds hidden text. Ask again.');
+    if (INVISIBLE.test(answer.replace(FLAGS, ''))) return no('The answer holds hidden text. Ask again.');
     if (/(?:https?:\/\/|www\.)\S|\]\(|<a\s|<img\s/i.test(prose(answer))) return no('The answer holds a link of its own. Ask again.');
     const ranges = Array.isArray(supplied) ? supplied : [];
     const found = [];

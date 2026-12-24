@@ -30,8 +30,9 @@
   };
   PRR.setState('idle');
 
-  // Control characters (except newline), bidirectional overrides, zero-width characters and the byte order mark.
-  const HIDDEN = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f​-‏‪-‮⁠-⁤⁦-⁩﻿]/g;
+  // Control characters (except newline), bidirectional overrides, zero-width characters, the byte order mark and
+  // tag characters, except in the England, Scotland and Wales flags.
+  const HIDDEN = /(\u{1f3f4}\u{e0067}\u{e0062}(?:\u{e0065}\u{e006e}\u{e0067}|\u{e0073}\u{e0063}\u{e0074}|\u{e0077}\u{e006c}\u{e0073})\u{e007f})|[\u0000-\u0009\u000b-\u001f\u007f-\u009f​-‏‪-‮⁠-⁤⁦-⁩﻿\u{e0000}-\u{e007f}]/gu;
   // The hidden mark of an AI comment. Keep this exact shape, the helper's too: a looser one froze on long text that was almost a mark.
   const MARK = /<!--[ \t]*pr-review:(\d+)((?:[ \t]+[a-z_]+=[^\s>]+)+)[ \t]*-->/g;
   function parse(value) {
@@ -44,7 +45,7 @@
   PRR.marks = { parse, strip };
   PRR.clean = function (value, max) {
     let text = typeof value === 'string' ? strip(value) : '';
-    text = text.replace(/\r\n?/g, '\n').replace(HIDDEN, '');
+    text = text.replace(/\r\n?/g, '\n').replace(HIDDEN, '$1');
     if (max && text.length > max) text = text.slice(0, max - 1) + '…';
     return text.trim();
   };

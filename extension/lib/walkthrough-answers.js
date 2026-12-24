@@ -2,14 +2,15 @@
 (function (root) {
   'use strict';
   if (root.PRR_WALKTHROUGH) return;
-  const HIDDEN = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/g;
+  // tag characters can carry a hidden message; the England, Scotland and Wales flags are the ones that use them
+  const HIDDEN = /(\u{1f3f4}\u{e0067}\u{e0062}(?:\u{e0065}\u{e006e}\u{e0067}|\u{e0073}\u{e0063}\u{e0074}|\u{e0077}\u{e006c}\u{e0073})\u{e007f})|[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\u{e0000}-\u{e007f}]/gu;
   const BOXES_MAX = 20;
   const LINES_SHOWN = 30;
   const OTHER = 'Other changes';
 
   const list = (v) => (Array.isArray(v) ? v : []);
   const object = (v) => Object.assign({}, v);
-  const clean = (v, max) => (typeof v === 'string' ? v.replace(HIDDEN, '').trim().slice(0, max) : '');
+  const clean = (v, max) => (typeof v === 'string' ? v.replace(HIDDEN, '$1').trim().slice(0, max) : '');
   const squash = (s) => String(s).replace(/\s+/g, ' ').trim();
 
   // The lines of one file to show: the asked range, else its first hunk

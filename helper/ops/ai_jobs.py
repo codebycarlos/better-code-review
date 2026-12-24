@@ -447,7 +447,7 @@ def tail(log):
 
 
 def child_env(path, work):
-    return dict({k: v for k, v in os.environ.items() if KEEP_ENV.fullmatch(k)}, PATH=path, PWD=work)
+    return dict({k: v for k, v in os.environ.items() if KEEP_ENV.fullmatch(k)}, PATH=path, PWD=work, CLAUDE_CODE_DISABLE_ARTIFACT="1")
 
 
 def run(record, prompt_path, cancel_path):
