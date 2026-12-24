@@ -14,7 +14,7 @@ const REACT = S.fixture('react-menu-files.html');
 const CARD = S.fixture('classic-menu-conversation.html');
 const ID = 5000001, NODE = 'PRRC_fixture5000001';
 const BY_ID = [{ id: ID, node_id: NODE, finding: 'f1' }];
-const OWN = ['Improve with AI', 'Ask AI about this comment', 'Add private note', 'Open in Zed'];
+const OWN = ['Improve with AI', 'Ask AI about this comment', 'Add private note', 'Open in editor'];
 const KEYS = ['improve', 'ask', 'note', 'editor'];
 // whether there is an AI command arrives a moment after the comments, and the page shows nothing when it does
 const open = async (ctx, url, html) => { const page = await S.serve(ctx, url, html, S.READY); await page.waitForTimeout(800); return page; };
@@ -171,7 +171,7 @@ test('React page: with no AI command there are no AI actions', { skip }, async (
     const page = await openReact(ctx);
     await dots(page, DIFF).click();
     await page.waitForSelector(S.ITEMS);
-    assert.deepEqual(await S.items(page), ['Add private note', 'Open in Zed']);
+    assert.deepEqual(await S.items(page), ['Add private note', 'Open in editor']);
   } finally { await ctx.close(); }
 });
 
