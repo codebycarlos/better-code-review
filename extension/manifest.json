@@ -20,9 +20,11 @@
   },
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAsVMcLWli4TAWqfBUoZZjupfK3Vp+npV8rHlUGaop7u6An6znx8blUzO1i6cgVmI410BORbNKKZ4PyVtoUSGx+ki4+qIEsxuBq1GXhQ+Yihr8+xLS0ASgsaKN9KkrBgqV6qSRbvx4YMv9qONP/hl/iyM8Sub2SeECXP0wQ1Tp1eqvMpaIJPCh4Q9qncAghKHqfP2JCjI3HBI8c0bbta/6AQY0qpZbioGtor+HOHHD0lnodTheR5wRbNbOIyYXFF6/62l7rnFGxRuyyFjQ+DJZ2MaBVliN3of3kM7WpC1nmi9QjGZUi73h/KIAWQv1NbGZRVoEoJAOPGScDWI6vrIeWwIDAQAB",
   "permissions": [
-    "nativeMessaging",
     "sidePanel",
     "storage"
+  ],
+  "optional_permissions": [
+    "nativeMessaging"
   ],
   "host_permissions": [
     "https://github.com/*"

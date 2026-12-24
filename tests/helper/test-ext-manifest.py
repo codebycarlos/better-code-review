@@ -35,7 +35,8 @@ class TestManifest(unittest.TestCase):
         self.assertRegex(extension_id(MANIFEST["key"]), r"^[a-p]{32}$")
 
     def test_permissions_are_minimal(self):
-        self.assertEqual(MANIFEST["permissions"], ["nativeMessaging", "sidePanel", "storage"])
+        self.assertEqual(MANIFEST["permissions"], ["sidePanel", "storage"])
+        self.assertEqual(MANIFEST["optional_permissions"], ["nativeMessaging"])
         self.assertLessEqual(set(MANIFEST.get("host_permissions", [])), {"https://github.com/*"})
         text = json.dumps([MANIFEST["permissions"], MANIFEST.get("host_permissions", []), [c["matches"] for c in MANIFEST["content_scripts"]]])
         for banned in ("<all_urls>", "*://*/*", "http://", "tabs", "scripting", "webRequest", "cookies"):

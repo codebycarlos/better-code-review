@@ -70,9 +70,10 @@ test('every link the extension draws goes to github.com or the same page, or is 
 // ---- manifest: only what is used ----------------------------------------------------------------------------------------------------
 
 test('the manifest asks for exactly what the code uses', () => {
-  assert.deepEqual(MANIFEST.permissions, ['nativeMessaging', 'sidePanel', 'storage']);
+  assert.deepEqual(MANIFEST.permissions, ['sidePanel', 'storage']);
+  assert.deepEqual(MANIFEST.optional_permissions, ['nativeMessaging'], 'asked for only when someone connects an AI');
   assert.deepEqual(MANIFEST.host_permissions, ['https://github.com/*']);
-  for (const key of ['optional_permissions', 'optional_host_permissions', 'web_accessible_resources', 'externally_connectable', 'update_url', 'devtools_page', 'chrome_url_overrides', 'declarative_net_request', 'sandbox']) {
+  for (const key of ['optional_host_permissions', 'web_accessible_resources', 'externally_connectable', 'update_url', 'devtools_page', 'chrome_url_overrides', 'declarative_net_request', 'sandbox']) {
     assert.ok(!(key in MANIFEST), key + ' is not asked for');
   }
   for (const script of MANIFEST.content_scripts) {
