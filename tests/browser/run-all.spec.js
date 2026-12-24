@@ -81,6 +81,7 @@ test('the runner has the unit tests and the review format test, and CI runs the 
   const names = (list) => list.map((f) => path.basename(f));
   assert.deepEqual(names(files.unit), fs.readdirSync(path.join(__dirname, '..', 'unit')).filter((f) => f.endsWith('.cjs')).sort());
   assert.ok(names(files.python).includes('test_review_format.py'));
+  assert.ok(names(files.python).includes('test_interface.py'));
   assert.ok(names(files.specs).includes('run-all.spec.js'));
   const ci = fs.readFileSync(path.join(__dirname, '..', '..', '.github', 'workflows', 'ci.yml'), 'utf8');
   assert.match(ci, /run: node tests\/browser\/run-all\.js$/m);

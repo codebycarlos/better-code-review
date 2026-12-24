@@ -1,0 +1,6 @@
+{
+  "pr": {"url": "https://github.com/acme/app/pull/12"},
+  "comments": [
+    {"key": "a", "thread": [{"author": "sam", "mine": true, "body": "Nitpick:   should `total`  be reset   here?"}]}
+  ]
+}
