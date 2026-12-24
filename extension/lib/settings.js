@@ -7,7 +7,6 @@
   // A placeholder, or the same text after a backslash, which is sent as written without it.
   const TOKEN = /(\\?)\{\{ *([A-Za-z0-9_-]+) *\}\}/g;
 
-  const EDITORS = { zed: 'Zed', code: 'VS Code', 'code-insiders': 'VS Code Insiders', codium: 'VSCodium', cursor: 'Cursor', subl: 'Sublime Text', idea: 'IntelliJ IDEA', 'nvim-qt': 'Neovim' };
 
   function error(prompt) {
     const text = String(prompt ?? '');
@@ -30,12 +29,15 @@
     return String(prompt).replace(TOKEN, (whole, escaped, name) => (escaped ? whole.slice(1) : name === 'pr_url' ? url : whole));
   }
 
+  // 'owner/repo' in lower case -> the folder of your copy of it
+  const folders = (held) => Object.fromEntries(Object.entries(held && typeof held === 'object' ? held : {}).filter(([, value]) => typeof value === 'string'));
+
   function read() {
     return new Promise((resolve) => {
       chrome.storage.local.get(KEY, (got) => {
         const held = (got && got[KEY]) || {};
         const str = (value, other) => (typeof value === 'string' ? value : other);
-        resolve({ prompt: str(held.prompt, PROMPT), editor: str(held.editor, 'zed'), code_folder: str(held.code_folder, ''),
+        resolve({ prompt: str(held.prompt, PROMPT), editor: str(held.editor, ''), link: str(held.link, ''), folders: folders(held.folders),
           sounds_like: str(held.sounds_like, ''), improve: held.improve !== false, ask: held.ask !== false,
           draft_reply: held.draft_reply !== false, check_ai: held.check_ai !== false,
           walkthrough: held.walkthrough !== false, picture: held.picture !== false });
@@ -63,5 +65,5 @@
     try { await chrome.storage.local.set({ [FOLDED]: (folded ? rest.concat(key) : rest).slice(-200) }); } catch (e) { /* kept for this page only */ }
   }
 
-  root.PRR_SETTINGS = { KEY, PROMPT, LIMIT, EDITORS, error, render, read, write, foldedWalkthroughs, foldWalkthrough };
+  root.PRR_SETTINGS = { KEY, PROMPT, LIMIT, error, render, read, write, foldedWalkthroughs, foldWalkthrough };
 })(self);

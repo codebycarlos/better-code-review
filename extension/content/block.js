@@ -12,7 +12,7 @@
   const BOTS = /^(github-actions|vercel|netlify|codecov|codecov-commenter|linear|sonarcloud|dependabot|renovate|changeset-bot)(\[bot\])?$/i;
   const ISSUE = '[id^="issuecomment-"]';
 
-  let held = { key: '', at: 0, data: null }, reading = null, turn = 0, findings = new Map(), reviewKey = '', reviewed = false, editor = '';
+  let held = { key: '', at: 0, data: null }, reading = null, turn = 0, findings = new Map(), reviewKey = '', reviewed = false, editor = 'editor';
   const open = new Map();          // node id -> the private note's box, held so typed text outlives a redraw
   const saves = new Map();         // node id -> what was last saved on it, and when in the count of saves
   let saved = 0;
@@ -164,14 +164,14 @@
     const rest = thread.filter((r) => r !== first && !(r.pending && !r.mine));
     const note = (data.data[row.node_id] || {}).note || (data.data[first.node_id] || {}).note;
     const convention = conventionOf(first);
-    return { id: first.id, mine: !!first.mine, chat: !row.thread || !!first.mine, path: first.path, line: first.line, old: first.old, author: first.author, body: first.body || '',
+    return { id: first.id, mine: !!first.mine, path: first.path, line: first.line, old: first.old, author: first.author, body: first.body || '',
       replies: rest.map((r) => ({ author: r.author, body: r.body || '' })), note, convention: convention ? convention.title : '' };
   }
   function promptText(ctx, data, kind, rows) {
     if (!rows.length) throw new Error('nothing to copy');
     const whole = kind === 'address' || kind === 'reply';
     const yours = data.viewer && data.author ? own(data) : null;
-    return self.PRR_PROMPTS.build(kind, { repo: ctx.owner + '/' + ctx.repo, pr: ctx.pr, own: yours, helper: !data.partial, comments: rows.map((r) => entry(data, r, whole)) });
+    return self.PRR_PROMPTS.build(kind, { repo: ctx.owner + '/' + ctx.repo, pr: ctx.pr, own: yours, comments: rows.map((r) => entry(data, r, whole)) });
   }
   // `pick` names the rows from a fresh read. The write starts inside the click, so the text may still be on its way.
   B.copy = async function (ctx, kind, pick) {
@@ -213,12 +213,27 @@
     return reply;
   }
   B.save = async (ctx, row, fields) => (await save(ctx, row, fields)).ok;
-  async function openInEditor(ctx, row, host) {
-    let reply = null;
+  const EDITOR = self.PRR_EDITOR;
+  const repoOf = (ctx) => (ctx.owner + '/' + ctx.repo).toLowerCase();
+  // The first time, asks for the editor and this repository's folder; after that the link opens at once.
+  async function openInEditor(ctx, row, opener, host) {
     try {
-      reply = await chrome.runtime.sendMessage({ v: PRR.contract.version, type: PRR.contract.message.CONTENT_OP, op: PRR.contract.op.OPEN_EDITOR, fields: Object.assign({ owner: ctx.owner, repo: ctx.repo, path: row.path }, row.line ? { line: row.line } : {}) });
-    } catch (e) { reply = null; }
-    host(reply && reply.ok ? { tone: 'success', text: 'Opened in ' + (editor || 'your editor') } : { tone: 'danger', text: UI.errors.words(reply || {}) });
+      let settings = await self.PRR_SETTINGS.read();
+      let folder = settings.folders[repoOf(ctx)] || '';
+      if (EDITOR.missing(settings, folder)) {
+        const chosen = await UI.editorSetup.ask({ repo: ctx.owner + '/' + ctx.repo, editor: settings.editor, link: settings.link, folder, opener });
+        if (!chosen) return;
+        folder = chosen.folder;
+        await self.PRR_SETTINGS.write({ editor: chosen.editor, link: chosen.link, folders: Object.assign({}, settings.folders, { [repoOf(ctx)]: folder }) });
+        settings = await self.PRR_SETTINGS.read();
+        editor = EDITOR.nameOf(settings.editor);
+        B.redraw();
+      }
+      const url = EDITOR.build({ editor: settings.editor, link: settings.link, folder, path: row.path, line: row.line });
+      const link = el('a', { href: url }, 'Open again');
+      host({ tone: 'success', text: 'Opening in ' + EDITOR.nameOf(settings.editor) + '.' }, link);
+      link.click();
+    } catch (e) { host({ tone: 'danger', text: e.message }); }
   }
 
   function build(ctx, data, p, row, kind) {
@@ -410,8 +425,8 @@
   };
 
   B.apply = async function (ctx) {
-    if (!editor && self.PRR_SETTINGS) {
-      try { editor = self.PRR_SETTINGS.EDITORS[(await self.PRR_SETTINGS.read()).editor] || 'editor'; } catch (e) { editor = 'editor'; }
+    if (self.PRR_SETTINGS) {
+      try { editor = EDITOR.nameOf((await self.PRR_SETTINGS.read()).editor) || 'editor'; } catch (e) { editor = 'editor'; }
     }
     const mine = turn;
     let data = await read(ctx, false);
@@ -477,7 +492,14 @@
       if (field) field.focus();
     } });
     if (row.path) list.push({ key: 'editor', label: 'Open in ' + (editor || 'editor'), run: () => {
-      openInEditor(ctx, row, (said) => { const had = drawn.get(row.node_id); if (had) had.said.replaceChildren(UI.notice.build(said).root); });
+      openInEditor(ctx, row, document.activeElement, (said, link) => {
+        const had = drawn.get(row.node_id);
+        if (!had) return;
+        if (!had.node.isConnected) { const p = pageOf(row.node_id); if (p) place(p, had.node, had.root); }
+        const note = UI.notice.build(said).root;
+        if (link) note.append(' ', link);
+        had.said.replaceChildren(note);
+      });
     } });
     return list;
   } };

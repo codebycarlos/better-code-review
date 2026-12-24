@@ -1,6 +1,8 @@
-// The confirmation before a paid review, a native modal <dialog> styled like GitHub's, inside a closed shadow root.
-// Every modal of the extension is this one.
-// Contract: PRRUI.confirm = { ask(options) -> Promise<boolean>, mount(parent, ctx) }; options are { title, lines, confirmLabel, cancelLabel, danger, opener, run }.
+// A native modal <dialog> styled like GitHub's, inside a closed shadow root: the confirmation before a paid review and every
+// other modal of the extension.
+// Contract: PRRUI.confirm = { ask(options) -> Promise<boolean>, mount(parent, ctx) }; options are { title, lines, confirmLabel, cancelLabel, danger, opener, run, content, focus, check, mark }.
+// content is a node shown under the lines, focus the control in it to start on, check() keeps the dialog open when it returns false,
+// and mark is one more attribute for the host.
 // With run(), the dialog stays open and cannot be closed until it settles.
 (function (root) {
   'use strict';
@@ -8,8 +10,8 @@
   const TITLE_ID = 'prr-confirm-title';
   const BODY_ID = 'prr-confirm-body';
   const FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif';
-  const LIGHT = '--c-red:#cf222e;--c-fg:#1f2328;--c-muted:#59636e;--c-bg:#ffffff;--c-border:#d1d9e0;--c-btn:#f6f8fa;--c-btn-hover:#eff2f5;--c-btn-active:#e6eaef;--c-green:#1f883d;--c-green-hover:#1a7f37;--c-green-active:#197935;--c-red-hover:#a40e26;--c-red-active:#8b0820;--c-back:#1b1f2480;--c-focus:#0969da;';
-  const DARK = '--c-red:#b62324;--c-fg:#f0f6fc;--c-muted:#9198a1;--c-bg:#151b23;--c-border:#3d444d;--c-btn:#212830;--c-btn-hover:#262c36;--c-btn-active:#2a313c;--c-green:#238636;--c-green-hover:#2ea043;--c-green-active:#1c6a2e;--c-red-hover:#da3633;--c-red-active:#8e1519;--c-back:#010409cc;--c-focus:#4493f8;';
+  const LIGHT = '--c-red:#cf222e;--c-fg:#1f2328;--c-muted:#59636e;--c-bg:#ffffff;--c-border:#d1d9e0;--c-btn:#f6f8fa;--c-btn-hover:#eff2f5;--c-btn-active:#e6eaef;--c-green:#1f883d;--c-green-hover:#1a7f37;--c-green-active:#197935;--c-red-hover:#a40e26;--c-red-active:#8b0820;--c-back:#1b1f2480;--c-focus:#0969da;--c-field:#ffffff;color-scheme:light;';
+  const DARK = '--c-red:#b62324;--c-fg:#f0f6fc;--c-muted:#9198a1;--c-bg:#151b23;--c-border:#3d444d;--c-btn:#212830;--c-btn-hover:#262c36;--c-btn-active:#2a313c;--c-green:#238636;--c-green-hover:#2ea043;--c-green-active:#1c6a2e;--c-red-hover:#da3633;--c-red-active:#8e1519;--c-back:#010409cc;--c-focus:#4493f8;--c-field:#0d1117;color-scheme:dark;';
   const CSS = [
     ':host{all:initial;' + LIGHT + '}',
     ':host-context(html[data-color-mode="dark"]){' + DARK + '}',
@@ -19,6 +21,12 @@
     'h2{margin:0;padding:16px;border-bottom:1px solid var(--borderColor-muted,var(--c-border));font-size:14px;font-weight:600;line-height:1.5}',
     '.body{padding:16px}.body p{margin:0 0 8px;overflow-wrap:anywhere}.body p:last-child{margin-bottom:0}',
     '.foot{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:12px;padding:16px;border-top:1px solid var(--borderColor-muted,var(--c-border))}',
+    '.fields{display:flex;flex-direction:column;gap:16px}',
+    'label{display:flex;flex-direction:column;gap:6px;font-weight:600;overflow-wrap:anywhere}label[hidden]{display:none}',
+    'input,select{box-sizing:border-box;width:100%;height:32px;padding:0 8px;border:1px solid var(--borderColor-default,var(--c-border));border-radius:6px;background:var(--bgColor-default,var(--c-field));color:var(--fgColor-default,var(--c-fg));font:inherit;font-weight:400}',
+    'input:focus-visible,select:focus-visible{outline:2px solid var(--focus-outlineColor,var(--c-focus));outline-offset:-1px}',
+    'small{color:var(--fgColor-muted,var(--c-muted));font-size:12px;font-weight:400}',
+    '.error{margin:0;color:var(--fgColor-danger,var(--c-red))}.error:empty{display:none}',
     'button{appearance:none;min-height:32px;padding:0 12px;border:1px solid var(--button-default-borderColor-rest,var(--c-border));border-radius:6px;background:var(--button-default-bgColor-rest,var(--c-btn));color:var(--fgColor-default,var(--c-fg));font:inherit;font-weight:500;cursor:pointer}',
     'button:where(:not(:disabled)):hover{background:var(--button-default-bgColor-hover,var(--c-btn-hover))}',
     'button:where(:not(:disabled)):active{background:var(--button-default-bgColor-active,var(--c-btn-active))}',
@@ -50,6 +58,7 @@
     const body = node('div', 'body');
     body.id = BODY_ID;
     options.lines.forEach((line) => body.appendChild(node('p', '', line)));
+    if (options.content) body.appendChild(options.content);
     const cancel = node('button', 'no', options.cancelLabel);
     cancel.type = 'button';
     cancel.autofocus = true;
@@ -68,7 +77,8 @@
       confirmLabel: String(given.confirmLabel ?? 'Run AI review'),
       cancelLabel: String(given.cancelLabel ?? 'Cancel'),
       danger: given.danger === true,
-      run: typeof given.run === 'function' ? given.run : null
+      run: typeof given.run === 'function' ? given.run : null,
+      content: given.content ?? null
     };
     const opener = given.opener ?? document.activeElement;
     const canFocus = opener ? typeof opener.focus === 'function' : false;
@@ -76,6 +86,7 @@
       const host = document.createElement('div');
       host.setAttribute('data-prr-confirm', 'open');
       host.setAttribute('data-prr-dialog', options.title + ' | ' + options.lines.join(' | '));
+      if (given.mark) host.setAttribute(given.mark, '');
       const shadow = host.attachShadow({ mode: 'closed' });
       const parts = build(options);
       shadow.append(parts.style, parts.dialog);
@@ -92,15 +103,18 @@
       const dismiss = () => { if (!running) finish(false); };
 
       parts.cancel.addEventListener('click', dismiss);
-      parts.go.addEventListener('click', async (event) => {
-        if (!event.isTrusted || running) return;
+      async function accept(event) {
+        if (!event.isTrusted || running || (given.check && !given.check())) return;
         if (options.run) {
           running = true;
           parts.cancel.disabled = parts.go.disabled = true;
           try { await options.run(); } catch (e) { /* the caller's run() says what failed */ }
         }
         finish(true);
-      });
+      }
+      parts.go.addEventListener('click', accept);
+      // Enter in a field does what the main button does
+      parts.dialog.addEventListener('keydown', (event) => { if (event.key === 'Enter' && event.target.tagName === 'INPUT') { event.preventDefault(); accept(event); } });
       // Escape
       parts.dialog.addEventListener('cancel', (event) => { event.preventDefault(); dismiss(); });
       // a second Escape in a row cannot be cancelled: the browser closes the dialog, so a running one opens again
@@ -114,7 +128,7 @@
       parts.dialog.addEventListener('keydown', (event) => event.stopPropagation());
       document.body.appendChild(host);
       parts.dialog.showModal();
-      parts.cancel.focus();
+      (given.focus ?? parts.cancel).focus();
     });
   }
 
