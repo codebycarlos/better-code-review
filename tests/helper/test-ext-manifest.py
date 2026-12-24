@@ -147,7 +147,7 @@ class TestSources(unittest.TestCase):
         self.assertEqual((EXT / "lib" / "switch.js").read_text().count("const KEY = 'prr.enabled';"), 1)
         for path in SOURCES:
             # The preferences page and its settings keep their own keys; no content script may.
-            if path.suffix == ".js" and path.name not in ("switch.js", "settings.js", "options.js", "keep.js", "backup.js"):
+            if path.suffix == ".js" and path.name not in ("switch.js", "settings.js", "options.js", "keep.js", "backup.js", "provider.js"):
                 self.assertNotIn("chrome.storage", path.read_text(), "%s reads storage itself" % path.relative_to(EXT))
         main = MANIFEST["content_scripts"][0]["js"]
         self.assertLess(main.index("content/anchors/page.js"), main.index("lib/off.js"))

@@ -72,7 +72,10 @@ const asked = (...comments) => ({ pr: { url: PR }, comments: comments.length ? c
 const AI = (job, input) => ({ type: 'ai.' + job, input: input || asked() });
 
 test('the copy of the schema in the extension is the interface one', () => {
-  assert.deepEqual(plain(load().context.PRR_SCHEMA), JSON.parse(fs.readFileSync(path.join(REPO, 'interface', 'schema.json'), 'utf8')));
+  // without the words for readers
+  const theirs = JSON.parse(fs.readFileSync(path.join(REPO, 'interface', 'schema.json'), 'utf8'),
+    (key, value) => (['$schema', '$comment', 'title', 'description'].includes(key) && typeof value === 'string' ? undefined : value));
+  assert.deepEqual(plain(load().context.PRR_SCHEMA), theirs);
 });
 
 test('the interface examples pass as they are written', () => {
