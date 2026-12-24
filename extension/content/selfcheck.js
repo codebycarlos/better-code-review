@@ -7,7 +7,8 @@
   const C = PRR.anchors.comments;
   PRR.pendingCheck = function () {
     const labels = C.pendingLabels().length;
-    const pending = PRR.block.onPage().filter((p) => !p.issue && C.isPending(p.comment)).length;
+    // while a comment is edited, GitHub shows its text box in place of its text
+    const pending = C.all().filter((c) => C.surface(c) !== 'panel' && (c.bodyEl || C.rawField(c)) && C.isPending(c)).length;
     return { surface: 'pending', ok: pending > 0 || labels === 0, checked: labels, labels, pending };
   };
   PRR.hooks.selfcheck.push(PRR.pendingCheck);

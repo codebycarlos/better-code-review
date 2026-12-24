@@ -200,7 +200,7 @@ const check = (name, run) => test(name, { skip: S.skip, timeout: 300000 }, run);
 async function inCards(page, spec, when) {
   const wrong = await page.evaluate((selector) => Array.from(document.querySelectorAll('[data-prr-block]')).flatMap((node) => {
     const card = node.closest(selector);
-    if (!card) return [];
+    if (!card) return ['the block of ' + node.dataset.prrBlock + ' is outside every card'];
     const c = card.getBoundingClientRect();
     const min = node.classList.contains('prr-in-comment') ? 8 : 0;
     const shown = Array.from(node.shadowRoot.querySelectorAll('button, textarea, .prr-convention, .prr-note'))
@@ -213,6 +213,24 @@ async function inCards(page, spec, when) {
   }), spec.card);
   assert.deepEqual(wrong, [], when);
 }
+
+check('editing the only pending comment never says that GitHub changed its layout', async () => {
+  const spec = PAGES['new Files changed'];
+  const page = await load(pageFor(spec), spec.suffix, 'dark');
+  await fill(page);
+  await page.waitForTimeout(900);
+  // GitHub takes the drawn text away and puts a text box in its place
+  const edited = await page.evaluate(() => {
+    const C = self.PRR.anchors.comments;
+    const pending = C.all().filter((c) => C.isPending(c));
+    pending.forEach((c) => { const box = document.createElement('textarea'); box.value = 'being edited'; c.bodyEl.replaceWith(box); });
+    return pending.length;
+  });
+  assert.ok(edited > 0, 'the page has a pending comment');
+  await page.waitForTimeout(1500);
+  assert.equal(await page.locator('.prr-notice').count(), 0);
+  assert.notEqual(await page.evaluate(() => document.documentElement.dataset.prrState), 'off');
+});
 
 check('each block is inside its comment from the first paint, staying put through an AI action', async () => {
   const wrong = [];
@@ -236,6 +254,11 @@ check('each block is inside its comment from the first paint, staying put throug
           await page.waitForTimeout(300);
         }
         await inCards(page, spec, 'after an AI action');
+        await page.setViewportSize({ width: 1920, height: 900 });
+        await page.waitForTimeout(300);
+        await inCards(page, spec, 'on a wide screen');
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await page.waitForTimeout(300);
         assert.deepEqual(await places(), before);
       } catch (e) { wrong.push(name + ', ' + scheme + ': ' + e.message); }
     }

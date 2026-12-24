@@ -65,7 +65,7 @@ function step(name, command, args, options) {
 const testsIn = (folder, pattern) => fs.readdirSync(path.join(PLUGIN, 'tests', folder)).filter((f) => pattern.test(f)).sort().map((f) => path.join(PLUGIN, 'tests', folder, f));
 function suites() {
   return { specs: testsIn('browser', /\.spec\.js$/), unit: testsIn('unit', /\.test\.cjs$/),
-    python: testsIn('helper', /^test-.*\.py$/).concat(path.join(PLUGIN, 'tests', 'test_review_format.py')) };
+    python: testsIn('helper', /^test-.*\.py$/).concat(path.join(PLUGIN, 'tests', 'test_review_format.py'), testsIn('interface', /^test_.*\.py$/)) };
 }
 
 // the screenshot test is the one skip allowed: any other means a test did not run, and node still exits 0
