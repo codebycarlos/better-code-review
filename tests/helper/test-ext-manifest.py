@@ -147,7 +147,7 @@ class TestSources(unittest.TestCase):
         self.assertEqual((EXT / "lib" / "switch.js").read_text().count("const KEY = 'prr.enabled';"), 1)
         for path in SOURCES:
             # The preferences page and its settings keep their own keys; no content script may.
-            if path.suffix == ".js" and path.name not in ("switch.js", "settings.js", "options.js"):
+            if path.suffix == ".js" and path.name not in ("switch.js", "settings.js", "options.js", "keep.js", "backup.js"):
                 self.assertNotIn("chrome.storage", path.read_text(), "%s reads storage itself" % path.relative_to(EXT))
         main = MANIFEST["content_scripts"][0]["js"]
         self.assertLess(main.index("content/anchors/page.js"), main.index("lib/off.js"))
@@ -167,14 +167,14 @@ class TestSources(unittest.TestCase):
         sys.path.insert(0, str(PLUGIN / "helper"))
         spec.loader.exec_module(host)
         modules = {p.stem for p in (PLUGIN / "helper" / "ops").glob("*.py") if p.stem != "__init__"}
-        self.assertEqual(modules, {"checks", "comments", "conventions", "github", "local", "parts", "reviews", "start", "status", "threads", "ai_jobs",
-                                   "local_clone", "store", "github_comments", "runner",
+        self.assertEqual(modules, {"checks", "comments", "conventions", "github", "parts", "reviews", "start", "status", "threads", "ai_jobs",
+                                   "store", "github_comments", "runner",
                                    "replies", "since", "walkthrough"})
-        for name in ("hello", "list_reviews", "get_review", "get_part", "pending_comments", "open_editor",
+        for name in ("hello", "list_reviews", "get_review", "get_part", "pending_comments",
                      "conventions", "start_review", "cancel_review", "review_status", "github_info", "pr_checks", 
-                     "pr_comments", "comment_save", "delete_ai",
+                     "pr_comments", "delete_ai",
                      "ai_start", "ai_result", "ai_cancel",
-                     "reply_send", "reply_drafts", "reply_draft_save", "reply_facts", "since_check",
+                     "reply_send", "reply_facts", "since_check",
                      "walkthrough_start", "walkthrough_get", "walkthrough_cancel"):
             self.assertIn(name, host.OPS)
         for name in ("delete_kind", "since", "note", "prompt_text", "all_reviews", "archive", "pr_state"):

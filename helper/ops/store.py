@@ -201,17 +201,5 @@ def locked(folder):
         yield
 
 
-def read_comments(path):
-    """The entries of a comment file. One that cannot be read is renamed, never overwritten. Call it under the lock."""
-    if not path.exists():
-        return {}
-    data = read_json(path)
-    found = data.get("comments") if isinstance(data, dict) else None
-    if isinstance(found, dict):
-        return found
-    os.replace(path, "%s.broken-%d" % (path, time.time()))
-    return {}
-
-
 def now():
     return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")

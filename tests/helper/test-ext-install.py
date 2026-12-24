@@ -1,4 +1,4 @@
-"""The `ai-pr-review` command ./install puts on the path. Always a temporary home folder."""
+"""./install: uninstall, backup and the check for a running review. Always a temporary home folder."""
 import contextlib
 import importlib.machinery
 import importlib.util
@@ -44,28 +44,6 @@ class CommandTest(unittest.TestCase):
             call(*args)
         return out.getvalue()
 
-    def put(self):
-        launcher = self.installer.install_helper()
-        return self.run_quietly(self.installer.install_command, launcher)
-
-    def test_the_command_runs_the_installed_cli(self):
-        self.put()
-        self.assertTrue(os.access(self.command, os.X_OK))
-        self.assertIn(str(self.installer.share() / "helper"), self.command.read_text())
-        done = subprocess.run([str(self.command), "--help"], capture_output=True, text=True, timeout=30)
-        self.assertIn("reply", done.stdout + done.stderr)
-
-    def test_installing_again_replaces_its_own_file(self):
-        self.put()
-        self.assertNotIn("left alone", self.put())
-
-    def test_someone_elses_file_is_never_overwritten_or_removed(self):
-        self.command.parent.mkdir(parents=True)
-        self.command.write_text("mine\n")
-        self.assertIn("left alone", self.put())
-        self.assertIn("left alone", self.run_quietly(self.installer.uninstall))
-        self.assertEqual(self.command.read_text(), "mine\n")
-
     def test_a_backup_can_be_read_by_this_account_only(self):
         kept = self.installer.share() / "comments"
         kept.mkdir(parents=True)
@@ -87,14 +65,22 @@ class CommandTest(unittest.TestCase):
             (runs / "acme-widgets-7.json").write_text(json.dumps({"state": "running", "pid": other.pid, "born": since}))
             self.assertEqual(self.installer.review_running(), running, since)
 
-    def test_uninstall_removes_the_command_and_keeps_comments(self):
-        self.put()
+    def test_uninstall_removes_an_old_command_and_keeps_comments(self):
+        self.installer.install_helper()
+        self.command.parent.mkdir(parents=True)
+        self.command.write_text("#!/bin/sh\n%s\n" % self.installer.COMMAND_MARK)
         kept = self.installer.share() / "comments"
         kept.mkdir()
         self.run_quietly(self.installer.uninstall)
         self.assertFalse(self.command.exists())
         self.assertFalse((self.installer.share() / "helper").exists())
         self.assertTrue(kept.is_dir())
+
+    def test_someone_elses_command_is_left_alone(self):
+        self.command.parent.mkdir(parents=True)
+        self.command.write_text("mine\n")
+        self.assertIn("left alone", self.run_quietly(self.installer.uninstall))
+        self.assertEqual(self.command.read_text(), "mine\n")
 
 
 if __name__ == "__main__":

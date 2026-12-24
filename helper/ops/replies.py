@@ -1,10 +1,8 @@
-"""Replies to review threads: reply_send, reply_drafts, reply_draft_save.
+"""Replies to review threads: reply_send.
 
 reply_send is the only request of the extension that writes something others can see. It reads GitHub first. A pending
 review of the viewer's stops it. It never sends a second time by itself: each request id has a record in
 ~/.local/state/ai-pr-review/replies, written before the POST. A later press with that id only looks at the thread.
-
-Drafts are the `draft` of an entry in the comment file threads.py uses: {"text", "at"}. Saving one posts nothing.
 """
 import hashlib
 import json
@@ -14,7 +12,7 @@ import time
 from ops import HostError, github_comments as gc
 from ops import start, store, threads
 
-CALLERS = {name: ("github", "extension") for name in ("reply_send", "reply_drafts", "reply_draft_save")}
+CALLERS = {"reply_send": ("github", "extension")}
 TEXT_MAX = 65000
 REQUEST_ID = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
 KEEP_SECONDS = 7 * 24 * 3600
@@ -143,12 +141,10 @@ def done(path, record, slug, pr, root, thread, reply, reused=False):
     kept = {k: reply.get(k) for k in ("id", "node_id", "url")}
     store.write_atomic(path, dict(record, state="sent", reply=kept))
     where = where_it_went(slug, pr, root, reply)
-    if where == "thread":
-        try:
-            clear_drafts(slug, pr, [r.get("node_id") for r in thread])
-        except OSError:
-            pass
-    return sent(reply, root, where, reused, WHERE_WORDS[where])
+    out = sent(reply, root, where, reused, WHERE_WORDS[where])
+    if where == "thread":   # the extension drops the drafts it holds for these
+        out["thread_nodes"] = [r["node_id"] for r in thread if r.get("node_id")]
+    return out
 
 
 def post(slug, pr, root, text):
@@ -233,65 +229,4 @@ def reply_send(msg):
         return done(path, record, slug, pr, root, thread, reply)
 
 
-def save_draft(slug, pr, node, text):
-    """Writes the draft of one comment; an empty text removes it."""
-    path = threads.file_of(slug, pr)
-    with store.locked(path.parent):
-        entries = store.read_comments(path)
-        entry = dict(entries.get(node) or {})
-        if text:
-            entry["draft"] = {"text": text, "at": store.now()}
-        else:
-            entry.pop("draft", None)
-        if set(entry) - {"updated_at", "gone_at"}:
-            entry["updated_at"] = store.now()
-            entries[node] = entry
-        else:
-            entries.pop(node, None)
-        store.write_atomic(path, {"schema": 1, "comments": entries})
-
-
-def clear_drafts(slug, pr, nodes):
-    have = drafts_of(slug, pr)
-    for node in nodes:
-        if node in have:
-            save_draft(slug, pr, node, "")
-
-
-def draft_in(entry):
-    draft = entry.get("draft") if isinstance(entry, dict) else None
-    return draft if isinstance(draft, dict) else None
-
-
-def drafts_of(slug, pr):
-    path = threads.file_of(slug, pr)
-    if not path.exists():
-        return {}
-    with store.locked(path.parent):
-        entries = store.read_comments(path)
-    return {k: draft_in(v) for k, v in entries.items() if draft_in(v)}
-
-
-def reply_drafts(msg):
-    allowed(msg, "reply_drafts")
-    owner, repo, pr, _ = start.target(msg)
-    drafts, used = {}, 0
-    for node, draft in drafts_of("%s/%s" % (owner, repo), pr).items():
-        used += len(json.dumps(draft))
-        if used > threads.BODIES_MAX_BYTES:
-            break
-        drafts[node] = draft
-    return {"drafts": drafts}
-
-
-def reply_draft_save(msg):
-    allowed(msg, "reply_draft_save")
-    owner, repo, pr, _ = start.target(msg)
-    node, text = threads.node_of(msg), clean_text(msg.get("text"))
-    if text is None:
-        raise HostError("bad-message", "text must be up to %d characters" % TEXT_MAX)
-    save_draft("%s/%s" % (owner, repo), pr, node, text)
-    return {"node_id": node, "saved": bool(text)}
-
-
-OPS = {"reply_send": reply_send, "reply_drafts": reply_drafts, "reply_draft_save": reply_draft_save}
+OPS = {"reply_send": reply_send}

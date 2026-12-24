@@ -1,10 +1,9 @@
-"""helper/ops/threads.py: every comment of a pull request, statuses and notes, and Delete all AI comments. GitHub is a fake `gh`."""
+"""helper/ops/threads.py: every comment of a pull request, and Delete all AI comments. GitHub is a fake `gh`."""
 import json
 import os
 import stat
 import sys
 import tempfile
-import time
 import unittest
 from pathlib import Path
 
@@ -87,10 +86,6 @@ class Base(unittest.TestCase):
     def ask(self, op, **fields):
         return threads.OPS[op](dict({"v": 2, "caller": "github", "owner": "acme", "repo": "widgets", "pr": "7"}, **fields))
 
-    @property
-    def file(self):
-        return self.root / ".local/share/ai-pr-review/comments/acme__widgets__7.json"
-
     def deleted(self):
         if not self.calls.exists():
             return []
@@ -112,43 +107,11 @@ class Reading(Base):
         found = self.ask("pr_comments")["comments"]
         self.assertEqual([c["outdated"] for c in found], [True, False, False])
 
-    def test_with_github_unreadable_the_notes_still_show(self):
-        self.ask("comment_save", node_id="PRRC_1", note="ask about this")
+    def test_with_github_unreadable_it_says_so(self):
         self.world([], fail=True)
         found = self.ask("pr_comments")
         self.assertIn("offline", found["unavailable"])
-        self.assertEqual(found["data"], {"PRRC_1": {"note": "ask about this"}})
-
-
-class Saving(Base):
-    def test_a_status_is_kept_and_clearing_it_removes_it(self):
-        self.ask("comment_save", node_id="PRRC_1", status="improve")
-        self.world([comment(1, "x")])
-        self.assertEqual(self.ask("pr_comments")["data"], {"PRRC_1": {"status": "improve"}})
-        self.ask("comment_save", node_id="PRRC_1", status=None)
-        self.assertEqual(json.loads(self.file.read_text())["comments"], {})
-
-    def test_a_file_that_cannot_be_read_is_renamed_not_overwritten(self):
-        self.file.parent.mkdir(parents=True)
-        self.file.write_text("{not json")
-        self.ask("comment_save", node_id="PRRC_1", status="ready")
-        broken = list(self.file.parent.glob(self.file.name + ".broken-*"))
-        self.assertEqual([p.read_text() for p in broken], ["{not json"])
-
-    def test_a_gone_comment_is_hidden_then_deleted_after_thirty_days(self):
-        self.ask("comment_save", node_id="PRRC_9", status="ready")
-        self.assertEqual(self.ask("pr_comments")["data"], {})
-        kept = json.loads(self.file.read_text())["comments"]["PRRC_9"]
-        self.assertIn("gone_at", kept)
-        kept["gone_at"] = int(time.time()) - threads.GONE_SECONDS - 5
-        store.write_atomic(self.file, {"schema": 1, "comments": {"PRRC_9": kept}})
-        self.ask("pr_comments")
-        self.assertEqual(json.loads(self.file.read_text())["comments"], {})
-
-    def test_a_bad_status_and_an_unknown_caller_are_refused(self):
-        for fields in ({"node_id": "PRRC_1", "status": "done"}, {"node_id": "PRRC_1", "status": "ready", "caller": "page"}):
-            with self.assertRaises(HostError):
-                self.ask("comment_save", **fields)
+        self.assertNotIn("data", found)
 
 
 class DeleteAll(Base):

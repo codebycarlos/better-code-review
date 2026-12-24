@@ -1,10 +1,10 @@
 """The helper's ai_start, ai_result and ai_cancel (helper/ops/ai_jobs.py).
 
 Nothing here can bill or reach GitHub: the answer command is a stand-in script, `gh` is a stand-in, and HOME is the test's own."""
+import base64
 import json
 import os
 import stat
-import subprocess
 import sys
 import time
 import unittest
@@ -144,49 +144,35 @@ class TestJobs(Base):
 
 
 class TestCode(Base):
-    def git(self, *args):
-        return subprocess.run(["git", "-C", str(self.clone), "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"] + list(args),
-                              check=True, capture_output=True, text=True).stdout.strip()
-
     def setUp(self):
         super().setUp()
-        self.clone = self.home / "Code" / "widgets"
-        (self.clone / "src").mkdir(parents=True)
-        self.git("init", "-q")
-        self.git("remote", "add", "origin", "git@github.com:acme/widgets.git")
-        (self.clone / "src" / "big.ts").write_text("".join("line %d\n" % n for n in range(1, 3001)))
-        (self.clone / "src" / "tax.ts").write_text("export const tax = 1;\n")
-        os.symlink("/etc/hosts", str(self.clone / "src" / "link.ts"))
-        self.git("add", "-A")
-        self.git("commit", "-qm", "one")
-        self.head = self.git("rev-parse", "HEAD")
+        old = github.gh
+        self.addCleanup(lambda: setattr(github, "gh", old))
+        github.gh = self.gh
 
-    def start(self, path, head=None, hunk="@@ -1,2 +2500,2 @@\n+import { tax } from './tax';"):
+    def gh(self, args):
+        if "/contents/src/big.ts?" not in args[1]:
+            raise RuntimeError("offline")
+        text = "".join("line %d\n" % n for n in range(1, 3001))
+        return json.dumps({"type": "file", "encoding": "base64", "content": base64.b64encode(text.encode()).decode()})
+
+    def start(self, path):
         return ai_jobs.ai_start(self.msg(kind="ask", owner="acme", repo="widgets", pr="7",
-                                         code={"head": head or self.head, "path": path, "line": 2500, "diff_hunk": hunk}))
+                                         code={"head": "a" * 40, "path": path, "line": 2500, "diff_hunk": "@@ -1,2 +2500,2 @@\n+x"}))
 
-    def test_the_file_around_the_line_and_the_named_file_from_the_clone(self):
+    def test_the_file_around_the_line_from_github(self):
         reply = self.start("src/big.ts")
-        self.assertEqual(reply["code_from"], "clone")
-        self.assertEqual(reply["supplied"], [{"path": "src/big.ts", "from": 1601, "to": 3000}, {"path": "src/tax.ts", "from": 1, "to": 1}])
-        self.assertEqual(reply["cut"], ["src/big.ts: only lines 1601 to 3000 of 3000 are here."])
+        self.assertEqual(reply["code_from"], "github")
+        self.assertEqual(reply["supplied"], [{"path": "src/big.ts", "from": 1001, "to": 3000}])
+        self.assertEqual(reply["cut"], ["src/big.ts: only lines 1001 to 3000 of 3000 are here."])
         self.until(reply["job"])
         self.assertIn("2500| line 2500", (self.home / "seen").read_text())
 
-    def test_a_link_and_a_missing_commit_give_the_hunk_alone(self):
-        old = github.gh
-        self.addCleanup(lambda: setattr(github, "gh", old))
-        asked = []
-        def fake(args):
-            asked.append(args)
-            raise RuntimeError("offline")
-        github.gh = fake
-        for path, head in (("src/link.ts", None), ("src/big.ts", "f" * 40)):
-            reply = self.start(path, head)
-            self.assertEqual((reply["code_from"], reply["supplied"]), ("none", [{"path": path, "from": 2500, "to": 2501}]))
-            self.until(reply["job"])
-            self.assertIn("only the diff hunk", (self.home / "seen").read_text())
-        self.assertEqual(len(asked), 1)
+    def test_an_unreadable_file_gives_the_hunk_alone(self):
+        reply = self.start("src/gone.ts")
+        self.assertEqual((reply["code_from"], reply["supplied"]), ("none", [{"path": "src/gone.ts", "from": 2500, "to": 2501}]))
+        self.until(reply["job"])
+        self.assertIn("only the diff hunk", (self.home / "seen").read_text())
 
 
 if __name__ == "__main__":

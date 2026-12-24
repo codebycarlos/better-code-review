@@ -12,7 +12,6 @@ import fcntl
 import hashlib
 import json
 import os
-import posixpath
 import re
 import secrets
 import shutil
@@ -25,7 +24,7 @@ from urllib.parse import quote
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from ops import SECRET, SHA, HostError, clones, read_json, review_store, runner  # noqa: E402
+from ops import SECRET, SHA, HostError, read_json, review_store, runner  # noqa: E402
 from ops import github, start  # noqa: E402
 
 CALLERS = {name: ("github", "extension") for name in ("ai_start", "ai_result", "ai_cancel")}
@@ -38,17 +37,13 @@ ABOUT_MAX = 70000
 ANSWER_MAX = 100000
 HUNK_MAX = 20000
 CODE_LINES = 2000
-MAIN_LINES_WITH_OTHERS = 1400
 CODE_CHARS = 150000
 LINE_CHARS = 500
-OTHER_FILES = 5
 FILE_BYTES = 2000000
 KIND = re.compile(r"^[a-z][a-z-]{0,19}$")
 COMMENT = re.compile(r"^[A-Za-z0-9_=:#./+-]{1,120}$")
 JOB = re.compile(r"^[0-9a-f]{32}-[0-9a-f]{8}$")
 TAG_KEY = re.compile(r"data-[0-9a-f]{16}")
-NAMED = re.compile(r"""["'`]([A-Za-z0-9_@.\-/]{2,200})["'`]|(?<![\w/.\-])((?:[\w.\-]+/)*[\w\-]+\.[A-Za-z][A-Za-z0-9]{0,4})(?![\w/])""")
-TRY_ENDINGS = ("", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".py", "/index.ts", "/index.tsx", "/index.js", "/__init__.py")
 ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 ACTIVE = ("waiting", "running")
 # what a command needs to run and sign in; nothing else of the helper's environment reaches it
@@ -135,15 +130,6 @@ def expire():
             pass
 
 
-def git(clone, *args):
-    env = dict(os.environ, PATH=start.search_path(), GIT_NO_LAZY_FETCH="1", GIT_NO_REPLACE_OBJECTS="1", GIT_LITERAL_PATHSPECS="1")
-    try:
-        done = subprocess.run(["git", "-C", clone] + list(args), capture_output=True, timeout=20, env=env, stdin=subprocess.DEVNULL)
-    except (OSError, subprocess.SubprocessError):
-        return None
-    return done.stdout if done.returncode == 0 else None
-
-
 def plain_path(path):
     return (isinstance(path, str) and 0 < len(path) <= 1000 and not path.startswith("/") and "\\" not in path
             and all(ord(c) >= 32 for c in path) and all(part not in ("", ".", "..") for part in path.split("/")))
@@ -155,14 +141,6 @@ def as_lines(data):
     return data.decode("utf-8", "replace").split("\n")
 
 
-def from_clone(clone, head, path):
-    listed = git(clone, "ls-tree", "-z", "-l", head, "--", path)
-    fields = listed.split(b"\t")[0].split() if listed else []
-    if len(fields) != 4 or fields[0] not in (b"100644", b"100755") or not fields[3].isdigit() or int(fields[3]) > FILE_BYTES:
-        return None
-    return as_lines(git(clone, "cat-file", "blob", fields[2].decode("ascii")))
-
-
 def from_github(owner, repo, head, path):
     try:
         data = json.loads(github.gh(["api", "repos/%s/%s/contents/%s?ref=%s" % (owner, repo, quote(path), head)]))
@@ -171,28 +149,6 @@ def from_github(owner, repo, head, path):
         return as_lines(base64.b64decode(data.get("content") or ""))
     except (RuntimeError, ValueError, TypeError):
         return None
-
-
-def named_files(clone, head, path, hunk):
-    listed = git(clone, "ls-tree", "-r", "-z", "--name-only", head)
-    if not listed:
-        return []
-    tree = set(listed.decode("utf-8", "replace").split("\0"))
-    out, seen = [], {path}
-    for hit in NAMED.finditer(hunk):
-        name = hit.group(1) or hit.group(2)
-        if "/" not in name and "." not in name:
-            continue
-        for base in (posixpath.normpath(posixpath.join(posixpath.dirname(path), name)), posixpath.normpath(name)):
-            found = next((base + end for end in TRY_ENDINGS if base + end in tree), None)
-            if found:
-                if found not in seen:
-                    out.append(found)
-                    seen.add(found)
-                break
-        if len(out) >= OTHER_FILES:
-            break
-    return out
 
 
 def numbered(lines, first, count, chars):
@@ -230,35 +186,21 @@ def code_request(msg):
     return {"owner": owner, "repo": repo, "head": head, "path": path, "hunk": hunk[:HUNK_MAX], "line": line}
 
 
-def gather(code, code_folder):
+def gather(code):
     """(text to add to the prompt, supplied ranges, what was cut, where it came from)."""
     head, path = code["head"], code["path"]
-    clone = clones().find(code["owner"], code["repo"], "", code_folder)
-    if clone and git(clone, "cat-file", "-e", head + "^{commit}") is None:
-        clone = None
-    main, source = None, "none"
-    if path and clone:
-        main, source = from_clone(clone, head, path), "clone"
-    elif path:
-        main, source = from_github(code["owner"], code["repo"], head, path), "github"
+    main = from_github(code["owner"], code["repo"], head, path) if path else None
     if main is None:
         return ("\n\nThe code could not be read. You have only the diff hunk above. Say that you saw only the diff hunk, and answer "
                 "\"I cannot tell\" when it does not show enough.\n", hunk_range(path, code["hunk"]), ["The code could not be read."], "none")
-    others = named_files(clone, head, path, code["hunk"]) if clone else []
     key = "data-" + secrets.token_hex(8)
     blocks, supplied, cut = [], [], []
     lines_left, chars_left = CODE_LINES, CODE_CHARS
-    for name in [path] + others:
-        lines = main if name == path else from_clone(clone, head, name)
-        if lines is None:
-            continue
+    for name, lines in [(path, main)]:
         if len(lines) > 1 and lines[-1] == "":
             lines = lines[:-1]
-        if name == path:
-            count = min(MAIN_LINES_WITH_OTHERS if others else CODE_LINES, lines_left)
-            first = max(1, min(code["line"] - count // 2, len(lines) - count + 1))
-        else:
-            count, first = lines_left, 1
+        count = min(CODE_LINES, lines_left)
+        first = max(1, min(code["line"] - count // 2, len(lines) - count + 1))
         rows = numbered(lines, first, count, chars_left)
         if not rows:
             cut.append("%s was left out." % name)
@@ -274,7 +216,7 @@ def gather(code, code_folder):
         head[:12], key, "\n".join(blocks))
     if cut:
         text += "<%s-cut>\n%s\n</%s-cut>\nThe block above lists what was left out.\n" % (key, "\n".join(cut), key)
-    return text, supplied, cut, source
+    return text, supplied, cut, "github"
 
 
 def job_hash(kind, comment, prompt, code):
@@ -324,8 +266,7 @@ def ai_start(msg):
         return started(old, True)
     extra, supplied, cut, source = "", [], [], ""
     if code:
-        code_folder = msg.get("code_folder") if isinstance(msg.get("code_folder"), str) else ""
-        extra, supplied, cut, source = gather(code, code_folder)
+        extra, supplied, cut, source = gather(code)
     with review_store().locked(review_store().data_folder() / "ai-jobs"):
         old = None if again else reusable(digest)
         if old:

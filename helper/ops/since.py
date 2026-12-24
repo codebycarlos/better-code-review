@@ -1,14 +1,13 @@
 """What happened after a comment, with no AI: reply_facts and since_check. Both only read.
 
 A comment's line is followed through each later commit of the pull request, so `touches` says whether a commit changed that
-line ("line"), only its file ("file") or neither (""). Commits come from the local clone first, else from GitHub,
-one call for each. After a force push the old positions may be gone: then `changed` is None unless the clone still has the
-commit the comment was made on.
+line ("line"), only its file ("file") or neither (""). Commits come from GitHub, one call for each. After a force
+push the old positions may be gone: then `changed` is None.
 """
 import json
 import re
 
-from ops import SHA, HostError, clones, github_comments as gc
+from ops import SHA, HostError, github_comments as gc
 from ops import ai_jobs, start
 
 CALLERS = {name: ("github", "extension") for name in ("reply_facts", "since_check")}
@@ -19,7 +18,6 @@ LISTED_MAX = 250                 # GitHub lists no more commits of a pull reques
 NEAR = 3
 DIFF_MAX = 2000
 DIFFS_MAX = 8000
-PATCH_MAX = 1000000
 THREAD_MAX = 20
 BODY_MAX = 4000
 CODE_AROUND = 15
@@ -136,41 +134,10 @@ def excerpt(patch, first, last):
 
 
 class Source:
-    """Commits of one pull request, from the clone first, else GitHub. Each is read once."""
+    """Commits of one pull request, from GitHub. Each is read once."""
 
-    def __init__(self, owner, repo, clone):
-        self.slug, self.clone, self.cache = "%s/%s" % (owner, repo), clone, {}
-
-    def has(self, sha):
-        if not self.clone:
-            return False
-        return ai_jobs.git(self.clone, "cat-file", "-e", sha + "^{commit}") is not None
-
-    def local_file(self, old, new, path):
-        """{status, path, patch} of one file between two commits of the clone, {} for no change, None on failure."""
-        listed = ai_jobs.git(self.clone, "diff", "--no-ext-diff", "-M", "--name-status", "-z", old, new, "--")
-        if listed is None:
-            return None
-        parts = iter(listed.decode("utf-8", "replace").split("\0"))
-        for code in parts:
-            if not code:
-                break
-            status = code[:1]
-            before = next(parts, "")
-            after = next(parts, "") if status in ("R", "C") else before
-            wanted = before == path if status != "C" else False
-            if not wanted:
-                continue
-            names = sorted({before, after})
-            patch = ai_jobs.git(self.clone, "diff", "--no-ext-diff", "--no-textconv", "--no-color", "-M", old, new, "--", *names)
-            readable = len(patch) <= PATCH_MAX if patch is not None else False
-            if not readable:
-                return {"status": status, "path": after, "patch": None}
-            text = patch.decode("utf-8", "replace")
-            begin = text.find("\n@@ ")
-            unchanged = "" if status == "R" else None
-            return {"status": status, "path": after, "patch": text[begin + 1:] if begin >= 0 else unchanged}
-        return {}
+    def __init__(self, owner, repo):
+        self.slug, self.cache = "%s/%s" % (owner, repo), {}
 
     def github_files(self, sha):
         if sha not in self.cache:
@@ -183,10 +150,7 @@ class Source:
 
     def file(self, commit, path):
         """What one commit did to path: {status, path, patch}, {} for nothing, None for unreadable."""
-        sha, parents = commit["sha"], commit.get("parents") or []
-        local = all(self.has(c) for c in [sha] + parents[:1]) if parents else False
-        if local:
-            return self.local_file(parents[0], sha, path)
+        sha = commit["sha"]
         files = self.github_files(sha)
         if files is None:
             return None
@@ -216,9 +180,7 @@ def read_pull(msg, most, least=1):
     commits = [c for c in commits if is_sha(c.get("sha"))]
     if not is_sha(head):
         raise HostError("github", "GitHub did not return this pull request.")
-    given = msg.get("code_folder")
-    clone = clones().find(owner, repo, "", given if isinstance(given, str) else "")
-    return owner, repo, pr, ids, commits, comments, head, Source(owner, repo, clone)
+    return owner, repo, pr, ids, commits, comments, head, Source(owner, repo)
 
 
 def dated_after(commit, comment):
@@ -287,18 +249,6 @@ def follow(source, commits, comment, head):
     changed = None
     if rewritten:
         lines = None
-        kept = all(source.has(c) for c in (made_at, head)) if is_sha(made_at) else False
-        found = source.local_file(made_at, head, path) if kept else None
-        if found == {}:
-            changed, name = False, path
-        elif found:
-            name = found["path"]
-            patch = found.get("patch")
-            if whole:
-                changed = True
-            elif all((patch is not None, end_line, by_line)):
-                first = comment.get("original_start_line") or end_line
-                changed = touched(blocks_of(patch), first, end_line, NEAR)
     else:
         seen = in_line if by_line else in_file
         unread_side = old_side if in_file else False
@@ -315,11 +265,7 @@ def code_now(source, head, path, lines, hunk_line):
     if not readable:
         return "", "none"
     owner, repo = source.slug.split("/")
-    found, where = None, "clone"
-    if source.has(head):
-        found = ai_jobs.from_clone(source.clone, head, path)
-    if found is None:
-        found, where = ai_jobs.from_github(owner, repo, head, path), "github"
+    found, where = ai_jobs.from_github(owner, repo, head, path), "github"
     if found is None:
         return "", "none"
     first, last = lines or (hunk_line or 1, hunk_line or 1)

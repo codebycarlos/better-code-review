@@ -51,7 +51,7 @@ class Reviewer(unittest.TestCase):
         self.commands(json.dumps({"review": [str(path), *args]}))
 
     def run_review(self):
-        self.assertEqual(self.ask("start_review", prompt="Review it.", **WHO), {"v": 2, "ok": True, "started": True})
+        self.assertEqual(self.ask("start_review", prompt="Review it.", folder=str(self.home / "Code" / "widgets"), **WHO), {"v": 2, "ok": True, "started": True})
         end = time.time() + 20
         while True:
             status = self.ask("review_status", head=HEAD, **WHO)
@@ -63,7 +63,7 @@ class Reviewer(unittest.TestCase):
         for state, text in (("missing", None), ("broken", "{nope"), ("broken", '{"review": "sh -c x"}')):
             if text is not None:
                 self.commands(text)
-            got = self.ask("start_review", prompt="Review it.", **WHO)
+            got = self.ask("start_review", prompt="Review it.", folder=str(self.home / "Code" / "widgets"), **WHO)
             self.assertEqual((got["started"], got["reason"]), (False, "no-command"), text)
             self.assertEqual(self.ask("review_status", **WHO)["commands"], state)
 

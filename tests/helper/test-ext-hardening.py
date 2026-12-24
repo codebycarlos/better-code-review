@@ -31,7 +31,7 @@ import ext_fixtures  # noqa: E402
 
 NO_CALLER_NEEDED = {"hello"}          # reads nothing private: the protocol, the extension's version and which tools exist
 BAD_CALLERS = [None, "", "evil", "GITHUB", "Extension", 5, True, ["github"], {"x": 1}]
-REVIEW_OPS = ("get_review", "get_part", "open_editor", "pending_comments", "review_status")
+REVIEW_OPS = ("get_review", "get_part", "pending_comments", "review_status")
 TRAVERSAL = ["../x", "..", ".", "a/b", "/etc/passwd", "..%2f", "%2e%2e", "a\0b", "", " ", "x" * 5000, 5, None, ["a"], {"a": 1}, REVIEW + "/../" + REVIEW,
              REVIEW + ".notes", REVIEW + "\n", "-rf", "~"]
 
@@ -149,27 +149,6 @@ class TestBadInputIsRefusedCalmly(Sandbox):
         home = Path(os.environ["HOME"])
         ext_fixtures.put_run(home, FIXTURE / REVIEW)
         return home
-
-    def test_the_editor_opens_only_files_inside_the_checkout(self):
-        checkout = self.put_review() / "Code" / "parcels"
-        (checkout / "src").mkdir(parents=True)
-        (checkout / "src" / "a.ts").write_text("x")
-        real = subprocess.run
-        env = dict(os.environ, GIT_CONFIG_GLOBAL="/dev/null", GIT_CONFIG_SYSTEM="/dev/null")
-        with mock.patch.object(subprocess, "Popen", self.popen):
-            for args in (["init", "-q"], ["remote", "add", "origin", "git@github.com:acme/parcels.git"]):
-                real(["git", "-C", str(checkout)] + args, check=True, capture_output=True, env=env)
-        secret = self.runs.parent / "secret.txt"
-        secret.write_text("s")
-        (checkout / "link.ts").symlink_to(secret)
-        (checkout / "linkdir").symlink_to(self.runs.parent)
-        for path in ("../secret.txt", str(secret), "link.ts", "linkdir/secret.txt", "src/../../secret.txt", "/etc/passwd", "~/x"):
-            reply = self.ask("open_editor", review_id=REVIEW, path=path, line=3)
-            self.assertFalse(reply["ok"], path)
-            self.assertIn(reply["state"], ("outside-checkout", "no-file"), "%s: %r" % (path, reply))
-        for bad in (0, -1, True, "3", 10 ** 12, 1.5):
-            self.assertEqual(self.ask("open_editor", review_id=REVIEW, path="src/a.ts", line=bad)["state"], "bad-message", bad)
-        self.assertEqual(self.started, [], "no editor was started")
 
 
 def frame(data):

@@ -13,7 +13,6 @@ sys.path.insert(0, str(HERE.parent.parent / "helper"))
 sys.path.insert(0, str(HERE))
 
 import ext_fixtures  # noqa: E402
-import cli  # noqa: E402
 import host  # noqa: E402
 from ops import HostError, review_store, start, status  # noqa: E402
 
@@ -135,11 +134,11 @@ class TestStatus(unittest.TestCase):
         Path(path).write_text(json.dumps(data))
         self.assertEqual(review_store().read_review(path)["ticket"], {"state": "none"})
 
-    def test_the_helper_and_the_command_write_private_files(self):
+    def test_the_helper_writes_private_files(self):
         old = os.umask(0o022)
         self.addCleanup(os.umask, old)
         stdin = io.TextIOWrapper(io.BytesIO())
-        for run in (lambda: cli.main([]), host.main):
+        for run in (host.main,):
             os.umask(0o022)
             with mock.patch.object(sys, "stdin", stdin), mock.patch.object(sys, "stdout", io.TextIOWrapper(io.BytesIO())), \
                     mock.patch.object(sys, "stderr", io.StringIO()):

@@ -1,8 +1,7 @@
-"""helper/ops/replies.py, helper/ops/since.py and helper/cli.py. GitHub is a fake `gh`; the clone is made here by git."""
+"""helper/ops/replies.py, helper/ops/since.py. GitHub is a fake `gh`; the commits are made here by git."""
 import json
 import os
 import stat
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -124,12 +123,11 @@ class Sending(Base):
         return replies.reply_send(self.msg(**dict(base, **fields)))
 
     def test_one_reply_on_the_first_comment_of_the_thread(self):
-        replies.save_draft("acme/widgets", 7, "PRRC_10", "a draft")
         done = self.send()
         self.assertEqual((done["sent"], done["where"], done["thread"]), (True, "thread", 10))
         self.assertEqual(len(self.posts()), 1)
         self.assertIn("repos/acme/widgets/pulls/7/comments/10/replies", self.posts()[0])
-        self.assertEqual(replies.reply_drafts(self.msg())["drafts"], {})
+        self.assertEqual(done["thread_nodes"], ["PRRC_10", "PRRC_11"])
 
     def test_the_same_press_twice_and_at_once_sends_one(self):
         got = []
@@ -195,31 +193,6 @@ class Sending(Base):
         self.assertIn("pending review", done["message"])
 
 
-class Command(Base):
-    def run_command(self, words, *args):
-        return subprocess.run([sys.executable, str(HELPER / "cli.py")] + list(args), input=words, capture_output=True, text=True, timeout=30)
-
-    def test_it_saves_a_draft_and_posts_nothing(self):
-        for number, node in (("10", "PRRC_10"), ("50", "IC_1")):
-            done = self.run_command("My draft\nsecond line\n", "reply", "save", number)
-            self.assertEqual(done.returncode, 0, done.stderr)
-            self.assertIn("Nothing was posted", done.stdout)
-            self.assertEqual(replies.reply_drafts(self.msg())["drafts"][node]["text"], "My draft\nsecond line")
-        self.assertEqual(self.posts(), [])
-
-    def test_what_it_refuses(self):
-        for words, args in (("x", ["reply", "send", "10"]), ("", ["reply", "save", "10"]), ("x", ["reply", "save", "999"]),
-                            ("x", ["reply", "save", "../1"]), ("x", ["reply", "save", "10", "--repo", "nope"])):
-            self.assertNotEqual(self.run_command(words, *args).returncode, 0, args)
-        self.assertEqual(replies.reply_drafts(self.msg())["drafts"], {})
-
-    def test_the_draft_of_a_screen(self):
-        replies.reply_draft_save(self.msg(node_id="PRRC_10", text="typed"))
-        self.assertEqual(replies.reply_drafts(self.msg())["drafts"]["PRRC_10"]["text"], "typed")
-        replies.reply_draft_save(self.msg(node_id="PRRC_10", text=""))
-        self.assertEqual(replies.reply_drafts(self.msg())["drafts"], {})
-
-
 class Since(Base):
     def git(self, *args):
         env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1", GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.com",
@@ -238,7 +211,6 @@ class Since(Base):
         self.clone = self.root / "Code" / "widgets"
         self.clone.mkdir(parents=True)
         self.git("init", "-q")
-        self.git("remote", "add", "origin", "https://github.com/acme/widgets.git")
         body = ["line %d" % n for n in range(1, 31)]
         self.first = self.commit("a.py", body)
         self.other = self.commit("b.py", ["x"])
@@ -247,7 +219,16 @@ class Since(Base):
         self.shas = [self.first, self.other, self.top, self.fix]
         self.say(made=self.first)
 
+    def files_of(self, sha):
+        """What GitHub would list for one commit."""
+        rows = []
+        for name in self.git("show", "--format=", "--name-only", sha).split():
+            patch = self.git("show", "--format=", sha, "--", name)
+            rows.append({"filename": name, "status": "modified", "changes": 1, "patch": patch[patch.index("@@"):]})
+        return rows
+
     def say(self, made, line=10, reviews=(), **more):
+        more.setdefault("files", {sha: self.files_of(sha) for sha in self.shas})
         rows = [{"sha": s, "parents": [p], "message": "m", "author": "bo", "date": "2026-01-0%dT00:00:00Z" % (n + 2)}
                 for n, (s, p) in enumerate(zip(self.shas, [self.first] + self.shas[:-1]))]
         rows[0]["parents"] = []
@@ -261,24 +242,14 @@ class Since(Base):
     def test_the_line_is_followed_through_the_commits(self):
         got = self.facts()
         self.assertEqual([c["touches"] for c in got["commits"]], ["", "file", "line"])
-        self.assertEqual((got["line"], got["changed"], got["code_from"]), (11, True, "clone"))
+        self.assertEqual((got["line"], got["changed"], got["code_from"]), (11, True, "none"))
         self.assertIn("+line ten, better", got["commits"][-1]["diff"])
-        self.assertIn("11| line ten, better", got["code"])
         self.assertEqual(self.posts(), [])
 
     def test_a_line_nobody_touched(self):
         self.say(made=self.first, line=25)
         got = self.facts()
         self.assertEqual((got["changed"], got["line"]), (False, 26))
-
-    def test_without_the_clone_github_is_read(self):
-        shutil.rmtree(self.clone)
-        patch = "@@ -10 +10 @@\n-line 10\n+line ten"
-        files = {self.other: [], self.top: [], self.fix: [{"filename": "a.py", "status": "modified", "changes": 2, "patch": patch}]}
-        self.say(made=self.first, files=files)
-        got = self.facts()
-        self.assertEqual([c["touches"] for c in got["commits"]], ["", "", "line"])
-        self.assertEqual(got["code_from"], "none")
 
     def test_the_commit_of_the_last_review_and_a_force_push(self):
         mine = {"id": 3, "state": "COMMENTED", "user": "ada", "commit_id": self.other, "submitted_at": "2026-01-02", "body": "ok"}
@@ -298,12 +269,8 @@ class Since(Base):
         self.assertIsNone(since.since_check(self.msg(comment_ids=[10]))["review"])
 
     def test_a_rewritten_history(self):
-        lost = self.commit("a.py", ["gone"])
-        self.git("checkout", "-q", self.fix)
         self.say(made="e" * 40)
         self.assertEqual((self.facts()["history_changed"], self.facts()["changed"]), (True, None))
-        self.say(made=lost, line=1)
-        self.assertTrue(self.facts()["changed"])
 
 
 if __name__ == "__main__":

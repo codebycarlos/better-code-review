@@ -11,7 +11,7 @@ import sys
 import time
 from pathlib import Path
 
-from ops import HostError, clones, read_json, review_store, runner
+from ops import HostError, read_json, review_store, runner
 
 CALLERS = {"start_review": ("github", "extension"), "cancel_review": ("github", "extension")}
 MAX_AT_ONCE = 3
@@ -132,10 +132,9 @@ def launch(msg, owner, repo, pr, stem, prompt, command, since):
         return refused("busy-pr")
     if running_count() >= MAX_AT_ONCE:
         return refused("busy-total")
-    code_folder = msg.get("code_folder") if isinstance(msg.get("code_folder"), str) else ""
-    clone = clones().checkout((), owner, repo, "", code_folder)
-    if clone is None:
-        return refused("no-clone", clones().missing_words(owner, repo))
+    clone = msg.get("folder") if isinstance(msg.get("folder"), str) else ""
+    if not (os.path.isabs(clone) and os.path.isdir(clone)):
+        return refused("no-clone", "Set the folder of %s/%s in Preferences, under Repository folders." % (owner, repo))
     reviews = str(review_store().reviews_folder())
     make_private(reviews)
     name = "%s-%s" % (stem, time.strftime("%Y%m%d-%H%M%S", time.gmtime()))
@@ -166,7 +165,7 @@ def since_submitted(msg):
     """The commit of your last submitted review, for Review new commits. Empty after a force push: the whole pull request."""
     from ops import since as checks
     found = checks.since_check({"caller": msg.get("caller"), "owner": msg.get("owner"), "repo": msg.get("repo"), "pr": msg.get("pr"),
-                                "comment_ids": [], "code_folder": msg.get("code_folder")})
+                                "comment_ids": [], "folder": msg.get("folder")})
     return "" if found["force_pushed"] or not found["review"] else found["review"]["sha"]
 
 

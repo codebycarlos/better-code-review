@@ -72,9 +72,6 @@ class CommentUpdate(unittest.TestCase):
     def update(self, text="new words", seen="old words", caller="github"):
         return threads.comment_update({"caller": caller, "owner": "acme", "repo": "widgets", "pr": 42, "node_id": "N1", "text": text, "seen": seen})
 
-    def entry(self):
-        return store.read_comments(threads.file_of("acme/widgets", 42)).get("N1", {})
-
     def test_a_comment_of_another_pull_request_is_not_written(self):
         self.set(pr=43)
         out = self.update()
@@ -89,14 +86,11 @@ class CommentUpdate(unittest.TestCase):
         self.update(text="look:\n```js\nx()")
         self.assertEqual(self.body(), "look:\n```js\nx()\n```\n\n" + MARK)
 
-    def test_edits_in_place_keeps_the_mark_and_sets_ready(self):
-        threads.comment_save({"caller": "github", "owner": "acme", "repo": "widgets", "pr": 42, "node_id": "N1", "note": "mine", "suggestion": "abc-1"})
+    def test_edits_in_place_keeps_the_mark_and_says_ready(self):
         out = self.update()
         self.assertEqual((out["updated"], out["body"], out["status"]), (True, "new words", "ready"))
         self.assertNotIn("message", out)
         self.assertEqual(self.body(), "new words\n\n" + MARK)
-        self.assertEqual((self.entry()["status"], self.entry()["note"]), ("ready", "mine"))
-        self.assertNotIn("suggestion", self.entry())
 
     def test_a_second_press_sends_no_second_edit(self):
         self.assertTrue(self.update()["updated"])
@@ -115,7 +109,6 @@ class CommentUpdate(unittest.TestCase):
             else:
                 self.assertEqual((out["updated"], out["reason"]), (False, reason))
             self.assertEqual((self.edits(), self.body()), (0, before), reason)
-            self.assertEqual(self.entry(), {})
 
     def test_submitted_at_the_same_moment_is_said(self):
         self.set(submit_on_edit=True)

@@ -1,9 +1,10 @@
 // Service worker: the only place that talks to the helper. A content script never reaches it any other way.
 'use strict';
-importScripts('lib/protocol.js', 'lib/switch.js', 'lib/settings.js', 'lib/ai-answers.js', 'lib/prompts.js', 'lib/ai-client.js', 'lib/walkthrough-prompt.js');
+importScripts('lib/protocol.js', 'lib/switch.js', 'lib/settings.js', 'lib/keep.js', 'lib/ai-answers.js', 'lib/prompts.js', 'lib/ai-client.js', 'lib/walkthrough-prompt.js');
 const C = self.PRR_CONTRACT;
 const SWITCH = self.PRR_SWITCH;
 const SETTINGS = self.PRR_SETTINGS;
+const KEEP = self.PRR_KEEP;
 const MAX_PAGES = 200;
 const KEEP_MS = 20000;
 const bad = (state, detail) => ({ v: C.version, ok: false, state, detail: String(detail || '').slice(0, 200) });
@@ -139,15 +140,37 @@ const ROW_OPS = [C.op.START_REVIEW, C.op.CANCEL_REVIEW, C.op.REVIEW_STATUS, C.op
   C.op.PR_CHECKS, C.op.PR_COMMENTS, C.op.COMMENT_SAVE, C.op.DELETE_AI, C.op.PENDING_COMMENTS, C.op.COMMENT_UPDATE, C.op.AI_START, C.op.AI_RESULT, C.op.AI_CANCEL,
   C.op.REPLY_SEND, C.op.REPLY_DRAFTS, C.op.REPLY_DRAFT_SAVE, C.op.REPLY_FACTS, C.op.CHANGES_CHECK,
   C.op.WALKTHROUGH_START, C.op.WALKTHROUGH_GET, C.op.WALKTHROUGH_CANCEL];
-// A GitHub tab may ask for this one, through `content.op`, after a real click on the page's own row.
-const CONTENT_OPS = [C.op.OPEN_EDITOR];
 const PANEL_OPS = ROW_OPS.concat([C.op.HELLO, C.op.LIST_REVIEWS, C.op.GET_PART]);
+
+const folderOf = (held, fields) => held.folders[(fields.owner + '/' + fields.repo).toLowerCase()] || '';
+
+// What you keep is answered here, from this browser's storage, with or without the helper.
+const KEPT = { [C.op.COMMENT_SAVE]: (fields) => KEEP.save(fields), [C.op.REPLY_DRAFTS]: (fields) => KEEP.drafts(fields), [C.op.REPLY_DRAFT_SAVE]: (fields) => KEEP.saveDraft(fields) };
+async function kept(op, fields) {
+  try {
+    return Object.assign({ v: C.version, ok: true }, await KEPT[op](fields));
+  } catch (e) { return bad(e.state || 'storage', e.message); }
+}
+
+// GitHub's side comes from the helper and what you noted from storage, so it shows even when GitHub cannot be read. A change
+// this extension made on GitHub is then noted here too.
+async function withKept(op, fields, reply) {
+  try {
+    if (op === C.op.PR_COMMENTS) return Object.assign({}, reply, { data: await KEEP.shown(fields) });
+    if (op === C.op.COMMENT_UPDATE && reply.ok && reply.updated) await KEEP.save(Object.assign({}, fields, { status: 'ready', suggestion: null, note: undefined, ai: undefined }));
+    if (op === C.op.REPLY_SEND && reply.ok && Array.isArray(reply.thread_nodes)) {
+      for (const node_id of reply.thread_nodes) await KEEP.saveDraft(Object.assign({}, fields, { node_id, text: '' }));
+    }
+  } catch (e) { /* GitHub has the change; what is kept here stays as it was */ }
+  return reply;
+}
 
 // A page never supplies a prompt, a path or a setting: those come from this browser's storage. An AI review is started with
 // the pull request's name and nothing else of the page's.
 async function sendOp(op, given, caller) {
   const fields = Object.assign({}, given && typeof given === 'object' ? given : {});
-  delete fields.prompt; delete fields.editor; delete fields.code_folder; delete fields.instructions;
+  delete fields.prompt; delete fields.folder; delete fields.instructions;
+  if (Object.prototype.hasOwnProperty.call(KEPT, op)) return kept(op, fields);
   // The page says what to work on; the prompt is written here, and only while that kind of AI action is switched on.
   if (op === C.op.AI_START) {
     const held = await SETTINGS.read();
@@ -155,29 +178,25 @@ async function sendOp(op, given, caller) {
     if (setting && !held[setting]) return bad('refused', 'This AI action is switched off in Preferences.');
     let made;
     try { made = PRR_AI.request(fields, held.sounds_like); } catch (e) { return bad('bad-message', 'The AI request could not be built.'); }
-    return callHost(op, Object.assign(made, { code_folder: held.code_folder }), caller);
+    return callHost(op, made, caller);
   }
   if (op === C.op.WALKTHROUGH_START) {
     const held = await SETTINGS.read();
     if (!held.walkthrough) return bad('refused', 'The walkthrough is switched off in Preferences.');
     fields.instructions = PRR_WALKTHROUGH_PROMPT.text(held.picture);
   }
-  if (op === C.op.REPLY_FACTS || op === C.op.CHANGES_CHECK) fields.code_folder = (await SETTINGS.read()).code_folder;
-  if (op === C.op.OPEN_EDITOR || op === C.op.START_REVIEW) {
+  if (op === C.op.START_REVIEW) {
     const held = await SETTINGS.read();
-    Object.assign(fields, { editor: held.editor, code_folder: held.code_folder });
-    if (op === C.op.START_REVIEW) {
-      const problem = SETTINGS.error(held.prompt);
-      if (problem) return { v: C.version, ok: true, started: false, reason: 'prompt', message: problem };
-      const { owner, repo, pr } = fields;
-      if (!/^[A-Za-z0-9_][A-Za-z0-9._-]{0,99}$/.test(String(owner)) || !/^(?!\.\.?$)[A-Za-z0-9_.][A-Za-z0-9._-]{0,99}$/.test(String(repo)) || !/^[0-9]{1,9}$/.test(String(pr))) {
-        return bad('bad-message', 'owner, repo and pr are needed');
-      }
-      const url = 'https://github.com/' + owner + '/' + repo + '/pull/' + pr;
-      return callHost(op, Object.assign({ owner, repo, pr, prompt: SETTINGS.render(held.prompt, url), code_folder: held.code_folder }, fields.since_review === true ? { since_review: true } : {}), caller);
+    const problem = SETTINGS.error(held.prompt);
+    if (problem) return { v: C.version, ok: true, started: false, reason: 'prompt', message: problem };
+    const { owner, repo, pr } = fields;
+    if (!/^[A-Za-z0-9_][A-Za-z0-9._-]{0,99}$/.test(String(owner)) || !/^(?!\.\.?$)[A-Za-z0-9_.][A-Za-z0-9._-]{0,99}$/.test(String(repo)) || !/^[0-9]{1,9}$/.test(String(pr))) {
+      return bad('bad-message', 'owner, repo and pr are needed');
     }
+    const url = 'https://github.com/' + owner + '/' + repo + '/pull/' + pr;
+    return callHost(op, Object.assign({ owner, repo, pr, prompt: SETTINGS.render(held.prompt, url), folder: folderOf(held, fields) }, fields.since_review === true ? { since_review: true } : {}), caller);
   }
-  return callHost(op, fields, caller);
+  return withKept(op, fields, await callHost(op, fields, caller));
 }
 
 // Answers one message. True when the reply comes later.
@@ -191,9 +210,8 @@ function answer(msg, caller, sendResponse) {
     callHost(C.op.GET_PART, { review_id: msg.review_id, part: msg.part, offset: msg.offset }, caller).then(sendResponse, (e) => sendResponse(bad('host-error', e)));
     return true;
   }
-  if (msg.type === C.message.CONTENT_OP || msg.type === C.message.ROW_OP) {
-    const allowed = msg.type === C.message.ROW_OP ? ROW_OPS : CONTENT_OPS;
-    if (allowed.indexOf(msg.op) < 0) { sendResponse(bad('bad-op', 'A page may not ask for ' + String(msg.op).slice(0, 40))); return false; }
+  if (msg.type === C.message.ROW_OP) {
+    if (ROW_OPS.indexOf(msg.op) < 0) { sendResponse(bad('bad-op', 'A page may not ask for ' + String(msg.op).slice(0, 40))); return false; }
     sendOp(msg.op, msg.fields, caller).then(sendResponse, (e) => sendResponse(bad('host-error', e)));
     return true;
   }

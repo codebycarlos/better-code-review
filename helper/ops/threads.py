@@ -1,35 +1,24 @@
-"""Every comment of a pull request, what the author noted about each, Update comment and Delete all AI comments.
+"""Every comment of a pull request, Update comment and Delete all AI comments.
 
 comment_update writes the words of one of your own PENDING comments, only while GitHub still holds the text the author
 saw, and keeps its mark.
 
-pr_comments reads the threads and the comments with no line with one GraphQL query, a page at a time, and adds what the
-comment file holds. comment_save keeps a status or a private note in that file; neither writes to GitHub. delete_ai is the one
-request here that does: it deletes the viewer's own PENDING comments that hold the hidden mark and whose words are still the
-words the review saved. It never submits.
-
-The comment file is {"schema": 1, "comments": {"<GitHub node id>": {status, note, suggestion, draft, ai, body_hash, updated_at}}}.
-`suggestion` is the id of the Improve job whose answer still waits under the comment.
-An entry whose comment has gone from GitHub is not shown and is deleted 30 days later.
+pr_comments reads the threads and the comments with no line with one GraphQL query, a page at a time. delete_ai deletes the
+viewer's own PENDING comments that hold the hidden mark and whose words are still the words the review saved. It never
+submits. Statuses, private notes and drafts are the extension's own, in chrome.storage.
 """
 import json
-import time
 
-from ops import SHA, HostError, github_comments as gc
+from ops import HostError, github_comments as gc
 from ops import comments as pending_ops
 from ops import start, store
 
-CALLERS = {"pr_comments": ("github", "extension"), "comment_save": ("github", "extension"), "delete_ai": ("github", "extension"),
+CALLERS = {"pr_comments": ("github", "extension"), "delete_ai": ("github", "extension"),
            "comment_update": ("github", "extension")}
-STATUSES = ("improve", "ready", "addressed")
-AI_ANSWERS = ("addressed", "partly", "not_addressed", "unsure")
-WHY_MAX = 300
-NOTE_MAX = 4000
 NODE_MAX = 120
 BODY_MAX = 65536
 HUNK_MAX = 6000
 SUBMITTED_SAME_MOMENT = "Your review was submitted at the same moment, so this edit is public."
-GONE_SECONDS = 30 * 24 * 3600
 PAGES_MAX = 30
 BODIES_MAX_BYTES = 600_000
 
@@ -44,11 +33,6 @@ comments(first:100,after:$after){pageInfo{hasNextPage endCursor} nodes{id databa
 def allowed(msg, op):
     if not isinstance(msg, dict) or msg.get("caller") not in CALLERS[op]:
         raise HostError("not-allowed", "%s is not open to this caller." % op)
-
-
-def file_of(slug, pr):
-    owner, repo = slug.split("/")
-    return store.data_folder() / "comments" / ("%s__%s__%s.json" % (owner, repo, pr))
 
 
 def pages(query, slug, pr, field):
@@ -116,94 +100,22 @@ def fit(rows):
     return rows
 
 
-def entries_of(path, present=None):
-    """The entries keyed by node id. With the ids now on GitHub, an entry that has gone is timed and, 30 days on, deleted."""
-    if not path.parent.exists():
-        return {}
-    with store.locked(path.parent):
-        entries = store.read_comments(path)
-        if present is not None:
-            changed, now = False, int(time.time())
-            for key in [k for k in entries if not k.startswith("finding:") and isinstance(entries[k], dict)]:
-                entry = entries[key]
-                if key in present:
-                    changed = entry.pop("gone_at", None) is not None or changed
-                elif "gone_at" not in entry:
-                    entry["gone_at"], changed = now, True
-                elif now - entry["gone_at"] > GONE_SECONDS:
-                    del entries[key]
-                    changed = True
-            if changed:
-                store.write_atomic(path, {"schema": 1, "comments": entries})
-    return {k: v for k, v in entries.items() if not k.startswith("finding:") and isinstance(v, dict) and (present is None or k in present)}
-
-
-def shown(entries):
-    names = ("status", "note", "suggestion", "ai")
-    return {k: {n: v[n] for n in names if v.get(n)} for k, v in entries.items() if any(v.get(n) for n in names)}
-
-
 def pr_comments(msg):
     allowed(msg, "pr_comments")
     slug, pr = pending_ops.target(msg)
-    path = file_of(slug, pr)
     try:
         found = read_all(slug, pr)
-    except Exception as err:   # no gh, not signed in, offline: the page's own comments are used, and what was noted still shows
-        return {"unavailable": ("%s: %s" % (type(err).__name__, err))[:200], "data": shown(entries_of(path)), "commands": start.commands()[0]}
-    data = shown(entries_of(path, {c["node_id"] for c in found["comments"]}))
+    except Exception as err:   # no gh, not signed in, offline: the page's own comments are used
+        return {"unavailable": ("%s: %s" % (type(err).__name__, err))[:200], "commands": start.commands()[0]}
     fit(found["comments"])
-    return dict(found, data=data, commands=start.commands()[0])
+    return dict(found, commands=start.commands()[0])
 
 
 def node_of(msg):
     value = msg.get("node_id")
-    if not isinstance(value, str) or not value or len(value) > NODE_MAX or not gc.SAFE.fullmatch(value.replace("=", "")) or value.startswith("finding:"):
+    if not isinstance(value, str) or not value or len(value) > NODE_MAX or not gc.SAFE.fullmatch(value.replace("=", "")):
         raise HostError("bad-message", "node_id must be the comment's GitHub id")
     return value
-
-
-def comment_save(msg):
-    """Keeps a status (null clears it), a note (empty removes it) or the waiting suggestion (null clears it) for one comment."""
-    allowed(msg, "comment_save")
-    slug, pr = pending_ops.target(msg)
-    node = node_of(msg)
-    status, note, suggestion = msg.get("status"), msg.get("note"), msg.get("suggestion")
-    if "status" in msg and status is not None and status not in STATUSES:
-        raise HostError("bad-message", "status must be improve, ready, addressed or null")
-    if "note" in msg and (not isinstance(note, str) or len(note) > NOTE_MAX):
-        raise HostError("bad-message", "note must be text of up to %d characters" % NOTE_MAX)
-    if suggestion is not None and (not isinstance(suggestion, str) or len(suggestion) > NODE_MAX or not gc.SAFE.fullmatch(suggestion)):
-        raise HostError("bad-message", "suggestion must be a job id or null")
-    ai = msg.get("ai")
-    if ai is not None and not (isinstance(ai, dict) and ai.get("answer") in AI_ANSWERS and isinstance(ai.get("why"), str)
-                               and len(ai["why"]) <= WHY_MAX and isinstance(ai.get("sha"), str) and SHA.fullmatch(ai["sha"])):
-        raise HostError("bad-message", "ai must hold answer, why and sha")
-    if not {"status", "note", "suggestion", "ai"} & set(msg):
-        raise HostError("bad-message", "status, note, suggestion or ai is needed")
-    path = file_of(slug, pr)
-    with store.locked(path.parent):
-        entries = store.read_comments(path)
-        entry = dict(entries.get(node) or {})
-        for name, value in (("status", status), ("note", note), ("suggestion", suggestion),
-                            ("ai", {k: ai[k] for k in ("answer", "why", "sha")} if ai else None)):
-            if name in msg:
-                if value:
-                    entry[name] = value
-                else:
-                    entry.pop(name, None)
-        if set(entry) - {"updated_at", "gone_at"}:
-            entry["updated_at"] = store.now()
-            entries[node] = entry
-        else:
-            entries.pop(node, None)
-        store.write_atomic(path, {"schema": 1, "comments": entries})
-    out = {"node_id": node, "status": entry.get("status") or None, "note": entry.get("note") or ""}
-    if entry.get("suggestion"):
-        out["suggestion"] = entry["suggestion"]
-    if entry.get("ai"):
-        out["ai"] = entry["ai"]
-    return out
 
 
 def words(text):
@@ -243,7 +155,7 @@ def refused(reason, message=None):
 
 
 def comment_update(msg):
-    """Puts `text` in place of one pending comment of yours, when GitHub still holds `seen`, and marks it Ready."""
+    """Puts `text` in place of one pending comment of yours, when GitHub still holds `seen`, and calls it Ready."""
     allowed(msg, "comment_update")
     slug, pr = pending_ops.target(msg)
     node = node_of(msg)
@@ -251,7 +163,7 @@ def comment_update(msg):
     if not isinstance(text, str) or not words(gc.strip_marker(text)) or len(text) > BODY_MAX or "\0" in text or not isinstance(seen, str):
         raise HostError("bad-message", "text and seen are needed")
     text = gc.strip_marker(text)
-    with store.locked(file_of(slug, pr).parent):   # a second press waits here, then finds its words already there
+    with store.locked(store.state_folder() / "comment-update"):   # a second press waits here, then finds its words already there
         try:
             state, body = on_github(node, slug, pr)
             if state != "ok":
@@ -280,8 +192,6 @@ def comment_update(msg):
             out["body"] = gc.strip_marker(body)
     except gc.GitHubError:
         out["message"] = "GitHub could not be read to check the edit. Reload the page."
-    comment_save({"caller": msg["caller"], "owner": msg.get("owner"), "repo": msg.get("repo"), "pr": msg.get("pr"), "node_id": node,
-                  "status": "ready", "suggestion": None})
     return out
 
 
@@ -346,4 +256,4 @@ def delete_ai(msg):
     return {"deleted": deleted, "failed": failed, "kept": kept}
 
 
-OPS = {"pr_comments": pr_comments, "comment_save": comment_save, "delete_ai": delete_ai, "comment_update": comment_update}
+OPS = {"pr_comments": pr_comments, "delete_ai": delete_ai, "comment_update": comment_update}

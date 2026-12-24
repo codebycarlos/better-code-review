@@ -48,7 +48,8 @@ class Base(unittest.TestCase):
                 runner.stop(record["pid"], record.get("born"))
 
     def msg(self, **kw):
-        return dict({"v": 2, "caller": "github", "owner": "acme", "repo": "widgets", "pr": "7", "prompt": "Review it."}, **kw)
+        return dict({"v": 2, "caller": "github", "owner": "acme", "repo": "widgets", "pr": "7", "prompt": "Review it.",
+                     "folder": str(self.home / "Code" / "widgets")}, **kw)
 
 
 class TestStart(Base):
@@ -67,7 +68,7 @@ class TestStart(Base):
         self.assertEqual(start.start_review(self.msg(repo="other"))["reason"], "busy-total")
 
     def test_no_command_a_removed_one_and_no_clone(self):
-        self.assertEqual(start.start_review(self.msg(repo="other"))["reason"], "no-clone")
+        self.assertEqual(start.start_review(self.msg(folder=""))["reason"], "no-clone")
         self.commands([str(self.home / "gone")])
         self.assertEqual(start.start_review(self.msg())["reason"], "moved")
         self.commands("not a list")
@@ -171,7 +172,8 @@ class TestPartSix(Base):
         return start.read_record("acme-widgets-42")
 
     def go(self, **kw):
-        return start.start_review(dict({"caller": "github", "owner": "acme", "repo": "widgets", "pr": 42, "prompt": "Review it"}, **kw))
+        return start.start_review(dict({"caller": "github", "owner": "acme", "repo": "widgets", "pr": 42, "prompt": "Review it",
+                                        "folder": str(self.home / "Code" / "widgets")}, **kw))
 
     def test_a_plain_review_is_never_narrowed_to_the_new_commits(self):
         self.commands([str(self.reviewer), "{pr}", "--since={since}"])

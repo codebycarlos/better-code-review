@@ -4,7 +4,6 @@ Each module in this folder holds the requests of one job and exports OPS, a dict
 host.py collects them. A request function takes the message dict and returns a dict of reply fields,
 or raises HostError(state, detail). The messages are in extension/CONTRACT.md.
 """
-import importlib
 import json
 import os
 import re
@@ -32,11 +31,6 @@ class HostError(Exception):
 def review_store():
     from ops import store
     return store
-
-
-def clones():
-    """local_clone.py. Not named after it: importing a submodule replaces a package attribute of the same name."""
-    return importlib.import_module("ops.local_clone")
 
 
 def reviews_dir():

@@ -550,7 +550,7 @@
   }
   function copyPoint(point, author) {
     const { viewer, author: opener } = data();
-    const text = self.PRR_PROMPTS.build('address', { repo: ctx.owner + '/' + ctx.repo, pr: ctx.pr, own: viewer && opener ? viewer === opener : null, helper: helper(),
+    const text = self.PRR_PROMPTS.build('address', { repo: ctx.owner + '/' + ctx.repo, pr: ctx.pr, own: viewer && opener ? viewer === opener : null,
       comments: [{ path: point.path, line: point.line, author, mine: false, body: [point.title, point.more].filter(Boolean).join('\n\n'), replies: [] }] });
     return navigator.clipboard.writeText(text).then(() => true, () => false);
   }

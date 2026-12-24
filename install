@@ -155,25 +155,6 @@ def our_command(path):
         return False
 
 
-def install_command(launcher):
-    """Puts `ai-pr-review` on the person's path, and leaves alone a file of that name this install did not write."""
-    path = command_path()
-    if (path.exists() or path.is_symlink()) and not our_command(path):
-        print("%s is not a file this installer wrote, so it was left alone. `ai-pr-review reply save` will not work "
-              "until you move it away and run ./install again." % path)
-        return
-    path.parent.mkdir(parents=True, exist_ok=True)
-    seen = os.pathsep.join(dict.fromkeys(os.environ.get("PATH", "/usr/bin:/bin").split(os.pathsep)))
-    temp = path.with_name(".ai-pr-review.new")
-    temp.write_text('#!/bin/sh\n%s\nPATH=%s\nexport PATH\nexec %s %s "$@"\n'
-                    % (COMMAND_MARK, shlex.quote(seen), shlex.quote(sys.executable), shlex.quote(str(launcher.parent / "helper" / "cli.py"))),
-                    encoding="utf-8")
-    temp.chmod(0o755)
-    temp.replace(path)
-    if str(path.parent) not in seen.split(os.pathsep):
-        print("The ai-pr-review command is in %s, which is not on your PATH. Add it to use `ai-pr-review reply save`." % path.parent)
-
-
 def native_folders():
     mac = sys.platform == "darwin"
     for mac_name, linux_name, always in BROWSERS:
@@ -271,7 +252,6 @@ def install():
     backup()
     launcher = install_helper()
     register(launcher)
-    install_command(launcher)
     install_extension()
     print(DONE)
 
