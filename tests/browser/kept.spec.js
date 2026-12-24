@@ -28,26 +28,12 @@ const theirs = (n) => row(n, { author: 'sam', mine: false, pending: false, ai: f
 
 // runs in the service worker
 function install(init) {
-  const s = self.F = Object.assign({ rows: [], data: {}, jobs: {}, drafts: {}, status: {}, delay: {}, since: null, made: 0, jobState: 'running', stops: true, kept: 0 }, init);
+  const s = self.F = Object.assign({ rows: [], jobs: {}, status: {}, delay: {}, since: null, made: 0, jobState: 'running', stops: true, kept: 0 }, init);
   self.CALLS = [];
   const c = (v) => JSON.parse(JSON.stringify(v));
   const ops = {
-    pr_comments: () => ({ viewer: 'secretperson', author: 'someone', state: 'open', comments: c(s.rows), data: c(s.data), commands: 'ok' }),
-    comment_save: (m) => {
-      const e = Object.assign({}, s.data[m.node_id]);
-      ['status', 'note', 'suggestion', 'ai'].forEach((k) => {
-        if (!(k in m)) return;
-        if (m[k]) e[k] = m[k]; else delete e[k];
-      });
-      s.data[m.node_id] = e;
-      return Object.assign({ node_id: m.node_id, status: null, note: '' }, e);
-    },
-    comment_update: (m) => {
-      s.rows.find((x) => x.node_id === m.node_id).body = m.text;
-      s.data[m.node_id] = Object.assign({}, s.data[m.node_id], { status: 'ready' });
-      delete s.data[m.node_id].suggestion;
-      return { updated: true, node_id: m.node_id, body: m.text, status: 'ready' };
-    },
+    pr_comments: () => ({ viewer: 'secretperson', author: 'someone', state: 'open', comments: c(s.rows), data: {}, commands: 'ok' }),
+    comment_update: (m) => { s.rows.find((x) => x.node_id === m.node_id).body = m.text; return { updated: true, node_id: m.node_id, body: m.text }; },
     ai_start: (m) => { const job = 'job' + (++s.made); s.jobs[job] = { job, job_state: s.jobState, about: m.about ?? '', supplied: [] }; return { started: true, job, job_state: s.jobState }; },
     ai_result: (m) => {
       if (m.job) return c(s.jobs[m.job]);
@@ -55,8 +41,6 @@ function install(init) {
     },
     ai_cancel: () => ({ cancelled: true }),
     delete_ai: () => ({ ids: s.rows.map((r) => r.node_id), kept: s.kept }),
-    reply_drafts: () => ({ drafts: c(s.drafts) }),
-    reply_draft_save: (m) => { s.drafts[m.node_id] = { text: m.text }; return {}; },
     reply_facts: (m) => ({ facts: Object.fromEntries(m.comment_ids.map((id) => [String(id), { commits: [{ touches: true }] }])) }),
     since_check: () => Object.assign({ head: 'c'.repeat(40), review: null, force_pushed: false, new_commits: 0, since_command: true, comments: {} }, s.since),
     review_status: () => Object.assign({ running: null, last: null, review: null, comments: null, unreadable: [], commands: 'ok', limits: { running: 0, max: 3 } }, c(s.status)),
@@ -89,9 +73,15 @@ async function start(t, init) {
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'https://github.com' });
   const sw = ctx.serviceWorkers()[0];
   await sw.evaluate(install, init);
+  // what you keep is in the browser's storage: statuses and drafts are put there first, and read from there
+  const KEY = 'prr.comments.acme/widgets#42';
+  const kept = {};
+  Object.entries(init.data ?? {}).forEach(([node, entry]) => { kept[node] = Object.assign({}, entry); });
+  Object.entries(init.drafts ?? {}).forEach(([node, draft]) => { kept[node] = Object.assign({}, kept[node], { draft }); });
+  if (Object.keys(kept).length) await sw.evaluate(([key, comments]) => chrome.storage.local.set({ [key]: { schema: 1, comments } }), [KEY, kept]);
   return {
     F: (fn, arg) => sw.evaluate(fn, arg),
-    saved: (node) => sw.evaluate((id) => ({ ...self.F.data[id] }), node),
+    saved: (node) => sw.evaluate(async ([key, id]) => ({ ...(await chrome.storage.local.get(key))[key]?.comments[id] }), [KEY, node]),
     calls: (op) => sw.evaluate((o) => self.CALLS.filter((c) => c.op === o).map((c) => c.f), op),
     async open() {
       const page = await ctx.newPage();
@@ -184,7 +174,7 @@ test('the last words of a draft reply are saved on a move to another pull reques
     document.querySelector('#repo-content-pjax-container').innerHTML = inner;
     document.dispatchEvent(new Event('turbo:load'));
   }, body('conv', []));
-  await until(async () => (await s.F(() => self.F.drafts.N9004.text)) === 'First draft and the last words', 'the draft was saved');
+  await until(async () => (await s.saved('N9004')).draft?.text === 'First draft and the last words', 'the draft was saved');
 });
 
 test('the note box opens with what another tab saved', { skip: H.skip }, async (t) => {
@@ -253,7 +243,7 @@ test('a dismissed suggestion does not come back while its save is still on the w
   await improve(s, page, 1);
   await finish(s, suggestion);
   await page.block(1).locator('textarea').waitFor();
-  await s.F(() => { self.F.delay.comment_save = 4000; });
+  await s.F(() => { const save = PRR_KEEP.save; PRR_KEEP.save = async (fields) => { await new Promise((r) => setTimeout(r, 4000)); return save(fields); }; });
   await page.block(1).locator('button[aria-label="Close"]').click();
   const asked = (await s.calls('ai_result')).length;
   await page.touch();

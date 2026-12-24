@@ -28,15 +28,13 @@ it('twelve comments give two AI calls and twelve drafts or reasons; no send all'
   assert.strictEqual(await page.evaluate(() => window.fake.sends.length), 0);
 });
 
-it('Copy prompt asks for reply save only when the helper is there', {}, async (page) => {
+it('Copy prompt names no command, and asks for the drafts in the session', {}, async (page) => {
   const got = await page.evaluate(() => {
     const data = { repo: 'acme/widgets', pr: 42, comments: [{ id: 7, path: 'a.ts', line: 1, author: 'sam-k', body: 'x', replies: [] }] };
-    return ['reply', 'address'].flatMap((kind) => [true, false].map((helper) => self.PRR_PROMPTS.build(kind, Object.assign({ helper }, data))));
+    return ['reply', 'address'].map((kind) => self.PRR_PROMPTS.build(kind, data));
   });
-  assert.match(got[0], /ai-pr-review reply save <comment id> --repo \S+\nPost nothing on GitHub\./);
-  assert.doesNotMatch(got[1], /reply save/);
-  assert.match(got[2], /ai-pr-review reply save <comment id> --repo \S+\nSay only what you did and tested\./);
-  assert.doesNotMatch(got[3], /reply save/);
+  got.forEach((prompt) => assert.doesNotMatch(prompt, /reply save/));
+  assert.match(got[0], /Give me each draft here\./);
 });
 
 const SUMMARY = '<div class="timeline-comment"><a class="author">coderabbitai</a><div class="js-comment-body"><details><summary>Nitpick comments (2)</summary><blockquote>' +

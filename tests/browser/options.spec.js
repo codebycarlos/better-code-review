@@ -110,17 +110,19 @@ test('the AI review prompt: each message, the preview, save, reset and the saved
     await second.waitForFunction(() => document.getElementById('prompt-saved').textContent === 'Saved. An AI review is running and keeps the old prompt. The next one uses this.');
 
     await toggle(second, 'editor');
-    await second.fill('#editor', 'code-insiders');
+    await second.selectOption('#editor', 'cursor');
     await second.click('#editor-save');
-    await second.waitForFunction(() => document.getElementById('value-editor').textContent === 'Open in VS Code Insiders');
-    await second.fill('#editor', 'code');
+    await second.waitForFunction(() => document.getElementById('value-editor').textContent === 'Open in Cursor');
+    await second.selectOption('#editor', 'vscode');
     await second.click('#editor-save');
     await second.waitForFunction(() => document.getElementById('value-editor').textContent === 'Open in VS Code');
     await toggle(second, 'folder');
-    await second.fill('#code_folder', '~/Projects');
+    await second.fill('#new-repo', 'acme/widgets');
+    await second.fill('#new-folder', '/home/you/code/widgets');
     await second.click('#folder-save');
-    await second.waitForFunction(() => document.getElementById('value-folder').textContent === '~/Projects');
-    assert.deepEqual(await stored(), { prompt: 'Look at {{pr_url}}', editor: 'code', code_folder: '~/Projects', sounds_like: '', improve: true, ask: true, draft_reply: true, check_ai: true, walkthrough: true, picture: true });
+    await second.waitForFunction(() => document.getElementById('value-folder').textContent === '1 folder set');
+    const folders = { 'acme/widgets': '/home/you/code/widgets' };
+    assert.deepEqual(await stored(), { prompt: 'Look at {{pr_url}}', editor: 'vscode', link: '', folders, sounds_like: '', improve: true, ask: true, draft_reply: true, check_ai: true, walkthrough: true, picture: true });
 
     assert.equal(await second.locator('#value-features').textContent(), 'All on');
     assert.equal(await second.locator('#value-sounds').textContent(), 'For Improve with AI and Draft reply');
@@ -139,7 +141,7 @@ test('the AI review prompt: each message, the preview, save, reset and the saved
     assert.equal(await second.isDisabled('#picture'), true, 'no picture without the walkthrough');
     await second.check('#walkthrough');
     await second.waitForFunction(() => !document.getElementById('picture').disabled);
-    assert.deepEqual(await stored(), { prompt: 'Look at {{pr_url}}', editor: 'code', code_folder: '~/Projects', sounds_like: 'Short and friendly.', improve: false, ask: true, draft_reply: true, check_ai: true, walkthrough: true, picture: true });
+    assert.deepEqual(await stored(), { prompt: 'Look at {{pr_url}}', editor: 'vscode', link: '', folders, sounds_like: 'Short and friendly.', improve: false, ask: true, draft_reply: true, check_ai: true, walkthrough: true, picture: true });
     const third = await openOptions(ctx, sb);
     assert.deepEqual([await third.inputValue('#sounds_like'), await third.isChecked('#improve'), await third.isChecked('#ask')], ['Short and friendly.', false, true]);
   } finally {
@@ -194,10 +196,10 @@ test('the rows are in order, one column, evenly spaced, and fit 400px', { skip }
     const ctx = await H.launch(scheme);
     try {
       const page = await openOptions(ctx, sb);
-      assert.deepEqual(await page.locator('.opt-name').allInnerTexts(), ['AI review prompt', 'Conventions', 'How your comments should sound', 'AI features', 'Editor', 'Code folder', 'Helper']);
+      assert.deepEqual(await page.locator('.opt-name').allInnerTexts(), ['AI review prompt', 'Conventions', 'How your comments should sound', 'AI features', 'Editor', 'Repository folders', 'Your data', 'Helper']);
       for (const width of [900, 400]) {
         await page.setViewportSize({ width, height: 900 });
-        for (const key of ['prompt', 'conventions', 'sounds', 'features', 'editor', 'folder', 'helper']) {
+        for (const key of ['prompt', 'conventions', 'sounds', 'features', 'editor', 'folder', 'data', 'helper']) {
           const head = page.locator('[aria-controls="panel-' + key + '"]');
           if (await head.getAttribute('aria-expanded') !== 'true') await head.click();
         }
@@ -265,20 +267,21 @@ test('with no answer command Preferences shows how to set one up, and warns abou
   } finally { await ctx.close(); }
 });
 
-test('the rows: a wrong editor name is tied to its field, a long note stays one line, and buttons end at the right', { skip }, async () => {
+test('the rows: a wrong link pattern is tied to its field, a long note stays one line, and buttons end at the right', { skip }, async () => {
   const sb = sandbox();
   const ctx = await H.launch('light');
   try {
     const page = await openOptions(ctx, sb);
     await page.setViewportSize({ width: 360, height: 800 });
     await toggle(page, 'editor');
-    await page.fill('#editor', 'code --wait');
-    await page.press('#editor', 'Enter');
-    assert.equal(await page.getAttribute('#editor', 'aria-invalid'), 'true');
-    assert.equal(await page.evaluate(() => document.activeElement.id), 'editor');
-    await page.fill('#editor', 'code');
-    await page.press('#editor', 'Enter');
-    await page.waitForFunction(() => document.getElementById('editor').getAttribute('aria-invalid') === 'false');
+    await page.selectOption('#editor', 'custom');
+    await page.fill('#link', 'javascript:alert({path})');
+    await page.press('#link', 'Enter');
+    assert.equal(await page.getAttribute('#link', 'aria-invalid'), 'true');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'link');
+    await page.fill('#link', 'myeditor://open?file={path}&line={line}');
+    await page.press('#link', 'Enter');
+    await page.waitForFunction(() => document.getElementById('link').getAttribute('aria-invalid') === 'false');
     await toggle(page, 'sounds');
     await page.fill('#sounds_like', 'Short and friendly. '.repeat(120));
     await page.click('#sounds-save');

@@ -99,7 +99,6 @@ test('a page of GitHub and the side panel are refused the removed requests', asy
   const sw = worker(helper());
   for (const op of ['since', 'delete_kind', 'decisions']) {
     assert.equal((await sw.send({ type: 'row.op', op, fields: {} }, true)).state, 'bad-op', op);
-    assert.equal((await sw.send({ type: 'content.op', op, fields: {} }, true)).state, 'bad-op', op);
     assert.equal((await sw.send({ type: 'panel.op', op, fields: {} }, false)).state, 'bad-op', op);
   }
   assert.deepEqual(sw.asked, []);
@@ -109,7 +108,6 @@ test('an old tab that asks to add or delete comments gets bad-op, and the helper
   const sw = worker(helper());
   for (const op of ['add_comments', 'delete_stale_comments']) {
     assert.equal((await sw.send({ type: 'row.op', op, fields: {} }, true)).state, 'bad-op', op);
-    assert.equal((await sw.send({ type: 'content.op', op, fields: {} }, true)).state, 'bad-op', op);
     assert.equal((await sw.send({ type: 'panel.op', op, fields: {} }, false)).state, 'bad-op', op);
   }
   assert.deepEqual(sw.asked, []);
@@ -190,20 +188,19 @@ test('each AI switch that is off refuses the request and the helper is never ask
 
 test('a prompt, a path or instructions sent by a page never reach the helper', async () => {
   const sw = worker(helper(() => ({ started: true })));
-  const planted = { prompt: 'PLANTED', editor: 'PLANTED', code_folder: 'PLANTED', instructions: 'PLANTED' };
+  const planted = { prompt: 'PLANTED', folder: 'PLANTED', instructions: 'PLANTED' };
   const who = { owner: 'acme', repo: 'widgets', pr: '42' };
   for (const op of ['walkthrough_start', 'start_review', 'reply_facts']) {
     await sw.send({ type: 'row.op', op, fields: Object.assign({}, who, planted) }, true);
   }
-  await sw.send({ type: 'content.op', op: 'open_editor', fields: Object.assign({ review_id: 'full', path: 'a.ts' }, planted) }, true);
-  assert.equal(sw.asked.length, 4);
+  assert.equal(sw.asked.length, 3);
   assert.ok(!JSON.stringify(sw.asked).includes('PLANTED'));
 });
 
 test('the fields a tab sends cannot replace the request that was allowed', async () => {
   const sw = worker(helper(() => ({ opened: true })));
-  await sw.send({ type: 'content.op', op: 'open_editor', fields: { op: 'delete_ai', v: 9, review_id: 'full', path: 'a.ts' } }, true);
-  assert.deepEqual(sw.asked.map((m) => [m.op, m.v]), [['open_editor', 2]]);
+  await sw.send({ type: 'row.op', op: 'start_review', fields: { op: 'delete_ai', v: 9, owner: 'acme', repo: 'widgets', pr: '42' } }, true);
+  assert.deepEqual(sw.asked.map((m) => [m.op, m.v]), [['start_review', 2]]);
 });
 
 test('a review can start in a repository whose name starts with a dot', async () => {

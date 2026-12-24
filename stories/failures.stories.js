@@ -33,3 +33,5 @@ export const NoPlace = failed('no-place');
 export const Refused = failed('refused');
 export const HeadMoved = failed('head-moved');
 export const GitHub = failed('github');
+export const Storage = failed('storage');
+export const StorageFull = failed('storage-full');
