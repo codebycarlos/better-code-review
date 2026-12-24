@@ -194,10 +194,10 @@ test('the rows are in order, one column, evenly spaced, and fit 400px', { skip }
     const ctx = await H.launch(scheme);
     try {
       const page = await openOptions(ctx, sb);
-      assert.deepEqual(await page.locator('.opt-name').allInnerTexts(), ['AI review prompt', 'Conventions', 'How your comments should sound', 'AI features', 'Editor', 'Code folder', 'Helper']);
+      assert.deepEqual(await page.locator('.opt-name').allInnerTexts(), ['Your AI', 'AI review prompt', 'Conventions', 'How your comments should sound', 'AI features', 'Editor', 'Repository folders', 'Your data', 'Helper']);
       for (const width of [900, 400]) {
         await page.setViewportSize({ width, height: 900 });
-        for (const key of ['prompt', 'conventions', 'sounds', 'features', 'editor', 'folder', 'helper']) {
+        for (const key of ['ai', 'prompt', 'conventions', 'sounds', 'features', 'editor', 'folder', 'data', 'helper']) {
           const head = page.locator('[aria-controls="panel-' + key + '"]');
           if (await head.getAttribute('aria-expanded') !== 'true') await head.click();
         }

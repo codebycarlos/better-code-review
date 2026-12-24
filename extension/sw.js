@@ -1,6 +1,7 @@
-// Service worker: the only place that talks to the helper. A content script never reaches it any other way.
+// Service worker: the only place that talks to the helper and to the connected AI. A content script never reaches it any other way.
 'use strict';
-importScripts('lib/protocol.js', 'lib/switch.js', 'lib/settings.js', 'lib/keep.js', 'lib/ai-answers.js', 'lib/prompts.js', 'lib/ai-client.js', 'lib/walkthrough-prompt.js');
+importScripts('lib/protocol.js', 'lib/switch.js', 'lib/settings.js', 'lib/keep.js', 'lib/ai-answers.js', 'lib/prompts.js', 'lib/ai-client.js', 'lib/walkthrough-prompt.js',
+  'lib/provider-schema.js', 'lib/provider-rules.js', 'lib/provider.js');
 const C = self.PRR_CONTRACT;
 const SWITCH = self.PRR_SWITCH;
 const SETTINGS = self.PRR_SETTINGS;
@@ -200,7 +201,12 @@ async function sendOp(op, given, caller) {
 }
 
 // Answers one message. True when the reply comes later.
-function answer(msg, caller, sendResponse) {
+function answer(msg, caller, sendResponse, sender) {
+  // the connected AI (lib/provider.js), which checks the sender itself
+  if (typeof msg.type === 'string' && msg.type.startsWith('ai.')) {
+    self.PRR_PROVIDER.handle(msg, sender).then((reply) => sendResponse(Object.assign({ v: C.version }, reply)), () => sendResponse(bad('crash', 'The extension could not ask the AI.')));
+    return true;
+  }
   if (msg.type === C.message.LOAD) {
     loadReview(msg, caller, msg.fresh === true).then(sendResponse, (e) => sendResponse(bad('host-error', e)));
     return true;
@@ -235,10 +241,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   // Only our own pages and content scripts.
   if (sender.id !== chrome.runtime.id || !msg || msg.v !== C.version) return false;
   const caller = callerOf(sender);
-  if (caller === 'extension') return answer(msg, caller, sendResponse);
+  if (caller === 'extension') return answer(msg, caller, sendResponse, sender);
   // A GitHub tab is answered only while the switch is on: the content scripts ask nothing while it is off, and this holds if one does.
   SWITCH.read().then((on) => {
-    if (on) answer(msg, caller, sendResponse);
+    if (on) answer(msg, caller, sendResponse, sender);
     else sendResponse(bad('not-allowed', SWITCHED_OFF));
   });
   return true;
@@ -266,6 +272,7 @@ function panelForTab(tab) {
 }
 chrome.runtime.onInstalled.addListener(panelSetup);
 chrome.runtime.onStartup.addListener(panelSetup);
+chrome.runtime.onStartup.addListener(() => { self.PRR_PROVIDER.hello(true); });
 if (chrome.tabs && chrome.tabs.onUpdated) {
   chrome.tabs.onUpdated.addListener((id, change, tab) => { if (change.status === 'loading' || change.url) panelForTab(tab); });
   chrome.tabs.onCreated.addListener(panelForTab);

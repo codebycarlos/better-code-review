@@ -96,6 +96,13 @@
   }
 
   async function helper() {
+    // not allowed yet: nothing to ask, and nothing to nag about. Connecting in "Your AI" allows it.
+    if (!chrome.runtime.sendNativeMessage) {
+      say('value-helper', 'Not allowed yet');
+      $('helper-status').hidden = false;
+      say('helper-status', 'Chrome has not been asked to let the extension talk to this computer. Connect in Your AI to allow it.');
+      return;
+    }
     say('helper-status', 'Looking for the helper.');
     say('value-helper', 'Looking for the helper');
     const hello = await callHost('hello', {});

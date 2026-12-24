@@ -40,6 +40,14 @@ function copyExtension(opts = {}) {
   const dir = tmp.mk('prr-ext-');
   fs.cpSync(EXT, dir, { recursive: true, filter: (src) => !/node_modules|[\\/]tests([\\/]|$)/.test(src) });
   if (opts.asShipped) return dir;
+  // A headless test cannot accept Chrome's permission prompt, so the copy under test has the optional permissions already.
+  const manifest = path.join(dir, 'manifest.json');
+  const wanted = JSON.parse(fs.readFileSync(manifest, 'utf8'));
+  if (wanted.optional_permissions) {
+    wanted.permissions = wanted.permissions.concat(wanted.optional_permissions).sort();
+    delete wanted.optional_permissions;
+    fs.writeFileSync(manifest, JSON.stringify(wanted, null, 2));
+  }
   const file = path.join(dir, 'lib', 'render.js');
   const text = fs.readFileSync(file, 'utf8');
   if (!text.includes(SHIPPED_MODE)) throw new Error('lib/render.js no longer says ' + SHIPPED_MODE + ': the specs cannot open the shadow roots');
