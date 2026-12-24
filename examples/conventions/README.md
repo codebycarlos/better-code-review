@@ -1,6 +1,6 @@
 # Example conventions
 
-A small invented set for a made-up online shop. Point your AI reviewer at this folder to try conventions. How you do that depends on your reviewer.
+For a made-up online shop.
 
 - [Names say the unit](names-say-the-unit.md)
 - [Money is whole pence](money-is-whole-pence.md)

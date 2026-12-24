@@ -1,45 +1,38 @@
 # Privacy
 
+The extension has no analytics and sends no usage reports.
+
 ## What stays on your computer
 
 | What | Where |
 |---|---|
-| Statuses, private notes and unsent reply drafts | Chrome's storage for this extension |
+| Statuses, private notes, unsent drafts and settings | Chrome's storage for this extension |
 | AI reviews | `~/.local/share/ai-pr-review/reviews/` |
-| Walkthroughs | `~/.local/share/ai-pr-review/` |
-| Backups made by `./install`. It keeps the newest two | `~/.local/share/ai-pr-review/` |
-| Your settings, such as the review prompt | Chrome's storage for this extension |
+| Walkthroughs, and two backups made by `./install` | `~/.local/share/ai-pr-review/` |
 | How to start your AI | `~/.config/ai-pr-review/commands.json` |
 
-AI suggestions for a comment are kept for 24 hours. Your statuses, notes and drafts stay until you clear them or remove the extension.
-
-These files can hold private code and names. Look before you share them.
-
-## Nothing is measured
-
-The extension has no analytics and sends no usage reports.
+AI suggestions for a comment are deleted after 24 hours.
 
 ## What goes to GitHub
 
 The extension reads pull requests and comments with your own GitHub sign-in, through `gh`.
 
-It changes your comments only when you press a button, such as **Update comment**, **Reply** or **Delete**. An AI reviewer that you start can add comments to your pending review. Nothing submits your review for you. The extension never adds, restores or removes a comment by itself.
+It changes a comment only when you press a button such as **Update comment**, **Reply** or **Delete**. An AI review adds comments to your pending review. Only you can submit it.
 
-A comment added by an AI reviewer can end with a hidden mark. GitHub does not show it, but anyone who reads the source of a posted comment can see it. It holds ids, not your notes.
+Comments added by an AI review can end with a hidden mark that holds ids. GitHub does not show it, but it is in the comment's source.
 
 ## What goes to an AI
 
-Nothing, until you use a button that needs AI. Then the extension starts the command **you** set up, and gives it the text it needs. The extension does not choose the AI. Where the text goes, how long it is kept and what you pay depend on that command. Read its privacy terms.
+Nothing, until you press an AI button. The text then goes to the command you set up, so its privacy terms and prices apply.
 
-- An AI review runs your reviewer in your clone, so it can read the code there.
-- **Ask AI** adds code from your clone to the question.
-- **Improve with AI** and reply drafts send [How your comments should sound](settings.md#how-your-comments-should-sound).
-- **Create walkthrough with AI** sends the title, the description, the commit titles and the changed code. It also sends the ticket points, if an AI review reported them.
+| Button | What it sends |
+|---|---|
+| Run AI review | Your prompt. The reviewer runs in your clone and can read the code there |
+| Ask AI | The comment, your question and code from your clone |
+| Improve with AI | The comment and [how your comments should sound](settings.md#how-your-comments-should-sound) |
+| Draft reply with AI, Check with AI | The thread, the code it is about and the commits since |
+| Create walkthrough with AI | The title, description, commit titles, changed code and ticket points |
 
-The command uses whatever account is signed in to that program. The extension never chooses, shows or stores one. You can [turn each feature off](settings.md#ai-features).
+You can [turn off](settings.md#ai-features) every one except AI review.
 
-**Copy prompt** sends nothing. It puts text on your clipboard, including your private note for that comment.
-
-## The page and your computer
-
-A GitHub page cannot make the helper run a command of its choosing. The commands come from your own file, not from the page.
+**Copy prompt** only copies text. It includes your private note on that comment.

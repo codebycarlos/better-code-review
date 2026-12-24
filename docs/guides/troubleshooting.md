@@ -1,15 +1,11 @@
 # Troubleshooting
 
-Find the words you see on screen.
-
 ## Setting up
 
 | Message | What to do |
 |---|---|
 | The helper is not installed. Run ./install in the extension folder. | Run `./install` in the folder where you cloned this repo. Then restart Chrome |
 | The extension and its helper are different versions. | Run `./install`, then press **Reload** on `chrome://extensions` |
-| Reload this page to finish the update. | Reload the page |
-| Better Code Review is switched off. | Switch it on from the toolbar icon |
 | No AI reviewer is set up. See Preferences. | See [Connect your own reviewer](connect-your-own-reviewer.md) |
 
 ## When you install
@@ -37,23 +33,12 @@ For messages on the AI review row, see [When something goes wrong](ai-review.md#
 
 | Message | What to do |
 |---|---|
-| The AI took too long. Your comment has not changed. | It had 3 minutes. Try again |
-| The AI's answer could not be used. Your comment has not changed. | Try again |
 | The AI is not signed in. | Open a terminal and sign in to your AI command |
-| Your AI plan has run out for now. Your text is kept. | Look at your plan in the AI program you use |
-| GitHub could not be reached. Your text is kept. | Check your connection, then try again |
 | Your comment changed after this suggestion. Nothing was written. | Ask for a new suggestion |
 | Your review was submitted. Nothing was written. | Copy the suggestion, and edit the posted comment |
 | Your review was submitted at the same moment, so this edit is public. | Read the comment on GitHub, and edit it if you need to |
-| This comment is no longer on GitHub. Your text is kept. | Copy the text if you still want it |
 
 For reply messages, see [Replying](replying.md#messages-when-you-reply).
-
-If **Copy prompt** says "Could not copy. Try again.", press it again.
-
-## Your saved notes
-
-If the file with your notes and statuses cannot be read, it is renamed, with `.broken-` and a number in its name. Nothing overwrites it.
 
 ## Your own reviewer
 
