@@ -28,7 +28,7 @@ Nothing, until you press an AI button. The text then goes to the command you set
 | Button | What it sends |
 |---|---|
 | Run AI review | Your prompt. The reviewer runs in your clone and can read the code there |
-| Ask AI | The comment, your question and code from your clone |
+| Ask AI | The comment and its replies, your question and code from your clone |
 | Improve with AI | The comment and [how your comments should sound](settings.md#how-your-comments-should-sound) |
 | Draft reply with AI, Check with AI | The thread, the code it is about and the commits since |
 | Create walkthrough with AI | The title, description, commit titles, changed code and ticket points |

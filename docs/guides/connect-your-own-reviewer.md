@@ -222,5 +222,5 @@ This example adds nothing to GitHub, and that is allowed. If you want pending co
 ## Next steps
 
 - Say what you checked, and what you did not, with `checks`.
-- Report [conventions](conventions.md) and the [ticket](walkthrough.md#the-ticket), if you read them.
+- Report [conventions](conventions.md) and the [ticket](walkthrough.md#what-is-in-it), if you read them.
 - Copy the files in `format/examples/` into your own tests.
