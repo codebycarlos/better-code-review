@@ -8,6 +8,7 @@
 - **View changes since my review** on the Conversation tab opens the commits added after your newest review.
 - Fixed: **See what changed** on the AI review row showed unrelated changes after a force push. It now leaves out changes merged from the main branch, and is not shown when the reviewed commit was rewritten away.
 - Statuses, private notes and unsent drafts are kept in the browser and need no helper. Data saved by the helper is not moved over.
+- The side panel has an Inbox: the pull requests that need your review, need action or are ready to merge. It asks GitHub with your browser's sign-in when you open the panel.
 - Open in editor is a link. Choose the editor and the folder of each repository.
 - Export and import your data in Preferences.
 - The helper no longer searches the disk for clones, and `ai-pr-review reply save` is gone.

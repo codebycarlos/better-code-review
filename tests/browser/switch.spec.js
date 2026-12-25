@@ -61,7 +61,7 @@ function countHelper() {
 async function session(scheme = 'light') {
   const ctx = await pw.chromium.launchPersistentContext(tmp.mk('prr-profile-'), {
     executablePath: chromePath, headless: false, colorScheme: scheme, viewport: { width: 1100, height: 900 },
-    args: ['--headless=new', '--disable-extensions-except=' + H.EXT, '--load-extension=' + H.EXT]
+    args: ['--headless=new', '--host-resolver-rules=MAP github.com ~NOTFOUND', '--disable-extensions-except=' + H.EXT, '--load-extension=' + H.EXT]
   });
   if (!ctx.serviceWorkers().length) await ctx.waitForEvent('serviceworker', { timeout: 15000 });
   const worker = ctx.serviceWorkers()[0];
@@ -446,8 +446,9 @@ test('the side panel plus the preferences page say the switch is off, both keep 
     await note.waitFor({ state: 'visible' });
     assert.match(await note.innerText(), /^Better Code Review is off, so nothing is added to GitHub\. This panel still works\./);
     assert.equal(await note.getAttribute('role'), 'status');
-    await until(panel, () => !!document.querySelector('.prrv-empty'));
-    assert.equal(await panel.locator('.prrv-empty').innerText(), 'Nothing unfinished in this browser.');
+    // nothing unfinished is not drawn, and the Inbox works with the switch off: here GitHub cannot be reached
+    await until(panel, () => document.querySelector('.prrv-note').textContent === 'Could not refresh.');
+    assert.equal(await panel.locator('#reviews .prrv-row, #reviews h2:visible').count(), 0);
 
     const options = await s.ctx.newPage();
     await options.goto('chrome-extension://' + ID + '/options/options.html');
