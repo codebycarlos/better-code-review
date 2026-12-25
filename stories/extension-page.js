@@ -1,5 +1,6 @@
 // One of the extension's own pages, loaded from its own files in a frame, with a made-up chrome in front of it.
 function chromeStub(helper, version, stored, host, ai) {
+  stored = Object.assign({ 'prr.consent': { version: 1 }, 'prr.consent.ai': { version: 1 } }, stored);
   const answer = (message) => {
     if (helper === 'missing') return undefined;
     const v = helper === 'old' ? version - 1 : version;

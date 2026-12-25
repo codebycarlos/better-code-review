@@ -58,8 +58,11 @@ function copyExtension(opts = {}) {
 
 // Writes what a connected AI leaves in storage: 'ready' answers, 'silent' has stopped answering, 'none' was never connected.
 // The hello is dated ahead, so it is never asked for again.
+// what a person agrees to before anything runs, for a context a spec launches itself
+const agree = (ctx) => ctx.serviceWorkers()[0].evaluate(() => chrome.storage.local.set({ 'prr.consent': { version: 1 }, 'prr.consent.ai': { version: 1 } }));
 async function connectAi(ctx, state = 'ready') {
   await ctx.serviceWorkers()[0].evaluate(async (said) => {
+    await chrome.storage.local.set({ 'prr.consent': { version: 1 }, 'prr.consent.ai': { version: 1 } });
     if (said === 'none') return chrome.storage.local.remove(['prr.ai', 'prr.ai.hello']);
     const hello = { at: Date.now() + 1e9, state: said === 'silent' ? 'timeout' : 'ready', id: 'test_ai', name: 'Test AI', version: '1', jobs: said === 'silent' ? [] : ['improve', 'ask', 'reply', 'check', 'walkthrough', 'review', 'review_since', 'reviews', 'stop'], problem: '', detail: '' };
     await chrome.storage.local.set({ 'prr.ai': { id: 'test_ai' }, 'prr.ai.hello': hello });
@@ -97,4 +100,4 @@ function extensionId() {
   return crypto.createHash('sha256').update(key).digest('hex').slice(0, 32).replace(/./g, (c) => String.fromCharCode(97 + parseInt(c, 16)));
 }
 
-module.exports = { playwright: pw, chromePath, skip, launch, connectAi, open, fixture, pluginFixture, extensionId, EXT, copyExtension };
+module.exports = { playwright: pw, chromePath, skip, launch, connectAi, agree, open, fixture, pluginFixture, extensionId, EXT, copyExtension };

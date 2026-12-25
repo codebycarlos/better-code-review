@@ -25,7 +25,7 @@ function worker(host, stored) {
         setImmediate(() => done(reply ? Object.assign({ v: 2, ok: true }, reply) : { v: 2, ok: false, state: 'bad-op', detail: String(msg.op) }));
       },
     },
-    storage: { local: { get: (key, done) => done(stored ? { 'prr.settings': stored } : {}), set() {} }, onChanged: event() },
+    storage: { local: { get: (key, done) => done(key === 'prr.consent' ? { 'prr.consent': { version: 1 } } : stored ? { 'prr.settings': stored } : {}), set() {} }, onChanged: event() },
   };
   const context = { chrome, console, setTimeout };
   context.self = context;

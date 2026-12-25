@@ -45,7 +45,7 @@ function fake(setup) {
     return { ok: false, state: 'bad-op' };
   };
   const event = { addListener() {}, removeListener() {} };
-  const get = (keys, done) => { const out = Array.isArray(keys) || typeof keys !== 'object' ? {} : Object.assign({}, keys); if (done) done(out); return Promise.resolve(out); };
+  const get = (keys, done) => { if (keys === 'prr.consent') { const said = { [keys]: { version: 1 } }; if (done) done(said); return Promise.resolve(said); } const out = Array.isArray(keys) || typeof keys !== 'object' ? {} : Object.assign({}, keys); if (done) done(out); return Promise.resolve(out); };
   window.fake = state;
   window.chrome = {
     runtime: { id: 'fake', sendMessage: (m, done) => { const reply = answer(m); if (done) setTimeout(() => done(reply), 10); return Promise.resolve(reply); }, getManifest: () => ({}), onMessage: event, getURL: (p) => p },

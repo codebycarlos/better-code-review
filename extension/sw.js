@@ -271,6 +271,9 @@ function panelForTab(tab) {
   chrome.sidePanel.setOptions({ tabId: tab.id, path: PANEL_PAGE + '?tab=' + tab.id, enabled: true }).catch(() => {});
 }
 chrome.runtime.onInstalled.addListener(panelSetup);
+chrome.runtime.onInstalled.addListener((details) => {
+  if (details && details.reason === 'install') chrome.tabs.create({ url: chrome.runtime.getURL('consent/consent.html') });
+});
 chrome.runtime.onStartup.addListener(panelSetup);
 chrome.runtime.onStartup.addListener(() => { self.PRR_PROVIDER.hello(true); });
 if (chrome.tabs && chrome.tabs.onUpdated) {

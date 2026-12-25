@@ -28,7 +28,7 @@ for (const [height, ours] of [[28, 28], [32, 32]]) {
     await tab.goto(URL_);
     await tab.evaluate(() => {
       const event = { addListener() {}, removeListener() {} };
-      const get = (keys, done) => { const out = Array.isArray(keys) || typeof keys !== 'object' ? {} : Object.assign({}, keys); if (done) done(out); return Promise.resolve(out); };
+      const get = (keys, done) => { if (keys === 'prr.consent') { const said = { [keys]: { version: 1 } }; if (done) done(said); return Promise.resolve(said); } const out = Array.isArray(keys) || typeof keys !== 'object' ? {} : Object.assign({}, keys); if (done) done(out); return Promise.resolve(out); };
       const reply = (m) => (m.type === 'row.op' && m.op === 'pr_comments'
         ? { ok: true, viewer: 'me', author: 'sam-k', state: 'open', comments: [], data: {}, commands: 'ok' } : { ok: false, state: 'no-review' });
       window.chrome = {

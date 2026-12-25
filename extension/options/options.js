@@ -63,7 +63,7 @@
     const lines = [];
     if (!hello.ok) {
       if (hello.state === 'host-missing') {
-        lines.push({ text: 'The helper is not installed. Open a terminal where you downloaded the helper and run:' }, { cmd: './install' }, { text: 'Then press Check again.' });
+        lines.push({ text: 'The helper is not installed. The getting started guide in the project says how to set it up. Then press Check again.' });
       } else if (hello.state === 'protocol') {
         lines.push({ text: C.protocolWords(hello) });
       } else {

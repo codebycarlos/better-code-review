@@ -63,6 +63,7 @@ function fake(setup) {
   };
   const event = { addListener() {}, removeListener() {} };
   const get = (keys, done) => {
+    if (keys === 'prr.consent') { const said = { [keys]: { version: 1 } }; if (done) done(said); return Promise.resolve(said); }
     const defaults = typeof keys === 'object' ? keys : null;
     const out = Array.isArray(keys) ? {} : Object.assign({}, defaults);
     if (done) done(out);
@@ -506,6 +507,7 @@ async function checksPage(scheme) {
     viewport: { width: 1280, height: 900 }, args: ['--headless=new', '--disable-extensions-except=' + FROM, '--load-extension=' + FROM] });
   held.push(ctx);
   if (!ctx.serviceWorkers().length) await ctx.waitForEvent('serviceworker', { timeout: 15000 });
+  await S.agree(ctx);
   const html = S.fixture('checks-page.html').replace('__MODE__', scheme).replace('__COMMIT__', '<a href="/acme/widgets/pull/12/commits/' + REVIEWED + '">1234567</a>');
   const page = await ctx.newPage();
   page.setDefaultTimeout(10000);

@@ -14,3 +14,4 @@ body { width: 300px; }
 .pop-actions { display: flex; align-items: center; gap: 8px; }
 .pop-feedback { display: flex; gap: 16px; font-size: 12px; }
 .pop-feedback a { color: var(--prr-accent); }
+.pop-main [hidden] { display: none; }

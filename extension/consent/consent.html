@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Better Code Review: before you start</title>
+<link rel="stylesheet" href="../ui/base.css">
+<link rel="stylesheet" href="consent.css">
+</head>
+<body>
+  <main class="con-main">
+    <h1>Before you start</h1>
+    <p>Better Code Review reads the pull requests you open on github.com: comments, usernames, code and your own username. It uses them to show your progress and tools on the page.</p>
+    <p>Your statuses, notes, drafts and settings are saved in this browser. We do not receive them.</p>
+    <p>AI help is off until you connect a program.</p>
+    <p id="done" role="status" hidden>Better Code Review is on. Reload any GitHub page that was already open.</p>
+    <div id="choice" class="con-actions">
+      <a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/privacy.md" target="_blank" rel="noopener">Privacy policy</a>
+      <button type="button" id="not-now" class="prrui-btn">Not now</button>
+      <button type="button" id="agree" class="prrui-btn" data-kind="primary">Agree and turn on</button>
+    </div>
+    <p class="con-note">This is an independent project. It is not made or endorsed by GitHub. GitHub is a trademark of GitHub, Inc.</p>
+  </main>
+  <script src="../lib/switch.js"></script>
+  <script src="consent.js"></script>
+</body>
+</html>

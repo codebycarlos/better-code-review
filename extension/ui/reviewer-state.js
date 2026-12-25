@@ -72,7 +72,7 @@
 
   function failure(status) {
     if (status.state === 'host-error' && /extension was reloaded/i.test(str(status.detail))) return base('unavailable', 'Reload this page to finish the update.');
-    if (status.state === 'host-missing') return base('no-helper', 'Run `./install` to set up the helper', { code: './install' });
+    if (status.state === 'host-missing') return base('no-helper', 'Set up the helper to run AI reviews');
     return base('unavailable', first(status.state === 'protocol' && root.PRR && root.PRR.contract ? root.PRR.contract.protocolWords(status) : '', FAILED_HELPER[status.state], clean(status.detail, 200), 'Something went wrong. Try again.'));
   }
 

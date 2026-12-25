@@ -9,6 +9,7 @@ const popup = (options) => ({
 });
 
 export const On = { ...popup(), parameters: { sections: ['pop-row', 'status', 'actions', 'pop-feedback'] } };
+export const NotAgreed = { ...popup({ stored: { 'prr.consent': null, 'prr.consent.ai': null } }), parameters: { sections: ['consent'] } };
 export const Off = popup({ stored: { 'prr.enabled': false } });
 export const NoHelper = { ...popup({ helper: 'missing' }), parameters: { sections: ['problem'] } };
 export const DifferentVersion = popup({ helper: 'old' });

@@ -8,8 +8,14 @@
 
   function show(on) {
     button.setAttribute('aria-checked', String(on));
+    S.agreed().then((agreed) => {
+      // until the person agrees there is nothing to switch
+      button.hidden = !agreed;
+      $('consent').hidden = agreed;
+    });
     status.textContent = on ? '' : OFF;
   }
+  $('consent').addEventListener('click', () => window.open('../consent/consent.html', '_blank', 'noopener'));
   // a button, so Space and Enter press it; the service worker and every GitHub tab hear the change from storage
   button.addEventListener('click', () => {
     const next = button.getAttribute('aria-checked') !== 'true';
@@ -26,6 +32,8 @@
     node.textContent = text;
     return node;
   };
+  const GUIDE = 'https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/getting-started.md';
+  const link = (text, href) => Object.assign(document.createElement('a'), { textContent: text, href, target: '_blank', rel: 'noopener' });
   function say(blocked, ...parts) {
     $('helper').replaceChildren(...parts);
     $('problem').hidden = false;
@@ -37,7 +45,7 @@
       chrome.runtime.sendNativeMessage(C.hostName, { v: C.version, op, caller: 'extension' }, (reply) => {
         const failed = chrome.runtime.lastError;
         if (failed) {
-          if (/not found|forbidden/i.test(failed.message)) say(true, 'The helper is not installed. Run ', code('./install'), ' to set it up.');
+          if (/not found|forbidden/i.test(failed.message)) say(true, 'The helper is not installed. The ', link('setup guide', GUIDE), ' says how to set it up.');
         } else if (reply && reply.v !== C.version) {
           say(true, C.protocolWords());
         } else if (reply) {
@@ -46,10 +54,12 @@
       });
     } catch (e) { /* no native messaging here */ }
   }
-  ask(C.op.HELLO, (hello) => {
-    if (!hello.ok || (hello.tools && hello.tools.gh === false)) return;
-    ask('github_signed_in', (github) => {
-      if (github.signed_in === false) say(true, 'GitHub is not signed in on this computer. Run ', code('gh auth login'), '.');
+  S.agreed().then((agreed) => {
+    if (agreed) ask(C.op.HELLO, (hello) => {
+      if (!hello.ok || (hello.tools && hello.tools.gh === false)) return;
+      ask('github_signed_in', (github) => {
+        if (github.signed_in === false) say(true, 'GitHub is not signed in on this computer. Run ', code('gh auth login'), '.');
+      });
     });
   });
   if (chrome.runtime.sendMessage) chrome.runtime.sendMessage({ v: C.version, type: 'ai.hello' }, (reply) => { $('your-ai').hidden = !(reply && reply.ai && reply.ai.state === 'none'); });

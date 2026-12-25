@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Nothing is read on GitHub until you agree on a page that opens after install. Connecting an AI asks first and says what is sent.
+- The privacy page matches what the extension does.
+- `python3 scripts/package.py` builds the zip for the Chrome Web Store.
 - Statuses, private notes and unsent drafts are kept in the browser and need no helper. Data saved by the helper is not moved over.
 - Open in editor is a link. Choose the editor and the folder of each repository.
 - Export and import your data in Preferences.
