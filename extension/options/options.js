@@ -62,9 +62,7 @@
   function guidance(hello) {
     const lines = [];
     if (!hello.ok) {
-      if (hello.state === 'host-missing') {
-        lines.push({ text: 'The helper is not installed. Open a terminal where you downloaded the helper and run:' }, { cmd: './install' }, { text: 'Then press Check again.' });
-      } else if (hello.state === 'protocol') {
+      if (hello.state === 'protocol') {
         lines.push({ text: C.protocolWords(hello) });
       } else {
         lines.push({ text: 'The helper did not answer: ' + (hello.detail || hello.state) + '. Press Check again.' });
@@ -90,7 +88,7 @@
   async function answerSetup(hello) {
     const reply = hello.ok ? await callHost('ai_result', {}) : hello;
     const why = reply.ok ? ANSWER_WHY[reply.answer_command] : '';
-    say('answer-why', why ? why + ', so Improve with AI, Ask AI, reply drafts, Check with AI and the walkthrough are hidden.' : '');
+    say('answer-why', why ? why + ', so reply drafts, Check with AI and the walkthrough are hidden. Improve with AI and Ask AI use Your AI instead.' : '');
     $('setup-answer').hidden = !why;
     $('answer-warning').hidden = !(reply.ok && reply.answer_open_tools === true);
   }
@@ -108,6 +106,9 @@
     const hello = await callHost('hello', {});
     const lines = guidance(hello);
     // the first line is the status, so the box below does not say it again
+    // With no helper there is nothing to report: Your AI is the way to connect one.
+    $('panel-helper').parentElement.hidden = hello.state === 'host-missing';
+    if (hello.state === 'host-missing') { $('setup').hidden = true; $('setup-answer').hidden = true; return; }
     say('helper-status', hello.ok ? '' : lines.shift().text);
     $('helper-status').hidden = hello.ok;
     const box = $('helper-help');
@@ -115,7 +116,7 @@
     help(box, lines);
     box.hidden = !box.firstChild;
     const version = 'version ' + String(hello.host_version || 'unknown');
-    say('value-helper', !hello.ok ? (hello.state === 'host-missing' ? 'Not installed' : 'Not answering') : (box.hidden ? 'Working, ' : 'Needs attention, ') + version);
+    say('value-helper', !hello.ok ? 'Not answering' : (box.hidden ? 'Working, ' : 'Needs attention, ') + version);
     if (!hello.ok || !box.hidden) open($('panel-helper').previousElementSibling.querySelector('button'), true);
     $('setup').hidden = !(hello.ok && hello.commands !== 'ok');
     say('setup-why', hello.commands === 'broken' ? 'The commands file cannot be read, so no AI review can be started.' : 'No AI reviewer is set up, so no AI review can be started.');

@@ -42,6 +42,14 @@ it('a question goes with the comment as one job, the answer is drawn as text, an
   assert.strictEqual(await page.evaluate(() => window.fake.rows[0].body), BODY);
 });
 
+it('with no old helper on the computer, Improve with AI and Ask AI are still offered and send', { helper: 'absent' }, async (page) => {
+  const keys = await page.evaluate(() => self.PRR.actions.items(self.PRR.block.hit(self.PRR.block.onPage()[0].container)).map((i) => i.key));
+  assert.ok(keys.includes('improve'), 'the three dots offer Improve with AI');
+  await open(page);
+  await ask(page, 'Is this right?', 1);
+  assert.strictEqual(await calls(page, 'ai.ask'), 1);
+});
+
 it('Cancel stops the job and keeps the question', {}, async (page) => {
   await open(page);
   await ask(page, 'Is this right?');

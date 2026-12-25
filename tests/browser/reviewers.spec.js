@@ -328,7 +328,7 @@ test('an AI that stopped answering: the row stays and says so', { skip }, async 
 
 test('the three-dot menu has AI items only once an AI has been connected', { skip }, async () => {
   const A = require('./actions-support');
-  for (const [connected, any] of [['none', false], ['ready', true], ['silent', true]]) {
+  for (const [connected, any] of [['none', false], ['ready', true], ['silent', false]]) {
     const ctx = await A.launch({ ai: true, connected, pending: [{ id: 5000001, node_id: 'PRRC_fixture5000001', finding: 'f1' }] });
     try {
       const page = await A.openRows(ctx);
@@ -624,15 +624,11 @@ test('gh signed in as someone else than the page: the row says so and offers not
   } finally { await s.ctx.close(); }
 });
 
-test('no helper: one line saying to run ./install, and no button', { skip }, async () => {
-  const s = await session('light', (fx) => { fx.down = 'host-missing'; });
+test('a connection made and no helper: no row asking for ./install', { skip }, async () => {
+  const s = await session('light', (fx) => { fx.down = 'host-missing'; }, { row: false });
   try {
     await until(s.page, () => document.querySelector('[data-prr-row="claude"]').dataset.prrState === 'no-helper');
-    assert.equal(await stateText(s), 'Run ./install to set up the helper');
-    assert.equal(await s.page.locator(ROW + ' .prr-rr-state code').innerText(), './install');
-    assert.equal(await s.page.locator(ROW + ' button').count(), 0);
-    await shoot(s, 'no-helper', 'light');
-    await shoot(s, 'no-helper', 'dark');
+    assert.equal(await s.page.locator(ROW).isVisible(), false);
   } finally { await s.ctx.close(); }
 });
 

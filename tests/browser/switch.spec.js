@@ -225,8 +225,11 @@ test('the popup says only what has to be put right, and draws without waiting fo
     await fine.waitForTimeout(300);
     assert.equal(await fine.locator('#problem').isVisible(), false);
     assert.deepEqual((await fine.locator('main').innerText()).split(/\n+/), ['Better Code Review', 'Open side panel', 'Preferences', 'Give feedback', 'Report a bug']);
+    const absent = await popupWith(s, 'absent');
+    await absent.waitForTimeout(300);
+    assert.equal(await absent.locator('#problem').isVisible(), false, 'no helper is not a problem');
+    assert.equal(await absent.locator('#actions').isVisible(), true);
     const cases = [
-      ['absent', 'The helper is not installed. Run ./install to set it up.', false],
       [answers({ v: 1 }), 'The extension and its helper are different versions. Update the helper by running ./install, then reload the page.', false],
       [answers({}, { signed_in: false }), 'GitHub is not signed in on this computer. Run gh auth login.', false]
     ];

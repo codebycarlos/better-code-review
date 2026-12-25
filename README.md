@@ -16,7 +16,12 @@ A Chrome extension that helps you work through code review comments on GitHub.
 
 ## Quick start
 
-You need macOS or Linux, Google Chrome, Python 3 and the [GitHub command line tool](https://cli.github.com).
+There is no Chrome Web Store listing yet. To use it without the installer, get the code, open `chrome://extensions`, turn
+on **Developer mode**, press **Load unpacked** and choose its `extension` folder. That gives you statuses, private notes,
+Copy prompt, and, once you [connect Claude](providers/claude/README.md), Improve with AI and Ask AI.
+
+The rest (AI reviews, replies, walkthroughs, the side panel) still needs the installer. For it you need macOS or Linux,
+Google Chrome, Python 3 and the [GitHub command line tool](https://cli.github.com).
 
 1. Sign in to GitHub with `gh auth login`.
 2. Get the code and run the installer:
@@ -30,14 +35,15 @@ You need macOS or Linux, Google Chrome, Python 3 and the [GitHub command line to
 3. Open `chrome://extensions`, turn on **Developer mode**, press **Load unpacked** and choose `~/Downloads/pr-review-extension`.
 4. Open a pull request on github.com.
 
-The AI features also need an AI of your choice, connected under **Your AI** in Preferences. Until then, nothing about AI is drawn on GitHub's pages, apart from AI reviews already saved. Everything else works without one.
+AI is optional. Improve with AI and Ask AI use the connection you make under **Your AI** in Preferences.
 
 ## AI samples
 
-A provider is a program on your computer that does the AI work. You can connect one under **Your AI**, but the buttons on GitHub do not use it yet. They still use the [reviewer command](docs/guides/connect-your-own-reviewer.md).
+A provider is a program on your computer that does the AI work. Improve with AI and Ask AI use it. AI reviews, replies,
+Check with AI and walkthroughs do not yet: they use the [reviewer command](docs/guides/connect-your-own-reviewer.md).
 
-- [Claude](providers/claude/README.md): review, comment help and walkthroughs. [SKILLS.md](providers/claude/SKILLS.md) says how to change them.
-- [Codex](providers/codex/README.md): AI review only. Not tried yet.
+- [Claude](providers/claude/README.md): Improve with AI and Ask AI today. [SKILLS.md](providers/claude/SKILLS.md) says how to change them.
+- [Codex](providers/codex/README.md): AI review only, which no button uses yet.
 - [Example](providers/example/README.md): made-up answers and no AI. Copy it to write your own, following [the interface](interface/INTERFACE.md).
 
 ## Docs

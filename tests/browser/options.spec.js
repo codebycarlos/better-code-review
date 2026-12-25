@@ -252,7 +252,7 @@ test('with no answer command Preferences shows how to set one up, and warns abou
   try {
     const page = await openOptions(ctx, sb);
     await page.waitForSelector('#setup-answer', { state: 'visible' });
-    assert.match(await page.locator('#answer-why').innerText(), /^No AI command for questions is set up, so Improve with AI/);
+    assert.match(await page.locator('#answer-why').innerText(), /^No AI command for questions is set up, so reply drafts/);
     assert.match(await page.locator('#setup-answer .opt-cmd').innerText(), /"--tools", "", "--disallowedTools", "mcp__\*",/);
     assert.equal(await page.locator('#answer-warning').isHidden(), true);
     sb.commands('{"review": ["true"], "answer": ["true"]}');
@@ -319,18 +319,15 @@ test('in forced colours a switch still looks different on and off', { skip }, as
   } finally { await ctx.close(); }
 });
 
-test('with no helper the panel says so once', { skip }, async () => {
+test('with no helper there is no helper row, and nothing asks for ./install', { skip }, async () => {
   const ctx = await H.launch('light');
   try {
     const page = await ctx.newPage();
     await page.addInitScript(() => { chrome.runtime.sendNativeMessage = (name, msg, cb) => cb({ v: 2, ok: false, state: 'host-missing' }); });
     await page.goto(URL);
-    await page.waitForFunction(() => document.getElementById('value-helper').textContent === 'Not installed');
-    await shot(page, 'no-helper', '#panel-helper');
-    const said = await page.locator('#panel-helper').innerText();
-    assert.doesNotMatch(said, /not answering/i);
-    assert.equal(said.match(/not installed/g).length, 1);
-    assert.match(await page.locator('#helper-status').textContent(), /^The helper is not installed\./, 'the live region says it');
-    assert.doesNotMatch(await page.locator('body').innerText(), /not answering/i);
+    await page.waitForFunction(() => document.getElementById('panel-helper').parentElement.hidden);
+    await shot(page, 'no-helper', 'main');
+    assert.doesNotMatch(await page.locator('body').innerText(), /install|not answering/i);
+    assert.equal(await page.locator('#h-ai').isVisible(), true);
   } finally { await ctx.close(); }
 });

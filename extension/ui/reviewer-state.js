@@ -185,7 +185,8 @@
   function compute(input) {
     const status = input ? input.status : null;
     if (!status) return base('loading', 'Reading the state…');
-    if (!status.ok) return Object.assign(failure(status), { hidden: status.ai === 'none' });
+    // with a connection made and no helper, this row could only ask for ./install: AI reviews do not use a connection yet
+    if (!status.ok) return Object.assign(failure(status), { hidden: status.ai === 'none' || (!!status.ai && status.state === 'host-missing') });
     const info = infoOf(input);
     if (mismatch(info, input.pageUser)) {
       return base('login-mismatch', '`gh` is signed in as ' + info.login, { reason: 'Run `gh auth login` to sign in as the person using this page.' });

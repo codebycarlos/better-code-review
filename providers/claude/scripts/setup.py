@@ -96,7 +96,7 @@ def install(extension_id):
     print(signed_in("GitHub", lambda: gh(["auth", "status", "--hostname", "github.com"]), "Run: gh auth login"))
     print(signed_in("Claude", claude_status, "Type: /login"))
     print("Your conventions: %s" % conventions)
-    print("Reload your pull request page.")
+    print("Now open the extension's Preferences, open Your AI, pick Claude and press Connect. Then reload your pull request page.")
 
 
 def refresh():

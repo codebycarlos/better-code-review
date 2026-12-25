@@ -36,9 +36,9 @@
     try {
       chrome.runtime.sendNativeMessage(C.hostName, { v: C.version, op, caller: 'extension' }, (reply) => {
         const failed = chrome.runtime.lastError;
-        if (failed) {
-          if (/not found|forbidden/i.test(failed.message)) say(true, 'The helper is not installed. Run ', code('./install'), ' to set it up.');
-        } else if (reply && reply.v !== C.version) {
+        // no helper is a normal way to use the extension, so it is not a problem to report
+        if (failed) return;
+        if (reply && reply.v !== C.version) {
           say(true, C.protocolWords());
         } else if (reply) {
           then(reply);

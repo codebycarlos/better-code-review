@@ -16,7 +16,9 @@ In Claude Code:
 /better-code-review:setup YOUR_EXTENSION_ID
 ```
 
-The extension shows its ID in Preferences. Reload your pull request page afterwards.
+The extension shows its ID in Preferences. After setup, open the extension's Preferences, open **Your AI**, type or
+pick `Claude` and press **Connect**. Allow what Chrome asks, then reload your pull request page. This is all Improve with
+AI and Ask AI need: you do not need `./install`.
 
 Setup remembers your `PATH` and Claude account. Run it again if either changes.
 

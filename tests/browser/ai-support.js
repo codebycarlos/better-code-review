@@ -19,6 +19,7 @@ function fake(setup) {
   const answer = (m) => {
     if (m.type.startsWith('ai.')) return ai(m.type, m);
     if (m.type !== 'row.op') return { ok: false, state: 'no-review' };
+    if (state.helper === 'absent') return { v: 1, ok: false, state: 'host-missing', data: {} };
     const f = m.fields;
     state.calls.push(m.op);
     if (m.op === 'pr_comments') return { ok: true, viewer: 'me', author: 'sam-k', state: 'open', comments: JSON.parse(JSON.stringify(state.rows)), data: JSON.parse(JSON.stringify(state.data)), commands: 'ok' };
@@ -123,7 +124,7 @@ async function withPage(browser, setup, run, { fixture = 'classic-files-pending.
     page.on('pageerror', (e) => errors.push(String(e)));
     await page.route('**/*', (route) => (route.request().url() === url ? route.fulfill({ contentType: 'text/html', body: extra + S.fixture(fixture) }) : route.abort()));
     await page.goto(url, { waitUntil: 'domcontentloaded' });
-    await page.evaluate('(' + fake + ')(' + JSON.stringify({ settings: setup.settings || {}, command: setup.command || 'ok' }) + ')');
+    await page.evaluate('(' + fake + ')(' + JSON.stringify({ settings: setup.settings || {}, command: setup.command || 'ok', helper: setup.helper || '' }) + ')');
     for (const file of entry.js) await page.addScriptTag({ content: fs.readFileSync(path.join(from, file), 'utf8') });
     for (const file of entry.css) await page.addStyleTag({ content: fs.readFileSync(path.join(from, file), 'utf8') });
     const found = await page.evaluate(() => self.PRR.block.onPage().filter((p) => !p.issue).map((p) => ({ id: p.id, nodeId: p.nodeId })));

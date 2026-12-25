@@ -16,7 +16,7 @@
     <section id="setup" class="opt-card" aria-labelledby="h-setup" hidden>
       <h2 id="h-setup" class="opt-h2">Set up your AI reviewer</h2>
       <p id="setup-why"></p>
-      <p>Create <code>~/.config/ai-pr-review/commands.json</code> with the program that does the review:</p>
+      <p>AI reviews do not use Your AI yet. To run them, create <code>~/.config/ai-pr-review/commands.json</code> with the program that does the review:</p>
       <code class="opt-cmd">{"review": ["/path/to/your-reviewer", "--pr", "{pr}", "--out", "{file}", "--since={since}"]}</code>
       <p>The program gets the prompt on standard input and writes its review to <code>{file}</code>. In the list, <code>{pr}</code> is the pull request’s address, <code>{file}</code> is where to write and <code>{since}</code> is the commit to start after. With no commit to start after, an argument holding <code>{since}</code> is left out.</p>
     </section>
@@ -24,7 +24,7 @@
     <section id="setup-answer" class="opt-card" aria-labelledby="h-answer" hidden>
       <h2 id="h-answer" class="opt-h2">Set up AI help</h2>
       <p id="answer-why"></p>
-      <p>Add an <code>answer</code> line to <code>~/.config/ai-pr-review/commands.json</code>. With Claude Code, use the full path of <code>claude</code>:</p>
+      <p>Reply drafts, Check with AI and the walkthrough do not use Your AI yet. Add an <code>answer</code> line to <code>~/.config/ai-pr-review/commands.json</code>. With Claude Code, use the full path of <code>claude</code>:</p>
       <code class="opt-cmd">"answer": ["/full/path/to/claude", "-p", "--model", "claude-sonnet-5-6", "--effort", "low", "--safe-mode", "--restricted", "--strict-mcp-config", "--tools", "", "--disallowedTools", "mcp__*", "--permission-mode", "dontAsk", "--no-session-persistence"]</code>
       <p>The program must have no tools and no access to files or the network.</p>
     </section>

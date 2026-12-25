@@ -4,8 +4,8 @@
 (function () {
   const C = self.PRR_CONTRACT;
   const $ = (id) => document.getElementById(id);
-  const DOES = { review: 'run AI reviews', review_since: 'review new commits only', reviews: 'show AI reviews', stop: 'stop a review',
-    improve: 'improve a comment', ask: 'answer a question', reply: 'draft a reply', check: 'check what was addressed', walkthrough: 'explain a pull request' };
+  // only the jobs a button on GitHub sends to a connection: add one here when its button is wired
+  const DOES = { improve: 'improve a comment', ask: 'answer a question' };
 
   const send = (type, more) => new Promise((resolve) => {
     chrome.runtime.sendMessage(Object.assign({ v: C.version, type }, more), (reply) => resolve(chrome.runtime.lastError ? null : reply));
@@ -15,8 +15,8 @@
 
   function words(ai) {
     if (ai.state === 'ready') {
-      const jobs = ai.jobs.map((job) => DOES[job]);
-      return 'Connected to ' + ai.name + ', version ' + ai.version + '. ' + (jobs.length ? 'It can: ' + jobs.join(', ') + '.' : 'It offers no jobs.') + (ai.problem ? ' ' + ai.problem : '');
+      const jobs = ai.jobs.map((job) => DOES[job]).filter(Boolean);
+      return 'Connected to ' + ai.name + ', version ' + ai.version + '. ' + (jobs.length ? 'It can: ' + jobs.join(', ') + '.' : 'It offers nothing the buttons on GitHub use yet.') + (ai.problem ? ' ' + ai.problem : '');
     }
     if (ai.state === 'none') return '';
     if (ai.state === 'missing') return 'Not found. Nothing on this computer is registered for ' + shownName(ai.id) + '. Check the name, or set that connection up.';
