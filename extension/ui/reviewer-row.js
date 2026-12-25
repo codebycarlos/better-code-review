@@ -16,6 +16,7 @@
     ':root{' + LIGHT + '}',
     ':root[data-color-mode="dark"]{' + DARK + '}',
     '@media (prefers-color-scheme:dark){:root[data-color-mode="auto"],:root:not([data-color-mode]){' + DARK + '}}',
+    '.prr-rr[hidden]{display:none}',
     '.prr-rr{box-sizing:border-box;margin:8px 0 0;font:12px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif;color:var(--fgColor-default,var(--prr-rr-fg))}',
     '.prr-rr *{box-sizing:border-box}',
     '.prr-rr-main{display:grid;grid-template-columns:20px minmax(0,1fr) auto;column-gap:8px;align-items:start}',
@@ -86,6 +87,7 @@
     const state = { status: null, info: null, started: false, startedIso: '', busy: false, error: '', needDetail: true, infoAsked: false, ticking: false, gone: false, timer: 0, signature: '', said: '', pending: { count: null, unavailable: '' }, pendingFor: '', asked: 0, paced: false, reading: false, readAt: 0, answerOpen: false, copied: '', drawn: '' };
     const root = el('div', 'prr-rr');
     root.setAttribute('data-prr-row', 'claude');
+    root.hidden = true;
     const main = el('div', 'prr-rr-main');
     const avatar = el('img', 'prr-rr-avatar');
     avatar.src = ICON;
@@ -202,6 +204,8 @@
       // a button greyed while it works cannot hold the focus, so what had it is remembered until something can
       const had = focused() || (document.activeElement === document.body && state.had) || '';
       root.dataset.prrState = v.key;
+      // nothing is drawn before the first answer: with no AI connected there may be nothing to draw at all
+      root.hidden = !state.status || Boolean(v.hidden);
       stateLine(v);
       details(v);
       actions(v);

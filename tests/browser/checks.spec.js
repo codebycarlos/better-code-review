@@ -295,7 +295,7 @@ test('typing in the pane triggers no GitHub shortcut, and review text is never m
 
 // Every other test here loads a copy with open shadow roots, to read them. This one loads the extension as it ships.
 test('as shipped, the pane\'s shadow root is closed: a script of the page cannot read the review text', { skip }, async () => {
-  const ctx = await launch('light', null, { asShipped: true });
+  const ctx = await launch('light', null, { asShipped: true, granted: true });
   try {
     const page = await open(ctx, URL + '#ai-review', pageFor('light', REVIEWED));
     assert.equal(await state(page), 'selected');

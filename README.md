@@ -34,7 +34,7 @@ You need macOS or Linux, Google Chrome, Python 3 and the [GitHub command line to
 3. Open `chrome://extensions`, turn on **Developer mode**, press **Load unpacked** and choose `~/Downloads/pr-review-extension`.
 4. Open a pull request on github.com.
 
-The AI features also need an AI reviewer of your choice. Everything else works without one.
+The AI features also need an AI of your choice, connected under **Your AI** in Preferences. Until then, nothing about AI is drawn on GitHub's pages, apart from AI reviews already saved. Everything else works without one.
 
 ## Docs
 

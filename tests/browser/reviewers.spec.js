@@ -16,7 +16,7 @@ const ROW = '[data-prr-row="claude"]';
 const REVIEWED = () => document.querySelector('[data-prr-row="claude"]').dataset.prrState === 'reviewed';
 const inWindow = (gap) => (gap > 4000 ? gap < 7500 : false);
 
-const launch = (scheme) => H.launch(scheme);
+const launch = (scheme, ai) => H.launch(scheme, ai);
 
 function installStub(fx) {
   self.__fx = fx;
@@ -59,7 +59,7 @@ const base = () => ({
 
 async function session(scheme, shape, options) {
   const given = options ?? {};
-  const ctx = await launch(scheme);
+  const ctx = await launch(scheme, given.ai);
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'https://github.com' }).catch(() => {});
   const worker = ctx.serviceWorkers()[0];
   const fx = base();
@@ -286,6 +286,57 @@ test('no AI reviewer set up: the row says why and opens Preferences', { skip }, 
     assert.equal((await lines(s))[0], 'No AI reviewer is set up');
     assert.deepEqual([await direct(s), await items(s)], [[], ['Open Preferences']]);
   } finally { await s.ctx.close(); }
+});
+
+test('never connected: nothing about AI is drawn on the pull request', { skip }, async () => {
+  const s = await session('light', null, { ai: 'none', row: false });
+  try {
+    await until(s.page, () => document.documentElement.dataset.prrReviewersState === 'row');
+    await s.page.waitForTimeout(1500);
+    assert.equal(await s.page.locator(ROW).isVisible(), false);
+    assert.equal(await s.page.locator('.prr-wt-host').count(), 0, 'no walkthrough box');
+    assert.doesNotMatch(await s.page.locator('body').innerText(), /AI review|with AI/);
+  } finally { await s.ctx.close(); }
+});
+
+test('never connected, with a saved review: the row still shows it and offers no AI action', { skip }, async () => {
+  const s = await session('light', (fx) => { fx.status.review = REVIEW; }, { ai: 'none' });
+  try {
+    assert.equal(await s.page.locator(ROW).isVisible(), true);
+    assert.equal(await stateKey(s), 'reviewed');
+    assert.deepEqual([await direct(s), await items(s)], [[], []]);
+    assert.doesNotMatch(await s.page.locator(ROW).innerText(), /No AI reviewer|Preferences/);
+  } finally { await s.ctx.close(); }
+});
+
+test('connected: the row offers a review', { skip }, async () => {
+  const s = await session('light', null, { ai: 'ready' });
+  try {
+    assert.equal(await s.page.locator(ROW).isVisible(), true);
+    assert.deepEqual(await direct(s), ['Run AI review']);
+  } finally { await s.ctx.close(); }
+});
+
+test('an AI that stopped answering: the row stays and says so', { skip }, async () => {
+  const s = await session('light', null, { ai: 'silent' });
+  try {
+    assert.equal(await s.page.locator(ROW).isVisible(), true);
+    assert.match(await s.page.locator(ROW).innerText(), /Your AI is not answering\. See Your AI in Preferences\./);
+    assert.deepEqual(await items(s), ['Open Preferences']);
+  } finally { await s.ctx.close(); }
+});
+
+test('the three-dot menu has AI items only once an AI has been connected', { skip }, async () => {
+  const A = require('./actions-support');
+  for (const [connected, any] of [['none', false], ['ready', true], ['silent', true]]) {
+    const ctx = await A.launch({ ai: true, connected, pending: [{ id: 5000001, node_id: 'PRRC_fixture5000001', finding: 'f1' }] });
+    try {
+      const page = await A.openRows(ctx);
+      await page.waitForTimeout(2000);
+      await A.openMenu(page);
+      assert.equal((await A.items(page)).some((name) => /AI/.test(name)), any, connected);
+    } finally { await ctx.close(); }
+  }
 });
 
 test('every state has its own direct button, menu items and links', () => {

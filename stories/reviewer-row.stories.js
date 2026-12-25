@@ -57,6 +57,10 @@ export const Reviewed = row('reviewed', { ok: true, review });
 export const NotReviewed = row('not-reviewed', { ok: true }, { state: 'MERGED', own: true });
 export const AllAlreadyThere = row('result', { ok: true, review, comments: { added: 0, skipped: 9, failed: 0, total: 9 } });
 export const MergedReviewed = row('reviewed', { ok: true, review }, { state: 'MERGED' });
+// never connected: nothing is drawn unless there is a saved review
+export const NeverConnected = row('not-reviewed', { ok: true, ai: 'none', commands: 'none' });
+export const NeverConnectedWithSavedReview = row('reviewed', { ok: true, ai: 'none', commands: 'none', review });
+export const AiNotAnswering = row('not-reviewed', { ok: true, ai: 'silent' });
 export const NoReviewer = row('not-reviewed', { ok: true, commands: 'none' });
 
 export const ActionsOpen = {

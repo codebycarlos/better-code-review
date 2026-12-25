@@ -56,7 +56,7 @@ async function connect(page, name) {
 }
 
 test('Your AI: not connected, connected, wrong version, not found and Disconnect', { skip: H.skip }, async () => {
-  const ctx = await H.launch('light');
+  const ctx = await H.launch('light', 'none');
   try {
     await fakePorts(ctx);
     const page = await openRow(ctx);
@@ -102,7 +102,7 @@ test('Your AI: not connected, connected, wrong version, not found and Disconnect
 });
 
 test('Your AI: Chrome is asked from the click, and a refusal connects nothing', { skip: H.skip }, async () => {
-  const ctx = await H.launch('dark');
+  const ctx = await H.launch('dark', 'none');
   try {
     await fakePorts(ctx);
     const page = await openRow(ctx, () => {

@@ -10,7 +10,7 @@ You need:
 - the [GitHub command line tool](https://cli.github.com), signed in. Run `gh auth login` once.
 - pull requests on github.com. GitHub Enterprise addresses are not supported.
 
-An AI reviewer is optional. You can add one later.
+An AI is optional. You can add one later. Until you connect one under **Your AI** in Preferences, GitHub's pages show nothing about AI, apart from AI reviews already saved.
 
 ## Install
 
@@ -52,7 +52,7 @@ Next, read [Checking comments](checking-comments.md). If the pull request is you
 
 ## Add an AI reviewer
 
-The buttons that need AI appear only when you have set up a command for them. Preferences shows how. See [Connect your own reviewer](connect-your-own-reviewer.md).
+The buttons that need AI appear only when you have connected an AI under **Your AI** and set up a command for them. Preferences shows how. See [Connect your own reviewer](connect-your-own-reviewer.md).
 
 ## Update
 

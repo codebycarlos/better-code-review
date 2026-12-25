@@ -122,6 +122,7 @@ async function launch(opts = {}) {
   });
   ctx.prrReviews = reviews;
   if (!ctx.serviceWorkers().length) await ctx.waitForEvent('serviceworker', { timeout: 15000 });
+  await require('./harness').connectAi(ctx, o.connected ?? 'ready');
   return ctx;
 }
 

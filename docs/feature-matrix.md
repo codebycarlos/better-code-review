@@ -1,6 +1,6 @@
 # Feature matrix
 
-What each feature needs. The helper is installed by `./install`. "Reviewer" means a program that follows [the reviewer contract](reviewer-contract.md).
+What each feature needs. The helper is installed by `./install`. Features that start the AI also need an AI connected under **Your AI** in Preferences. Until then, GitHub's pages draw nothing about AI, apart from AI reviews already saved. "Reviewer" means a program that follows [the reviewer contract](reviewer-contract.md).
 
 | Feature | Helper | A saved review file | `review` command | `answer` command |
 |---|---|---|---|---|

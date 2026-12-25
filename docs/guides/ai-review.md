@@ -2,7 +2,7 @@
 
 An AI review reads a pull request and can add comments to your **pending** review. Nobody else sees them until you submit. You check, change or delete them first.
 
-The extension does not review code itself. It starts your AI reviewer and shows what the reviewer saved. First, [connect a reviewer](connect-your-own-reviewer.md).
+The extension does not review code itself. It starts your AI reviewer and shows what the reviewer saved. First, [connect a reviewer](connect-your-own-reviewer.md), then connect your AI under **Your AI** in Preferences. Until then, the **AI review** row and the AI menu items are not drawn. A pull request with a saved AI review still shows it.
 
 ## Start a review
 
@@ -72,4 +72,5 @@ Open the **Checks** tab. Your reviewer says what it checked, what it did not che
 | Stopped, or Review cancelled | Press **Try again** |
 | Set the folder of this repository in Preferences, under Repository folders. | Add it under [Repository folders](settings.md#repository-folders) |
 | Three reviews are already running. Wait for one to finish. | Wait |
+| Your AI is not answering. See Your AI in Preferences. | Open Preferences and connect it again |
 | No AI reviewer is set up. See Preferences. | [Connect a reviewer](connect-your-own-reviewer.md) |

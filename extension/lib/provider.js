@@ -123,6 +123,12 @@
     return asking.promise;
   }
 
+  // what a GitHub page is told: 'none' draws nothing about AI, 'silent' is connected but not answering
+  async function gate() {
+    const { state } = await hello(false);
+    return state === 'ready' ? 'on' : state === 'none' ? 'none' : 'silent';
+  }
+
   async function connect(name) {
     const id = idOf(name);
     if (!id) return no('bad-message', 'A connection name has only letters, digits and _.');
@@ -304,5 +310,5 @@
     return run(type, msg.input, from);
   }
 
-  root.PRR_PROVIDER = { handle: answer, hello, idOf, hostName };
+  root.PRR_PROVIDER = { handle: answer, hello, gate, idOf, hostName };
 })(typeof self === 'undefined' ? globalThis : self);

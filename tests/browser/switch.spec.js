@@ -67,6 +67,7 @@ async function session(scheme = 'light') {
   const worker = ctx.serviceWorkers()[0];
   await worker.evaluate(countMessages);
   await worker.evaluate(standIn.install, fixture());
+  await H.connectAi(ctx);
   return { ctx, worker };
 }
 
@@ -177,7 +178,7 @@ test('the popup holds one switch with a name and a state, pressed with Space and
     assert.equal(await popup.locator('#status').innerText(), OFF_WORDS);
     assert.equal(await popup.locator('#status').getAttribute('role'), 'status');
     await badgeIs(s, 'OFF');
-    assert.deepEqual(await s.worker.evaluate(() => chrome.storage.local.get(null)), { 'prr.enabled': false }, 'one key');
+    assert.deepEqual(Object.keys(await s.worker.evaluate(() => chrome.storage.local.get(null))).filter((k) => !k.startsWith('prr.ai')), ['prr.enabled'], 'one key');
 
     await popup.keyboard.press('Enter');
     assert.equal(await control.getAttribute('aria-checked'), 'true');
@@ -227,18 +228,31 @@ test('the popup says only what has to be put right, and draws without waiting fo
     const cases = [
       ['absent', 'The helper is not installed. Run ./install to set it up.', false],
       [answers({ v: 1 }), 'The extension and its helper are different versions. Update the helper by running ./install, then reload the page.', false],
-      [answers({}, { signed_in: false }), 'GitHub is not signed in on this computer. Run gh auth login.', false],
-      [answers({ commands: 'missing' }), 'No AI reviewer is set up. Comments, statuses and notes work without one.', true]
+      [answers({}, { signed_in: false }), 'GitHub is not signed in on this computer. Run gh auth login.', false]
     ];
     for (const [replies, words, buttons] of cases) {
       const popup = await popupWith(s, replies);
       await popup.locator('#problem').waitFor();
       assert.equal(await popup.locator('#helper').innerText(), words);
       assert.equal(await popup.locator('#actions').isVisible(), buttons, words);
-      assert.equal(await popup.getByRole('link', { name: 'How to add a reviewer' }).count(), buttons ? 1 : 0);
       assert.equal(await popup.evaluate(() => document.body.scrollWidth <= 300), true);
       if (process.env.PRR_SHOTS) await popup.locator('main').screenshot({ path: process.env.PRR_SHOTS + '/popup-state-' + cases.findIndex((c) => c[1] === words) + '.png' });
     }
+  } finally { await s.ctx.close(); }
+});
+
+test('the popup links to Your AI only while none is connected, and never nags', { skip }, async () => {
+  const s = await session();
+  try {
+    await H.connectAi(s.ctx, 'none');
+    const before = await popupWith(s, answers({ commands: 'missing' }));
+    await before.waitForTimeout(300);
+    assert.equal(await before.locator('#problem').isVisible(), false);
+    assert.equal(await before.getByRole('link', { name: 'Set up Your AI' }).getAttribute('href'), '../options/options.html');
+    await H.connectAi(s.ctx);
+    const after = await popupWith(s, answers());
+    await after.waitForTimeout(300);
+    assert.equal(await after.locator('#your-ai').isVisible(), false);
   } finally { await s.ctx.close(); }
 });
 

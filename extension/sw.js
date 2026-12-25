@@ -200,6 +200,14 @@ async function sendOp(op, given, caller) {
   return withKept(op, fields, await callHost(op, fields, caller));
 }
 
+// The replies a page draws its AI controls from also say whether an AI is connected. With none, they say no command is set.
+const AI_FIELD = { [C.op.REVIEW_STATUS]: '', [C.op.PR_COMMENTS]: 'commands', [C.op.AI_RESULT]: 'answer_command', [C.op.WALKTHROUGH_GET]: 'answer_command' };
+async function withAi(op, reply) {
+  if (!Object.prototype.hasOwnProperty.call(AI_FIELD, op)) return reply;
+  const ai = await self.PRR_PROVIDER.gate();
+  return Object.assign({}, reply, { ai }, ai === 'none' && AI_FIELD[op] ? { [AI_FIELD[op]]: 'none' } : {});
+}
+
 // Answers one message. True when the reply comes later.
 function answer(msg, caller, sendResponse, sender) {
   // the connected AI (lib/provider.js), which checks the sender itself
@@ -218,7 +226,8 @@ function answer(msg, caller, sendResponse, sender) {
   }
   if (msg.type === C.message.ROW_OP) {
     if (ROW_OPS.indexOf(msg.op) < 0) { sendResponse(bad('bad-op', 'A page may not ask for ' + String(msg.op).slice(0, 40))); return false; }
-    sendOp(msg.op, msg.fields, caller).then(sendResponse, (e) => sendResponse(bad('host-error', e)));
+    sendOp(msg.op, msg.fields, caller).then((reply) => (caller === 'github' ? withAi(msg.op, reply) : reply))
+      .then(sendResponse, (e) => sendResponse(bad('host-error', e)));
     return true;
   }
   if (msg.type === C.message.OPEN_OPTIONS) {
