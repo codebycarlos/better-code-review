@@ -20,7 +20,7 @@ function load(login = 'ada') {
 }
 
 const raw = (number, category, more) => ({ number, category, title: 'Change ' + number, repoNameWithOwner: 'acme/widgets', author: { displayLogin: 'sam' }, ...more });
-const listed = (results, error = null) => json(200, { payload: { pullsInboxSurfaceContentRoute: { results, error } } });
+const listed = (results, error = null, totalCount = results.length) => json(200, { payload: { pullsInboxSurfaceContentRoute: { results, error, pageInfo: { totalCount } } } });
 const CATEGORY = { 'review-requested': 'REVIEW_REQUESTED', 'needs-action': 'MERGE_CONFLICTS', 'ready-to-merge': 'READY_TO_MERGE' };
 const json = (status, body) => ({ status, text: async () => (typeof body === 'string' ? body : JSON.stringify(body)) });
 // `answers` by filter; a filter with none answers an empty list
@@ -28,7 +28,10 @@ function github(answers = {}) {
   const asked = [];
   const fetcher = async (url, options) => {
     asked.push({ url, options });
-    const made = answers[new URL(url).searchParams.get('filter')];
+    const query = new URL(url).searchParams;
+    let made = answers[query.get('filter')];
+    // a list of answers is one for each page
+    if (Array.isArray(made)) made = made[Number(query.get('page') || 1) - 1] || made[made.length - 1];
     if (made === 'offline') throw new TypeError('Failed to fetch');
     return made || listed([]);
   };
@@ -54,7 +57,7 @@ test('a row is cut down to text, and a pull request in two sections is listed on
   const result = await inbox.read({ fetcher: gh.fetcher });
   assert.deepEqual(numbers(result), [[51], [39], []]);
   assert.deepEqual(plain(result.sections[0].rows[0]), { owner: 'acme', repo: 'widgets', pr: 51, title: '<img src=x>', author: 'sam', reason: '' });
-  assert.equal(result.sections[1].rows[0].reason, 'Branch is out of date');
+  assert.equal(result.sections[1].rows[0].reason, 'Outdated branch');
 });
 
 test('an unknown filter answers unrelated rows with no category: the section is unreadable', async () => {
@@ -69,12 +72,51 @@ test('a category with no words of its own is still a row', async () => {
   const { inbox } = load();
   const got = await inbox.readSection(inbox.SECTIONS[2], github({ 'ready-to-merge': listed([raw(1, 'SOMETHING_NEW')]) }).fetcher);
   assert.deepEqual(plain([got.state, got.rows[0].reason]), ['ok', '']);
+  for (const category of ['STATE_2', 'some-new-state', 'toString']) {
+    const odd = await inbox.readSection(inbox.SECTIONS[1], github({ 'needs-action': listed([raw(1, category)]) }).fetcher);
+    assert.deepEqual(plain([odd.state, odd.rows[0].reason]), ['ok', ''], category);
+  }
+});
+
+test('GitHub\'s names for a stuck pull request have words', async () => {
+  const { inbox } = load();
+  const names = ['MERGE_CONFLICTS', 'OUTDATED_BRANCH', 'CI_FAILING', 'CHANGES_REQUESTED'];
+  const got = await inbox.readSection(inbox.SECTIONS[1], github({ 'needs-action': listed(names.map((name, i) => raw(i + 1, name))) }).fetcher);
+  assert.deepEqual(plain(got.rows.map((r) => r.reason)), ['Merge conflicts', 'Outdated branch', 'Checks failing', 'Changes requested']);
+});
+
+const page = (from, count, total) => listed(Array.from({ length: count }, (_, i) => raw(from + i, 'REVIEW_REQUESTED')), null, total);
+const paged = async (pages) => {
+  const { inbox } = load();
+  const gh = github({ 'review-requested': pages });
+  const got = await inbox.readSection(inbox.SECTIONS[0], gh.fetcher);
+  return { got, asked: gh.asked.map((a) => new URL(a.url).searchParams.get('page')) };
+};
+
+test('every page is read until GitHub\'s count is reached', async () => {
+  const { got, asked } = await paged([page(1, 25, 30), page(26, 5, 30)]);
+  assert.deepEqual([got.rows.length, got.short, asked], [30, false, [null, '2']]);
+});
+
+test('reading stops at a repeated page, at the cap and at a failed page, and says the list is short', async () => {
+  const same = await paged([page(1, 25, 60)]);
+  assert.deepEqual([same.got.rows.length, same.got.short, same.got.total, same.asked.length], [25, true, 60, 2]);
+  const capped = await paged([page(1, 25, 500), page(26, 25, 500), page(51, 25, 500), page(76, 25, 500), page(101, 25, 500)]);
+  assert.deepEqual([capped.got.rows.length, capped.got.short, capped.asked.length], [100, true, 4]);
+  const refused = await paged([page(1, 25, 60), json(429, '')]);
+  assert.deepEqual([refused.got.state, refused.got.rows.length, refused.got.short, refused.got.refused], ['ok', 25, true, true]);
+});
+
+test('a list with no count is unreadable', async () => {
+  const { inbox } = load();
+  const reply = json(200, { payload: { pullsInboxSurfaceContentRoute: { results: [], error: null } } });
+  assert.equal((await inbox.readSection(inbox.SECTIONS[0], github({ 'review-requested': reply }).fetcher)).state, 'changed');
 });
 
 test('a row that could build a wrong link is refused', async () => {
   const { inbox } = load();
   const section = inbox.SECTIONS[0];
-  for (const bad of [{ repoNameWithOwner: 'acme' }, { repoNameWithOwner: 'acme/widgets/x' }, { repoNameWithOwner: 'acme/..' }, { number: '5' }, { number: 0 }, { title: null }, { category: 'toString' }, { category: null }]) {
+  for (const bad of [{ repoNameWithOwner: 'acme' }, { repoNameWithOwner: 'acme/widgets/x' }, { repoNameWithOwner: 'acme/..' }, { number: '5' }, { number: 0 }, { title: null }, { category: '' }, { category: null }]) {
     const got = await inbox.readSection(section, github({ 'review-requested': listed([raw(1, 'REVIEW_REQUESTED', bad)]) }).fetcher);
     assert.equal(got.state, 'changed', JSON.stringify(bad));
   }

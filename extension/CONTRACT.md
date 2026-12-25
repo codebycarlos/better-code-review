@@ -64,17 +64,17 @@ Sent with `chrome.runtime.sendMessage`. The service worker ignores any sender th
 
 ### The inbox
 
-`lib/inbox.js` reads three addresses of `github.com/pulls/inbox/queries` with the browser's GitHub sign-in. No helper takes part. GitHub does not document these addresses.
+`lib/inbox.js` reads three addresses of `github.com/pulls/inbox/queries` with the browser's GitHub sign-in. No helper takes part. GitHub does not document these addresses. When `pageInfo.totalCount` is more than the rows of the first answer, it asks for `&page=2` and on, up to 4 requests and 100 rows a section, and stops when a page adds nothing.
 
 `inbox` is `{state, sections, login, at, waitUntil}`:
 
 | `state` | `sections` |
 |---|---|
-| `ok` | One `{key, rows[]}` for each section, in order. A section that could not be read has no rows and `failed: true` |
+| `ok` | One `{key, rows[]}` for each section, in order. A section that could not be read has no rows and `failed: true`. One read only in part has `total`, GitHub's count |
 | `offline` | The last list, or `null` |
 | `signed-out`, `changed` | `null` |
 
-A row is `{owner, repo, pr, title, author, reason}`, read from `payload.pullsInboxSurfaceContentRoute.results`. A row needs a `category`; `reason` is empty for one without words of its own. The result is kept in `chrome.storage.session` under `prr.inbox`. It is read again when it is over 2 minutes old or on `force`, and not by itself for 10 minutes after a 403 or 429. A change of `prr.login` deletes it.
+A row is `{owner, repo, pr, title, author, reason}`, read from `payload.pullsInboxSurfaceContentRoute.results`. A section needs `pageInfo.totalCount`. A row needs a `category`; `reason` is empty for one without words of its own. The result is kept in `chrome.storage.session` under `prr.inbox`. It is read again when it is over 2 minutes old or on `force`, and not by itself for 10 minutes after a 403 or 429. A change of `prr.login` deletes it.
 
 `review.load` works in this order:
 

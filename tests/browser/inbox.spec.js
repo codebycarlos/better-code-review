@@ -13,7 +13,7 @@ const AXE = String(process.env.PRR_AXE ?? '');
 const PANEL = 'chrome-extension://' + H.extensionId() + '/panel/panel.html';
 
 const raw = (number, title, category, author = 'sam') => ({ number, title, category, repoNameWithOwner: 'acme/widgets', author: { displayLogin: author } });
-const ok = (results) => ({ status: 200, body: JSON.stringify({ payload: { pullsInboxSurfaceContentRoute: { results, error: null } } }) });
+const ok = (results, totalCount = results.length) => ({ status: 200, body: JSON.stringify({ payload: { pullsInboxSurfaceContentRoute: { results, error: null, pageInfo: { totalCount } } } }) });
 const LISTED = {
   'review-requested': ok([raw(51, 'Add a discount for large orders', 'REVIEW_REQUESTED'), raw(48, 'Show prices with two decimals', 'REVIEW_REQUESTED', 'alex')]),
   'needs-action': ok([raw(39, 'Round the delivery cost', 'MERGE_CONFLICTS')]),
@@ -112,6 +112,7 @@ const STATES = [
   ['listed', {}, 'Ready to merge'],
   ['loading', { answers: each('never') }, 'Loading…'],
   ['nothing-needs-you', { answers: each(ok([])) }, 'Nothing needs you.'],
+  ['part-of-a-list', { answers: { ...LISTED, 'needs-action': ok([raw(39, 'Round the delivery cost', 'MERGE_CONFLICTS')], 7) } }, 'GitHub counts 7 here.'],
   ['no-unfinished-work', { unfinished: false }, 'Ready to merge'],
   ['signed-out', { answers: each(signedOut) }, 'Sign in to GitHub to see your inbox.'],
   ['could-not-refresh', { answers: each('offline') }, 'Could not refresh.'],

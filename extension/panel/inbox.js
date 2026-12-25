@@ -59,7 +59,7 @@
       if (result.state === 'offline') return 'Could not refresh.';
       const failed = INBOX.SECTIONS.filter((s, i) => result.sections[i].failed).map((s) => s.name);
       if (failed.length) return failed.map((name) => 'Could not read ' + name + '.').join(' ');
-      if (shown) return '';
+      if (shown || result.sections.some((s) => s.total)) return '';
       return result.sections.some((s) => s.rows.length) ? 'Everything that needs you is under Unfinished.' : 'Nothing needs you.';
     }
 
@@ -69,18 +69,20 @@
       let shown = 0;
       ((result && result.sections) || []).forEach((section, i) => {
         const rows = section.rows.filter((row) => !taken.has(INBOX.keyOf(row)));
-        if (!rows.length) return;
+        // `total` is set only when GitHub counts more than were read
+        if (!rows.length && !section.total) return;
         shown += rows.length;
         const title = el('h3', 'prrv-h2', INBOX.SECTIONS[i].name);
         title.appendChild(el('span', 'prrv-count', String(rows.length)));
         const list = el('ul', 'prrv-list');
         rows.forEach((row) => list.appendChild(item(row)));
-        parts.push(title, list);
+        parts.push(title);
+        if (rows.length) parts.push(list);
+        if (section.total) parts.push(el('p', 'prrv-hint prrv-short', 'Not the whole list: GitHub counts ' + Number(section.total) + ' here.'));
       });
       const text = words(shown);
       // written only when it changes, so a screen reader hears it once
       if (said.textContent !== text) said.textContent = text;
-      said.hidden = !text;
       const foot = el('p', 'prrv-foot');
       const signedOut = !!result && result.state === 'signed-out';
       const away = link('', signedOut ? SIGN_IN : INBOX.PAGE, signedOut ? 'Sign in to GitHub' : 'Open GitHub\'s inbox');
