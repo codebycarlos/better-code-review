@@ -66,6 +66,7 @@
       notice('');
       const result = await PRR.block.apply(ctx);
       if (key !== now) return;
+      PRR.seen.read(ctx);
       document.documentElement.dataset.prrDecorated = JSON.stringify(result);
       PRR.setState(result.blocks ? 'decorated ' + result.blocks + ' of ' + result.comments : 'no-comments', where(kind));
       PRR.menu.refresh();

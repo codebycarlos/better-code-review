@@ -1,30 +1,8 @@
-// The side panel: the pull request list
-// It asks the helper only through the service worker, and review text reaches the page as text
+// The side panel: the pull requests with something unfinished, read from this browser's storage.
 (function () {
   'use strict';
-  const C = self.PRR_CONTRACT;
-  const PRR = self.PRR;
-  const UI = (self.PRRUI = self.PRRUI || {});
-  const PANEL_OP = 'panel.op';
-  const WORDS = {
-    'host-missing': 'The helper is not set up. Run ./install in the extension folder, then reload this extension on chrome://extensions.',
-    'host-error': 'The helper did not answer. Reload the extension and try again.',
-    'review-missing': 'The saved review is gone from the reviews folder.',
-    github: 'GitHub could not be reached. Check that gh is signed in.',
-    'not-allowed': 'The helper does not allow that from the side panel.'
-  };
+  const UI = self.PRRUI;
   const pinned = parseInt(new URLSearchParams(location.search).get('tab') || '', 10) || 0;
-  const $ = (id) => document.getElementById(id);
-
-  function words(reply) {
-    const r = reply || {};
-    return (r.state === 'protocol' ? C.protocolWords(r) : WORDS[r.state]) || PRR.clean(r.detail, 200) || 'Something went wrong. Try again.';
-  }
-
-  function send(message) {
-    const failure = { v: C.version, ok: false, state: 'host-error', detail: 'The extension did not answer.' };
-    return chrome.runtime.sendMessage(Object.assign({ v: C.version }, message)).then((r) => r || failure, () => failure);
-  }
 
   // The tab this panel belongs to: the one the service worker named when it opened the panel, else the window's active tab
   async function currentTab() {
@@ -52,5 +30,11 @@
     chrome.tabs.onUpdated.addListener((_id, info) => { if (info.url) changed(); });
     chrome.tabs.onActivated.addListener(changed);
   };
-  UI.reviews.mount($('reviews'), { words, open, currentUrl, onTab, call: (op, fields) => send({ type: PANEL_OP, op, fields }) });
+  const SEEN = self.PRR_SEEN;
+  UI.reviews.mount(document.getElementById('reviews'), {
+    open, currentUrl, onTab,
+    load: async () => SEEN.list(await chrome.storage.local.get(null)),
+    remove: (card) => SEEN.remove(card),
+    watch: (changed) => chrome.storage.onChanged.addListener((_changes, area) => { if (area === 'local') changed(); })
+  });
 })();

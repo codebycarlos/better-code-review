@@ -1,0 +1,103 @@
+// The side panel's list: one record per pull request and GitHub login in chrome.storage.local, holding what this browser last
+// saw unfinished. Not exported with a backup: visiting a pull request makes its record again.
+(function (root) {
+  'use strict';
+  const KEEP = root.PRR_KEEP;
+  const PREFIX = 'prr.seen.';
+  const LOGIN = 'prr.login';
+  const CAP = 200, IDS = 500, TITLE = 300;
+  const NAME = /^[A-Za-z0-9_\[\]-]{1,60}$/;
+
+  // 'owner/repo#n' in lower case, the part the records share with what is kept on comments
+  const whereOf = (where) => KEEP.keyOf(where).slice(KEEP.PREFIX.length);
+  const keyOf = (login, at) => PREFIX + String(login).toLowerCase() + ' ' + at;
+
+  function keptIn(held) {
+    const all = Object.values((held && held.comments) || {});
+    const notes = all.filter((e) => e.note).length, drafts = all.filter((e) => e.draft).length;
+    const times = all.map((e) => Date.parse(e.updated_at) || 0);
+    return { notes, drafts, total: notes + drafts, at: Math.max(0, ...times) };
+  }
+
+  // A reading of one page: { login, owner, repo, pr, title, total, drawn, closed, visit }. `total` is GitHub's own count of
+  // your pending comments, or null when the page does not say; `drawn` holds the pending comments on the page, which may not be all.
+  async function update(reading) {
+    const r = reading || {};
+    if (!NAME.test(String(r.login))) throw new KEEP.Refused('bad-message', 'login is needed');
+    const at = whereOf(r), key = keyOf(r.login, at), keptKey = KEEP.PREFIX + at;
+    const drawn = Array.from(new Set((Array.isArray(r.drawn) ? r.drawn : []).filter((id) => typeof id === 'string' && id.length <= 120))).slice(0, IDS);
+    const certain = Number.isInteger(r.total) && r.total >= 0;
+    await KEEP.locked(async () => {
+      const got = await chrome.storage.local.get([key, keptKey, LOGIN]);
+      if (got[LOGIN] !== r.login) await chrome.storage.local.set({ [LOGIN]: r.login });
+      const prev = got[key], kept = keptIn(got[keptKey]).total;
+      const before = prev ? prev.pending : 0;
+      const pending = certain ? r.total : Math.max(before, drawn.length);
+      let ids = Array.from(new Set(((prev && prev.ids) || []).concat(drawn))).slice(-IDS);
+      if (certain && drawn.length >= r.total) ids = r.total ? drawn : [];
+      if (!pending && !kept) {
+        if (prev) await chrome.storage.local.remove(key);
+        return;
+      }
+      // removed by hand: it comes back on the next visit, or when something is added
+      const stays = !!(prev && prev.hidden) && !r.visit && pending <= before && kept <= (prev.kept || 0);
+      const record = { schema: 1, login: r.login, owner: String(r.owner), repo: String(r.repo), pr: String(r.pr),
+        title: (typeof r.title === 'string' && r.title.slice(0, TITLE)) || (prev && prev.title) || '', pending, ids, kept };
+      if (stays || (r.closed && !pending)) record.hidden = true;
+      const same = prev && JSON.stringify(Object.assign({}, prev, { seen: 0 })) === JSON.stringify(Object.assign({}, record, { seen: 0 }));
+      if (same && !r.visit) return;
+      record.seen = Date.now();
+      await KEEP.put({ [key]: record });
+      if (!prev) await prune(key);
+    });
+    return {};
+  }
+
+  async function prune(newest) {
+    const all = await chrome.storage.local.get(null);
+    const keys = Object.keys(all).filter((k) => k.startsWith(PREFIX));
+    if (keys.length <= CAP) return;
+    const free = keys.filter((k) => k !== newest && !keptIn(all[KEEP.PREFIX + k.slice(k.indexOf(' ') + 1)]).total);
+    free.sort((a, b) => all[a].seen - all[b].seen);
+    await chrome.storage.local.remove(free.slice(0, keys.length - CAP));
+  }
+
+  // The cards of the login last seen, newest first. Notes and drafts made before there were records belong to no login.
+  function list(all) {
+    const login = String(all[LOGIN] || '').toLowerCase();
+    const recorded = new Set(), cards = [];
+    Object.entries(all).forEach(([key, r]) => {
+      if (!key.startsWith(PREFIX)) return;
+      const at = key.slice(key.indexOf(' ') + 1);
+      recorded.add(at);
+      if (r.hidden || String(r.login).toLowerCase() !== login) return;
+      const held = all[KEEP.PREFIX + at], kept = keptIn(held);
+      const marked = (status) => Math.min(r.pending, r.ids.filter((id) => held && held.comments[id] && held.comments[id].status === status).length);
+      if (r.pending || kept.total) {
+        cards.push({ owner: r.owner, repo: r.repo, pr: r.pr, title: r.title, pending: r.pending, improve: marked('improve'), ready: marked('ready'),
+          notes: kept.notes, drafts: kept.drafts, seen: r.seen });
+      }
+    });
+    Object.entries(all).forEach(([key, held]) => {
+      const m = key.startsWith(KEEP.PREFIX) && /^([^/]+)\/([^#]+)#(\d+)$/.exec(key.slice(KEEP.PREFIX.length));
+      if (!m || recorded.has(m[0])) return;
+      const kept = keptIn(held);
+      if (kept.total) cards.push({ owner: m[1], repo: m[2], pr: m[3], title: '', pending: 0, improve: 0, ready: 0, notes: kept.notes, drafts: kept.drafts, seen: kept.at });
+    });
+    return cards.sort((a, b) => b.seen - a.seen);
+  }
+
+  // Removed by hand. Notes and drafts stay: only the card goes, until the pull request is opened again.
+  function remove(card) {
+    const at = whereOf(card);
+    return KEEP.locked(async () => {
+      const login = (await chrome.storage.local.get(LOGIN))[LOGIN] || '';
+      const key = keyOf(login, at);
+      const prev = (await chrome.storage.local.get(key))[key];
+      const record = Object.assign({ schema: 1, login, owner: card.owner, repo: card.repo, pr: card.pr, title: '', pending: 0, ids: [], kept: card.notes + card.drafts, seen: 0 }, prev, { hidden: true });
+      await chrome.storage.local.set({ [key]: record });
+    });
+  }
+
+  root.PRR_SEEN = { PREFIX, LOGIN, CAP, update, list, remove };
+})(self);

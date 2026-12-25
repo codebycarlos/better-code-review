@@ -1,6 +1,6 @@
 // Service worker: the only place that talks to the helper. A content script never reaches it any other way.
 'use strict';
-importScripts('lib/protocol.js', 'lib/switch.js', 'lib/settings.js', 'lib/keep.js', 'lib/ai-answers.js', 'lib/prompts.js', 'lib/ai-client.js', 'lib/walkthrough-prompt.js');
+importScripts('lib/protocol.js', 'lib/switch.js', 'lib/settings.js', 'lib/keep.js', 'lib/seen.js', 'lib/ai-answers.js', 'lib/prompts.js', 'lib/ai-client.js', 'lib/walkthrough-prompt.js');
 const C = self.PRR_CONTRACT;
 const SWITCH = self.PRR_SWITCH;
 const SETTINGS = self.PRR_SETTINGS;
@@ -131,21 +131,18 @@ function callerOf(sender) {
   return sender.url && sender.url.indexOf('chrome-extension://' + chrome.runtime.id + '/') === 0 ? 'extension' : 'github';
 }
 
-// The side panel (an extension page) asks for one helper request with `panel.op`. Only these may be asked, and the helper
-// still decides who may use each: `caller` is set here from the sender, never taken from the message.
-const PANEL_OP = C.message.PANEL_OP;
-// The AI review row and the page's own surfaces may ask for these, through `row.op`; the side panel may ask for them too.
-// The last four only read: facts from gh and git, or from the saved review.
+// The AI review row and the page's own surfaces may ask for these, through `row.op`.
+// Some only read: facts from gh and git, or from the saved review.
 const ROW_OPS = [C.op.START_REVIEW, C.op.CANCEL_REVIEW, C.op.REVIEW_STATUS, C.op.GITHUB_INFO, C.op.GET_REVIEW,
   C.op.PR_CHECKS, C.op.PR_COMMENTS, C.op.COMMENT_SAVE, C.op.DELETE_AI, C.op.PENDING_COMMENTS, C.op.COMMENT_UPDATE, C.op.AI_START, C.op.AI_RESULT, C.op.AI_CANCEL,
-  C.op.REPLY_SEND, C.op.REPLY_DRAFTS, C.op.REPLY_DRAFT_SAVE, C.op.REPLY_FACTS, C.op.CHANGES_CHECK,
+  C.op.PR_SEEN, C.op.REPLY_SEND, C.op.REPLY_DRAFTS, C.op.REPLY_DRAFT_SAVE, C.op.REPLY_FACTS, C.op.CHANGES_CHECK,
   C.op.WALKTHROUGH_START, C.op.WALKTHROUGH_GET, C.op.WALKTHROUGH_CANCEL];
-const PANEL_OPS = ROW_OPS.concat([C.op.HELLO, C.op.LIST_REVIEWS, C.op.GET_PART]);
 
 const folderOf = (held, fields) => held.folders[(fields.owner + '/' + fields.repo).toLowerCase()] || '';
 
 // What you keep is answered here, from this browser's storage, with or without the helper.
-const KEPT = { [C.op.COMMENT_SAVE]: (fields) => KEEP.save(fields), [C.op.REPLY_DRAFTS]: (fields) => KEEP.drafts(fields), [C.op.REPLY_DRAFT_SAVE]: (fields) => KEEP.saveDraft(fields) };
+const KEPT = { [C.op.COMMENT_SAVE]: (fields) => KEEP.save(fields), [C.op.REPLY_DRAFTS]: (fields) => KEEP.drafts(fields), [C.op.REPLY_DRAFT_SAVE]: (fields) => KEEP.saveDraft(fields),
+  [C.op.PR_SEEN]: (fields) => self.PRR_SEEN.update(fields) };
 async function kept(op, fields) {
   try {
     return Object.assign({ v: C.version, ok: true }, await KEPT[op](fields));
@@ -219,12 +216,6 @@ function answer(msg, caller, sendResponse) {
     chrome.runtime.openOptionsPage();
     sendResponse({ v: C.version, ok: true });
     return false;
-  }
-  if (msg.type === PANEL_OP) {
-    if (caller !== 'extension') { sendResponse(bad('not-allowed', 'The side panel is the only sender of panel.op.')); return false; }
-    if (PANEL_OPS.indexOf(msg.op) < 0) { sendResponse(bad('bad-op', 'The side panel may not ask for ' + String(msg.op).slice(0, 40))); return false; }
-    sendOp(msg.op, msg.fields, caller).then(sendResponse, (e) => sendResponse(bad('host-error', e)));
-    return true;
   }
   sendResponse(bad('bad-message', 'Unknown type ' + String(msg.type).slice(0, 40)));
   return false;

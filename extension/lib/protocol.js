@@ -10,9 +10,9 @@
     protocolWords,
     version: 2,
     // Content script -> service worker (chrome.runtime.sendMessage).
-    message: Object.freeze({ LOAD: 'review.load', PART: 'review.part', ROW_OP: 'row.op', OPEN_OPTIONS: 'open.options', PANEL_OP: 'panel.op' }),
+    message: Object.freeze({ LOAD: 'review.load', PART: 'review.part', ROW_OP: 'row.op', OPEN_OPTIONS: 'open.options' }),
     // Service worker -> helper (chrome.runtime.sendNativeMessage).
-    op: Object.freeze({ HELLO: 'hello', LIST_REVIEWS: 'list_reviews', GET_REVIEW: 'get_review', GET_PART: 'get_part', PENDING_COMMENTS: 'pending_comments',
+    op: Object.freeze({ HELLO: 'hello', LIST_REVIEWS: 'list_reviews', GET_REVIEW: 'get_review', GET_PART: 'get_part', PR_SEEN: 'pr_seen', PENDING_COMMENTS: 'pending_comments',
                          START_REVIEW: 'start_review', CANCEL_REVIEW: 'cancel_review', REVIEW_STATUS: 'review_status', GITHUB_INFO: 'github_info',
                          PR_CHECKS: 'pr_checks',
                          PR_COMMENTS: 'pr_comments', COMMENT_SAVE: 'comment_save', DELETE_AI: 'delete_ai',
