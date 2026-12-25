@@ -38,7 +38,7 @@ elif "reviewThreads" in query:
     page = 1 if fields.get("after") else 0
     mine = state["comments"][page:page + 1] if state.get("paged") else state["comments"]
     more = bool(state.get("paged")) and page == 0
-    nodes = [{"id": "T" + c["node"], "isResolved": False, "isOutdated": c.get("outdated", False), "path": "a.py", "line": 4, "originalLine": 4, "diffSide": "RIGHT",
+    nodes = [{"id": "T" + c["node"], "isResolved": c.get("resolved", False), "isOutdated": c.get("outdated", False), "path": "a.py", "line": 4, "originalLine": 4, "diffSide": "RIGHT",
               "subjectType": "LINE", "comments": {"nodes": [node(c)]}} for c in mine]
     print(json.dumps({"data": {"viewer": {"login": "ada"}, "repository": {"pullRequest": {"state": "OPEN", "author": {"login": "bo"},
           "reviewThreads": {"pageInfo": {"hasNextPage": more, "endCursor": "c1"}, "nodes": nodes}}}}}))
@@ -106,6 +106,11 @@ class Reading(Base):
         self.world([dict(comment(1, "one"), outdated=True), comment(2, "two")])
         found = self.ask("pr_comments")["comments"]
         self.assertEqual([c["outdated"] for c in found], [True, False, False])
+
+    def test_a_thread_says_whether_it_is_resolved(self):
+        self.world([dict(comment(1, "one"), resolved=True), comment(2, "two")])
+        found = self.ask("pr_comments")["comments"]
+        self.assertEqual([c["resolved"] for c in found], [True, False, False])
 
     def test_with_github_unreadable_it_says_so(self):
         self.world([], fail=True)

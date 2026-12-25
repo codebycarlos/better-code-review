@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Finish your review on the Conversation tab, and a toolbar number for pull requests with comments you haven't submitted.
+- Previous comment and Next comment also move through unresolved comments.
+- Pending counts clear after you submit a review.
 - Statuses, private notes and unsent drafts are kept in the browser and need no helper. Data saved by the helper is not moved over.
 - Open in editor is a link. Choose the editor and the folder of each repository.
 - Export and import your data in Preferences.

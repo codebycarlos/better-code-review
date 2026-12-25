@@ -138,3 +138,24 @@ test('a backup leaves the records out', async () => {
   assert.ok(out.includes('acme/parcels#7'));
   assert.ok(!out.includes('prr.seen.'));
 });
+
+test('every reading answers with the count kept, for Finish your review', async () => {
+  const w = world();
+  assert.deepEqual(JSON.parse(JSON.stringify(await w.read({ total: 3, visit: true }))), { pending: 3 });
+  assert.equal((await w.read({ total: 3 })).pending, 3, 'nothing changed');
+  assert.equal((await w.read({ total: 0 })).pending, 0, 'removed');
+});
+
+test('waiting counts your listed pull requests with comments not submitted', async () => {
+  const w = world();
+  const waiting = () => w.seen.waiting(JSON.parse(JSON.stringify(w.data)));
+  await w.read({ total: 2, visit: true });
+  await w.read({ pr: '8', total: 1, visit: true });
+  await w.note('1', { note: 'notes alone' });
+  await w.read({ pr: '9', total: 0, visit: true });
+  assert.equal(waiting(), 2);
+  await w.seen.remove(w.cards().find((c) => c.pr === '8'));
+  assert.equal(waiting(), 1);
+  await w.read({ login: 'grace', pr: '10', total: 0, visit: true });
+  assert.equal(waiting(), 0, 'another account');
+});

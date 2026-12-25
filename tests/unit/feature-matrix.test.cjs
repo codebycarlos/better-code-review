@@ -6,7 +6,7 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..', '..');
 const FILES = ['comment-block', 'set-status', 'copy-prompt', 'pr-actions', 'progress-strip', 'checks-list'];
-const NAMED = [/label: '([A-Z][^']*?) ?'/g, /el\('button', \{[^}]*\}, '([A-Z][^']*)'\)/g];
+const NAMED = [/label: '([A-Z][^']*?) ?'/g, /step\('[a-z-]+', '([A-Z][^']*)'/g, /el\('button', \{[^}]*\}, '([A-Z][^']*)'\)/g];
 const missing = (names, matrix) => names.filter((name) => !matrix.includes(name));
 
 test('every button is in the feature matrix', () => {

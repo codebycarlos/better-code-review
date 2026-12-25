@@ -21,6 +21,7 @@ The version lives in `lib/protocol.js` (`version`), `helper/ops/__init__.py` (`P
 - A saved review is in the shared format (`format/review.schema.json`), and a finding and the review header carry only the fields below.
 - `get_part` has two parts, `tab` and `conventions`, for the Checks tab.
 - The extension never adds, restores or removes a comment by itself.
+- Unresolved comments are counted only from the helper's `pr_comments`: the page alone does not say which threads are resolved.
 
 ## Replies
 
@@ -173,7 +174,7 @@ The pull requests with a folded walkthrough are kept in `chrome.storage.local` u
 | `comment_save` | `owner`, `repo`, `pr`, `node_id`, and `status` (`improve`, `ready`, `addressed` or empty), `note`, `suggestion` (the Improve job whose answer waits, or null) or `ai` (`{answer, why, sha}` or null) | The saved entry |
 | `reply_drafts` | `owner`, `repo`, `pr` | `drafts`: `{node_id: {text, at}}` |
 | `reply_draft_save` | `owner`, `repo`, `pr`, `node_id`, `text` (empty removes) | `node_id`, `saved` |
-| `pr_seen` | Answered by the service worker alone: `login`, `owner`, `repo`, `pr`, `title`, `total` (GitHub's count of your pending comments, or null when the page does not say), `drawn` (ids of the pending comments on the page), `closed`, `visit`. It keeps the side panel's record (`lib/seen.js`) | Nothing more |
+| `pr_seen` | Answered by the service worker alone: `login`, `owner`, `repo`, `pr`, `title`, `total` (GitHub's count of your pending comments, or null when the page does not say), `drawn` (ids of the pending comments on the page), `closed`, `visit`. It keeps the side panel's record (`lib/seen.js`) | `pending`, the count the record now holds |
 
 A write that would pass the size limit answers `storage-full`.
 
