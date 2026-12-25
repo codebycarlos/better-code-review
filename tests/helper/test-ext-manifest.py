@@ -35,7 +35,8 @@ class TestManifest(unittest.TestCase):
         self.assertRegex(extension_id(MANIFEST["key"]), r"^[a-p]{32}$")
 
     def test_permissions_are_minimal(self):
-        self.assertEqual(MANIFEST["permissions"], ["nativeMessaging", "sidePanel", "storage"])
+        self.assertEqual(MANIFEST["permissions"], ["sidePanel", "storage"])
+        self.assertEqual(MANIFEST["optional_permissions"], ["nativeMessaging"])
         self.assertLessEqual(set(MANIFEST.get("host_permissions", [])), {"https://github.com/*"})
         text = json.dumps([MANIFEST["permissions"], MANIFEST.get("host_permissions", []), [c["matches"] for c in MANIFEST["content_scripts"]]])
         for banned in ("<all_urls>", "*://*/*", "http://", "tabs", "scripting", "webRequest", "cookies"):
@@ -145,7 +146,7 @@ class TestSources(unittest.TestCase):
         self.assertEqual((EXT / "lib" / "switch.js").read_text().count("const KEY = 'prr.enabled';"), 1)
         for path in SOURCES:
             # The preferences page and its settings keep their own keys; no content script may.
-            if path.suffix == ".js" and path.name not in ("switch.js", "settings.js", "options.js", "keep.js", "backup.js", "seen.js", "panel.js"):
+            if path.suffix == ".js" and path.name not in ("switch.js", "settings.js", "options.js", "keep.js", "backup.js", "seen.js", "panel.js", "provider.js"):
                 self.assertNotIn("chrome.storage", path.read_text(), "%s reads storage itself" % path.relative_to(EXT))
         main = MANIFEST["content_scripts"][0]["js"]
         self.assertLess(main.index("content/anchors/page.js"), main.index("lib/off.js"))

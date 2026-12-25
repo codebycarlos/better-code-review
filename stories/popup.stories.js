@@ -12,5 +12,5 @@ export const On = { ...popup(), parameters: { sections: ['pop-row', 'status', 'a
 export const Off = popup({ stored: { 'prr.enabled': false } });
 export const NoHelper = { ...popup({ helper: 'missing' }), parameters: { sections: ['problem'] } };
 export const DifferentVersion = popup({ helper: 'old' });
-export const NoReviewer = popup({ helper: 'no-reviewer' });
+export const AiConnected = popup({ ai: { said: { state: 'ready' } } });
 export const SignedOut = popup({ helper: 'signed-out' });

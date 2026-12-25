@@ -20,6 +20,8 @@ html { background: var(--prr-bg); }
 .opt-panel, .opt-panel form, .opt-card { display: flex; flex-direction: column; gap: 12px; }
 .opt-panel { padding: 4px 16px 16px 40px; }
 .opt-panel[hidden] { display: none; }
+.opt-actions > [hidden], #ai-status:empty { display: none; }
+#ai-extension { overflow-wrap: anywhere; }
 .opt-panel p, .opt-card p, .opt-card h2, .opt-cmd { margin: 0; }
 .opt-panel form { gap: 8px; }
 .opt-panel > .prrui-btn { align-self: flex-end; }

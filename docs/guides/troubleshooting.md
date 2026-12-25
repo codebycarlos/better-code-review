@@ -6,6 +6,10 @@
 |---|---|
 | The helper is not installed. Run ./install in the extension folder. | Run `./install` in the folder where you cloned this repo. Then restart Chrome |
 | The extension and its helper are different versions. | Run `./install`, then press **Reload** on `chrome://extensions` |
+| Reload this page to finish the update. | Reload the page |
+| Better Code Review is switched off. | Switch it on from the toolbar icon |
+| Your AI is not answering. See Your AI in Preferences. | Open Preferences and connect it again under **Your AI** |
+| Nothing about AI shows on a pull request | Connect an AI under **Your AI** in Preferences |
 | No AI reviewer is set up. See Preferences. | See [Connect your own reviewer](connect-your-own-reviewer.md) |
 
 ## When you install

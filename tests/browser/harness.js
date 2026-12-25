@@ -39,6 +39,15 @@ const SHIPPED_MODE = "shadowMode: 'closed'";
 function copyExtension(opts = {}) {
   const dir = tmp.mk('prr-ext-');
   fs.cpSync(EXT, dir, { recursive: true, filter: (src) => !/node_modules|[\\/]tests([\\/]|$)/.test(src) });
+  if (opts.asShipped && !opts.granted) return dir;
+  // A headless test cannot accept Chrome's permission prompt, so the copy under test has the optional permissions already.
+  const manifest = path.join(dir, 'manifest.json');
+  const wanted = JSON.parse(fs.readFileSync(manifest, 'utf8'));
+  if (wanted.optional_permissions) {
+    wanted.permissions = wanted.permissions.concat(wanted.optional_permissions).sort();
+    delete wanted.optional_permissions;
+    fs.writeFileSync(manifest, JSON.stringify(wanted, null, 2));
+  }
   if (opts.asShipped) return dir;
   const file = path.join(dir, 'lib', 'render.js');
   const text = fs.readFileSync(file, 'utf8');
@@ -47,7 +56,17 @@ function copyExtension(opts = {}) {
   return dir;
 }
 
-async function launch(colorScheme = 'light') {
+// Writes what a connected AI leaves in storage: 'ready' answers, 'silent' has stopped answering, 'none' was never connected.
+// The hello is dated ahead, so it is never asked for again.
+async function connectAi(ctx, state = 'ready') {
+  await ctx.serviceWorkers()[0].evaluate(async (said) => {
+    if (said === 'none') return chrome.storage.local.remove(['prr.ai', 'prr.ai.hello']);
+    const hello = { at: Date.now() + 1e9, state: said === 'silent' ? 'timeout' : 'ready', id: 'test_ai', name: 'Test AI', version: '1', jobs: [], problem: '', detail: '' };
+    await chrome.storage.local.set({ 'prr.ai': { id: 'test_ai' }, 'prr.ai.hello': hello });
+  }, state);
+}
+
+async function launch(colorScheme = 'light', ai = 'ready') {
   const profile = tmp.mk('prr-profile-');
   const ext = copyExtension();
   const ctx = await pw.chromium.launchPersistentContext(profile, {
@@ -55,6 +74,7 @@ async function launch(colorScheme = 'light') {
     args: ['--headless=new', '--disable-extensions-except=' + ext, '--load-extension=' + ext]
   });
   if (!ctx.serviceWorkers().length) await ctx.waitForEvent('serviceworker', { timeout: 15000 });
+  await connectAi(ctx, ai);
   return ctx;
 }
 
@@ -77,4 +97,4 @@ function extensionId() {
   return crypto.createHash('sha256').update(key).digest('hex').slice(0, 32).replace(/./g, (c) => String.fromCharCode(97 + parseInt(c, 16)));
 }
 
-module.exports = { playwright: pw, chromePath, skip, launch, open, fixture, pluginFixture, extensionId, EXT, copyExtension };
+module.exports = { playwright: pw, chromePath, skip, launch, connectAi, open, fixture, pluginFixture, extensionId, EXT, copyExtension };

@@ -8,7 +8,7 @@
   const CONVERSATION = /^\/[^/]+\/[^/]+\/pull\/\d+\/?$/;
   const ROW_OP = PRR.contract.message.ROW_OP ?? 'row.op';
   const WORDS = {
-    'host-missing': 'The helper is not set up. Run `./install` in the extension folder.',
+    'host-missing': 'The helper is not set up. Run `./install` to set it up.',
     'host-error': 'The helper did not answer. Reload this page.',
     'not-allowed': 'The helper does not allow that here.',
     'head-moved': 'The pull request has new commits since the review. Nothing was added.',

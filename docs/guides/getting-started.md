@@ -9,6 +9,8 @@ You need:
 
 It works on github.com, not GitHub Enterprise.
 
+An AI is optional. You can add one later. Until you connect one under **Your AI** in Preferences, GitHub's pages show nothing about AI, apart from AI reviews already saved.
+
 ## Install
 
 1. Get the code and run the installer:
@@ -33,7 +35,11 @@ To use another folder, set `AI_PR_REVIEW_EXTENSION_DIR` before you install.
 3. Under your comment, find **Copy prompt** and **Set status**. The three dots have **Add private note**.
 4. Submit your review with GitHub's own button.
 
-To add AI buttons, [connect a reviewer](connect-your-own-reviewer.md).
+Next, read [Checking comments](checking-comments.md). If the pull request is yours, read [Replying](replying.md).
+
+## Add an AI reviewer
+
+The buttons that need AI appear only when you have connected an AI under **Your AI** and set up a command for them. Preferences shows how. See [Connect your own reviewer](connect-your-own-reviewer.md).
 
 ## Update
 

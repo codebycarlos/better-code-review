@@ -2,10 +2,7 @@
 
 An AI review reads a pull request and adds comments to your **pending** review. Nobody else sees them until you submit.
 
-You need two things first:
-
-- [an AI reviewer](connect-your-own-reviewer.md)
-- a clone of the repository, with its folder set under [Repository folders](settings.md#repository-folders)
+The extension does not review code itself. It starts your AI reviewer and shows what the reviewer saved. First, [connect a reviewer](connect-your-own-reviewer.md), then connect your AI under **Your AI** in Preferences. Until then, the **AI review** row and the AI menu items are not drawn. A pull request with a saved AI review still shows it.
 
 ## Start a review
 
@@ -51,6 +48,12 @@ Keep `{{pr_url}}`, which becomes the link to the pull request. Add your own word
 
 | The row says | What to do |
 |---|---|
-| The AI review failed | Read the reason under it, then press **Try again** |
-| Reviewed, but not every check ran | See the Checks tab for what is missing |
-| The AI review finished, but saved no review | Press **Read the answer** to see what the reviewer wrote. The prompt may not have asked for a review |
+| The review failed, or The AI review failed | Read the line under it. It comes from your reviewer or the helper. Then press **Try again** |
+| Reviewed, but not every check ran | Read the Checks tab. Run the review again if you need the missing check |
+| 1 of 2 comments were added | Read the reason under it, then choose **Copy comments not added** |
+| The AI review finished, but saved no review | Press **Read the answer** to see what the reviewer printed. Press **Edit prompt** if the prompt did not ask for a review |
+| Stopped, or Review cancelled | Press **Try again** |
+| Set the folder of this repository in Preferences, under Repository folders. | Add it under [Repository folders](settings.md#repository-folders) |
+| Three reviews are already running. Wait for one to finish. | Wait |
+| Your AI is not answering. See Your AI in Preferences. | Open Preferences and connect it again |
+| No AI reviewer is set up. See Preferences. | [Connect a reviewer](connect-your-own-reviewer.md) |

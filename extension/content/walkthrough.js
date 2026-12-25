@@ -179,7 +179,7 @@
     return {
       phase, message, view: passed ? checked.view : null, stale: got.stale === true, since: Number(got.since), pr: page.pr,
       repoUrl: '/' + page.owner + '/' + page.repo, showPicture: state.settings.picture !== false, folded: state.folded,
-      create: () => create(page, state), cancel: () => cancel(page, state), fold: (folded) => fold(state, folded)
+      create: got.ai === 'none' ? null : () => create(page, state), cancel: () => cancel(page, state), fold: (folded) => fold(state, folded)
     };
   }
 
@@ -195,6 +195,8 @@
 
   function silent() {
     if (!now.got) return true;
+    // a saved walkthrough stays with no AI connected
+    if (now.got.ai === 'none' && now.got.walkthrough) return false;
     return now.got.answer_command !== 'ok';
   }
 
@@ -216,7 +218,7 @@
     if (next.phase === 'start') remove();
     else draw(found.elements[0], next);
     const state = next.phase === 'start' ? 'none' : next.phase === 'done' && next.stale ? 'stale' : next.phase;
-    tell({ state, since: next.since || 0 });
+    tell(next.create ? { state, since: next.since || 0 } : null);
   }
 
   function draw(description, next) {

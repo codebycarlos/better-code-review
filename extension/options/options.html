@@ -32,6 +32,29 @@
     <p id="answer-warning" class="prrui-notice opt-banner" role="status" hidden>Your <code>answer</code> command runs <code>claude</code> with tools. It reads text other people wrote, so add <code>--tools ""</code> to it.</p>
 
     <div class="opt-list">
+      <section class="opt-item" aria-labelledby="h-ai">
+        <h2 class="opt-h2"><button type="button" class="opt-head" aria-expanded="false" aria-controls="panel-ai">
+          <svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg>
+          <span class="opt-title"><span id="h-ai" class="opt-name">Your AI</span><span id="value-ai" class="opt-value">Not connected</span></span>
+        </button></h2>
+        <div id="panel-ai" class="opt-panel" hidden>
+          <p class="opt-muted">Connect an AI to run AI reviews and get help with comments. Everything else works without one.</p>
+          <form id="ai-form" novalidate>
+            <div class="opt-field">
+              <label class="opt-label" for="ai-name">Connection name</label>
+              <input id="ai-name" class="opt-input" type="text" list="ai-names" spellcheck="false" autocomplete="off">
+              <datalist id="ai-names"><option value="Claude"></option><option value="Codex"></option></datalist>
+            </div>
+            <div class="opt-actions">
+              <button type="button" id="ai-disconnect" class="prrui-btn" hidden>Disconnect</button>
+              <button type="submit" id="ai-connect" class="prrui-btn" data-kind="primary">Connect</button>
+            </div>
+          </form>
+          <p id="ai-status" role="status" aria-live="polite"></p>
+          <p class="opt-muted">Extension id, for a connection you set up yourself: <code id="ai-extension"></code></p>
+        </div>
+      </section>
+
       <section class="opt-item" aria-labelledby="h-prompt">
         <h2 class="opt-h2"><button type="button" class="opt-head" aria-expanded="false" aria-controls="panel-prompt">
           <svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg>
@@ -201,5 +224,6 @@
   <script src="../lib/off-note.js"></script>
   <script src="../lib/feedback.js"></script>
   <script src="options.js"></script>
+  <script src="your-ai.js"></script>
 </body>
 </html>

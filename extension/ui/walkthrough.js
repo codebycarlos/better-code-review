@@ -178,7 +178,7 @@
   }
 
   // one row under the heading: a failed run, or new commits
-  const line = (words, name, run) => el('div', { class: 'foot' }, words, button(name, run));
+  const line = (words, name, run) => el('div', { class: 'foot' }, ...[words, run && button(name, run)].filter(Boolean));
   const failure = (state) => line(el('span', { role: 'alert' }, state.message), 'Try again', state.create);
   const heading = (...rest) => el('div', { class: 'head' }, el('h2', { tabindex: '-1' }, 'Walkthrough'), ...rest);
   const section = (...children) => el('section', { class: 'card', 'aria-label': 'Walkthrough' }, ...children);

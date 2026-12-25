@@ -10,7 +10,7 @@
     Comment: { text: 'Commented', tone: 'neutral' }
   };
   const FAILED_HELPER = {
-    'host-error': 'The helper did not answer. Reload the extension.',
+    'host-error': 'The helper did not answer. Reload the page.',
     'not-allowed': 'The helper does not allow that here.'
   };
   const cleaner = root.PRR ? root.PRR.clean : null;
@@ -72,7 +72,7 @@
 
   function failure(status) {
     if (status.state === 'host-error' && /extension was reloaded/i.test(str(status.detail))) return base('unavailable', 'Reload this page to finish the update.');
-    if (status.state === 'host-missing') return base('no-helper', 'Run `./install` in the extension folder', { code: './install' });
+    if (status.state === 'host-missing') return base('no-helper', 'Run `./install` to set up the helper', { code: './install' });
     return base('unavailable', first(status.state === 'protocol' && root.PRR && root.PRR.contract ? root.PRR.contract.protocolWords(status) : '', FAILED_HELPER[status.state], clean(status.detail, 200), 'Something went wrong. Try again.'));
   }
 
@@ -180,10 +180,12 @@
   const AI = ['review', 'retry', 'rereview', 'since'];
   const NO_REVIEWER = 'No AI reviewer is set up';
 
+  const SILENT = 'Your AI is not answering';
+
   function compute(input) {
     const status = input ? input.status : null;
     if (!status) return base('loading', 'Reading the state…');
-    if (!status.ok) return failure(status);
+    if (!status.ok) return Object.assign(failure(status), { hidden: status.ai === 'none' });
     const info = infoOf(input);
     if (mismatch(info, input.pageUser)) {
       return base('login-mismatch', '`gh` is signed in as ' + info.login, { reason: 'Run `gh auth login` to sign in as the person using this page.' });
@@ -200,8 +202,12 @@
     const bad = Array.isArray(status.unreadable) ? status.unreadable : [];
     view.written = view.written.concat(bad.map((u) => clean(u.file + ': ' + u.reason, 300)).filter((line) => !view.written.includes(line)));
     view.notes = notes(info);
-    // With no AI reviewer set up, nothing that needs one is offered.
-    if (status.commands && status.commands !== 'ok') {
+    // With no AI connected the row is drawn only to show a saved review, and offers nothing that needs one.
+    if (status.ai === 'none') {
+      view.hidden = !review;
+      view.direct = view.direct.filter((spec) => !AI.includes(spec.id));
+      view.menu = view.menu.filter((spec) => !AI.includes(spec.id));
+    } else if (status.commands && status.commands !== 'ok') {
       view.direct = view.direct.filter((spec) => !AI.includes(spec.id));
       view.menu = view.menu.filter((spec) => !AI.includes(spec.id));
       if (view.key !== 'reviewing') {
@@ -209,6 +215,10 @@
         if (view.key === 'not-reviewed') view.reason = NO_REVIEWER;
         else view.notes.unshift(NO_REVIEWER);
       }
+    }
+    if (status.ai === 'silent') {
+      view.notes.unshift(SILENT + '. See Your AI in Preferences.');
+      if (!view.menu.some((spec) => spec.id === ITEMS.preferences.id)) view.menu = view.menu.concat(ITEMS.preferences);
     }
     return view;
   }

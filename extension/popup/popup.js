@@ -37,7 +37,7 @@
       chrome.runtime.sendNativeMessage(C.hostName, { v: C.version, op, caller: 'extension' }, (reply) => {
         const failed = chrome.runtime.lastError;
         if (failed) {
-          if (/not found|forbidden/i.test(failed.message)) say(true, 'The helper is not installed. Run ', code('./install'), ' in the extension folder.');
+          if (/not found|forbidden/i.test(failed.message)) say(true, 'The helper is not installed. Run ', code('./install'), ' to set it up.');
         } else if (reply && reply.v !== C.version) {
           say(true, C.protocolWords());
         } else if (reply) {
@@ -47,18 +47,12 @@
     } catch (e) { /* no native messaging here */ }
   }
   ask(C.op.HELLO, (hello) => {
-    if (!hello.ok) return;
-    const noReviewer = () => {
-      if (hello.commands === 'ok') return;
-      say(false, 'No AI reviewer is set up. Comments, statuses and notes work without one.');
-      $('how').hidden = false;
-    };
-    if (hello.tools && hello.tools.gh === false) return noReviewer();
+    if (!hello.ok || (hello.tools && hello.tools.gh === false)) return;
     ask('github_signed_in', (github) => {
       if (github.signed_in === false) say(true, 'GitHub is not signed in on this computer. Run ', code('gh auth login'), '.');
-      else noReviewer();
     });
   });
+  if (chrome.runtime.sendMessage) chrome.runtime.sendMessage({ v: C.version, type: 'ai.hello' }, (reply) => { $('your-ai').hidden = !(reply && reply.ai && reply.ai.state === 'none'); });
 
   // the tab is read now: Chrome opens a side panel only straight from the click, with no wait in between
   let tabId = null;

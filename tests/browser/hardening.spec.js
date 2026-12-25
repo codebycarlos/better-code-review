@@ -71,9 +71,10 @@ test('every link the extension draws goes to github.com or the same page, or is 
 // ---- manifest: only what is used ----------------------------------------------------------------------------------------------------
 
 test('the manifest asks for exactly what the code uses', () => {
-  assert.deepEqual(MANIFEST.permissions, ['nativeMessaging', 'sidePanel', 'storage']);
+  assert.deepEqual(MANIFEST.permissions, ['sidePanel', 'storage']);
+  assert.deepEqual(MANIFEST.optional_permissions, ['nativeMessaging'], 'asked for only when someone connects an AI');
   assert.deepEqual(MANIFEST.host_permissions, ['https://github.com/*']);
-  for (const key of ['optional_permissions', 'optional_host_permissions', 'web_accessible_resources', 'externally_connectable', 'update_url', 'devtools_page', 'chrome_url_overrides', 'declarative_net_request', 'sandbox']) {
+  for (const key of ['optional_host_permissions', 'web_accessible_resources', 'externally_connectable', 'update_url', 'devtools_page', 'chrome_url_overrides', 'declarative_net_request', 'sandbox']) {
     assert.ok(!(key in MANIFEST), key + ' is not asked for');
   }
   for (const script of MANIFEST.content_scripts) {
@@ -84,11 +85,11 @@ test('the manifest asks for exactly what the code uses', () => {
   const used = new Set();
   for (const file of SCRIPTS) for (const m of code(file).matchAll(/\bchrome\.([a-zA-Z]+)\b/g)) used.add(m[1]);
   // runtime, commands, action and tabs (with the github.com host permission) need no permission of their own; sidePanel and storage do.
-  assert.deepEqual([...used].sort(), ['action', 'commands', 'runtime', 'sidePanel', 'storage', 'tabs']);
+  assert.deepEqual([...used].sort(), ['action', 'commands', 'permissions', 'runtime', 'sidePanel', 'storage', 'tabs']);
   const calls = new Set();
   for (const file of SCRIPTS) for (const m of code(file).matchAll(/\bchrome\.runtime\.(sendNativeMessage|connectNative)\b/g)) calls.add(rel(file) + ':' + m[1]);
   // The service worker, and the popup and preferences pages (extension pages, which name themselves the extension: a GitHub tab cannot reach them).
-  assert.deepEqual([...calls].sort(), ['options/options.js:sendNativeMessage', 'popup/popup.js:sendNativeMessage', 'sw.js:sendNativeMessage']);
+  assert.deepEqual([...calls].sort(), ['lib/provider.js:connectNative', 'options/options.js:sendNativeMessage', 'popup/popup.js:sendNativeMessage', 'sw.js:sendNativeMessage']);
   assert.match(code(path.join(EXT, 'options', 'options.js')), /\{ caller: 'extension' \}/);
 });
 

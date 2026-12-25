@@ -1,6 +1,7 @@
-// Service worker: the only place that talks to the helper. A content script never reaches it any other way.
+// Service worker: the only place that talks to the helper and to the connected AI. A content script never reaches it any other way.
 'use strict';
-importScripts('lib/protocol.js', 'lib/switch.js', 'lib/settings.js', 'lib/keep.js', 'lib/seen.js', 'lib/ai-answers.js', 'lib/prompts.js', 'lib/ai-client.js', 'lib/walkthrough-prompt.js');
+importScripts('lib/protocol.js', 'lib/switch.js', 'lib/settings.js', 'lib/keep.js', 'lib/seen.js', 'lib/ai-answers.js', 'lib/prompts.js', 'lib/ai-client.js', 'lib/walkthrough-prompt.js',
+  'lib/provider-schema.js', 'lib/provider-rules.js', 'lib/provider.js');
 const C = self.PRR_CONTRACT;
 const SWITCH = self.PRR_SWITCH;
 const SETTINGS = self.PRR_SETTINGS;
@@ -196,8 +197,21 @@ async function sendOp(op, given, caller) {
   return withKept(op, fields, await callHost(op, fields, caller));
 }
 
+// The replies a page draws its AI controls from also say whether an AI is connected. With none, they say no command is set.
+const AI_FIELD = { [C.op.REVIEW_STATUS]: '', [C.op.PR_COMMENTS]: 'commands', [C.op.AI_RESULT]: 'answer_command', [C.op.WALKTHROUGH_GET]: 'answer_command' };
+async function withAi(op, reply) {
+  if (!Object.prototype.hasOwnProperty.call(AI_FIELD, op)) return reply;
+  const ai = await self.PRR_PROVIDER.gate();
+  return Object.assign({}, reply, { ai }, ai === 'none' && AI_FIELD[op] ? { [AI_FIELD[op]]: 'none' } : {});
+}
+
 // Answers one message. True when the reply comes later.
-function answer(msg, caller, sendResponse) {
+function answer(msg, caller, sendResponse, sender) {
+  // the connected AI (lib/provider.js), which checks the sender itself
+  if (typeof msg.type === 'string' && msg.type.startsWith('ai.')) {
+    self.PRR_PROVIDER.handle(msg, sender).then((reply) => sendResponse(Object.assign({ v: C.version }, reply)), () => sendResponse(bad('crash', 'The extension could not ask the AI.')));
+    return true;
+  }
   if (msg.type === C.message.LOAD) {
     loadReview(msg, caller, msg.fresh === true).then(sendResponse, (e) => sendResponse(bad('host-error', e)));
     return true;
@@ -209,7 +223,8 @@ function answer(msg, caller, sendResponse) {
   }
   if (msg.type === C.message.ROW_OP) {
     if (ROW_OPS.indexOf(msg.op) < 0) { sendResponse(bad('bad-op', 'A page may not ask for ' + String(msg.op).slice(0, 40))); return false; }
-    sendOp(msg.op, msg.fields, caller).then(sendResponse, (e) => sendResponse(bad('host-error', e)));
+    sendOp(msg.op, msg.fields, caller).then((reply) => (caller === 'github' ? withAi(msg.op, reply) : reply))
+      .then(sendResponse, (e) => sendResponse(bad('host-error', e)));
     return true;
   }
   if (msg.type === C.message.OPEN_OPTIONS) {
@@ -226,10 +241,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   // Only our own pages and content scripts.
   if (sender.id !== chrome.runtime.id || !msg || msg.v !== C.version) return false;
   const caller = callerOf(sender);
-  if (caller === 'extension') return answer(msg, caller, sendResponse);
+  if (caller === 'extension') return answer(msg, caller, sendResponse, sender);
   // A GitHub tab is answered only while the switch is on: the content scripts ask nothing while it is off, and this holds if one does.
   SWITCH.read().then((on) => {
-    if (on) answer(msg, caller, sendResponse);
+    if (on) answer(msg, caller, sendResponse, sender);
     else sendResponse(bad('not-allowed', SWITCHED_OFF));
   });
   return true;
@@ -257,6 +272,7 @@ function panelForTab(tab) {
 }
 chrome.runtime.onInstalled.addListener(panelSetup);
 chrome.runtime.onStartup.addListener(panelSetup);
+chrome.runtime.onStartup.addListener(() => { self.PRR_PROVIDER.hello(true); });
 if (chrome.tabs && chrome.tabs.onUpdated) {
   chrome.tabs.onUpdated.addListener((id, change, tab) => { if (change.status === 'loading' || change.url) panelForTab(tab); });
   chrome.tabs.onCreated.addListener(panelForTab);
