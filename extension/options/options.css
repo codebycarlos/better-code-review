@@ -55,6 +55,7 @@ html { background: var(--prr-bg); }
 .opt-saved:empty { position: absolute; }
 .opt-field { margin: 12px 0; }
 .opt-field[hidden] { display: none; }
+.opt-field .opt-input + .opt-small { margin-top: 8px; }
 .opt-field .opt-label { display: block; margin-bottom: 4px; overflow-wrap: anywhere; }
 .opt-pair { display: flex; flex-wrap: wrap; gap: 8px; }
 .opt-pair .opt-input { flex: 1 1 200px; }
