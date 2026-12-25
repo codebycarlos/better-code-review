@@ -35,6 +35,16 @@ A strip in **Files changed** counts your pending comments and shows how many you
 
 **Previous comment** and **Next comment** move through them in page order, opening closed files on the way. When you scroll down, a thin row under GitHub's bar at the top says which pending comment you're on, with the same two buttons.
 
+With two or more unresolved comments, the same buttons move through those too. **Show 12 unresolved** and **Show 5 pending** swap between the two sets, and nothing scrolls until you press **Next comment**. Each unresolved conversation is one stop, whoever wrote it.
+
+Outdated conversations are skipped. The strip says how many there are, and **See the first outdated** opens the first one on **Conversation**. Unresolved comments need the helper. They are not offered on a merged or closed pull request, or while GitHub shows only some commits.
+
+## Comments you haven't submitted
+
+While you have pending comments, **Finish your review** stands beside **Actions** on **Conversation** and takes you to **Files changed**. It submits nothing. Only you can see pending comments until you submit them.
+
+The toolbar icon shows how many pull requests have comments you haven't submitted. The number comes from what this browser last saw, so it can be out of date. Open the pull request to bring it up to date, or select **x** on its card in the side panel.
+
 ## Private notes
 
 Select the three dots on a comment, then **Add private note**. It is saved in your browser, not on GitHub.

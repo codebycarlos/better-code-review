@@ -30,7 +30,7 @@ const diff = (file, closed) => `<div class="diffEntry__a"><div id="diff-${sha(fi
     <h3><a href="#diff-${sha(file)}">${file}</a></h3><button type="button" class="lines" aria-label="Expand all lines: ${file}">lines</button></div></div>
   <table class="tableLayoutFixed__a"${closed ? ' hidden' : ''}><tbody>${PLAN.filter((c) => c.file === file).map((c) => code + thread(c)).join('')}${code}</tbody></table></div></div>`;
 
-const page = ({ closed = '', without = [], classic = false } = {}) => `<!doctype html><html><head><meta charset="utf-8"><meta name="user-login" content="me"><style>${CSS}
+const page = ({ closed = '', without = [], classic = false, scheme = 'light' } = {}) => `<!doctype html><html data-color-mode="${scheme}" data-light-theme="light" data-dark-theme="dark"><head><meta charset="utf-8"><meta name="user-login" content="me"><style>${CSS}
   section[class*="stickyHeader__"] { box-sizing: border-box; height: 60px; display: flex; align-items: center; gap: 8px; padding: 0 16px; white-space: nowrap; }
   section .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
   section > button { flex: none; height: 32px; }
@@ -398,5 +398,143 @@ test('a first review that ends with no new comments makes the header menu say Ru
     await tab.evaluate(() => { window.done = true; return self.PRR.block.reviewEnded(); });
     await tab.waitForTimeout(300);
     assert.ok((await (await menu(tab)).textContent()).includes('Run AI review again'));
+  });
+});
+
+// 5 pending of yours; 12 threads left open by others (one with a reply); one resolved, one outdated, one not on a line
+const posted = (c, more) => Object.assign({}, c, { author: 'kim', mine: false, pending: false, ai: false }, more);
+const mixed = () => {
+  const all = rows();
+  return all.slice(0, 5)
+    .concat(all.slice(5, 17).map((c) => posted(c)))
+    .concat([posted(all[17], { resolved: true }), posted(all[18], { outdated: true })])
+    .concat([posted(all[5], { id: 90, node_id: 'PRRC_90' }), posted(all[19], { id: 91, node_id: 'PRRC_91', thread: '', path: '', line: null })]);
+};
+const words = async (part) => (await part.textContent()).replace(/\s+/g, ' ').trim();
+
+test('unresolved: swap from pending, one stop a thread in file order, round and back, without the resolved or outdated', { skip: S.skip }, async () => {
+  await on({ rows: mixed() }, async (tab) => {
+    await shot(tab, 'pending-and-unresolved');
+    const swap = tab.locator('.prr-strip .prr-strip-swap');
+    assert.strictEqual(await words(swap), 'Show 12 unresolved');
+    await swap.focus();
+    const at = await tab.evaluate(() => window.scrollY);
+    await tab.keyboard.press('Enter');
+    await tab.waitForTimeout(300);
+    assert.strictEqual(await words(swap), 'Show 5 pending');
+    assert.strictEqual(await focusName(tab), 'Show 5 pending');
+    assert.strictEqual(await tab.evaluate(() => window.scrollY), at, 'swapping does not move the page');
+    assert.strictEqual(await words(tab.locator('.prr-strip-outdated')), '1 more is outdated.');
+    await shot(tab, 'unresolved');
+    await tab.locator('.prr-strip-next').click();
+    await nav(tab).waitFor();
+    const next = nav(tab).getByRole('button', { name: 'Next comment' });
+    const seen = [];
+    for (let i = 0; i < 13; i++) {
+      if (i) await next.click();
+      await tab.waitForTimeout(500);
+      seen.push(Number((await words(nav(tab).locator('.prr-nav-count'))).split(' ')[0]));
+      assert.ok(Math.abs(await landed(tab, 5 + seen[i]) - UNDER) <= 2, 'stop ' + seen[i]);
+    }
+    assert.deepStrictEqual(seen, Array.from({ length: 13 }, (_, i) => i % 12 + 1));
+    assert.ok((await tab.locator('.prr-announce').textContent()).includes('Unresolved comment 1 of 12. ' + PLAN[5].file + ', line ' + PLAN[5].line + '.'));
+    await shot(tab, 'unresolved-landed');
+  });
+});
+
+test('unresolved: resolving lowers the count without moving, and submitting turns pending into unresolved', { skip: S.skip }, async () => {
+  await on({ rows: mixed() }, async (tab) => {
+    await tab.locator('.prr-strip .prr-strip-swap').click();
+    const at = await tab.evaluate(() => window.scrollY);
+    await tab.evaluate(async () => { window.fake.rows.forEach((r) => { if (r.thread === 'T6') r.resolved = true; }); await self.PRR.block.refresh(); });
+    await tab.waitForTimeout(300);
+    assert.strictEqual(await words(tab.locator('.prr-strip .prr-strip-swap')), 'Show 5 pending');
+    assert.ok((await tab.locator('.prr-strip').textContent()).includes('11'));
+    assert.strictEqual(await tab.evaluate(() => window.scrollY), at);
+    await tab.evaluate(async () => { window.fake.rows.forEach((r) => { r.pending = false; }); await self.PRR.block.refresh(); });
+    await tab.waitForTimeout(300);
+    assert.strictEqual(await tab.locator('.prr-strip .prr-strip-swap:visible').count(), 0);
+    assert.ok((await tab.locator('.prr-strip').textContent()).includes('16'));
+  });
+});
+
+test('only outdated comments: words and a link, no buttons and no row', { skip: S.skip }, async () => {
+  await on({ rows: rows().slice(0, 4).map((c) => posted(c, { outdated: true })) }, async (tab) => {
+    assert.ok((await tab.locator('.prr-strip').textContent()).includes('4 unresolved comments, all outdated.'));
+    assert.strictEqual(await tab.locator('.prr-strip-first').count(), 1);
+    assert.strictEqual(await tab.locator('.prr-strip button:visible').count(), 0);
+    await tab.evaluate(() => window.scrollTo(0, 900));
+    await tab.waitForTimeout(400);
+    assert.strictEqual(await tab.locator('.prr-nav-host').count() ? await nav(tab).isVisible() : false, false);
+    await shot(tab, 'only-outdated');
+  });
+});
+
+test('the unresolved row is one line at every width, light and dark', { skip: S.skip }, async () => {
+  for (const scheme of ['light', 'dark']) {
+    for (const width of [1469, 1012, 768, 400, 360]) {
+      await on({ width, scheme, rows: mixed() }, async (tab) => {
+        await scrollDown(tab);
+        assert.strictEqual(Math.round((await tab.locator('.prr-nav-host').boundingBox()).height), ROW, 'pending ' + width);
+        await shot(tab, 'row-pending-' + width + '-' + scheme);
+        await tab.evaluate(() => window.scrollTo(0, 0));
+        await tab.locator('.prr-strip .prr-strip-swap').click();
+        await scrollDown(tab);
+        assert.strictEqual(Math.round((await tab.locator('.prr-nav-host').boundingBox()).height), ROW, 'unresolved ' + width);
+        for (const name of ['Previous comment', 'Next comment']) assert.strictEqual(await nav(tab).getByRole('button', { name }).isVisible(), true);
+        await shot(tab, 'row-unresolved-' + width + '-' + scheme);
+      });
+    }
+  }
+});
+
+test('pressing GitHub\u2019s Resolve conversation reads the comments again, and our code never presses it', { skip: S.skip }, async () => {
+  await on({ rows: mixed() }, async (tab) => {
+    await tab.locator('.prr-strip .prr-strip-swap').click();
+    await tab.evaluate(() => {
+      const button = document.createElement('button');
+      button.textContent = 'Resolve conversation';
+      button.id = 'resolve';
+      button.addEventListener('click', () => { window.fake.rows.forEach((r) => { if (r.thread === 'T6') r.resolved = true; }); });
+      document.getElementById('r6').append(button);
+    });
+    assert.ok((await tab.locator('.prr-strip').textContent()).includes('12 unresolved'));
+    await tab.locator('#resolve').click();
+    await tab.locator('.prr-strip').getByText('11 unresolved comments', { exact: false }).waitFor({ timeout: 8000 });
+    assert.deepStrictEqual(await tab.evaluate(() => window.pressed), ['toggle']);
+  });
+});
+
+const AXE = process.env.PRR_AXE || path.join(S.EXT, 'node_modules', 'axe-core', 'axe.min.js');
+test('both sets pass axe, strip and row, light and dark', { skip: S.skip || (fs.existsSync(AXE) ? false : 'axe-core is not installed') }, async () => {
+  for (const scheme of ['light', 'dark']) {
+    await on({ scheme, rows: mixed() }, async (tab) => {
+      await tab.evaluate(fs.readFileSync(AXE, 'utf8'));
+      const look = () => tab.evaluate(async () => (await window.axe.run({ include: ['.prr-strip-host', '.prr-nav-host'].filter((s) => document.querySelector(s)) },
+        { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa'] })).violations.map((v) => v.id + ': ' + v.nodes.map((n) => n.target.join(' ') + ' ' + n.any.map((a) => a.message).join(' ')).join(', ')));
+      for (const set of ['pending', 'unresolved']) {
+        if (set === 'unresolved') { await tab.evaluate(() => window.scrollTo(0, 0)); await tab.locator('.prr-strip .prr-strip-swap').click(); }
+        assert.deepStrictEqual(await look(), [], set + ' strip ' + scheme);
+        await scrollDown(tab);
+        assert.deepStrictEqual(await look(), [], set + ' row ' + scheme);
+      }
+    });
+  }
+});
+
+test('a narrow row still says what it counts and switches sets, and the switch is announced and stays', { skip: S.skip }, async () => {
+  await on({ width: 360, rows: rows().slice(0, 5).concat(posted(rows()[5])) .concat(posted(rows()[6])) }, async (tab) => {
+    await scrollDown(tab);
+    const counted = nav(tab).locator('.prr-nav-count'), swap = nav(tab).locator('.prr-strip-swap');
+    assert.strictEqual((await counted.innerText()).trim(), '5 pending');
+    assert.ok((await counted.getAttribute('aria-label')).startsWith('5 pending'));
+    assert.strictEqual((await swap.innerText()).trim(), '2 unresolved');
+    await swap.focus();
+    await tab.keyboard.press('Enter');
+    await tab.waitForTimeout(300);
+    assert.strictEqual((await swap.innerText()).trim(), '5 pending');
+    assert.strictEqual(await focusName(tab), 'Show 5 pending');
+    assert.strictEqual((await tab.locator('.prr-announce').textContent()), 'Showing 2 unresolved comments.');
+    assert.strictEqual(Math.round((await tab.locator('.prr-nav-host').boundingBox()).height), ROW);
   });
 });

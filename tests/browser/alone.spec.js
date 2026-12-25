@@ -14,7 +14,7 @@ const comment = (id, words) => `<div class="js-comment-container js-resolvable-t
   <details-menu class="dropdown-menu" role="menu" src="/x"><button type="button" class="dropdown-item" role="menuitem">Quote reply</button></details-menu></details></div></div>
   <div class="edit-comment-hide"><div class="comment-body markdown-body js-comment-body"><p>${words}</p></div></div></div></div></div></div></div>`;
 
-const [SHELL, INNER] = H.fixture('classic-conversation.html').split('<div id="repo-content-pjax-container">');
+const [SHELL, INNER] = H.fixture('classic-conversation.html').replace('<title>Synthetic conversation page</title>', '<title>Count the basket once by sam · Pull Request #42 · acme/widgets</title>').split('<div id="repo-content-pjax-container">');
 const html = (scheme) => {
   const inner = INNER.split('</body>')[0].replace(/<\/div>\s*$/, '');
   const threads = comment(9003, 'First comment') + '<div style="height:900px"></div>' + comment(9006, 'Second comment') + '<div style="height:900px"></div>';
@@ -47,6 +47,8 @@ for (const scheme of ['light', 'dark']) {
 
     await page.reload({ waitUntil: 'domcontentloaded' });
     await first.getByRole('button', { name: 'Status: Ready' }).waitFor();
+    // Finish your review needs no helper: GitHub's page says how many are pending
+    await page.locator('.prr-finish-review').waitFor();
     await menu(page, 9003, 'private note');
     assert.strictEqual(await page.getByRole('textbox', { name: 'Private note' }).inputValue(), 'Ask about rounding');
     await page.getByRole('button', { name: 'Close private note' }).click();

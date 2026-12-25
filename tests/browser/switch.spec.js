@@ -463,3 +463,23 @@ test('the side panel plus the preferences page say the switch is off, both keep 
     await options.locator('#off-note').waitFor({ state: 'hidden' });
   } finally { await s.ctx.close(); }
 });
+
+test('the toolbar number counts pull requests with comments not submitted, and OFF wins', { skip }, async () => {
+  const s = await session();
+  try {
+    const keep = (items) => s.worker.evaluate((value) => chrome.storage.local.set(value), items);
+    const record = (pr, pending) => ({ schema: 1, login: 'ada', owner: 'acme', repo: 'widgets', pr, title: '', pending, ids: [], kept: 0, seen: 1 });
+    await badgeIs(s, '');
+    await keep({ 'prr.login': 'ada', 'prr.seen.ada acme/widgets#1': record('1', 3), 'prr.seen.ada acme/widgets#2': record('2', 1) });
+    await badgeIs(s, '2');
+    assert.equal(await s.worker.evaluate(() => chrome.action.getTitle({})), 'Better Code Review: 2 pull requests have comments you have not submitted');
+    await setSwitch(s, false);
+    await badgeIs(s, 'OFF');
+    await setSwitch(s, true);
+    await badgeIs(s, '2');
+    await keep({ 'prr.seen.ada acme/widgets#2': record('2', 0) });
+    await badgeIs(s, '1');
+    await s.worker.evaluate(() => chrome.storage.local.remove('prr.seen.ada acme/widgets#1'));
+    await badgeIs(s, '');
+  } finally { await s.ctx.close(); }
+});

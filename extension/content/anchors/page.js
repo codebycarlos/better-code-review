@@ -12,7 +12,9 @@
   A.pageContext = function () {
     const m = location.pathname.match(/^\/([^/]+)\/([^/]+)\/pull\/(\d+)(\/.*)?$/);
     // onConversation: the pull request's first tab, /pull/<n> with nothing after it
-    return m ? { owner: m[1], repo: m[2], pr: m[3], onFiles: /^\/(files|changes)(\/|$)/.test(m[4] || ''), onConversation: /^\/?$/.test(m[4] || '') } : null;
+    return m ? { owner: m[1], repo: m[2], pr: m[3], onFiles: /^\/(files|changes)(\/|$)/.test(m[4] || ''), onConversation: /^\/?$/.test(m[4] || ''),
+      // false while GitHub shows one commit or a range, which leaves threads off the page
+      wholeDiff: !/^\/(files|changes)\/[^/]/.test(m[4] || '') } : null;
   };
 
   // 'classic' (table diff), 'react' (the newer page) or 'unknown' (nothing drawn yet).

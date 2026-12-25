@@ -251,13 +251,21 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 });
 
 // The toolbar icon reads OFF while the switch is off and carries no badge while it is on.
-function badge(on) {
+// The toolbar icon: OFF while switched off, else how many pull requests have comments you have not submitted.
+let badgeReading = 0;
+async function badge(on) {
   if (!chrome.action) return;
+  const mine = ++badgeReading;
+  const n = on ? await self.PRR_SEEN.stored() : 0;
+  // only the newest reading draws
+  if (mine !== badgeReading) return;
   chrome.action.setBadgeBackgroundColor({ color: '#59636e' });
-  chrome.action.setBadgeText({ text: on ? '' : 'OFF' });
+  chrome.action.setBadgeText({ text: !on ? 'OFF' : n ? (n > 99 ? '99+' : String(n)) : '' });
+  chrome.action.setTitle({ title: n ? 'Better Code Review: ' + n + (n === 1 ? ' pull request has' : ' pull requests have') + ' comments you have not submitted' : 'Better Code Review' });
 }
 SWITCH.watch(badge);
 SWITCH.ready.then(badge);
+self.PRR_SEEN.watch(() => SWITCH.ready.then(() => badge(SWITCH.value)));
 
 // The side panel: Chrome's own, one per tab, opened from its button in the toolbar, the shortcut, or the panel's own entry.
 // A click on the toolbar button opens the popup (popup/popup.html), which holds the switch and a button that opens the panel.

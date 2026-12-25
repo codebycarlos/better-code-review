@@ -27,12 +27,14 @@
     const at = whereOf(r), key = keyOf(r.login, at), keptKey = KEEP.PREFIX + at;
     const drawn = Array.from(new Set((Array.isArray(r.drawn) ? r.drawn : []).filter((id) => typeof id === 'string' && id.length <= 120))).slice(0, IDS);
     const certain = Number.isInteger(r.total) && r.total >= 0;
+    let count = 0;
     await KEEP.locked(async () => {
       const got = await chrome.storage.local.get([key, keptKey, LOGIN]);
       if (got[LOGIN] !== r.login) await chrome.storage.local.set({ [LOGIN]: r.login });
       const prev = got[key], kept = keptIn(got[keptKey]).total;
       const before = prev ? prev.pending : 0;
       const pending = certain ? r.total : Math.max(before, drawn.length);
+      count = pending;
       let ids = Array.from(new Set(((prev && prev.ids) || []).concat(drawn))).slice(-IDS);
       if (certain && drawn.length >= r.total) ids = r.total ? drawn : [];
       if (!pending && !kept) {
@@ -50,7 +52,7 @@
       await KEEP.put({ [key]: record });
       if (!prev) await prune(key);
     });
-    return {};
+    return { pending: count };
   }
 
   async function prune(newest) {
@@ -87,6 +89,17 @@
     return cards.sort((a, b) => b.seen - a.seen);
   }
 
+  // how many pull requests have comments you have not submitted, among the cards the panel lists
+  const waiting = (all) => list(all).filter((card) => card.pending > 0).length;
+
+  // for the worker, which draws the count and leaves the storage to this file
+  const stored = async () => waiting(await chrome.storage.local.get(null));
+  function watch(changed) {
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area === 'local' && Object.keys(changes).some((k) => k.startsWith(PREFIX) || k === LOGIN)) changed();
+    });
+  }
+
   // Removed by hand. Notes and drafts stay: only the card goes, until the pull request is opened again.
   function remove(card) {
     const at = whereOf(card);
@@ -99,5 +112,5 @@
     });
   }
 
-  root.PRR_SEEN = { PREFIX, LOGIN, CAP, update, list, remove };
+  root.PRR_SEEN = { PREFIX, LOGIN, CAP, update, list, waiting, stored, watch, remove };
 })(self);

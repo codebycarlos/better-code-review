@@ -1,4 +1,4 @@
-import { screen, comment, file, top, press, seen } from './page.js';
+import { screen, comment, file, top, press, seen, el } from './page.js';
 
 export default { title: '5a/2 Top of the pull request', parameters: { ui: ['pr-actions', 'menu'] } };
 
@@ -21,3 +21,6 @@ export const Merged = { render: at({ waiting: 3, state: 'merged' }) };
 export const ActionsWithAiComments = { render: review({ more: many(16, 'ai') }), play: actions };
 export const ActionsNeverReviewed = { render: review({ reviewed: false }), play: actions };
 export const ImproveAllBesideActions = { render: review({ improve: 3 }) };
+export const FinishYourReviewOneComment = { render: review({ unsent: 1 }) };
+export const FinishYourReviewTwelveComments = { render: review({ unsent: 12, more: many(11, null) }) };
+export const FinishYourReviewPhoneWidth = { render: () => el('div', { style: 'width: 400px' }, review({ unsent: 3, more: many(2, null) })()) };

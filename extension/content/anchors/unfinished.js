@@ -25,6 +25,7 @@
   };
   // Turbo shows a cached copy of a page while it fetches the real one
   U.stale = () => document.documentElement.hasAttribute('data-turbo-preview');
+  U.loaded = () => document.readyState === 'complete' && !U.stale();
 
   U.closed = () => Array.from(document.querySelectorAll('.gh-header .State, .gh-header-meta .State, [data-testid="header-state"], [data-testid="issue-pr-title-metadata"] [data-status]'))
     .some((n) => /merged|closed/i.test([n.textContent, n.getAttribute('title'), n.getAttribute('data-status')].join(' ')));

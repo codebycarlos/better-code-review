@@ -104,7 +104,7 @@ export const file = (path, ...comments) => el('section', { class: 'gh-box' + (pa
   path ? el('div', { class: 'gh-file' }, path) : null, ...comments);
 
 // The top of the pull request as GitHub draws it, for content/actions-menu.js to add to. sticky: the Files changed bar.
-// options: own, state, reviewed, offers, improve, more (rows not drawn: 'waiting' | 'ai' | a status or null of a pending comment).
+// options: own, state, reviewed, offers, improve, unsent (the Conversation tab), more (rows not drawn: 'waiting' | 'ai' | a status or null of a pending comment).
 export function top(options = {}) {
   const title = el('h1', {}, 'Send the event only after the guard passes #42');
   const node = options.sticky
@@ -124,6 +124,12 @@ async function draw(root) {
   const at = (head && head.story) || {};
   const own = at.own !== undefined ? at.own : list.some((c) => c.ownPullRequest);
   const more = (at.more || []).map((kind, i) => {
+    // { posted: true, outdated, resolved }: someone else's comment, already submitted
+    if (kind && kind.posted) {
+      const id = 1000 + i;
+      return { id, node_id: 'c' + id, author: 'sam-k', mine: false, pending: false, body: BODY, ai: false, thread: 't' + id,
+        resolved: !!kind.resolved, outdated: !!kind.outdated, path: PATH, line: 20 + i, status: null };
+    }
     const waiting = kind === 'waiting', id = 1000 + i;
     return { id, node_id: 'c' + id, author: waiting ? 'sam-k' : 'you', mine: !waiting, pending: !waiting, body: BODY, ai: kind === 'ai',
       review: 'r1', finding: 'f' + id, thread: 't' + id, resolved: false, path: PATH, line: 20 + i, status: waiting || kind === 'ai' ? null : kind };
@@ -158,8 +164,10 @@ async function draw(root) {
   };
   const flags = () => ({ improve: list.some((c) => c.ai && c.ai.improve), ask: list.some((c) => c.ai && c.ai.ask) });
   PRR.ai = { box: () => null, flags: () => (at.improve != null ? { improve: true } : flags()), marked: () => at.improve, improveAll: nothing, open: nothing, openImprove: nothing, openAsk: nothing, refresh: nothing, reset: nothing };
+  // at.unsent: the Conversation tab, with that many comments not submitted
+  PRR.seen = at.unsent ? { pending: () => at.unsent } : null;
   PRR.block.reset();
-  await PRR.block.apply({ owner: 'acme', repo: 'widgets', pr: '42', onFiles: true });
+  await PRR.block.apply({ owner: 'acme', repo: 'widgets', pr: '42', onFiles: !at.unsent, onConversation: !!at.unsent });
   root.dataset.storyDrawn = 'true';
 }
 

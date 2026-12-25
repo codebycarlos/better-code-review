@@ -9,6 +9,8 @@
   let bar = null, actionsButton = null, signature = '';
   let strip = null, nav = null, watched = null, sized = null, away = false, offset = null;
   let at = '', atIndex = -1, latest = 0, landedY = null;
+  // the set chosen by the swap button or a move ('' before either), the set on the page, and the pull request both belong to
+  let set = '', drawnSet = '', setFor = '';
   const said = el('div', { class: 'prr-page-said' });
   const heard = UI.kit.announcer();
   heard.node.classList.add('prr-announce');
@@ -72,7 +74,36 @@
   }
 
   const pendingRows = (data) => data.comments.filter((r) => r.pending && r.mine);
-  const elementOf = (row, pages = PRR.block.onPage()) => pages.find((p) => p.nodeId === row.node_id || p.id === String(row.id));
+  // every comment on the page by both its names, read once for a whole list of rows
+  function onPage() {
+    const found = new Map();
+    PRR.block.onPage().forEach((p) => [p.nodeId, p.id].forEach((name) => { if (name && !found.has(name)) found.set(name, p); }));
+    return found;
+  }
+  const elementOf = (row, found) => found.get(row.node_id) || found.get(String(row.id));
+
+  // One row per unresolved thread, its first posted comment. None when the count could be wrong.
+  function unresolvedRows(data) {
+    const ctx = PRR.block.ctx(), current = [], outdated = [];
+    if (data.partial || data.state !== 'open' || !ctx || ctx.wholeDiff === false) return { current, outdated };
+    const seen = new Set();
+    data.comments.forEach((r) => {
+      if (r.pending || !r.thread || seen.has(r.thread)) return;
+      seen.add(r.thread);
+      if (!r.resolved) (r.outdated ? outdated : current).push(r);
+    });
+    return { current, outdated };
+  }
+  // Which set the buttons move through: pending first, and the unresolved one only from two threads.
+  function view(data) {
+    const pending = pendingRows(data), { current, outdated } = unresolvedRows(data);
+    const unresolved = current.length + outdated.length;
+    let name = pending.length ? 'pending' : unresolved >= 2 ? 'unresolved' : '';
+    if (set === 'unresolved' && unresolved && (unresolved >= 2 || pending.length)) name = set;
+    return name === 'unresolved'
+      ? { name, rows: current, outdated, other: pending.length }
+      : { name, rows: pending, outdated: [], other: current.length >= 2 || set === 'pending' ? current.length : 0 };
+  }
   // GitHub's order of files is the file tree's, which names a file by the hash of its path
   const hashes = new Map();
   async function hash(path) {
@@ -82,23 +113,24 @@
     }
     return hashes.get(path);
   }
+  const treeLinks = () => {
+    const links = new Map();
+    document.querySelectorAll('a[href^="#diff-"]').forEach((a) => { const href = a.getAttribute('href'); if (!links.has(href) && !H.inFile(a)) links.set(href, a); });
+    return links;
+  };
+  const treeLink = (path, links = treeLinks()) => (hashes.has(path) ? links.get('#diff-' + hashes.get(path)) : null) || null;
 
-  const treeLink = (path) => (hashes.has(path) ? Array.from(document.querySelectorAll('a[href="#diff-' + hashes.get(path) + '"]')).find((a) => !H.inFile(a)) : null) || null;
-
-  // every pending comment in the order of the page: by file, then by place in it
-  function ordered(data) {
-    const list = pendingRows(data);
+  // the rows in the order of the page: by file, then by place in it
+  function ordered(list) {
     // the page is read once for all rows: a query a row takes seconds on a large pull request
-    const tree = new Map();   // a file's link outside the files -> its place among the links
-    Array.from(document.querySelectorAll('a[href^="#diff-"]')).forEach((a, i) => { const to = a.getAttribute('href'); if (!tree.has(to) && !H.inFile(a)) tree.set(to, i); });
-    const inTree = (path) => tree.get('#diff-' + hashes.get(path));
-    const byTree = list.every((r) => inTree(r.path) !== undefined);
+    const links = treeLinks(), places = new Map(Array.from(links.values(), (a, i) => [a, i]));
+    const byTree = list.every((r) => treeLink(r.path, links));
     const files = byTree ? [] : H.files(), index = byTree ? null : H.fileIndex();
     const byPage = !byTree && list.every((r) => index.has(r.path));
-    const places = new Map(files.map((n, i) => [n, i]));
-    const drawn = new Map(PRR.block.onPage().map((p) => [p.nodeId || p.id, p.container]));
-    const where = (r) => (byTree ? inTree(r.path) : byPage ? places.get(index.get(r.path)) : 0);
-    return list.map((r) => ({ r, file: where(r), node: drawn.get(r.node_id) })).sort((a, b) => {
+    const order = new Map(files.map((n, i) => [n, i]));
+    const drawn = onPage();
+    const where = (r) => (byTree ? places.get(treeLink(r.path, links)) : byPage ? order.get(index.get(r.path)) : 0);
+    return list.map((r) => { const found = elementOf(r, drawn); return { r, file: where(r), node: found && found.container }; }).sort((a, b) => {
       const byFile = a.file - b.file || String(a.r.path).localeCompare(String(b.r.path));
       if (byFile) return byFile;
       if (a.node && b.node) return a.node.compareDocumentPosition(b.node) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
@@ -106,15 +138,19 @@
     }).map((x) => x.r);
   }
   const statusOf = (data, row) => (data.data[row.node_id] || {}).status || null;
+  // what the strip and the row draw
   function progress(data) {
-    const list = ordered(data);
-    return { statuses: list.map((r) => statusOf(data, r)), at: list.findIndex((r) => r.node_id === at) };
+    const now = view(data), list = ordered(now.rows);
+    const pending = now.name === 'pending';
+    const ctx = PRR.block.ctx(), first = now.outdated[0];
+    return { set: now.name, other: now.other, statuses: list.map((r) => (pending ? statusOf(data, r) : null)), at: list.findIndex((r) => r.node_id === at),
+      outdated: now.outdated.length, outdatedHref: first && ctx ? '/' + ctx.owner + '/' + ctx.repo + '/pull/' + ctx.pr + '#discussion_r' + first.id : '' };
   }
 
   const drawnNow = (node) => !!node && node.getClientRects().length > 0;
   // the comment if it can be seen, else the nearest thread card around it that can: a folded or resolved thread
-  function shown(row, pages) {
-    const found = elementOf(row, pages);
+  function shown(row, comments = onPage()) {
+    const found = elementOf(row, comments);
     if (!found) return null;
     if (drawnNow(found.container)) return found;
     let card = found.container.closest(CARD);
@@ -184,10 +220,10 @@
   }
   const CARD = '[data-testid="review-thread"], review-thread-collapsible, .js-resolvable-timeline-thread-container';
   // the thread's heading for its first comment, the comment itself for a reply
-  function target(found, pages) {
+  function target(found, all = PRR.block.onPage()) {
     if (found.folded) return found.container;
     const card = found.container.closest(CARD);
-    const first = card && (pages || PRR.block.onPage()).find((p) => card.contains(p.container));
+    const first = card && all.find((p) => card.contains(p.container));
     return card && first && first.container === found.container ? card : found.container;
   }
   function land(node, mine) {
@@ -216,8 +252,8 @@
   }
   // Next takes the first comment from the top of the screen down, Previous the last one from its foot up
   function fromScreen(list, step) {
-    const pages = PRR.block.onPage();
-    const tops = list.map((r) => { const found = shown(r, pages); return found ? target(found, pages).getBoundingClientRect().top : null; });
+    const comments = onPage(), all = PRR.block.onPage();
+    const tops = list.map((r) => { const found = shown(r, comments); return found ? target(found, all).getBoundingClientRect().top : null; });
     if (step > 0) {
       const line = under(null);
       const i = tops.findIndex((t) => t != null && t >= line - 1);
@@ -230,19 +266,21 @@
   // where the first press goes: the first comment with no status, or on from what is on the screen
   function start(list, data, step) {
     const inView = strip && strip.host.getBoundingClientRect().bottom > under(null);
-    const pages = inView ? [] : PRR.block.onPage();
-    if (!inView && list.some((r) => shown(r, pages))) return fromScreen(list, step);
+    const comments = onPage();
+    if (!inView && list.some((r) => shown(r, comments))) return fromScreen(list, step);
     if (step < 0) return list.length - 1;
-    return Math.max(0, list.findIndex((r) => !statusOf(data, r)));
+    return drawnSet === 'pending' ? Math.max(0, list.findIndex((r) => !statusOf(data, r))) : 0;
   }
 
   const STATUS = { improve: 'Improve.', ready: 'Ready.', addressed: 'Addressed.' };
   async function move(step) {
     const mine = ++latest;
     const data = PRR.block.state().data;
-    await Promise.all(pendingRows(data).filter((r) => r.path).map((r) => hash(r.path)));
+    const now = view(data);
+    set = now.name;
+    await Promise.all(now.rows.filter((r) => r.path).map((r) => hash(r.path)));
     if (mine !== latest) return;
-    const list = ordered(data), n = list.length;
+    const list = ordered(now.rows), n = list.length;
     if (!n) return;
     const from = list.findIndex((r) => r.node_id === at);
     let i, wrapped = '';
@@ -269,17 +307,20 @@
     land(target(found), mine);
     const line = row.line ? ', line ' + row.line : '';
     placeSaid();
-    heard.say(wrapped + 'Comment ' + (i + 1) + ' of ' + list.length + '. ' + (row.path ? row.path + line + '. ' : '') + (STATUS[statusOf(data, row)] || 'No status.'));
+    const pending = drawnSet === 'pending';
+    heard.say(wrapped + (pending ? 'Comment ' : 'Unresolved comment ') + (i + 1) + ' of ' + list.length + '.' + (row.path ? ' ' + row.path + line + '.' : '') + (pending ? ' ' + (STATUS[statusOf(data, row)] || 'No status.') : ''));
   }
 
   function lost(row, list, i) {
     const ctx = PRR.block.ctx();
-    if (row.path && !row.outdated) {
+    const file = row.path && !row.outdated ? H.file(row.path) : null;
+    const hidden = !!file && !H.expander(file) && !H.loader(file) && H.linesDrawn(file);
+    if (row.path && !row.outdated && !hidden) {
       say('muted', 'GitHub has not loaded ' + row.path + ' yet.', { label: 'Try again', onSelect: () => go(list, i, ++latest, '') });
       return;
     }
     const hash = '#' + (row.thread ? 'discussion_r' : 'issuecomment-') + row.id;
-    say('muted', row.path ? 'This comment is on an older version of the code.' : 'This comment is on the Conversation tab.',
+    say('muted', hidden ? 'This comment is hidden on this page.' : row.path ? 'This comment is on an older version of the code.' : 'This comment is on the Conversation tab.',
       { label: 'See it on Conversation', onSelect: () => location.assign('/' + ctx.owner + '/' + ctx.repo + '/pull/' + ctx.pr + hash) });
   }
 
@@ -287,11 +328,27 @@
   async function here() {
     if (atIndex < 0) { move(1); return; }
     const mine = ++latest;
-    const list = ordered(PRR.block.state().data);
+    const list = ordered(view(PRR.block.state().data).rows);
     const i = list.findIndex((r) => r.node_id === at);
     if (i < 0) return;
     await go(list, i, mine, '');
     if (mine === latest) PRR.block.focusBack(at, 'status');
+  }
+
+  // to the other set, from where the reader is: nothing scrolls, and the next press starts from the screen
+  function swap() {
+    set = drawnSet === 'pending' ? 'unresolved' : 'pending';
+    PRR.block.redrawBar();
+    const now = view(PRR.block.state().data), n = now.rows.length;
+    placeSaid();
+    heard.say('Showing ' + n + ' ' + now.name + ' ' + (n === 1 ? 'comment' : 'comments') + '.');
+  }
+  function forget() {
+    at = '';
+    atIndex = -1;
+    landedY = null;
+    latest++;
+    said.replaceChildren();
   }
 
   const walkthrough = () => (PRR.walkthrough && PRR.walkthrough.offer ? PRR.walkthrough.offer() : null);
@@ -310,8 +367,10 @@
     const improve = PRR.ai && PRR.ai.flags().improve && pendingRows(data).length ? PRR.ai.marked() : null;
     const colleague = !!data.viewer && data.viewer !== data.author && data.state === 'open';
     const offers = PRR.reply ? PRR.reply.offers() : {};
+    // GitHub's own count, which holds without the helper; never on the Overview layout
+    const unsent = ctx.onConversation && PRR.seen && !(A.layout && A.layout.kind() === 'preview') ? PRR.seen.pending() : 0;
     const offered = walkthrough();
-    const want = JSON.stringify([aiPending, mineToAnswer, toAddress, reviewed, data.commands, improve, colleague, offers, offered]);
+    const want = JSON.stringify([aiPending, mineToAnswer, toAddress, reviewed, data.commands, improve, colleague, offers, offered, unsent]);
     if (bar && bar.host.isConnected && bar.host.parentNode === slot.parent && (signature === want || menuOpen())) return;
     if (bar) bar.host.remove();
     const copy = UI.copyPrompt.forAll({ waiting: mineToAnswer, address: toAddress }, { copy: (kind) => PRR.block.copy(ctx, kind, kind === 'address' ? PRR.block.toAddress : PRR.block.waiting) });
@@ -323,11 +382,15 @@
       { deleteAll: () => deleteAll(ctx), runReview: () => runReview(ctx), improve: improveAll, draftAll: () => PRR.reply.draftAll(), checkAll: () => PRR.reply.checkAll(), reviewNew, walkthrough: () => PRR.walkthrough.press() }) : null;
     // one more button beside Actions: the first that fits
     const open = data.state === 'open', own = data.viewer === data.author;
-    let next = null;
-    if (open && own && drafts && offers.pushedSinceComments) next = [UI.prActions.draftWords(drafts), () => PRR.reply.draftAll(), 'prr-draft-all'];
+    let next = null, finish = null;
+    if (unsent) {
+      const words = comments(unsent).replace(' ', ' pending ');
+      finish = el('a', { class: 'prr-button prr-finish-review', href: H.filesLink(ctx), 'aria-label': 'Finish your review, ' + words,
+        title: 'Only you can see your ' + words + ' until you submit.' }, 'Finish your review', el('span', { class: 'prr-count' }, String(unsent)));
+    } else if (open && own && drafts && offers.pushedSinceComments) next = [UI.prActions.draftWords(drafts), () => PRR.reply.draftAll(), 'prr-draft-all'];
     else if (colleague && improve) next = [UI.prActions.improveWords(improve), improveAll, 'prr-improve-all'];
     else if (colleague && offers.moved && checks) next = [UI.prActions.CHECK, () => PRR.reply.checkAll(), 'prr-check-all'];
-    let all = null;
+    let all = finish;
     if (next) {
       all = el('button', { type: 'button', class: 'prr-button ' + next[2] }, next[0]);
       all.addEventListener('click', next[1]);
@@ -370,27 +433,25 @@
     if (nav) nav.made.update(now);
   }
 
-  function drawStrip(ctx, data) {
+  function drawStrip(ctx, now) {
     const place = ctx.onFiles ? H.stripPlace() : null;
-    const now = progress(data);
-    if (!place || !now.statuses.length) { if (strip) strip.host.remove(); strip = null; return; }
+    if (!place || (!now.statuses.length && !now.outdated)) { if (strip) strip.host.remove(); strip = null; return; }
     if (strip && strip.host.isConnected) { strip.made.update(now); return; }
     if (strip) strip.host.remove();
-    const made = UI.progressStrip.build(now, { move });
+    const made = UI.progressStrip.build(now, { move, swap });
     strip = { made, host: UI.shadow('div', 'prr-strip-host', made.root).host };
     place.parent.insertBefore(strip.host, place.before);
   }
 
   // the row is laid over the page under GitHub's sticky bar, so nothing moves when it comes and goes
-  function drawNav(ctx, data) {
+  function drawNav(ctx, now) {
     const sticky = H.stickyBar();
-    const now = progress(data);
-    if (!strip || !sticky) {
+    if (!strip || !sticky || !now.statuses.length) {
       if (nav) nav.host.remove();
       nav = null;
     } else {
       if (!nav) {
-        const made = UI.progressStrip.build(Object.assign({ compact: true }, now), { move, here });
+        const made = UI.progressStrip.build(Object.assign({ compact: true }, now), { move, here, swap });
         nav = { made, host: UI.shadow('div', 'prr-nav-host', made.root).host };
         nav.host.setAttribute('data-prr-off', '');
         ['mouseleave', 'focusout'].forEach((type) => nav.host.addEventListener(type, () => setTimeout(show)));
@@ -416,7 +477,11 @@
       away = !last.isIntersecting && last.boundingClientRect.top < height + 1;
       const held = away && strip && strip.host.matches(':focus-within') ? strip.made.root.getRootNode().activeElement : null;
       show();
-      if (held && nav) nav.made.root.querySelector(held.textContent === 'Previous comment' ? '.prr-nav-previous' : '.prr-nav-next').focus({ preventScroll: true });
+      if (held && nav) {
+        const swapper = held.classList.contains('prr-strip-swap') && nav.made.root.querySelector('.prr-strip-swap');
+        const same = swapper && swapper.getClientRects().length ? swapper : nav.made.root.querySelector(held.classList.contains('prr-strip-previous') ? '.prr-nav-previous' : '.prr-nav-next');
+        same.focus({ preventScroll: true });
+      }
     }, { rootMargin: '-' + height + 'px 0px 0px 0px' });
     seen.observe(key);
     watched = { strip: key, bar: sticky, seen };
@@ -488,11 +553,19 @@
   P.problem = '';
   P.draw = function (ctx, data) {
     if (!ctx || !data || PRR.isOff()) return;
+    // the choice of set lasts as long as this pull request's Files changed
+    const key = ctx.owner + '/' + ctx.repo + '#' + ctx.pr;
+    if (!ctx.onFiles || key !== setFor) set = '';
+    setFor = key;
     drawBar(ctx, data);
-    drawStrip(ctx, data);
-    drawNav(ctx, data);
+    const rows = view(data);
+    if (drawnSet && rows.name !== drawnSet) forget();
+    drawnSet = rows.name;
+    const now = progress(data);
+    drawStrip(ctx, now);
+    drawNav(ctx, now);
     resized();
-    const unknown = ctx.onFiles ? pendingRows(data).filter((r) => r.path && !hashes.has(r.path)) : [];
+    const unknown = ctx.onFiles ? rows.rows.filter((r) => r.path && !hashes.has(r.path)) : [];
     if (unknown.length) Promise.all(unknown.map((r) => hash(r.path))).then(() => PRR.block.redrawBar());
   };
   P.remove = function () {
@@ -501,10 +574,8 @@
     said.replaceChildren();
     actionsButton = null;
     bar = strip = nav = null;
-    at = '';
-    atIndex = -1;
-    landedY = null;
-    latest++;
+    set = drawnSet = '';
+    forget();
     watch();
     lower(0);
     if (sized) sized.seen.disconnect();
