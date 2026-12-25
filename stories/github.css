@@ -60,3 +60,25 @@ body { margin: 0; background: var(--bgColor-default); }
 .gh-body code { padding: .2em .4em; border-radius: 6px; background: var(--bgColor-neutral-muted, #818b981f); font: 85% ui-monospace, SFMono-Regular, Menlo, monospace; }
 .gh-sticky { position: sticky; top: 0; z-index: 3; background: var(--bgColor-default); }
 .gh-tall { min-height: 140vh; }
+
+/* GitHub's own controls, which the extension does not draw: one placeholder look, so nothing here is taken for ours.
+   The doubled class outranks the sizes variants.js adds after this file. */
+html body :is(.gh-btn.gh-btn, .gh-reaction, .gh-kebab, .gh-dots > summary, .gh-menu .dropdown-item:not([class*="prr"]), input.gh-input, .ajax-pagination-btn, .disclosureHeader__story,
+  .gh-tabs a, nav[class*="UnderlineNav"] a, .gh-repo > *, .gh-state, .TimelineItem .flex-shrink-0 > a:not([class*="prr"])) {
+  box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-height: 28px; border: 1px dashed #8b949e; border-radius: 6px;
+  background: none; color: var(--fgColor-muted); font: 500 12px/18px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; text-decoration: none; white-space: nowrap; pointer-events: none;
+}
+html body :is(.gh-tabs a, nav[class*="UnderlineNav"] a, .gh-repo > *, .gh-state, .ajax-pagination-btn, .disclosureHeader__story, .TimelineItem .flex-shrink-0 > a:not([class*="prr"])) { padding: 0 8px; }
+.gh-btn { height: 32px; padding: 0 12px; }
+.gh-btn-small { height: 28px; padding: 0 8px; }
+nav[class*="UnderlineNav"] { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 16px 8px; }
+/* nothing of the stand-in page touches its neighbour */
+.gh-menu:not([hidden]) { display: flex; flex-direction: column; gap: 4px; }
+.TimelineItem .flex-shrink-0 { margin-top: 8px; }
+.gh-files .file-header { padding: 8px 12px; }
+/* a comment's header: the name, the time and the pill never touch */
+.gh-head h3 { column-gap: 8px; }
+.gh-head h3 > * { margin: 0; }
+body:has(.gh-btn, .gh-reaction, .gh-kebab, .gh-dots, .gh-tabs, .ajax-pagination-btn, nav[class*="UnderlineNav"])::after {
+  content: "Dashed = GitHub\2019s"; display: block; padding: 8px 16px; color: var(--fgColor-muted); font: 12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; text-align: right;
+}

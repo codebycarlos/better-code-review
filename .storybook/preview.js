@@ -47,7 +47,7 @@ export default {
   }],
   parameters: {
     layout: 'fullscreen',
-    options: { storySort: { order: ['To approve', '5a', '5b'] } },
+    options: { storySort: { order: ['New features', 'To approve', '5a', '5b'] } },
     viewport: { options: {
       wide: { name: '1280 wide', styles: { width: '1280px', height: '800px' } },
       narrow: { name: '400 wide', styles: { width: '400px', height: '800px' } }
