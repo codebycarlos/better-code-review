@@ -4,6 +4,7 @@ Nothing here can bill or reach GitHub: the answer command is a stand-in script, 
 import base64
 import json
 import os
+import signal
 import stat
 import sys
 import time
@@ -100,6 +101,16 @@ class TestJobs(Base):
             self.assertEqual(self.ask(job)["job_state"], "cancelled")
         time.sleep(0.2)
         self.assertFalse(runner.living(child))
+
+    def test_a_job_that_is_being_cancelled_is_not_joined(self):
+        job = ai_jobs.ai_start(self.msg("SLEEP"))["job"]
+        self.until(job, ("running",))
+        pid = ai_jobs.read_json(ai_jobs.job_path(job))["pid"]
+        os.kill(pid, signal.SIGSTOP)          # held, so the cancel is still under way
+        self.addCleanup(os.kill, pid, signal.SIGCONT)
+        Path(ai_jobs.job_path(job)[:-5] + ".cancel").touch()
+        second = ai_jobs.ai_start(self.msg("SLEEP"))
+        self.assertEqual((second["reused"], second["job"] != job), (False, True))
 
     def test_the_time_limit(self):
         os.environ["REVIEW_EXT_ANSWER_LIMIT_SECONDS"] = "0.5"

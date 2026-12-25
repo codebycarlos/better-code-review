@@ -385,6 +385,8 @@ class TestErrors(HostCase):
         self.assertEqual(self.ask("get_review", review_id=REVIEW, offset=-1)["state"], "bad-message")
         self.assertEqual(self.ask("get_review", review_id=REVIEW, offset="x")["state"], "bad-message")
         self.assertEqual(self.ask("rm_rf")["state"], "bad-op")
+        for op in (["hello"], {"a": 1}, None, 5):
+            self.assertEqual(self.ask(op)["state"], "bad-op", op)
         self.assertEqual(self.talk(raw=frame(b"not json"))[0][0]["state"], "bad-message")
         self.assertEqual(self.talk(raw=frame({"v": 3, "op": "hello"}))[0][0]["state"], "protocol")
 

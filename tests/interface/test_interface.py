@@ -32,6 +32,11 @@ class Document(unittest.TestCase):
     def test_the_code_is_the_example_provider(self):
         self.assertEqual(TEXT.split("```python\n")[1].split("```")[0], (EXAMPLE / "provider.py").read_text(encoding="utf-8"))
 
+    def test_the_example_answers_a_request_it_cannot_read(self):
+        for raw in (b"", b"\x05\x00\x00\x00{nope", b"\x02\x00\x00\x00[]"):
+            out = subprocess.run([sys.executable, str(EXAMPLE / "provider.py")], input=raw, capture_output=True, timeout=30).stdout
+            self.assertEqual("failed", json.loads(out[4:])["error"]["code"], raw)
+
     def test_every_json_block_is_a_marked_example(self):
         self.assertEqual(TEXT.count("```json"), len(BLOCKS))
         self.assertEqual(len(BLOCKS), 13)
