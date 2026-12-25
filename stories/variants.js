@@ -9,7 +9,11 @@ html[data-color-mode="dark"] { --bgColor-default: #0d1117; --bgColor-muted: #151
 .gh-btn-small { height: 28px; padding: 0 8px; font-size: 12px; }
 .gh-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; position: sticky; top: 0; padding: 8px 16px; background: var(--bgColor-default, Canvas); z-index: 1; }
 .gh-bar > .gh-grow { margin-right: auto; }
-.gh-bar .diffbar-item { display: flex; }
+/* GitHub floats what stands in the classic review tools */
+.pr-review-tools { flex: none; }
+.pr-review-tools .diffbar-item { float: left; }
+.pr-review-tools .diffbar-item + .diffbar-item { margin-left: 0; }
+.pr-review-tools .diffbar-item:first-child { margin-right: 8px; }
 .gh-head-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 16px; }
 .gh-head-row h1 { margin: 0; font-size: 24px; }
 .gh-header-actions, .gh-actions { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -23,8 +27,8 @@ const title = '<h1>A made-up change #42</h1>';
 export const VARIANTS = {
   'classic Files changed': {
     suffix: '/files',
-    body: '<div class="pr-toolbar gh-bar"><span class="gh-grow">Changes from all commits</span><div class="diffbar-item">' + gh('Ask Copilot') +
-      '</div><div class="diffbar-item js-reviews-container">' + gh('Review changes', 'js-reviews-toggle') + '</div></div>' + file,
+    body: '<div class="pr-toolbar gh-bar"><span class="gh-grow">Changes from all commits</span><div class="pr-review-tools"><div class="diffbar-item">' + gh('Ask Copilot') +
+      '</div><div class="diffbar-item js-reviews-container">' + gh('Review changes', 'js-reviews-toggle') + '</div></div></div>' + file,
     theirs: ['.diffbar-item > .gh-btn >> nth=0', '.js-reviews-toggle'], last: '.js-reviews-toggle'
   },
   'new Files changed': {

@@ -59,6 +59,8 @@ for (const name of ['classic Files changed', 'new Files changed', 'Conversation'
         try {
           const ours = page.locator('.prr-page-actions button:visible');
           const count = await ours.count();
+          // on a narrow Files changed bar our buttons leave rather than make GitHub's bar taller
+          if (!count && width === 400 && /Files changed/.test(name) && await page.evaluate(() => document.querySelector('.prr-page-actions').style.display === 'none')) continue;
           assert.ok(count > 0, 'our buttons are drawn');
           const height = (await page.locator(spec.theirs[0]).boundingBox()).height;
           const parts = {};

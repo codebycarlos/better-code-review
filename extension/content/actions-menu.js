@@ -349,6 +349,8 @@
         .filter((node) => node.classList.contains('prr-button')).forEach((node) => node.classList.add('prr-button-small'));
     }
     if (!slot.before) return;
+    // classic GitHub floats its review tools: unfloated, ours would be laid out after Review changes
+    if (getComputedStyle(slot.before).float === 'left') host.style.float = 'left';
     // from the styles, not from where the boxes are: ours may not have its width yet
     const px = (node, name) => parseFloat(getComputedStyle(node)[name]) || 0;
     const space = px(host.parentNode, 'columnGap') + px(host, 'marginRight') + px(slot.before, 'marginLeft') + (near === slot.before ? 0 : px(slot.before, 'paddingLeft'));
