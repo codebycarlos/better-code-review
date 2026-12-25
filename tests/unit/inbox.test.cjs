@@ -19,7 +19,8 @@ function load(login = 'ada') {
   return { inbox: context.PRR_INBOX, local, session };
 }
 
-const raw = (number, category, more) => ({ number, category, title: 'Change ' + number, repoNameWithOwner: 'acme/widgets', author: { login: 'sam' }, ...more });
+const raw = (number, category, more) => ({ number, category, title: 'Change ' + number, repoNameWithOwner: 'acme/widgets', author: { displayLogin: 'sam' }, ...more });
+const listed = (results, error = null) => json(200, { payload: { pullsInboxSurfaceContentRoute: { results, error } } });
 const CATEGORY = { 'review-requested': 'REVIEW_REQUESTED', 'needs-action': 'MERGE_CONFLICTS', 'ready-to-merge': 'READY_TO_MERGE' };
 const json = (status, body) => ({ status, text: async () => (typeof body === 'string' ? body : JSON.stringify(body)) });
 // `answers` by filter; a filter with none answers an empty list
@@ -29,7 +30,7 @@ function github(answers = {}) {
     asked.push({ url, options });
     const made = answers[new URL(url).searchParams.get('filter')];
     if (made === 'offline') throw new TypeError('Failed to fetch');
-    return made || json(200, []);
+    return made || listed([]);
   };
   return { asked, fetcher };
 }
@@ -48,8 +49,8 @@ test('three requests with the sign-in and the header GitHub needs', async () => 
 
 test('a row is cut down to text, and a pull request in two sections is listed once', async () => {
   const { inbox } = load();
-  const gh = github({ 'review-requested': json(200, [raw(51, 'REVIEW_REQUESTED', { title: '<img src=x>', titleHtml: '<b>no</b>' })]),
-    'needs-action': json(200, { pullRequests: [raw(51, 'MERGE_CONFLICTS'), raw(39, 'OUTDATED_BRANCH', { author: 'alex' })] }) });
+  const gh = github({ 'review-requested': listed([raw(51, 'REVIEW_REQUESTED', { title: '<img src=x>', titleHtml: '<b>no</b>' })]),
+    'needs-action': listed([raw(51, 'MERGE_CONFLICTS'), raw(39, 'OUTDATED_BRANCH', { author: { displayLogin: 'alex' } })]) });
   const result = await inbox.read({ fetcher: gh.fetcher });
   assert.deepEqual(numbers(result), [[51], [39], []]);
   assert.deepEqual(plain(result.sections[0].rows[0]), { owner: 'acme', repo: 'widgets', pr: 51, title: '<img src=x>', author: 'sam', reason: '' });
@@ -58,24 +59,30 @@ test('a row is cut down to text, and a pull request in two sections is listed on
 
 test('an unknown filter answers unrelated rows with no category: the section is unreadable', async () => {
   const { inbox } = load();
-  const gh = github({ 'needs-action': json(200, [raw(1, 'MERGE_CONFLICTS'), raw(2, undefined)]) });
+  const gh = github({ 'needs-action': listed([raw(1, 'MERGE_CONFLICTS'), raw(2, undefined)]) });
   const result = await inbox.read({ fetcher: gh.fetcher });
   assert.equal(result.state, 'ok');
   assert.deepEqual(plain(result.sections[1]), { key: 'needs-action', rows: [], failed: true });
 });
 
+test('a category with no words of its own is still a row', async () => {
+  const { inbox } = load();
+  const got = await inbox.readSection(inbox.SECTIONS[2], github({ 'ready-to-merge': listed([raw(1, 'SOMETHING_NEW')]) }).fetcher);
+  assert.deepEqual(plain([got.state, got.rows[0].reason]), ['ok', '']);
+});
+
 test('a row that could build a wrong link is refused', async () => {
   const { inbox } = load();
   const section = inbox.SECTIONS[0];
-  for (const bad of [{ repoNameWithOwner: 'acme' }, { repoNameWithOwner: 'acme/widgets/x' }, { repoNameWithOwner: 'acme/..' }, { number: '5' }, { number: 0 }, { title: null }, { category: 'toString' }]) {
-    const got = await inbox.readSection(section, github({ 'review-requested': json(200, [raw(1, 'REVIEW_REQUESTED', bad)]) }).fetcher);
+  for (const bad of [{ repoNameWithOwner: 'acme' }, { repoNameWithOwner: 'acme/widgets/x' }, { repoNameWithOwner: 'acme/..' }, { number: '5' }, { number: 0 }, { title: null }, { category: 'toString' }, { category: null }]) {
+    const got = await inbox.readSection(section, github({ 'review-requested': listed([raw(1, 'REVIEW_REQUESTED', bad)]) }).fetcher);
     assert.equal(got.state, 'changed', JSON.stringify(bad));
   }
 });
 
 test('each refusal has its own meaning', async () => {
   const cases = [['signed-out', json(404, { error: 'Couldn’t authenticate you' })], ['changed', json(404, { error: 'Not Found' })], ['changed', json(404, '<html>')],
-    ['changed', json(200, '<html>')], ['changed', json(200, { rows: [] })], ['offline', json(502, '')], ['offline', 'offline'], ['refused', json(429, '')], ['refused', json(403, '')]];
+    ['changed', json(200, '<html>')], ['changed', json(200, { rows: [] })], ['changed', json(200, [])], ['changed', listed([], 'timeout')], ['offline', json(502, '')], ['offline', 'offline'], ['refused', json(429, '')], ['refused', json(403, '')]];
   const { inbox } = load();
   for (const [state, reply] of cases) {
     assert.equal((await inbox.readSection(inbox.SECTIONS[0], github({ 'review-requested': reply }).fetcher)).state, state);
@@ -84,7 +91,7 @@ test('each refusal has its own meaning', async () => {
 
 test('offline keeps the last list, a changed page and a sign-out do not', async () => {
   const { inbox } = load();
-  await inbox.read({ fetcher: github({ 'review-requested': json(200, [raw(51, 'REVIEW_REQUESTED')]) }).fetcher });
+  await inbox.read({ fetcher: github({ 'review-requested': listed([raw(51, 'REVIEW_REQUESTED')]) }).fetcher });
   const offline = await inbox.read({ force: true, fetcher: github(all(() => 'offline')).fetcher });
   assert.equal(offline.state, 'offline');
   assert.deepEqual(numbers(offline), [[51], [], []]);
@@ -122,7 +129,7 @@ test('after a 429 it waits 10 minutes before reading by itself', async () => {
 
 test('another account never sees the last list, even when GitHub cannot be read', async () => {
   const { inbox, local } = load();
-  await inbox.read({ fetcher: github({ 'review-requested': json(200, [raw(51, 'REVIEW_REQUESTED')]) }).fetcher });
+  await inbox.read({ fetcher: github({ 'review-requested': listed([raw(51, 'REVIEW_REQUESTED')]) }).fetcher });
   local['prr.login'] = 'linus';
   const result = await inbox.read({ fetcher: github(all(() => 'offline')).fetcher });
   assert.deepEqual([result.state, result.sections], ['offline', null]);

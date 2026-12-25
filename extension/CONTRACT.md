@@ -74,7 +74,7 @@ Sent with `chrome.runtime.sendMessage`. The service worker ignores any sender th
 | `offline` | The last list, or `null` |
 | `signed-out`, `changed` | `null` |
 
-A row is `{owner, repo, pr, title, author, reason}`. The result is kept in `chrome.storage.session` under `prr.inbox`. It is read again when it is over 2 minutes old or on `force`, and not by itself for 10 minutes after a 403 or 429. A change of `prr.login` deletes it.
+A row is `{owner, repo, pr, title, author, reason}`, read from `payload.pullsInboxSurfaceContentRoute.results`. A row needs a `category`; `reason` is empty for one without words of its own. The result is kept in `chrome.storage.session` under `prr.inbox`. It is read again when it is over 2 minutes old or on `force`, and not by itself for 10 minutes after a 403 or 429. A change of `prr.login` deletes it.
 
 `review.load` works in this order:
 

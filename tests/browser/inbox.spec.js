@@ -12,8 +12,8 @@ const SHOTS = String(process.env.PRR_SHOTS ?? '');
 const AXE = String(process.env.PRR_AXE ?? '');
 const PANEL = 'chrome-extension://' + H.extensionId() + '/panel/panel.html';
 
-const raw = (number, title, category, author = 'sam') => ({ number, title, category, repoNameWithOwner: 'acme/widgets', author: { login: author } });
-const ok = (rows) => ({ status: 200, body: JSON.stringify(rows) });
+const raw = (number, title, category, author = 'sam') => ({ number, title, category, repoNameWithOwner: 'acme/widgets', author: { displayLogin: author } });
+const ok = (results) => ({ status: 200, body: JSON.stringify({ payload: { pullsInboxSurfaceContentRoute: { results, error: null } } }) });
 const LISTED = {
   'review-requested': ok([raw(51, 'Add a discount for large orders', 'REVIEW_REQUESTED'), raw(48, 'Show prices with two decimals', 'REVIEW_REQUESTED', 'alex')]),
   'needs-action': ok([raw(39, 'Round the delivery cost', 'MERGE_CONFLICTS')]),

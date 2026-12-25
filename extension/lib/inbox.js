@@ -13,39 +13,35 @@
   const PAGE = 'https://github.com/pulls/inbox';
   const address = (filter) => PAGE + '/queries?filter=' + filter + '&max_pr_age=1m';
 
-  // `reasons` holds the categories a row of the section may carry, with the words the panel shows. An unknown filter answers
-  // with unrelated pull requests, so a row without one of these drops its whole section.
-  // Seen on GitHub: MERGE_CONFLICTS and OUTDATED_BRANCH. The other names are guesses until a signed-in reading shows them.
+  // `reasons` holds the words the panel shows for a row's category. An unknown filter answers with unrelated pull requests
+  // that have no category, so a row without one drops its whole section. A category with no words here shows none.
+  // Seen on GitHub: MERGE_CONFLICTS and OUTDATED_BRANCH. FAILING_CHECKS and CHANGES_REQUESTED are guesses.
   const SECTIONS = [
-    { key: 'review-requested', name: 'Needs your review', reasons: { REVIEW_REQUESTED: '' } },
+    { key: 'review-requested', name: 'Needs your review', reasons: {} },
     { key: 'needs-action', name: 'Needs action', reasons: { MERGE_CONFLICTS: 'Merge conflicts', OUTDATED_BRANCH: 'Branch is out of date',
       FAILING_CHECKS: 'Checks are failing', CHANGES_REQUESTED: 'Changes requested' } },
-    { key: 'ready-to-merge', name: 'Ready to merge', reasons: { READY_TO_MERGE: '' } }
+    { key: 'ready-to-merge', name: 'Ready to merge', reasons: {} }
   ];
+  const CATEGORY = /^[A-Z]+(_[A-Z]+)*$/;
 
   const OWNER = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,99}$/;
   const REPO = /^(?!\.\.?$)[A-Za-z0-9_.-]{1,100}$/;
   const keyOf = (row) => (row.owner + '/' + row.repo + '#' + row.pr).toLowerCase();
 
-  // The list of rows, wherever the answer keeps it, or null
+  // The list of rows, or null
   function rowsIn(body) {
-    if (Array.isArray(body)) return body;
-    for (const holder of [body, body && body.payload]) {
-      for (const name of ['pullRequests', 'results', 'items']) {
-        if (holder && Array.isArray(holder[name])) return holder[name];
-      }
-    }
-    return null;
+    const route = body && body.payload && body.payload.pullsInboxSurfaceContentRoute;
+    return route && !route.error && Array.isArray(route.results) ? route.results : null;
   }
 
   // One row checked and cut down to what the panel draws, or null. `titleHtml` is never read.
   function rowOf(raw, section) {
-    if (!raw || typeof raw !== 'object' || !Object.prototype.hasOwnProperty.call(section.reasons, raw.category)) return null;
+    if (!raw || typeof raw !== 'object' || typeof raw.category !== 'string' || !CATEGORY.test(raw.category)) return null;
     const [owner, repo, more] = String(raw.repoNameWithOwner).split('/');
     if (more !== undefined || !OWNER.test(owner) || !REPO.test(repo || '')) return null;
     if (!Number.isInteger(raw.number) || raw.number < 1 || raw.number > 999999999 || typeof raw.title !== 'string') return null;
-    const author = raw.author && typeof raw.author === 'object' ? raw.author.login : raw.author;
-    return { owner, repo, pr: raw.number, title: raw.title.slice(0, 300), author: typeof author === 'string' ? author.slice(0, 60) : '', reason: section.reasons[raw.category] };
+    const author = raw.author && raw.author.displayLogin;
+    return { owner, repo, pr: raw.number, title: raw.title.slice(0, 300), author: typeof author === 'string' ? author.slice(0, 60) : '', reason: Object.prototype.hasOwnProperty.call(section.reasons, raw.category) ? section.reasons[raw.category] : '' };
   }
 
   // {state: 'ok', rows} or {state: 'signed-out' | 'refused' | 'offline' | 'changed'}
