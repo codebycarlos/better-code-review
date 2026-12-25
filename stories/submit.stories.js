@@ -1,6 +1,6 @@
 import { screen, el, button } from './page.js';
 
-export default { title: '5a/5 Submit review' };
+export default { title: '5a/5 Submit review', parameters: { ui: ['submit-check'] } };
 const UI = self.PRRUI;
 
 // GitHub's box is a stand-in; the help and the Improve line are the extension's own

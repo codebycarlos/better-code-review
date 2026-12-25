@@ -1,6 +1,6 @@
 import { screen, comment, file, handlers } from './page.js';
 
-export default { title: '5a/3 Private note' };
+export default { title: '5a/3 Private note', parameters: { ui: ['private-note', 'textbox'] } };
 const UI = self.PRRUI;
 
 const at = (data, on = {}) => () => {

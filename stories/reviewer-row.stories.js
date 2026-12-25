@@ -1,6 +1,6 @@
 // The AI review row in every state, drawn by its own files from answers a helper could give.
 import { seen } from './seen.js';
-export default { title: 'Reviewers row' };
+export default { title: 'Reviewers row', parameters: { ui: ['reviewer-row'] } };
 
 const load = async () => {
   self.chrome = self.chrome || {};

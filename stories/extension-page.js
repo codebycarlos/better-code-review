@@ -1,16 +1,22 @@
 // One of the extension's own pages, loaded from its own files in a frame, with a made-up chrome in front of it.
-function chromeStub(helper, version, stored) {
+function chromeStub(helper, version, stored, host) {
   const answer = (message) => {
     if (helper === 'missing') return undefined;
     const v = helper === 'old' ? version - 1 : version;
     if (message.op === 'hello') return { v, ok: true, host_version: '2.0', commands: helper === 'no-reviewer' ? 'missing' : 'ok', tools: {} };
     if (message.op === 'github_signed_in') return { v, ok: true, signed_in: helper !== 'signed-out' };
-    return { v, ok: true, repos: [], running: 0, answer_command: 'ok' };
+    return { v, ok: true, repos: [], running: 0, answer_command: 'ok', ...host };
+  };
+  // storage answers a callback or a promise, as Chrome's does
+  const give = (value, done) => { if (done) done(value); return Promise.resolve(value); };
+  const read = (keys) => {
+    if (keys == null) return { ...stored };
+    return Object.fromEntries([].concat(keys).filter((key) => key in stored).map((key) => [key, stored[key]]));
   };
   window.chrome = {
     runtime: {
       getManifest: () => ({ version: '0' }),
-      sendNativeMessage: (host, message, done) => setTimeout(() => {
+      sendNativeMessage: (name, message, done) => setTimeout(() => {
         window.chrome.runtime.lastError = helper === 'missing' ? { message: 'Specified native messaging host not found.' } : undefined;
         done(answer(message));
         window.chrome.runtime.lastError = undefined;
@@ -19,24 +25,37 @@ function chromeStub(helper, version, stored) {
     },
     storage: {
       local: {
-        get: (key, done) => done({ ...stored }),
-        set: (changes, done) => { Object.assign(stored, changes); if (done) done(); return Promise.resolve(); }
+        get: (keys, done) => give(read(keys), done),
+        set: (changes, done) => { Object.assign(stored, changes); return give(undefined, done); },
+        remove: (keys, done) => { [].concat(keys).forEach((key) => delete stored[key]); return give(undefined, done); }
       },
       onChanged: { addListener: () => {} }
     },
     tabs: { query: () => {} }
   };
+  // an export says it worked without saving a file on this computer
+  const click = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function () { if (!this.download) click.call(this); };
 }
 
-export function extensionPage(path, { width, height, theme, helper = 'ok', stored = {} }) {
+export function extensionPage(path, { width, height, theme, helper = 'ok', stored = {}, host = {} }) {
   const frame = document.createElement('iframe');
   frame.title = path;
   frame.style.cssText = 'display:block;border:0;width:' + width + ';height:' + height + 'px;color-scheme:' + theme;
   const folder = '/ext/' + path.slice(0, path.lastIndexOf('/') + 1);
   fetch('/ext/' + path).then((reply) => reply.text()).then((html) => {
-    const args = [helper, self.PRR_CONTRACT.version, stored].map((value) => JSON.stringify(value)).join(',');
+    const args = [helper, self.PRR_CONTRACT.version, stored, host].map((value) => JSON.stringify(value)).join(',');
     const stub = '<base href="' + folder + '"><script>(' + chromeStub + ')(' + args + ')</' + 'script>';
-    frame.srcdoc = html.replace('<head>', '<head>' + stub);
+    // the page's own files are named in full: Chrome looks ahead for them before it reads <base>
+    const placed = html.replace(/ (src|href)="(?![a-z]+:|\/|#)/g, ' $1="' + folder);
+    frame.srcdoc = placed.replace('<head>', '<head>' + stub);
   });
   return frame;
 }
+
+// A play function: waits until the page in the frame has started, then acts on it.
+export const inPage = (act) => async ({ canvasElement }) => {
+  const frame = canvasElement.querySelector('iframe');
+  while (!(frame.contentDocument && frame.contentDocument.documentElement.dataset.ready)) await new Promise((next) => setTimeout(next, 50));
+  await act(frame.contentDocument, frame.contentWindow);
+};

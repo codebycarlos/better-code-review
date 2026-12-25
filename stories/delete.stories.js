@@ -1,6 +1,6 @@
 import { screen, comment, file } from './page.js';
 
-export default { title: '5a/6 Delete all AI comments' };
+export default { title: '5a/6 Delete all AI comments', parameters: { ui: ['confirm'] } };
 const UI = self.PRRUI;
 
 const ask = (title, lines, confirmLabel) => ({

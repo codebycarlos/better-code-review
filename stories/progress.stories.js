@@ -1,6 +1,6 @@
 import { screen, comment, file, top, el, seen } from './page.js';
 
-export default { title: '5a/4 Progress strip' };
+export default { title: '5a/4 Progress strip', parameters: { ui: ['progress-strip'] } };
 
 const list = (ready, improve, none) => [].concat(Array(ready).fill('ready'), Array(improve).fill('improve'), Array(none).fill(null));
 const at = (statuses, tall) => () => screen('progress', top({ sticky: true, own: false, more: statuses.slice(1) }),

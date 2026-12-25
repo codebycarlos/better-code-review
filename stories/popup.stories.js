@@ -8,9 +8,9 @@ const popup = (options) => ({
   render: (args, { globals }) => extensionPage('popup/popup.html', { width: '300px', height: 260, theme: globals.theme, ...options })
 });
 
-export const On = popup();
+export const On = { ...popup(), parameters: { sections: ['pop-row', 'status', 'actions', 'pop-feedback'] } };
 export const Off = popup({ stored: { 'prr.enabled': false } });
-export const NoHelper = popup({ helper: 'missing' });
+export const NoHelper = { ...popup({ helper: 'missing' }), parameters: { sections: ['problem'] } };
 export const DifferentVersion = popup({ helper: 'old' });
 export const NoReviewer = popup({ helper: 'no-reviewer' });
 export const SignedOut = popup({ helper: 'signed-out' });

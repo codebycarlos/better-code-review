@@ -1,6 +1,6 @@
 import { screen } from './page.js';
 
-export default { title: '8b/11 Checks tab' };
+export default { title: '8b/11 Checks tab', parameters: { ui: ['checks-list'] } };
 const UI = self.PRRUI;
 const VARS = '.prr-checks-story{--c-fg:var(--fgColor-default,#1f2328);--c-muted:var(--fgColor-muted,#59636e);--c-line:var(--borderColor-default,#d1d9e0);color:var(--c-fg);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;overflow-wrap:anywhere}'
   + '[data-color-mode=dark] .prr-checks-story{--c-fg:#f0f6fc;--c-muted:#9198a1;--c-line:#3d444d}.prr-checks-story h1,.prr-checks-story h2{font-size:16px;margin:0}';

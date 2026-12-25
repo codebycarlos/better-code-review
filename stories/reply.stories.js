@@ -1,7 +1,7 @@
 import '../extension/ui/reply-panel.js';
 import { screen, comment, file, el, handlers, press, top, seen } from './page.js';
 
-export default { title: '6 and 7/Replies and coming back' };
+export default { title: '6 and 7/Replies and coming back', parameters: { ui: ['reply-panel'] } };
 
 const UI = self.PRRUI;
 const on = Object.fromEntries(['text', 'again', 'cancel', 'dismiss', 'send'].map((n) => [n, () => {}]));

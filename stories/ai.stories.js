@@ -1,7 +1,7 @@
 import '../extension/ui/ai-panel.js';
 import { screen, comment, file, el, handlers, press, top, seen } from './page.js';
 
-export default { title: '5b/1 Improve and Ask AI' };
+export default { title: '5b/1 Improve and Ask AI', parameters: { ui: ['ai-panel', 'textbox'] } };
 
 const UI = self.PRRUI;
 const SUGGESTION = '`find` can return nothing when the item has left the cart. Could you check for that before reading its price?';

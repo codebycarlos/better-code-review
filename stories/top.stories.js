@@ -1,6 +1,6 @@
 import { screen, comment, file, top, press, seen } from './page.js';
 
-export default { title: '5a/2 Top of the pull request' };
+export default { title: '5a/2 Top of the pull request', parameters: { ui: ['pr-actions', 'menu'] } };
 
 const many = (n, kind) => Array(n).fill(kind);
 // the sample comment is someone's turn only while something waits on an open pull request

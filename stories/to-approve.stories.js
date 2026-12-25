@@ -16,7 +16,7 @@ const ROWS = [
   ["5a-1-comment-blocks--status-ready", "Status: Ready", "Is a green dot a clear mark for Ready?"],
   ["5a-1-comment-blocks--set-status-menu-with-clear", "Clear status", "Is Clear status in the right place?"],
   ["5a-1-comment-blocks--three-dots", "Three dots", "Are the private items clearly separate from GitHub's?"],
-  ["5a-1-comment-blocks--comment-on-no-file", "Comment with no file", "Is it right to hide Open in Zed here?"],
+  ["5a-1-comment-blocks--comment-on-no-file", "Comment with no file", "Is it right to hide Open in editor here?"],
   ["5a-1-comment-blocks--waiting-on-your-pull-request", "Waiting on your pull request", "Are Draft reply with AI and Copy prompt enough under the comment?"],
   ["5a-1-comment-blocks--waiting-on-your-pull-request-copy-prompt", "Copy prompt on your pull request", "Is Address this comment the right first choice?"],
   ["5a-1-comment-blocks--waiting-on-colleagues-pull-request", "Waiting on a colleague's pull request", "Are Draft reply with AI and Copy prompt the right buttons?"],
