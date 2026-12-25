@@ -201,6 +201,7 @@ ${MD}
 :host(.prr-block.prr-beside) { pointer-events: none; }
 :host(.prr-block.prr-beside) > * { pointer-events: auto; }
 :host(.prr-page-actions), .prr-page-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+:host(.prr-page-actions) > div:empty, .prr-page-actions > div:empty { display: none; }
 .prr-page-said:empty { display: none; }
 `;
   UI.shadow = function (tag, className, ...children) {

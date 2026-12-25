@@ -29,9 +29,17 @@ export default {
     theme: {
       description: 'GitHub theme',
       toolbar: { title: 'Theme', items: [{ value: 'light', title: 'Light' }, { value: 'dark', title: 'Dark' }], dynamicTitle: true }
+    },
+    files: {
+      description: 'GitHub Files changed page',
+      toolbar: { title: 'Files changed', items: [{ value: 'classic', title: 'Classic files' }, { value: 'new', title: 'New files' }], dynamicTitle: true }
+    },
+    overview: {
+      description: 'GitHub Overview preview',
+      toolbar: { title: 'Overview', items: [{ value: 'off', title: 'Overview off' }, { value: 'on', title: 'Overview on' }], dynamicTitle: true }
     }
   },
-  initialGlobals: { theme: 'light' },
+  initialGlobals: { theme: 'light', files: 'classic', overview: 'off' },
   decorators: [(story, context) => {
     document.documentElement.setAttribute('data-color-mode', context.globals.theme);
     document.querySelectorAll('[data-prr-confirm], .prr-notice').forEach((node) => node.remove());

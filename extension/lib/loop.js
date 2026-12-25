@@ -7,7 +7,6 @@
   const ORDER = ['addressed', 'checks', 'check-notes', 'reviewers', 'submit', 'understand', 'walkthrough', 'rows'];
   const EVENTS = ['turbo:load', 'turbo:render', 'soft-nav:react-done', 'pjax:end', 'popstate'];
   const QUIET = {
-    preview: ['preview-layout', 'GitHub\'s preview layout, where the Conversation tab is named Overview: nothing is drawn here'],
     unknown: ['unknown-layout', 'nothing on this pull request page was recognised: nothing is drawn here']
   };
   const LEFT = '[class^="prr-"], [class*=" prr-"], [id^="prr-"]';

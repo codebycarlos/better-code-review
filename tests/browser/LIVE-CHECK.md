@@ -65,7 +65,6 @@ Return a few short fields with no `=`, `&` or `?` in them: the JavaScript tool b
 | unmatched findings are counted | `data-prr-decorated` gives no count of findings and matched comments |
 | no submit help outside the Submit dialog | A `.prr-submit-help` node sits outside the dialog |
 | the Checks list holds the review entry | On the Checks tab the list holds no node of the extension. The entry needs up to 15 seconds after a tab click |
-| nothing drawn on the preview layout | The page is GitHub's preview layout and holds a `prr-` node |
 | nothing drawn when switched off | The switch is off and the page holds a `prr-` node |
 | the self-check reads ok | `data-prr-selfcheck` does not say `ok` |
 | same nodes on coming back | The tab shows a view it showed before with a different number of `prr-` nodes |
