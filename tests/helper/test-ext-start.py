@@ -107,9 +107,9 @@ class TestCancel(Base):
         return pid
 
     def test_no_second_review_while_the_first_is_stopping(self):
-        self.script("trap '' TERM\nsleep 30")
+        self.script("trap '' TERM\necho $$ > '%s/trapped'\nsleep 30" % self.home)
         start.start_review(self.msg())
-        time.sleep(0.5)
+        self.left_behind("trapped")
         with mock.patch.object(runner, "GRACE_SECONDS", 3):
             stopping = threading.Thread(target=start.cancel_review, args=(self.msg(),))
             stopping.start()
