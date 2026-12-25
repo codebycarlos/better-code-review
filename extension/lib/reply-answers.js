@@ -47,7 +47,7 @@
   const mentions = (value) => (prose(value).match(/(?<![\w.])@[a-z0-9][a-z0-9-]*(?:\/[a-z0-9_-]+)?/gi) || []).map((s) => s.toLowerCase());
 
   function supplied(facts) {
-    const out = [facts.code, facts.diff_hunk];
+    const out = [facts.code, facts.diff_hunk, facts.notes];
     (facts.thread || []).forEach((c) => out.push(c.body));
     (facts.commits || []).forEach((c) => out.push(c.sha, c.message, c.diff));
     return out.map((s) => String(s || '')).join('\n');
@@ -119,7 +119,9 @@
       const said = prose(reply);
       if (MAYBE.test(said)) doubt = 'Check this: no commit changes this line.';
       const claimed = state === 'changed' ? true : CLAIM.test(said);
-      if (claimed) return empty('The AI said the code changed, but no commit on this pull request changes that line. Write the reply yourself.');
+      // with notes, the claim may be the person's own, so the draft stays for them to check
+      if (claimed && facts.notes) { doubt = 'Check this: no commit changes this line.'; state = 'answered'; }
+      else if (claimed) return empty('The AI said the code changed, but no commit on this pull request changes that line. Write the reply yourself.');
     }
     if (state === 'changed') reply = ['It was addressed in ' + proof[0].sha.slice(0, 7) + '.', reply].filter(Boolean).join(' ');
     const nothing = note || NOTHING;

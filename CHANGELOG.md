@@ -19,6 +19,7 @@
 - Ask AI uses the AI you connect in Preferences too.
 - Text sent to the AI loses HTML comments and hidden characters from diffs and commit messages, and the Claude sample keeps protocol-relative links out of pending comments.
 - Fixed: two AI reviews made in the same second could be listed in either order.
+- Fixed: what you type in a draft reply now reaches the AI as your notes when you draft again, and Improve with AI on a reply is given the thread and the code.
 
 ## Reviewer contract, format 1
 

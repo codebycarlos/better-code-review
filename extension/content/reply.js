@@ -129,7 +129,7 @@
   // ---- the draft ------------------------------------------------------------------------------------------------------------------
 
   // `drawn` is the text the box was last built with: typing changes `text` alone, so nothing is rebuilt under the cursor
-  const blank = () => ({ text: '', drawn: '', ai: null, running: false, improving: false, undo: null, ran: false, job: null, problem: null, edited: false, sending: false, sent: null, request: null, last: null, token: 0, timer: 0 });
+  const blank = () => ({ text: '', drawn: '', ai: null, running: false, improving: false, undo: null, ran: false, job: null, problem: null, edited: false, sending: false, sent: null, request: null, last: null, wrote: null, token: 0, timer: 0 });
   const setText = (state, text) => { state.text = text; state.drawn = text; };
   const lastOf = (row) => { const last = lastPosted(row); return { id: last.id, body: typeof last.body === 'string' ? last.body : null }; };
   const current = (node, state, token) => held.has(node) && held.get(node).draft === state && state.token === token;
@@ -205,7 +205,17 @@
     Object.assign(state, { running: true, improving: true, job: null, problem: null, undo: null, drawn: before });
     draw(node);
     focusOn(node, 'cancel');
-    let reply = await client().start(place({ kind: 'improve', comment: node, again: true, body: before, instruction: '' }));
+    // the thread and the code go with your words, so that the AI knows what they are about
+    const row = rowOf(node);
+    const got = row ? await PRR.block.ask(op().REPLY_FACTS, place({ comment_ids: [row.id] })) : { ok: false };
+    if (stale()) return;
+    const facts = got.ok ? got.facts[String(row.id)] : null;
+    if (!facts || facts.missing) {
+      state.improving = false;
+      fail(node, state, { tone: 'error', text: (facts && facts.missing) || (row ? got.message || UI.errors.words(got) : 'That comment could not be read.') });
+      return;
+    }
+    let reply = await client().start(place({ kind: 'improve', comment: node, again: true, body: before, instruction: '', facts }));
     if (reply.ok && reply.started !== false) {
       if (stale()) { client().cancel(reply.job); return; }
       state.job = reply.job;
@@ -317,6 +327,7 @@
       state.drawn = state.text;
       draw(node);
       setText(state, result.reply);
+      state.wrote = result.reply;
       keep(node, state);
     }
     say(node, result.reply ? 'Draft reply ready' : result.why);
@@ -337,6 +348,8 @@
       ready.push(x);
     });
     if (!ready.length) return;
+    // words in the box that the AI did not write are your notes for it
+    if (single && ready[0].state.text.trim() && ready[0].state.text !== ready[0].state.wrote) facts[String(ready[0].row.id)].notes = ready[0].state.text.trim();
     const input = single ? { kind: 'reply', comment: ready[0].row.node_id, facts: facts[String(ready[0].row.id)] }
       : { kind: 'replies', comment: 'replies:' + ready[0].row.id, list: ready.map((x) => facts[String(x.row.id)]) };
     let reply = await client().start(place(input));

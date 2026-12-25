@@ -295,3 +295,25 @@ it('a reply still pending in your review does not answer the thread', {}, async 
   assert.ok(waits.includes(await page.evaluate(() => window.fake.rows[0].thread)));
   assert.strictEqual(await page.getByRole('button', { name: 'Draft reply with AI' }).count(), before);
 });
+
+const sent = (page) => page.evaluate(() => Object.values(window.fake.jobs).map((job) => job.fields));
+
+it('Draft again sends what you typed to the AI as your notes', {}, async (page) => {
+  await A.arrange(page, 'waiting');
+  await saved(page, 'Old draft.');
+  await box(page).fill('Say no, the caller checks it.');
+  await page.locator('[data-kind=draft] [data-at=again]').first().click();
+  await started(page);
+  assert.strictEqual((await sent(page))[0].facts.notes, 'Say no, the caller checks it.');
+});
+
+it('Improve on a reply sends the thread and the code with your words', {}, async (page) => {
+  await A.arrange(page, 'waiting');
+  await saved(page, 'Old draft.');
+  await box(page).fill('no, caller checks');
+  await page.locator('[data-kind=draft] [data-at=improve]').first().click();
+  await started(page);
+  const [fields] = await sent(page);
+  assert.strictEqual(fields.body, 'no, caller checks');
+  assert.strictEqual(fields.facts && fields.facts.code, '12 return price;');
+});

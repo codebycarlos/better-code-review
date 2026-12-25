@@ -98,7 +98,7 @@
   const noMarks = (text) => root.PRR_ANSWERS.hide(lines(text)).text;
   const cap = (text, max) => String(text || '').slice(0, max);
 
-  function improve({ body, sounds_like, instruction }) {
+  function improve({ body, sounds_like, instruction, facts }) {
     const key = tagKey();
     const request = cap(instruction, 500).trim();
     return [
@@ -117,6 +117,7 @@
       tag(key, 'style', cap(sounds_like, 4000).trim() || 'No preference.'),
       '',
       tag(key, 'comment', noMarks(body)),
+      ...(facts ? root.PRR_PROMPTS.about(facts, key) : []),
       '',
       'Answer with JSON only, in this form: {"comment": "the new comment text"}'
     ].join('\n');
@@ -216,6 +217,18 @@
   ];
   const FORM = '{"view": "agrees", "state": "changed", "reply": "text", "proof": [{"sha": "full commit id", "path": "file", "start": 1, "end": 2}], "note": "one line to the person, or empty"}';
 
+  // what a reply being improved is about
+  function about(facts, key) {
+    return [
+      '',
+      'The text is a reply to the thread below, or notes for one. Use the thread and the code only to understand it, and take no new claim from them. Notes may be written out as a full reply that says only what they say.',
+      '',
+      tag(key, 'thread', place(facts) + '\n\n' + said(facts, LIMITS.one.thread)),
+      '',
+      tag(key, 'code', code(facts, LIMITS.one.code))
+    ];
+  }
+
   function reply(facts, { sounds_like } = {}) {
     const key = tagKey();
     const max = LIMITS.one;
@@ -228,6 +241,12 @@
       tag(key, 'code', code(facts, max.code)),
       '',
       tag(key, 'commits', commits(facts, max.commits)),
+      ...(facts.notes ? [
+        '',
+        "The notes block is the person's own, on what the reply should say. Follow it. You may say as theirs what it says they did, will do or decided, with no proof.",
+        '',
+        tag(key, 'notes', cut(facts.notes, 4000))
+      ] : []),
       '',
       'Answer with JSON only, in this form:',
       FORM
@@ -287,5 +306,5 @@
     ].join('\n');
   }
 
-  Object.assign(base, { reply, replies, repliesSchema, addressed });
+  Object.assign(base, { about, reply, replies, repliesSchema, addressed });
 })(typeof self === 'undefined' ? globalThis : self);

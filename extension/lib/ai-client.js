@@ -11,7 +11,7 @@
     if (!['improve', 'ask', 'reply', 'replies', 'addressed'].includes(kind)) throw new Error('Unknown AI action.');
     const fields = { kind, comment: String(input.comment), owner: input.owner, repo: input.repo, pr: input.pr, again: input.again === true };
     if (kind === 'improve') {
-      fields.prompt = root.PRR_PROMPTS.improve({ body: input.body, instruction: input.instruction, sounds_like: soundsLike });
+      fields.prompt = root.PRR_PROMPTS.improve({ body: input.body, instruction: input.instruction, sounds_like: soundsLike, facts: input.facts });
       fields.about = JSON.stringify({ body: String(input.body || ''), instruction: String(input.instruction || '') });
     } else if (kind === 'reply') fields.prompt = root.PRR_PROMPTS.reply(input.facts, { sounds_like: soundsLike });
     else if (kind === 'replies') fields.prompt = root.PRR_PROMPTS.replies(input.list, { sounds_like: soundsLike });
