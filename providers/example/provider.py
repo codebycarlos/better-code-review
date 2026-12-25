@@ -27,9 +27,13 @@ def improve(data):
 
 JOBS = {"hello": hello, "improve": improve}
 
-request = read()
-job = JOBS.get(request["job"])
-if job:
-    send({"ok": True, "output": job(request["input"])})
-else:
-    send({"ok": False, "error": {"code": "unsupported", "message": "This provider cannot do that."}})
+try:
+    request = read()
+    job = JOBS.get(request["job"])
+    if job:
+        send({"ok": True, "output": job(request["input"])})
+    else:
+        send({"ok": False, "error": {"code": "unsupported", "message": "This provider cannot do that."}})
+except Exception as err:  # the person must always get an answer
+    print(repr(err), file=sys.stderr)
+    send({"ok": False, "error": {"code": "failed", "message": "The request could not be done. Try again."}})

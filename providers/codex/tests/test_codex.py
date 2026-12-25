@@ -142,6 +142,61 @@ class Codex(unittest.TestCase):
         self.assertEqual("stopped", self.newest()["state"])
         self.assertEqual({}, self.output("stop", {"pr": {"url": URL}, "id": one}))
 
+    def test_a_second_run_while_one_is_stopping(self):
+        self.fake(sleep=60, stubborn=True)
+        one = self.start()
+        pid = self.call()["pid"]
+        for _ in range(100):
+            if (self.home / "stubborn").exists():
+                break
+            time.sleep(0.1)
+        (self.home / "call.json").unlink()
+        data = json.dumps({"interface": 1, "job": "stop", "input": {"pr": {"url": URL}, "id": one}}).encode()
+        stopping = subprocess.Popen([sys.executable, str(SAMPLE / "helper/provider.py")], env=self.env,
+                                    stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        stopping.stdin.write(struct.pack("=I", len(data)) + data)
+        stopping.stdin.close()
+        self.addCleanup(stopping.stdout.close)
+        for _ in range(100):
+            if self.newest()["state"] == "stopped":
+                break
+            time.sleep(0.1)
+        self.fake(sleep=60)
+        two = self.start()
+        self.assertNotEqual(one, two)
+        second = self.call()["pid"]
+        self.assertEqual(0, stopping.wait(timeout=30))
+        self.assertTrue(json.loads(stopping.stdout.read()[4:])["ok"])
+        self.assertTrue(self.gone(pid))
+        states = {r["id"]: r["state"] for r in self.output("reviews", {"pr": {"url": URL}})["reviews"]}
+        self.assertEqual({one: "stopped", two: "running"}, states)
+        self.output("stop", {"pr": {"url": URL}, "id": two})
+        self.assertTrue(self.gone(second))
+
+    def test_a_message_that_cannot_be_read_still_gets_an_answer(self):
+        for raw in (b"", b"\x01", struct.pack("=I", 500) + b"{", struct.pack("=I", 3) + b"\xff\xfe{",
+                    struct.pack("=I", 200000) + b"[" * 200000):
+            with self.subTest(raw=raw[:12]):
+                out = subprocess.run([sys.executable, str(SAMPLE / "helper/provider.py")], input=raw, env=self.env,
+                                     capture_output=True, timeout=30).stdout
+                self.assertEqual("The request could not be read. Try again.", json.loads(out[4:])["error"]["message"])
+
+    def test_codex_that_cannot_start(self):
+        (self.home / ".local/bin/codex").write_bytes(b"\x00not a program")
+        self.start()
+        self.assertIn("Codex could not start", self.ended()["message"])
+
+    def test_a_change_that_is_too_large(self):
+        huge = "diff --git a/big b/big\n@@ -0,0 +1 @@\n+" + "x" * 160000
+        for pull in ({"diff": huge}, {"diff_error": "HTTP 406: diff exceeded the maximum (too_large)"}):
+            with self.subTest(pull=list(pull)):
+                (self.home / "pull.json").write_text(json.dumps(pull))
+                self.start()
+                review = self.ended()
+                self.assertEqual("failed", review["state"])
+                self.assertIn("too large", review["message"])
+                self.assertFalse((self.home / "call.json").exists())
+
     def test_time_limit(self):
         self.settings(codex=str(self.home / ".local/bin/codex"), review_minutes=0.02)
         self.fake(sleep=60)

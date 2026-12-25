@@ -97,6 +97,8 @@ def gh(args, timeout=60):
     except (OSError, subprocess.TimeoutExpired):
         raise Failure("GitHub did not answer. Try again.")
     if ran.returncode:
+        if "too_large" in ran.stderr or "HTTP 406" in ran.stderr:
+            raise Failure("The change is too large for GitHub to send. Split the pull request.")
         if "auth login" in ran.stderr:
             raise Failure("GitHub is signed out. Run gh auth login in a terminal.", "setup")
         raise Failure("GitHub could not be read. Try again.")
@@ -217,8 +219,11 @@ def ask_codex(prompt, lock_fd):
         env = dict({k: os.environ[k] for k in KEEP if k in os.environ}, PATH=search_path())
         log = Path(temp, "log")
         with open(log, "w") as said:
-            child = subprocess.Popen(args + ["-"], cwd=str(empty), env=env, stdin=subprocess.PIPE,
-                                     stdout=said, stderr=said, pass_fds=(lock_fd,))
+            try:
+                child = subprocess.Popen(args + ["-"], cwd=str(empty), env=env, stdin=subprocess.PIPE,
+                                         stdout=said, stderr=said, pass_fds=(lock_fd,))
+            except OSError:
+                raise Failure("Codex could not start. Install it again, then run this provider's setup.", "setup")
             child.communicate(prompt.encode("utf-8", "replace"), timeout=float(config()["review_minutes"]) * 60)
         tail = log.read_text(encoding="utf-8", errors="replace")[-4000:]
         print(tail, file=sys.stderr)
@@ -336,6 +341,8 @@ def review(review_id, lock_fd):
         else:
             used += one["size"]
             files.append(one)
+    if everything and not files:
+        raise Failure("The change is too large to read. Split the pull request.")
     listed = conventions()
     change = json.dumps({"title": seen.get("title"), "description": (seen.get("body") or "")[:10000]})
     numbered = "\n".join("### %s\n%s" % (f["path"], "\n".join("%s%d| %s%s" % (s[0], n, m, t) for s, n, m, t in f["lines"]))
@@ -433,9 +440,12 @@ def main():
     if sys.argv[1:2] == ["--run"]:
         run(sys.argv[2], int(sys.argv[3]))
         return
-    size = struct.unpack("=I", sys.stdin.buffer.read(4))[0]
-    request = json.loads(sys.stdin.buffer.read(size))
-    data = json.dumps(dict(handle(request), interface=1), ensure_ascii=False).encode("utf-8", "replace")
+    try:
+        size = struct.unpack("=I", sys.stdin.buffer.read(4))[0]
+        answer = handle(json.loads(sys.stdin.buffer.read(size)))
+    except (struct.error, ValueError, RecursionError):
+        answer = {"ok": False, "error": {"code": "failed", "message": "The request could not be read. Try again."}}
+    data = json.dumps(dict(answer, interface=1), ensure_ascii=False).encode("utf-8", "replace")
     sys.stdout.buffer.write(struct.pack("=I", len(data)) + data)
     sys.stdout.buffer.flush()
 

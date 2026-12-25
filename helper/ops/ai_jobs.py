@@ -226,7 +226,8 @@ def job_hash(kind, comment, prompt, code):
 
 def reusable(digest):
     for record in records():
-        if record["job"].startswith(digest):
+        # a job that is being cancelled is not joined: its answer will never come
+        if record["job"].startswith(digest) and not os.path.exists(job_path(record["job"])[:-5] + ".cancel"):
             record = current(record)
             if record["state"] in ACTIVE + ("done",):
                 return record

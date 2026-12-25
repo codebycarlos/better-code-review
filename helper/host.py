@@ -67,7 +67,8 @@ def answer(msg):
     try:
         if not isinstance(msg, dict) or msg.get("v") != PROTOCOL:
             return dict(base, ok=False, state="protocol", detail=mismatch_detail(msg.get("v") if isinstance(msg, dict) else None))
-        handler = OPS.get(msg.get("op"))
+        op = msg.get("op")
+        handler = OPS.get(op) if isinstance(op, str) else None
         if handler is None:
             return dict(base, ok=False, state="bad-op", detail=str(msg.get("op"))[:40])
         return dict(base, ok=True, **handler(msg))

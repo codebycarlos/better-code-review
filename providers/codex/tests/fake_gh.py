@@ -19,7 +19,9 @@ elif args[:2] == ["pr", "view"]:
     print(json.dumps({"headRefOid": "4f1c2ab09d3e5f6789a0b1c2d3e4f5061728394a",
                       "title": pull.get("title", "Sum the basket"), "body": pull.get("body", "")}))
 elif args[:2] == ["pr", "diff"]:
-    print("""diff --git a/src/basket.ts b/src/basket.ts
+    if pull.get("diff_error"):
+        sys.exit(pull["diff_error"])
+    print(pull.get("diff") or """diff --git a/src/basket.ts b/src/basket.ts
 --- a/src/basket.ts
 +++ b/src/basket.ts
 @@ -1,3 +1,3 @@
