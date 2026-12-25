@@ -1,0 +1,150 @@
+// The Inbox in a real panel page, with the service worker's fetch replaced by made-up answers. Nothing reaches GitHub.
+// Environment: PRR_PLAYWRIGHT, PRR_CHROME, PRR_AXE, PRR_SHOTS (a folder for screenshots of each state, light and dark)
+'use strict';
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const H = require('./harness');
+
+const skip = H.skip;
+const SHOTS = String(process.env.PRR_SHOTS ?? '');
+const AXE = String(process.env.PRR_AXE ?? '');
+const PANEL = 'chrome-extension://' + H.extensionId() + '/panel/panel.html';
+
+const raw = (number, title, category, author = 'sam') => ({ number, title, category, repoNameWithOwner: 'acme/widgets', author: { login: author } });
+const ok = (rows) => ({ status: 200, body: JSON.stringify(rows) });
+const LISTED = {
+  'review-requested': ok([raw(51, 'Add a discount for large orders', 'REVIEW_REQUESTED'), raw(48, 'Show prices with two decimals', 'REVIEW_REQUESTED', 'alex')]),
+  'needs-action': ok([raw(39, 'Round the delivery cost', 'MERGE_CONFLICTS')]),
+  'ready-to-merge': ok([raw(37, 'Fix the empty basket message', 'READY_TO_MERGE')])
+};
+const each = (reply) => ({ 'review-requested': reply, 'needs-action': reply, 'ready-to-merge': reply });
+
+// Sets what GitHub answers from now on: {status, body} by filter, 'offline' or 'never'
+const answer = (worker, answers) => worker.evaluate((made) => {
+  self.__answers = made;
+  self.__asked = self.__asked || 0;
+  self.fetch = async (url) => {
+    self.__asked++;
+    const one = self.__answers[new URL(url).searchParams.get('filter')];
+    if (one === 'never') return new Promise(() => {});
+    if (one === 'offline' || !one) throw new TypeError('Failed to fetch');
+    return new Response(one.body, { status: one.status });
+  };
+}, answers);
+
+// one unfinished pull request, as the content script records it
+const seed = (worker) => worker.evaluate(() => self.PRR_SEEN.update({ login: 'ada', owner: 'acme', repo: 'widgets', pr: '42', title: 'Keep the cart total right', total: 5, drawn: [], visit: true }));
+
+async function setup({ scheme = 'light', answers = LISTED, unfinished = true } = {}) {
+  const ctx = await H.launch(scheme);
+  const worker = ctx.serviceWorkers()[0];
+  await answer(worker, answers);
+  if (unfinished) await seed(worker);
+  const errors = [];
+  const open = async () => {
+    const panel = await ctx.newPage();
+    await panel.setViewportSize({ width: 360, height: 700 });
+    await panel.addInitScript(() => { window.__opened = []; if (chrome.tabs) chrome.tabs.update = async (_id, p) => { window.__opened.push(p.url); }; });
+    panel.on('pageerror', (e) => errors.push(String(e)));
+    await panel.goto(PANEL);
+    return panel;
+  };
+  const asked = () => worker.evaluate(() => self.__asked);
+  return { ctx, worker, open, asked, errors };
+}
+
+const text = (panel) => panel.locator('main').innerText();
+const says = (panel, words) => panel.waitForFunction((want) => document.querySelector('main').innerText.includes(want), words, { timeout: 5000 });
+
+async function check(panel, name) {
+  if (AXE && fs.existsSync(AXE)) {
+    await panel.evaluate(fs.readFileSync(AXE, 'utf8'));
+    assert.deepEqual(await panel.evaluate(async () => (await window.axe.run(document)).violations.map((v) => v.id)), [], name);
+  }
+  assert.equal(await panel.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, name + ' fits');
+  if (!SHOTS) return;
+  fs.mkdirSync(SHOTS, { recursive: true });
+  await panel.screenshot({ path: path.join(SHOTS, name + '.png'), fullPage: true, animations: 'disabled' });
+}
+
+test('GitHub is asked only while a panel is open, and two panels share one answer', { skip }, async () => {
+  const s = await setup();
+  try {
+    await s.worker.evaluate(() => new Promise((next) => setTimeout(next, 500)));
+    assert.equal(await s.asked(), 0);
+    const [one, two] = await Promise.all([s.open(), s.open()]);
+    await says(one, 'Ready to merge');
+    await says(two, 'Ready to merge');
+    assert.equal(await s.asked(), 3);
+    await one.getByRole('button', { name: 'Refresh' }).click();
+    await one.waitForFunction(() => !document.querySelector('[aria-disabled]'));
+    assert.equal(await s.asked(), 6);
+    assert.deepEqual(s.errors, []);
+  } finally { await s.ctx.close(); }
+});
+
+test('rows open in the same tab, an unfinished one gets a line, and a new list keeps focus', { skip }, async () => {
+  const both = { ...LISTED, 'review-requested': ok([raw(42, 'Keep the cart total right', 'REVIEW_REQUESTED'), raw(51, '<img src=x onerror=alert(1)>', 'REVIEW_REQUESTED')]) };
+  const s = await setup({ answers: both });
+  try {
+    const panel = await s.open();
+    await says(panel, 'Ready to merge');
+    assert.match(await panel.locator('#reviews .prrv-row').innerText(), /#42[\s\S]*5 pending comments[\s\S]*Needs your review/);
+    assert.equal(await panel.locator('#inbox .prrv-link[data-key="acme/widgets#42"]').count(), 0);
+    assert.equal(await panel.locator('#inbox .prrv-title').first().innerText(), '<img src=x onerror=alert(1)>');
+    assert.equal(await panel.locator('main img').count(), 0);
+    assert.equal(await panel.locator('#inbox button').count(), 1, 'only Refresh: an inbox row has no remove button');
+    const row = panel.locator('#inbox .prrv-link[data-key="acme/widgets#39"]');
+    await row.focus();
+    await panel.keyboard.press('Enter');
+    assert.deepEqual(await panel.evaluate(() => window.__opened), ['https://github.com/acme/widgets/pull/39']);
+    await answer(s.worker, LISTED);
+    await panel.evaluate(() => document.querySelector('#inbox button').click());
+    await says(panel, 'Show prices with two decimals');
+    assert.equal(await panel.evaluate(() => document.activeElement.dataset.key), 'acme/widgets#39');
+  } finally { await s.ctx.close(); }
+});
+
+const signedOut = { status: 404, body: '{"error":"Couldn\'t authenticate you"}' };
+const STATES = [
+  ['listed', {}, 'Ready to merge'],
+  ['loading', { answers: each('never') }, 'Loading…'],
+  ['nothing-needs-you', { answers: each(ok([])) }, 'Nothing needs you.'],
+  ['no-unfinished-work', { unfinished: false }, 'Ready to merge'],
+  ['signed-out', { answers: each(signedOut) }, 'Sign in to GitHub to see your inbox.'],
+  ['could-not-refresh', { answers: each('offline') }, 'Could not refresh.'],
+  ['github-changed', { answers: each({ status: 200, body: '<html></html>' }) }, 'Could not read GitHub\'s inbox.'],
+  ['one-section-failed', { answers: { ...LISTED, 'needs-action': ok([raw(9, 'Unrelated', undefined)]) } }, 'Could not read Needs action.']
+];
+
+for (const scheme of ['light', 'dark']) {
+  for (const [name, options, words] of STATES) {
+    test('the panel says ' + name + ', ' + scheme, { skip }, async () => {
+      const s = await setup({ scheme, ...options });
+      try {
+        const panel = await s.open();
+        await says(panel, words);
+        const shown = await text(panel);
+        if (options.unfinished !== false) assert.match(shown, /Unfinished[\s\S]*#42/);
+        else assert.doesNotMatch(shown, /Unfinished/);
+        if (name !== 'nothing-needs-you') assert.doesNotMatch(shown, /Nothing needs you/);
+        await check(panel, name + '-' + scheme);
+        assert.deepEqual(s.errors, []);
+      } finally { await s.ctx.close(); }
+    });
+  }
+  test('a failed refresh keeps the last list, ' + scheme, { skip }, async () => {
+    const s = await setup({ scheme });
+    try {
+      const panel = await s.open();
+      await says(panel, 'Ready to merge');
+      await answer(s.worker, each('offline'));
+      await panel.getByRole('button', { name: 'Refresh' }).click();
+      await says(panel, 'Could not refresh.');
+      assert.match(await text(panel), /Round the delivery cost/);
+      await check(panel, 'could-not-refresh-with-list-' + scheme);
+    } finally { await s.ctx.close(); }
+  });
+}

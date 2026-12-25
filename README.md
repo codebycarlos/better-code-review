@@ -10,7 +10,7 @@ A Chrome extension that helps you work through code review comments on GitHub.
 - [Mark comments](docs/guides/checking-comments.md#set-status) Improve or Ready before you submit.
 - [Keep private notes](docs/guides/checking-comments.md#private-notes).
 - [Copy a prompt](docs/guides/checking-comments.md#copy-prompt) that asks your coding tool to address a comment.
-- [See which pull requests you have something unfinished on](docs/guides/side-panel.md) in a side panel.
+- [See which pull requests you have something unfinished on](docs/guides/side-panel.md) in a side panel, with your GitHub inbox under them.
 - [Run an AI review](docs/guides/ai-review.md). Its comments stay pending until you submit them.
 - [Get AI help](docs/guides/checking-comments.md#improve-with-ai) with wording, questions, [replies](docs/guides/replying.md#draft-a-reply-with-ai) and [walkthroughs](docs/guides/walkthrough.md).
 

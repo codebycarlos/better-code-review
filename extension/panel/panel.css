@@ -1,4 +1,4 @@
-/* The side panel: the list of unfinished pull requests. Tokens, buttons and pills come from ../ui/base.css. */
+/* The side panel: the list of unfinished pull requests and the inbox. Tokens, buttons and pills come from ../ui/base.css. */
 html, body { height: 100%; }
 body { min-width: 0; overflow-x: hidden; }
 .prr-main { padding: var(--prr-gutter); }
@@ -12,6 +12,14 @@ body { min-width: 0; overflow-x: hidden; }
 .prrv-said { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .prrv-hint { margin: 0 0 12px; font-size: 12px; color: var(--prr-fg-muted); }
 .prrv-empty { margin: 16px 0; color: var(--prr-fg-muted); }
+.prrv-note { margin: 12px 0 0; color: var(--prr-fg-muted); }
+.prrv-note[hidden] { display: none; }
+#reviews:has(.prrv-row) + #inbox { margin-top: 24px; }
+.prrv-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.prrv-top .prrv-h1 { margin: 0; }
+.prrv-h2 { display: flex; gap: 8px; margin: 16px 0 8px; font-size: 12px; font-weight: 600; }
+.prrv-count { font-weight: 400; color: var(--prr-fg-muted); }
+.prrv-foot { margin: 16px 0 0; font-size: 12px; }
 
 .prrv-list { margin: 0; padding: 0; list-style: none; border: 1px solid var(--prr-border); border-radius: var(--prr-radius); }
 .prrv-row { display: flex; align-items: flex-start; gap: 8px; padding: 12px; overflow-wrap: anywhere; }

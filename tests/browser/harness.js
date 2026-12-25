@@ -47,12 +47,13 @@ function copyExtension(opts = {}) {
   return dir;
 }
 
+// github.com resolves nowhere: a page is served by page.route, and the side panel's Inbox never reaches GitHub
 async function launch(colorScheme = 'light') {
   const profile = tmp.mk('prr-profile-');
   const ext = copyExtension();
   const ctx = await pw.chromium.launchPersistentContext(profile, {
     executablePath: chromePath, headless: false, colorScheme, viewport: { width: 1280, height: 900 },
-    args: ['--headless=new', '--disable-extensions-except=' + ext, '--load-extension=' + ext]
+    args: ['--headless=new', '--host-resolver-rules=MAP github.com ~NOTFOUND', '--disable-extensions-except=' + ext, '--load-extension=' + ext]
   });
   if (!ctx.serviceWorkers().length) await ctx.waitForEvent('serviceworker', { timeout: 15000 });
   return ctx;

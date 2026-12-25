@@ -1,6 +1,6 @@
 // Service worker: the only place that talks to the helper. A content script never reaches it any other way.
 'use strict';
-importScripts('lib/protocol.js', 'lib/switch.js', 'lib/settings.js', 'lib/keep.js', 'lib/seen.js', 'lib/ai-answers.js', 'lib/prompts.js', 'lib/ai-client.js', 'lib/walkthrough-prompt.js');
+importScripts('lib/protocol.js', 'lib/switch.js', 'lib/settings.js', 'lib/keep.js', 'lib/seen.js', 'lib/ai-answers.js', 'lib/prompts.js', 'lib/ai-client.js', 'lib/walkthrough-prompt.js', 'lib/inbox.js');
 const C = self.PRR_CONTRACT;
 const SWITCH = self.PRR_SWITCH;
 const SETTINGS = self.PRR_SETTINGS;
@@ -217,6 +217,12 @@ function answer(msg, caller, sendResponse) {
     sendResponse({ v: C.version, ok: true });
     return false;
   }
+  if (msg.type === C.message.INBOX) {
+    // the list is for the side panel: a GitHub page is never given it
+    if (caller !== 'extension') { sendResponse(bad('not-allowed', 'Only the side panel may ask for the inbox.')); return false; }
+    self.PRR_INBOX.read({ force: msg.force === true }).then((inbox) => sendResponse({ v: C.version, ok: true, inbox }), (e) => sendResponse(bad('storage', e)));
+    return true;
+  }
   sendResponse(bad('bad-message', 'Unknown type ' + String(msg.type).slice(0, 40)));
   return false;
 }
@@ -234,6 +240,13 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   });
   return true;
 });
+
+// A list read for one GitHub account is deleted when a page shows another
+if (chrome.storage.onChanged) {
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && changes[self.PRR_INBOX.LOGIN] && chrome.storage.session) self.PRR_INBOX.forget();
+  });
+}
 
 // The toolbar icon reads OFF while the switch is off and carries no badge while it is on.
 function badge(on) {

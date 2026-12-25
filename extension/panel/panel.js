@@ -1,4 +1,4 @@
-// The side panel: the pull requests with something unfinished, read from this browser's storage.
+// The side panel: the pull requests with something unfinished, read from this browser's storage, then GitHub's inbox.
 (function () {
   'use strict';
   const UI = self.PRRUI;
@@ -31,10 +31,31 @@
     chrome.tabs.onActivated.addListener(changed);
   };
   const SEEN = self.PRR_SEEN;
-  UI.reviews.mount(document.getElementById('reviews'), {
-    open, currentUrl, onTab,
+  const INBOX = self.PRR_INBOX;
+  const C = self.PRR_CONTRACT;
+  let reviews = null;
+  // The service worker asks GitHub and keeps the answer, so several panels share it
+  const inbox = UI.inbox.mount(document.getElementById('inbox'), {
+    open,
+    read: async (force) => {
+      const reply = await chrome.runtime.sendMessage({ v: C.version, type: C.message.INBOX, force });
+      return reply && reply.ok ? reply.inbox : null;
+    },
+    watch: (changed) => chrome.storage.onChanged.addListener((changes, area) => {
+      if (area === 'session' && changes[INBOX.KEY] && changes[INBOX.KEY].newValue) changed(changes[INBOX.KEY].newValue);
+      if (area === 'local' && changes[INBOX.LOGIN]) changed(null);
+    }),
+    changed: () => { if (reviews) reviews.redraw(); }
+  });
+  reviews = UI.reviews.mount(document.getElementById('reviews'), {
+    open, currentUrl, onTab, inbox,
+    emptied: () => document.querySelector('#inbox h2').focus(),
     load: async () => SEEN.list(await chrome.storage.local.get(null)),
     remove: (card) => SEEN.remove(card),
     watch: (changed) => chrome.storage.onChanged.addListener((_changes, area) => { if (area === 'local') changed(); })
   });
+  // GitHub is asked only while the panel is on screen: when it opens and when you come back to it
+  const look = () => { if (document.visibilityState === 'visible') inbox.load(false); };
+  document.addEventListener('visibilitychange', look);
+  look();
 })();

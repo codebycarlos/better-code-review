@@ -209,3 +209,9 @@ test('a review can start in a repository whose name starts with a dot', async ()
   for (const repo of ['.', '..']) assert.equal((await start(repo)).ok, false, repo);
   assert.equal(sw.asked.length, 1);
 });
+
+test('the inbox is answered to the side panel and refused to a GitHub tab', async () => {
+  const { send } = worker(helper());
+  const reply = await send({ type: 'inbox.read' }, true);
+  assert.deepEqual(plain([reply.ok, reply.state]), [false, 'not-allowed']);
+});

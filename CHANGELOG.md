@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Statuses, private notes and unsent drafts are kept in the browser and need no helper. Data saved by the helper is not moved over.
+- The side panel has an Inbox: the pull requests that need your review, need action or are ready to merge. It asks GitHub with your browser's sign-in when you open the panel.
 - Open in editor is a link. Choose the editor and the folder of each repository.
 - Export and import your data in Preferences.
 - The helper no longer searches the disk for clones, and `ai-pr-review reply save` is gone.

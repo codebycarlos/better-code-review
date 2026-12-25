@@ -8,6 +8,7 @@ The extension has no analytics and sends no usage reports.
 |---|---|
 | Statuses, private notes, unsent drafts and settings | Chrome's storage for this extension |
 | For each pull request with something unfinished: its repository, number, title, your pending comment count and your GitHub login, for the [side panel](side-panel.md) | Chrome's storage for this extension |
+| Your [inbox](side-panel.md#inbox): for each pull request, its repository, number, title and author | Chrome's memory for this extension, until you close Chrome |
 | AI reviews | `~/.local/share/ai-pr-review/reviews/` |
 | Walkthroughs, and two backups made by `./install` | `~/.local/share/ai-pr-review/` |
 | How to start your AI | `~/.config/ai-pr-review/commands.json` |
@@ -16,7 +17,9 @@ AI suggestions for a comment are deleted after 24 hours.
 
 ## What goes to GitHub
 
-The extension reads pull requests and comments with your own GitHub sign-in, through `gh`.
+When you open the side panel, it asks GitHub for your inbox with your browser's sign-in. The list is kept until you close Chrome, and it goes nowhere else.
+
+The extension reads other things about pull requests and comments with your own GitHub sign-in, through `gh`.
 
 It changes a comment only when you press a button such as **Update comment**, **Reply** or **Delete**. An AI review adds comments to your pending review. Only you can submit it.
 
