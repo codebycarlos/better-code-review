@@ -42,7 +42,7 @@ function install(init) {
     },
     ai_cancel: () => ({ cancelled: true }),
     delete_ai: () => ({ ids: s.rows.map((r) => r.node_id), kept: s.kept }),
-    reply_facts: (m) => ({ facts: Object.fromEntries(m.comment_ids.map((id) => [String(id), { commits: [{ touches: true }] }])) }),
+    reply_facts: (m) => ({ facts: Object.fromEntries(m.comment_ids.map((id) => [String(id), { id, path: 'src/a.ts', line: 12, thread: [{ author: 'sam', body: 'x' }], commits: [{ touches: true }] }])) }),
     since_check: () => Object.assign({ head: 'c'.repeat(40), review: null, force_pushed: false, new_commits: 0, since_command: true, comments: {} }, s.since),
     review_status: () => Object.assign({ running: null, last: null, review: null, comments: null, unreadable: [], commands: 'ok', limits: { running: 0, max: 3 } }, c(s.status)),
     github_info: () => ({ login: 'secretperson', state: 'OPEN', author: 'someone', head: 'a'.repeat(40), own: false, unavailable: '' }),
@@ -55,9 +55,9 @@ function install(init) {
   };
   self.PRR_PROVIDER.handle = async (m) => {
     const type = m.type.slice(3);
-    if (type === 'hello') return { ok: true, ai: { state: 'ready', jobs: ['improve', 'ask'] } };
+    if (type === 'hello') return { ok: true, ai: { state: 'ready', jobs: ['improve', 'ask', 'reply', 'check'] } };
     self.CALLS.push({ op: m.type, f: m });
-    if (type === 'improve' || type === 'ask') { const job = 'job' + (++s.made); s.jobs[job] = { ok: true, job, state: s.jobState, input: m.input }; return { ok: true, job, state: s.jobState }; }
+    if (['improve', 'ask', 'reply', 'check'].includes(type)) { const job = 'job' + (++s.made); s.jobs[job] = { ok: true, job, state: s.jobState, input: m.input }; return { ok: true, job, state: s.jobState }; }
     if (type === 'job') return s.jobs[m.job] ? c(s.jobs[m.job]) : { ok: false, state: 'lost' };
     return { ok: true };
   };
@@ -132,7 +132,7 @@ const text = async (locator) => (await locator.evaluateAll((all) => {
   return all.map(deep);
 })).join(' ').replace(/\s+/g, ' ');
 const shows = (locator, pattern) => until(async () => pattern.test(await text(locator)), String(pattern));
-const started = (s) => until(async () => (await s.calls('ai_start')).length + (await s.calls('ai.ask')).length + (await s.calls('ai.improve')).length, 'the job started');
+const started = (s) => until(async () => (await s.calls('ai_start')).length + (await s.calls('ai.ask')).length + (await s.calls('ai.improve')).length + (await s.calls('ai.check')).length, 'the job started');
 const suggestion = 'Suggested words';
 const finish = (s, words) => s.F((text) => { const job = Object.values(self.F.jobs).pop(); job.state = 'done'; job.result = { ok: true, output: { results: job.input.comments.map((one) => ({ key: one.key, text })) } }; }, words);
 
