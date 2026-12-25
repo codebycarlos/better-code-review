@@ -50,9 +50,10 @@
         e.preventDefault();
         ctx.open(address(c));
       });
-      const remove = el('button', 'prrui-btn prrv-remove', 'Remove');
+      const remove = el('button', 'prrv-remove', '×');
       remove.type = 'button';
       remove.dataset.key = 'remove ' + key;
+      remove.title = 'Remove from this list';
       remove.setAttribute('aria-label', 'Remove ' + name + ' from this list');
       remove.addEventListener('click', async () => {
         const at = cards.indexOf(c);

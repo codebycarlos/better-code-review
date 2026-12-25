@@ -14,4 +14,4 @@ The list comes from the pull requests you have opened in this browser, under the
 
 A count goes down or away when a page shows it for certain: GitHub's own number of pending comments, or a complete Conversation tab with no pending review. After you submit or delete a review somewhere else, open the pull request to update the list.
 
-Select a card to open the pull request. **Remove** takes it off the list and keeps your notes. It comes back when you open the pull request again.
+Select a card to open the pull request. The **×** takes it off the list and keeps your notes. It comes back when you open the pull request again.

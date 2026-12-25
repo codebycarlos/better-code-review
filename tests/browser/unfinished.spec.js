@@ -111,7 +111,7 @@ test('a card opens by keyboard and is removed by hand', { skip }, async () => {
     assert.deepEqual(await panel.evaluate(() => window.__opened), [BASE + '43']);
     await panel.keyboard.press('Tab');
     assert.equal(await panel.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Remove acme/widgets #43 from this list');
-    const gap = await panel.locator('.prrv-row').first().evaluate((li) => li.querySelector('button').getBoundingClientRect().top - li.querySelector('a').getBoundingClientRect().bottom);
+    const gap = await panel.locator('.prrv-row').first().evaluate((li) => li.querySelector('button').getBoundingClientRect().left - li.querySelector('a').getBoundingClientRect().right);
     assert.ok(gap >= 4, 'link and button do not touch, ' + gap);
     await panel.keyboard.press('Enter');
     await s.until(1);

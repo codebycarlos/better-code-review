@@ -214,7 +214,7 @@ test('the popup says only what has to be put right, and draws without waiting fo
     const fine = await popupWith(s, answers());
     await fine.waitForTimeout(300);
     assert.equal(await fine.locator('#problem').isVisible(), false);
-    assert.deepEqual((await fine.locator('main').innerText()).split(/\n+/), ['Better Code Review', 'Open side panel', 'Preferences']);
+    assert.deepEqual((await fine.locator('main').innerText()).split(/\n+/), ['Better Code Review', 'Open side panel', 'Preferences', 'Give feedback', 'Report a bug']);
     const cases = [
       [undefined, 'The helper is not installed. Run ./install in the extension folder.', false],
       [answers({ v: 1 }), 'The extension and its helper are different versions. Run ./install in the extension folder, then reload this extension on chrome://extensions.', false],
@@ -298,7 +298,7 @@ test('the popup has a Preferences button that opens the preferences page, and op
     assert.deepEqual(await popup.evaluate(() => window.__opened), { tabId: own });
     const button = popup.getByRole('button', { name: 'Preferences', exact: true });
     assert.equal(await button.count(), 1);
-    assert.equal(await popup.getByRole('link').count(), 0, 'a button, not a link');
+    assert.equal(await popup.getByRole('link', { name: 'Preferences' }).count(), 0, 'a button, not a link');
     assert.doesNotMatch(await popup.locator('body').innerText(), /Options/, 'nothing is called Options');
     // side by side with Open side panel, and the same button
     const [a, b] = [await popup.locator('#open-panel').boundingBox(), await button.boundingBox()];
