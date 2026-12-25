@@ -50,7 +50,7 @@
     return UI.notice.build({ tone: held.tone, text: held.text, action: held.button ? { label: labels[held.button], onSelect: () => on[held.button]() } : null }).root;
   }
 
-  // {instruction, running, text, fresh, problem: {tone, text, button}, updated: {message}, sending}
+  // {instruction, running, text, fresh, problem: {tone, text, button}, updated: {said, message}, sending}
   function improve(state, on) {
     const titleId = id('prr-ai');
     const box = el('div', { class: 'prr-note prr-ai', role: 'group', 'aria-labelledby': titleId });
@@ -58,9 +58,8 @@
     const title = suggested ? 'AI suggestion' : 'Improve this comment';
     box.append(head(title, titleId, suggested ? 'Your comment has not changed yet' : '', on));
     if (state.updated) {
-      box.append(el('div', { class: 'prr-working prr-done' }, icon('check'), el('span', { role: 'status' }, state.updated.said || (state.updated.message ? 'Comment updated.' : 'Comment updated. Still pending.')),
-        state.updated.undo ? press('Undo', 'undo', on.undo, 'quiet', { 'aria-disabled': state.sending ? 'true' : null }) : null));
-      box.append(el('p', { class: 'prr-muted prr-help' }, state.updated.message || 'Reload the page to see it on GitHub.'));
+      box.append(el('div', { class: 'prr-working prr-done' }, icon('check'), el('span', { role: 'status' }, state.updated.said)));
+      box.append(el('p', { class: 'prr-muted prr-help' }, state.updated.message));
       if (state.problem) box.append(problem(state.problem, on));
       return box;
     }
@@ -78,7 +77,7 @@
       }
       if (state.running) box.append(working('AI is writing a suggestion. You can carry on.', on));
       box.append(instruct('Try again'));
-      box.append(el('div', { class: 'prr-actions' }, press('Update comment', 'update', on.update, 'primary', { 'aria-disabled': state.sending ? 'true' : null })));
+      box.append(el('div', { class: 'prr-actions' }, press('Put in comment box', 'update', on.update, 'primary', { 'aria-disabled': state.sending ? 'true' : null })));
     } else if (state.running) box.append(working('AI is writing a suggestion. You can carry on.', on));
     else box.append(instruct('Improve with AI'));
     return box;

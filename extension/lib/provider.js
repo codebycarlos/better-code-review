@@ -249,7 +249,7 @@
     if (LIMITED.includes(job)) {
       input.comments = Array.isArray(given && given.comments) ? given.comments.map(commentOf) : [];
       if (new Set(input.comments.map((c) => c.key)).size !== input.comments.length) return { refused: no('bad-message') };
-      if (job === 'ask') Object.assign(input, pick(given, ['request']));
+      if (job === 'ask' || job === 'improve') Object.assign(input, pick(given, ['request']));
       if ((job === 'improve' || job === 'reply') && held.sounds_like) input.style = held.sounds_like.slice(0, 4000);
     }
     if (job === 'walkthrough') Object.assign(input, { picture: held.picture }, pick(given, ['ticket']));

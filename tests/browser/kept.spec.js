@@ -12,7 +12,8 @@ function comment(r) {
   <div class="clearfix"><h3 class="timeline-comment-header"><strong><a class="author" href="#">${r.author}</a></strong> ${r.pending ? '<span title="Label: Pending" class="Label">Pending</span>' : ''}</h3>
   <div class="timeline-comment-actions"><details class="details-overlay"><summary class="timeline-comment-action" aria-haspopup="menu" role="button"><svg class="octicon octicon-kebab-horizontal" width="16" height="16"></svg></summary>
   <details-menu class="dropdown-menu" role="menu" src="/x"><button type="button" class="dropdown-item" role="menuitem">Quote reply</button></details-menu></details></div></div>
-  <div class="edit-comment-hide"><div class="comment-body markdown-body js-comment-body"><p>${r.body}</p></div></div></div>`;
+  <div class="edit-comment-hide"><div class="comment-body markdown-body js-comment-body"><p>${r.body}</p></div></div>
+  <form class="js-comment-update"><textarea aria-label="Edit">${r.body}</textarea></form></div>`;
 }
 const threads = (rows) => rows.map((r) => `<div class="js-comment-container js-resolvable-timeline-thread-container"><a class="text-mono" href="#">${r.path}</a><table class="diff-table"><tr><td class="blob-num" data-line-number="${r.line}"></td><td class="blob-code">code</td></tr></table><div class="js-inline-comments-container"><div class="js-line-comments"><div class="js-comments-holder">${comment(r)}</div><div class="inline-comment-form-container"><button>Reply</button></div></div></div></div>`).join('');
 
@@ -51,6 +52,14 @@ function install(init) {
     pr_checks: () => ({}),
     start_review: () => { s.status.running = { stage: 'Reading the diff', stage_key: '', done: null, of: null, started_at: '2026-12-20T10:00:00Z', elapsed_seconds: 0, quiet_seconds: 0, can_stop: true }; return { started: true }; },
     cancel_review: () => (s.stops ? { cancelled: true } : { cancelled: false, reason: 'not-running' })
+  };
+  self.PRR_PROVIDER.handle = async (m) => {
+    const type = m.type.slice(3);
+    if (type === 'hello') return { ok: true, ai: { state: 'ready', jobs: ['improve'] } };
+    self.CALLS.push({ op: m.type, f: m });
+    if (type === 'improve') { const job = 'job' + (++s.made); s.jobs[job] = { ok: true, job, state: s.jobState, input: m.input }; return { ok: true, job, state: s.jobState }; }
+    if (type === 'job') return s.jobs[m.job] ? c(s.jobs[m.job]) : { ok: false, state: 'lost' };
+    return { ok: true };
   };
   chrome.runtime.sendNativeMessage = (_n, m, cb) => {
     self.CALLS.push({ op: m.op, f: m });
@@ -123,9 +132,9 @@ const text = async (locator) => (await locator.evaluateAll((all) => {
   return all.map(deep);
 })).join(' ').replace(/\s+/g, ' ');
 const shows = (locator, pattern) => until(async () => pattern.test(await text(locator)), String(pattern));
-const started = (s) => until(async () => (await s.calls('ai_start')).length, 'the job started');
-const finish = (s, answer) => s.F((a) => { const job = Object.values(self.F.jobs).pop(); job.job_state = 'done'; job.answer = a; }, answer);
-const suggestion = JSON.stringify({ comment: 'Suggested words', reason: 'Shorter' });
+const started = (s) => until(async () => (await s.calls('ai_start')).length + (await s.calls('ai.improve')).length, 'the job started');
+const suggestion = 'Suggested words';
+const finish = (s, words) => s.F((text) => { const job = Object.values(self.F.jobs).pop(); job.state = 'done'; job.result = { ok: true, output: { results: job.input.comments.map((one) => ({ key: one.key, text })) } }; }, words);
 
 async function improve(s, page, n) {
   await page.menu(n, 'Improve with AI');
@@ -245,29 +254,29 @@ test('a dismissed suggestion does not come back while its save is still on the w
   await page.block(1).locator('textarea').waitFor();
   await s.F(() => { const save = PRR_KEEP.save; PRR_KEEP.save = async (fields) => { await new Promise((r) => setTimeout(r, 4000)); return save(fields); }; });
   await page.block(1).locator('button[aria-label="Close"]').click();
-  const asked = (await s.calls('ai_result')).length;
+  const asked = (await s.calls('ai.job')).length;
   await page.touch();
   await until(async () => !(await s.saved('N9001')).suggestion, 'saved');
-  assert.strictEqual((await s.calls('ai_result')).length, asked);
+  assert.strictEqual((await s.calls('ai.job')).length, asked);
   assert.strictEqual(await page.block(1).locator('textarea').count(), 0);
 });
 
-test('Undo puts the status back as well as the text', { skip: H.skip }, async (t) => {
+test('putting a suggestion in GitHub\u2019s box marks the comment ready', { skip: H.skip }, async (t) => {
   const s = await start(t, { rows: [row(1)], data: { N9001: { status: 'improve' } } });
   const page = await s.open();
   await improve(s, page, 1);
   await finish(s, suggestion);
-  await press(page.block(1), 'Update comment');
-  await press(page.block(1), 'Undo');
-  await until(async () => (await s.saved('N9001')).status === 'improve', 'the status went back');
-  await shows(page.block(1), /Status: Improve/);
+  await press(page.block(1), 'Put in comment box');
+  await until(async () => (await s.saved('N9001')).status === 'ready', 'the status moved on');
+  assert.strictEqual(await page.locator('#discussion_r9001 textarea[aria-label="Edit"]').inputValue(), suggestion);
+  await shows(page.block(1), /Status: Ready/);
 });
 
 async function cancels(s, page, n) {
   await started(s);
   await shows(page.block(n), /Cancel/);
   await press(page.block(n), 'Cancel');
-  await until(async () => (await s.calls('ai_cancel')).some((c) => c.job === 'job1'), 'the job was cancelled');
+  await until(async () => (await s.calls('ai_cancel')).concat(await s.calls('ai.cancel')).some((c) => c.job === 'job1'), 'the job was cancelled');
   await until(async () => !(await page.block(n).locator('.prr-spinner').count()), 'nothing waits');
 }
 

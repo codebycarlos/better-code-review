@@ -12,11 +12,12 @@ const HEAD = 'a'.repeat(40);
 const BODY = '`find` can return nothing here.';
 const SUGGESTION = 'Could `find` return nothing here?';
 
-// runs in the page: `fake` is the helper, and keeps what it was asked
+// runs in the page: `fake` is the helper and the service worker's `ai.*` messages, and keeps what it was asked
 function fake(setup) {
   const state = Object.assign({ rows: [], data: {}, jobs: {}, calls: [], updates: [], settings: {}, command: 'ok', update: null }, setup);
   let made = 0;
   const answer = (m) => {
+    if (m.type.startsWith('ai.')) return ai(m.type, m);
     if (m.type !== 'row.op') return { ok: false, state: 'no-review' };
     const f = m.fields;
     state.calls.push(m.op);
@@ -51,7 +52,45 @@ function fake(setup) {
     }
     return { ok: false, state: 'bad-op' };
   };
-  state.finish = (job, value, more) => Object.assign(state.jobs[job].reply, { job_state: 'done', answer: JSON.stringify(value) }, more);
+  const ai = (type, m) => {
+    state.calls.push(type);
+    if (type === 'ai.hello') return { ok: true, ai: { state: state.command === 'ok' ? 'ready' : 'silent', jobs: ['improve'] } };
+    if (type === 'ai.improve') {
+      const job = 'job' + (++made);
+      state.jobs[job] = { kind: 'improve', input: JSON.parse(JSON.stringify(m.input)), reply: { ok: true, job, state: 'running' } };
+      return { ok: true, job, state: 'running' };
+    }
+    const found = state.jobs[m.job];
+    if (type === 'ai.job') return found ? found.reply : { ok: false, state: 'lost' };
+    if (type === 'ai.cancel' && found) { Object.assign(found.reply, { state: 'done', result: { ok: false, state: 'cancelled' } }); return { ok: true }; }
+    return { ok: false, state: 'bad-message' };
+  };
+  // value: {comment} for Improve, {answer} for Ask AI; more: for Improve, the whole result of a job that failed
+  state.finish = (job, value, more) => {
+    const one = state.jobs[job];
+    if (!one.input) return Object.assign(one.reply, { job_state: 'done', answer: JSON.stringify(value) }, more);
+    const results = one.input.comments.map((c) => ({ key: c.key, text: value && value.comment }));
+    return Object.assign(one.reply, { state: 'done', result: more && more.ok === false ? more : { ok: true, output: { results } } });
+  };
+  // GitHub's edit boxes, holding what was saved. The classic fixture's script fills its own, from __fixtureRaw, once the
+  // menu is opened, and its form shows when Edit is pressed. The React page gets its boxes here, already open.
+  document.addEventListener('click', (e) => {
+    const edit = e.target.closest('.js-comment-edit-button');
+    if (edit) edit.closest('.js-comment').querySelector('form.js-comment-update').style.display = 'block';
+  }, true);
+  state.boxes = () => {
+    const mine = state.rows.find((r) => r.mine);
+    window.__fixtureRaw = mine ? mine.body : '';
+    document.querySelectorAll('[class*="ReviewThreadWrapper__"]').forEach((wrapper) => {
+      const comment = wrapper.closest('[data-marker-navigation-comment-id]');
+      const row = comment && state.rows.find((r) => r.mine && r.node_id === comment.getAttribute('data-marker-navigation-comment-id'));
+      if (!row || wrapper.querySelector('textarea')) return;
+      const box = document.createElement('textarea');
+      box.setAttribute('aria-label', 'Markdown value');
+      box.defaultValue = row.body;
+      wrapper.append(box);
+    });
+  };
   const event = { addListener() {}, removeListener() {} };
   const get = (keys, done) => {
     const out = keys === 'prr.settings' ? { 'prr.settings': state.settings } : keys && !Array.isArray(keys) && typeof keys === 'object' ? keys : {};
@@ -91,7 +130,7 @@ async function withPage(browser, setup, run, { fixture = 'classic-files-pending.
     const rows = found.map((p, at) => row(Number(p.id) || at + 1, Object.assign({ node_id: p.nodeId || 'N' + p.id }, at < (setup.mine || 1) ? MINE : {})));
     const data = {};
     (setup.data || []).forEach((value, at) => { if (value) data[rows[at].node_id] = value; });
-    await page.evaluate(([list, kept]) => { window.fake.rows = list; window.fake.data = kept; self.PRR.block.reset(); self.PRR.loop.schedule(); }, [rows, data]);
+    await page.evaluate(([list, kept]) => { window.fake.rows = list; window.fake.data = kept; window.fake.boxes(); self.PRR.block.reset(); self.PRR.loop.schedule(); }, [rows, data]);
     await settled(page);
     await run(page, rows);
     assert.deepStrictEqual(errors, []);
@@ -113,6 +152,7 @@ const reload = async (page) => {
   await page.evaluate(() => { self.PRR.block.reset(); self.PRR.loop.schedule(); });
   await settled(page);
 };
+const boxed = (page) => page.evaluate(() => Array.from(document.querySelectorAll('textarea[aria-label="Markdown value"], form.js-comment-update textarea'), (t) => t.value));
 const host = () => Array.from(document.querySelectorAll('[data-prr-block]'), (n) => n.textContent + n.innerHTML).join('');
 
-module.exports = { S, OPEN, HEAD, BODY, SUGGESTION, withPage, menu, calls, started, finish, reload, host };
+module.exports = { S, OPEN, HEAD, BODY, SUGGESTION, withPage, menu, calls, started, finish, reload, boxed, host };

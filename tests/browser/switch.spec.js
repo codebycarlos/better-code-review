@@ -348,7 +348,7 @@ test('switching off in the popup clears the labels, the menu items and the panel
     await ROWS.choose(page, 'Add private note');
     await page.getByRole('textbox', { name: 'Private note' }).waitFor();
     await ROWS.openMenu(page);
-    assert.deepEqual(await ROWS.items(page), ['Add private note', 'Open in editor'], 'a note is open under the comment and the menu is open with our items in it');
+    assert.deepEqual(await ROWS.items(page), ['Improve with AI', 'Add private note', 'Open in editor'], 'a note is open under the comment and the menu is open with our items in it');
     await page.evaluate(() => { window.__sameDocument = true; });
     const popup = await openPopup(s);
 

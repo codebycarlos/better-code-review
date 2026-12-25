@@ -166,7 +166,7 @@ test('React page: a menu with no item to copy says so in the menu and on the pag
 });
 
 test('React page: with no AI command there are no AI actions', { skip }, async () => {
-  const ctx = await S.launch({ pending: BY_ID });
+  const ctx = await S.launch({ pending: BY_ID, connected: 'none' });
   try {
     const page = await openReact(ctx);
     await dots(page, DIFF).click();

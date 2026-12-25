@@ -34,6 +34,7 @@ function fake(setup) {
   let made = 0;
   const answer = (m) => {
     if (m.keys) return { ok: true, review: { key: 'r1' }, findings: [{ id: 'f1', convention: 'Every `find` result is checked', convention_text: 'A missing item is an ordinary case here.' }] };
+    if (m.type === 'ai.hello') return { ok: true, ai: { state: 'ready', jobs: ['improve'] } };
     if (m.type !== 'row.op') return { ok: false, state: 'no-review' };
     const f = m.fields;
     if (m.op === 'pr_comments') return { ok: true, viewer: 'me', author: setup.author, state: 'open', comments: JSON.parse(JSON.stringify(state.rows)), data: JSON.parse(JSON.stringify(state.data)), commands: 'ok' };

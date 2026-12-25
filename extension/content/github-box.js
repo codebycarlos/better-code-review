@@ -1,6 +1,7 @@
 // Puts text in GitHub's own edit or reply box. The person presses GitHub's button: nothing here saves, sends or cancels.
 // edit(comment, text, saved) and reply(comment, text) resolve to {ok: true} or {ok: false, reason}. comment is one from
-// content/anchors/comments.js; saved is its raw text, when the caller knows it.
+// content/anchors/comments.js; saved is its raw text, when the caller knows it. raw(comment) opens the edit box and resolves to
+// {ok: true, text} or {ok: false, reason}: GitHub draws no markdown source, so the box is the only place to read it.
 (function (PRR) {
   'use strict';
   if (PRR.githubBox) return;
@@ -134,6 +135,12 @@
         continue;
       }
       if (box.disabled || box.readOnly) return 'cannot';
+      if (job.read) {
+        // the classic form is filled a moment after it is drawn
+        if (!box.value) { await wait(STEP_MS); continue; }
+        job.value = box.value;
+        return '';
+      }
       if (!safe(job, box)) return !job.reply && job.saved === undefined && job.flavour === 'react' ? 'open' : 'typed';
       write(box, job.text);
       filled = true;
@@ -155,13 +162,14 @@
     if (details ? details.open : reactMenu(button)) button.click();
   }
 
-  function fill(comment, value, reply, saved) {
+  function fill(comment, value, reply, saved, read) {
     const issue = /^issuecomment-/.test(comment.container.id);
-    const job = { issue, reply, saved, text: String(value), id: String(comment.id || ''), nodeId: comment.nodeId || '', pressed: new WeakSet(), opened: false, menu: null };
+    const job = { issue, reply, saved, read, text: String(value), id: String(comment.id || ''), nodeId: comment.nodeId || '', pressed: new WeakSet(), opened: false, menu: null };
     const done = queue.then(async () => {
       let why;
       try { why = issue && reply ? 'noReply' : await run(job); } catch (e) { why = 'broke'; } finally { closeMenu(job); }
-      return why ? { ok: false, reason: WHY[why] + COPY } : { ok: true };
+      if (why) return { ok: false, reason: WHY[why] + (read ? '' : COPY) };
+      return read ? { ok: true, text: job.value } : { ok: true };
     });
     queue = done.catch(() => {});
     return done;
@@ -169,6 +177,7 @@
 
   PRR.githubBox = {
     edit: (comment, value, saved) => fill(comment, value, false, saved),
-    reply: (comment, value) => fill(comment, value, true)
+    reply: (comment, value) => fill(comment, value, true),
+    raw: (comment) => fill(comment, '', false, undefined, true)
   };
 })(self.PRR);

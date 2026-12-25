@@ -61,7 +61,7 @@ function copyExtension(opts = {}) {
 async function connectAi(ctx, state = 'ready') {
   await ctx.serviceWorkers()[0].evaluate(async (said) => {
     if (said === 'none') return chrome.storage.local.remove(['prr.ai', 'prr.ai.hello']);
-    const hello = { at: Date.now() + 1e9, state: said === 'silent' ? 'timeout' : 'ready', id: 'test_ai', name: 'Test AI', version: '1', jobs: [], problem: '', detail: '' };
+    const hello = { at: Date.now() + 1e9, state: said === 'silent' ? 'timeout' : 'ready', id: 'test_ai', name: 'Test AI', version: '1', jobs: said === 'silent' ? [] : ['improve', 'ask', 'reply', 'check', 'walkthrough', 'review', 'review_since', 'reviews', 'stop'], problem: '', detail: '' };
     await chrome.storage.local.set({ 'prr.ai': { id: 'test_ai' }, 'prr.ai.hello': hello });
   }, state);
 }

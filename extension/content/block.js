@@ -46,7 +46,8 @@
       if (bodyEl) found.push({ id: id[1], nodeId: '', issue: true, container: node, bodyEl, comment: { id: id[1], nodeId: '', flavour: 'classic', container: node, bodyEl, insertAfter: bodyEl } });
     });
     found.sort((a, b) => (a.container.compareDocumentPosition(b.container) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
-    return found.filter((p) => p.bodyEl);
+    // while the React page's comment is edited its drawn text is gone, and the text box stands for it
+    return found.filter((p) => p.bodyEl || C.rawField(p.comment));
   };
 
   const CARD = 'review-thread-collapsible, .js-resolvable-timeline-thread-container, [data-testid="review-thread"]';
