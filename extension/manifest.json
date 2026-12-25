@@ -101,6 +101,7 @@
         "content/anchors/unfinished.js",
         "lib/loop.js",
         "content/ai.js", "content/reply.js",
+        "content/github-box.js",
         "content/block.js",
         "content/seen.js",
         "content/actions-menu.js",
