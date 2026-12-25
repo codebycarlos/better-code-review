@@ -556,7 +556,7 @@ const BAR_PAGE = `<!doctype html><html data-color-mode="light"><head><meta chars
 <div class="BodyHTMLContainer__a"><div class="markdown-body"><p>Comment ${i + 1}</p></div></div></div></div></div></div></td></tr>`).join('')}</tbody></table></div></div>
 <div style="height:900px"></div></body></html>`;
 
-check('once the strip has scrolled away, the bar keeps the tracker with Previous, Next', async () => {
+check('once the strip has scrolled away, the row under the bar keeps the count with Previous, Next', async () => {
   for (const scheme of SCHEMES) {
     const page = await load(BAR_PAGE, '/changes', scheme);
     await fill(page);
@@ -566,8 +566,8 @@ check('once the strip has scrolled away, the bar keeps the tracker with Previous
       await page.setViewportSize({ width, height: 900 });
       await page.evaluate(() => window.scrollTo(0, 900));
       await page.locator('.prr-nav').waitFor();
-      const parts = { Previous: page.locator('.prr-nav [aria-label="Previous comment"]'), Next: page.locator('.prr-nav [aria-label="Next comment"]') };
-      if (width > 545) parts.count = page.locator('.prr-nav .prr-nav-count');
+      const parts = { Previous: page.locator('.prr-nav-previous'), Next: page.locator('.prr-nav-next') };
+      parts.count = page.locator('.prr-nav .prr-nav-count');
       for (const [name, part] of Object.entries(parts)) await L.staysInView(page, part, name + ' (' + scheme + ', ' + width + ')', 1100);
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'bar-' + scheme + '-' + width + '.png') });
       await page.evaluate(() => window.scrollTo(0, 0));

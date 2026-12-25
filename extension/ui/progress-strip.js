@@ -1,11 +1,11 @@
-// Your pending comments on Files changed: the strip above the first file, and its short form for GitHub's sticky bar.
+// Your pending comments on Files changed: the strip above the first file, and the thin row under GitHub's sticky bar.
 // build({ statuses: [null | 'improve' | 'ready', ...], at, compact }, { move(step), here() }) -> { root, update({ statuses, at }) }
 // update() changes the words and segments in place, so a focused button stays focused.
 (function (root) {
   'use strict';
   const UI = (root.PRRUI = root.PRRUI || {});
   if (UI.progressStrip) return;
-  const { el, icon, plural } = UI.kit;
+  const { el, plural } = UI.kit;
 
   function words(statuses) {
     const total = statuses.length;
@@ -37,39 +37,29 @@
     });
   }
 
-  function arrow(label, name, on) {
-    const button = el('button', { type: 'button', class: 'prr-button prr-button-small prr-nav-arrow', 'aria-label': label, title: label }, icon(name));
-    button.addEventListener('click', on);
-    return button;
-  }
-
   function build(data, on) {
     if (!data.statuses || !data.statuses.length) return null;
     const compact = !!data.compact;
-    const bar = el('div', compact ? { role: 'img' } : { 'aria-hidden': 'true' });
     if (compact) {
-      // how much room the bar has, 0 the most: from 1 a short line, from 3 short words
-      let level = 0, held = data;
       const count = el('button', { type: 'button', class: 'prr-nav-count' });
       count.addEventListener('click', () => on.here());
-      const made = el('div', { class: 'prr-nav', role: 'group', 'aria-label': 'Your pending comments' }, bar, count,
-        el('span', { class: 'prr-nav-arrows' }, arrow('Previous comment', 'up', () => on.move(-1)), arrow('Next comment', 'down', () => on.move(1))));
+      const step = (name, label, by) => {
+        const button = el('button', { type: 'button', class: 'prr-button prr-button-small ' + name }, label);
+        button.addEventListener('click', () => on.move(by));
+        return button;
+      };
+      const made = el('div', { class: 'prr-nav', role: 'group', 'aria-label': 'Your pending comments' }, count,
+        el('span', { class: 'prr-strip-buttons' }, step('prr-nav-previous', 'Previous comment', -1), step('prr-nav-next', 'Next comment', 1)));
       const update = (now) => {
-        held = now;
-        made.dataset.level = level;
-        segments(bar, now, level > 0);
         const total = now.statuses.length;
-        const text = now.at < 0 ? plural(total, 'comment', 'comments') : (now.at + 1) + ' of ' + total;
-        const short = now.at < 0 ? String(total) : (now.at + 1) + '/' + total;
-        count.textContent = level > 2 ? short : text;
-        count.style.setProperty('--digits', 2 * String(total).length);
-        count.setAttribute('aria-label', now.at < 0 ? 'Go to the first of ' + text : 'Go to comment ' + text);
-        bar.title = words(now.statuses);
-        bar.setAttribute('aria-label', bar.title);
+        const all = plural(total, 'pending comment', 'pending comments');
+        count.textContent = now.at < 0 ? all : (now.at + 1) + ' of ' + all;
+        count.setAttribute('aria-label', now.at < 0 ? 'Go to the first of ' + all : 'Go to comment ' + (now.at + 1) + ' of ' + total);
       };
       update(data);
-      return { root: made, update, level: (to) => { level = to; update(held); } };
+      return { root: made, update };
     }
+    const bar = el('div', { 'aria-hidden': 'true' });
     const said = el('p');
     const previous = el('button', { type: 'button', class: 'prr-button prr-button-small prr-strip-previous' }, 'Previous comment');
     previous.addEventListener('click', () => on.move(-1));

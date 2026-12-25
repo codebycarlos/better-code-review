@@ -33,7 +33,7 @@ A strip in **Files changed** counts your pending comments and shows how many you
 
 ![The progress strip with Previous comment and Next comment buttons.](../images/progress.png)
 
-**Previous comment** and **Next comment** move through them in page order, opening closed files on the way. When you scroll down, the count and arrows move into GitHub's bar at the top.
+**Previous comment** and **Next comment** move through them in page order, opening closed files on the way. When you scroll down, a thin row under GitHub's bar at the top says which pending comment you're on, with the same two buttons.
 
 ## Private notes
 

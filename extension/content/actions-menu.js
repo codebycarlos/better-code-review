@@ -7,7 +7,7 @@
   const { el } = UI.kit;
   const P = (PRR.pageActions = {});
   let bar = null, actionsButton = null, signature = '';
-  let strip = null, nav = null, watched = null, sizes = null, away = false;
+  let strip = null, nav = null, watched = null, sized = null, away = false, offset = null;
   let at = '', atIndex = -1, latest = 0, landedY = null;
   const said = el('div', { class: 'prr-page-said' });
   const heard = UI.kit.announcer();
@@ -26,7 +26,7 @@
     const after = sticky || slot.parent;
     if (!saidHost) saidHost = UI.shadow('div', 'prr-said-host', said, heard.node).host;
     if (saidHost.previousSibling !== after) after.after(saidHost);
-    const top = sticky ? sticky.getBoundingClientRect().height + 'px' : '';
+    const top = sticky ? sticky.getBoundingClientRect().height + (offset ? offset.height : 0) + 'px' : '';
     if (saidHost.style.top !== top) saidHost.style.top = top;
   }
   const fields = (ctx, more) => Object.assign({ owner: ctx.owner, repo: ctx.repo, pr: ctx.pr }, more);
@@ -172,10 +172,10 @@
     return (await until(() => shown(row), load ? 5000 : 1000)) || false;
   }
 
-  // the height the sticky bar and the file's header take from the top of the window
+  // the height the sticky bar, our row under it and the file's header take from the top of the window
   function under(node) {
     const sticky = H.stickyBar(), head = node && H.fileHeader(node);
-    return (sticky ? sticky.getBoundingClientRect().height : 0) + (head ? head.getBoundingClientRect().height : 0) + 16;
+    return (sticky ? sticky.getBoundingClientRect().height : 0) + (nav ? nav.host.offsetHeight : 0) + (head ? head.getBoundingClientRect().height : 0) + 16;
   }
   const CARD = '[data-testid="review-thread"], review-thread-collapsible, .js-resolvable-timeline-thread-container';
   // the thread's heading for its first comment, the comment itself for a reply
@@ -334,6 +334,7 @@
     bar = { host: UI.shadow('div', 'prr-page-actions', copy && copy.root, copy && copy.failed, all, actions && actions.root).host, parts };
     slot.parent.insertBefore(bar.host, slot.before);
     matchGithub(slot, [copy && copy.root, all, actions && actions.root].filter(Boolean), bar.host);
+    fit();
   }
 
   // our buttons take the size of the GitHub button they stand beside, and never touch it
@@ -369,29 +370,32 @@
     place.parent.insertBefore(strip.host, place.before);
   }
 
+  // the row is laid over the page under GitHub's sticky bar, so nothing moves when it comes and goes
   function drawNav(ctx, data) {
-    const slot = H.actions(), sticky = H.stickyBar();
+    const sticky = H.stickyBar();
     const now = progress(data);
-    if (!strip || !slot || !sticky) { if (nav) nav.host.remove(); nav = null; fit(); watch(); return; }
-    if (!nav) {
-      const made = UI.progressStrip.build(Object.assign({ compact: true }, now), { move, here });
-      nav = { made, host: UI.shadow('div', 'prr-nav-host', made.root).host };
-      nav.host.hidden = true;
-      ['mouseleave', 'focusout'].forEach((type) => nav.host.addEventListener(type, () => setTimeout(show)));
-    } else nav.made.update(now);
-    const before = bar ? bar.host : slot.before;
-    if (nav.host.parentNode !== slot.parent || nav.host.nextSibling !== before) slot.parent.insertBefore(nav.host, before);
+    if (!strip || !sticky) {
+      if (nav) nav.host.remove();
+      nav = null;
+    } else {
+      if (!nav) {
+        const made = UI.progressStrip.build(Object.assign({ compact: true }, now), { move, here });
+        nav = { made, host: UI.shadow('div', 'prr-nav-host', made.root).host };
+        nav.host.setAttribute('data-prr-off', '');
+        ['mouseleave', 'focusout'].forEach((type) => nav.host.addEventListener(type, () => setTimeout(show)));
+      } else nav.made.update(now);
+      if (nav.host.parentNode !== sticky) sticky.append(nav.host);
+    }
     watch();
     show();
-    fit();
   }
 
-  // the bar's controls come when the strip has left by the top, and stay while they are in use
+  // the row comes when the strip has left by the top, and stays while it is in use
   function watch() {
     const sticky = nav && H.stickyBar();
     const key = sticky && strip ? strip.host : null;
     if (watched && watched.strip === key && watched.bar === sticky) return;
-    if (watched) { watched.seen.disconnect(); if (sizes) sizes.disconnect(); }
+    if (watched) watched.seen.disconnect();
     watched = null;
     away = false;
     if (!key) return;
@@ -399,68 +403,76 @@
     const seen = new IntersectionObserver((entries) => {
       const last = entries[entries.length - 1];
       away = !last.isIntersecting && last.boundingClientRect.top < height + 1;
-      const held = away && strip && strip.host.matches(':focus-within') ? strip.host : null;
-      const back = held && held.matches(':focus-within') && strip.made.root.getRootNode().activeElement;
+      const held = away && strip && strip.host.matches(':focus-within') ? strip.made.root.getRootNode().activeElement : null;
       show();
-      if (back && nav) {
-        const name = back.textContent === 'Previous comment' ? 'Previous comment' : 'Next comment';
-        nav.made.root.querySelector('[aria-label="' + name + '"]').focus({ preventScroll: true });
-      }
+      if (held && nav) nav.made.root.querySelector(held.textContent === 'Previous comment' ? '.prr-nav-previous' : '.prr-nav-next').focus({ preventScroll: true });
     }, { rootMargin: '-' + height + 'px 0px 0px 0px' });
     seen.observe(key);
-    let width = 0;
-    sizes = new ResizeObserver(() => { if (sticky.clientWidth !== width) { width = sticky.clientWidth; fit(); } });
-    sizes.observe(sticky);
     watched = { strip: key, bar: sticky, seen };
   }
 
   function show() {
-    if (!nav) return;
-    const hidden = !away && !nav.host.matches(':hover') && !nav.host.matches(':focus-within');
-    if (nav.host.hidden === hidden) return;
-    nav.host.hidden = hidden;
-    fit();
+    const on = !!nav && (away || nav.host.matches(':hover, :focus-within'));
+    if (nav) nav.host.toggleAttribute('data-prr-off', !on);
+    lower(on ? nav.host.offsetHeight : 0);
+    placeSaid();
   }
 
-  // What gives way on a narrower bar: the segments become a short line, then Actions leaves, then the count is shortened and
-  // dropped, and last the line and arrows together.
-  const GONE = 5, TITLE = 200;
-  const CONTROL = 'button, a[href], input, select, summary, [role="button"]';
-  const hosts = () => [nav && nav.host, bar && bar.host].filter(Boolean);
-  function apply(level) {
-    nav.made.level(Math.min(level, GONE - 1));
-    nav.host.style.display = level >= GONE ? 'none' : '';
-    if (bar) bar.host.style.display = level > 1 ? 'none' : '';
+  // While the row shows, GitHub's sticky file headers and file tree stick that much lower. Only a stuck one moves.
+  const HEADS = ':is(.file-header, [class*="diffHeaderWrapper__"])';
+  const TREE = '.diff-sidebar, [data-target="diff-layout.sidebarContainer"], [role="tree"]';
+  function stuck(node) {
+    while (node && node !== document.body && getComputedStyle(node).position !== 'sticky') node = node.parentElement;
+    return node === document.body ? null : node;
   }
-  // GitHub's bar as it is without ours, which are only moved out of the flow so that the focus stays on them
-  function before(sticky) {
-    hosts().forEach((h) => Object.assign(h.style, { display: '', position: 'absolute', left: '0', top: '0', opacity: '0' }));
-    const nodes = Array.from(sticky.querySelectorAll('*')).filter((n) => !n.closest('.prr-nav-host, .prr-page-actions'))
-      .map((node) => ({ node, box: node.getBoundingClientRect(), control: node.matches(CONTROL), title: /hidden|clip/.test(getComputedStyle(node).overflowX) && node.textContent.trim() !== '' }))
-      .filter((n) => n.box.width > 0 && n.box.height > 0);
-    const was = { nodes, height: sticky.getBoundingClientRect().height, scroll: Math.max(sticky.scrollWidth, sticky.clientWidth) };
-    hosts().forEach((h) => Object.assign(h.style, { position: '', left: '', top: '', opacity: '' }));
-    return was;
+  function lower(height) {
+    if (offset && offset.height === height) return;
+    if (offset) { offset.style.remove(); if (offset.tree) offset.tree.removeAttribute('data-prr-under'); }
+    offset = null;
+    if (!height) return;
+    const style = document.createElement('style'), rules = [];
+    const head = stuck(document.querySelector(HEADS));
+    const top = head && parseFloat(getComputedStyle(head).top);
+    if (head && !Number.isNaN(top)) rules.push(HEADS + ' { top: ' + (top + height) + 'px !important; }');
+    const tree = stuck(document.querySelector(TREE));
+    const at = tree ? getComputedStyle(tree) : null;
+    if (at && !Number.isNaN(parseFloat(at.top))) {
+      tree.setAttribute('data-prr-under', '');
+      const most = parseFloat(at.maxHeight);
+      rules.push('[data-prr-under] { top: ' + (parseFloat(at.top) + height) + 'px !important;' + (most ? ' max-height: ' + (most - height) + 'px !important;' : '') + ' }');
+    }
+    style.setAttribute('data-prr-offset', '');
+    style.textContent = rules.join('\n');
+    document.head.append(style);
+    offset = { height, style, tree: at ? tree : null };
   }
-  const over = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
-  function spills(sticky, was, level) {
-    const box = sticky.getBoundingClientRect();
-    if (sticky.scrollWidth > was.scroll + 1 || box.height > was.height + 1) return true;
-    const now = was.nodes.map((n) => Object.assign({ now: n.node.getBoundingClientRect() }, n));
-    const controls = now.filter((n) => n.control);
-    const ours = hosts().map((h) => h.getBoundingClientRect()).filter((r) => r.width > 0);
-    return now.some((n) => n.now.height > n.box.height + 1 || (n.title && level < GONE - 1 && n.now.width < Math.min(n.box.width, TITLE) - 1)) ||
-      controls.some((n, i) => n.now.width < n.box.width - 1 || (n.now.right > box.right + 1 && n.box.right <= box.right + 1) ||
-        (n.now.left < box.left - 1 && n.box.left >= box.left - 1) || ours.some((r) => over(r, n.now)) ||
-        controls.slice(i + 1).some((m) => !n.node.contains(m.node) && !m.node.contains(n.node) && over(n.now, m.now) && !over(n.box, m.box)));
-  }
+
+  // Actions leaves GitHub's sticky bar where it would widen it or make it taller
   function fit() {
-    const sticky = nav && !nav.host.hidden && H.stickyBar();
-    if (!sticky) { hosts().forEach((h) => { h.style.display = ''; }); return; }
-    const was = before(sticky);
-    let level = 0;
-    apply(level);
-    while (level < GONE && spills(sticky, was, level)) apply(++level);
+    const sticky = bar && H.stickyBar();
+    if (!sticky) return;
+    bar.host.style.display = 'none';
+    const height = sticky.offsetHeight, width = Math.max(sticky.scrollWidth, sticky.clientWidth);
+    bar.host.style.display = '';
+    if (sticky.scrollWidth > width + 1 || sticky.offsetHeight > height + 1) bar.host.style.display = 'none';
+  }
+  // a new width means fitting again, and GitHub may have moved its own sticky parts
+  function resized() {
+    const sticky = H.stickyBar();
+    if (sized && sized.bar === sticky) return;
+    if (sized) sized.seen.disconnect();
+    sized = null;
+    if (!sticky) return;
+    let width = sticky.clientWidth;
+    const seen = new ResizeObserver(() => {
+      if (sticky.clientWidth === width) return;
+      width = sticky.clientWidth;
+      fit();
+      lower(0);
+      show();
+    });
+    seen.observe(sticky);
+    sized = { bar: sticky, seen };
   }
 
   P.problem = '';
@@ -469,7 +481,7 @@
     drawBar(ctx, data);
     drawStrip(ctx, data);
     drawNav(ctx, data);
-    placeSaid();
+    resized();
     const unknown = ctx.onFiles ? pendingRows(data).filter((r) => r.path && !hashes.has(r.path)) : [];
     if (unknown.length) Promise.all(unknown.map((r) => hash(r.path))).then(() => PRR.block.redrawBar());
   };
@@ -484,5 +496,8 @@
     landedY = null;
     latest++;
     watch();
+    lower(0);
+    if (sized) sized.seen.disconnect();
+    sized = null;
   };
 })(self.PRR);

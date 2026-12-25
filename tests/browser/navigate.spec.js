@@ -1,4 +1,4 @@
-// Moving between pending comments on a made-up Files changed page: the strip, the controls on the sticky bar, Next and Previous.
+// Moving between pending comments on a made-up Files changed page: the strip, the row under the sticky bar, Next and Previous.
 // Headless only. Nothing here reaches GitHub: every request but the page itself is refused.
 'use strict';
 const test = require('node:test');
@@ -102,8 +102,11 @@ const landed = (tab, n) => tab.evaluate((id) => {
   return Math.round(top);
 }, n);
 const focusName = (tab) => tab.evaluate(() => { let at = document.activeElement; while (at.shadowRoot && at.shadowRoot.activeElement) at = at.shadowRoot.activeElement; return at.getAttribute('aria-label') || at.textContent.trim(); });
-const count = (tab) => nav(tab).locator('.prr-nav-count').textContent();
-const UNDER = 60 + 40 + 16;
+// "3 of 20 pending comments" reads here as "3 of 20"
+const count = async (tab) => (await nav(tab).locator('.prr-nav-count').textContent()).replace(/ pending comments$/, '');
+// bar, our row, file header, air
+const ROW = 39;
+const UNDER = 60 + ROW + 40 + 16;
 
 test('the strip stands 16px above the first file, on both pages', { skip: S.skip }, async () => {
   const gap = (tab, file) => tab.evaluate((f) => document.querySelector(f).getBoundingClientRect().top - document.querySelector('.prr-strip-host').getBoundingClientRect().bottom, file);
@@ -116,10 +119,10 @@ test('the strip stands 16px above the first file, on both pages', { skip: S.skip
 
 test('21 presses of Next without moving the pointer put every comment in view, and Previous goes back the same way', { skip: S.skip }, async () => {
   await on({}, async (tab) => {
-    assert.strictEqual(await nav(tab).isVisible(), false, 'nothing on the bar while the strip shows');
+    assert.strictEqual(await nav(tab).isVisible(), false, 'no row while the strip shows');
     await tab.evaluate(() => window.scrollTo(0, 700));
     await nav(tab).waitFor();
-    assert.strictEqual(await count(tab), '20 comments');
+    assert.strictEqual(await count(tab), '20');
     const next = await centre(nav(tab).getByRole('button', { name: 'Next comment' }));
     const from = [];
     await press(tab, next);
@@ -168,73 +171,52 @@ test('a file GitHub has not loaded is not called old, and an outdated comment is
   }
 });
 
-test('the count in the bar leaves no hole beside the tracker, and stays put as its number changes width', { skip: S.skip }, async () => {
-  await on({ width: 1280 }, async (tab) => {
-    await tab.evaluate(() => window.scrollTo(0, 700));
-    await nav(tab).waitFor();
+const sticking = (tab) => tab.evaluate(() => ({ head: getComputedStyle(document.querySelector('[class*="diffHeaderWrapper__"]')).top, styles: document.querySelectorAll('style[data-prr-offset]').length,
+  page: document.documentElement.scrollHeight, strip: Math.round(document.querySelector('.prr-strip-host').getBoundingClientRect().top + window.scrollY) }));
+
+test('the row sits under the bar, moves the file headers down without moving the page, and leaves nothing behind', { skip: S.skip }, async () => {
+  await on({}, async (tab) => {
+    const before = await sticking(tab);
+    assert.deepStrictEqual([before.head, before.styles], ['60px', 0]);
+    await scrollDown(tab);
+    const row = await tab.locator('.prr-nav-host').boundingBox();
+    assert.deepStrictEqual(await sticking(tab), Object.assign({}, before, { head: (60 + row.height) + 'px', styles: 1 }));
+    assert.strictEqual(Math.round(row.height), ROW);
+    await tab.evaluate(() => window.scrollTo(0, 0));
     await tab.waitForTimeout(300);
-    if (SHOTS) await nav(tab).screenshot({ path: path.join(SHOTS, 'bar.png') });
-    const at = (words) => nav(tab).evaluate((n, text) => {
-      const count = n.querySelector('.prr-nav-count');
-      count.textContent = text;
-      const range = document.createRange();
-      range.selectNodeContents(count);
-      const t = range.getBoundingClientRect(), box = count.getBoundingClientRect();
-      return { before: t.left - n.querySelector('.prr-segments').getBoundingClientRect().right, after: n.querySelector('.prr-nav-arrows').getBoundingClientRect().left - t.right, box: [box.left, box.width] };
-    }, words);
-    const seen = [];
-    for (const words of ['2 of 20', '9 of 20', '10 of 20', '20 of 20']) {
-      const got = await at(words);
-      seen.push(got);
-      assert.ok(Math.abs(got.before - got.after) <= 1, words + ': ' + got.before + ' before, ' + got.after + ' after');
-      assert.ok(got.before <= 17 && got.before >= 8, words + ': ' + got.before);
-      assert.deepStrictEqual(got.box, seen[0].box, words);
-    }
-    await nav(tab).locator('.prr-nav-count').evaluate((n) => n.style.setProperty('--digits', 6));
-    const [most, one] = [await at('120 of 120'), await at('1 of 120')];
-    assert.deepStrictEqual(one.box, most.box);
-    assert.ok(most.before >= 8 && one.before <= 21, most.before + ' and ' + one.before);
+    assert.deepStrictEqual(await sticking(tab), before);
+    await scrollDown(tab);
+    await tab.evaluate(() => self.PRR.pageActions.remove());
+    assert.strictEqual(await tab.locator('.prr-nav-host, style[data-prr-offset], [data-prr-under]').count(), 0);
   });
 });
 
-test('the controls fit GitHub\u2019s bar at every width, light and dark', { skip: S.skip }, async () => {
+test('the row and Actions never break GitHub\u2019s bar, light and dark', { skip: S.skip }, async () => {
   for (const scheme of ['light', 'dark']) {
-    for (const width of [1469, 1280, 1012, 768, 400]) {
+    for (const width of [1469, 1012, 768, 400, 360]) {
       await on({ width, scheme }, async (tab) => {
-        await tab.evaluate(() => window.scrollTo(0, 700));
-        await nav(tab).waitFor();
-        await tab.waitForTimeout(300);
+        await scrollDown(tab);
         const got = await tab.evaluate(() => {
           const bar = document.querySelector('section');
-          const box = bar.getBoundingClientRect();
-          return { height: box.height, over: bar.scrollWidth - bar.clientWidth, out: Array.from(bar.querySelectorAll(':scope > button')).filter((b) => b.getBoundingClientRect().right > box.right + 0.5).map((b) => b.textContent),
+          const box = bar.getBoundingClientRect(), row = document.querySelector('.prr-nav-host').getBoundingClientRect();
+          return { height: box.height, under: Math.round(row.top - box.bottom), wide: Math.round(row.width - box.width),
             sizes: Array.from(bar.querySelectorAll(':scope > button'), (b) => b.getBoundingClientRect().height) };
         });
-        assert.deepStrictEqual(got, { height: 60, over: 0, out: [], sizes: [32, 32] }, width + ' ' + scheme);
-        // the tracker is there wherever the arrows are
-        assert.strictEqual(await nav(tab).getByRole('button', { name: 'Next comment' }).isVisible(), true, 'arrows at ' + width);
-        assert.strictEqual(await nav(tab).locator('.prr-segments').isVisible(), true, 'tracker at ' + width);
-        if (width >= 1360) assert.strictEqual(await nav(tab).locator('.prr-segment').count(), 20);
+        assert.deepStrictEqual(got, { height: 60, under: -1, wide: 0, sizes: [32, 32] }, width + ' ' + scheme);
+        for (const name of ['Previous comment', 'Next comment']) assert.strictEqual(await nav(tab).getByRole('button', { name }).isVisible(), true, name + ' at ' + width);
         await shot(tab, 'bar-' + width + '-' + scheme);
-        await tab.evaluate(() => window.scrollTo(0, 0));
-        await tab.waitForTimeout(300);
-        assert.strictEqual(await tab.locator('.prr-page-actions').isVisible(), true, 'Actions is back with the strip');
-        await shot(tab, 'strip-' + width + '-' + scheme);
       });
     }
   }
 });
 
-test('a status change keeps the focus, the segments are in page order, and Previous back to the top keeps it too', { skip: S.skip }, async () => {
+test('a status change keeps the focus, and Previous back to the top keeps it too', { skip: S.skip }, async () => {
   await on({ rows: rows().reverse() }, async (tab) => {
     await tab.evaluate(() => window.scrollTo(0, 700));
     const next = nav(tab).getByRole('button', { name: 'Next comment' });
     await next.focus();
     await tab.evaluate(async () => { window.fake.data.PRRC_1 = { status: 'improve' }; await self.PRR.block.refresh(); });
     assert.strictEqual(await focusName(tab), 'Next comment');
-    const classes = await nav(tab).locator('.prr-segment').evaluateAll((l) => l.map((n) => n.className));
-    assert.match(classes[0], /prr-segment-improve/);
-    assert.strictEqual(classes.filter((c) => /improve/.test(c)).length, 1);
     await nav(tab).getByRole('button', { name: 'Previous comment' }).focus();
     await tab.evaluate(() => window.scrollTo(0, 0));
     await tab.waitForTimeout(400);
@@ -296,30 +278,17 @@ const widths = (part) => part.locator('.prr-fill').evaluateAll((l) => l.map((n) 
 const strip = (tab) => tab.locator('.prr-strip');
 const scrollDown = async (tab) => { await tab.evaluate(() => window.scrollTo(0, 700)); await nav(tab).waitFor(); await tab.waitForTimeout(300); };
 
-test('over 24 comments the tracker is one line filled by share, on the bar and above the files', { skip: S.skip }, async () => {
+test('over 24 comments the tracker is one line filled by share, above the files', { skip: S.skip }, async () => {
   await on({ rows: many(40) }, async (tab) => {
     await tab.evaluate(async () => { for (let i = 0; i < 10; i++) window.fake.data['far' + i] = { status: 'ready' }; window.fake.data.PRRC_1 = { status: 'improve' }; await self.PRR.block.refresh(); });
-    for (const part of [strip(tab), nav(tab)]) {
-      if (part !== undefined && (await part.getAttribute('role')) === 'group') await scrollDown(tab);
-      const [improve, ready, rest] = await widths(part);
-      const all = improve + ready + rest;
-      assert.ok(Math.abs(improve / all - 1 / 40) < 0.02 && Math.abs(ready / all - 10 / 40) < 0.02, [improve, ready, rest].join());
-    }
-    assert.strictEqual(await nav(tab).getByRole('img').getAttribute('aria-label'), '11 of 40 marked. 1 to improve, 10 ready.');
+    const [improve, ready, rest] = await widths(strip(tab));
+    const all = improve + ready + rest;
+    assert.ok(Math.abs(improve / all - 1 / 40) < 0.02 && Math.abs(ready / all - 10 / 40) < 0.02, [improve, ready, rest].join());
+    await scrollDown(tab);
     await nav(tab).getByRole('button', { name: 'Next comment' }).click();
     await tab.waitForTimeout(500);
-    assert.strictEqual(await nav(tab).locator('.prr-segment-mark').count(), 1);
+    assert.match(await count(tab), /^\d+ of 40$/);
   });
-});
-
-test('the tracker keeps its place on a narrow bar: a short line first, then Actions leaves', { skip: S.skip }, async () => {
-  for (const width of [1012, 768, 400]) {
-    await on({ width }, async (tab) => {
-      await scrollDown(tab);
-      const box = await nav(tab).locator('.prr-segments').boundingBox();
-      assert.ok(box && box.width >= 63, width + ' ' + JSON.stringify(box));
-    });
-  }
 });
 
 test('a comment in a folded thread is landed on by its card, with no notice', { skip: S.skip }, async () => {
@@ -378,7 +347,7 @@ test('a comment deleted on GitHub leaves the count at once, and an unloaded file
     assert.strictEqual(await tab.evaluate(() => window.reads), 0);
     await tab.evaluate(() => { window.fake.rows = window.fake.rows.filter((r) => r.id !== 2); document.getElementById('r2').closest('tr').remove(); });
     await tab.waitForTimeout(1500);
-    assert.strictEqual(await count(tab), '19 comments');
+    assert.strictEqual(await count(tab), '19');
     assert.strictEqual(await tab.evaluate(() => window.reads), 1);
     // gone from the page but still on GitHub: read once, not for ever
     await tab.evaluate(() => document.getElementById('r3').closest('tr').remove());
