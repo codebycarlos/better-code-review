@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **View changes since my review** on the Conversation tab opens the commits added after your newest review.
+- Fixed: **See what changed** on the AI review row showed unrelated changes after a force push. It now leaves out changes merged from the main branch, and is not shown when the reviewed commit was rewritten away.
 - Statuses, private notes and unsent drafts are kept in the browser and need no helper. Data saved by the helper is not moved over.
 - Open in editor is a link. Choose the editor and the folder of each repository.
 - Export and import your data in Preferences.

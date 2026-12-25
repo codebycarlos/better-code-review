@@ -343,7 +343,7 @@ test('every state has its own direct button, menu items and links', () => {
   const sandbox = {};
   require('node:vm').runInNewContext(fs.readFileSync(path.join(__dirname, '../../extension/ui/reviewer-state.js'), 'utf8'), { self: sandbox });
   const see = (status, more) => {
-    const v = sandbox.PRRUI.reviewerState.compute(Object.assign({ status: Object.assign({ ok: true }, status), head: HEAD, pr: { owner: 'acme', repo: 'widgets', pr: '42' }, pending: { count: 2 } }, more));
+    const v = sandbox.PRRUI.reviewerState.compute(Object.assign({ status: Object.assign({ ok: true }, status), head: HEAD, pr: { owner: 'acme', repo: 'widgets', pr: '42' }, pending: { count: 2 }, changes: (sha) => '/changes/' + sha }, more));
     return JSON.parse(JSON.stringify([v.direct.map((d) => d.label), v.menu.map((m) => m.label), v.links.map((l) => l.text.split(' ')[0])]));
   };
   const old = Object.assign({}, REVIEW, { head_sha: OLD_HEAD, matches_head: false });
@@ -457,13 +457,13 @@ test('the other verdicts use GitHub words and pill colours', { skip }, async () 
 });
 
 test('new commits since the review: the links stay', { skip }, async () => {
-  const s = await session('light', (fx) => { fx.status.review = Object.assign({}, REVIEW, { head_sha: OLD_HEAD, matches_head: false }); fx.total = 2; });
+  const s = await session('light', (fx) => { fx.status.review = Object.assign({}, REVIEW, { head_sha: OLD_HEAD, matches_head: false }); fx.total = 2; }, { html: H.fixture('classic-conversation.html').replace('<div class="js-discussion">', '<div class="js-discussion"><a href="/acme/widgets/pull/42/commits/' + OLD_HEAD + '">Add a total</a>') });
   try {
     await until(s.page, () => document.querySelector('[data-prr-row="claude"]').dataset.prrState === 'new-commits');
     assert.equal(await stateText(s), 'New commits since the review');
     assert.deepEqual([await direct(s), await items(s)], [[], ['Run AI review again']]);
     assert.deepEqual(await s.page.locator(ROW + ' a.prr-rr-link').allInnerTexts(), ['See what changed', '2 pending comments', 'Checked 41 conventions']);
-    assert.equal(await s.page.locator(ROW + ' a.prr-rr-link').first().getAttribute('href'), '/acme/widgets/compare/' + OLD_HEAD + '...' + HEAD);
+    assert.equal(await s.page.locator(ROW + ' a.prr-rr-link').first().getAttribute('href'), '/acme/widgets/pull/42/files/' + OLD_HEAD + '..HEAD');
     await shoot(s, 'new-commits', 'light');
   } finally { await s.ctx.close(); }
 });
