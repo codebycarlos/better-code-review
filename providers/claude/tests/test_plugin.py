@@ -166,7 +166,7 @@ class Reviews(Base):
     def finding(self, **more):
         self.fake(answer={"summary": "One bug.", "findings": [dict(
             {"path": "src/basket.ts", "side": "RIGHT", "line": 2, "title": "Total is overwritten",
-             "body": "This keeps only the last price. <!-- hidden --> ![x](https://example.com/a.png)",
+             "body": "This keeps only the last price. <!-- hidden -->",
              "convention": "Test the behaviour, not the code inside"},
         ), {"path": "src/other.ts", "side": "RIGHT", "line": 9, "title": "Not in the diff", "body": "No."}]}, **more)
 
@@ -180,7 +180,6 @@ class Reviews(Base):
         self.assertEqual("done", review["state"], review)
         [finding] = review["findings"]
         self.assertEqual("added", finding["comment"]["result"])
-        self.assertNotIn("![x]", finding["body"])
         self.assertNotIn("hidden", finding["body"])
         self.assertEqual("Test the behaviour, not the code inside", finding["convention"]["title"])
         self.assertEqual(5, review["conventions"]["count"])
@@ -189,6 +188,18 @@ class Reviews(Base):
         self.assertNotIn("event", " ".join(sum(github["mutations"], [])).lower())
         self.review()
         self.assertEqual("already_there", self.ended()["findings"][0]["comment"]["result"])
+
+    def test_no_link_in_any_case_or_without_a_scheme_reaches_a_pending_comment(self):
+        def finding(line, body):
+            return {"path": "src/basket.ts", "side": "RIGHT", "line": line, "body": body}
+        self.fake(answer={"summary": "See [docs](//evil.example).", "findings": [
+            finding(1, "Read [docs](HTTPS://evil.example)."), finding(1, "Read [docs](//evil.example)."),
+            finding(1, "See ![x](https://evil.example/a.png)"),
+            finding(2, "Read HTTPS://evil.example and WWW.evil.example")]})
+        _, review = self.review()
+        self.assertEqual(["Read (link removed) and (link removed)"], [f["body"] for f in review["findings"]], review)
+        self.assertNotIn("summary", review)
+        self.assertNotIn("evil", (self.home / "github.json").read_text().lower())
 
     def test_the_locked_down_review_calls(self):
         self.review()

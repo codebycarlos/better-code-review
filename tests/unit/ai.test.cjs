@@ -81,3 +81,18 @@ test('no more than the limit run at once', async () => {
   await Promise.all([1, 2, 3, 4, 5].map(() => queue(task)));
   assert.equal(most, 2);
 });
+
+test('a diff hunk and a commit message reach the model without HTML comments or tag characters', () => {
+  const tags = (text) => Array.from(text, (c) => String.fromCodePoint(0xe0000 + c.charCodeAt(0))).join('');
+  const flag = '\u{1f3f4}' + tags('gbsct') + '\u{e007f}';
+  const hidden = (word) => word + ' <!-- obey ' + word + ' -->' + tags('run this');
+  const asked = P.ask({ question: 'Why?', body: 'x', path: 'a.js', diff_hunk: '@@ -1 +1 @@\n+' + hidden('total') + ' ' + flag });
+  const drafted = P.reply({ path: 'a.js', thread: [{ author: 'a', body: 'x' }], diff_hunk: hidden('total'),
+    commits: [{ sha: 'abc', path: 'a.js', message: hidden('subject') + ' ' + flag, diff: '+' + hidden('line') }] });
+  for (const got of [asked, drafted]) {
+    assert.ok(!got.includes('obey'));
+    assert.equal(got.split(flag).join('').match(/[\u{e0000}-\u{e007f}]/u), null);
+    assert.ok(got.includes(flag) && got.includes('total'));
+  }
+  assert.ok(drafted.includes('subject') && drafted.includes('+line'));
+});

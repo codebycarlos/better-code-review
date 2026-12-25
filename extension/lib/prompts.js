@@ -55,6 +55,13 @@
     return { text: bare.trim(), hidden: got.marks.length > 0 || bare !== broken };
   }
   const clean = (text) => shown(text).text;
+  // code and commit messages lose what a comment body loses. Flags and joiners stay, and so does the indent of the first line
+  const KEPT = /(\u{1f3f4}\u{e0067}\u{e0062}(?:\u{e0065}\u{e006e}\u{e0067}|\u{e0073}\u{e0063}\u{e0074}|\u{e0077}\u{e006c}\u{e0073})\u{e007f}|[\u200c\u200d])/u;
+  function unseen(text) {
+    const marked = 'x\n' + lines(text);
+    const got = root.PRR_ANSWERS ? root.PRR_ANSWERS.hide(marked).text : marked.replace(COMMENT, '');
+    return got.slice(2).split(KEPT).map((part, i) => (i % 2 ? part : part.replace(INVISIBLE, ''))).join('');
+  }
   const indent = (text) => quote(clean(text));
   function where(c) {
     if (!c.path) return 'no file';
@@ -134,13 +141,13 @@
       '',
       tag(key, 'comment', cap([path ? one(path) + (at ? ':' + at : '') : 'no file'].concat(said, convention ? ['Convention: ' + one(convention)] : []).join('\n'), 20000)),
       '',
-      tag(key, 'diff', cap(diff_hunk, 20000) || 'No diff hunk.'),
+      tag(key, 'diff', cap(unseen(diff_hunk), 20000) || 'No diff hunk.'),
       '',
       'Answer with JSON only, in this form: {"answer": "your answer"}'
     ].join('\n');
   }
 
-  root.PRR_PROMPTS = { build, improve, ask, lines, one, quote };
+  root.PRR_PROMPTS = { build, improve, ask, lines, one, quote, unseen };
 })(typeof self === 'undefined' ? globalThis : self);
 (function (root) {
   'use strict';
@@ -152,7 +159,7 @@
   function tagKey() {
     return 'data-' + Array.from(root.crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('');
   }
-  const { lines: broken, one, quote } = base;
+  const { lines: broken, one, quote, unseen } = base;
   const unhide = (text) => (root.PRR_ANSWERS ? root.PRR_ANSWERS.hide(broken(text)).text : broken(text).replace(/<!--[\s\S]*?-->/g, ''));
   // a break inside a line of a diff keeps that line's + or -
   const diffLines = (diff) => String(diff || '').replace(/\r\n/g, '\n').split('\n').map((line) => broken(line).split('\n').join('\n' + (/^[+-]/.test(line) ? line[0] : ' '))).join('\n');
@@ -184,11 +191,11 @@
       if (c.touches === 'file') touched = 'changes the file, not this line';
       if (c.touches === 'line') touched = 'changes this line';
       const head = 'commit ' + c.sha + (c.merge ? ' (merge)' : '') + ', ' + touched + ', file ' + one(c.path);
-      lines.push(cut([head, quote(broken(c.message)), diffLines(c.diff)].filter(Boolean).join('\n'), Math.max(each, 200)));
+      lines.push(cut([head, quote(unseen(c.message)), diffLines(unseen(c.diff))].filter(Boolean).join('\n'), Math.max(each, 200)));
     });
     return cut(lines.join('\n\n'), max) || 'No commits since the comment.';
   }
-  const code = (f, max) => cut(f.code || f.diff_hunk, max) || 'No code.';
+  const code = (f, max) => cut(unseen(f.code || f.diff_hunk), max) || 'No code.';
   const style = (key, soundsLike) => tag(key, 'style', cut(String(soundsLike || '').trim(), 4000) || 'No preference.');
 
   const rules = (key) => [

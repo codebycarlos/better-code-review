@@ -77,11 +77,14 @@ def ask(given, seen, files, listed):
 def plain(text, limit):
     """Text that is safe to put in a comment: no picture, hidden mark, link or mention."""
     text = checks.clean(str(text))
-    text = re.sub(r"<!--[\s\S]*?(-->|$)", "", text).replace("![", "!\\[")
+    text = re.sub(r"<!--[\s\S]*?(-->|$)", "", text)
     parts = checks.CODE.split(text)
+    # a markdown link can leave the page with no scheme, as in [x](//host), so text that holds one is dropped
+    if any("](" in part for part in parts[::2]):
+        return ""
     for n in range(0, len(parts), 2):
         part = re.sub(r"<(?=[A-Za-z/!])", "&lt;", parts[n])
-        part = re.sub(r"(?:https?://|www\.)[^\s()\]]+", "(link removed)", part)
+        part = re.sub(r"(?:https?://|www\.)[^\s()\]]+", "(link removed)", part, flags=re.I)
         parts[n] = checks.MENTION.sub(lambda m: "`%s`" % m.group(), part)
     return "".join(parts).strip()[:limit]
 

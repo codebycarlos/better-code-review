@@ -227,7 +227,7 @@
     if (Array.isArray(out.thread)) {
       out.thread = out.thread.map((m) => ({ author: m && m.author, mine: m && m.mine, body: RULES.visible(root.PRR_ANSWERS.hide(m && m.body).text) }));
     }
-    if (typeof out.diff_hunk === 'string') out.diff_hunk = out.diff_hunk.slice(0, 20000);
+    if (typeof out.diff_hunk === 'string') out.diff_hunk = RULES.visible(root.PRR_ANSWERS.hide(out.diff_hunk).text).slice(0, 20000);
     return out;
   }
 
