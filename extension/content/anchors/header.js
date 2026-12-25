@@ -53,4 +53,20 @@
     return file ? file.querySelector('[class*="diffHeaderWrapper__"], .file-header') : null;
   };
   H.inFile = (node) => !!node.closest(FILES);
+  // true when an open file has its lines on the page, so a comment missing from it is hidden and not still to load
+  H.linesDrawn = (file) => !!file.querySelector('td[data-diff-cell], td.blob-code, td.blob-num, [class*="diffLineRow"]');
+
+  // the Resolve or Unresolve button that was clicked, by its icon's name or its own words, or null
+  H.resolveButton = (node) => {
+    const button = node && node.closest ? node.closest('button') : null;
+    const name = button && (named(button).trim() || (button.textContent || '').trim());
+    return name && /^(un)?resolve( conversation)?$/i.test(name) ? button : null;
+  };
+
+  // where GitHub's own Files changed tab goes
+  H.filesLink = (ctx) => {
+    const base = '/' + ctx.owner + '/' + ctx.repo + '/pull/' + ctx.pr;
+    const tab = Array.from(document.querySelectorAll('a[href]')).find((a) => [base + '/files', base + '/changes'].includes(a.getAttribute('href')));
+    return tab ? tab.getAttribute('href') : base + '/files';
+  };
 })(self.PRR);

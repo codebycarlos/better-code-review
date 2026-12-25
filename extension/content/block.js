@@ -522,6 +522,18 @@
     if (PRR.reply) PRR.reply.refresh(ctx);
     return done;
   };
+  // A resolved thread must leave the unresolved count at once, so the comments are read again. GitHub's button is only listened to.
+  const RESOLVE_MS = [1000, 3000];
+  const resolvedNow = () => JSON.stringify(last.data ? last.data.comments.map((r) => r.resolved) : []);
+  document.addEventListener('click', (e) => {
+    if (away || PRR.isOff() || !last.ctx || !last.ctx.onFiles || !PRR.anchors.header.resolveButton(e.target)) return;
+    const before = resolvedNow(), mine = turn;
+    setTimeout(async () => {
+      if (mine !== turn) return;
+      await B.refresh();
+      if (resolvedNow() === before) setTimeout(() => { if (mine === turn) B.refresh(); }, RESOLVE_MS[1]);
+    }, RESOLVE_MS[0]);
+  }, true);
   B.state = () => ({ reviewed, data: last.data });
   B.ctx = () => last.ctx;
   B.refresh = async function () { if (last.ctx) { await read(last.ctx, true); B.redraw(); } return last.data; };

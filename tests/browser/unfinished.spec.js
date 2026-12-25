@@ -140,3 +140,64 @@ for (const scheme of ['light', 'dark']) {
     } finally { await s.ctx.close(); }
   });
 }
+
+const BUTTON = '.prr-finish-review';
+
+// the saved classic Files changed page; `count` 0 is the button with no number, null no button at all
+const files = (count) => H.fixture('classic-files-header.html')
+  .replace('<meta charset="utf-8">', '<meta charset="utf-8"><meta name="user-login" content="ada">')
+  .replace(/<span title="13"[^>]*js-pending-review-comment-count[^>]*>13<\/span>/g, count ? '<span class="Counter js-pending-review-comment-count">' + count + '</span>' : '')
+  .replace(/js-reviews-toggle/g, count === null ? 'gone' : 'js-reviews-toggle')
+  .replace(/Review changes|Submit review/g, (words) => (count === null ? 'Gone' : words));
+
+test('Files changed: a bare submit button for a few seconds clears the saved count, and a page without one clears nothing', { skip }, async () => {
+  const s = await setup();
+  try {
+    const url = 'https://github.com/acme/parcels/pull/128/files';
+    await H.open(s.ctx, url, files(3));
+    await s.until(1);
+    const none = await H.open(s.ctx, url, files(null));
+    await none.waitForTimeout(4200);
+    assert.match((await s.rows())[0], /3 pending comments/, 'no submit control, no zero');
+    const bare = await H.open(s.ctx, url, files(0));
+    await bare.waitForTimeout(1500);
+    assert.match((await s.rows())[0], /3 pending comments/, 'the number is given time to arrive');
+    await s.until(0);
+    assert.deepEqual(s.errors, []);
+  } finally { await s.ctx.close(); }
+});
+
+test('Finish your review is on the Conversation tab, only for your own pending comments, and follows another tab', { skip }, async () => {
+  const s = await setup();
+  try {
+    const one = await s.visit({ count: 1 });
+    const button = one.locator(BUTTON);
+    await button.waitFor();
+    assert.equal(await button.getAttribute('aria-label'), 'Finish your review, 1 pending comment');
+    assert.match(await button.getAttribute('href'), /\/acme\/widgets\/pull\/42\/files$/);
+    const none = await s.visit({ pr: 43, count: 0 });
+    assert.equal(await none.locator(BUTTON).count(), 0);
+    const other = await s.visit({ pr: 42, count: 0, login: 'linus' });
+    assert.equal(await other.locator(BUTTON).count(), 0, 'another account');
+    const many = await s.visit({ count: 5 });
+    await many.locator(BUTTON + '[aria-label="Finish your review, 5 pending comments"]').waitFor();
+    await one.locator(BUTTON + '[aria-label="Finish your review, 5 pending comments"]').waitFor();
+    // the review is submitted in this tab: the other loses its button
+    await H.open(s.ctx, BASE + 42, page({ count: 0 }).replace('<div class="js-discussion">', '<button>Submit review</button><div class="js-discussion">'));
+    await one.locator(BUTTON).waitFor({ state: 'detached', timeout: 8000 });
+  } finally { await s.ctx.close(); }
+});
+
+test('Finish your review passes axe in light and dark, and fits at 400px', { skip: skip || (AXE ? false : 'PRR_AXE is not set') }, async () => {
+  for (const scheme of ['light', 'dark']) {
+    const s = await setup({ scheme });
+    try {
+      const tab = await s.visit({ count: 12 });
+      await tab.locator(BUTTON).waitFor();
+      await tab.evaluate((mode) => { document.documentElement.dataset.colorMode = mode; }, scheme);
+      await tab.setViewportSize({ width: 400, height: 700 });
+      assert.equal(await tab.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+      await shot(tab, 'finish-review-400-' + scheme);
+    } finally { await s.ctx.close(); }
+  }
+});
