@@ -34,7 +34,7 @@ export default {
   initialGlobals: { theme: 'light' },
   decorators: [(story, context) => {
     document.documentElement.setAttribute('data-color-mode', context.globals.theme);
-    document.querySelectorAll('[data-prr-confirm]').forEach((node) => node.remove());
+    document.querySelectorAll('[data-prr-confirm], .prr-notice').forEach((node) => node.remove());
     return story();
   }],
   parameters: {

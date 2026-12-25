@@ -7,7 +7,7 @@
 (async function () {
   const listeners = [];
   const event = { addListener() {} };
-  const store = { get: (keys, done) => { const out = typeof keys === 'object' && !Array.isArray(keys) && keys ? keys : {}; if (done) done(out); return Promise.resolve(out); }, set: (v, done) => { if (done) done(); return Promise.resolve(); } };
+  const store = { get: (keys, done) => { const out = typeof keys === 'object' && !Array.isArray(keys) && keys ? keys : {}; if (done) done(out); return Promise.resolve(out); }, set: (v, done) => { if (done) done(); return Promise.resolve(); }, remove: (keys, done) => { if (done) done(); return Promise.resolve(); } };
   window.chrome = {
     runtime: {
       id: 'story', lastError: undefined,
@@ -30,6 +30,10 @@
   const manifest = JSON.parse(await get('../ext/manifest.json'));
   history.replaceState(null, '', '/acme/widgets/pull/42/changes');
   document.head.append(...saved.head.querySelectorAll('style'));
+  // the saved page names few of GitHub's colours, so our buttons need them in the dark
+  const colours = document.createElement('style');
+  colours.textContent = '@media (prefers-color-scheme: dark) { :root { --fgColor-default: #f0f6fc; --fgColor-muted: #9198a1; --bgColor-default: #0d1117; --bgColor-muted: #151b23; --borderColor-default: #3d444d; --overlay-bgColor: #151b23; --button-default-bgColor-rest: #212830; --button-default-bgColor-hover: #262c36; --button-default-borderColor-rest: #3d444d; --button-default-fgColor-rest: #f0f6fc; } }';
+  document.head.append(colours);
   document.body.replaceChildren(...saved.body.childNodes);
   const content = manifest.content_scripts.find((entry) => entry.css);
   content.css.forEach((p) => { const link = document.createElement('link'); link.rel = 'stylesheet'; link.href = new URL('../ext/' + p, base).href; document.head.append(link); });

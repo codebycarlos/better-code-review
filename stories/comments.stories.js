@@ -1,6 +1,6 @@
 import { screen, comment, file, el, press } from './page.js';
 
-export default { title: '5a/1 Comment blocks' };
+export default { title: '5a/1 Comment blocks', parameters: { ui: ['comment-block', 'set-status', 'copy-prompt', 'markdown', 'menu'] } };
 
 const one = (options, path = 'src/cart/total.ts') => () => screen('comment', file(path, comment(options)));
 const DOTS = '[aria-label="Comment actions"]';

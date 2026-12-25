@@ -6,6 +6,8 @@ html[data-color-mode="light"] {
   --button-default-bgColor-rest: #f6f8fa; --button-default-bgColor-hover: #eff2f5; --button-default-borderColor-rest: #d1d9e0; --button-default-fgColor-rest: #25292e;
   --button-primary-bgColor-rest: #1f7f36; --button-primary-bgColor-hover: #1a7030; --button-danger-bgColor-hover: #cf222e;
   --control-transparent-bgColor-hover: #818b981a; --focus-outlineColor: #0969da;
+  --fgColor-accent: #0969da; --fgColor-disabled: #818b98; --bgColor-attention-muted: #fff8c5; --borderColor-attention-emphasis: #9a6700;
+  --bgColor-danger-emphasis: #cf222e; --bgColor-done-emphasis: #8250df; --bgColor-neutral-emphasis: #59636e;
   color-scheme: light;
 }
 html[data-color-mode="dark"] {
@@ -15,6 +17,8 @@ html[data-color-mode="dark"] {
   --button-default-bgColor-rest: #212830; --button-default-bgColor-hover: #262c36; --button-default-borderColor-rest: #3d444d; --button-default-fgColor-rest: #f0f6fc;
   --button-primary-bgColor-rest: #1f7f36; --button-primary-bgColor-hover: #1a7030; --button-danger-bgColor-hover: #b62324;
   --control-transparent-bgColor-hover: #656c7633; --focus-outlineColor: #4493f8;
+  --fgColor-accent: #4493f8; --fgColor-disabled: #656c76; --bgColor-attention-muted: #bb800926; --borderColor-attention-emphasis: #9e6a03;
+  --bgColor-danger-emphasis: #da3633; --bgColor-done-emphasis: #8957e5; --bgColor-neutral-emphasis: #656c76;
   color-scheme: dark;
 }
 body { margin: 0; background: var(--bgColor-default); }
@@ -39,6 +43,10 @@ body { margin: 0; background: var(--bgColor-default); }
 .gh-body { padding: 8px 0; }
 .gh-body p { margin: 0 0 8px; overflow-wrap: anywhere; }
 .gh-body p:last-child { margin: 0; }
+.gh-reactions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.gh-reaction { height: 26px; min-width: 26px; padding: 0 8px; border: 1px solid var(--borderColor-default); border-radius: 100px; background: none; color: var(--fgColor-muted); font: 12px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.gh-kebab { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--fgColor-muted); }
+.gh-narrow { max-width: 380px; }
 .gh-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 .gh-toolbar > .prr-muted { margin-right: auto; }
 .gh-toolbar h1 { flex: 1 1 100%; margin: 0; font-size: 20px; font-weight: 600; }

@@ -51,7 +51,7 @@ function story(state) {
   };
 }
 
-export default { title: '10/Walkthrough' };
+export default { title: '10/Walkthrough', parameters: { ui: ['walkthrough', 'walkthrough-picture'] } };
 
 export const Waiting = { render: story({ phase: 'waiting' }) };
 export const Failed = { render: story({ phase: 'failed', message: 'The AI command did not finish.' }) };

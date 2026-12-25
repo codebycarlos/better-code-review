@@ -40,6 +40,7 @@ export function product() {
     PRR.isOff = () => false;
     PRR.loop = PRR.loop || { watch() {}, schedule() {}, register() {} };
     await import('../extension/lib/prompts.js');
+    await import('../extension/lib/editor-link.js');
     await import('../extension/ui/errors.js');
     await import('../extension/content/anchors/page.js');
     await import('../extension/content/anchors/comments.js');
@@ -53,9 +54,20 @@ export function product() {
 
 const words = (line) => line.split('`').map((part, i) => (i % 2 ? el('code', {}, part) : part));
 
+// GitHub's emoji reaction row, shaped as on its two pages. With no reaction yet the classic page draws the box empty.
+function reactions(list, react) {
+  const chips = list.map(([emoji, count]) => el('button', { type: 'button', class: 'gh-reaction', 'aria-haspopup': 'false' }, emoji + ' ' + count));
+  const add = el('button', { type: 'button', class: 'gh-reaction', 'aria-haspopup': 'true', 'aria-label': 'Add or remove reactions' }, '\u263a');
+  if (react) {
+    return el('div', { class: 'd-flex flex-column gap-2' }, el('div', { class: 'ReactionViewerContainer__story' },
+      el('div', { role: 'toolbar', 'aria-label': 'Reactions', class: 'gh-reactions' }, add, ...chips)));
+  }
+  return el('div', { class: 'edit-comment-hide' }, el('div', { class: 'comment-reactions js-reactions-container gh-reactions' }, ...(list.length ? [add, ...chips] : [])));
+}
+
 // One review comment as GitHub draws it. options: kind ('pending' | 'waiting' | 'posted' | 'quiet'), aiReview, convention,
 // status, author, when, body, nitpick, file, ownPullRequest, check, draft, ai: { improve, ask }, under: () => element,
-// copy: () => Promise<boolean>.
+// copy: () => Promise<boolean>, reactions: [[emoji, count]] for GitHub's reaction row, react: the new Files changed markup.
 export function comment(options = {}) {
   const data = { kind: 'pending', aiReview: true, convention: CONVENTION, status: null, file: true, ownPullRequest: false, ...options };
   const mine = data.kind === 'pending' || data.kind === 'posted';
@@ -66,11 +78,24 @@ export function comment(options = {}) {
   const dots = el('details', { class: 'gh-dots' }, el('summary', { 'aria-label': 'Comment actions', 'aria-haspopup': 'menu' }, icon('kebab')),
     el('details-menu', { class: 'gh-menu', role: 'menu' }, ...(mine ? ['Edit', 'Delete'] : ['Copy link', 'Quote reply'])
       .map((label) => el('button', { type: 'button', class: 'dropdown-item', role: 'menuitem' }, label))));
+  const text = () => body.split('\n\n').map((line) => el('p', {}, ...words(line)));
+  const name = () => [el('span', { class: 'gh-avatar', 'aria-hidden': 'true' }), el('a', { class: 'author' }, author),
+    el('span', { class: 'prr-muted' }, data.when || 'now')];
+  if (data.react) {
+    const node = el('div', { class: 'gh-comment ReviewThreadContainer__story', id: 'r' + id, 'data-marker-navigation-comment-id': 'c' + id },
+      el('div', { class: 'ReviewThreadInnerContainer__story' }, el('div', { class: 'gh-head', 'data-testid': 'comment-header' },
+        el('button', { type: 'button', class: 'gh-kebab', 'data-testid': 'comment-header-hamburger', 'aria-haspopup': 'true', 'aria-label': 'Actions' }, icon('kebab')),
+        el('h3', {}, ...name(), pending ? el('span', { class: 'Label gh-pending', 'data-testid': 'pending-badge' }, 'Pending') : null))),
+      el('div', { class: 'ReviewThreadWrapper__story' }, el('div', { class: 'BodyHTMLContainer__story' }, el('div', {}, el('div', { class: 'markdown-body gh-body' }, ...text()))),
+        data.reactions ? reactions(data.reactions, true) : null));
+    node.story = { ...data, id, mine, pending, author, body };
+    return node;
+  }
   const node = el('div', { class: 'gh-comment' + (pending ? ' js-pending-review-comment' : ''), id: 'r' + id },
     el('div', { class: 'timeline-comment-header gh-head' }, el('div', { class: 'timeline-comment-actions' }, dots),
-      el('h3', {}, el('span', { class: 'gh-avatar', 'aria-hidden': 'true' }), el('a', { class: 'author' }, author),
-        el('span', { class: 'prr-muted' }, data.when || 'now'), pending ? el('span', { class: 'Label gh-pending' }, 'Pending') : null)),
-    el('div', { class: 'comment-body js-comment-body gh-body' }, ...body.split('\n\n').map((line) => el('p', {}, ...words(line)))));
+      el('h3', {}, ...name(), pending ? el('span', { class: 'Label gh-pending' }, 'Pending') : null)),
+    el('div', { class: 'comment-body js-comment-body gh-body' }, ...text()),
+    data.reactions ? reactions(data.reactions) : null);
   node.story = { ...data, id, mine, pending, author, body };
   return node;
 }
@@ -109,7 +134,7 @@ async function draw(root) {
   })).concat(more);
   const marks = Object.fromEntries(list.map((c) => ['c' + c.id, c.status]).concat(more.map((r) => [r.node_id, r.status]))
     .filter(([, status]) => status).map(([id, status]) => [id, { status }]));
-  self.PRR_SETTINGS = { EDITORS: { zed: 'Zed' }, read: async () => ({ editor: 'zed' }) };
+  self.PRR_SETTINGS = { read: async () => ({ editor: 'zed', link: '', folders: { 'acme/widgets': '/home/you/code/widgets' } }) };
   self.chrome.runtime.sendMessage = async (message) => {
     if (message.type === PRR.contract.message.LOAD) {
       if (at.reviewed === false) return { ok: false };

@@ -57,7 +57,10 @@ Found a bug or have an idea? [Open an issue](https://github.com/codebycarlos/bet
 npm install
 node --test tests/unit/*.cjs
 node scripts/docs-pictures.js   # retakes the pictures in the docs
+npm run storybook                # shows each part of the design
 ```
+
+A design change updates its story in the same commit, and the tests check for missing stories.
 
 ## Licence
 
