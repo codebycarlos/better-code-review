@@ -44,7 +44,7 @@ Nothing, until you connect a program and press an AI button. The text then goes 
 | Run AI review | Your prompt and the pull request's address. The reviewer runs in your clone and can read the code there |
 | Ask AI | The comment and its replies with usernames, your question, the file path, the changes and code around the line as GitHub has them, and the comment's convention |
 | Improve with AI | The comment, what you type in the request box and [how your comments should sound](settings.md#how-your-comments-should-sound) |
-| Draft reply with AI, Check with AI | The thread with usernames, the code it is about and the commits since. Draft reply also sends how your comments should sound |
+| Draft reply with AI, Check with AI | The thread with usernames and the pull request's address. The Claude sample then reads the changes and commits with `gh`. Draft reply also sends how your comments should sound |
 | Create walkthrough with AI | The title, description, commit titles, changed code and ticket points |
 
 You can [turn off](settings.md#ai-features) every one except AI review, and disconnect your AI under **Your AI**.

@@ -196,7 +196,7 @@ The clone can hold your unsaved work, so a reviewer must change nothing in it. T
 
 ## 6. Turn on the other AI buttons
 
-**Draft reply with AI**, **Check with AI** and **Create walkthrough with AI** use a second command, `answer`. **Improve with AI** and **Ask AI about this comment** do not: they use **Your AI** in Preferences.
+**Create walkthrough with AI** uses a second command, `answer`. **Improve with AI**, **Ask AI about this comment**, **Draft reply with AI** and **Check with AI** do not: they use **Your AI** in Preferences.
 
 ```json
 {
@@ -211,7 +211,7 @@ With the Claude command line tool, for example, the [contract](../reviewer-contr
 
 The `answer` program does not get your whole environment. It gets your home folder, `PATH`, language, proxy settings and the variables that common AI tools use. The contract lists them.
 
-Without `answer`, these buttons are hidden. You can also turn each one off in [Preferences](settings.md#ai-features).
+Without `answer`, the walkthrough is hidden. You can also turn each AI button off in [Preferences](settings.md#ai-features).
 
 Both commands use whatever account is signed in to that program. The extension never chooses, shows or stores one.
 

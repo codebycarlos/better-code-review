@@ -15,7 +15,7 @@ it('twelve comments give two AI calls and twelve drafts or reasons; no send all'
   await A.arrange(page, 'waiting', {}, 12);
   await page.getByRole('button', { name: 'Draft 12 replies with AI' }).click();
   await page.waitForFunction(() => Object.keys(window.fake.jobs).length === 2);
-  const jobs = await page.evaluate(() => Object.entries(window.fake.jobs).map(([id, j]) => [id, j.fields.list.map((f) => f.id)]));
+  const jobs = await page.evaluate(() => Object.entries(window.fake.jobs).map(([id, j]) => [id, j.input.comments.map((f) => f.id)]));
   assert.deepStrictEqual(jobs.map(([, ids]) => ids.length).sort((a, b) => a - b), [2, 10]);
   for (const [job, ids] of jobs) {
     // the first of each call is left out of the answer: it fails alone
@@ -65,7 +65,7 @@ it('on your own pull request the header says drafting, then how many drafts wait
   await page.getByRole('button', { name: 'Draft 3 replies with AI' }).click();
   await page.getByText('Drafting 3 replies', { exact: true }).waitFor();
   await page.waitForFunction(() => Object.keys(window.fake.jobs).length === 1);
-  const ids = await page.evaluate(() => window.fake.jobs.job1.fields.list.map((f) => f.id));
+  const ids = await page.evaluate(() => window.fake.jobs.job1.input.comments.map((f) => f.id));
   await finish(page, 'job1', { replies: Object.fromEntries(ids.map((id) => [String(id), { view: 'disagrees', state: 'answered', reply: 'No change needed.', proof: [], note: '' }])) });
   await page.getByText('3 draft replies to check. None are sent until you press Reply.').waitFor();
   assert.strictEqual(await page.getByText('Drafting 3 replies', { exact: true }).count(), 0);

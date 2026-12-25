@@ -27,7 +27,7 @@
 | Set the folder of this repository in Preferences | Add it under [Repository folders](settings.md#repository-folders) |
 | That file is not in your local clone. | Check out the pull request's branch and try again |
 | There is no **Improve with AI** or **Ask AI** | Connect an AI under **Your AI** in Preferences |
-| There is no **Draft reply with AI** or **Check with AI** | Add an `answer` command. See [Turn on the other AI buttons](connect-your-own-reviewer.md#6-turn-on-the-other-ai-buttons) |
+| There is no **Draft reply with AI** or **Check with AI** | Connect an AI under **Your AI** in Preferences that offers it. The Claude sample does |
 | One AI button is missing | Its switch may be off. See [AI features](settings.md#ai-features) |
 | The AI reviewer has moved or was removed. Install it again. | `commands.json` names a program that is not there. Correct the path |
 | This review was saved by a newer version. | [Update](getting-started.md#update) the extension |

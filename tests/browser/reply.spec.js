@@ -19,14 +19,14 @@ const draft = async (page, value) => {
   await draftButton(page).click();
   await started(page);
   await finish(page, 'job1', value || { view: 'agrees', state: 'changed', reply: 'The guard is in.', proof: [{ sha: A.SHA.slice(0, 7), path: 'src/a.ts' }], note: '' });
-  await panel(page).locator('.prr-answer').waitFor();
+  await panel(page).getByRole('button', { name: 'Improve with AI' }).waitFor();
 };
 
 it('a draft waits in an editable box with its proof, and nothing is sent by drafting', {}, async (page) => {
   await A.arrange(page, 'waiting');
   await draft(page);
   assert.strictEqual(await box(page).inputValue(), 'It was addressed in bbbbbbb. The guard is in.');
-  assert.match(await panel(page).textContent(), /AI agrees with this comment\. Proof: bbbbbbb, src\/a\.ts line 12/);
+  assert.match(await panel(page).textContent(), /Proof: bbbbbbb, src\/a\.ts line 12/);
   assert.match(await panel(page).textContent(), /Not sent until you press Reply/);
   assert.doesNotMatch(await panel(page).textContent(), /Only you see this/);
   assert.strictEqual((await sends(page)).length, 0);
@@ -38,6 +38,14 @@ it('the note from the AI is shown beside the draft, with its code drawn as code'
   assert.match(await panel(page).textContent(), /Note from AI: Your call if total should throw instead\./);
   assert.strictEqual(await panel(page).locator('p code').innerText(), 'total');
   assert.strictEqual(await box(page).inputValue(), 'The early return covers it.');
+});
+
+it('a provider with no reply or check job draws no Draft reply button', {}, async (page) => {
+  await page.evaluate(() => { window.fake.offers = ['improve', 'ask']; });
+  await A.arrange(page, 'waiting');
+  await page.waitForTimeout(400);
+  assert.strictEqual(await draftButton(page).count(), 0);
+  assert.strictEqual(await calls(page, 'ai.reply'), 0);
 });
 
 it('a script click and a made-up event send nothing', {}, async (page) => {
@@ -101,7 +109,7 @@ it('Cancel stops the job, and a draft a session saved is under its comment, also
   await draftButton(page).click();
   await started(page);
   await panel(page).getByRole('button', { name: 'Cancel' }).click();
-  await page.waitForFunction(() => window.fake.calls.includes('ai_cancel'));
+  await page.waitForFunction(() => window.fake.calls.includes('ai.cancel'));
   await page.evaluate(() => { window.fake.drafts[window.fake.rows[0].node_id] = { text: 'Saved by the session.' }; });
   await reload(page);
   await box(page).waitFor();
@@ -113,7 +121,7 @@ it('Cancel stops the job, and a draft a session saved is under its comment, also
 it('switched off, or with no answer command: nothing drawn and nothing started', { settings: { draft_reply: false } }, async (page) => {
   await A.arrange(page, 'waiting');
   assert.strictEqual(await draftButton(page).count(), 0);
-  assert.strictEqual(await calls(page, 'ai_start'), 0);
+  assert.strictEqual(await calls(page, 'ai.reply'), 0);
 });
 
 it('no answer command draws no Draft reply button', { command: 'missing' }, async (page) => {
@@ -150,7 +158,7 @@ it('switching off cancels a draft job that is still waiting its turn', {}, async
     const first = window.chrome.runtime.sendMessage;
     window.chrome.runtime.sendMessage = async (m) => {
       const out = await first(m);
-      if (m.op === 'ai_start') { out.job_state = 'waiting'; window.fake.jobs[out.job].reply.job_state = 'waiting'; }
+      if (m.type === 'ai.reply') { out.state = 'waiting'; window.fake.jobs[out.job].reply.state = 'waiting'; }
       return out;
     };
   });
@@ -158,7 +166,7 @@ it('switching off cancels a draft job that is still waiting its turn', {}, async
   await started(page);
   await page.waitForTimeout(200);
   await page.evaluate(() => { self.PRR.flag.on = false; self.PRR.block.reset(); });
-  await page.waitForFunction(() => window.fake.jobs.job1.reply.job_state === 'cancelled');
+  await page.waitForFunction(() => window.fake.jobs.job1.reply.result?.state === 'cancelled');
 });
 
 it('a draft saved under another comment of the thread moves to the one that waits', {}, async (page) => {

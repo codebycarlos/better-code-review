@@ -15,7 +15,7 @@ For one comment, use the **Copy prompt** beside it.
 
 ## Draft a reply with AI
 
-This needs an [`answer` command](connect-your-own-reviewer.md#6-turn-on-the-other-ai-buttons).
+This needs an AI connected under **Your AI** in Preferences.
 
 1. Press **Draft reply with AI** under the comment. You can write notes for the AI in the box first.
 2. Edit the draft. **Improve with AI** rewrites what is in the box, and **Undo** puts it back.

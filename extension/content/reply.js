@@ -11,11 +11,51 @@
   const HIDDEN = /(nitpick|outside diff range|duplicate|additional) comments? \(\d+\)/i;
   const NO_PRESS = 'We could not confirm it was sent. Check the thread before you try again.';
 
-  let ctx = null, on = { draft: false, check: false }, available = false, askedAt = 0, loadedFor = null, since = null;
+  let ctx = null, on = { draft: false, check: false }, available = { draft: false, check: false }, askedAt = 0, loadedFor = null, since = null;
   const held = new Map();          // node id -> { draft, check, node, body, said }
 
   const op = () => PRR.contract.op;
-  const client = () => self.PRR_AI.client(PRR.block.ask);
+
+  // ---- the connected AI's jobs. GitHub is still read and written by the helper.
+  const POLL_MS = 500;
+  async function message(type, fields) {
+    try {
+      return (await chrome.runtime.sendMessage(Object.assign({ v: PRR.contract.version, type: 'ai.' + type }, fields))) || { ok: false };
+    } catch (e) { return { ok: false }; }
+  }
+  const client = () => ({
+    async available() {
+      const reply = await message('hello', {});
+      const jobs = reply.ok && reply.ai && reply.ai.state === 'ready' ? reply.ai.jobs : [];
+      return { draft: jobs.includes('reply'), check: jobs.includes('check') };
+    },
+    start: (job, comments, head) => {
+      const pr = { url: 'https://github.com/' + ctx.owner + '/' + ctx.repo + '/pull/' + ctx.pr };
+      const sha = head || PRR.anchors.head();
+      if (/^[0-9a-f]{40}$/.test(sha)) pr.head_sha = sha;
+      return message(job, { input: { pr, comments } });
+    },
+    cancel: (job) => message('cancel', { job }),
+    // {results} or {problem}, or null once `stopped()` turns true
+    async wait(job, { stopped, onState }) {
+      for (;;) {
+        if (stopped()) return null;
+        const reply = await message('job', { job });
+        if (!reply.ok) return { problem: failure(reply) };
+        if (reply.state === 'done') return reply.result.ok ? { results: reply.result.output.results } : { problem: failure(reply.result) };
+        if (onState) onState(reply.state);
+        await new Promise((done) => setTimeout(done, document.hidden ? 5000 : POLL_MS));
+      }
+    }
+  });
+  const only = (results, key) => results.find((r) => r.key === key) || { error: 'The AI gave no answer for this comment. Try again.' };
+  // a comment as the provider takes it, from what the helper read about its thread
+  function commentFrom(key, facts, viewer) {
+    const out = { key, id: facts.id, path: facts.path, line: facts.line, diff_hunk: facts.diff_hunk,
+      thread: facts.thread.map((c) => ({ author: c.author || 'unknown', mine: !!viewer && c.author === viewer, body: c.body || '' })) };
+    if (facts.line) out.start_line = facts.start_line;
+    return out;
+  }
   const place = (more) => Object.assign({ owner: ctx.owner, repo: ctx.repo, pr: ctx.pr }, more);
   const data = () => PRR.block.state().data;
   const back = (node, name) => { if (PRR.block.focusBack) PRR.block.focusBack(node, name); };
@@ -25,7 +65,7 @@
 
   R.flags = () => {
     const live = helper() && !PRR.isOff();
-    return { draft: live && available && on.draft, check: live && available && on.check };
+    return { draft: live && available.draft && on.draft, check: live && available.check && on.check };
   };
 
   function entry(node) {
@@ -205,16 +245,23 @@
     Object.assign(state, { running: true, improving: true, job: null, problem: null, undo: null, drawn: before });
     draw(node);
     focusOn(node, 'cancel');
-    let reply = await client().start(place({ kind: 'improve', comment: node, again: true, body: before, instruction: '' }));
-    if (reply.ok && reply.started !== false) {
-      if (stale()) { client().cancel(reply.job); return; }
-      state.job = reply.job;
-      reply = await client().wait(reply.job, { stopped: stale });
+    const row = rowOf(node);
+    const earlier = row && row.thread ? data().comments.filter((r) => r.thread === row.thread && !r.pending) : [];
+    const thread = earlier.map((r) => ({ author: r.author || 'unknown', mine: !!r.mine, body: r.body || '' }))
+      .concat({ author: data().viewer || 'me', mine: true, body: before });
+    const sent = await client().start('improve', [{ key: node, thread }]);
+    let got = sent.ok ? null : { problem: failure(sent) };
+    if (sent.ok) {
+      if (stale()) { client().cancel(sent.job); return; }
+      state.job = sent.job;
+      got = await client().wait(sent.job, { stopped: stale });
     }
-    if (!reply || stale()) return;
+    if (!got || stale()) return;
     Object.assign(state, { running: false, improving: false });
-    const result = reply.job_state === 'done' ? self.PRR_ANSWERS.improve(reply.answer, before) : null;
-    if (!result || !result.ok) { fail(node, state, result ? { tone: 'error', text: 'The AI\u2019s answer could not be used. Your text is unchanged.' } : failure(reply)); return; }
+    if (got.problem) { fail(node, state, got.problem); return; }
+    const answer = only(got.results, node);
+    const result = answer.error ? { ok: false } : self.PRR_ANSWERS.improve(JSON.stringify({ comment: answer.text }), before);
+    if (!result.ok) { fail(node, state, { tone: 'error', text: 'The AI\u2019s answer could not be used. Your text is unchanged.' }); return; }
     state.undo = before;
     setText(state, result.comment);
     keep(node, state);
@@ -282,13 +329,8 @@
   }
 
   function failure(reply) {
-    if (reply.job_state !== 'failed') return { tone: 'error', text: reply.message || UI.errors.words(reply) };
-    const detail = String(reply.detail || '');
-    if (reply.code === 'timeout') return { tone: 'error', text: 'The AI took too long.' };
-    if (reply.code === 'empty' || reply.code === 'too-long') return { tone: 'error', text: 'The AI\u2019s answer could not be used.' };
-    if (/log(ged)? ?in|sign(ed)? ?in|authenticat|credential|api key/i.test(detail)) return { tone: 'error', text: 'The AI is not signed in. Open a terminal and sign in to your AI command.' };
-    if (/limit|quota|credit/i.test(detail)) return { tone: 'warning', text: 'Your AI plan has run out for now.' };
-    return { tone: 'error', text: 'The AI did not finish.' };
+    if (reply.state === 'timeout') return { tone: 'error', text: 'The AI took too long.' };
+    return { tone: 'error', text: reply.detail || UI.errors.words(reply) };
   }
 
   function begin(node) {
@@ -323,37 +365,39 @@
     draw(node);
   }
 
-  // one call of at most ten; `single` sends the prompt for one comment
-  async function run(list, single) {
+  // the provider's answer for one comment, held to the same checks as before: no claim of a change without a commit that shows it
+  function drafted(answer, facts) {
+    if (answer.error) return { ok: false, reason: answer.error };
+    const proof = answer.proof || [];
+    // proof is only sent to show a change, and the provider leaves naming the commit to us
+    const value = { view: '', state: proof.length ? 'changed' : 'answered', reply: answer.text, proof, note: answer.note || '' };
+    return self.PRR_REPLIES.reply(JSON.stringify(value), facts, { repo: ctx.owner + '/' + ctx.repo });
+  }
+
+  // one job of at most ten comments
+  async function run(list) {
     const stale = (x) => !current(x.row.node_id, x.state, x.token);
     const got = await PRR.block.ask(op().REPLY_FACTS, place({ comment_ids: list.map((x) => x.row.id) }));
-    const facts = {};
     const ready = [];
     list.filter((x) => !stale(x)).forEach((x) => {
       if (!got.ok) { fail(x.row.node_id, x.state, { tone: 'error', text: got.message || UI.errors.words(got) }); return; }
       const f = got.facts[String(x.row.id)];
       if (!f || f.missing) { fail(x.row.node_id, x.state, { tone: 'error', text: (f && f.missing) || 'That comment could not be read.' }); return; }
-      facts[String(x.row.id)] = f;
-      ready.push(x);
+      ready.push(Object.assign(x, { facts: f }));
     });
     if (!ready.length) return;
-    const input = single ? { kind: 'reply', comment: ready[0].row.node_id, facts: facts[String(ready[0].row.id)] }
-      : { kind: 'replies', comment: 'replies:' + ready[0].row.id, list: ready.map((x) => facts[String(x.row.id)]) };
-    let reply = await client().start(place(input));
     const gone = () => ready.every(stale);
-    if (reply.ok && reply.started !== false) {
-      if (gone()) { client().cancel(reply.job); return; }
-      ready.forEach((x) => { if (!stale(x)) Object.assign(x.state, { job: reply.job, jobState: reply.job_state }); });
-      reply = await client().wait(reply.job, { stopped: gone, onState: (now) => ready.forEach((x) => { x.state.jobState = now; }) });
+    const sent = await client().start('reply', ready.map((x) => commentFrom(x.row.node_id, x.facts, got.viewer)), got.head);
+    let answer = sent.ok ? null : { problem: failure(sent) };
+    if (sent.ok) {
+      if (gone()) { client().cancel(sent.job); return; }
+      ready.forEach((x) => { if (!stale(x)) Object.assign(x.state, { job: sent.job, jobState: sent.state }); });
+      answer = await client().wait(sent.job, { stopped: gone, onState: (now) => ready.forEach((x) => { x.state.jobState = now; }) });
     }
-    if (!reply) return;
-    const live = ready.filter((x) => !stale(x));
-    if (reply.job_state !== 'done') { live.forEach((x) => fail(x.row.node_id, x.state, failure(reply))); return; }
-    const repo = ctx.owner + '/' + ctx.repo;
-    const all = single ? null : self.PRR_REPLIES.replies(reply.answer, facts, { repo }).replies;
-    live.forEach((x) => {
-      const f = facts[String(x.row.id)];
-      land(x.row.node_id, x.state, single ? self.PRR_REPLIES.reply(reply.answer, f, { repo }) : all[String(x.row.id)], f);
+    if (!answer) return;
+    ready.filter((x) => !stale(x)).forEach((x) => {
+      if (answer.problem) fail(x.row.node_id, x.state, answer.problem);
+      else land(x.row.node_id, x.state, drafted(only(answer.results, x.row.node_id), x.facts), x.facts);
     });
   }
 
@@ -366,7 +410,7 @@
     if (!current(node, state, token)) return;
     const row = waiting().find((r) => r.node_id === node);
     if (!row) { fail(node, state, { tone: 'warning', text: helper() ? 'This comment no longer waits for your reply.' : 'GitHub could not be reached.' }); return; }
-    await run([{ row, state, token }], true);
+    await run([{ row, state, token }]);
   };
 
   const undrafted = () => waiting().filter((r) => { const at = held.get(r.node_id); return !(at && at.draft && (at.draft.running || at.draft.text || at.draft.sent)); });
@@ -374,7 +418,7 @@
     await PRR.block.refresh();
     const list = undrafted().map((row) => { const state = begin(row.node_id); state.bulk = true; return { row, state, token: state.token }; });
     tellDrafts();
-    for (let at = 0; at < list.length; at += BATCH) run(list.slice(at, at + BATCH), false);
+    for (let at = 0; at < list.length; at += BATCH) run(list.slice(at, at + BATCH));
   };
 
   // ---- is it addressed ------------------------------------------------------------------------------------------------------------
@@ -416,17 +460,20 @@
     if (!facts.history_changed && !(facts.commits || []).some((c) => c.touches)) { stop({ unchanged: true }); return ended; }
     const job = async () => {
       if (stale()) return null;
-      let reply = await client().start(place({ kind: 'addressed', comment: node, facts }));
-      if (!reply.ok || reply.started === false) return reply;
-      if (stale()) { client().cancel(reply.job); return null; }
-      state.job = reply.job;
-      state.jobState = reply.job_state;
-      return client().wait(reply.job, { stopped: stale, onState: (now) => { state.jobState = now; } });
+      const sent = await client().start('check', [commentFrom(node, facts, got.viewer)], got.head);
+      if (!sent.ok) return { problem: failure(sent) };
+      if (stale()) { client().cancel(sent.job); return null; }
+      state.job = sent.job;
+      state.jobState = sent.state;
+      return client().wait(sent.job, { stopped: stale, onState: (now) => { state.jobState = now; } });
     };
     const reply = await (bulk ? bulk.queue(job) : job());
     if (!reply || stale()) return;
-    if (reply.job_state !== 'done') { stop({ problem: failure(reply) }); return ended; }
-    const result = self.PRR_REPLIES.addressed(reply.answer, facts, { head: got.head });
+    if (reply.problem) { stop({ problem: reply.problem }); return ended; }
+    const answer = only(reply.results, node);
+    if (answer.error) { stop({ problem: { tone: 'error', text: answer.error } }); return ended; }
+    const quote = (answer.proof || []).map((p) => p.quote).find(Boolean) || '';
+    const result = self.PRR_REPLIES.addressed(JSON.stringify({ answer: answer.answer, why: answer.text, quote }), facts, { head: got.head });
     if (!result.ok) { stop({ problem: { tone: 'error', text: result.reason } }); return ended; }
     const saved = await PRR.block.save(ctx, { node_id: node }, { ai: { answer: result.answer, why: result.why.slice(0, 300), sha: result.sha } });
     if (saved) checked.set(node, last);
@@ -617,7 +664,7 @@
     on = { draft: saved.draft_reply, check: saved.check_ai };
     if (((on.draft && waiting().length) || (on.check && submitted().length)) && Date.now() - askedAt > ASK_AGAIN_MS) {
       askedAt = Date.now();
-      try { available = await client().available(); } catch (e) { available = false; }
+      available = await client().available();
     }
     if (ctx !== next) return;
     if (PRR.isOff()) return;

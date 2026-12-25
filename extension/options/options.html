@@ -24,7 +24,7 @@
     <section id="setup-answer" class="opt-card" aria-labelledby="h-answer" hidden>
       <h2 id="h-answer" class="opt-h2">Set up AI help</h2>
       <p id="answer-why"></p>
-      <p>Reply drafts, Check with AI and the walkthrough do not use Your AI yet. Add an <code>answer</code> line to <code>~/.config/ai-pr-review/commands.json</code>. With Claude Code, use the full path of <code>claude</code>:</p>
+      <p>The walkthrough does not use Your AI yet. Add an <code>answer</code> line to <code>~/.config/ai-pr-review/commands.json</code>. With Claude Code, use the full path of <code>claude</code>:</p>
       <code class="opt-cmd">"answer": ["/full/path/to/claude", "-p", "--model", "claude-sonnet-5-6", "--effort", "low", "--safe-mode", "--restricted", "--strict-mcp-config", "--tools", "", "--disallowedTools", "mcp__*", "--permission-mode", "dontAsk", "--no-session-persistence"]</code>
       <p>The program must have no tools and no access to files or the network.</p>
     </section>

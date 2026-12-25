@@ -41,7 +41,7 @@ it('nothing near the comment changed: the AI is not asked', {}, async (page) => 
   await A.arrange(page, 'posted', { since: { changed: false } });
   await check(page).click();
   await page.getByText(/Nothing near this comment has changed/).waitFor();
-  assert.strictEqual(await calls(page, 'ai_start'), 0);
+  assert.strictEqual(await calls(page, 'ai.check'), 0);
 });
 
 it('Set status offers Addressed and Clear status, with AI switched off too', { settings: { check_ai: false } }, async (page) => {
@@ -86,7 +86,7 @@ it('check all leaves out a comment marked Addressed, and one already answered fo
   await page.evaluate(() => { self.PRR.reply.checkAll(); });
   await started(page, 2);
   await page.waitForTimeout(500);
-  assert.strictEqual(await calls(page, 'ai_start'), 2);
+  assert.strictEqual(await calls(page, 'ai.check'), 2);
   assert.strictEqual(await calls(page, 'reply_facts'), 1);
 });
 
@@ -107,7 +107,7 @@ for (const [name, value] of [['finishes', { answer: 'unsure', why: 'x', quote: '
     await A.arrange(page, 'posted');
     await check(page).click();
     await started(page);
-    await finish(page, 'job1', value, value ? undefined : { state: 'failed', detail: 'No.' });
+    await finish(page, 'job1', value, value ? undefined : { ok: false, state: 'failed', detail: 'No.' });
     await page.getByRole('button', { name: 'Check with AI', exact: true }).or(page.locator('.prr-check')).first().waitFor();
     await page.waitForTimeout(500);
     assert.strictEqual(await page.evaluate(() => { let n = document.activeElement; while (n && n.shadowRoot) n = n.shadowRoot.activeElement; return !!n && n !== document.body && n.tagName === 'BUTTON'; }), true);

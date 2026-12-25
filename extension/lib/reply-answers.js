@@ -104,7 +104,8 @@
     if (facts.missing) return no(String(facts.missing));
     if (!isObject(value)) return no(FORM);
     if (typeof value.reply !== 'string') return no(FORM);
-    const view = oneOf(value.view, VIEWS, 'unsure');
+    // '' is an AI that gives no opinion on the comment, so none is shown
+    const view = value.view === '' ? '' : oneOf(value.view, VIEWS, 'unsure');
     let state = oneOf(value.state, STATES, 'needs_you');
     let reply = text(value.reply);
     const proof = proofs(value.proof, facts, repo);

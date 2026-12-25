@@ -311,9 +311,9 @@ The last three are environment variables, for reviewers that prefer them to plac
 
 ### Other AI buttons
 
-Draft reply, Check with AI and the walkthrough are not part of this contract. They belong to the extension, with its own prompts and its own checks on the answer. Each can be switched off in the extension’s Preferences. Improve with AI and Ask AI use Your AI instead, under [the provider interface](../interface/INTERFACE.md).
+The walkthrough is not part of this contract. It belongs to the extension, with its own prompt and its own checks on the answer, and can be switched off in the extension’s Preferences. Improve with AI, Ask AI, Draft reply and Check with AI use Your AI instead, under [the provider interface](../interface/INTERFACE.md).
 
-They all use the `answer` command. The prompt comes in on standard input, and the answer goes out on standard output. The program must end with code 0, change nothing, and finish within 3 minutes. You can leave `answer` out. Then none of them is shown.
+It uses the `answer` command. The prompt comes in on standard input, and the answer goes out on standard output. The program must end with code 0, change nothing, and finish within 3 minutes. You can leave `answer` out. Then it is not shown.
 
 The prompt holds text that other people wrote, such as comments and code. So the `answer` command must have no tools, no access to files or the network, and no connected servers. With Claude Code, this is the safe line, with the full path of `claude` as the first item:
 

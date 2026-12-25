@@ -88,7 +88,7 @@
   async function answerSetup(hello) {
     const reply = hello.ok ? await callHost('ai_result', {}) : hello;
     const why = reply.ok ? ANSWER_WHY[reply.answer_command] : '';
-    say('answer-why', why ? why + ', so reply drafts, Check with AI and the walkthrough are hidden. Improve with AI and Ask AI use Your AI instead.' : '');
+    say('answer-why', why ? why + ', so the walkthrough is hidden. The other AI buttons on comments use Your AI instead.' : '');
     $('setup-answer').hidden = !why;
     $('answer-warning').hidden = !(reply.ok && reply.answer_open_tools === true);
   }

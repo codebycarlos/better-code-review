@@ -55,8 +55,8 @@ function fake(setup) {
   };
   const ai = (type, m) => {
     state.calls.push(type);
-    if (type === 'ai.hello') return { ok: true, ai: { state: state.command === 'ok' ? 'ready' : 'silent', jobs: ['improve', 'ask'] } };
-    if (type === 'ai.improve' || type === 'ai.ask') {
+    if (type === 'ai.hello') return { ok: true, ai: { state: state.command === 'ok' ? 'ready' : 'silent', jobs: state.offers || ['improve', 'ask', 'reply', 'check'] } };
+    if (['ai.improve', 'ai.ask', 'ai.reply', 'ai.check'].includes(type)) {
       const job = 'job' + (++made);
       state.jobs[job] = { kind: type.slice(3), input: JSON.parse(JSON.stringify(m.input)), reply: { ok: true, job, state: 'running' } };
       return { ok: true, job, state: 'running' };
@@ -70,8 +70,17 @@ function fake(setup) {
   state.finish = (job, value, more) => {
     const one = state.jobs[job];
     if (!one.input) return Object.assign(one.reply, { job_state: 'done', answer: JSON.stringify(value) }, more);
-    const results = one.input.comments.map((c) => ({ key: c.key, text: value && (value.comment || value.answer) }));
-    return Object.assign(one.reply, { state: 'done', result: more && more.ok === false ? more : { ok: true, output: { results } } });
+    // for Draft reply: {reply, note, proof}, or {replies: {id: the same}}; for Check: {answer, why, quote}
+    const result = (c) => {
+      if (one.kind === 'reply') {
+        const v = value.replies ? value.replies[String(c.id)] : value;
+        return v && Object.assign({ key: c.key, text: v.reply }, v.note ? { note: v.note } : {}, v.proof && v.proof.length ? { proof: v.proof } : {});
+      }
+      if (one.kind === 'check') return Object.assign({ key: c.key, answer: value.answer, text: value.why }, value.quote ? { proof: [{ sha: 'b'.repeat(40), path: 'src/a.ts', quote: value.quote }] } : {});
+      return { key: c.key, text: value && (value.comment || value.answer) };
+    };
+    const done = more && more.ok === false ? more : { ok: true, output: { results: one.input.comments.map(result).filter(Boolean) } };
+    return Object.assign(one.reply, { state: 'done', result: done });
   };
   // GitHub's edit boxes, holding what was saved. The classic fixture's script fills its own, from __fixtureRaw, once the
   // menu is opened, and its form shows when Edit is pressed. The React page gets its boxes here, already open.

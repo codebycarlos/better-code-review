@@ -17,6 +17,7 @@
 - `python3 scripts/package.py` builds the zip for the Chrome Web Store.
 - The side panel has an Inbox: the pull requests that need your review, need action or are ready to merge. It asks GitHub with your browser's sign-in when you open the panel. Long sections are read page by page, up to 100, and say when the list is not whole.
 - Ask AI uses the AI you connect in Preferences too.
+- Draft reply with AI and Check with AI use it too. They no longer use the `answer` command.
 - Text sent to the AI loses HTML comments and hidden characters from diffs and commit messages, and the Claude sample keeps protocol-relative links out of pending comments.
 - Fixed: two AI reviews made in the same second could be listed in either order.
 

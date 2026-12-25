@@ -3,7 +3,8 @@
 A sample provider that runs Better Code Review's AI jobs with Claude on your own computer. Copy it and change it:
 it is one folder, with its own helper program and skills.
 
-For now, only **Improve with AI** uses this connection. The other AI buttons on GitHub do not use it yet.
+**Improve with AI**, **Ask AI**, **Draft reply with AI** and **Check with AI** use this connection. The last two also
+need the installer's helper. AI review and the walkthrough do not use it yet.
 
 The review is deliberately small. Claude sees the change, its title and description, your instructions and your
 conventions. It gets no repository, tests or tools.
