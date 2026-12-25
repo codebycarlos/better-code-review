@@ -2,26 +2,29 @@
 
 **Not tried yet.** Nobody has run this against real Codex. It is tested only with a stand-in program.
 
-It does one thing: **Run AI review**, with the Codex command line. It has no other AI buttons.
-The findings show on the AI review page. It adds no comments to GitHub.
+A sample provider with one job: an AI review by the Codex command line. Findings go to the AI review page, and
+nothing is added to GitHub.
 
-**Codex may be able to read other files on your computer during a review.** It runs in an empty folder, read-only,
-with its command tool and web search turned off, but a read-only sandbox does not stop reading.
-A hostile pull request could try to get file contents into a finding. Read findings before you copy them anywhere.
+**The buttons on GitHub do not use this yet.** For now, only Improve with AI uses a connected provider, and this
+sample does not offer it.
+
+**Codex may be able to read other files on your computer during a review.** It runs in an empty folder with its
+command tool and web search turned off, but a read-only sandbox does not stop reading. A hostile pull request
+could try to get file contents into a finding, so read findings before you copy them anywhere.
 
 Your code goes to OpenAI and uses your Codex plan.
 
 ## Set up
 
-You need macOS or Linux, Google Chrome, Python 3.9 or later, the Codex command line signed in (`codex login`),
-and `gh` signed in. In this folder:
+Install Better Code Review from the Chrome Web Store. You also need Google Chrome on macOS or Linux, Python 3.9
+or later, the Codex command line signed in (`codex login`), and `gh` signed in. In this folder:
 
 ```
 python3 setup.py YOUR_EXTENSION_ID
 ```
 
-The extension shows its ID in Preferences. There, choose Another AI and type `codex`.
-Run setup again after you update this folder, or if your `PATH` or `CODEX_HOME` changes.
+Your extension ID is in Preferences, under **Your AI**. After setup, type `Codex` there as the connection name
+and press **Connect**. Run setup again after you update this folder, or if your `PATH` or `CODEX_HOME` changes.
 
 ## Disconnect
 
@@ -31,9 +34,9 @@ python3 setup.py --remove
 
 Your conventions and reviews stay in `~/.local/share/better-code-review/codex`.
 
-## Add your own conventions
+## Add a convention
 
-Put one `.md` file for each convention in `~/.local/share/better-code-review/codex/conventions`.
+Put one `.md` file per convention in `~/.local/share/better-code-review/codex/conventions`.
 The first line is the title:
 
 ```markdown

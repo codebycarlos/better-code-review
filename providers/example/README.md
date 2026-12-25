@@ -1,7 +1,7 @@
 # The example provider
 
-It does one job with no AI: **Improve with AI** removes extra spaces.
-The extra spaces inside code go too, and the extension refuses that. Keep code as it is in your own.
+A sample with one job and no AI: **Improve with AI** removes extra spaces. It also removes them inside code,
+which the extension refuses, so leave code alone in your own.
 
 ## Copy it
 
@@ -19,6 +19,6 @@ The extra spaces inside code go too, and the extension refuses that. Keep code a
 
 1. Rename `com.better_code_review.example.json` to `com.better_code_review.` and your id.
 2. In the file, set `name` to match, and `path` to the full path of your program.
-3. Put the extension's id, from Preferences, in place of `EXTENSION_ID`.
+3. Replace `EXTENSION_ID` with the extension's id, shown in Preferences under **Your AI**.
 4. Move the file to the folder for your system. See [Register your provider](../../interface/INTERFACE.md#register-your-provider).
-5. Open Preferences, choose Another AI and type your id.
+5. In **Your AI**, type your id as the connection name and press **Connect**.

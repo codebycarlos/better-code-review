@@ -1,35 +1,41 @@
 # Claude sample
 
-This is a sample. It runs the AI buttons of Better Code Review with Claude on your own computer.
-Copy it and change it. It is one folder, with its own helper program and skills.
+A sample provider that runs Better Code Review's AI jobs with Claude on your own computer. Copy it and change it:
+it is one folder, with its own helper program and skills.
 
-The review is deliberately small: Claude sees the change, and nothing else. No repository, no tests, no tools of its own.
+For now, only **Improve with AI** uses this connection. The other AI buttons on GitHub do not use it yet.
 
-## Quick start
+The review is deliberately small. Claude sees the change, its title and description, your instructions and your
+conventions. It gets no repository, tests or tools.
 
-You need macOS or Linux, Python 3.8 or later, [Claude Code](https://code.claude.com), and `gh` signed in.
+## Set up
+
+Install Better Code Review from the Chrome Web Store. You also need macOS or Linux, Python 3.8 or later,
+[Claude Code](https://code.claude.com), and `gh` signed in.
 
 In Claude Code:
 
 ```
-/plugin install better-code-review --marketplace codebycarlos/better-code-review
+/plugin marketplace add codebycarlos/better-code-review
+/plugin install better-code-review@better-code-review
 /better-code-review:setup YOUR_EXTENSION_ID
 ```
 
-The extension shows its ID in Preferences. Reload your pull request page afterwards.
+Your extension ID is in Preferences, under **Your AI**. After setup, type `Claude` there as the connection name,
+press **Connect**, then reload your pull request page.
 
 Setup remembers your `PATH` and Claude account. Run it again if either changes.
 
 You can also type `/better-code-review:review` and a pull request's address in Claude Code. After 2 minutes
-Claude Code moves the review to the background and tells you when it ends. Keep that session open. With
-`claude -p`, it is stopped after 10 minutes in the background.
+Claude Code moves the review to the background and tells you when it ends, so keep that session open. With
+`claude -p`, a background review is stopped after 10 minutes.
 
-The AI buttons use your Claude usage. A review adds comments to your pending review. It never submits it.
+Every AI job uses your Claude usage. A review adds comments to your pending review and never submits it.
 
 ## Add a convention
 
-Your conventions are in `~/.local/share/better-code-review/claude/conventions`, one file each.
-Setup puts five there the first time. Updates never touch them. Edit or delete any of them.
+Conventions live in `~/.local/share/better-code-review/claude/conventions`, one per file. The first setup puts
+five there. Updates never touch them, so edit or delete any you like.
 
 For example, `dates-carry-a-time-zone.md`:
 
@@ -43,7 +49,7 @@ The first line is the title. A review comment names the convention it rests on.
 
 ## Change a skill
 
-Each skill is a file in `skills/`. Change your own copy of this folder: an update replaces the installed one.
+Each skill is in `skills/`. Change your own copy of this folder, because an update replaces the installed one.
 [SKILLS.md](SKILLS.md) says what each skill gets and gives back. The wire format is in
 [INTERFACE.md](../../interface/INTERFACE.md).
 
@@ -51,7 +57,7 @@ To make your own, copy this folder, then:
 
 1. Change `PROVIDER_ID` in `helper/common.py`. This sets the host name and data folder.
 2. Change `name` in `.claude-plugin/plugin.json`.
-3. Run `claude --plugin-dir path/to/your/copy`, then its setup command. Choose your provider in the extension.
+3. Run `claude --plugin-dir path/to/your/copy`, then its setup command. In Preferences, under **Your AI**, connect using your `PROVIDER_ID`.
 
 ## Settings
 
