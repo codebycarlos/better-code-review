@@ -102,7 +102,7 @@
     if (set === 'unresolved' && unresolved && (unresolved >= 2 || pending.length)) name = set;
     return name === 'unresolved'
       ? { name, rows: current, outdated, other: pending.length }
-      : { name, rows: pending, outdated: [], other: current.length >= 2 ? current.length : 0 };
+      : { name, rows: pending, outdated: [], other: current.length >= 2 || set === 'pending' ? current.length : 0 };
   }
   // GitHub's order of files is the file tree's, which names a file by the hash of its path
   const hashes = new Map();
@@ -338,6 +338,9 @@
   function swap() {
     set = drawnSet === 'pending' ? 'unresolved' : 'pending';
     PRR.block.redrawBar();
+    const now = view(PRR.block.state().data), n = now.rows.length;
+    placeSaid();
+    heard.say('Showing ' + n + ' ' + now.name + ' ' + (n === 1 ? 'comment' : 'comments') + '.');
   }
   function forget() {
     at = '';

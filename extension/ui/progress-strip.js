@@ -47,15 +47,19 @@
     button.addEventListener('click', () => on.swap());
     return button;
   }
+  // "Show" is its own part: the row under the bar drops it where it is narrow
   function offer(button, now) {
     button.hidden = !now.other;
-    button.textContent = now.other ? 'Show ' + now.other + (now.set === 'unresolved' ? ' pending' : ' unresolved') : '';
+    const what = now.other + (now.set === 'unresolved' ? ' pending' : ' unresolved');
+    button.replaceChildren(...(now.other ? [el('span', { class: 'prr-swap-verb' }, 'Show '), what] : []));
+    if (now.other) button.setAttribute('aria-label', 'Show ' + what);
   }
 
   function build(data, on) {
     if (!data.statuses || (!data.statuses.length && !data.outdated)) return null;
     const step = (name, label, by) => {
-      const button = el('button', { type: 'button', class: 'prr-button prr-button-small ' + name }, label);
+      const [verb, noun] = label.split(' ');
+      const button = el('button', { type: 'button', class: 'prr-button prr-button-small ' + name, 'aria-label': label }, verb, el('span', { class: 'prr-step-noun' }, ' ' + noun));
       button.addEventListener('click', () => on.move(by));
       return button;
     };
@@ -72,8 +76,9 @@
         number.textContent = now.at < 0 ? String(total) : (now.at + 1) + ' of ' + total;
         kind.textContent = ' ' + set;
         noun.textContent = ' ' + comment(total);
-        count.setAttribute('aria-label', now.at < 0 ? 'Go to the first of ' + total + ' ' + set + ' ' + comment(total)
-          : 'Go to ' + (set === 'unresolved' ? 'unresolved ' : '') + 'comment ' + (now.at + 1) + ' of ' + total);
+        made.classList.toggle('prr-nav-swapping', !!now.other);
+        // the name starts with the words on screen, so saying them presses it
+        count.setAttribute('aria-label', number.textContent + ' ' + set + ' ' + comment(total) + (now.at < 0 ? '. Go to the first.' : '. Go to this one.'));
         offer(swap, now);
       };
       update(data);
@@ -82,7 +87,7 @@
     const bar = el('div', { 'aria-hidden': 'true' });
     const said = el('p');
     const older = el('span', { class: 'prr-strip-outdated' });
-    const first = el('a', { class: 'prr-strip-first' }, 'See the first');
+    const first = el('a', { class: 'prr-strip-first' }, 'See the first outdated');
     const buttons = el('span', { class: 'prr-strip-buttons' }, step('prr-strip-previous', 'Previous comment', -1), step('prr-strip-next', 'Next comment', 1));
     const made = el('section', { class: 'prr-strip' }, bar, said, older, first, swap, buttons);
     const update = (now) => {

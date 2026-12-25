@@ -30,7 +30,7 @@ const diff = (file, closed) => `<div class="diffEntry__a"><div id="diff-${sha(fi
     <h3><a href="#diff-${sha(file)}">${file}</a></h3><button type="button" class="lines" aria-label="Expand all lines: ${file}">lines</button></div></div>
   <table class="tableLayoutFixed__a"${closed ? ' hidden' : ''}><tbody>${PLAN.filter((c) => c.file === file).map((c) => code + thread(c)).join('')}${code}</tbody></table></div></div>`;
 
-const page = ({ closed = '', without = [], classic = false } = {}) => `<!doctype html><html><head><meta charset="utf-8"><meta name="user-login" content="me"><style>${CSS}
+const page = ({ closed = '', without = [], classic = false, scheme = 'light' } = {}) => `<!doctype html><html data-color-mode="${scheme}" data-light-theme="light" data-dark-theme="dark"><head><meta charset="utf-8"><meta name="user-login" content="me"><style>${CSS}
   section[class*="stickyHeader__"] { box-sizing: border-box; height: 60px; display: flex; align-items: center; gap: 8px; padding: 0 16px; white-space: nowrap; }
   section .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
   section > button { flex: none; height: 32px; }
@@ -520,4 +520,21 @@ test('both sets pass axe, strip and row, light and dark', { skip: S.skip || (fs.
       }
     });
   }
+});
+
+test('a narrow row still says what it counts and switches sets, and the switch is announced and stays', { skip: S.skip }, async () => {
+  await on({ width: 360, rows: rows().slice(0, 5).concat(posted(rows()[5])) .concat(posted(rows()[6])) }, async (tab) => {
+    await scrollDown(tab);
+    const counted = nav(tab).locator('.prr-nav-count'), swap = nav(tab).locator('.prr-strip-swap');
+    assert.strictEqual((await counted.innerText()).trim(), '5 pending');
+    assert.ok((await counted.getAttribute('aria-label')).startsWith('5 pending'));
+    assert.strictEqual((await swap.innerText()).trim(), '2 unresolved');
+    await swap.focus();
+    await tab.keyboard.press('Enter');
+    await tab.waitForTimeout(300);
+    assert.strictEqual((await swap.innerText()).trim(), '5 pending');
+    assert.strictEqual(await focusName(tab), 'Show 5 pending');
+    assert.strictEqual((await tab.locator('.prr-announce').textContent()), 'Showing 2 unresolved comments.');
+    assert.strictEqual(Math.round((await tab.locator('.prr-nav-host').boundingBox()).height), ROW);
+  });
 });

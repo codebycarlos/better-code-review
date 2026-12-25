@@ -37,7 +37,7 @@ A strip in **Files changed** counts your pending comments and shows how many you
 
 With two or more unresolved comments, the same buttons move through those too. **Show 12 unresolved** and **Show 5 pending** swap between the two sets, and nothing scrolls until you press **Next comment**. Each unresolved conversation is one stop, whoever wrote it.
 
-Outdated conversations are skipped. The strip says how many there are, and **See the first** opens the first one on **Conversation**. Unresolved comments need the helper. They are not offered on a merged or closed pull request, or while GitHub shows only some commits.
+Outdated conversations are skipped. The strip says how many there are, and **See the first outdated** opens the first one on **Conversation**. Unresolved comments need the helper. They are not offered on a merged or closed pull request, or while GitHub shows only some commits.
 
 ## Comments you haven't submitted
 
