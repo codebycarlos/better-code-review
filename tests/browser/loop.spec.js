@@ -154,6 +154,25 @@ test('the preview layout (Conversation is named Overview): nothing is drawn and 
   } finally { await page.close(); }
 });
 
+test('someone who turned the Overview preview on keeps the extension on Files changed', { skip: H.skip }, async () => {
+  const usual = fixture('react-changes.html');
+  const strip = '<nav class="prc-UnderlineNav-UnderlineWrapper-GWONT" aria-label="Pull request"><a href="/owner/repo/pull/1">Overview</a><a href="/owner/repo/pull/1/changes" aria-current="page">Files changed</a></nav>';
+  const opted = usual.replace(/<nav[^>]*aria-label="Pull request navigation"[\s\S]*?<\/nav>/, strip);
+  assert.notEqual(opted, usual, 'the tab strip was replaced');
+  const drawn = [];
+  for (const html of [usual, opted]) {
+    const page = await H.open(ctx, 'https://github.com/owner/repo/pull/1/changes', html);
+    try {
+      await page.waitForTimeout(600);
+      const now = await state(page);
+      assert.equal(now.layout, 'react');
+      drawn.push(now.own);
+    } finally { await page.close(); }
+  }
+  assert.ok(drawn[0] > 0);
+  assert.equal(drawn[1], drawn[0]);
+});
+
 test('an unknown layout: a pull request page where nothing is recognised reads loading, then unknown-layout, and nothing is drawn', { skip: H.skip }, async () => {
   const page = await H.open(ctx, 'https://github.com/owner/repo/pull/1/changes', '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>new</title></head><body><main><p>A layout nobody has seen.</p></main></body></html>');
   try {

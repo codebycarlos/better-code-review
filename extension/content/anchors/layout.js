@@ -6,6 +6,7 @@
   const L = (A.layout = {});
   const PULL = /^\/[^/]+\/[^/]+\/pull\/\d+(?:\/|$)/;
   const CHANGES = /^\/[^/]+\/[^/]+\/pull\/\d+\/changes(?:\/|$)/;
+  const FILES = /^\/[^/]+\/[^/]+\/pull\/\d+\/(?:files|changes)(?:\/|$)/;
   const CLASSIC = 'nav.tabnav-tabs, .gh-header, .pr-toolbar, .js-reviews-container, #review-changes-modal, .js-discussion, .js-check-suites-sidebar';
   const known = [
     ['tab strip', () => A.tabs.find().elements.length],
@@ -31,7 +32,8 @@
     if (!PULL.test(location.pathname)) return 'none';
     const strip = A.tabs.find().elements[0];
     const preview = strip ? A.tabs.preview(strip) : false;
-    if (preview) return 'preview';
+    // people who turned the Overview preview on see its tab strip on every tab, but their Files changed page is the usual one
+    if (preview && !FILES.test(location.pathname)) return 'preview';
     const diff = A.pageKind();
     if (diff !== 'unknown') return diff;
     if (!L.recognised()) return L.left() > 0 ? 'loading' : 'unknown';
