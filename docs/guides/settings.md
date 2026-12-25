@@ -31,7 +31,7 @@ Turn off the ones you do not want:
 - Walkthrough
 - Picture in the walkthrough
 
-They need an [`answer` command](connect-your-own-reviewer.md#6-turn-on-the-other-ai-buttons).
+Improve with AI and Ask AI need an AI connected under **Your AI**. The others need an [`answer` command](connect-your-own-reviewer.md#6-turn-on-the-other-ai-buttons).
 
 ## Editor
 

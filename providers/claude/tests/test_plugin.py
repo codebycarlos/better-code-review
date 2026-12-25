@@ -187,7 +187,10 @@ class Reviews(Base):
         self.assertIn("<!-- pr-review:1 review=%s finding=f1 match=" % review_id, github["comments"][0])
         self.assertNotIn("event", " ".join(sum(github["mutations"], [])).lower())
         self.review()
-        self.assertEqual("already_there", self.ended()["findings"][0]["comment"]["result"])
+        newest = self.ended()
+        # both reviews are made within a second or so: the second must still come first
+        self.assertNotEqual(review_id, newest["id"])
+        self.assertEqual("already_there", newest["findings"][0]["comment"]["result"])
 
     def test_no_link_in_any_case_or_without_a_scheme_reaches_a_pending_comment(self):
         def finding(line, body):
@@ -195,7 +198,8 @@ class Reviews(Base):
         self.fake(answer={"summary": "See [docs](//evil.example).", "findings": [
             finding(1, "Read [docs](HTTPS://evil.example)."), finding(1, "Read [docs](//evil.example)."),
             finding(1, "See ![x](https://evil.example/a.png)"),
-            finding(2, "Read HTTPS://evil.example and WWW.evil.example")]})
+            finding(1, "Read [docs][1].\n\n[1]: //evil.example"), finding(1, "> [1]: //evil.example"),
+            finding(2, "Read HTTPS://evil.example and //evil.example/x")]})
         _, review = self.review()
         self.assertEqual(["Read (link removed) and (link removed)"], [f["body"] for f in review["findings"]], review)
         self.assertNotIn("summary", review)

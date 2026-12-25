@@ -55,12 +55,13 @@
     return { text: bare.trim(), hidden: got.marks.length > 0 || bare !== broken };
   }
   const clean = (text) => shown(text).text;
-  // code and commit messages lose what a comment body loses. Flags and joiners stay, and so does the indent of the first line
+  // diffs and commit messages are shown as plain text, so every comment goes, in backticks too. Flags and joiners stay, and so does indentation
   const KEPT = /(\u{1f3f4}\u{e0067}\u{e0062}(?:\u{e0065}\u{e006e}\u{e0067}|\u{e0073}\u{e0063}\u{e0074}|\u{e0077}\u{e006c}\u{e0073})\u{e007f}|[\u200c\u200d])/u;
   function unseen(text) {
-    const marked = 'x\n' + lines(text);
-    const got = root.PRR_ANSWERS ? root.PRR_ANSWERS.hide(marked).text : marked.replace(COMMENT, '');
-    return got.slice(2).split(KEPT).map((part, i) => (i % 2 ? part : part.replace(INVISIBLE, ''))).join('');
+    let got = lines(text), before;
+    // again until nothing changes: taking one comment out can join the halves of another
+    do { before = got; got = got.replace(COMMENT, ''); } while (got !== before);
+    return got.split(KEPT).map((part, i) => (i % 2 ? part : part.replace(INVISIBLE, ''))).join('');
   }
   const indent = (text) => quote(clean(text));
   function where(c) {

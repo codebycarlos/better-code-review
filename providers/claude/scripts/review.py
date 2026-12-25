@@ -80,11 +80,12 @@ def plain(text, limit):
     text = re.sub(r"<!--[\s\S]*?(-->|$)", "", text)
     parts = checks.CODE.split(text)
     # a markdown link can leave the page with no scheme, as in [x](//host), so text that holds one is dropped
-    if any("](" in part for part in parts[::2]):
+    # a reference definition can do the same, as in [1]: //host
+    if any("](" in part or re.search(r"^[ \t>*+\-\d.)]*\[[^\]\n]+\]:\s*\S", part, re.M) for part in parts[::2]):
         return ""
     for n in range(0, len(parts), 2):
         part = re.sub(r"<(?=[A-Za-z/!])", "&lt;", parts[n])
-        part = re.sub(r"(?:https?://|www\.)[^\s()\]]+", "(link removed)", part, flags=re.I)
+        part = re.sub(r"(?:https?://|www\.|(?<![\w:/])//(?=[\w-]+\.[\w-]))[^\s()\]]+", "(link removed)", part, flags=re.I)
         parts[n] = checks.MENTION.sub(lambda m: "`%s`" % m.group(), part)
     return "".join(parts).strip()[:limit]
 

@@ -5,6 +5,7 @@ With no argument it reads one request from Chrome. With --run ID it runs that re
 The helper talks to GitHub and only reads. Codex gets the change as text and returns JSON.
 """
 import contextlib
+import datetime
 import fcntl
 import json
 import os
@@ -275,7 +276,8 @@ def save(review_id, **changes):
 
 
 def now():
-    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    # reviews sort by this, so two made in one second still need an order
+    return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
 
 
 def every(url):

@@ -57,7 +57,7 @@ The same menu can open the file in your [editor](settings.md#editor).
 
 ## Improve with AI
 
-This and **Ask AI** need an [`answer` command](connect-your-own-reviewer.md#6-turn-on-the-other-ai-buttons).
+This and **Ask AI** need an AI connected under **Your AI** in Preferences, such as the [Claude sample](../../providers/claude/README.md).
 
 1. Select the three dots, then **Improve with AI**.
 2. Say what to change, for example "friendlier", or leave it empty.

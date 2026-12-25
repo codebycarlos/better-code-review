@@ -1,4 +1,5 @@
 """Settings, paths, and the two programs the helper runs: claude and gh."""
+import datetime
 import json
 import os
 import re
@@ -57,7 +58,8 @@ def config():
 
 
 def now():
-    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    # reviews sort by this, so two made in one second still need an order
+    return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
 
 
 def search_path():

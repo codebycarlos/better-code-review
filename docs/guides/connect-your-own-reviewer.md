@@ -196,7 +196,7 @@ The clone can hold your unsaved work, so a reviewer must change nothing in it. T
 
 ## 6. Turn on the other AI buttons
 
-**Improve with AI**, **Ask AI about this comment**, **Draft reply with AI**, **Check with AI** and **Create walkthrough with AI** use a second command, `answer`:
+**Draft reply with AI**, **Check with AI** and **Create walkthrough with AI** use a second command, `answer`. **Improve with AI** and **Ask AI about this comment** do not: they use **Your AI** in Preferences.
 
 ```json
 {

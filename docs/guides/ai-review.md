@@ -2,7 +2,7 @@
 
 An AI review reads a pull request and adds comments to your **pending** review. Nobody else sees them until you submit.
 
-The extension does not review code itself. It starts your AI reviewer and shows what the reviewer saved. First, [connect a reviewer](connect-your-own-reviewer.md), then connect your AI under **Your AI** in Preferences. Until then, the **AI review** row and the AI menu items are not drawn. A pull request with a saved AI review still shows it.
+The extension does not review code itself. It starts your AI reviewer and shows what the reviewer saved. First, [connect a reviewer](connect-your-own-reviewer.md). AI reviews do not use **Your AI** yet, but Chrome must have allowed the helper: see step 5 of [Getting started](getting-started.md). Until then, the **AI review** row is not drawn. A pull request with a saved AI review still shows it.
 
 ## Start a review
 

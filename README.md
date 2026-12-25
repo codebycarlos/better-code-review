@@ -20,7 +20,7 @@ There is no Chrome Web Store listing yet. To use it without the installer, get t
 on **Developer mode**, press **Load unpacked** and choose its `extension` folder. That gives you statuses, private notes,
 Copy prompt, and, once you [connect Claude](providers/claude/README.md), Improve with AI and Ask AI.
 
-The rest (AI reviews, replies, walkthroughs, the side panel) still needs the installer. For it you need macOS or Linux,
+The rest (AI reviews, replies, Check with AI, walkthroughs, the side panel) still needs the installer. For it you need macOS or Linux,
 Google Chrome, Python 3 and the [GitHub command line tool](https://cli.github.com).
 
 1. Sign in to GitHub with `gh auth login`.
@@ -34,9 +34,13 @@ Google Chrome, Python 3 and the [GitHub command line tool](https://cli.github.co
 
 3. Open `chrome://extensions`, turn on **Developer mode**, press **Load unpacked** and choose `~/Downloads/pr-review-extension`.
 4. On the page that opens, press **Agree and turn on**.
-5. Open a pull request on github.com.
+5. In Preferences, under **Your AI**, type a connection name, press **Connect** and allow it. Chrome asks this once, and
+   the installer's helper needs the permission too. With no AI to connect, any name will do: it says Not found.
+6. Open a pull request on github.com.
 
-AI is optional. Improve with AI and Ask AI use the connection you make under **Your AI** in Preferences.
+AI is optional. Improve with AI and Ask AI use the connection you make under **Your AI** in Preferences. **Run AI
+review**, **Draft reply with AI**, **Check with AI** and the walkthrough still use the installer's helper and your
+[reviewer command](docs/guides/connect-your-own-reviewer.md).
 
 ## AI samples
 

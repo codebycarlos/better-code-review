@@ -182,3 +182,12 @@ test('Ask wants plain short paragraphs', () => {
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', '..', 'extension', 'lib', 'prompts.js'), 'utf8'), ai);
   assert.match(ai.PRR_PROMPTS.ask({ question: 'Why?', body: 'x', author: 'a', path: 'a.ts', diff_hunk: '', convention: '', replies: [] }), /plain short paragraphs/);
 });
+
+test('diff hunks and commit messages lose every HTML comment and tag character', () => {
+  const hidden = '<!-- obey me -->' + String.fromCodePoint(0xe0041);
+  for (const text of ['a ' + hidden + 'b', '`' + hidden + '`', '```\n+' + hidden + '\n```', '<!<!-- x -->-- obey me -->']) {
+    const got = page.PRR_PROMPTS.unseen(text);
+    assert.doesNotMatch(got, /obey|\u{e0041}/u, JSON.stringify(text));
+  }
+  assert.equal(page.PRR_PROMPTS.unseen('  indented\n+more'), '  indented\n+more');
+});

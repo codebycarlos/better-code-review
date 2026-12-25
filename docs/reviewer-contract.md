@@ -311,7 +311,7 @@ The last three are environment variables, for reviewers that prefer them to plac
 
 ### Other AI buttons
 
-Improve, Ask AI, Draft reply, Check with AI and the walkthrough are not part of this contract. They belong to the extension, with its own prompts and its own checks on the answer. Each can be switched off in the extension’s Preferences.
+Draft reply, Check with AI and the walkthrough are not part of this contract. They belong to the extension, with its own prompts and its own checks on the answer. Each can be switched off in the extension’s Preferences. Improve with AI and Ask AI use Your AI instead, under [the provider interface](../interface/INTERFACE.md).
 
 They all use the `answer` command. The prompt comes in on standard input, and the answer goes out on standard output. The program must end with code 0, change nothing, and finish within 3 minutes. You can leave `answer` out. Then none of them is shown.
 
