@@ -24,7 +24,7 @@ function fake(setup) {
     if (m.op === 'pr_comments') return { ok: true, viewer: 'me', author: 'sam-k', state: 'open', comments: JSON.parse(JSON.stringify(state.rows)), data: JSON.parse(JSON.stringify(state.data)), commands: 'ok' };
     if (m.op === 'comment_save') {
       const now = Object.assign({}, state.data[f.node_id]);
-      ['status', 'note', 'suggestion'].forEach((k) => { if (k in f) now[k] = f[k] || undefined; });
+      ['status', 'note', 'suggestion', 'asked'].forEach((k) => { if (k in f) now[k] = f[k] || undefined; });
       state.data[f.node_id] = now;
       return Object.assign({ ok: true, node_id: f.node_id }, now);
     }
@@ -54,10 +54,10 @@ function fake(setup) {
   };
   const ai = (type, m) => {
     state.calls.push(type);
-    if (type === 'ai.hello') return { ok: true, ai: { state: state.command === 'ok' ? 'ready' : 'silent', jobs: ['improve'] } };
-    if (type === 'ai.improve') {
+    if (type === 'ai.hello') return { ok: true, ai: { state: state.command === 'ok' ? 'ready' : 'silent', jobs: ['improve', 'ask'] } };
+    if (type === 'ai.improve' || type === 'ai.ask') {
       const job = 'job' + (++made);
-      state.jobs[job] = { kind: 'improve', input: JSON.parse(JSON.stringify(m.input)), reply: { ok: true, job, state: 'running' } };
+      state.jobs[job] = { kind: type.slice(3), input: JSON.parse(JSON.stringify(m.input)), reply: { ok: true, job, state: 'running' } };
       return { ok: true, job, state: 'running' };
     }
     const found = state.jobs[m.job];
@@ -69,7 +69,7 @@ function fake(setup) {
   state.finish = (job, value, more) => {
     const one = state.jobs[job];
     if (!one.input) return Object.assign(one.reply, { job_state: 'done', answer: JSON.stringify(value) }, more);
-    const results = one.input.comments.map((c) => ({ key: c.key, text: value && value.comment }));
+    const results = one.input.comments.map((c) => ({ key: c.key, text: value && (value.comment || value.answer) }));
     return Object.assign(one.reply, { state: 'done', result: more && more.ok === false ? more : { ok: true, output: { results } } });
   };
   // GitHub's edit boxes, holding what was saved. The classic fixture's script fills its own, from __fixtureRaw, once the

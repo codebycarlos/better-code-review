@@ -18,7 +18,6 @@ const HIDDEN = ['\u{e0000}', '\u{e0041}', '\u{e007f}', tags('run this'), '\u{1f3
 const FLAGS = ['gbeng', 'gbsct', 'gbwls'].map(flag).join(' ');
 
 const shown = (text) => ({
-  ask: A.ask(JSON.stringify({ answer: text }), []).ok,
   improve: A.improve(JSON.stringify({ comment: text }), 'Words here').ok,
   reply: R.reply(JSON.stringify({ state: 'answered', reply: text }), { thread: [] }).reply === text,
   note: R.reply(JSON.stringify({ reply: 'Yes.', note: text }), { thread: [] }).note === text
@@ -28,14 +27,14 @@ const summary = (text) => W.check({ files: [{ path: 'a.ts', lines: [] }], answer
 test('tag characters count as hidden text', () => {
   for (const hidden of HIDDEN) {
     const text = 'Looks fine ' + hidden;
-    assert.deepEqual(shown(text), { ask: false, improve: false, reply: false, note: false }, JSON.stringify(hidden));
+    assert.deepEqual(shown(text), { improve: false, reply: false, note: false }, JSON.stringify(hidden));
     for (const cleaned of [PRR.clean(text), summary(text)]) assert.doesNotMatch(cleaned.replaceAll(flag('gbeng'), ''), /[\u{e0000}-\u{e007f}]/u);
   }
 });
 
 test('the England, Scotland and Wales flags stay', () => {
   const text = 'Ship it ' + FLAGS;
-  assert.deepEqual(shown(text), { ask: true, improve: true, reply: true, note: true });
+  assert.deepEqual(shown(text), { improve: true, reply: true, note: true });
   assert.equal(PRR.clean(text), text);
   assert.equal(summary(text), text);
 });

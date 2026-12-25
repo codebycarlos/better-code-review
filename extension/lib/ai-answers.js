@@ -67,31 +67,5 @@
     return { ok: true, comment: restore(next, before.marks) };
   }
 
-  // The answer to Ask AI, against the ranges of code that were supplied: {ok, answer, links: [{text, path, line, end}], unchecked}.
-  function ask(raw, supplied) {
-    const value = json(raw);
-    if (!value || typeof value.answer !== 'string') return no('The AI did not answer in the expected form. Ask again.');
-    const answer = value.answer.trim();
-    if (!answer) return no('The AI returned an empty answer. Ask again.');
-    if (answer.length > 6000) return no('The AI returned a far longer answer than asked for. Ask again.');
-    if (INVISIBLE.test(answer.replace(FLAGS, ''))) return no('The answer holds hidden text. Ask again.');
-    if (/(?:https?:\/\/|www\.)\S|\]\(|<a\s|<img\s/i.test(prose(answer))) return no('The answer holds a link of its own. Ask again.');
-    const ranges = Array.isArray(supplied) ? supplied : [];
-    const found = [];
-    let unchecked = 0;
-    const refs = /([^\s`'"(<,;:]+):(\d+)(?:\s?[-\u2013]\s?(\d+))?/g;
-    for (const hit of answer.matchAll(refs)) {
-      const name = hit[1].replace(/^[*_]+/, '');
-      let range = ranges.filter((r) => r.path === name);
-      if (!range.length) range = ranges.filter((r) => r.path.endsWith('/' + name));
-      if (!range.length && !/\.[a-z]\w*$|\//i.test(name)) continue;
-      const line = Number(hit[2]), end = Number(hit[3] || hit[2]);
-      if (range.length !== 1 || line < range[0].from || end > range[0].to || end < line) { unchecked++; continue; }
-      found.push({ text: hit[0].slice(hit[0].indexOf(name)), path: range[0].path, line, end });
-    }
-    if (unchecked && !found.length) return no('The answer points to a file or line the AI was not given. Ask again.');
-    return { ok: true, answer, links: found, unchecked };
-  }
-
-  root.PRR_ANSWERS = { hide, restore, improve, ask };
+  root.PRR_ANSWERS = { hide, restore, improve };
 })(typeof self === 'undefined' ? globalThis : self);

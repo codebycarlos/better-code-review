@@ -55,9 +55,9 @@ function install(init) {
   };
   self.PRR_PROVIDER.handle = async (m) => {
     const type = m.type.slice(3);
-    if (type === 'hello') return { ok: true, ai: { state: 'ready', jobs: ['improve'] } };
+    if (type === 'hello') return { ok: true, ai: { state: 'ready', jobs: ['improve', 'ask'] } };
     self.CALLS.push({ op: m.type, f: m });
-    if (type === 'improve') { const job = 'job' + (++s.made); s.jobs[job] = { ok: true, job, state: s.jobState, input: m.input }; return { ok: true, job, state: s.jobState }; }
+    if (type === 'improve' || type === 'ask') { const job = 'job' + (++s.made); s.jobs[job] = { ok: true, job, state: s.jobState, input: m.input }; return { ok: true, job, state: s.jobState }; }
     if (type === 'job') return s.jobs[m.job] ? c(s.jobs[m.job]) : { ok: false, state: 'lost' };
     return { ok: true };
   };
@@ -132,7 +132,7 @@ const text = async (locator) => (await locator.evaluateAll((all) => {
   return all.map(deep);
 })).join(' ').replace(/\s+/g, ' ');
 const shows = (locator, pattern) => until(async () => pattern.test(await text(locator)), String(pattern));
-const started = (s) => until(async () => (await s.calls('ai_start')).length + (await s.calls('ai.improve')).length, 'the job started');
+const started = (s) => until(async () => (await s.calls('ai_start')).length + (await s.calls('ai.ask')).length + (await s.calls('ai.improve')).length, 'the job started');
 const suggestion = 'Suggested words';
 const finish = (s, words) => s.F((text) => { const job = Object.values(self.F.jobs).pop(); job.state = 'done'; job.result = { ok: true, output: { results: job.input.comments.map((one) => ({ key: one.key, text })) } }; }, words);
 
@@ -209,7 +209,7 @@ test('Ask AI reads the comment again before it asks', { skip: H.skip }, async (t
   await page.block(1).locator('input').fill('why?');
   await page.keyboard.press('Enter');
   await started(s);
-  assert.match((await s.calls('ai_start'))[0].prompt, /EDITED ON GITHUB/);
+  assert.match((await s.calls('ai.ask'))[0].input.comments[0].thread.at(-1).body, /EDITED ON GITHUB/);
 });
 
 test('a review started from Actions shows on the Reviewers row at once', { skip: H.skip }, async (t) => {

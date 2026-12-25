@@ -10,9 +10,6 @@
   const WORDS = {
     timeout: 'The AI took too long. Your comment has not changed.',
     unusable: 'The AI\u2019s answer could not be used. Your comment has not changed.',
-    login: 'The AI is not signed in. Open a terminal and sign in to your AI command.',
-    plan: 'Your AI plan has run out for now. Your text is kept.',
-    failed: 'The AI did not finish. Your comment has not changed.',
     submitted: 'This comment is no longer pending. Nothing was changed.',
     gone: 'This comment is no longer on the page. Your text is kept.',
     changed: 'Your comment changed since this suggestion, so nothing was changed.'
@@ -21,8 +18,6 @@
   let on = { improve: false, ask: false }, available = { improve: false, ask: false }, askedAt = 0, ctx = null;
   const held = new Map();          // node id -> { improve, ask, node, said }
 
-  const client = () => self.PRR_AI.client(PRR.block.ask);
-  const place = (more) => Object.assign({ owner: ctx.owner, repo: ctx.repo, pr: ctx.pr }, more);
   const data = () => PRR.block.state().data;
   const rowOf = (node) => (data() ? data().comments.find((r) => r.node_id === node) : null);
   const savedOf = (node) => (data() && data().data[node]) || {};
@@ -95,28 +90,8 @@
 
   // ---- what a job or a reply that failed means -----------------------------------------------------------------------------------
 
-  function failure(reply, retry = 'retry') {
-    if (reply.ok === false && reply.state === 'timeout') return { tone: 'error', text: WORDS.timeout, button: retry };
-    if (reply.job_state !== 'failed') return { tone: 'error', text: reply.message || reply.detail || UI.errors.words(reply), button: retry };
-    const detail = String(reply.detail || '');
-    if (reply.code === 'timeout') return { tone: 'error', text: WORDS.timeout, button: retry };
-    if (reply.code === 'empty' || reply.code === 'too-long') return { tone: 'error', text: WORDS.unusable, button: retry };
-    if (/log(ged)? ?in|sign(ed)? ?in|authenticat|credential|api key/i.test(detail)) return { tone: 'error', text: WORDS.login, button: retry };
-    if (/limit|quota|credit/i.test(detail)) return { tone: 'warning', text: WORDS.plan, button: retry };
-    return { tone: 'error', text: WORDS.failed, button: retry };
-  }
-  const read = (text) => { try { return JSON.parse(text) || {}; } catch (e) { return {}; } };
-
-  // Starts a job and follows it. `stale()` true: the box it was for has been closed or cancelled.
-  async function run(node, kind, state, input, stale) {
-    const reply = await client().start(input);
-    if (!reply.ok || reply.started === false) return reply;
-    if (stale()) { client().cancel(reply.job); return null; }
-    state.job = reply.job;
-    state.jobState = reply.job_state;
-    return watch(state, reply.job, stale);
-  }
-  const watch = (state, job, stale) => client().wait(job, { stopped: stale, onState: (now) => { state.jobState = now; } });
+  const failure = (reply) => (reply.state === 'timeout' ? { tone: 'error', text: WORDS.timeout, button: 'retry' }
+    : { tone: 'error', text: reply.detail || UI.errors.words(reply), button: 'retry' });
 
   // ---- the provider's jobs ------------------------------------------------------------------------------------------------------
 
@@ -177,7 +152,7 @@
   const thread = (now, row, body) => (row.thread ? now.comments.filter((r) => r.thread === row.thread) : [row])
     .slice(0, -1).filter((r) => r.node_id !== row.node_id && !(r.pending && !r.mine))
     .map((r) => ({ author: r.author, mine: !!r.mine, body: r.body || '' }))
-    .concat({ author: row.author, mine: true, body });
+    .concat({ author: row.author, mine: !!row.mine, body });
 
   // One press, one job: for one comment, or for every marked one.
   async function start(nodes) {
@@ -353,7 +328,10 @@
       cancel: () => {
         state.token++;
         state.running = false;
-        if (state.job) client().cancel(state.job);
+        if (state.job) send('cancel', { job: state.job.id });
+        PRR.block.save(ctx, { node_id: node }, { asked: null });
+        if (data() && data().data[node]) delete data().data[node].asked;
+        state.job = null;
         state.question = state.question || state.asked;
         draw(node);
         focusOn(node, 'ask', 'question');
@@ -364,81 +342,73 @@
     };
   }
 
-  function answered(node, state, reply) {
+  function answered(node, state, result, question) {
     state.running = false;
-    const about = read(reply.about);
-    if (reply.job_state === 'done') {
-      const answer = ANSWERS.ask(reply.answer, reply.supplied);
-      if (!answer.ok) Object.assign(state, { question: state.question || about.question || '', problem: { tone: 'error', text: WORDS.unusable, button: 'retry' } });
+    const stop = (text) => Object.assign(state, { question: state.question || question, problem: { tone: 'error', text, button: 'retry' } });
+    if (result.ok) {
+      const one = result.output.results.find((r) => r.key === node);
+      if (!one || one.error) stop((one && one.error) || WORDS.unusable);
       else {
-        state.answers.push({ question: about.question || '', answer: answer.answer, parts: linked(answer, about.head), unchecked: answer.unchecked });
+        state.answers.push({ question, answer: one.text });
         say(node, 'Answer ready');
       }
-    } else if (reply.job_state !== 'cancelled' && reply.job_state !== 'gone') {
-      Object.assign(state, { question: state.question || about.question || state.asked, problem: failure(reply, 'retry') });
+    } else if (result.state !== 'cancelled' && result.state !== 'lost') {
+      Object.assign(state, { question: state.question || question, problem: failure(result) });
     }
     draw(node);
   }
 
-  function linked(answer, head) {
-    const parts = [];
-    let rest = answer.answer;
-    answer.links.forEach((link) => {
-      // not the start of a longer number, which may be a reference that did not check out
-      const at = rest.search(new RegExp(link.text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?!\\d)'));
-      if (at < 0 || !/^[0-9a-f]{40}$/.test(head)) return;
-      const lines = '#L' + link.line + (link.end !== link.line ? '-L' + link.end : '');
-      parts.push(rest.slice(0, at), { text: link.text, href: 'https://github.com/' + ctx.owner + '/' + ctx.repo + '/blob/' + head + '/' + link.path.split('/').map(encodeURIComponent).join('/') + lines });
-      rest = rest.slice(at + link.text.length);
-    });
-    parts.push(rest);
-    return parts;
-  }
-
   async function question(node) {
     const state = held.get(node) && held.get(node).ask;
-    const words = state ? state.question.trim() : '';
+    const words = state ? state.question.trim().slice(0, 2000) : '';
     if (!state || state.running || !words) return;
     const token = ++state.token;
     const stale = () => !live(node, 'ask', state) || state.token !== token;
     if (!rowOf(node)) return;
-    Object.assign(state, { running: true, job: null, jobState: null, asked: words, question: '', problem: null });
+    Object.assign(state, { running: true, job: null, asked: words, question: '', problem: null });
     draw(node);
-    await PRR.block.refresh();
+    const now = await PRR.block.refresh();
     if (stale()) return;
     const row = rowOf(node);
     if (!row) { Object.assign(state, { running: false, question: words }); draw(node); return; }
     const said = PRR.block.entry(data(), row, false);
-    const reply = await run(node, 'ask', state, place({ kind: 'ask', comment: node, again: true, question: words, path: row.path, line: row.line,
-      body: said.body, author: said.author, replies: said.replies, convention: said.convention, diff_hunk: row.hunk || '', head: PRR.anchors.head() }), stale);
-    if (!reply || stale()) return;
-    if (!reply.ok || reply.started === false) {
-      Object.assign(state, { running: false, question: state.question || words, problem: failure(reply, 'retry') });
+    const out = { key: node, thread: thread(now || data(), row, said.body) };
+    if (Number.isInteger(Number(row.id)) && Number(row.id) > 0) out.id = Number(row.id);
+    if (row.path) out.path = row.path;
+    if (row.line > 0) out.line = row.line;
+    if (row.hunk) out.diff_hunk = row.hunk;
+    if (said.convention) out.convention = said.convention;
+    const reply = await send('ask', { input: { pr: pull(), comments: [out], request: words } });
+    if (!reply.ok) {
+      if (stale()) return;
+      Object.assign(state, { running: false, question: state.question || words, problem: failure(reply) });
       draw(node);
-    } else answered(node, state, reply);
+      return;
+    }
+    if (stale()) { send('cancel', { job: reply.job }); return; }
+    PRR.block.save(ctx, { node_id: node }, { asked: { job: reply.job, question: words } });
+    await follow(node, state, { id: reply.job, state: reply.state }, words);
   }
 
-  async function follow(node, state, job) {
-    const token = ++state.token;
+  async function follow(node, state, job, question) {
+    const token = state.token;
     const stale = () => !live(node, 'ask', state) || state.token !== token;
-    const reply = await watch(state, job, stale);
-    if (reply && !stale()) answered(node, state, reply);
+    state.job = job;
+    const result = await wait(job, stale);
+    if (result && !stale()) answered(node, state, result, question);
   }
 
-  P.openAsk = async function (node) {
+  P.openAsk = function (node) {
     const at = entry(node);
     if (at.ask) { reveal(node, 'ask', 'question'); return; }
     const state = (at.ask = unasked());
     draw(node);
     reveal(node, 'ask', 'question');
-    const found = await client().find('ask', node);
-    if (!found || !live(node, 'ask', state) || state.running) return;
-    if (found.job_state === 'done') answered(node, state, found);
-    else if (found.job_state === 'waiting' || found.job_state === 'running') {
-      Object.assign(state, { running: true, job: found.job, jobState: found.job_state, asked: read(found.about).question || '' });
-      draw(node);
-      follow(node, state, found.job);
-    }
+    const saved = savedOf(node).asked;
+    if (!saved) return;
+    Object.assign(state, { running: true, asked: saved.question });
+    draw(node);
+    follow(node, state, { id: saved.job, state: 'running' }, saved.question);
   };
 
   // ---- finding it all again -----------------------------------------------------------------------------------------------------
@@ -466,7 +436,7 @@
   // Called with every drawing of the comments. Asks about the AI only while a switch is on.
   P.refresh = async function (context) {
     ctx = context;
-    if (!self.PRR_SETTINGS || !self.PRR_AI) return;
+    if (!self.PRR_SETTINGS) return;
     let settings = null;
     try { settings = await self.PRR_SETTINGS.read(); } catch (e) { return; }
     const was = JSON.stringify(P.flags());
@@ -480,8 +450,7 @@
         changed();
         restore();
       };
-      if (on.improve) send('hello').then((r) => found('improve', !!(r.ok && r.ai && r.ai.state === 'ready' && r.ai.jobs.includes('improve'))));
-      if (on.ask && !now.partial) client().available().then((yes) => found('ask', yes));
+      send('hello').then((r) => ['improve', 'ask'].forEach((name) => found(name, !!(r.ok && r.ai && r.ai.state === 'ready' && r.ai.jobs.includes(name)))));
     }
     if (was !== JSON.stringify(P.flags())) changed();
     restore();
@@ -503,7 +472,7 @@
       if (at.ask) {
         const state = at.ask;
         state.token++;
-        if (off && state.running && state.job && state.jobState === 'waiting') client().cancel(state.job);
+        if (off && state.running && state.job && state.job.state === 'waiting') send('cancel', { job: state.job.id });
       }
     });
     held.clear();

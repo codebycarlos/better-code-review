@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const A = require('./ai-support.js');
-const { S, HEAD, BODY, menu, calls, started, finish, reload } = A;
+const { S, BODY, menu, calls, started, finish, reload } = A;
 
 let browser;
 const launch = async () => browser || (browser = await S.playwright.chromium.launch({ executablePath: S.chromePath, headless: true }));
@@ -18,34 +18,36 @@ const ask = async (page, words, count = 1) => {
   await started(page, count);
 };
 const open = async (page) => { assert.ok(await menu(page, 'ask'), 'the three dots offer Ask AI'); await field(page).waitFor(); };
-const SUPPLIED = { supplied: [{ path: 'src/a.ts', from: 1, to: 20 }] };
+const sent = (page, job) => page.evaluate((j) => window.fake.jobs[j].input, job);
 
-it('a question, the answer as text with a link only to a supplied line, and a further question', {}, async (page) => {
-  await page.evaluate((head) => { self.PRR.anchors.head = () => head; }, HEAD);
+it('a question goes with the comment as one job, the answer is drawn as text, and so is a further question', {}, async (page) => {
   await open(page);
   await ask(page, 'Is this right?');
   assert.match(await panel(page).textContent(), /AI is writing an answer/);
-  await finish(page, 'job1', { answer: 'Yes <b>bold</b>, see src/a.ts:12.' }, SUPPLIED);
+  const input = await sent(page, 'job1');
+  assert.strictEqual(input.request, 'Is this right?');
+  assert.strictEqual(input.comments.length, 1);
+  assert.strictEqual(input.comments[0].thread.at(-1).body, BODY);
+  assert.strictEqual(input.comments[0].path, 'src/a.ts');
+  await finish(page, 'job1', { answer: 'Yes <b>bold</b>, see src/a.ts:12.' });
   await panel(page).locator('.prr-answer').waitFor();
   assert.strictEqual(await panel(page).locator('.prr-answer b').count(), 0);
   assert.match(await panel(page).locator('.prr-answer').textContent(), /<b>bold<\/b>/);
-  const links = await panel(page).locator('.prr-answer a').evaluateAll((l) => l.map((a) => a.getAttribute('href')));
-  assert.deepStrictEqual(links, ['https://github.com/acme/widgets/blob/' + HEAD + '/src/a.ts#L12']);
   await ask(page, 'Why?', 2);
-  await finish(page, 'job2', { answer: 'Because.' }, SUPPLIED);
+  await finish(page, 'job2', { answer: 'Because.' });
   await panel(page).getByText('Because.').waitFor();
   assert.strictEqual(await panel(page).locator('.prr-answer').count(), 2);
+  assert.strictEqual(await calls(page, 'ai.ask'), 2);
   assert.strictEqual(await calls(page, 'comment_update'), 0);
   assert.strictEqual(await page.evaluate(() => window.fake.rows[0].body), BODY);
 });
 
-it('a line the AI was not given is refused and the question is kept', {}, async (page) => {
+it('Cancel stops the job and keeps the question', {}, async (page) => {
   await open(page);
   await ask(page, 'Is this right?');
-  await finish(page, 'job1', { answer: 'See src/other.ts:900.' }, SUPPLIED);
-  await panel(page).getByText('The AI\u2019s answer could not be used. Your comment has not changed.').waitFor();
+  await panel(page).getByRole('button', { name: 'Cancel' }).click();
+  await page.waitForFunction(() => window.fake.calls.includes('ai.cancel'));
   assert.strictEqual(await field(page).inputValue(), 'Is this right?');
-  assert.strictEqual(await panel(page).locator('.prr-answer').count(), 0);
 });
 
 it('a double press asks once', {}, async (page) => {
@@ -53,7 +55,7 @@ it('a double press asks once', {}, async (page) => {
   await field(page).fill('Once?');
   await panel(page).locator('form').evaluate((form) => { form.requestSubmit(); form.requestSubmit(); });
   await page.waitForTimeout(300);
-  assert.strictEqual(await calls(page, 'ai_start'), 1);
+  assert.strictEqual(await calls(page, 'ai.ask'), 1);
 });
 
 it('close and reopen after a reload finds the answer, without asking again', {}, async (page) => {
@@ -64,19 +66,19 @@ it('close and reopen after a reload finds the answer, without asking again', {},
   await reload(page);
   await open(page);
   await panel(page).getByText(/AI is writing an answer/).waitFor();
-  await finish(page, 'job1', { answer: 'Yes.' }, SUPPLIED);
+  await finish(page, 'job1', { answer: 'Yes.' });
   await panel(page).locator('.prr-answer').waitFor();
   await reload(page);
   await open(page);
   await panel(page).locator('.prr-answer').waitFor();
   assert.match(await panel(page).textContent(), /Is this right\?.*Yes\./);
-  assert.strictEqual(await calls(page, 'ai_start'), 1);
+  assert.strictEqual(await calls(page, 'ai.ask'), 1);
 });
 
 it('a failure keeps the question', {}, async (page) => {
   await open(page);
   await ask(page, 'Is this right?');
-  await page.evaluate(() => Object.assign(window.fake.jobs.job1.reply, { job_state: 'failed', code: 'timeout' }));
+  await finish(page, 'job1', null, { ok: false, state: 'timeout' });
   await panel(page).getByText('The AI took too long. Your comment has not changed.').waitFor();
   assert.strictEqual(await field(page).inputValue(), 'Is this right?');
 });
@@ -84,7 +86,7 @@ it('a failure keeps the question', {}, async (page) => {
 it('with the Ask switch off there is no entry and nothing starts', { settings: { ask: false } }, async (page) => {
   assert.strictEqual(await menu(page, 'ask'), false);
   assert.ok(await menu(page, 'improve'));
-  assert.strictEqual(await calls(page, 'ai_start'), 0);
+  assert.strictEqual(await calls(page, 'ai.ask'), 0);
 });
 
 test('as shipped, a script of the page cannot read an answer', { skip: S.skip, timeout: 60000 }, async () => {
@@ -123,11 +125,10 @@ it('the field you type in stays, with the cursor, while an answer arrives', {}, 
   await started(page, 2);
 });
 
-it('Copy is announced, a reference that does not check out is said, and Close puts focus back', {}, async (page) => {
+it('Copy is announced, and Close puts focus back', {}, async (page) => {
   await open(page);
   await ask(page, 'Where?');
-  await finish(page, 'job1', { answer: 'At src/a.ts:12 and src/a.ts:99.' }, SUPPLIED);
-  await panel(page).getByText('One reference could not be checked.').waitFor();
+  await finish(page, 'job1', { answer: 'At src/a.ts:12.' });
   await panel(page).getByRole('button', { name: 'Copy' }).click();
   await page.locator('[data-prr-block] [role="status"]').filter({ hasText: 'Copied' }).first().waitFor({ state: 'attached' });
   await panel(page).getByRole('button', { name: 'Close' }).click();
@@ -142,13 +143,11 @@ const drawn = (box) => box.evaluate((n) => {
 });
 const DRAWN = { strong: 'Yes', items: 1, raw: false, scrolls: true, inside: true };
 
-it('an answer is drawn as markdown, its code scrolls inside the box, and the reference is still a link', {}, async (page) => {
-  await page.evaluate((head) => { self.PRR.anchors.head = () => head; }, HEAD);
+it('an answer is drawn as markdown and its code scrolls inside the box', {}, async (page) => {
   await open(page);
   await ask(page, 'Is this right?');
-  await finish(page, 'job1', { answer: WRITTEN }, SUPPLIED);
+  await finish(page, 'job1', { answer: WRITTEN });
   const box = panel(page).locator('.prr-answer');
   await box.waitFor();
   assert.deepStrictEqual(await drawn(box), DRAWN);
-  assert.deepStrictEqual(await box.locator('a').allTextContents(), ['src/a.ts:12']);
 });

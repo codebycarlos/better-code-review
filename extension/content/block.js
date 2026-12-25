@@ -207,7 +207,7 @@
   async function save(ctx, row, fields) {
     const reply = await B.ask(PRR.contract.op.COMMENT_SAVE, Object.assign({ owner: ctx.owner, repo: ctx.repo, pr: ctx.pr, node_id: row.node_id }, fields));
     if (reply.ok && held.data) {
-      const value = { status: reply.status || undefined, note: reply.note || undefined, suggestion: reply.suggestion || undefined, ai: reply.ai || undefined };
+      const value = { status: reply.status || undefined, note: reply.note || undefined, suggestion: reply.suggestion || undefined, asked: reply.asked || undefined, ai: reply.ai || undefined };
       held.data.data[row.node_id] = value;
       saves.set(row.node_id, { at: ++saved, value });
     }

@@ -11,7 +11,7 @@
   const NOTE_MAX = 4000, DRAFT_MAX = 65000, WHY_MAX = 300;
   const NODE = /^[A-Za-z0-9_+\/=:.-]{1,120}$/;
   const OWNER = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,99}$/, REPO = /^(?!\.\.?$)[A-Za-z0-9_.][A-Za-z0-9._-]{0,99}$/;
-  const SHOWN = ['status', 'note', 'suggestion', 'ai'];
+  const SHOWN = ['status', 'note', 'suggestion', 'asked', 'ai'];
 
   class Refused extends Error {
     constructor(state, detail) { super(detail); this.state = state; }
@@ -85,13 +85,14 @@
     status: (v) => v === null || STATUSES.includes(v),
     note: (v) => typeof v === 'string' && v.length <= NOTE_MAX,
     suggestion: (v) => v === null || (typeof v === 'string' && NODE.test(v)),
+    asked: (v) => v === null || (isObject(v) && typeof v.job === 'string' && NODE.test(v.job) && typeof v.question === 'string' && v.question.length <= 2000),
     ai: (v) => v === null || isAi(v)
   };
 
-  // A status (null clears it), a note (empty removes it), the waiting suggestion or the last AI check.
+  // A status (null clears it), a note (empty removes it), the waiting suggestion, the last question to the AI or the last AI check.
   async function save(fields) {
     const names = SHOWN.filter((name) => fields && fields[name] !== undefined);
-    if (!names.length) refuse('status, note, suggestion or ai is needed');
+    if (!names.length) refuse('status, note, suggestion, asked or ai is needed');
     names.forEach((name) => { if (!VALID[name](fields[name])) refuse(name + ' is not usable'); });
     const entry = await change(fields, (held) => names.forEach((name) => {
       const value = name === 'ai' && fields.ai ? { answer: fields.ai.answer, why: fields.ai.why, sha: fields.ai.sha } : fields[name];
@@ -99,6 +100,7 @@
     }));
     const out = { node_id: fields.node_id, status: entry.status || null, note: entry.note || '' };
     if (entry.suggestion) out.suggestion = entry.suggestion;
+    if (entry.asked) out.asked = entry.asked;
     if (entry.ai) out.ai = entry.ai;
     return out;
   }

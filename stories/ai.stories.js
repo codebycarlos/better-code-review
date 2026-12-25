@@ -5,13 +5,10 @@ export default { title: '5b/1 Improve and Ask AI', parameters: { ui: ['ai-panel'
 
 const UI = self.PRRUI;
 const SUGGESTION = '`find` can return nothing when the item has left the cart. Could you check for that before reading its price?';
-const HEAD = '4f9c2e7'.padEnd(40, '0');
 const ANSWER = 'Yes. The lookup can return nothing, and the next line reads `price` from it: src/cart/total.ts:12.';
-const PARTS = ['Yes. The lookup can return nothing, and the next line reads `price` from it: ',
-  { text: 'src/cart/total.ts:12', href: 'https://github.com/acme/widgets/blob/' + HEAD + '/src/cart/total.ts#L12' }, '.'];
-const ANSWERED = { question: 'Is this right?', answer: ANSWER, parts: PARTS };
+const ANSWERED = { question: 'Is this right?', answer: ANSWER };
 
-const on = Object.fromEntries(['instruction', 'text', 'start', 'retry', 'improve', 'cancel', 'update', 'undo', 'dismiss', 'close', 'useFresh', 'question', 'ask'].map((n) => [n, () => {}]));
+const on = Object.fromEntries(['instruction', 'text', 'start', 'retry', 'improve', 'cancel', 'update', 'dismiss', 'close', 'useFresh', 'question', 'ask'].map((n) => [n, () => {}]));
 on.copy = () => Promise.resolve(true);
 
 const under = (kind, state) => () => screen('ai', file('src/cart/total.ts',
@@ -26,8 +23,7 @@ export const ImproveWaiting = { render: improve({ running: true, text: null }) }
 export const Suggestion = { render: improve(suggested) };
 export const SuggestionAskingAgain = { render: improve({ ...suggested, running: true, instruction: 'shorter' }) };
 export const SecondSuggestionBesideYourEdit = { render: improve({ text: 'My own wording of it.', fresh: SUGGESTION }) };
-export const Updated = { render: improve({ updated: { undo: {} } }) };
-export const UpdatedAsYouSubmitted = { render: improve({ updated: { message: 'Your review was submitted at the same moment, so this edit is public.' } }) };
+export const Updated = { render: improve({ updated: { said: 'The text is in GitHub\u2019s box.', message: 'Press GitHub\u2019s update button to save it.' } }) };
 export const TookTooLong = { render: failed('error', 'The AI took too long. Your comment has not changed.', 'retry') };
 export const AnswerCouldNotBeUsed = { render: failed('error', 'The AI\u2019s answer could not be used. Your comment has not changed.', 'retry') };
 export const NotSignedIn = { render: failed('error', 'The AI is not signed in. Open a terminal and sign in to your AI command.', 'retry') };

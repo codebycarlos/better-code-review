@@ -83,29 +83,13 @@
     return box;
   }
 
-  // the text drawn as written, then each checked reference in parts [string | {text, href}] made a link
-  function written(text, parts) {
+  function written(text) {
     const out = UI.markdown(text);
     out.classList.add('prr-answer');
-    (parts || []).forEach((part) => { if (typeof part !== 'string') link(out, part); });
     return out;
   }
 
-  function link(root, part) {
-    // not the start of a longer number
-    const find = new RegExp(part.text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?!\\d)');
-    const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-    for (let node = walk.nextNode(); node; node = walk.nextNode()) {
-      const at = node.data.search(find);
-      if (at < 0 || node.parentElement.closest('a')) continue;
-      const found = node.splitText(at);
-      found.splitText(part.text.length);
-      found.replaceWith(el('a', { href: part.href, target: '_blank', rel: 'noopener noreferrer' }, part.text));
-      return;
-    }
-  }
-
-  // {question, running, asked, problem, answers: [{question, answer, parts, unchecked}]}
+  // {question, running, asked, problem, answers: [{question, answer}]}
   function ask(state, on) {
     const titleId = id('prr-ai');
     const box = el('div', { class: 'prr-note prr-ai', role: 'group', 'aria-labelledby': titleId });
@@ -113,8 +97,7 @@
     (state.answers || []).forEach((one, at) => {
       const copy = copyButton(() => one.answer, on);
       copy.dataset.at = 'copy-' + at;
-      box.append(el('div', { class: 'prr-qa' }, el('div', { class: 'prr-note-head' }, el('strong', {}, one.question), copy), written(one.answer, one.parts),
-        one.unchecked ? el('p', { class: 'prr-muted prr-help' }, one.unchecked === 1 ? 'One reference could not be checked.' : 'Some references could not be checked.') : null));
+      box.append(el('div', { class: 'prr-qa' }, el('div', { class: 'prr-note-head' }, el('strong', {}, one.question), copy), written(one.answer)));
     });
     if (state.running) box.append(el('div', { class: 'prr-qa' }, state.asked ? el('strong', {}, state.asked) : null, working('AI is writing an answer. You can carry on.', on)));
     if (state.problem) box.append(problem(state.problem, on));

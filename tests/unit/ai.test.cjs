@@ -43,14 +43,6 @@ test('a bad improvement gives a reason and no text', () => {
   }
 });
 
-test('an answer may point only at supplied lines', () => {
-  const supplied = [{ path: 'src/a.ts', from: 10, to: 20 }];
-  const run = (answer) => A.ask(JSON.stringify({ answer }), supplied);
-  assert.deepEqual(plain(run('Yes. `src/a.ts:12-14` at 10:30.').links), [{ text: 'src/a.ts:12-14', path: 'src/a.ts', line: 12, end: 14 }]);
-  assert.equal(run('See a.ts:10').ok, true);
-  for (const bad of ['src/a.ts:21', 'src/b.ts:12', 'src/a.ts:15-30', 'see https://github.com', '[x](y)', '\\`see https://x.io`']) assert.equal(run(bad).ok, false, bad);
-});
-
 test('the client asks once a second until the job ends', async () => {
   const replies = [{ ok: true, job_state: 'waiting' }, { ok: false }, { ok: true, job_state: 'done', answer: 'a' }];
   const pauses = [];
@@ -64,16 +56,6 @@ test('the worker builds the prompt from what the page sent', () => {
   assert.ok(fields.prompt.includes('The question: Why?'));
   assert.equal(fields.code.line, 2);
   assert.throws(() => AI.request({ kind: 'other' }));
-});
-
-test('a link written as code is not a link', () => {
-  assert.equal(A.ask(JSON.stringify({ answer: 'Set `https://api.example.com` as the base.' }), []).ok, true);
-});
-
-test('one reference that does not check out leaves the answer', () => {
-  const supplied = [{ path: 'src/a.ts', from: 10, to: 20 }];
-  const got = A.ask(JSON.stringify({ answer: 'See src/a.ts:12 and src/a.ts:99.' }), supplied);
-  assert.deepEqual([got.ok, got.links.length, got.unchecked], [true, 1, 1]);
 });
 
 test('hidden characters the person already wrote may stay', () => {

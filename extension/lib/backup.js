@@ -38,6 +38,8 @@
     if (['improve', 'ready', 'addressed'].includes(entry.status)) out.status = entry.status;
     if (typeof entry.note === 'string' && entry.note) out.note = entry.note;
     if (typeof entry.suggestion === 'string' && entry.suggestion.length <= 120) out.suggestion = entry.suggestion;
+    const asked = entry.asked;
+    if (asked && typeof asked.job === 'string' && asked.job.length <= 120 && typeof asked.question === 'string' && asked.question.length <= 2000) out.asked = { job: asked.job, question: asked.question };
     if (isObject(entry.ai) && typeof entry.ai.answer === 'string' && typeof entry.ai.why === 'string') out.ai = { answer: entry.ai.answer, why: entry.ai.why, sha: String(entry.ai.sha || '') };
     if (isObject(entry.draft) && typeof entry.draft.text === 'string' && entry.draft.text) out.draft = { text: entry.draft.text, at: String(entry.draft.at || '') };
     if (!Object.keys(out).length) return null;
