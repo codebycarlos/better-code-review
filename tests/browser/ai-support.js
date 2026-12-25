@@ -74,7 +74,7 @@ function fake(setup) {
     const result = (c) => {
       if (one.kind === 'reply') {
         const v = value.replies ? value.replies[String(c.id)] : value;
-        return v && Object.assign({ key: c.key, text: v.reply }, v.note ? { note: v.note } : {}, v.proof && v.proof.length ? { proof: v.proof } : {});
+        return v && Object.assign({ key: c.key, text: v.reply }, v.view ? { view: v.view } : {}, v.note ? { note: v.note } : {}, v.proof && v.proof.length ? { proof: v.proof } : {});
       }
       if (one.kind === 'check') return Object.assign({ key: c.key, answer: value.answer, text: value.why }, value.quote ? { proof: [{ sha: 'b'.repeat(40), path: 'src/a.ts', quote: value.quote }] } : {});
       return { key: c.key, text: value && (value.comment || value.answer) };

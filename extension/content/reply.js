@@ -370,7 +370,7 @@
     if (answer.error) return { ok: false, reason: answer.error };
     const proof = answer.proof || [];
     // proof is only sent to show a change, and the provider leaves naming the commit to us
-    const value = { view: '', state: proof.length ? 'changed' : 'answered', reply: answer.text, proof, note: answer.note || '' };
+    const value = { view: answer.view || '', state: proof.length ? 'changed' : 'answered', reply: answer.text, proof, note: answer.note || '' };
     return self.PRR_REPLIES.reply(JSON.stringify(value), facts, { repo: ctx.owner + '/' + ctx.repo });
   }
 

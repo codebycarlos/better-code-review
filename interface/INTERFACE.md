@@ -444,6 +444,7 @@ Ask it to end first, and end it by force after 10 seconds.
 | `key` | text | All, required | The `key` of its comment |
 | `text` | text | All, required unless there is an `error` | The result. Only `reply` may send it empty |
 | `answer` | `addressed`, `partly`, `not_addressed` or `unsure` | `check`, required | |
+| `view` | `agrees`, `disagrees` or `unsure` | `reply` | Whether the comment is right, shown above the draft |
 | `note` | text, up to 300 | `reply` | One line to the person. It is never posted |
 | `proof` | list, up to 10 | `reply`, `check` | Changes that show it |
 

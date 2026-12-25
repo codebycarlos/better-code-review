@@ -28,7 +28,8 @@ def comments_schema(job, keys):
     fields = {"key": {"enum": keys}, "text": text()}
     required = ["key", "text"]
     if job == "reply":
-        fields.update(note=text(300), proof=rows(PROOF, maxItems=10))
+        fields.update(view={"enum": ["agrees", "disagrees", "unsure"]}, note=text(300), proof=rows(PROOF, maxItems=10))
+        required.append("view")
     if job == "check":
         fields.update(answer={"enum": list(checks.ANSWERS)}, proof=rows(PROOF, maxItems=10))
         required.append("answer")
