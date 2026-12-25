@@ -209,6 +209,9 @@ ${MD}
 .prr-notice-box > .prr-button, .prr-notice-box > .prr-anchor, .prr-working > .prr-button, .prr-line > .prr-button { margin-left: auto; }
 :host(.prr-block.prr-in-thread) { margin: 8px 12px; }
 :host(.prr-block.prr-in-comment), :host(.prr-block[data-prr-points]) { margin: 0 16px 16px; }
+/* beside GitHub's reactions the block overlaps their line, so only what it draws takes the pointer */
+:host(.prr-block.prr-beside) { pointer-events: none; }
+:host(.prr-block.prr-beside) > * { pointer-events: auto; }
 :host(.prr-page-actions), .prr-page-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .prr-page-said:empty { display: none; }
 `;

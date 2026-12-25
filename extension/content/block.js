@@ -297,6 +297,9 @@
 
   // the block is always inside its own comment: its last part when the thread has a reply box, else after the text
   function spot(p) {
+    // the classic page draws reactions after the text: once there are some, the block follows them so it can share their line
+    const reactions = p.comment.flavour === 'classic' && !p.issue && p.container.querySelector('.comment-reactions');
+    if (reactions && reactions.querySelector('button, summary') && reactions.getClientRects().length) return reactions.closest('.edit-comment-hide') || reactions;
     const card = p.issue ? null : p.container.closest('.js-resolvable-timeline-thread-container, .js-inline-comments-container, .js-line-comments');
     if (card && card.querySelector('.inline-comment-form-container')) {
       const last = lastPart(p);
@@ -319,6 +322,80 @@
     watcher.observe(document.body, { subtree: true, attributeFilter: ['aria-hidden'] });
     watcher.observe(root, { subtree: true, childList: true });
     follow(node, root);
+    release(node);
+    const footer = root.querySelector('.prr-footer');
+    fitting.set(node, { comment: p.container, footer, row: null });
+    sizes.observe(p.container);
+    if (footer) sizes.observe(footer);
+    fit(node, root);
+  }
+
+  // Our buttons share the line of GitHub's reaction buttons when there is room. Nothing of GitHub's is touched and the block stays
+  // where it is in the page: it is pulled up by the measured distance, and the footer starts after the last reaction. With no
+  // reaction row, something between it and the block, or too little room, the block keeps its own line.
+  const REACTIONS = '[role="toolbar"][aria-label="Reactions"], .comment-reactions';
+  const fitting = new WeakMap();   // block -> its comment, and what is watched for it
+  let resized = 0;                 // a frame later: a fit inside the observer's own call is reported as a ResizeObserver loop
+  const sizes = new ResizeObserver(() => { if (!resized) resized = requestAnimationFrame(() => { resized = 0; refit(); }); });
+  function release(node) {
+    const had = fitting.get(node);
+    if (had) [had.comment, had.footer, had.row].forEach((n) => { if (n) sizes.unobserve(n); });
+  }
+  function refit() { drawn.forEach((had) => { if (had.node.isConnected) fit(had.node, had.root); }); }
+  function lastLine(comment) {
+    const row = Array.from(comment.querySelectorAll(REACTIONS)).find((n) => n.getClientRects().length);
+    if (!row) return null;
+    const all = Array.from(row.querySelectorAll('button, summary')).filter((n) => !n.closest('[popover], details-menu'))
+      .map((n) => n.getBoundingClientRect()).filter((r) => r.width && r.height);
+    if (!all.length) return null;
+    const top = Math.max(...all.map((r) => r.top));
+    const line = all.filter((r) => r.top > top - r.height / 2);
+    return { row, top, above: all.filter((r) => !line.includes(r)), bottom: Math.max(...line.map((r) => r.bottom)), right: Math.max(...line.map((r) => r.right)) };
+  }
+  // moving a focused button drops the focus
+  function reorder(root, move) {
+    const active = root.activeElement;
+    move();
+    if (active && root.activeElement !== active) active.focus({ preventScroll: true });
+  }
+  function fit(node, root) {
+    const held = fitting.get(node), footer = root.querySelector('.prr-footer');
+    if (!held || !footer) return;
+    const actions = footer.querySelector(':scope > .prr-actions');
+    const line = lastLine(held.comment);
+    const buttons = actions ? Array.from(actions.children).filter((n) => n.offsetWidth) : [];
+    let room = false, box = null;
+    if (line && buttons.length && node.previousElementSibling) {
+      if (held.row !== line.row) {
+        if (held.row) sizes.unobserve(held.row);
+        sizes.observe(held.row = line.row);
+      }
+      box = node.getBoundingClientRect();
+      const need = buttons.reduce((sum, n) => sum + Math.ceil(n.getBoundingClientRect().width), 8 * (buttons.length - 1));
+      const under = node.previousElementSibling.getBoundingClientRect().bottom - line.bottom;
+      // only the padding under the reactions may lie between them and the block, and the actions must be the footer's top
+      room = under >= 0 && under <= 16 && box.right - line.right - 8 >= need &&
+        // an earlier line of wrapped reactions must not end up right over the buttons
+        line.above.every((r) => line.top - r.bottom >= 8 || box.right - need - r.right >= 8) && !Array.from(footer.children).some((n) => n !== actions && n.offsetHeight);
+    }
+    if (!room) {
+      if (!node.classList.contains('prr-beside')) return;
+      node.classList.remove('prr-beside');
+      node.style.marginTop = '';
+      footer.style.marginLeft = '';
+      const convention = Array.from(root.children).find((n) => n.querySelector('.prr-convention') || n.classList.contains('prr-convention'));
+      if (convention) reorder(root, () => convention.after(footer));
+      return;
+    }
+    if (!node.classList.contains('prr-beside')) {
+      node.classList.add('prr-beside');
+      const first = Array.from(root.children).find((n) => n.localName !== 'style');
+      if (first !== footer) reorder(root, () => first.before(footer));
+    }
+    const left = Math.max(0, line.right + 8 - box.left) + 'px';
+    if (footer.style.marginLeft !== left) footer.style.marginLeft = left;
+    const off = line.top - actions.getBoundingClientRect().top;
+    if (Math.abs(off) > 0.5) node.style.marginTop = (parseFloat(getComputedStyle(node).marginTop) + off) + 'px';
   }
 
   // GitHub marks a thread aria-hidden until it is entered, and its own buttons are no Tab stop until then. Ours do the same.
@@ -352,7 +429,7 @@
       const active = had.root.activeElement;
       place(p, had.node, had.root);
       if (active) active.focus({ preventScroll: true });
-    } else follow(had.node, had.root);
+    } else { follow(had.node, had.root); fit(had.node, had.root); }
   }
 
   let last = { ctx: null, data: null }, away = false;     // away: the blocks are off the page until the next apply
@@ -371,7 +448,7 @@
       seen.add(key);
       if (had && (had.node.isConnected || had.empty) && had.signature === signature) { tend(p, had); return; }
       const active = had && had.root.activeElement;     // an AI box moves into the new block and keeps the focus
-      if (had) { had.node.remove(); if (had.label) had.label.remove(); }
+      if (had) { release(had.node); had.node.remove(); if (had.label) had.label.remove(); }
       p.container.querySelectorAll('[data-prr-block], .prr-label-ai').forEach((n) => n.remove());
       const made = build(ctx, data, p, row, kind);
       // with no convention, footer or note there is nothing to put under the comment
@@ -380,7 +457,7 @@
       drawn.set(key, { node: made.node, root: made.root, label: made.label, said: made.said, empty: made.empty, signature });
       if (active && active.isConnected && made.node.isConnected && made.root.contains(active)) active.focus({ preventScroll: true });
     });
-    drawn.forEach((had, key) => { if (!seen.has(key)) { had.node.remove(); if (had.label) had.label.remove(); drawn.delete(key); gone(data, key); } });
+    drawn.forEach((had, key) => { if (!seen.has(key)) { release(had.node); had.node.remove(); if (had.label) had.label.remove(); drawn.delete(key); gone(data, key); } });
     return { comments: pages.length, blocks: Array.from(drawn.values()).filter((d) => d.node.isConnected).length };
   }
   // A comment deleted on GitHub leaves its file behind; a file GitHub unloads as you scroll takes its comments with it.
@@ -452,7 +529,7 @@
   B.reviewEnded = function () { reviewKey = ''; return B.refresh(); };
   B.remove = function () {
     away = true;
-    drawn.forEach((had) => { had.node.remove(); if (had.label) had.label.remove(); });
+    drawn.forEach((had) => { release(had.node); had.node.remove(); if (had.label) had.label.remove(); });
     drawn.clear();
     if (PRR.reply) PRR.reply.remove();
     if (PRR.pageActions) PRR.pageActions.remove();
