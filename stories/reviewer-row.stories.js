@@ -34,6 +34,7 @@ const row = (state, status, info) => ({
     self.PRRUI.reviewerRow.mount(root, {
       pr: { owner: 'acme', repo: 'widgets', pr: 42 },
       pageUser: 'sam',
+      changes: (sha) => '/acme/widgets/pull/42/files/' + sha + '..HEAD',
       call: (op) => (answers[op] ? Promise.resolve(answers[op]) : new Promise(() => {}))
     });
     return root;

@@ -62,12 +62,10 @@
     return out;
   }
 
-  // The compare on GitHub from the commit the review was made on to the head now
-  function changesLink(review, input, head) {
-    if (!review.head_sha) return [];
-    if (!head) return [];
-    const pr = input.pr;
-    return [{ text: 'See what changed', href: '/' + pr.owner + '/' + pr.repo + '/compare/' + review.head_sha + '...' + head }];
+  // GitHub's page for the commits after the AI review. The page gives the address, and none when that commit was rewritten away.
+  function changesLink(review, input) {
+    const href = review.head_sha && input.changes ? input.changes(review.head_sha) : '';
+    return href ? [{ text: 'See what changed', href }] : [];
   }
 
   function failure(status) {
@@ -147,7 +145,7 @@
     // Missing comments stay said after new commits.
     if (isStale(review, head)) {
       const since = input.newCommits ? [Object.assign({}, ITEMS.since, { hint: input.newCommits.forced ? FORCED : '' })] : [];
-      return base('new-commits', 'New commits since the review', { reason: comments && comments.failed > 0 ? told.text : '', menu: since.concat(menu), links: changesLink(review, input, head), written });
+      return base('new-commits', 'New commits since the review', { reason: comments && comments.failed > 0 ? told.text : '', menu: since.concat(menu), links: changesLink(review, input), written });
     }
     const partial = partOf(status, review);
     if (partial && !(comments && comments.failed > 0)) {
