@@ -72,7 +72,7 @@
   }
 
   const pendingRows = (data) => data.comments.filter((r) => r.pending && r.mine);
-  const elementOf = (row) => PRR.block.onPage().find((p) => p.nodeId === row.node_id || p.id === String(row.id));
+  const elementOf = (row, pages = PRR.block.onPage()) => pages.find((p) => p.nodeId === row.node_id || p.id === String(row.id));
   // GitHub's order of files is the file tree's, which names a file by the hash of its path
   const hashes = new Map();
   async function hash(path) {
@@ -82,17 +82,22 @@
     }
     return hashes.get(path);
   }
+
   const treeLink = (path) => (hashes.has(path) ? Array.from(document.querySelectorAll('a[href="#diff-' + hashes.get(path) + '"]')).find((a) => !H.inFile(a)) : null) || null;
 
   // every pending comment in the order of the page: by file, then by place in it
   function ordered(data) {
     const list = pendingRows(data);
-    const links = Array.from(document.querySelectorAll('a[href^="#diff-"]'));
-    const files = H.files();
-    const byTree = list.every((r) => treeLink(r.path));
-    const byPage = list.every((r) => H.file(r.path));
+    // the page is read once for all rows: a query a row takes seconds on a large pull request
+    const tree = new Map();   // a file's link outside the files -> its place among the links
+    Array.from(document.querySelectorAll('a[href^="#diff-"]')).forEach((a, i) => { const to = a.getAttribute('href'); if (!tree.has(to) && !H.inFile(a)) tree.set(to, i); });
+    const inTree = (path) => tree.get('#diff-' + hashes.get(path));
+    const byTree = list.every((r) => inTree(r.path) !== undefined);
+    const files = byTree ? [] : H.files(), index = byTree ? null : H.fileIndex();
+    const byPage = !byTree && list.every((r) => index.has(r.path));
+    const places = new Map(files.map((n, i) => [n, i]));
     const drawn = new Map(PRR.block.onPage().map((p) => [p.nodeId || p.id, p.container]));
-    const where = (r) => (byTree ? links.indexOf(treeLink(r.path)) : byPage ? files.indexOf(H.file(r.path)) : 0);
+    const where = (r) => (byTree ? inTree(r.path) : byPage ? places.get(index.get(r.path)) : 0);
     return list.map((r) => ({ r, file: where(r), node: drawn.get(r.node_id) })).sort((a, b) => {
       const byFile = a.file - b.file || String(a.r.path).localeCompare(String(b.r.path));
       if (byFile) return byFile;
@@ -108,8 +113,8 @@
 
   const drawnNow = (node) => !!node && node.getClientRects().length > 0;
   // the comment if it can be seen, else the nearest thread card around it that can: a folded or resolved thread
-  function shown(row) {
-    const found = elementOf(row);
+  function shown(row, pages) {
+    const found = elementOf(row, pages);
     if (!found) return null;
     if (drawnNow(found.container)) return found;
     let card = found.container.closest(CARD);
@@ -179,10 +184,10 @@
   }
   const CARD = '[data-testid="review-thread"], review-thread-collapsible, .js-resolvable-timeline-thread-container';
   // the thread's heading for its first comment, the comment itself for a reply
-  function target(found) {
+  function target(found, pages) {
     if (found.folded) return found.container;
     const card = found.container.closest(CARD);
-    const first = card && PRR.block.onPage().find((p) => card.contains(p.container));
+    const first = card && (pages || PRR.block.onPage()).find((p) => card.contains(p.container));
     return card && first && first.container === found.container ? card : found.container;
   }
   function land(node, mine) {
@@ -211,7 +216,8 @@
   }
   // Next takes the first comment from the top of the screen down, Previous the last one from its foot up
   function fromScreen(list, step) {
-    const tops = list.map((r) => { const found = shown(r); return found ? target(found).getBoundingClientRect().top : null; });
+    const pages = PRR.block.onPage();
+    const tops = list.map((r) => { const found = shown(r, pages); return found ? target(found, pages).getBoundingClientRect().top : null; });
     if (step > 0) {
       const line = under(null);
       const i = tops.findIndex((t) => t != null && t >= line - 1);
@@ -224,7 +230,8 @@
   // where the first press goes: the first comment with no status, or on from what is on the screen
   function start(list, data, step) {
     const inView = strip && strip.host.getBoundingClientRect().bottom > under(null);
-    if (!inView && list.some(shown)) return fromScreen(list, step);
+    const pages = inView ? [] : PRR.block.onPage();
+    if (!inView && list.some((r) => shown(r, pages))) return fromScreen(list, step);
     if (step < 0) return list.length - 1;
     return Math.max(0, list.findIndex((r) => !statusOf(data, r)));
   }

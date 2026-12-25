@@ -58,7 +58,8 @@
   C.all = function () {
     const found = [];
     document.querySelectorAll('[id^="r"], [id^="discussion_r"], [id^="paneldiscussion_r"], [data-marker-navigation-comment-id]').forEach((n) => {
-      if (!isBox(n) || found.some((o) => o.contains(n))) return;
+      // in page order, so only the last box found can hold this one
+      if (!isBox(n) || (found.length && found[found.length - 1].contains(n))) return;
       found.push(n);
     });
     return found.map(C.describe);
