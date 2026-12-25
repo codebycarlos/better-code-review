@@ -13,4 +13,5 @@ export const Off = popup({ stored: { 'prr.enabled': false } });
 export const NoHelper = { ...popup({ helper: 'missing' }), parameters: { sections: ['problem'] } };
 export const DifferentVersion = popup({ helper: 'old' });
 export const AiConnected = popup({ ai: { said: { state: 'ready' } } });
+export const AiNotSetUp = { ...popup({ ai: { said: { state: 'none' } } }), parameters: { sections: ['your-ai'] } };
 export const SignedOut = popup({ helper: 'signed-out' });

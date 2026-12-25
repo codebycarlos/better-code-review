@@ -423,7 +423,6 @@
   }
 
   // While the row shows, GitHub's sticky file headers and file tree stick that much lower. Only a stuck one moves.
-  const HEADS = ':is(.file-header, [class*="diffHeaderWrapper__"])';
   const TREE = '.diff-sidebar, [data-target="diff-layout.sidebarContainer"], [role="tree"]';
   function stuck(node) {
     while (node && node !== document.body && getComputedStyle(node).position !== 'sticky') node = node.parentElement;
@@ -435,9 +434,9 @@
     offset = null;
     if (!height) return;
     const style = document.createElement('style'), rules = [];
-    const head = stuck(document.querySelector(HEADS));
+    const head = stuck(document.querySelector(H.fileHeads));
     const top = head && parseFloat(getComputedStyle(head).top);
-    if (head && !Number.isNaN(top)) rules.push(HEADS + ' { top: ' + (top + height) + 'px !important; }');
+    if (head && !Number.isNaN(top)) rules.push(H.fileHeads + ' { top: ' + (top + height) + 'px !important; }');
     const tree = stuck(document.querySelector(TREE));
     const at = tree ? getComputedStyle(tree) : null;
     if (at && !Number.isNaN(parseFloat(at.top))) {

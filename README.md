@@ -32,6 +32,14 @@ You need macOS or Linux, Google Chrome, Python 3 and the [GitHub command line to
 
 The AI features also need an AI of your choice, connected under **Your AI** in Preferences. Until then, nothing about AI is drawn on GitHub's pages, apart from AI reviews already saved. Everything else works without one.
 
+## AI samples
+
+A provider is a program on your computer that does the AI work. You can connect one under **Your AI**, but the buttons on GitHub do not use it yet. They still use the [reviewer command](docs/guides/connect-your-own-reviewer.md).
+
+- [Claude](providers/claude/README.md): review, comment help and walkthroughs. [SKILLS.md](providers/claude/SKILLS.md) says how to change them.
+- [Codex](providers/codex/README.md): AI review only. Not tried yet.
+- [Example](providers/example/README.md): made-up answers and no AI. Copy it to write your own, following [the interface](interface/INTERFACE.md).
+
 ## Docs
 
 - [Getting started](docs/guides/getting-started.md)

@@ -53,4 +53,6 @@
     return file ? file.querySelector('[class*="diffHeaderWrapper__"], .file-header') : null;
   };
   H.inFile = (node) => !!node.closest(FILES);
+  // the sticky headers of the files, as one selector for a style rule
+  H.fileHeads = ':is(.file-header, [class*="diffHeaderWrapper__"])';
 })(self.PRR);
