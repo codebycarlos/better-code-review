@@ -29,8 +29,8 @@ An AI suggestion older than 24 hours is deleted the next time an AI job starts o
 
 ## What goes to GitHub
 
-- When you open a pull request, the helper asks GitHub for its comments and facts with your `gh` sign-in. This happens without a press. The popup also asks `gh` whether you are signed in.
-- The inbox in the [side panel](side-panel.md) asks `github.com/pulls/inbox` for your open pull requests, with your browser's GitHub sign-in. It asks when you open the panel, when you come back to it after two minutes and when you press **Refresh**. The answer goes nowhere else.
+- If you set up the helper: when you open a pull request, it asks GitHub for its comments and facts with your `gh` sign-in. This happens without a press. The popup also asks `gh` whether you are signed in.
+- The inbox in the [side panel](side-panel.md) asks `github.com/pulls/inbox` for the pull requests that need you, with your browser's GitHub sign-in. It asks when you open the panel, when you come back to it after two minutes and when you press **Refresh**. The answer goes nowhere else.
 - A comment changes only when you press a button such as **Update comment**, **Reply** or **Delete**. An AI review adds comments to your pending review. Only you can submit it.
 - Comments added by an AI review can end with a hidden mark that holds ids. GitHub does not show it, but it is in the comment's source.
 - **Report a bug** opens a GitHub form with the extension version, Chrome version, operating system and the names of failed checks already filled in. Nothing is posted until you submit it.

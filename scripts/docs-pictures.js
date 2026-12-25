@@ -33,7 +33,7 @@ const SHOTS = [
   ['reply-draft', '6 and 7/Replies and coming back', 'Draft'],
   ['review-row', 'Reviewers row', 'Reviewed', { width: 340 }],
   ['review-running', 'Reviewers row', 'Reviewing', { width: 340 }],
-  ['side-panel', 'Side panel', 'Cards', { width: 360 }],
+  ['side-panel', 'Side panel', 'Listed', { width: 360 }],
   ['submit-check', '5a/5 Submit review', 'StillMarkedImprove'],
   ['summary-points', '6 and 7/Replies and coming back', 'HiddenPoints'],
   ['walkthrough', '10/Walkthrough', 'Finished']

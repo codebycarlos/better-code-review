@@ -11,7 +11,8 @@ const BASE = 'https://github.com/acme/widgets/pull/';
 const SHOTS = String(process.env.PRR_SHOTS ?? '');
 const AXE = String(process.env.PRR_AXE ?? '');
 const skip = H.skip;
-const EMPTY = 'Nothing unfinished in this browser.';
+// with nothing unfinished, the first list is not drawn at all: only the Inbox is
+const gone = async (panel) => assert.equal(await panel.locator('#reviews .prrv-row, #reviews .prrv-empty, #reviews h2:visible').count(), 0);
 const SUBMIT = /<details id="review-changes-modal".*?<\/details>/;
 
 // the saved Conversation page with `count` pending comments; 0 is the page after the review was submitted or deleted
@@ -31,7 +32,7 @@ async function setup({ scheme = 'light', width = 360 } = {}) {
   const errors = [];
   panel.on('pageerror', (e) => errors.push(String(e)));
   await panel.goto('chrome-extension://' + H.extensionId() + '/panel/panel.html');
-  await panel.waitForSelector('.prrv-empty, .prrv-row');
+  await panel.waitForSelector('#inbox h2');
   const visit = async (opts, tail = '') => {
     const tab = await H.open(ctx, BASE + (opts.pr || 42) + tail, page(opts));
     await tab.waitForTimeout(600);
@@ -57,14 +58,14 @@ async function shot(panel, name) {
 test('pending comments on a page show in the open panel, and go once the review is submitted', { skip }, async () => {
   const s = await setup();
   try {
-    assert.equal(await s.panel.locator('.prrv-empty').innerText(), EMPTY);
+    await gone(s.panel);
     const tab = await s.visit({ count: 2 });
     await s.until(1);
     assert.match((await s.rows())[0], /acme\/widgets #42[\s\S]*Print the parcel label once[\s\S]*2 pending comments/);
     await tab.close();
     await s.visit({ count: 0 });
     await s.until(0);
-    assert.equal(await s.panel.locator('.prrv-empty').innerText(), EMPTY);
+    await gone(s.panel);
     assert.deepEqual(s.errors, []);
   } finally { await s.ctx.close(); }
 });
@@ -116,7 +117,7 @@ test('a card opens by keyboard and is removed by hand', { skip }, async () => {
     await panel.keyboard.press('Enter');
     await s.until(1);
     await panel.waitForFunction(() => document.activeElement.dataset.key === 'acme/widgets#42');
-    assert.equal(await panel.locator('.prrv-said').innerText(), 'Removed acme/widgets #43 from the list.');
+    assert.equal(await panel.locator('#reviews .prrv-said, [role=status].prrv-said').innerText(), 'Removed acme/widgets #43 from the list.');
   } finally { await s.ctx.close(); }
 });
 

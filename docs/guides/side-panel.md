@@ -1,14 +1,18 @@
 # Side panel
 
-Lists the pull requests you have something unfinished on, newest first:
+Shows two lists: your unfinished work, then your GitHub inbox. It needs no helper.
+
+Open it from the popup, or press Alt+Shift+R.
+
+## Unfinished
+
+The pull requests you have something unfinished on, newest first:
 
 - Pending comments you have not submitted, with how many are marked Improve or Ready
 - Private notes
 - Replies you have written and not sent
 
-Open it from the popup, or press Alt+Shift+R.
-
-<img src="../images/side-panel.png" width="360" alt="The side panel listing two pull requests with pending comments.">
+<img src="../images/side-panel.png" width="360" alt="The side panel with one unfinished pull request above an inbox of pull requests that need you.">
 
 The list comes from the pull requests you have opened in this browser, under the GitHub account you used last. A pull request you have not opened here is not on it.
 
@@ -17,3 +21,25 @@ A count goes down or away when a page shows it for certain: GitHub's own number 
 Select a card to open the pull request. The **×** takes it off the list and keeps your notes. It comes back when you open the pull request again.
 
 The number on the toolbar icon counts the cards with pending comments. It can be out of date until you open the pull request again, and **×** takes a card out of the count.
+
+## Inbox
+
+The pull requests GitHub says need you:
+
+| Section | What is in it |
+|---|---|
+| **Needs your review** | Someone is waiting for your review |
+| **Needs action** | Your own pull request is stuck, for example on merge conflicts |
+| **Ready to merge** | Your own pull request can be merged |
+
+It is the same list as [GitHub's inbox](https://github.com/pulls/inbox), read with the GitHub sign-in of this browser. It leaves out requests for your teams, drafts, and anything waiting on someone else. Like GitHub's page, it shows pull requests updated in the last month. A reply to your comment on someone else's pull request has no section here.
+
+A long section is read up to 100 pull requests. When GitHub counts more than the Inbox could read, the section says so.
+
+A pull request is listed once. If you have unfinished work on it, it stays in the first list and says which section it is in.
+
+It reads GitHub when you open the panel, when you come back to it after 2 minutes and when you press **Refresh**. Nothing is read while the panel is closed. If GitHub asks it to slow down, it waits 10 minutes before reading by itself again.
+
+GitHub does not document how to read this list, so it can stop working without warning. The Inbox then says it cannot read it. If your company uses single sign-on and yours has run out, some pull requests may be missing without a message. Check GitHub's inbox when it matters.
+
+After you switch GitHub account, the two lists can differ until you open a GitHub page.

@@ -20,12 +20,14 @@
     return lines;
   }
 
-  // ctx: load() gives the cards, remove(card) takes one off the list, watch(fn) says when storage changed.
+  // ctx: load() gives the cards, remove(card) takes one off the list, watch(fn) says when storage changed. `inbox` is
+  // panel/inbox.js, when the panel has one: a pull request in both lists is shown here, with its section named.
   function mount(host, ctx) {
     const el = PRR.el;
     let cards = null, failed = false, current = '', asked = 0;
 
-    const heading = el('h1', 'prrv-h1', 'Unfinished pull requests');
+    const inbox = ctx.inbox;
+    const heading = el('h2', 'prrv-h1', 'Unfinished');
     heading.tabIndex = -1;
     const said = el('p', 'prrv-said');
     said.setAttribute('role', 'status');
@@ -44,7 +46,8 @@
       link.appendChild(el('span', 'prrv-where', name));
       const title = PRR.clean(c.title, 200);
       if (title) link.appendChild(el('span', 'prrv-title', title));
-      unfinished(c).forEach((line) => link.appendChild(el('span', 'prrv-what', line)));
+      const listed = inbox ? inbox.sectionOf(key) : '';
+      unfinished(c).concat(listed || []).forEach((line) => link.appendChild(el('span', 'prrv-what', line)));
       link.addEventListener('click', (e) => {
         if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
         e.preventDefault();
@@ -61,7 +64,10 @@
         await load();
         said.textContent = 'Removed ' + name + ' from the list.';
         const links = body.querySelectorAll('.prrv-link');
-        (links[Math.min(at, links.length - 1)] || heading).focus();
+        const next = links[Math.min(at, links.length - 1)];
+        if (next) next.focus();
+        else if (!heading.hidden) heading.focus();
+        else if (ctx.emptied) ctx.emptied();
       });
       li.append(link, remove);
       return li;
@@ -75,17 +81,20 @@
         const loading = el('p', 'prrv-empty', 'Loading…');
         loading.setAttribute('role', 'status');
         parts.push(loading);
-      } else if (!cards.length) parts.push(el('p', 'prrv-empty', 'Nothing unfinished in this browser.'));
-      else {
+      } else if (cards.length) {
         const list = el('ul', 'prrv-list');
         cards.forEach((c) => list.appendChild(card(c)));
         parts.push(el('p', 'prrv-hint', 'From pull requests opened in this browser.'), list);
       }
+      else if (!inbox) parts.push(el('p', 'prrv-empty', 'Nothing unfinished in this browser.'));
+      // with an inbox under it, an empty list is not drawn at all
+      heading.hidden = !!inbox && !failed && !(cards && cards.length);
       body.replaceChildren(...parts);
       if (focused) {
         const again = body.querySelector('[data-key="' + CSS.escape(focused) + '"]');
         if (again) again.focus({ preventScroll: true });
       }
+      if (inbox) inbox.sync((cards || []).map((c) => keyOf(c.owner, c.repo, c.pr)), current);
     }
 
     async function seeTab() {
@@ -107,6 +116,7 @@
     if (ctx.onTab) ctx.onTab(async () => { const was = current; await seeTab(); if (was !== current && cards) render(); });
     render();
     load();
+    return { redraw: render };
   }
 
   UI.reviews = { mount };

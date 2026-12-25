@@ -233,7 +233,7 @@ for (const [scheme, size] of THEMES) {
     const ext = H.copyExtension();
     const ctx = await pw.chromium.launchPersistentContext(profile, {
       executablePath: H.chromePath, headless: false, colorScheme: scheme, viewport: size,
-      args: ['--headless=new', '--disable-extensions-except=' + ext, '--load-extension=' + ext]
+      args: ['--headless=new', '--host-resolver-rules=MAP github.com ~NOTFOUND', '--disable-extensions-except=' + ext, '--load-extension=' + ext]
     });
     try {
       if (!ctx.serviceWorkers().length) await ctx.waitForEvent('serviceworker', { timeout: 15000 });

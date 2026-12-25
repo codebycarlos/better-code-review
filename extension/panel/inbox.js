@@ -1,0 +1,141 @@
+// The side panel's Inbox: the pull requests GitHub says need you, under your unfinished work. Everything is shown as text.
+(function () {
+  'use strict';
+  const PRR = self.PRR;
+  const INBOX = self.PRR_INBOX;
+  const UI = (self.PRRUI = self.PRRUI || {});
+  const SIGN_IN = 'https://github.com/login';
+
+  const address = (row) => 'https://github.com/' + encodeURIComponent(row.owner) + '/' + encodeURIComponent(row.repo) + '/pull/' + Number(row.pr);
+
+  // ctx: read(force) gives the result, open(url), watch(fn) gives a result another panel read or null when the account
+  // changed, changed() says the list is new. The result's shape is in lib/inbox.js.
+  function mount(host, ctx) {
+    const el = PRR.el;
+    let result = null, reading = false, asked = 0, current = '', taken = new Set();
+
+    const heading = el('h2', 'prrv-h1', 'Inbox');
+    heading.tabIndex = -1;
+    const refresh = el('button', 'prrui-btn', 'Refresh');
+    refresh.type = 'button';
+    const top = el('div', 'prrv-top');
+    top.append(heading, refresh);
+    const said = el('p', 'prrv-note');
+    said.setAttribute('role', 'status');
+    said.setAttribute('aria-live', 'polite');
+    const body = el('div', 'prrv-body');
+    host.replaceChildren(top, said, body);
+
+    function link(cls, url, text) {
+      const a = el('a', cls, text);
+      a.href = url;
+      a.addEventListener('click', (e) => {
+        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        ctx.open(url);
+      });
+      return a;
+    }
+
+    function item(row) {
+      const li = el('li', 'prrv-row');
+      const a = link('prrv-link', address(row));
+      const key = INBOX.keyOf(row);
+      a.dataset.key = key;
+      if (key === current) a.setAttribute('aria-current', 'page');
+      a.appendChild(el('span', 'prrv-where', PRR.clean(row.owner + '/' + row.repo, 120) + ' #' + Number(row.pr)));
+      a.appendChild(el('span', 'prrv-title', PRR.clean(row.title, 200)));
+      if (row.reason) a.appendChild(el('span', 'prrv-what', row.reason));
+      else if (row.author) a.appendChild(el('span', 'prrv-what', 'by ' + PRR.clean(row.author, 60)));
+      li.appendChild(a);
+      return li;
+    }
+
+    // The one sentence about the list, or nothing when the list speaks for itself
+    function words(shown) {
+      if (!result) return reading ? 'Loading…' : 'Could not read GitHub\'s inbox.';
+      if (result.state === 'not-agreed') return 'To see your inbox, press the toolbar icon and agree first.';
+      if (result.state === 'signed-out') return 'Sign in to GitHub to see your inbox.';
+      if (result.state === 'changed') return 'Could not read GitHub\'s inbox.';
+      if (result.state === 'offline') return 'Could not refresh.';
+      const failed = INBOX.SECTIONS.filter((s, i) => result.sections[i].failed).map((s) => s.name);
+      if (failed.length) return failed.map((name) => 'Could not read ' + name + '.').join(' ');
+      if (shown || result.sections.some((s) => s.total)) return '';
+      return result.sections.some((s) => s.rows.length) ? 'Everything that needs you is under Unfinished.' : 'Nothing needs you.';
+    }
+
+    function render() {
+      const focused = body.contains(document.activeElement) ? document.activeElement.dataset.key : null;
+      const parts = [];
+      let shown = 0;
+      ((result && result.sections) || []).forEach((section, i) => {
+        const rows = section.rows.filter((row) => !taken.has(INBOX.keyOf(row)));
+        // `total` is set only when GitHub counts more than were read
+        if (!rows.length && !section.total) return;
+        shown += rows.length;
+        const title = el('h3', 'prrv-h2', INBOX.SECTIONS[i].name);
+        title.appendChild(el('span', 'prrv-count', String(rows.length)));
+        const list = el('ul', 'prrv-list');
+        rows.forEach((row) => list.appendChild(item(row)));
+        parts.push(title);
+        if (rows.length) parts.push(list);
+        if (section.total) parts.push(el('p', 'prrv-hint prrv-short', 'Not the whole list: GitHub counts ' + Number(section.total) + ' here.'));
+      });
+      const text = words(shown);
+      // written only when it changes, so a screen reader hears it once
+      if (said.textContent !== text) said.textContent = text;
+      const foot = el('p', 'prrv-foot');
+      const signedOut = !!result && result.state === 'signed-out';
+      const away = link('', signedOut ? SIGN_IN : INBOX.PAGE, signedOut ? 'Sign in to GitHub' : 'Open GitHub\'s inbox');
+      away.dataset.key = 'away';
+      foot.appendChild(away);
+      body.replaceChildren(...parts, foot);
+      if (focused) {
+        const again = body.querySelector('[data-key="' + CSS.escape(focused) + '"]');
+        if (again) again.focus({ preventScroll: true });
+        else heading.focus({ preventScroll: true });
+      }
+    }
+
+    function show(next) {
+      result = next;
+      render();
+      if (ctx.changed) ctx.changed();
+    }
+
+    async function load(force) {
+      const mine = ++asked;
+      reading = true;
+      refresh.setAttribute('aria-disabled', 'true');
+      if (!result) render();
+      let next = null;
+      try { next = await ctx.read(force); } catch (e) { next = null; }
+      if (mine !== asked) return;
+      reading = false;
+      refresh.removeAttribute('aria-disabled');
+      // no answer from the extension itself: keep what is shown
+      show(next || (result && Object.assign({}, result, { state: 'offline' })));
+    }
+
+    refresh.addEventListener('click', () => { if (!reading) load(true); });
+    if (ctx.watch) ctx.watch((next) => { if (next) show(next); else { show(null); load(false); } });
+
+    return {
+      load,
+      // which section lists a pull request, by name, for the extra line on its unfinished card
+      sectionOf(key) {
+        const sections = (result && result.sections) || [];
+        const i = sections.findIndex((s) => s.rows.some((row) => INBOX.keyOf(row) === key));
+        return i < 0 ? '' : INBOX.SECTIONS[i].name;
+      },
+      // the unfinished cards and the pull request in the tab
+      sync(keys, tabKey) {
+        taken = new Set(keys);
+        current = tabKey;
+        render();
+      }
+    };
+  }
+
+  UI.inbox = { mount };
+})();

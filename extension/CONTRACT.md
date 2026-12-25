@@ -61,6 +61,21 @@ Sent with `chrome.runtime.sendMessage`. The service worker ignores any sender th
 | `review.part` | `review_id`, `part` (`tab` or `conventions`), `offset` (from 0). Sent by the Checks entry | The helper's reply to `get_part`, unchanged. The worker sets `caller` from the sender |
 | `row.op` | `op` (one of `start_review`, `cancel_review`, `review_status`, `github_info`, `get_review`, `pending_comments`, `pr_checks`, `pr_comments`, `comment_save`, `delete_ai`, `comment_update`, `ai_start`, `ai_result`, `ai_cancel`, `reply_send`, `reply_drafts`, `reply_draft_save`, `pr_seen`, `reply_facts`, `since_check`, `walkthrough_start`, `walkthrough_get`, `walkthrough_cancel`), `fields`. Sent by the AI review row under Reviewers, the Checks tab, the comment blocks and the Actions menu. For `walkthrough_start` the worker writes `instructions` itself and answers `refused` when the walkthrough is off. For `ai_start` the service worker writes the prompt itself from `fields` (kinds `improve`, `ask`, `reply`, `replies`, `addressed`), and answers `refused` when that AI action is switched off. The worker sets `folder`, the folder kept for this repository, for `start_review`. `comment_save`, `reply_drafts` and `reply_draft_save` are answered by the worker from its own storage, with the shapes under [What the worker answers itself](#what-the-worker-answers-itself) | The reply, unchanged. Any other `op` gets `bad-op` |
 | `open.options` | none. Opens the extension's preferences page | none |
+| `inbox.read` | optional `force: true` (the **Refresh** button). Only a page of this extension may send it; a GitHub tab gets `not-allowed` | `inbox`, described under [The inbox](#the-inbox) |
+
+### The inbox
+
+`lib/inbox.js` reads three addresses of `github.com/pulls/inbox/queries` with the browser's GitHub sign-in. No helper takes part. GitHub does not document these addresses. When `pageInfo.totalCount` is more than the rows of the first answer, it asks for `&page=2` and on, up to 4 requests and 100 rows a section, and stops when a page adds nothing.
+
+`inbox` is `{state, sections, login, at, waitUntil}`:
+
+| `state` | `sections` |
+|---|---|
+| `ok` | One `{key, rows[]}` for each section, in order. A section that could not be read has no rows and `failed: true`. One read only in part has `total`, GitHub's count |
+| `offline` | The last list, or `null` |
+| `signed-out`, `changed` | `null` |
+
+A row is `{owner, repo, pr, title, author, reason}`, read from `payload.pullsInboxSurfaceContentRoute.results`. A section needs `pageInfo.totalCount`. A row needs a `category`; `reason` is empty for one without words of its own. The result is kept in `chrome.storage.session` under `prr.inbox`. It is read again when it is over 2 minutes old or on `force`, and not by itself for 10 minutes after a 403 or 429. A change of `prr.login` deletes it.
 
 `review.load` works in this order:
 
