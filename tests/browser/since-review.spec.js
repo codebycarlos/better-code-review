@@ -85,6 +85,30 @@ test('the React timeline keeps GitHub\'s /changes/ address', { skip }, async () 
   assert.deepEqual(await drawn(item), [T.PR + '/changes/' + T.OLD + '..HEAD']);
 });
 
+test('your own comment gets a menu item to the commits since its review, at its file', { skip }, async () => {
+  const hash = 'e'.repeat(64);
+  const timeline = T.reviewWith(1, 'secretperson', T.OLD, T.thread(T.comment(5, 'secretperson', T.comment(6, 'secretperson').replace(/^<div class="js-comments-holder">|<\/div>$/g, '')), hash)) +
+    T.reviewWith(2, 'ada', T.OLD, T.comment(7, 'secretperson') + T.comment(8, 'ada')) + T.reviewWith(3, 'secretperson', '', T.comment(9, 'secretperson'));
+  const page = await H.open(ctx, URL, html(timeline));
+  try {
+    const items = () => page.locator('.prr-since-comment').evaluateAll((list) => list.map((a) => [a.closest('[id^="discussion_r"]').id, a.getAttribute('href'), a.textContent]));
+    const want = [['discussion_r5', T.PR + '/files/' + T.OLD + '..HEAD#diff-' + hash, 'View changes since this comment']];
+    await page.locator('.prr-since-comment').first().waitFor({ state: 'attached' });
+    assert.deepEqual(await items(), want);
+    await page.evaluate(() => { const e = document.getElementById('pullrequestreview-1'); e.outerHTML = e.outerHTML.replace(/<a [^>]*prr-since-comment[^>]*>[^<]*<\/a>/, ''); });
+    await page.locator('.prr-since-comment').waitFor({ state: 'attached' });
+    await page.waitForTimeout(400);
+    assert.deepEqual(await items(), want);
+  } finally { await page.close(); }
+});
+
+test('no link when the page\'s head is older than your review', { skip }, async () => {
+  const stale = 'c'.repeat(40);
+  const timeline = T.commitRow(stale) + T.commitRow(T.OLD) + mine(T.OLD);
+  assert.deepEqual(await drawn(timeline, T.pullData({ head: stale.replace(/c/g, 'd') })), []);
+  assert.deepEqual(await drawn(T.commitRow(T.OLD) + T.commitRow(T.HEAD) + mine(T.OLD)), RANGE());
+});
+
 test('a commit counts as listed by its timeline row, not by a link in a comment', { skip }, async () => {
   const inComment = '<div class="comment-body markdown-body"><a href="' + T.PR + '/commits/' + T.OLD + '">old</a></div>';
   const react = '<div data-testid="timeline-commit-row"><a href="' + T.PR + '/changes/' + T.OLD + '">Add a total</a></div>';

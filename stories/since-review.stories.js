@@ -1,5 +1,5 @@
 // "View changes since my review" beside GitHub's own button, drawn by the pass that draws it on github.com.
-import { HEAD, OLD, review, pullData } from './since-timeline.js';
+import { HEAD, OLD, review, reviewWith, thread, comment, pullData } from './since-timeline.js';
 export default { title: 'Changes since your review' };
 
 const load = async () => {
@@ -16,7 +16,7 @@ const load = async () => {
   return {};
 };
 
-const story = (commit, more) => ({
+const story = (commit, more, entry) => ({
   loaders: [load],
   ...more,
   render: () => {
@@ -25,7 +25,7 @@ const story = (commit, more) => ({
     meta.content = 'sam';
     const root = document.createElement('div');
     root.style.cssText = 'max-width:760px;padding:16px';
-    root.innerHTML = pullData() + review(1, 'sam', commit);
+    root.innerHTML = pullData() + (entry || review(1, 'sam', commit));
     // the pass reads the whole page, so the story is in it before the pass runs
     queueMicrotask(() => self.PRR.sinceReview.draw({ owner: 'acme', repo: 'widgets', pr: '42', onConversation: true }));
     return root;
@@ -34,5 +34,6 @@ const story = (commit, more) => ({
 
 export const NewCommits = story(OLD);
 export const NewCommitsNarrow = story(OLD, { globals: { viewport: { value: 'narrow' } } });
+export const CommentMenu = story(OLD, {}, reviewWith(1, 'sam', OLD, thread(comment(5, 'sam'), 'e'.repeat(64)).replace('<details>', '<details open>')));
 export const NothingNew = story(HEAD);
 export const BranchRewritten = story('');

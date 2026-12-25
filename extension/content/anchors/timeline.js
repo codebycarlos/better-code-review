@@ -36,6 +36,7 @@
   }
 
   const links = (entry) => all('a[href]', entry).filter(isGitHubs);
+  const reviewedIn = (page, link) => (link ? under(page, link).match(/^(?:files|changes)\/([0-9a-f]{40})$/) : null);
   const later = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 
   function entries() {
@@ -57,14 +58,50 @@
     const entry = mine[mine.length - 1];
     if (!entry || moreBelow(entry)) return null;
     const link = links(entry)[0];
-    const m = link ? under(page, link).match(/^(?:files|changes)\/([0-9a-f]{40})$/) : null;
+    const m = reviewedIn(page, link);
     return m ? { link, commit: m[1], href: path(link) } : null;
   };
 
-  // Whether the timeline lists this commit as one of the pull request's own. A rewritten commit is not listed, and a range from it is a 404.
-  // Links inside comments do not count: anyone can write one.
-  T.listsCommit = function (page, sha) {
-    const rows = all('a[href]').filter((a) => !written(a));
-    return rows.some((a) => under(page, a) === 'commits/' + sha || (under(page, a) === 'changes/' + sha && a.closest('[data-testid="timeline-commit-row"]') !== null));
+  // Your own review comments that opened a thread, on the classic page: the comment's menu, the commit of the review it was sent
+  // with, and the file's anchor ('' when the thread names none). A reply may belong to another review, so it is left out.
+  const COMMENT = '[id^="discussion_r"], [id^="r"].review-comment';
+  T.myComments = function (page, login) {
+    if (!login) return [];
+    const same = (entry) => author(entry).toLowerCase() === login.toLowerCase();
+    return all(COMMENT).filter((c) => /^(discussion_)?r\d+$/.test(c.id)).map((comment) => {
+      const holder = comment.closest('.js-comments-holder');
+      const review = comment.closest('[id^="pullrequestreview-"]');
+      const menu = comment.querySelector('.timeline-comment-actions details > details-menu');
+      const who = comment.querySelector('a.author');
+      if (!holder || !review || !menu || !who || holder.querySelector(COMMENT) !== comment) return null;
+      if (words(who).toLowerCase() !== login.toLowerCase()) return null;
+      const entry = review.closest(ITEM) || review;
+      const link = same(entry) ? links(entry)[0] : null;
+      const m = reviewedIn(page, link);
+      if (!m) return null;
+      const thread = comment.closest('.js-comment-container, review-thread-collapsible');
+      const file = thread ? all('a[href*="#diff-"]', thread).find((a) => !written(a) && under(page, a).startsWith('files')) : null;
+      const hash = file ? /#diff-[0-9a-f]{64}$/.exec(file.getAttribute('href')) : null;
+      return { menu, commit: m[1], href: path(link), hash: hash ? hash[0] : '' };
+    }).filter(Boolean);
   };
+
+  // The commits the timeline lists as the pull request's own, in page order. Links inside comments do not count.
+  function commitRows(page) {
+    return all('a[href]').filter((a) => !written(a)).map((a) => {
+      const m = under(page, a).match(/^(commits|changes)\/([0-9a-f]{40})$/);
+      return m && (m[1] === 'commits' || a.closest('[data-testid="timeline-commit-row"]') !== null) ? m[2] : '';
+    }).filter(Boolean);
+  }
+
+  // Whether commits came after this one. The page's head can be older than your review when the author pushed while the tab was
+  // open: then the head is in no commit row and the reviewed commit is the last one, and GitHub answers that range with a 404.
+  T.newerThan = function (page, head, commit) {
+    if (commit === head) return false;
+    const rows = commitRows(page);
+    return rows.includes(head) || rows[rows.length - 1] !== commit;
+  };
+
+  // Whether the timeline lists this commit. A rewritten commit is not listed, and a range from it is a 404.
+  T.listsCommit = (page, sha) => commitRows(page).includes(sha);
 })(self.PRR);

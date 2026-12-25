@@ -1,20 +1,26 @@
 // "View changes since my review": a plain link to GitHub's own page for the commits added after your newest review, beside
-// "View reviewed changes" on the Conversation tab of an open pull request. It reads only the open page and sends nothing.
+// "View reviewed changes" on the Conversation tab of an open pull request, and "View changes since this comment" in the menu of
+// your own comments. It reads only the open page and sends nothing.
 (function (PRR) {
   'use strict';
   if (PRR.sinceReview) return;
   const A = PRR.anchors;
 
-  // the link to draw, or null
-  function wanted(page) {
-    if (!page || !page.onConversation) return null;
-    const pull = A.timeline.pull(page);
-    if (!pull || !pull.open) return null;
-    const review = A.timeline.myReview(page, A.reviewers.userLogin());
-    return review && review.commit !== pull.head ? { after: review.link, href: review.href + '..HEAD' } : null;
+  // the pull request's data when it is open and this is its Conversation tab, else null
+  function openPull(page) {
+    const pull = page && page.onConversation ? A.timeline.pull(page) : null;
+    return pull && pull.open ? pull : null;
   }
 
-  function draw(page) {
+  // the link to draw, or null
+  function wanted(page) {
+    const pull = openPull(page);
+    if (!pull) return null;
+    const review = A.timeline.myReview(page, A.reviewers.userLogin());
+    return review && A.timeline.newerThan(page, pull.head, review.commit) ? { after: review.link, href: review.href + '..HEAD' } : null;
+  }
+
+  function drawReview(page) {
     const want = wanted(page);
     const drawn = Array.from(document.querySelectorAll('.prr-since'));
     const there = want ? drawn.find((n) => want.after.nextElementSibling === n && n.getAttribute('href') === want.href) : null;
@@ -25,6 +31,32 @@
     link.href = want.href;
     link.style.marginLeft = '8px';
     want.after.after(link);
+  }
+
+  // "View changes since this comment", last in the three-dot menu of each comment of yours that has newer commits
+  function drawComments(page) {
+    const pull = openPull(page);
+    const want = new Map();
+    if (pull) {
+      A.timeline.myComments(page, A.reviewers.userLogin()).forEach((c) => {
+        if (A.timeline.newerThan(page, pull.head, c.commit)) want.set(c.menu, c.href + '..HEAD' + c.hash);
+      });
+    }
+    document.querySelectorAll('.prr-since-comment').forEach((n) => {
+      if (want.get(n.parentElement) === n.getAttribute('href')) want.delete(n.parentElement); else n.remove();
+    });
+    want.forEach((href, menu) => {
+      const link = PRR.el('a', '', 'View changes since this comment');
+      link.className = 'prr-since-comment dropdown-item btn-link';
+      link.setAttribute('role', 'menuitem');
+      link.href = href;
+      menu.append(link);
+    });
+  }
+
+  function draw(page) {
+    drawReview(page);
+    drawComments(page);
   }
 
   PRR.sinceReview = { draw };

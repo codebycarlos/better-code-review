@@ -5,6 +5,7 @@ What each feature needs. The helper is installed by `./install`. Features that s
 | Feature | Helper | A saved review file | `review` command | `answer` command |
 |---|---|---|---|---|
 | View changes since my review, on Conversation | No | No | No | No |
+| View changes since this comment, on Conversation | No | No | No | No |
 | AI review row under Reviewers | Yes | Yes | No | No |
 | Findings, summary, what was checked on the Checks tab | Yes | Yes | No | No |
 | Convention box under an AI comment | Yes | Yes | No | No |

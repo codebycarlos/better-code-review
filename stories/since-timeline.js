@@ -12,6 +12,14 @@ export function review(id, who, commit, text) {
     '<div class="flex-auto"><strong><a class="author Link--primary text-bold" href="/' + who + '">' + who + '</a></strong> ' + (text || 'reviewed') + '</div>' + link + '</div></div></div>';
 }
 
+// a review holding one thread, with the comment's menu as GitHub draws it
+export const comment = (id, who, file) => '<div class="js-comments-holder"><div class="timeline-comment-group review-comment" id="discussion_r' + id + '">' +
+  '<h3><a class="author Link--primary" href="/' + who + '">' + who + '</a></h3><div class="timeline-comment-actions"><details><summary>Show options</summary>' +
+  '<details-menu class="dropdown-menu" role="menu"><button type="button" class="dropdown-item btn-link" role="menuitem">Quote reply</button></details-menu></details></div>' +
+  '<div class="comment-body markdown-body">Please add a test.</div></div>' + (file || '') + '</div>';
+export const thread = (inside, hash) => '<div class="js-comment-container"><a href="' + PR + '/files#diff-' + hash + '">src/basket.js</a>' + inside + '</div>';
+export const reviewWith = (id, who, commit, inside) => review(id, who, commit).replace(/<\/div>$/, inside + '</div>');
+
 export const commitRow = (sha) => '<div class="TimelineItem"><div class="TimelineItem-body"><code><a class="Link--secondary" href="' + PR + '/commits/' + sha + '">Add a basket total</a></code></div></div>';
 
 export const loadMore = '<form class="ajax-pagination-form"><button type="submit" class="ajax-pagination-btn">12 hidden items</button><button type="submit" class="ajax-pagination-btn">Load more…</button></form>';
