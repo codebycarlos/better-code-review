@@ -333,6 +333,23 @@
     parts.forEach((part) => part.addEventListener('toggle', (e) => { if (e.newState === 'closed') setTimeout(() => PRR.block.redrawBar()); }, true));
     bar = { host: UI.shadow('div', 'prr-page-actions', copy && copy.root, copy && copy.failed, all, actions && actions.root).host, parts };
     slot.parent.insertBefore(bar.host, slot.before);
+    matchGithub(slot, [copy && copy.root, all, actions && actions.root].filter(Boolean), bar.host);
+  }
+
+  // our buttons take the size of the GitHub button they stand beside, and never touch it
+  function matchGithub(slot, parts, host) {
+    if (!slot.before) return;
+    const near = slot.before.matches('button') ? slot.before : slot.before.querySelector('button, summary');
+    const theirs = near && near.getBoundingClientRect();
+    if (!theirs || !theirs.height) return;
+    if (theirs.height < 30) {
+      parts.flatMap((part) => [part, ...part.querySelectorAll('.prr-button')])
+        .filter((node) => node.classList.contains('prr-button')).forEach((node) => node.classList.add('prr-button-small'));
+    }
+    // from the styles, not from where the boxes are: ours may not have its width yet
+    const px = (node, name) => parseFloat(getComputedStyle(node)[name]) || 0;
+    const space = px(host.parentNode, 'columnGap') + px(host, 'marginRight') + px(slot.before, 'marginLeft') + (near === slot.before ? 0 : px(slot.before, 'paddingLeft'));
+    if (space < 8) host.style.marginRight = (px(host, 'marginRight') + 8 - space) + 'px';
   }
 
   function update(data) {
