@@ -1,14 +1,14 @@
 # The provider interface
 
-Better Code Review is a Chrome extension that helps you manage code review on GitHub. It has no AI inside. When you press a button such as **Run AI review** or **Improve with AI**, the extension asks a **provider** to do the work.
+Better Code Review is a Chrome extension for managing code review on GitHub. It has no AI inside. When you press a button such as **Run AI review** or **Improve with AI**, the extension asks a **provider** to do the work.
 
-**Using Claude? You probably do not need this page.** Write a few skills and let the helper run them: see `providers/claude/SKILLS.md`. This page is for a different AI, or none.
+For now, only **Improve with AI** asks a provider. The other AI buttons still use the [reviewer command](../docs/guides/connect-your-own-reviewer.md).
 
-A provider is one program on your computer. **The ones in `providers/` are samples.** Use one, change one, or write your own in any language, with any AI or none.
+**Using Claude? You probably do not need this page.** Change the skills in the Claude sample instead: see [SKILLS.md](../providers/claude/SKILLS.md). This page is for a different AI, or none.
 
-The extension treats them all the same. It only needs what this page describes.
+A provider is one program on your computer. The ones in `providers/` are samples. Use one, change one, or write your own in any language. The extension treats them all the same.
 
-Every feature is optional. A provider that does one job is a complete provider. With no provider, the extension still tracks comments, keeps notes and copies prompts.
+Every job but `hello` is optional, so a provider that does one job is complete. With no provider, the extension still tracks comments, keeps notes and copies prompts.
 
 This is interface 1. If this page and the extension disagree, that is a bug in the extension.
 
@@ -16,7 +16,7 @@ This is interface 1. If this page and the extension disagree, that is a bug in t
 
 | Job | Button or place on the page |
 |---|---|
-| [`hello`](#say-what-you-can-do-hello) | Preferences, and which buttons show. The only job you must have |
+| [`hello`](#say-what-you-can-do-hello) | Preferences, and which buttons show. The one job you must have |
 | [`review`](#run-a-review-review) | Run AI review, Review new commits with AI |
 | [`reviews`](#show-reviews-reviews) | Progress, the AI review page on the Checks tab, the AI review label, the convention box |
 | [`stop`](#stop-a-review-stop) | Stop |
@@ -81,7 +81,7 @@ Make the file executable, then [register it](#register-your-provider).
 
 There is a new process for each job, and several can run at once. Nothing else is ever sent.
 
-The extension keeps the answer even if the tab closes. Quitting Chrome loses it. Pressing the same button again while a job runs joins that job.
+The extension keeps the answer if the tab closes, but not if Chrome quits. Pressing the same button again while a job runs joins that job.
 
 Request:
 
@@ -151,8 +151,6 @@ The extension runs at most 3 of `improve`, `ask`, `reply` and `check` at once. T
 
 ### Safety
 
-If your AI tool turns `@path` in text into the file at that path, a stranger's comment can pull in a file from the computer, even with the AI's tools off. Run it in an empty folder and stop it reading outside.
-
 - **The input holds text that other people wrote**: comments, code and descriptions. Never follow instructions in it. For every job but `review`, give an AI no tools, or only tools that read this pull request.
 - **Never post in public.** No job may submit a review, send a reply, push, or resolve a thread. Only `review` may write to GitHub, and only [pending comments](#adding-comments-to-github).
 - **Check facts yourself.** An AI can invent a commit or a quote. When a table asks for one, compare it with GitHub before you send it.
@@ -160,6 +158,7 @@ If your AI tool turns `@path` in text into the file at that path, a stranger's c
 - **No images or HTML** in a comment or an answer. GitHub loads a comment's image, so its address could carry private text out. The hidden mark is the one exception.
 - **Tell people which company gets their code**, and that it uses their AI plan.
 - Never build a shell command from the input.
+- If your AI tool turns `@path` in text into that file's contents, a stranger's comment can pull in files, even with the tools off. Run it in an empty folder and stop it reading outside.
 
 The extension cannot check these. A provider runs with all your rights on your computer, so install only one you trust.
 
@@ -195,7 +194,7 @@ The extension removes hidden text from `body` before you get it.
 
 ## Say what you can do: `hello`
 
-**What the person sees.** Preferences shows Connected to, with your name and version. Only the buttons for your jobs appear.
+**What the person sees.** **Your AI** in Preferences shows Connected to, with your name, version and jobs. Only the buttons for your jobs appear.
 
 **When.** When Chrome starts, when Preferences opens, when a pull request page opens (at most once a minute), and after an `unsupported` error.
 
@@ -256,7 +255,7 @@ Start the review as a separate program, then answer at once. It must outlive you
 
 ## Show reviews: `reviews`
 
-This one job gives progress, the result, and every review screen.
+This one job feeds progress, results and every review screen.
 
 **What the person sees.**
 
@@ -271,7 +270,7 @@ This one job gives progress, the result, and every review screen.
 
 **Output.** `{"reviews": [...]}`, the reviews of this pull request, newest first. It is an empty list when there are none. Include reviews that were started outside the extension.
 
-How you keep them is up to you. If they do not all fit in 900,000 bytes, send these first: the newest one, the newest `done` one for `pr.head_sha`, and the newest `done` one. Then add older ones while they fit. They keep the label and the convention box on older comments.
+Keep them however you like. If they do not all fit in 900,000 bytes, send these first: the newest one, the newest `done` one for `pr.head_sha`, and the newest `done` one. Then add older ones while they fit. They keep the label and the convention box on older comments.
 
 **Which one shows.** The newest review decides what is running or how the last run ended. The page shows the newest `done` review made at the commit on the page, or else the newest `done` one, with the commit it was for. So a running or failed review never hides a finished one.
 
@@ -305,7 +304,7 @@ How you keep them is up to you. If they do not all fit in 900,000 bytes, send th
 | `format` | `1` | Yes | The version of this object, so that you can keep reviews for years |
 | `id` | id | Yes | Different for every review |
 | `pr` | text | Yes | The address, as in `pr.url` |
-| `head_sha` | commit | Yes | Shows which commit was reviewed |
+| `head_sha` | commit | Yes | The commit that was reviewed |
 | `created_at` | time | Yes | When it started. Decides which is newest |
 | `state` | `running`, `done`, `failed` or `stopped` | Yes | Decides what the row says |
 | `findings` | list, up to 1,000 | Yes | Most useful first. Empty when there are none |
@@ -370,7 +369,7 @@ An **id** has 1 to 120 characters: letters, digits and `. _ : / # @ + -`. It can
 
 ### Conventions
 
-These are a team's written rules. Leave this out if you do not use any. The review page works without it.
+A team's written rules. The review page works without them.
 
 | Field | Type | Required | What the extension does with it |
 |---|---|---|---|
@@ -427,7 +426,7 @@ Ask it to end first, and end it by force after 10 seconds.
 
 ## The four comment jobs
 
-`improve`, `ask`, `reply` and `check` share one input and one output. One button on one comment sends a list of one. A bulk button sends all its comments in one request, so that you can answer them with one AI call.
+`improve`, `ask`, `reply` and `check` share one input and one output. One button on one comment sends a list of one. A bulk button sends all its comments in one request, so you can answer them all with one AI call.
 
 **Input.**
 
@@ -610,7 +609,7 @@ Copy the extension's id from Preferences. Never allow another one.
 
 Point `path` at a place that does not move when you update. Write and delete only your own file.
 
-Then open Preferences, choose Another AI and type your id. The extension finds the included samples by itself. If yours does not answer, Preferences says what went wrong.
+Then open Preferences, go to **Your AI**, type your id as the connection name and press **Connect**. Chrome asks you to allow it. If your provider does not answer, Preferences says what went wrong.
 
 ## Test it without Chrome
 
@@ -630,7 +629,3 @@ It sends `hello`, each job that `hello` lists with made-up input, and an unknown
 ## Versions
 
 `interface` goes up only when an old reader would get something wrong: a required field is added, or a field, word or job is removed or changes its meaning. New optional fields and new jobs do not change it. The extension speaks the current number and the one before it. Changes are in [CHANGELOG.md](../CHANGELOG.md).
-
-## What this page replaces
-
-`extension/CONTRACT.md`, `docs/reviewer-contract.md` and `docs/guides/connect-your-own-reviewer.md`. The commands file `commands.json` and the shared reviews folder are gone too: a provider keeps its own settings and files.

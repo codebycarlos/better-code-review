@@ -7,20 +7,21 @@
 - Pending counts clear after you submit a review.
 - **View changes since my review** on the Conversation tab opens the commits added after your newest review. **View changes since this comment**, in the menu of your own comment, does the same from that comment's review, at its file.
 - Fixed: **See what changed** on the AI review row showed unrelated changes after a force push. It now leaves out changes merged from the main branch, and is not shown when the reviewed commit was rewritten away.
-- Statuses, private notes and unsent drafts are kept in the browser and need no helper. Data saved by the helper is not moved over.
-- Open in editor is a link. Choose the editor and the folder of each repository.
-- Export and import your data in Preferences.
-- The helper no longer searches the disk for clones, and `ai-pr-review reply save` is gone.
+- Statuses, private notes and unsent drafts are now kept in the browser and need no helper. Data the helper saved is not moved over.
+- Open in editor is now a link. Choose your editor and each repository's folder.
+- You can export and import your data in Preferences.
+- Improve with AI uses the AI you connect in Preferences, and puts its suggestion in GitHub's comment box.
+- The helper no longer searches your disk for clones, and `ai-pr-review reply save` has been removed.
 
 ## Reviewer contract, format 1
 
 - First version.
 - The page shows the newest finished review made at its commit. A running or failed review never replaces it.
-- A bad review file is named, with the reason, on its pull request. The check command explains the rest.
-- A file name must start with a letter, a digit or `_`.
-- `message` is shown for any `state`.
-- The count of added comments is `added` plus `not_added`, with the first `why` as written.
-- Delete all AI comments finds a review by its `id`, and keeps a comment whose words changed.
+- A broken review file is named on its pull request, with the reason. The check command explains the rest.
+- File names must start with a letter, a digit or `_`.
+- `message` shows in any `state`.
+- Comment counts come from `added` and `not_added`, with the first `why` shown as written.
+- Delete all AI comments finds a review by its `id` and keeps any comment whose words have changed.
 - The `answer` command gets only the environment variables it needs to run and sign in. Give it no tools.
 - The `answer` command gets `CLAUDE_CODE_DISABLE_ARTIFACT=1`, and the safe Claude line also turns off connected tools.
-- The old archive and note requests are gone. The helper's `get_part` has two parts, `tab` and `conventions`.
+- The old archive and note requests are gone. `get_part` now has two parts, `tab` and `conventions`.
