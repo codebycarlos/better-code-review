@@ -423,9 +423,8 @@ test('the side panel plus the preferences page say the switch is off, both keep 
     await note.waitFor({ state: 'visible' });
     assert.match(await note.innerText(), /^Better Code Review is off, so nothing is added to GitHub\. This panel still works\./);
     assert.equal(await note.getAttribute('role'), 'status');
-    await until(panel, () => document.querySelector('#reviews').children.length > 0);
-    const fromPanel = await s.worker.evaluate(() => self.__calls.filter((c) => c.caller === 'extension').map((c) => c.op));
-    assert.ok(fromPanel.includes('list_reviews'), 'the panel still lists the reviews: ' + fromPanel);
+    await until(panel, () => !!document.querySelector('.prrv-empty'));
+    assert.equal(await panel.locator('.prrv-empty').innerText(), 'Nothing unfinished in this browser.');
 
     const options = await s.ctx.newPage();
     await options.goto('chrome-extension://' + ID + '/options/options.html');

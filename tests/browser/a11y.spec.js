@@ -258,12 +258,15 @@ for (const [scheme, size] of THEMES) {
   });
 }
 
-// ---------- the side panel: the saved reviews ----------
+// ---------- the side panel: the unfinished pull requests ----------
 
 async function panelPage(scheme, size) {
   const ctx = await launchWith(scheme);
   const worker = ctx.serviceWorkers()[0];
-  await worker.evaluate(standIn.install, fixture());
+  await worker.evaluate(async () => {
+    const record = (pr, pending) => ({ schema: 1, login: 'ada', owner: 'acme', repo: 'widgets', pr, title: 'Change number ' + pr, pending, ids: [], kept: false, seen: Number(pr) });
+    await chrome.storage.local.set({ 'prr.login': 'ada', 'prr.seen.ada acme/widgets#42': record('42', 2), 'prr.seen.ada acme/widgets#43': record('43', 1) });
+  });
   await H.open(ctx, PR_URL, H.fixture('classic-conversation.html'));
   const tabId = await worker.evaluate(async () => (await chrome.tabs.query({ url: 'https://github.com/*' }))[0].id);
   const panel = await ctx.newPage();
@@ -277,7 +280,7 @@ async function panelPage(scheme, size) {
 }
 
 for (const [scheme, size] of THEMES) {
-  test('side panel saved reviews: axe and keyboard, ' + label(scheme, size), { skip }, async () => {
+  test('side panel: axe and keyboard, ' + label(scheme, size), { skip }, async () => {
     const s = await panelPage(scheme, size);
     try {
       const { panel } = s;

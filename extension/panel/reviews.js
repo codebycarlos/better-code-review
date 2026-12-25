@@ -29,6 +29,7 @@
     heading.tabIndex = -1;
     const said = el('p', 'prrv-said');
     said.setAttribute('role', 'status');
+    said.setAttribute('aria-live', 'polite');
     const body = el('div', 'prrv-body');
     host.replaceChildren(heading, said, body);
 

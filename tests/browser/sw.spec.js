@@ -95,11 +95,10 @@ test('a review picked for another commit is marked stale', async () => {
   assert.deepEqual([reply.review_id, reply.stale], ['old', true]);
 });
 
-test('a page of GitHub and the side panel are refused the removed requests', async () => {
+test('a page of GitHub is refused the removed requests', async () => {
   const sw = worker(helper());
   for (const op of ['since', 'delete_kind', 'decisions']) {
     assert.equal((await sw.send({ type: 'row.op', op, fields: {} }, true)).state, 'bad-op', op);
-    assert.equal((await sw.send({ type: 'panel.op', op, fields: {} }, false)).state, 'bad-op', op);
   }
   assert.deepEqual(sw.asked, []);
 });
@@ -108,7 +107,6 @@ test('an old tab that asks to add or delete comments gets bad-op, and the helper
   const sw = worker(helper());
   for (const op of ['add_comments', 'delete_stale_comments']) {
     assert.equal((await sw.send({ type: 'row.op', op, fields: {} }, true)).state, 'bad-op', op);
-    assert.equal((await sw.send({ type: 'panel.op', op, fields: {} }, false)).state, 'bad-op', op);
   }
   assert.deepEqual(sw.asked, []);
 });

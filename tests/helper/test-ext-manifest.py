@@ -132,14 +132,12 @@ class TestSources(unittest.TestCase):
         self.assertRegex(sw, r"\{ caller: caller")
         self.assertNotIn("msg.caller", sw, "the sender never chooses its own caller")
 
-    def test_the_side_panel_holds_only_the_saved_reviews_and_asks_the_helper_only_through_the_service_worker(self):
+    def test_the_side_panel_holds_only_the_unfinished_list_and_asks_no_helper(self):
         page = (EXT / "panel" / "panel.html").read_text()
         named = re.findall(r'(?:src|href)="([^"]+)"', page)
-        self.assertEqual(named, ["../ui/base.css", "panel.css", "../lib/protocol.js", "../lib/render.js", "../lib/switch.js", "../lib/off-note.js", "reviews.js", "panel.js"])
+        self.assertEqual(named, ["../ui/base.css", "panel.css", "../lib/protocol.js", "../lib/render.js", "../lib/switch.js", "../lib/off-note.js", "../lib/keep.js", "../lib/seen.js", "reviews.js", "panel.js"])
         self.assertNotIn("tablist", page, "the panel has one view and no tab strip")
         self.assertNotIn("sendNativeMessage", (EXT / "panel" / "panel.js").read_text())
-        sw = (EXT / "sw.js").read_text()
-        self.assertIn("caller !== 'extension'", sw, "panel.op is for the extension's own pages only")
         self.assertEqual(MANIFEST["side_panel"]["default_path"], "panel/panel.html")
         self.assertIn("open-side-panel", MANIFEST["commands"])
 
@@ -147,7 +145,7 @@ class TestSources(unittest.TestCase):
         self.assertEqual((EXT / "lib" / "switch.js").read_text().count("const KEY = 'prr.enabled';"), 1)
         for path in SOURCES:
             # The preferences page and its settings keep their own keys; no content script may.
-            if path.suffix == ".js" and path.name not in ("switch.js", "settings.js", "options.js", "keep.js", "backup.js"):
+            if path.suffix == ".js" and path.name not in ("switch.js", "settings.js", "options.js", "keep.js", "backup.js", "seen.js", "panel.js"):
                 self.assertNotIn("chrome.storage", path.read_text(), "%s reads storage itself" % path.relative_to(EXT))
         main = MANIFEST["content_scripts"][0]["js"]
         self.assertLess(main.index("content/anchors/page.js"), main.index("lib/off.js"))
