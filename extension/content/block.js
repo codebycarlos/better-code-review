@@ -137,7 +137,6 @@
     const kinds = new Map();
     threads.forEach((rows, thread) => {
       const posted = rows.filter((r) => !r.pending);
-      const replied = rows.some((r) => r.pending && r.mine);
       const lastMine = posted.map((r) => r.mine).lastIndexOf(true);
       rows.forEach((r) => {
         if (r.pending) { kinds.set(r.node_id, r.mine ? 'pending' : 'quiet'); return; }
@@ -145,7 +144,7 @@
         const waits = !r.mine && !BOTS.test(r.author) && data.state === 'open' && !r.resolved;
         if (!thread) kinds.set(r.node_id, r.mine ? 'posted' : waits && at > lastMine ? 'waiting' : 'quiet');
         else if (at !== posted.length - 1) kinds.set(r.node_id, 'earlier');
-        else kinds.set(r.node_id, r.mine ? 'posted' : waits && !replied ? 'waiting' : 'quiet');
+        else kinds.set(r.node_id, r.mine ? 'posted' : waits ? 'waiting' : 'quiet');
       });
     });
     return kinds;

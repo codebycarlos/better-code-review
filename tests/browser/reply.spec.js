@@ -280,3 +280,18 @@ it('edits to an AI suggestion are kept over a visit to the list', {}, async (pag
   }
   assert.strictEqual(await page.locator('[data-at=suggestion]').inputValue(), 'AI words, much edited by me');
 });
+
+it('a reply still pending in your review does not answer the thread', {}, async (page) => {
+  await A.arrange(page, 'waiting');
+  const before = await page.getByRole('button', { name: 'Draft reply with AI' }).count();
+  await page.evaluate(() => {
+    const first = window.fake.rows[0];
+    window.fake.rows.push(Object.assign({}, first, { id: 7000, node_id: 'P1', author: 'me', mine: true, pending: true, body: 'Not submitted yet' }));
+    self.PRR.block.reset();
+    self.PRR.loop.schedule();
+  });
+  await page.waitForTimeout(1200);
+  const waits = await page.evaluate(() => self.PRR.block.waiting(self.PRR.block.state().data).map((r) => r.thread));
+  assert.ok(waits.includes(await page.evaluate(() => window.fake.rows[0].thread)));
+  assert.strictEqual(await page.getByRole('button', { name: 'Draft reply with AI' }).count(), before);
+});
