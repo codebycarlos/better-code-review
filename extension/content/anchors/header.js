@@ -41,9 +41,16 @@
   const FILES = '.file[data-tagsearch-path], [id^="diff-"][role="region"]';
   H.firstFile = () => one(FILES);
   H.files = () => Array.from(document.querySelectorAll(FILES));
-  H.fileName = (file) => file.getAttribute('data-tagsearch-path') || ((file.querySelector('h3') || {}).textContent || '').replace(/[\u200e\u200f]/g, '').trim();
-  H.file = (path) => H.files().find((n) =>
-    n.getAttribute('data-tagsearch-path') === path || Array.from(n.querySelectorAll('h3, a')).some((h) => (h.textContent || '').replace(/[\u200e\u200f]/g, '').trim() === path));
+  const bare = (node) => (node.textContent || '').replace(/[\u200e\u200f]/g, '').trim();
+  H.fileName = (file) => file.getAttribute('data-tagsearch-path') || bare(file.querySelector('h3') || {});
+  // Path -> the first file that states it. Reads every file once: build it once to look up many paths.
+  H.fileIndex = () => {
+    const index = new Map();
+    H.files().forEach((n) => [n.getAttribute('data-tagsearch-path'), ...Array.from(n.querySelectorAll('h3, a'), bare)]
+      .forEach((name) => { if (name && !index.has(name)) index.set(name, n); }));
+    return index;
+  };
+  H.file = (path) => H.fileIndex().get(path);
   // the control that opens a closed file, never the one that expands every line of an open one
   const named = (button) => button.getAttribute('aria-label') || (document.getElementById(button.getAttribute('aria-labelledby') || '') || {}).textContent || '';
   H.expander = (file) => file.querySelector('.js-details-target[aria-expanded="false"]') || Array.from(file.querySelectorAll('button')).find((b) => named(b).trim() === 'Expand file') || null;
