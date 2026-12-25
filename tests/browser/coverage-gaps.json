@@ -1,6 +1,8 @@
 {
   "missing": {},
-  "surfaces": {},
+  "surfaces": {
+    "your review": "No page in fixtures/ holds a review entry with a View reviewed changes link; since-review.spec.js runs the anchor on invented markup."
+  },
   "candidates": {
     "description: [data-testid=issue-body-viewer]": "No page in fixtures/ holds this element and no capture exists, so nothing proves GitHub draws it on a pull request.",
     "description: [data-testid=issue-body]": "No page in fixtures/ holds this element and no capture exists, so nothing proves GitHub draws it on a pull request.",

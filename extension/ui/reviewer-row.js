@@ -1,5 +1,5 @@
 // The AI review row: drawn like one of GitHub's own reviewer rows, on the Conversation page.
-// Contract: PRRUI.reviewerRow = { mount(parent, ctx) -> { update(data), destroy(), element } }; ctx has pr and call, and may have words, copy, open, head, pageUser, pollMs, newCommits. The returned row also has reread() and redraw().
+// Contract: PRRUI.reviewerRow = { mount(parent, ctx) -> { update(data), destroy(), element } }; ctx has pr and call, and may have words, copy, open, head, pageUser, pollMs, newCommits, changes. The returned row also has reread() and redraw().
 (function (root) {
   'use strict';
   const PRR = root.PRR;
@@ -112,7 +112,7 @@
     const headNow = () => String(asValue(ctx.head) ?? '');
     const userNow = () => String(asValue(ctx.pageUser) ?? '');
     const target = () => ({ owner: pr.owner, repo: pr.repo, pr: pr.pr });
-    const input = () => ({ newCommits: ctx.newCommits ? ctx.newCommits() : null, status: state.status, info: state.info, pageUser: userNow(), head: headNow(), pr, started: state.started, pending: state.pending });
+    const input = () => ({ newCommits: ctx.newCommits ? ctx.newCommits() : null, status: state.status, info: state.info, pageUser: userNow(), head: headNow(), changes: ctx.changes, pr, started: state.started, pending: state.pending });
     const view = () => UI.reviewerState.compute(input());
 
     function button(spec, onClick) {

@@ -6,13 +6,24 @@ const assert = require('node:assert/strict');
 const S = require('./v3-support');
 
 const { skip } = S;
+const H = require('./harness');
 
-test('the Claude row offers See what changed when there are new commits, linking to GitHub\'s own comparison', { skip }, async () => {
-  const s = await S.session('light', (fx) => { fx.reviewHead = S.OLD_HEAD; });
+const listing = (sha) => H.fixture('classic-conversation.html').replace('<div class="js-discussion">', '<div class="js-discussion"><code><a href="/acme/widgets/pull/42/commits/' + sha + '">Add a total</a></code>');
+
+test('the Claude row offers See what changed when there are new commits, linking to the commits since the review', { skip }, async () => {
+  const s = await S.session('light', (fx) => { fx.reviewHead = S.OLD_HEAD; }, { html: listing(S.OLD_HEAD) });
   try {
     await s.github.waitForFunction(() => document.querySelector('[data-prr-row="claude"]')?.dataset.prrState === 'new-commits', null, { timeout: 10000 });
     const links = s.github.locator('[data-prr-row="claude"] a.prr-rr-link');
     assert.equal(await links.first().innerText(), 'See what changed');
-    assert.equal(await links.first().getAttribute('href'), '/acme/widgets/compare/' + S.OLD_HEAD + '...' + S.HEAD);
+    assert.equal(await links.first().getAttribute('href'), '/acme/widgets/pull/42/files/' + S.OLD_HEAD + '..HEAD');
+  } finally { await s.ctx.close(); }
+});
+
+test('after a force push the reviewed commit is not listed, so there is no See what changed link', { skip }, async () => {
+  const s = await S.session('light', (fx) => { fx.reviewHead = S.OLD_HEAD; });
+  try {
+    await s.github.waitForFunction(() => document.querySelector('[data-prr-row="claude"]')?.dataset.prrState === 'new-commits', null, { timeout: 10000 });
+    assert.equal(await s.github.getByRole('link', { name: 'See what changed' }).count(), 0);
   } finally { await s.ctx.close(); }
 });

@@ -53,7 +53,8 @@
   const newCommits = () => (PRR.reply && PRR.reply.offers ? PRR.reply.offers().newCommits : null);
 
   function context(page) {
-    return { pr: { owner: page.owner, repo: page.repo, pr: page.pr }, call, words, head: () => A.head(), pageUser: () => A.reviewers.userLogin(), pollMs: PRR.config.rowPollMs, newCommits, ended: () => { if (PRR.block && PRR.block.reviewEnded) PRR.block.reviewEnded(); } };
+    const changes = (sha) => (A.timeline.listsCommit(page, sha) ? '/' + page.owner + '/' + page.repo + '/pull/' + page.pr + '/files/' + sha + '..HEAD' : '');
+    return { pr: { owner: page.owner, repo: page.repo, pr: page.pr }, call, words, changes, head: () => A.head(), pageUser: () => A.reviewers.userLogin(), pollMs: PRR.config.rowPollMs, newCommits, ended: () => { if (PRR.block && PRR.block.reviewEnded) PRR.block.reviewEnded(); } };
   }
 
   // after point.after when the anchor names one, else last in the block
