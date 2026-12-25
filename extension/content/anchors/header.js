@@ -7,7 +7,9 @@
 
   // { parent, before }: before may be null, for the end of parent.
   H.actions = function () {
-    const react = one('button[class*="ReviewMenuButton"]');
+    // Overview keeps a second Submit review in a bar that shows only on scroll: ours go in the header that is always there
+    const overview = !!one('[class*="constrainedHeader"]') && !H.firstFile();
+    const react = overview ? null : one('button[class*="ReviewMenuButton"]');
     if (react) return { parent: react.parentNode, before: react };
     const classic = one('button.js-reviews-toggle');
     if (classic) {

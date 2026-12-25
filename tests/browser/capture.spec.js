@@ -104,8 +104,6 @@ test('the live rules pass a healthy page and name what a broken page breaks', ()
   assert.deepEqual(failing(counts({ submitHelp: 1, submitHelpOutside: 1 })), ['no submit help outside the Submit dialog']);
   assert.deepEqual(failing({ selfcheck: { ok: false } }), ['the self-check reads ok']);
   assert.deepEqual(failing({ tab: 'checks' }), ['the Checks list holds the review entry']);
-  assert.deepEqual(failing({ layout: 'preview' }), ['nothing drawn on the preview layout']);
-  assert.deepEqual(failing({ layout: 'preview', ...counts({ ownNodes: 0 }) }), []);
   assert.deepEqual(failing({ state: 'off', detail: 'switched off in the popup' }), ['nothing drawn when switched off']);
   const unmatched = live.rulesFor(facts({ decorated: { findings: 5, matched: 2 } })).find((rule) => rule.rule === 'unmatched findings are counted');
   assert.match(unmatched.detail, /^3 unmatched/);

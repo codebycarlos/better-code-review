@@ -121,7 +121,7 @@
 
   function rulesFor(f) {
     const off = f.state === 'off' ? SWITCHED_OFF.test(String(f.detail)) : false;
-    const quiet = off ? true : f.layout === 'preview';
+    const quiet = off;
     const out = [{ rule: 'the page names its build', ok: Boolean(f.build), detail: f.build ? String(f.build) : 'no data-prr-build on the page' }];
     const add = (applies, rule, ok, detail) => { if (applies) out.push({ rule, ok, detail }); };
     Object.keys(f.surfaces).forEach((name) => {
@@ -138,7 +138,6 @@
     add(onChecks, 'the Checks list holds the review entry', f.counts.inChecksList > 0, f.counts.inChecksList + ' nodes in the list, checks-state ' + String(f.stamps['checks-state']));
     add(!quiet, 'no row away from its comment', f.counts.strays === 0, f.counts.strays + ' stray');
     add(true, 'no submit help outside the Submit dialog', f.counts.submitHelpOutside === 0, f.counts.submitHelpOutside + ' outside, ' + f.counts.submitHelp + ' in all');
-    add(f.layout === 'preview', 'nothing drawn on the preview layout', f.counts.ownNodes === 0, f.counts.ownNodes + ' nodes');
     add(off, 'nothing drawn when switched off', f.counts.ownNodes === 0, f.counts.ownNodes + ' nodes');
     const check = { ok: null, ...f.selfcheck };
     add(quiet ? false : f.selfcheck !== null, 'the self-check reads ok', check.ok === true, 'ok ' + String(check.ok));

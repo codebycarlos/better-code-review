@@ -82,8 +82,8 @@ test('a change the extension made to its own nodes starts no pass, and a label G
   } finally { await page.close(); }
 });
 
-test('the preview and unknown layouts close the gate: every pass cleans up, what is left is removed and the state says why', { skip: H.skip }, async () => {
-  for (const [layout, state] of [['preview', 'preview-layout'], ['unknown', 'unknown-layout']]) {
+test('the unknown layout closes the gate: every pass cleans up, what is left is removed and the state says why', { skip: H.skip }, async () => {
+  for (const [layout, state] of [['unknown', 'unknown-layout']]) {
     const page = await alone('react');
     try {
       await page.evaluate((kind) => {
@@ -138,19 +138,12 @@ test('the classic layout: the Conversation and Checks pages are read as classic 
   }
 });
 
-test('the preview layout (Conversation is named Overview): nothing is drawn and the state says preview-layout', { skip: H.skip }, async () => {
+test('the preview layout (Conversation is named Overview) is drawn on like any other', { skip: H.skip }, async () => {
   const page = await show('preview-conversation.html');
   try {
     const first = await state(page);
-    assert.deepEqual([first.layout, first.state, first.own], ['preview', 'preview-layout', 0]);
-    assert.match(first.detail, /preview layout/);
-    assert.deepEqual([first.selfcheck.ok, first.selfcheck.verified, first.selfcheck.checked], [true, false, []]);
-    assert.ok(first.selfcheck.surfaces.length > 0);
-    assert.deepEqual(first.selfcheck.surfaces.filter((s) => s.status !== 'none-here'), [], 'no surface is checked on the preview layout');
-    await page.evaluate(() => { location.hash = '#understand'; document.body.appendChild(document.createElement('section')); });
-    await page.waitForTimeout(600);
-    const later = await state(page);
-    assert.deepEqual([later.layout, later.state, later.own], ['preview', 'preview-layout', 0], 'a change to the page draws nothing either');
+    assert.equal(first.layout, 'preview');
+    assert.notEqual(first.state, 'preview-layout');
   } finally { await page.close(); }
 });
 

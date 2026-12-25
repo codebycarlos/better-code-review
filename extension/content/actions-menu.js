@@ -339,14 +339,16 @@
 
   // our buttons take the size of the GitHub button they stand beside, and never touch it
   function matchGithub(slot, parts, host) {
-    if (!slot.before) return;
-    const near = slot.before.matches('button') ? slot.before : slot.before.querySelector('button, summary');
+    // the Conversation header has nothing to stand before: ours go last, beside GitHub's last button
+    const near = !slot.before ? Array.from(slot.parent.querySelectorAll('button, summary')).filter((node) => node.getClientRects().length).pop()
+      : slot.before.matches('button') ? slot.before : slot.before.querySelector('button, summary');
     const theirs = near && near.getBoundingClientRect();
     if (!theirs || !theirs.height) return;
     if (theirs.height < 30) {
       parts.flatMap((part) => [part, ...part.querySelectorAll('.prr-button')])
         .filter((node) => node.classList.contains('prr-button')).forEach((node) => node.classList.add('prr-button-small'));
     }
+    if (!slot.before) return;
     // from the styles, not from where the boxes are: ours may not have its width yet
     const px = (node, name) => parseFloat(getComputedStyle(node)[name]) || 0;
     const space = px(host.parentNode, 'columnGap') + px(host, 'marginRight') + px(slot.before, 'marginLeft') + (near === slot.before ? 0 : px(slot.before, 'paddingLeft'));
