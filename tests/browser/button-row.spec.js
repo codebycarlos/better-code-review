@@ -1,6 +1,6 @@
 // The buttons under a review comment share the line of GitHub's reactions where there is room. One row of the table is one
 // state; every state is held to the same rules. Headless, on the saved pages, with made-up comments and reactions.
-// PRR_EXT_DIR loads another copy of the extension (with open shadow roots). PRR_SHOTS keeps a picture of the rows marked shot.
+// PRR_EXT_DIR loads another copy of the extension (with open shadow roots). PRR_SHOTS keeps a picture of the rows marked shot, in PRR_SCHEME when set.
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -79,7 +79,8 @@ function arrange(spec) {
   }
   document.querySelectorAll('[aria-hidden="true"]:not(svg):not([data-component="Tooltip"])').forEach((n) => n.setAttribute('aria-hidden', 'false'));
   if (spec.text) bodies().forEach((b) => { b.innerHTML = '<p>' + spec.text + '</p>'; });
-  if (spec.width) document.querySelectorAll(spec.card).forEach((c) => { c.style.width = c.style.minWidth = c.style.maxWidth = spec.width + 'px'; });
+  if (spec.width) document.querySelectorAll(spec.card).forEach((c) => { c.style.display = 'block';    // an inline element on the saved pages, which ignores a width
+    c.style.width = c.style.minWidth = c.style.maxWidth = spec.width + 'px'; });
 }
 
 // runs in the page: n reactions on the at-th review comment, drawn the way each GitHub page draws them
@@ -118,7 +119,7 @@ test.after(async () => { if (browser) await browser.close(); });
 async function load(state) {
   if (!browser) browser = await S.playwright.chromium.launch({ executablePath: S.chromePath, headless: true });
   const spec = PAGES[state.page];
-  const scheme = state.scheme || 'light';
+  const scheme = process.env.PRR_SCHEME || state.scheme || 'light';
   const ctx = await browser.newContext({ viewport: state.viewport || { width: 1500, height: 1000 }, colorScheme: scheme, deviceScaleFactor: state.zoom || (SHOTS ? 2 : 1) });
   const page = await ctx.newPage();
   page.setDefaultTimeout(10000);
@@ -374,7 +375,7 @@ const STATES = [
   { name: 'older page, no reactions, 720', page: 'classic', width: 720, beside: false },
   { name: 'older page, reactions, 720, dark', page: 'classic', scheme: 'dark', width: 720, reactions: [3], beside: true, shot: true },
   { name: 'older page, many reactions, 400', page: 'classic', width: 400, reactions: [14] },
-  { name: 'older page, reactions, 300, AI', page: 'classic', width: 300, ai: true, reactions: [2] },
+  { name: 'older page, reactions, 300, AI', page: 'classic', width: 300, ai: true, reactions: [2], beside: false },
   { name: 'older page, reactions, 400', page: 'classic', width: 400, reactions: [3], status: 'improve' },
   { name: 'older page, reactions added later', page: 'classic', width: 720, steps: ['more'], beside: true },
   { name: 'older page, reactions taken away', page: 'classic', width: 720, reactions: [3], steps: ['none'], beside: false },
@@ -403,6 +404,7 @@ for (const state of STATES) {
     try {
       if (state.resolved) await page.evaluate((card) => document.querySelectorAll(card).forEach((c) => { c.dataset.resolved = 'true'; }), page.spec.card);
       await holds(page, 'first');
+      if (state.width) assert.equal(await page.evaluate((card) => Math.round(document.querySelector(card).getBoundingClientRect().width), page.spec.card), state.width);
       for (const step of state.steps || []) {
         await STEPS[step](page);
         await holds(page, 'after ' + step);
@@ -413,7 +415,7 @@ for (const state of STATES) {
       if (state.beside !== undefined) assert.equal((await beside(page))[0], state.beside, 'the first comment ' + (state.beside ? 'shares the reaction line' : 'keeps its own line'));
       // we leave GitHub's elements as they were
       if (!state.steps && !state.resolved) assert.deepEqual(await page.evaluate(snapshot, page.spec.card), page.github);
-      if (SHOTS && state.shot) await page.locator(page.spec.card).first().screenshot({ path: path.join(SHOTS, state.name.replace(/[^a-z0-9]+/gi, '-') + '.png') });
+      if (SHOTS && state.shot) await page.locator(page.spec.card).first().screenshot({ path: path.join(SHOTS, state.name.replace(/[^a-z0-9]+/gi, '-') + '-' + (process.env.PRR_SCHEME || state.scheme || 'light') + '.png') });
     } finally { await page.done(); }
   });
 }
