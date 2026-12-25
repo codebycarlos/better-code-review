@@ -72,6 +72,7 @@ function fake(setup) {
   window.fake = state;
   state.stored = Object.assign({}, state.stored);
   const get = (keys, done) => {
+    if (keys === 'prr.consent') { const said = { [keys]: { version: 1 } }; if (done) done(said); return Promise.resolve(said); }
     const out = keys === 'prr.settings' ? { 'prr.settings': state.settings } : keys in state.stored ? { [keys]: state.stored[keys] } : {};
     if (done) done(out);
     return Promise.resolve(out);

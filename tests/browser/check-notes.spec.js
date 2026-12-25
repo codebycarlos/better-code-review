@@ -45,6 +45,7 @@ async function session(scheme, shape, html) {
     args: ['--headless=new', '--disable-extensions-except=' + ext, '--load-extension=' + ext]
   });
   if (!ctx.serviceWorkers().length) await ctx.waitForEvent('serviceworker', { timeout: 15000 });
+  await H.agree(ctx);
   const worker = ctx.serviceWorkers()[0];
   const fx = { switchedOff: false, checks: CHECKS(), down: false };
   if (shape) shape(fx);

@@ -94,6 +94,7 @@ function fake(setup) {
   };
   const event = { addListener() {}, removeListener() {} };
   const get = (keys, done) => {
+    if (keys === 'prr.consent') { const said = { [keys]: { version: 1 } }; if (done) done(said); return Promise.resolve(said); }
     const out = keys === 'prr.settings' ? { 'prr.settings': state.settings } : keys && !Array.isArray(keys) && typeof keys === 'object' ? keys : {};
     if (done) done(out);
     return Promise.resolve(out);

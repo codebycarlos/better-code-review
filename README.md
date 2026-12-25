@@ -33,7 +33,8 @@ Google Chrome, Python 3 and the [GitHub command line tool](https://cli.github.co
    ```
 
 3. Open `chrome://extensions`, turn on **Developer mode**, press **Load unpacked** and choose `~/Downloads/pr-review-extension`.
-4. Open a pull request on github.com.
+4. On the page that opens, press **Agree and turn on**.
+5. Open a pull request on github.com.
 
 AI is optional. Improve with AI and Ask AI use the connection you make under **Your AI** in Preferences.
 
@@ -79,3 +80,7 @@ A design change updates its story in the same commit, and the tests check for mi
 ## Licence
 
 [MIT](LICENSE). Copyright 2026 Carlos Vieira.
+
+## Privacy and trademarks
+
+Read the [privacy page](docs/guides/privacy.md). This is an independent project. It is not made or endorsed by GitHub. GitHub is a trademark of GitHub, Inc.

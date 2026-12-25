@@ -237,6 +237,7 @@ for (const [scheme, size] of THEMES) {
     });
     try {
       if (!ctx.serviceWorkers().length) await ctx.waitForEvent('serviceworker', { timeout: 15000 });
+      await H.agree(ctx);
       const html = fs.readFileSync(path.join(__dirname, 'fixtures', 'checks-page.html'), 'utf8').replace('__MODE__', scheme)
         .replace('__COMMIT__', '<a href="/acme/widgets/pull/12/commits/1234567890abcdef1234567890abcdef12345678">1234567</a>');
       const page = await ctx.newPage();

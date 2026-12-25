@@ -12,6 +12,9 @@
 - You can export and import your data in Preferences.
 - Improve with AI uses the AI you connect in Preferences, and puts its suggestion in GitHub's comment box.
 - The helper no longer searches your disk for clones, and `ai-pr-review reply save` has been removed.
+- Nothing is read on GitHub until you agree on a page that opens after install. Connecting an AI asks first and says what is sent.
+- The privacy page matches what the extension does.
+- `python3 scripts/package.py` builds the zip for the Chrome Web Store.
 
 ## Reviewer contract, format 1
 

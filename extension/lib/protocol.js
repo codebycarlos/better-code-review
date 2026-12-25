@@ -4,7 +4,7 @@
   'use strict';
   // One sentence for a contract mismatch that says what to do.
   function protocolWords() {
-    return 'The extension and its helper are different versions. Update the helper by running ./install, then reload the page.';
+    return 'The extension and its helper are different versions. Update the helper, then reload the page.';
   }
   root.PRR_CONTRACT = Object.freeze({
     protocolWords,

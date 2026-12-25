@@ -1,39 +1,70 @@
 # Privacy
 
-The extension has no analytics and sends no usage reports.
+Last updated 25 December 2026.
+
+Better Code Review has no server of its own, no analytics and no adverts. We do not receive your data.
+
+Nothing is read on GitHub until you press **Agree and turn on** on the page that opens after install.
+
+## What it reads
+
+On the github.com pull requests you open, it reads comments, usernames, code and your own username. It uses them to show your progress and tools on the page. It does not read passwords, tokens or cookies.
 
 ## What stays on your computer
 
-| What | Where |
-|---|---|
-| Statuses, private notes, unsent drafts and settings | Chrome's storage for this extension |
-| For each pull request with something unfinished: its repository, number, title, your pending comment count and your GitHub login, for the [side panel](side-panel.md) | Chrome's storage for this extension |
-| AI reviews | `~/.local/share/ai-pr-review/reviews/` |
-| Walkthroughs, and two backups made by `./install` | `~/.local/share/ai-pr-review/` |
-| How to start your AI | `~/.config/ai-pr-review/commands.json` |
+| What | Where | How long |
+|---|---|---|
+| Statuses, private notes, unsent drafts and settings, including the folders of your repositories | Chrome's storage for this extension | Until you remove it |
+| The answer and reason from **Check with AI**, and which walkthroughs you folded (up to 200 pull requests) | Chrome's storage for this extension | Until you remove it |
+| For each pull request with something unfinished: its repository, number, title, your pending comment count and your GitHub login, for the [side panel](side-panel.md) | Chrome's storage for this extension | Until you remove it |
+| What you agreed to, and when | Chrome's storage for this extension | Until you remove it |
+| Your inbox, for each pull request its repository, number, title, author and why it is listed | Chrome's memory for this extension | Until you close Chrome |
+| AI reviews | `~/.local/share/ai-pr-review/reviews/` | Until you delete them |
+| Walkthroughs, AI suggestions for comments, and two backups made by `./install` | `~/.local/share/ai-pr-review/` | See below |
+| How to start your AI | `~/.config/ai-pr-review/commands.json` | Until you delete it |
 
-AI suggestions for a comment are deleted after 24 hours.
+An AI suggestion older than 24 hours is deleted the next time an AI job starts or is read. If you stop using AI, the old files stay until you delete them.
+
+**Export data** writes your statuses, notes, drafts and settings, including folder paths, to a file that is not encrypted.
 
 ## What goes to GitHub
 
-The extension reads pull requests and comments with your own GitHub sign-in, through `gh`.
-
-It changes a comment only when you press a button such as **Update comment**, **Reply** or **Delete**. An AI review adds comments to your pending review. Only you can submit it.
-
-Comments added by an AI review can end with a hidden mark that holds ids. GitHub does not show it, but it is in the comment's source.
+- When you open a pull request, the helper asks GitHub for its comments and facts with your `gh` sign-in. This happens without a press. The popup also asks `gh` whether you are signed in.
+- The inbox in the [side panel](side-panel.md) asks `github.com/pulls/inbox` for your open pull requests, with your browser's GitHub sign-in. It asks when you open the panel, when you come back to it after two minutes and when you press **Refresh**. The answer goes nowhere else.
+- A comment changes only when you press a button such as **Update comment**, **Reply** or **Delete**. An AI review adds comments to your pending review. Only you can submit it.
+- Comments added by an AI review can end with a hidden mark that holds ids. GitHub does not show it, but it is in the comment's source.
+- **Report a bug** opens a GitHub form with the extension version, Chrome version, operating system and the names of failed checks already filled in. Nothing is posted until you submit it.
 
 ## What goes to an AI
 
-Nothing, until you press an AI button. The text then goes to the command you set up, so its privacy terms and prices apply.
+Nothing, until you connect a program and press an AI button. The text then goes to the program you chose, which may send it to an AI company. That company's privacy terms and prices apply. Other people wrote some of this text, so check that you are allowed to share it.
 
 | Button | What it sends |
 |---|---|
-| Run AI review | Your prompt. The reviewer runs in your clone and can read the code there |
-| Ask AI | The comment and its replies, your question and code from your clone |
-| Improve with AI | The comment and [how your comments should sound](settings.md#how-your-comments-should-sound) |
-| Draft reply with AI, Check with AI | The thread, the code it is about and the commits since |
+| Run AI review | Your prompt and the pull request's address. The reviewer runs in your clone and can read the code there |
+| Ask AI | The comment and its replies with usernames, your question, the file path, the changes and code around the line as GitHub has them, and the comment's convention |
+| Improve with AI | The comment, what you type in the request box and [how your comments should sound](settings.md#how-your-comments-should-sound) |
+| Draft reply with AI, Check with AI | The thread with usernames, the code it is about and the commits since. Draft reply also sends how your comments should sound |
 | Create walkthrough with AI | The title, description, commit titles, changed code and ticket points |
 
-You can [turn off](settings.md#ai-features) every one except AI review.
+You can [turn off](settings.md#ai-features) every one except AI review, and disconnect your AI under **Your AI**.
 
 **Copy prompt** only copies text. It includes your private note on that comment.
+
+## Deleting your data
+
+Removing the extension on `chrome://extensions` deletes what Chrome holds for it. To delete what the helper saved, delete `~/.local/share/ai-pr-review/` and `~/.config/ai-pr-review/`.
+
+## Who receives data
+
+GitHub, the program you connect and whatever AI company that program uses. Nobody else.
+
+## Limited Use
+
+Better Code Review's use of information follows the [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), including the Limited Use requirements. We do not sell your data, use it for adverts or read it. It is used only for the review features described here.
+
+## Contact
+
+Open an issue on [GitHub](https://github.com/codebycarlos/better-code-review/issues). Do not put private code in it.
+
+Better Code Review is an independent project. It is not made or endorsed by GitHub. GitHub is a trademark of GitHub, Inc.

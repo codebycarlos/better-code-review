@@ -7,7 +7,7 @@
 (async function () {
   const listeners = [];
   const event = { addListener() {} };
-  const store = { get: (keys, done) => { const out = typeof keys === 'object' && !Array.isArray(keys) && keys ? keys : {}; if (done) done(out); return Promise.resolve(out); }, set: (v, done) => { if (done) done(); return Promise.resolve(); }, remove: (keys, done) => { if (done) done(); return Promise.resolve(); } };
+  const store = { get: (keys, done) => { if (keys === 'prr.consent') keys = { [keys]: { version: 1 } }; const out = typeof keys === 'object' && !Array.isArray(keys) && keys ? keys : {}; if (done) done(out); return Promise.resolve(out); }, set: (v, done) => { if (done) done(); return Promise.resolve(); }, remove: (keys, done) => { if (done) done(); return Promise.resolve(); } };
   window.chrome = {
     runtime: {
       id: 'story', lastError: undefined,

@@ -59,6 +59,7 @@ async function launch(colorScheme = 'light', mutate = null, copy = {}) {
     args: ['--headless=new', '--disable-extensions-except=' + ext, '--load-extension=' + ext]
   });
   if (!ctx.serviceWorkers().length) await ctx.waitForEvent('serviceworker', { timeout: 15000 });
+  await H.agree(ctx);
   return ctx;
 }
 

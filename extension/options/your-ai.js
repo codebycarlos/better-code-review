@@ -34,13 +34,30 @@
     if (ai.id && !$('ai-name').value) $('ai-name').value = shownName(ai.id);
   }
 
+  const SHARED = ['When you press an AI button, the extension sends that comment, its replies, usernames and related code to the program you choose. That program may send them to an AI company, whose terms then apply.',
+    'Other people wrote some of this text. Check that you are allowed to share it. You can disconnect at any time.'];
+  // read before the click: reading storage during it could lose the click Chrome needs
+  let agreed = false;
+  self.PRR_SWITCH.aiAgreed().then((said) => { agreed = said; });
+
   async function connect(event) {
     event.preventDefault();
     const name = $('ai-name').value.trim();
     if (!/^[A-Za-z0-9_]{1,40}$/.test(name)) { $('ai-status').textContent = 'A connection name has only letters, digits and _.'; $('ai-name').focus(); return; }
-    // first, while the click still counts: Chrome asks only from a person's own action
+    // Chrome asks only while a person's own click still counts, so the request starts inside that click
+    const request = () => chrome.permissions.request({ permissions: ['nativeMessaging'] });
     let granted = false;
-    try { granted = await chrome.permissions.request({ permissions: ['nativeMessaging'] }); } catch (e) { /* refused */ }
+    try {
+      if (agreed) granted = await request();
+      else {
+        let asked = null;
+        const yes = await self.PRRUI.confirm.ask({ title: 'Connect your AI?', lines: SHARED, confirmLabel: 'Agree and connect', opener: $('ai-connect'),
+          run: () => { asked = request(); return Promise.all([asked, self.PRR_SWITCH.agreeAi()]); } });
+        if (!yes) return;
+        agreed = true;
+        granted = await asked;
+      }
+    } catch (e) { /* refused */ }
     if (!granted) { $('ai-status').textContent = 'Chrome did not allow it, so nothing was connected.'; return; }
     $('ai-status').textContent = 'Connecting.';
     show(await send('ai.connect', { id: name }));

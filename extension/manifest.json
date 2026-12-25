@@ -2,6 +2,7 @@
   "manifest_version": 3,
   "name": "Better Code Review",
   "version": "0.1.0",
+  "minimum_chrome_version": "116",
   "description": "Manage code review on GitHub: track and mark comments, keep private notes and copy prompts. AI help is one part.",
   "icons": {
     "16": "icons/icon-16.png",

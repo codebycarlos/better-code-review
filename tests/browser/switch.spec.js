@@ -178,7 +178,7 @@ test('the popup holds one switch with a name and a state, pressed with Space and
     assert.equal(await popup.locator('#status').innerText(), OFF_WORDS);
     assert.equal(await popup.locator('#status').getAttribute('role'), 'status');
     await badgeIs(s, 'OFF');
-    assert.deepEqual(Object.keys(await s.worker.evaluate(() => chrome.storage.local.get(null))).filter((k) => !k.startsWith('prr.ai')), ['prr.enabled'], 'one key');
+    assert.deepEqual(Object.keys(await s.worker.evaluate(() => chrome.storage.local.get(null))).filter((k) => !k.startsWith('prr.ai') && !k.startsWith('prr.consent')), ['prr.enabled'], 'one key');
 
     await popup.keyboard.press('Enter');
     assert.equal(await control.getAttribute('aria-checked'), 'true');
@@ -230,7 +230,7 @@ test('the popup says only what has to be put right, and draws without waiting fo
     assert.equal(await absent.locator('#problem').isVisible(), false, 'no helper is not a problem');
     assert.equal(await absent.locator('#actions').isVisible(), true);
     const cases = [
-      [answers({ v: 1 }), 'The extension and its helper are different versions. Update the helper by running ./install, then reload the page.', false],
+      [answers({ v: 1 }), 'The extension and its helper are different versions. Update the helper, then reload the page.', false],
       [answers({}, { signed_in: false }), 'GitHub is not signed in on this computer. Run gh auth login.', false]
     ];
     for (const [replies, words, buttons] of cases) {

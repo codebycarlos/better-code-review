@@ -174,6 +174,7 @@ async function launch(helper, extDir = null) {
     args: ['--headless=new', '--disable-extensions-except=' + dir, '--load-extension=' + dir]
   });
   if (!ctx.serviceWorkers().length) await ctx.waitForEvent('serviceworker', { timeout: 15000 });
+  await H.agree(ctx);
   return ctx;
 }
 const MANIFEST_HOST = 'com.ai_pr_review.helper.json';

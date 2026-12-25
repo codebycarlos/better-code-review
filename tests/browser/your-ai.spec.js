@@ -121,6 +121,8 @@ test('as shipped, without the permission: Preferences asks nothing of this compu
   const ext = H.copyExtension({ asShipped: true });
   const ctx = await H.playwright.chromium.launchPersistentContext(profile, { executablePath: H.chromePath, headless: false, args: ['--headless=new', '--disable-extensions-except=' + ext, '--load-extension=' + ext] });
   try {
+    if (!ctx.serviceWorkers().length) await ctx.waitForEvent('serviceworker', { timeout: 15000 });
+    await H.agree(ctx);
     const page = await openRow(ctx);
     const manifest = await page.evaluate(() => chrome.runtime.getManifest());
     if (!manifest.optional_permissions) return;    // only once the permission is optional
@@ -143,6 +145,8 @@ test('end to end: the service worker, native messaging and providers/example', {
   fs.writeFileSync(path.join(hosts, registration.name + '.json'), JSON.stringify(registration));
   const ctx = await H.playwright.chromium.launchPersistentContext(profile, { executablePath: H.chromePath, headless: false, args: ['--headless=new', '--disable-extensions-except=' + ext, '--load-extension=' + ext] });
   try {
+    if (!ctx.serviceWorkers().length) await ctx.waitForEvent('serviceworker', { timeout: 15000 });
+    await H.agree(ctx);
     const page = await openRow(ctx);
     await connect(page, 'example');
     await says(page, 'Connected to Tidy spaces, version 1.0.0. It can: improve a comment.');
