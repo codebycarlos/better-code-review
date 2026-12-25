@@ -1,5 +1,8 @@
 import { screen, el, button } from './page.js';
 
+// GitHub's own buttons, drawn as the placeholder
+const theirs = (label) => el('button', { type: 'button', class: 'gh-btn gh-btn-small' }, label);
+
 export default { title: '5a/5 Submit review', parameters: { ui: ['submit-check'] } };
 const UI = self.PRRUI;
 
@@ -12,7 +15,7 @@ const at = ({ improve = 0, pending = 20, own = false }) => () => {
     el('textarea', { class: 'prr-textarea', 'aria-label': 'Review summary', placeholder: 'Leave a comment' }),
     check && check.root,
     el('p', { class: 'prr-muted' }, pending + ' pending comments'),
-    el('div', { class: 'gh-toolbar' }, button('Cancel'), button('Submit review', 'primary'))
+    el('div', { class: 'gh-toolbar' }, theirs('Cancel'), theirs('Submit review'))
   ].filter(Boolean));
   return screen('submit', box);
 };

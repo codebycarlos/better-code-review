@@ -104,12 +104,12 @@ export const file = (path, ...comments) => el('section', { class: 'gh-box' + (pa
   path ? el('div', { class: 'gh-file' }, path) : null, ...comments);
 
 // The top of the pull request as GitHub draws it, for content/actions-menu.js to add to. sticky: the Files changed bar.
-// options: own, state, reviewed, offers, improve, unsent (the Conversation tab), more (rows not drawn: 'waiting' | 'ai' | a status or null of a pending comment).
+// options: own, state, reviewed, offers, improve, preview, unsent (the Conversation tab), more (rows not drawn: 'waiting' | 'ai' | a status or null of a pending comment).
 export function top(options = {}) {
   const title = el('h1', {}, 'Send the event only after the guard passes #42');
   const node = options.sticky
-    ? el('div', { class: 'pr-toolbar gh-toolbar gh-sticky' }, title, el('div', { class: 'diffbar-item' }, el('button', { type: 'button', class: 'prr-button prr-button-primary js-reviews-toggle' }, 'Submit review')))
-    : el('div', { class: 'gh-header-show' }, el('div', { class: 'gh-toolbar' }, title, el('div', { class: 'gh-header-actions gh-toolbar' }, button('Code'))));
+    ? el('div', { class: 'pr-toolbar gh-toolbar gh-sticky' }, title, el('div', { class: 'diffbar-item' }, el('button', { type: 'button', class: 'gh-btn gh-btn-small js-reviews-toggle' }, 'Submit review')))
+    : el('div', { class: 'gh-header-show' }, el('div', { class: 'gh-toolbar' }, title, el('div', { class: 'gh-header-actions gh-toolbar' }, el('button', { type: 'button', class: 'gh-btn gh-btn-small' }, 'Code'))));
   node.dataset.storyTop = '';
   node.story = options;
   return node;
@@ -164,6 +164,8 @@ async function draw(root) {
   };
   const flags = () => ({ improve: list.some((c) => c.ai && c.ai.improve), ask: list.some((c) => c.ai && c.ai.ask) });
   PRR.ai = { box: () => null, flags: () => (at.improve != null ? { improve: true } : flags()), marked: () => at.improve, improveAll: nothing, open: nothing, openImprove: nothing, openAsk: nothing, refresh: nothing, reset: nothing };
+  // at.preview: the Overview preview. A story's address is not a pull request's, so the product cannot tell the layout itself
+  PRR.anchors.layout = at.preview ? { kind: () => 'preview' } : undefined;
   // at.unsent: the Conversation tab, with that many comments not submitted
   PRR.seen = at.unsent ? { pending: () => at.unsent } : null;
   PRR.block.reset();

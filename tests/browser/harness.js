@@ -70,6 +70,7 @@ async function connectAi(ctx, state = 'ready') {
   }, state);
 }
 
+// github.com resolves nowhere: a page is served by page.route, and the side panel's Inbox never reaches GitHub
 async function launch(colorScheme = 'light', ai = 'ready') {
   const profile = tmp.mk('prr-profile-');
   const ext = copyExtension();
