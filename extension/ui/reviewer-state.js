@@ -10,7 +10,7 @@
     Comment: { text: 'Commented', tone: 'neutral' }
   };
   const FAILED_HELPER = {
-    'host-error': 'The helper did not answer. Reload the extension.',
+    'host-error': 'The helper did not answer. Reload the page.',
     'not-allowed': 'The helper does not allow that here.'
   };
   const cleaner = root.PRR ? root.PRR.clean : null;
@@ -72,7 +72,7 @@
 
   function failure(status) {
     if (status.state === 'host-error' && /extension was reloaded/i.test(str(status.detail))) return base('unavailable', 'Reload this page to finish the update.');
-    if (status.state === 'host-missing') return base('no-helper', 'Run `./install` in the extension folder', { code: './install' });
+    if (status.state === 'host-missing') return base('no-helper', 'Run `./install` to set up the helper', { code: './install' });
     return base('unavailable', first(status.state === 'protocol' && root.PRR && root.PRR.contract ? root.PRR.contract.protocolWords(status) : '', FAILED_HELPER[status.state], clean(status.detail, 200), 'Something went wrong. Try again.'));
   }
 

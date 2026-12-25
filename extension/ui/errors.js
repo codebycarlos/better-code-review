@@ -6,9 +6,9 @@
   const UNKNOWN = 'Could not do that. Reload the page and try again.';
   const RELOADED = 'Reload this page to finish the update.';
   const SWITCHED_OFF = 'Better Code Review is switched off. Switch it on from the toolbar icon.';
-  const VERSIONS = 'The extension and its helper are different versions. Run ./install in the extension folder, then reload this extension on chrome://extensions.';
+  const VERSIONS = 'The extension and its helper are different versions. Update the helper by running ./install, then reload the page.';
   const WORDS = {
-    'host-missing': 'The helper is not installed. Run ./install in the extension folder.',
+    'host-missing': 'The helper is not installed. Run ./install to set it up.',
     'host-error': 'The helper did not answer. Reload the page and try again.',
     'no-review': 'No saved review was found for this pull request. Reload the page.',
     'review-missing': 'That review is no longer saved. Reload the page to load the newest one.',

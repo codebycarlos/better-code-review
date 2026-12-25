@@ -577,7 +577,7 @@ test('no helper: one line saying to run ./install, and no button', { skip }, asy
   const s = await session('light', (fx) => { fx.down = 'host-missing'; });
   try {
     await until(s.page, () => document.querySelector('[data-prr-row="claude"]').dataset.prrState === 'no-helper');
-    assert.equal(await stateText(s), 'Run ./install in the extension folder');
+    assert.equal(await stateText(s), 'Run ./install to set up the helper');
     assert.equal(await s.page.locator(ROW + ' .prr-rr-state code').innerText(), './install');
     assert.equal(await s.page.locator(ROW + ' button').count(), 0);
     await shoot(s, 'no-helper', 'light');

@@ -7,8 +7,8 @@
   const UI = (self.PRRUI = self.PRRUI || {});
   const PANEL_OP = 'panel.op';
   const WORDS = {
-    'host-missing': 'The helper is not set up. Run ./install in the extension folder, then reload this extension on chrome://extensions.',
-    'host-error': 'The helper did not answer. Reload the extension and try again.',
+    'host-missing': 'The helper is not set up. Run ./install, then try again.',
+    'host-error': 'The helper did not answer. Try again.',
     'review-missing': 'The saved review is gone from the reviews folder.',
     github: 'GitHub could not be reached. Check that gh is signed in.',
     'not-allowed': 'The helper does not allow that from the side panel.'

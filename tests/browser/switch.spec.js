@@ -197,8 +197,17 @@ test('the popup holds one switch with a name and a state, pressed with Space and
 // the popup's own messages to the helper: replies by op, or none at all, or left to Chrome, which has no helper here
 async function popupWith(s, replies) {
   const popup = await s.ctx.newPage();
-  if (replies !== undefined) {
+  if (replies !== undefined && replies !== 'absent') {
     await popup.addInitScript((answers) => { chrome.runtime.sendNativeMessage = (name, msg, cb) => { if (answers) setTimeout(() => cb(answers[msg.op]), 5); }; }, replies);
+  }
+  // Chrome's own answer for a helper that is not there, given here because this folder has no permission until someone connects
+  if (replies === 'absent') {
+    await popup.addInitScript(() => {
+      chrome.runtime.sendNativeMessage = (name, msg, cb) => {
+        Object.defineProperty(chrome.runtime, 'lastError', { configurable: true, value: { message: 'Specified native messaging host not found.' } });
+        cb();
+      };
+    });
   }
   await popup.goto(POPUP);
   return popup;
@@ -216,8 +225,8 @@ test('the popup says only what has to be put right, and draws without waiting fo
     assert.equal(await fine.locator('#problem').isVisible(), false);
     assert.deepEqual((await fine.locator('main').innerText()).split(/\n+/), ['Better Code Review', 'Open side panel', 'Preferences']);
     const cases = [
-      [undefined, 'The helper is not installed. Run ./install in the extension folder.', false],
-      [answers({ v: 1 }), 'The extension and its helper are different versions. Run ./install in the extension folder, then reload this extension on chrome://extensions.', false],
+      ['absent', 'The helper is not installed. Run ./install to set it up.', false],
+      [answers({ v: 1 }), 'The extension and its helper are different versions. Update the helper by running ./install, then reload the page.', false],
       [answers({}, { signed_in: false }), 'GitHub is not signed in on this computer. Run gh auth login.', false],
       [answers({ commands: 'missing' }), 'No AI reviewer is set up. Comments, statuses and notes work without one.', true]
     ];

@@ -63,7 +63,7 @@
     const lines = [];
     if (!hello.ok) {
       if (hello.state === 'host-missing') {
-        lines.push({ text: 'The helper is not installed. Open a terminal in the extension folder and run:' }, { cmd: './install' }, { text: 'Then reload this extension on chrome://extensions.' });
+        lines.push({ text: 'The helper is not installed. Open a terminal where you downloaded the helper and run:' }, { cmd: './install' }, { text: 'Then press Check again.' });
       } else if (hello.state === 'protocol') {
         lines.push({ text: C.protocolWords(hello) });
       } else {

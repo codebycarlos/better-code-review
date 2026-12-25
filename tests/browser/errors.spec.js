@@ -26,10 +26,10 @@ test('every state the helper can answer with has words that end in a full stop a
 
 test('the words for the failures a reviewer meets', () => {
   const words = (state, detail) => E.words({ ok: false, state, detail });
-  assert.equal(words('host-missing'), 'The helper is not installed. Run ./install in the extension folder.');
+  assert.equal(words('host-missing'), 'The helper is not installed. Run ./install to set it up.');
   assert.equal(words('not-allowed', 'Better Code Review is switched off.'), 'Better Code Review is switched off. Switch it on from the toolbar icon.');
   assert.equal(words('not-allowed', 'note is not open to this caller.'), UNKNOWN);
-  assert.equal(words('protocol', 'The helper speaks contract 1, this extension speaks 2.'), 'The extension and its helper are different versions. Run ./install in the extension folder, then reload this extension on chrome://extensions.');
+  assert.equal(words('protocol', 'The helper speaks contract 1, this extension speaks 2.'), 'The extension and its helper are different versions. Update the helper by running ./install, then reload the page.');
   assert.equal(words('host-error', 'The extension was reloaded. Reload this page.'), 'Reload this page to finish the update.');
   assert.equal(words('host-error', 'Traceback (most recent call last)'), 'The helper did not answer. Reload the page and try again.');
   assert.equal(words('review-missing'), 'That review is no longer saved. Reload the page to load the newest one.');
@@ -53,7 +53,7 @@ async function drawn(width, run) {
     await page.evaluate(() => {
       const UI = self.PRRUI;
       const menu = UI.menu.build({ label: 'Set status', menuName: 'Set status', groups: [{ items: [{ label: 'Improve', hint: 'You want better wording' }, { label: 'Ready', hint: 'You are happy to post it' }] }] });
-      const long = 'Could not save the status. The extension and its helper are different versions. Run ./install in the extension folder.';
+      const long = 'Could not save the status. The extension and its helper are different versions. Update the helper by running ./install.';
       const boxes = [['error', 'It failed.', 'Try again'], ['warning', 'It is gone.'], ['error', long, 'Try again']]
         .map(([tone, text, label]) => UI.notice.build({ tone, text, action: label && { label, onSelect: () => {} } }).root);
       const made = UI.shadow('div', 'prr-block', menu.root, ...boxes);
