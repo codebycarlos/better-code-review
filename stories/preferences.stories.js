@@ -10,22 +10,23 @@ const preferences = (options = {}, more = {}) => ({
   ...more
 });
 
-// a row of the list, opened
+// one section of the page, scrolled to
 const row = (name, options, act) => preferences(options, {
   parameters: { sections: ['h-' + name] },
   play: inPage(async (page, view) => {
-    const group = page.getElementById('h-' + name).closest('details');
-    if (group) group.open = true;
-    const head = page.getElementById('h-' + name).closest('button');
-    if (head.getAttribute('aria-expanded') !== 'true') head.click();
+    const heading = page.getElementById('h-' + name);
+    const fold = heading.closest('details');
+    if (fold) fold.open = true;
     if (act) await act(page, view);
-    head.scrollIntoView();
+    heading.scrollIntoView();
   })
 });
 
-export const Ready = preferences({}, { parameters: { sections: ['opt-feedback', 'report-bug'] }, play: inPage(() => {}) });
+export const Ready = preferences({}, { parameters: { sections: ['g-general', 'g-ai', 'g-data', 'opt-feedback', 'report-bug'] }, play: inPage(() => {}) });
 export const NoHelper = preferences({ helper: 'missing' });
 export const DifferentVersion = preferences({ helper: 'old' });
+export const SignedOut = preferences({ helper: 'signed-out' }, { parameters: { sections: ['helper-warn'] } });
+export const NotAgreed = preferences({ stored: { 'prr.consent': null, 'prr.consent.ai': null } }, { parameters: { sections: ['off-note'] } });
 export const SwitchedOff = preferences({ stored: { 'prr.enabled': false } }, { parameters: { sections: ['off-note'] } });
 export const NoReviewer = preferences({ helper: 'no-reviewer' }, { parameters: { sections: ['setup'] } });
 export const BrokenCommandsFile = preferences({ host: { commands: 'broken' } }, { parameters: { sections: ['setup-broken'] } });

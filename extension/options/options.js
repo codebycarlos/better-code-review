@@ -9,7 +9,6 @@
   const BACKUP = self.PRR_BACKUP;
   const el = PRR.el;
   const $ = (id) => document.getElementById(id);
-  const GUIDE = 'https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/conventions.md';
   const TROUBLE = 'https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/troubleshooting.md';
   const EXAMPLE = 'https://github.com/owner/repo/pull/123';
   const SOUNDS_LIMIT = 3000;
@@ -38,10 +37,13 @@
     if (tone) node.dataset.tone = tone; else delete node.dataset.tone;
   }
 
-  // ---- rows: each opens in place, under its own button, which keeps the focus
-  function open(head, on) {
-    head.setAttribute('aria-expanded', String(on));
-    $(head.getAttribute('aria-controls')).hidden = !on;
+  // ---- a heading asked for by the address or a link takes the focus
+  function show(id) {
+    const heading = $(id);
+    const fold = heading.closest('details');
+    if (fold) fold.open = true;
+    heading.scrollIntoView();
+    heading.focus({ preventScroll: true });
   }
 
   // whether the connected AI can run, as your-ai.js says
@@ -52,14 +54,24 @@
     const count = Object.keys(saved.folders).length;
     say('value-folder', count === 1 ? '1 folder set' : count ? count + ' folders set' : 'None set. Open in editor asks for one');
     say('value-sounds', saved.sounds_like || 'For Improve with AI and Draft reply');
-    const on = [saved.improve && 'Improve with AI', saved.ask && 'Ask AI', saved.draft_reply && 'Draft reply with AI', saved.check_ai && 'Check with AI', saved.walkthrough && 'Walkthrough', saved.walkthrough && saved.picture && 'Picture'].filter(Boolean);
+    const on = [saved.improve && 'Improve with AI', saved.ask && 'Ask AI', saved.draft_reply && 'Draft reply with AI', saved.check_ai && 'Check with AI', saved.walkthrough && 'Walkthrough', saved.walkthrough && saved.picture && 'Diagram'].filter(Boolean);
     say('value-features', on.length && !connected ? 'Needs an AI' : on.length === 6 ? 'All on' : on.length ? 'On: ' + on.join(', ') : 'All off');
   }
 
   // ---- helper state and what to do when something is missing (each command is exact)
   function help(parent, lines) {
     lines.forEach((line) => {
-      if (line.cmd) parent.appendChild(el('code', 'opt-cmd', line.cmd));
+      if (line.cmd) {
+        const row = el('div', 'opt-step'), copy = el('button', 'prrui-btn', 'Copy');
+        copy.type = 'button';
+        copy.setAttribute('aria-label', 'Copy ' + line.cmd);
+        copy.addEventListener('click', async () => {
+          try { await navigator.clipboard.writeText(line.cmd); copy.textContent = 'Copied'; }
+          catch (e) { copy.textContent = 'Select the text'; }
+        });
+        row.append(el('code', 'opt-cmd', line.cmd), copy);
+        parent.appendChild(row);
+      }
       else if (line.link) {
         const p = el('p'), a = el('a', '', line.link);
         a.href = line.href;
@@ -86,7 +98,7 @@
     const tools = hello.tools || {};
     if (tools.gh === false) {
       lines.push({ text: 'The GitHub command line tool (gh) is not installed. Reviews and comments need it. Install it, then sign in:' }, { cmd: 'brew install gh' }, { cmd: 'gh auth login' },
-        { text: 'Without Homebrew, see cli.github.com for the installers.' });
+        { link: 'Without Homebrew, get it from cli.github.com', href: 'https://cli.github.com' });
     }
     if (tools.python3 === false) lines.push({ text: 'python3 was not found on the helper\'s PATH:' }, { cmd: 'brew install python' });
     return lines;
@@ -140,9 +152,14 @@
       $('advanced').hidden = true;
       $('setup-broken').hidden = true;
       $('helper-ai').hidden = true;
+      $('helper-warn').hidden = true;
       return;
     }
     const lines = guidance(hello);
+    if (hello.ok && !(hello.tools && hello.tools.gh === false)) {
+      const github = await callHost('github_signed_in', {});
+      if (github.signed_in === false) lines.push({ text: 'GitHub is not signed in on this computer. Run this in a terminal, then press Check again.' }, { cmd: 'gh auth login' });
+    }
     // the first line is the status, so the box below does not say it again
     say('helper-status', hello.ok ? '' : lines.shift().text);
     $('helper-status').hidden = hello.ok;
@@ -152,7 +169,7 @@
     box.hidden = !box.firstChild;
     const version = 'version ' + String(hello.host_version || 'unknown');
     say('value-helper', !hello.ok ? (hello.state === 'protocol' ? 'Wrong version' : 'Not answering') : (box.hidden ? 'Working, ' : 'Needs attention, ') + version);
-    if (!hello.ok || !box.hidden) open($('panel-helper').previousElementSibling.querySelector('button'), true);
+    $('helper-warn').hidden = hello.ok && box.hidden;
     setup(hello);
     await offerHelperAi(hello.ok && hello.commands === 'ok');
   }
@@ -244,7 +261,7 @@
   const chosen = (editor) => (EDITOR.EDITORS[editor] ? editor : '');
   const folderInputs = () => Array.from($('folders').querySelectorAll('input'));
   const foldersTyped = () => folderInputs().some((input) => input.value.trim() !== saved.folders[input.dataset.repo]) || Boolean($('new-repo').value.trim() || $('new-folder').value.trim());
-  const linkRow = () => { $('link-row').hidden = $('editor').value !== 'custom'; };
+  const linkRow = () => { $('link-row').hidden = $('editor-save').hidden = $('editor').value !== 'custom'; };
 
   function drawFolders() {
     $('folders').replaceChildren(...Object.keys(saved.folders).sort().map((repo, at) => {
@@ -256,13 +273,40 @@
       input.spellcheck = false;
       input.dataset.repo = repo;
       input.value = saved.folders[repo];
-      row.append(label, input);
+      const line = el('div', 'opt-step'), remove = el('button', 'prrui-btn', 'Remove');
+      remove.type = 'button';
+      remove.setAttribute('aria-label', 'Remove ' + repo);
+      remove.addEventListener('click', () => removeFolder(repo));
+      line.append(input, remove);
+      row.append(label, line);
       return row;
     }));
   }
 
+  // at once, keeping what is typed in the other folders
+  async function removeFolder(repo) {
+    const folders = Object.assign({}, (await SETTINGS.read()).folders);
+    delete folders[repo];
+    const typed = folderInputs().map((input) => [input.dataset.repo, input.value]);
+    await SETTINGS.write({ folders });
+    saved.folders = folders;
+    drawFolders();
+    folderInputs().forEach((input) => { const held = typed.find(([name]) => name === input.dataset.repo); if (held) input.value = held[1]; });
+    values();
+    say('folder-saved', 'Removed ' + repo + '.');
+    $('new-repo').focus();
+  }
+
+  // a listed editor saves as it is chosen; a custom link is text, so it waits for Save
+  async function chooseEditor() {
+    linkRow();
+    say('editor-saved', '');
+    say('editor-error', '');
+    if ($('editor').value !== 'custom') await saveEditor();
+  }
+
   async function saveEditor(event) {
-    event.preventDefault();
+    if (event) event.preventDefault();
     const editor = $('editor').value, link = $('link').value.trim();
     const problem = editor === 'custom' ? EDITOR.patternProblem(link) : '';
     $('link').setAttribute('aria-invalid', String(Boolean(problem)));
@@ -436,11 +480,14 @@
     fill();
     if (chrome.storage.onChanged) chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && changes[SETTINGS.KEY]) refresh(); });
     // your-ai.js may have answered already
-    const heard = () => { connected = self.PRR_AI_STATE === 'ready'; if (self.PRR_AI_STATE && self.PRR_AI_STATE !== 'none') $('ai-group').open = true; values(); };
+    const heard = () => { connected = self.PRR_AI_STATE === 'ready'; values(); };
     document.addEventListener('prr:ai', heard);
     document.addEventListener('prr:allowed', afterAllowed);
     heard();
-    if (location.hash === '#ai') { $('ai-group').open = true; open(document.querySelector('[aria-controls="panel-ai"]'), true); }
+    $('version').textContent = 'Version ' + chrome.runtime.getManifest().version;
+    $('helper-warn').querySelector('a').addEventListener('click', (event) => { event.preventDefault(); show('h-helper'); });
+    const asked = { '#ai': 'h-ai', '#helper': 'h-helper' }[location.hash];
+    if (asked) show(asked);
     $('helper-allow').addEventListener('click', allowHelper);
     $('helper-ai').addEventListener('click', async () => {
       if (await self.PRR_SWITCH.helperAiAgreed()) { await self.PRR_SWITCH.hideHelperAi(); await offerHelperAi(true); return; }
@@ -452,7 +499,7 @@
       catch (e) { say('commands-copied', 'Could not copy. Select the text instead.', 'danger'); }
     });
     ['improve', 'ask', 'draft_reply', 'check_ai', 'walkthrough', 'picture'].forEach((id) => $(id).addEventListener('change', saveFeature));
-    $('editor').addEventListener('change', linkRow);
+    $('editor').addEventListener('change', chooseEditor);
     $('export').addEventListener('click', exportData);
     $('delete-data').addEventListener('click', deleteData);
     $('import').addEventListener('click', () => $('import-file').click());
@@ -487,7 +534,6 @@
       $(key + '-form').addEventListener('submit', savers[key]);
       $(key + '-form').addEventListener('input', () => say(key + '-saved', ''));
     });
-    $('guide').addEventListener('click', () => window.open(GUIDE, '_blank', 'noopener'));
     $('recheck').addEventListener('click', () => { helper(true); conventions(); });
     window.addEventListener('beforeunload', (event) => { if (!wiping && unsaved()) event.preventDefault(); });
     document.documentElement.dataset.ready = 'true';
@@ -495,8 +541,7 @@
     await conventions();
     if (sessionStorage.getItem(DELETED)) {
       sessionStorage.removeItem(DELETED);
-      const head = document.querySelector('[aria-controls="panel-data"]');
-      if (head.getAttribute('aria-expanded') === 'false') head.click();
+      show('h-data');
       say('data-saved', 'All data deleted.');
     }
   }

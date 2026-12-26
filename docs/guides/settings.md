@@ -8,40 +8,36 @@ The switch turns the extension off, and GitHub goes back to normal. Everything e
 
 ![The Preferences page.](../images/preferences.png)
 
-## AI review prompt
+## Editor
 
-What your reviewer is asked to do. See [Write your review prompt](ai-review.md#write-your-review-prompt).
+The editor that **Open in editor** uses: VS Code, Cursor, Zed or a JetBrains editor.
 
-## Conventions
+A listed editor saves as you choose it. For any other editor, write a link pattern with `{path}` and `{line}`, then press **Save**.
 
-How many conventions the last AI review checked. See [Conventions](conventions.md).
+## Repository folders
 
-## How your comments should sound
+Where each repository is on your computer, such as `/home/you/code/widgets`. The extension asks the first time it needs one. **Remove** takes a folder off the list and does not touch your files.
 
-Describe your style, for example "Short and friendly. Say why it matters." **Improve with AI** and reply drafts follow it. AI reviews do not.
+## Your AI
+
+Connect an AI program on this computer. It is optional. Choose **Claude Code** or **Other**, follow the steps shown, then press **Connect**. Once connected, the section shows its name and version, with **Change** and **Disconnect**. Connecting works only after you have turned Better Code Review on.
 
 ## AI features
 
-Turn off the ones you do not want:
+Each has a switch that saves at once. Features you turn off are hidden and never run:
 
 - Improve with AI
 - Ask AI
 - Draft reply with AI
 - Check changes with AI
 - Walkthrough
-- Picture in the walkthrough
+- Diagram in the walkthrough
 
 Improve with AI, Ask AI, Draft reply with AI, Check with AI and the walkthrough need an AI connected under **Your AI**.
 
-## Editor
+## How your comments should sound
 
-The editor that **Open in editor** uses: VS Code, Cursor, Zed or a JetBrains editor.
-
-For any other editor, write a link pattern with `{path}` and `{line}`.
-
-## Repository folders
-
-Where each repository is on your computer, such as `/home/you/code/widgets`. The extension asks the first time it needs one.
+Describe your style, for example "Short and friendly. Say why it matters." **Improve with AI** and reply drafts follow it. AI reviews do not.
 
 ## Your data
 
@@ -51,4 +47,16 @@ Statuses, private notes and unsent drafts are kept in this browser. Removing the
 
 ## Helper
 
-Says if the helper works.
+Says if the helper works. It also says if GitHub is signed out, with the command to run. A problem shows a warning at the top of the page.
+
+## Advanced
+
+This part is folded.
+
+### AI review prompt
+
+What your reviewer is asked to do. See [Write your review prompt](ai-review.md#write-your-review-prompt).
+
+### Conventions
+
+How many conventions the last AI review checked. See [Conventions](conventions.md).

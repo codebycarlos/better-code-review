@@ -44,14 +44,13 @@ async function openRow(ctx, init) {
   if (init) await page.addInitScript(init);
   await page.goto(URL);
   await page.waitForFunction(() => document.documentElement.dataset.ready === 'true');
-  await page.evaluate(() => { document.getElementById('ai-group').open = true; });
-  await page.click('[aria-controls="panel-ai"]');
   return page;
 }
 
 const says = (page, words) => page.waitForFunction((w) => document.getElementById('ai-status').textContent.includes(w), words);
 const value = (page) => page.locator('#value-ai').textContent();
 async function connect(page, name) {
+  if (await page.locator('#ai-change').isVisible()) await page.click('#ai-change');
   if (name === 'Claude') await page.check('#ai-kind-claude');
   else { await page.check('#ai-kind-other'); await page.fill('#ai-name', name); }
   await page.click('#ai-connect');
@@ -74,9 +73,8 @@ test('Your AI: not connected, connected, wrong version, not found and Disconnect
     await says(page, 'Connected to Fake <b>AI</b>, version 2.1.0. It can: improve a comment, answer a question.');
     assert.equal(await value(page), 'Connected to Fake <b>AI</b>');
     assert.equal(await page.locator('#ai-status b').count(), 0, 'what a provider says is text');
-
-    const boxes = await page.locator('#ai-form .opt-actions .prrui-btn').evaluateAll((all) => all.map((b) => b.getBoundingClientRect().toJSON()));
-    assert.ok(boxes[1].left - boxes[0].right >= 6, 'the buttons do not touch');
+    assert.equal((await page.locator('#ai-row').innerText()).split(/[ \n\t]+/).join(' '), 'Fake <b>AI</b> 2.1.0 Connected Change');
+    assert.equal(await page.locator('#ai-connect').isVisible(), false);
     if (fs.existsSync(AXE)) {
       await page.evaluate(fs.readFileSync(AXE, 'utf8'));
       assert.deepEqual(await page.evaluate(async () => (await window.axe.run(document)).violations.map((v) => v.id)), []);
@@ -85,7 +83,6 @@ test('Your AI: not connected, connected, wrong version, not found and Disconnect
 
     await page.reload();
     await page.waitForFunction(() => document.getElementById('value-ai').textContent.startsWith('Connected to'));
-    await page.click('[aria-controls="panel-ai"]');
     assert.equal(await page.locator('#ai-kind-claude').isChecked(), true);
     assert.equal(await page.locator('#ai-commands code').last().textContent(), '/better-code-review:setup ' + H.extensionId());
 
@@ -131,7 +128,6 @@ test('as shipped, without the permission: Preferences asks nothing of this compu
     if (!manifest.optional_permissions) return;    // only once the permission is optional
     assert.equal(await value(page), 'Not connected');
     assert.equal(await page.locator('#value-helper').innerText(), 'Not allowed yet');
-    assert.equal(await page.locator('#panel-helper').isHidden(), true);
   } finally { await ctx.close(); }
 });
 

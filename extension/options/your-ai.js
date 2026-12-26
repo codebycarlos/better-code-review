@@ -54,6 +54,26 @@
     document.dispatchEvent(new CustomEvent('prr:ai'));
   }
 
+  // once connected the fields are out of the way until Change is pressed
+  let connection = null;
+  function form(on) {
+    $('ai-row').hidden = on;
+    if (!on) $('ai-who').textContent = connection.name + ' ' + connection.version;
+    $('ai-form').querySelector('fieldset').hidden = !on;
+    $('ai-connect').hidden = !on;
+    if (on) kind(other()); else $('ai-claude').hidden = $('ai-other').hidden = true;
+  }
+
+  // nothing is connected before the person has agreed to what the extension reads
+  let on = true;
+  function gate(said) {
+    on = said;
+    if (!busy && !said) $('ai-connect').setAttribute('aria-disabled', 'true'); else if (!busy) $('ai-connect').removeAttribute('aria-disabled');
+    const reason = 'To connect, first press Read and turn on at the top of this page.';
+    if (!said) note(reason);
+    else if ($('ai-status').textContent === reason) note('');
+  }
+
   function show(reply) {
     const ai = reply && reply.ai;
     if (!ai) {
@@ -65,6 +85,8 @@
       : { none: 'Not connected', missing: 'Not found', version: 'Wrong version', permission: 'Not allowed' }[ai.state] || 'Not answering';
     status(ai);
     $('ai-disconnect').hidden = ai.state === 'none';
+    connection = ai;
+    form(ai.state !== 'ready');
     if (ai.id && !$('ai-name').value) {
       kind(ai.id !== 'claude');
       if (ai.id !== 'claude') $('ai-name').value = shownName(ai.id);
@@ -88,7 +110,7 @@
 
   async function connect(event) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || !on) return;
     const name = other() ? $('ai-name').value.trim() : 'claude';
     $('ai-name').removeAttribute('aria-invalid');
     if (!/^[A-Za-z0-9_]{1,40}$/.test(name)) { note('A connection name has only letters, digits and _.', true); $('ai-name').setAttribute('aria-invalid', 'true'); $('ai-name').focus(); return; }
@@ -146,5 +168,11 @@
     if (reply && reply.ai) note('Disconnected.');
     (other() ? $('ai-name') : $('ai-connect')).focus();
   });
-  send('ai.hello', { fresh: true }).then(show);
+  $('ai-change').addEventListener('click', () => {
+    form(true);
+    $(other() ? 'ai-kind-other' : 'ai-kind-claude').focus();
+  });
+  const agreedToRead = () => self.PRR_SWITCH.agreed().then(gate);
+  self.PRR_SWITCH.watch(agreedToRead);
+  send('ai.hello', { fresh: true }).then(show).then(agreedToRead);
 })();

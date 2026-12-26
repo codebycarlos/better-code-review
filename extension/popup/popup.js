@@ -5,6 +5,7 @@
   const $ = (id) => document.getElementById(id);
   const button = $('switch'), status = $('status'), panel = $('open-panel'), preferences = $('preferences');
   const OFF = 'Better Code Review is off.';
+  const canOpen = chrome.sidePanel ? !!chrome.tabs : false;
 
   function show(on) {
     button.setAttribute('aria-checked', String(on));
@@ -12,8 +13,11 @@
       // until the person agrees there is nothing to switch
       button.hidden = !agreed;
       $('consent').hidden = agreed;
+      $('switch-state').textContent = agreed ? (on ? 'On' : 'Off') : '';
+      status.textContent = on ? '' : agreed ? OFF : 'Not turned on yet.';
+      panel.hidden = !canOpen || !agreed;
+      preferences.className = agreed ? 'prrui-btn' : 'pop-link';
     });
-    status.textContent = on ? '' : OFF;
   }
   $('consent').addEventListener('click', () => window.open('../consent/consent.html', '_blank', 'noopener'));
   // a button, so Space and Enter press it; the service worker and every GitHub tab hear the change from storage
@@ -58,9 +62,20 @@
     if (agreed) ask(C.op.HELLO, (hello) => {
       if (!hello.ok || (hello.tools && hello.tools.gh === false)) return;
       ask('github_signed_in', (github) => {
-        if (github.signed_in === false) say('GitHub is not signed in on this computer. Run ', code('gh auth login'), ' in a terminal, then reload the GitHub page.');
+        if (github.signed_in === false) say('GitHub is not signed in on this computer. Run ', code('gh auth login'), ' in a terminal, then reload the GitHub page. ', link('Open Preferences', '../options/options.html#helper'));
       });
     });
+  });
+  if (chrome.commands) chrome.commands.getAll((all) => {
+    const set = (all || []).find((one) => one.name === 'open-side-panel');
+    if (set && set.shortcut) { $('shortcut').textContent = set.shortcut; $('shortcut').hidden = false; }
+  });
+  // what the number on the toolbar icon counts
+  if (chrome.action && chrome.action.getBadgeText) chrome.action.getBadgeText({}, (text) => {
+    const n = Number.parseInt(text, 10);
+    if (!n) return;
+    $('unsent').textContent = text + (n === 1 ? ' pull request' : ' pull requests') + ' with unsubmitted comments';
+    $('unsent').hidden = false;
   });
   // the offer to set up an AI goes for good once dismissed: Preferences is still the way in
   const DISMISSED = 'prr.ai.setupDismissed';
@@ -76,9 +91,7 @@
 
   // the tab is read now: Chrome opens a side panel only straight from the click, with no wait in between
   let tabId = null;
-  const canOpen = chrome.sidePanel ? !!chrome.tabs : false;
   if (canOpen) chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => { tabId = tabs && tabs[0] ? tabs[0].id : null; });
-  else panel.hidden = true;
   panel.addEventListener('click', () => {
     const failed = () => say('The side panel did not open. Go to a GitHub tab and try again.');
     if (tabId === null) return failed();

@@ -11,16 +11,14 @@ html { background: var(--prr-bg); }
 .opt-small { font-size: 12px; }
 .opt-list { background: var(--prr-bg); border: 1px solid var(--prr-border); border-radius: var(--prr-radius); }
 .opt-item + .opt-item { border-top: 1px solid var(--prr-border); }
-.opt-item .opt-h2 { margin: 0; font-size: 14px; }
-.opt-head { display: flex; align-items: flex-start; gap: 8px; width: 100%; padding: 12px 16px; font: inherit; text-align: left; color: var(--prr-fg); background: none; border: 0; cursor: pointer; }
-.opt-head:hover { background: var(--prr-bg-subtle); }
-.opt-head:active { background: var(--prr-press); }
+.opt-block { margin: 0 0 24px; }
+.opt-group-title { margin: 0 0 8px; font-size: 16px; font-weight: 600; }
+.opt-top { padding: 12px 16px 4px; }
+.opt-name { margin: 0; font-size: 14px; font-weight: 600; }
 .opt-chev { flex: none; margin-top: 2px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.opt-head[aria-expanded="true"] .opt-chev { transform: rotate(90deg); }
-.opt-title { display: grid; min-width: 0; overflow-wrap: anywhere; }
-.opt-value { font-size: 12px; font-weight: 400; color: var(--prr-fg-muted); }
+.opt-value { margin: 0; overflow-wrap: anywhere; font-size: 12px; font-weight: 400; color: var(--prr-fg-muted); }
 .opt-panel, .opt-panel form, .opt-card { display: flex; flex-direction: column; gap: 12px; }
-.opt-panel { padding: 4px 16px 16px 40px; }
+.opt-panel { padding: 4px 16px 16px; }
 .opt-panel[hidden] { display: none; }
 .opt-actions > [hidden] { display: none; }
 /* a live region stays in the page while empty, so its first message is spoken */
@@ -42,11 +40,10 @@ html { background: var(--prr-bg); }
 .opt-main p a { color: var(--prr-accent); text-decoration: underline; }
 .opt-set { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; border: 0; }
 .opt-set legend { margin-bottom: 8px; padding: 0; }
-.opt-group { border-top: 1px solid var(--prr-border); }
 .opt-group-name { display: flex; align-items: flex-start; gap: 8px; padding: 12px 16px; font-size: 14px; font-weight: 600; list-style: none; cursor: pointer; }
 .opt-group-name::-webkit-details-marker { display: none; }
-.opt-group[open] > summary .opt-chev { transform: rotate(90deg); }
-.opt-group > .opt-item { padding-left: 24px; border-top: 1px solid var(--prr-border); }
+#more[open] > summary .opt-chev { transform: rotate(90deg); }
+#more > .opt-item { border-top: 1px solid var(--prr-border); }
 .opt-panel > .prrui-btn { align-self: flex-start; }
 .opt-panel > .prrui-btn[hidden], .opt-field[hidden] { display: none; }
 .opt-advanced { display: block; margin-top: 16px; }
@@ -68,8 +65,23 @@ html { background: var(--prr-bg); }
 .opt-help[hidden] { display: none; }
 .opt-cmd { display: block; padding: 8px 12px; overflow-x: auto; font: 12px/1.5 var(--prr-mono); color: var(--prr-fg); background: var(--prr-bg-inset); border-radius: var(--prr-radius); user-select: all; }
 .opt-label { display: block; font-weight: 600; }
-.opt-check { display: flex; align-items: center; gap: 8px; }
+.opt-check { display: flex; align-items: center; gap: 8px; min-height: 24px; }
 .opt-check input { margin: 0; }
+/* the popup's switch, on a checkbox: these apply at once */
+.opt-check input.opt-switch {
+  appearance: none; position: relative; flex: none; width: 32px; height: 16px; border-radius: 8px; cursor: pointer;
+  background: var(--prr-switch-off); border: 1px solid var(--prr-switch-off-edge);
+}
+.opt-switch::before { content: ''; position: absolute; top: 1px; left: 1px; width: 12px; height: 12px; border-radius: 50%; background: #fff; transition: transform .12s ease-out; }
+.opt-check input.opt-switch:checked { background: var(--prr-success-solid); border-color: var(--prr-success-solid); }
+.opt-switch:checked::before { transform: translateX(16px); }
+.opt-switch:disabled { opacity: .6; cursor: default; }
+@media (prefers-reduced-motion: reduce) { .opt-switch::before { transition: none; } }
+@media (forced-colors: active) {
+  .opt-switch::before { background: ButtonText; }
+  .opt-check input.opt-switch:checked { background: Highlight; }
+  .opt-switch, .opt-switch::before { forced-color-adjust: none; }
+}
 .opt-check-under { margin-left: 24px; }
 .opt-h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
 .opt-prompt { resize: vertical; }
@@ -95,3 +107,6 @@ html { background: var(--prr-bg); }
 .opt-feedback { display: flex; flex-wrap: wrap; gap: 16px; margin: 24px 0 0; }
 .opt-feedback a { color: var(--prr-accent); }
 .opt-repos:empty { display: none; }
+.opt-step .opt-input { flex: 1; min-width: 0; }
+.opt-step code.opt-cmd { user-select: all; }
+#ai-row[hidden], #ai-form .opt-set[hidden], #ai-connect[hidden] { display: none; }

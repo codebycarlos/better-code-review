@@ -43,12 +43,8 @@ async function openOptions(ctx, sb) {
   return page;
 }
 
-// opens the group or the Advanced block a row is in first
-const toggle = async (page, key) => {
-  const head = '[aria-controls="panel-' + key + '"]';
-  await page.evaluate((selector) => { const group = document.querySelector(selector).closest('details'); if (group) group.open = true; }, head);
-  await page.click(head);
-};
+// opens the folded part a section is in, if it is in one
+const toggle = (page, key) => page.evaluate((id) => { const fold = document.getElementById(id).closest('details'); if (fold) fold.open = true; }, 'panel-' + key);
 const advanced = (page) => page.evaluate(() => { document.getElementById('advanced').open = true; });
 
 async function axe(page) {
@@ -71,11 +67,8 @@ test('the AI review prompt: each message, the preview, save, reset and the saved
   const ctx = await H.launch('light');
   try {
     const page = await openOptions(ctx, sb);
-    const head = page.locator('[aria-controls="panel-prompt"]');
-    assert.equal(await head.getAttribute('aria-expanded'), 'false');
-    await head.press('Enter');
-    assert.equal(await head.getAttribute('aria-expanded'), 'true');
-    assert.equal(await head.evaluate((n) => n === document.activeElement), true, 'focus stays on the row');
+    assert.equal(await page.locator('#more').getAttribute('open'), null, 'only Advanced is folded');
+    await page.locator('#more > summary').press('Enter');
     const box = page.locator('#prompt');
     const error = page.locator('#prompt-error');
     const saved = page.locator('#prompt-saved');
@@ -118,10 +111,8 @@ test('the AI review prompt: each message, the preview, save, reset and the saved
 
     await toggle(second, 'editor');
     await second.selectOption('#editor', 'cursor');
-    await second.click('#editor-save');
     await second.waitForFunction(() => document.getElementById('value-editor').textContent === 'Open in Cursor');
     await second.selectOption('#editor', 'vscode');
-    await second.click('#editor-save');
     await second.waitForFunction(() => document.getElementById('value-editor').textContent === 'Open in VS Code');
     await toggle(second, 'folder');
     await second.fill('#new-repo', 'acme/widgets');
@@ -148,7 +139,7 @@ test('the AI review prompt: each message, the preview, save, reset and the saved
     await toggle(second, 'features');
     assert.deepEqual([await second.isChecked('#improve'), await second.isChecked('#ask')], [true, true], 'on by default');
     await second.uncheck('#improve');
-    await second.waitForFunction(() => document.getElementById('value-features').textContent === 'On: Ask AI, Draft reply with AI, Check with AI, Walkthrough, Picture');
+    await second.waitForFunction(() => document.getElementById('value-features').textContent === 'On: Ask AI, Draft reply with AI, Check with AI, Walkthrough, Diagram');
     await second.uncheck('#walkthrough');
     assert.equal(await second.isDisabled('#picture'), true, 'no picture without the walkthrough');
     await second.check('#walkthrough');
@@ -167,8 +158,8 @@ test('Conventions: each state, newest first, five at most; setup help for a miss
   try {
     let page = await openOptions(ctx, sb);
     assert.match(await page.locator('#value-helper').innerText(), /^(Working|Needs attention), version /);
-    assert.equal(await page.locator('#value-conventions').innerText(), 'No AI review yet');
     await toggle(page, 'conventions');
+    assert.equal(await page.locator('#value-conventions').textContent(), 'No AI review yet');
     assert.equal((await page.locator('#conventions li').innerText()).replace(/\n+/g, ' | '), 'No AI review yet | Run an AI review to see if your reviewer finds any');
     await advanced(page);
     assert.equal(await page.locator('#setup').isVisible(), true);
@@ -190,7 +181,7 @@ test('Conventions: each state, newest first, five at most; setup help for a miss
     await page.close();
     page = await openOptions(ctx, sb);
     assert.equal(await page.locator('#setup').isHidden(), true);
-    assert.equal(await page.locator('#value-conventions').innerText(), 'acme/app: 42 conventions checked, 2 days ago');
+    assert.equal(await page.locator('#value-conventions').textContent(), 'acme/app: 42 conventions checked, 2 days ago');
     await toggle(page, 'conventions');
     const lines = (await page.locator('#conventions li').allInnerTexts()).map((t) => t.replace(/\s*\n\s*/g, ' | '));
     assert.deepEqual(lines, ['acme/app | 42 conventions checked, 2 days ago', 'acme/web | Conventions checked, 3 days ago', 'acme/site | None set up. AI reviews still work',
@@ -211,17 +202,16 @@ test('the rows are in order, one column, evenly spaced, and fit 400px', { skip }
     const ctx = await H.launch(scheme);
     try {
       const page = await openOptions(ctx, sb);
-      await page.evaluate(() => { document.getElementById('ai-group').open = true; });
-      assert.deepEqual(await page.locator('.opt-name').allInnerTexts(), ['Editor', 'Repository folders', 'Your AI', 'AI review prompt', 'Conventions', 'How your comments should sound', 'AI features', 'Your data', 'Helper']);
+      await page.evaluate(() => { document.getElementById('more').open = true; });
+      assert.deepEqual(await page.locator('.opt-name').allInnerTexts(), ['Editor', 'Repository folders', 'Your AI', 'AI features', 'How your comments should sound', 'Your data', 'Helper', 'AI review prompt', 'Conventions']);
       for (const width of [900, 400]) {
         await page.setViewportSize({ width, height: 900 });
         for (const key of ['ai', 'prompt', 'conventions', 'sounds', 'features', 'editor', 'folder', 'data', 'helper']) {
-          const head = page.locator('[aria-controls="panel-' + key + '"]');
-          if (await head.getAttribute('aria-expanded') !== 'true') await head.click();
+          await toggle(page, key);
         }
         const found = await page.evaluate(() => [...document.querySelectorAll('.opt-panel')].map((panel) => {
           const box = panel.getBoundingClientRect();
-          const title = panel.closest('.opt-item').querySelector('.opt-title').getBoundingClientRect();
+          const title = panel.closest('.opt-item').querySelector('.opt-name').getBoundingClientRect();
           const inside = [...panel.querySelectorAll('input, textarea, button, p, ul, label')].map((n) => n.getBoundingClientRect()).filter((r) => r.width > 1);
           const lefts = [...panel.querySelectorAll('input, textarea, p, ul, label')].map((n) => n.getBoundingClientRect()).filter((r) => r.width > 1).map((r) => r.left);
           return { indent: lefts.length ? Math.min(...lefts) - title.left : 0, right: box.right - Math.max(...inside.map((r) => r.right)) };

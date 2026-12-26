@@ -11,6 +11,7 @@
   <main class="pop-main">
     <div class="pop-row">
       <h1 id="switch-label" class="pop-label">Better Code Review</h1>
+      <span id="switch-state" class="pop-state" aria-hidden="true"></span>
       <button type="button" id="switch" class="prrui-switch" role="switch" aria-checked="false" aria-labelledby="switch-label" aria-describedby="status" hidden>
         <span class="prrui-switch-track"><span class="prrui-switch-knob"></span></span>
       </button>
@@ -23,8 +24,9 @@
         <p id="helper"></p>
       </div>
     </div>
+    <p id="unsent" class="pop-status" hidden></p>
     <div id="actions" class="pop-actions">
-      <button type="button" id="open-panel" class="prrui-btn">Open side panel</button>
+      <button type="button" id="open-panel" class="prrui-btn">Open side panel <kbd id="shortcut" hidden></kbd></button>
       <button type="button" id="preferences" class="prrui-btn">Preferences</button>
     </div>
     <div id="your-ai" class="pop-offer" hidden>
