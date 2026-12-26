@@ -38,6 +38,16 @@
   }
 
   const owned = new Map();
+  let early = '';
+
+  // asked before the dialog opens, so the help is there with it. A failed read is not kept: the dialog asks again.
+  async function loadEarly(ctx) {
+    const key = ctx.owner + '/' + ctx.repo + '#' + ctx.pr;
+    if (early === key) return;
+    early = key;
+    if (!(await reviewFor(ctx))) { if (cache.key === key && !cache.reply) cache.key = ''; return; }
+    await ownPull(ctx);
+  }
 
   async function ownPull(ctx) {
     const key = ctx.owner + '/' + ctx.repo + '#' + ctx.pr;
@@ -148,7 +158,7 @@
     const ctx = A.pageContext();
     const dialog = ctx ? S.dialog().elements[0] : null;
     sweep(dialog);
-    if (!dialog) { state('idle'); return; }
+    if (!dialog) { state('idle'); if (ctx) loadEarly(ctx); return; }
     if (!info.has(dialog)) info.set(dialog, { verified: null });
     const mine = info.get(dialog);
     improveLine(dialog);
@@ -170,7 +180,8 @@
       const before = S.helpAfter(dialog, box);
       if (![before !== dialog, dialog.contains(before)].every(Boolean)) { state('no-box'); return; }
       wrap = build(dialog, box, summary, own);
-      before.insertAdjacentElement('beforebegin', wrap);
+      // never above a box being typed in: it would move under the reviewer
+      before.insertAdjacentElement(box.getRootNode().activeElement === box ? 'afterend' : 'beforebegin', wrap);
     }
     const detail = { summary: !!summary };
     const came = outcome.get(wrap);

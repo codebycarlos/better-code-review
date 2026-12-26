@@ -20,8 +20,16 @@
       tabs.forEach((button, i) => { button.setAttribute('aria-selected', String(i === at)); button.tabIndex = i === at ? 0 : -1; });
       field.hidden = at === 1;
       preview.hidden = at === 0;
-      preview.textContent = field.value.trim() || 'Nothing to preview';
+      draw();
     }
+    function draw() {
+      if (field.value.trim()) preview.replaceChildren(UI.markdown(field.value));
+      else preview.textContent = 'Nothing to preview';
+    }
+    // code that changes the text (a new AI suggestion) redraws an open preview
+    const own = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
+    Object.defineProperty(field, 'value', { configurable: true, get: () => own.get.call(field),
+      set: (text) => { own.set.call(field, text); if (!preview.hidden) draw(); } });
     tabs.forEach((button, i) => {
       button.addEventListener('click', () => choose(i));
       button.addEventListener('keydown', (event) => {
