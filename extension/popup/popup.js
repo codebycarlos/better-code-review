@@ -4,7 +4,7 @@
   const S = self.PRR_SWITCH;
   const $ = (id) => document.getElementById(id);
   const button = $('switch'), status = $('status'), panel = $('open-panel'), preferences = $('preferences');
-  const OFF = 'Off: GitHub looks as it does without the extension';
+  const OFF = 'Better Code Review is off.';
 
   function show(on) {
     button.setAttribute('aria-checked', String(on));
@@ -23,7 +23,7 @@
     S.write(next).catch(() => S.read().then(show));
   });
   S.watch((on) => { show(on); if (!on) $('your-ai').hidden = true; });
-  S.ready.then(show);
+  S.ready.then(show).then(() => { document.documentElement.dataset.ready = 'true'; });
 
   // Asked once the popup is drawn. Only what a person has to put right is said. The side panel and Preferences need neither
   // the helper nor gh, so their buttons stay.
@@ -37,7 +37,7 @@
   const link = (text, href) => Object.assign(document.createElement('a'), { textContent: text, href, target: '_blank', rel: 'noopener' });
   function say(...parts) {
     $('helper').replaceChildren(...parts);
-    $('problem').hidden = false;
+    $('flash').hidden = false;
   }
   // the switch works with no helper
   function ask(op, then) {
@@ -58,7 +58,7 @@
     if (agreed) ask(C.op.HELLO, (hello) => {
       if (!hello.ok || (hello.tools && hello.tools.gh === false)) return;
       ask('github_signed_in', (github) => {
-        if (github.signed_in === false) say('GitHub is not signed in on this computer. Run ', code('gh auth login'), '.');
+        if (github.signed_in === false) say('GitHub is not signed in on this computer. Run ', code('gh auth login'), ' in a terminal, then reload the GitHub page.');
       });
     });
   });
@@ -80,8 +80,9 @@
   if (canOpen) chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => { tabId = tabs && tabs[0] ? tabs[0].id : null; });
   else panel.hidden = true;
   panel.addEventListener('click', () => {
-    if (tabId === null) return;
-    chrome.sidePanel.open({ tabId }).then(() => window.close(), () => {});
+    const failed = () => say('The side panel did not open. Go to a GitHub tab and try again.');
+    if (tabId === null) return failed();
+    chrome.sidePanel.open({ tabId }).then(() => window.close(), failed);
   });
 
   // the preferences page is the manifest's options page (options/options.html), opened in its own tab

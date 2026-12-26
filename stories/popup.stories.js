@@ -1,5 +1,5 @@
 // The toolbar popup, its own files in a frame. The theme follows the toolbar.
-import { extensionPage } from './extension-page.js';
+import { extensionPage, inPage } from './extension-page.js';
 
 export default { title: 'Popup' };
 
@@ -17,3 +17,4 @@ export const AiConnected = popup({ ai: { said: { state: 'ready' } } });
 export const AiNotSetUp = { ...popup({ ai: { said: { state: 'none' } } }), parameters: { sections: ['your-ai'] } };
 export const AiSetupDismissed = popup({ ai: { said: { state: 'none' } }, stored: { 'prr.ai.setupDismissed': true } });
 export const SignedOut = popup({ helper: 'signed-out' });
+export const PanelDidNotOpen = { ...popup({ panelFails: true }), play: inPage(async (page) => page.getElementById('open-panel').click()) };

@@ -10,6 +10,8 @@
     S.read().then((on) => { document.title = $('title').textContent = 'Better Code Review is ' + (on ? 'on' : 'off'); });
   };
   $('agree').addEventListener('click', () => Promise.resolve(S.agree()).then(() => S.write(true)).then(done));
+  if (/Mac/.test(navigator.platform)) $('shortcut').textContent = 'Option+Shift+R';
+  $('open-preferences').addEventListener('click', () => chrome.runtime.openOptionsPage());
   $('not-now').addEventListener('click', () => window.close());
   S.agreed().then((agreed) => { if (agreed) done(); });
 })();

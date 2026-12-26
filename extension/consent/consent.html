@@ -10,17 +10,21 @@
 <body>
   <main class="con-main">
     <h1 id="title">Before you start</h1>
-    <p>Better Code Review reads the pull requests you open on github.com: comments, usernames, code and your own username. It uses them to show your progress and tools on the page.</p>
+    <p>Better Code Review adds progress, notes and review tools to GitHub pull requests.</p>
+    <p>It reads the pull requests you open on github.com: comments, usernames, code and your own username. It uses them to show your progress and tools on the page.</p>
     <p>Your statuses, notes, drafts and settings are saved in this browser. We do not receive them.</p>
-    <p>AI help is off until you connect a program.</p>
-    <div id="done" role="status" hidden>
+    <p>AI help is off until you connect an AI program on this computer, such as Claude Code or Codex.</p>
+    <div role="status">
+    <div id="done" hidden>
       <p>Next:</p>
       <ol>
         <li>Open a pull request on GitHub. Reload it if it was already open.</li>
-        <li>Press Alt+Shift+R for your unfinished work and inbox.</li>
-        <li>Press the toolbar icon to switch it off or open Preferences.</li>
+        <li>Press <span id="shortcut">Alt+Shift+R</span> to open the side panel, with your unfinished work and inbox.</li>
+        <li>To switch it off, open Extensions (the puzzle icon) in Chrome’s toolbar and choose Better Code Review.</li>
       </ol>
       <p><a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/getting-started.md" target="_blank" rel="noopener">Read the getting started guide</a></p>
+      <button type="button" id="open-preferences" class="prrui-btn" data-kind="primary">Open Preferences</button>
+    </div>
     </div>
     <div id="choice" class="con-actions">
       <a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/privacy.md" target="_blank" rel="noopener">Privacy policy</a>
