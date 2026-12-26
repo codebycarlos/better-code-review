@@ -87,7 +87,7 @@ it('a failure keeps the question', {}, async (page) => {
   await open(page);
   await ask(page, 'Is this right?');
   await finish(page, 'job1', null, { ok: false, state: 'timeout' });
-  await panel(page).getByText('The AI took too long. Your comment has not changed.').waitFor();
+  await panel(page).getByText('The AI took too long. Ask again.').waitFor();
   assert.strictEqual(await field(page).inputValue(), 'Is this right?');
 });
 

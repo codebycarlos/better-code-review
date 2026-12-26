@@ -34,7 +34,7 @@ for (const [name, fixture, suffix] of [['classic', 'classic-files-pending.html',
     await suggestion(page).waitFor();
     assert.strictEqual(await suggestion(page).inputValue(), SUGGESTION);
     assert.match(await panel(page).textContent(), /AI suggestion.*Your comment has not changed yet/);
-    assert.deepStrictEqual(await boxed(page), [BODY]);
+    assert.deepStrictEqual(await boxed(page), suffix === '/files' ? [] : [BODY]);   // no edit box is opened to read the text
     await press(page, PUT);
     await panel(page).getByText(DONE).waitFor();
     assert.deepStrictEqual(await boxed(page), [SUGGESTION]);
@@ -44,6 +44,26 @@ for (const [name, fixture, suffix] of [['classic', 'classic-files-pending.html',
 }
 
 const type = (page, text) => page.evaluate((words) => { document.querySelector('form.js-comment-update textarea').value = words; }, text);
+
+it('Ready is set only once GitHub holds the text, and Cancel offers the suggestion again', {}, async (page, rows) => {
+  const node = rows[0].node_id;
+  const status = () => page.evaluate((n) => (window.fake.data[n] || {}).status, node);
+  // GitHub's Cancel puts the saved text back and hides the form
+  const shut = () => page.evaluate((body) => { const form = document.querySelector('form.js-comment-update'); form.querySelector('textarea').value = body; form.style.display = 'none'; }, BODY);
+  await suggested(page);
+  await press(page, PUT);
+  await panel(page).getByText(DONE).waitFor();
+  assert.notStrictEqual(await status(), 'ready');
+  await shut();
+  await suggestion(page).waitFor({ timeout: 10000 });
+  assert.notStrictEqual(await status(), 'ready');
+  await press(page, PUT);
+  await panel(page).getByText(DONE).waitFor();
+  await page.evaluate((text) => { window.fake.rows[0].body = text; }, SUGGESTION);
+  await shut();
+  await page.waitForFunction((n) => window.fake.data[n].status === 'ready', node);
+  await page.getByText(DONE).waitFor({ state: 'detached' });
+});
 
 it('the hidden mark is never sent or shown and is put back in the box', {}, async (page) => {
   await page.evaluate((body) => { window.__fixtureRaw = body; }, BODY + '\n\n<!-- pr-review:1 k1 f1 -->');
@@ -75,7 +95,7 @@ it('a second Improve while one runs starts no second job', {}, async (page) => {
 
 it('a comment edited since the suggestion is left as it is', {}, async (page) => {
   await suggested(page);
-  await type(page, 'I rewrote it myself.');
+  await page.evaluate(() => { window.__fixtureRaw = 'I rewrote it myself.'; });
   await press(page, PUT);
   await panel(page).getByText('Your comment changed since this suggestion, so nothing was changed.').waitFor();
   assert.deepStrictEqual(await boxed(page), ['I rewrote it myself.']);
@@ -90,7 +110,7 @@ it('a review submitted during a run: nothing is written', {}, async (page) => {
   await suggestion(page).waitFor();
   await press(page, PUT);
   await page.waitForTimeout(500);
-  assert.deepStrictEqual(await boxed(page), [BODY]);
+  assert.deepStrictEqual(await boxed(page), []);
 });
 
 for (const [name, result, words] of [
@@ -103,12 +123,12 @@ for (const [name, result, words] of [
     await page.evaluate((r) => Object.assign(window.fake.jobs.job1.reply, { state: 'done', result: r }), result);
     await panel(page).getByText(words).waitFor();
     assert.strictEqual(await panel(page).getByLabel('Tell the AI what to change').inputValue(), 'shorter');
-    assert.deepStrictEqual(await boxed(page), [BODY]);
+    assert.deepStrictEqual(await boxed(page), []);
     assert.strictEqual(await panel(page).getByRole('button', { name: 'Try again', exact: true, includeHidden: true }).count(), 1);
   });
 }
 
-it('Cancel stops the job and Close forgets the suggestion', {}, async (page, rows) => {
+it('Cancel stops the job and Close hides the suggestion and keeps it', {}, async (page, rows) => {
   await run(page);
   await press(page, 'Cancel');
   await page.waitForFunction(() => window.fake.jobs.job1.reply.state === 'done');
@@ -116,9 +136,12 @@ it('Cancel stops the job and Close forgets the suggestion', {}, async (page, row
   await started(page, 2);
   await finish(page, 'job2', { comment: SUGGESTION });
   await suggestion(page).waitFor();
+  await suggestion(page).fill('My own words.');
   await press(page, 'Close');
-  await page.waitForFunction((node) => !window.fake.data[node].suggestion, rows[0].node_id);
   assert.strictEqual(await page.locator('.prr-ai').count(), 0);
+  assert.ok(await page.evaluate((node) => window.fake.data[node].suggestion, rows[0].node_id));
+  await menu(page, 'improve');
+  assert.strictEqual(await suggestion(page).inputValue(), 'My own words.');
 });
 
 it('a reset while the comments are being read still draws them', {}, async (page) => {
@@ -182,7 +205,7 @@ it('Improve all marked comments is one AI call, each suggestion under its own co
   await page.locator('.prr-ai textarea').nth(2).waitFor();
   assert.strictEqual(await page.locator('[data-prr-block] .prr-ai').count(), 3);
   assert.strictEqual(await calls(page, 'ai.improve'), 1);
-  assert.deepStrictEqual(await boxed(page), [BODY, BODY, BODY]);
+  assert.deepStrictEqual(await boxed(page), []);
 });
 
 it('cancelling one of several leaves the job running for the rest', {}, async (page) => {

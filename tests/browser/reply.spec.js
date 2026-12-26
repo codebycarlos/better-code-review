@@ -12,11 +12,12 @@ const it = (name, setup, run) => test(name, { skip: S.skip, timeout: 60000 }, as
 
 const panel = (page) => page.locator('.prr-reply').first();
 const draftButton = (page) => page.getByRole('button', { name: 'Draft reply with AI' }).first();
+const startDraft = async (page) => { await draftButton(page).click(); await panel(page).getByRole('button', { name: 'Draft with AI' }).click(); };
 const send = (page) => panel(page).getByRole('button', { name: 'Reply', exact: true });
 const box = (page) => panel(page).getByPlaceholder('Write your reply');
 const sends = (page) => page.evaluate(() => window.fake.sends);
 const draft = async (page, value) => {
-  await draftButton(page).click();
+  await startDraft(page);
   await started(page);
   await finish(page, 'job1', value || { view: 'agrees', state: 'changed', reply: 'The guard is in.', proof: [{ sha: A.SHA.slice(0, 7), path: 'src/a.ts' }], note: '' });
   await panel(page).locator('.prr-answer').waitFor();
@@ -98,7 +99,7 @@ it('nothing found: an empty box, Reply off, and the reason', {}, async (page) =>
 
 it('Cancel stops the job, and a draft a session saved is under its comment, also after a reload', {}, async (page) => {
   await A.arrange(page, 'waiting');
-  await draftButton(page).click();
+  await startDraft(page);
   await started(page);
   await panel(page).getByRole('button', { name: 'Cancel' }).click();
   await page.waitForFunction(() => window.fake.calls.includes('ai_cancel'));
@@ -106,7 +107,7 @@ it('Cancel stops the job, and a draft a session saved is under its comment, also
   await reload(page);
   await box(page).waitFor();
   assert.strictEqual(await box(page).inputValue(), 'Saved by the session.');
-  await panel(page).getByRole('button', { name: 'Dismiss' }).click();
+  await panel(page).getByRole('button', { name: 'Delete draft' }).click();
   await page.waitForFunction(() => Object.keys(window.fake.drafts).length === 0);
 });
 
@@ -154,7 +155,7 @@ it('switching off cancels a draft job that is still waiting its turn', {}, async
       return out;
     };
   });
-  await draftButton(page).click();
+  await startDraft(page);
   await started(page);
   await page.waitForTimeout(200);
   await page.evaluate(() => { self.PRR.flag.on = false; self.PRR.block.reset(); });
@@ -316,4 +317,17 @@ it('Improve on a reply sends the thread and the code with your words', {}, async
   const [fields] = await sent(page);
   assert.strictEqual(fields.body, 'no, caller checks');
   assert.strictEqual(fields.facts && fields.facts.code, '12 return price;');
+});
+
+it('X keeps the draft, and Delete draft can be undone', {}, async (page) => {
+  await A.arrange(page, 'waiting');
+  await draftButton(page).click();
+  assert.strictEqual(await calls(page, 'ai_start'), 0);
+  await box(page).fill('My notes.');
+  await panel(page).getByRole('button', { name: 'Dismiss' }).click();
+  await draftButton(page).click();
+  assert.strictEqual(await box(page).inputValue(), 'My notes.');
+  await panel(page).getByRole('button', { name: 'Delete draft' }).click();
+  await panel(page).getByRole('button', { name: 'Undo' }).click();
+  assert.strictEqual(await box(page).inputValue(), 'My notes.');
 });

@@ -17,9 +17,12 @@ For one comment, use the **Copy prompt** beside it.
 
 This needs an [`answer` command](connect-your-own-reviewer.md#6-turn-on-the-other-ai-buttons).
 
-1. Press **Draft reply with AI** under the comment. You can write notes for the AI in the box first.
-2. Edit the draft. **Improve with AI** rewrites what is in the box, and **Undo** puts it back.
-3. Press **Reply** to send it.
+1. Press **Draft reply with AI** under the comment. A box opens: write any notes for the AI in it.
+2. Press **Draft with AI**.
+3. Edit the draft. **Improve with AI** rewrites what is in the box, and **Undo** puts it back.
+4. Press **Reply** to send it.
+
+The X hides the box and keeps your draft. **Delete draft** removes it, with **Undo** to bring it back.
 
 ![A draft reply under a comment, with its Reply button.](../images/reply-draft.png)
 

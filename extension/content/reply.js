@@ -33,7 +33,7 @@
     return held.get(node);
   }
   // kept on screen with the setting on, even with no AI command: a session's saved draft still waits
-  const shows = (at) => ({ draft: !!at.draft && on.draft, check: R.flags().check });
+  const shows = (at) => ({ draft: !!at.draft && !at.draft.hidden && on.draft, check: R.flags().check });
 
   function savedAnswer(node) {
     const ai = data() && (data().data[node] || {}).ai;
@@ -59,7 +59,7 @@
     const flags = R.flags(), at = held.get(row.node_id);
     const mine = submitted().some((r) => r.node_id === row.node_id);
     return {
-      draft: flags.draft && !(at && at.draft) && waiting().some((r) => r.node_id === row.node_id),
+      draft: flags.draft && !(at && at.draft && !at.draft.hidden) && waiting().some((r) => r.node_id === row.node_id),
       posted: mine, check: mine && flags.check && isNewer(row) && !(at && at.check && at.check.running)
     };
   };
@@ -68,7 +68,7 @@
   // the part that goes under the comment, the same element from one drawing of the block to the next
   R.box = function (node) {
     const at = held.get(node);
-    const saved = R.flags().check && !!savedAnswer(node);
+    const saved = R.flags().check && !!savedAnswer(node) && !dismissed(node);
     if (!at && !saved) return null;
     const have = entry(node);
     const show = shows(have);
@@ -86,8 +86,9 @@
   function fill(node) {
     const at = held.get(node);
     const show = shows(at);
-    const answer = show.check ? (at.check && (at.check.running || at.check.unchanged) ? null : savedAnswer(node)) : null;
-    const check = show.check && (at.check || answer) ? Object.assign({ running: false, problem: null }, at.check, { answer }) : null;
+    const answer = show.check && !dismissed(node) ? (at.check && (at.check.running || at.check.unchanged) ? null : savedAnswer(node)) : null;
+    const folded = !!data() && (data().data[node] || {}).status === 'addressed';
+    const check = show.check && (at.check || answer) ? Object.assign({ running: false, problem: null }, at.check, { answer, folded }) : null;
     const want = JSON.stringify([show.draft && Object.assign({}, at.draft, { text: at.draft.drawn }), check, R.flags().draft]);
     if (at.want === want) return;
     at.want = want;
@@ -95,7 +96,7 @@
     const active = where.activeElement;
     const focused = active && at.body.contains(active) ? [active.closest('[data-kind]').dataset.kind, active.dataset.at] : null;
     const parts = [];
-    if (check) parts.push(el('div', { 'data-kind': 'check' }, UI.replyPanel.check(check, { cancel: () => cancelCheck(node) })));
+    if (check) parts.push(el('div', { 'data-kind': 'check' }, UI.replyPanel.check(check, { cancel: () => cancelCheck(node), dismiss: () => dismissCheck(node) })));
     if (show.draft) parts.push(el('div', { 'data-kind': 'draft' }, UI.replyPanel.draft(Object.assign({ canDraft: R.flags().draft }, at.draft), draftHandlers(node))));
     const fresh = parts.find((part) => part.dataset.kind === 'draft');
     if (fresh) UI.aiPanel.keep(at.body, fresh, at.draft, (was, now) => was.prrBuilt !== now.value);
@@ -129,7 +130,7 @@
   // ---- the draft ------------------------------------------------------------------------------------------------------------------
 
   // `drawn` is the text the box was last built with: typing changes `text` alone, so nothing is rebuilt under the cursor
-  const blank = () => ({ text: '', drawn: '', ai: null, running: false, improving: false, undo: null, ran: false, job: null, problem: null, edited: false, sending: false, sent: null, request: null, last: null, wrote: null, token: 0, timer: 0 });
+  const blank = () => ({ text: '', drawn: '', ai: null, running: false, improving: false, undo: null, ran: false, job: null, problem: null, edited: false, sending: false, sent: null, request: null, last: null, wrote: null, token: 0, timer: 0, hidden: false, deleted: null });
   const setText = (state, text) => { state.text = text; state.drawn = text; };
   const lastOf = (row) => { const last = lastPosted(row); return { id: last.id, body: typeof last.body === 'string' ? last.body : null }; };
   const current = (node, state, token) => held.has(node) && held.get(node).draft === state && state.token === token;
@@ -159,7 +160,9 @@
         clearTimeout(state.timer);
         state.timer = setTimeout(() => keep(node, state), SAVE_AFTER_MS);
       },
-      again: () => R.draft(node),
+      again: () => generate(node),
+      remove: () => remove(node),
+      restore: () => restore(node),
       improve: () => improve(node),
       undo: () => undo(node),
       cancel: () => cancelDraft(node),
@@ -178,22 +181,48 @@
     state.running = false;
     state.improving = false;
     dropJob(state.job);
-    if (!state.text && !state.ai) held.get(node).draft = null;
     draw(node);
-    if (held.get(node).draft) focusOn(node, 'text');
-    else back(node, 'draft');
+    focusOn(node, 'text');
   }
+  // X hides the box and keeps the words; only Delete draft removes them
   function dismiss(node) {
     const state = held.get(node).draft;
     state.token++;
-    clearTimeout(state.timer);
-    const sent = !!state.sent;
-    held.get(node).draft = null;
-    if (state.running) dropJob(state.job);
-    if (!sent) PRR.block.ask(op().REPLY_DRAFT_SAVE, place({ node_id: node, text: '' }));
+    if (state.running) { state.running = false; state.improving = false; dropJob(state.job); }
+    if (state.sent || state.deleted || (!state.text && !state.ai)) {
+      clearTimeout(state.timer);
+      held.get(node).draft = null;
+    } else {
+      state.hidden = true;
+      if (state.timer) keep(node, state);
+    }
     draw(node);
     back(node, 'draft');
   }
+  function remove(node) {
+    const state = held.get(node).draft;
+    state.deleted = { text: state.text, ai: state.ai, wrote: state.wrote };
+    Object.assign(state, { ai: null, wrote: null, undo: null, problem: null, edited: true });
+    setText(state, '');
+    keep(node, state);
+    say(node, 'Draft deleted');
+    draw(node);
+    focusOn(node, 'restore');
+  }
+  function restore(node) {
+    const state = held.get(node).draft;
+    const { text, ai, wrote } = state.deleted;
+    Object.assign(state, { ai, wrote, deleted: null });
+    setText(state, text);
+    keep(node, state);
+    draw(node);
+    focusOn(node, 'text');
+  }
+  // whether the keyboard is in this comment's box, so that an answer arriving does not take it from elsewhere
+  const inside = (node) => {
+    const at = held.get(node);
+    return !!(at && at.node && at.node.contains(at.node.getRootNode().activeElement));
+  };
 
   // rewrites what is in the box; Undo puts your words back
   async function improve(node) {
@@ -225,12 +254,13 @@
     Object.assign(state, { running: false, improving: false });
     const result = reply.job_state === 'done' ? self.PRR_ANSWERS.improve(reply.answer, before) : null;
     if (!result || !result.ok) { fail(node, state, result ? { tone: 'error', text: 'The AI\u2019s answer could not be used. Your text is unchanged.' } : failure(reply)); return; }
+    const mine = inside(node);
     state.undo = before;
     setText(state, result.comment);
     keep(node, state);
     say(node, 'AI suggestion ready');
     draw(node);
-    focusOn(node, 'text');
+    if (mine) focusOn(node, 'text');
   }
   function undo(node) {
     const state = held.get(node).draft;
@@ -263,13 +293,14 @@
     if (last.body !== null) fields.last_body = last.body;
     const reply = await PRR.block.ask(op().REPLY_SEND, fields);
     state.sending = false;
+    const mine = inside(node);
     if (reply.ok && reply.sent) {
       clearTimeout(state.timer);
       state.sent = { message: reply.message, url: /^https:\/\/github\.com\//.test(reply.url) ? reply.url : '' };
       setText(state, '');
       say(node, reply.message || 'Reply sent.');
       draw(node);
-      focusOn(node, 'close');
+      if (mine) focusOn(node, 'close');
       await PRR.block.refresh();
       return;
     }
@@ -288,23 +319,23 @@
     }
     say(node, state.problem.text);
     draw(node);
-    focusOn(node, 'send');
+    if (mine) focusOn(node, 'send');
   }
 
   function failure(reply) {
     if (reply.job_state !== 'failed') return { tone: 'error', text: reply.message || UI.errors.words(reply) };
     const detail = String(reply.detail || '');
-    if (reply.code === 'timeout') return { tone: 'error', text: 'The AI took too long.' };
-    if (reply.code === 'empty' || reply.code === 'too-long') return { tone: 'error', text: 'The AI\u2019s answer could not be used.' };
+    if (reply.code === 'timeout') return { tone: 'error', text: 'The AI took too long. Try again.' };
+    if (reply.code === 'empty' || reply.code === 'too-long') return { tone: 'error', text: 'The AI\u2019s answer could not be used. Try again.' };
     if (/log(ged)? ?in|sign(ed)? ?in|authenticat|credential|api key/i.test(detail)) return { tone: 'error', text: 'The AI is not signed in. Open a terminal and sign in to your AI command.' };
-    if (/limit|quota|credit/i.test(detail)) return { tone: 'warning', text: 'Your AI plan has run out for now.' };
-    return { tone: 'error', text: 'The AI did not finish.' };
+    if (/limit|quota|credit/i.test(detail)) return { tone: 'warning', text: 'Your AI plan has run out for now. Try again later.' };
+    return { tone: 'error', text: 'The AI did not finish. Try again.' };
   }
 
   function begin(node) {
     const at = entry(node);
     const state = at.draft && !at.draft.sent ? at.draft : (at.draft = blank());
-    Object.assign(state, { running: true, improving: false, ran: true, job: null, problem: null, token: state.token + 1 });
+    Object.assign(state, { running: true, improving: false, ran: true, job: null, problem: null, hidden: false, deleted: null, token: state.token + 1 });
     draw(node);
     return state;
   }
@@ -370,7 +401,17 @@
     });
   }
 
-  R.draft = async function (node) {
+  // opens the box, so that notes can be written first
+  R.draft = function (node) {
+    const at = entry(node), row = rowOf(node);
+    const state = at.draft && !at.draft.sent ? at.draft : (at.draft = blank());
+    Object.assign(state, { hidden: false, deleted: null });
+    if (row && !state.last) state.last = lastOf(row);
+    draw(node);
+    focusOn(node, 'text');
+  };
+
+  async function generate(node) {
     const at = held.get(node);
     if (at && at.draft && at.draft.running) return;
     const state = begin(node), token = state.token;
@@ -380,7 +421,7 @@
     const row = waiting().find((r) => r.node_id === node);
     if (!row) { fail(node, state, { tone: 'warning', text: helper() ? 'This comment no longer waits for your reply.' : 'GitHub could not be reached.' }); return; }
     await run([{ row, state, token }], true);
-  };
+  }
 
   const undrafted = () => waiting().filter((r) => { const at = held.get(r.node_id); return !(at && at.draft && (at.draft.running || at.draft.text || at.draft.sent)); });
   R.draftAll = async function () {
@@ -391,6 +432,26 @@
   };
 
   // ---- is it addressed ------------------------------------------------------------------------------------------------------------
+
+  // the check results you closed, by the commit each was about
+  const HIDDEN_KEY = 'prr.checksClosed';
+  let closedChecks = {};
+  const closedName = (node) => ctx.owner + '/' + ctx.repo + '#' + ctx.pr + ':' + node;
+  const dismissed = (node) => { const a = savedAnswer(node); return !!a && !!ctx && closedChecks[closedName(node)] === a.sha; };
+  function remember(node, sha) {
+    if (sha) closedChecks[closedName(node)] = sha;
+    else if (closedChecks[closedName(node)]) delete closedChecks[closedName(node)];
+    else return;
+    closedChecks = Object.fromEntries(Object.entries(closedChecks).slice(-500));
+    chrome.storage.local.set({ [HIDDEN_KEY]: closedChecks });
+  }
+  function dismissCheck(node) {
+    const a = savedAnswer(node);
+    if (a) remember(node, a.sha);
+    held.get(node).check = null;
+    draw(node);
+    back(node, 'check');
+  }
 
   function cancelCheck(node) {
     const state = held.get(node).check;
@@ -407,11 +468,12 @@
   R.check = async function (node, bulk) {
     const at = entry(node);
     if (at.check && at.check.running) return;
+    remember(node, null);
     const state = (at.check = { running: true, job: null, jobState: null, problem: null, unchanged: false, token: 0 });
     const stale = () => !held.has(node) || held.get(node).check !== state || state.token !== 0;
     let ended;
     const inCheck = () => { const box = at.body.querySelector('[data-kind="check"]'); return !!box && box.contains(at.node.getRootNode().activeElement); };
-    const stop = (more) => { const held = !!at.node && inCheck(); Object.assign(state, { running: false }, more); ended = more.problem ? 'failed' : 'answered'; say(node, more.problem ? more.problem.text : 'AI review ready'); draw(node); if (held && !inCheck()) back(node, 'check'); };
+    const stop = (more) => { const held = !!at.node && inCheck(); Object.assign(state, { running: false }, more); ended = more.problem ? 'failed' : 'answered'; say(node, more.problem ? more.problem.text : 'AI check ready'); draw(node); if (held && !inCheck()) back(node, 'check'); };
     draw(node);
     if (!bulk) focusOn(node, 'cancel');
     const row = rowOf(node);
@@ -494,7 +556,7 @@
   function draftWords() {
     const now = data();
     if (!now || !now.viewer || now.viewer !== now.author) return '';
-    const drafts = waiting().map((r) => held.get(r.node_id)).filter((at) => at && at.draft && on.draft).map((at) => at.draft);
+    const drafts = waiting().map((r) => held.get(r.node_id)).filter((at) => at && at.draft && !at.draft.hidden && on.draft).map((at) => at.draft);
     const running = drafts.filter((d) => d.running && d.bulk).length;
     if (running) return 'Drafting ' + UI.kit.plural(running, 'reply', 'replies');
     const ready = drafts.filter((d) => !d.running && !d.sent && d.text.trim()).length;
@@ -623,6 +685,7 @@
 
   R.refresh = async function (next) {
     ctx = next;
+    try { closedChecks = (await chrome.storage.local.get(HIDDEN_KEY))[HIDDEN_KEY] || {}; } catch (e) { /* shown again */ }
     let saved = null;
     try { saved = await self.PRR_SETTINGS.read(); } catch (e) { saved = null; }
     if (!saved || ctx !== next) return;

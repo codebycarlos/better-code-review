@@ -13,7 +13,9 @@
   }
   const working = (words, on) => el('div', { class: 'prr-working' }, el('span', { class: 'prr-spinner', 'aria-hidden': 'true' }), el('span', {}, words), button('Cancel', 'cancel', () => on.cancel()));
   function problem(held) {
-    return UI.notice.build({ tone: held.tone, text: held.text }).root;
+    const root = UI.notice.build({ tone: held.tone, text: held.text }).root;
+    if (UI.errors) UI.errors.link(root, held.text);
+    return root;
   }
   const link = (href, text) => el('a', { href, target: '_blank', rel: 'noopener noreferrer' }, text);
 
@@ -47,6 +49,10 @@
       return box;
     }
     box.append(el('div', { class: 'prr-note-head' }, el('strong', { id: titleId }, 'Draft reply'), el('span', { class: 'prr-muted prr-head-words', id: noteId }, 'Not sent until you press Reply'), el('span', { class: 'prr-head-end' }, close)));
+    if (state.deleted) {
+      box.append(el('div', { class: 'prr-working' }, el('span', {}, 'Draft deleted.'), button('Undo', 'restore', () => on.restore())));
+      return box;
+    }
     if (state.running) {
       box.append(working(state.improving ? 'AI is improving your reply' : 'AI is drafting a reply', on));
       if (!state.text) return box;
@@ -70,29 +76,35 @@
     const idle = state.canDraft && !state.running;
     const busy = { disabled: !!state.sending };
     const changed = !!state.problem && !!state.problem.changed;
-    const redraft = idle && (!state.ran || !!state.problem || !state.text);
+    const remove = !state.running && (state.text || state.ai) ? button('Delete draft', 'remove', () => on.remove(), null, busy) : null;
     const improve = idle ? button('Improve with AI', 'improve', () => on.improve(), null, { disabled: !!state.sending || !area.field.value.trim() }) : null;
     if (improve) box.addEventListener('input', (event) => { improve.disabled = !!state.sending || !event.target.value.trim(); });
-    box.append(el('div', { class: 'prr-actions' }, state.undo != null && !state.running ? button('Undo', 'undo', () => on.undo(), null, busy) : null, improve,
-      redraft ? button(state.ran && !changed ? 'Try again' : 'Draft again with AI', 'again', () => on.again(), null, busy) : null, send));
+    box.append(el('div', { class: 'prr-actions' }, remove, state.undo != null && !state.running ? button('Undo', 'undo', () => on.undo(), null, busy) : null, improve,
+      idle ? button(state.problem && !changed ? 'Try again' : state.ran ? 'Draft again with AI' : 'Draft with AI', 'again', () => on.again(), null, busy) : null, send));
     return box;
   }
 
-  // {running, problem, answer: {answer, why, sha, old} | null, unchanged}
+  // {running, problem, answer: {answer, why, sha, old} | null, unchanged, folded}
   const ANSWERS = { addressed: ['looks addressed', true], partly: ['partly addressed', true], not_addressed: ['not addressed yet', false] };
   function check(state, on) {
-    const box = el('div', { class: 'prr-note prr-check', role: 'group', 'aria-label': 'AI review of this comment' });
+    const box = el('div', { class: 'prr-note prr-check', role: 'group', 'aria-label': 'AI check of this comment' });
     const a = state.answer;
+    const close = !state.running && (a || state.unchanged)
+      ? el('button', { type: 'button', class: 'prr-button prr-button-icon prr-button-small prr-button-quiet', 'aria-label': 'Close', 'data-at': 'close' }, icon('x')) : null;
+    if (close) close.addEventListener('click', () => on.dismiss());
+    let title = '', body = [];
     if (state.running) box.append(working('AI is checking what changed', on));
-    else if (state.unchanged) box.append(el('p', {}, 'Nothing near this comment has changed since you wrote it, so the AI was not asked.'));
+    else if (state.unchanged) body = [el('p', {}, 'Nothing near this comment has changed since you wrote it, so the AI was not asked.')];
     else if (a) {
       const known = ANSWERS[a.answer];
-      const says = a.old ? 'AI review said: ' : 'AI review says: ';
-      const words = known ? says + known[0] + (known[1] ? ' at ' + a.sha.slice(0, 7) : '') + '.' : 'AI review could not tell.';
-      box.append(el('p', { class: a.old ? 'prr-muted' : null }, words, ...coded(a.why ? ' ' + a.why : ''), a.old ? ' Commits were pushed since this check.' : ''));
+      const says = a.old ? 'Earlier AI check: ' : 'AI check: ';
+      title = known ? says + known[0] + (known[1] ? ' at ' + a.sha.slice(0, 7) : '') + '.' : 'AI check could not tell.';
+      body = [el('p', { class: a.old ? 'prr-muted' : null }, title, ...coded(a.why ? ' ' + a.why : ''), a.old ? ' Commits were pushed since this check.' : '')];
     }
+    if (body.length) body.push(el('p', { class: 'prr-muted prr-help' }, 'Your status does not change.'));
+    if (state.folded && title && !state.problem) box.append(el('div', { class: 'prr-note-head' }, el('details', {}, el('summary', {}, title), ...body), el('span', { class: 'prr-head-end' }, close)));
+    else if (close) box.append(el('div', { class: 'prr-note-head' }, el('div', {}, ...body), el('span', { class: 'prr-head-end' }, close)));
     if (state.problem) box.append(problem(state.problem));
-    if (!state.running && (a || state.unchanged)) box.append(el('p', { class: 'prr-muted prr-help' }, 'Your status does not change.'));
     return box;
   }
 
