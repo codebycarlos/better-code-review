@@ -8,7 +8,7 @@ It needs an AI that offers it, connected under **Your AI** in Preferences, and t
 
 Open **Review tools** and choose **Create walkthrough with AI**. It appears under the description.
 
-When the author pushes again, the heading says how many commits are new. Press **Update** to write a new one.
+When the author pushes again, the heading says how many commits are new. Press **Update walkthrough** to write a new one. Press **Write again** to replace one that is up to date.
 
 ## What is in it
 
@@ -18,7 +18,7 @@ When the author pushes again, the heading says how many commits are new. Press *
 |---|---|
 | Summary | What the pull request is for, sometimes with a picture |
 | Ticket | Each point of the ticket: Met, Partly, Not here or Not sure |
-| Potentially out of scope | Changes that the description and ticket do not mention |
+| Changes the ticket did not ask for | Changes that the description and ticket do not mention |
 | One box for each change | Before, after, the code and the commits |
 
 **View in Files changed** shows the lines in the diff. **Whole file** opens the file.

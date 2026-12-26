@@ -12,7 +12,7 @@
   const named = (key, fallback) => (OPS[key] ? OPS[key] : fallback);
   const OP = { start: named('WALKTHROUGH_START', 'walkthrough_start'), get: named('WALKTHROUGH_GET', 'walkthrough_get'), cancel: named('WALKTHROUGH_CANCEL', 'walkthrough_cancel') };
   const POLL_MS = 1000;
-  const fresh = (key) => ({ key, page: null, got: null, settings: null, folded: false, offer: null, problem: '', busy: false, misses: 0, host: null, view: null, timer: 0, drawn: '' });
+  const fresh = (key) => ({ key, page: null, got: null, settings: null, folded: false, offer: null, problem: '', unloaded: false, busy: false, misses: 0, host: null, view: null, timer: 0, drawn: '' });
   let now = fresh('');
   let told = 'null';
   PRR.walkthrough = { host: () => now.host, offer: () => now.offer, press };
@@ -85,8 +85,9 @@
     const got = await send(OP.get, Object.assign(fields(page), { head: state.head }));
     if (now !== state) return;
     clearTimeout(state.timer);
-    if (got.ok === false) return missed(page, state);
+    if (got.ok === false) return missed(page, state, got);
     state.misses = 0;
+    state.unloaded = false;
     if (state.lost) { state.lost = false; state.problem = ''; }
     const run = got.run ? got.run.state : '';
     // the helper sends no walkthrough while a run goes, so the one being read stays
@@ -97,14 +98,21 @@
   }
 
   // one poll can fail while the job goes on, so the last good reply stays
-  function missed(page, state) {
+  function missed(page, state, reply) {
     state.misses += 1;
     if (state.misses < 3) {
       state.timer = setTimeout(() => read(page, state), POLL_MS);
     } else if (state.got) {
-      state.problem = 'The walkthrough could not be read. Try again.';
+      state.problem = 'Could not load the walkthrough.';
       state.lost = true;
       state.got = Object.assign({}, state.got, { run: null });
+      schedule();
+    } else if (reply.state && reply.state !== 'host-missing') {
+      // with no helper installed nothing is offered, so nothing is said either
+      state.unloaded = true;
+      state.problem = 'Could not load the walkthrough.';
+      state.lost = true;
+      state.got = { run: null };
       schedule();
     }
   }
@@ -185,7 +193,7 @@
     const run = got.run ? got.run.state : '';
     if (['waiting', 'running'].includes(run)) return ['waiting', ''];
     if (problem) return ['failed', problem];
-    if (run === 'failed') return ['failed', got.run.detail ? got.run.detail : 'The AI command did not finish.'];
+    if (run === 'failed') return ['failed', got.run.detail ? got.run.detail : 'The AI stopped before it finished the walkthrough. Try again.'];
     if (!checked) return ['start', ''];
     return checked.ok ? ['done', ''] : ['failed', checked.reason];
   }
@@ -203,7 +211,8 @@
       retry: state.lost ? () => reread(page, state) : null, dismiss: failedRun ? () => dismiss(page, state) : null,
       phase, message, view: passed ? checked.view : null, stale: got.stale === true, since: Number(got.since), pr: page.pr,
       repoUrl: '/' + page.owner + '/' + page.repo, showPicture: state.settings.picture !== false, folded: state.folded,
-      create: got.ai === 'none' ? null : () => create(page, state), cancel: () => cancel(page, state), fold: (folded) => fold(state, folded)
+      create: got.ai === 'none' || state.unloaded ? null : () => create(page, state),
+      preferences: state.unloaded ? null : () => chrome.runtime.sendMessage({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS }), cancel: () => cancel(page, state), fold: (folded) => fold(state, folded)
     };
   }
 
@@ -219,6 +228,7 @@
 
   function silent() {
     if (!now.got) return true;
+    if (now.unloaded) return false;
     // a saved walkthrough stays with no AI connected
     if (now.got.ai === 'none' && now.got.walkthrough) return false;
     return now.got.answer_command !== 'ok';
@@ -258,7 +268,7 @@
   const schedule = () => PRR.loop.schedule();
 
   // a reply is held and no run is going, so nothing else will read again
-  const idle = (state) => Boolean(state.got) && !state.busy && !['waiting', 'running'].includes(state.got.run && state.got.run.state);
+  const idle = (state) => Boolean(state.got) && !state.unloaded && !state.busy && !['waiting', 'running'].includes(state.got.run && state.got.run.state);
 
   // Preferences are changed in another tab, so they are read again on the way back to this one
   async function recheck() {
