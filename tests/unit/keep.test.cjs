@@ -47,7 +47,31 @@ test('clearing everything removes the entry and then the pull request', async ()
   const page = fresh();
   await page.PRR_KEEP.save(at('PRRC_a', { status: 'ready' }));
   await page.PRR_KEEP.save(at('PRRC_a', { status: null }));
-  assert.deepEqual(plain(page.chrome.storage.local.held), {});
+  // only the note of when it was removed stays
+  assert.deepEqual(Object.keys(page.chrome.storage.local.held), [page.PRR_KEEP.CLEARED]);
+});
+
+test('what was kept under a comment number moves to its id and loses nothing', async () => {
+  const { PRR_KEEP: keep } = fresh();
+  await keep.save(at('11', { status: 'ready', note: 'old' }));
+  await keep.saveDraft(at('11', { text: 'draft' }));
+  await keep.save(at('22', { note: 'number' }));
+  await keep.save(at('PRRC_b', { note: 'id' }));
+  await keep.adopt(PR, [{ id: 11, node_id: 'PRRC_a' }, { id: 22, node_id: 'PRRC_b' }]);
+  const shown = plain(await keep.shown(PR));
+  assert.deepEqual(Object.keys(shown).sort(), ['PRRC_a', 'PRRC_b']);
+  assert.deepEqual(shown.PRRC_a, { status: 'ready', note: 'old' });
+  assert.ok(shown.PRRC_b.note.includes('id') && shown.PRRC_b.note.includes('number'));
+  assert.equal((await keep.drafts(PR)).drafts.PRRC_a.text, 'draft');
+});
+
+test('an older export does not bring back what was removed since', async () => {
+  const page = fresh();
+  await page.PRR_KEEP.save(at('PRRC_a', { note: 'gone soon' }));
+  const file = JSON.stringify(await page.PRR_BACKUP.exportData());
+  await page.PRR_KEEP.save(at('PRRC_a', { note: '' }));
+  await page.PRR_BACKUP.importData(file);
+  assert.deepEqual(plain(await page.PRR_KEEP.shown(PR)), {});
 });
 
 test('what is not usable is refused', async () => {

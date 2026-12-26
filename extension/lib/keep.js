@@ -4,6 +4,7 @@
 (function (root) {
   'use strict';
   const PREFIX = 'prr.comments.';
+  const CLEARED = 'prr.cleared', CLEARED_MAX = 2000;   // "<pull request key> <node id>" -> when its last thing was removed
   const LIMIT = 8 * 1024 * 1024;          // Chrome allows 10 MB; the rest is left for settings
   const FULL = 'Your notes and drafts have used all the space the extension has. Export your data in Preferences, then remove some notes or drafts.';
   const STATUSES = ['improve', 'ready', 'addressed'];
@@ -61,12 +62,54 @@
     const key = keyOf(where), node = nodeOf(where);
     return locked(async () => {
       const all = await entries(key);
+      const had = !!all[node];
       const entry = Object.assign({}, all[node]);
       edit(entry);
-      if (Object.keys(entry).some((name) => name !== 'updated_at' && name !== 'status_at')) { entry.updated_at = now(); all[node] = entry; } else delete all[node];
+      if (Object.keys(entry).some((name) => name !== 'updated_at' && name !== 'status_at')) { entry.updated_at = now(); all[node] = entry; } else {
+        delete all[node];
+        // remembered, so that an import of an older file does not bring it back
+        if (had) await cleared(key + ' ' + node);
+      }
       if (Object.keys(all).length) await put({ [key]: { schema: 1, comments: all } });
       else await chrome.storage.local.remove(key);
       return entry;
+    });
+  }
+
+  async function cleared(name) {
+    const list = Object.assign({}, (await chrome.storage.local.get(CLEARED))[CLEARED]);
+    list[name] = now();
+    const names = Object.keys(list).sort((a, b) => String(list[a]).localeCompare(String(list[b])));
+    names.slice(0, Math.max(0, names.length - CLEARED_MAX)).forEach((old) => delete list[old]);
+    // a removal is never refused for space, and neither is the note of it
+    await chrome.storage.local.set({ [CLEARED]: list });
+  }
+
+  // Two entries of one comment, kept under two ids: the newer one's fields win and no words are dropped.
+  function joined(a, b) {
+    const [old, young] = String(a.updated_at || '') > String(b.updated_at || '') ? [b, a] : [a, b];
+    const out = Object.assign({}, old, young);
+    const both = (x, y) => (('\n\n' + x + '\n\n').includes('\n\n' + y + '\n\n') ? x : x + '\n\n' + y);
+    if (old.note && young.note) out.note = both(young.note, old.note);
+    if (old.draft && young.draft) out.draft = { text: both(young.draft.text, old.draft.text), at: young.draft.at };
+    return out;
+  }
+
+  // A comment read from the page alone is kept under its number. Once GitHub's id is read, what was kept moves there, in one write.
+  function adopt(where, rows) {
+    const key = keyOf(where);
+    return locked(async () => {
+      const all = await entries(key);
+      let moved = false;
+      (rows || []).forEach((row) => {
+        const old = String((row && row.id) || ''), node = String((row && row.node_id) || '');
+        if (!/^[0-9]+$/.test(old) || old === node || !NODE.test(node) || node === '__proto__' || !Object.prototype.hasOwnProperty.call(all, old)) return;
+        all[node] = all[node] ? joined(all[node], all[old]) : all[old];
+        delete all[old];
+        moved = true;
+      });
+      // the same words under a new name: never refused for space
+      if (moved) await chrome.storage.local.set({ [key]: { schema: 1, comments: all } });
     });
   }
 
@@ -121,5 +164,5 @@
     return { node_id: fields.node_id, saved: !!text };
   }
 
-  root.PRR_KEEP = { PREFIX, LIMIT, Refused, keyOf, locked, put, shown, save, drafts, saveDraft, used };
+  root.PRR_KEEP = { PREFIX, CLEARED, adopt, LIMIT, Refused, keyOf, locked, put, shown, save, drafts, saveDraft, used };
 })(self);

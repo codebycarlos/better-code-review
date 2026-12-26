@@ -131,6 +131,11 @@ test('the AI review prompt: each message, the preview, save, reset and the saved
     const folders = { 'acme/widgets': '/home/you/code/widgets' };
     assert.deepEqual(await stored(), { prompt: 'Look at {{pr_url}}', editor: 'vscode', link: '', folders });
 
+    // no program is registered for the test's AI, and the row says what that means for the features
+    await second.waitForFunction(() => document.getElementById('value-ai').textContent === 'Not found');
+    assert.equal(await second.locator('#value-features').textContent(), 'Needs an AI');
+    // from here as if it answered
+    await second.evaluate(() => { self.PRR_AI_STATE = 'ready'; document.dispatchEvent(new CustomEvent('prr:ai')); });
     assert.equal(await second.locator('#value-features').textContent(), 'All on');
     assert.equal(await second.locator('#value-sounds').textContent(), 'For Improve with AI and Draft reply');
     await toggle(second, 'sounds');

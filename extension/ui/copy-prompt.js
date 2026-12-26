@@ -23,6 +23,8 @@
       button.addEventListener('click', (event) => { event.preventDefault(); run(kind); });
       return { root: button, button, face };
     }
+    // `compact`: there is room for the icon only
+    const rest = () => menu.face(menu.compact ? '' : 'Copy prompt', 'copy');
     async function run(kind) {
       failed.replaceChildren();
       clearTimeout(timer);
@@ -31,7 +33,7 @@
       menu.face('Copying\u2026', 'copy');
       const done = await Promise.resolve(on.copy(kind)).catch(() => false);
       if (!done) {
-        menu.face('Copy prompt', 'copy');
+        rest();
         menu.button.style.minWidth = '';
         if (on.failed) on.failed();
         else failed.append(UI.notice.build({ text: UI.notice.WORDS.copy }).root);
@@ -39,7 +41,7 @@
       }
       menu.face('Copied', 'check');
       said.say('Copied');
-      timer = setTimeout(() => { menu.face('Copy prompt', 'copy'); menu.button.style.minWidth = ''; }, 1500);
+      timer = setTimeout(() => { rest(); menu.button.style.minWidth = ''; }, 1500);
     }
     return { root: el('span', { class: 'prr-copy' }, menu.root, said.node), failed, menu, run };
   }

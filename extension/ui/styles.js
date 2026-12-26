@@ -183,10 +183,12 @@ a.prr-finish-review:hover { text-decoration: none; }
 .prr-count { min-width: 20px; padding: 0 6px; border-radius: 2em; background: var(--bgColor-neutral-muted, #818b981f); font-size: 12px; line-height: 20px; text-align: center; box-sizing: border-box; }
 .prr-segments { display: flex; flex: 1 1 80px; gap: 2px; height: 8px; min-width: 0; max-width: 320px; border-radius: 6px; overflow: hidden; }
 .prr-segments-line { position: relative; gap: 0; }
-.prr-segment { flex: 1 1 0; min-width: 0; background: var(--borderColor-default, #d1d9e0); }
+.prr-segment { flex: 1 1 0; min-width: 0; }
 .prr-fill { flex: 0 1 0; min-width: 0; background: var(--borderColor-default, #d1d9e0); }
-.prr-segment-improve { background: var(--borderColor-accent-emphasis, #0969da); }
-.prr-segment-ready { background: var(--borderColor-success-emphasis, #1f883d); }
+/* unmarked is hollow and Needs work is striped, so no state rests on colour alone */
+.prr-segment, .prr-fill { box-shadow: inset 0 0 0 1px var(--borderColor-emphasis, #818b98); }
+.prr-segment-improve { background: repeating-linear-gradient(135deg, var(--borderColor-accent-emphasis, #0969da) 0 3px, var(--borderColor-accent-muted, #54aeff66) 3px 5px); box-shadow: none; }
+.prr-segment-ready { background: var(--borderColor-success-emphasis, #1f883d); box-shadow: none; }
 .prr-segment-at { box-shadow: inset 0 0 0 2px var(--fgColor-default, #1f2328); }
 .prr-segment-mark { position: absolute; top: 0; bottom: 0; width: 4px; background: var(--fgColor-default, #1f2328); }
 :host(.prr-strip-host) { container-type: inline-size; }

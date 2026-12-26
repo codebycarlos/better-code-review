@@ -9,10 +9,11 @@
   const { el } = UI.kit;
   const B = (PRR.block = {});
   const KEEP_MS = 60000, AGAIN_MS = 10000;
+  const RETRY_MS = 10000;
   const BOTS = /^(github-actions|vercel|netlify|codecov|codecov-commenter|linear|sonarcloud|dependabot|renovate|changeset-bot)(\[bot\])?$/i;
   const ISSUE = '[id^="issuecomment-"]';
 
-  let held = { key: '', at: 0, data: null }, reading = null, turn = 0, findings = new Map(), reviewKey = '', reviewed = false, editor = 'editor';
+  let held = { key: '', at: 0, data: null }, reading = null, turn = 0, findings = new Map(), reviewKey = '', reviewed = false, current = false, retry = 0, failures = 0, editor = 'editor';
   const open = new Map();          // node id -> the private note's box, held so typed text outlives a redraw
   const drafts = new Map();        // node id -> a closed note box whose words were not saved
   const OPENED_MS = 10000;         // how long "Opening in ..." stays
@@ -74,7 +75,8 @@
 
   async function read(ctx, fresh) {
     const key = keyOf(ctx);
-    if (!fresh && held.key === key && Date.now() - held.at < KEEP_MS) return held.data;
+    // a failed read is tried again soon, and after each further failure a little later
+    if (!fresh && held.key === key && Date.now() - held.at < (held.data.unread ? Math.min(KEEP_MS, RETRY_MS * failures) : KEEP_MS)) return held.data;
     const mine = turn;
     if (reading) {
       if (!fresh) return reading;
@@ -101,6 +103,10 @@
       const first = held.key !== key;
       held = { key, at: Date.now(), data };
       if (last.ctx && keyOf(last.ctx) === key) last.data = data;
+      clearTimeout(retry);
+      failures = data.unread ? failures + 1 : 0;
+      if (data.unread) retry = setTimeout(() => { if (mine === turn && !away) refreshLater(ctx, true); }, Math.min(KEEP_MS, RETRY_MS * failures));
+      if (got) adopt(data);
       // the comments are drawn now; the saved review adds its convention boxes when it lands
       if (got) {
         if (first) PRR.loop.schedule();
@@ -111,6 +117,15 @@
     })();
     reading = asked;
     try { return await asked; } finally { if (reading === asked) reading = null; }
+  }
+
+  // A comment first read from the page is known by its number. Once GitHub's id is read, what was open moves to it.
+  function adopt(data) {
+    data.comments.forEach((r) => {
+      const old = String(r.id);
+      if (old === String(r.node_id)) return;
+      [open, drafts].forEach((map) => { if (map.has(old)) { map.set(r.node_id, map.get(old)); map.delete(old); } });
+    });
   }
 
   // Reads without holding up the drawing: the loop draws again when the answer is in.
@@ -141,8 +156,11 @@
     try {
       reply = await chrome.runtime.sendMessage({ v: PRR.contract.version, type: PRR.contract.message.LOAD, owner: ctx.owner, repo: ctx.repo, pr: ctx.pr, head: A.head(), keys });
     } catch (e) { reply = null; }
+    // a load that failed keeps what was shown and is asked again with the next read
+    if (!reply || (!reply.ok && reply.state !== 'no-review')) return;
     reviewKey = wanted;
-    reviewed = !!(reply && reply.ok);
+    reviewed = !!reply.ok;
+    current = reviewed && !reply.stale && !(reply.review && reply.review.matches_head === false);
     findings = new Map();
     if (!reviewed) return;
     [reply].concat(reply.older || []).forEach((set) => (set.findings || []).forEach((f) => findings.set((set.review && set.review.key ? set.review.key : '') + '\n' + f.id, f)));
@@ -713,6 +731,8 @@
       data = held.key === key ? held.data : early.data;
     } else {
       data = await read(ctx, false);
+      // read from the page: GitHub may have drawn more of it since
+      if (data.partial) data.comments = fromPage(B.onPage()).comments;
       const strange = () => (data.partial ? [] : B.onPage().filter((p) => !match(data, p)).map((p) => p.nodeId || p.id));
       if (Date.now() - held.at > AGAIN_MS && strange().some((id) => !unmatched.has(id))) {
         data = await read(ctx, true);
@@ -740,7 +760,7 @@
       if (resolvedNow() === before) setTimeout(() => { if (mine === turn) B.refresh(); }, RESOLVE_MS[1]);
     }, RESOLVE_MS[0]);
   }, true);
-  B.state = () => ({ reviewed, data: last.data });
+  B.state = () => ({ reviewed, current, data: last.data });
   B.ctx = () => last.ctx;
   B.refresh = async function () { if (last.ctx) { await read(last.ctx, true); B.redraw(); } return last.data; };
   // a run that added no comment still leaves a new review to read
@@ -753,7 +773,7 @@
     if (PRR.reply) PRR.reply.remove();
     if (PRR.pageActions) PRR.pageActions.remove();
   };
-  B.reset = function () { closeUntouched(); turn++; reading = null; early = { key: '', data: null }; B.remove(); held = { key: '', at: 0, data: null }; reviewKey = ''; findings = new Map(); reviewed = false; drafts.clear(); saves.clear(); unmatched.clear(); vanished.clear(); last = { ctx: null, data: null }; if (PRR.ai) PRR.ai.reset(); if (PRR.reply) PRR.reply.reset(); };
+  B.reset = function () { closeUntouched(); turn++; reading = null; early = { key: '', data: null }; B.remove(); held = { key: '', at: 0, data: null }; reviewKey = ''; findings = new Map(); reviewed = false; current = false; clearTimeout(retry); failures = 0; saves.clear(); unmatched.clear(); vanished.clear(); last = { ctx: null, data: null }; if (PRR.ai) PRR.ai.reset(); if (PRR.reply) PRR.reply.reset(); };
 
   // A note box with unsaved words is kept. Comment ids are unique, so it shows on its own pull request only.
   function closeUntouched() {

@@ -114,9 +114,6 @@
         resolve(answer);
       }
       const dismiss = () => { if (!running) finish(false); };
-      // the page changes under us without a load: a question about the last one is answered no
-      const asked = location.pathname;
-      const moved = setInterval(() => { if (finished) clearInterval(moved); else if (location.pathname !== asked) dismiss(); }, 250);
 
       parts.cancel.addEventListener('click', dismiss);
       async function accept(event) {

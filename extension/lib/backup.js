@@ -79,6 +79,7 @@
     return KEEP.locked(async () => {
       const held = await chrome.storage.local.get(null);
       const items = {};
+      const cleared = held[KEEP.CLEARED] || {};
       let changed = 0, preferences = 0, kept = 0;
       Object.keys(file.comments).forEach((pr) => {
         if (!/^[a-z0-9._-]{1,100}\/[a-z0-9._-]{1,100}#[0-9]{1,9}$/.test(pr) || !isObject(file.comments[pr])) return;
@@ -89,6 +90,9 @@
           const there = clean(file.comments[pr][node]);
           if (!there || node === '__proto__' || node.length > 120) return;
           const here = Object.prototype.hasOwnProperty.call(comments, node) ? comments[node] : null;
+          // removed here since the file was made: it stays removed
+          const gone = cleared[key + ' ' + node];
+          if (!here && gone && !newer(there.updated_at, gone)) return;
           const made = merge(here, there);
           if (here && JSON.stringify(made) === JSON.stringify(here)) return;
           comments[node] = made;

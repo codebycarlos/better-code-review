@@ -109,6 +109,8 @@ const ROW = 39;
 // the row starts where the bar's buttons end, so only part of it reaches under the bar
 const BELOW = 25;
 const UNDER = 60 + BELOW + 40 + 16;
+// a message said under the bar pushes the landing down by its own height, so it covers nothing
+const under = (tab) => tab.evaluate(() => { const said = document.querySelector('.prr-said-host'); return said ? said.offsetHeight : 0; }).then((h) => UNDER + h);
 
 test('the strip stands 16px above the first file, on both pages', { skip: S.skip }, async () => {
   const gap = (tab, file) => tab.evaluate((f) => document.querySelector(f).getBoundingClientRect().top - document.querySelector('.prr-strip-host').getBoundingClientRect().bottom, file);
@@ -116,6 +118,43 @@ test('the strip stands 16px above the first file, on both pages', { skip: S.skip
   const mine = rows().slice(0, 1);
   await on({ suffix: 'files', html: S.fixture('classic-files-pending.html'), rows: mine.map((r) => Object.assign(r, { id: 1, path: 'x' })) }, async (tab) => {
     assert.strictEqual(Math.round(await gap(tab, '.file[data-tagsearch-path]')), 16);
+  });
+});
+
+// the strip where the reader can see it, and the row: never both
+const alone = async (tab, when) => {
+  await tab.waitForTimeout(400);
+  const both = await tab.evaluate(() => {
+    const strip = document.querySelector('.prr-strip-host'), row = document.querySelector('.prr-nav-host');
+    const seen = (n) => !!n && n.checkVisibility({ visibilityProperty: true }) && n.getBoundingClientRect().bottom > 60 && n.getBoundingClientRect().top < innerHeight && n.getBoundingClientRect().height > 0;
+    return seen(strip) && seen(row);
+  });
+  assert.strictEqual(both, false, 'strip and row together ' + when);
+};
+
+test('the strip and the row are never on screen together, by mouse or keyboard', { skip: S.skip }, async () => {
+  await on({}, async (tab) => {
+    const top = () => tab.evaluate(() => window.scrollTo(0, 0));
+    const next = () => nav(tab).getByRole('button', { name: 'Next comment' });
+    const down = async () => { await tab.evaluate(() => window.scrollTo(0, 700)); await nav(tab).waitFor(); };
+    await down();
+    await next().click();
+    await alone(tab, 'after Next');
+    await tab.mouse.wheel(0, -100000);
+    await alone(tab, 'after the wheel to the top');
+    await down();
+    await next().focus();
+    await tab.keyboard.press('Enter');
+    await top();
+    await alone(tab, 'with the keyboard in the row');
+    await down();
+    await next().hover();
+    await top();
+    await alone(tab, 'with the pointer on the row');
+    await down();
+    await nav(tab).getByRole('button', { name: 'Previous comment' }).click();
+    await top();
+    await alone(tab, 'after Previous');
   });
 });
 
@@ -134,7 +173,7 @@ test('21 presses of Next without moving the pointer put every comment in view, a
       const n = Number((await count(tab)).split(' ')[0]);
       from.push(n);
       const top = await landed(tab, n);
-      assert.ok(Math.abs(top - UNDER) <= 2, 'comment ' + n + ' lands at ' + top);
+      assert.ok(Math.abs(top - await under(tab)) <= 2, 'comment ' + n + ' lands at ' + top);
       assert.strictEqual(await focusName(tab), 'Next comment');
       assert.strictEqual(await tab.locator('.prr-announce').textContent().then((t) => t.includes('Comment ' + n + ' of 20. ' + PLAN[n - 1].file + ', line ' + PLAN[n - 1].line + '. No status.')), true);
       if (i === 4) await shot(tab, 'landed');
@@ -145,7 +184,7 @@ test('21 presses of Next without moving the pointer put every comment in view, a
       await press(tab, prev);
       const n = (from[20] - 1 - i + 40) % 20 + 1;
       assert.strictEqual(await count(tab), n + ' of 20');
-      assert.ok(Math.abs(await landed(tab, n) - UNDER) <= 2, 'comment ' + n);
+      assert.ok(Math.abs(await landed(tab, n) - await under(tab)) <= 2, 'comment ' + n);
     }
     assert.strictEqual(await focusName(tab), 'Previous comment');
   });
@@ -450,7 +489,7 @@ test('unresolved: swap from pending, one stop a thread in file order, round and 
       if (i) await next.click();
       await tab.waitForTimeout(500);
       seen.push(Number((await words(nav(tab).locator('.prr-nav-count'))).split(' ')[0]));
-      assert.ok(Math.abs(await landed(tab, 5 + seen[i]) - UNDER) <= 2, 'stop ' + seen[i]);
+      assert.ok(Math.abs(await landed(tab, 5 + seen[i]) - await under(tab)) <= 2, 'stop ' + seen[i]);
     }
     assert.deepStrictEqual(seen, Array.from({ length: 13 }, (_, i) => i % 12 + 1));
     assert.ok((await tab.locator('.prr-announce').textContent()).includes('Unresolved conversation 1 of 12. ' + PLAN[5].file + ', line ' + PLAN[5].line + '.'));

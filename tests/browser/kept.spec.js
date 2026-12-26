@@ -258,7 +258,8 @@ test('a dismissed suggestion does not come back while its save is still on the w
   await page.block(1).locator('button[aria-label="Close"]').click();
   const asked = (await s.calls('ai.job')).length;
   await page.touch();
-  await until(async () => !(await s.saved('N9001')).suggestion, 'saved');
+  // it is kept, marked as closed
+  await until(async () => String((await s.saved('N9001')).suggestion).endsWith('=x'), 'saved');
   assert.strictEqual((await s.calls('ai.job')).length, asked);
   assert.strictEqual(await page.block(1).locator('textarea').count(), 0);
 });
@@ -269,6 +270,10 @@ test('putting a suggestion in GitHub\u2019s box marks the comment ready', { skip
   await improve(s, page, 1);
   await finish(s, suggestion);
   await press(page.block(1), 'Put in comment box');
+  await shows(page.block(1), /GitHub\u2019s box/);
+  // Ready waits until GitHub holds the text: saved there, and the box closed
+  await s.F((words) => { self.F.rows[0].body = words; }, suggestion);
+  await page.evaluate(() => { document.querySelector('#discussion_r9001 textarea[aria-label="Edit"]').closest('form').style.display = 'none'; });
   await until(async () => (await s.saved('N9001')).status === 'ready', 'the status moved on');
   assert.strictEqual(await page.locator('#discussion_r9001 textarea[aria-label="Edit"]').inputValue(), suggestion);
   await shows(page.block(1), /Status: Ready/);

@@ -206,6 +206,7 @@ async function sendOp(op, given, caller) {
     if (fields.cached === true) return lastRead(fields);
     const reply = await callHost(op, fields, caller);
     await keepRead(fields, reply);
+    if (reply.ok && !reply.unavailable) { try { await KEEP.adopt(fields, reply.comments); } catch (e) { /* it stays under the old id, and moves next time */ } }
     return withKept(op, fields, reply);
   }
   if (op === C.op.START_REVIEW) {

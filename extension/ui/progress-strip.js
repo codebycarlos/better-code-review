@@ -116,8 +116,9 @@
       const count = el('span', { class: 'prr-nav-count' });
       const chosen = picker(on);
       const previous = step('prr-nav-previous', 'Previous comment', -1);
+      const next = step('prr-nav-next', 'Next comment', 1);
       const made = el('div', { class: 'prr-nav', role: 'group' }, count, chosen.node,
-        el('span', { class: 'prr-strip-end' }, goTo, el('span', { class: 'prr-strip-buttons' }, previous, step('prr-nav-next', 'Next comment', 1))));
+        el('span', { class: 'prr-strip-end' }, goTo, el('span', { class: 'prr-strip-buttons' }, previous, next)));
       const update = (now) => {
         const total = now.statuses.length, set = now.set || 'pending';
         made.setAttribute('aria-label', NAMES[set]);
@@ -125,6 +126,7 @@
         toward(now);
         goTo.hidden = !total;
         previous.hidden = total < 2;
+        next.hidden = !total;
         chosen.update(now);
         // between comments on a narrow row the switch already says the count, so the longer words give up their room
         count.classList.toggle('prr-nav-total', !place(now) && !chosen.node.hidden);

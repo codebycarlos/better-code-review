@@ -8,6 +8,7 @@
   const P = (PRR.pageActions = {});
   let bar = null, actionsButton = null, signature = '';
   let strip = null, nav = null, watched = null, sized = null, away = false, offset = null;
+  let rowHeight = 0;
   let at = '', atIndex = -1, latest = 0, landedY = null;
   // the set chosen by the swap button or a move ('' before either), the set on the page, and the pull request both belong to
   let set = '', drawnSet = '', setFor = '';
@@ -23,6 +24,8 @@
   function unsay() {
     said.replaceChildren();
     if (saidHost) saidHost.remove();
+    // the headers come back up
+    if (offset) show();
   }
   // The one message area of the page. A message stays until it is dismissed or something else is said: some are instructions.
   function say(tone, text, action) {
@@ -35,7 +38,7 @@
     box.append(close);
     if (UI.errors) UI.errors.link(box, text);
     said.replaceChildren(box);
-    placeSaid();
+    show();
     if (calm) heard.say(text);
     return box;
   }
@@ -50,7 +53,7 @@
     const after = sticky || slot.parent.closest('.gh-header') || slot.parent.closest('[data-component="PageHeader"]') || slot.parent;
     if (!saidHost) saidHost = UI.shadow('div', 'prr-said-host', said).host;
     if (saidHost.previousSibling !== after) after.after(saidHost);
-    const top = sticky ? sticky.getBoundingClientRect().height + (offset ? offset.height : 0) + 'px' : '';
+    const top = sticky ? sticky.getBoundingClientRect().height + rowHeight + 'px' : '';
     if (saidHost.style.top !== top) saidHost.style.top = top;
   }
   // a live region has to be on the page before its words are
@@ -70,6 +73,8 @@
     const pressed = await UI.confirm.ask({ title: 'Delete ' + n + ' AI ' + (n === 1 ? 'comment' : 'comments') + '?', lines: [kept, 'You cannot undo this.'], confirmLabel: 'Delete ' + comments(n), danger: true, runningLabel: 'Deleting ' + comments(n) + '\u2026', run: () => remove(ctx, counted.ids) });
     if (pressed) focusAfter();
   }
+  const UNFINISHED = { failed: 'The AI review did not finish.', stopped: 'The AI review stopped.', unreadable: 'The AI review could not be read.',
+    no_review: 'The AI review finished, but saved no review.', cancelled: 'AI review cancelled.' };
   async function watchReview(ctx) {
     const key = review.key;
     clearTimeout(review.timer);
@@ -83,7 +88,7 @@
     PRR.block.redrawBar();
     if (!ctx.onFiles) return;
     if (review.running) say('muted', 'AI review running.');
-    else if (reply.last && reply.last.state === 'failed') say('danger', 'The AI review did not finish. See Reviewers on the Conversation tab.');
+    else if (reply.last && UNFINISHED[reply.last.state]) say(reply.last.state === 'cancelled' ? 'muted' : 'danger', UNFINISHED[reply.last.state] + ' See Reviewers on the Conversation tab.');
     else say('success', 'AI review finished.', { label: 'Reload', onSelect: () => location.reload() });
   }
   P.focus = () => { if (actionsButton && actionsButton.isConnected) actionsButton.focus(); };
@@ -101,12 +106,12 @@
     else say('success', done.deleted + ' deleted. Reload the page to see it on GitHub.');
   }
   async function runReview(ctx, more, note) {
-    const { data, reviewed } = PRR.block.state();
+    const { data, current } = PRR.block.state();
     const done = await UI.startReview({
       call: () => PRR.block.ask(PRR.contract.op.START_REVIEW, fields(ctx, more)),
       ask: !more,
       info: { state: data.state, own: data.viewer === data.author },
-      view: { key: reviewed && !(PRR.reply && PRR.reply.offers().moved) ? 'reviewed' : '' },
+      view: { key: current && !(PRR.reply && PRR.reply.offers().moved) ? 'reviewed' : '' },
       opener: actionsButton
     });
     if (!done) return;
@@ -267,7 +272,7 @@
   // the height the sticky bar, our row under it and the file's header take from the top of the window
   function under(node) {
     const sticky = H.stickyBar(), head = node && H.fileHeader(node);
-    return (sticky ? sticky.getBoundingClientRect().height : 0) + below(sticky) + (head ? head.getBoundingClientRect().height : 0) + 16;
+    return (sticky ? sticky.getBoundingClientRect().height : 0) + below(sticky) + messageHeight() + (head ? head.getBoundingClientRect().height : 0) + 16;
   }
   const CARD = '[data-testid="review-thread"], review-thread-collapsible, .js-resolvable-timeline-thread-container';
   // the thread's heading for its first comment, the comment itself for a reply
@@ -340,8 +345,12 @@
       i = (from + step + n) % n;
       if (step > 0 && from === n - 1) wrapped = 'Back to the first comment. ';
       if (step < 0 && from === 0) wrapped = 'Back to the last comment. ';
-    } else if (atIndex >= 0) i = Math.max(0, Math.min(n - 1, step > 0 ? atIndex : atIndex - 1));
-    else i = start(list, step);
+    } else if (atIndex >= 0) {
+      // the comment you were on has left the list: the one in its place, going round at either end
+      i = step > 0 ? atIndex : atIndex - 1;
+      if (i >= n) { i = 0; wrapped = 'Back to the first comment. '; }
+      if (i < 0) { i = n - 1; wrapped = 'Back to the last comment. '; }
+    } else i = start(list, step);
     await go(list, i, mine, wrapped);
   }
 
@@ -355,11 +364,11 @@
     const found = await reach(row, mine);
     if (mine !== latest || found === null) return;
     if (!found) { lost(row, list, i); return; }
+    // going round the end is shown as well as said
+    if (wrapped) say('muted', wrapped.trim());
     land(target(found), mine);
     const line = row.line ? ', line ' + row.line : '';
     const pending = drawnSet === 'pending';
-    // going round the end is shown as well as said
-    if (wrapped) say('muted', wrapped.trim());
     heard.say(wrapped + (pending ? 'Comment ' : 'Unresolved conversation ') + (i + 1) + (data.unread ? '' : ' of ' + list.length) + '.' + (row.path ? ' ' + row.path + line + '.' : '') + (pending ? ' ' + (STATUS[statusOf(data, row)] || 'No status.') : ''));
   }
 
@@ -383,8 +392,9 @@
     await Promise.all(rows.filter((r) => r.path).map((r) => hash(r.path)));
     if (mine !== latest) return;
     const list = ordered(rows);
-    const i = atIndex < 0 ? 0 : list.findIndex((r) => r.node_id === at);
-    if (i < 0 || !list.length) return;
+    // the comment you were on may have gone: then the first
+    const i = Math.max(0, list.findIndex((r) => r.node_id === at));
+    if (!list.length) return;
     await go(list, i, mine, '');
     if (mine === latest) PRR.block.focusBack(at, 'status');
   }
@@ -409,7 +419,8 @@
     PRR.block.redrawBar();
     const now = view(PRR.block.state().data), n = now.rows.length;
     placeSaid();
-    heard.say('Showing ' + n + ' ' + now.name + ' ' + (now.name === 'unresolved' ? (n === 1 ? 'conversation' : 'conversations') : (n === 1 ? 'comment' : 'comments')) + '.');
+    const older = now.outdated.length;
+    heard.say('Showing ' + n + ' ' + now.name + ' ' + (now.name === 'unresolved' ? (n === 1 ? 'conversation' : 'conversations') : (n === 1 ? 'comment' : 'comments')) + (older ? ', and ' + older + ' outdated' : '') + '.');
   }
   function forget() {
     at = '';
@@ -475,7 +486,7 @@
     // a menu that was open while the data changed is drawn again once it shuts
     parts.forEach((part) => part.addEventListener('toggle', (e) => { if (e.newState === 'closed') setTimeout(() => PRR.block.redrawBar()); }, true));
     const drawn = UI.shadow('div', 'prr-page-actions', loading, copy && copy.root, copy && copy.failed, all, actions && actions.root);
-    bar = { host: drawn.host, root: drawn.root, parts, extra: all, copy: copy && copy.root, menu: actions && actions.menu };
+    bar = { host: drawn.host, root: drawn.root, parts, extra: all, copy: copy && copy.root, copyMenu: copy && copy.menu, menu: actions && actions.menu };
     slot.parent.insertBefore(bar.host, slot.before);
     matchGithub(slot, [copy && copy.root, all, actions && actions.root].filter(Boolean), bar.host);
     fit();
@@ -541,7 +552,8 @@
   // the row is laid over the page under GitHub's sticky bar, so nothing moves when it comes and goes
   function drawNav(ctx, now) {
     const sticky = H.stickyBar();
-    if (!strip || !sticky || !now.statuses.length) {
+    // with every conversation outdated the row stays for its switch, the way back to your comments
+    if (!strip || !sticky || (!now.statuses.length && !(now.counts.pending && now.counts.unresolved))) {
       if (nav) nav.host.remove();
       nav = null;
     } else {
@@ -594,8 +606,10 @@
     if (nav) nav.host.toggleAttribute('data-prr-off', !on);
     const sticky = nav && H.stickyBar();
     if (sticky) seat(sticky);
-    lower(on ? below(sticky) : 0);
+    rowHeight = on ? below(sticky) : 0;
     placeSaid();
+    // GitHub's file headers stick under the message too, so it covers none of them
+    lower(rowHeight + messageHeight());
   }
 
   // GitHub's bar has spare room round its buttons: the row starts where they end, not under the bar, and ends level with the review button
@@ -616,6 +630,8 @@
     row.style.paddingRight = inset;
     if (row.offsetHeight > height) row.style.paddingRight = '';
   }
+  // how much of the page the stuck message takes
+  const messageHeight = () => (saidHost && saidHost.isConnected && said.childElementCount && H.stickyBar() ? saidHost.offsetHeight : 0);
   // how far the row reaches under the bar
   function below(sticky) {
     return nav && sticky ? Math.max(0, nav.host.getBoundingClientRect().bottom - sticky.getBoundingClientRect().bottom) : 0;
@@ -653,7 +669,7 @@
   function fit() {
     const sticky = bar && H.stickyBar();
     if (!sticky) return;
-    const { extra, copy, menu } = bar;
+    const { extra, copy, copyMenu, menu } = bar;
     [bar.host, extra, copy].forEach((node) => { if (node) node.style.display = ''; });
     if (menu) { menu.face('Review tools'); menu.button.removeAttribute('aria-label'); menu.button.removeAttribute('title'); }
     bar.host.style.display = 'none';
@@ -661,7 +677,9 @@
     bar.host.style.display = '';
     const over = () => sticky.scrollWidth > width + 1 || sticky.offsetHeight > height + 1;
     if (extra && over()) extra.style.display = 'none';
-    if (copy && over()) copy.style.display = 'none';
+    // Copy prompt is nowhere else up here, so it shrinks and is never taken away
+    if (copyMenu) { copyMenu.compact = false; copyMenu.face('Copy prompt', 'copy'); copyMenu.button.removeAttribute('aria-label'); }
+    if (copy && over()) { copyMenu.compact = true; copyMenu.face('', 'copy'); copyMenu.button.setAttribute('aria-label', 'Copy prompt'); }
     if (menu && over()) { menu.face('', 'kebab'); menu.button.setAttribute('aria-label', 'Review tools'); menu.button.title = 'Review tools'; }
     if (!menu && over()) bar.host.style.display = 'none';
   }
