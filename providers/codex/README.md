@@ -5,8 +5,8 @@
 A sample provider with one job: an AI review by the Codex command line. Findings go to the AI review page, and
 nothing is added to GitHub.
 
-**The buttons on GitHub do not use this yet.** For now, only Improve with AI uses a connected provider, and this
-sample does not offer it.
+**The buttons on GitHub do not use this yet.** No AI review button asks a connected provider yet, and this
+sample offers no other job.
 
 **Codex may be able to read other files on your computer during a review.** It runs in an empty folder with its
 command tool and web search turned off, but a read-only sandbox does not stop reading. A hostile pull request

@@ -8,10 +8,11 @@
 - High contrast, forced colours and narrow windows: the comment row, menus and switch stay readable.
 - Connecting an AI: choose **Claude Code** to copy its three setup commands with your extension ID filled in. A connection that is not found is no longer kept.
 - Preferences: **Allow the helper** has its own button, the AI settings are in one **AI (optional)** section, and setting up a reviewer by hand is under **Advanced**.
-- **Run AI review** and reply drafts show when your own commands can run them, with or without a connection.
+- **Run AI review** shows when your own command can run it, with or without a connection.
 - Fixed: the toolbar popup always keeps **Preferences**, Import no longer discards unsaved typing, and folder errors name the repository.
 - On Files changed, the Previous comment and Next comment row sits directly under GitHub's toolbar buttons, level with the right edge of the review button.
 - **Your AI** in Preferences says what connecting is and how to do it, and the toolbar's **Set up Your AI** can be dismissed.
+- The walkthrough uses the AI you connect in Preferences. An `answer` command no longer makes walkthroughs. Ones saved before still show.
 - Finish your review on the Conversation tab, and a toolbar number for pull requests with comments you haven't submitted.
 - Previous comment and Next comment also move through unresolved comments.
 - Pending counts clear after you submit a review.
@@ -27,6 +28,7 @@
 - `python3 scripts/package.py` builds the zip for the Chrome Web Store.
 - The side panel has an Inbox: the pull requests that need your review, need action or are ready to merge. It asks GitHub with your browser's sign-in when you open the panel. Long sections are read page by page, up to 100, and say when the list is not whole.
 - Ask AI uses the AI you connect in Preferences too.
+- Draft reply with AI and Check with AI use it too. They no longer use the `answer` command.
 - Text sent to the AI loses HTML comments and hidden characters from diffs and commit messages, and the Claude sample keeps protocol-relative links out of pending comments.
 - Fixed: two AI reviews made in the same second could be listed in either order.
 - Fixed: what you type in a draft reply now reaches the AI as your notes when you draft again, and Improve with AI on a reply is given the thread and the code.

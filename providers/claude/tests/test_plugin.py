@@ -296,5 +296,24 @@ class Setup(Base):
         self.assertFalse(self.manifest().exists())
 
 
+class Limits(unittest.TestCase):
+    def test_walkthrough_reads_270000_characters_and_names_the_rest(self):
+        sys.path.insert(0, str(PLUGIN / "helper"))
+        self.addCleanup(sys.path.remove, str(PLUGIN / "helper"))
+        import pulls
+
+        def one(path, rows, wide=99):
+            return "diff --git a/%s b/%s\n@@ -0,0 +1,%d @@\n%s\n" % (path, path, rows, "\n".join(["+" + "x" * wide] * rows))
+        text = "".join(one("f%d" % n, 440) for n in range(7)) + one("art.svg", 300) + one("long", 1, 6000)
+        kept, left_out, why = pulls.for_walkthrough(pulls.parse(text))
+        read = sum(len(line) + 1 for f in kept for line in f["hunks"] if line != pulls.CUT_NOTE)
+        self.assertTrue(260_000 < read <= pulls.WALK_LIMIT + 100, read)
+        self.assertEqual(sorted(why), ["art.svg", "f6", "long"])
+        self.assertEqual(left_out, [])
+        cut = next(f for f in kept if f["path"] == "f6")
+        self.assertEqual(cut["hunks"][-1], pulls.CUT_NOTE)
+        self.assertEqual(len(cut["lines"]), len(cut["hunks"]) - 2)
+
+
 if __name__ == "__main__":
     unittest.main()

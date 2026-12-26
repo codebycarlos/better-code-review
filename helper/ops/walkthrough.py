@@ -1,6 +1,7 @@
 """walkthrough_start, walkthrough_get and walkthrough_cancel: the walkthrough under a pull request's description.
 
-The extension sends the instructions (lib/walkthrough-prompt.js); this adds what gh says about the pull request, as data inside
+The connected AI now writes the walkthrough (extension/lib/walkthrough.js). The extension asks walkthrough_get for the
+ticket, the commits since, and walkthroughs saved here before. walkthrough_start, for an extension from before that, adds what gh says about the pull request, as data inside
 tags with a random key, and starts one ai_jobs job for each part. Raw answers are kept here for each head commit and checked
 by the extension (lib/walkthrough-answers.js).
 """
@@ -352,6 +353,16 @@ def walkthrough_get(msg):
     head = str(msg.get("head", ""))
     head = head if SHA.fullmatch(head) else ""
     out = {"answer_command": ai_jobs.command()[0], "run": None, "walkthrough": None, "stale": False, "since": 0}
+    if msg.get("ticket") is True:
+        out["ticket"] = ticket_of(owner, repo, pr, head)
+    made = msg.get("made")
+    if isinstance(made, dict) and SHA.fullmatch(str(made.get("head", ""))):
+        # a walkthrough the extension keeps: the same count as for one kept here
+        listed = made.get("commits")
+        entry = {"head": made["head"], "commits": [{"sha": s} for s in (listed if isinstance(listed, list) else [])[:COMMITS_MAX]]}
+        out["stale"], out["since"] = since(owner, repo, pr, entry, head)
+        out["counted"] = True
+        return out
     if not os.path.exists(record_path(stem)):
         return out
     with review_store().locked(folder()):

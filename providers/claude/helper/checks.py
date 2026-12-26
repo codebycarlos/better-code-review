@@ -105,6 +105,8 @@ def one_result(job, raw, comment, commits):
             raise Bad("text says the code changed, but proof is missing")
         if note:
             out["note"] = note
+        if raw.get("view") in ("agrees", "disagrees", "unsure"):
+            out["view"] = raw["view"]
     if job == "check":
         if raw.get("answer") not in ANSWERS:
             raise Bad("answer is not one of the four answers")

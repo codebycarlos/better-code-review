@@ -41,11 +41,11 @@ Next, read [Checking comments](checking-comments.md). If the pull request is you
 
 ## Add an AI reviewer
 
-For Improve with AI and Ask AI, connect an AI under **Your AI** in Preferences. For Claude, follow the
+For Improve with AI, Ask AI, reply drafts, Check with AI and walkthroughs, connect an AI under **Your AI** in Preferences. For Claude, follow the
 [Claude sample](../../providers/claude/README.md).
 
-AI reviews, reply drafts, Check with AI and walkthroughs do not use that connection yet. They need the installer and the
-[reviewer command](connect-your-own-reviewer.md).
+Reply drafts, Check with AI and walkthroughs also need the installer. AI reviews do not use that connection yet. They
+need the installer and the [reviewer command](connect-your-own-reviewer.md).
 
 ## Update
 

@@ -14,7 +14,7 @@ On the **Conversation** tab, open the three-dot menu of a comment you posted and
 
 ## Check if a comment was addressed
 
-Press **Check with AI** under a comment you posted. The button appears once there is a newer commit or reply, and needs an [`answer` command](connect-your-own-reviewer.md#6-turn-on-the-other-ai-buttons).
+Press **Check with AI** under a comment you posted. The button appears once there is a newer commit or reply, and needs an AI connected under **Your AI** in Preferences.
 
 ![A posted comment with an AI answer saying it looks addressed.](../images/looks-addressed.png)
 

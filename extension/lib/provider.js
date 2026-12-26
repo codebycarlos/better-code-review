@@ -176,6 +176,8 @@
     record.result = result;
     record.at = Date.now();
     await save(record);
+    // kept for good, so a closed tab or many later jobs lose nothing
+    if (record.name === 'walkthrough' && root.PRR_WALK) await root.PRR_WALK.done(record.job, record.pr, result).catch(() => {});
     if (chrome.storage.session) live.delete(record.job);
   }
 
@@ -256,7 +258,7 @@
     if (LIMITED.includes(job)) {
       input.comments = Array.isArray(given && given.comments) ? given.comments.map(commentOf) : [];
       if (new Set(input.comments.map((c) => c.key)).size !== input.comments.length) return { refused: no('bad-message') };
-      if (job === 'ask' || job === 'improve') Object.assign(input, pick(given, ['request']));
+      if (job === 'ask' || job === 'improve' || job === 'reply') Object.assign(input, pick(given, ['request']));
       if ((job === 'improve' || job === 'reply') && held.sounds_like) input.style = held.sounds_like.slice(0, 4000);
     }
     if (job === 'walkthrough') Object.assign(input, { picture: held.picture }, pick(given, ['ticket']));
@@ -317,5 +319,16 @@
     return run(type, msg.input, from);
   }
 
-  root.PRR_PROVIDER = { handle: answer, hello, gate, idOf, hostName };
+  // For the worker's own walkthrough (lib/walkthrough.js), which has already checked who asked.
+  const begin = (job, given) => run(job, given, { own: true });
+  async function peek(job) {
+    const all = await records();
+    return Object.prototype.hasOwnProperty.call(all, job) ? all[job] : null;
+  }
+  async function stop(job) {
+    const one = await peek(job);
+    if (one && one.state !== 'done') cancel(one);
+  }
+
+  root.PRR_PROVIDER = { handle: answer, hello, gate, idOf, hostName, begin, peek, stop };
 })(typeof self === 'undefined' ? globalThis : self);

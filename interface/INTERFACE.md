@@ -2,7 +2,7 @@
 
 Better Code Review is a Chrome extension for managing code review on GitHub. It has no AI inside. When you press a button such as **Run AI review** or **Improve with AI**, the extension asks a **provider** to do the work.
 
-For now, only **Improve with AI** asks a provider. The other AI buttons still use the [reviewer command](../docs/guides/connect-your-own-reviewer.md).
+For now, **Improve with AI**, **Ask AI**, **Draft reply with AI**, **Check with AI** and **Create walkthrough with AI** ask a provider. AI review still uses the [reviewer command](../docs/guides/connect-your-own-reviewer.md).
 
 **Using Claude? You probably do not need this page.** Change the skills in the Claude sample instead: see [SKILLS.md](../providers/claude/SKILLS.md). This page is for a different AI, or none.
 
@@ -444,6 +444,7 @@ Ask it to end first, and end it by force after 10 seconds.
 | `key` | text | All, required | The `key` of its comment |
 | `text` | text | All, required unless there is an `error` | The result. Only `reply` may send it empty |
 | `answer` | `addressed`, `partly`, `not_addressed` or `unsure` | `check`, required | |
+| `view` | `agrees`, `disagrees` or `unsure` | `reply` | Whether the comment is right, shown above the draft |
 | `note` | text, up to 300 | `reply` | One line to the person. It is never posted |
 | `proof` | list, up to 10 | `reply`, `check` | Changes that show it |
 
@@ -547,6 +548,7 @@ The extension refuses a text that drops or changes code, adds a link or an `@` m
 |---|---|---|---|
 | `head_sha` | commit | Yes | The commit you explained |
 | `summary` | text, up to 900 | Yes | One or two sentences |
+| `commits` | list, up to 100 | No | `sha` and `title` of the newest commits, oldest first. Without it the walkthrough cannot list commits or count the new ones |
 | `files` | list, up to 3,000 | Yes | Every file of the diff: `path` (required), `status` (required: `added`, `changed`, `removed` or `renamed`), and `diff`: its hunks from GitHub, unchanged, from the first `@@`. Copy them with code, never with an AI |
 | `changes` | list, 1 to 20 | Yes | The boxes, in reading order |
 | `out_of_scope` | list, up to 50 | No | `path` and `text` (up to 300): changes that neither the ticket nor the description mentions |

@@ -21,7 +21,7 @@
 
   const VIEWS = { agrees: 'AI agrees with this comment.', disagrees: 'AI disagrees with this comment.', unsure: 'AI is not sure about this comment.' };
   function proofLine(ai) {
-    const line = el('p', { class: 'prr-answer' }, VIEWS[ai.view] || VIEWS.unsure);
+    const line = el('p', { class: 'prr-answer' }, ai.view === '' ? '' : VIEWS[ai.view] || VIEWS.unsure);
     if (ai.proof.length) {
       line.append(' Proof: ');
       ai.proof.forEach((p, i) => {
@@ -58,7 +58,7 @@
       if (!state.text) return box;
     }
     if (state.ai) {
-      box.append(proofLine(state.ai));
+      if (state.ai.view !== '' || state.ai.proof.length || state.ai.unchanged) box.append(proofLine(state.ai));
       if (state.ai.why) box.append(el('p', { class: 'prr-muted' }, ...coded(state.ai.why)));
       if (state.ai.note && state.ai.note !== state.ai.why) box.append(el('p', { class: 'prr-muted' }, ...coded('Note from AI: ' + state.ai.note)));
     }

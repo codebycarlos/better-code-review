@@ -2,7 +2,7 @@
 
 Explains a pull request before you read the code. Only you see it.
 
-It needs an [`answer` command](connect-your-own-reviewer.md#6-turn-on-the-other-ai-buttons).
+It needs an AI that offers it, connected under **Your AI** in Preferences, and the installer's helper. A walkthrough is lost if Chrome closes while it is being written.
 
 ## Create one
 

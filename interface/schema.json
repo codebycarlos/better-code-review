@@ -159,6 +159,7 @@
             }
           }
         },
+        "commits": {"type": "array", "maxItems": 100, "items": {"type": "object", "required": ["sha", "title"], "properties": {"sha": {"$ref": "#/definitions/sha"}, "title": {"type": "string", "minLength": 1, "maxLength": 200}}}},
         "files": {
           "type": "object",
           "required": [],
@@ -237,6 +238,7 @@
       "properties": {
         "key": {"type": "string", "minLength": 1},
         "text": {"type": "string", "maxLength": 2000},
+        "view": {"enum": ["agrees", "disagrees", "unsure"]},
         "note": {"type": "string", "minLength": 1, "maxLength": 300},
         "proof": {"type": "array", "items": {"$ref": "#/definitions/proof"}, "maxItems": 10}
       }

@@ -15,8 +15,7 @@
 
     <p id="setup-broken" class="prrui-notice opt-banner" role="status" hidden></p>
 
-    <p id="answer-warning" class="prrui-notice opt-banner" role="status" hidden>Your <code>answer</code> command runs <code>claude</code> with tools. It reads text other people wrote, so add <code>--tools ""</code> to it.</p>
-
+    
     <div class="opt-list">
       <section class="opt-item" aria-labelledby="h-editor">
         <h2 class="opt-h2"><button type="button" class="opt-head" aria-expanded="false" aria-controls="panel-editor">
@@ -176,7 +175,7 @@
         <label class="opt-check"><input type="checkbox" id="ask"> Ask AI</label>
       </fieldset>
       <fieldset class="opt-set">
-        <legend class="opt-label">Needs the helper’s <code>answer</code> command</legend>
+        <legend class="opt-label">Needs Your AI and the helper</legend>
         <label class="opt-check"><input type="checkbox" id="draft_reply"> Draft reply with AI</label>
         <label class="opt-check"><input type="checkbox" id="check_ai"> Check with AI what was addressed</label>
         <label class="opt-check"><input type="checkbox" id="walkthrough"> Walkthrough</label>
@@ -219,17 +218,13 @@
     </div>
 
     <details id="advanced" class="opt-card opt-advanced" hidden>
-      <summary>Advanced: set up AI reviews and reply drafts</summary>
+      <summary>Advanced: set up AI reviews</summary>
       <div id="setup">
         <p id="setup-why"></p>
       </div>
-      <div id="setup-answer">
-        <p id="answer-why"></p>
-      </div>
-      <p>Both are lines in <code>~/.config/ai-pr-review/commands.json</code>. <code>review</code> is your program that does an AI review. <code>answer</code> writes reply drafts, Check with AI and the walkthrough: it must have no tools and no access to files or the network. Put your own full paths in:</p>
+      <p><code>review</code> is your program that does an AI review, as a line in <code>~/.config/ai-pr-review/commands.json</code>. Put your own full path in:</p>
       <code id="commands-json" class="opt-cmd">{
-  "review": ["/path/to/your-reviewer", "--pr", "{pr}", "--out", "{file}", "--since={since}"],
-  "answer": ["/full/path/to/claude", "-p", "--model", "claude-sonnet-5-6", "--effort", "low", "--safe-mode", "--restricted", "--strict-mcp-config", "--tools", "", "--disallowedTools", "mcp__*", "--permission-mode", "dontAsk", "--no-session-persistence"]
+  "review": ["/path/to/your-reviewer", "--pr", "{pr}", "--out", "{file}", "--since={since}"]
 }</code>
       <div class="opt-actions">
         <p id="commands-copied" class="opt-saved" role="status" aria-live="polite"></p>

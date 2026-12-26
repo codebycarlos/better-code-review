@@ -38,16 +38,17 @@ Google Chrome, Python 3 and the [GitHub command line tool](https://cli.github.co
    **AI (optional)**.
 6. Open a pull request on github.com.
 
-AI is optional. Improve with AI and Ask AI use the connection you make under **Your AI** in Preferences. **Run AI
-review**, **Draft reply with AI**, **Check with AI** and the walkthrough still use the installer's helper and your
+AI is optional. Improve with AI, Ask AI, **Draft reply with AI** and **Check with AI** use the connection you make under
+**Your AI** in Preferences. The last two also need the installer's helper, to read the thread. The walkthrough uses it too, and needs
+the helper for the ticket and the count of new commits. **Run AI review** still uses the helper and your
 [reviewer command](docs/guides/connect-your-own-reviewer.md).
 
 ## AI samples
 
-A provider is a program on your computer that does the AI work. Improve with AI and Ask AI use it. AI reviews, replies,
-Check with AI and walkthroughs do not yet: they use the [reviewer command](docs/guides/connect-your-own-reviewer.md).
+A provider is a program on your computer that does the AI work. Improve with AI, Ask AI, Draft reply with AI, Check
+with AI and the walkthrough use it. AI reviews do not yet: they use the [reviewer command](docs/guides/connect-your-own-reviewer.md).
 
-- [Claude](providers/claude/README.md): Improve with AI and Ask AI today. [SKILLS.md](providers/claude/SKILLS.md) says how to change them.
+- [Claude](providers/claude/README.md): Improve with AI, Ask AI, Draft reply, Check with AI and the walkthrough. [SKILLS.md](providers/claude/SKILLS.md) says how to change them.
 - [Codex](providers/codex/README.md): AI review only, which no button uses yet.
 - [Example](providers/example/README.md): made-up answers and no AI. Copy it to write your own, following [the interface](interface/INTERFACE.md).
 

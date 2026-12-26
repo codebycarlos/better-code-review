@@ -43,8 +43,8 @@
     $(head.getAttribute('aria-controls')).hidden = !on;
   }
 
-  // whether each kind of AI can run: your-ai.js says for the connection, the helper for its answer command
-  let connected = false, answers = false;
+  // whether the connected AI can run, as your-ai.js says
+  let connected = false;
 
   function values() {
     say('value-editor', EDITOR.EDITORS[saved.editor] ? 'Open in ' + EDITOR.nameOf(saved.editor) : 'Asked the first time');
@@ -52,7 +52,7 @@
     say('value-folder', count === 1 ? '1 folder set' : count ? count + ' folders set' : 'None set. Open in editor asks for one');
     say('value-sounds', saved.sounds_like || 'For Improve with AI and Draft reply');
     const on = [saved.improve && 'Improve with AI', saved.ask && 'Ask AI', saved.draft_reply && 'Draft reply with AI', saved.check_ai && 'Check with AI', saved.walkthrough && 'Walkthrough', saved.walkthrough && saved.picture && 'Picture'].filter(Boolean);
-    say('value-features', on.length && !connected && !answers ? 'Needs an AI' : on.length === 6 ? 'All on' : on.length ? 'On: ' + on.join(', ') : 'All off');
+    say('value-features', on.length && !connected ? 'Needs an AI' : on.length === 6 ? 'All on' : on.length ? 'On: ' + on.join(', ') : 'All off');
   }
 
   // ---- helper state and what to do when something is missing (each command is exact)
@@ -91,36 +91,17 @@
     return lines;
   }
 
-  const ANSWER_WHY = {
-    missing: 'No AI command for questions is set up',
-    broken: 'The answer line in the commands file cannot be read',
-    moved: 'The program in your answer command is not there any more'
-  };
-
-  // The second command: without it reply drafts, Check with AI and the walkthrough are hidden, so say so.
-  async function answerSetup(hello) {
-    const reply = hello.ok ? await callHost('ai_result', {}) : hello;
-    const why = reply.ok ? ANSWER_WHY[reply.answer_command] : '';
-    say('answer-why', why ? why + ', so reply drafts, Check with AI and the walkthrough are hidden.' : '');
-    $('setup-answer').hidden = !why;
-    $('answer-warning').hidden = !(reply.ok && reply.answer_open_tools === true);
-    answers = Boolean(reply.ok && reply.answer_command === 'ok');
-    values();
-    return reply.ok ? reply.answer_command : '';
-  }
-
   // only a file that is there and wrong is worth a banner: one never written is a choice
-  function setup(hello, answer) {
+  function setup(hello) {
     const review = hello.ok ? hello.commands : 'ok';
     $('setup').hidden = review === 'ok';
     say('setup-why', review === 'ok' ? '' : review === 'broken' ? 'The commands file cannot be read, so no AI review can be started.' : 'No AI reviewer is set up, so no AI review can be started.');
-    $('advanced').hidden = $('setup').hidden && $('setup-answer').hidden;
-    const wrong = review === 'broken' ? 'The commands file cannot be read.' : answer === 'broken' || answer === 'moved' ? ANSWER_WHY[answer] + '.' : '';
-    say('setup-broken', wrong ? wrong + ' See Advanced at the bottom of this page.' : '');
-    $('setup-broken').hidden = !wrong;
+    $('advanced').hidden = $('setup').hidden;
+    say('setup-broken', review === 'broken' ? 'The commands file cannot be read. See Advanced at the bottom of this page.' : '');
+    $('setup-broken').hidden = review !== 'broken';
   }
 
-  // The helper's own AI commands show their buttons once the person has agreed to what an AI is sent.
+  // The helper's own AI command shows its button once the person has agreed to what an AI is sent.
   async function offerHelperAi(usable) {
     const agreed = await self.PRR_SWITCH.aiAgreed();
     $('helper-ai').hidden = agreed || !usable;
@@ -148,7 +129,6 @@
       $('advanced').hidden = true;
       $('setup-broken').hidden = true;
       $('helper-ai').hidden = true;
-      $('answer-warning').hidden = true;
       return;
     }
     $('helper-about').hidden = hello.ok;
@@ -163,12 +143,11 @@
     const version = 'version ' + String(hello.host_version || 'unknown');
     say('value-helper', !hello.ok ? 'Not answering' : (box.hidden ? 'Working, ' : 'Needs attention, ') + version);
     if (!hello.ok || !box.hidden) open($('panel-helper').previousElementSibling.querySelector('button'), true);
-    const answer = await answerSetup(hello);
-    setup(hello, answer);
-    await offerHelperAi(hello.ok && (hello.commands === 'ok' || answer === 'ok'));
+    setup(hello);
+    await offerHelperAi(hello.ok && hello.commands === 'ok');
   }
 
-  const HELPER_AI = ['AI reviews, reply drafts, Check with AI and the walkthrough send the pull request, its comments and related code to the programs in your commands file. Those programs may send them to an AI company, whose terms then apply.',
+  const HELPER_AI = ['AI reviews send the pull request, its comments and related code to the program in your commands file. That program may send them to an AI company, whose terms then apply.',
     'Other people wrote some of this text. Check that you are allowed to share it.'];
 
   async function allowHelper() {

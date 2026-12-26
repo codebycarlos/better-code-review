@@ -196,24 +196,7 @@ The clone can hold your unsaved work, so a reviewer must change nothing in it. T
 
 ## 6. Turn on the other AI buttons
 
-**Draft reply with AI**, **Check with AI** and **Create walkthrough with AI** use a second command, `answer`. **Improve with AI** and **Ask AI about this comment** do not: they use **Your AI** in Preferences.
-
-```json
-{
-  "review": ["/full/path/to/todo-reviewer.py"],
-  "answer": ["/full/path/to/my-ai", "--no-tools"]
-}
-```
-
-It gets a prompt on standard input and prints the answer on standard output. It has 3 minutes. It reads text that other people wrote, so it **must have no tools and no access to files or the network**. `my-ai` and `--no-tools` are stand-ins. Use your own program and its options.
-
-With the Claude command line tool, for example, the [contract](../reviewer-contract.md) gives a safe line that uses `claude -p` with `--tools ""` and other limits.
-
-The `answer` program does not get your whole environment. It gets your home folder, `PATH`, language, proxy settings and the variables that common AI tools use. The contract lists them.
-
-Without `answer`, these buttons are hidden. You can also turn each one off in [Preferences](settings.md#ai-features).
-
-Both commands use whatever account is signed in to that program. The extension never chooses, shows or stores one.
+**Create walkthrough with AI**, **Improve with AI**, **Ask AI about this comment**, **Draft reply with AI** and **Check with AI** do not use a command in this file: they use **Your AI** in Preferences. You can turn each one off in [Preferences](settings.md#ai-features).
 
 ## 7. Add comments to GitHub
 
