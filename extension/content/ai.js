@@ -9,7 +9,10 @@
   const ASK_AGAIN_MS = 60000;
   const WORDS = {
     timeout: 'The AI took too long. Your comment has not changed.',
-    unusable: 'The AI\u2019s answer could not be used. Your comment has not changed.',
+    unusable: 'The AI\u2019s answer could not be used.',
+    askTimeout: 'The AI took too long. Ask again.',
+    lost: 'The answer was lost when the extension restarted. Your comment has not changed.',
+    askLost: 'The answer was lost when the extension restarted. Ask again.',
     submitted: 'This comment is no longer pending. Nothing was changed.',
     gone: 'This comment is no longer on the page. Your text is kept.',
     changed: 'Your comment changed since this suggestion, so nothing was changed.'
@@ -32,7 +35,7 @@
   // the part that goes under the comment, the same element from one drawing of the block to the next
   P.box = function (node) {
     const at = held.get(node), flags = P.flags();
-    return at && ((at.improve && flags.improve) || (at.ask && flags.ask)) ? at.node : null;
+    return at && ((at.improve && !at.improve.hidden && flags.improve) || (at.ask && flags.ask)) ? at.node : null;
   };
 
   // ---- drawing ------------------------------------------------------------------------------------------------------------------
@@ -52,7 +55,7 @@
     const focused = active && at.node.contains(active) ? [active.closest('[data-kind]').dataset.kind, active.dataset.at] : null;
     const flags = P.flags();
     const parts = [];
-    if (at.improve && flags.improve) parts.push(wrap('improve', UI.aiPanel.improve(at.improve, improveHandlers(node))));
+    if (at.improve && !at.improve.hidden && flags.improve) parts.push(wrap('improve', UI.aiPanel.improve(at.improve, improveHandlers(node))));
     if (at.ask && flags.ask) parts.push(wrap('ask', UI.aiPanel.ask(at.ask, askHandlers(node))));
     parts.forEach((part) => {
       const kind = part.dataset.kind;
@@ -90,8 +93,11 @@
 
   // ---- what a job or a reply that failed means -----------------------------------------------------------------------------------
 
-  const failure = (reply) => (reply.state === 'timeout' ? { tone: 'error', text: WORDS.timeout, button: 'retry' }
-    : { tone: 'error', text: reply.detail || UI.errors.words(reply), button: 'retry' });
+  // a retry cannot put these right
+  const SET_UP = ['permission', 'missing', 'version', 'off', 'setup', 'unsupported'];
+  const failure = (reply, late) => (reply.state === 'timeout' ? { tone: 'error', text: late || WORDS.timeout, button: 'retry' }
+    : { tone: 'error', text: reply.detail || UI.errors.words(reply), button: SET_UP.includes(reply.state) ? 'prefs' : 'retry' });
+  const openPreferences = () => chrome.runtime.sendMessage({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS });
 
   // ---- the provider's jobs ------------------------------------------------------------------------------------------------------
 
@@ -122,7 +128,7 @@
 
   // ---- Improve with AI ----------------------------------------------------------------------------------------------------------
 
-  const blank = () => ({ instruction: '', running: false, job: null, text: null, original: null, based: null, fresh: null, problem: null, updated: null, sending: false, token: 0 });
+  const blank = () => ({ instruction: '', running: false, job: null, text: null, original: null, based: null, fresh: null, problem: null, updated: null, sending: false, token: 0, hidden: false });
 
   function improveHandlers(node) {
     const state = held.get(node).improve;
@@ -135,6 +141,7 @@
       cancel: () => cancel(node),
       update: () => update(node),
       close: () => dismiss(node),
+      prefs: openPreferences,
       copy: (text) => copy(node, text != null ? text : state.text),
       useFresh: () => { Object.assign(state, { text: state.fresh, original: state.fresh, based: state.freshBased, fresh: null }); draw(node); focusOn(node, 'improve', 'suggestion'); }
     };
@@ -154,6 +161,8 @@
     .map((r) => ({ author: r.author, mine: !!r.mine, body: r.body || '' }))
     .concat({ author: row.author, mine: !!row.mine, body });
 
+  const lines = (text) => String(text).replace(/\r\n/g, '\n').trim();
+
   // One press, one job: for one comment, or for every marked one.
   async function start(nodes) {
     const taken = [];
@@ -162,7 +171,7 @@
       const state = at.improve || (at.improve = blank());
       if (state.running) return;
       const token = ++state.token;
-      Object.assign(state, { running: true, job: null, problem: null, updated: null });
+      Object.assign(state, { running: true, job: null, problem: null, updated: null, hidden: false });
       taken.push({ node, state, stale: () => !live(node, 'improve', state) || state.token !== token });
       draw(node);
     });
@@ -178,10 +187,11 @@
         stop(one, { tone: 'warning', text: WORDS[why], button: one.state.text != null ? 'copy' : null });
         continue;
       }
-      const source = await PRR.githubBox.raw(comment);
+      // the saved text as GitHub holds it: opening the edit box is only for when that could not be read
+      const source = !now.partial && typeof row.body === 'string' && row.body ? { ok: true, text: row.body } : await PRR.githubBox.raw(comment);
       if (one.stale()) continue;
       if (!source.ok) { stop(one, { tone: 'error', text: source.reason, button: 'retry' }); continue; }
-      one.based = ANSWERS.hide(source.text).text;
+      one.based = lines(ANSWERS.hide(source.text).text);
       const out = { key: one.node, thread: thread(now, row, source.text) };
       if (Number.isInteger(Number(row.id)) && Number(row.id) > 0) out.id = Number(row.id);
       if (row.path) out.path = row.path;
@@ -221,9 +231,13 @@
         else Object.assign(state, { text: one.text, original: one.text, based, fresh: null });
         say(node, 'AI suggestion ready');
       }
-    } else if (result.state === 'cancelled' || result.state === 'lost') {
+    } else if (result.state === 'cancelled') {
       PRR.block.save(ctx, { node_id: node }, { suggestion: null });
       if (state.text == null) held.get(node).improve = null;
+    } else if (result.state === 'lost') {
+      forget(node);
+      state.problem = { tone: 'warning', text: WORDS.lost, button: 'retry' };
+      say(node, state.problem.text);
     } else state.problem = failure(result);
     draw(node);
   }
@@ -255,9 +269,13 @@
   function dismiss(node) {
     const at = held.get(node), state = at && at.improve;
     if (!state) return;
-    drop(node, state);
-    at.improve = null;
-    if (savedOf(node).suggestion) forget(node);
+    // a suggestion, with anything you typed into it, is only hidden
+    if (state.text != null && !state.updated) state.hidden = true;
+    else {
+      drop(node, state);
+      at.improve = null;
+      if (savedOf(node).suggestion) forget(node);
+    }
     draw(node);
     back(node, 'improve');
   }
@@ -272,22 +290,57 @@
     draw(node);
     const comment = pendingMine(data(), node) && onPage(node);
     const source = comment ? await PRR.githubBox.raw(comment) : { ok: false, reason: WORDS.gone };
+    let old = '', marks;
     let problem = source.ok ? null : { tone: 'error', text: source.reason, button: 'copy' };
     if (source.ok) {
       const before = ANSWERS.hide(source.text);
-      if (state.based != null && before.text !== state.based) problem = { tone: 'warning', text: WORDS.changed, button: 'improve' };
+      if (state.based != null && lines(before.text) !== state.based) problem = { tone: 'warning', text: WORDS.changed, button: 'improve' };
       else {
-        const put = await PRR.githubBox.edit(comment, ANSWERS.restore(state.text.trim(), before.marks), source.text);
+        old = source.text;
+        marks = before.marks;
+        const put = await PRR.githubBox.edit(comment, ANSWERS.restore(state.text.trim(), marks), old);
         if (!put.ok) problem = { tone: 'error', text: put.reason, button: 'copy' };
       }
     }
     state.sending = false;
     if (problem) { state.problem = problem; draw(node); return; }
-    forget(node);
-    await PRR.block.save(ctx, { node_id: node }, { status: 'ready' });
-    Object.assign(state, { text: null, original: null, fresh: null, updated: { said: 'The text is in GitHub\u2019s box.', message: 'Press GitHub\u2019s update button to save it.' } });
+    const inBox = { said: 'The text is in GitHub\u2019s box.', message: 'Press GitHub\u2019s update button to save it.' };
+    Object.assign(state, { updated: inBox, hidden: false });
     draw(node);
     PRR.block.redraw();
+    watch(node, state, ANSWERS.restore(state.text.trim(), marks), old);
+  }
+
+  const boxOpen = (comment) => Array.from(comment.container.querySelectorAll('textarea')).some((t) => t.checkVisibility({ visibilityProperty: true }));
+  const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+  // Ready is set only once GitHub holds the text. Once its box has closed: saved, cancelled, or saved as something else.
+  async function watch(node, state, sent, old) {
+    const shown = state.updated;
+    const stale = () => !live(node, 'improve', state) || state.updated !== shown;
+    let reads = 0;
+    while (!stale()) {
+      await pause(POLL_MS);
+      const comment = onPage(node);
+      if (stale()) return;
+      if (!comment || boxOpen(comment)) { reads = 0; continue; }
+      const now = await PRR.block.refresh();
+      if (stale()) return;
+      if (!now || now.partial) continue;
+      const row = pendingMine(now, node);
+      // GitHub may answer with the old text for a moment after a save
+      if (row && lines(row.body) === lines(old) && ++reads < 4) continue;
+      if (row && lines(row.body) === lines(old)) {
+        state.updated = null;                       // cancelled: the suggestion is offered again
+        draw(node);
+      } else {
+        held.get(node).improve = null;
+        forget(node);
+        if (row && lines(row.body) === lines(sent)) await PRR.block.save(ctx, { node_id: node }, { status: 'ready' });
+        draw(node);
+      }
+      PRR.block.redraw();
+      return;
+    }
   }
 
   const marked = () => (data() ? data().comments.filter((r) => r.pending && r.mine && savedOf(r.node_id).status === 'improve') : []);
@@ -297,12 +350,14 @@
     await PRR.block.refresh();
     await start(marked().map((r) => r.node_id).filter((node) => {
       const state = held.get(node) && held.get(node).improve;
+      if (state && state.hidden) { state.hidden = false; draw(node); }
       return !state || (!state.running && state.text == null);
     }).slice(0, 50));
   };
   P.openImprove = function (node) {
     const at = entry(node);
     if (!at.improve || at.improve.updated) at.improve = blank();
+    at.improve.hidden = false;
     draw(node);
     reveal(node, 'improve', at.improve.text != null ? 'suggestion' : 'instruction');
   };
@@ -325,6 +380,7 @@
       question: (value) => { state.question = value; },
       ask: () => question(node),
       retry: () => question(node),
+      prefs: openPreferences,
       cancel: () => {
         state.token++;
         state.running = false;
@@ -352,8 +408,13 @@
         state.answers.push({ question, answer: one.text });
         say(node, 'Answer ready');
       }
-    } else if (result.state !== 'cancelled' && result.state !== 'lost') {
-      Object.assign(state, { question: state.question || question, problem: failure(result) });
+    } else if (result.state === 'lost') {
+      PRR.block.save(ctx, { node_id: node }, { asked: null });
+      if (data() && data().data[node]) delete data().data[node].asked;
+      stop(WORDS.askLost);
+      say(node, WORDS.askLost);
+    } else if (result.state !== 'cancelled') {
+      Object.assign(state, { question: state.question || question, problem: failure(result, WORDS.askTimeout) });
     }
     draw(node);
   }
@@ -381,7 +442,7 @@
     const reply = await send('ask', { input: { pr: pull(), comments: [out], request: words } });
     if (!reply.ok) {
       if (stale()) return;
-      Object.assign(state, { running: false, question: state.question || words, problem: failure(reply) });
+      Object.assign(state, { running: false, question: state.question || words, problem: failure(reply, WORDS.askTimeout) });
       draw(node);
       return;
     }

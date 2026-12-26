@@ -4,6 +4,7 @@
   const UI = (self.PRRUI = self.PRRUI || {});
   if (UI.errors) return;
   const UNKNOWN = 'Could not do that. Reload the page and try again.';
+  const GUIDE = 'https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/getting-started.md';
   const RELOADED = 'Reload this page to finish the update.';
   const SWITCHED_OFF = 'Better Code Review is switched off. Switch it on from the toolbar icon.';
   const VERSIONS = 'The extension and its helper are different versions. Update the helper, then reload the page.';
@@ -41,5 +42,11 @@
     return Object.prototype.hasOwnProperty.call(WORDS, state) ? WORDS[state] : UNKNOWN;
   }
 
-  UI.errors = { words };
+  // puts a link after the words that name the setup guide
+  function link(root, text) {
+    if (!/setup guide/i.test(text)) return;
+    root.querySelector('p').append(' ', UI.kit.el('a', { href: GUIDE, target: '_blank', rel: 'noopener noreferrer' }, 'Open the setup guide'));
+  }
+
+  UI.errors = { words, link };
 })();

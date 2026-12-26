@@ -46,8 +46,14 @@
     el('span', {}, words), press('Cancel', 'cancel', on.cancel));
 
   function problem(held, on) {
-    const labels = { retry: 'Try again', update: 'Try again', improve: 'Improve with AI', copy: 'Copy' };
-    return UI.notice.build({ tone: held.tone, text: held.text, action: held.button ? { label: labels[held.button], onSelect: () => on[held.button]() } : null }).root;
+    const labels = { retry: 'Try again', update: 'Try again', improve: 'Improve with AI', copy: 'Copy', prefs: 'Open Preferences' };
+    const press = async () => {
+      const done = await on[held.button]();
+      if (held.button === 'copy') root.querySelector('button').textContent = done ? 'Copied' : 'Copy';
+    };
+    const root = UI.notice.build({ tone: held.tone, text: held.text, action: held.button ? { label: labels[held.button], onSelect: press } : null }).root;
+    if (UI.errors) UI.errors.link(root, held.text);
+    return root;
   }
 
   // {instruction, running, text, fresh, problem: {tone, text, button}, updated: {said, message}, sending}
