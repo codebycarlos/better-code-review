@@ -24,6 +24,7 @@ What each feature needs. The helper is installed by `./install`. Improve with AI
 | Points hidden in a code review bot's summary, with Copy prompt | Yes | No | No | No |
 | Edit and delete your own pending AI comments | Yes | Yes | No | No |
 | Copy prompt, Set status (and Clear status), Next comment, Previous comment | Yes | No | No | No |
+| Review in codespace (moved into Review tools), Hide GitHub Copilot | Yes | No | No | No |
 | Finish your review on Conversation, and the toolbar number of pull requests with unsubmitted comments | Yes | No | No | No |
 | Move through unresolved conversations, with the Pending comments and Unresolved conversations switch and a link to each outdated one | Yes | No | No | No |
 | Add private note, Open in your editor | Yes | No | No | No |

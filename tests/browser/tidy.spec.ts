@@ -1,0 +1,54 @@
+// GitHub's Copilot controls are hidden and its codespace button moves into Review tools, each until switched off in Preferences.
+// The Copilot markup here is made up: no saved page holds those controls. The codespace link is from classic-files-header.html.
+'use strict';
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const H = require('./harness.ts');
+
+const URL_FILES = 'https://github.com/acme/parcels/pull/128/files';
+const HIDDEN = ['nav-link', 'ask', 'attach', 'partial', 'menu', 'request', 'words'];
+const KEPT = ['prose', 'code', 'user', 'mine', 'plain'];
+const PAGE = '<!doctype html><title>t</title><header><a id="nav-link" href="/copilot">Chat</a></header>'
+  + '<button id="ask" aria-label="Ask Copilot about this diff">A</button><button id="attach" aria-label="Attach to Copilot Chat">+</button>'
+  + '<react-partial id="partial" partial-name="copilot-code-chat" style="display:block">chat</react-partial>'
+  + '<ul role="menu"><li id="menu" role="menuitem" aria-label="Explain with Copilot">Explain</li></ul>'
+  + '<button id="request" data-testid="copilot-review-button">Request</button><ul id="late"></ul>'
+  + '<div class="markdown-body"><p id="prose">Ask Copilot</p><a id="user" href="/copilot-fan">copilot-fan</a></div>'
+  + '<table><tr><td class="blob-code"><button id="code">Ask Copilot</button></td></tr></table>'
+  + '<div class="comment-body"><a id="mine" href="/copilot">Copilot</a></div><a id="plain" href="/apps/copilot-pull-request-reviewer">Copilot</a>';
+
+const shown = (page: import('playwright').Page, ids: string[]) => page.evaluate((list: string[]) => list.filter((id) => document.getElementById(id)!.getClientRects().length), ids);
+async function prefer(ctx: import('playwright').BrowserContext, settings: object) {
+  const worker = ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker');
+  await worker.evaluate((held: object) => chrome.storage.local.set({ 'prr.settings': held }), settings);
+}
+
+test('Copilot controls are hidden, late menus too, and what people wrote is left alone', { skip: H.skip }, async () => {
+  const ctx = await H.launch();
+  try {
+    const page = await H.open(ctx, URL_FILES, PAGE);
+    await page.evaluate(() => { document.getElementById('late')!.innerHTML = '<li id="words"><button type="button">Ask Copilot</button></li>'; });
+    await page.waitForFunction(() => !document.getElementById('words')!.getClientRects().length);
+    assert.deepEqual(await shown(page, HIDDEN), []);
+    assert.deepEqual(await shown(page, KEPT), KEPT);
+    await prefer(ctx, { hide_copilot: false });
+    await page.waitForFunction(() => document.documentElement.hasAttribute('data-prr-show-copilot'));
+    assert.deepEqual(await shown(page, HIDDEN), HIDDEN);
+    assert.equal(await page.locator('[data-prr-copilot]').count(), 0);
+  } finally { await ctx.close(); }
+});
+
+test('Review in codespace moves into Review tools, and comes back when switched off', { skip: H.skip }, async () => {
+  const ctx = await H.launch();
+  try {
+    const page = await H.open(ctx, URL_FILES, H.fixture('classic-files-header.html'));
+    const theirs = page.locator('a[aria-label="Review this pull request in a codespace"]');
+    await page.evaluate(() => document.querySelector('a[aria-label*="codespace"]')!.addEventListener('click', (e) => { e.preventDefault(); document.body.dataset.opened = 'yes'; }));
+    await theirs.waitFor({ state: 'hidden' });
+    await page.getByRole('button', { name: 'Review tools' }).click();
+    await page.getByRole('menuitem', { name: /Review in codespace/ }).click();
+    assert.equal(await page.evaluate(() => document.body.dataset.opened), 'yes');
+    await prefer(ctx, { codespace_menu: false });
+    await theirs.waitFor({ state: 'visible' });
+  } finally { await ctx.close(); }
+});

@@ -8,6 +8,8 @@ For when you have pending comments and want to check them before you submit.
 
 ## Copy prompt
 
+To fix all your pending comments at once, use the **Copy prompt** beside **Review tools** or in the row that stays at the top. The prompt tells your coding tool to read the comments with `gh` and includes your private notes.
+
 Copies a prompt to paste into your AI coding tool. With one choice, the button copies at once.
 
 | Choice | What it asks for |
@@ -59,6 +61,8 @@ The same menu can open the file in your [editor](settings.md#editor).
 
 ## Improve with AI
 
+With AI connected, every pending comment of yours offers **Improve with AI**. When AI is off or not connected, **Review tools** says so and links to Preferences.
+
 This and **Ask AI** need an AI connected under **Your AI** in Preferences, such as the [Claude sample](../../providers/claude/README.md).
 
 1. Select the three dots, then **Improve with AI**.
@@ -94,4 +98,4 @@ Use GitHub's own **Submit review**.
 
 ![The Finish your review box with Insert AI summary.](../images/submit-check.png)
 
-**Insert AI summary** puts the AI review's summary in the box, and you can edit it. A line tells you if any comments are still marked Needs work.
+**Insert AI summary** puts the AI review's summary in the box, and you can edit it. A line tells you if any pending comments aren't marked Ready, and how many need work. You can still submit.

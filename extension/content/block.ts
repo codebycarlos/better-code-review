@@ -264,6 +264,7 @@ interface Prr {
   function promptText(ctx: PrrPageCtx, data: PrrBlockData, kind: string, rows: PrrBlockRow[]) {
     if (!rows.length) throw new Error('nothing to copy');
     const whole = kind === 'address' || kind === 'reply';
+    // your pending comments are read with gh by whoever takes the prompt, so only your notes go in it
     const yours = data.viewer && data.author ? own(data) : null;
     return self.PRR_PROMPTS.build(kind, { repo: ctx.owner + '/' + ctx.repo, pr: ctx.pr, own: yours, comments: rows.map((r) => entry(data, r, whole)) });
   }
@@ -349,11 +350,11 @@ interface Prr {
       ownPullRequest: own(data), file: !!row.path, place: row.path ? row.path + ((row.line as number) > 0 ? ' line ' + row.line : '') : '', editor: editor || 'editor', conventionClosed: foldedShut };
     if (kind === 'earlier') view.aiReview = false;
     if (PRR.reply) Object.assign(view, PRR.reply.footer(row));
-    view.improve = canImprove(row, view.status);
+    view.improve = canImprove(row);
     return view;
   }
-  // Improve with AI shows beside the status that asks for it, until its box is open
-  const canImprove = (row: PrrBlockRow, status: unknown) => status === 'improve' && !!(row.pending && row.mine && PRR.ai && PRR.ai.flags().improve && !PRR.ai.box(row.node_id));
+  // Improve with AI shows on every pending comment of yours, until its box is open
+  const canImprove = (row: PrrBlockRow) => !!(row.pending && row.mine && PRR.ai && PRR.ai.flags().improve && !PRR.ai.box(row.node_id));
 
   // `of` is the thread whose status these are, first comment first. It is read from the first that has one and saved on the
   // first, so a status saved on a reply is not lost. Clearing it clears the replies' too, or one would come back.
@@ -643,7 +644,7 @@ interface Prr {
     const shut = (footers.find(([, f]) => f.shut) || [])[0];
     view.shut = !!shut;
     view.status = rows.map((r) => (data.data[r.node_id] || {}).status).find(Boolean) || null;
-    view.improve = canImprove(row, view.status);
+    view.improve = canImprove(row);
     const signature = JSON.stringify([row.node_id, kind, row.ai, view.place, view.improve, view.status, view.posted, checked && checked.node_id, shut && shut.node_id, own(data), editor, PRR.reply && PRR.reply.sig(row)]);
     let bar = bars.get(card);
     if (!bar || !bar.node.isConnected || bar.signature !== signature) {

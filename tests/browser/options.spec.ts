@@ -203,7 +203,7 @@ test('the rows are in order, one column, evenly spaced, and fit 400px', { skip }
     try {
       const page = await openOptions(ctx, sb);
       await (page as any).evaluate(() => { (document.getElementById('more')! as HTMLDetailsElement).open = true; });
-      assert.deepEqual(await (page as any).locator('.opt-name').allInnerTexts(), ['Editor', 'Repository folders', 'Your AI', 'AI features', 'How your comments should sound', 'Your data', 'Helper', 'AI review prompt', 'Conventions']);
+      assert.deepEqual(await (page as any).locator('.opt-name').allInnerTexts(), ['Editor', 'Repository folders', 'GitHub buttons', 'Your AI', 'AI features', 'How your comments should sound', 'Your data', 'Helper', 'AI review prompt', 'Conventions']);
       for (const width of [900, 400]) {
         await (page as any).setViewportSize({ width, height: 900 });
         for (const key of ['ai', 'prompt', 'conventions', 'sounds', 'features', 'editor', 'folder', 'data', 'helper']) {

@@ -1,8 +1,8 @@
-// In GitHub's Submit review box: the summary button above the text box, and a line while comments are still marked Needs work.
+// In GitHub's Submit review box: the summary button above the text box, and a line while pending comments aren't marked Ready.
 // Neither blocks Submit.
 interface PrrSubmitHelp { root: HTMLDivElement; press: HTMLButtonElement; hint: HTMLSpanElement; copy: HTMLButtonElement; status: HTMLSpanElement; note: HTMLParagraphElement | null }
 interface PrrSubmitCheck {
-  build(data: { improve?: number | null }): { root: HTMLParagraphElement } | null;
+  build(data: { pending?: number; ready?: number; improve?: number }): { root: HTMLParagraphElement } | null;
   help(options?: { own?: unknown }): PrrSubmitHelp;
 }
 interface PrrUi { submitCheck: PrrSubmitCheck }
@@ -13,11 +13,13 @@ interface PrrUi { submitCheck: PrrSubmitCheck }
   if (UI.submitCheck) return;
   const { el, icon } = UI.kit;
 
-  function build(data: { improve?: number | null }) {
-    const n = data.improve;
-    if (!n) return null;
-    const words = n === 1 ? '1 comment is still marked Needs work.' : n + ' comments are still marked Needs work.';
-    return { root: el('p', { class: 'prr-submit-check', role: 'status' }, icon('alert'), el('span', {}, words + ' You can still submit.')) };
+  // `pending` counts your pending comments, `ready` and `improve` those marked Ready and Needs work
+  function build({ pending = 0, ready = 0, improve = 0 }: { pending?: number; ready?: number; improve?: number }) {
+    const open = pending - ready;
+    if (open <= 0) return null;
+    const words = [open + ' of ' + UI.kit.plural(pending, 'pending comment', 'pending comments') + (open === 1 ? ' isn\u2019t' : ' aren\u2019t') + ' marked Ready.',
+      improve ? improve + (improve === 1 ? ' needs work.' : ' need work.') : '', 'You can still submit.'].filter(Boolean).join(' ');
+    return { root: el('p', { class: 'prr-submit-check', role: 'status' }, icon('alert'), el('span', {}, words)) };
   }
 
   function button(label: string, extra: string) {

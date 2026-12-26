@@ -65,7 +65,7 @@ declare var PRR_BACKUP: {
   }
 
   const TEXTS: Record<string, number> = { prompt: 4000, editor: 40, link: 500, sounds_like: 4000 };
-  const SWITCHES = ['improve', 'ask', 'draft_reply', 'check_ai', 'walkthrough', 'picture'];
+  const SWITCHES = ['improve', 'ask', 'draft_reply', 'check_ai', 'walkthrough', 'picture', 'hide_copilot', 'codespace_menu'];
   // The settings of a file that are usable; anything else in it is left out.
   function cleanSettings(settings: Record<string, any>) {
     const out: Record<string, any> & { folders?: any } = {};

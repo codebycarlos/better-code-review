@@ -154,7 +154,7 @@ class TestSources(unittest.TestCase):
         main = MANIFEST["content_scripts"][0]["js"]
         self.assertLess(main.index("content/anchors/page.js"), main.index("lib/off.js"))
         self.assertLess(main.index("lib/off.js"), main.index("content/block.js"))
-        self.assertEqual([s["js"] for s in MANIFEST["content_scripts"] if s.get("run_at") == "document_start"], [["lib/switch.js"]])
+        self.assertEqual([s["js"] for s in MANIFEST["content_scripts"] if s.get("run_at") == "document_start"], [["lib/switch.js", "lib/settings.js", "content/tidy-github.js"]])
         # A loop is a content script that watches the page. Each tests the switch itself or asks the page anchors, which test it.
         for name in main:
             code = (EXT / name).read_text()

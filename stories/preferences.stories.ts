@@ -36,6 +36,7 @@ export const Prompt = row('prompt');
 export const Conventions = row('conventions', { host: { repos: [{ repo: 'acme/widgets', state: 'used', count: 12, created_at: new Date(Date.now() - 2 * 86400000).toISOString() }, { repo: 'acme/gadgets', state: 'none' }] } });
 export const Sounds = row('sounds');
 export const Features = row('features');
+export const GitHubButtons = row('github');
 export const Editor = row('editor');
 export const Folders = row('folder', { stored: { 'prr.settings': { folders: { 'acme/widgets': '/home/you/code/widgets' } } } });
 export const Helper = row('helper');

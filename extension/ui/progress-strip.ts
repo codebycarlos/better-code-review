@@ -14,7 +14,7 @@ interface PrrStripData {
   partial?: boolean;
   compact?: boolean;
 }
-interface PrrStripOn { move(step: number): void; swap(): void; go(): void }
+interface PrrStripOn { move(step: number): void; swap(): void; go(): void; copy?(): unknown }
 interface PrrProgressStrip {
   build(data: PrrStripData, on: PrrStripOn): { root: HTMLElement; update(now: PrrStripData): void } | null;
   words(statuses: (string | null)[]): string;
@@ -134,12 +134,30 @@ interface PrrUi { progressStrip: PrrProgressStrip }
       const chosen = picker(on);
       const previous = step('prr-nav-previous', 'Previous comment', -1);
       const next = step('prr-nav-next', 'Next comment', 1);
-      const made = el('div', { class: 'prr-nav', role: 'group' }, count, chosen.node,
+      const marks = el('span', { class: 'prr-nav-status' });
+      const bar = el('div', { 'aria-hidden': 'true', class: 'prr-nav-bar' });
+      const share = el('div', { 'aria-hidden': 'true' });
+      bar.append(share);
+      const copy = on.copy ? el('button', { type: 'button', class: 'prr-button prr-button-small prr-nav-copy', title: 'Copy a prompt that asks your AI coding tool to address your pending comments' }, 'Copy prompt') : null;
+      if (copy) copy.addEventListener('click', async () => {
+        const done = await Promise.resolve(on.copy!()).catch(() => false);
+        copy.textContent = done ? 'Copied' : 'Not copied';
+        setTimeout(() => { copy.textContent = 'Copy prompt'; }, 1500);
+      });
+      const made = el('div', { class: 'prr-nav', role: 'group' }, count, chosen.node, marks, bar, copy,
         el('span', { class: 'prr-strip-end' }, goTo, el('span', { class: 'prr-strip-buttons' }, previous, next)));
       const update = (now: PrrStripData) => {
         const total = now.statuses.length, set = now.set || 'pending';
         made.setAttribute('aria-label', NAMES[set]);
         count.textContent = place(now) || total + ' ' + set + ' ' + noun(set, total);
+        const mine = set === 'pending' && !!total;
+        const of = (status: string) => now.statuses.filter((s) => s === status).length;
+        const ready = of('ready'), improve = of('improve');
+        marks.hidden = !mine;
+        marks.textContent = mine ? ready + ' ready, ' + improve + (improve === 1 ? ' needs work' : ' need work') : '';
+        bar.hidden = !mine || !(ready || improve);
+        if (!bar.hidden) segments(share, now, false);
+        if (copy) copy.hidden = !mine;
         toward(now);
         goTo.hidden = !total;
         previous.hidden = total < 2;

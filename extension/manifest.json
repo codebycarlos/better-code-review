@@ -129,7 +129,12 @@
         "https://github.com/*"
       ],
       "js": [
-        "lib/switch.js"
+        "lib/switch.js",
+        "lib/settings.js",
+        "content/tidy-github.js"
+      ],
+      "css": [
+        "content/tidy-github.css"
       ],
       "run_at": "document_start"
     }

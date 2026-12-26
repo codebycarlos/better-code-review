@@ -1,0 +1,15 @@
+/* GitHub's Copilot controls, hidden unless switched off in Preferences (tidy-github.ts). Controls only: never what people wrote. */
+html:not([data-prr-show-copilot]) :is(
+  a[href="/copilot"], a[href^="/copilot?"], a[href^="/copilot/"],
+  button[data-testid*="copilot" i], a[data-testid*="copilot" i],
+  button[aria-label^="Ask Copilot" i], button[aria-label^="Open Copilot" i], button[aria-label*="to Copilot" i], button[aria-label*="with Copilot" i],
+  button[aria-label*="Copilot chat" i], button[aria-label*="Copilot review" i], button[aria-label*="review from Copilot" i], a[aria-label*="with Copilot" i],
+  [role^="menuitem"][aria-label*="Copilot" i],
+  react-partial[partial-name^="copilot"],
+  p:has(> button[name="suggested_reviewer_id"][aria-label*="Copilot" i]),
+  [data-prr-copilot]
+):not(:is(.markdown-body, .comment-body, [data-testid="markdown-body"], .blob-code, .diff-text-cell) *) { display: none !important; }
+
+/* GitHub's codespace button goes only while Review tools holds it */
+html:has([data-prr-codespace]) .js-reviews-container:has(> a[aria-label*="codespace" i]),
+html:has([data-prr-codespace]) a[aria-label="Review this pull request in a codespace"] { display: none !important; }

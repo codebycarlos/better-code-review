@@ -268,10 +268,10 @@ test('GitHub\'s page is intact whenever the helper is missing, crashes or sends 
     try {
       const page = await openPr(ctx);
       const s = await stateOf(page);
-      // the page's own comments are enough for Copy prompt; nothing that needs the helper is offered
+      // the page's own comments are enough for Copy prompt, on the comment and in the top bar; nothing that needs the helper is offered
       assert.match(s.s, /^decorated 1 of 1/, name + ' ' + JSON.stringify(s));
       assert.equal(await page.locator('.prr-block').count(), 1, name);
-      assert.equal(await page.locator('.prr-label-ai, .prr-page-actions').count(), 0, name + ': no AI review label and no page actions');
+      assert.equal(await page.locator('.prr-label-ai').count(), 0, name + ': no AI review label');
       assert.deepEqual(await intact(page, html), [], name);
     } finally { await ctx.close(); }
   }

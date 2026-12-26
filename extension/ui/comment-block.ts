@@ -121,8 +121,9 @@ interface PrrUi { commentBlock: PrrCommentBlock }
     });
     const foot = el('div', { class: 'prr-footer' }, copy && copy.failed, row);
     if (copy && window.ResizeObserver) {
-      // by the block's own width: under 280px Copy prompt is its icon, so both buttons fit one row
-      new ResizeObserver(() => requestAnimationFrame(() => { if (foot.clientWidth) foot.classList.toggle('prr-tight', foot.clientWidth < 280); })).observe(foot);
+      // by the block's own width: in a narrow block Copy prompt is its icon, so the buttons fit one row
+      const tight = data.improve ? 440 : 280;
+      new ResizeObserver(() => requestAnimationFrame(() => { if (foot.clientWidth) foot.classList.toggle('prr-tight', foot.clientWidth < tight); })).observe(foot);
     }
     return { root: foot, copy, status };
   }

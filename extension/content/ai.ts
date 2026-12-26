@@ -21,6 +21,7 @@ interface PrrAiJobReply extends PrrAiResult { job?: string; result?: PrrAiResult
 interface Prr {
   ai: {
     flags(): PrrAiFlags;
+    notReady(): '' | 'off' | 'unconnected';
     box(node: string): HTMLElement | null;
     provider: { send(type: string, fields?: object): Promise<PrrAiJobReply>; pull(): { url: string; head_sha?: string } };
     marked(): number;
@@ -65,6 +66,9 @@ interface Prr {
   }
   const live = (node: string, kind: PrrAiKind, state: object) => held.has(node) && held.get(node)![kind] === state;
 
+  // Why Improve with AI cannot be used: switched off here, or the helper said no AI is ready. '' while unknown.
+  let unconnected = false, switchedOff = false;
+  P.notReady = () => (switchedOff ? 'off' : unconnected ? 'unconnected' : '');
   P.flags = () => ({ improve: !PRR.isOff() && available.improve && on.improve, ask: !PRR.isOff() && available.ask && on.ask });
   // the part that goes under the comment, the same element from one drawing of the block to the next
   P.box = function (node: string) {
@@ -576,7 +580,8 @@ interface Prr {
     if (!self.PRR_SETTINGS) return;
     let settings: { improve?: boolean; ask?: boolean } | null = null;
     try { settings = await self.PRR_SETTINGS.read(); } catch (e) { return; }
-    const was = JSON.stringify(P.flags());
+    const was = JSON.stringify([P.flags(), P.notReady()]);
+    switchedOff = settings.improve === false;
     on = { improve: settings.improve !== false, ask: settings.ask !== false };
     const now = data();
     if ((on.improve || on.ask) && now && Date.now() - askedAt > ASK_AGAIN_MS) {
@@ -589,12 +594,18 @@ interface Prr {
       };
       // only a definite answer takes a button away: a check that failed or timed out says nothing
       send('hello').then((r) => {
-        const state = r.ok && r.ai && r.ai.state;
-        if (!['ready', 'none', 'permission'].includes(state as string)) return;
+        const state = (r.ok ? r.ai && r.ai.state : r.state) || '';
+        const no = state === 'none' || SET_UP.includes(state);
+        if (state === 'ready' || no) {
+          const before = unconnected;
+          unconnected = no || !r.ai!.jobs.includes('improve');
+          if (before !== unconnected) changed();
+        }
+        if (!['ready', 'none', 'permission'].includes(state)) return;
         (['improve', 'ask'] as const).forEach((name) => found(name, state === 'ready' && r.ai!.jobs.includes(name)));
       });
     }
-    if (was !== JSON.stringify(P.flags())) changed();
+    if (was !== JSON.stringify([P.flags(), P.notReady()])) changed();
     restore();
   };
   function changed() {

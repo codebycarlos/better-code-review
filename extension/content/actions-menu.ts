@@ -465,6 +465,7 @@ interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): v
     unsay();
   }
 
+  const copyFor = (ctx: PrrPageCtx, kind: string) => PRR.block.copy(ctx, kind, kind === 'mine' ? pendingRows : kind === 'address' ? PRR.block.toAddress : PRR.block.waiting);
   const walkthrough = () => (PRR.walkthrough && PRR.walkthrough.offer ? PRR.walkthrough.offer() : null);
   const menuOpen = () => !!bar && bar.parts.some((part) => part.querySelector('[aria-expanded="true"]'));
 
@@ -484,21 +485,24 @@ interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): v
     // GitHub's own count, which holds without the helper; never on the Overview layout
     const unsent = ctx.onConversation && PRR.seen && !(A.layout && A.layout.kind() === 'preview') ? PRR.seen.pending() : 0;
     const offered = walkthrough();
-    const want = JSON.stringify([aiPending, mineToAnswer, toAddress, reviewed, review.running, data.state, data.commands, !!data.loading, improve, colleague, offers, offered, unsent]);
+    const pending = pendingRows(data).length;
+    const notReady = PRR.ai && pending ? PRR.ai.notReady() : '';
+    const codespace = !!(self.PRR_TIDY && self.PRR_TIDY.codespace());
+    const want = JSON.stringify([codespace, pending, notReady, aiPending, mineToAnswer, toAddress, reviewed, review.running, data.state, data.commands, !!data.loading, improve, colleague, offers, offered, unsent]);
     if (bar && bar.host.isConnected && bar.host.parentNode === slot.parent && (signature === want || menuOpen())) return;
     // the focus goes back to the same button of the new bar, or to Review tools
     const held = bar && bar.root.activeElement;
     if (bar) bar.host.remove();
-    const copy = UI.copyPrompt.forAll({ waiting: mineToAnswer, address: toAddress }, { copy: (kind) => PRR.block.copy(ctx, kind, kind === 'address' ? PRR.block.toAddress : PRR.block.waiting),
+    const copy = UI.copyPrompt.forAll({ waiting: mineToAnswer, address: toAddress, pending }, { copy: (kind) => copyFor(ctx, kind),
       failed: () => say('danger', UI.notice.WORDS.copy) })!;
     const canRun = data.commands === 'ok';
     const improveAll = () => working('Improving ' + comments(improve!) + ' with AI\u2026', () => PRR.ai.improveAll());
     const checkAll = () => working('Checking ' + UI.kit.plural(checks!, 'change', 'changes') + ' with AI\u2026', () => PRR.reply.checkAll());
     const { drafts, checks, newCommits } = offers;
     const reviewNew = () => runReview(ctx, { since_review: true }, newCommits!.forced ? UI.prActions.FORCED : '');
-    const actions = aiPending || canRun || improve != null || drafts || checks || offered ? UI.prActions.build({ aiPending, reviewed, running: review.running, state: data.state, improve, drafts, checks, newCommits, canRun, walkthrough: offered as PrrWalkthroughOffer | null, unsent },
+    const actions = aiPending || canRun || improve != null || notReady || codespace || drafts || checks || offered ? UI.prActions.build({ codespace, notReady, aiPending, reviewed, running: review.running, state: data.state, improve, drafts, checks, newCommits, canRun, walkthrough: offered as PrrWalkthroughOffer | null, unsent },
       { deleteAll: () => deleteAll(ctx), runReview: () => runReview(ctx), improve: improveAll, draftAll: () => PRR.reply.draftAll(), checkAll, reviewNew, finish: () => location.assign(H.filesLink(ctx)), walkthrough: () => PRR.walkthrough.press(),
-        preferences: () => chrome.runtime.sendMessage({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS }) }) : null;
+        codespace: () => { const theirs = self.PRR_TIDY.codespace(); if (theirs) theirs.click(); }, preferences: () => chrome.runtime.sendMessage({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS }) }) : null;
     // one more button beside Review tools: the first that fits
     const open = data.state === 'open', own = data.viewer === data.author;
     let next: [string, () => unknown, string] | null = null, finish: HTMLAnchorElement | null = null;
@@ -522,6 +526,7 @@ interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): v
     // a menu that was open while the data changed is drawn again once it shuts
     parts.forEach((part) => part.addEventListener('toggle', (e) => { if ((e as ToggleEvent).newState === 'closed') setTimeout(() => PRR.block.redrawBar()); }, true));
     const drawn = UI.shadow('div', 'prr-page-actions', loading, copy && copy.root, copy && copy.failed, all, actions && actions.root);
+    drawn.host.toggleAttribute('data-prr-codespace', codespace && !!actions);
     bar = { host: drawn.host, root: drawn.root, parts, extra: all, copy: copy && copy.root, copyMenu: copy && copy.menu, menu: actions && actions.menu };
     slot.parent.insertBefore(bar.host, slot.before);
     matchGithub(slot, [copy && copy.root, all, actions && actions.root].filter(Boolean) as HTMLElement[], bar.host);
@@ -594,11 +599,13 @@ interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): v
       nav = null;
     } else {
       if (!nav) {
-        const made = UI.progressStrip.build(Object.assign({ compact: true }, now), { move, swap, go: here })!;
+        const made = UI.progressStrip.build(Object.assign({ compact: true }, now), { move, swap, go: here, copy: () => copyFor(ctx, 'mine') })!;
         nav = { made, host: UI.shadow('div', 'prr-nav-host', made.root).host };
         nav.host.setAttribute('data-prr-off', '');
       } else nav.made.update(now);
       if (nav.host.parentNode !== sticky) sticky.append(nav.host);
+      // only where GitHub's bar does not already hold the Copy prompt above
+      nav.host.toggleAttribute('data-prr-no-copy', !!bar && !!bar.copy && sticky.contains(bar.host));
     }
     watch();
     show();

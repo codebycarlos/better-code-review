@@ -191,3 +191,10 @@ test('diff hunks and commit messages lose every HTML comment and tag character',
   }
   assert.equal(page.PRR_PROMPTS.unseen('  indented\n+more'), '  indented\n+more');
 });
+
+test('the prompt for my pending comments says how to read them and carries only my notes', () => {
+  const words = build('mine', [comment(1, { body: 'not pasted' }), comment(2, { note: 'Keep the old name.' })]);
+  assert.ok(words.includes('https://github.com/acme/widgets/pull/7'), words);
+  assert.ok(words.includes('gh api repos/acme/widgets/pulls/7/reviews'), words);
+  assert.ok(words.includes('Keep the old name.') && !words.includes('not pasted'), words);
+});

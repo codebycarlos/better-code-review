@@ -3,7 +3,7 @@
 // Text from the helper or a review reaches the page only through textContent.
 'use strict';
 type OptSettings = Awaited<ReturnType<typeof PRR_SETTINGS.read>>
-type OptFeature = 'improve' | 'ask' | 'draft_reply' | 'check_ai' | 'walkthrough' | 'picture'
+type OptFeature = 'improve' | 'ask' | 'draft_reply' | 'check_ai' | 'walkthrough' | 'picture' | 'hide_copilot' | 'codespace_menu'
 interface OptHello {
   v?: number; ok?: boolean; state?: string; detail?: string; host_version?: string; commands?: string; signed_in?: boolean; running?: number
   tools?: { gh?: boolean; python3?: boolean }
@@ -64,6 +64,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     say('value-folder', count === 1 ? '1 folder set' : count ? count + ' folders set' : 'None set. Open in editor asks for one');
     say('value-sounds', saved.sounds_like || 'For Improve with AI and Draft reply');
     const on = [saved.improve && 'Improve with AI', saved.ask && 'Ask AI', saved.draft_reply && 'Draft reply with AI', saved.check_ai && 'Check changes with AI', saved.walkthrough && 'Walkthrough', saved.walkthrough && saved.picture && 'Diagram'].filter(Boolean);
+    say('value-github', saved.hide_copilot && saved.codespace_menu ? 'Copilot hidden. Codespace in Review tools' : saved.hide_copilot ? 'Copilot hidden' : saved.codespace_menu ? 'Codespace in Review tools' : 'As GitHub shows them');
     say('value-features', on.length && !connected ? 'Needs an AI' : on.length === 6 ? 'All on' : on.length ? 'On: ' + on.join(', ') : 'All off');
   }
 
@@ -439,7 +440,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
   function fill() {
     ['prompt', 'sounds_like', 'link'].forEach((id) => { $(id).value = saved[id as 'prompt' | 'sounds_like' | 'link']; });
     $('editor').value = chosen(saved.editor);
-    ['improve', 'ask', 'draft_reply', 'check_ai', 'walkthrough', 'picture'].forEach((id) => { $(id).checked = saved[id as OptFeature]; });
+    ['improve', 'ask', 'draft_reply', 'check_ai', 'walkthrough', 'picture', 'hide_copilot', 'codespace_menu'].forEach((id) => { $(id).checked = saved[id as OptFeature]; });
     $('picture').disabled = !saved.walkthrough;
     linkRow();
     drawFolders();
@@ -465,7 +466,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     (saved as unknown as Record<string, unknown>)[id] = checked;
     $('picture').disabled = !saved.walkthrough;
     values();
-    say('features-saved', 'Saved.');
+    say(id === 'hide_copilot' || id === 'codespace_menu' ? 'github-saved' : 'features-saved', 'Saved.');
   }
 
   // saved somewhere else while this page is open: fields nobody has typed in follow
@@ -514,7 +515,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
       try { await navigator.clipboard.writeText($('commands-json').textContent + '\n'); say('commands-copied', 'Copied.'); }
       catch (e) { say('commands-copied', 'Could not copy. Select the text instead.', 'danger'); }
     });
-    ['improve', 'ask', 'draft_reply', 'check_ai', 'walkthrough', 'picture'].forEach((id) => $(id).addEventListener('change', saveFeature));
+    ['improve', 'ask', 'draft_reply', 'check_ai', 'walkthrough', 'picture', 'hide_copilot', 'codespace_menu'].forEach((id) => $(id).addEventListener('change', saveFeature));
     $('editor').addEventListener('change', chooseEditor);
     $('export').addEventListener('click', exportData);
     $('delete-data').addEventListener('click', deleteData);

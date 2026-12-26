@@ -223,6 +223,13 @@ a.prr-finish-review:hover { text-decoration: none; }
 .prr-nav .prr-strip-end { flex: 1 1 auto; justify-content: flex-end; }
 @container (max-width: 520px) { .prr-nav .prr-count { min-width: 0; padding: 0; background: transparent; } .prr-nav .prr-strip-end, .prr-nav .prr-strip-buttons { gap: 8px; } }
 @container (max-width: 700px) { .prr-nav .prr-step-noun { display: none; } }
+.prr-nav-status { color: var(--fgColor-muted, #59636e); font-size: 12px; font-variant-numeric: tabular-nums; }
+.prr-nav-status[hidden], .prr-nav-bar[hidden], .prr-nav-copy[hidden], :host([data-prr-no-copy]) .prr-nav-copy { display: none; }
+.prr-nav-bar { display: flex; flex: 1 1 0; min-width: 48px; max-width: 200px; }
+.prr-nav-bar > .prr-segments { flex: 1 1 auto; max-width: none; }
+@container (max-width: 920px) { .prr-nav .prr-nav-copy { display: none; } }
+@container (max-width: 860px) { .prr-nav .prr-nav-bar { display: none; } }
+@container (max-width: 800px) { .prr-nav .prr-nav-status { display: none; } }
 @container (max-width: 580px) { .prr-nav .prr-strip-go { display: none; } }
 @container (max-width: 440px) { .prr-nav .prr-nav-total { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 @container (max-width: 400px) { .prr-nav { padding-left: 8px; padding-right: 8px; column-gap: 8px; } }
