@@ -44,7 +44,7 @@ const row = (state, status, info) => ({
 export const Loading = row('loading', null);
 export const NoHelper = row('no-helper', { ok: false, state: 'host-missing' });
 export const HelperNotAnswering = row('unavailable', { ok: false, state: 'host-error' });
-export const WrongSignIn = row('login-mismatch', { ok: true }, { login: 'alex' });
+export const WrongSignIn = row('not-reviewed', { ok: true }, { login: 'alex' });
 export const Reviewing = row('reviewing', { ok: true, running: { stage: 'Checking the conventions', done: 3, of: 12, quiet_seconds: 20, can_stop: true } });
 export const Failed = row('failed', last('failed', { reason: 'Ran out of AI plan usage.' }));
 export const Stopped = row('stopped', last('stopped'));
@@ -62,7 +62,8 @@ export const MergedReviewed = row('reviewed', { ok: true, review }, { state: 'ME
 export const NeverConnected = row('not-reviewed', { ok: true, ai: 'none', commands: 'none' });
 export const NeverConnectedWithSavedReview = row('reviewed', { ok: true, ai: 'none', commands: 'none', review });
 export const AiNotAnswering = row('not-reviewed', { ok: true, ai: 'silent' });
-export const NoReviewer = row('not-reviewed', { ok: true, commands: 'none' });
+export const NoReviewCommand = row('not-reviewed', { ok: true, commands: 'missing' });
+export const BrokenCommandsFile = row('not-reviewed', { ok: true, commands: 'broken' });
 
 export const ActionsOpen = {
   ...row('reviewed', { ok: true, review }),

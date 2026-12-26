@@ -381,7 +381,7 @@ for (const [scheme, size] of THEMES) {
       assert.deepEqual(await violations(page, ['[data-prr-check-note]']), [], 'axe on the labels and the line under each workflow');
       const ring = await focusRing(page, 'aside');
       assert.deepEqual(ring.problems, [], 'focus rings');
-      assert.equal(await page.locator('[data-prr-check-note="job"]').first().getAttribute('aria-description'), 'Passes on main.', 'the reason is read out');
+      assert.match(await page.locator('[data-prr-check-note="job"]').first().innerText(), /Passes on main\./, 'the reason is on the page');
     } finally { await ctx.close(); }
   });
 }

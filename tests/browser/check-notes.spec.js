@@ -63,12 +63,12 @@ test('a failed check is labelled beside GitHub\'s own row, and the workflow says
   try {
     assert.equal(await state(s), 'on');
     assert.equal(await s.page.evaluate(() => document.documentElement.dataset.prrCheckNotesCount), '3');
-    assert.match(await rowOf(s, '5002').innerText(), /^eslint\s*Passes on the base branch$/);
-    assert.equal(await rowOf(s, '6001').locator(NOTE).textContent(), 'Also failing on the base branch');
+    assert.match(await rowOf(s, '5002').innerText(), /^eslint\s*Passes on the base branch/);
+    assert.match(await rowOf(s, '6001').locator(NOTE).textContent(), /^Also failing on the base branch\. /);
     const looks = (job) => rowOf(s, job).locator(NOTE).evaluate((n) => { const c = getComputedStyle(n); return [c.color, c.borderTopWidth, c.backgroundColor]; });
     assert.deepEqual(await looks('6001'), await looks('5002'), 'plain grey text, the same for both facts');
     assert.deepEqual((await looks('5002')).slice(1), ['0px', 'rgba(0, 0, 0, 0)']);
-    assert.match(await rowOf(s, '6001').locator(NOTE).getAttribute('aria-description'), /also failed on main/);
+    assert.match(await rowOf(s, '6001').locator(NOTE).textContent(), /also failed on main/);
     assert.equal(await rowOf(s, '6003').locator(NOTE).count(), 0, 'a passing check gets no label');
     assert.equal(await rowOf(s, '5001').locator(NOTE).count(), 0);
     assert.equal(await s.page.locator('#sidebar_check_suite_902 > summary ' + NOTE).innerText(), 'All 2 failed checks also fail on main');
