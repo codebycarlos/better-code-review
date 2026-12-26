@@ -429,14 +429,15 @@ const words = async (part) => (await part.textContent()).replace(/\s+/g, ' ').tr
 test('unresolved: swap from pending, one stop a thread in file order, round and back, without the resolved or outdated', { skip: S.skip }, async () => {
   await on({ rows: mixed() }, async (tab) => {
     await shot(tab, 'pending-and-unresolved');
-    const swap = tab.locator('.prr-strip .prr-strip-swap');
-    assert.strictEqual(await words(swap), 'Show 12 unresolved');
+    const swap = tab.locator('.prr-strip .prr-strip-swap[data-set="unresolved"]');
+    assert.strictEqual(await swap.getAttribute('aria-label'), 'Open conversations, 13');
+    assert.strictEqual(await swap.getAttribute('aria-pressed'), 'false');
     await swap.focus();
     const at = await tab.evaluate(() => window.scrollY);
     await tab.keyboard.press('Enter');
     await tab.waitForTimeout(300);
-    assert.strictEqual(await words(swap), 'Show 5 pending');
-    assert.strictEqual(await focusName(tab), 'Show 5 pending');
+    assert.strictEqual(await swap.getAttribute('aria-pressed'), 'true');
+    assert.strictEqual(await focusName(tab), 'Open conversations, 13');
     assert.strictEqual(await tab.evaluate(() => window.scrollY), at, 'swapping does not move the page');
     assert.strictEqual(await words(tab.locator('.prr-strip-outdated')), '1 more is outdated.');
     await shot(tab, 'unresolved');
@@ -458,11 +459,11 @@ test('unresolved: swap from pending, one stop a thread in file order, round and 
 
 test('unresolved: resolving lowers the count without moving, and submitting turns pending into unresolved', { skip: S.skip }, async () => {
   await on({ rows: mixed() }, async (tab) => {
-    await tab.locator('.prr-strip .prr-strip-swap').click();
+    await tab.locator('.prr-strip .prr-strip-swap[aria-pressed="false"]').click();
     const at = await tab.evaluate(() => window.scrollY);
     await tab.evaluate(async () => { window.fake.rows.forEach((r) => { if (r.thread === 'T6') r.resolved = true; }); await self.PRR.block.refresh(); });
     await tab.waitForTimeout(300);
-    assert.strictEqual(await words(tab.locator('.prr-strip .prr-strip-swap')), 'Show 5 pending');
+    assert.strictEqual(await tab.locator('.prr-strip .prr-strip-swap[data-set="unresolved"]').getAttribute('aria-label'), 'Open conversations, 12');
     assert.ok((await tab.locator('.prr-strip').textContent()).includes('11'));
     assert.strictEqual(await tab.evaluate(() => window.scrollY), at);
     await tab.evaluate(async () => { window.fake.rows.forEach((r) => { r.pending = false; }); await self.PRR.block.refresh(); });
@@ -492,7 +493,7 @@ test('the unresolved row is one line at every width, light and dark', { skip: S.
         assert.strictEqual(Math.round((await tab.locator('.prr-nav-host').boundingBox()).height), ROW, 'pending ' + width);
         await shot(tab, 'row-pending-' + width + '-' + scheme);
         await tab.evaluate(() => window.scrollTo(0, 0));
-        await tab.locator('.prr-strip .prr-strip-swap').click();
+        await tab.locator('.prr-strip .prr-strip-swap[aria-pressed="false"]').click();
         await scrollDown(tab);
         assert.strictEqual(Math.round((await tab.locator('.prr-nav-host').boundingBox()).height), ROW, 'unresolved ' + width);
         for (const name of ['Previous comment', 'Next comment']) assert.strictEqual(await nav(tab).getByRole('button', { name }).isVisible(), true);
@@ -504,7 +505,7 @@ test('the unresolved row is one line at every width, light and dark', { skip: S.
 
 test('pressing GitHub\u2019s Resolve conversation reads the comments again, and our code never presses it', { skip: S.skip }, async () => {
   await on({ rows: mixed() }, async (tab) => {
-    await tab.locator('.prr-strip .prr-strip-swap').click();
+    await tab.locator('.prr-strip .prr-strip-swap[aria-pressed="false"]').click();
     await tab.evaluate(() => {
       const button = document.createElement('button');
       button.textContent = 'Resolve conversation';
@@ -527,7 +528,7 @@ test('both sets pass axe, strip and row, light and dark', { skip: S.skip || (fs.
       const look = () => tab.evaluate(async () => (await window.axe.run({ include: ['.prr-strip-host', '.prr-nav-host'].filter((s) => document.querySelector(s)) },
         { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa'] })).violations.map((v) => v.id + ': ' + v.nodes.map((n) => n.target.join(' ') + ' ' + n.any.map((a) => a.message).join(' ')).join(', ')));
       for (const set of ['pending', 'unresolved']) {
-        if (set === 'unresolved') { await tab.evaluate(() => window.scrollTo(0, 0)); await tab.locator('.prr-strip .prr-strip-swap').click(); }
+        if (set === 'unresolved') { await tab.evaluate(() => window.scrollTo(0, 0)); await tab.locator('.prr-strip .prr-strip-swap[aria-pressed="false"]').click(); }
         assert.deepStrictEqual(await look(), [], set + ' strip ' + scheme);
         await scrollDown(tab);
         assert.deepStrictEqual(await look(), [], set + ' row ' + scheme);
@@ -539,15 +540,15 @@ test('both sets pass axe, strip and row, light and dark', { skip: S.skip || (fs.
 test('a narrow row still says what it counts and switches sets, and the switch is announced and stays', { skip: S.skip }, async () => {
   await on({ width: 360, rows: rows().slice(0, 5).concat(posted(rows()[5])) .concat(posted(rows()[6])) }, async (tab) => {
     await scrollDown(tab);
-    const counted = nav(tab).locator('.prr-nav-count'), swap = nav(tab).locator('.prr-strip-swap');
-    assert.strictEqual((await counted.innerText()).trim(), '5 pending');
+    const counted = nav(tab).locator('.prr-nav-count'), swap = nav(tab).locator('.prr-strip-swap[data-set="unresolved"]');
+    assert.strictEqual((await counted.innerText()).trim(), '5');
     assert.ok((await counted.getAttribute('aria-label')).startsWith('5 pending'));
-    assert.strictEqual((await swap.innerText()).trim(), '2 unresolved');
+    assert.strictEqual((await swap.innerText()).replace(/\s+/g, ' ').trim(), 'Open 2');
     await swap.focus();
     await tab.keyboard.press('Enter');
     await tab.waitForTimeout(300);
-    assert.strictEqual((await swap.innerText()).trim(), '5 pending');
-    assert.strictEqual(await focusName(tab), 'Show 5 pending');
+    assert.strictEqual((await counted.innerText()).trim(), '2');
+    assert.strictEqual(await focusName(tab), 'Open conversations, 2');
     assert.strictEqual((await tab.locator('.prr-announce').textContent()), 'Showing 2 unresolved comments.');
     assert.strictEqual(Math.round((await tab.locator('.prr-nav-host').boundingBox()).height), ROW);
   });

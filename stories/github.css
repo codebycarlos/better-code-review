@@ -21,6 +21,16 @@ html[data-color-mode="dark"] {
   --bgColor-danger-emphasis: #da3633; --bgColor-done-emphasis: #8957e5; --bgColor-neutral-emphasis: #656c76;
   color-scheme: dark;
 }
+html[data-color-mode="dark"][data-dark-theme="dark_dimmed"] {
+  --fgColor-default: #d1d7e0; --fgColor-muted: #9198a1; --bgColor-default: #212830; --bgColor-muted: #262c36; --borderColor-default: #3d444d; --overlay-bgColor: #2a313c;
+  --button-default-bgColor-rest: #2a313c; --button-default-bgColor-hover: #2f3742; --button-default-fgColor-rest: #d1d7e0;
+}
+html[data-color-mode="light"][data-light-theme="light_high_contrast"] {
+  --fgColor-default: #010409; --fgColor-muted: #454c54; --borderColor-default: #454c54; --borderColor-muted: #454c54; --button-default-borderColor-rest: #25292e;
+}
+html[data-color-mode="dark"][data-dark-theme="dark_high_contrast"] {
+  --fgColor-default: #ffffff; --fgColor-muted: #b7bdc8; --bgColor-default: #010409; --borderColor-default: #b7bdc8; --borderColor-muted: #b7bdc8; --button-default-borderColor-rest: #b7bdc8;
+}
 body { margin: 0; background: var(--bgColor-default); }
 .gh-page { box-sizing: border-box; min-height: 520px; padding: 16px; }
 .gh-column { display: flex; flex-direction: column; gap: 16px; max-width: 760px; margin: 0 auto; }

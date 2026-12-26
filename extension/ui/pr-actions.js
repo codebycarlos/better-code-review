@@ -32,14 +32,20 @@
         ? { label: improveWords(data.improve), hint: 'Suggests wording for each one you marked Improve', onSelect: () => on.improve() }
         : { label: 'Improve comments with AI', hint: 'Set a comment to Improve first', disabled: true });
     }
-    if (data.aiPending) mine.push({ label: 'Delete all AI comments', count: data.aiPending, hint: 'Keeps the ones you edited. Asks first.', onSelect: () => on.deleteAll() });
-    const menu = UI.menu.build({ label: 'Actions', footer: 'Anything with AI in its name uses your AI plan.', groups: [
+    const deletes = data.aiPending ? [{ label: 'Delete all AI comments', count: data.aiPending, hint: 'Keeps the ones you edited. Asks first.', danger: true, onSelect: () => on.deleteAll() }] : [];
+    const shut = data.state && data.state !== 'open' ? 'This pull request is ' + String(data.state).toLowerCase() + ', so it adds no comments' : '';
+    const run = (label, hint, onSelect) => (data.running ? { label, hint: 'An AI review is already running', disabled: true } : { label, hint: shut || hint, onSelect });
+    const walk = data.walkthrough;
+    // said only where something in the menu calls the AI
+    const calls = !!(data.improve || data.drafts || data.checks || data.canRun !== false || (walk && (walk.state === 'none' || walk.state === 'stale')));
+    const menu = UI.menu.build({ label: 'Actions', footer: calls ? 'Actions that name AI use your AI plan.' : '', groups: [
       { title: 'Your pending comments', items: mine },
       { title: 'Comments waiting for you', items: data.drafts ? [{ label: draftWords(data.drafts), hint: 'You check and send each one', onSelect: () => on.draftAll() }] : [] },
       { title: 'Your submitted comments', items: data.checks ? [{ label: CHECK, count: data.checks, hint: 'Reads the new commits. Posts nothing.', onSelect: () => on.checkAll() }] : [] },
-      { title: 'This pull request', items: (data.canRun === false ? [] : [{ label: data.reviewed ? 'Run AI review again' : 'Run AI review', hint: 'Adds pending comments for you to check', onSelect: () => on.runReview() }].concat(data.newCommits
-        ? [{ label: 'Review new commits with AI', hint: data.newCommits.forced ? FORCED : UI.kit.plural(data.newCommits.count, 'commit', 'commits') + ' since your review. Adds pending comments.', onSelect: () => on.reviewNew() }] : []))
-        .concat(data.walkthrough ? [walkthroughItem(data.walkthrough, () => on.walkthrough())] : []) }
+      { title: 'This pull request', items: (data.canRun === false ? [] : [run(data.reviewed ? 'Run AI review again' : 'Run AI review', 'Adds pending comments for you to check', () => on.runReview())].concat(data.newCommits
+        ? [run('Review new commits with AI', data.newCommits.forced ? FORCED : UI.kit.plural(data.newCommits.count, 'commit', 'commits') + ' since your review. Adds pending comments.', () => on.reviewNew())] : []))
+        .concat(walk ? [walkthroughItem(walk, () => on.walkthrough())] : []) },
+      { title: 'Delete', items: deletes }
     ] });
     return { root: menu.root, menu };
   }

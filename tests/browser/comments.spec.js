@@ -295,9 +295,9 @@ test('by keyboard: menus are popovers, the delete dialog is modal, Cancel has fo
     await page.keyboard.press('ArrowDown');
     assert.strictEqual(await page.locator('.prr-menu:popover-open').count(), 1);
     assert.strictEqual(await actions.getAttribute('aria-expanded'), 'true');
-    assert.match(await page.evaluate(focused), /Delete all AI comments/);
-    await page.keyboard.press('ArrowDown');
     assert.match(await page.evaluate(focused), /Run AI review/);
+    await page.keyboard.press('ArrowDown');
+    assert.match(await page.evaluate(focused), /Delete all AI comments/);
     // the pointer takes the lit row with it, so one row is highlighted at a time
     const rows = page.locator('.prr-menu:popover-open [role="menuitem"]');
     await rows.first().hover();
@@ -310,7 +310,7 @@ test('by keyboard: menus are popovers, the delete dialog is modal, Cancel has fo
 
     // the dialog is in a closed shadow root: its state shows on the host
     const host = page.locator('[data-prr-confirm]');
-    const openDialog = async () => { await page.keyboard.press('Enter'); await page.keyboard.press('Enter'); await host.waitFor({ state: 'attached' }); };
+    const openDialog = async () => { await page.keyboard.press('Enter'); await page.keyboard.press('End'); await page.keyboard.press('Enter'); await host.waitFor({ state: 'attached' }); };
     for (const close of ['Enter', 'Escape']) {
       await openDialog();
       await page.keyboard.press(close);                     // Enter presses Cancel, which has the first focus
@@ -335,7 +335,7 @@ test('Set status saves, shows the count, and Copy prompt puts the text on the cl
     await page.locator('[data-prr-block] button', { hasText: 'Set status' }).first().click();
     await page.locator('.prr-menu:popover-open [role="menuitem"]', { hasText: 'Improve' }).click();
     await page.waitForFunction(() => window.fake.saved.length === 1);
-    assert.match(await page.locator('.prr-strip p').textContent(), /1 of 1 marked/);
+    assert.match(await page.locator('.prr-strip p:not(.prr-strip-help)').textContent(), /1 of 1 pending marked/);
     await page.locator('[data-prr-block] button', { hasText: 'Copy prompt' }).first().click();
     await page.locator('.prr-menu:popover-open [role="menuitem"]', { hasText: 'Address this comment' }).click();
     await page.waitForFunction(async () => (await navigator.clipboard.readText()).startsWith('This is a review comment'));
@@ -428,7 +428,7 @@ test('Run AI review asks first, and Cancel starts nothing', { skip: S.skip }, as
     await choose(page, 'Run AI review');
     await confirmIt(page);
     await page.waitForFunction(() => window.asked.includes('start_review'));
-    assert.match(await said(page).textContent(), /AI review started\..*Conversation tab\. Reload/);
+    assert.match(await said(page).textContent(), /AI review running\./);
   });
 });
 
@@ -535,7 +535,7 @@ test('Address takes the AI review comments of your own pull request, one a threa
 test('a menu row is named by its label and described by its hint, and the editor tabs own a panel', { skip: S.skip }, async () => {
   await onFiles(async (page) => {
     await page.locator('.prr-page-actions button[aria-haspopup]', { hasText: 'Actions' }).click();
-    const row = page.locator('.prr-menu:popover-open [role="menuitem"]').first();
+    const row = page.locator('.prr-menu:popover-open [role="menuitem"]').last();
     const named = await row.evaluate((n) => n.getRootNode().getElementById(n.getAttribute('aria-labelledby'))?.textContent);
     assert.match(named || '', /^Delete all AI comments/);
     const tabs = await page.evaluate(() => {
@@ -558,6 +558,8 @@ test('Next comment on a comment the diff no longer draws says where it is', { sk
       self.PRR.block.redraw();
     }, rows);
     await page.getByRole('button', { name: 'Next comment' }).click();
+    await page.waitForTimeout(600);
+    await page.getByRole('button', { name: 'Next comment' }).first().click();
     await said(page).getByText('This comment is on an older version of the code.').waitFor();
     assert.strictEqual(await said(page).getByRole('button', { name: 'See it on Conversation' }).count(), 1);
   });

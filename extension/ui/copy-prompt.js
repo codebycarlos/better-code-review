@@ -1,5 +1,5 @@
 // The one Copy prompt dropdown, under a comment and beside GitHub's top buttons. The handler copies and answers true or false.
-// forComment({ yours, posted }, { copy(kind) }); forAll({ waiting, address }, { copy(kind) })
+// forComment({ yours, posted }, { copy(kind), failed?() }); forAll({ waiting, address }, { copy(kind), failed?() })
 (function (root) {
   'use strict';
   const UI = (root.PRRUI = root.PRRUI || {});
@@ -17,13 +17,20 @@
     });
     async function run(kind) {
       failed.replaceChildren();
-      const done = await Promise.resolve(on.copy(kind)).catch(() => false);
-      if (!done) { failed.append(UI.notice.build({ text: UI.notice.WORDS.copy }).root); return; }
+      clearTimeout(timer);
       // the shorter word must not move the button beside it
-      menu.button.style.minWidth = menu.button.getBoundingClientRect().width + 'px';
+      if (!menu.button.style.minWidth) menu.button.style.minWidth = menu.button.getBoundingClientRect().width + 'px';
+      menu.face('Copying\u2026', 'copy');
+      const done = await Promise.resolve(on.copy(kind)).catch(() => false);
+      if (!done) {
+        menu.face('Copy prompt', 'copy');
+        menu.button.style.minWidth = '';
+        if (on.failed) on.failed();
+        else failed.append(UI.notice.build({ text: UI.notice.WORDS.copy }).root);
+        return;
+      }
       menu.face('Copied', 'check');
       said.say('Copied');
-      clearTimeout(timer);
       timer = setTimeout(() => { menu.face('Copy prompt', 'copy'); menu.button.style.minWidth = ''; }, 1500);
     }
     return { root: el('span', { class: 'prr-copy' }, menu.root, said.node), failed, menu, run };

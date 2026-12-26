@@ -88,8 +88,8 @@ for (const scheme of ['light', 'dark']) {
     const strip = files.locator('.prr-strip');
     await strip.getByRole('button', { name: 'Next comment' }).click();
     await files.waitForTimeout(600);
-    await files.locator('.prr-strip, .prr-nav').getByRole('button', { name: 'Previous comment' }).first().click();
-    await files.waitForTimeout(600);
+    // one comment, so there is no previous one to go to
+    assert.strictEqual(await strip.getByRole('button', { name: 'Previous comment' }).count(), 0);
     await shoot(files, 'tracker-' + scheme);
 
     const options = await ctx.newPage();

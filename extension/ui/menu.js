@@ -36,7 +36,7 @@
       group.items.forEach((item) => {
         const labelId = id('prr-label');
         const hintId = item.hint ? id('prr-hint') : null;
-        const row = el('button', { type: 'button', role: 'menuitem', tabindex: '-1', class: 'prr-menu-item', 'aria-labelledby': labelId, 'aria-describedby': hintId, 'aria-disabled': item.disabled ? 'true' : null },
+        const row = el('button', { type: 'button', role: 'menuitem', tabindex: '-1', class: 'prr-menu-item' + (item.danger ? ' prr-menu-danger' : ''), 'aria-labelledby': labelId, 'aria-describedby': hintId, 'aria-disabled': item.disabled ? 'true' : null },
           el('span', { class: 'prr-menu-label', id: labelId }, item.label, item.count != null ? el('span', { class: 'prr-count' }, String(item.count)) : null),
           item.hint ? el('span', { class: 'prr-menu-hint', id: hintId }, item.hint) : null);
         // one row is lit at a time: the pointer moves the focus, so the arrow keys carry on from where it is
@@ -58,9 +58,15 @@
     function place() {
       const from = button.getBoundingClientRect();
       const page = document.documentElement;
-      const width = list.offsetWidth, height = list.offsetHeight;
+      list.style.maxHeight = '';
+      const width = list.offsetWidth;
+      let height = list.offsetHeight;
       const under = from.bottom + 4;
-      const above = under + height > page.clientHeight - 8 && from.top - 4 - height >= 8;
+      // no taller than the room on the side it opens to, so every row can be reached
+      const room = { under: page.clientHeight - 8 - under, above: from.top - 12 };
+      const above = height > room.under && room.above > room.under;
+      const most = Math.max(96, above ? room.above : room.under);
+      if (height > most) { list.style.maxHeight = most + 'px'; height = most; }
       list.style.left = Math.max(8, Math.min(from.right - width, page.clientWidth - 8 - width)) + 'px';
       list.style.top = (above ? from.top - 4 - height : under) + 'px';
     }

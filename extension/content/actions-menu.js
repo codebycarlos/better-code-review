@@ -14,22 +14,47 @@
   const said = el('div', { class: 'prr-page-said' });
   const heard = UI.kit.announcer();
   heard.node.classList.add('prr-announce');
-  let saidHost = null;
+  let saidHost = null, earHost = null, sayTimer = 0;
+  const SAY_MS = 8000;
+  // the AI review of this pull request, so Actions and Files changed can say it is running
+  const review = { key: '', running: false, timer: 0 };
 
-  function say(tone, text, action) {
-    said.replaceChildren(UI.notice.build({ tone, text, action }).root);
-    placeSaid();
+  function unsay() {
+    clearTimeout(sayTimer);
+    said.replaceChildren();
+    if (saidHost) saidHost.remove();
   }
-  // under GitHub's sticky bar, and staying there with it
+  // The one message area of the page. `keep`: it stays until something else is said or it is dismissed.
+  function say(tone, text, action, keep) {
+    clearTimeout(sayTimer);
+    const calm = tone === 'success' || tone === 'muted';
+    const box = UI.notice.build({ tone, text, action }).root;
+    // a box that arrives already filled may not be read out, so the announcer says the calm ones
+    if (calm) box.removeAttribute('role');
+    const close = el('button', { type: 'button', class: 'prr-button prr-button-small prr-button-icon prr-button-quiet prr-dismiss', 'aria-label': 'Dismiss' }, UI.kit.icon('x'));
+    close.addEventListener('click', () => { unsay(); P.focus(); });
+    box.append(close);
+    said.replaceChildren(box);
+    placeSaid();
+    if (calm) heard.say(text);
+    if (calm && !action && !keep) sayTimer = setTimeout(() => { if (!box.matches(':focus-within')) unsay(); }, SAY_MS);
+  }
+  P.say = say;
+  // after GitHub's sticky bar, staying there with it, else after its whole header: never inside the title row
   function placeSaid() {
     const slot = H.actions();
-    if (!slot) return;
+    if (!slot || !said.childElementCount) { if (saidHost) saidHost.remove(); return; }
     const sticky = H.stickyBar();
-    const after = sticky || slot.parent;
-    if (!saidHost) saidHost = UI.shadow('div', 'prr-said-host', said, heard.node).host;
+    const after = sticky || slot.parent.closest('.gh-header') || slot.parent.closest('[data-component="PageHeader"]') || slot.parent;
+    if (!saidHost) saidHost = UI.shadow('div', 'prr-said-host', said).host;
     if (saidHost.previousSibling !== after) after.after(saidHost);
     const top = sticky ? sticky.getBoundingClientRect().height + (offset ? offset.height : 0) + 'px' : '';
     if (saidHost.style.top !== top) saidHost.style.top = top;
+  }
+  // a live region has to be on the page before its words are
+  function listen() {
+    if (!earHost) earHost = UI.shadow('div', 'prr-announce-host', heard.node).host;
+    if (!earHost.isConnected) document.body.append(earHost);
   }
   const fields = (ctx, more) => Object.assign({ owner: ctx.owner, repo: ctx.repo, pr: ctx.pr }, more);
   const comments = (n) => UI.kit.plural(n, 'comment', 'comments');
@@ -42,6 +67,22 @@
     const kept = counted.kept ? 'Comments you wrote or edited stay. ' + counted.kept + ' AI ' + (counted.kept === 1 ? 'comment also stays. You edited it, or its' : 'comments also stay. You edited them, or their') + ' review is no longer saved.' : 'Comments you wrote or edited stay.';
     const pressed = await UI.confirm.ask({ title: 'Delete ' + n + ' AI ' + (n === 1 ? 'comment' : 'comments') + '?', lines: [kept, 'You cannot undo this.'], confirmLabel: 'Delete ' + comments(n), danger: true, run: () => remove(ctx, counted.ids) });
     if (pressed) focusAfter();
+  }
+  async function watchReview(ctx) {
+    const key = review.key;
+    clearTimeout(review.timer);
+    const reply = await PRR.block.ask(PRR.contract.op.REVIEW_STATUS, fields(ctx));
+    if (key !== review.key) return;
+    const was = review.running;
+    // an answer that failed says nothing about the review: ask again
+    if (reply.ok) review.running = !!reply.running;
+    if (review.running) review.timer = setTimeout(() => watchReview(ctx), PRR.config.rowPollMs || 5000);
+    if (review.running === was) return;
+    PRR.block.redrawBar();
+    if (!ctx.onFiles) return;
+    if (review.running) say('muted', 'AI review running.', null, true);
+    else if (reply.last && reply.last.state === 'failed') say('danger', 'The AI review did not finish. See Reviewers on the Conversation tab.');
+    else say('success', 'AI review finished.', { label: 'Reload', onSelect: () => location.reload() });
   }
   P.focus = () => { if (actionsButton && actionsButton.isConnected) actionsButton.focus(); };
   // the dialog's opener was redrawn with the bar
@@ -70,7 +111,11 @@
     if (!done.started) { say('danger', done.words); return; }
     const row = PRR.reviewers && PRR.reviewers.row();
     if (row) row.update();
-    say('success', 'AI review started.' + (note ? ' ' + note : '') + (ctx.onFiles ? ' Follow it under Reviewers on the Conversation tab. Reload when it ends to see the comments.' : ''));
+    review.running = true;
+    say(ctx.onFiles ? 'muted' : 'success', (ctx.onFiles ? 'AI review running.' : 'AI review started.') + (note ? ' ' + note : ''), null, ctx.onFiles);
+    PRR.block.redrawBar();
+    clearTimeout(review.timer);
+    review.timer = setTimeout(() => watchReview(ctx), PRR.config.rowPollMs || 5000);
   }
 
   const pendingRows = (data) => data.comments.filter((r) => r.pending && r.mine);
@@ -100,9 +145,9 @@
     const unresolved = current.length + outdated.length;
     let name = pending.length ? 'pending' : unresolved >= 2 ? 'unresolved' : '';
     if (set === 'unresolved' && unresolved && (unresolved >= 2 || pending.length)) name = set;
-    return name === 'unresolved'
-      ? { name, rows: current, outdated, other: pending.length }
-      : { name, rows: pending, outdated: [], other: current.length >= 2 || set === 'pending' ? current.length : 0 };
+    // the switch follows the two counts alone, outdated conversations included
+    const counts = { pending: pending.length, unresolved };
+    return name === 'unresolved' ? { name, rows: current, outdated, counts } : { name, rows: pending, outdated: [], counts };
   }
   // GitHub's order of files is the file tree's, which names a file by the hash of its path
   const hashes = new Map();
@@ -143,7 +188,7 @@
     const now = view(data), list = ordered(now.rows);
     const pending = now.name === 'pending';
     const ctx = PRR.block.ctx(), first = now.outdated[0];
-    return { set: now.name, other: now.other, statuses: list.map((r) => (pending ? statusOf(data, r) : null)), at: list.findIndex((r) => r.node_id === at),
+    return { set: now.name, counts: now.counts, statuses: list.map((r) => (pending ? statusOf(data, r) : null)), at: list.findIndex((r) => r.node_id === at),
       outdated: now.outdated.length, outdatedHref: first && ctx ? '/' + ctx.owner + '/' + ctx.repo + '/pull/' + ctx.pr + '#discussion_r' + first.id : '' };
   }
 
@@ -263,13 +308,13 @@
     return i >= 0 ? i : (Math.max(0, tops.findIndex((t) => t != null)) + list.length - 1) % list.length;
   }
 
-  // where the first press goes: the first comment with no status, or on from what is on the screen
-  function start(list, data, step) {
+  // where the first press goes: the first comment, or on from what is on the screen
+  function start(list, step) {
     const inView = strip && strip.host.getBoundingClientRect().bottom > under(null);
     const comments = onPage();
     if (!inView && list.some((r) => shown(r, comments))) return fromScreen(list, step);
     if (step < 0) return list.length - 1;
-    return drawnSet === 'pending' ? Math.max(0, list.findIndex((r) => !statusOf(data, r))) : 0;
+    return 0;
   }
 
   const STATUS = { improve: 'Improve.', ready: 'Ready.', addressed: 'Addressed.' };
@@ -290,7 +335,7 @@
       if (step > 0 && from === n - 1) wrapped = 'Back to the first comment. ';
       if (step < 0 && from === 0) wrapped = 'Back to the last comment. ';
     } else if (atIndex >= 0) i = Math.max(0, Math.min(n - 1, step > 0 ? atIndex : atIndex - 1));
-    else i = start(list, data, step);
+    else i = start(list, step);
     await go(list, i, mine, wrapped);
   }
 
@@ -299,15 +344,16 @@
     at = row.node_id;
     atIndex = i;
     landedY = null;
-    said.replaceChildren();
+    unsay();
     update(data);
     const found = await reach(row, mine);
     if (mine !== latest || found === null) return;
     if (!found) { lost(row, list, i); return; }
     land(target(found), mine);
     const line = row.line ? ', line ' + row.line : '';
-    placeSaid();
     const pending = drawnSet === 'pending';
+    // going round the end is shown as well as said
+    if (wrapped) say('muted', wrapped.trim());
     heard.say(wrapped + (pending ? 'Comment ' : 'Unresolved comment ') + (i + 1) + ' of ' + list.length + '.' + (row.path ? ' ' + row.path + line + '.' : '') + (pending ? ' ' + (STATUS[statusOf(data, row)] || 'No status.') : ''));
   }
 
@@ -324,15 +370,28 @@
       { label: 'See it on Conversation', onSelect: () => location.assign('/' + ctx.owner + '/' + ctx.repo + '/pull/' + ctx.pr + hash) });
   }
 
-  // the count: back to the comment you are on, with the focus on its controls
+  // the count: back to the comment you are on, or to the first, with the focus on its controls
   async function here() {
-    if (atIndex < 0) { move(1); return; }
     const mine = ++latest;
-    const list = ordered(view(PRR.block.state().data).rows);
-    const i = list.findIndex((r) => r.node_id === at);
-    if (i < 0) return;
+    const rows = view(PRR.block.state().data).rows;
+    await Promise.all(rows.filter((r) => r.path).map((r) => hash(r.path)));
+    if (mine !== latest) return;
+    const list = ordered(rows);
+    const i = atIndex < 0 ? 0 : list.findIndex((r) => r.node_id === at);
+    if (i < 0 || !list.length) return;
     await go(list, i, mine, '');
     if (mine === latest) PRR.block.focusBack(at, 'status');
+  }
+
+  // Next and Previous keep the focus: this takes it to the comment they stopped at
+  function focusComment() {
+    const row = view(PRR.block.state().data).rows.find((r) => r.node_id === at);
+    const found = row && shown(row);
+    if (!found) return;
+    const node = target(found);
+    if (!node.hasAttribute('tabindex')) node.setAttribute('tabindex', '-1');
+    node.focus({ preventScroll: true });
+    land(node, latest);
   }
 
   // to the other set, from where the reader is: nothing scrolls, and the next press starts from the screen
@@ -348,7 +407,7 @@
     atIndex = -1;
     landedY = null;
     latest++;
-    said.replaceChildren();
+    unsay();
   }
 
   const walkthrough = () => (PRR.walkthrough && PRR.walkthrough.offer ? PRR.walkthrough.offer() : null);
@@ -370,15 +429,18 @@
     // GitHub's own count, which holds without the helper; never on the Overview layout
     const unsent = ctx.onConversation && PRR.seen && !(A.layout && A.layout.kind() === 'preview') ? PRR.seen.pending() : 0;
     const offered = walkthrough();
-    const want = JSON.stringify([aiPending, mineToAnswer, toAddress, reviewed, data.commands, improve, colleague, offers, offered, unsent]);
+    const want = JSON.stringify([aiPending, mineToAnswer, toAddress, reviewed, review.running, data.state, data.commands, improve, colleague, offers, offered, unsent]);
     if (bar && bar.host.isConnected && bar.host.parentNode === slot.parent && (signature === want || menuOpen())) return;
+    // the focus goes back to the same button of the new bar, or to Actions
+    const held = bar && bar.root.activeElement;
     if (bar) bar.host.remove();
-    const copy = UI.copyPrompt.forAll({ waiting: mineToAnswer, address: toAddress }, { copy: (kind) => PRR.block.copy(ctx, kind, kind === 'address' ? PRR.block.toAddress : PRR.block.waiting) });
+    const copy = UI.copyPrompt.forAll({ waiting: mineToAnswer, address: toAddress }, { copy: (kind) => PRR.block.copy(ctx, kind, kind === 'address' ? PRR.block.toAddress : PRR.block.waiting),
+      failed: () => say('danger', UI.notice.WORDS.copy) });
     const canRun = data.commands === 'ok';
     const improveAll = () => PRR.ai.improveAll();
     const { drafts, checks, newCommits } = offers;
     const reviewNew = () => runReview(ctx, { since_review: true }, newCommits.forced ? UI.prActions.FORCED : '');
-    const actions = aiPending || canRun || improve != null || drafts || checks || offered ? UI.prActions.build({ aiPending, reviewed, improve, drafts, checks, newCommits, canRun, walkthrough: offered },
+    const actions = aiPending || canRun || improve != null || drafts || checks || offered ? UI.prActions.build({ aiPending, reviewed, running: review.running, state: data.state, improve, drafts, checks, newCommits, canRun, walkthrough: offered },
       { deleteAll: () => deleteAll(ctx), runReview: () => runReview(ctx), improve: improveAll, draftAll: () => PRR.reply.draftAll(), checkAll: () => PRR.reply.checkAll(), reviewNew, walkthrough: () => PRR.walkthrough.press() }) : null;
     // one more button beside Actions: the first that fits
     const open = data.state === 'open', own = data.viewer === data.author;
@@ -401,10 +463,16 @@
     const parts = [copy && copy.root, actions && actions.root].filter(Boolean);
     // a menu that was open while the data changed is drawn again once it shuts
     parts.forEach((part) => part.addEventListener('toggle', (e) => { if (e.newState === 'closed') setTimeout(() => PRR.block.redrawBar()); }, true));
-    bar = { host: UI.shadow('div', 'prr-page-actions', copy && copy.root, copy && copy.failed, all, actions && actions.root).host, parts };
+    const drawn = UI.shadow('div', 'prr-page-actions', copy && copy.root, copy && copy.failed, all, actions && actions.root);
+    bar = { host: drawn.host, root: drawn.root, parts, extra: all, copy: copy && copy.root, menu: actions && actions.menu };
     slot.parent.insertBefore(bar.host, slot.before);
     matchGithub(slot, [copy && copy.root, all, actions && actions.root].filter(Boolean), bar.host);
     fit();
+    if (held) {
+      const same = Array.from(drawn.root.querySelectorAll('button, a')).find((node) => node.className === held.className && node.textContent === held.textContent && node.getClientRects().length);
+      const to = same || actionsButton;
+      if (to) to.focus({ preventScroll: true });
+    }
   }
 
   // our buttons take the size of the GitHub button they stand beside, and never touch it
@@ -433,14 +501,30 @@
     if (nav) nav.made.update(now);
   }
 
+  // 16px to what is drawn over the strip too, whatever margin GitHub gives that. A large difference is layout, not a margin.
+  function level(host) {
+    host.style.marginTop = host.style.paddingTop = '';
+    const drawn = (n) => n.getBoundingClientRect().height > 0 && !['absolute', 'fixed', 'sticky'].includes(getComputedStyle(n).position);
+    let over = null;
+    for (let node = host; node && node !== document.body && !over; node = node.parentElement) {
+      over = node.previousElementSibling;
+      while (over && !drawn(over)) over = over.previousElementSibling;
+    }
+    if (!over) return;
+    const off = 16 - (host.getBoundingClientRect().top - over.getBoundingClientRect().bottom);
+    // padding adds room, since a margin would collapse into theirs; a negative margin takes it away
+    if (Math.abs(off) >= 1 && Math.abs(off) <= 16) host.style[off > 0 ? 'paddingTop' : 'marginTop'] = off + 'px';
+  }
+
   function drawStrip(ctx, now) {
     const place = ctx.onFiles ? H.stripPlace() : null;
     if (!place || (!now.statuses.length && !now.outdated)) { if (strip) strip.host.remove(); strip = null; return; }
     if (strip && strip.host.isConnected) { strip.made.update(now); return; }
     if (strip) strip.host.remove();
-    const made = UI.progressStrip.build(now, { move, swap });
+    const made = UI.progressStrip.build(now, { move, swap, go: focusComment });
     strip = { made, host: UI.shadow('div', 'prr-strip-host', made.root).host };
     place.parent.insertBefore(strip.host, place.before);
+    level(strip.host);
   }
 
   // the row is laid over the page under GitHub's sticky bar, so nothing moves when it comes and goes
@@ -451,7 +535,7 @@
       nav = null;
     } else {
       if (!nav) {
-        const made = UI.progressStrip.build(Object.assign({ compact: true }, now), { move, here, swap });
+        const made = UI.progressStrip.build(Object.assign({ compact: true }, now), { move, here, swap, go: focusComment });
         nav = { made, host: UI.shadow('div', 'prr-nav-host', made.root).host };
         nav.host.setAttribute('data-prr-off', '');
         ['mouseleave', 'focusout'].forEach((type) => nav.host.addEventListener(type, () => setTimeout(show)));
@@ -478,7 +562,7 @@
       const held = away && strip && strip.host.matches(':focus-within') ? strip.made.root.getRootNode().activeElement : null;
       show();
       if (held && nav) {
-        const swapper = held.classList.contains('prr-strip-swap') && nav.made.root.querySelector('.prr-strip-swap');
+        const swapper = held.classList.contains('prr-strip-swap') && nav.made.root.querySelector('.prr-strip-swap[data-set="' + held.getAttribute('data-set') + '"]');
         const same = swapper && swapper.getClientRects().length ? swapper : nav.made.root.querySelector(held.classList.contains('prr-strip-previous') ? '.prr-nav-previous' : '.prr-nav-next');
         same.focus({ preventScroll: true });
       }
@@ -547,14 +631,21 @@
     offset = { height, style, tree: at ? tree : null };
   }
 
-  // Actions leaves GitHub's sticky bar where it would widen it or make it taller
+  // Where ours would widen GitHub's sticky bar or make it taller: the extra button goes, then Copy prompt, then Actions is an icon
   function fit() {
     const sticky = bar && H.stickyBar();
     if (!sticky) return;
+    const { extra, copy, menu } = bar;
+    [bar.host, extra, copy].forEach((node) => { if (node) node.style.display = ''; });
+    if (menu) { menu.face('Actions'); menu.button.removeAttribute('aria-label'); }
     bar.host.style.display = 'none';
     const height = sticky.offsetHeight, width = Math.max(sticky.scrollWidth, sticky.clientWidth);
     bar.host.style.display = '';
-    if (sticky.scrollWidth > width + 1 || sticky.offsetHeight > height + 1) bar.host.style.display = 'none';
+    const over = () => sticky.scrollWidth > width + 1 || sticky.offsetHeight > height + 1;
+    if (extra && over()) extra.style.display = 'none';
+    if (copy && over()) copy.style.display = 'none';
+    if (menu && over()) { menu.face('', 'kebab'); menu.button.setAttribute('aria-label', 'Actions'); }
+    if (!menu && over()) bar.host.style.display = 'none';
   }
   // a new width means fitting again, and GitHub may have moved its own sticky parts
   function resized() {
@@ -582,7 +673,11 @@
     const key = ctx.owner + '/' + ctx.repo + '#' + ctx.pr;
     if (!ctx.onFiles || key !== setFor) set = '';
     setFor = key;
+    listen();
+    const asked = review.key !== key;
+    if (asked) { clearTimeout(review.timer); review.key = key; review.running = false; }
     drawBar(ctx, data);
+    if (asked && data.commands === 'ok') watchReview(ctx);
     const rows = view(data);
     if (drawnSet && rows.name !== drawnSet) forget();
     drawnSet = rows.name;
@@ -595,8 +690,11 @@
   };
   P.remove = function () {
     [bar, strip, nav].forEach((part) => { if (part) part.host.remove(); });
-    if (saidHost) saidHost.remove();
-    said.replaceChildren();
+    unsay();
+    if (earHost) earHost.remove();
+    clearTimeout(review.timer);
+    review.key = '';
+    review.running = false;
     actionsButton = null;
     bar = strip = nav = null;
     set = drawnSet = '';

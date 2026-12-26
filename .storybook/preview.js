@@ -28,7 +28,7 @@ export default {
   globalTypes: {
     theme: {
       description: 'GitHub theme',
-      toolbar: { title: 'Theme', items: [{ value: 'light', title: 'Light' }, { value: 'dark', title: 'Dark' }], dynamicTitle: true }
+      toolbar: { title: 'Theme', items: [{ value: 'light', title: 'Light' }, { value: 'dark', title: 'Dark' }, { value: 'dimmed', title: 'Dark dimmed' }, { value: 'light-high', title: 'Light high contrast' }, { value: 'dark-high', title: 'Dark high contrast' }], dynamicTitle: true }
     },
     files: {
       description: 'GitHub Files changed page',
@@ -41,7 +41,11 @@ export default {
   },
   initialGlobals: { theme: 'light', files: 'classic', overview: 'off' },
   decorators: [(story, context) => {
-    document.documentElement.setAttribute('data-color-mode', context.globals.theme);
+    const theme = context.globals.theme;
+    const mode = theme.startsWith('light') ? 'light' : 'dark';
+    const variant = { dimmed: 'dark_dimmed', 'light-high': 'light_high_contrast', 'dark-high': 'dark_high_contrast' }[theme] || mode;
+    document.documentElement.setAttribute('data-color-mode', mode);
+    document.documentElement.setAttribute('data-' + mode + '-theme', variant);
     document.querySelectorAll('[data-prr-confirm], .prr-notice').forEach((node) => node.remove());
     return story();
   }],

@@ -281,15 +281,29 @@ check('Pending, AI review, then the three dots stand in that order, 4px apart, w
   }, ['new Files changed', 'classic Files changed']);
 });
 
-check('the progress strip stands 16px above the first file', async () => {
+check('the progress strip stands 16px above the first file, and 16px under a block drawn over it', async () => {
   await everywhere(async (page) => {
-    const gap = await page.evaluate(() => {
+    const below = () => page.evaluate(() => {
       const strip = document.querySelector('.prr-strip-host');
-      if (!strip) return 'no strip';
-      return self.PRR.anchors.header.firstFile().getBoundingClientRect().top - strip.getBoundingClientRect().bottom;
+      return strip ? self.PRR.anchors.header.firstFile().getBoundingClientRect().top - strip.getBoundingClientRect().bottom : 'no strip';
     });
-    assert.ok(gap >= 15.5, 'the gap under the strip is ' + gap);
-  }, ['classic Files changed']);
+    const gap = await below();
+    assert.ok(gap >= 15.5 && gap <= 16.5, 'the gap under the strip is ' + gap);
+    for (const margin of [8, 24]) {
+      const over = await page.evaluate((px) => {
+        const strip = document.querySelector('.prr-strip-host');
+        const block = document.getElementById('over') || document.createElement('div');
+        block.id = 'over';
+        block.style.cssText = 'height:20px;margin:0 0 ' + px + 'px';
+        strip.before(block);
+        strip.remove();
+        self.PRR.block.redrawBar();
+        const drawn = document.querySelector('.prr-strip-host');
+        return drawn.getBoundingClientRect().top + parseFloat(getComputedStyle(drawn).paddingTop) - block.getBoundingClientRect().bottom;
+      }, margin);
+      assert.ok(Math.abs(over - 16) <= 0.5, 'under a block with ' + margin + 'px the gap over the strip is ' + over);
+    }
+  }, ['new Files changed', 'classic Files changed']);
 });
 
 check('the buttons of one block are one height, 8px apart', async () => {

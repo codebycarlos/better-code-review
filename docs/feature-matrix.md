@@ -24,7 +24,7 @@ What each feature needs. The helper is installed by `./install`. Improve with AI
 | Edit and delete your own pending AI comments | Yes | Yes | No | No |
 | Copy prompt, Set status (and Clear status), Next comment, Previous comment | Yes | No | No | No |
 | Finish your review on Conversation, and the toolbar number of pull requests with unsubmitted comments | Yes | No | No | No |
-| Move through unresolved comments, with the Show unresolved and Show pending button and See the first outdated | Yes | No | No | No |
+| Move through unresolved comments, with the Step through switch and See the first outdated | Yes | No | No | No |
 | Add private note, Open in your editor | Yes | No | No | No |
 | Actions menu: Delete all AI comments | Yes | No | No | No |
 | Popup and notes | Yes | No | No | No |

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Stepping through comments: a **Step through** switch with both counts replaces the **Show unresolved** button, and **Go to comment** returns to the current one.
+- **Actions** menu and messages: messages can be dismissed and are read out, **Delete AI comments** is set apart, and the menu stays inside the window.
+- AI review: the page says when a review is running and finished, and **Run AI review** is unavailable while one runs.
+- High contrast, forced colours and narrow windows: the comment row, menus and switch stay readable.
 - Connecting an AI: choose **Claude Code** to copy its three setup commands with your extension ID filled in. A connection that is not found is no longer kept.
 - Preferences: **Allow the helper** has its own button, the AI settings are in one **AI (optional)** section, and setting up a reviewer by hand is under **Advanced**.
 - **Run AI review** and reply drafts show when your own commands can run them, with or without a connection.
