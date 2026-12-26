@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- On Files changed, the Previous comment and Next comment row sits directly under GitHub's toolbar buttons, level with the right edge of the review button.
+- **Your AI** in Preferences says what connecting is and how to do it, and the toolbar's **Set up Your AI** can be dismissed.
 - Finish your review on the Conversation tab, and a toolbar number for pull requests with comments you haven't submitted.
 - Previous comment and Next comment also move through unresolved comments.
 - Pending counts clear after you submit a review.

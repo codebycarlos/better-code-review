@@ -38,7 +38,12 @@
           <span class="opt-title"><span id="h-ai" class="opt-name">Your AI</span><span id="value-ai" class="opt-value">Not connected</span></span>
         </button></h2>
         <div id="panel-ai" class="opt-panel" hidden>
-          <p class="opt-muted">Connect an AI to run AI reviews and get help with comments. Everything else works without one.</p>
+          <p class="opt-muted">Connecting lets <b>Improve with AI</b> and <b>Ask AI</b> use an AI tool you already have on this computer. A connection is a small program that passes your request to that tool and brings the answer back. It is optional, and AI reviews are set up separately.</p>
+          <ol class="opt-steps">
+            <li>Install a connection by following <a href="https://github.com/codebycarlos/better-code-review/tree/main/providers" target="_blank" rel="noopener">its setup guide</a>.</li>
+            <li>Type the name the guide gives you in the box below.</li>
+            <li>Press <b>Connect</b>, then allow what Chrome asks.</li>
+          </ol>
           <form id="ai-form" novalidate>
             <div class="opt-field">
               <label class="opt-label" for="ai-name">Connection name</label>
@@ -51,7 +56,10 @@
             </div>
           </form>
           <p id="ai-status" role="status" aria-live="polite"></p>
-          <p class="opt-muted">Extension id, for a connection you set up yourself: <code id="ai-extension"></code></p>
+          <details class="opt-manual">
+            <summary>Setting up a connection by hand</summary>
+            <p class="opt-muted">A setup guide may ask for this extension id: <code id="ai-extension"></code></p>
+          </details>
         </div>
       </section>
 

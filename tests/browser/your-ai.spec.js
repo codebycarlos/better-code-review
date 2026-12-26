@@ -63,7 +63,7 @@ test('Your AI: not connected, connected, wrong version, not found and Disconnect
     assert.equal(await value(page), 'Not connected');
     assert.equal(await page.locator('#ai-disconnect').isHidden(), true);
     assert.deepEqual(await ctx.serviceWorkers()[0].evaluate(() => self.asked), [], 'nothing is asked until a name is connected');
-    assert.equal(await page.locator('#ai-extension').innerText(), H.extensionId());
+    assert.equal(await page.locator('#ai-extension').textContent(), H.extensionId());
 
     await connect(page, 'not a name!');
     await says(page, 'only letters, digits and _');

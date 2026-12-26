@@ -24,6 +24,10 @@ html { background: var(--prr-bg); }
 #ai-extension { overflow-wrap: anywhere; }
 .opt-panel p, .opt-card p, .opt-card h2, .opt-cmd { margin: 0; }
 .opt-panel form { gap: 8px; }
+.opt-steps { margin: 0; padding-left: 20px; }
+.opt-steps a { color: var(--prr-accent); text-decoration: underline; }
+.opt-manual summary { cursor: pointer; color: var(--prr-fg-muted); }
+.opt-manual p { margin-top: 8px; }
 .opt-panel > .prrui-btn { align-self: flex-end; }
 .opt-banner { margin: 0 0 16px; }
 #value-sounds { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -62,7 +62,16 @@
       });
     });
   });
-  if (chrome.runtime.sendMessage) chrome.runtime.sendMessage({ v: C.version, type: 'ai.hello' }, (reply) => { $('your-ai').hidden = !(reply && reply.ai && reply.ai.state === 'none'); });
+  // the offer to set up an AI goes for good once dismissed: Preferences is still the way in
+  const DISMISSED = 'prr.ai.setupDismissed';
+  if (chrome.runtime.sendMessage) chrome.storage.local.get(DISMISSED, (got) => {
+    if (!(got && got[DISMISSED])) chrome.runtime.sendMessage({ v: C.version, type: 'ai.hello' }, (reply) => { $('your-ai').hidden = !(reply && reply.ai && reply.ai.state === 'none'); });
+  });
+  $('your-ai-dismiss').addEventListener('click', () => {
+    chrome.storage.local.set({ [DISMISSED]: true });
+    $('your-ai').hidden = true;
+    preferences.focus();
+  });
 
   // the tab is read now: Chrome opens a side panel only straight from the click, with no wait in between
   let tabId = null;

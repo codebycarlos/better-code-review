@@ -252,6 +252,11 @@ test('the popup links to Your AI only while none is connected, and never nags', 
     await before.waitForTimeout(300);
     assert.equal(await before.locator('#problem').isVisible(), false);
     assert.equal(await before.getByRole('link', { name: 'Set up Your AI' }).getAttribute('href'), '../options/options.html');
+    await before.getByRole('button', { name: 'Dismiss Set up Your AI' }).click();
+    assert.equal(await before.locator('#your-ai').isVisible(), false);
+    const again = await popupWith(s, answers());
+    await again.waitForTimeout(300);
+    assert.equal(await again.locator('#your-ai').isVisible(), false);
     await H.connectAi(s.ctx);
     const after = await popupWith(s, answers());
     await after.waitForTimeout(300);

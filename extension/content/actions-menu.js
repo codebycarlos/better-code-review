@@ -216,7 +216,7 @@
   // the height the sticky bar, our row under it and the file's header take from the top of the window
   function under(node) {
     const sticky = H.stickyBar(), head = node && H.fileHeader(node);
-    return (sticky ? sticky.getBoundingClientRect().height : 0) + (nav ? nav.host.offsetHeight : 0) + (head ? head.getBoundingClientRect().height : 0) + 16;
+    return (sticky ? sticky.getBoundingClientRect().height : 0) + below(sticky) + (head ? head.getBoundingClientRect().height : 0) + 16;
   }
   const CARD = '[data-testid="review-thread"], review-thread-collapsible, .js-resolvable-timeline-thread-container';
   // the thread's heading for its first comment, the comment itself for a reply
@@ -490,8 +490,33 @@
   function show() {
     const on = !!nav && (away || nav.host.matches(':hover, :focus-within'));
     if (nav) nav.host.toggleAttribute('data-prr-off', !on);
-    lower(on ? nav.host.offsetHeight : 0);
+    const sticky = nav && H.stickyBar();
+    if (sticky) seat(sticky);
+    lower(on ? below(sticky) : 0);
     placeSaid();
+  }
+
+  // GitHub's bar has spare room round its buttons: the row starts where they end, not under the bar, and ends level with the review button
+  function seat(sticky) {
+    const slot = H.actions(), box = sticky.getBoundingClientRect();
+    const controls = [...sticky.querySelectorAll('button, a, input, select, summary'), ...(slot ? slot.parent.children : [])];
+    const rects = controls.filter((node) => node !== nav.host && node.getClientRects().length)
+      .map((node) => node.getBoundingClientRect()).filter((rect) => rect.width > 1 && rect.bottom <= box.bottom);
+    const top = rects.length ? Math.max(...rects.map((r) => r.bottom)) - box.top - sticky.clientTop + 'px' : '';
+    if (nav.host.style.top !== top) nav.host.style.top = top;
+    // level with GitHub's review button, or with the last control where there is none
+    const review = slot && slot.before && slot.before.getClientRects().length ? slot.before.getBoundingClientRect().right : rects.length ? Math.max(...rects.map((r) => r.right)) : 0;
+    const inset = review ? Math.max(0, nav.host.getBoundingClientRect().right - review) + 'px' : '';
+    // a narrow row that the inset would push onto two lines keeps its own padding
+    const row = nav.made.root;
+    row.style.paddingRight = '';
+    const height = row.offsetHeight;
+    row.style.paddingRight = inset;
+    if (row.offsetHeight > height) row.style.paddingRight = '';
+  }
+  // how far the row reaches under the bar
+  function below(sticky) {
+    return nav && sticky ? Math.max(0, nav.host.getBoundingClientRect().bottom - sticky.getBoundingClientRect().bottom) : 0;
   }
 
   // While the row shows, GitHub's sticky file headers and file tree stick that much lower. Only a stuck one moves.

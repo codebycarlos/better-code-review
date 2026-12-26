@@ -150,6 +150,7 @@ ${MD}
 :host(.prr-strip-host) { display: block; margin-bottom: 16px; }
 .prr-strip { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 8px 12px; border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: 6px; background: var(--bgColor-muted, #f6f8fa); }
 .prr-strip-buttons { display: inline-flex; gap: 8px; margin-left: auto; }
+.prr-strip-buttons > .prr-button { gap: .25em; }
 .prr-strip > p, .prr-strip-outdated { margin: 0; }
 .prr-strip-outdated { color: var(--fgColor-muted, #59636e); }
 .prr-strip-first { color: var(--fgColor-accent, #0969da); text-decoration: underline; }

@@ -106,7 +106,9 @@ const focusName = (tab) => tab.evaluate(() => { let at = document.activeElement;
 const count = async (tab) => (await nav(tab).locator('.prr-nav-count').textContent()).replace(/ pending comments$/, '');
 // bar, our row, file header, air
 const ROW = 39;
-const UNDER = 60 + ROW + 40 + 16;
+// the row starts where the bar's buttons end, so only part of it reaches under the bar
+const BELOW = 25;
+const UNDER = 60 + BELOW + 40 + 16;
 
 test('the strip stands 16px above the first file, on both pages', { skip: S.skip }, async () => {
   const gap = (tab, file) => tab.evaluate((f) => document.querySelector(f).getBoundingClientRect().top - document.querySelector('.prr-strip-host').getBoundingClientRect().bottom, file);
@@ -180,7 +182,7 @@ test('the row sits under the bar, moves the file headers down without moving the
     assert.deepStrictEqual([before.head, before.styles], ['60px', 0]);
     await scrollDown(tab);
     const row = await tab.locator('.prr-nav-host').boundingBox();
-    assert.deepStrictEqual(await sticking(tab), Object.assign({}, before, { head: (60 + row.height) + 'px', styles: 1 }));
+    assert.deepStrictEqual(await sticking(tab), Object.assign({}, before, { head: (60 + await tab.evaluate(() => document.querySelector('.prr-nav-host').getBoundingClientRect().bottom - document.querySelector('section').getBoundingClientRect().bottom)) + 'px', styles: 1 }));
     assert.strictEqual(Math.round(row.height), ROW);
     await tab.evaluate(() => window.scrollTo(0, 0));
     await tab.waitForTimeout(300);
@@ -191,6 +193,18 @@ test('the row sits under the bar, moves the file headers down without moving the
   });
 });
 
+test('Next comment ends level with GitHub\u2019s review button, however far in it sits', { skip: S.skip }, async () => {
+  for (const width of [1469, 1012, 768, 400]) {
+    await on({ width }, async (tab) => {
+      await tab.addStyleTag({ content: 'section[class*="stickyHeader__"] { padding-right: 46px !important; }' });
+      await scrollDown(tab);
+      const last = await tab.locator('section button[class*="ReviewMenuButton"]').boundingBox();
+      const next = await nav(tab).getByRole('button', { name: 'Next comment' }).boundingBox();
+      assert.ok(Math.abs(last.x + last.width - next.x - next.width) < 0.5, width + ': ' + (next.x + next.width - last.x - last.width));
+    });
+  }
+});
+
 test('the row and Actions never break GitHub\u2019s bar, light and dark', { skip: S.skip }, async () => {
   for (const scheme of ['light', 'dark']) {
     for (const width of [1469, 1012, 768, 400, 360]) {
@@ -199,10 +213,10 @@ test('the row and Actions never break GitHub\u2019s bar, light and dark', { skip
         const got = await tab.evaluate(() => {
           const bar = document.querySelector('section');
           const box = bar.getBoundingClientRect(), row = document.querySelector('.prr-nav-host').getBoundingClientRect();
-          return { height: box.height, under: Math.round(row.top - box.bottom), wide: Math.round(row.width - box.width),
+          return { height: box.height, gap: Math.round(row.top - Math.max(...Array.from(bar.querySelectorAll('button'), (b) => b.getBoundingClientRect().bottom))), wide: Math.round(row.width - box.width),
             sizes: Array.from(bar.querySelectorAll(':scope > button'), (b) => b.getBoundingClientRect().height) };
         });
-        assert.deepStrictEqual(got, { height: 60, under: -1, wide: 0, sizes: [32, 32] }, width + ' ' + scheme);
+        assert.deepStrictEqual(got, { height: 60, gap: 0, wide: 0, sizes: [32, 32] }, width + ' ' + scheme);
         for (const name of ['Previous comment', 'Next comment']) assert.strictEqual(await nav(tab).getByRole('button', { name }).isVisible(), true, name + ' at ' + width);
         await shot(tab, 'bar-' + width + '-' + scheme);
       });
