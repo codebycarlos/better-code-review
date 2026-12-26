@@ -84,7 +84,8 @@ test('the runner has the unit tests and the review format test, and CI runs the 
   assert.ok(names(files.python).includes('test_interface.py'));
   assert.ok(names(files.specs).includes('run-all.spec.ts'));
   const ci = fs.readFileSync(path.join(__dirname, '..', '..', '.github', 'workflows', 'ci.yml'), 'utf8');
-  assert.match(ci, /run: node tests\/browser\/run-all\.ts$/m);
+  assert.match(ci, /run: node tests\/browser\/run-all\.ts --unit-and-python$/m);
+  assert.match(fs.readFileSync(path.join(__dirname, '..', '..', '.githooks', 'pre-push'), 'utf8'), /^exec node tests\/browser\/run-all\.ts$/m);
 });
 
 test('every test file the support files and the live check name is there', () => {

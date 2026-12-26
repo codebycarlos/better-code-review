@@ -1,0 +1,12 @@
+#!/bin/sh
+# Runs all the tests before a push that could affect the browser specs.
+needed=
+while read -r _ local_sha _ remote_sha; do
+  case $local_sha in *[!0]*) ;; *) continue ;; esac
+  changed=$(git diff --name-only "$remote_sha" "$local_sha" 2>/dev/null) || needed=1
+  printf '%s\n' "$changed" | grep -qE '^(extension/|tests/|package(-lock)?\.json$)' && needed=1
+done
+[ -n "$needed" ] || exit 0
+cd "$(git rev-parse --show-toplevel)" || exit 1
+unset $(git rev-parse --local-env-vars)
+exec node tests/browser/run-all.ts

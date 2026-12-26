@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Runs every test, one run at a time on this machine: the browser specs, the unit tests, then the Python tests. CI runs this too.
-// Usage: node tests/browser/run-all.ts [--specs-only | --python-only]
+// Runs every test, one run at a time on this machine: the browser specs, the unit tests, then the Python tests.
+// Usage: node tests/browser/run-all.ts [--specs-only | --python-only | --unit-and-python]
 'use strict';
 const fs = require('node:fs');
 const os = require('node:os');
@@ -109,7 +109,7 @@ function main(argv: string[]) {
   console.log('Playwright: ' + (env.PRR_PLAYWRIGHT ? env.PRR_PLAYWRIGHT : 'not found, set PRR_PLAYWRIGHT') + '\nChromium: ' + (env.PRR_CHROME ? env.PRR_CHROME : 'not found, set PRR_CHROME'));
   const files = suites(), only = (name: string) => argv.includes('--' + name + '-only');
   const ran: { name: string; ok: boolean; out: string }[] = [];
-  if (!only('python')) ran.push(nodeTests('browser specs', files.specs, env));
+  if (!only('python') && !argv.includes('--unit-and-python')) ran.push(nodeTests('browser specs', files.specs, env));
   if (!only('python') && !only('specs')) ran.push(nodeTests('unit tests', files.unit, env));
   if (!only('specs')) ran.push(...python(env));
   const failed = ran.filter((r) => !r.ok).map((r) => r.name);
