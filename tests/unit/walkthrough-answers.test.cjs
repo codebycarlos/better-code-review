@@ -2,7 +2,6 @@ const test = require('node:test');
 const assert = require('node:assert');
 require('../../extension/lib/answer-json.js');
 require('../../extension/lib/walkthrough-answers.js');
-require('../../extension/lib/walkthrough-prompt.js');
 
 const { check } = globalThis.PRR_WALKTHROUGH;
 const sha = (c) => c.repeat(40);
@@ -94,13 +93,6 @@ test('a bad picture is left out and the rest stays', () => {
 
 test('hidden characters are removed from AI text', () => {
   assert.strictEqual(view({ summary: 'a‮b​c', changes: [change()] }).summary, 'abc');
-});
-
-test('the prompt asks for the picture only when it is on', () => {
-  const { text } = globalThis.PRR_WALKTHROUGH_PROMPT;
-  assert.ok(text(true).includes('"picture"'));
-  assert.ok(!text(false).includes('"picture"'));
-  assert.ok(text(true).length <= 8000);
 });
 
 test('an answer with words around its JSON is read', () => {

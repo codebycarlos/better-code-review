@@ -135,7 +135,7 @@ t('before it is asked for there is no box and no button, only the offer for Acti
   assert.equal((await calls(page, 'walkthrough_start')).length, 0);
 }));
 
-t('press sends the instructions, puts the waiting box in view with its heading focused, then draws the sections', () => withPage({}, async (page) => {
+t('press starts it with no instructions from the page, puts the waiting box in view with its heading focused, then draws the sections', () => withPage({}, async (page) => {
   await press(page);
   assert.equal(await page.evaluate(() => document.querySelector('#issue-1234567').nextElementSibling.className), 'prr-wt-host', 'drawn at once');
   assert.equal(await inView(page), true);
@@ -145,7 +145,7 @@ t('press sends the instructions, puts the waiting box in view with its heading f
   assert.equal((await wt(page, 'button:text-is("Cancel")').boundingBox()).height, 28);
   const [sent] = await calls(page, 'walkthrough_start');
   assert.deepEqual([sent.fields.owner, sent.fields.repo, sent.fields.pr, sent.fields.again], ['acme', 'widgets', 42, false]);
-  assert.match(sent.fields.instructions, /"picture"/);
+  assert.equal(sent.fields.instructions, undefined);
   await page.evaluate((found) => { window.fake.run = null; window.fake.walkthrough = found; }, ENTRY());
   await wt(page, 'section h3.sub').first().waitFor();
   assert.equal((await offer(page)).state, 'done');

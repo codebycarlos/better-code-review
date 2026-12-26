@@ -84,7 +84,6 @@
         "lib/ai-client.js", "lib/reply-answers.js", "ui/reply-panel.js",
         "ui/errors.js",
         "ui/reviewer-row.js",
-        "lib/walkthrough-prompt.js",
         "lib/walkthrough-answers.js",
         "vendor/dagre/dagre.min.js",
         "ui/walkthrough-picture.js",

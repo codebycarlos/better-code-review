@@ -245,28 +245,6 @@ test('preferences pass axe in light and dark', { skip }, async () => {
   }
 });
 
-test('with no answer command Preferences shows how to set one up, and warns about claude with tools', { skip }, async () => {
-  const sb = sandbox();
-  sb.commands('{"review": ["true"]}');
-  const ctx = await H.launch('light');
-  try {
-    const page = await openOptions(ctx, sb);
-    await page.waitForSelector('#setup-answer', { state: 'visible' });
-    assert.match(await page.locator('#answer-why').innerText(), /^No AI command for questions is set up, so the walkthrough is hidden/);
-    assert.match(await page.locator('#setup-answer .opt-cmd').innerText(), /"--tools", "", "--disallowedTools", "mcp__\*",/);
-    assert.equal(await page.locator('#answer-warning').isHidden(), true);
-    sb.commands('{"review": ["true"], "answer": ["true"]}');
-    await toggle(page, 'helper');
-    await page.click('#recheck');
-    await page.waitForSelector('#setup-answer', { state: 'hidden' });
-    const real = sb.host;
-    sb.host = (msg) => (msg.op === 'ai_result' ? Object.assign(real(msg), { answer_open_tools: true }) : real(msg));
-    const second = await openOptions(ctx, sb);
-    await second.waitForSelector('#answer-warning', { state: 'visible' });
-    assert.match(await second.locator('#answer-warning').innerText(), /add --tools "" to it/);
-  } finally { await ctx.close(); }
-});
-
 test('the rows: a wrong link pattern is tied to its field, a long note stays one line, and buttons end at the right', { skip }, async () => {
   const sb = sandbox();
   const ctx = await H.launch('light');

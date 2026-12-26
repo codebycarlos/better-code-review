@@ -96,8 +96,8 @@ def walkthrough(given):
     url = given["pr"]["url"]
     seen = pulls.view(url)
     everything = pulls.parse(pulls.diff(url))
-    files, left_out = pulls.within(everything)
-    commits = pulls.commits(url)
+    files, left_out, unread = pulls.for_walkthrough(everything)
+    commits = pulls.titles(url)
     sent = {"title": seen.get("title", ""), "description": (seen.get("body") or "")[:20000],
             "picture": given["picture"], "diff": pulls.as_text(files),
             "commits": [{"sha": c["sha"], "title": c["title"]} for c in commits]}
@@ -114,8 +114,10 @@ def walkthrough(given):
             entry["diff"] = "\n".join(one["hunks"])
         listed.append(entry)
     answer.update(head_sha=seen["headRefOid"], files=listed)
-    if left_out:
-        answer["not_read"] = [{"path": p, "why": "The change is too large to read."} for p in left_out]
+    if commits:
+        answer["commits"] = [{"sha": c["sha"], "title": c["title"][:200] or c["sha"][:7]} for c in commits]
+    if unread:
+        answer["not_read"] = [{"path": p, "why": why} for p, why in list(unread.items())[:3000]]
     for entry in sorted(listed, key=lambda e: -len(e.get("diff", ""))):
         if len(json.dumps(answer, ensure_ascii=False).encode("utf-8")) < 890_000:
             break

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The walkthrough uses the AI you connect in Preferences. An `answer` command no longer makes walkthroughs. Ones saved before still show.
 - Finish your review on the Conversation tab, and a toolbar number for pull requests with comments you haven't submitted.
 - Previous comment and Next comment also move through unresolved comments.
 - Pending counts clear after you submit a review.

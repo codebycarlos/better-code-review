@@ -20,7 +20,8 @@ On the github.com pull requests you open, it reads comments, usernames, code and
 | What you agreed to, and when | Chrome's storage for this extension | Until you remove it |
 | Your inbox, for each pull request its repository, number, title, author and why it is listed | Chrome's memory for this extension | Until you close Chrome |
 | AI reviews | `~/.local/share/ai-pr-review/reviews/` | Until you delete them |
-| Walkthroughs, AI suggestions for comments, and two backups made by `./install` | `~/.local/share/ai-pr-review/` | See below |
+| Walkthroughs, for the last three head commits of each pull request | Chrome's storage for this extension | Until you remove the extension |
+| Walkthroughs made by an earlier version, AI suggestions for comments, and two backups made by `./install` | `~/.local/share/ai-pr-review/` | See below |
 | How to start your AI | `~/.config/ai-pr-review/commands.json` | Until you delete it |
 
 An AI suggestion older than 24 hours is deleted the next time an AI job starts or is read. If you stop using AI, the old files stay until you delete them.
@@ -45,7 +46,7 @@ Nothing, until you connect a program and press an AI button. The text then goes 
 | Ask AI | The comment and its replies with usernames, your question, the file path, the changes and code around the line as GitHub has them, and the comment's convention |
 | Improve with AI | The comment, what you type in the request box and [how your comments should sound](settings.md#how-your-comments-should-sound) |
 | Draft reply with AI, Check with AI | The thread with usernames and the pull request's address. The Claude sample then reads the changes and commits with `gh`. Draft reply also sends how your comments should sound |
-| Create walkthrough with AI | The title, description, commit titles, changed code and ticket points |
+| Create walkthrough with AI | The pull request's address and ticket points. The Claude sample then reads the title, description, commit titles and changed code with `gh` |
 
 You can [turn off](settings.md#ai-features) every one except AI review, and disconnect your AI under **Your AI**.
 

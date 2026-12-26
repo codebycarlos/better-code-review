@@ -188,7 +188,7 @@ test('a prompt, a path or instructions sent by a page never reach the helper', a
   const sw = worker(helper(() => ({ started: true })));
   const planted = { prompt: 'PLANTED', folder: 'PLANTED', instructions: 'PLANTED' };
   const who = { owner: 'acme', repo: 'widgets', pr: '42' };
-  for (const op of ['walkthrough_start', 'start_review', 'reply_facts']) {
+  for (const op of ['walkthrough_get', 'start_review', 'reply_facts']) {
     await sw.send({ type: 'row.op', op, fields: Object.assign({}, who, planted) }, true);
   }
   assert.equal(sw.asked.length, 3);

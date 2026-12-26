@@ -78,21 +78,6 @@
     return lines;
   }
 
-  const ANSWER_WHY = {
-    missing: 'No AI command for questions is set up',
-    broken: 'The answer line in the commands file cannot be read',
-    moved: 'The program in your answer command is not there any more'
-  };
-
-  // The second command: without it the AI buttons are hidden, so say how to set it up.
-  async function answerSetup(hello) {
-    const reply = hello.ok ? await callHost('ai_result', {}) : hello;
-    const why = reply.ok ? ANSWER_WHY[reply.answer_command] : '';
-    say('answer-why', why ? why + ', so the walkthrough is hidden. The other AI buttons on comments use Your AI instead.' : '');
-    $('setup-answer').hidden = !why;
-    $('answer-warning').hidden = !(reply.ok && reply.answer_open_tools === true);
-  }
-
   async function helper() {
     // not allowed yet: nothing to ask, and nothing to nag about. Connecting in "Your AI" allows it.
     if (!chrome.runtime.sendNativeMessage) {
@@ -108,7 +93,7 @@
     // the first line is the status, so the box below does not say it again
     // With no helper there is nothing to report: Your AI is the way to connect one.
     $('panel-helper').parentElement.hidden = hello.state === 'host-missing';
-    if (hello.state === 'host-missing') { $('setup').hidden = true; $('setup-answer').hidden = true; return; }
+    if (hello.state === 'host-missing') { $('setup').hidden = true; return; }
     say('helper-status', hello.ok ? '' : lines.shift().text);
     $('helper-status').hidden = hello.ok;
     const box = $('helper-help');
@@ -120,7 +105,6 @@
     if (!hello.ok || !box.hidden) open($('panel-helper').previousElementSibling.querySelector('button'), true);
     $('setup').hidden = !(hello.ok && hello.commands !== 'ok');
     say('setup-why', hello.commands === 'broken' ? 'The commands file cannot be read, so no AI review can be started.' : 'No AI reviewer is set up, so no AI review can be started.');
-    await answerSetup(hello);
   }
 
   // ---- conventions: one line for each repository, from what its newest review said

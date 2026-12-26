@@ -118,8 +118,7 @@
     state.problem = '';
     state.got = Object.assign({}, state.got, { run: { state: 'waiting' } });
     schedule();
-    const instructions = self.PRR_WALKTHROUGH_PROMPT.text(state.settings.picture !== false);
-    const reply = await send(OP.start, Object.assign(fields(page), { instructions, again }));
+    const reply = await send(OP.start, Object.assign(fields(page), { again }));
     state.busy = false;
     // the first cancel may have reached the helper before there was a run to stop
     if (state.cancelled && reply.started) await send(OP.cancel, fields(page));

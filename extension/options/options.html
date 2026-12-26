@@ -21,16 +21,6 @@
       <p>The program gets the prompt on standard input and writes its review to <code>{file}</code>. In the list, <code>{pr}</code> is the pull request’s address, <code>{file}</code> is where to write and <code>{since}</code> is the commit to start after. With no commit to start after, an argument holding <code>{since}</code> is left out.</p>
     </section>
 
-    <section id="setup-answer" class="opt-card" aria-labelledby="h-answer" hidden>
-      <h2 id="h-answer" class="opt-h2">Set up AI help</h2>
-      <p id="answer-why"></p>
-      <p>The walkthrough does not use Your AI yet. Add an <code>answer</code> line to <code>~/.config/ai-pr-review/commands.json</code>. With Claude Code, use the full path of <code>claude</code>:</p>
-      <code class="opt-cmd">"answer": ["/full/path/to/claude", "-p", "--model", "claude-sonnet-5-6", "--effort", "low", "--safe-mode", "--restricted", "--strict-mcp-config", "--tools", "", "--disallowedTools", "mcp__*", "--permission-mode", "dontAsk", "--no-session-persistence"]</code>
-      <p>The program must have no tools and no access to files or the network.</p>
-    </section>
-
-    <p id="answer-warning" class="prrui-notice opt-banner" role="status" hidden>Your <code>answer</code> command runs <code>claude</code> with tools. It reads text other people wrote, so add <code>--tools ""</code> to it.</p>
-
     <div class="opt-list">
       <section class="opt-item" aria-labelledby="h-ai">
         <h2 class="opt-h2"><button type="button" class="opt-head" aria-expanded="false" aria-controls="panel-ai">

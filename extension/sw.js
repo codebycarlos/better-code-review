@@ -1,7 +1,7 @@
 // Service worker: the only place that talks to the helper and to the connected AI. A content script never reaches it any other way.
 'use strict';
-importScripts('lib/protocol.js', 'lib/switch.js', 'lib/settings.js', 'lib/keep.js', 'lib/seen.js', 'lib/ai-answers.js', 'lib/prompts.js', 'lib/ai-client.js', 'lib/walkthrough-prompt.js', 'lib/inbox.js',
-  'lib/provider-schema.js', 'lib/provider-rules.js', 'lib/provider.js');
+importScripts('lib/protocol.js', 'lib/switch.js', 'lib/settings.js', 'lib/keep.js', 'lib/seen.js', 'lib/ai-answers.js', 'lib/prompts.js', 'lib/ai-client.js', 'lib/inbox.js',
+  'lib/provider-schema.js', 'lib/provider-rules.js', 'lib/provider.js', 'lib/walkthrough.js');
 const C = self.PRR_CONTRACT;
 const SWITCH = self.PRR_SWITCH;
 const SETTINGS = self.PRR_SETTINGS;
@@ -163,6 +163,15 @@ async function withKept(op, fields, reply) {
   return reply;
 }
 
+// The walkthrough is made by the connected AI. The helper only reads GitHub for it, the ticket from your AI review, and
+// the walkthroughs it saved before.
+const WALK_OPS = new Map([[C.op.WALKTHROUGH_START, 'start'], [C.op.WALKTHROUGH_GET, 'get'], [C.op.WALKTHROUGH_CANCEL, 'cancel']]);
+async function walkthrough(op, fields, caller) {
+  const host = (name, more) => callHost(name, Object.assign({}, fields, more), caller);
+  if (op === C.op.WALKTHROUGH_START && !(await SETTINGS.read()).walkthrough) return bad('refused', 'The walkthrough is switched off in Preferences.');
+  try { return Object.assign({ v: C.version, ok: true }, await self.PRR_WALK[WALK_OPS.get(op)](fields, host)); } catch (e) { return bad('storage', 'The walkthrough could not be read.'); }
+}
+
 // A page never supplies a prompt, a path or a setting: those come from this browser's storage. An AI review is started with
 // the pull request's name and nothing else of the page's.
 async function sendOp(op, given, caller) {
@@ -178,11 +187,7 @@ async function sendOp(op, given, caller) {
     try { made = PRR_AI.request(fields, held.sounds_like); } catch (e) { return bad('bad-message', 'The AI request could not be built.'); }
     return callHost(op, made, caller);
   }
-  if (op === C.op.WALKTHROUGH_START) {
-    const held = await SETTINGS.read();
-    if (!held.walkthrough) return bad('refused', 'The walkthrough is switched off in Preferences.');
-    fields.instructions = PRR_WALKTHROUGH_PROMPT.text(held.picture);
-  }
+  if (WALK_OPS.has(op)) return walkthrough(op, fields, caller);
   if (op === C.op.START_REVIEW) {
     const held = await SETTINGS.read();
     const problem = SETTINGS.error(held.prompt);
@@ -201,7 +206,7 @@ async function sendOp(op, given, caller) {
 const AI_FIELD = { [C.op.REVIEW_STATUS]: '', [C.op.PR_COMMENTS]: 'commands', [C.op.AI_RESULT]: 'answer_command', [C.op.WALKTHROUGH_GET]: 'answer_command' };
 async function withAi(op, reply) {
   if (!Object.prototype.hasOwnProperty.call(AI_FIELD, op)) return reply;
-  const ai = await self.PRR_PROVIDER.gate();
+  const ai = reply.ai || await self.PRR_PROVIDER.gate();
   return Object.assign({}, reply, { ai }, ai === 'none' && AI_FIELD[op] ? { [AI_FIELD[op]]: 'none' } : {});
 }
 

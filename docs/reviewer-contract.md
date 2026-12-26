@@ -174,7 +174,7 @@ Never report `none` when reading them failed. `none` is shown as a plain line. `
 
 ### The ticket
 
-The extension shows this in the Ticket section of its walkthrough. It also gives it to the walkthrough prompt as data. The walkthrough itself belongs to the extension, so you do not write one.
+The extension shows this in the Ticket section of its walkthrough. It also gives it to the connected AI as data when it asks for a walkthrough. The walkthrough itself belongs to the extension, so you do not write one.
 
 | Field | Type | Required | What the extension does with it |
 |---|---|---|---|
@@ -311,17 +311,7 @@ The last three are environment variables, for reviewers that prefer them to plac
 
 ### Other AI buttons
 
-The walkthrough is not part of this contract. It belongs to the extension, with its own prompt and its own checks on the answer, and can be switched off in the extension’s Preferences. Improve with AI, Ask AI, Draft reply and Check with AI use Your AI instead, under [the provider interface](../interface/INTERFACE.md).
-
-It uses the `answer` command. The prompt comes in on standard input, and the answer goes out on standard output. The program must end with code 0, change nothing, and finish within 3 minutes. You can leave `answer` out. Then it is not shown.
-
-The prompt holds text that other people wrote, such as comments and code. So the `answer` command must have no tools, no access to files or the network, and no connected servers. With Claude Code, this is the safe line, with the full path of `claude` as the first item:
-
-```
-CLAUDE_CODE_DISABLE_ARTIFACT=1 claude -p --model claude-sonnet-5-6 --effort low --safe-mode --restricted --strict-mcp-config --tools "" --disallowedTools "mcp__*" --permission-mode dontAsk --no-session-persistence
-```
-
-Run it in a new, empty folder and keep `--restricted`: otherwise `@path` in a stranger’s comment can attach a file from your computer, even with tools off. The extension’s helper makes that folder and sets the variable for you.
+The walkthrough is not part of this contract. It and Improve with AI, Ask AI, Draft reply and Check with AI use Your AI, under [the provider interface](../interface/INTERFACE.md). The current extension sends nothing to an `answer` command.
 
 ## Versions
 
