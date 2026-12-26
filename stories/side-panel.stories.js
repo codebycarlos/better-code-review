@@ -89,6 +89,8 @@ export const NoUnfinishedWork = { render: show([]) };
 export const NothingNeedsYou = { render: show([], answer()) };
 export const EverythingIsUnfinished = { render: show(first, answer([row(42, 'Keep the cart total right', { author: 'sam' })])) };
 export const LongTitles = { render: show(long, answer([row(1290, long[0].title, { author: 'sam' })])) };
+const forty = Array.from({ length: 40 }, (unused, i) => card(String(100 + i), 'Unfinished change ' + (i + 1), { pending: 1 + (i % 3) }));
+export const FortyUnfinished = { render: show(forty) };
 export const Loading = { render: show(null, null) };
 export const InboxLoading = { render: show(first, null) };
 export const SignedOut = { render: show(first, { state: 'signed-out', sections: null }) };

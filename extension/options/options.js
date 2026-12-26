@@ -54,7 +54,7 @@
     const count = Object.keys(saved.folders).length;
     say('value-folder', count === 1 ? '1 folder set' : count ? count + ' folders set' : 'None set. Open in editor asks for one');
     say('value-sounds', saved.sounds_like || 'For Improve with AI and Draft reply');
-    const on = [saved.improve && 'Improve with AI', saved.ask && 'Ask AI', saved.draft_reply && 'Draft reply with AI', saved.check_ai && 'Check with AI', saved.walkthrough && 'Walkthrough', saved.walkthrough && saved.picture && 'Diagram'].filter(Boolean);
+    const on = [saved.improve && 'Improve with AI', saved.ask && 'Ask AI', saved.draft_reply && 'Draft reply with AI', saved.check_ai && 'Check changes with AI', saved.walkthrough && 'Walkthrough', saved.walkthrough && saved.picture && 'Diagram'].filter(Boolean);
     say('value-features', on.length && !connected ? 'Needs an AI' : on.length === 6 ? 'All on' : on.length ? 'On: ' + on.join(', ') : 'All off');
   }
 

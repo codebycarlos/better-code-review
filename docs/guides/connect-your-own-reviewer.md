@@ -196,7 +196,7 @@ The clone can hold your unsaved work, so a reviewer must change nothing in it. T
 
 ## 6. Turn on the other AI buttons
 
-**Create walkthrough with AI**, **Improve with AI**, **Ask AI about this comment**, **Draft reply with AI** and **Check with AI** do not use a command in this file: they use **Your AI** in Preferences. You can turn each one off in [Preferences](settings.md#ai-features).
+**Create walkthrough with AI**, **Improve with AI**, **Ask AI about this comment**, **Draft reply with AI** and **Check changes with AI** do not use a command in this file: they use **Your AI** in Preferences. You can turn each one off in [Preferences](settings.md#ai-features).
 
 ## 7. Add comments to GitHub
 

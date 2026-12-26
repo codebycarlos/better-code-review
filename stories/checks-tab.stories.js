@@ -2,8 +2,9 @@ import { screen } from './page.js';
 
 export default { title: '8b/11 Checks tab', parameters: { ui: ['checks-list'] } };
 const UI = self.PRRUI;
-const VARS = '.prr-checks-story{--c-fg:var(--fgColor-default,#1f2328);--c-muted:var(--fgColor-muted,#59636e);--c-line:var(--borderColor-default,#d1d9e0);color:var(--c-fg);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;overflow-wrap:anywhere}'
-  + '[data-color-mode=dark] .prr-checks-story{--c-fg:#f0f6fc;--c-muted:#9198a1;--c-line:#3d444d}.prr-checks-story h1,.prr-checks-story h2{font-size:16px;margin:0}';
+// the colours and the code font content/checks.js gives its pane, so the story looks like the Checks tab
+const VARS = '.prr-checks-story{--c-fg:var(--fgColor-default);--c-muted:var(--fgColor-muted);--c-bg:var(--bgColor-default);--c-line:var(--borderColor-default);--c-attn:var(--fgColor-attention);--c-ok:var(--fgColor-success);--c-bad:var(--fgColor-danger);--c-link:var(--fgColor-accent);--c-subtle:var(--bgColor-muted);color:var(--c-fg);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif;overflow-wrap:break-word}'
+  + '.prr-checks-story code{font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--bgColor-neutral-muted);padding:.2em .4em;border-radius:6px}.prr-checks-story h1,.prr-checks-story h2{font-size:16px;margin:0}';
 
 const tab = (data) => () => {
   const style = document.createElement('style');
@@ -49,3 +50,8 @@ export const OnGitHub = {
 };
 export const NoConventions = { render: tab({ conventions: { state: 'none' }, checks: [ran('General', ['The discount is applied twice']), ran('Security'), ran('Tests')], files: {} }) };
 export const ConventionsNotLoaded = { render: tab({ conventions: { state: 'not_loaded', note: 'docs/conventions/tests.md could not be read.' }, checks: [], files: {} }) };
+
+// a long convention list: a few not followed, the rest in the folded groups
+const many = Array.from({ length: 300 }, (unused, i) => ({ title: 'Convention ' + (i + 1) + ': a result is checked before use', section: 'Errors',
+  state: i < 4 ? 'broken' : i < 180 ? 'followed' : i < 260 ? 'not_applicable' : 'tool', text: 'Check what `find` returns.', findings: [] }));
+export const ThreeHundredConventions = { render: tab({ conventions: { state: 'used', note: '', count: 300, list: many }, checks: [ran('Conventions', [], '4 of 300 broken')], files: {} }) };

@@ -33,7 +33,7 @@ Each has a switch that saves at once. Features you turn off are hidden and never
 - Walkthrough
 - Diagram in the walkthrough
 
-Improve with AI, Ask AI, Draft reply with AI, Check with AI and the walkthrough need an AI connected under **Your AI**.
+Improve with AI, Ask AI, Draft reply with AI, Check changes with AI and the walkthrough need an AI connected under **Your AI**.
 
 ## How your comments should sound
 

@@ -15,7 +15,7 @@ On the github.com pull requests you open, it reads comments, usernames, code and
 | What | Where | How long |
 |---|---|---|
 | Statuses, private notes, unsent drafts and settings, including the folders of your repositories | Chrome's storage for this extension | Until you remove it |
-| The answer and reason from **Check with AI**, and which walkthroughs you folded (up to 200 pull requests) | Chrome's storage for this extension | Until you remove it |
+| The answer and reason from **Check changes with AI**, and which walkthroughs you folded (up to 200 pull requests) | Chrome's storage for this extension | Until you remove it |
 | For each pull request with something unfinished: its repository, number, title, your pending comment count and your GitHub login, for the [side panel](side-panel.md) | Chrome's storage for this extension | Until you remove it |
 | What you agreed to, and when | Chrome's storage for this extension | Until you remove it |
 | Your inbox, for each pull request its repository, number, title, author and why it is listed | Chrome's memory for this extension | Until you close Chrome |
@@ -46,7 +46,7 @@ Nothing, until you connect a program and press an AI button. The text then goes 
 | Run AI review | Your prompt and the pull request's address. The reviewer runs in your clone and can read the code there |
 | Ask AI | The comment and its replies with usernames, your question, the file path, the changes and code around the line as GitHub has them, and the comment's convention |
 | Improve with AI | The comment, what you type in the request box and [how your comments should sound](settings.md#how-your-comments-should-sound) |
-| Draft reply with AI, Check with AI | The thread with usernames and the pull request's address. The Claude sample then reads the changes and commits with `gh`. Draft reply also sends how your comments should sound |
+| Draft reply with AI, Check changes with AI | The thread with usernames and the pull request's address. The Claude sample then reads the changes and commits with `gh`. Draft reply also sends how your comments should sound |
 | Create walkthrough with AI | The pull request's address and ticket points. The Claude sample then reads the title, description, commit titles and changed code with `gh` |
 
 You can [turn off](settings.md#ai-features) every one except AI review, and disconnect your AI under **Your AI**.

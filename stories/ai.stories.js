@@ -36,6 +36,9 @@ export const AskQuestion = { render: ask({ question: '', answers: [] }) };
 export const AskWaiting = { render: ask({ question: '', asked: 'Is this right?', running: true, answers: [] }) };
 export const AskAnswer = { render: ask({ question: '', answers: [ANSWERED] }) };
 export const AskFurtherQuestion = { render: ask({ question: '', asked: 'What would settle it?', running: true, answers: [ANSWERED] }) };
+export const SeveralAnswers = { render: ask({ question: '', answers: [ANSWERED,
+  { question: 'What would settle it?', answer: 'A test that removes an item and then reads the total. It fails now.' },
+  { question: 'Is there a shorter fix?', answer: 'Use `?.price ?? 0`, though an empty state may be clearer than a total of zero.' }] }) };
 export const AskFailed = { render: ask({ question: 'Is this right?', answers: [], problem: { tone: 'error', text: 'The AI took too long. Ask again.', button: 'retry' } }) };
 
 export const ThreeDotsWithAi = { render: () => screen('ai', file('src/cart/total.ts', comment({ ai: { improve: true, ask: true } }))), play: press('[aria-label="Comment actions"]') };

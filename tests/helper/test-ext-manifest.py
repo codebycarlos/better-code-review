@@ -11,7 +11,8 @@ EXT = PLUGIN / "extension"
 MANIFEST = json.loads((EXT / "manifest.json").read_text())
 SVG_NAMESPACE = "http://www.w3.org/2000/svg"
 SVG_DRAWERS = ("ui/kit.js", "ui/errors.js", "ui/reviewer-row.js", "content/checks.js", "content/menu.js", "panel/reviews.js",
-               "ui/walkthrough-picture.js")      # these draw their icons with createElementNS
+               "ui/walkthrough-picture.js",
+               "ui/walkthrough.js", "ui/confirm.js", "content/main.js")      # these draw their icons with createElementNS
 SOURCES = [p for p in EXT.rglob("*") if p.is_file() and p.suffix in (".js", ".css") and "node_modules" not in p.parts and "tests" not in p.parts]
 
 
@@ -85,7 +86,7 @@ class TestSources(unittest.TestCase):
                 # The SVG namespace names no server: createElementNS needs the string, and nothing fetches it.
                 if url == SVG_NAMESPACE and path.relative_to(EXT).as_posix() in SVG_DRAWERS:
                     continue
-                self.assertTrue(url.startswith("https://github.com"), "%s names %s" % (path.relative_to(EXT), url))
+                self.assertTrue(url.startswith(("https://github.com", "https://cli.github.com")), "%s names %s" % (path.relative_to(EXT), url))
 
     def test_only_the_anchors_folder_names_githubs_markup(self):
         for path in SOURCES:

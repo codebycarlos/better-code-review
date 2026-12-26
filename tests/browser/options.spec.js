@@ -139,7 +139,7 @@ test('the AI review prompt: each message, the preview, save, reset and the saved
     await toggle(second, 'features');
     assert.deepEqual([await second.isChecked('#improve'), await second.isChecked('#ask')], [true, true], 'on by default');
     await second.uncheck('#improve');
-    await second.waitForFunction(() => document.getElementById('value-features').textContent === 'On: Ask AI, Draft reply with AI, Check with AI, Walkthrough, Diagram');
+    await second.waitForFunction(() => document.getElementById('value-features').textContent === 'On: Ask AI, Draft reply with AI, Check changes with AI, Walkthrough, Diagram');
     await second.uncheck('#walkthrough');
     assert.equal(await second.isDisabled('#picture'), true, 'no picture without the walkthrough');
     await second.check('#walkthrough');

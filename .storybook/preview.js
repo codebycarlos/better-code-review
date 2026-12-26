@@ -17,6 +17,11 @@ import '../extension/ui/reply-panel.js';
 import '../extension/ui/checks-list.js';
 import '../extension/ui/styles.js';
 import '../extension/content/overlay.css';
+import '@primer/primitives/dist/css/functional/themes/light.css';
+import '@primer/primitives/dist/css/functional/themes/dark.css';
+import '@primer/primitives/dist/css/functional/themes/dark-dimmed.css';
+import '@primer/primitives/dist/css/functional/themes/light-high-contrast.css';
+import '@primer/primitives/dist/css/functional/themes/dark-high-contrast.css';
 import '../stories/github.css';
 
 // stories draw the parts straight into the page, so they can be looked at and checked

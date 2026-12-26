@@ -154,6 +154,8 @@ async function draw(root) {
       return { ok: true, review: { key: 'r1' }, older: [], findings: list.filter((c) => c.convention)
         .map((c) => ({ id: 'f' + c.id, convention: c.convention.title, convention_text: c.convention.text })) };
     }
+    // at.unread: GitHub could not be asked, so only what the page shows is counted
+    if (message.op === PRR.contract.op.PR_COMMENTS && at.unread) return { ok: false, state: 'host-error' };
     if (message.op === PRR.contract.op.PR_COMMENTS) return { ok: true, viewer: 'you', author: own ? 'you' : 'sam-k', state: at.state || 'open', comments: rows, data: marks, commands: 'ok' };
     if (message.op === PRR.contract.op.COMMENT_SAVE) return { ok: true, status: message.fields.status || undefined, note: message.fields.note };
     return { ok: true };
