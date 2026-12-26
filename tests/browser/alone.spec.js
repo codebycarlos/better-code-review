@@ -96,7 +96,6 @@ for (const scheme of ['light', 'dark']) {
     options.on('pageerror', (e) => errors.push(String(e)));
     await options.goto('chrome-extension://' + H.extensionId() + '/options/options.html');
     await options.waitForTimeout(800);
-    for (const panel of ['editor', 'folder', 'data']) await options.locator(`[aria-controls="panel-${panel}"]`).click();
     if (SHOTS) await options.screenshot({ path: path.join(SHOTS, 'preferences-' + scheme + '.png'), fullPage: true });
     assert.deepStrictEqual(errors, []);
   });

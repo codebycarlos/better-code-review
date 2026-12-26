@@ -130,7 +130,13 @@ ${MD}
 .prr-ai .prr-note-head { flex-wrap: nowrap; }
 .prr-check .prr-note-head { flex-wrap: nowrap; align-items: flex-start; }
 .prr-check .prr-note-head > :first-child { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
-.prr-qa + .prr-qa { margin-top: 8px; }
+.prr-qa + .prr-qa, .prr-qa-old + .prr-qa, .prr-qa-old + .prr-qa-old { margin-top: 8px; }
+.prr-clip { max-height: 240px; overflow: hidden; }
+.prr-fresh .prr-note-head { align-self: stretch; justify-content: space-between; }
+.prr-line:has(label) { align-items: flex-end; }
+.prr-line label { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; font-weight: 600; }
+.prr-line label > input { flex: none; width: 100%; box-sizing: border-box; font-weight: 400; }
+.prr-divider { align-self: stretch; margin: 4px 0; border: 0; border-top: 1px solid var(--borderColor-default, #d1d9e0); }
 .prr-reply .prr-actions .prr-remove { margin-right: auto; border-color: transparent; background: transparent; color: var(--fgColor-danger, #d1242f); }
 .prr-note-text { max-height: 160px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 .prr-head-words { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; min-width: 0; }

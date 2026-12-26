@@ -333,7 +333,7 @@ test('by keyboard: menus are popovers, the delete dialog is modal, Cancel has fo
 test('Set status saves, shows the count, and Copy prompt puts the text on the clipboard', { skip: S.skip }, async () => {
   await withPage(await launch(), 'classic-files-pending.html', '/files', async (page) => {
     await page.locator('[data-prr-block] button', { hasText: 'Set status' }).first().click();
-    await page.locator('.prr-menu:popover-open [role="menuitem"]', { hasText: 'Needs work' }).click();
+    await page.locator('.prr-menu:popover-open [role^="menuitem"]', { hasText: 'Needs work' }).click();
     await page.waitForFunction(() => window.fake.saved.length === 1);
     assert.match(await page.locator('.prr-strip p:not(.prr-strip-help)').textContent(), /1 of 1 pending comments have a status/);
     await page.locator('[data-prr-block] button', { hasText: 'Copy prompt' }).first().click();
@@ -478,7 +478,7 @@ test('a note keeps what was typed through a redraw, then says it saved and takes
     await box.fill('half a thought');
     await page.evaluate(() => self.PRR.block.redraw());
     await page.locator('[data-prr-block] button', { hasText: 'Set status' }).first().click();
-    await page.locator('.prr-menu:popover-open [role="menuitem"]', { hasText: 'Needs work' }).click();
+    await page.locator('.prr-menu:popover-open [role^="menuitem"]', { hasText: 'Needs work' }).click();
     await page.waitForFunction(() => window.fake.saved.length === 1);
     assert.strictEqual(await box.inputValue(), 'half a thought');
     await page.getByRole('button', { name: 'Save note' }).click();
@@ -600,7 +600,7 @@ test('a status just set stays when an older read comes back late', { skip: S.ski
     await page.evaluate(() => { window.older = self.PRR.block.refresh(); });
     await page.waitForTimeout(200);
     await page.locator('[data-prr-block] button', { hasText: 'Set status' }).first().click();
-    await page.locator('.prr-menu:popover-open [role="menuitem"]', { hasText: 'Needs work' }).click();
+    await page.locator('.prr-menu:popover-open [role^="menuitem"]', { hasText: 'Needs work' }).click();
     await page.waitForFunction(() => window.fake.saved.length === 1);
     await page.evaluate(() => window.older);
     assert.strictEqual(await page.evaluate((id) => self.PRR.block.state().data.data[id]?.status, rows[0].node_id), 'improve');

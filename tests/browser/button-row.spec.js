@@ -394,8 +394,8 @@ const STATES = [
 
 // a saved draft's box brings its own buttons, and the footer's are hidden
 const WANTED = {
-  pending: () => /^Copy prompt \+ (Set status|Status: [\w ]+)$/,
-  posted: (s) => (s.ai && !s.theirs ? /^Copy prompt \+ .*(Set status|Status: [\w ]+)$/ : /^(Set status|Status: [\w ]+)$/),
+  pending: () => /^Copy prompt \+ (Improve with AI \+ )?(Set status|Status: [\w ]+)$/,
+  posted: (s) => (s.ai && !s.theirs ? /^Copy prompt \+ .*(Mark addressed|Addressed)$/ : /^(Mark addressed|Addressed)$/),
   other: (s) => (s.draft ? /^$/ : /^Copy prompt( \+ Draft reply with AI)?$/)
 };
 
@@ -405,6 +405,11 @@ for (const state of STATES) {
     try {
       if (state.resolved) await page.evaluate((card) => document.querySelectorAll(card).forEach((c) => { c.dataset.resolved = 'true'; }), page.spec.card);
       await holds(page, 'first');
+      // one order at every width: the buttons, then the convention
+      assert.ok(await page.evaluate(() => Array.from(document.querySelectorAll('.prr-block:not(.prr-thread)')).every((host) => {
+        const footer = host.shadowRoot.querySelector('.prr-footer'), convention = host.shadowRoot.querySelector('.prr-convention');
+        return !footer || !convention || !!(footer.compareDocumentPosition(convention) & Node.DOCUMENT_POSITION_FOLLOWING);
+      })), 'the buttons come before the convention');
       if (state.width) assert.equal(await page.evaluate((card) => Math.round(document.querySelector(card).getBoundingClientRect().width), page.spec.card), state.width);
       for (const step of state.steps || []) {
         await STEPS[step](page);

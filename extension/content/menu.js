@@ -14,7 +14,7 @@
   const D = PRR.block;
   const ITEM = 'prr-menu-item', DIVIDER = 'prr-menu-divider';
   const OURS = '.' + ITEM + ', .' + DIVIDER;
-  const MISS = 'AI review actions unavailable here';
+  const MISS = 'Better Code Review could not add its items here';
   const REACT_MENU = 'ul[role="menu"][aria-labelledby]';
   const DOUBLE_MS = 400;
   const SVG = 'http://www.w3.org/2000/svg';

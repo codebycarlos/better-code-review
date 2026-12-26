@@ -16,7 +16,6 @@
   let held = { key: '', at: 0, data: null }, reading = null, turn = 0, findings = new Map(), reviewKey = '', reviewed = false, current = false, retry = 0, failures = 0, editor = 'editor';
   const open = new Map();          // node id -> the private note's box, held so typed text outlives a redraw
   const drafts = new Map();        // node id -> a closed note box whose words were not saved
-  const OPENED_MS = 10000;         // how long "Opening in ..." stays
   const saves = new Map();         // node id -> what was last saved on it, and when in the count of saves
   let saved = 0;
   let foldedShut = false;       // the last choice made on any convention box: open until you shut one
@@ -302,11 +301,14 @@
   function viewOf(data, row, kind) {
     const saved = data.data[row.node_id] || {};
     const view = { kind: kind === 'earlier' ? 'quiet' : kind, aiReview: !!row.ai, convention: conventionOf(row), status: saved.status || null,
-      ownPullRequest: own(data), file: !!row.path, editor: editor || 'editor', conventionClosed: foldedShut };
+      ownPullRequest: own(data), file: !!row.path, place: row.path ? row.path + (row.line > 0 ? ' line ' + row.line : '') : '', editor: editor || 'editor', conventionClosed: foldedShut };
     if (kind === 'earlier') view.aiReview = false;
     if (PRR.reply) Object.assign(view, PRR.reply.footer(row));
+    view.improve = canImprove(row, view.status);
     return view;
   }
+  // Improve with AI shows beside the status that asks for it, until its box is open
+  const canImprove = (row, status) => status === 'improve' && !!(row.pending && row.mine && PRR.ai && PRR.ai.flags().improve && !PRR.ai.box(row.node_id));
 
   // `of` is the thread whose status these are, first comment first. It is read from the first that has one and saved on the
   // first, so a status saved on a reply is not lost. Clearing it clears the replies' too, or one would come back.
@@ -314,6 +316,7 @@
     return {
       draft: () => PRR.reply.draft(row.node_id),
       check: () => PRR.reply.check(row.node_id),
+      improve: () => PRR.ai.openImprove(row.node_id),
       copy: (k) => B.copy(ctx, k, (fresh) => fresh.comments.filter((r) => r.node_id === row.node_id)),
       conventionToggled: (shut) => { foldedShut = shut; self.PRR_SETTINGS.foldConvention(shut); },
       set: async (status) => {
@@ -322,7 +325,7 @@
         if (!reply.ok) { const words = 'Status not saved. ' + UI.errors.words(reply), box = UI.notice.build({ tone: 'danger', text: words }).root; UI.errors.link(box, words); said.replaceChildren(box); return; }
         B.redraw();
         const root = rootOf();
-        const button = root && root.querySelector('.prr-actions > .prr-anchor:last-child button');
+        const button = root && root.querySelector('[data-act="status"]');
         if (button) button.focus();
         if (status === 'improve' && row.pending && row.mine && PRR.ai && PRR.ai.open && PRR.ai.flags().improve) PRR.ai.open(row.node_id, 'improve');
       }
@@ -335,9 +338,9 @@
     const view = viewOf(data, row, kind);
     const said = el('div', {});
     const handlers = handlersFor(ctx, data, row, said, [row], () => (drawn.get(row.node_id) || {}).root);
-    const parts = [UI.commentBlock.convention(view, handlers), null, said];
     const footer = threaded ? null : UI.commentBlock.footer(view, handlers);
-    if (footer) parts[1] = footer.root;
+    // one order at every width: the buttons, the convention, then the panels
+    const parts = [footer && footer.root, UI.commentBlock.convention(view, handlers), said];
     const copies = view.kind === 'pending' || view.kind === 'waiting' || (!!view.posted && view.ownPullRequest && view.aiReview);
     if (open.has(row.node_id)) {
       const shut = () => { open.delete(row.node_id); B.redraw(); };
@@ -452,12 +455,6 @@
     const line = all.filter((r) => r.top > top - r.height / 2);
     return { row, top, above: all.filter((r) => !line.includes(r)), bottom: Math.max(...line.map((r) => r.bottom)), right: Math.max(...line.map((r) => r.right)) };
   }
-  // moving a focused button drops the focus
-  function reorder(root, move) {
-    const active = root.activeElement;
-    move();
-    if (active && root.activeElement !== active) active.focus({ preventScroll: true });
-  }
   function fit(node, root) {
     const held = fitting.get(node), footer = root.querySelector('.prr-footer');
     if (!held || !footer) return;
@@ -483,14 +480,10 @@
       node.classList.remove('prr-beside');
       node.style.marginTop = '';
       footer.style.marginLeft = '';
-      const convention = Array.from(root.children).find((n) => n.querySelector('.prr-convention') || n.classList.contains('prr-convention'));
-      if (convention) reorder(root, () => convention.after(footer));
       return;
     }
     if (!node.classList.contains('prr-beside')) {
       node.classList.add('prr-beside');
-      const first = Array.from(root.children).find((n) => n.localName !== 'style');
-      if (first !== footer) reorder(root, () => first.before(footer));
     }
     const left = Math.max(0, line.right + 8 - box.left) + 'px';
     if (footer.style.marginLeft !== left) footer.style.marginLeft = left;
@@ -602,7 +595,8 @@
     view.posted = footers.some(([, f]) => f.posted);
     view.check = !!checked;
     view.status = rows.map((r) => (data.data[r.node_id] || {}).status).find(Boolean) || null;
-    const signature = JSON.stringify([row.node_id, kind, row.ai, view.status, view.posted, checked && checked.node_id, own(data), editor, PRR.reply && PRR.reply.sig(row)]);
+    view.improve = canImprove(row, view.status);
+    const signature = JSON.stringify([row.node_id, kind, row.ai, view.place, view.improve, view.status, view.posted, checked && checked.node_id, own(data), editor, PRR.reply && PRR.reply.sig(row)]);
     let bar = bars.get(card);
     if (!bar || !bar.node.isConnected || bar.signature !== signature) {
       const active = bar && bar.root.activeElement && bar.root.activeElement.textContent;
@@ -811,8 +805,8 @@
     const ctx = last.ctx, row = hit.row;
     const list = [];
     const flags = PRR.ai ? PRR.ai.flags() : {};
-    if (flags.improve && row.pending && row.mine) list.push({ key: 'improve', label: 'Improve with AI', hint: 'Suggests better wording', run: () => PRR.ai.openImprove(row.node_id) });
-    if (flags.ask) list.push({ key: 'ask', label: 'Ask AI about this comment', hint: 'Your comment does not change', run: () => PRR.ai.openAsk(row.node_id) });
+    if (flags.improve && row.pending && row.mine) list.push({ key: 'improve', label: 'Improve with AI', run: () => PRR.ai.openImprove(row.node_id) });
+    if (flags.ask) list.push({ key: 'ask', label: 'Ask AI about this comment', run: () => PRR.ai.openAsk(row.node_id) });
     const noted = drafts.has(row.node_id) || !!(last.data.data[row.node_id] || {}).note;
     list.push({ key: 'note', label: noted ? 'Edit private note' : 'Add private note', run: () => editNote(row.node_id) });
     if (row.path) list.push({ key: 'editor', label: 'Open in ' + (editor || 'editor'), run: () => {
@@ -820,10 +814,10 @@
         const had = drawn.get(row.node_id);
         if (!had) return;
         if (!had.node.isConnected) { const p = pageOf(row.node_id); if (p) place(p, had.node, had.root); }
-        const note = UI.notice.build(said).root;
-        if (link) note.append(' ', link);
+        const dismiss = said.tone === 'success' ? { label: 'Dismiss', onSelect: () => note.remove() } : null;
+        const note = UI.notice.build(Object.assign({ action: dismiss }, said)).root;
+        if (link) note.querySelector('p').append(' ', link);
         had.said.replaceChildren(note);
-        if (said.tone === 'success') setTimeout(() => note.remove(), OPENED_MS);
       });
     } });
     return list;

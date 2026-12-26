@@ -19,7 +19,7 @@
     const fail = (words) => failed.replaceChildren(UI.notice.build({ text: words || UI.notice.WORDS.note }).root);
     const close = el('button', { type: 'button', class: 'prr-button prr-button-small prr-button-icon prr-button-quiet', 'aria-label': 'Close private note' }, icon('x'));
     const cancel = el('button', { type: 'button', class: 'prr-button prr-button-small' }, 'Cancel');
-    const save = el('button', { type: 'button', class: 'prr-button prr-button-small prr-button-primary' }, 'Save note');
+    const save = el('button', { type: 'button', class: 'prr-button prr-button-small ' }, 'Save note');
     close.addEventListener('click', () => on.close());
     cancel.addEventListener('click', () => on.cancel(cancel));
     save.addEventListener('click', async () => {

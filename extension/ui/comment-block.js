@@ -8,7 +8,7 @@
   if (UI.commentBlock) return;
   const { el, icon, id } = UI.kit;
 
-  const label = (data) => (data.aiReview && data.kind !== 'quiet' ? el('span', { class: 'prr-label-ai' }, 'AI review') : null);
+  const label = (data) => (data.aiReview && data.kind !== 'quiet' ? el('span', { class: 'prr-label-ai' }, 'From AI review') : null);
 
   // two texts that differ only in backticks, case or the closing full stop say the same thing
   const same = (a, b) => [a, b].map((words) => words.replace(/[`*]/g, '').trim().replace(/[.:;]+$/, '').toLowerCase()).reduce((x, y) => x === y);
@@ -65,7 +65,7 @@
   }
 
   // The buttons under the comment: Copy prompt then Set status on your pending one, Copy prompt then Draft reply with AI on a
-  // waiting one, and Check with AI then Set status on one you posted.
+  // waiting one, and Check changes with AI then Set status on one you posted.
   function footer(data, on) {
     const pending = data.kind === 'pending', waiting = data.kind === 'waiting';
     if (!pending && !waiting && !data.posted) return null;
@@ -78,7 +78,14 @@
     };
     const status = pending || data.posted ? UI.setStatus.build(data, on) : null;
     const row = el('div', { class: 'prr-actions' }, copy && copy.root, waiting && data.draft ? ask(data.saved ? 'Show reply draft' : 'Draft reply with AI', 'draft', on.draft) : null,
-      data.check ? ask('Check with AI', 'check', on.check) : null, status ? status.root : null);
+      data.improve ? ask('Improve with AI', 'improve-comment', on.improve) : null,
+      data.check ? ask('Check changes with AI', 'check', on.check) : null, status ? status.root : null);
+    // Set status is the main task, so Copy prompt has no border
+    if (copy) copy.root.querySelector('button').classList.add('prr-button-quiet');
+    // every comment has the same buttons, so each name ends with its comment's place
+    if (data.place) row.querySelectorAll('button:not([role^="menuitem"])').forEach((button) => {
+      button.setAttribute('aria-label', (button.getAttribute('aria-label') || button.textContent || 'Copy prompt') + ', ' + data.place);
+    });
     const foot = el('div', { class: 'prr-footer' }, copy && copy.failed, row);
     if (copy && window.ResizeObserver) {
       // by the block's own width: under 280px Copy prompt is its icon, so both buttons fit one row

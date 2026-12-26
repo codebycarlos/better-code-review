@@ -310,9 +310,9 @@ test('a waiting Ask AI can be cancelled', { skip: H.skip }, async (t) => {
 test('a waiting Check with AI can be cancelled', { skip: H.skip }, async (t) => {
   const s = await start(t, { rows: [row(4, { pending: false })], jobState: 'waiting', since: { comments: { 9004: { changed: true, newer_commits: 1, newer_reply: false } } } });
   const page = await s.open();
-  await press(page.block(4), 'Check with AI');
+  await press(page.block(4), 'Check changes with AI');
   await cancels(s, page, 4);
-  await page.block(4).locator('button', { hasText: 'Check with AI' }).waitFor();
+  await page.block(4).locator('button', { hasText: 'Check changes with AI' }).waitFor();
 });
 
 test('Stop shows only for a run that can be stopped, and says when nothing was', { skip: H.skip }, async (t) => {
@@ -355,8 +355,8 @@ test('a thread has one row of buttons, at the right end of the Resolve conversat
   const page = await gh.open();
   await bar(page).first().waitFor();
   assert.strictEqual(await page.locator('.prr-thread').count(), 1, 'one set for two comments');
-  await until(async () => (await labels(page)).some((x) => /Status: Addressed/.test(x)), "a reply's saved status shows for the thread");
-  assert.strictEqual(await page.locator('.js-comments-holder').getByRole('button', { name: /Status|Copy prompt/ }).count(), 0, 'none under a comment');
+  await until(async () => (await labels(page)).some((x) => /Addressed/.test(x)), "a reply's saved status shows for the thread");
+  assert.strictEqual(await page.locator('.js-comments-holder').getByRole('button', { name: /Status|addressed|Copy prompt/i }).count(), 0, 'none under a comment');
   for (const width of [1200, 420]) {
     await page.setViewportSize({ width, height: 800 });
     await until(async () => (await edges(page)).gap <= 1, 'right edges aligned at ' + width);
