@@ -83,6 +83,19 @@ test('a menu opened by pointer lights no row; opened by keyboard it starts on th
   await L.apart({ first: rows.nth(0), second: rows.nth(1) }, 4);
 }));
 
+test('a menu of choices says which is chosen, opens on it by keyboard, and takes a letter', { skip: H.skip }, () => drawn(700, async (page) => {
+  await page.evaluate(() => {
+    const menu = self.PRRUI.menu.build({ label: 'Step through', menuName: 'Step through', groups: [{ items: [{ label: 'Pending comments', selected: false }, { label: 'Unresolved conversations', selected: true }] }] });
+    document.getElementById('made').shadowRoot.append(menu.root);
+  });
+  await page.locator('#made button[aria-haspopup]').nth(1).focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await active(page), 'menuitemradio Unresol');
+  await page.keyboard.press('p');
+  assert.equal(await active(page), 'menuitemradio Pending');
+  assert.equal(await page.locator('#made [role=menuitemradio][aria-checked=true]').count(), 1);
+}));
+
 test('dialog buttons are 12px apart and no focus ring reaches the other one', { skip: H.skip }, () => drawn(400, async (page) => {
   await page.evaluate(() => {
     const attach = Element.prototype.attachShadow;

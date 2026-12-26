@@ -6,9 +6,9 @@ The extension does not review code itself. It starts your AI reviewer and shows 
 
 ## Start a review
 
-Under **Reviewers** on the pull request, press **Run AI review**. It is also in **Actions**.
+Under **Reviewers** on the pull request, press **Run AI review**. It is also in **Review tools**.
 
-![The Actions menu with Delete all AI comments and Run AI review again.](../images/actions-menu.png)
+![The Review tools menu with Delete all AI comments and Run AI review again.](../images/actions-menu.png)
 
 You can run three reviews at once, one for each pull request. A review stops after 45 minutes.
 

@@ -6,7 +6,7 @@ It needs an AI that offers it, connected under **Your AI** in Preferences, and t
 
 ## Create one
 
-Open **Actions** and choose **Create walkthrough with AI**. It appears under the description.
+Open **Review tools** and choose **Create walkthrough with AI**. It appears under the description.
 
 When the author pushes again, the heading says how many commits are new. Press **Update** to write a new one.
 

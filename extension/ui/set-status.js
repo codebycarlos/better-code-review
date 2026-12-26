@@ -4,7 +4,7 @@
   'use strict';
   const UI = (root.PRRUI = root.PRRUI || {});
   if (UI.setStatus) return;
-  const WORDS = { improve: 'Improve', ready: 'Ready', addressed: 'Addressed' };
+  const WORDS = { improve: 'Needs work', ready: 'Ready', addressed: 'Addressed' };
 
   function build(data, on) {
     const offered = data.posted ? ['addressed'] : ['improve', 'ready'];

@@ -12,7 +12,7 @@ const BAR = { extra: '<div class="diffbar"><div class="diffbar-item"><button typ
 const it = (name, setup, run) => test(name, { skip: S.skip, timeout: 60000 }, async () => A.withPage(await launch(), setup, run, BAR));
 
 const check = (page) => page.getByRole('button', { name: 'Check with AI', exact: true }).first();
-const actions = async (page) => { await page.getByRole('button', { name: 'Actions' }).click(); };
+const actions = async (page) => { await page.getByRole('button', { name: 'Review tools' }).click(); };
 
 it('the AI\u2019s opinion is one line that changes no status and goes out of date after a push', {}, async (page) => {
   await A.arrange(page, 'posted');
@@ -56,7 +56,7 @@ it('Set status offers Addressed and Clear status, with AI switched off too', { s
 it('Actions checks every posted comment, and Review new commits sends only a flag', {}, async (page) => {
   await A.arrange(page, 'posted');
   await actions(page);
-  await page.getByRole('menuitem', { name: /Check with AI what was addressed/ }).waitFor();
+  await page.getByRole('menuitem', { name: /Check changes with AI/ }).waitFor();
   await page.getByRole('menuitem', { name: /Review new commits/ }).click();
   await page.waitForFunction(() => window.fake.started.length === 1);
   const sent = await page.evaluate(() => window.fake.started[0]);

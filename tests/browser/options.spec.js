@@ -331,3 +331,21 @@ test('with no helper the row says it is optional, and nothing asks for ./install
     assert.equal(await page.locator('#advanced').isHidden(), true);
   } finally { await ctx.close(); }
 });
+
+test('Delete all data asks first, offers an export, then empties the browser store', { skip }, async () => {
+  const ctx = await H.launch('light');
+  try {
+    const page = await openOptions(ctx, sandbox());
+    await page.evaluate(() => chrome.storage.local.set({ 'prr.comments.acme/widgets#1': { schema: 1, comments: { PRRC_1: { status: 'improve' } } } }));
+    await toggle(page, 'data');
+    await page.click('#delete-data');
+    const dialog = page.getByRole('alertdialog', { name: 'Delete all data?' });
+    assert.equal(await dialog.getByRole('button', { name: 'Export first' }).count(), 1);
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    assert.ok(Object.keys(await page.evaluate(() => chrome.storage.local.get(null))).length, 'Cancel keeps the data');
+    await page.click('#delete-data');
+    await dialog.getByRole('button', { name: 'Delete all data' }).click();
+    await page.getByText('All data deleted.').waitFor();
+    assert.equal(await page.evaluate(async () => (await chrome.storage.local.get('prr.comments.acme/widgets#1'))['prr.comments.acme/widgets#1']), undefined);
+  } finally { await ctx.close(); }
+});

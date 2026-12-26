@@ -18,7 +18,7 @@
   const OPENED_MS = 10000;         // how long "Opening in ..." stays
   const saves = new Map();         // node id -> what was last saved on it, and when in the count of saves
   let saved = 0;
-  const closed = new Set();     // convention boxes closed by hand
+  let foldedShut = false;       // the last choice made on any convention box: open until you shut one
   const drawn = new Map();         // block key -> { node, signature }
   const unmatched = new Set();     // page comments a fresh read did not know either
   const vanished = new Map();      // node id -> when its going from the page last had the comments read again
@@ -88,8 +88,10 @@
       let data = reply.ok && !reply.unavailable ? reply : null;
       if (data) await loadReview(ctx, data);
       // a failed read keeps what was read before: an empty page reading would look like lost marks
-      else if (held.key === key && !held.data.partial) data = held.data;
+      else if (held.key === key && !held.data.partial) data = Object.assign({}, held.data);
       else data = Object.assign(fromPage(B.onPage()), { data: reply.data || {}, commands: reply.commands || 'missing' });
+      // either way not every comment was read, and the page says so. With no helper that is how it always is.
+      data.unread = !(reply.ok && !reply.unavailable) && reply.state !== 'host-missing';
       // saved while this was on its way: GitHub's answer may be the older one
       saves.forEach((s, node) => { if (s.at > before) data.data[node] = s.value; });
       // asked before a reset: it is not kept
@@ -104,6 +106,7 @@
 
   // A saved review adds only the convention box.
   async function loadReview(ctx, data) {
+    foldedShut = await self.PRR_SETTINGS.conventionShut();
     const keys = Array.from(new Set(data.comments.map((r) => r.review).filter(Boolean))).sort();
     const wanted = keyOf(ctx) + ' ' + keys.join(' ');
     if (wanted === reviewKey) return;
@@ -253,7 +256,7 @@
   function build(ctx, data, p, row, kind) {
     const saved = data.data[row.node_id] || {};
     const view = { kind: kind === 'earlier' ? 'quiet' : kind, aiReview: !!row.ai, convention: conventionOf(row), status: saved.status || null,
-      ownPullRequest: own(data), file: !!row.path, editor: editor || 'editor', conventionClosed: closed.has(row.node_id) };
+      ownPullRequest: own(data), file: !!row.path, editor: editor || 'editor', conventionClosed: foldedShut };
     if (kind === 'earlier') view.aiReview = false;
     if (PRR.reply) Object.assign(view, PRR.reply.footer(row));
     const said = el('div', {});
@@ -261,7 +264,7 @@
       draft: () => PRR.reply.draft(row.node_id),
       check: () => PRR.reply.check(row.node_id),
       copy: (k) => B.copy(ctx, k, (fresh) => fresh.comments.filter((r) => r.node_id === row.node_id)),
-      conventionToggled: (shut) => { if (shut) closed.add(row.node_id); else closed.delete(row.node_id); },
+      conventionToggled: (shut) => { foldedShut = shut; self.PRR_SETTINGS.foldConvention(shut); },
       set: async (status) => {
         const reply = await save(ctx, row, { status });
         if (!reply.ok) { said.replaceChildren(UI.notice.build({ tone: 'danger', text: 'Could not save the status. ' + UI.errors.words(reply) }).root); return; }
@@ -571,7 +574,7 @@
     if (PRR.reply) PRR.reply.remove();
     if (PRR.pageActions) PRR.pageActions.remove();
   };
-  B.reset = function () { closeUntouched(); turn++; reading = null; B.remove(); held = { key: '', at: 0, data: null }; reviewKey = ''; findings = new Map(); reviewed = false; closed.clear(); drafts.clear(); saves.clear(); unmatched.clear(); vanished.clear(); last = { ctx: null, data: null }; if (PRR.ai) PRR.ai.reset(); if (PRR.reply) PRR.reply.reset(); };
+  B.reset = function () { closeUntouched(); turn++; reading = null; B.remove(); held = { key: '', at: 0, data: null }; reviewKey = ''; findings = new Map(); reviewed = false; drafts.clear(); saves.clear(); unmatched.clear(); vanished.clear(); last = { ctx: null, data: null }; if (PRR.ai) PRR.ai.reset(); if (PRR.reply) PRR.reply.reset(); };
 
   // A note box with unsaved words is kept. Comment ids are unique, so it shows on its own pull request only.
   function closeUntouched() {

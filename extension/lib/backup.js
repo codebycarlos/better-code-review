@@ -98,5 +98,31 @@
     });
   }
 
-  root.PRR_BACKUP = { exportData, importData };
+  // Everything this extension keeps in the browser. Nothing on GitHub and nothing the helper saved is touched.
+  function deleteAll() {
+    return KEEP.locked(async () => {
+      await chrome.storage.local.clear();
+      if (chrome.storage.session) await chrome.storage.session.clear();
+      await clearWalkthroughs();
+    });
+  }
+
+  // The store is emptied, not the database deleted: the service worker holds it open.
+  function clearWalkthroughs() {
+    if (!root.indexedDB) return Promise.resolve();
+    return new Promise((done, failed) => {
+      const open = root.indexedDB.open('prr', 1);
+      open.onupgradeneeded = () => open.result.createObjectStore('walkthroughs');
+      open.onerror = () => failed(open.error);
+      open.onsuccess = () => {
+        const db = open.result;
+        const tx = db.transaction('walkthroughs', 'readwrite');
+        tx.objectStore('walkthroughs').clear();
+        tx.oncomplete = () => { db.close(); done(); };
+        tx.onerror = () => { db.close(); failed(tx.error); };
+      };
+    });
+  }
+
+  root.PRR_BACKUP = { exportData, importData, deleteAll };
 })(self);

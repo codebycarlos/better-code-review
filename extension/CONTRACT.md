@@ -175,10 +175,10 @@ Inside the comment's own three-dot menu, while it is open: `Improve with AI` (yo
 |---|---|
 | `PRRUI.submitCheck.help({own})` | Builds the row above the review box: `{root, press, hint, copy, status, note}` |
 | `PRR.ai.open(p, kind)` | Opens the box for `ask` or `improve`, if that feature is on. `p` is a comment on the page, its row or its node id |
-| `PRR.block.redrawBar()` | Draws the Actions menu again |
-| `PRR.pageActions.focus()` | Puts the focus on the Actions button |
+| `PRR.block.redrawBar()` | Draws the Review tools menu again |
+| `PRR.pageActions.focus()` | Puts the focus on the Review tools button |
 | `PRR.walkthrough.offer()` | `null`, or `{state, since}` with `state` as `none`, `waiting`, `failed`, `done` or `stale` |
-| `PRR.walkthrough.press()` | Does what the walkthrough item in Actions does: creates it, or goes to it |
+| `PRR.walkthrough.press()` | Does what the walkthrough item in Review tools does: creates it, or goes to it |
 
 The pull requests with a folded walkthrough are kept in `chrome.storage.local` under `prr.walkthrough.folded`.
 

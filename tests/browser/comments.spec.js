@@ -290,7 +290,7 @@ const focused = () => { let at = document.activeElement; while (at.shadowRoot &&
 
 test('by keyboard: menus are popovers, the delete dialog is modal, Cancel has focus and focus returns', { skip: S.skip }, async () => {
   await withPage(await launch(), 'classic-files-pending.html', '/files', async (page) => {
-    const actions = page.locator('.prr-page-actions button[aria-haspopup]', { hasText: 'Actions' });
+    const actions = page.locator('.prr-page-actions button[aria-haspopup]', { hasText: 'Review tools' });
     await actions.focus();
     await page.keyboard.press('ArrowDown');
     assert.strictEqual(await page.locator('.prr-menu:popover-open').count(), 1);
@@ -306,7 +306,7 @@ test('by keyboard: menus are popovers, the delete dialog is modal, Cancel has fo
     await page.keyboard.press('Escape');
     assert.strictEqual(await page.locator('.prr-menu:popover-open').count(), 0);
     assert.strictEqual(await actions.getAttribute('aria-expanded'), 'false');
-    assert.strictEqual(await page.evaluate(focused), 'Actions');
+    assert.strictEqual(await page.evaluate(focused), 'Review tools');
 
     // the dialog is in a closed shadow root: its state shows on the host
     const host = page.locator('[data-prr-confirm]');
@@ -315,7 +315,7 @@ test('by keyboard: menus are popovers, the delete dialog is modal, Cancel has fo
       await openDialog();
       await page.keyboard.press(close);                     // Enter presses Cancel, which has the first focus
       await host.waitFor({ state: 'detached' });
-      assert.strictEqual(await page.evaluate(focused), 'Actions');
+      assert.strictEqual(await page.evaluate(focused), 'Review tools');
     }
     await openDialog();
     await page.mouse.click(10, 10);                         // the backdrop cancels
@@ -333,7 +333,7 @@ test('by keyboard: menus are popovers, the delete dialog is modal, Cancel has fo
 test('Set status saves, shows the count, and Copy prompt puts the text on the clipboard', { skip: S.skip }, async () => {
   await withPage(await launch(), 'classic-files-pending.html', '/files', async (page) => {
     await page.locator('[data-prr-block] button', { hasText: 'Set status' }).first().click();
-    await page.locator('.prr-menu:popover-open [role="menuitem"]', { hasText: 'Improve' }).click();
+    await page.locator('.prr-menu:popover-open [role="menuitem"]', { hasText: 'Needs work' }).click();
     await page.waitForFunction(() => window.fake.saved.length === 1);
     assert.match(await page.locator('.prr-strip p:not(.prr-strip-help)').textContent(), /1 of 1 pending marked/);
     await page.locator('[data-prr-block] button', { hasText: 'Copy prompt' }).first().click();
@@ -405,7 +405,7 @@ const hear = (page, started) => page.evaluate((reply) => {
   window.chrome.runtime.sendMessage = async (m) => { window.asked.push(m.op || m.type); return m.op === 'start_review' ? reply : before(m); };
 }, started);
 const choose = async (page, name) => {
-  await page.locator('.prr-page-actions button[aria-haspopup]', { hasText: 'Actions' }).click();
+  await page.locator('.prr-page-actions button[aria-haspopup]', { hasText: 'Review tools' }).click();
   await page.locator('.prr-menu:popover-open [role="menuitem"]', { hasText: name }).click();
 };
 const said = (page) => page.locator('.prr-page-said');
@@ -466,8 +466,8 @@ test('delete: only the counted ids go, the result says to reload, and focus land
     await confirmIt(page);
     await said(page).getByText('1 deleted. Reload the page to see it on GitHub.').waitFor();
     assert.deepStrictEqual(await page.evaluate(() => window.fake.deletes), [want]);
-    await page.waitForFunction('(' + focused + ')() === "Actions"');
-    assert.strictEqual(await page.evaluate(focused), 'Actions');
+    await page.waitForFunction('(' + focused + ')() === "Review tools"');
+    assert.strictEqual(await page.evaluate(focused), 'Review tools');
   });
 });
 
@@ -478,7 +478,7 @@ test('a note keeps what was typed through a redraw, then says it saved and takes
     await box.fill('half a thought');
     await page.evaluate(() => self.PRR.block.redraw());
     await page.locator('[data-prr-block] button', { hasText: 'Set status' }).first().click();
-    await page.locator('.prr-menu:popover-open [role="menuitem"]', { hasText: 'Improve' }).click();
+    await page.locator('.prr-menu:popover-open [role="menuitem"]', { hasText: 'Needs work' }).click();
     await page.waitForFunction(() => window.fake.saved.length === 1);
     assert.strictEqual(await box.inputValue(), 'half a thought');
     await page.getByRole('button', { name: 'Save note' }).click();
@@ -534,7 +534,7 @@ test('Address takes the AI review comments of your own pull request, one a threa
 
 test('a menu row is named by its label and described by its hint, and the editor tabs own a panel', { skip: S.skip }, async () => {
   await onFiles(async (page) => {
-    await page.locator('.prr-page-actions button[aria-haspopup]', { hasText: 'Actions' }).click();
+    await page.locator('.prr-page-actions button[aria-haspopup]', { hasText: 'Review tools' }).click();
     const row = page.locator('.prr-menu:popover-open [role="menuitem"]').last();
     const named = await row.evaluate((n) => n.getRootNode().getElementById(n.getAttribute('aria-labelledby'))?.textContent);
     assert.match(named || '', /^Delete all AI comments/);
@@ -600,7 +600,7 @@ test('a status just set stays when an older read comes back late', { skip: S.ski
     await page.evaluate(() => { window.older = self.PRR.block.refresh(); });
     await page.waitForTimeout(200);
     await page.locator('[data-prr-block] button', { hasText: 'Set status' }).first().click();
-    await page.locator('.prr-menu:popover-open [role="menuitem"]', { hasText: 'Improve' }).click();
+    await page.locator('.prr-menu:popover-open [role="menuitem"]', { hasText: 'Needs work' }).click();
     await page.waitForFunction(() => window.fake.saved.length === 1);
     await page.evaluate(() => window.older);
     assert.strictEqual(await page.evaluate((id) => self.PRR.block.state().data.data[id]?.status, rows[0].node_id), 'improve');

@@ -27,7 +27,7 @@ Turn off the ones you do not want:
 - Improve with AI
 - Ask AI
 - Draft reply with AI
-- Check with AI what was addressed
+- Check changes with AI
 - Walkthrough
 - Picture in the walkthrough
 
@@ -46,6 +46,8 @@ Where each repository is on your computer, such as `/home/you/code/widgets`. The
 ## Your data
 
 Statuses, private notes and unsent drafts are kept in this browser. Removing the extension deletes them, so press **Export data** first. **Import data** adds them back, and keeps whichever copy is newer.
+
+**Delete all data** removes everything the extension keeps in this browser, after you confirm. You can export from the same box first. Comments on GitHub and reviews saved by the helper are not touched.
 
 ## Helper
 

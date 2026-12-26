@@ -148,7 +148,7 @@ test('a status saved after Copy prompt shows', { skip: H.skip }, async (t) => {
   await press(page.block(1), 'Copy prompt');
   await page.block(1).locator('.prr-anchor').first().locator('[role=menuitem]').first().click();
   await until(async () => (await s.calls('pr_comments')).length > 1, 'Copy prompt read the comments');
-  await setStatus(page, 1, 'Improve');
+  await setStatus(page, 1, 'Needs work');
   await shows(page.block(1), /Status: Improve/);
 });
 
@@ -217,7 +217,7 @@ test('a review started from Actions shows on the Reviewers row at once', { skip:
   const page = await s.open();
   const main = page.locator('.prr-rr-main');
   await shows(main, /Not reviewed/);
-  await press(page.locator('.prr-page-actions'), 'Actions');
+  await press(page.locator('.prr-page-actions'), 'Review tools');
   await page.locator('.prr-menu:popover-open [role=menuitem]', { hasText: 'Run AI review' }).click();
   // the dialog's root is closed: it opens on Cancel
   await page.locator('[data-prr-confirm]').waitFor({ state: 'attached' });
@@ -324,7 +324,7 @@ test('Stop shows only for a run that can be stopped, and says when nothing was',
 test('Delete all says why each kept comment stays', { skip: H.skip }, async (t) => {
   const s = await start(t, { rows: [row(1)], kept: 2 });
   const page = await s.open();
-  await press(page.locator('.prr-page-actions'), 'Actions');
+  await press(page.locator('.prr-page-actions'), 'Review tools');
   await page.locator('.prr-menu:popover-open [role=menuitem]', { hasText: 'Delete all AI comments' }).click();
   const dialog = page.locator('[data-prr-confirm]');
   await dialog.waitFor({ state: 'attached' });

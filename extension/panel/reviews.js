@@ -12,7 +12,7 @@
   function unfinished(c) {
     const lines = [];
     if (c.pending) {
-      const marks = [c.improve && c.improve + ' marked Improve', c.ready && c.ready + ' marked Ready'].filter(Boolean);
+      const marks = [c.improve && c.improve + ' marked Needs work', c.ready && c.ready + ' marked Ready'].filter(Boolean);
       lines.push(many(c.pending, 'pending comment', 'pending comments') + (marks.length ? ', ' + marks.join(', ') : ''));
     }
     const kept = [c.notes && many(c.notes, 'private note', 'private notes'), c.drafts && many(c.drafts, 'unsent reply', 'unsent replies')].filter(Boolean);
