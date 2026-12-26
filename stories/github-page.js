@@ -6,11 +6,11 @@ import { VARIANT_CSS } from './variants.js';
 const CSS = VARIANT_CSS + `
 .gh-column:has(> .gh-shell) { max-width: 1080px; }
 .gh-shell { font-size: 14px; }
-.gh-repo { display: flex; gap: 16px; align-items: center; padding: 8px 16px; background: var(--bgColor-muted); border-bottom: 1px solid var(--borderColor-default); }
+.gh-repo { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; padding: 8px 16px; background: var(--bgColor-muted); border-bottom: 1px solid var(--borderColor-default); }
 .gh-shell h1 { margin: 0; font-size: 24px; font-weight: 400; }
 .gh-state { display: inline-block; padding: 4px 12px; border-radius: 2em; background: var(--bgColor-success-emphasis); color: #fff; font-weight: 500; }
 .gh-meta { padding: 0 16px 8px; color: var(--fgColor-muted); }
-.gh-tabs { display: flex; gap: 16px; padding: 0 16px; margin-bottom: 16px; border-bottom: 1px solid var(--borderColor-default); }
+.gh-tabs { display: flex; flex-wrap: wrap; gap: 0 16px; padding: 0 16px; margin-bottom: 16px; border-bottom: 1px solid var(--borderColor-default); }
 .gh-tabs a { padding: 8px 4px; color: var(--fgColor-default); text-decoration: none; }
 .gh-tabs a[aria-current] { font-weight: 600; box-shadow: inset 0 -2px #fd8c73; }
 .gh-shell .gh-bar { border-bottom: 1px solid var(--borderColor-default); margin-bottom: 16px; }

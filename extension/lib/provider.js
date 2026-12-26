@@ -17,7 +17,7 @@
     crash: 'The AI stopped before it answered. Try again.',
     timeout: 'The AI did not answer in time. Try again.',
     form: RULES.UNREADABLE,
-    version: 'The versions do not match. Update the provider or the extension.',
+    version: 'Update your AI connection or the extension, so that they match.',
     unsupported: 'The connected AI does not do this.',
     cancelled: 'Cancelled.',
     lost: 'The answer was lost when the extension restarted. Ask again.',

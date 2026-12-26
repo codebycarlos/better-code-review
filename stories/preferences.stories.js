@@ -91,5 +91,5 @@ export const YourAiConnected = yourAi({ said: ready });
 export const YourAiChoosingAnother = yourAi({ said: ready, name: 'Codex' });
 export const YourAiNotAllowed = yourAi({ name: 'Claude', press: true, refused: true });
 export const YourAiNotFound = yourAi({ said: { state: 'missing', id: 'codex' } });
-export const YourAiWrongVersion = yourAi({ said: { state: 'version', id: 'codex', detail: 'The versions do not match. Update the provider or the extension.' } });
+export const YourAiWrongVersion = yourAi({ said: { state: 'version', id: 'codex', detail: 'Update your AI connection or the extension, so that they match.' } });
 export const YourAiNotAnswering = yourAi({ said: { state: 'timeout', id: 'claude', detail: 'The AI did not answer in time. Try again.' } });

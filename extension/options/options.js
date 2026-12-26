@@ -48,7 +48,7 @@
   let connected = false;
 
   function values() {
-    say('value-editor', EDITOR.EDITORS[saved.editor] ? 'Open in ' + EDITOR.nameOf(saved.editor) : 'Asked the first time');
+    say('value-editor', EDITOR.EDITORS[saved.editor] ? 'Open in ' + EDITOR.nameOf(saved.editor) : 'Not set. You are asked on first use');
     const count = Object.keys(saved.folders).length;
     say('value-folder', count === 1 ? '1 folder set' : count ? count + ' folders set' : 'None set. Open in editor asks for one');
     say('value-sounds', saved.sounds_like || 'For Improve with AI and Draft reply');
@@ -109,7 +109,17 @@
     $('helper-ai').hidden = !usable;
   }
 
-  async function helper() {
+  // checked: the person asked, so say the result even when nothing changed
+  async function helper(checked) {
+    await lookForHelper();
+    if (!checked) return;
+    const status = $('helper-status');
+    const found = $('value-helper').textContent;
+    say('helper-status', status.hidden || !status.textContent ? 'Checked: ' + found.charAt(0).toLowerCase() + found.slice(1) + '.' : 'Checked. ' + status.textContent);
+    status.hidden = false;
+  }
+
+  async function lookForHelper() {
     // not allowed yet: nothing to ask, and nothing to nag about
     $('helper-allow').hidden = Boolean(chrome.runtime.sendNativeMessage);
     if (!chrome.runtime.sendNativeMessage) {
@@ -127,13 +137,11 @@
       say('helper-status', '');
       $('helper-status').hidden = true;
       $('helper-help').hidden = true;
-      $('helper-about').hidden = false;
       $('advanced').hidden = true;
       $('setup-broken').hidden = true;
       $('helper-ai').hidden = true;
       return;
     }
-    $('helper-about').hidden = hello.ok;
     const lines = guidance(hello);
     // the first line is the status, so the box below does not say it again
     say('helper-status', hello.ok ? '' : lines.shift().text);
@@ -143,7 +151,7 @@
     help(box, lines);
     box.hidden = !box.firstChild;
     const version = 'version ' + String(hello.host_version || 'unknown');
-    say('value-helper', !hello.ok ? 'Not answering' : (box.hidden ? 'Working, ' : 'Needs attention, ') + version);
+    say('value-helper', !hello.ok ? (hello.state === 'protocol' ? 'Wrong version' : 'Not answering') : (box.hidden ? 'Working, ' : 'Needs attention, ') + version);
     if (!hello.ok || !box.hidden) open($('panel-helper').previousElementSibling.querySelector('button'), true);
     setup(hello);
     await offerHelperAi(hello.ok && hello.commands === 'ok');
@@ -163,7 +171,8 @@
   async function afterAllowed() {
     // Chrome may give an open page the new permission only once it is loaded again
     if (!chrome.runtime.sendNativeMessage) { say('helper-status', 'Allowed. Reload this page to see the helper.'); $('helper-status').hidden = false; return; }
-    await helper();
+    await helper(true);
+    if ($('helper-allow').hidden) $('helper-status').focus();
     await conventions();
   }
 
@@ -271,7 +280,7 @@
     const added = $('new-repo').value.trim().toLowerCase(), where = $('new-folder').value.trim();
     let problem = '', wrong = null;
     const fields = folderInputs().concat($('new-repo'), $('new-folder'));
-    fields.forEach((input) => input.removeAttribute('aria-invalid'));
+    fields.forEach((input) => { input.removeAttribute('aria-invalid'); input.removeAttribute('aria-describedby'); });
     folderInputs().forEach((input) => {
       const value = input.value.trim();
       if (!value) return;
@@ -286,7 +295,7 @@
       folders[added] = where;
     }
     say('folder-error', problem);
-    if (problem) { wrong.setAttribute('aria-invalid', 'true'); wrong.focus(); return; }
+    if (problem) { wrong.setAttribute('aria-invalid', 'true'); wrong.setAttribute('aria-describedby', 'folder-error'); wrong.focus(); return; }
     // a folder added from GitHub since this page was opened stays: only what was changed here is applied
     const next = Object.assign({}, (await SETTINGS.read()).folders);
     folderInputs().forEach((input) => {
@@ -342,7 +351,8 @@
     $('import-file').value = '';
     if (!file) return;
     // import redraws every field, which would lose what is typed and not saved
-    if (unsaved()) { say('data-saved', 'Save or undo your changes above first, then import.', 'danger'); return; }
+    if (unsaved()) { say('data-saved', 'You have unsaved changes above. Save them, or select Discard changes, then import.', 'danger'); $('discard').hidden = false; return; }
+    $('discard').hidden = true;
     try {
       if (file.size > 20 * 1024 * 1024) throw new Error('This file is too large to be a Better Code Review export.');
       const done = await BACKUP.importData(await file.text());
@@ -353,6 +363,16 @@
         (done.preferences ? ' Imported ' + some(done.preferences, 'preference') + '.' : '') +
         (done.kept ? ' Kept your own ' + some(done.kept, 'preference') + ' where the file differs.' : ''));
     } catch (e) { say('data-saved', e.message, 'danger'); }
+  }
+
+  function discard() {
+    $('new-repo').value = $('new-folder').value = '';
+    ['new-repo', 'new-folder', 'link'].forEach((id) => $(id).removeAttribute('aria-invalid'));
+    ['editor-error', 'folder-error'].forEach((id) => say(id, ''));
+    fill();
+    $('discard').hidden = $('reset-undo').hidden = true;
+    say('data-saved', 'Changes discarded.');
+    $('import').focus();
   }
 
   // the fields as the saved settings have them
@@ -439,7 +459,16 @@
     $('import-file').addEventListener('change', importData);
     $('sounds_like').addEventListener('input', countSounds);
     document.querySelectorAll('.opt-head').forEach((head) => head.addEventListener('click', () => open(head, head.getAttribute('aria-expanded') !== 'true')));
-    $('prompt').addEventListener('input', () => { say('prompt-saved', ''); drawPrompt(); });
+    let beforeReset = '';
+    $('prompt').addEventListener('input', () => { $('reset-undo').hidden = true; say('prompt-saved', ''); drawPrompt(); });
+    $('discard').addEventListener('click', discard);
+    $('reset-undo').addEventListener('click', () => {
+      $('prompt').value = beforeReset;
+      drawPrompt();
+      $('reset-undo').hidden = true;
+      say('prompt-saved', 'Your prompt is back.');
+      $('prompt').focus();
+    });
     $('insert').addEventListener('click', () => {
       const box = $('prompt');
       box.setRangeText('{{pr_url}}', box.selectionStart, box.selectionEnd, 'end');
@@ -447,18 +476,19 @@
       box.dispatchEvent(new Event('input'));
     });
     $('reset').addEventListener('click', () => {
+      if ($('prompt').value !== SETTINGS.PROMPT) { beforeReset = $('prompt').value; $('reset-undo').hidden = false; }
       $('prompt').value = SETTINGS.PROMPT;
       drawPrompt();
       say('prompt-saved', 'Default text restored. Select Save to use it.');
     });
-    $('prompt-save').addEventListener('click', savePrompt);
+    $('prompt-save').addEventListener('click', () => { $('reset-undo').hidden = true; savePrompt(); });
     const savers = { editor: saveEditor, folder: saveFolder, sounds: saveSounds };
     Object.keys(savers).forEach((key) => {
       $(key + '-form').addEventListener('submit', savers[key]);
       $(key + '-form').addEventListener('input', () => say(key + '-saved', ''));
     });
     $('guide').addEventListener('click', () => window.open(GUIDE, '_blank', 'noopener'));
-    $('recheck').addEventListener('click', () => { helper(); conventions(); });
+    $('recheck').addEventListener('click', () => { helper(true); conventions(); });
     window.addEventListener('beforeunload', (event) => { if (!wiping && unsaved()) event.preventDefault(); });
     document.documentElement.dataset.ready = 'true';
     await helper();

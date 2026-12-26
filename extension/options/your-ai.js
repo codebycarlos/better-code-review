@@ -33,8 +33,16 @@
     $('ai-claude').hidden = isOther;
   }
 
+  // a failure is drawn as a danger message; anything else as plain text
+  function note(text, bad) {
+    const node = $('ai-status');
+    node.textContent = text;
+    node.className = bad ? 'prrui-notice' : '';
+    if (bad) node.dataset.tone = 'danger'; else delete node.dataset.tone;
+  }
+
   function status(ai) {
-    $('ai-status').textContent = words(ai);
+    note(words(ai), ai.state !== 'ready' && ai.state !== 'none');
     if (ai.state !== 'missing') return;
     const link = Object.assign(document.createElement('a'), { textContent: 'Set-up guide', href: PROVIDERS + (ai.id === 'claude' ? '/claude' : ''), target: '_blank', rel: 'noopener' });
     $('ai-status').append(' ', link);
@@ -50,7 +58,7 @@
     const ai = reply && reply.ai;
     if (!ai) {
       $('value-ai').textContent = 'Not known';
-      $('ai-status').textContent = (reply && reply.detail) || 'The extension did not answer. Try again.';
+      note((reply && reply.detail) || 'The extension did not answer. Try again.', true);
       return;
     }
     $('value-ai').textContent = ai.state === 'ready' ? 'Connected to ' + ai.name
@@ -70,11 +78,20 @@
   let agreed = false;
   self.PRR_SWITCH.aiAgreed().then((said) => { agreed = said; });
 
+  let busy = false;
+  // aria-disabled keeps the focus on the button, which a disabled one would drop
+  function working(on) {
+    busy = on;
+    $('ai-connect').textContent = on ? 'Connecting\u2026' : 'Connect';
+    if (on) $('ai-connect').setAttribute('aria-disabled', 'true'); else $('ai-connect').removeAttribute('aria-disabled');
+  }
+
   async function connect(event) {
     event.preventDefault();
+    if (busy) return;
     const name = other() ? $('ai-name').value.trim() : 'claude';
     $('ai-name').removeAttribute('aria-invalid');
-    if (!/^[A-Za-z0-9_]{1,40}$/.test(name)) { $('ai-status').textContent = 'A connection name has only letters, digits and _.'; $('ai-name').setAttribute('aria-invalid', 'true'); $('ai-name').focus(); return; }
+    if (!/^[A-Za-z0-9_]{1,40}$/.test(name)) { note('A connection name has only letters, digits and _.', true); $('ai-name').setAttribute('aria-invalid', 'true'); $('ai-name').focus(); return; }
     // Chrome asks only while a person's own click still counts, so the request starts inside that click
     const request = () => chrome.permissions.request({ permissions: ['nativeMessaging'] });
     let granted = false;
@@ -89,8 +106,13 @@
         granted = await asked;
       }
     } catch (e) { /* refused */ }
-    if (!granted) { $('ai-status').textContent = 'Chrome did not allow it, so nothing was connected.'; return; }
-    $('ai-status').textContent = 'Connecting.';
+    if (!granted) { note('Chrome did not allow it, so nothing was connected.', true); return; }
+    note('Connecting.');
+    working(true);
+    try { await finish(name); } finally { working(false); }
+  }
+
+  async function finish(name) {
     document.dispatchEvent(new CustomEvent('prr:allowed'));
     const reply = await send('ai.connect', { id: name });
     if (!(reply && reply.ai && reply.ai.state === 'missing')) { show(reply); return; }
@@ -110,14 +132,18 @@
       try { await navigator.clipboard.writeText(command); } catch (e) { done = false; }
       $('ai-copied').textContent = done ? 'Command ' + (at + 1) + ' copied.' : 'Could not copy. Select the text instead.';
     });
-    item.append(code, copy);
+    const row = Object.assign(document.createElement('div'), { className: 'opt-step' });
+    row.append(code, copy);
+    item.append(row);
     $('ai-commands').append(item);
   });
   ['ai-kind-claude', 'ai-kind-other'].forEach((id) => $(id).addEventListener('change', () => kind(other())));
   $('ai-form').addEventListener('submit', connect);
   $('ai-disconnect').addEventListener('click', async () => {
     $('ai-name').value = '';
-    show(await send('ai.disconnect'));
+    const reply = await send('ai.disconnect');
+    show(reply);
+    if (reply && reply.ai) note('Disconnected.');
     (other() ? $('ai-name') : $('ai-connect')).focus();
   });
   send('ai.hello', { fresh: true }).then(show);

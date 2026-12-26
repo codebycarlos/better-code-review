@@ -139,7 +139,7 @@ test('the AI review prompt: each message, the preview, save, reset and the saved
     assert.equal(await second.locator('#value-features').textContent(), 'All on');
     assert.equal(await second.locator('#value-sounds').textContent(), 'For Improve with AI and Draft reply');
     await toggle(second, 'sounds');
-    assert.equal(await second.locator('#sounds-help').innerText(), 'Saved on your computer. Sent to your AI when it writes for you.');
+    assert.equal(await second.locator('#sounds-help').innerText(), 'Describe how you write, for example “Short and friendly. Say why it matters.” It is saved on your computer and sent to your AI when it writes for you.');
     assert.equal(await second.locator('#sounds_like').getAttribute('maxlength'), '3000');
     await second.fill('#sounds_like', 'Short and friendly.');
     assert.equal(await second.locator('#sounds-count').innerText(), '19 of 3,000');
