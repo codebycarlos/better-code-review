@@ -249,6 +249,7 @@ t('Cancel with nothing older removes the box and gives the focus to Actions', ()
 t('Cancel with an older one shows it again and focuses its heading', () => withPage(DONE({ run: { state: 'running' } }), async (page) => {
   await wt(page, 'button:text-is("Cancel")').click();
   await wt(page, 'details').first().waitFor();
+  await wt(page, 'button:text-is("Cancel")').waitFor({ state: 'detached' });
   assert.equal(await focused(wt(page, 'h2')), true);
 }));
 
