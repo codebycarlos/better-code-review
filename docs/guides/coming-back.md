@@ -28,7 +28,7 @@ Press **Set status**, then **Addressed**. **Clear status** removes it.
 
 ## Review only the new commits
 
-Open **Review tools** and choose **Review new commits with AI**. It reviews what changed since the last review you submitted.
+Open **Review tools** and choose **Review new commits with AI**. It asks first, then reviews what changed since the last review you submitted.
 
 ![The Review tools menu after new commits, with Run AI review again and Review new commits with AI.](../images/coming-back.png)
 

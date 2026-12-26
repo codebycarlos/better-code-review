@@ -288,8 +288,8 @@ const menu = async (tab) => { await tab.locator('.prr-page-actions button[aria-h
 const offer = (tab, value) => tab.evaluate((v) => { window.went = 0; self.PRR.walkthrough.offer = () => v; self.PRR.walkthrough.press = () => { window.went += 1; }; self.PRR.block.redrawBar(); }, value);
 
 test('the Actions menu offers the walkthrough in the words of its state', { skip: S.skip }, async () => {
-  const states = [['none', 'Create walkthrough with AI', 'Explains the changes for you.'], ['waiting', 'Go to walkthrough', 'AI is writing it'],
-    ['failed', 'Go to walkthrough', 'It could not be made'], ['done', 'Go to walkthrough', 'Under the description'], ['stale', 'Update walkthrough with AI', '2 new commits since it was made']];
+  const states = [['none', 'Create walkthrough with AI', 'Explains the changes for you.'], ['waiting', 'Go to walkthrough', 'AI is writing it.'],
+    ['failed', 'Go to walkthrough', 'It could not be made.'], ['done', 'Go to walkthrough', 'It is under the description.'], ['stale', 'Update walkthrough with AI', '2 new commits since it was made.']];
   for (const [state, label, hint] of states) {
     await on({ commands: 'missing', rows: rows().map((r) => Object.assign(r, { ai: false })) }, async (tab) => {
       await offer(tab, { state, since: 2 });
@@ -316,7 +316,7 @@ test('the menu stays open when the bar is drawn again, and the delete dialog spe
     await tab.locator('.prr-menu:popover-open').getByText('Delete all AI comments').click();
     const said = tab.locator('[data-prr-dialog]');
     await said.waitFor({ state: 'attached' });
-    assert.ok((await said.getAttribute('data-prr-dialog')).includes('Comments you wrote or edited stay. 2 AI comments also stay. You edited them, or their review is no longer saved.'));
+    assert.ok((await said.getAttribute('data-prr-dialog')).includes('Comments you wrote or edited stay, including 2 AI comments that were edited or whose review is no longer saved.'));
   });
 });
 

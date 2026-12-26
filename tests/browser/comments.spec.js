@@ -464,7 +464,7 @@ test('delete: only the counted ids go, the result says to reload, and focus land
     const want = rows.filter((r, at) => at === 0).map((r) => r.node_id);
     await choose(page, 'Delete all AI comments');
     await confirmIt(page);
-    await said(page).getByText('1 deleted. Reload the page to see it on GitHub.').waitFor();
+    await said(page).getByText('1 deleted. Reload the page to see the change on GitHub.').waitFor();
     assert.deepStrictEqual(await page.evaluate(() => window.fake.deletes), [want]);
     await page.waitForFunction('(' + focused + ')() === "Review tools"');
     assert.strictEqual(await page.evaluate(focused), 'Review tools');

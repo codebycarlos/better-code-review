@@ -42,8 +42,15 @@
     return Object.prototype.hasOwnProperty.call(WORDS, state) ? WORDS[state] : UNKNOWN;
   }
 
-  // puts a link after the words that name the setup guide
+  // gives a message that says to reload a button that does it, and links the setup guide where the words name it
   function link(root, text) {
+    const said = root.matches('p') ? root : root.querySelector('p');
+    if (said && /\breload (the|this) page\b/i.test(text) && !root.querySelector('button:not(.prr-dismiss)')) {
+      const reload = UI.kit.el('button', { type: 'button', class: 'prr-button prr-button-small' }, 'Reload');
+      reload.addEventListener('click', () => location.reload());
+      if (said === root) said.append(' ', reload);
+      else said.after(reload);
+    }
     if (!/setup guide/i.test(text)) return;
     const at = root.matches('p') ? root : root.querySelector('p');
     if (at) at.append(' ', UI.kit.el('a', { href: GUIDE, target: '_blank', rel: 'noopener noreferrer' }, 'Open the setup guide'));

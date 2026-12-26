@@ -13,8 +13,8 @@
 
   function patternProblem(pattern) {
     const text = String(pattern || '').trim();
-    if (!/^[a-z][a-z0-9+.-]+:/i.test(text)) return 'Start the link with your editor\'s scheme, such as myeditor://';
-    if (DENIED.test(text)) return 'This kind of link cannot be used. Use your editor\'s own scheme.';
+    if (!/^[a-z][a-z0-9+.-]+:/i.test(text)) return 'Start the link with your editor\'s own name, such as myeditor://';
+    if (DENIED.test(text)) return 'This kind of link cannot be used. Start it with your editor\'s own name.';
     if (/[\s<>"'`\\]/.test(text)) return 'The link cannot hold spaces, quotes or backslashes.';
     if (!text.includes('{path}')) return 'Put {path} where the file goes.';
     return '';

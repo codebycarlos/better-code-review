@@ -335,7 +335,7 @@ test('Delete all says why each kept comment stays', { skip: H.skip }, async (t) 
   await page.locator('.prr-menu:popover-open [role=menuitem]', { hasText: 'Delete all AI comments' }).click();
   const dialog = page.locator('[data-prr-confirm]');
   await dialog.waitFor({ state: 'attached' });
-  assert.match(await dialog.getAttribute('data-prr-dialog'), /2 AI comments also stay\. You edited them, or their review is no longer saved\./);
+  assert.match(await dialog.getAttribute('data-prr-dialog'), /including 2 AI comments that were edited or whose review is no longer saved\./);
 });
 
 const bar = (page) => page.locator('.js-resolvable-timeline-thread-container > .prr-block, .js-inline-comments-container .prr-block.prr-thread');

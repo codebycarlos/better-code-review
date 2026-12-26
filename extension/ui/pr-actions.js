@@ -15,12 +15,12 @@
   const FORCED = 'The history changed, so this reviews the whole pull request.';
 
   function walkthroughItem(offer, onSelect) {
-    const since = offer.since > 0 ? UI.kit.plural(offer.since, 'new commit', 'new commits') + ' since it was made' : 'Made before the latest commits';
+    const since = offer.since > 0 ? UI.kit.plural(offer.since, 'new commit', 'new commits') + ' since it was made.' : 'It was made before the latest commits.';
     const [label, hint] = {
       none: ['Create walkthrough with AI', 'Explains the changes for you.'],
-      waiting: ['Go to walkthrough', 'AI is writing it'],
-      failed: ['Go to walkthrough', 'It could not be made'],
-      done: ['Go to walkthrough', 'Under the description'],
+      waiting: ['Go to walkthrough', 'AI is writing it.'],
+      failed: ['Go to walkthrough', 'It could not be made.'],
+      done: ['Go to walkthrough', 'It is under the description.'],
       stale: ['Update walkthrough with AI', since]
     }[offer.state];
     return { label, hint, onSelect };
@@ -28,14 +28,16 @@
 
   function build(data, on) {
     const mine = [];
+    // also a button beside Review tools, which a narrow bar leaves out
+    if (data.unsent) mine.push({ label: 'Finish your review', count: data.unsent, hint: 'Opens Files changed. Submits nothing.', onSelect: () => on.finish() });
     if (data.improve != null) {
       mine.push(data.improve
         ? { label: improveWords(data.improve), hint: 'Suggests wording for each one you marked Needs work', onSelect: () => on.improve() }
         : { label: 'Improve comments with AI', hint: 'Set a comment to Needs work first', disabled: true });
     }
     const deletes = data.aiPending ? [{ label: 'Delete all AI comments', count: data.aiPending, hint: 'Keeps the ones you edited. Asks first.', danger: true, onSelect: () => on.deleteAll() }] : [];
-    const shut = data.state && data.state !== 'open' ? 'This pull request is ' + String(data.state).toLowerCase() + ', so it adds no comments' : '';
-    const run = (label, hint, onSelect) => (data.running ? { label, hint: 'An AI review is already running', disabled: true } : { label, hint: shut || hint, onSelect });
+    const shut = data.state && data.state !== 'open' ? 'Adds no comments, as the pull request is ' + String(data.state).toLowerCase() + '.' : '';
+    const run = (label, hint, onSelect) => (data.running ? { label, hint: 'An AI review is already running', disabled: true } : { label, hint: shut ? 'Checks the code. ' + shut : hint, onSelect });
     const walk = data.walkthrough;
     // said only where something in the menu calls the AI
     const calls = !!(data.improve || data.drafts || data.checks || data.canRun !== false || (walk && (walk.state === 'none' || walk.state === 'stale')));
@@ -48,7 +50,7 @@
         .concat(walk ? [walkthroughItem(walk, () => on.walkthrough())] : []) },
       // before Delete, so Delete is last and never first
       { items: on.preferences ? [{ label: 'Preferences', onSelect: () => on.preferences() }] : [] },
-      { title: 'Delete', items: deletes }
+      { items: deletes }
     ] });
     return { root: menu.root, menu };
   }

@@ -65,12 +65,15 @@
   const comments = (n) => UI.kit.plural(n, 'comment', 'comments');
 
   async function deleteAll(ctx) {
+    const busy = say('muted', 'Counting the AI comments\u2026');
     const counted = await PRR.block.ask(PRR.contract.op.DELETE_AI, fields(ctx));
-    if (!counted.ok) { say('danger', UI.errors.words(counted)); return; }
+    P.unsay(busy);
+    if (!counted.ok) { say('danger', UI.errors.words(counted), { label: 'Try again', onSelect: () => deleteAll(ctx) }); return; }
     const n = counted.ids.length;
     if (!n) { say('muted', 'There are no AI comments to delete.'); return; }
-    const kept = counted.kept ? 'Comments you wrote or edited stay. ' + counted.kept + ' AI ' + (counted.kept === 1 ? 'comment also stays. You edited it, or its' : 'comments also stay. You edited them, or their') + ' review is no longer saved.' : 'Comments you wrote or edited stay.';
-    const pressed = await UI.confirm.ask({ title: 'Delete ' + n + ' AI ' + (n === 1 ? 'comment' : 'comments') + '?', lines: [kept, 'You cannot undo this.'], confirmLabel: 'Delete ' + comments(n), danger: true, runningLabel: 'Deleting ' + comments(n) + '\u2026', run: () => remove(ctx, counted.ids) });
+    const also = counted.kept ? ', including ' + counted.kept + ' AI ' + (counted.kept === 1 ? 'comment that was edited or whose review is no longer saved' : 'comments that were edited or whose review is no longer saved') : '';
+    const gone = (n === 1 ? 'The 1 AI comment' : 'The ' + n + ' AI comments') + ' you have not edited will be deleted.';
+    const pressed = await UI.confirm.ask({ title: 'Delete ' + n + ' AI ' + (n === 1 ? 'comment' : 'comments') + '?', lines: [gone, 'Comments you wrote or edited stay' + also + '.', 'You cannot undo this.'], confirmLabel: 'Delete ' + comments(n), danger: true, runningLabel: 'Deleting ' + comments(n) + '\u2026', run: () => remove(ctx, counted.ids) });
     if (pressed) focusAfter();
   }
   const UNFINISHED = { failed: 'The AI review did not finish.', stopped: 'The AI review stopped.', unreadable: 'The AI review could not be read.',
@@ -87,9 +90,18 @@
     if (review.running === was) return;
     PRR.block.redrawBar();
     if (!ctx.onFiles) return;
-    if (review.running) say('muted', 'AI review running.');
+    if (review.running) sayRunning(ctx);
     else if (reply.last && UNFINISHED[reply.last.state]) say(reply.last.state === 'cancelled' ? 'muted' : 'danger', UNFINISHED[reply.last.state] + ' See Reviewers on the Conversation tab.');
     else say('success', 'AI review finished.', { label: 'Reload', onSelect: () => location.reload() });
+  }
+  // Files changed has no Reviewers row, so the message leads to the one that can stop the review
+  function sayRunning(ctx, note) {
+    say('muted', 'AI review running.' + (note ? ' ' + note : ''), { label: 'See Conversation', onSelect: () => location.assign('/' + ctx.owner + '/' + ctx.repo + '/pull/' + ctx.pr) });
+  }
+  // one progress line while the AI works on several comments
+  async function working(words, job) {
+    const box = say('muted', words);
+    try { await job(); } finally { P.unsay(box); }
   }
   P.focus = () => { if (actionsButton && actionsButton.isConnected) actionsButton.focus(); };
   // the dialog's opener was redrawn with the bar
@@ -99,17 +111,18 @@
     said.focus();
   }
   async function remove(ctx, ids) {
+    const busy = say('muted', 'Deleting ' + comments(ids.length) + '\u2026');
     const done = await PRR.block.ask(PRR.contract.op.DELETE_AI, fields(ctx, { ids }));
-    if (!done.ok) { say('danger', UI.errors.words(done)); return; }
+    P.unsay(busy);
+    if (!done.ok) { say('danger', UI.errors.words(done), { label: 'Try again', onSelect: () => remove(ctx, ids) }); return; }
     await PRR.block.refresh();
     if (done.failed.length) say('danger', done.deleted + ' deleted. ' + done.failed.length + ' could not be deleted.', { label: 'Try again', onSelect: () => remove(ctx, done.failed) });
-    else say('success', done.deleted + ' deleted. Reload the page to see it on GitHub.');
+    else say('success', done.deleted + ' deleted. Reload the page to see the change on GitHub.', { label: 'Reload', onSelect: () => location.reload() });
   }
   async function runReview(ctx, more, note) {
     const { data, current } = PRR.block.state();
     const done = await UI.startReview({
       call: () => PRR.block.ask(PRR.contract.op.START_REVIEW, fields(ctx, more)),
-      ask: !more,
       info: { state: data.state, own: data.viewer === data.author },
       view: { key: current && !(PRR.reply && PRR.reply.offers().moved) ? 'reviewed' : '' },
       opener: actionsButton
@@ -123,7 +136,8 @@
     const row = PRR.reviewers && PRR.reviewers.row();
     if (row) row.update();
     review.running = true;
-    say(ctx.onFiles ? 'muted' : 'success', (ctx.onFiles ? 'AI review running.' : 'AI review started.') + (note ? ' ' + note : ''));
+    if (ctx.onFiles) sayRunning(ctx, note);
+    else say('success', 'AI review started.' + (note ? ' ' + note : ''));
     PRR.block.redrawBar();
     clearTimeout(review.timer);
     review.timer = setTimeout(() => watchReview(ctx), PRR.config.rowPollMs || 5000);
@@ -457,11 +471,12 @@
     const copy = UI.copyPrompt.forAll({ waiting: mineToAnswer, address: toAddress }, { copy: (kind) => PRR.block.copy(ctx, kind, kind === 'address' ? PRR.block.toAddress : PRR.block.waiting),
       failed: () => say('danger', UI.notice.WORDS.copy) });
     const canRun = data.commands === 'ok';
-    const improveAll = () => PRR.ai.improveAll();
+    const improveAll = () => working('Improving ' + comments(improve) + ' with AI\u2026', () => PRR.ai.improveAll());
+    const checkAll = () => working('Checking ' + UI.kit.plural(checks, 'change', 'changes') + ' with AI\u2026', () => PRR.reply.checkAll());
     const { drafts, checks, newCommits } = offers;
     const reviewNew = () => runReview(ctx, { since_review: true }, newCommits.forced ? UI.prActions.FORCED : '');
-    const actions = aiPending || canRun || improve != null || drafts || checks || offered ? UI.prActions.build({ aiPending, reviewed, running: review.running, state: data.state, improve, drafts, checks, newCommits, canRun, walkthrough: offered },
-      { deleteAll: () => deleteAll(ctx), runReview: () => runReview(ctx), improve: improveAll, draftAll: () => PRR.reply.draftAll(), checkAll: () => PRR.reply.checkAll(), reviewNew, walkthrough: () => PRR.walkthrough.press(),
+    const actions = aiPending || canRun || improve != null || drafts || checks || offered ? UI.prActions.build({ aiPending, reviewed, running: review.running, state: data.state, improve, drafts, checks, newCommits, canRun, walkthrough: offered, unsent },
+      { deleteAll: () => deleteAll(ctx), runReview: () => runReview(ctx), improve: improveAll, draftAll: () => PRR.reply.draftAll(), checkAll, reviewNew, finish: () => location.assign(H.filesLink(ctx)), walkthrough: () => PRR.walkthrough.press(),
         preferences: () => chrome.runtime.sendMessage({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS }) }) : null;
     // one more button beside Review tools: the first that fits
     const open = data.state === 'open', own = data.viewer === data.author;
@@ -472,7 +487,7 @@
         title: 'Submit your review to post your ' + words + '.' }, 'Finish your review', el('span', { class: 'prr-count' }, String(unsent)));
     } else if (open && own && drafts && offers.pushedSinceComments) next = [UI.prActions.draftWords(drafts), () => PRR.reply.draftAll(), 'prr-draft-all'];
     else if (colleague && improve) next = [UI.prActions.improveWords(improve), improveAll, 'prr-improve-all'];
-    else if (colleague && offers.moved && checks) next = [UI.prActions.checkWords(checks), () => PRR.reply.checkAll(), 'prr-check-all'];
+    else if (colleague && offers.moved && checks) next = [UI.prActions.checkWords(checks), checkAll, 'prr-check-all'];
     let all = finish;
     if (next) {
       all = el('button', { type: 'button', class: 'prr-button ' + next[2] }, next[0]);
@@ -676,12 +691,12 @@
     const height = sticky.offsetHeight, width = Math.max(sticky.scrollWidth, sticky.clientWidth);
     bar.host.style.display = '';
     const over = () => sticky.scrollWidth > width + 1 || sticky.offsetHeight > height + 1;
-    // Finish your review is in no menu, so it is shortened before it goes; the other buttons are in Review tools too
+    // Finish your review is shortened before it goes; every extra button is in Review tools too, and stays where there is no menu
     if (extra && extra.matches('.prr-finish-review')) {
       extra.firstChild.textContent = 'Finish your review';
       if (over()) extra.firstChild.textContent = 'Finish';
     }
-    if (extra && over()) extra.style.display = 'none';
+    if (extra && menu && over()) extra.style.display = 'none';
     // Copy prompt is nowhere else up here, so it shrinks and is never taken away
     if (copyMenu) { copyMenu.compact = false; copyMenu.face('Copy prompt', 'copy'); copyMenu.button.removeAttribute('aria-label'); }
     if (copy && over()) { copyMenu.compact = true; copyMenu.face('', 'copy'); copyMenu.button.setAttribute('aria-label', 'Copy prompt'); }

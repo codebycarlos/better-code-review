@@ -19,14 +19,14 @@ it('the AI\u2019s opinion is one line that changes no status and goes out of dat
   await check(page).click();
   await started(page);
   await finish(page, 'job1', { answer: 'addressed', why: 'The `guard` now runs first.', quote: '+return item ? price : 0;' });
-  await page.getByText(/AI check: looks addressed at ccccccc\. The guard now runs first\./).waitFor();
+  await page.getByText(/Looks addressed\. The guard now runs first\./).waitFor();
   assert.strictEqual(await page.locator('.prr-check code').innerText(), 'guard');
   assert.strictEqual(await page.locator('.prr-check').evaluate((n) => getComputedStyle(n).borderTopWidth + ' ' + getComputedStyle(n).paddingTop), '1px 12px');
   assert.strictEqual(await page.evaluate(() => window.fake.data[window.fake.rows[0].node_id].status), undefined);
   assert.strictEqual(await page.evaluate(() => window.fake.sends.length + window.fake.updates.length), 0);
   await page.evaluate(() => { window.fake.since = { head: 'e'.repeat(40) }; });
   await reload(page);
-  await page.getByText(/Earlier AI check: looks addressed at ccccccc\./).waitFor();
+  await page.getByText('Earlier AI check', { exact: true }).waitFor();
 });
 
 it('addressed without a quote from the changed lines is unsure', {}, async (page) => {
@@ -34,7 +34,7 @@ it('addressed without a quote from the changed lines is unsure', {}, async (page
   await check(page).click();
   await started(page);
   await finish(page, 'job1', { answer: 'addressed', why: 'Trust me.', quote: 'nothing of the sort' });
-  await page.getByText(/AI check could not tell\./).waitFor();
+  await page.getByText(/AI could not tell\./).waitFor();
 });
 
 it('nothing near the comment changed: the AI is not asked', {}, async (page) => {
@@ -58,6 +58,9 @@ it('Actions checks every posted comment, and Review new commits sends only a fla
   await actions(page);
   await page.getByRole('menuitem', { name: /Check changes with AI/ }).waitFor();
   await page.getByRole('menuitem', { name: /Review new commits/ }).click();
+  await page.locator('[data-prr-confirm]').waitFor({ state: 'attached' });
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
   await page.waitForFunction(() => window.fake.started.length === 1);
   const sent = await page.evaluate(() => window.fake.started[0]);
   assert.strictEqual(sent.since_review, true);

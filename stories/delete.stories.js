@@ -12,6 +12,6 @@ const partly = () => {
   return screen('delete-partly', notice.root, file('src/cart/total.ts', comment({ convention: null })));
 };
 
-export const ConfirmWithEditedOnesKept = ask('Delete 17 AI comments?', ['Comments you wrote or edited stay. 3 AI comments also stay. You edited them, or their review is no longer saved.', 'You cannot undo this.'], 'Delete 17 comments');
-export const ConfirmNoneEdited = ask('Delete 20 AI comments?', ['Comments you wrote or edited stay.', 'You cannot undo this.'], 'Delete 20 comments');
+export const ConfirmWithEditedOnesKept = ask('Delete 17 AI comments?', ['The 17 AI comments you have not edited will be deleted.', 'Comments you wrote or edited stay, including 3 AI comments that were edited or whose review is no longer saved.', 'You cannot undo this.'], 'Delete 17 comments');
+export const ConfirmNoneEdited = ask('Delete 20 AI comments?', ['The 20 AI comments you have not edited will be deleted.', 'Comments you wrote or edited stay.', 'You cannot undo this.'], 'Delete 20 comments');
 export const SomeNotDeleted = { render: partly };

@@ -70,7 +70,7 @@ for (const scheme of ['light', 'dark']) {
     await page.keyboard.press('Enter');
     assert.strictEqual(await dialog.count(), 1, 'a javascript link is refused');
     await shoot(page, 'open-in-editor-custom-refused-' + scheme);
-    await page.keyboard.press('Shift+Tab');
+    // the focus is on the refused link, one after the editor
     await page.keyboard.press('Shift+Tab');
     await page.waitForTimeout(1200);
     await page.keyboard.type('VS Code');

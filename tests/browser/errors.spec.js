@@ -29,7 +29,7 @@ test('the words for the failures a reviewer meets', () => {
   assert.equal(words('host-missing'), 'The helper is not installed. The setup guide says how to set it up.');
   assert.equal(words('not-allowed', 'Better Code Review is switched off.'), 'Better Code Review is switched off. Switch it on from the toolbar icon.');
   assert.equal(words('not-allowed', 'note is not open to this caller.'), UNKNOWN);
-  assert.equal(words('protocol', 'The helper speaks contract 1, this extension speaks 2.'), 'The extension and its helper are different versions. Update the helper, then reload the page.');
+  assert.equal(words('protocol', 'The helper speaks contract 1, this extension speaks 2.'), 'The extension and its helper are different versions. To update, run git pull and ./install in the Better Code Review folder, then reload the GitHub page.');
   assert.equal(words('host-error', 'The extension was reloaded. Reload this page.'), 'Reload this page to finish the update.');
   assert.equal(words('host-error', 'Traceback (most recent call last)'), 'The helper did not answer. Reload the page and try again.');
   assert.equal(words('review-missing'), 'That review is no longer saved. Reload the page to load the newest one.');
@@ -103,7 +103,7 @@ test('dialog buttons are 12px apart and no focus ring reaches the other one', { 
     self.PRRUI.confirm.ask({ title: 'Delete 17 AI comments?', lines: ['You cannot undo this.'], confirmLabel: 'Delete 17 comments', danger: true });
   });
   const seen = () => page.evaluate(() => {
-    const [cancel, go] = self.__root.querySelectorAll('button');
+    const [cancel, go] = self.__root.querySelectorAll('.foot button');
     const look = getComputedStyle(self.__root.activeElement);
     return { gap: go.getBoundingClientRect().left - cancel.getBoundingClientRect().right, ring: parseFloat(look.outlineWidth) + parseFloat(look.outlineOffset), height: cancel.offsetHeight };
   });
