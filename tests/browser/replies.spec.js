@@ -44,7 +44,7 @@ const SUMMARY = '<div class="timeline-comment"><a class="author">coderabbitai</a
 it('the points inside a bot summary are listed under it, closed, with Copy prompt and no Draft reply', {}, async (page) => {
   await page.evaluate((html) => document.body.insertAdjacentHTML('afterbegin', html), SUMMARY);
   await A.arrange(page, 'waiting');
-  const summary = page.getByText('2 more points in this summary');
+  const summary = page.getByText('2 more points folded inside this summary');
   await summary.waitFor();
   const list = page.locator('.prr-points');
   assert.strictEqual(await list.getAttribute('open'), null);

@@ -145,10 +145,10 @@ it('a draft that could not be saved says so and keeps the text', {}, async (page
   assert.strictEqual(await box(page).evaluate((el) => el.getRootNode().activeElement === el), true);
 });
 
-it('Dismiss puts focus back on Draft reply', {}, async (page) => {
+it('Close draft puts focus back on Draft reply', {}, async (page) => {
   await A.arrange(page, 'waiting');
   await draft(page);
-  await panel(page).getByRole('button', { name: 'Dismiss' }).click();
+  await panel(page).getByRole('button', { name: 'Close draft' }).click();
   await page.waitForFunction(() => { let a = document.activeElement; while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement; return a.getAttribute('data-act') === 'draft'; });
   assert.strictEqual(await focused(page), 'draft');
 });
@@ -190,7 +190,7 @@ it('while a draft is open the buttons under the comment are hidden, and come bac
   await copy.waitFor();
   await draft(page);
   assert.strictEqual(await copy.isVisible(), false);
-  await panel(page).getByRole('button', { name: 'Dismiss' }).click();
+  await panel(page).getByRole('button', { name: 'Close draft' }).click();
   await copy.waitFor();
 });
 
@@ -334,7 +334,7 @@ it('X keeps the draft, and Delete draft can be undone', {}, async (page) => {
   await draftButton(page).click();
   assert.strictEqual(await calls(page, 'ai_start'), 0);
   await box(page).fill('My notes.');
-  await panel(page).getByRole('button', { name: 'Dismiss' }).click();
+  await panel(page).getByRole('button', { name: 'Close draft' }).click();
   await page.getByRole('button', { name: 'Show reply draft' }).first().click();
   assert.strictEqual(await box(page).inputValue(), 'My notes.');
   await panel(page).getByRole('button', { name: 'Delete draft' }).click();

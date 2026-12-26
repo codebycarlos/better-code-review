@@ -18,11 +18,11 @@ For one thread, use the **Copy prompt** at the end of it. With replies, it is ab
 This needs an AI connected under **Your AI** in Preferences.
 
 1. Press **Draft reply with AI** at the end of the thread. A box opens: write any notes for the AI in it.
-2. Press **Draft with AI**.
+2. Press **Draft with AI**. With text in the box the button reads **(replaces text)**, and what you wrote goes to the AI as notes.
 3. Edit the draft. **Improve with AI** rewrites what is in the box, and **Undo** puts it back.
 4. Press **Reply** to send it.
 
-The X hides the box and keeps your draft. **Delete draft** removes it, with **Undo** to bring it back.
+**Close draft**, the X, hides the box and keeps your draft. **Delete draft** removes it, with **Undo** to bring it back.
 
 ![A draft reply under a comment, with its Reply button.](../images/reply-draft.png)
 
@@ -32,7 +32,7 @@ After you push, choose **Draft N replies with AI** at the top of the page. Each 
 
 ## Points inside a summary
 
-Some review bots put extra points inside one long summary. The extension lists them, each with **Copy prompt**.
+Some review bots put extra points inside one long summary. The extension lists them as points folded inside the summary, each with **Copy prompt**.
 
 ![A list of further points in a review summary, each with a Copy prompt button.](../images/summary-points.png)
 

@@ -9,13 +9,13 @@ const HEAD = '4f9c2e7'.padEnd(40, '0');
 const REPLY = 'Good catch. It now returns early when the item has left the cart.';
 
 const under = (node, mine) => () => {
-  const box = () => el('div', { class: 'prr-ai-box' }, node());
+  const box = () => { const part = node(); return el('div', { class: 'prr-ai-box' }, el('div', { 'data-kind': part.classList.contains('prr-check') ? 'check' : 'draft' }, part)); };
   const card = comment(mine ? { kind: 'posted', under: box } : { kind: 'waiting', aiReview: false, convention: null, author: 'sam-k', under: box });
   return screen('ai', file('src/cart/total.ts', card));
 };
 const draft = (state) => under(() => UI.replyPanel.draft({ canDraft: true, ran: true, text: '', ...state }, on));
 const proof = [{ sha: HEAD, path: 'src/cart/total.ts', start: 12, url: 'https://github.com/acme/widgets/blob/' + HEAD + '/src/cart/total.ts#L12' }];
-const agrees = { view: 'agrees', proof, unchanged: false, why: 'It was addressed in 4f9c2e7.' };
+const agrees = { view: 'agrees', proof, unchanged: false, why: '' };
 
 export const DraftWaiting = { render: draft({ running: true }) };
 export const Draft = { render: draft({ text: REPLY, ai: agrees }) };
@@ -23,10 +23,10 @@ export const Disagrees = { render: draft({ text: 'The caller already checks this
 export const NothingFound = { render: draft({ ai: { view: 'unsure', proof: [], unchanged: true, why: 'AI found no change for this comment, so it wrote nothing. Write your reply, or notes for the AI.' } }) };
 export const Sending = { render: draft({ text: REPLY, sending: true }) };
 export const Sent = { render: draft({ sent: { message: 'Reply sent.', url: 'https://github.com/acme/widgets/pull/42' } }) };
-export const PendingReview = { render: draft({ text: REPLY, problem: { tone: 'warning', text: 'Submit your pending review first, then press Reply.' } }) };
+export const PendingReview = { render: draft({ text: REPLY, problem: { tone: 'warning', text: 'You have a pending review, so nothing was sent.' } }) };
 export const Changed = { render: draft({ text: REPLY, problem: { tone: 'warning', text: 'sam-dev replied after this draft.' } }) };
 export const NotConfirmed = { render: draft({ text: REPLY, problem: { tone: 'error', text: 'We could not confirm it was sent. Check the thread before you try again.' } }) };
-export const TookTooLong = { render: draft({ problem: { tone: 'error', text: 'The AI took too long.' } }) };
+export const TookTooLong = { render: draft({ problem: { tone: 'error', text: 'The AI took too long. Try again.', retry: 'draft' } }) };
 export const SavedBySession = { render: draft({ text: REPLY, ran: false }) };
 
 const check = (state) => under(() => UI.replyPanel.check(state, on), true);

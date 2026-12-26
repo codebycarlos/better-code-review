@@ -29,7 +29,7 @@
         const words = p.sha.slice(0, 7) + ', ' + p.path + (p.start ? ' line ' + p.start : '');
         line.append(p.url ? link(p.url, words) : words);
       });
-    } else if (ai.unchanged) line.append(' Nothing changed in the code.');
+    } else if (ai.unchanged) line.append(' No commit has changed this code since the comment.');
     return line;
   }
 
@@ -40,7 +40,7 @@
   function draft(state, on) {
     const titleId = id('prr-reply'), noteId = id('prr-reply');
     const box = el('div', { class: 'prr-note prr-ai prr-reply' + (state.sent ? ' prr-reply-sent' : ''), role: 'group', 'aria-labelledby': titleId });
-    const close = el('button', { type: 'button', class: 'prr-button prr-button-icon prr-button-small prr-button-quiet', 'aria-label': state.sent ? 'Close' : 'Dismiss', title: state.sent ? 'Close' : 'Dismiss', 'data-at': 'close' }, icon('x'));
+    const close = el('button', { type: 'button', class: 'prr-button prr-button-icon prr-button-small prr-button-quiet', 'aria-label': state.sent ? 'Close' : 'Close draft', title: state.sent ? 'Close' : 'Close draft. Your draft is kept.', 'data-at': 'close' }, icon('x'));
     close.disabled = !!state.sending;
     close.addEventListener('click', () => on.dismiss());
     if (state.sent) {
@@ -48,7 +48,7 @@
       box.append(el('p', { class: 'prr-answer' }, state.sent.message || 'Reply sent.', ' ', state.sent.url ? link(state.sent.url, 'See your reply') : null));
       return box;
     }
-    box.append(el('div', { class: 'prr-note-head' }, el('strong', { id: titleId }, 'Draft reply'), el('span', { class: 'prr-muted prr-head-words', id: noteId }, 'Not sent until you press Reply'), el('span', { class: 'prr-head-end' }, close)));
+    box.append(el('div', { class: 'prr-note-head' }, el('span', { class: 'prr-head-words' }, el('strong', { id: titleId }, 'Draft reply'), el('span', { class: 'prr-muted', id: noteId }, 'Not sent until you press Reply')), el('span', { class: 'prr-head-end' }, close)));
     if (state.deleted) {
       box.append(el('div', { class: 'prr-working' }, el('span', {}, 'Draft deleted.'), button('Undo', 'restore', () => on.restore())));
       return box;
@@ -81,32 +81,39 @@
     const retry = state.problem && !changed ? state.problem.retry : null;
     const improve = idle && state.canImprove ? button(retry === 'improve' ? 'Try again' : 'Improve with AI', 'improve', () => on.improve(), null, { disabled: !!state.sending || !area.field.value.trim() }) : null;
     if (improve) box.addEventListener('input', (event) => { improve.disabled = !!state.sending || !event.target.value.trim(); });
-    box.append(el('div', { class: 'prr-actions' }, remove, state.undo != null && !state.running ? button('Undo', 'undo', () => on.undo(), null, busy) : null, improve,
-      idle ? button(retry === 'draft' ? 'Try again' : state.ran ? 'Draft again with AI' : 'Draft with AI', 'again', () => on.again(), null, busy) : null, send));
+    const drafting = state.ran ? 'Draft again with AI' : 'Draft with AI';
+    const draftWords = (value) => (retry === 'draft' ? 'Try again' : drafting + (value.trim() ? ' (replaces text)' : ''));
+    const again = idle ? button(draftWords(state.text || ''), 'again', () => on.again(), null, busy) : null;
+    if (again) box.addEventListener('input', (event) => { again.textContent = draftWords(event.target.value); });
+    box.append(el('div', { class: 'prr-actions' }, remove, state.undo != null && !state.running ? button('Undo', 'undo', () => on.undo(), null, busy) : null, improve, again, send));
     return box;
   }
 
   // {running, problem, answer: {answer, why, sha, old} | null, unchanged, folded}
-  const ANSWERS = { addressed: ['looks addressed', true], partly: ['partly addressed', true], not_addressed: ['not addressed yet', false] };
+  const ANSWERS = { addressed: 'Looks addressed.', partly: 'Partly addressed.', not_addressed: 'Not addressed yet.' };
   function check(state, on) {
     const box = el('div', { class: 'prr-note prr-check', role: 'group', 'aria-label': 'AI check of this comment' });
     const a = state.answer;
-    const close = !state.running && (a || state.unchanged)
-      ? el('button', { type: 'button', class: 'prr-button prr-button-icon prr-button-small prr-button-quiet', 'aria-label': 'Close', 'data-at': 'close' }, icon('x')) : null;
+    const close = !state.running && (a || state.unchanged || state.problem)
+      ? el('button', { type: 'button', class: 'prr-button prr-button-icon prr-button-small prr-button-quiet', 'aria-label': 'Close', title: 'Close', 'data-at': 'close' }, icon('x')) : null;
     if (close) close.addEventListener('click', () => on.dismiss());
-    let title = '', body = [];
+    const title = a && a.old ? 'Earlier AI check' : 'AI check';
+    let verdict = '', body = [];
     if (state.running) box.append(working('AI is checking what changed', on));
     else if (state.unchanged) body = [el('p', {}, 'Nothing near this comment has changed since you wrote it, so the AI was not asked.')];
     else if (a) {
-      const known = ANSWERS[a.answer];
-      const says = a.old ? 'Earlier AI check: ' : 'AI check: ';
-      title = known ? says + known[0] + (known[1] ? ' at ' + a.sha.slice(0, 7) : '') + '.' : 'AI check could not tell.';
-      body = [el('p', { class: a.old ? 'prr-muted' : null }, title, ...coded(a.why ? ' ' + a.why : ''), a.old ? ' Commits were pushed since this check.' : '')];
+      verdict = ANSWERS[a.answer] || 'AI could not tell.';
+      body = [el('p', { class: a.old ? 'prr-muted' : null }, verdict, ...coded(a.why ? ' ' + a.why : '')),
+        el('p', { class: 'prr-muted prr-help' }, 'Checked commit ' + a.sha.slice(0, 7) + '.', a.old ? ' Commits were pushed since this check.' : '')];
     }
     if (body.length) body.push(el('p', { class: 'prr-muted prr-help' }, 'Your status does not change.'));
-    if (state.folded && title && !state.problem) box.append(el('div', { class: 'prr-note-head' }, el('details', {}, el('summary', {}, title), ...body), el('span', { class: 'prr-head-end' }, close)));
-    else if (close) box.append(el('div', { class: 'prr-note-head' }, el('div', {}, ...body), el('span', { class: 'prr-head-end' }, close)));
-    if (state.problem) box.append(problem(state.problem));
+    const end = () => el('span', { class: 'prr-head-end' }, close);
+    if (state.folded && verdict && !state.problem) box.append(el('div', { class: 'prr-note-head' }, el('details', {}, el('summary', {}, title + ': ' + verdict), ...body), end()));
+    else if (close) box.append(el('div', { class: 'prr-note-head' }, el('div', {}, el('strong', {}, title), ...body), end()));
+    if (state.problem) {
+      box.append(problem(state.problem));
+      if (!state.running) box.append(el('div', { class: 'prr-actions' }, button('Try again', 'retry', () => on.again())));
+    }
     return box;
   }
 
@@ -119,13 +126,14 @@
         failed.replaceChildren();
         if (!(await on.copy(point))) { failed.append(UI.notice.build({ text: UI.notice.WORDS.copy }).root); return; }
         copy.textContent = 'Copied';
+        copy.setAttribute('aria-label', 'Copied prompt for ' + point.where);
         said.say('Copied');
-        setTimeout(() => { copy.textContent = 'Copy prompt'; }, 1500);
+        setTimeout(() => { copy.textContent = 'Copy prompt'; copy.setAttribute('aria-label', 'Copy prompt for ' + point.where); }, 1500);
       });
       return el('li', { class: 'prr-point' }, el('div', { class: 'prr-point-words' }, el('code', {}, point.where), el('span', {}, point.title)), copy);
     });
     const said = UI.kit.announcer();
-    return el('details', { class: 'prr-points' }, el('summary', {}, UI.kit.icon('closed'), plural(list.length, 'more point', 'more points') + ' in this summary'), el('ul', {}, ...items), failed, said.node);
+    return el('details', { class: 'prr-points' }, el('summary', {}, UI.kit.icon('closed'), plural(list.length, 'more point', 'more points') + ' folded inside this summary'), el('ul', {}, ...items), failed, said.node);
   }
 
   UI.replyPanel = { draft, check, points };

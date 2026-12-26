@@ -14,19 +14,19 @@
   };
 
   function head(title, titleId, note, on) {
-    const close = el('button', { type: 'button', class: 'prr-button prr-button-small prr-button-icon prr-button-quiet', 'aria-label': 'Close', 'data-at': 'close' }, icon('x'));
+    const close = el('button', { type: 'button', class: 'prr-button prr-button-small prr-button-icon prr-button-quiet', 'aria-label': 'Close', title: 'Close', 'data-at': 'close' }, icon('x'));
     close.addEventListener('click', () => on.close());
     return el('div', { class: 'prr-note-head' }, el('span', { class: 'prr-head-words' }, el('strong', { id: titleId }, title), note ? el('span', { class: 'prr-muted prr-help' }, note) : null),
       el('span', { class: 'prr-head-end' }, close));
   }
 
-  function copyButton(text, on) {
-    const button = el('button', { type: 'button', class: 'prr-button prr-button-small prr-button-icon prr-button-quiet', 'aria-label': 'Copy', 'data-at': 'copy' }, icon('copy'));
+  function copyButton(name, text, on) {
+    const button = el('button', { type: 'button', class: 'prr-button prr-button-small prr-button-icon prr-button-quiet', 'aria-label': name, title: name, 'data-at': 'copy' }, icon('copy'));
     button.addEventListener('click', async () => {
       const done = await on.copy(text());
       button.replaceChildren(icon(done ? 'check' : 'alert'));
       button.setAttribute('aria-label', done ? 'Copied' : UI.notice.WORDS.copy);
-      setTimeout(() => { button.replaceChildren(icon('copy')); button.setAttribute('aria-label', 'Copy'); }, 1500);
+      setTimeout(() => { button.replaceChildren(icon('copy')); button.setAttribute('aria-label', name); }, 1500);
     });
     return button;
   }
@@ -63,13 +63,16 @@
     const suggested = state.text != null && !state.updated;
     const title = suggested ? 'AI suggestion' : 'Improve this comment';
     box.append(head(title, titleId, suggested ? 'Your comment has not changed yet' : '', on));
+    // the box's own button starts the same request, so the notice does not repeat it
+    const retrying = !!state.problem && state.problem.button === 'retry';
+    const shown = retrying ? Object.assign({}, state.problem, { button: null }) : state.problem;
     if (state.updated) {
       box.append(el('div', { class: 'prr-working prr-done' }, icon('check'), el('span', { role: 'status' }, state.updated.said)));
       box.append(el('p', { class: 'prr-muted prr-help' }, state.updated.message));
       if (state.problem) box.append(problem(state.problem, on));
       return box;
     }
-    if (state.problem) box.append(problem(state.problem, on));
+    if (shown) box.append(problem(shown, on));
     const instruct = (go) => line({ label: 'Tell the AI what to change', placeholder: 'For example: friendlier', value: state.instruction,
       at: 'instruction', go, typed: on.instruction, submit: on.start, blocked: state.running });
     if (suggested) {
@@ -83,9 +86,13 @@
       }
       if (state.running) box.append(working('AI is writing a suggestion. You can carry on.', on));
       box.append(instruct('Try again'));
-      box.append(el('div', { class: 'prr-actions' }, press('Put in comment box', 'update', on.update, 'primary', { 'aria-disabled': state.sending ? 'true' : null })));
+      // with the comment submitted or removed there is nowhere to put it, and the notice says so
+      const ended = !!state.problem && !!state.problem.ended;
+      const undo = state.undo ? press('Undo', 'undo', on.undoFresh) : null;
+      if (undo || !ended) box.append(el('div', { class: 'prr-actions' }, undo,
+        ended ? null : press('Put in comment box', 'update', on.update, 'primary', { 'aria-disabled': state.sending ? 'true' : null })));
     } else if (state.running) box.append(working('AI is writing a suggestion. You can carry on.', on));
-    else box.append(instruct('Improve with AI'));
+    else box.append(instruct(retrying ? 'Try again' : 'Improve with AI'));
     return box;
   }
 
@@ -99,16 +106,17 @@
   function ask(state, on) {
     const titleId = id('prr-ai');
     const box = el('div', { class: 'prr-note prr-ai', role: 'group', 'aria-labelledby': titleId });
-    box.append(head('Ask AI about this comment', titleId, '', on));
+    box.append(head('Ask AI about this comment', titleId, 'Nothing here is posted to GitHub', on));
     (state.answers || []).forEach((one, at) => {
-      const copy = copyButton(() => one.answer, on);
+      const copy = copyButton('Copy answer ' + (at + 1), () => one.answer, on);
       copy.dataset.at = 'copy-' + at;
       box.append(el('div', { class: 'prr-qa' }, el('div', { class: 'prr-note-head' }, el('strong', {}, one.question), copy), written(one.answer)));
     });
     if (state.running) box.append(el('div', { class: 'prr-qa' }, state.asked ? el('strong', {}, state.asked) : null, working('AI is writing an answer. You can carry on.', on)));
-    if (state.problem) box.append(problem(state.problem, on));
+    const retrying = !!state.problem && state.problem.button === 'retry';
+    if (state.problem) box.append(problem(retrying ? Object.assign({}, state.problem, { button: null }) : state.problem, on));
     box.append(line({ label: 'Your question', placeholder: (state.answers || []).length ? 'Ask a further question' : 'Ask about this comment or its code', value: state.question,
-      at: 'question', go: 'Ask AI', typed: on.question, submit: on.ask, blocked: state.running }));
+      at: 'question', go: retrying ? 'Try again' : 'Ask AI', typed: on.question, submit: on.ask, blocked: state.running }));
     return box;
   }
 

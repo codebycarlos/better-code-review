@@ -21,6 +21,7 @@
 
   let on = { improve: false, ask: false }, available = { improve: false, ask: false }, askedAt = 0, ctx = null;
   const held = new Map();          // node id -> { improve, ask, node, said }
+  const asks = new Map();          // node id -> what a closed Ask AI box held, for as long as the page is open
 
   const data = () => PRR.block.state().data;
   const rowOf = (node) => (data() ? data().comments.find((r) => r.node_id === node) : null);
@@ -129,13 +130,13 @@
 
   // ---- Improve with AI ----------------------------------------------------------------------------------------------------------
 
-  const blank = () => ({ instruction: '', running: false, job: null, text: null, original: null, based: null, fresh: null, problem: null, updated: null, sending: false, token: 0, hidden: false });
+  const blank = () => ({ instruction: '', running: false, job: null, text: null, original: null, based: null, fresh: null, undo: null, problem: null, updated: null, sending: false, token: 0, hidden: false });
 
   function improveHandlers(node) {
     const state = held.get(node).improve;
     return {
       instruction: (value) => { state.instruction = value; },
-      text: (value) => { state.text = value; },
+      text: (value) => { state.text = value; if (state.undo) { state.undo = null; draw(node); } },
       start: () => start([node]),
       retry: () => start([node]),
       improve: () => start([node]),
@@ -144,7 +145,13 @@
       close: () => dismiss(node),
       prefs: openPreferences,
       copy: (text) => copy(node, text != null ? text : state.text),
-      useFresh: () => { Object.assign(state, { text: state.fresh, original: state.fresh, based: state.freshBased, fresh: null }); draw(node); focusOn(node, 'improve', 'suggestion'); }
+      useFresh: () => {
+        const undo = { text: state.text, original: state.original, based: state.based, fresh: state.fresh, freshBased: state.freshBased };
+        Object.assign(state, { text: state.fresh, original: state.fresh, based: state.freshBased, fresh: null, undo });
+        draw(node);
+        focusOn(node, 'improve', 'suggestion');
+      },
+      undoFresh: () => { Object.assign(state, state.undo, { undo: null }); draw(node); focusOn(node, 'improve', 'suggestion'); }
     };
   }
 
@@ -238,6 +245,7 @@
       if (!one || one.error) state.problem = { tone: 'error', text: ((one && one.error) || WORDS.unusable) + ' Your comment has not changed.', button: 'retry' };
       else {
         const based = state.asked === undefined ? null : state.asked;
+        state.undo = null;
         // what you typed into the suggestion is never replaced
         if (state.text != null && state.text !== state.original) Object.assign(state, { fresh: one.text, freshBased: based });
         else Object.assign(state, { text: one.text, original: one.text, based, fresh: null });
@@ -250,7 +258,6 @@
       forget(node);
       if (state.hidden) { held.get(node).improve = null; draw(node); return; }
       state.problem = { tone: 'warning', text: WORDS.lost, button: 'retry' };
-      say(node, state.problem.text);
     } else state.problem = failure(result);
     draw(node);
   }
@@ -308,6 +315,11 @@
     const source = comment ? await PRR.githubBox.raw(comment) : { ok: false, reason: WORDS.gone };
     let old = '', marks;
     let problem = source.ok ? null : { tone: 'error', text: source.reason, button: 'copy' };
+    const now = data();
+    if (now && !pendingMine(now, node)) {
+      const submitted = now.comments.some((r) => r.node_id === node);
+      problem = { tone: 'warning', text: submitted ? WORDS.submitted : WORDS.gone, button: 'copy', ended: true };
+    }
     if (source.ok) {
       const before = ANSWERS.hide(source.text);
       if (state.based != null && mark(before.text) !== state.based) problem = { tone: 'warning', text: WORDS.changed, button: 'improve' };
@@ -324,7 +336,7 @@
     }
     state.sending = false;
     if (problem) { state.problem = problem; draw(node); return; }
-    const inBox = { said: 'The text is in GitHub\u2019s box.', message: 'Press GitHub\u2019s update button to save it.' };
+    const inBox = { said: 'The text is in GitHub\u2019s box.', message: 'Press Update comment or Save under GitHub\u2019s box to save it.' };
     Object.assign(state, { updated: inBox, hidden: false });
     draw(node);
     PRR.block.redraw();
@@ -415,7 +427,13 @@
         focusOn(node, 'ask', 'question');
       },
       // closing keeps the job: its answer is found again when the box is opened
-      close: () => { state.token++; held.get(node).ask = null; draw(node); back(node, 'ask'); },
+      close: () => {
+        state.token++;
+        asks.set(node, { question: state.question, answers: state.answers });
+        held.get(node).ask = null;
+        draw(node);
+        back(node, 'ask');
+      },
       copy: (text) => copy(node, text)
     };
   }
@@ -427,14 +445,13 @@
       const one = result.output.results.find((r) => r.key === node);
       if (!one || one.error) stop((one && one.error) || WORDS.unusable);
       else {
-        state.answers.push({ question, answer: one.text });
+        state.answers.push({ question, answer: one.text, job: state.job && state.job.id });
         say(node, 'Answer ready');
       }
     } else if (result.state === 'lost') {
       PRR.block.save(ctx, { node_id: node }, { asked: null });
       if (data() && data().data[node]) delete data().data[node].asked;
       stop(WORDS.askLost);
-      say(node, WORDS.askLost);
     } else if (result.state !== 'cancelled') {
       Object.assign(state, { question: state.question || question, problem: failure(result, WORDS.askTimeout) });
     }
@@ -485,11 +502,11 @@
   P.openAsk = function (node) {
     const at = entry(node);
     if (at.ask) { reveal(node, 'ask', 'question'); return; }
-    const state = (at.ask = unasked());
+    const state = (at.ask = Object.assign(unasked(), asks.get(node)));
     draw(node);
     reveal(node, 'ask', 'question');
     const saved = savedOf(node).asked;
-    if (!saved) return;
+    if (!saved || state.answers.some((one) => one.job === saved.job)) return;
     Object.assign(state, { running: true, asked: saved.question });
     draw(node);
     follow(node, state, { id: saved.job, state: 'running' }, saved.question);
@@ -568,6 +585,7 @@
       }
     });
     held.clear();
+    if (off) asks.clear();
     askedAt = 0;
     available = { improve: false, ask: false };
   };

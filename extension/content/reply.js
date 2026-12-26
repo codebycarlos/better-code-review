@@ -137,7 +137,7 @@
     const active = where.activeElement;
     const focused = active && at.body.contains(active) ? [active.closest('[data-kind]').dataset.kind, active.dataset.at] : null;
     const parts = [];
-    if (check) parts.push(el('div', { 'data-kind': 'check' }, UI.replyPanel.check(check, { cancel: () => cancelCheck(node), dismiss: () => dismissCheck(node) })));
+    if (check) parts.push(el('div', { 'data-kind': 'check' }, UI.replyPanel.check(check, { cancel: () => cancelCheck(node), dismiss: () => dismissCheck(node), again: () => R.check(node) })));
     if (show.draft) parts.push(el('div', { 'data-kind': 'draft' }, UI.replyPanel.draft(Object.assign({ canDraft: R.flags().draft, canImprove: R.flags().improve }, at.draft), draftHandlers(node))));
     const fresh = parts.find((part) => part.dataset.kind === 'draft');
     if (fresh) UI.aiPanel.keep(at.body, fresh, at.draft, (was, now) => was.prrBuilt !== now.value);
@@ -186,7 +186,6 @@
       state.problem = null;
     } else {
       state.problem = { tone: 'error', unsaved: true, text: 'Your draft was not saved. Copy it before you reload. ' + UI.errors.words(reply) };
-      say(node, state.problem.text);
     }
     draw(node);
   }
@@ -364,7 +363,6 @@
         if (newest.id !== last.id && !newest.mine && newest.author) state.problem.text = newest.author + ' replied after this draft.';
       }
     }
-    say(node, state.problem.text);
     draw(node);
     if (mine) focusOn(node, 'send');
   }
@@ -386,7 +384,6 @@
   function fail(node, state, problem) {
     state.running = false;
     state.problem = Object.assign({ retry: state.action }, problem);
-    say(node, problem.text);
     draw(node);
   }
   function land(node, state, result, facts) {
@@ -521,7 +518,7 @@
     const stale = () => !held.has(node) || held.get(node).check !== state || state.token !== 0;
     let ended;
     const inCheck = () => { const box = at.body.querySelector('[data-kind="check"]'); return !!box && box.contains(at.node.getRootNode().activeElement); };
-    const stop = (more) => { const held = !!at.node && inCheck(); Object.assign(state, { running: false }, more); ended = more.problem ? 'failed' : 'answered'; say(node, more.problem ? more.problem.text : 'AI check ready'); draw(node); if (held && !inCheck()) back(node, 'check'); };
+    const stop = (more) => { const held = !!at.node && inCheck(); Object.assign(state, { running: false }, more); ended = more.problem ? 'failed' : 'answered'; if (!more.problem) say(node, 'AI check ready'); draw(node); if (held && !inCheck()) back(node, 'check'); };
     draw(node);
     say(node, 'AI is checking what changed');
     if (!bulk) focusOn(node, 'cancel');
