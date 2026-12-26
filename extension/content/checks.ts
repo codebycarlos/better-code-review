@@ -47,7 +47,7 @@ interface PrrRunReply { ok: boolean; running?: boolean; last?: { state: string; 
     + '.muted{color:var(--c-muted)}.more{margin:16px 0 0}.more a{color:var(--c-link)}a:focus-visible,input:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--focus-outlineColor,#0969da);outline-offset:2px}';
 
   const POLL_MS = 10000;
-  let shownPane: PrrPaneView | null = null, polling = 0, refreshing = false;
+  let shownPane: PrrPaneView | null = null, polling: number | ReturnType<typeof setTimeout> = 0, refreshing = false;
   let held: HTMLElement | null = null;
   let broken = '';
   let key = '', review: PrrLoadedReview | null = null, loading: Promise<PrrLoadedReview> | null = null, failedAt = 0, running = false, again = false, bare = false;

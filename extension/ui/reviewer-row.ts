@@ -32,7 +32,7 @@ interface PrrRowState {
   infoAsked: boolean;
   ticking: boolean;
   gone: boolean;
-  timer: number;
+  timer: number | ReturnType<typeof setTimeout>;
   signature: string;
   said: string;
   pending: { count: number | null; unavailable: string };

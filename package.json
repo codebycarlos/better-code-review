@@ -8,7 +8,7 @@
     "build-storybook": "npm run build && storybook build",
     "test:words": "npm run build && node --test tests/browser/words.spec.ts",
     "build": "node scripts/build.mjs",
-    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.dev.json",
+    "typecheck": "node scripts/typecheck.mjs",
     "test": "node tests/browser/run-all.ts"
   },
   "devDependencies": {

@@ -21,7 +21,7 @@ interface PrrUi { copyPrompt: PrrCopyPrompt }
   function dropdown(items: PrrCopyItem[], on: PrrCopyOn) {
     const said = announcer();
     const failed = el('div', {});
-    let timer = 0;
+    let timer: number | ReturnType<typeof setTimeout> = 0;
     // one choice needs no menu: the button copies at once
     const menu: PrrCopyMenu = items.length > 1 ? UI.menu.build({
       label: 'Copy prompt', icon: 'copy', header: HEADER,

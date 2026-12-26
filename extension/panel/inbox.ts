@@ -26,7 +26,7 @@ interface PrrUi { inbox: { mount(host: HTMLElement, ctx: PanelInboxCtx): PanelIn
   // changed, changed() says the list is new. The result's shape is in lib/inbox.js.
   function mount(host: HTMLElement, ctx: PanelInboxCtx): PanelInbox {
     const el = PRR.el;
-    let result: PrrInboxResult | null = null, reading = false, asked = 0, current = '', taken = new Set<string>(), leaving = new Set<string>(), wake = 0;
+    let result: PrrInboxResult | null = null, reading = false, asked = 0, current = '', taken = new Set<string>(), leaving = new Set<string>(), wake: number | ReturnType<typeof setTimeout> = 0;
     const opened = new Set<string>();   // long sections shown in full
 
     const heading = el('h2', 'prrv-h1', 'Inbox');

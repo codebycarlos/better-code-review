@@ -28,7 +28,7 @@ interface Prr { loop: PrrLoop }
   const OWN = (loop.OWN = LEFT + ', ' + MARKS);
   const COMES_BACK = '.prr-label, .prr-wt-host, .prr-rr-host';
   const watchers: ((muts: MutationRecord[]) => void)[] = [];
-  let timer = 0, waiting = 0, since = 0, started = false;
+  let timer: number | ReturnType<typeof setTimeout> = 0, waiting: number | ReturnType<typeof setTimeout> = 0, since = 0, started = false;
 
   const ours = (loop.ours = (node: Node) => (node.nodeType === 1 ? (node as Element).matches(OWN) : true));
   const comesBack = (node: Node) => (node.nodeType === 1 ? (node as Element).matches(COMES_BACK) : false);

@@ -5,7 +5,7 @@ interface PrrWtOffer { state: string; since: number }
 interface PrrWtPage { owner: string; repo: string; pr: string }
 interface PrrWtHeld {
   key: string; page: PrrWtPage | null; got: PrrWtReply | null; settings: PrrSettingsValues | null; folded: boolean; offer: PrrWtOffer | null; problem: string;
-  unloaded: boolean; busy: boolean; misses: number; host: HTMLDivElement | null; view: PrrWtMounted | null; timer: number; drawn: string;
+  unloaded: boolean; busy: boolean; misses: number; host: HTMLDivElement | null; view: PrrWtMounted | null; timer: number | ReturnType<typeof setTimeout>; drawn: string;
   head?: string; lost?: boolean; cancelled?: boolean; away?: boolean; rechecking?: boolean;
 }
 interface Prr { walkthrough: { host(): HTMLElement | null; offer(): PrrWtOffer | null; press(): unknown } }
