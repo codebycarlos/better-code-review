@@ -84,7 +84,7 @@
   function mount(parent, ctx) {
     addStyle();
     const pr = ctx.pr;
-    const state = { status: null, info: null, started: false, startedIso: '', busy: false, error: '', needDetail: true, infoAsked: false, ticking: false, gone: false, timer: 0, signature: '', said: '', pending: { count: null, unavailable: '' }, pendingFor: '', asked: 0, paced: false, reading: false, readAt: 0, answerOpen: false, copied: '', drawn: '' };
+    const state = { status: null, info: null, started: false, startedIso: '', busy: false, error: '', needDetail: true, infoAsked: false, ticking: false, gone: false, timer: 0, signature: '', said: '', pending: { count: null, unavailable: '' }, pendingFor: '', asked: 0, paced: false, reading: false, readAt: 0, misses: 0, answerOpen: false, copied: '', drawn: '' };
     const root = el('div', 'prr-rr');
     root.setAttribute('data-prr-row', 'claude');
     root.hidden = true;
@@ -266,6 +266,7 @@
         if (reply.ok) {
           settle(reply);
           state.status = keepDetail(reply);
+          state.misses = 0;
           if (wantDetail) state.needDetail = false;
           if (!state.infoAsked) loadInfo();
           if (state.needDetail) setTimeout(() => tick(true), 0);
@@ -277,7 +278,7 @@
             state.pendingFor = key;
             readPending();
           }
-        } else state.status = reply;
+        } else if (++state.misses >= 3 || !state.status || /extension was reloaded/i.test(reply.detail || '')) state.status = reply;   // one failed check says nothing about a run
         render();
         if (busy() !== state.paced) schedule();
       } finally { state.ticking = false; }

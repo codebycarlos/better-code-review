@@ -91,10 +91,15 @@
       const parts = build(options);
       shadow.append(parts.style, parts.dialog);
       let finished = false, running = false;
+      // GitHub changes pages without loading again: a question about the page you left is cancelled
+      const where = () => (root.location ? root.location.pathname : '');
+      const asked = where();
+      const watching = setInterval(() => { if (where() !== asked) dismiss(); }, 200);
 
       function finish(answer) {
         if (finished) return;
         finished = true;
+        clearInterval(watching);
         if (parts.dialog.open) parts.dialog.close();
         host.remove();
         if (canFocus && opener.isConnected) opener.focus();

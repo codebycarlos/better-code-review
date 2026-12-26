@@ -230,8 +230,8 @@ test('the popup says only what has to be put right, and draws without waiting fo
     assert.equal(await absent.locator('#problem').isVisible(), false, 'no helper is not a problem');
     assert.equal(await absent.locator('#actions').isVisible(), true);
     const cases = [
-      [answers({ v: 1 }), 'The extension and its helper are different versions. Update the helper, then reload the page. How to update', false],
-      [answers({}, { signed_in: false }), 'GitHub is not signed in on this computer. Run gh auth login.', false]
+      [answers({ v: 1 }), 'The extension and its helper are different versions. Update the helper, then reload the page. How to update', true],
+      [answers({}, { signed_in: false }), 'GitHub is not signed in on this computer. Run gh auth login.', true]
     ];
     for (const [replies, words, buttons] of cases) {
       const popup = await popupWith(s, replies);

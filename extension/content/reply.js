@@ -11,7 +11,7 @@
   const HIDDEN = /(nitpick|outside diff range|duplicate|additional) comments? \(\d+\)/i;
   const NO_PRESS = 'We could not confirm it was sent. Check the thread before you try again.';
 
-  let ctx = null, on = { draft: false, check: false }, available = { draft: false, check: false }, askedAt = 0, loadedFor = null, since = null;
+  let ctx = null, on = { draft: false, check: false, improve: false }, available = { draft: false, check: false, improve: false }, askedAt = 0, loadedFor = null, since = null;
   const held = new Map();          // node id -> { draft, check, node, body, said }
 
   const op = () => PRR.contract.op;
@@ -27,7 +27,7 @@
     async available() {
       const reply = await message('hello', {});
       const jobs = reply.ok && reply.ai && reply.ai.state === 'ready' ? reply.ai.jobs : [];
-      return { draft: jobs.includes('reply'), check: jobs.includes('check') };
+      return { draft: jobs.includes('reply'), check: jobs.includes('check'), improve: jobs.includes('improve') };
     },
     start: (job, comments, head, request) => {
       const pr = { url: 'https://github.com/' + ctx.owner + '/' + ctx.repo + '/pull/' + ctx.pr };
@@ -65,7 +65,7 @@
 
   R.flags = () => {
     const live = helper() && !PRR.isOff();
-    return { draft: live && available.draft && on.draft, check: live && available.check && on.check };
+    return { draft: live && available.draft && on.draft, check: live && available.check && on.check, improve: live && available.improve && on.improve };
   };
 
   function entry(node) {
@@ -137,7 +137,7 @@
     const focused = active && at.body.contains(active) ? [active.closest('[data-kind]').dataset.kind, active.dataset.at] : null;
     const parts = [];
     if (check) parts.push(el('div', { 'data-kind': 'check' }, UI.replyPanel.check(check, { cancel: () => cancelCheck(node), dismiss: () => dismissCheck(node) })));
-    if (show.draft) parts.push(el('div', { 'data-kind': 'draft' }, UI.replyPanel.draft(Object.assign({ canDraft: R.flags().draft }, at.draft), draftHandlers(node))));
+    if (show.draft) parts.push(el('div', { 'data-kind': 'draft' }, UI.replyPanel.draft(Object.assign({ canDraft: R.flags().draft, canImprove: R.flags().improve }, at.draft), draftHandlers(node))));
     const fresh = parts.find((part) => part.dataset.kind === 'draft');
     if (fresh) UI.aiPanel.keep(at.body, fresh, at.draft, (was, now) => was.prrBuilt !== now.value);
     at.body.replaceChildren(...parts);
@@ -271,9 +271,10 @@
     if (state.running || state.sending || !before.trim()) return;
     const token = ++state.token;
     const stale = () => !current(node, state, token);
-    Object.assign(state, { running: true, improving: true, job: null, problem: null, undo: null, drawn: before });
+    Object.assign(state, { action: 'improve', running: true, improving: true, job: null, problem: null, undo: null, drawn: before });
     draw(node);
     focusOn(node, 'cancel');
+    say(node, 'AI is writing a suggestion');
     // the thread and the code go with your words, so that the AI knows what they are about
     const row = rowOf(node);
     const facted = row ? await PRR.block.ask(op().REPLY_FACTS, place({ comment_ids: [row.id] })) : { ok: false };
@@ -370,21 +371,20 @@
   function failure(reply) {
     if (reply.state === 'timeout') return { tone: 'error', text: 'The AI took too long. Try again.' };
     const detail = String(reply.detail || '');
-    if (/log(ged)? ?in|sign(ed)? ?in|authenticat|credential|api key/i.test(detail)) return { tone: 'error', text: 'The AI is not signed in. Open a terminal and sign in to your AI command.' };
-    if (/limit|quota|credit/i.test(detail)) return { tone: 'warning', text: 'Your AI plan has run out for now. Try again later.' };
     return { tone: 'error', text: detail || UI.errors.words(reply) };
   }
 
   function begin(node) {
     const at = entry(node);
     const state = at.draft && !at.draft.sent ? at.draft : (at.draft = blank());
-    Object.assign(state, { running: true, improving: false, ran: true, job: null, problem: null, hidden: false, deleted: null, token: state.token + 1 });
+    Object.assign(state, { action: 'draft', running: true, improving: false, ran: true, job: null, problem: null, hidden: false, deleted: null, token: state.token + 1 });
     draw(node);
+    say(node, 'AI is drafting a reply');
     return state;
   }
   function fail(node, state, problem) {
     state.running = false;
-    state.problem = problem;
+    state.problem = Object.assign({ retry: state.action }, problem);
     say(node, problem.text);
     draw(node);
   }
@@ -522,6 +522,7 @@
     const inCheck = () => { const box = at.body.querySelector('[data-kind="check"]'); return !!box && box.contains(at.node.getRootNode().activeElement); };
     const stop = (more) => { const held = !!at.node && inCheck(); Object.assign(state, { running: false }, more); ended = more.problem ? 'failed' : 'answered'; say(node, more.problem ? more.problem.text : 'AI check ready'); draw(node); if (held && !inCheck()) back(node, 'check'); };
     draw(node);
+    say(node, 'AI is checking what changed');
     if (!bulk) focusOn(node, 'cancel');
     const row = rowOf(node);
     if (!row) return;
@@ -738,7 +739,7 @@
     try { saved = await self.PRR_SETTINGS.read(); } catch (e) { saved = null; }
     if (!saved || ctx !== next) return;
     const before = JSON.stringify([on, available]);
-    on = { draft: saved.draft_reply, check: saved.check_ai };
+    on = { draft: saved.draft_reply, check: saved.check_ai, improve: saved.improve };
     if (((on.draft && waiting().length) || (on.check && submitted().length)) && Date.now() - askedAt > ASK_AGAIN_MS) {
       askedAt = Date.now();
       available = await client().available();

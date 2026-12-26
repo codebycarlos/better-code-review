@@ -466,3 +466,11 @@ t('Cancel while it is still starting cancels once the start answers', () => with
   assert.equal(await page.evaluate(() => window.fake.run), null);
   assert.equal(await page.locator(host).count(), 0);
 }));
+
+t('coming back to the tab asks again, so commits pushed meanwhile are seen', async () => {
+  await withPage(DONE({}), async (page) => {
+    const before = (await calls(page, 'walkthrough_get')).length;
+    await page.evaluate(() => window.fake.changeSettings({}));
+    await page.waitForFunction((n) => window.fake.calls.filter((c) => c.op === 'walkthrough_get').length > n, before);
+  });
+});

@@ -24,6 +24,9 @@
     cancel.addEventListener('click', () => on.close());
     save.addEventListener('click', async () => {
       failed.replaceChildren();
+      const length = field.value.length;
+      // trying again would never work, so say what would
+      if (length > 4000) { fail('Notes can be up to 4,000 characters. This one is ' + length.toLocaleString('en-GB') + '.'); return; }
       const done = await Promise.resolve(on.save(field.value)).catch(() => false);
       if (done !== true) fail(done);
     });

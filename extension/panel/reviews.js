@@ -114,7 +114,13 @@
       try { [next] = await Promise.all([ctx.load(), seeTab()]); } catch (e) { next = null; }
       if (mine !== asked) return;
       failed = !next;
+      // a review sent or dropped changes what GitHub's inbox says
+      const gone = inbox && cards && next ? cards.filter((was) => {
+        const is = next.find((c) => keyOf(c.owner, c.repo, c.pr) === keyOf(was.owner, was.repo, was.pr));
+        return !is || is.pending < was.pending;
+      }).map((c) => keyOf(c.owner, c.repo, c.pr)) : [];
       cards = next;
+      if (gone.length) inbox.reread(gone);
       render();
     }
 

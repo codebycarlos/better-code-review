@@ -318,8 +318,11 @@ test('never connected, with a saved review: the row still shows it and offers no
 });
 
 test('never connected, with your own review command: the row offers a review', { skip }, async () => {
-  const s = await session('light', (fx) => { fx.status.commands = 'ok'; }, { ai: 'none' });
+  const s = await session('light', (fx) => { fx.status.commands = 'ok'; }, { ai: 'none', row: false });
   try {
+    await s.worker.evaluate(() => chrome.storage.local.set({ 'prr.consent.helperAi': { version: 1 } }));
+    await s.poke();
+    await until(s.page, () => document.querySelector('[data-prr-row="claude"] button'));
     assert.deepEqual(await direct(s), ['Run AI review']);
   } finally { await s.ctx.close(); }
 });

@@ -203,13 +203,13 @@ async function sendOp(op, given, caller) {
 }
 
 // The replies a page draws its AI controls from also say whether an AI is connected. Whether a review or a reply can run is
-// the helper's to say: with no connection, a command of its own counts as an AI once the person has agreed to AI.
+// the helper's to say: with no connection, a command of its own counts as an AI once the person has asked for its buttons.
 const AI_FIELD = { [C.op.REVIEW_STATUS]: 'commands', [C.op.PR_COMMENTS]: 'commands', [C.op.WALKTHROUGH_GET]: 'answer_command' };
 async function withAi(op, reply) {
   if (!Object.prototype.hasOwnProperty.call(AI_FIELD, op)) return reply;
   let ai = reply.ai || await self.PRR_PROVIDER.gate();
   const field = AI_FIELD[op];
-  if (field === 'commands' && ai === 'none' && reply[field] === 'ok' && await SWITCH.aiAgreed()) ai = 'on';
+  if (field === 'commands' && ai === 'none' && reply[field] === 'ok' && await SWITCH.helperAiAgreed()) ai = 'on';
   return Object.assign({}, reply, { ai }, ai === 'none' && field ? { [field]: 'none' } : {});
 }
 

@@ -12,7 +12,7 @@
   // changed, changed() says the list is new. The result's shape is in lib/inbox.js.
   function mount(host, ctx) {
     const el = PRR.el;
-    let result = null, reading = false, asked = 0, current = '', taken = new Set();
+    let result = null, reading = false, asked = 0, current = '', taken = new Set(), leaving = new Set();
 
     const heading = el('h2', 'prrv-h1', 'Inbox');
     heading.tabIndex = -1;
@@ -77,7 +77,7 @@
       const parts = [];
       let shown = 0;
       ((result && result.sections) || []).forEach((section, i) => {
-        const rows = section.rows.filter((row) => !taken.has(INBOX.keyOf(row)));
+        const rows = section.rows.filter((row) => !taken.has(INBOX.keyOf(row)) && !leaving.has(INBOX.keyOf(row)));
         // `total` is set only when GitHub counts more than were read
         if (!rows.length && !section.total) return;
         shown += rows.length;
@@ -134,6 +134,13 @@
 
     return {
       load,
+      // these were just dealt with here, so GitHub is asked again and they are held back until it has answered
+      async reread(keys) {
+        keys.forEach((key) => leaving.add(key));
+        await load(true);
+        keys.forEach((key) => leaving.delete(key));
+        render();
+      },
       signedOut: () => !!result && result.state === 'signed-out',
       // which section lists a pull request, by name, for the extra line on its unfinished card
       sectionOf(key) {

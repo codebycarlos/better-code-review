@@ -109,3 +109,12 @@ test('each part keeps its own summary paragraph', () => {
   const part = (summary) => JSON.stringify({ summary, changes: [change()] });
   assert.strictEqual(check(entry({}, { answers: [part('One.\n\nStill one.'), part('Two.')] })).view.summary, 'One. Still one.\n\nTwo.');
 });
+
+test('a ranged excerpt keeps the hunk boundary and counts every changed line not on show', () => {
+  const rows = [['@', 1, '@@ -1 +1 @@'], ['+', 1, 'one();'], ['@', 40, '@@ -40 +40 @@'], ['+', 40, 'forty();'], ['@', 90, '@@ -90 +90 @@'], ['+', 90, 'ninety();']];
+  const files = [{ path: 'src/a.ts', status: 'changed', lines: rows }];
+  const out = view({ changes: [change({ before: undefined, after: undefined, files: [{ path: 'src/a.ts', from: 1, to: 40 }] })] }, { files });
+  const file = out.boxes[0].files[0];
+  assert.deepStrictEqual(file.lines.map((r) => r[0]), ['+', '@', '+']);
+  assert.strictEqual(file.more, 1);
+});

@@ -30,8 +30,12 @@
     return m ? m[1] : '';
   };
 
-  let since = Date.now();
+  let since = Date.now(), at = location.pathname;
   A.restartClock = () => { since = Date.now(); };
   // True while the diff has not drawn yet: the loop waits and says nothing.
-  A.waiting = () => A.pageKind() === 'unknown' && Date.now() - since < PRR.config.graceMs;
+  A.waiting = () => {
+    // GitHub moves between tabs without a load: the new page gets the whole wait
+    if (at !== location.pathname) { at = location.pathname; since = Date.now(); }
+    return A.pageKind() === 'unknown' && Date.now() - since < PRR.config.graceMs;
+  };
 })(self.PRR);
