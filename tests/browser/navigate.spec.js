@@ -254,7 +254,7 @@ test('the Actions menu offers the walkthrough in the words of its state', { skip
   for (const [state, label, hint] of states) {
     await on({ commands: 'missing', rows: rows().map((r) => Object.assign(r, { ai: false })) }, async (tab) => {
       await offer(tab, { state, since: 2 });
-      const item = (await menu(tab)).locator('[role="menuitem"]').last();
+      const item = (await menu(tab)).locator('[role="menuitem"]', { hasText: label });
       assert.strictEqual(await item.textContent(), label + hint);
       await item.click();
       assert.strictEqual(await tab.evaluate(() => window.went), 1);

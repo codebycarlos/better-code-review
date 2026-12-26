@@ -1,6 +1,6 @@
 # Walkthrough
 
-Explains a pull request before you read the code. Only you see it.
+Explains a pull request before you read the code. Not shown on GitHub.
 
 It needs an AI that offers it, connected under **Your AI** in Preferences, and the installer's helper. A walkthrough is lost if Chrome closes while it is being written.
 

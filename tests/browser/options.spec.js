@@ -338,6 +338,8 @@ test('Delete all data asks first, offers an export, then empties the browser sto
     const page = await openOptions(ctx, sandbox());
     await page.evaluate(() => chrome.storage.local.set({ 'prr.comments.acme/widgets#1': { schema: 1, comments: { PRRC_1: { status: 'improve' } } } }));
     await toggle(page, 'data');
+    // the dialog's shadow root is closed: open the ones made from here on, to read its buttons
+    await page.evaluate(() => { const real = Element.prototype.attachShadow; Element.prototype.attachShadow = function (o) { return real.call(this, Object.assign({}, o, { mode: 'open' })); }; });
     await page.click('#delete-data');
     const dialog = page.getByRole('alertdialog', { name: 'Delete all data?' });
     assert.equal(await dialog.getByRole('button', { name: 'Export first' }).count(), 1);

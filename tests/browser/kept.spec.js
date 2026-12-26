@@ -149,7 +149,7 @@ test('a status saved after Copy prompt shows', { skip: H.skip }, async (t) => {
   await page.block(1).locator('.prr-anchor').first().locator('[role=menuitem]').first().click();
   await until(async () => (await s.calls('pr_comments')).length > 1, 'Copy prompt read the comments');
   await setStatus(page, 1, 'Needs work');
-  await shows(page.block(1), /Status: Improve/);
+  await shows(page.block(1), /Status: Needs work/);
 });
 
 test('a note, a question and a rewritten suggestion stay through the Checks tab', { skip: H.skip }, async (t) => {
@@ -198,7 +198,8 @@ test('the note box opens with what another tab saved', { skip: H.skip }, async (
   await b.bringToFront();
   await b.menu(1, 'private note');
   await b.block(1).locator('textarea').waitFor();
-  assert.strictEqual(await b.block(1).locator('textarea').inputValue(), 'Note from tab A');
+  // the box opens at once and the other tab's words arrive with the read behind it
+  await until(async () => (await b.block(1).locator('textarea').inputValue()) === 'Note from tab A', 'the note from tab A');
 });
 
 test('Ask AI reads the comment again before it asks', { skip: H.skip }, async (t) => {
@@ -229,7 +230,7 @@ test('a review started from Actions shows on the Reviewers row at once', { skip:
 test('after the extension reloads, the marks stay and the words say to reload the page', { skip: H.skip }, async (t) => {
   const s = await start(t, { rows: [row(1), row(2)], data: { N9001: { status: 'improve' } } });
   const page = await s.open();
-  await shows(page.block(1), /Status: Improve/);
+  await shows(page.block(1), /Status: Needs work/);
   await page.menu(2, 'private note');
   await page.block(2).locator('textarea').fill('kept words');
   await s.F(() => { setTimeout(() => chrome.runtime.reload(), 50); }).catch(() => {});
@@ -243,7 +244,7 @@ test('after the extension reloads, the marks stay and the words say to reload th
   await page.evaluate(() => { const real = Date.now.bind(Date); Date.now = () => real() + 120000; });
   await page.touch();
   await press(page.block(1), 'Status:');
-  assert.match(await text(page.block(1)), /Status: Improve/);
+  assert.match(await text(page.block(1)), /Status: Needs work/);
 });
 
 test('a dismissed suggestion does not come back while its save is still on the way', { skip: H.skip }, async (t) => {

@@ -170,7 +170,7 @@ a.prr-button:focus-visible, .prr-strip-first:focus-visible { outline: 2px solid 
 .prr-switch-parts > li + li { margin-left: -1px; }
 .prr-switch-parts > li + li > .prr-button { border-radius: 0 6px 6px 0; }
 .prr-switch-parts > li:first-child > .prr-button { border-radius: 6px 0 0 6px; }
-.prr-switch-parts .prr-strip-swap[aria-current="true"] { position: relative; border-color: var(--borderColor-emphasis, #818b98); background: var(--control-bgColor-active, #e6eaef); font-weight: 600; }
+.prr-switch-parts .prr-strip-swap[aria-current="true"] { position: relative; border-color: var(--borderColor-emphasis, #818b98); background: var(--bgColor-neutral-muted, #818b9833); font-weight: 600; }
 .prr-strip-pick { display: inline-flex; }
 .prr-strip-help { flex-basis: 100%; font-size: 12px; text-align: right; }
 .prr-notice-box > .prr-dismiss { align-self: center; width: 28px; padding: 0; }

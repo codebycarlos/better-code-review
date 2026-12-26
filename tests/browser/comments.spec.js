@@ -296,12 +296,12 @@ test('by keyboard: menus are popovers, the delete dialog is modal, Cancel has fo
     assert.strictEqual(await page.locator('.prr-menu:popover-open').count(), 1);
     assert.strictEqual(await actions.getAttribute('aria-expanded'), 'true');
     assert.match(await page.evaluate(focused), /Run AI review/);
-    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('End');
     assert.match(await page.evaluate(focused), /Delete all AI comments/);
     // the pointer takes the lit row with it, so one row is highlighted at a time
     const rows = page.locator('.prr-menu:popover-open [role="menuitem"]');
     await rows.first().hover();
-    assert.deepStrictEqual(await rows.evaluateAll((l) => l.map((r) => getComputedStyle(r).backgroundColor !== 'rgba(0, 0, 0, 0)')), [true, false]);
+    assert.deepStrictEqual(await rows.evaluateAll((l) => l.map((r) => getComputedStyle(r).backgroundColor !== 'rgba(0, 0, 0, 0)')), [true, false, false]);
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Escape');
     assert.strictEqual(await page.locator('.prr-menu:popover-open').count(), 0);

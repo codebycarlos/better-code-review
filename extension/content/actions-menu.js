@@ -458,7 +458,7 @@
     if (unsent) {
       const words = comments(unsent).replace(' ', ' pending ');
       finish = el('a', { class: 'prr-button prr-finish-review', href: H.filesLink(ctx), 'aria-label': 'Finish your review, ' + words,
-        title: 'Only you can see your ' + words + ' until you submit.' }, 'Finish your review', el('span', { class: 'prr-count' }, String(unsent)));
+        title: 'Submit your review to post your ' + words + '.' }, 'Finish your review', el('span', { class: 'prr-count' }, String(unsent)));
     } else if (open && own && drafts && offers.pushedSinceComments) next = [UI.prActions.draftWords(drafts), () => PRR.reply.draftAll(), 'prr-draft-all'];
     else if (colleague && improve) next = [UI.prActions.improveWords(improve), improveAll, 'prr-improve-all'];
     else if (colleague && offers.moved && checks) next = [UI.prActions.checkWords(checks), () => PRR.reply.checkAll(), 'prr-check-all'];

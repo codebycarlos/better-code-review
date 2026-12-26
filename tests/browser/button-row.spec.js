@@ -394,8 +394,8 @@ const STATES = [
 
 // a saved draft's box brings its own buttons, and the footer's are hidden
 const WANTED = {
-  pending: () => /^Copy prompt \+ (Set status|Status: \w+)$/,
-  posted: (s) => (s.ai && !s.theirs ? /^Copy prompt \+ .*(Set status|Status: \w+)$/ : /^(Set status|Status: \w+)$/),
+  pending: () => /^Copy prompt \+ (Set status|Status: [\w ]+)$/,
+  posted: (s) => (s.ai && !s.theirs ? /^Copy prompt \+ .*(Set status|Status: [\w ]+)$/ : /^(Set status|Status: [\w ]+)$/),
   other: (s) => (s.draft ? /^$/ : /^Copy prompt( \+ Draft reply with AI)?$/)
 };
 

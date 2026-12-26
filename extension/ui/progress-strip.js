@@ -43,7 +43,7 @@
   const NAMES = { pending: 'Your pending comments', unresolved: 'Unresolved conversations' };
   const noun = (set, n) => (set === 'unresolved' ? (n === 1 ? 'conversation' : 'conversations') : (n === 1 ? 'comment' : 'comments'));
   const SETS = [
-    { set: 'pending', short: 'Pending', label: 'Pending comments', help: 'Only you can see these until you submit your review.' },
+    { set: 'pending', short: 'Pending', label: 'Pending comments', help: 'Not posted until you submit your review.' },
     { set: 'unresolved', short: 'Unresolved', label: 'Unresolved conversations', help: 'Posted conversations nobody has resolved.' }
   ];
 

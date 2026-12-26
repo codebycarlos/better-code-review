@@ -25,7 +25,7 @@ The prompt includes the comment, its thread, its convention and your private not
 | Needs work | You want better wording |
 | Ready | You are happy to post it |
 
-Statuses are optional, and only you see them.
+Statuses are optional and are not shown on GitHub.
 
 ## Move between your comments
 
@@ -41,7 +41,7 @@ Outdated conversations are skipped. The strip says how many there are, and **See
 
 ## Comments you haven't submitted
 
-While you have pending comments, **Finish your review** stands beside **Review tools** on **Conversation** and takes you to **Files changed**. It submits nothing. Only you can see pending comments until you submit them.
+While you have pending comments, **Finish your review** stands beside **Review tools** on **Conversation** and takes you to **Files changed**. It submits nothing. Pending comments are not posted until you submit them.
 
 The toolbar icon shows how many pull requests have comments you haven't submitted. The number comes from what this browser last saw, so it can be out of date. Open the pull request to bring it up to date, or select **x** on its card in the side panel.
 
@@ -72,7 +72,7 @@ To improve several at once, mark each one **Needs work**. Then open **Review too
 
 ## Ask AI about a comment
 
-Select the three dots, then **Ask AI about this comment**. The AI also gets the code around it from your clone. Only you see the answer.
+Select the three dots, then **Ask AI about this comment**. The AI also gets the code around it from your clone. The answer is not shown on GitHub.
 
 ![A question to the AI about a comment, with its answer.](../images/ask-ai.png)
 
