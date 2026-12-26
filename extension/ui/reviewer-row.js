@@ -158,6 +158,7 @@
       if (state.error) {
         const err = PRR.inline(el('p', 'prr-rr-line prr-rr-error'), state.error);
         err.setAttribute('role', 'alert');
+        if (UI.errors) UI.errors.link(err, state.error);
         extra.appendChild(err);
         if (state.needsFolder) extra.appendChild(button({ id: 'preferences', label: 'Open Preferences', aria: 'Open Preferences to set the repository folder' }, () => act('preferences')));
       }

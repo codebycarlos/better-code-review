@@ -303,6 +303,7 @@
     setText(state, result.comment);
     keep(node, state);
     say(node, 'AI suggestion ready');
+    const mine = inside(node);
     draw(node);
     if (mine) focusOn(node, 'text');
   }
@@ -600,8 +601,8 @@
     slot.parent.insertBefore(elsewhere, slot.before);
   }
 
-  // how the drafts on your own pull request stand, beside GitHub's top buttons
-  let progress = null;
+  // how the drafts on your own pull request stand, in the page's message area
+  let told = '', toldBox = null;
   function draftWords() {
     const now = data();
     if (!now || !now.viewer || now.viewer !== now.author) return '';
@@ -612,17 +613,15 @@
     if (!ready) return '';
     return ready === 1 ? '1 draft reply to check. It is not sent until you press Reply.' : ready + ' draft replies to check. None are sent until you press Reply.';
   }
+  // said only when it changes: a redraw neither brings back a dismissed message nor covers a newer one
   function tellDrafts() {
     const words = ctx && !PRR.isOff() ? draftWords() : '';
-    const slot = words ? PRR.anchors.header.actions() : null;
-    if (!slot) { if (progress) progress.host.remove(); progress = null; return; }
-    if (!progress || !progress.host.isConnected) {
-      const line = el('p', { class: 'prr-muted', role: 'status' });
-      progress = { line, host: UI.shadow('div', 'prr-page-actions', line).host };
-      progress.host.dataset.prrProgress = '';
-      slot.parent.insertBefore(progress.host, slot.before);
-    }
-    if (progress.line.textContent !== words) progress.line.textContent = words;
+    const key = words && ctx.owner + '/' + ctx.repo + '#' + ctx.pr + ' ' + words;
+    const area = PRR.pageActions;
+    if (key === told || !area || !area.say) return;
+    told = key;
+    if (words) toldBox = area.say('muted', words, null, true);
+    else if (toldBox) area.unsay(toldBox);
   }
 
   // ---- what Actions and the button beside it offer -----------------------------------------------------------------------------------
@@ -752,7 +751,7 @@
     const now = data();
     if (helper() && loadedFor !== now) { loadedFor = now; await load(now); }
   };
-  R.remove = () => document.querySelectorAll('[data-prr-points], [data-prr-elsewhere], [data-prr-progress]').forEach((n) => n.remove());
+  R.remove = () => (told = '', toldBox && PRR.pageActions && PRR.pageActions.unsay(toldBox), document.querySelectorAll('[data-prr-points], [data-prr-elsewhere]').forEach((n) => n.remove()));
   R.reset = function () {
     R.remove();
     const off = PRR.flag && PRR.flag.on === false;

@@ -264,7 +264,7 @@
       conventionToggled: (shut) => { if (shut) closed.add(row.node_id); else closed.delete(row.node_id); },
       set: async (status) => {
         const reply = await save(ctx, row, { status });
-        if (!reply.ok) { said.replaceChildren(UI.notice.build({ tone: 'danger', text: 'Could not save the status. ' + UI.errors.words(reply) }).root); return; }
+        if (!reply.ok) { const words = 'Could not save the status. ' + UI.errors.words(reply), box = UI.notice.build({ tone: 'danger', text: words }).root; UI.errors.link(box, words); said.replaceChildren(box); return; }
         B.redraw();
         const again = drawn.get(row.node_id);
         const button = again && again.root.querySelector('.prr-actions > .prr-anchor:last-child button');

@@ -28,9 +28,7 @@ export const NoHelper = preferences({ helper: 'missing' });
 export const DifferentVersion = preferences({ helper: 'old' });
 export const SwitchedOff = preferences({ stored: { 'prr.enabled': false } }, { parameters: { sections: ['off-note'] } });
 export const NoReviewer = preferences({ helper: 'no-reviewer' }, { parameters: { sections: ['setup'] } });
-export const BrokenAnswerCommand = preferences({ host: { answer_command: 'broken' } }, { parameters: { sections: ['setup-broken'] } });
-export const NoAnswerCommand = preferences({ host: { answer_command: 'missing' } }, { parameters: { sections: ['setup-answer'] } });
-export const AnswerCommandWithTools = preferences({ host: { answer_open_tools: true } }, { parameters: { sections: ['answer-warning'] } });
+export const BrokenCommandsFile = preferences({ host: { commands: 'broken' } }, { parameters: { sections: ['setup-broken'] } });
 
 export const YourAi = preferences({ ai: { said: { state: 'ready' } } }, { parameters: { sections: ['h-ai'] } });
 export const Prompt = row('prompt');

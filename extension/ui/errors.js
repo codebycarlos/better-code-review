@@ -45,7 +45,8 @@
   // puts a link after the words that name the setup guide
   function link(root, text) {
     if (!/setup guide/i.test(text)) return;
-    root.querySelector('p').append(' ', UI.kit.el('a', { href: GUIDE, target: '_blank', rel: 'noopener noreferrer' }, 'Open the setup guide'));
+    const at = root.matches('p') ? root : root.querySelector('p');
+    if (at) at.append(' ', UI.kit.el('a', { href: GUIDE, target: '_blank', rel: 'noopener noreferrer' }, 'Open the setup guide'));
   }
 
   UI.errors = { words, link };

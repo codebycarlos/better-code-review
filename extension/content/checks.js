@@ -264,7 +264,9 @@
     const info = await PRR.block.ask(PRR.contract.op.GITHUB_INFO, target);
     const done = await self.PRRUI.startReview({ call: () => PRR.block.ask(PRR.contract.op.START_REVIEW, target), info, opener });
     starting = false;
-    if (done) box.textContent = done.started ? 'AI review started.' : done.words;
+    if (!done) return;
+    box.textContent = done.started ? 'AI review started.' : done.words;
+    if (!done.started) self.PRRUI.errors.link(box, done.words);
   }
   // GitHub's comments now: finding id -> comment id, or null when GitHub could not be read
   async function commentsNow(ctx) {

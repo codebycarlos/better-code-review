@@ -34,12 +34,16 @@
     const close = el('button', { type: 'button', class: 'prr-button prr-button-small prr-button-icon prr-button-quiet prr-dismiss', 'aria-label': 'Dismiss' }, UI.kit.icon('x'));
     close.addEventListener('click', () => { unsay(); P.focus(); });
     box.append(close);
+    if (UI.errors) UI.errors.link(box, text);
     said.replaceChildren(box);
     placeSaid();
     if (calm) heard.say(text);
     if (calm && !action && !keep) sayTimer = setTimeout(() => { if (!box.matches(':focus-within')) unsay(); }, SAY_MS);
+    return box;
   }
   P.say = say;
+  // takes back a message, unless something else has been said since
+  P.unsay = (box) => { if (said.contains(box)) unsay(); };
   // after GitHub's sticky bar, staying there with it, else after its whole header: never inside the title row
   function placeSaid() {
     const slot = H.actions();
@@ -108,7 +112,11 @@
       opener: actionsButton
     });
     if (!done) return;
-    if (!done.started) { say('danger', done.words); return; }
+    if (!done.started) {
+      const open = () => chrome.runtime.sendMessage({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS });
+      say('danger', done.words, done.reason === 'no-clone' ? { label: 'Open Preferences', onSelect: open } : null);
+      return;
+    }
     const row = PRR.reviewers && PRR.reviewers.row();
     if (row) row.update();
     review.running = true;
