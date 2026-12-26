@@ -13,53 +13,53 @@
     } catch (e) { return null; }
   }
 
-  const pullOf = (url) => {
+  const pullOf = (url: string | undefined) => {
     const p = /^https:\/\/github\.com\/([^/?#]+\/[^/?#]+\/pull\/\d+)(?:[/?#]|$)/i.exec(url || '');
     return p ? p[1].toLowerCase() : '';
   };
 
   // Opens a pull request in the panel's tab, so the panel stays beside it. One already open there is left where it is, unless its Files changed is
   // asked for and another tab of it is shown.
-  async function open(url) {
+  async function open(url: string) {
     const tab = await currentTab();
     const id = tab ? tab.id : null;
     try {
-      if (id != null) await chrome.tabs.update(id, pullOf(url) && pullOf(url) === pullOf(tab.url) && !(/\/files$/.test(url) && !/\/pull\/\d+\/(files|changes)/.test(tab.url)) ? { active: true } : { url, active: true });
+      if (id != null) await chrome.tabs.update(id, pullOf(url) && pullOf(url) === pullOf(tab!.url) && !(/\/files$/.test(url) && !/\/pull\/\d+\/(files|changes)/.test(tab!.url!)) ? { active: true } : { url, active: true });
       else await chrome.tabs.create({ url });
     } catch (e) { window.open(url, '_blank', 'noopener'); }
   }
 
   const currentUrl = async () => { const tab = await currentTab(); return (tab && tab.url) || ''; };
   // The card of the pull request in the tab says so, so the panel hears when the tab moves
-  const onTab = (changed) => {
+  const onTab = (changed: () => void) => {
     if (!chrome.tabs || !chrome.tabs.onUpdated) return;
-    chrome.tabs.onUpdated.addListener((_id, info) => { if (info.url) changed(); });
+    chrome.tabs.onUpdated.addListener((_id: number, info: { url?: string }) => { if (info.url) changed(); });
     chrome.tabs.onActivated.addListener(changed);
   };
   const SEEN = self.PRR_SEEN;
   const INBOX = self.PRR_INBOX;
   const C = self.PRR_CONTRACT;
-  let reviews = null;
+  let reviews: { redraw(): void } | null = null;
   // The service worker asks GitHub and keeps the answer, so several panels share it
-  const inbox = UI.inbox.mount(document.getElementById('inbox'), {
+  const inbox = UI.inbox.mount(document.getElementById('inbox')!, {
     open,
-    read: async (force) => {
+    read: async (force: boolean) => {
       const reply = await chrome.runtime.sendMessage({ v: C.version, type: C.message.INBOX, force });
       return reply && reply.ok ? reply.inbox : null;
     },
-    watch: (changed) => chrome.storage.onChanged.addListener((changes, area) => {
-      if (area === 'session' && changes[INBOX.KEY] && changes[INBOX.KEY].newValue) changed(changes[INBOX.KEY].newValue);
+    watch: (changed: (result: PrrInboxResult | null) => void) => chrome.storage.onChanged.addListener((changes, area) => {
+      if (area === 'session' && changes[INBOX.KEY] && changes[INBOX.KEY].newValue) changed(changes[INBOX.KEY].newValue as PrrInboxResult);
       if (area === 'local' && (changes[INBOX.LOGIN] || changes['prr.consent'])) changed(null);
     }),
     changed: () => { if (reviews) reviews.redraw(); }
   });
-  reviews = UI.reviews.mount(document.getElementById('reviews'), {
+  reviews = UI.reviews.mount(document.getElementById('reviews')!, {
     open, currentUrl, onTab, inbox,
-    emptied: () => document.querySelector('#inbox h2').focus(),
+    emptied: () => document.querySelector<HTMLElement>('#inbox h2')!.focus(),
     load: async () => SEEN.list(await chrome.storage.local.get(null)),
-    remove: (card) => SEEN.remove(card),
-    restore: (card) => SEEN.restore(card),
-    watch: (changed) => chrome.storage.onChanged.addListener((_changes, area) => { if (area === 'local') changed(); })
+    remove: (card: PrrSeenCard) => SEEN.remove(card),
+    restore: (card: PrrSeenCard) => SEEN.restore(card),
+    watch: (changed: () => void) => chrome.storage.onChanged.addListener((_changes, area) => { if (area === 'local') changed(); })
   });
   // GitHub is asked only while the panel is on screen: when it opens and when you come back to it
   const look = () => { if (document.visibilityState === 'visible') inbox.load(false); };

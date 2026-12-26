@@ -1,9 +1,16 @@
 // What the content scripts see of the switch. While it is off, or before its flag is read, no page is a pull request page:
 // isOff() is true and the anchors' pageContext() returns null.
 // Every loop tests one of the two first, so it draws nothing, asks the helper nothing and removes what it drew.
-(function (PRR) {
+interface PrrGate { closed: boolean; layout: string; state: string; detail: string }
+interface Prr {
+  flag: { on: boolean | null };
+  gate: PrrGate;
+  isOff(): boolean;
+  wake(): void;
+}
+(function (PRR: Prr) {
   'use strict';
-  if (PRR.isOff) return;
+  if ((PRR as Partial<Prr>).isOff) return;
   const S = self.PRR_SWITCH, A = PRR.anchors;
   const flag = (PRR.flag = { on: S.value });          // on: null until the flag is read, then true or false
   const gate = (PRR.gate = { closed: false, layout: 'none', state: '', detail: '' });
@@ -22,7 +29,7 @@
     document.body.appendChild(node);
     node.remove();
   });
-  function set(on) {
+  function set(on: boolean) {
     if (on === flag.on) return;
     flag.on = on;
     if (PRR.loop) PRR.loop.schedule();

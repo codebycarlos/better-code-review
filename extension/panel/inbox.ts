@@ -1,19 +1,33 @@
 // The side panel's Inbox: the pull requests GitHub says need you, under your unfinished work. Everything is shown as text.
+interface PanelInboxCtx {
+  read(force: boolean): Promise<PrrInboxResult | null>;
+  open(url: string): void;
+  watch?(changed: (result: PrrInboxResult | null) => void): void;
+  changed?(): void;
+}
+interface PanelInbox {
+  load(force: boolean): Promise<void>;
+  reread(keys: string[]): Promise<void>;
+  signedOut(): boolean;
+  sectionOf(key: string): { name: string; reason?: string } | null;
+  sync(keys: string[], tabKey: string): void;
+}
+interface PrrUi { inbox: { mount(host: HTMLElement, ctx: PanelInboxCtx): PanelInbox } }
 (function () {
   'use strict';
   const PRR = self.PRR;
   const INBOX = self.PRR_INBOX;
-  const UI = (self.PRRUI = self.PRRUI || {});
+  const UI = (self.PRRUI = self.PRRUI || {} as PrrUi);
   const SIGN_IN = 'https://github.com/login';
 
-  const address = (row) => 'https://github.com/' + encodeURIComponent(row.owner) + '/' + encodeURIComponent(row.repo) + '/pull/' + Number(row.pr);
+  const address = (row: PrrInboxRow) => 'https://github.com/' + encodeURIComponent(row.owner) + '/' + encodeURIComponent(row.repo) + '/pull/' + Number(row.pr);
 
   // ctx: read(force) gives the result, open(url), watch(fn) gives a result another panel read or null when the account
   // changed, changed() says the list is new. The result's shape is in lib/inbox.js.
-  function mount(host, ctx) {
+  function mount(host: HTMLElement, ctx: PanelInboxCtx): PanelInbox {
     const el = PRR.el;
-    let result = null, reading = false, asked = 0, current = '', taken = new Set(), leaving = new Set(), wake = 0;
-    const opened = new Set();   // long sections shown in full
+    let result: PrrInboxResult | null = null, reading = false, asked = 0, current = '', taken = new Set<string>(), leaving = new Set<string>(), wake = 0;
+    const opened = new Set<string>();   // long sections shown in full
 
     const heading = el('h2', 'prrv-h1', 'Inbox');
     heading.tabIndex = -1;
@@ -27,7 +41,7 @@
     const body = el('div', 'prrv-body');
     host.replaceChildren(top, said, body);
 
-    function link(cls, url, text) {
+    function link(cls: string, url: string, text?: string) {
       const a = el('a', cls, text);
       a.href = url;
       // signing in opens a new tab, so the tab you are on stays as it is
@@ -40,7 +54,7 @@
       return a;
     }
 
-    function item(row) {
+    function item(row: PrrInboxRow) {
       const li = el('li', 'prrv-row');
       const a = link('prrv-link', address(row));
       const key = INBOX.keyOf(row);
@@ -54,14 +68,14 @@
       return li;
     }
 
-    const clock = (at) => new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    const clock = (at: number) => new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
     // GitHub asked for a wait, and something is missing that asking again would bring
-    const failedIn = () => INBOX.SECTIONS.filter((s, i) => result && result.sections && result.sections[i].failed).map((s) => s.name);
+    const failedIn = () => INBOX.SECTIONS.filter((s: unknown, i: number) => result && result.sections && result.sections[i].failed).map((s: { name: string }) => s.name);
     const broken = () => !!result && (result.state === 'offline' || result.state === 'changed' || (result.state === 'ok' && failedIn().length > 0));
-    const waiting = () => broken() && result.waitUntil > Date.now();
+    const waiting = () => broken() && result!.waitUntil > Date.now();
 
-    function retry(name) {
+    function retry(name: string) {
       const b = el('button', 'prrui-btn', 'Try again');
       b.type = 'button';
       b.dataset.key = 'again ' + name;
@@ -71,7 +85,7 @@
     }
 
     // The one sentence about the list, or nothing when the list speaks for itself
-    function words(shown) {
+    function words(shown: number) {
       if (!result) return reading ? 'Loading…' : 'Could not read GitHub\'s inbox.';
       if (result.state === 'not-agreed') return '';
       if (result.state === 'signed-out') return 'Sign in to GitHub to see your inbox.';
@@ -80,16 +94,16 @@
       if (result.state === 'changed') return 'Could not read GitHub\'s inbox. Check it on GitHub below.';
       if (result.state === 'offline') return (limited || 'Could not reach GitHub. Check your connection.') + from;
       const failed = failedIn();
-      if (failed.length) return failed.map((name) => 'Could not read ' + name + '.').concat(limited || []).join(' ');
-      if (shown || result.sections.some((s) => s.total)) return '';
-      return result.sections.some((s) => s.rows.length) ? 'Everything that needs you is listed above.' : 'Nothing needs you. Shows the last month, without team requests or drafts.';
+      if (failed.length) return failed.map((name: string) => 'Could not read ' + name + '.').concat(limited || []).join(' ');
+      if (shown || result.sections!.some((s) => s.total)) return '';
+      return result.sections!.some((s) => s.rows.length) ? 'Everything that needs you is listed above.' : 'Nothing needs you. Shows the last month, without team requests or drafts.';
     }
 
     function render() {
       // before consent the line at the top of the panel says it all
       host.hidden = !!result && result.state === 'not-agreed';
-      const focused = body.contains(document.activeElement) ? document.activeElement.dataset.key : null;
-      const parts = [];
+      const focused = body.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.key : null;
+      const parts: HTMLElement[] = [];
       let shown = 0;
       ((result && result.sections) || []).forEach((section, i) => {
         const rows = section.rows.filter((row) => !taken.has(INBOX.keyOf(row)) && !leaving.has(INBOX.keyOf(row)));
@@ -103,7 +117,7 @@
         const cut = !opened.has(key) && rows.length > 10;
         (cut ? rows.slice(0, 10) : rows).forEach((row) => list.appendChild(item(row)));
         if (section.failed) {
-          title.lastChild.remove();
+          title.lastChild!.remove();
           const note = el('div', 'prrui-notice prrv-error');
           note.dataset.tone = 'danger';
           note.appendChild(el('span', '', 'Could not read ' + INBOX.SECTIONS[i].name + '.'));
@@ -120,7 +134,7 @@
           more.addEventListener('click', () => {
             opened.add(key);
             render();
-            body.querySelector('[data-key="' + CSS.escape(INBOX.keyOf(rows[10])) + '"]').focus();
+            body.querySelector<HTMLElement>('[data-key="' + CSS.escape(INBOX.keyOf(rows[10])) + '"]')!.focus();
           });
           parts.push(more);
         }
@@ -130,7 +144,7 @@
       // written only when it changes, so a screen reader hears it once
       if (said.textContent !== text) said.textContent = text;
       // failures look like failures; a failed section says so in its own place, so this line is then only read out
-      const sections = failedIn().length > 0 && result.state === 'ok';
+      const sections = failedIn().length > 0 && result!.state === 'ok';
       said.className = sections && !waiting() ? 'prrv-said' : broken() ? 'prrv-note prrui-notice' : 'prrv-note';
       if (broken() && !sections) said.dataset.tone = 'danger';
       else delete said.dataset.tone;
@@ -138,7 +152,7 @@
       clearTimeout(wake);
       if (waiting()) {
         refresh.setAttribute('aria-disabled', 'true');
-        wake = setTimeout(render, result.waitUntil - Date.now() + 100);
+        wake = setTimeout(render, result!.waitUntil - Date.now() + 100);
       } else if (!reading) refresh.removeAttribute('aria-disabled');
       const foot = el('p', 'prrv-foot');
       const signedOut = !!result && result.state === 'signed-out';
@@ -147,25 +161,25 @@
       foot.appendChild(away);
       body.replaceChildren(...parts, foot);
       if (focused) {
-        const again = body.querySelector('[data-key="' + CSS.escape(focused) + '"]');
+        const again = body.querySelector<HTMLElement>('[data-key="' + CSS.escape(focused) + '"]');
         if (again) again.focus({ preventScroll: true });
         else heading.focus({ preventScroll: true });
       }
     }
 
-    function show(next) {
+    function show(next: PrrInboxResult | null) {
       result = next;
       render();
       if (ctx.changed) ctx.changed();
     }
 
-    async function load(force) {
+    async function load(force: boolean) {
       const mine = ++asked;
       reading = true;
       refresh.setAttribute('aria-disabled', 'true');
       if (force) refresh.textContent = 'Refreshing…';
       if (!result) render();
-      let next = null;
+      let next: PrrInboxResult | null = null;
       try { next = await ctx.read(force); } catch (e) { next = null; }
       if (mine !== asked) return;
       reading = false;
@@ -182,7 +196,7 @@
     return {
       load,
       // these were just dealt with here, so GitHub is asked again and they are held back until it has answered
-      async reread(keys) {
+      async reread(keys: string[]) {
         keys.forEach((key) => leaving.add(key));
         await load(true);
         keys.forEach((key) => leaving.delete(key));
@@ -190,13 +204,13 @@
       },
       signedOut: () => !!result && result.state === 'signed-out',
       // which section lists a pull request, and why, for its unfinished card
-      sectionOf(key) {
+      sectionOf(key: string) {
         const sections = (result && result.sections) || [];
         const i = sections.findIndex((s) => s.rows.some((row) => INBOX.keyOf(row) === key));
-        return i < 0 ? null : { name: INBOX.SECTIONS[i].name, reason: sections[i].rows.find((row) => INBOX.keyOf(row) === key).reason };
+        return i < 0 ? null : { name: INBOX.SECTIONS[i].name, reason: sections[i].rows.find((row) => INBOX.keyOf(row) === key)!.reason };
       },
       // the unfinished cards and the pull request in the tab
-      sync(keys, tabKey) {
+      sync(keys: string[], tabKey: string) {
         taken = new Set(keys);
         current = tabKey;
         render();

@@ -2,36 +2,68 @@
 // items behind GitHub's three dots. GitHub's own comment is left as it is.
 // data: { kind: 'pending' | 'waiting' | 'posted' | 'quiet', aiReview, convention: { title, text }, conventionClosed, status,
 //         ownPullRequest, file, editor }. 'quiet' is a resolved comment, one you spoke last on, or a status bot's.
-(function (root) {
+interface PrrCommentData {
+  kind: 'pending' | 'waiting' | 'posted' | 'quiet';
+  aiReview?: unknown;
+  convention?: { title: string; text?: string | null } | null;
+  conventionClosed?: unknown;
+  status?: string | null;
+  ownPullRequest?: unknown;
+  file?: unknown;
+  editor?: unknown;
+  posted?: boolean;
+  draft?: unknown;
+  saved?: unknown;
+  improve?: unknown;
+  check?: unknown;
+  shut?: unknown;
+  place?: string | null;
+}
+interface PrrCommentOn extends PrrCopyOn {
+  draft(): unknown;
+  improve(): unknown;
+  check(): unknown;
+  showCheck(): unknown;
+  set(status: PrrStatusName | null): void;
+  conventionToggled?: ((closed: boolean) => void) | null;
+}
+interface PrrCommentBlock {
+  label(data: PrrCommentData): HTMLSpanElement | null;
+  convention(data: PrrCommentData, on?: { conventionToggled?: ((closed: boolean) => void) | null } | null): HTMLDivElement | null;
+  footer(data: PrrCommentData, on: PrrCommentOn): { root: HTMLDivElement; copy: PrrCopyDropdown | null; status: ReturnType<PrrSetStatus['build']> | null } | null;
+}
+interface PrrUi { commentBlock: PrrCommentBlock }
+
+(function (root: typeof globalThis) {
   'use strict';
   const UI = (root.PRRUI = root.PRRUI || {});
   if (UI.commentBlock) return;
   const { el, icon, id } = UI.kit;
 
-  const label = (data) => (data.aiReview && data.kind !== 'quiet' ? el('span', { class: 'prr-label-ai' }, 'From AI review') : null);
+  const label = (data: PrrCommentData) => (data.aiReview && data.kind !== 'quiet' ? el('span', { class: 'prr-label-ai' }, 'From AI review') : null);
 
   // two texts that differ only in backticks, case or the closing full stop say the same thing
-  const same = (a, b) => [a, b].map((words) => words.replace(/[`*]/g, '').trim().replace(/[.:;]+$/, '').toLowerCase()).reduce((x, y) => x === y);
+  const same = (a: string, b: string) => [a, b].map((words) => words.replace(/[`*]/g, '').trim().replace(/[.:;]+$/, '').toLowerCase()).reduce(((x: string, y: string) => x === y) as unknown as (x: string, y: string) => string);
 
   // the explanation without a first line that only repeats the title
-  function explanation(held) {
+  function explanation(held: { title: string; text?: string | null }) {
     const lines = String(held.text || '').trim().split('\n');
-    if (same(lines[0], held.title)) lines.shift();
+    if (same(lines[0]!, held.title)) lines.shift();
     return lines.join('\n').trim();
   }
 
   const SHOWN = 6;
   // Over six blocks (a list counts each of its items), five show and the rest wait behind a button. Whole blocks are
   // hidden, so no line is cut in half and no hidden link takes the focus.
-  function shorten(body, text) {
-    const lists = Array.from(text.children).filter((node) => node.matches('ul, ol'));
-    const blocks = Array.from(text.children).flatMap((node) => (lists.includes(node) ? Array.from(node.children) : [node]));
+  function shorten(body: HTMLElement, text: HTMLElement) {
+    const lists = (Array.from(text.children) as HTMLElement[]).filter((node) => node.matches('ul, ol'));
+    const blocks = (Array.from(text.children) as HTMLElement[]).flatMap((node) => (lists.includes(node) ? Array.from(node.children) as HTMLElement[] : [node]));
     if (blocks.length <= SHOWN) return;
     const rest = blocks.slice(SHOWN - 1);
     const more = el('button', { type: 'button', class: 'prr-more', 'aria-controls': body.id });
-    const show = (all) => {
+    const show = (all: boolean) => {
       rest.forEach((node) => { node.hidden = !all; });
-      lists.forEach((list) => { list.hidden = Array.from(list.children).every((item) => item.hidden); });
+      lists.forEach((list) => { list.hidden = (Array.from(list.children) as HTMLElement[]).every((item) => item.hidden); });
       more.setAttribute('aria-expanded', String(all));
       more.textContent = all ? 'Show less' : 'Show ' + rest.length + ' more';
     };
@@ -42,7 +74,7 @@
 
   // The convention an AI comment is about: its short title, then the explanation when there is one.
   // data.conventionClosed shuts it, on.conventionToggled(closed) hears each press.
-  function convention(data, on) {
+  function convention(data: PrrCommentData, on?: { conventionToggled?: ((closed: boolean) => void) | null } | null) {
     const held = data.aiReview && data.kind !== 'quiet' ? data.convention : null;
     if (!held) return null;
     const words = [el('span', { class: 'prr-muted' }, 'Convention'), UI.markdown.inline(el('strong'), held.title)];
@@ -58,7 +90,7 @@
     head.addEventListener('click', () => {
       body.hidden = !body.hidden;
       head.setAttribute('aria-expanded', String(!body.hidden));
-      head.firstChild.replaceWith(icon(body.hidden ? 'closed' : 'open'));
+      head.firstChild!.replaceWith(icon(body.hidden ? 'closed' : 'open'));
       if (on && on.conventionToggled) on.conventionToggled(body.hidden);
     });
     return el('div', { class: 'prr-convention' }, head, body);
@@ -66,12 +98,12 @@
 
   // The buttons under the comment: Copy prompt then Set status on your pending one, Copy prompt then Draft reply with AI on a
   // waiting one, and Check changes with AI then Set status on one you posted.
-  function footer(data, on) {
+  function footer(data: PrrCommentData, on: PrrCommentOn) {
     const pending = data.kind === 'pending', waiting = data.kind === 'waiting';
     if (!pending && !waiting && !data.posted) return null;
     const mine = !!data.posted && data.ownPullRequest && data.aiReview;
     const copy = pending || waiting || mine ? UI.copyPrompt.forComment({ yours: pending || mine, ownPullRequest: data.ownPullRequest, ai: data.aiReview, posted: mine }, on) : null;
-    const ask = (label, name, run) => {
+    const ask = (label: string, name: string, run: () => unknown) => {
       const button = el('button', { type: 'button', class: 'prr-button prr-button-small', 'data-act': name }, label);
       button.addEventListener('click', run);
       return button;
@@ -82,7 +114,7 @@
       data.check ? ask('Check changes with AI', 'check', on.check) : null,
       data.shut ? ask('Show AI check', 'check-show', on.showCheck) : null, status ? status.root : null);
     // Set status is the main task, so Copy prompt has no border
-    if (copy) copy.root.querySelector('button').classList.add('prr-button-quiet');
+    if (copy) copy.root.querySelector('button')!.classList.add('prr-button-quiet');
     // every comment has the same buttons, so each name ends with its comment's place
     if (data.place) row.querySelectorAll('button:not([role^="menuitem"])').forEach((button) => {
       button.setAttribute('aria-label', (button.getAttribute('aria-label') || button.textContent || 'Copy prompt') + ', ' + data.place);

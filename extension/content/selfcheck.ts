@@ -1,6 +1,12 @@
 // The self-check stamp, and the `pending` self-check: GitHub draws Pending labels on the page and not one of them was read as a pending comment.
 // Then the selectors in content/anchors/comments.js no longer fit the page. The loop switches the rows off and says so,
 // where it would otherwise report "no-comments" and draw nothing.
+interface PrrAnswered { surface: string; ok: boolean; status: string; reason: string }
+interface PrrPass { count?: string }
+interface Prr {
+  pendingCheck?: () => PrrSelfCheck;
+  selfcheck: { clear(): void; rows(kind: string): string[]; write(): void };
+}
 (function (PRR) {
   'use strict';
   if (PRR.pendingCheck) return;
@@ -19,17 +25,17 @@
   const FAILED = ['no-anchor', 'no-box', 'unverified', 'error'];
   const NONE = ['idle', 'loading', 'no-comments', 'empty', 'signed-out', 'no-review', 'no-coverage', 'none', 'none-skipped'];
   const THREW = /^\w*Error\b|"error"|is not loaded/;
-  const OUTSIDE = [];
-  let rows = null;
+  const OUTSIDE: PrrPass[] = [];
+  let rows: { kind: string; surfaces: PrrAnswered[] } | null = null;
 
-  const answer = (surface, status, reason) => ({ surface, ok: status !== 'failed', status, reason });
-  function statusOf(state, detail) {
+  const answer = (surface: string, status: string, reason: string): PrrAnswered => ({ surface, ok: status !== 'failed', status, reason });
+  function statusOf(state: string, detail: string) {
     if (FAILED.includes(state)) return 'failed';
     if (['off', 'message'].includes(state)) return THREW.test(detail) ? 'failed' : 'none-here';
     return NONE.includes(state) ? 'none-here' : 'ok';
   }
-  function fromStamp(pass) {
-    const surface = pass.surfaces[0];
+  function fromStamp(pass: PrrPass) {
+    const surface = pass.surfaces[0]!;
     if (pass.failed) return answer(surface, 'failed', 'its pass threw: ' + pass.failed);
     if (PRR.gate.closed) return answer(surface, 'none-here', PRR.gate.state ? PRR.gate.state : 'not started');
     const state = String(html.dataset[pass.stamp + 'State'] ?? '');
@@ -41,7 +47,7 @@
     if (nothing) return answer(surface, 'none-here', state + ': none drawn on this page');
     return answer(surface, status, detail ? state + ': ' + detail.slice(0, 120) : state);
   }
-  function fromHook(found) {
+  function fromHook(found: PrrSelfCheck): PrrAnswered {
     const status = found.ok ? (Number(found.checked) > 0 ? 'ok' : 'none-here') : 'failed';
     const counts = Object.keys(found).filter((key) => !['surface', 'ok'].includes(key)).map((key) => key + ' ' + found[key]).join(', ');
     return { ...found, status, reason: counts };
@@ -49,7 +55,7 @@
 
   // The rows pass stamps no state of its own: its surfaces answer through the hooks. When it stopped before asking them (not a diff, no
   // review comment, still loading, the gate closed), each surface still gets its answer, none-here with the state the page is in, never ok.
-  function unasked(pass) {
+  function unasked(pass: PrrPass) {
     const state = PRR.gate.closed ? (PRR.gate.state ? PRR.gate.state : 'not started') : String(html.dataset.prrState ?? '');
     const detail = PRR.gate.closed ? '' : String(html.dataset.prrDetail ?? '');
     const threw = pass.failed ? true : statusOf(state, detail) === 'failed';
@@ -60,7 +66,7 @@
   PRR.selfcheck = {
     clear() { rows = null; },
     // the surfaces the rows depend on: the names of those that failed switch the rows off
-    rows(kind) {
+    rows(kind: string) {
       rows = { kind, surfaces: PRR.hooks.selfcheck.map((fn) => fromHook(fn())) };
       PRR.selfcheck.write();
       return rows.surfaces.filter((s) => !s.ok).map((s) => s.surface);

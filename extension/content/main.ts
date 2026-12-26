@@ -1,5 +1,6 @@
 // The rows pass: self-check, then draw the block under each comment. lib/loop.js runs it again when the page changes.
 // It runs on a pull request's Files changed page and on its Conversation tab, where the same pending comments are drawn as thread cards.
+interface Prr { started?: boolean }
 (function (PRR) {
   'use strict';
   if (PRR.started) return;
@@ -12,7 +13,7 @@
 
   let dismissed = '';
   // Under the pull request's header, or at the top of the main content when GitHub's header is not found
-  function place(node) {
+  function place(node: Element) {
     const header = document.querySelector('#partial-discussion-header, [data-component="PageHeader"], .gh-header');
     if (header) { header.after(node); return; }
     (document.querySelector('main, [role="main"]') || document.body).prepend(node);
@@ -27,8 +28,8 @@
     return svg;
   }
 
-  function notice(text, failed) {
-    let node = document.querySelector('.prr-notice');
+  function notice(text: string, failed?: string[]) {
+    let node = document.querySelector<HTMLElement>('.prr-notice');
     if (!text || dismissed === key) { if (node) node.remove(); return; }
     if (!node) { node = PRR.el('div', 'prr-notice'); node.setAttribute('role', 'status'); place(node); }
     if (node.dataset.said === text) return;
@@ -39,7 +40,7 @@
     link.rel = 'noopener';
     const close = PRR.el('button', '', 'Dismiss');
     close.type = 'button';
-    close.addEventListener('click', () => { dismissed = key; node.remove(); });
+    close.addEventListener('click', () => { dismissed = key; node!.remove(); });
     const words = PRR.el('span', '', text + ' ');
     words.appendChild(link);
     node.replaceChildren(warning(), words, close);
@@ -52,7 +53,7 @@
     reset();
   }
 
-  function where(kind) {
+  function where(kind: string) {
     const found = PRR.block.onPage();
     return kind + ' page, ' + found.length + ' comment container' + (found.length === 1 ? '' : 's');
   }
@@ -77,8 +78,8 @@
 
       const kind = A.pageKind();
       // the Conversation tab has no diff to wait for, and needs none
-      if (A.waiting() && !ctx.onConversation) { PRR.setState('loading'); return; }
-      const failed = kind === 'unknown' ? (ctx.onConversation ? [] : ['page']) : PRR.selfcheck.rows(kind);
+      if (A.waiting() && !ctx!.onConversation) { PRR.setState('loading'); return; }
+      const failed = kind === 'unknown' ? (ctx!.onConversation ? [] : ['page']) : PRR.selfcheck.rows(kind);
       if (failed.length) {
         PRR.block.remove();
         notice(OFF, failed);
@@ -86,9 +87,9 @@
         return;
       }
       notice('');
-      const result = await PRR.block.apply(ctx);
+      const result = await PRR.block.apply(ctx!);
       if (key !== now) return;
-      PRR.seen.read(ctx);
+      PRR.seen.read(ctx!);
       if (!result.loading) document.documentElement.dataset.prrDecorated = JSON.stringify(result);
       if (result.loading) PRR.setState('loading', where(kind));
       else PRR.setState(result.blocks ? 'decorated ' + result.blocks + ' of ' + result.comments : 'no-comments', where(kind));

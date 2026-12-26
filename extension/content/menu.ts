@@ -7,7 +7,10 @@
 // A copy has none of React's handlers, so each item listens for itself: a real click, and Enter or Space. Arrow keys are left
 // to GitHub. When the menu cannot take the items, the page says so (data-prr-state "menu-miss") and the menu gets one disabled line.
 // The Comments side panel gets no items: its comments carry no id to match a finding by.
-(function (PRR) {
+interface PrrPageMenu { problem: string; refresh(): void; remove(): void }
+interface PrrMenuEntry { key: string; label: string; disabled?: boolean; run?(ctx: { afterClose(fn: () => unknown): void }): unknown }
+interface Prr { menu: PrrPageMenu }
+(function (PRR: Prr) {
   'use strict';
   if (PRR.menu) return;
   const C = PRR.anchors.comments;
@@ -28,17 +31,17 @@
     question: ['M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.92 6.085h.001a.749.749 0 1 1-1.342-.67c.169-.339.436-.701.849-.977C6.845 4.16 7.369 4 8 4a2.756 2.756 0 0 1 1.637.525c.503.377.863.965.863 1.725 0 .448-.115.83-.329 1.15-.205.307-.47.513-.692.662-.109.072-.22.138-.313.195l-.006.004a6.24 6.24 0 0 0-.26.16.952.952 0 0 0-.276.245.75.75 0 0 1-1.248-.832c.184-.264.42-.489.692-.661.103-.067.207-.132.313-.195l.007-.004c.1-.061.182-.11.258-.161a.969.969 0 0 0 .277-.245C8.96 6.514 9 6.427 9 6.25a.612.612 0 0 0-.262-.525A1.27 1.27 0 0 0 8 5.5c-.369 0-.595.09-.74.187a1.01 1.01 0 0 0-.34.398ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z']
   };
   const KEY_ICONS = { improve: 'pencil', ask: 'question', note: 'comment', editor: 'code' };
-  const M = (PRR.menu = { problem: '' });
+  const M = (PRR.menu = { problem: '' } as PrrPageMenu);
   const html = document.documentElement;
 
-  function report(detail) {
+  function report(detail: string) {
     M.problem = detail;
     PRR.setState('menu-miss', detail);
   }
   // The state goes back to what the loop last said once a menu takes its items again.
   function mended() { M.problem = ''; }
 
-  function icon(name) {
+  function icon(name: string | undefined) {
     const svg = document.createElementNS(SVG, 'svg');
     svg.setAttribute('aria-hidden', 'true');
     svg.setAttribute('focusable', 'false');
@@ -48,19 +51,19 @@
     svg.setAttribute('height', '16');
     svg.setAttribute('fill', 'currentColor');
     svg.style.verticalAlign = 'text-bottom';
-    (ICONS[name] || []).forEach((d) => { const path = document.createElementNS(SVG, 'path'); path.setAttribute('d', d); svg.appendChild(path); });
+    (ICONS[name as keyof typeof ICONS] || []).forEach((d) => { const path = document.createElementNS(SVG, 'path'); path.setAttribute('d', d); svg.appendChild(path); });
     return svg;
   }
 
   // Runs the item and closes the menu. The action starts inside the click or key press itself, because the clipboard asks for that.
-  function activate(e, item, close, button) {
+  function activate(e: Event, item: PrrMenuEntry, close: () => void, button: HTMLElement | null) {
     if (!e.isTrusted || item.disabled || !item.run) return;
-    const after = [];
-    try { Promise.resolve(item.run({ afterClose: (fn) => after.push(fn) })).catch(() => {}); } catch (err) { /* the item reports its own failures */ }
+    const after: (() => unknown)[] = [];
+    try { Promise.resolve(item.run({ afterClose: (fn: () => unknown) => after.push(fn) })).catch(() => {}); } catch (err) { /* the item reports its own failures */ }
     // a box the item put the cursor in keeps it: closing the menu would hand focus to the three dots
     let box = document.activeElement;
     while (box && box.shadowRoot && box.shadowRoot.activeElement) box = box.shadowRoot.activeElement;
-    if (box && (box.tagName === 'TEXTAREA' || box.tagName === 'INPUT')) after.push(() => box.focus());
+    if (box && (box.tagName === 'TEXTAREA' || box.tagName === 'INPUT')) after.push(() => (box as HTMLElement).focus());
     close();
     // GitHub gives focus back to the three-dot button when its menu closes, so what an item wants focused comes after that.
     const settle = () => after.forEach((fn) => { try { fn(); } catch (err) { /* the panel is gone */ } });
@@ -71,9 +74,9 @@
   }
   // What each of our nodes runs now. A label that changes while the menu is open ("Open in editor" to "Open in Zed", "Note for
   // Claude" to "Edit note") is written into the node that is there, so a press that has already started still lands on it.
-  const live = new WeakMap();
-  function listen(node, close, button) {
-    const run = (e) => { const item = live.get(node); if (item) activate(e, item, close, button); };
+  const live = new WeakMap<Element, PrrMenuEntry>();
+  function listen(node: HTMLElement, close: () => void, button: HTMLElement | null) {
+    const run = (e: Event) => { const item = live.get(node); if (item) activate(e, item, close, button); };
     let pressedAt = 0;
     node.addEventListener('click', (e) => {
       if (!e.isTrusted) return;
@@ -90,17 +93,17 @@
     });
   }
   // Which items, in which order: the part that decides whether the nodes are made again. The words are not part of it.
-  const shape = (items) => items.map((i) => i.key + (i.disabled ? '!' : '')).join('\u0002');
-  const inARow = (nodes) => nodes.every((n, i) => (i ? nodes[i - 1].nextElementSibling === n : true));
+  const shape = (items: PrrMenuEntry[]) => items.map((i) => i.key + (i.disabled ? '!' : '')).join('\u0002');
+  const inARow = (nodes: Element[]) => nodes.every((n, i) => (i ? nodes[i - 1].nextElementSibling === n : true));
 
   // ---- the React menu -------------------------------------------------------------------------------------------------------------
 
-  const usable = (li) => !li.matches(OURS) && li.getAttribute('aria-disabled') !== 'true' && li.getAttribute('data-variant') !== 'danger';
-  const labelOf = (li) => li.querySelector('[data-component="ActionList.Item.Label"]') || li.querySelector('[id$="--label"]');
+  const usable = (li: Element) => !li.matches(OURS) && li.getAttribute('aria-disabled') !== 'true' && li.getAttribute('data-variant') !== 'danger';
+  const labelOf = (li: Element) => li.querySelector('[data-component="ActionList.Item.Label"]') || li.querySelector('[id$="--label"]');
   const STRIP = ['id', 'aria-labelledby', 'aria-describedby', 'aria-keyshortcuts', 'data-telemetry-action', 'data-testid', 'data-variant', 'aria-checked', 'aria-selected'];
   const EXTRAS = '[data-component="ActionList.TrailingVisual"], [data-component="ActionList.TrailingAction"], [data-component="ActionList.Description"], [data-component="ActionList.Selection"], kbd';
 
-  function closeReact(menu, button) {
+  function closeReact(menu: Element, button: HTMLElement | null) {
     const from = menu.querySelector('.' + ITEM) || menu;
     from.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, which: 27, bubbles: true, cancelable: true }));
     setTimeout(() => {
@@ -109,16 +112,16 @@
     }, 200);
   }
 
-  const words = new WeakMap();     // our li -> the element that holds its words
-  function relabelReact(li, item) {
+  const words = new WeakMap<Element, Element>();     // our li -> the element that holds its words
+  function relabelReact(li: Element, item: PrrMenuEntry) {
     live.set(li, item);
     const label = words.get(li);
     if (!label || label.textContent === item.label) return;
     label.textContent = item.label;
     li.setAttribute('aria-label', item.label);
   }
-  function reactItem(template, item, menu, button) {
-    const li = template.cloneNode(true);
+  function reactItem(template: HTMLElement, item: PrrMenuEntry, menu: Element, button: HTMLElement | null) {
+    const li = template.cloneNode(true) as HTMLElement;
     STRIP.forEach((name) => li.removeAttribute(name));
     li.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
     li.querySelectorAll(EXTRAS).forEach((n) => n.remove());
@@ -127,12 +130,12 @@
     li.setAttribute('role', 'menuitem');
     li.setAttribute('tabindex', '-1');
     li.setAttribute('aria-label', item.label);
-    const label = labelOf(li);
+    const label = labelOf(li) as HTMLElement;
     label.textContent = item.label;
     words.set(li, label);
     live.set(li, item);
     const visual = li.querySelector('[data-component="ActionList.LeadingVisual"]');
-    if (visual) visual.replaceChildren(icon(KEY_ICONS[item.key]));
+    if (visual) visual.replaceChildren(icon(KEY_ICONS[item.key as keyof typeof KEY_ICONS]));
     if (item.disabled) {
       li.setAttribute('aria-disabled', 'true');
       li.style.cursor = 'default';
@@ -143,11 +146,11 @@
     return li;
   }
   // The last of GitHub's own dividers: Edit and Delete follow it, and the items go before it, in a group of their own.
-  function lastDivider(menu) {
+  function lastDivider(menu: Element) {
     const all = Array.from(menu.children).filter((n) => !n.matches(OURS) && (n.getAttribute('data-component') === 'ActionList.Divider' || n.getAttribute('role') === 'separator'));
     return all[all.length - 1] || null;
   }
-  function plainMiss(tag) {
+  function plainMiss(tag: 'li') {
     const node = PRR.el(tag, ITEM, MISS);
     node.dataset.prrItem = 'miss';
     node.setAttribute('role', 'menuitem');
@@ -157,31 +160,31 @@
     return node;
   }
 
-  function syncReact(menu) {
+  function syncReact(menu: Element) {
     const button = C.menuButton(menu);
-    const mine = Array.from(menu.querySelectorAll(OURS));
+    const mine = Array.from(menu.querySelectorAll<HTMLElement>(OURS));
     const hit = button ? D.hit(button) : null;
     if (!hit) { mine.forEach((n) => n.remove()); return; }
     const kebab = C.kebab(hit.comment);
     if (!kebab || kebab.button !== button) { mine.forEach((n) => n.remove()); return; }     // another menu of the comment, such as its reactions
-    const template = Array.from(menu.querySelectorAll('li[role="menuitem"]')).find((li) => usable(li) && labelOf(li));
+    const template = Array.from(menu.querySelectorAll<HTMLElement>('li[role="menuitem"]')).find((li: HTMLElement) => usable(li) && labelOf(li));
     if (!template) {
-      const said = mine.length === 1 && mine[0].dataset.prrItem === 'miss' && mine[0] === menu.lastElementChild;
+      const said = mine.length === 1 && mine[0]!.dataset.prrItem === 'miss' && mine[0] === menu.lastElementChild;
       if (!said) { mine.forEach((n) => n.remove()); menu.appendChild(plainMiss('li')); }
       report('the three-dot menu of comment ' + (hit.comment.id || hit.comment.nodeId) + ' has no item to copy');
       return;
     }
-    const items = PRR.actions.items(hit);
+    const items: PrrMenuEntry[] = PRR.actions.items(hit);
     const want = hit.finding.id + '\u0003' + shape(items);
-    const intact = mine.length === items.length + 1 && mine[0].dataset.prrSignature === want && inARow(mine);
-    if (intact) { mine.filter((n) => n.classList.contains(ITEM)).forEach((n, i) => relabelReact(n, items[i])); mended(); return; }
+    const intact = mine.length === items.length + 1 && mine[0]!.dataset.prrSignature === want && inARow(mine);
+    if (intact) { mine.filter((n) => n.classList.contains(ITEM)).forEach((n, i) => relabelReact(n, items[i]!)); mended(); return; }
     const focused = mine.find((n) => n === document.activeElement);
     mine.forEach((n) => n.remove());
     const before = lastDivider(menu);
     const dividerFrom = before || null;
-    let divider;
+    let divider: HTMLElement;
     if (dividerFrom) {
-      divider = dividerFrom.cloneNode(true);
+      divider = dividerFrom.cloneNode(true) as HTMLElement;
       divider.removeAttribute('id');
     } else {
       divider = PRR.el('li');
@@ -193,24 +196,24 @@
     const made = items.map((item) => reactItem(template, item, menu, button));
     // with a divider of GitHub's to stand before: [ours divider, items] go before it; without one the items lead the menu and the divider follows them
     if (before) before.before(divider, ...made); else menu.prepend(...made, divider);
-    (before ? divider : made[0]).dataset.prrSignature = want;
+    (before ? divider : made[0]!).dataset.prrSignature = want;
     if (focused) { const again = made.find((n) => n.dataset.prrItem === focused.dataset.prrItem); if (again) again.focus(); }
     mended();
   }
 
   // ---- the classic menu -----------------------------------------------------------------------------------------------------------
 
-  const open = new Map();          // details -> the observer of its menu, while it is open
-  function closeClassic(details) {
+  const open = new Map<HTMLDetailsElement, MutationObserver>();          // details -> the observer of its menu, while it is open
+  function closeClassic(details: HTMLDetailsElement) {
     setTimeout(() => {
       if (details.open) details.open = false;
-      const summary = details.querySelector(':scope > summary');
+      const summary = details.querySelector<HTMLElement>(':scope > summary');
       // the item that was pressed is hidden now: focus goes where GitHub puts it when one of its own items is chosen
       const lost = details.contains(document.activeElement) || document.activeElement === document.body;
       if (summary && lost) summary.focus();
     }, 0);
   }
-  function classicItem(template, item, details) {
+  function classicItem(template: Element | null, item: PrrMenuEntry, details: HTMLDetailsElement) {
     const node = document.createElement('button');
     node.type = 'button';
     const copied = template ? Array.from(template.classList).filter((c) => !/^js-/.test(c) && c !== 'menu-item-danger') : ['dropdown-item', 'btn-link'];
@@ -221,39 +224,39 @@
     node.textContent = item.label;
     live.set(node, item);
     if (item.disabled) { node.setAttribute('aria-disabled', 'true'); node.style.cursor = 'default'; node.style.color = 'var(--fgColor-muted, #59636e)'; }
-    listen(node, () => closeClassic(details), details.querySelector(':scope > summary'));
+    listen(node, () => closeClassic(details), details.querySelector<HTMLElement>(':scope > summary'));
     return node;
   }
-  function syncClassic(details) {
-    const menu = C.classicMenu(details);
+  function syncClassic(details: HTMLDetailsElement) {
+    const menu: Element | null = C.classicMenu(details);
     if (!menu) return;
-    const mine = Array.from(menu.querySelectorAll(OURS));
+    const mine = Array.from(menu.querySelectorAll<HTMLElement>(OURS));
     const hit = D.hit(details);
     const kebab = hit ? C.kebab(hit.comment) : null;
     if (!hit || !kebab || kebab.details !== details) { mine.forEach((n) => n.remove()); return; }
-    const theirs = Array.from(menu.querySelectorAll('[role="menuitem"], .dropdown-item')).filter((n) => !n.matches(OURS));
+    const theirs = Array.from(menu.querySelectorAll('[role="menuitem"], .dropdown-item') as NodeListOf<Element>).filter((n) => !n.matches(OURS));
     const template = theirs.find((n) => !n.classList.contains('menu-item-danger')) || theirs[0] || null;
     // GitHub fetches its own items on the first open. Ours do not wait for them: they go in at once, in GitHub's default classes, and
     // are drawn again from a real sibling when the fetch lands (the observer calls this again, and the signature differs).
-    const items = PRR.actions.items(hit);
+    const items: PrrMenuEntry[] = PRR.actions.items(hit);
     const want = hit.finding.id + '\u0003' + shape(items) + '\u0003' + (template ? template.className : '');
-    const intact = mine.length === items.length + 1 && mine[0].dataset.prrSignature === want && mine[0] === menu.firstElementChild && inARow(mine);
+    const intact = mine.length === items.length + 1 && mine[0]!.dataset.prrSignature === want && mine[0] === menu.firstElementChild && inARow(mine);
     if (intact) {
-      mine.slice(0, items.length).forEach((n, i) => { live.set(n, items[i]); if (n.textContent !== items[i].label) n.textContent = items[i].label; });
+      mine.slice(0, items.length).forEach((n, i) => { live.set(n, items[i]!); if (n.textContent !== items[i]!.label) n.textContent = items[i]!.label; });
       mended();
       return;
     }
     const focused = mine.find((n) => n === document.activeElement);
     mine.forEach((n) => n.remove());
     const made = items.map((item) => classicItem(template, item, details));
-    made[0].dataset.prrSignature = want;
+    made[0]!.dataset.prrSignature = want;
     const divider = PRR.el('div', 'dropdown-divider ' + DIVIDER);
     divider.setAttribute('role', 'none');
     menu.prepend(...made, divider);
     if (focused) { const again = made.find((n) => n.dataset.prrItem === focused.dataset.prrItem); if (again) again.focus(); }
     mended();
   }
-  function watchClassic(details) {
+  function watchClassic(details: HTMLDetailsElement) {
     const menu = C.classicMenu(details);
     if (!menu || open.has(details)) return;
     const observer = new MutationObserver(() => { if (!PRR.isOff()) syncClassic(details); });
@@ -261,12 +264,12 @@
     open.set(details, observer);
   }
   // A closed menu holds nothing of ours: the items are made when it opens, so they never show words from the last time.
-  function unwatch(details) {
+  function unwatch(details: HTMLDetailsElement) {
     const observer = open.get(details);
     if (observer) observer.disconnect();
     open.delete(details);
     const menu = C.classicMenu(details);
-    if (menu) menu.querySelectorAll(OURS).forEach((n) => n.remove());
+    if (menu) menu.querySelectorAll(OURS).forEach((n: Element) => n.remove());
   }
   // toggle does not bubble, so it is caught on its way down.
   document.addEventListener('toggle', (e) => {
@@ -286,7 +289,7 @@
     document.querySelectorAll(REACT_MENU).forEach((menu) => { try { syncReact(menu); } catch (e) { report('the three-dot menu could not be read: ' + String(e).slice(0, 80)); } });
     open.forEach((observer, details) => { if (!details.isConnected || !details.open) unwatch(details); else syncClassic(details); });
     document.querySelectorAll('details[open] > details-menu').forEach((menu) => {
-      const details = menu.parentElement;
+      const details = menu.parentElement as HTMLDetailsElement;
       if (!open.has(details) && C.boxOf(details)) { watchClassic(details); syncClassic(details); }
     });
   };
@@ -299,12 +302,12 @@
 
   // React draws the menu when it opens and may draw it again while it is open, so every change to the page is a reason to look.
   // A change that only adds or removes this extension's own nodes is not: that would answer itself for ever.
-  const own = (n) => n.nodeType !== 1 || (n.classList && (n.classList.contains(ITEM) || n.classList.contains(DIVIDER)));
-  const concerns = (m) => {
+  const own = (n: Node) => n.nodeType !== 1 || ((n as Element).classList && ((n as Element).classList.contains(ITEM) || (n as Element).classList.contains(DIVIDER)));
+  const concerns = (m: MutationRecord) => {
     if (Array.from(m.addedNodes).every(own) && Array.from(m.removedNodes).every((n) => n.nodeType !== 1)) return false;
-    const target = m.target.nodeType === 1 ? m.target : m.target.parentElement;
+    const target = m.target.nodeType === 1 ? m.target as Element : m.target.parentElement;
     if (target && target.closest && target.closest(REACT_MENU)) return true;
-    return Array.from(m.addedNodes).some((n) => n.nodeType === 1 && (n.matches(REACT_MENU) || n.querySelector(REACT_MENU)));
+    return Array.from(m.addedNodes).some((n) => n.nodeType === 1 && ((n as Element).matches(REACT_MENU) || (n as Element).querySelector(REACT_MENU)));
   };
-  PRR.loop.watch((muts) => { if (muts.some(concerns)) M.refresh(); });
+  PRR.loop.watch((muts: MutationRecord[]) => { if (muts.some(concerns)) M.refresh(); });
 })(self.PRR);

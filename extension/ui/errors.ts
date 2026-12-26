@@ -1,4 +1,11 @@
 // The words for every failure the helper can answer with. ui/notice.js draws them.
+interface PrrReply { state?: unknown; detail?: unknown }
+interface PrrErrors {
+  words(reply?: PrrReply | null): string;
+  link(root: Element, text: string): void;
+}
+interface PrrUi { errors: PrrErrors }
+
 (function () {
   'use strict';
   const UI = (self.PRRUI = self.PRRUI || {});
@@ -8,7 +15,7 @@
   const RELOADED = 'Reload this page to finish the update.';
   const SWITCHED_OFF = 'Better Code Review is switched off. Switch it on from the toolbar icon.';
   const VERSIONS = 'The extension and its helper are different versions. Update the helper, then reload the page.';
-  const WORDS = {
+  const WORDS: Record<string, string> = {
     'host-missing': 'The helper is not installed. The setup guide says how to set it up.',
     'host-error': 'The helper did not answer. Reload the page and try again.',
     'no-review': 'No saved review was found for this pull request. Reload the page.',
@@ -25,16 +32,16 @@
     'bad-op': UNKNOWN
   };
   const shared = self.PRR || {};
-  const plain = (text, max) => String(text == null ? '' : text).slice(0, max).trim();
+  const plain = (text: unknown, max: number) => String(text == null ? '' : text).slice(0, max).trim();
   const clean = shared.clean || plain;
 
-  function words(reply) {
-    const given = reply || {};
+  function words(reply?: PrrReply | null): string {
+    const given: PrrReply = reply || {};
     const state = typeof given.state === 'string' ? given.state : '';
     const detail = clean(given.detail, 200);
     if (state === 'protocol') {
       const contract = shared.contract || {};
-      return contract.protocolWords ? contract.protocolWords(given) : VERSIONS;
+      return contract.protocolWords ? (contract.protocolWords as (given: unknown) => string)(given) : VERSIONS;
     }
     if (state === 'not-allowed') return /switched off/i.test(detail) ? SWITCHED_OFF : UNKNOWN;
     const reloaded = state === 'host-error' && /extension was reloaded/i.test(detail);
@@ -43,7 +50,7 @@
   }
 
   // gives a message that says to reload a button that does it, and links the setup guide where the words name it
-  function link(root, text) {
+  function link(root: Element, text: string) {
     const said = root.matches('p') ? root : root.querySelector('p');
     if (said && /\breload (the|this) page\b/i.test(text) && !root.querySelector('button:not(.prr-dismiss)')) {
       const reload = UI.kit.el('button', { type: 'button', class: 'prr-button prr-button-small' }, 'Reload');

@@ -1,4 +1,6 @@
 // Tells the worker what is unfinished on this pull request, for the side panel's list (lib/seen.js).
+type PrrPageCtx = NonNullable<ReturnType<Prr['anchors']['pageContext']>>;
+interface Prr { seen: { read(ctx: PrrPageCtx): void; pending(): number } }
 (function (PRR) {
   'use strict';
   if (PRR.seen) return;
@@ -6,12 +8,12 @@
   let last = { key: '', page: '', kept: '' }, keptChanges = 0, counted = '';
   // a Submit review button with no number means none are pending, once GitHub has had this long to add the number
   const QUIET_MS = 3000;
-  let bare = null, lastCount = { key: '', total: null };
+  let bare: { path: string; at: number } | null = null, lastCount: { key: string; total: number | null } = { key: '', total: null };
   // the count the worker last answered with, for the pull request and login it was asked about
   let stated = { key: '', pending: 0 };
-  const recordKey = (login, ctx) => 'prr.seen.' + String(login).toLowerCase() + ' ' + (ctx.owner + '/' + ctx.repo).toLowerCase() + '#' + ctx.pr;
+  const recordKey = (login: string | null, ctx: PrrPageCtx) => 'prr.seen.' + String(login).toLowerCase() + ' ' + (ctx.owner + '/' + ctx.repo).toLowerCase() + '#' + ctx.pr;
   const loginNow = () => { const meta = document.querySelector('meta[name="user-login"]'); return meta ? meta.getAttribute('content') : ''; };
-  function state(key, pending) {
+  function state(key: string, pending?: number) {
     const before = pendingCount();
     stated = { key, pending: pending || 0 };
     if (pendingCount() !== before) PRR.block.redrawBar();
@@ -26,13 +28,13 @@
     if (area !== 'local' || !ctx) return;
     // another tab of this pull request has seen a different count
     const record = changes[recordKey(loginNow(), ctx)];
-    if (record) state(recordKey(loginNow(), ctx), record.newValue && record.newValue.pending);
+    if (record) state(recordKey(loginNow(), ctx), (record.newValue && (record.newValue as { pending: number }).pending) as number);
     if (!changes['prr.comments.' + (ctx.owner + '/' + ctx.repo).toLowerCase() + '#' + ctx.pr]) return;
     keptChanges += 1;
     PRR.loop.schedule();
   });
 
-  function read(ctx) {
+  function read(ctx: PrrPageCtx) {
     const login = loginNow();
     const title = U.title(ctx);
     // a tab not yet named for this pull request may still show the one before

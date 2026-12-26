@@ -1,21 +1,24 @@
 // The "Your AI" row in Preferences. Chrome is asked for native messaging from the Connect click, and nowhere else.
 // What a provider says reaches the page only through textContent.
 'use strict';
+interface YourAi { state: string; id: string; name: string; version: string; jobs: string[]; problem?: string; detail?: string }
+interface YourAiReply { ai?: YourAi; detail?: string }
+declare var PRR_AI_STATE: string | undefined;
 (function () {
   const C = self.PRR_CONTRACT;
-  const $ = (id) => document.getElementById(id);
+  const $ = <T extends HTMLElement = HTMLInputElement>(id: string) => document.getElementById(id) as T;
   // only the jobs a button on GitHub sends to a connection: add one here when its button is wired
-  const DOES = { improve: 'improve a comment', ask: 'answer a question', reply: 'draft a reply', check: 'check what was addressed', walkthrough: 'write a walkthrough' };
+  const DOES: Record<string, string> = { improve: 'improve a comment', ask: 'answer a question', reply: 'draft a reply', check: 'check what was addressed', walkthrough: 'write a walkthrough' };
 
-  const send = (type, more) => new Promise((resolve) => {
-    chrome.runtime.sendMessage(Object.assign({ v: C.version, type }, more), (reply) => resolve(chrome.runtime.lastError ? null : reply));
+  const send = (type: string, more?: object) => new Promise<YourAiReply | null | undefined>((resolve) => {
+    chrome.runtime.sendMessage(Object.assign({ v: C.version, type }, more), (reply: YourAiReply) => resolve(chrome.runtime.lastError ? null : reply));
   });
-  const NAMES = { claude: 'Claude Code' };
-  const shownName = (id) => NAMES[id] || id;
+  const NAMES: Record<string, string> = { claude: 'Claude Code' };
+  const shownName = (id: string) => NAMES[id] || id;
   const PROVIDERS = 'https://github.com/codebycarlos/better-code-review/tree/main/providers';
   const COMMANDS = ['/plugin marketplace add codebycarlos/better-code-review', '/plugin install better-code-review@better-code-review', '/better-code-review:setup ' + chrome.runtime.id];
 
-  function words(ai) {
+  function words(ai: YourAi) {
     if (ai.state === 'ready') {
       const jobs = ai.jobs.map((job) => DOES[job]).filter(Boolean);
       return 'Connected to ' + ai.name + ', version ' + ai.version + '. ' + (jobs.length ? 'It can: ' + jobs.join(', ') + '.' : 'It offers nothing the buttons on GitHub use yet.') + (ai.problem ? ' ' + ai.problem : '');
@@ -27,21 +30,21 @@
   }
 
   const other = () => $('ai-kind-other').checked;
-  function kind(isOther) {
+  function kind(isOther: boolean) {
     $(isOther ? 'ai-kind-other' : 'ai-kind-claude').checked = true;
     $('ai-other').hidden = !isOther;
     $('ai-claude').hidden = isOther;
   }
 
   // a failure is drawn as a danger message; anything else as plain text
-  function note(text, bad) {
+  function note(text: string | undefined, bad?: boolean) {
     const node = $('ai-status');
-    node.textContent = text;
+    node.textContent = text!;
     node.className = bad ? 'prrui-notice' : '';
     if (bad) node.dataset.tone = 'danger'; else delete node.dataset.tone;
   }
 
-  function status(ai) {
+  function status(ai: YourAi) {
     note(words(ai), ai.state !== 'ready' && ai.state !== 'none');
     if (ai.state !== 'missing') return;
     const link = Object.assign(document.createElement('a'), { textContent: 'Set-up guide', href: PROVIDERS + (ai.id === 'claude' ? '/claude' : ''), target: '_blank', rel: 'noopener' });
@@ -49,24 +52,24 @@
   }
 
   // what options.js needs to know about the connection
-  function tell(state) {
+  function tell(state: string) {
     self.PRR_AI_STATE = state;
     document.dispatchEvent(new CustomEvent('prr:ai'));
   }
 
   // once connected the fields are out of the way until Change is pressed
-  let connection = null;
-  function form(on) {
+  let connection: YourAi | null = null;
+  function form(on: boolean) {
     $('ai-row').hidden = on;
-    if (!on) $('ai-who').textContent = connection.name + ' ' + connection.version;
-    $('ai-form').querySelector('fieldset').hidden = !on;
+    if (!on) $('ai-who').textContent = connection!.name + ' ' + connection!.version;
+    $('ai-form').querySelector('fieldset')!.hidden = !on;
     $('ai-connect').hidden = !on;
     if (on) kind(other()); else $('ai-claude').hidden = $('ai-other').hidden = true;
   }
 
   // nothing is connected before the person has agreed to what the extension reads
   let on = true;
-  function gate(said) {
+  function gate(said: boolean) {
     on = said;
     if (!busy && !said) $('ai-connect').setAttribute('aria-disabled', 'true'); else if (!busy) $('ai-connect').removeAttribute('aria-disabled');
     const reason = 'To connect, first press Read and turn on at the top of this page.';
@@ -74,7 +77,7 @@
     else if ($('ai-status').textContent === reason) note('');
   }
 
-  function show(reply) {
+  function show(reply: YourAiReply | null | undefined) {
     const ai = reply && reply.ai;
     if (!ai) {
       $('value-ai').textContent = 'Not known';
@@ -82,7 +85,7 @@
       return;
     }
     $('value-ai').textContent = ai.state === 'ready' ? 'Connected to ' + ai.name
-      : { none: 'Not connected', missing: 'Not found', version: 'Wrong version', permission: 'Not allowed' }[ai.state] || 'Not answering';
+      : ({ none: 'Not connected', missing: 'Not found', version: 'Wrong version', permission: 'Not allowed' } as Record<string, string>)[ai.state] || 'Not answering';
     status(ai);
     $('ai-disconnect').hidden = ai.state === 'none';
     connection = ai;
@@ -98,17 +101,17 @@
     'Other people wrote some of this text. Check that you are allowed to share it. You can disconnect at any time.'];
   // read before the click: reading storage during it could lose the click Chrome needs
   let agreed = false;
-  self.PRR_SWITCH.aiAgreed().then((said) => { agreed = said; });
+  self.PRR_SWITCH.aiAgreed().then((said: boolean) => { agreed = said; });
 
   let busy = false;
   // aria-disabled keeps the focus on the button, which a disabled one would drop
-  function working(on) {
+  function working(on: boolean) {
     busy = on;
     $('ai-connect').textContent = on ? 'Connecting\u2026' : 'Connect';
     if (on) $('ai-connect').setAttribute('aria-disabled', 'true'); else $('ai-connect').removeAttribute('aria-disabled');
   }
 
-  async function connect(event) {
+  async function connect(event: Event) {
     event.preventDefault();
     if (busy || !on) return;
     const name = other() ? $('ai-name').value.trim() : 'claude';
@@ -120,12 +123,12 @@
     try {
       if (agreed) granted = await request();
       else {
-        let asked = null;
+        let asked: Promise<boolean> | null = null;
         const yes = await self.PRRUI.confirm.ask({ title: 'Connect your AI?', lines: SHARED, confirmLabel: 'Agree and connect', opener: $('ai-connect'),
           run: () => { asked = request(); return Promise.all([asked, self.PRR_SWITCH.agreeAi()]); } });
         if (!yes) return;
         agreed = true;
-        granted = await asked;
+        granted = await asked!;
       }
     } catch (e) { /* refused */ }
     if (!granted) { note('Chrome did not allow it, so nothing was connected.', true); return; }
@@ -134,7 +137,7 @@
     try { await finish(name); } finally { working(false); }
   }
 
-  async function finish(name) {
+  async function finish(name: string) {
     document.dispatchEvent(new CustomEvent('prr:allowed'));
     const reply = await send('ai.connect', { id: name });
     if (!(reply && reply.ai && reply.ai.state === 'missing')) { show(reply); return; }

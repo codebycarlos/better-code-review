@@ -1,6 +1,58 @@
 // The AI review row: drawn like one of GitHub's own reviewer rows, on the Conversation page.
 // Contract: PRRUI.reviewerRow = { mount(parent, ctx) -> { update(data), destroy(), element } }; ctx has pr and call, and may have words, copy, open, head, pageUser, pollMs, newCommits, changes. The returned row also has reread() and redraw().
-(function (root) {
+type PrrRowReply = PrrStatus & PrrStartReply & {
+  total?: number;
+  unavailable?: unknown;
+  cancelled?: boolean;
+  findings?: PrrRowFinding[];
+  next?: number | null;
+};
+interface PrrRowFinding { not_added?: unknown; path?: string | null; line?: number | null; body?: string | null; headline?: string | null }
+interface PrrRowContext {
+  pr: { owner: string; repo: string; pr: number | string };
+  call(op: string, fields: Record<string, unknown>): Promise<PrrRowReply>;
+  words?: ((reply: PrrStartReply) => string) | null;
+  copy?: ((text: string) => boolean | Promise<boolean>) | null;
+  open?: ((address: string) => void) | null;
+  head?: unknown;
+  pageUser?: unknown;
+  pollMs?: number | null;
+  newCommits?: (() => { forced?: boolean } | null) | null;
+  changes?: PrrStateInput['changes'];
+  ended?: (() => void) | null;
+}
+interface PrrRowState {
+  status: PrrRowReply | null;
+  info: PrrRowReply | null;
+  started: boolean;
+  startedIso: string;
+  busy: boolean;
+  error: string;
+  needDetail: boolean;
+  infoAsked: boolean;
+  ticking: boolean;
+  gone: boolean;
+  timer: number;
+  signature: string;
+  said: string;
+  pending: { count: number | null; unavailable: string };
+  pendingFor: string;
+  asked: number;
+  paced: boolean;
+  reading: boolean;
+  readAt: number;
+  answerOpen: boolean;
+  copied: string;
+  needsFolder?: boolean;
+  misses: number;
+  drawn: string;
+  had?: string;
+}
+interface PrrRow { element: HTMLDivElement; reread(): Promise<void>; redraw(): void; update(data?: unknown): void; destroy(): void }
+interface PrrReviewerRow { mount(parent: Element, ctx: PrrRowContext): PrrRow }
+interface PrrUi { reviewerRow: PrrReviewerRow }
+
+(function (root: typeof globalThis) {
   'use strict';
   const PRR = root.PRR;
   const UI = (root.PRRUI = root.PRRUI || {});
@@ -51,7 +103,7 @@
 
   // The answer is drawn in a closed root, so a script of the page cannot read it. Colours and fonts are inherited.
   const BOX_CSS = '.prr-rr-answer{margin:4px 0 0 28px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto;font-family:inherit;color:var(--fgColor-muted,var(--prr-rr-muted))}.prr-rr-answer:focus-visible{outline:2px solid var(--focus-outlineColor,var(--prr-rr-focus));outline-offset:1px}';
-  function boxed(node) {
+  function boxed(node: Node) {
     const made = UI.shadow('div', 'prr-rr-box');
     const style = document.createElement('style');
     style.textContent = BOX_CSS;
@@ -67,10 +119,10 @@
     (document.head ?? document.documentElement).appendChild(style);
   }
 
-  const el = (tag, className, text) => PRR.el(tag, className, text);
-  const asValue = (value) => (typeof value === 'function' ? value() : value);
+  const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: unknown) => PRR.el(tag, className, text);
+  const asValue = (value: unknown) => (typeof value === 'function' ? value() : value);
 
-  async function copyText(text) {
+  async function copyText(text: string) {
     try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* the page may not have focus */ }
     const area = document.createElement('textarea');
     area.value = text;
@@ -84,10 +136,10 @@
     return done;
   }
 
-  function mount(parent, ctx) {
+  function mount(parent: Element, ctx: PrrRowContext) {
     addStyle();
     const pr = ctx.pr;
-    const state = { status: null, info: null, started: false, startedIso: '', busy: false, error: '', needDetail: true, infoAsked: false, ticking: false, gone: false, timer: 0, signature: '', said: '', pending: { count: null, unavailable: '' }, pendingFor: '', asked: 0, paced: false, reading: false, readAt: 0, misses: 0, answerOpen: false, copied: '', drawn: '' };
+    const state: PrrRowState = { status: null, info: null, started: false, startedIso: '', busy: false, error: '', needDetail: true, infoAsked: false, ticking: false, gone: false, timer: 0, signature: '', said: '', pending: { count: null, unavailable: '' }, pendingFor: '', asked: 0, paced: false, reading: false, readAt: 0, misses: 0, answerOpen: false, copied: '', drawn: '' };
     const root = el('div', 'prr-rr');
     root.setAttribute('data-prr-row', 'claude');
     root.hidden = true;
@@ -110,7 +162,7 @@
     root.append(main, extra, live);
     parent.appendChild(root);
 
-    const words = ctx.words ?? ((reply) => PRR.clean(reply.detail, 200));
+    const words = ctx.words ?? ((reply: PrrStartReply) => PRR.clean(reply.detail, 200));
     const pollMs = ctx.pollMs ?? POLL_MS;
     const headNow = () => String(asValue(ctx.head) ?? '');
     const userNow = () => String(asValue(ctx.pageUser) ?? '');
@@ -118,27 +170,27 @@
     const input = () => ({ newCommits: ctx.newCommits ? ctx.newCommits() : null, status: state.status, info: state.info, pageUser: userNow(), head: headNow(), changes: ctx.changes, pr, started: state.started, pending: state.pending });
     const view = () => UI.reviewerState.compute(input());
 
-    function button(spec, onClick) {
+    function button(spec: PrrControl, onClick: (button: HTMLButtonElement) => void) {
       const b = el('button', 'prr-rr-btn', spec.label);
       b.type = 'button';
-      b.setAttribute('aria-label', spec.aria);
+      b.setAttribute('aria-label', spec.aria!);
       b.dataset.prrAction = spec.id;
       if (state.busy) b.disabled = true;
       b.addEventListener('click', (event) => { if (event.isTrusted) onClick(b); });
       return b;
     }
 
-    function link(item) {
+    function link(item: PrrViewLink) {
       const a = el('a', 'prr-rr-link', item.text);
       a.href = item.href;
-      if (typeof ctx.open === 'function') a.addEventListener('click', (event) => { event.preventDefault(); ctx.open('https://github.com' + item.href); });
+      if (typeof ctx.open === 'function') a.addEventListener('click', (event) => { event.preventDefault(); ctx.open!('https://github.com' + item.href); });
       return a;
     }
 
-    function stateLine(v) {
+    function stateLine(v: PrrView) {
       line.replaceChildren();
       // each state that is not a plain "nothing yet" has its own icon, so none looks like Not reviewed
-      const mark = { failed: 'alert', unreadable: 'alert', partial: 'alert', 'no-review': 'alert', unavailable: 'alert', 'no-helper': 'alert', stopped: 'x', cancelled: 'x' }[v.key];
+      const mark = ({ failed: 'alert', unreadable: 'alert', partial: 'alert', 'no-review': 'alert', unavailable: 'alert', 'no-helper': 'alert', stopped: 'x', cancelled: 'x' } as Record<string, string>)[v.key];
       if (mark && UI.kit) line.appendChild(UI.kit.icon(mark)).style.marginRight = '4px';
       if (v.key !== 'reviewed') { PRR.inline(line, v.text); return; }
       line.appendChild(document.createTextNode(v.pill ? v.text + ': ' : v.text));
@@ -148,7 +200,7 @@
       line.appendChild(pill);
     }
 
-    function details(v) {
+    function details(v: PrrView) {
       extra.replaceChildren();
       why.replaceChildren();
       if (v.reason && v.reason !== state.error) why.appendChild(PRR.inline(el('p', 'prr-rr-line'), v.reason));
@@ -190,10 +242,10 @@
       if (v.reload) extra.appendChild(el('p', 'prr-rr-line')).appendChild(button({ id: 'reload', label: 'Reload page', aria: 'Reload page' }, () => location.reload()));
     }
 
-    let menu = null;
+    let menu: PrrMenuHandle | null = null;
 
     // Drawn again only when its own content changes: a poll must not close an open menu.
-    function actions(v) {
+    function actions(v: PrrView) {
       const drawn = JSON.stringify([v.direct, v.menu, state.busy, state.answerOpen]);
       if (drawn === state.drawn) return;
       state.drawn = drawn;
@@ -201,7 +253,7 @@
       menu = null;
       controls.replaceChildren(...v.direct.filter((spec) => spec.id !== 'since').map((spec) => button(spec, (b) => act(spec.id, b))));
       if (!v.menu.length) return;
-      const made = UI.menu.build({ kind: 'icon', icon: 'kebab', name: 'AI review options', groups: [{ items: v.menu.map((item) => ({ label: item.id === 'answer' && state.answerOpen ? 'Hide the answer' : item.label, hint: item.hint, onSelect: () => act(item.id, made.button) })) }] });
+      const made: PrrMenuHandle = UI.menu.build({ kind: 'icon', icon: 'kebab', name: 'AI review options', groups: [{ items: v.menu.map((item) => ({ label: item.id === 'answer' && state.answerOpen ? 'Hide the answer' : item.label, hint: item.hint, onSelect: () => act(item.id, made.button) })) }] });
       made.button.classList.add('prr-button-small');
       made.button.style.width = '28px';
       made.button.disabled = state.busy;
@@ -211,10 +263,10 @@
 
     // What has the focus, so a redraw gives it back to the same thing and never to another.
     function focused() {
-      const at = document.activeElement;
+      const at = document.activeElement as HTMLElement;
       if (!root.contains(at)) return '';
       if (at.dataset.prrAction) return '[data-prr-action="' + at.dataset.prrAction + '"]';
-      if (at.matches('a.prr-rr-link')) return 'a.prr-rr-link[href="' + window.CSS.escape(at.getAttribute('href')) + '"]';
+      if (at.matches('a.prr-rr-link')) return 'a.prr-rr-link[href="' + window.CSS.escape(at.getAttribute('href')!) + '"]';
       return at.matches('.prr-rr-menu') ? '.prr-rr-menu' : '';
     }
 
@@ -232,20 +284,20 @@
       details(v);
       actions(v);
       // a pressed button that is gone hands the focus to the button that took its place
-      const back = had && !root.contains(document.activeElement) ? root.querySelector(had) || root.querySelector('[data-prr-action], .prr-rr-menu') : null;
-      if (back) { if (back.matches('.prr-rr-menu')) menu.button.focus(); else back.focus(); }
+      const back = had && !root.contains(document.activeElement) ? root.querySelector<HTMLElement>(had) || root.querySelector<HTMLElement>('[data-prr-action], .prr-rr-menu') : null;
+      if (back) { if (back.matches('.prr-rr-menu')) menu!.button.focus(); else back.focus(); }
       state.had = had && !root.contains(document.activeElement) ? had : '';
       const said = [v.text, v.reason].concat(v.written).filter(Boolean).join('. ');
       if (said !== state.said) { state.said = said; live.textContent = said; }
     }
 
-    function fetchStatus(wantDetail) {
-      const fields = Object.assign(target(), { head: headNow() });
+    function fetchStatus(wantDetail: boolean) {
+      const fields: ReturnType<typeof target> & { head: string; detail?: boolean } = Object.assign(target(), { head: headNow() });
       if (wantDetail) fields.detail = true;
       return ctx.call('review_status', fields);
     }
 
-    function keepDetail(next) {
+    function keepDetail(next: PrrRowReply) {
       const before = state.status ? state.status.review : null;
       const now = next.review;
       if (!before) return next;
@@ -263,18 +315,18 @@
       render();
     }
 
-    function settle(next) {
+    function settle(next: PrrRowReply) {
       const wasRunning = state.status ? Boolean(state.status.running) : false;
       if (next.running) state.started = false;
       // a review started elsewhere makes an old start error wrong
       if (next.running && !wasRunning) { state.error = ''; state.needsFolder = false; }
-      const finishedSince = next.last ? next.last.started_at >= state.startedIso : false;
+      const finishedSince = next.last ? next.last.started_at! >= state.startedIso : false;
       if (ctx.ended && !next.running && (wasRunning || (state.started && finishedSince))) ctx.ended();
       if (state.started) { if (finishedSince) state.started = false; }
       if (wasRunning) { if (!next.running) { state.needDetail = true; state.infoAsked = false; } }
     }
 
-    async function tick(force) {
+    async function tick(force: boolean) {
       if (state.gone) return;
       if (state.ticking) return;
       if (document.hidden) { if (!force) return; }
@@ -313,7 +365,7 @@
     }
 
     // Review new commits starts at once, as it does from Actions.
-    async function startReview(opener, since) {
+    async function startReview(opener?: Element | null, since?: boolean) {
       const going = () => { state.busy = true; state.error = ''; state.needsFolder = false; state.copied = ''; render(); };
       const fields = since ? Object.assign(target(), { since_review: true }) : target();
       const done = await UI.startReview({ call: () => ctx.call('start_review', fields), info: state.info, view: since ? Object.assign({}, view(), { since: true }) : view(), opener, words, going });
@@ -353,11 +405,11 @@
       state.reading = false;
       state.readAt = Date.now();
       const unavailable = reply.ok ? String(reply.unavailable || '') : String(reply.state);
-      state.pending = { count: !unavailable && Number.isInteger(reply.total) ? reply.total : null, unavailable };
+      state.pending = { count: !unavailable && Number.isInteger(reply.total) ? reply.total! : null, unavailable };
       render();
     }
 
-    const copy = (text) => (ctx.copy ? ctx.copy(text) : copyText(text));
+    const copy = (text: string) => (ctx.copy ? ctx.copy(text) : copyText(text));
 
     // The comments GitHub refused are nowhere on the page, so their place and full text can be copied.
     async function copyRefused() {
@@ -366,14 +418,14 @@
       state.error = '';
       state.copied = '';
       const found = [];
-      let offset = 0;
+      let offset: number | null | undefined = 0;
       for (let pages = 0; pages < 50 && offset != null; pages++) {
         const page = await ctx.call('get_review', Object.assign(target(), { review_id: review.id, offset }));
         if (!page.ok) { state.error = words(page); render(); return; }
-        found.push(...page.findings.filter((f) => f.not_added));
+        found.push(...page.findings!.filter((f) => f.not_added));
         offset = page.next;
       }
-      const block = (f) => [f.path ? f.path + (f.line ? ':' + f.line : '') : '', String(f.body || f.headline || '').replace(/<!--[\s\S]*?-->/g, '').trim()].filter(Boolean).join('\n');
+      const block = (f: PrrRowFinding) => [f.path ? f.path + (f.line ? ':' + f.line : '') : '', String(f.body || f.headline || '').replace(/<!--[\s\S]*?-->/g, '').trim()].filter(Boolean).join('\n');
       if (!found.length) state.error = 'The review holds no text for those comments.';
       else state.copied = (await copy(found.map(block).join('\n\n'))) ? 'Copied ' + (found.length === 1 ? '1 comment' : found.length + ' comments') : 'Copying was blocked.';
       render();
@@ -383,14 +435,14 @@
     async function copyDetails() {
       const last = state.status ? state.status.last : null;
       const v = view();
-      const lines = [v.text, v.reason].concat(v.written, last ? last.log_tail : []).filter(Boolean);
+      const lines = [v.text, v.reason].concat(v.written, last ? last.log_tail as string : []).filter(Boolean);
       const done = await copy(lines.join('\n'));
       state.copied = done ? 'Copied the details.' : 'Copying was blocked.';
       render();
       live.textContent = state.copied;
     }
 
-    function act(id, opener) {
+    function act(id: string, opener?: Element | null): unknown {
       if (id === 'cancel') return cancelReview();
       if (id === 'copy-refused') return copyRefused();
       if (id === 'since') return startReview(opener, true);

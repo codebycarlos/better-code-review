@@ -1,10 +1,15 @@
 // Text a reviewer wrote, drawn as paragraphs, lists, tables, headings, code blocks, emphasis, inline code and https links.
 // It builds elements and sets their text, so markup inside the text stays text.
 // Contract: PRRUI.markdown(text) -> <div class="prr-md">; PRRUI.markdown.inline(parent, text) -> parent.
-(function (root) {
+type PrrMarkdown = ((value: unknown) => HTMLDivElement) & {
+  inline<T extends Node & ParentNode>(parent: T, text: string, depth?: number): T;
+};
+interface PrrUi { markdown: PrrMarkdown }
+
+(function (root: typeof globalThis) {
   'use strict';
   const UI = (root.PRRUI = root.PRRUI || {});
-  if (UI.markdown) return;
+  if (UI.markdown as PrrMarkdown | undefined) return;
   const MAX = 20000;
   const FENCE = /^\s*(`{3,}|~{3,})/;
   const ITEM = /^(\s*)([-*+]|\d{1,3}[.)])\s+(.*)$/;
@@ -13,18 +18,18 @@
   const INLINE = /(`+)([^`\n](?:[^\n]*?[^`\n])??)\1(?!`)|\*\*([^\n]+?)\*\*(?!\*)|(?<![\w*])\*([^\s*](?:[^*\n]*[^\s*])?)\*(?![\w*])|(?<!\w)_([^\s_](?:[^_\n]*[^\s_])?)_(?!\w)|\[([^\]\n]{1,300})\]\(([^\s()]{1,2000})\)/g;
   const ROW = /^\s*\|.*\|\s*$/;
   const RULE = /^\s*\|[\s:|-]*-[\s:|-]*\|\s*$/;
-  const make = (tag, text) => { const node = document.createElement(tag); if (text != null) node.textContent = text; return node; };
+  const make = <K extends keyof HTMLElementTagNameMap>(tag: K, text?: string | null) => { const node = document.createElement(tag); if (text != null) node.textContent = text; return node; };
 
-  function inline(parent, text, depth = 0) {
+  function inline<T extends Node & ParentNode>(parent: T, text: string, depth = 0): T {
     if (depth > 4) { parent.append(text); return parent; }
     let from = 0;
     for (const m of text.matchAll(INLINE)) {
       parent.append(text.slice(from, m.index));
-      from = m.index + m[0].length;
+      from = m.index! + m[0].length;
       if (m[1]) parent.append(make('code', m[2]));
       else if (m[3]) parent.append(inline(make('strong'), m[3], depth + 1));
       else if (m[4] || m[5]) parent.append(inline(make('em'), m[4] || m[5], depth + 1));
-      else if (!m[7].startsWith('https://')) inline(parent, m[6], depth + 1);
+      else if (!m[7]!.startsWith('https://')) inline(parent, m[6], depth + 1);
       else {
         const link = inline(make('a'), m[6], depth + 1);
         link.href = m[7];
@@ -37,10 +42,10 @@
     return parent;
   }
 
-  function codeBlock(lines, at) {
-    const mark = FENCE.exec(lines[at])[1];
-    const indent = /^\s*/.exec(lines[at])[0].length;
-    const code = [];
+  function codeBlock(lines: string[], at: number) {
+    const mark = FENCE.exec(lines[at])![1];
+    const indent = /^\s*/.exec(lines[at])![0].length;
+    const code: string[] = [];
     let next = at + 1;
     while (next < lines.length && !(lines[next].trim().startsWith(mark) && !lines[next].trim().replace(/[`~]/g, ''))) {
       code.push(lines[next].replace(new RegExp('^\\s{0,' + indent + '}'), ''));
@@ -52,8 +57,8 @@
     return { pre, next: next + 1 };
   }
 
-  function table(rows) {
-    const cells = (row) => row.trim().slice(1, -1).split(/(?<!\\)\|/).map((cell) => cell.trim().replace(/\\\|/g, '|'));
+  function table(rows: string[]) {
+    const cells = (row: string) => row.trim().slice(1, -1).split(/(?<!\\)\|/).map((cell) => cell.trim().replace(/\\\|/g, '|'));
     const box = make('div'), node = make('table');
     box.className = 'prr-md-table';
     box.tabIndex = 0;
@@ -66,22 +71,22 @@
     return box;
   }
 
-  function draw(value) {
+  function draw(value: unknown) {
     const out = make('div');
     out.className = 'prr-md';
     const lines = String(value || '').slice(0, MAX).replace(/\r\n?/g, '\n').split('\n');
-    let words = [];          // the lines of the open paragraph or list item
-    let lists = [];          // the open lists, outermost first: { indent, tag, node, item }
+    let words: string[] = [];          // the lines of the open paragraph or list item
+    let lists: { indent: number; tag: string; node: HTMLElement; item: HTMLLIElement | null }[] = [];          // the open lists, outermost first: { indent, tag, node, item }
     let blank = false;
     const flush = () => {
       if (words.length) {
         const last = lists[lists.length - 1];
-        if (last) inline(last.item, words.join(' '));
+        if (last) inline(last.item!, words.join(' '));
         else out.append(inline(make('p'), words.join(' ')));
       }
       words = [];
     };
-    const place = (node, inside) => { flush(); if (!inside) lists = []; (lists.length ? lists[lists.length - 1].item : out).append(node); };
+    const place = (node: Node, inside: boolean) => { flush(); if (!inside) lists = []; (lists.length ? lists[lists.length - 1].item! : out).append(node); };
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
       if (!line.trim()) { flush(); blank = true; continue; }
@@ -104,8 +109,8 @@
         if (last && indent <= last.indent + 1 && last.tag !== tag) { lists.pop(); last = lists[lists.length - 1]; }
         if (!last || indent > last.indent + 1) {
           const node = make(tag);
-          if (tag === 'ol') node.start = parseInt(item[2], 10);
-          (last ? last.item : out).append(node);
+          if (tag === 'ol') (node as HTMLOListElement).start = parseInt(item[2], 10);
+          (last ? last.item! : out).append(node);
           lists.push({ indent, tag, node, item: null });
         }
         const list = lists[lists.length - 1];

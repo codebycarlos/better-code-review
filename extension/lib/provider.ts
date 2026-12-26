@@ -1,6 +1,19 @@
 // The service worker's side of interface/INTERFACE.md: which provider is connected, what it can do, and one native messaging
 // port for each job. Needs lib/provider-schema.js, lib/provider-rules.js and lib/settings.js.
-(function (root) {
+interface PrrAiView { state: string; id: string; name: string; version: string; jobs: string[]; problem: string; detail: string }
+interface PrrJobResult { ok: boolean; state?: string; detail?: string; output?: any; job?: string }
+interface PrrJobRecord { job: string; name: string; ai?: string; pr: string; keys: string[]; state: 'waiting' | 'running' | 'done'; at: number; input?: any; signature?: string; result?: PrrJobResult; cancel?: () => void }
+declare var PRR_PROVIDER: {
+  handle(msg: any, sender: chrome.runtime.MessageSender): Promise<any>;
+  hello(fresh?: boolean): Promise<PrrAiView>;
+  gate(): Promise<'on' | 'none' | 'silent'>;
+  idOf(name: unknown): string;
+  hostName(id: string): string;
+  begin(job: string, given: unknown): Promise<PrrJobResult>;
+  peek(job: string): Promise<PrrJobRecord | null>;
+  stop(job: string): Promise<void>;
+};
+(function (root: typeof globalThis) {
   'use strict';
   const SCHEMA = root.PRR_SCHEMA, RULES = root.PRR_RULES;
   const CONNECTION = 'prr.ai', HELLO = 'prr.ai.hello', JOBS = 'prr.ai.jobs';
@@ -10,7 +23,7 @@
   const LIMITED = ['improve', 'ask', 'reply', 'check'];
   const KNOWN = ['review', 'review_since', 'reviews', 'stop'].concat(LONG);
   const SETTING = { improve: 'improve', ask: 'ask', reply: 'draft_reply', check: 'check_ai', walkthrough: 'walkthrough' };
-  const WORDS = {
+  const WORDS: Record<string, string> = {
     none: 'No AI is connected.',
     permission: 'Chrome has not allowed the connection. Connect again in Preferences.',
     missing: 'The connection was not found on this computer.',
@@ -25,27 +38,27 @@
     'bad-message': 'The request could not be built.',
     'not-allowed': 'This page may not ask for that.'
   };
-  const no = (state, detail) => ({ ok: false, state, detail: detail || WORDS[state] });
+  const no = (state: string, detail?: string): PrrJobResult => ({ ok: false, state, detail: detail || WORDS[state] });
 
-  const get = (area, key) => new Promise((resolve) => area.get(key, (got) => resolve(got && got[key])));
-  const set = (area, key, value) => new Promise((resolve) => area.set({ [key]: value }, resolve));
+  const get = (area: chrome.storage.StorageArea, key: string) => new Promise<any>((resolve) => area.get(key, (got: any) => resolve(got && got[key])));
+  const set = (area: chrome.storage.StorageArea, key: string, value: unknown) => new Promise<void>((resolve) => area.set({ [key]: value }, resolve));
 
-  const idOf = (name) => { const id = String(name || '').trim().toLowerCase(); return /^[a-z0-9_]{1,40}$/.test(id) ? id : ''; };
-  const hostName = (id) => 'com.better_code_review.' + id;
+  const idOf = (name: unknown) => { const id = String(name || '').trim().toLowerCase(); return /^[a-z0-9_]{1,40}$/.test(id) ? id : ''; };
+  const hostName = (id: string) => 'com.better_code_review.' + id;
 
   async function allowed() {
     if (chrome.permissions) return chrome.permissions.contains({ permissions: ['nativeMessaging'] });
     return !!chrome.runtime.connectNative;
   }
 
-  function disconnected(message) {
+  function disconnected(message: string) {
     if (/host not found|forbidden/i.test(message)) return no('missing');
     if (/communicating/i.test(message)) return no('form');
     return no('crash');
   }
 
   // What one answer means: {ok: true, output}, or a failure in the extension's words or the provider's one sentence.
-  function read(job, input, reply) {
+  function read(job: string, input: unknown, reply: any) {
     if (!reply || typeof reply !== 'object' || new TextEncoder().encode(JSON.stringify(reply)).length > SCHEMA.max_answer_bytes) return no('form');
     if (reply.interface !== SCHEMA.interface) return no(Number.isInteger(reply.interface) ? 'version' : 'form');
     if (reply.ok === true) {
@@ -60,26 +73,26 @@
   }
 
   // One job, one port, one answer. Closing the port is how a job is cancelled. `held.cancel` is set while it runs.
-  function exchange(id, job, input, held) {
+  function exchange(id: string, job: string, input: any, held?: PrrJobRecord) {
     const times = SCHEMA.jobs[job];
-    const seconds = input.comments && input.comments.length > 1 ? times.seconds_for_several : times.seconds;
-    return new Promise((resolve) => {
-      let port = null, timer = null, done = false;
-      const finish = (reply) => {
+    const seconds = input.comments && input.comments.length > 1 ? times.seconds_for_several! : times.seconds;
+    return new Promise<PrrJobResult>((resolve) => {
+      let port: chrome.runtime.Port | null = null, timer: ReturnType<typeof setTimeout> | null = null, done = false;
+      const finish = (reply: PrrJobResult) => {
         if (done) return;
         done = true;
-        clearTimeout(timer);
+        clearTimeout(timer!);
         if (port) { try { port.disconnect(); } catch (e) { /* already closed */ } }
         resolve(reply);
       };
       try {
         port = chrome.runtime.connectNative(hostName(id));
-        port.onMessage.addListener((reply) => {
+        port.onMessage.addListener((reply: unknown) => {
           let got;
           try { got = read(job, input, reply); } catch (e) { got = no('form'); }
           finish(got);
         });
-        port.onDisconnect.addListener(() => finish(disconnected(String((chrome.runtime.lastError || port.error || {}).message || ''))));
+        port.onDisconnect.addListener(() => finish(disconnected(String((chrome.runtime.lastError || (port as chrome.runtime.Port & { error?: { message?: string } }).error || {}).message || ''))));
         timer = setTimeout(() => finish(no('timeout')), seconds * 1000);
         if (held) held.cancel = () => finish(no('cancelled'));
         port.postMessage({ interface: SCHEMA.interface, job, input });
@@ -88,28 +101,28 @@
   }
 
   // ---- hello: the one cached answer to "is there an AI, and what can it do?"
-  const view = (state, extra) => Object.assign({ state, id: '', name: '', version: '', jobs: [], problem: '', detail: WORDS[state] || '' }, extra);
-  let asking = null;      // {id, promise}: one hello at a time
+  const view = (state: string, extra?: Partial<PrrAiView>): PrrAiView => Object.assign({ state, id: '', name: '', version: '', jobs: [] as string[], problem: '', detail: WORDS[state] || '' }, extra);
+  let asking: { id: string; promise?: Promise<PrrAiView> } | null = null;      // {id, promise}: one hello at a time
 
-  function jobsOf(words) {
+  function jobsOf(words: string[]) {
     const jobs = KNOWN.filter((job) => words.includes(job));
     // a review nothing could show is ignored
-    const shows = (job) => (job !== 'review' && job !== 'review_since') || (jobs.includes('reviews') && jobs.includes('review'));
+    const shows = (job: string) => (job !== 'review' && job !== 'review_since') || (jobs.includes('reviews') && jobs.includes('review'));
     return jobs.filter(shows);
   }
 
-  async function ask(id) {
+  async function ask(id: string): Promise<PrrAiView> {
     const got = await exchange(id, 'hello', {});
     const found = got.ok
       ? view('ready', { id, name: got.output.name, version: got.output.version, jobs: jobsOf(got.output.jobs), problem: got.output.problem || '' })
-      : view(got.state, { id, detail: got.detail });
+      : view(got.state!, { id, detail: got.detail });
     // a Disconnect or another Connect while this one ran wins
     const now = await get(chrome.storage.local, CONNECTION);
     if (now && now.id === id) await set(chrome.storage.local, HELLO, Object.assign({ at: Date.now() }, found));
     return found;
   }
 
-  async function hello(fresh) {
+  async function hello(fresh?: boolean): Promise<PrrAiView> {
     const connection = await get(chrome.storage.local, CONNECTION);
     const id = connection && idOf(connection.id);
     if (!id) return view('none');
@@ -117,20 +130,20 @@
     const cached = await get(chrome.storage.local, HELLO);
     if (!fresh && cached && cached.id === id && Date.now() - cached.at < (cached.state === 'ready' ? HELLO_MS : FAILED_MS)) { const { at, ...rest } = cached; return rest; }
     if (!asking || asking.id !== id) {
-      const mine = { id };
+      const mine: { id: string; promise?: Promise<PrrAiView> } = { id };
       mine.promise = ask(id).finally(() => { if (asking === mine) asking = null; });
       asking = mine;
     }
-    return asking.promise;
+    return asking.promise!;
   }
 
   // what a GitHub page is told: 'none' draws nothing about AI, 'silent' is connected but not answering
-  async function gate() {
+  async function gate(): Promise<'on' | 'none' | 'silent'> {
     const { state } = await hello(false);
     return state === 'ready' ? 'on' : state === 'none' ? 'none' : 'silent';
   }
 
-  async function connect(name) {
+  async function connect(name: unknown) {
     const id = idOf(name);
     if (!id) return no('bad-message', 'A connection name has only letters, digits and _.');
     if (!(await allowed())) return { ok: true, ai: view('permission', { id }) };
@@ -154,17 +167,17 @@
   }
 
   // ---- long jobs: answered at once with a job id, then asked about, so a closed tab loses nothing
-  const live = new Map();      // job id -> the record, while this service worker holds it
-  const queue = [];
+  const live = new Map<string, PrrJobRecord>();      // job id -> the record, while this service worker holds it
+  const queue: PrrJobRecord[] = [];
   let running = 0, writing = Promise.resolve(), count = 0;
 
-  const stored = async () => (chrome.storage.session ? (await get(chrome.storage.session, JOBS)) || {} : {});
-  function save(record) {
+  const stored = async (): Promise<Record<string, PrrJobRecord>> => (chrome.storage.session ? (await get(chrome.storage.session, JOBS)) || {} : {});
+  function save(record: PrrJobRecord) {
     writing = writing.then(async () => {
       if (!chrome.storage.session) return;
       const all = await stored();
       const { cancel, input, signature, ...kept } = record;
-      all[record.job] = kept;
+      all[record.job] = kept as PrrJobRecord;
       const done = Object.values(all).filter((one) => one.state === 'done').sort((a, b) => b.at - a.at);
       for (const old of done.slice(KEPT)) delete all[old.job];
       await set(chrome.storage.session, JOBS, all);
@@ -172,7 +185,7 @@
     return writing;
   }
 
-  async function finish(record, result) {
+  async function finish(record: PrrJobRecord, result: PrrJobResult) {
     record.state = 'done';
     record.result = result;
     record.at = Date.now();
@@ -183,15 +196,15 @@
   }
 
   function next() {
-    while (queue.length && running < AT_ONCE) start(queue.shift());
+    while (queue.length && running < AT_ONCE) start(queue.shift()!);
   }
 
-  function start(record) {
+  function start(record: PrrJobRecord) {
     const limited = LIMITED.includes(record.name);
     if (limited) running++;
     record.state = 'running';
     save(record);
-    exchange(record.ai, record.name, record.input, record).then(async (result) => {
+    exchange(record.ai!, record.name, record.input, record).then(async (result) => {
       if (limited) running--;
       if (result.state === 'unsupported') await hello(true);
       await finish(record, result);
@@ -199,11 +212,11 @@
     });
   }
 
-  function enqueue(ai, name, input) {
+  function enqueue(ai: string, name: string, input: any) {
     const signature = JSON.stringify([ai, name, input]);
     const same = Array.from(live.values()).find((one) => one.state !== 'done' && one.signature === signature);
     if (same) return same;
-    const record = { job: Date.now().toString(36) + '-' + (++count), name, ai, pr: input.pr.url, keys: (input.comments || []).map((c) => c.key), state: 'waiting', at: Date.now(), input, signature };
+    const record: PrrJobRecord = { job: Date.now().toString(36) + '-' + (++count), name, ai, pr: input.pr.url, keys: (input.comments || []).map((c: any) => c.key), state: 'waiting', at: Date.now(), input, signature };
     live.set(record.job, record);
     save(record);
     if (!LIMITED.includes(name)) start(record);
@@ -211,7 +224,7 @@
     return record;
   }
 
-  function cancel(record) {
+  function cancel(record: PrrJobRecord) {
     const at = queue.indexOf(record);
     if (at >= 0) { queue.splice(at, 1); finish(record, no('cancelled')); } else if (record.cancel) record.cancel();
   }
@@ -230,25 +243,25 @@
   }
 
   // ---- input: a page says what to work on. The folder, the instructions and the style come from Preferences.
-  const pick = (value, names) => Object.fromEntries(names.filter((name) => value && value[name] !== undefined && value[name] !== null && value[name] !== '').map((name) => [name, value[name]]));
+  const pick = (value: any, names: string[]): Record<string, any> => Object.fromEntries(names.filter((name) => value && value[name] !== undefined && value[name] !== null && value[name] !== '').map((name) => [name, value[name]]));
 
-  function commentOf(given) {
+  function commentOf(given: unknown) {
     const out = pick(given, ['key', 'thread', 'id', 'path', 'line', 'start_line', 'side', 'diff_hunk', 'convention']);
     if (Array.isArray(out.thread)) {
-      out.thread = out.thread.map((m) => ({ author: m && m.author, mine: m && m.mine, body: RULES.visible(root.PRR_ANSWERS.hide(m && m.body).text) }));
+      out.thread = out.thread.map((m: any) => ({ author: m && m.author, mine: m && m.mine, body: RULES.visible(root.PRR_ANSWERS.hide(m && m.body).text) }));
     }
     if (typeof out.diff_hunk === 'string') out.diff_hunk = RULES.visible(root.PRR_ANSWERS.hide(out.diff_hunk).text).slice(0, 20000);
     return out;
   }
 
-  async function inputFor(job, given) {
-    const held = await root.PRR_SETTINGS.read();
-    if (SETTING[job] && !held[SETTING[job]]) return { refused: no('off') };
+  async function inputFor(job: string, given: any): Promise<{ refused: PrrJobResult; input?: undefined } | { refused?: undefined; input: Record<string, any> }> {
+    const held: Record<string, any> = await root.PRR_SETTINGS.read();
+    if (SETTING[job as keyof typeof SETTING] && !held[SETTING[job as keyof typeof SETTING]]) return { refused: no('off') };
     const pr = pick(given && given.pr, ['url', 'head_sha']);
     const [, owner, repo] = /^https:\/\/github\.com\/([^/]+)\/([^/]+)\/pull\//.exec(String(pr.url)) || [];
     const folder = owner && held.folders[(owner + '/' + repo).toLowerCase()];
     if (folder) pr.folder = folder;
-    const input = { pr };
+    const input: Record<string, any> = { pr };
     if (job === 'review') {
       const problem = root.PRR_SETTINGS.error(held.prompt);
       if (problem) return { refused: no('setup', problem) };
@@ -258,7 +271,7 @@
     if (job === 'stop') Object.assign(input, pick(given, ['id']));
     if (LIMITED.includes(job)) {
       input.comments = Array.isArray(given && given.comments) ? given.comments.map(commentOf) : [];
-      if (new Set(input.comments.map((c) => c.key)).size !== input.comments.length) return { refused: no('bad-message') };
+      if (new Set(input.comments.map((c: any) => c.key)).size !== input.comments.length) return { refused: no('bad-message') };
       if (job === 'ask' || job === 'improve' || job === 'reply') Object.assign(input, pick(given, ['request']));
       if ((job === 'improve' || job === 'reply') && held.sounds_like) input.style = held.sounds_like.slice(0, 4000);
     }
@@ -268,10 +281,10 @@
 
   // ---- messages
   const PAGE = /^https:\/\/github\.com\/([A-Za-z0-9-]+\/[A-Za-z0-9._-]+\/pull\/[0-9]+)(?:[/?#]|$)/;
-  const prOf = (url) => { const hit = PAGE.exec(String(url || '')); return hit ? hit[1].toLowerCase() : ''; };
+  const prOf = (url: unknown) => { const hit = PAGE.exec(String(url || '')); return hit ? hit[1].toLowerCase() : ''; };
 
   // {own: true} for a page of this extension, {pr} for a content script on a pull request page, null for anything else.
-  function senderOf(sender) {
+  function senderOf(sender: chrome.runtime.MessageSender): { own?: boolean; pr?: string } | null {
     if (!sender || sender.id !== chrome.runtime.id) return null;
     if (String(sender.url).startsWith('chrome-extension://' + chrome.runtime.id + '/')) return { own: true };
     if (!sender.tab) return null;
@@ -280,7 +293,7 @@
     return pr ? { pr } : null;
   }
 
-  async function run(job, given, from) {
+  async function run(job: string, given: any, from: { own?: boolean; pr?: string }): Promise<PrrJobResult> {
     if (!from.own && prOf(given && given.pr && given.pr.url) !== from.pr) return no('not-allowed');
     const ai = await hello(false);
     if (ai.state !== 'ready') return no(ai.state, ai.detail);
@@ -296,7 +309,7 @@
     return got;
   }
 
-  async function answer(msg, sender) {
+  async function answer(msg: any, sender: chrome.runtime.MessageSender) {
     const from = senderOf(sender);
     if (!from) return no('not-allowed');
     const type = msg.type.slice(3);
@@ -323,12 +336,12 @@
   }
 
   // For the worker's own walkthrough (lib/walkthrough.js), which has already checked who asked.
-  const begin = (job, given) => run(job, given, { own: true });
-  async function peek(job) {
+  const begin = (job: string, given: unknown) => run(job, given, { own: true });
+  async function peek(job: string) {
     const all = await records();
     return Object.prototype.hasOwnProperty.call(all, job) ? all[job] : null;
   }
-  async function stop(job) {
+  async function stop(job: string) {
     const one = await peek(job);
     if (one && one.state !== 'done') cancel(one);
   }

@@ -1,6 +1,14 @@
 // The message contract, version 2: one file for both sides. The service worker loads it with importScripts and the
 // content scripts list it first in manifest.json. CONTRACT.md is the prose; tests/helper/test-ext-manifest.py keeps them in step.
-(function (root) {
+declare var PRR_CONTRACT: Readonly<{
+  protocolWords(): string;
+  version: number;
+  message: Readonly<Record<'LOAD' | 'PART' | 'ROW_OP' | 'OPEN_OPTIONS' | 'INBOX', string>>;
+  op: Readonly<Record<'HELLO' | 'LIST_REVIEWS' | 'GET_REVIEW' | 'GET_PART' | 'PR_SEEN' | 'PENDING_COMMENTS' | 'START_REVIEW' | 'CANCEL_REVIEW' | 'REVIEW_STATUS' | 'GITHUB_INFO' | 'PR_CHECKS' | 'PR_COMMENTS' | 'COMMENT_SAVE' | 'DELETE_AI' | 'COMMENT_UPDATE' | 'AI_START' | 'AI_RESULT' | 'AI_CANCEL' | 'REPLY_SEND' | 'REPLY_DRAFTS' | 'REPLY_DRAFT_SAVE' | 'REPLY_FACTS' | 'CHANGES_CHECK' | 'WALKTHROUGH_START' | 'WALKTHROUGH_GET' | 'WALKTHROUGH_CANCEL', string>>;
+  state: readonly string[];
+  hostName: string;
+}>;
+(function (root: typeof globalThis) {
   'use strict';
   // One sentence for a contract mismatch that says what to do.
   function protocolWords() {

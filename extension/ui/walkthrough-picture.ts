@@ -1,21 +1,41 @@
 // The picture in the Summary: our own SVG, laid out by dagre (vendor/dagre). The list under it says the same in words.
-(function (root) {
+interface PrrPicture { nodes: { id: string; label: string; changed?: boolean }[]; edges: { from: string; to: string; label?: string }[] }
+interface PrrPicPoint { x: number; y: number }
+interface PrrPicBox extends PrrPicPoint { width: number; height: number; changed?: boolean; lines: string[] }
+interface PrrPicArrow { label?: string; x?: number; y?: number; anchor?: string; points?: PrrPicPoint[] }
+interface PrrPicLayout { width: number; height: number; boxes: PrrPicBox[]; arrows: PrrPicArrow[] }
+interface PrrDagreGraph {
+  setGraph(label: object): void;
+  setDefaultEdgeLabel(make: () => object): void;
+  setNode(id: string, label: object): void;
+  setEdge(from: string, to: string, label: object, name: string): void;
+  graph(): { width: number; height: number };
+  nodes(): string[];
+  node(id: string): PrrPicBox;
+  edges(): object[];
+  edge(key: object): { points: PrrPicPoint[]; label?: string; x: number; y: number };
+}
+declare var dagre: { graphlib: { Graph: new (options?: { multigraph?: boolean }) => PrrDagreGraph }; layout(graph: PrrDagreGraph): void } | undefined;
+type PrrWalkthroughPicture = (picture: PrrPicture) => { element: HTMLDivElement } | null;
+interface PrrUi { walkthroughPicture: PrrWalkthroughPicture }
+
+(function (root: typeof globalThis) {
   'use strict';
   const UI = (root.PRRUI = root.PRRUI || {});
   const NS = 'http://www.w3.org/2000/svg';
   const WIDE = 200, LINE = 16, CHARS = 26;
 
-  function svg(tag, attrs, text) {
+  function svg(tag: string, attrs?: Record<string, string | number> | null, text?: string) {
     const node = document.createElementNS(NS, tag);
-    Object.entries(attrs || {}).forEach(([k, v]) => node.setAttribute(k, v));
+    Object.entries(attrs || {}).forEach(([k, v]) => node.setAttribute(k, v as string));
     if (text) node.textContent = text;
     return node;
   }
 
-  function wrap(label) {
+  function wrap(label: string) {
     const lines = [''];
-    label.split(/\s+/).flatMap((w) => w.match(new RegExp('.{1,' + CHARS + '}', 'g')) || []).forEach((word) => {
-      const last = lines[lines.length - 1];
+    label.split(/\s+/).flatMap((w) => w.match(new RegExp('.{1,' + CHARS + '}', 'g')) || []).forEach((word: string) => {
+      const last = lines[lines.length - 1]!;
       const fits = last.length + word.length < CHARS;
       if (!last) lines[0] = word;
       else if (fits) lines[lines.length - 1] = last + ' ' + word;
@@ -24,26 +44,26 @@
     return lines;
   }
 
-  function words(picture) {
-    const name = (id) => picture.nodes.find((n) => n.id === id);
-    const said = (n) => n.label + (n.changed ? ' (changed)' : '');
-    const arrows = picture.edges.map((e) => said(name(e.from)) + (e.label ? ', ' + e.label + ', ' : ' goes to ') + (e.label ? 'to ' : '') + said(name(e.to)) + '.');
+  function words(picture: PrrPicture) {
+    const name = (id: string) => picture.nodes.find((n) => n.id === id);
+    const said = (n: PrrPicture['nodes'][number]) => n.label + (n.changed ? ' (changed)' : '');
+    const arrows = picture.edges.map((e) => said(name(e.from)!) + (e.label ? ', ' + e.label + ', ' : ' goes to ') + (e.label ? 'to ' : '') + said(name(e.to)!) + '.');
     return arrows;
   }
 
   // a stop for the Tab key only while there is something to scroll to
-  function scrollable(holder) {
+  function scrollable(holder: HTMLElement) {
     const wide = holder.scrollWidth > holder.clientWidth;
     const named = { tabindex: '0', role: 'group', 'aria-label': 'Picture, scrolls sideways' };
     Object.entries(named).forEach(([k, v]) => (wide ? holder.setAttribute(k, v) : holder.removeAttribute(k)));
   }
 
   // in a narrow frame, one box to a row; an arrow that skips rows goes down a lane on the right
-  function column(graph, picture) {
-    const at = (id) => graph.node(id);
+  function column(graph: PrrDagreGraph, picture: PrrPicture): PrrPicLayout {
+    const at = (id: string) => graph.node(id);
     const order = graph.nodes().sort((a, b) => at(a).y - at(b).y || at(a).x - at(b).x);
-    const row = (id) => order.indexOf(id);
-    const boxes = new Map(), arrows = [], rows = new Map();
+    const row = (id: string) => order.indexOf(id);
+    const boxes = new Map<string, PrrPicBox>(), arrows: PrrPicArrow[] = [], rows = new Map<PrrPicture['edges'][number], number>();
     let top = 0, lanes = 0;
     order.forEach((id) => {
       const into = picture.edges.filter((e) => e.to === id);
@@ -59,7 +79,7 @@
       top += at(id).height;
     });
     picture.edges.forEach((e) => {
-      const from = boxes.get(e.from), to = boxes.get(e.to);
+      const from = boxes.get(e.from)!, to = boxes.get(e.to)!;
       if (row(e.to) === row(e.from) + 1) {
         arrows.push({ points: [{ x: WIDE / 2, y: from.y + from.height / 2 }, { x: WIDE / 2, y: to.y - to.height / 2 }] });
       } else {
@@ -70,10 +90,10 @@
         arrows.push({ points: [{ x: WIDE, y: from.y }, { x: lane, y: from.y }, ...end] });
       }
     });
-    return { width: WIDE + (lanes ? 8 + 8 * lanes : 0), height: top + 8, boxes: order.map((id) => boxes.get(id)), arrows };
+    return { width: WIDE + (lanes ? 8 + 8 * lanes : 0), height: top + 8, boxes: order.map((id) => boxes.get(id)!), arrows };
   }
 
-  function spread(graph) {
+  function spread(graph: PrrDagreGraph): PrrPicLayout {
     const size = graph.graph();
     const arrows = graph.edges().map((key) => {
       const e = graph.edge(key);
@@ -82,7 +102,7 @@
     return { width: Math.ceil(size.width), height: Math.ceil(size.height), boxes: graph.nodes().map((id) => graph.node(id)), arrows };
   }
 
-  function draw({ width, height, boxes, arrows }, narrow) {
+  function draw({ width, height, boxes, arrows }: PrrPicLayout, narrow: boolean) {
     // the column starts at x = 0, so its box edges need a pixel either side
     const edge = narrow ? 1 : 0;
     const art = svg('svg', { class: 'pic', viewBox: -edge + ' 0 ' + (width + 2 * edge) + ' ' + height, width: width + 2 * edge, height, role: 'img', 'aria-label': 'Picture of the change, described in the list below' });
@@ -94,7 +114,7 @@
     defs.append(marker);
     art.append(defs);
     arrows.filter((a) => a.points).forEach((a) => {
-      const d = a.points.map((p, i) => (i ? 'L' : 'M') + p.x.toFixed(1) + ' ' + p.y.toFixed(1)).join('');
+      const d = a.points!.map((p, i) => (i ? 'L' : 'M') + p.x.toFixed(1) + ' ' + p.y.toFixed(1)).join('');
       art.append(svg('path', { d, class: 'arrow', 'marker-end': 'url(#tip)' }));
     });
     boxes.forEach((n) => {
@@ -105,15 +125,15 @@
     });
     arrows.filter((a) => a.label).forEach((a) => {
       // a plate behind the words, so no arrow shows between them
-      const wide = Math.ceil(a.label.length * 6.2) + 6;
-      art.append(svg('rect', { x: a.x - (a.anchor === 'end' ? wide - 3 : wide / 2), y: a.y - 12, width: wide, height: 16, class: 'back' }),
-        svg('text', { x: a.x, y: a.y, class: 'on', 'text-anchor': a.anchor }, a.label));
+      const wide = Math.ceil(a.label!.length * 6.2) + 6;
+      art.append(svg('rect', { x: a.x! - (a.anchor === 'end' ? wide - 3 : wide / 2), y: a.y! - 12, width: wide, height: 16, class: 'back' }),
+        svg('text', { x: a.x!, y: a.y!, class: 'on', 'text-anchor': a.anchor! }, a.label));
     });
     return art;
   }
 
   // {element} or null. A picture that cannot be laid out is not shown.
-  UI.walkthroughPicture = function (picture) {
+  UI.walkthroughPicture = function (picture: PrrPicture) {
     if (!root.dagre) return null;
     try {
       const graph = new root.dagre.graphlib.Graph({ multigraph: true });

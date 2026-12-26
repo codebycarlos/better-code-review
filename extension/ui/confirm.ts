@@ -5,7 +5,28 @@
 // and mark is one more attribute for the host.
 // With run(), the dialog stays open and cannot be closed until it settles, showing runningLabel beside a spinner.
 // With content, a press outside does nothing, so typed words are not lost.
-(function (root) {
+interface PrrConfirmOptions {
+  title?: unknown;
+  lines?: unknown[] | null;
+  confirmLabel?: unknown;
+  cancelLabel?: unknown;
+  danger?: boolean;
+  opener?: Element | null;
+  run?: (() => unknown) | null;
+  runningLabel?: unknown;
+  content?: Node | null;
+  focus?: HTMLElement | null;
+  check?: (() => unknown) | null;
+  mark?: string | null;
+}
+interface PrrConfirmReady { title: string; lines: string[]; confirmLabel: string; cancelLabel: string; danger: boolean; run: (() => unknown) | null; runningLabel: string; content: Node | null }
+interface PrrConfirm {
+  ask(given: PrrConfirmOptions): Promise<boolean>;
+  mount(parent?: unknown, ctx?: unknown): { update(data?: PrrConfirmOptions | null): void; open(): Promise<boolean>; destroy(): void };
+}
+interface PrrUi { confirm: PrrConfirm }
+
+(function (root: typeof globalThis) {
   'use strict';
   const UI = (root.PRRUI = root.PRRUI || {});
   const TITLE_ID = 'prr-confirm-title';
@@ -51,14 +72,14 @@
     'button.go:focus-visible{outline-offset:2px}'
   ].join('');
 
-  function node(tag, className, text) {
+  function node<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string | null, text?: string | null) {
     const made = document.createElement(tag);
     if (className) made.className = className;
     if (text != null) made.textContent = text;
     return made;
   }
 
-  function build(options) {
+  function build(options: PrrConfirmReady) {
     const style = node('style', '', CSS);
     const dialog = node('dialog');
     if (!options.content || options.danger) dialog.setAttribute('role', 'alertdialog');
@@ -67,7 +88,7 @@
     title.id = TITLE_ID;
     const body = node('div', 'body');
     // the lines describe the dialog; fields under them name themselves
-    const described = options.lines.map((line, at) => { const made = node('p', '', line); made.id = BODY_ID + '-' + at; body.appendChild(made); return made.id; });
+    const described = options.lines.map((line: string, at: number) => { const made = node('p', '', line); made.id = BODY_ID + '-' + at; body.appendChild(made); return made.id; });
     if (described.length) dialog.setAttribute('aria-describedby', described.join(' '));
     if (options.content) body.appendChild(options.content);
     const cancel = node('button', 'no', options.cancelLabel);
@@ -94,8 +115,8 @@
     return { style, dialog, close, cancel, go, said };
   }
 
-  function ask(given) {
-    const options = {
+  function ask(given: PrrConfirmOptions) {
+    const options: PrrConfirmReady = {
       title: String(given.title ?? 'Run an AI review of this pull request?'),
       lines: (given.lines ?? []).map(String),
       confirmLabel: String(given.confirmLabel ?? 'Run AI review'),
@@ -105,9 +126,9 @@
       runningLabel: given.runningLabel ? String(given.runningLabel) : '',
       content: given.content ?? null
     };
-    const opener = given.opener ?? document.activeElement;
+    const opener = (given.opener ?? document.activeElement) as HTMLElement | null;
     const canFocus = opener ? typeof opener.focus === 'function' : false;
-    return new Promise((resolve) => {
+    return new Promise<boolean>((resolve) => {
       const host = document.createElement('div');
       host.setAttribute('data-prr-confirm', 'open');
       host.setAttribute('data-prr-dialog', options.title + ' | ' + options.lines.join(' | '));
@@ -121,19 +142,19 @@
       const asked = where();
       const watching = setInterval(() => { if (where() !== asked) dismiss(); }, 200);
 
-      function finish(answer) {
+      function finish(answer: boolean) {
         if (finished) return;
         finished = true;
         clearInterval(watching);
         if (parts.dialog.open) parts.dialog.close();
         host.remove();
-        if (canFocus && opener.isConnected) opener.focus();
+        if (canFocus && opener!.isConnected) opener!.focus();
         resolve(answer);
       }
       const dismiss = () => { if (!running) finish(false); };
 
       [parts.cancel, parts.close].forEach((button) => button.addEventListener('click', dismiss));
-      async function accept(event) {
+      async function accept(event: Event) {
         if (!event.isTrusted || running || (given.check && !given.check())) return;
         if (options.run) {
           running = true;
@@ -141,7 +162,7 @@
           [parts.close, parts.cancel, parts.go].forEach((button) => button.setAttribute('aria-disabled', 'true'));
           const label = options.runningLabel || options.confirmLabel;
           parts.go.replaceChildren(node('span', 'spin'), document.createTextNode(label));
-          parts.go.firstChild.setAttribute('aria-hidden', 'true');
+          (parts.go.firstChild as Element).setAttribute('aria-hidden', 'true');
           parts.said.textContent = label;
           try { await options.run(); } catch (e) { /* the caller's run() says what failed */ }
         }
@@ -149,7 +170,7 @@
       }
       parts.go.addEventListener('click', accept);
       // Enter in a field does what the main button does
-      parts.dialog.addEventListener('keydown', (event) => { if (event.key === 'Enter' && event.target.tagName === 'INPUT') { event.preventDefault(); accept(event); } });
+      parts.dialog.addEventListener('keydown', (event) => { if (event.key === 'Enter' && (event.target as Element).tagName === 'INPUT') { event.preventDefault(); accept(event); } });
       // Escape
       parts.dialog.addEventListener('cancel', (event) => { event.preventDefault(); dismiss(); });
       // a second Escape in a row cannot be cancelled: the browser closes the dialog, so a running one opens again
@@ -170,8 +191,8 @@
   UI.confirm = {
     ask,
     mount() {
-      let held = {};
-      return { update(data) { held = data ?? {}; }, open() { return ask(held); }, destroy() {} };
+      let held: PrrConfirmOptions = {};
+      return { update(data?: PrrConfirmOptions | null) { held = data ?? {}; }, open() { return ask(held); }, destroy() {} };
     }
   };
 })(self);

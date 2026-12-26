@@ -2,9 +2,36 @@
 // Selectors that name GitHub's markup live in content/anchors/ only. ANCHORS_VERSION is stamped on <html data-prr-anchors>.
 // Classic page: [data-url*="end_commit_oid="] is the head commit, .file[data-tagsearch-path] is one box per file.
 // The React page is named below by its diff cells and review threads (proven signed in, read-only; see anchors/comments.js).
-(function (PRR) {
+interface PrrPageContext { owner: string; repo: string; pr: string; onFiles: boolean; onConversation: boolean; wholeDiff: boolean }
+type PrrPageKind = 'classic' | 'react' | 'unknown';
+type PrrCandidates = [string, () => Iterable<HTMLElement> | ArrayLike<HTMLElement>][];
+interface PrrScan { elements: HTMLElement[]; by: string; tried: { by: string; count: number }[] }
+interface PrrScanner { version: string; candidates: PrrCandidates; find(): PrrScan }
+interface PrrAnchors {
+  ANCHORS_VERSION: string;
+  REACT: { verified: boolean; detect: string };
+  pageContext(): PrrPageContext | null;
+  pageKind(): PrrPageKind;
+  head(): string;
+  restartClock(): void;
+  waiting(): boolean;
+  comments: PrrAnchorsComments;
+  header: PrrAnchorsHeader;
+  submit: PrrAnchorsSubmit;
+  reviewers: PrrAnchorsReviewers;
+  checks: PrrAnchorsChecks;
+  files: PrrAnchorsFiles;
+  hunks: PrrScanner;
+  description: PrrScanner;
+  tabs: PrrAnchorsTabs;
+  layout: PrrAnchorsLayout;
+  unfinished: PrrAnchorsUnfinished;
+  timeline: PrrAnchorsTimeline;
+}
+interface Prr { anchors: PrrAnchors }
+(function (PRR: Prr) {
   'use strict';
-  const A = (PRR.anchors = { ANCHORS_VERSION: '3' });
+  const A = (PRR.anchors = { ANCHORS_VERSION: '3' } as PrrAnchors);
   document.documentElement.dataset.prrAnchors = A.ANCHORS_VERSION;
 
   A.REACT = { verified: true, detect: 'td[data-diff-cell], [data-testid="review-thread"], [data-marker-navigation-comment-id], [data-diff-type], [class*="diffLineRow"]' };
@@ -12,7 +39,7 @@
   A.pageContext = function () {
     const m = location.pathname.match(/^\/([^/]+)\/([^/]+)\/pull\/(\d+)(\/.*)?$/);
     // onConversation: the pull request's first tab, /pull/<n> with nothing after it
-    return m ? { owner: m[1], repo: m[2], pr: m[3], onFiles: /^\/(files|changes)(\/|$)/.test(m[4] || ''), onConversation: /^\/?$/.test(m[4] || ''),
+    return m ? { owner: m[1]!, repo: m[2]!, pr: m[3]!, onFiles: /^\/(files|changes)(\/|$)/.test(m[4] || ''), onConversation: /^\/?$/.test(m[4] || ''),
       // false while GitHub shows one commit or a range, which leaves threads off the page
       wholeDiff: !/^\/(files|changes)\/[^/]/.test(m[4] || '') } : null;
   };
@@ -26,8 +53,8 @@
 
   A.head = function () {
     const node = document.querySelector('[data-url*="end_commit_oid="]');
-    const m = (node ? node.getAttribute('data-url') : '').match(/end_commit_oid=([0-9a-f]{40})/);
-    return m ? m[1] : '';
+    const m = (node ? node.getAttribute('data-url')! : '').match(/end_commit_oid=([0-9a-f]{40})/);
+    return m ? m[1]! : '';
   };
 
   let since = Date.now(), at = location.pathname;

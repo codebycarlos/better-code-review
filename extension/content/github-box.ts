@@ -2,13 +2,27 @@
 // edit(comment, text, saved) and reply(comment, text) resolve to {ok: true} or {ok: false, reason}. comment is one from
 // content/anchors/comments.js; saved is its raw text, when the caller knows it. raw(comment) opens the edit box and resolves to
 // {ok: true, text} or {ok: false, reason}: GitHub draws no markdown source, so the box is the only place to read it.
-(function (PRR) {
+type PrrBoxResult = { ok: false; reason: string; text?: undefined } | { ok: true; text?: string; reason?: undefined };
+interface Prr {
+  githubBox: {
+    edit(comment: PrrBoxTarget, value: string, saved?: string): Promise<PrrBoxResult>;
+    reply(comment: PrrBoxTarget, value: string): Promise<PrrBoxResult>;
+    raw(comment: PrrBoxTarget): Promise<PrrBoxResult>;
+  };
+}
+interface PrrBoxTarget { id?: string | number | null; nodeId?: string | null; container: Element }
+interface PrrBoxJob {
+  issue: boolean; reply: boolean; saved: string | undefined; read: boolean | undefined; text: string; id: string; nodeId: string;
+  pressed: WeakSet<HTMLElement>; opened: boolean; menu: HTMLElement | null; flavour?: PrrComment['flavour']; value?: string;
+}
+type PrrBoxFound = Pick<PrrComment, 'flavour' | 'container'> & Partial<PrrComment>;
+(function (PRR: Prr) {
   'use strict';
-  if (PRR.githubBox) return;
+  if ((PRR as Partial<Prr>).githubBox) return;
   const C = PRR.anchors.comments;
   const LIMIT_MS = 8000, GRACE_MS = 1500, STEP_MS = 50, SETTLE_MS = 300;
   const COPY = ' Copy the text instead.';
-  const WHY = {
+  const WHY: Record<string, string> = {
     gone: 'The comment is no longer on the page.',
     cannot: 'GitHub does not let you edit this comment.',
     noReply: 'There is no reply box for this comment.',
@@ -19,18 +33,18 @@
     lost: 'GitHub did not keep the text in its box.',
     broke: 'The text could not be put in GitHub’s box.'
   };
-  const put = new WeakMap();   // box -> what was last put in it here
-  let queue = Promise.resolve();
+  const put = new WeakMap<HTMLTextAreaElement, string>();   // box -> what was last put in it here
+  let queue: Promise<unknown> = Promise.resolve();
 
-  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  const norm = (s) => String(s).replace(/\r\n/g, '\n').trim();
-  const text = (n) => (n.textContent || '').trim();
-  const shown = (n) => n.checkVisibility({ visibilityProperty: true });
-  const first = (root, selector, ok) => Array.from(root.querySelectorAll(selector)).find(ok) || null;
-  const reactMenu = (button) => first(document, '[role="menu"][aria-labelledby]', (m) => m.getAttribute('aria-labelledby') === button.id);
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  const norm = (s: unknown) => String(s).replace(/\r\n/g, '\n').trim();
+  const text = (n: Node) => (n.textContent || '').trim();
+  const shown = (n: Element) => n.checkVisibility({ visibilityProperty: true });
+  const first = <E extends Element = HTMLElement>(root: ParentNode, selector: string, ok: (n: E) => unknown) => Array.from(root.querySelectorAll<E>(selector)).find(ok) || null;
+  const reactMenu = (button: Element) => first(document, '[role="menu"][aria-labelledby]', (m) => m.getAttribute('aria-labelledby') === button.id);
   const menuOpen = () => !!first(document, 'details[open] > [role="menu"], details[open] > details-menu, [role="menu"][aria-labelledby]', shown);
 
-  function find(job) {
+  function find(job: PrrBoxJob): PrrBoxFound | null {
     if (job.issue) {
       const node = document.getElementById('issuecomment-' + job.id);
       return node ? { flavour: 'classic', container: node } : null;
@@ -38,25 +52,25 @@
     return C.all().find((c) => C.surface(c) !== 'panel' && (job.id ? c.id === job.id : c.nodeId === job.nodeId)) || null;
   }
 
-  function threadOf(c) {
-    return c.container.closest(c.flavour === 'react' ? '[data-testid="review-thread"]' : '.js-inline-comments-container, .js-line-comments');
+  function threadOf(c: PrrBoxFound) {
+    return c.container.closest<HTMLElement>(c.flavour === 'react' ? '[data-testid="review-thread"]' : '.js-inline-comments-container, .js-line-comments');
   }
-  function boxOf(job, c) {
-    if (!job.reply) return first(c.container, c.flavour === 'react' ? 'textarea[aria-label="Markdown value"]' : 'form.js-comment-update textarea', shown);
+  function boxOf(job: PrrBoxJob, c: PrrBoxFound): HTMLTextAreaElement | null {
+    if (!job.reply) return first<HTMLTextAreaElement>(c.container, c.flavour === 'react' ? 'textarea[aria-label="Markdown value"]' : 'form.js-comment-update textarea', shown);
     const thread = threadOf(c);
     if (!thread) return null;
-    if (c.flavour === 'react') return first(thread, 'textarea[aria-label="Markdown value"]', (t) => shown(t) && !C.boxOf(t));
-    return first(thread, 'textarea[name="comment[body]"]', (t) => shown(t) && !t.closest('.js-comment-update'));
+    if (c.flavour === 'react') return first<HTMLTextAreaElement>(thread, 'textarea[aria-label="Markdown value"]', (t) => shown(t) && !C.boxOf(t));
+    return first<HTMLTextAreaElement>(thread, 'textarea[name="comment[body]"]', (t) => shown(t) && !t.closest('.js-comment-update'));
   }
 
   // Each control is pressed once. A redrawn comment has new controls, which are pressed again.
-  function press(job, node) {
+  function press(job: PrrBoxJob, node: HTMLElement) {
     if (job.pressed.has(node)) return false;
     job.pressed.add(node);
     node.click();
     return true;
   }
-  function openMenu(job, button) {
+  function openMenu(job: PrrBoxJob, button: HTMLElement) {
     if (job.pressed.has(button)) return '';
     if (menuOpen()) return 'menu';
     press(job, button);
@@ -64,19 +78,19 @@
     return '';
   }
   // Takes one step towards an open box. Returns why it cannot be opened, '' to keep waiting, or 'missing' when the control is not there.
-  function open(job, c) {
+  function open(job: PrrBoxJob, c: PrrBoxFound) {
     if (job.reply) {
       const thread = threadOf(c);
-      const opener = thread && (c.flavour === 'react' ? first(thread, 'button', (b) => text(b) === 'Write a reply' && !C.boxOf(b)) : thread.querySelector('.js-toggle-inline-comment-form'));
+      const opener = thread && (c.flavour === 'react' ? first(thread, 'button', (b) => text(b) === 'Write a reply' && !C.boxOf(b)) : thread.querySelector<HTMLElement>('.js-toggle-inline-comment-form'));
       if (!opener) return 'missing';
       press(job, opener);
       return '';
     }
     if (c.flavour !== 'react') {
-      const edit = c.container.querySelector('.js-comment-edit-button');
+      const edit = c.container.querySelector<HTMLElement>('.js-comment-edit-button');
       if (edit) { if (press(job, edit)) job.opened = true; return ''; }
     }
-    const kebab = C.kebab(c);
+    const kebab = C.kebab(c as PrrComment);
     if (!kebab) return 'missing';
     if (c.flavour === 'react') {
       const menu = reactMenu(kebab.button);
@@ -86,13 +100,13 @@
       if (press(job, item)) job.opened = true;
       return '';
     }
-    if (!kebab.details.open) return openMenu(job, kebab.button);
-    const menu = C.classicMenu(kebab.details);
-    return menu.querySelector('[role="menuitem"]') && !menu.querySelector('include-fragment') ? 'cannot' : '';
+    if (!(kebab.details as HTMLDetailsElement).open) return openMenu(job, kebab.button);
+    const menu = C.classicMenu(kebab.details!);
+    return menu!.querySelector('[role="menuitem"]') && !menu!.querySelector('include-fragment') ? 'cannot' : '';
   }
 
   // The text the box may hold and still be overwritten.
-  function safe(job, box) {
+  function safe(job: PrrBoxJob, box: HTMLTextAreaElement) {
     const now = norm(box.value);
     if (now === norm(job.text) || (put.has(box) && now === norm(put.get(box)))) return true;
     if (job.reply) return now === '';
@@ -103,14 +117,14 @@
     return saved !== undefined && now === norm(saved);
   }
 
-  function write(box, value) {
-    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(box, value);
+  function write(box: HTMLTextAreaElement, value: string) {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(box, value);
     box.dispatchEvent(new Event('input', { bubbles: true }));
     box.dispatchEvent(new Event('change', { bubbles: true }));
     put.set(box, value);
   }
 
-  async function run(job) {
+  async function run(job: PrrBoxJob) {
     const end = Date.now() + LIMIT_MS;
     let goneSince = 0, missingSince = 0, filled = false;
     while (Date.now() < end) {
@@ -155,17 +169,17 @@
   }
 
   // Only a menu opened here is closed.
-  function closeMenu(job) {
+  function closeMenu(job: PrrBoxJob) {
     const button = job.menu;
     if (!button || !button.isConnected) return;
     const details = button.closest('details');
     if (details ? details.open : reactMenu(button)) button.click();
   }
 
-  function fill(comment, value, reply, saved, read) {
+  function fill(comment: PrrBoxTarget, value: unknown, reply: boolean, saved?: string, read?: boolean): Promise<PrrBoxResult> {
     const issue = /^issuecomment-/.test(comment.container.id);
-    const job = { issue, reply, saved, read, text: String(value), id: String(comment.id || ''), nodeId: comment.nodeId || '', pressed: new WeakSet(), opened: false, menu: null };
-    const done = queue.then(async () => {
+    const job: PrrBoxJob = { issue, reply, saved, read, text: String(value), id: String(comment.id || ''), nodeId: comment.nodeId || '', pressed: new WeakSet<HTMLElement>(), opened: false, menu: null };
+    const done = queue.then(async (): Promise<PrrBoxResult> => {
       let why;
       try { why = issue && reply ? 'noReply' : await run(job); } catch (e) { why = 'broke'; } finally { closeMenu(job); }
       if (why) return { ok: false, reason: WHY[why] + (read ? '' : COPY) };
@@ -176,8 +190,8 @@
   }
 
   PRR.githubBox = {
-    edit: (comment, value, saved) => fill(comment, value, false, saved),
-    reply: (comment, value) => fill(comment, value, true),
-    raw: (comment) => fill(comment, '', false, undefined, true)
+    edit: (comment: PrrBoxTarget, value: string, saved?: string) => fill(comment, value, false, saved),
+    reply: (comment: PrrBoxTarget, value: string) => fill(comment, value, true),
+    raw: (comment: PrrBoxTarget) => fill(comment, '', false, undefined, true)
   };
 })(self.PRR);

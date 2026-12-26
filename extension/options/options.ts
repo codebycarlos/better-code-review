@@ -2,27 +2,36 @@
 // what the last reviews said about conventions, and the helper's state.
 // Text from the helper or a review reaches the page only through textContent.
 'use strict';
+type OptSettings = Awaited<ReturnType<typeof PRR_SETTINGS.read>>
+type OptFeature = 'improve' | 'ask' | 'draft_reply' | 'check_ai' | 'walkthrough' | 'picture'
+interface OptHello {
+  v?: number; ok?: boolean; state?: string; detail?: string; host_version?: string; commands?: string; signed_in?: boolean; running?: number
+  tools?: { gh?: boolean; python3?: boolean }
+  repos?: OptRepo[]
+}
+interface OptRepo { repo?: string; state?: string; count?: number; created_at?: string; note?: string }
+interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
 (function () {
   const C = self.PRR_CONTRACT;
   const SETTINGS = self.PRR_SETTINGS;
   const EDITOR = self.PRR_EDITOR;
   const BACKUP = self.PRR_BACKUP;
   const el = PRR.el;
-  const $ = (id) => document.getElementById(id);
+  const $ = <T extends HTMLElement = HTMLInputElement>(id: string) => document.getElementById(id) as T;
   const TROUBLE = 'https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/troubleshooting.md';
   const EXAMPLE = 'https://github.com/owner/repo/pull/123';
   const SOUNDS_LIMIT = 3000;
-  let saved = null;      // the settings as storage holds them
+  let saved: OptSettings = null!;      // the settings as storage holds them
   let wiping = false;    // all data was just deleted: leave without asking about unsaved words
 
   // Asks the helper one thing. Every failure becomes {ok:false, state, detail}.
-  function callHost(op, fields) {
-    return new Promise((resolve) => {
-      const fail = (state, detail) => resolve({ ok: false, state, detail: String(detail || '').slice(0, 300) });
+  function callHost(op: string, fields?: object): Promise<OptHello> {
+    return new Promise<OptHello>((resolve) => {
+      const fail = (state: string, detail: unknown) => resolve({ ok: false, state, detail: String(detail || '').slice(0, 300) });
       try {
-        chrome.runtime.sendNativeMessage(C.hostName, Object.assign({ v: C.version, op }, fields || {}, { caller: 'extension' }), (reply) => {
+        chrome.runtime.sendNativeMessage(C.hostName, Object.assign({ v: C.version, op }, fields || {}, { caller: 'extension' }), (reply: OptHello) => {
           const err = chrome.runtime.lastError;
-          if (err) return fail(/not found|forbidden/i.test(err.message) ? 'host-missing' : 'host-error', err.message);
+          if (err) return fail(/not found|forbidden/i.test(err.message!) ? 'host-missing' : 'host-error', err.message);
           if (!reply || typeof reply !== 'object') return fail('host-error', 'The helper sent no reply.');
           if (reply.v !== C.version) return fail('protocol', 'The helper speaks contract ' + reply.v + ', this extension speaks ' + C.version + '.');
           resolve(reply);
@@ -31,14 +40,14 @@
     });
   }
 
-  function say(id, text, tone) {
+  function say(id: string, text?: string | null, tone?: string) {
     const node = $(id);
     node.textContent = text || '';
     if (tone) node.dataset.tone = tone; else delete node.dataset.tone;
   }
 
   // ---- a heading asked for by the address or a link takes the focus
-  function show(id) {
+  function show(id: string) {
     const heading = $(id);
     const fold = heading.closest('details');
     if (fold) fold.open = true;
@@ -50,7 +59,7 @@
   let connected = false;
 
   function values() {
-    say('value-editor', EDITOR.EDITORS[saved.editor] ? 'Open in ' + EDITOR.nameOf(saved.editor) : 'Not set. You are asked on first use');
+    say('value-editor', EDITOR.EDITORS[saved.editor as PrrEditorKey] ? 'Open in ' + EDITOR.nameOf(saved.editor) : 'Not set. You are asked on first use');
     const count = Object.keys(saved.folders).length;
     say('value-folder', count === 1 ? '1 folder set' : count ? count + ' folders set' : 'None set. Open in editor asks for one');
     say('value-sounds', saved.sounds_like || 'For Improve with AI and Draft reply');
@@ -59,14 +68,14 @@
   }
 
   // ---- helper state and what to do when something is missing (each command is exact)
-  function help(parent, lines) {
+  function help(parent: HTMLElement, lines: OptLine[]) {
     lines.forEach((line) => {
       if (line.cmd) {
         const row = el('div', 'opt-step'), copy = el('button', 'prrui-btn', 'Copy');
         copy.type = 'button';
         copy.setAttribute('aria-label', 'Copy ' + line.cmd);
         copy.addEventListener('click', async () => {
-          try { await navigator.clipboard.writeText(line.cmd); copy.textContent = 'Copied'; }
+          try { await navigator.clipboard.writeText(line.cmd!); copy.textContent = 'Copied'; }
           catch (e) { copy.textContent = 'Select the text'; }
         });
         row.append(el('code', 'opt-cmd', line.cmd), copy);
@@ -74,7 +83,7 @@
       }
       else if (line.link) {
         const p = el('p'), a = el('a', '', line.link);
-        a.href = line.href;
+        a.href = line.href!;
         a.target = '_blank';
         a.rel = 'noopener';
         p.appendChild(a);
@@ -83,11 +92,11 @@
     });
   }
 
-  function guidance(hello) {
-    const lines = [];
+  function guidance(hello: OptHello) {
+    const lines: OptLine[] = [];
     if (!hello.ok) {
       if (hello.state === 'protocol') {
-        lines.push({ text: C.protocolWords(hello) });
+        lines.push({ text: (C.protocolWords as (hello: OptHello) => string)(hello) });
       } else {
         lines.push({ text: 'The helper did not answer. Press Check again.' });
         lines.push({ link: 'What to check', href: TROUBLE });
@@ -105,8 +114,8 @@
   }
 
   // only a file that is there and wrong is worth a banner: one never written is a choice
-  let lastHello = null;   // drawn again when the connection to an AI is known
-  function setup(hello) {
+  let lastHello: OptHello | null = null;   // drawn again when the connection to an AI is known
+  function setup(hello: OptHello) {
     lastHello = hello;
     const review = hello.ok ? hello.commands : 'ok';
     $('setup').hidden = review === 'ok';
@@ -116,24 +125,24 @@
     $('setup-broken').hidden = review !== 'broken';
     if (review === 'broken') {
       const link = Object.assign(document.createElement('a'), { textContent: 'Open Advanced', href: '#advanced' });
-      link.addEventListener('click', (event) => { event.preventDefault(); $('advanced').open = true; $('advanced').querySelector('summary').focus(); });
+      link.addEventListener('click', (event) => { event.preventDefault(); $<HTMLDetailsElement>('advanced').open = true; $('advanced').querySelector('summary')!.focus(); });
       $('setup-broken').append(' ', link);
     }
   }
 
   // The helper's own AI command has its buttons shown once the person agrees to what an AI is sent, and hidden again here.
-  async function offerHelperAi(usable) {
+  async function offerHelperAi(usable: boolean) {
     const agreed = await self.PRR_SWITCH.helperAiAgreed();
     say('helper-ai', (agreed ? 'Hide' : 'Show') + ' the helper’s AI buttons on GitHub');
     $('helper-ai').hidden = !usable;
   }
 
   // checked: the person asked, so say the result even when nothing changed
-  async function helper(checked) {
+  async function helper(checked?: boolean) {
     await lookForHelper();
     if (!checked) return;
     const status = $('helper-status');
-    const found = $('value-helper').textContent;
+    const found = $('value-helper').textContent!;
     say('helper-status', status.hidden || !status.textContent ? 'Checked: ' + found.charAt(0).toLowerCase() + found.slice(1) + '.' : 'Checked. ' + status.textContent);
     status.hidden = false;
   }
@@ -168,17 +177,17 @@
       if (github.signed_in === false) lines.push({ text: 'GitHub is not signed in on this computer. Run this in a terminal, then press Check again.' }, { cmd: 'gh auth login' });
     }
     // the first line is the status, so the box below does not say it again
-    say('helper-status', hello.ok ? '' : lines.shift().text);
-    $('helper-status').hidden = hello.ok;
+    say('helper-status', hello.ok ? '' : lines.shift()!.text);
+    $('helper-status').hidden = hello.ok!;
     const box = $('helper-help');
     box.replaceChildren();
     help(box, lines);
     box.hidden = !box.firstChild;
     const version = 'version ' + String(hello.host_version || 'unknown');
     say('value-helper', !hello.ok ? (hello.state === 'protocol' ? 'Wrong version' : 'Not answering') : (box.hidden ? 'Working, ' : 'Needs attention, ') + version);
-    $('helper-warn').hidden = hello.ok && box.hidden;
+    $('helper-warn').hidden = hello.ok! && box.hidden;
     setup(hello);
-    await offerHelperAi(hello.ok && hello.commands === 'ok');
+    await offerHelperAi(hello.ok! && hello.commands === 'ok');
   }
 
   const HELPER_AI = ['AI reviews send the pull request, its comments and related code to the program in your commands file. That program may send them to an AI company, whose terms then apply.',
@@ -201,17 +210,17 @@
   }
 
   // ---- conventions: one line for each repository, from what its newest review said
-  function ago(iso) {
+  function ago(iso: string) {
     const days = Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 86400000));
     if (!Number.isFinite(days)) return '';
     return days === 0 ? 'today' : days === 1 ? '1 day ago' : days + ' days ago';
   }
 
-  function conventionLine(row) {
+  function conventionLine(row: OptRepo) {
     if (row.state === 'none') return 'None set up. AI reviews still work';
     if (row.state === 'not_loaded') return 'Set up, but the last review could not read them';
     const count = Number.isInteger(row.count) ? row.count + (row.count === 1 ? ' convention checked' : ' conventions checked') : 'Conventions checked';
-    return count + ', ' + ago(row.created_at);
+    return count + ', ' + ago(row.created_at!);
   }
 
   async function conventions() {
@@ -242,7 +251,7 @@
     say('prompt-error', problem);
     $('prompt').setAttribute('aria-invalid', String(Boolean(problem)));
     say('preview', problem ? '' : SETTINGS.render(text, EXAMPLE));
-    $('preview').parentNode.hidden = Boolean(problem);
+    ($('preview').parentNode as HTMLElement).hidden = Boolean(problem);
   }
 
   function countSounds() {
@@ -254,7 +263,7 @@
 
   async function running() {
     const reply = await callHost('conventions', {});
-    return Boolean(reply.ok && reply.running > 0);
+    return Boolean(reply.ok && reply.running! > 0);
   }
 
   async function savePrompt() {
@@ -265,9 +274,9 @@
     say('prompt-saved', (await running()) ? 'Saved. An AI review is running and keeps the old prompt. The next one uses this.' : 'Saved.');
   }
 
-  const chosen = (editor) => (EDITOR.EDITORS[editor] ? editor : '');
+  const chosen = (editor: string) => (EDITOR.EDITORS[editor as PrrEditorKey] ? editor : '');
   const folderInputs = () => Array.from($('folders').querySelectorAll('input'));
-  const foldersTyped = () => folderInputs().some((input) => input.value.trim() !== saved.folders[input.dataset.repo]) || Boolean($('new-repo').value.trim() || $('new-folder').value.trim());
+  const foldersTyped = () => folderInputs().some((input) => input.value.trim() !== saved.folders[input.dataset.repo!]) || Boolean($('new-repo').value.trim() || $('new-folder').value.trim());
   const linkRow = () => { $('link-row').hidden = $('editor-save').hidden = $('editor').value !== 'custom'; };
 
   function drawFolders() {
@@ -291,14 +300,14 @@
   }
 
   // at once, keeping what is typed in the other folders
-  async function removeFolder(repo) {
+  async function removeFolder(repo: string) {
     const folders = Object.assign({}, (await SETTINGS.read()).folders);
     delete folders[repo];
     const typed = folderInputs().map((input) => [input.dataset.repo, input.value]);
     await SETTINGS.write({ folders });
     saved.folders = folders;
     drawFolders();
-    folderInputs().forEach((input) => { const held = typed.find(([name]) => name === input.dataset.repo); if (held) input.value = held[1]; });
+    folderInputs().forEach((input) => { const held = typed.find(([name]) => name === input.dataset.repo); if (held) input.value = held[1]!; });
     values();
     say('folder-saved', 'Removed ' + repo + '.');
     $('new-repo').focus();
@@ -312,7 +321,7 @@
     if ($('editor').value !== 'custom') await saveEditor();
   }
 
-  async function saveEditor(event) {
+  async function saveEditor(event?: Event) {
     if (event) event.preventDefault();
     const editor = $('editor').value, link = $('link').value.trim();
     const problem = editor === 'custom' ? EDITOR.patternProblem(link) : '';
@@ -325,32 +334,32 @@
     say('editor-saved', 'Saved.');
   }
 
-  async function saveFolder(event) {
+  async function saveFolder(event: Event) {
     event.preventDefault();
-    const folders = {};
+    const folders: Record<string, string> = {};
     const added = $('new-repo').value.trim().toLowerCase(), where = $('new-folder').value.trim();
-    let problem = '', wrong = null;
-    const fields = folderInputs().concat($('new-repo'), $('new-folder'));
+    let problem: string | false = '', wrong: HTMLInputElement | null = null;
+    const fields = folderInputs().concat($<HTMLInputElement>('new-repo'), $<HTMLInputElement>('new-folder'));
     fields.forEach((input) => { input.removeAttribute('aria-invalid'); input.removeAttribute('aria-describedby'); });
     folderInputs().forEach((input) => {
       const value = input.value.trim();
       if (!value) return;
       const bad = !problem && EDITOR.folderProblem(value);
       if (bad) { problem = input.dataset.repo + ': ' + bad; wrong = input; }
-      folders[input.dataset.repo] = value;
+      folders[input.dataset.repo!] = value;
     });
     if (added || where) {
       const named = /^[a-z0-9._-]+\/[a-z0-9._-]+$/.test(added);
       const bad = !problem && (named ? EDITOR.folderProblem(where) : 'Give the repository as owner/repo.');
-      if (bad) { problem = named ? added + ': ' + bad : bad; wrong = $(named ? 'new-folder' : 'new-repo'); }
+      if (bad) { problem = named ? added + ': ' + bad : bad; wrong = $<HTMLInputElement>(named ? 'new-folder' : 'new-repo'); }
       folders[added] = where;
     }
     say('folder-error', problem);
-    if (problem) { wrong.setAttribute('aria-invalid', 'true'); wrong.setAttribute('aria-describedby', 'folder-error'); wrong.focus(); return; }
+    if (problem) { wrong!.setAttribute('aria-invalid', 'true'); wrong!.setAttribute('aria-describedby', 'folder-error'); wrong!.focus(); return; }
     // a folder added from GitHub since this page was opened stays: only what was changed here is applied
     const next = Object.assign({}, (await SETTINGS.read()).folders);
     folderInputs().forEach((input) => {
-      const repo = input.dataset.repo, value = input.value.trim();
+      const repo = input.dataset.repo!, value = input.value.trim();
       if (value === saved.folders[repo]) return;
       if (value) next[repo] = value; else delete next[repo];
     });
@@ -398,7 +407,7 @@
   }
 
   async function importData() {
-    const file = $('import-file').files[0];
+    const file = $('import-file').files![0];
     $('import-file').value = '';
     if (!file) return;
     // import redraws every field, which would lose what is typed and not saved
@@ -409,11 +418,11 @@
       const done = await BACKUP.importData(await file.text());
       saved = await SETTINGS.read();
       fill();
-      const some = (n, one) => n + ' ' + one + (n === 1 ? '' : 's');
+      const some = (n: number, one: string) => n + ' ' + one + (n === 1 ? '' : 's');
       say('data-saved', (done.comments ? 'Imported ' + some(done.comments, 'comment') + '.' : 'Imported. Nothing on comments was new.') +
         (done.preferences ? ' Imported ' + some(done.preferences, 'preference') + '.' : '') +
         (done.kept ? ' Kept your own ' + some(done.kept, 'preference') + ' where the file differs.' : ''));
-    } catch (e) { say('data-saved', e.message, 'danger'); }
+    } catch (e) { say('data-saved', (e as Error).message, 'danger'); }
   }
 
   function discard() {
@@ -428,9 +437,9 @@
 
   // the fields as the saved settings have them
   function fill() {
-    ['prompt', 'sounds_like', 'link'].forEach((id) => { $(id).value = saved[id]; });
+    ['prompt', 'sounds_like', 'link'].forEach((id) => { $(id).value = saved[id as 'prompt' | 'sounds_like' | 'link']; });
     $('editor').value = chosen(saved.editor);
-    ['improve', 'ask', 'draft_reply', 'check_ai', 'walkthrough', 'picture'].forEach((id) => { $(id).checked = saved[id]; });
+    ['improve', 'ask', 'draft_reply', 'check_ai', 'walkthrough', 'picture'].forEach((id) => { $(id).checked = saved[id as OptFeature]; });
     $('picture').disabled = !saved.walkthrough;
     linkRow();
     drawFolders();
@@ -439,7 +448,7 @@
     values();
   }
 
-  async function saveSounds(event) {
+  async function saveSounds(event: Event) {
     event.preventDefault();
     const text = $('sounds_like').value.trim();
     // text saved under the older, longer limit can be over it
@@ -450,10 +459,10 @@
     say('sounds-saved', 'Saved.');
   }
 
-  async function saveFeature(event) {
-    const { id, checked } = event.target;
+  async function saveFeature(event: Event) {
+    const { id, checked } = event.target as HTMLInputElement;
     await SETTINGS.write({ [id]: checked });
-    saved[id] = checked;
+    (saved as unknown as Record<string, unknown>)[id] = checked;
     $('picture').disabled = !saved.walkthrough;
     values();
     say('features-saved', 'Saved.');
@@ -469,13 +478,13 @@
       linkRow();
     }
     if (JSON.stringify(now.folders) !== JSON.stringify(saved.folders)) {
-      const typed = folderInputs().filter((input) => input.value.trim() !== saved.folders[input.dataset.repo]).map((input) => [input.dataset.repo, input.value]);
-      const focused = document.activeElement && document.activeElement.dataset.repo;
+      const typed = folderInputs().filter((input) => input.value.trim() !== saved.folders[input.dataset.repo!]).map((input) => [input.dataset.repo, input.value]);
+      const focused = document.activeElement && (document.activeElement as HTMLElement).dataset.repo;
       saved.folders = now.folders;
       drawFolders();
       folderInputs().forEach((input) => {
         const held = typed.find(([repo]) => repo === input.dataset.repo);
-        if (held) input.value = held[1];
+        if (held) input.value = held[1]!;
         if (input.dataset.repo === focused) input.focus();
       });
     }
@@ -492,8 +501,8 @@
     document.addEventListener('prr:allowed', afterAllowed);
     heard();
     $('version').textContent = 'Version ' + chrome.runtime.getManifest().version;
-    $('helper-warn').querySelector('a').addEventListener('click', (event) => { event.preventDefault(); show('h-helper'); });
-    const asked = { '#ai': 'h-ai', '#helper': 'h-helper' }[location.hash];
+    $('helper-warn').querySelector('a')!.addEventListener('click', (event) => { event.preventDefault(); show('h-helper'); });
+    const asked = ({ '#ai': 'h-ai', '#helper': 'h-helper' } as Record<string, string>)[location.hash];
     if (asked) show(asked);
     $('helper-allow').addEventListener('click', allowHelper);
     $('helper-ai').addEventListener('click', async () => {
@@ -512,7 +521,7 @@
     $('import').addEventListener('click', () => $('import-file').click());
     $('import-file').addEventListener('change', importData);
     $('sounds_like').addEventListener('input', countSounds);
-    document.querySelectorAll('.opt-head').forEach((head) => head.addEventListener('click', () => open(head, head.getAttribute('aria-expanded') !== 'true')));
+    document.querySelectorAll('.opt-head').forEach((head) => head.addEventListener('click', () => open(head as unknown as string, (head.getAttribute('aria-expanded') !== 'true') as unknown as string)));
     let beforeReset = '';
     $('prompt').addEventListener('input', () => { $('reset-undo').hidden = true; say('prompt-saved', ''); drawPrompt(); });
     $('discard').addEventListener('click', discard);
@@ -525,7 +534,7 @@
     });
     $('insert').addEventListener('click', () => {
       const box = $('prompt');
-      box.setRangeText('{{pr_url}}', box.selectionStart, box.selectionEnd, 'end');
+      box.setRangeText('{{pr_url}}', box.selectionStart!, box.selectionEnd!, 'end');
       box.focus();
       box.dispatchEvent(new Event('input'));
     });
@@ -536,7 +545,7 @@
       say('prompt-saved', 'Default text restored. Select Save to use it.');
     });
     $('prompt-save').addEventListener('click', () => { $('reset-undo').hidden = true; savePrompt(); });
-    const savers = { editor: saveEditor, folder: saveFolder, sounds: saveSounds };
+    const savers: Record<string, (event: Event) => unknown> = { editor: saveEditor, folder: saveFolder, sounds: saveSounds };
     Object.keys(savers).forEach((key) => {
       $(key + '-form').addEventListener('submit', savers[key]);
       $(key + '-form').addEventListener('input', () => say(key + '-saved', ''));

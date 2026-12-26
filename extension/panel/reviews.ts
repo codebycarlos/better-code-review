@@ -1,20 +1,32 @@
 // The side panel's cards: one for each pull request with something unfinished. Everything on a card is shown as text.
+interface PanelReviewsCtx {
+  load(): Promise<PrrSeenCard[]>;
+  open(url: string): void;
+  remove(card: PrrSeenCard): unknown;
+  restore?(card: PrrSeenCard): unknown;
+  watch?(changed: () => void): void;
+  onTab?(changed: () => void): void;
+  currentUrl?(): Promise<string>;
+  emptied?(): void;
+  inbox?: PanelInbox;
+}
+interface PrrUi { reason(text: string): HTMLElement; reviews: { mount(host: HTMLElement, ctx: PanelReviewsCtx): { redraw(): void } } }
 (function () {
   'use strict';
   const PRR = self.PRR;
-  const UI = (self.PRRUI = self.PRRUI || {});
+  const UI = (self.PRRUI = self.PRRUI || {} as PrrUi);
   const LINK = /^https:\/\/github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)\/pull\/([1-9]\d{0,8})(?:[/?#].*)?$/i;
 
-  const keyOf = (owner, repo, pr) => (owner + '/' + repo + '#' + pr).toLowerCase();
-  const address = (p) => 'https://github.com/' + encodeURIComponent(p.owner) + '/' + encodeURIComponent(p.repo) + '/pull/' + Number(p.pr);
-  const many = (n, one, more) => n + ' ' + (n === 1 ? one : more);
+  const keyOf = (owner: string, repo: string, pr: number | string) => (owner + '/' + repo + '#' + pr).toLowerCase();
+  const address = (p: PrrSeenCard) => 'https://github.com/' + encodeURIComponent(p.owner) + '/' + encodeURIComponent(p.repo) + '/pull/' + Number(p.pr);
+  const many = (n: number, one: string, more: string) => n + ' ' + (n === 1 ? one : more);
 
   // pending comments are on Files changed
-  const target = (c) => address(c) + (c.pending > 0 ? '/files' : '');
+  const target = (c: PrrSeenCard) => address(c) + (c.pending > 0 ? '/files' : '');
   const SHOWN = 5;
 
   // a 16px Octicon: x, or the attention circle
-  function icon(d) {
+  function icon(d: string) {
     const NS = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(NS, 'svg');
     Object.entries({ viewBox: '0 0 16 16', width: '16', height: '16', fill: 'currentColor', 'aria-hidden': 'true' }).forEach(([k, v]) => svg.setAttribute(k, v));
@@ -26,15 +38,15 @@
   const X = 'M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l3.22 3.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-3.22 3.22a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z';
   const ALERT = 'M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM8 4a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 8 4Zm0 8a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z';
   // why GitHub lists a pull request
-  UI.reason = (text) => {
+  UI.reason = (text: string) => {
     const line = PRR.el('span', 'prrv-reason');
     line.append(icon(ALERT), text);
     return line;
   };
 
   // Each line is a list of parts, and a part (a count with its label) never wraps in the middle
-  function unfinished(c) {
-    const lines = [];
+  function unfinished(c: PrrSeenCard) {
+    const lines: (string | false | 0 | undefined)[][] = [];
     if (c.pending) {
       const marks = [c.improve && c.improve + ' marked Needs work', c.ready && c.ready + ' marked Ready'].filter(Boolean);
       lines.push([many(c.pending, 'pending comment', 'pending comments'), ...marks]);
@@ -46,9 +58,9 @@
 
   // ctx: load() gives the cards, remove(card) takes one off the list, restore(card) puts it back, watch(fn) says when storage changed. `inbox` is
   // panel/inbox.js, when the panel has one: a pull request in both lists is shown here, with its section named.
-  function mount(host, ctx) {
+  function mount(host: HTMLElement, ctx: PanelReviewsCtx) {
     const el = PRR.el;
-    let cards = null, failed = false, current = '', asked = 0, all = false;
+    let cards: PrrSeenCard[] | null = null, failed = false, current = '', asked = 0, all = false;
 
     const inbox = ctx.inbox;
     const heading = el('h2', 'prrv-h1', 'Your unfinished reviews');
@@ -63,17 +75,17 @@
     gone.hidden = true;
     host.replaceChildren(heading, said, gone, body);
 
-    function offerUndo(c, name) {
+    function offerUndo(c: PrrSeenCard, name: string) {
       const undo = el('button', 'prrui-btn', 'Undo');
       undo.type = 'button';
       undo.setAttribute('aria-label', 'Undo removing ' + name);
       undo.addEventListener('click', async () => {
-        try { await ctx.restore(c); } catch (e) { tell('Could not put it back. Try again.', true); return; }
+        try { await ctx.restore!(c); } catch (e) { tell('Could not put it back. Try again.', true); return; }
         gone.hidden = true;
         all = true;
         await load();
         tell('Put ' + name + ' back.');
-        const link = body.querySelector('[data-key="' + CSS.escape(keyOf(c.owner, c.repo, c.pr)) + '"]');
+        const link = body.querySelector<HTMLElement>('[data-key="' + CSS.escape(keyOf(c.owner, c.repo, c.pr)) + '"]');
         if (link) link.focus();
       });
       gone.replaceChildren(el('span', '', 'Removed ' + name + '. Your notes and replies are kept.'), undo);
@@ -81,12 +93,12 @@
     }
 
     // read out only, unless it is a failure, which is also shown
-    function tell(text, failure) {
+    function tell(text: string, failure?: boolean) {
       said.className = failure ? 'prrv-failed' : 'prrv-said';
       said.textContent = text;
     }
 
-    function card(c) {
+    function card(c: PrrSeenCard) {
       const li = el('li', 'prrv-row');
       const link = el('a', 'prrv-link');
       const key = keyOf(c.owner, c.repo, c.pr);
@@ -99,7 +111,7 @@
       if (title) link.appendChild(el('span', 'prrv-title', title));
       unfinished(c).forEach((parts) => {
         const line = el('span', 'prrv-what');
-        parts.forEach((part, i) => line.append(i ? ', ' : '', el('span', 'prrv-pair', part)));
+        parts.forEach((part, i) => line.append(i ? ', ' : '', el('span', 'prrv-pair', part as string)));
         link.appendChild(line);
       });
       const listed = inbox ? inbox.sectionOf(key) : null;
@@ -119,12 +131,12 @@
       remove.title = 'Remove from this list. Notes and replies are kept.';
       remove.setAttribute('aria-label', 'Remove ' + name + ' from this list');
       remove.addEventListener('click', async () => {
-        const at = cards.indexOf(c);
+        const at = cards!.indexOf(c);
         try { await ctx.remove(c); } catch (e) { tell('Could not remove it. Try again.', true); return; }
         await load();
         tell('Removed ' + name + ' from the list.');
         if (ctx.restore) offerUndo(c, name);
-        const links = body.querySelectorAll('.prrv-link');
+        const links = body.querySelectorAll<HTMLElement>('.prrv-link');
         const next = links[Math.min(at, links.length - 1)];
         if (next) next.focus();
         else if (!heading.hidden) heading.focus();
@@ -135,10 +147,10 @@
     }
 
     function render() {
-      const focused = body.contains(document.activeElement) ? document.activeElement.dataset.key : null;
-      const row = focused ? document.activeElement.closest('.prrv-row') : null;
-      const at = row ? [...row.parentNode.children].indexOf(row) : -1;
-      const parts = [];
+      const focused = body.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.key : null;
+      const row = focused ? document.activeElement!.closest('.prrv-row') : null;
+      const at = row ? [...row.parentNode!.children].indexOf(row) : -1;
+      const parts: HTMLElement[] = [];
       if (failed) {
         const again = el('button', 'prrui-btn', 'Try again');
         again.type = 'button';
@@ -161,7 +173,7 @@
           more.addEventListener('click', () => {
             all = true;
             render();
-            body.querySelectorAll('.prrv-link')[SHOWN].focus();
+            body.querySelectorAll<HTMLElement>('.prrv-link')[SHOWN].focus();
           });
           parts.push(more);
         }
@@ -174,10 +186,10 @@
       if (count.parentNode !== heading) heading.append(' ', count);
       body.replaceChildren(...parts);
       if (focused) {
-        const again = body.querySelector('[data-key="' + CSS.escape(focused) + '"]');
+        const again = body.querySelector<HTMLElement>('[data-key="' + CSS.escape(focused) + '"]');
         const rows = body.querySelectorAll('.prrv-row');
         // the card with focus went away: the next one takes it
-        const next = again || (at >= 0 && rows.length ? rows[Math.min(at, rows.length - 1)].querySelector('.prrv-link') : null);
+        const next = again || (at >= 0 && rows.length ? rows[Math.min(at, rows.length - 1)].querySelector<HTMLElement>('.prrv-link') : null);
         if (next) next.focus({ preventScroll: true });
         else if (!heading.hidden) heading.focus({ preventScroll: true });
         else if (ctx.emptied) ctx.emptied();
@@ -192,7 +204,7 @@
 
     async function load() {
       const mine = ++asked;
-      let next = null;
+      let next: PrrSeenCard[] | null = null;
       try { [next] = await Promise.all([ctx.load(), seeTab()]); } catch (e) { next = null; }
       if (mine !== asked) return;
       failed = !next;
@@ -202,7 +214,7 @@
         return !is || is.pending < was.pending;
       }).map((c) => keyOf(c.owner, c.repo, c.pr)) : [];
       cards = next;
-      if (gone.length) inbox.reread(gone);
+      if (gone.length) inbox!.reread(gone);
       render();
     }
 

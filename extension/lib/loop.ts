@@ -1,35 +1,49 @@
 // The one redraw loop: one observer on the page, one debounce, the navigation events, the off switch and the layout check.
-(function (PRR) {
+interface PrrPass { name: string; run: () => unknown; surfaces: string[]; stamp: string; failed: string }
+interface PrrPassOptions { surfaces?: string[]; stamp?: string }
+interface PrrLoop {
+  passes: PrrPass[];
+  OWN: string;
+  ours(node: Node): boolean;
+  own(m: MutationRecord): boolean;
+  register(name: string, run: () => unknown, options?: PrrPassOptions): PrrPass;
+  watch(fn: (muts: MutationRecord[]) => void): void;
+  now(): Promise<void>;
+  schedule(): void;
+  start(): void;
+}
+interface Prr { loop: PrrLoop }
+(function (PRR: Prr) {
   'use strict';
   if (PRR.loop) return;
   const A = PRR.anchors, html = document.documentElement, gate = PRR.gate;
-  const loop = (PRR.loop = { passes: [] });
+  const loop = (PRR.loop = { passes: [] } as unknown as PrrLoop);
   const ORDER = ['addressed', 'checks', 'check-notes', 'reviewers', 'submit', 'understand', 'walkthrough', 'rows'];
   const EVENTS = ['turbo:load', 'turbo:render', 'soft-nav:react-done', 'pjax:end', 'popstate'];
-  const QUIET = {
+  const QUIET: Record<string, [string, string] | undefined> = {
     unknown: ['unknown-layout', 'nothing on this pull request page was recognised: nothing is drawn here']
   };
   const LEFT = '[class^="prr-"], [class*=" prr-"], [id^="prr-"]';
   const MARKS = ['understand', 'checks', 'check-note', 'chip', 'probe', 'switch', 'ui', 'confirm'].map((name) => '[data-prr-' + name + ']').join(', ');
   const OWN = (loop.OWN = LEFT + ', ' + MARKS);
   const COMES_BACK = '.prr-label, .prr-wt-host, .prr-rr-host';
-  const watchers = [];
+  const watchers: ((muts: MutationRecord[]) => void)[] = [];
   let timer = 0, waiting = 0, since = 0, started = false;
 
-  const ours = (loop.ours = (node) => (node.nodeType === 1 ? node.matches(OWN) : true));
-  const comesBack = (node) => (node.nodeType === 1 ? node.matches(COMES_BACK) : false);
-  loop.own = function (m) {
+  const ours = (loop.ours = (node: Node) => (node.nodeType === 1 ? (node as Element).matches(OWN) : true));
+  const comesBack = (node: Node) => (node.nodeType === 1 ? (node as Element).matches(COMES_BACK) : false);
+  loop.own = function (m: MutationRecord) {
     const removed = Array.from(m.removedNodes);
     if (removed.some(comesBack)) return false;
-    const target = m.target.nodeType === 1 ? m.target : m.target.parentElement;
+    const target = m.target.nodeType === 1 ? m.target as Element : m.target.parentElement;
     const inside = target ? target.closest(OWN) !== null : false;
     if (inside) return true;
     return Array.from(m.addedNodes).every(ours) ? removed.every(ours) : false;
   };
 
-  const place = (pass) => { const at = ORDER.indexOf(pass.name); return at < 0 ? ORDER.length : at; };
-  loop.register = function (name, run, options) {
-    const given = options || {};
+  const place = (pass: PrrPass) => { const at = ORDER.indexOf(pass.name); return at < 0 ? ORDER.length : at; };
+  loop.register = function (name: string, run: () => unknown, options?: PrrPassOptions) {
+    const given: PrrPassOptions = options || {};
     const pass = { name, run, surfaces: given.surfaces || [name], stamp: given.stamp || '', failed: '' };
     const old = loop.passes.findIndex((p) => p.name === name);
     if (old < 0) loop.passes.push(pass); else loop.passes[old] = pass;
@@ -37,7 +51,7 @@
     if (started) loop.schedule();
     return pass;
   };
-  loop.watch = (fn) => { watchers.push(fn); };
+  loop.watch = (fn: (muts: MutationRecord[]) => void) => { watchers.push(fn); };
 
   function read() {
     const was = gate.closed;
@@ -52,7 +66,7 @@
     return was !== gate.closed;
   }
 
-  async function settle(pass) {
+  async function settle(pass: PrrPass) {
     try { await pass.run(); pass.failed = ''; } catch (e) { pass.failed = String(e).slice(0, 200); }
   }
 

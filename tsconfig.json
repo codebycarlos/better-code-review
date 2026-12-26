@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "strict": true, "noEmit": true, "target": "es2022", "lib": ["es2022", "dom", "dom.iterable"],
+    "module": "none", "types": ["chrome"], "erasableSyntaxOnly": true, "skipLibCheck": true
+  },
+  "include": ["types", "extension/**/*.ts"],
+  "exclude": ["extension/vendor", "extension/preview.ts"]
+}

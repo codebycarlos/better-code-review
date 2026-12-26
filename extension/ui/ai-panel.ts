@@ -1,26 +1,64 @@
 // The boxes under a comment for Improve with AI and Ask AI. Pure builders: each draws the state it is given and reports what was
 // typed and pressed. An answer is put on the page as text nodes, never as HTML.
 // improve(state, on) and ask(state, on) -> an element. The states are written beside each builder.
-(function (root) {
+interface PrrAiProblem { tone?: string; text: string; button?: 'retry' | 'update' | 'improve' | 'copy' | 'prefs' | null; ended?: boolean }
+interface PrrAiImproveState {
+  instruction?: string | null;
+  running?: boolean;
+  progress?: string | null;
+  text?: string | null;
+  fresh?: string | null;
+  undo?: unknown;
+  problem?: PrrAiProblem | null;
+  updated?: { said: string; message: string } | null;
+  sending?: boolean;
+}
+interface PrrAiAskState { question?: string | null; running?: boolean; asked?: string | null; problem?: PrrAiProblem | null; answers?: { question: string; answer: string }[] | null }
+interface PrrAiCommonOn {
+  close(): void;
+  copy(text?: string): boolean | Promise<boolean>;
+  cancel(): void;
+  retry(): unknown;
+  update(): unknown;
+  improve(): unknown;
+  prefs(): unknown;
+}
+interface PrrAiImproveOn extends PrrAiCommonOn {
+  instruction(value: string): void;
+  start(): void;
+  text(value: string): void;
+  useFresh(): void;
+  undoFresh(): void;
+}
+interface PrrAiAskOn extends PrrAiCommonOn { question(value: string): void; ask(): void }
+type PrrKeptField = (HTMLInputElement | HTMLTextAreaElement) & { prrOwner?: unknown; prrBuilt?: string };
+interface PrrAiPanel {
+  improve(state: PrrAiImproveState, on: PrrAiImproveOn): HTMLDivElement;
+  ask(state: PrrAiAskState, on: PrrAiAskOn): HTMLDivElement;
+  keep(old: Element, fresh: Element, owner: unknown, changed: (was: PrrKeptField, field: PrrKeptField) => unknown): void;
+}
+interface PrrUi { aiPanel: PrrAiPanel }
+
+(function (root: typeof globalThis) {
   'use strict';
   const UI = (root.PRRUI = root.PRRUI || {});
   if (UI.aiPanel) return;
   const { el, icon, id } = UI.kit;
 
-  const press = (label, at, run, kind, more) => {
+  const press = (label: string, at: string, run: () => unknown, kind?: string | null, more?: PrrAttrs) => {
     const button = el('button', Object.assign({ type: 'button', class: 'prr-button prr-button-small' + (kind ? ' prr-button-' + kind : ''), 'data-at': at }, more), label);
     button.addEventListener('click', () => run());
     return button;
   };
 
-  function head(title, titleId, note, on) {
+  function head(title: string, titleId: string, note: string, on: PrrAiCommonOn) {
     const close = el('button', { type: 'button', class: 'prr-button prr-button-small prr-button-icon prr-button-quiet', 'aria-label': 'Close', title: 'Close', 'data-at': 'close' }, icon('x'));
     close.addEventListener('click', () => on.close());
     return el('div', { class: 'prr-note-head' }, el('span', { class: 'prr-head-words' }, el('strong', { id: titleId }, title), note ? el('span', { class: 'prr-muted prr-help' }, note) : null),
       el('span', { class: 'prr-head-end' }, close));
   }
 
-  function copyButton(name, text, on) {
+  function copyButton(name: string, text: () => string, on: PrrAiCommonOn) {
     const button = el('button', { type: 'button', class: 'prr-button prr-button-small prr-button-icon prr-button-quiet', 'aria-label': name, title: name, 'data-at': 'copy' }, icon('copy'));
     button.addEventListener('click', async () => {
       const done = await on.copy(text());
@@ -32,7 +70,7 @@
   }
 
   // one text input and its button, which Enter presses too
-  function line({ label, placeholder, value, at, go, typed, submit, blocked, shown }) {
+  function line({ label, placeholder, value, at, go, typed, submit, blocked, shown }: { label: string; placeholder: string; value?: string | null; at: string; go: string; typed: (value: string) => void; submit: () => void; blocked?: boolean; shown?: boolean }) {
     const input = el('input', { type: 'text', class: 'prr-input', 'aria-label': shown ? null : label, placeholder, 'data-at': at, autocomplete: 'off', maxlength: '2000' });
     input.value = value || '';
     input.addEventListener('input', () => typed(input.value));
@@ -43,14 +81,14 @@
     return form;
   }
 
-  const working = (words, on) => el('div', { class: 'prr-working' }, el('span', { class: 'prr-spinner', 'aria-hidden': 'true' }),
+  const working = (words: string, on: PrrAiCommonOn) => el('div', { class: 'prr-working' }, el('span', { class: 'prr-spinner', 'aria-hidden': 'true' }),
     el('span', {}, words), press('Cancel', 'cancel', on.cancel));
 
-  function problem(held, on) {
-    const labels = { retry: 'Try again', update: 'Try again', improve: 'Improve with AI', copy: 'Copy', prefs: 'Open Preferences' };
+  function problem(held: PrrAiProblem, on: PrrAiCommonOn) {
+    const labels: Record<string, string> = { retry: 'Try again', update: 'Try again', improve: 'Improve with AI', copy: 'Copy', prefs: 'Open Preferences' };
     const press = async () => {
-      const done = await on[held.button]();
-      if (held.button === 'copy') root.querySelector('button').textContent = done ? 'Copied' : 'Copy';
+      const done = await on[held.button!]();
+      if (held.button === 'copy') root.querySelector('button')!.textContent = done ? 'Copied' : 'Copy';
     };
     const root = UI.notice.build({ tone: held.tone, text: held.text, action: held.button ? { label: labels[held.button], onSelect: press } : null }).root;
     if (UI.errors) UI.errors.link(root, held.text);
@@ -58,7 +96,7 @@
   }
 
   // {instruction, running, text, fresh, problem: {tone, text, button}, updated: {said, message}, sending}
-  function improve(state, on) {
+  function improve(state: PrrAiImproveState, on: PrrAiImproveOn) {
     const titleId = id('prr-ai');
     const box = el('div', { class: 'prr-note prr-ai', role: 'group', 'aria-labelledby': titleId });
     const suggested = state.text != null && !state.updated;
@@ -75,7 +113,7 @@
     }
     if (shown) box.append(problem(shown, on));
     const writing = 'AI is writing a suggestion' + (state.progress ? ', ' + state.progress : '') + '. You can carry on.';
-    const instruct = (go) => line({ shown: suggested, label: suggested ? 'What should change?' : 'Tell the AI what to change', placeholder: 'For example: friendlier', value: state.instruction,
+    const instruct = (go: string) => line({ shown: suggested, label: suggested ? 'What should change?' : 'Tell the AI what to change', placeholder: 'For example: friendlier', value: state.instruction,
       at: 'instruction', go, typed: on.instruction, submit: on.start, blocked: state.running });
     if (suggested) {
       const editor = UI.textbox.build({ labelledby: titleId, value: state.text });
@@ -100,14 +138,14 @@
     return box;
   }
 
-  function written(text) {
+  function written(text: string) {
     const out = UI.markdown(text);
     out.classList.add('prr-answer');
     return out;
   }
 
   // a long answer stops at the textbox's height until asked for
-  function showMore(body) {
+  function showMore(body: HTMLElement) {
     body.id = id('prr-long');
     body.classList.add('prr-clip');
     const more = el('button', { type: 'button', class: 'prr-more', 'aria-controls': body.id, 'aria-expanded': 'false', hidden: true }, 'Show more');
@@ -121,15 +159,15 @@
   }
 
   // {question, running, asked, problem, answers: [{question, answer}]}
-  function ask(state, on) {
+  function ask(state: PrrAiAskState, on: PrrAiAskOn) {
     const titleId = id('prr-ai');
     const box = el('div', { class: 'prr-note prr-ai', role: 'group', 'aria-labelledby': titleId });
     box.append(head('Ask AI about this comment', titleId, 'Nothing here is posted to GitHub', on));
-    (state.answers || []).forEach((one, at) => {
+    (state.answers || []).forEach((one, at: number) => {
       const copy = copyButton('Copy answer ' + (at + 1), () => one.answer, on);
       copy.dataset.at = 'copy-' + at;
       // only the newest answer is open, so the question box stays near
-      if (at === state.answers.length - 1) box.append(el('div', { class: 'prr-qa' }, el('div', { class: 'prr-note-head' }, el('strong', {}, one.question), copy), written(one.answer)));
+      if (at === state.answers!.length - 1) box.append(el('div', { class: 'prr-qa' }, el('div', { class: 'prr-note-head' }, el('strong', {}, one.question), copy), written(one.answer)));
       else box.append(el('details', { class: 'prr-qa-old' }, el('summary', {}, one.question), el('div', { class: 'prr-qa' }, copy, written(one.answer))));
     });
     if (state.running) box.append(el('div', { class: 'prr-qa' }, state.asked ? el('strong', {}, state.asked) : null, working('AI is writing an answer. You can carry on.', on)));
@@ -142,11 +180,11 @@
 
   // The field being typed in stays the same element from one drawing to the next, so the cursor does not move.
   // `fresh` is the drawing about to be shown; `changed` says that its text is new and replaces what is in the field.
-  function keep(old, fresh, owner, changed) {
-    const by = (field) => field.dataset.at;
-    const had = new Map();
-    old.querySelectorAll('input, textarea').forEach((field) => had.set(by(field), field));
-    fresh.querySelectorAll('input, textarea').forEach((field) => {
+  function keep(old: Element, fresh: Element, owner: unknown, changed: (was: PrrKeptField, field: PrrKeptField) => unknown) {
+    const by = (field: HTMLElement) => field.dataset.at;
+    const had = new Map<string | undefined, PrrKeptField>();
+    old.querySelectorAll<PrrKeptField>('input, textarea').forEach((field) => had.set(by(field), field));
+    fresh.querySelectorAll<PrrKeptField>('input, textarea').forEach((field) => {
       const was = had.get(by(field));
       field.prrOwner = owner;
       field.prrBuilt = field.value;
@@ -161,7 +199,7 @@
       if (label) was.setAttribute('aria-labelledby', label);
       const note = field.getAttribute('aria-describedby');
       if (note) was.setAttribute('aria-describedby', note);
-      if (editor) field.closest('.prr-editor').replaceWith(editor);
+      if (editor) field.closest('.prr-editor')!.replaceWith(editor);
       else field.replaceWith(was);
     });
   }

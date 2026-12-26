@@ -2,7 +2,19 @@
 // #ai-review selects it. The suite and the row carry the class names of one of GitHub's own suites, so GitHub's stylesheet
 // draws them; the extension adds only its text, its icon and a focus ring.
 // List or a suite to copy not found: nothing is added and data-prr-checks-state is no-anchor.
-(function (PRR) {
+interface PrrPageRef { owner: string; repo: string; pr: string }
+interface PrrPaneView { node: HTMLElement; title: HTMLElement; status: HTMLElement; newer: HTMLElement; warn: HTMLElement; slot: HTMLElement; list: PrrChecksElement | null; tab: PrrTabData | null | undefined; map: Map<string, unknown> | null; again?: (since: boolean) => unknown; said_newer?: string; polled?: boolean }
+interface PrrUnmarked { n: Element; attr?: string; value?: string; cls?: string }
+interface Prr { checks: { selected(): boolean } }
+interface PrrPaneData { failed?: boolean; stale?: boolean; review?: { id: string; head_sha: string; created_at?: string }; verdict?: { decision: string } | null }
+interface PrrLoadedReview extends PrrPaneData { ok: boolean; state?: string; message?: string; review: { id: string; head_sha: string; created_at?: string } }
+interface PrrTabData extends PrrChecksData { created_at?: string; conventions?: PrrConventions | null }
+type PrrPartData = PrrTabData & Record<string, unknown>;
+interface PrrPartReply { ok: boolean; rows_key?: string; data: PrrPartData; next?: number | null }
+interface PrrCommentsReply { ok: boolean; unavailable?: unknown; comments?: { finding?: string; id?: unknown }[] }
+interface PrrFindingsReply { ok: boolean; findings?: { id: string; body?: string; headline?: string }[]; next?: number | null }
+interface PrrRunReply { ok: boolean; running?: boolean; last?: { state: string; finished_at?: string; reason?: string } | null; review?: { id: string } | null }
+(function (PRR: Prr) {
   'use strict';
   if (PRR.checks) return;
   const A = PRR.anchors, K = A.checks;
@@ -35,25 +47,25 @@
     + '.muted{color:var(--c-muted)}.more{margin:16px 0 0}.more a{color:var(--c-link)}a:focus-visible,input:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--focus-outlineColor,#0969da);outline-offset:2px}';
 
   const POLL_MS = 10000;
-  let shownPane = null, polling = 0, refreshing = false;
-  let held = null;
+  let shownPane: PrrPaneView | null = null, polling = 0, refreshing = false;
+  let held: HTMLElement | null = null;
   let broken = '';
-  let key = '', review = null, loading = null, failedAt = 0, running = false, again = false, bare = false;
-  const taken = [];
-  let group = null, host = null, shown = '', parts = new Map(), partsFor = '';
+  let key = '', review: PrrLoadedReview | null = null, loading: Promise<PrrLoadedReview> | null = null, failedAt = 0, running = false, again = false, bare = false;
+  const taken: PrrUnmarked[] = [];
+  let group: HTMLElement | null = null, host: HTMLElement | null = null, shown = '', parts = new Map<string, Promise<PrrPartData | null>>(), partsFor = '';
   PRR.checks = { selected: () => (host ? host.isConnected : false) };
 
-  const stamp = (state, detail) => {
+  const stamp = (state: string, detail?: unknown) => {
     html.dataset.prrChecksState = state;
     if (detail) html.dataset.prrChecksDetail = String(detail).slice(0, 200); else delete html.dataset.prrChecksDetail;
   };
-  const short = (sha) => String(sha).slice(0, 7);
-  const decisionOf = (data) => (data.verdict ? data.verdict.decision : '');
-  const headOf = (data) => (data.review ? data.review.head_sha : '');
+  const short = (sha: unknown) => String(sha).slice(0, 7);
+  const decisionOf = (data: PrrPaneData): string => (data.verdict ? data.verdict.decision : '');
+  const headOf = (data: PrrPaneData): string => (data.review ? data.review.head_sha : '');
   // GitHub's class names without its behaviour hooks (js-*) and without its selected marker
-  const classOf = (node) => (node ? Array.from(node.classList).filter((c) => !/^js-/.test(c) && c !== K.SELECTED).join(' ') : '');
+  const classOf = (node: Element | null) => (node ? Array.from(node.classList).filter((c) => !/^js-/.test(c) && c !== K.SELECTED).join(' ') : '');
 
-  function icon(name) {
+  function icon(name: keyof typeof ICON) {
     const svg = document.createElementNS(NS, 'svg');
     svg.setAttribute('viewBox', '0 0 16 16');
     svg.setAttribute('width', '16');
@@ -75,36 +87,36 @@
     const m = location.pathname.match(/^\/([^/]+)\/([^/]+)\/pull\/(\d+)\/checks(?:\/|$)/);
     return m ? { owner: m[1], repo: m[2], pr: m[3] } : null;
   }
-  const filesUrl = (ctx) => '/' + ctx.owner + '/' + ctx.repo + '/pull/' + ctx.pr + '/files';
+  const filesUrl = (ctx: PrrPageRef) => '/' + ctx.owner + '/' + ctx.repo + '/pull/' + ctx.pr + '/files';
 
-  async function load(ctx) {
+  async function load(ctx: PrrPageRef): Promise<PrrLoadedReview> {
     try {
       const reply = await chrome.runtime.sendMessage({ v: PRR.contract.version, type: PRR.contract.message.LOAD, owner: ctx.owner, repo: ctx.repo, pr: ctx.pr, head: K.head() });
-      return reply || { ok: false, state: 'host-error' };
-    } catch (e) { return { ok: false, state: 'host-error' }; }
+      return reply || { ok: false, state: 'host-error' } as PrrLoadedReview;
+    } catch (e) { return { ok: false, state: 'host-error' } as PrrLoadedReview; }
   }
 
-  const answered = (reply) => (reply ? reply.ok === true : false);
-  function addsRows(first, reply) {
-    const a = Array.isArray(first.data[reply.rows_key]);
-    const b = Array.isArray(reply.data[reply.rows_key]);
+  const answered = (reply: PrrPartReply | null): reply is PrrPartReply => (reply ? reply.ok === true : false);
+  function addsRows(first: PrrPartReply, reply: PrrPartReply) {
+    const a = Array.isArray(first.data[reply.rows_key!]);
+    const b = Array.isArray(reply.data[reply.rows_key!]);
     return a ? b : false;
   }
 
-  async function readPart(reviewId, name) {
-    let first = null, offset = 0;
+  async function readPart(reviewId: string, name: string) {
+    let first: PrrPartReply | null = null, offset = 0;
     for (let pages = 0; pages < MAX_PAGES; pages++) {
-      let reply = null;
+      let reply: PrrPartReply | null = null;
       try { reply = await chrome.runtime.sendMessage({ v: PRR.contract.version, type: PART_MESSAGE, ...context(), review_id: reviewId, part: name, offset }); } catch (e) { return null; }
       if (!answered(reply)) return null;
       if (!first) first = reply;
-      else if (reply.rows_key) { if (addsRows(first, reply)) first.data[reply.rows_key].push(...reply.data[reply.rows_key]); }
+      else if (reply.rows_key) { if (addsRows(first, reply)) (first.data[reply.rows_key] as unknown[]).push(...(reply.data[reply.rows_key] as unknown[])); }
       if (reply.next == null) break;
       offset = reply.next;
     }
     return first ? first.data : null;
   }
-  function partsOf(reviewId) {
+  function partsOf(reviewId: string) {
     if (partsFor !== reviewId) { parts = new Map(); partsFor = reviewId; }
     const held = parts;
     // a failed read is not kept, so the next look asks again
@@ -113,15 +125,15 @@
   }
 
   // an empty copy of each of GitHub's wrappers in turn, nested as GitHub nests them; returns the outermost and the innermost
-  function nest(chain) {
-    const nodes = chain.map((n) => PRR.el(n.localName === 'a' ? 'span' : n.localName, classOf(n)));
-    nodes.forEach((n, i) => { if (i) nodes[i - 1].appendChild(n); });
+  function nest(chain: Element[]) {
+    const nodes = chain.map((n) => PRR.el((n.localName === 'a' ? 'span' : n.localName) as keyof HTMLElementTagNameMap, classOf(n)));
+    nodes.forEach((n, i) => { if (i) nodes[i - 1]!.appendChild(n); });
     return { top: nodes[0] || null, leaf: nodes[nodes.length - 1] || null };
   }
 
   // GitHub's two chevrons, copied as they are: icons only, no text of the page
-  function chevrons(tpl) {
-    const copy = tpl.chevrons.cloneNode(true);
+  function chevrons(tpl: PrrRowTemplate) {
+    const copy = tpl.chevrons.cloneNode(true) as Element;
     [copy, ...Array.from(copy.querySelectorAll('*'))].forEach((n) => {
       n.removeAttribute('id');
       Array.from(n.attributes).filter((a) => /^data-/.test(a.name)).forEach((a) => n.removeAttribute(a.name));
@@ -130,10 +142,10 @@
     return copy;
   }
 
-  function buildGroup(tpl, data) {
+  function buildGroup(tpl: PrrRowTemplate, data: PrrPaneData) {
     const decision = decisionOf(data);
     const tone = decision === 'Approve' ? 'success' : decision === 'Request changes' || data.failed ? 'alert' : 'neutral';
-    const phrase = data.failed ? 'Could not load' : PHRASE[decision] || 'Reviewed';
+    const phrase = data.failed ? 'Could not load' : PHRASE[decision as keyof typeof PHRASE] || 'Reviewed';
     const wrap = PRR.el('div', '');
     wrap.setAttribute(OURS, 'group');
     const suite = PRR.el('details', classOf(tpl.suite));
@@ -151,7 +163,7 @@
     const row = PRR.el('div', classOf(tpl.row));
     row.setAttribute(OURS, 'item');
     const mark = icon(tone);
-    mark.setAttribute('class', K.ICON.base.concat('prr-checks-icon', K.ICON[tone] || 'color-fg-attention').join(' '));
+    mark.setAttribute('class', K.ICON.base.concat('prr-checks-icon', K.ICON[tone as 'success' | 'neutral'] || 'color-fg-attention').join(' '));
     mark.removeAttribute('aria-hidden');
     mark.setAttribute('role', 'img');
     mark.setAttribute('aria-label', 'AI review: ' + phrase);
@@ -166,8 +178,8 @@
     const iconPath = nest(tpl.toIcon.filter((n) => !shared.includes(n)));
     const linkPath = nest(tpl.toLink.filter((n) => !shared.includes(n)));
     const into = base.leaf || row;
-    if (iconPath.top) { iconPath.leaf.appendChild(mark); into.appendChild(iconPath.top); } else into.appendChild(mark);
-    if (linkPath.top) { linkPath.leaf.appendChild(link); into.appendChild(linkPath.top); } else into.appendChild(link);
+    if (iconPath.top) { iconPath.leaf!.appendChild(mark); into.appendChild(iconPath.top); } else into.appendChild(mark);
+    if (linkPath.top) { linkPath.leaf!.appendChild(link); into.appendChild(linkPath.top); } else into.appendChild(link);
     if (base.top) row.appendChild(base.top);
     body.appendChild(row);
     suite.append(summary, body);
@@ -178,56 +190,56 @@
   // The entry is the last thing in GitHub's list. GitHub redraws each of its suites inside that suite's own box, so an
   // addition after them stays.
   const placed = () => (group ? group.isConnected : false);
-  function placeGroup(tpl, data) {
-    if (placed()) { if (group.parentElement === tpl.list && !group.nextElementSibling) return; }
+  function placeGroup(tpl: PrrRowTemplate, data: PrrPaneData) {
+    if (placed()) { if (group!.parentElement === tpl.list && !group!.nextElementSibling) return; }
     if (group) group.remove();
     group = buildGroup(tpl, data);
-    tpl.list.appendChild(group);
+    tpl.list!.appendChild(group);
   }
 
-  function stopKeys(node) { ['keydown', 'keyup', 'keypress'].forEach((type) => node.addEventListener(type, (e) => e.stopPropagation())); }
+  function stopKeys(node: Element) { ['keydown', 'keyup', 'keypress'].forEach((type) => node.addEventListener(type, (e) => e.stopPropagation())); }
 
   // "today", "yesterday", "3 days ago", or the date when it is older
-  function when(stamp) {
+  function when(stamp: string) {
     const then = new Date(stamp);
     if (!stamp || Number.isNaN(then.getTime())) return '';
-    const midnight = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
     const days = Math.round((midnight(new Date()) - midnight(then)) / 86400000);
     if (days <= 0) return 'today';
     if (days === 1) return 'yesterday';
     return days <= 30 ? days + ' days ago' : 'on ' + then.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
   }
-  const createdOf = (data, tab) => (tab && tab.created_at) || (data.review && data.review.created_at) || '';
-  function reviewedAt(node, head, created) {
+  const createdOf = (data: PrrPaneData, tab: PrrTabData | null | undefined): string => (tab && tab.created_at) || (data.review && data.review.created_at) || '';
+  function reviewedAt(node: Element, head: string, created: string) {
     const age = when(created);
     node.appendChild(document.createTextNode('Reviewed ' + (age ? age + ' ' : '') + 'at '));
     node.appendChild(PRR.el('code', '', short(head)));
   }
 
   // "Changes requested. 15 comments. Reviewed 2 days ago at 1234567". A stale review names its commit in the warning.
-  function sayStatus(view, data) {
+  function sayStatus(view: PrrPaneView, data: PrrPaneData) {
     const { status, tab, map } = view;
-    const ids = new Set(), checks = (tab && tab.checks) || [];
-    checks.forEach((c) => (c.ids || []).forEach((id) => ids.add(id)));
-    status.textContent = (PHRASE[decisionOf(data)] || 'Reviewed') + '. ';
+    const ids = new Set<string>(), checks = (tab && tab.checks) || [];
+    checks.forEach((c) => (c.ids || []).forEach((id: string) => ids.add(id)));
+    status.textContent = (PHRASE[decisionOf(data) as keyof typeof PHRASE] || 'Reviewed') + '. ';
     if (ids.size) status.appendChild(document.createTextNode(self.PRRUI.checksList.countWords(Array.from(ids), ids.size, map) + '. '));
     if (!data.stale) reviewedAt(status, headOf(data), createdOf(data, tab));
   }
-  function sayWarning(view, data) {
+  function sayWarning(view: PrrPaneView, data: PrrPaneData) {
     const strip = data.stale ? warning(headOf(data), createdOf(data, view.tab), view.again) : null;
     // drawn again only when it says something else, so its button keeps the focus
     if ((strip ? strip.textContent : '') === view.warn.textContent) return;
     view.warn.textContent = '';
     if (strip) view.warn.appendChild(strip);
   }
-  function againButton(label, run) {
+  function againButton(label: string, run: () => unknown) {
     const button = PRR.el('button', 'prr-again', label);
     button.type = 'button';
     button.addEventListener('click', run);
     return button;
   }
 
-  function buildPane(ctx, data) {
+  function buildPane(ctx: PrrPageRef, data: PrrPaneData) {
     const node = PRR.el('div', '');
     node.setAttribute(OURS, 'pane');
     node.id = 'prr-checks-pane';
@@ -239,7 +251,7 @@
     const title = PRR.el('h1', '', 'AI review');
     title.tabIndex = -1;
     wrap.appendChild(title);
-    const view = { node, title, status: PRR.el('p', 'status'), newer: PRR.el('p', 'newer'), warn: PRR.el('div', ''), slot: PRR.el('div', ''), list: null, tab: null, map: null };
+    const view: PrrPaneView = { node, title, status: PRR.el('p', 'status'), newer: PRR.el('p', 'newer'), warn: PRR.el('div', ''), slot: PRR.el('div', ''), list: null, tab: null, map: null };
     view.newer.setAttribute('role', 'status');
     view.slot.dataset.part = 'tab';
     sayStatus(view, data);
@@ -253,7 +265,7 @@
     return view;
   }
 
-  function warning(head, created, start) {
+  function warning(head: string, created: string, start?: (since: boolean) => unknown) {
     const now = K.head();
     const strip = PRR.el('div', 'warn');
     strip.setAttribute('role', 'status');
@@ -270,10 +282,10 @@
   }
 
   let starting = false;
-  async function tryAgain(ctx, box, since) {
+  async function tryAgain(ctx: PrrPageRef, box: HTMLElement, since: boolean) {
     if (starting) return;
     starting = true;
-    const opener = box.getRootNode().activeElement;
+    const opener = (box.getRootNode() as ShadowRoot).activeElement;
     const target = { owner: ctx.owner, repo: ctx.repo, pr: ctx.pr };
     const info = await PRR.block.ask(PRR.contract.op.GITHUB_INFO, target);
     const done = await self.PRRUI.startReview({ call: () => PRR.block.ask(PRR.contract.op.START_REVIEW, since ? Object.assign({ since_review: true }, target) : target), info, opener });
@@ -283,35 +295,35 @@
     if (!done.started) self.PRRUI.errors.link(box, done.words);
   }
   // GitHub's comments now: finding id -> comment id, or null when GitHub could not be read
-  async function commentsNow(ctx) {
-    let reply = null;
-    try { reply = await PRR.block.ask(PRR.contract.op.PR_COMMENTS, { owner: ctx.owner, repo: ctx.repo, pr: ctx.pr }); } catch (e) { return null; }
+  async function commentsNow(ctx: PrrPageRef) {
+    let reply: PrrCommentsReply | null = null;
+    try { reply = await PRR.block.ask(PRR.contract.op.PR_COMMENTS, { owner: ctx.owner, repo: ctx.repo, pr: ctx.pr }) as PrrCommentsReply; } catch (e) { return null; }
     if (!reply || !reply.ok || reply.unavailable || !Array.isArray(reply.comments)) return null;
-    const map = new Map();
+    const map = new Map<string, unknown>();
     reply.comments.forEach((c) => { if (c.finding && c.id && !map.has(c.finding)) map.set(c.finding, c.id); });
     return map;
   }
   // the drafted text of one finding, from the saved review
-  async function textOf(ctx, reviewId, id) {
+  async function textOf(ctx: PrrPageRef, reviewId: string, id: string) {
     let offset = 0;
     for (let pages = 0; pages < MAX_PAGES && offset != null; pages++) {
-      let page = null;
-      try { page = await PRR.block.ask(PRR.contract.op.GET_REVIEW, { owner: ctx.owner, repo: ctx.repo, pr: ctx.pr, review_id: reviewId, offset }); } catch (e) { return ''; }
+      let page: PrrFindingsReply | null = null;
+      try { page = await PRR.block.ask(PRR.contract.op.GET_REVIEW, { owner: ctx.owner, repo: ctx.repo, pr: ctx.pr, review_id: reviewId, offset }) as PrrFindingsReply; } catch (e) { return ''; }
       if (!page || !page.ok || !Array.isArray(page.findings)) return '';
       const found = page.findings.find((f) => f.id === String(id));
       if (found) return String(found.body || found.headline || '').replace(/<!--[\s\S]*?-->/g, '').trim();
-      offset = page.next;
+      offset = page.next!;
     }
     return '';
   }
   // a newer run that the saved review does not hold yet
-  async function runNow(ctx) {
-    let reply = null;
-    try { reply = await PRR.block.ask(PRR.contract.op.REVIEW_STATUS, { owner: ctx.owner, repo: ctx.repo, pr: ctx.pr, head: K.head() || '' }); } catch (e) { return null; }
+  async function runNow(ctx: PrrPageRef) {
+    let reply: PrrRunReply | null = null;
+    try { reply = await PRR.block.ask(PRR.contract.op.REVIEW_STATUS, { owner: ctx.owner, repo: ctx.repo, pr: ctx.pr, head: K.head() || '' }) as PrrRunReply; } catch (e) { return null; }
     return reply && reply.ok ? reply : null;
   }
 
-  async function update(ctx, view, data) {
+  async function update(ctx: PrrPageRef, view: PrrPaneView, data: PrrLoadedReview) {
     const [map, run] = await Promise.all([commentsNow(ctx), runNow(ctx)]);
     if (shownPane !== view || !view.list) return;
     view.map = map;
@@ -323,7 +335,7 @@
     if (view.said_newer !== words) {
       view.said_newer = words;
       view.newer.textContent = words;
-      if (newer && !run.running) view.newer.appendChild(againButton('Run AI review again', () => view.again(false)));
+      if (newer && !run.running) view.newer.appendChild(againButton('Run AI review again', () => view.again!(false)));
     }
     clearTimeout(polling);
     polling = 0;
@@ -333,13 +345,13 @@
     view.polled = !!(run && run.running);
   }
 
-  function danger(words) {
+  function danger(words: string) {
     const box = PRR.el('div', 'warn danger failed');
     box.append(icon('alert'), PRR.el('span', '', words));
     return box;
   }
 
-  async function fillTab(ctx, view, data) {
+  async function fillTab(ctx: PrrPageRef, view: PrrPaneView, data: PrrLoadedReview): Promise<HTMLElement | undefined> {
     const asked = partsOf(data.review.id);
     const wait = PRR.el('p', 'muted failed');
     wait.setAttribute('role', 'status');
@@ -359,12 +371,12 @@
       view.slot.append(failed, retry);
       return retry;
     }
-    if (tab.conventions) tab.conventions.list = listed.conventions;
+    if (tab.conventions) tab.conventions.list = listed.conventions as unknown as PrrConvention[];
     view.tab = tab;
     const said = PRR.el('p', 'muted');
     said.setAttribute('role', 'status');
-    view.again = (since) => tryAgain(ctx, said, since);
-    view.list = self.PRRUI.checksList.build(Object.assign({ base: filesUrl(ctx) }, tab), { tryAgain: () => view.again(false), textOf: (id) => textOf(ctx, data.review.id, id) });
+    view.again = (since: boolean) => tryAgain(ctx, said, since);
+    view.list = self.PRRUI.checksList.build(Object.assign({ base: filesUrl(ctx) }, tab), { tryAgain: () => view.again!(false), textOf: (id: string) => textOf(ctx, data.review.id, id) });
     view.slot.append(view.list, said);
     sayStatus(view, data);
     sayWarning(view, data);
@@ -389,7 +401,7 @@
   window.addEventListener('focus', refresh);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
 
-  function render(ctx, data) {
+  function render(ctx: PrrPageRef, data: PrrLoadedReview) {
     const view = buildPane(ctx, data);
     shownPane = view;
     host = view.node;
@@ -397,28 +409,28 @@
     fillTab(ctx, view, data);
   }
 
-  function reveal(pane, ctx, data) {
+  function reveal(pane: HTMLElement, ctx: PrrPageRef, data: PrrLoadedReview) {
     if (held) { held.remove(); held = null; }
     if (pane.hidden !== true) { pane.hidden = true; pane.dataset.prrHid = '1'; }
     const outdated = host ? shown !== data.review.id : true;
     if (outdated) { if (host) host.remove(); render(ctx, data); }
-    if (host.previousElementSibling !== pane) pane.after(host);
+    if (host!.previousElementSibling !== pane) pane.after(host!);
   }
   // GitHub's own row keeps its selected marker while ours is picked, so two rows look selected: take the marker off, remember it, put it back.
   const MARKS = [K.SELECTED];
-  function unmark(list) {
-    K.rows(list).filter((row) => !(group && group.contains(row))).forEach((row) => {
+  function unmark(list: Element) {
+    K.rows(list).filter((row: Element) => !(group && group.contains(row))).forEach((row: Element) => {
       [row, ...Array.from(row.querySelectorAll('*'))].forEach((n) => {
         if (group && group.contains(n)) return;
         const cur = n.getAttribute('aria-current');
         if (cur && cur !== 'false') { taken.push({ n, attr: 'aria-current', value: cur }); n.removeAttribute('aria-current'); }
         if (n.getAttribute('aria-selected') === 'true') { taken.push({ n, attr: 'aria-selected', value: 'true' }); n.removeAttribute('aria-selected'); }
-        MARKS.filter((c) => n.classList.contains(c)).forEach((c) => { taken.push({ n, cls: c }); n.classList.remove(c); });
+        MARKS.filter((c: string) => n.classList.contains(c)).forEach((c: string) => { taken.push({ n, cls: c }); n.classList.remove(c); });
       });
     });
   }
   function remark() {
-    taken.splice(0).forEach((t) => { if (t.cls) t.n.classList.add(t.cls); else t.n.setAttribute(t.attr, t.value); });
+    taken.splice(0).forEach((t) => { if (t.cls) t.n.classList.add(t.cls); else t.n.setAttribute(t.attr!, t.value!); });
   }
   function conceal() {
     remark();
@@ -426,10 +438,10 @@
     shownPane = null;
     if (host) { host.remove(); host = null; shown = ''; }
     if (held) { held.remove(); held = null; }
-    document.querySelectorAll('[data-prr-hid]').forEach((p) => { p.hidden = false; delete p.dataset.prrHid; });
+    document.querySelectorAll<HTMLElement>('[data-prr-hid]').forEach((p) => { p.hidden = false; delete p.dataset.prrHid; });
   }
   // #ai-review before the review is read: our pane says so, or why it could not, in place of GitHub's own check
-  function hold(pane, ctx, text, retry) {
+  function hold(pane: HTMLElement, ctx: PrrPageRef, text: string, retry?: () => unknown) {
     if (pane.hidden !== true) { pane.hidden = true; pane.dataset.prrHid = '1'; }
     if (held) held.remove();
     held = PRR.el('div', '');
@@ -456,16 +468,16 @@
   }
 
   // a review that could not be read keeps its entry, and its pane says why with a way to ask again
-  function showBroken(tpl, pane, ctx) {
+  function showBroken(tpl: PrrRowTemplate, pane: HTMLElement, ctx: PrrPageRef) {
     addDocStyle();
     placeGroup(tpl, { failed: true });
-    const link = group.querySelector('[' + OURS + '="row"]');
-    const item = group.querySelector('[' + OURS + '="item"]');
+    const link = group!.querySelector('[' + OURS + '="row"]')!;
+    const item = group!.querySelector('[' + OURS + '="item"]')!;
     const picked = location.hash === HASH;
     if (picked) link.setAttribute('aria-current', 'true'); else link.removeAttribute('aria-current');
     item.classList.toggle(K.SELECTED, picked);
     if (!picked) return conceal();
-    unmark(tpl.list);
+    unmark(tpl.list!);
     hold(pane, ctx, broken, () => { failedAt = 0; schedule(); });
   }
 
@@ -477,7 +489,7 @@
       if (!ctx) { if (key) { key = ''; review = null; loading = null; cleanup(); } stamp('idle'); return; }
       const now = ctx.owner + '/' + ctx.repo + '#' + ctx.pr;
       if (now !== key) { key = now; review = null; loading = null; failedAt = 0; broken = ''; cleanup(); }
-      const tpl = K.rowTemplate(K.find().elements[0]);
+      const tpl: PrrRowTemplate = K.rowTemplate(K.find().elements[0]);
       if (!tpl.list) { cleanup(); stamp('no-anchor', 'list'); return; }
       const pane = K.pane().elements[0];
       if (!pane) { cleanup(); stamp('no-anchor', 'pane'); return; }
@@ -520,12 +532,12 @@
       if (bare) { cleanup(); stamp('no-checks'); return; }
       addDocStyle();
       placeGroup(tpl, review);
-      const link = group.querySelector('[' + OURS + '="row"]');
-      const item = group.querySelector('[' + OURS + '="item"]');
+      const link = group!.querySelector('[' + OURS + '="row"]')!;
+      const item = group!.querySelector('[' + OURS + '="item"]')!;
       if (location.hash === HASH) {
         link.setAttribute('aria-current', 'true');
         item.classList.add(K.SELECTED);
-        unmark(tpl.list);
+        unmark(tpl.list!);
         reveal(pane, ctx, review);
         stamp('selected');
       } else {
@@ -544,7 +556,7 @@
 
   const schedule = () => PRR.loop.schedule();
 
-  function githubRowClicked(target) {
+  function githubRowClicked(target: EventTarget | null) {
     if (!group) return false;
     if (!(target instanceof Element)) return false;
     const list = K.find().elements[0];

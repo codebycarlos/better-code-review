@@ -1,7 +1,29 @@
 // What you keep on a comment (status, private note, waiting suggestion, AI check and unsent draft) in chrome.storage.local,
 // one entry per pull request. Every write holds one lock, shared by the worker and the extension's pages, so two tabs never
 // write over each other.
-(function (root) {
+interface PrrWhere { owner?: unknown; repo?: unknown; pr?: unknown; node_id?: unknown }
+interface PrrAsked { job: string; question: string }
+interface PrrAiCheck { answer: string; why: string; sha: string }
+interface PrrDraft { text: string; at: string }
+interface PrrKeptShown { status?: string | null; note?: string; suggestion?: string | null; asked?: PrrAsked | null; ai?: PrrAiCheck | null }
+interface PrrKeptEntry extends PrrKeptShown { status_at?: string; draft?: PrrDraft; updated_at?: string }
+interface PrrSaveFields extends PrrKeptShown { owner?: unknown; repo?: unknown; pr?: unknown; node_id?: unknown }
+declare var PRR_KEEP: {
+  PREFIX: string;
+  CLEARED: string;
+  adopt(where: PrrWhere, rows?: { id?: unknown; node_id?: unknown }[] | null): Promise<void>;
+  LIMIT: number;
+  Refused: new (state: string, detail: string) => Error & { state: string };
+  keyOf(where: PrrWhere): string;
+  locked<T>(work: () => T | Promise<T>): Promise<T>;
+  put(items: Record<string, unknown>, limit?: number): Promise<void>;
+  shown(where: PrrWhere): Promise<Record<string, PrrKeptShown>>;
+  save(fields: PrrSaveFields): Promise<PrrKeptShown & { node_id: string; status: string | null; note: string }>;
+  drafts(where: PrrWhere): Promise<{ drafts: Record<string, PrrDraft> }>;
+  saveDraft(fields: PrrWhere & { text?: unknown }): Promise<{ node_id: string; saved: boolean }>;
+  used(): Promise<number>;
+};
+(function (root: typeof globalThis) {
   'use strict';
   const PREFIX = 'prr.comments.';
   const CLEARED = 'prr.cleared', CLEARED_MAX = 2000;   // "<pull request key> <node id>" -> when its last thing was removed
@@ -15,40 +37,41 @@
   const SHOWN = ['status', 'note', 'suggestion', 'asked', 'ai'];
 
   class Refused extends Error {
-    constructor(state, detail) { super(detail); this.state = state; }
+    declare state: string;
+    constructor(state: string, detail: string) { super(detail); this.state = state; }
   }
-  const refuse = (detail) => { throw new Refused('bad-message', detail); };
-  const isObject = (value) => !!value && typeof value === 'object' && !Array.isArray(value);
+  const refuse: (detail: string) => never = (detail) => { throw new Refused('bad-message', detail); };
+  const isObject = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
   const now = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z');
-  const size = (value) => new TextEncoder().encode(JSON.stringify(value)).length;
+  const size = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)).length;
 
-  let queue = Promise.resolve();
-  function locked(work) {
-    if (root.navigator && root.navigator.locks) return root.navigator.locks.request('prr.keep', work);
+  let queue: Promise<unknown> = Promise.resolve();
+  function locked<T>(work: () => T | Promise<T>): Promise<T> {
+    if (root.navigator && root.navigator.locks) return root.navigator.locks.request('prr.keep', work) as Promise<T>;
     const done = queue.then(work);
     queue = done.catch(() => {});
     return done;
   }
 
-  function keyOf(where) {
+  function keyOf(where: PrrWhere) {
     const { owner, repo, pr } = where || {};
     if (!OWNER.test(String(owner)) || !REPO.test(String(repo)) || !/^[0-9]{1,9}$/.test(String(pr))) refuse('owner, repo and pr are needed');
     return PREFIX + (owner + '/' + repo).toLowerCase() + '#' + pr;
   }
-  function nodeOf(where) {
+  function nodeOf(where: PrrWhere) {
     const node = where && where.node_id;
     if (typeof node !== 'string' || !NODE.test(node) || node === '__proto__') refuse('node_id must be the comment\'s GitHub id');
     return node;
   }
-  const entriesIn = (held) => (isObject(held) && isObject(held.comments) ? held.comments : {});
-  const entries = async (key) => entriesIn((await chrome.storage.local.get(key))[key]);
+  const entriesIn = (held: unknown): Record<string, PrrKeptEntry> => (isObject(held) && isObject(held.comments) ? held.comments as Record<string, PrrKeptEntry> : {});
+  const entries = async (key: string) => entriesIn((await chrome.storage.local.get(key))[key]);
 
   async function used() {
     if (chrome.storage.local.getBytesInUse) return chrome.storage.local.getBytesInUse(null);
     return size(await chrome.storage.local.get(null));
   }
   // Writes these items, unless they would grow the data past the limit: removing and shortening always works.
-  async function put(items, limit) {
+  async function put(items: Record<string, unknown>, limit?: number) {
     const before = await chrome.storage.local.get(Object.keys(items));
     const grows = size(items) - size(before);
     if (grows > 0 && (await used()) + grows > (limit || LIMIT)) throw new Refused('storage-full', FULL);
@@ -58,12 +81,12 @@
   }
 
   // Changes one comment's entry under the lock and returns it. An entry holding nothing is removed.
-  function change(where, edit) {
+  function change(where: PrrWhere, edit: (entry: PrrKeptEntry) => void) {
     const key = keyOf(where), node = nodeOf(where);
     return locked(async () => {
       const all = await entries(key);
       const had = !!all[node];
-      const entry = Object.assign({}, all[node]);
+      const entry: PrrKeptEntry = Object.assign({}, all[node]);
       edit(entry);
       if (Object.keys(entry).some((name) => name !== 'updated_at' && name !== 'status_at')) { entry.updated_at = now(); all[node] = entry; } else {
         delete all[node];
@@ -76,8 +99,8 @@
     });
   }
 
-  async function cleared(name) {
-    const list = Object.assign({}, (await chrome.storage.local.get(CLEARED))[CLEARED]);
+  async function cleared(name: string) {
+    const list: Record<string, unknown> = Object.assign({}, (await chrome.storage.local.get(CLEARED))[CLEARED]);
     list[name] = now();
     const names = Object.keys(list).sort((a, b) => String(list[a]).localeCompare(String(list[b])));
     names.slice(0, Math.max(0, names.length - CLEARED_MAX)).forEach((old) => delete list[old]);
@@ -86,17 +109,17 @@
   }
 
   // Two entries of one comment, kept under two ids: the newer one's fields win and no words are dropped.
-  function joined(a, b) {
+  function joined(a: PrrKeptEntry, b: PrrKeptEntry) {
     const [old, young] = String(a.updated_at || '') > String(b.updated_at || '') ? [b, a] : [a, b];
     const out = Object.assign({}, old, young);
-    const both = (x, y) => (('\n\n' + x + '\n\n').includes('\n\n' + y + '\n\n') ? x : x + '\n\n' + y);
+    const both = (x: string, y: string) => (('\n\n' + x + '\n\n').includes('\n\n' + y + '\n\n') ? x : x + '\n\n' + y);
     if (old.note && young.note) out.note = both(young.note, old.note);
     if (old.draft && young.draft) out.draft = { text: both(young.draft.text, old.draft.text), at: young.draft.at };
     return out;
   }
 
   // A comment read from the page alone is kept under its number. Once GitHub's id is read, what was kept moves there, in one write.
-  function adopt(where, rows) {
+  function adopt(where: PrrWhere, rows?: { id?: unknown; node_id?: unknown }[] | null) {
     const key = keyOf(where);
     return locked(async () => {
       const all = await entries(key);
@@ -113,19 +136,19 @@
     });
   }
 
-  async function shown(where) {
-    const out = {};
+  async function shown(where: PrrWhere) {
+    const out: Record<string, PrrKeptShown> = {};
     Object.entries(await entries(keyOf(where))).forEach(([node, entry]) => {
-      const one = {};
-      SHOWN.forEach((name) => { if (entry[name]) one[name] = entry[name]; });
-      if (Object.keys(one).length) out[node] = one;
+      const one: Record<string, unknown> = {};
+      SHOWN.forEach((name) => { if (entry[name as keyof PrrKeptShown]) one[name] = entry[name as keyof PrrKeptShown]; });
+      if (Object.keys(one).length) out[node] = one as PrrKeptShown;
     });
     return out;
   }
 
-  const isAi = (ai) => isObject(ai) && AI_ANSWERS.includes(ai.answer) && typeof ai.why === 'string' && ai.why.length <= WHY_MAX && /^[0-9a-f]{40}$/.test(ai.sha);
-  const VALID = {
-    status: (v) => v === null || STATUSES.includes(v),
+  const isAi = (ai: unknown) => isObject(ai) && AI_ANSWERS.includes(ai.answer as string) && typeof ai.why === 'string' && ai.why.length <= WHY_MAX && /^[0-9a-f]{40}$/.test(ai.sha as string);
+  const VALID: Record<string, (v: unknown) => boolean> = {
+    status: (v) => v === null || STATUSES.includes(v as string),
     note: (v) => typeof v === 'string' && v.length <= NOTE_MAX,
     suggestion: (v) => v === null || (typeof v === 'string' && NODE.test(v)),
     asked: (v) => v === null || (isObject(v) && typeof v.job === 'string' && NODE.test(v.job) && typeof v.question === 'string' && v.question.length <= 2000),
@@ -133,35 +156,35 @@
   };
 
   // A status (null clears it), a note (empty removes it), the waiting suggestion, the last question to the AI or the last AI check.
-  async function save(fields) {
-    const names = SHOWN.filter((name) => fields && fields[name] !== undefined);
+  async function save(fields: PrrSaveFields) {
+    const names = SHOWN.filter((name) => fields && fields[name as keyof PrrSaveFields] !== undefined);
     if (!names.length) refuse('status, note, suggestion, asked or ai is needed');
-    names.forEach((name) => { if (!VALID[name](fields[name])) refuse(name + ' is not usable'); });
+    names.forEach((name) => { if (!VALID[name](fields[name as keyof PrrSaveFields])) refuse(name + ' is not usable'); });
     const entry = await change(fields, (held) => names.forEach((name) => {
       if (name === 'status' && (held.status || null) !== fields.status) held.status_at = now();
-      const value = name === 'ai' && fields.ai ? { answer: fields.ai.answer, why: fields.ai.why, sha: fields.ai.sha } : fields[name];
-      if (value) held[name] = value; else delete held[name];
+      const value = name === 'ai' && fields.ai ? { answer: fields.ai.answer, why: fields.ai.why, sha: fields.ai.sha } : fields[name as keyof PrrSaveFields];
+      if (value) (held as Record<string, unknown>)[name] = value; else delete (held as Record<string, unknown>)[name];
     }));
-    const out = { node_id: fields.node_id, status: entry.status || null, note: entry.note || '' };
+    const out: PrrKeptShown & { node_id: string; status: string | null; note: string } = { node_id: fields.node_id as string, status: entry.status || null, note: entry.note || '' };
     if (entry.suggestion) out.suggestion = entry.suggestion;
     if (entry.asked) out.asked = entry.asked;
     if (entry.ai) out.ai = entry.ai;
     return out;
   }
 
-  async function drafts(where) {
-    const out = {};
+  async function drafts(where: PrrWhere) {
+    const out: Record<string, PrrDraft> = {};
     Object.entries(await entries(keyOf(where))).forEach(([node, entry]) => { if (entry.draft) out[node] = entry.draft; });
     return { drafts: out };
   }
 
   // An empty text removes the draft. The hidden mark of an AI comment is never part of a reply.
-  async function saveDraft(fields) {
+  async function saveDraft(fields: PrrWhere & { text?: unknown }) {
     if (!fields || typeof fields.text !== 'string') refuse('text is needed');
     const text = fields.text.replace(/\r\n/g, '\n').replace(/<!--\s*ai-pr-review\b[\s\S]*?-->/g, '').trim();
     if (text.length > DRAFT_MAX) refuse('text must be up to ' + DRAFT_MAX + ' characters');
     await change(fields, (held) => { if (text) held.draft = { text, at: now() }; else delete held.draft; });
-    return { node_id: fields.node_id, saved: !!text };
+    return { node_id: fields.node_id as string, saved: !!text };
   }
 
   root.PRR_KEEP = { PREFIX, CLEARED, adopt, LIMIT, Refused, keyOf, locked, put, shown, save, drafts, saveDraft, used };

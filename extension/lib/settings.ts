@@ -1,5 +1,23 @@
 // The extension's own settings, in chrome.storage.local, and the AI review prompt: its check and how it is filled in.
-(function (root) {
+interface PrrSettingsValues {
+  prompt: string; editor: string; link: string; folders: Record<string, string>; sounds_like: string;
+  improve: boolean; ask: boolean; draft_reply: boolean; check_ai: boolean; walkthrough: boolean; picture: boolean;
+}
+declare var PRR_SETTINGS: {
+  KEY: string;
+  DEFAULTS: Omit<PrrSettingsValues, 'folders'>;
+  PROMPT: string;
+  LIMIT: number;
+  error(prompt: unknown): string;
+  render(prompt: unknown, url: string): string;
+  read(): Promise<PrrSettingsValues>;
+  write(changes: Partial<PrrSettingsValues>): Promise<void>;
+  foldedWalkthroughs(): Promise<string[]>;
+  foldWalkthrough(key: string, folded: boolean): Promise<void>;
+  conventionShut(): Promise<boolean>;
+  foldConvention(shut: unknown): Promise<void>;
+};
+(function (root: typeof globalThis) {
   'use strict';
   const KEY = 'prr.settings';
   const PROMPT = 'Please do a PR review of {{pr_url}}';
@@ -8,7 +26,7 @@
   const TOKEN = /(\\?)\{\{ *([A-Za-z0-9_-]+) *\}\}/g;
 
 
-  function error(prompt) {
+  function error(prompt: unknown) {
     const text = String(prompt ?? '');
     if (!text.trim()) return 'The prompt is empty. Write one, or select Reset to default.';
     if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(text)) return 'The prompt has a hidden character that cannot be sent. Retype that part.';
@@ -25,18 +43,18 @@
   }
 
   // All placeholders in one pass, so nothing in the address is read again.
-  function render(prompt, url) {
-    return String(prompt).replace(TOKEN, (whole, escaped, name) => (escaped ? whole.slice(1) : name === 'pr_url' ? url : whole));
+  function render(prompt: unknown, url: string) {
+    return String(prompt).replace(TOKEN, (whole: string, escaped: string, name: string) => (escaped ? whole.slice(1) : name === 'pr_url' ? url : whole));
   }
 
   // 'owner/repo' in lower case -> the folder of your copy of it
-  const folders = (held) => Object.fromEntries(Object.entries(held && typeof held === 'object' ? held : {}).filter(([, value]) => typeof value === 'string'));
+  const folders = (held: unknown) => Object.fromEntries(Object.entries(held && typeof held === 'object' ? held : {}).filter(([, value]) => typeof value === 'string')) as Record<string, string>;
 
   function read() {
-    return new Promise((resolve) => {
+    return new Promise<PrrSettingsValues>((resolve) => {
       chrome.storage.local.get(KEY, (got) => {
-        const held = (got && got[KEY]) || {};
-        const str = (value, other) => (typeof value === 'string' ? value : other);
+        const held = ((got && got[KEY]) || {}) as Record<string, unknown>;
+        const str = (value: unknown, other: string) => (typeof value === 'string' ? value : other);
         resolve({ prompt: str(held.prompt, PROMPT), editor: str(held.editor, ''), link: str(held.link, ''), folders: folders(held.folders),
           sounds_like: str(held.sounds_like, ''), improve: held.improve !== false, ask: held.ask !== false,
           draft_reply: held.draft_reply !== false, check_ai: held.check_ai !== false,
@@ -46,8 +64,8 @@
   }
 
   // Only what was chosen is held, so an import can tell a preference that was set from a default.
-  function write(changes) {
-    return new Promise((resolve, reject) => {
+  function write(changes: Partial<PrrSettingsValues>) {
+    return new Promise<void>((resolve, reject) => {
       chrome.storage.local.get(KEY, (got) => {
         const held = Object.assign({}, got && got[KEY], changes);
         chrome.storage.local.set({ [KEY]: held }, () => {
@@ -60,11 +78,11 @@
 
   // The pull requests whose walkthrough is folded, newest last
   const FOLDED = 'prr.walkthrough.folded';
-  async function foldedWalkthroughs() {
-    try { const got = await chrome.storage.local.get(FOLDED); return Array.isArray(got[FOLDED]) ? got[FOLDED] : []; } catch (e) { return []; }
+  async function foldedWalkthroughs(): Promise<string[]> {
+    try { const got = await chrome.storage.local.get(FOLDED); return Array.isArray(got[FOLDED]) ? got[FOLDED] as string[] : []; } catch (e) { return []; }
   }
 
-  async function foldWalkthrough(key, folded) {
+  async function foldWalkthrough(key: string, folded: boolean) {
     const rest = (await foldedWalkthroughs()).filter((held) => held !== key);
     try { await chrome.storage.local.set({ [FOLDED]: (folded ? rest.concat(key) : rest).slice(-200) }); } catch (e) { /* kept for this page only */ }
   }
@@ -74,7 +92,7 @@
   async function conventionShut() {
     try { return (await chrome.storage.local.get(SHUT))[SHUT] === true; } catch (e) { return false; }
   }
-  async function foldConvention(shut) {
+  async function foldConvention(shut: unknown) {
     try { await chrome.storage.local.set({ [SHUT]: !!shut }); } catch (e) { /* kept for this page only */ }
   }
 

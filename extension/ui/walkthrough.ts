@@ -1,5 +1,30 @@
 // The walkthrough under the pull request description
-(function (root) {
+type PrrWtTicketView = NonNullable<PrrWtView['ticket']>;
+type PrrWtPoint = PrrWtTicketView['points'][number];
+interface PrrWtState {
+  phase: 'start' | 'done' | 'waiting' | 'failed';
+  view?: PrrWtView | null;
+  repoUrl?: string;
+  pr?: number | string;
+  showPicture?: unknown;
+  since?: number | null;
+  create?: (() => void) | null;
+  preferences?: (() => void) | null;
+  retry?: (() => void) | null;
+  dismiss?: (() => void) | null;
+  remove?: (() => void) | null;
+  cancel?: (() => void) | null;
+  queued?: unknown;
+  message?: string | null;
+  folded?: boolean;
+  fold?: (folded: boolean) => void;
+  stale?: unknown;
+}
+interface PrrWtMounted { element: HTMLElement; update(state: PrrWtState): void; show(block?: ScrollLogicalPosition): void; destroy(): void }
+interface PrrWalkthrough { styles: string; mount(parent: ShadowRoot): PrrWtMounted }
+interface PrrUi { walkthrough: PrrWalkthrough }
+
+(function (root: typeof globalThis) {
   'use strict';
   const UI = (root.PRRUI = root.PRRUI || {});
   const LIGHT = '--w-fg:var(--fgColor-default,#1f2328);--w-muted:var(--fgColor-muted,#59636e);--w-bg:var(--bgColor-default,#fff);--w-head:var(--bgColor-muted,#f6f8fa);--w-line:var(--borderColor-default,#d1d9e0);--w-link:var(--fgColor-accent,#0969da);--w-attn:var(--fgColor-attention,#9a6700);--w-ok:var(--fgColor-success,#1a7f37);--w-bad:var(--fgColor-danger,#d1242f);--w-bad-bg:var(--bgColor-danger-muted,#ffebe9);--w-btn-hover:var(--button-default-bgColor-hover,#eff2f5);--w-btn-active:var(--button-default-bgColor-active,#e6eaef);--w-focus:var(--focus-outlineColor,#0969da);--w-btn:var(--button-default-bgColor-rest,#f6f8fa);--w-add:var(--diffBlob-additionLine-bgColor,#dafbe1);--w-add-num:var(--diffBlob-additionNum-bgColor,#aceebb);--w-del-num:var(--diffBlob-deletionNum-bgColor,#ffcecb);--w-del:var(--diffBlob-deletionLine-bgColor,#ffebe9);--w-kw:var(--color-prettylights-syntax-keyword,#cf222e);--w-str:var(--color-prettylights-syntax-string,#0a3069);--w-con:var(--color-prettylights-syntax-constant,#0550ae);--w-com:var(--color-prettylights-syntax-comment,#59636e);--w-fn:var(--color-prettylights-syntax-entity,#6639ba);';
@@ -53,7 +78,7 @@
     '.hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}'
   ].join('\n');
 
-  const ICONS = {
+  const ICONS: Record<string, string> = {
     met: 'M8 16A8 8 0 1 1 8 0a8 8 0 0 1 0 16Zm3.78-9.72a.751.751 0 0 0-.018-1.042.751.751 0 0 0-1.042-.018L6.75 9.19 5.28 7.72a.751.751 0 0 0-1.042.018.751.751 0 0 0-.018 1.042l2 2a.75.75 0 0 0 1.06 0Z',
     partly: 'M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z',
     missing: 'M2.343 13.657A8 8 0 1 1 13.658 2.343 8 8 0 0 1 2.343 13.657ZM6.03 4.97a.751.751 0 0 0-1.042.018.751.751 0 0 0-.018 1.042L6.94 8 4.97 9.97a.749.749 0 0 0 .326 1.275.749.749 0 0 0 .734-.215L8 9.06l1.97 1.97a.749.749 0 0 0 1.275-.326.749.749 0 0 0-.215-.734L9.06 8l1.97-1.97a.749.749 0 0 0-.326-1.275.749.749 0 0 0-.734.215L8 6.94Z',
@@ -61,35 +86,35 @@
     open: 'M12.78 5.22a.749.749 0 0 1 0 1.06l-4.25 4.25a.749.749 0 0 1-1.06 0L3.22 6.28a.749.749 0 1 1 1.06-1.06L8 8.939l3.72-3.719a.749.749 0 0 1 1.06 0Z',
     closed: 'M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z'
   };
-  function icon(name) {
+  function icon(name: string) {
     const ns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(ns, 'svg');
-    Object.entries({ viewBox: '0 0 16 16', width: '16', height: '16', 'aria-hidden': 'true' }).forEach(([k, v]) => svg.setAttribute(k, v));
+    Object.entries({ viewBox: '0 0 16 16', width: '16', height: '16', 'aria-hidden': 'true' }).forEach(([k, v]) => svg.setAttribute(k, v as string));
     const path = document.createElementNS(ns, 'path');
-    path.setAttribute('d', ICONS[name] || ICONS.unsure);
+    path.setAttribute('d', ICONS[name] || ICONS.unsure!);
     svg.appendChild(path);
     return svg;
   }
 
-  const given = (c) => ![null, undefined, ''].includes(c);
-  function el(tag, attrs, ...children) {
+  const given = <T>(c: T) => !([null, undefined, ''] as unknown[]).includes(c);
+  function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs?: Record<string, string | null | undefined> | null, ...children: (Node | string | null | undefined)[]) {
     const node = document.createElement(tag);
-    Object.entries(Object.assign({}, attrs)).forEach(([k, v]) => node.setAttribute(k, v));
-    node.append(...children.filter(given));
+    Object.entries(Object.assign({}, attrs)).forEach(([k, v]) => node.setAttribute(k, v as string));
+    node.append(...children.filter(given) as (Node | string)[]);
     return node;
   }
-  const button = (name, run, attrs) => { const b = el('button', Object.assign({ type: 'button' }, attrs), name); b.addEventListener('click', run); return b; };
+  const button = (name: string | null, run: (() => void) | null | undefined, attrs?: Record<string, string>) => { const b = el('button', Object.assign({ type: 'button' }, attrs), name); b.addEventListener('click', run!); return b; };
   // AI and ticket words: `code` is drawn as code, and markup stays text
-  function said(tag, attrs, text) {
+  function said<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> | null, text: string) {
     const node = el(tag, attrs);
     if (UI.markdown) return UI.markdown.inline(node, text);
     node.append(text);
     return node;
   }
-  const link = (name, href, label) => el('a', Object.assign({ href }, label ? { 'aria-label': label } : {}), name);
+  const link = (name: string, href: string, label?: string | null) => el('a', Object.assign({ href }, label ? { 'aria-label': label } : {}), name);
 
   // GitHub names each file in Files changed by the SHA-256 of its path
-  function fileLink(state, path, name) {
+  function fileLink(state: PrrWtState, path: string, name?: string) {
     const a = link(name || 'View in Files changed', state.repoUrl + '/pull/' + state.pr + '/files', name ? null : 'View in Files changed: ' + path);
     const subtle = root.crypto ? root.crypto.subtle : null;
     if (!subtle) return a;
@@ -110,26 +135,26 @@
   ].join('|'), 'g');
   const KINDS = ['com', 'str', 'kw', 'con', 'fn'];
 
-  function colours(text) {
-    const out = [];
+  function colours(text: string) {
+    const out: (Node | string)[] = [];
     let at = 0;
     for (const hit of text.matchAll(TOKEN)) {
       const kind = KINDS[hit.slice(1).findIndex((g) => g !== undefined)];
       out.push(text.slice(at, hit.index), el('span', { class: kind }, hit[0]));
-      at = hit.index + hit[0].length;
+      at = hit.index! + hit[0].length;
     }
     out.push(text.slice(at));
     return out;
   }
 
-  const ROW = new Map([['+', ['add', 'added']], ['-', ['del', 'removed']], [' ', ['', '']]]);
+  const ROW = new Map<string, [string, string]>([['+', ['add', 'added']], ['-', ['del', 'removed']], [' ', ['', '']]]);
 
-  function fileCard(state, file, head) {
+  function fileCard(state: PrrWtState, file: PrrWtBox['files'][number], head: string) {
     const address = state.repoUrl + '/blob/' + head + '/' + file.path.split('/').map(encodeURIComponent).join('/');
     const whole = file.status === 'deleted' ? null : link('Whole file', address, 'Whole file ' + file.path);
     const rows = file.lines.map(([mark, number, text]) => {
       if (mark === '@') return el('tr', {}, el('td', { class: 'n' }, '…'), el('td', {}, el('span', { class: 'hidden' }, 'lines left out')));
-      const [cls, said] = ROW.has(mark) ? ROW.get(mark) : ROW.get(' ');
+      const [cls, said] = ROW.has(mark) ? ROW.get(mark)! : ROW.get(' ')!;
       return el('tr', cls ? { class: cls } : {}, el('td', { class: 'n' }, String(number)),
         el('td', {}, el('span', { 'aria-hidden': 'true' }, mark + ' '), said ? el('span', { class: 'hidden' }, said + ': ') : null, ...colours(text)));
     });
@@ -139,42 +164,42 @@
       code, file.more ? el('p', { class: 'more muted' }, file.more + (file.more === 1 ? ' more changed line' : ' more changed lines') + ' in Files changed') : null);
   }
 
-  function commitList(state, commits, id) {
+  function commitList(state: PrrWtState, commits: PrrWtCommit[], id: string) {
     if (!commits.length) return null;
     const items = commits.map((c) => el('li', {}, link(c.sha.slice(0, 7), state.repoUrl + '/pull/' + state.pr + '/commits/' + c.sha), ' ' + c.title));
     return el('details', { class: 'card', 'data-id': id },
       el('summary', {}, commits.length === 1 ? '1 commit' : commits.length + ' commits'), el('ul', { class: 'body' }, ...items));
   }
 
-  function box(state, view, one, i) {
+  function box(state: PrrWtState, view: PrrWtView, one: PrrWtBox, i: number) {
     const id = 'box' + i;
     const two = one.before ? el('div', { class: 'two' },
-      el('div', {}, el('h4', {}, 'Before'), said('p', {}, one.before)), el('div', {}, el('h4', {}, 'After'), said('p', {}, one.after))) : null;
+      el('div', {}, el('h4', {}, 'Before'), said('p', {}, one.before)), el('div', {}, el('h4', {}, 'After'), said('p', {}, one.after!))) : null;
     return el('details', { class: 'card change', 'data-id': id },
       el('summary', {}, el('span', { class: 'muted count' }, 'Change ' + (i + 1) + ' of ' + view.boxes.length), said('h3', {}, one.title)),
       el('div', { class: 'body' }, two, ...one.files.map((f) => fileCard(state, f, view.head)), commitList(state, one.commits, id + 'c')));
   }
 
-  const note = (text) => el('p', { class: 'muted' }, text);
+  const note = (text: string) => el('p', { class: 'muted' }, text);
 
   // opens the box of one change and goes to it
-  function goTo(change) {
+  function goTo(change: number) {
     const go = button('Go to change ' + change, () => {
-      const box = go.getRootNode().querySelector('details[data-id="box' + (change - 1) + '"]');
-      box.open = true;
-      box.querySelector('summary').focus();
+      const box = (go.getRootNode() as ShadowRoot).querySelector<HTMLDetailsElement>('details[data-id="box' + (change - 1) + '"]');
+      box!.open = true;
+      box!.querySelector('summary')!.focus();
     }, { class: 'go', 'data-id': 'go' + change });
     return go;
   }
 
   // "No change does this" is true only of a point that is not here
-  function where(point) {
+  function where(point: PrrWtPoint) {
     const lead = point.change ? goTo(point.change) : point.state === 'missing' ? 'No change does this' : null;
     const parts = [lead, point.note ? said('span', {}, point.note) : null].filter(Boolean);
     return parts.length ? el('p', { class: 'muted' }, parts[0], parts[1] ? ' · ' : null, parts[1]) : null;
   }
 
-  function ticketParts(ticket) {
+  function ticketParts(ticket: PrrWtTicketView) {
     const answer = answerLine(ticket);
     if (ticket.state === 'none') return [note('No ticket is linked to this pull request, so nothing is checked against one.')];
     if (ticket.state === 'not_read') return [note('The ticket could not be read, so it was not checked.')];
@@ -187,69 +212,69 @@
     return [el('p', {}, title), answer.length ? el('div', { class: 'answer' }, ...answer) : null, rows.length ? el('ul', {}, ...rows) : null];
   }
 
-  function answerLine(ticket) {
+  function answerLine(ticket?: PrrWtTicketView | null) {
     const state = ticket ? ticket.state : '';
     if (state !== 'read') return [];
-    return ticket.answer ? [el('h4', {}, 'Does it do what the ticket asks?'), said('p', {}, ticket.answer)] : [];
+    return ticket!.answer ? [el('h4', {}, 'Does it do what the ticket asks?'), said('p', {}, ticket!.answer)] : [];
   }
 
   // "1 met, 1 partly" beside the Ticket heading
-  function counts(ticket) {
+  function counts(ticket: PrrWtTicketView) {
     if (ticket.state !== 'read') return null;
     const words = ['met', 'partly', 'missing', 'unsure'].map((state) => [ticket.points.filter((p) => p.state === state).length, state]).filter(([n]) => n);
     return words.length ? el('span', { class: 'muted' }, words.map(([n, state]) => n + ' ' + state).join(', ')) : null;
   }
 
-  function pictureOf(state) {
-    const wanted = [state.showPicture, state.view.picture, UI.walkthroughPicture].every(Boolean);
-    const drawn = wanted ? UI.walkthroughPicture(state.view.picture) : null;
+  function pictureOf(state: PrrWtState) {
+    const wanted = [state.showPicture, state.view!.picture, UI.walkthroughPicture].every(Boolean);
+    const drawn = wanted ? UI.walkthroughPicture(state.view!.picture!) : null;
     return drawn ? drawn.element : null;
   }
 
-  function newCommits(state) {
+  function newCommits(state: PrrWtState) {
     if (!state.since) return 'New commits since this was made';
     return state.since + (state.since === 1 ? ' new commit' : ' new commits') + ' since this was made';
   }
 
   // one row under the heading: a failed run, or new commits
-  const line = (words, name, run, ...more) => el('div', { class: 'foot act' }, ...[words, run && button(name, run), ...more].filter(Boolean));
+  const line = (words: Node, name: string, run: (() => void) | null | undefined, ...more: (Node | null | undefined)[]) => el('div', { class: 'foot act' }, ...[words, run && button(name, run), ...more].filter(Boolean) as Node[]);
   // with nothing to write one with, the row says why and where to change that
-  const noAi = (state) => (state.create || !state.preferences ? [] : [el('span', { class: 'muted' }, 'No connected AI can write one.'), button('Open Preferences', state.preferences)]);
-  const failure = (state) => {
+  const noAi = (state: PrrWtState) => (state.create || !state.preferences ? [] : [el('span', { class: 'muted' }, 'No connected AI can write one.'), button('Open Preferences', state.preferences)]);
+  const failure = (state: PrrWtState) => {
     const row = line(el('span', { role: 'alert' }, state.message), 'Try again', state.retry || state.create, state.dismiss && button('Dismiss', state.dismiss), ...(state.retry ? [] : noAi(state)));
     row.classList.add('prr-notice-box', 'prr-error');
     row.prepend(icon('partly'));
     return row;
   };
-  const stale = (state) => {
+  const stale = (state: PrrWtState) => {
     const row = line(el('span', {}, newCommits(state)), 'Update walkthrough', state.create, ...noAi(state));
     row.classList.add('attn');
     return row;
   };
-  const waiting = (state) => {
+  const waiting = (state: PrrWtState) => {
     const row = line(el('span', {}, state.queued ? QUEUED : WRITING, el('span', { class: 'muted' }, ' This can take a few minutes.')), 'Cancel', state.cancel);
     row.prepend(el('span', { class: 'prr-spinner', 'aria-hidden': 'true' }));
     return row;
   };
-  const heading = (lead, ...rest) => el('div', { class: 'head' }, ...[lead, el('h2', { tabindex: '-1' }, 'Walkthrough'), el('span', { class: 'ai' }, 'AI'), ...rest].filter(given));
-  const section = (...children) => el('section', { class: 'card', 'aria-label': 'Walkthrough' }, ...children);
+  const heading = (lead: Node | null, ...rest: (Node | null)[]) => el('div', { class: 'head' }, ...[lead, el('h2', { tabindex: '-1' }, 'Walkthrough'), el('span', { class: 'ai' }, 'AI'), ...rest].filter(given) as Node[]);
+  const section = (...children: Node[]) => el('section', { class: 'card', 'aria-label': 'Walkthrough' }, ...children);
 
-  function unreadParts(state) {
-    const some = state.view.unread;
+  function unreadParts(state: PrrWtState) {
+    const some = state.view!.unread;
     if (!some || !some.length) return null;
     return el('p', { class: 'muted' }, 'Some of the AI answer could not be read, so points may be missing. ', state.create && !state.stale ? button('Write again', state.create, { 'data-id': 'again-partial' }) : null);
   }
 
-  function notReadNote(state) {
-    const paths = state.view.notRead;
+  function notReadNote(state: PrrWtState) {
+    const paths = state.view!.notRead;
     if (!paths.length) return null;
     return el('p', { class: 'muted' }, 'The AI did not read all of these files, so points may be missing: ', ...paths.flatMap((path, i) => [i ? ', ' : null, fileLink(state, path, path)]).filter(given));
   }
 
-  function done(state) {
-    const view = state.view;
+  function done(state: PrrWtState) {
+    const view = state.view!;
     const folded = state.folded === true;
-    const fold = button(null, () => state.fold(!folded), { class: 'fold', 'data-id': 'fold', 'aria-label': 'Walkthrough', 'aria-expanded': String(!folded), 'aria-controls': 'wt-rest' });
+    const fold = button(null, () => state.fold!(!folded), { class: 'fold', 'data-id': 'fold', 'aria-label': 'Walkthrough', 'aria-expanded': String(!folded), 'aria-controls': 'wt-rest' });
     fold.append(icon(folded ? 'closed' : 'open'));
     const again = state.phase === 'done' && !state.stale && state.create ? button('Write again', state.create, { 'data-id': 'again' }) : null;
     const from = el('span', { class: 'muted from' }, 'Not posted to GitHub. Based on commit ' + view.head.slice(0, 7) + '.');
@@ -262,8 +287,8 @@
     main.append(rest);
     if (folded) { rest.setAttribute('hidden', ''); return [main]; }
     const summary = view.summary.split(/\n{2,}/).filter(Boolean).map((words) => said('p', {}, words));
-    rest.append(el('h3', { class: 'hidden' }, 'Summary'), el('div', { class: 'body' }, ...[...summary, notReadNote(state), unreadParts(state)].filter(given)));
-    if (view.ticket) rest.append(el('h3', { class: 'sub' }, ...['Ticket', counts(view.ticket)].filter(given)), el('div', { class: 'body' }, ...ticketParts(view.ticket).filter(given)));
+    rest.append(el('h3', { class: 'hidden' }, 'Summary'), el('div', { class: 'body' }, ...[...summary, notReadNote(state), unreadParts(state)].filter(given) as Node[]));
+    if (view.ticket) rest.append(el('h3', { class: 'sub' }, ...['Ticket', counts(view.ticket)].filter(given) as (Node | string)[]), el('div', { class: 'body' }, ...ticketParts(view.ticket).filter(given) as Node[]));
     const picture = pictureOf(state);
     if (picture) rest.append(el('div', { class: 'body drawing' }, picture));
     if (view.outOfScope.length) {
@@ -277,20 +302,20 @@
   }
 
   // names a control across a redraw; a link's #diff part arrives later, so it is left out
-  const keyOf = (n) => n.tagName + '|' + (n.dataset.id || n.getAttribute('aria-label') ||
-    (n.tagName === 'SUMMARY' ? n.parentNode.dataset.id : (n.getAttribute('href') || '').split('#')[0] + n.textContent));
-  const quietly = (node) => node.focus({ preventScroll: true });
+  const keyOf = (n: HTMLElement): string => n.tagName + '|' + (n.dataset.id || n.getAttribute('aria-label') ||
+    (n.tagName === 'SUMMARY' ? (n.parentNode as HTMLElement).dataset.id : (n.getAttribute('href') || '').split('#')[0] + n.textContent));
+  const quietly = (node: HTMLElement) => node.focus({ preventScroll: true });
   const STOPS = 'button,a,summary,[tabindex="0"]';
 
-  function refocus(element, held, at, moved) {
-    const same = Array.from(element.querySelectorAll(STOPS)).filter((n) => keyOf(n) === keyOf(held))[at];
+  function refocus(element: HTMLElement, held: HTMLElement, at: number, moved: boolean) {
+    const same = Array.from(element.querySelectorAll<HTMLElement>(STOPS)).filter((n) => keyOf(n) === keyOf(held))[at];
     if (same) return quietly(same);
     // never to Cancel or Try again: a second Enter would press it
     const next = (moved || held.tagName === 'H2') && element.querySelector('h2');
     if (next) quietly(next);
   }
 
-  function draw(state) {
+  function draw(state: PrrWtState): Node[] {
     if (state.phase === 'start') return [];
     if (state.phase === 'done' || state.view) return done(state);
     const row = state.phase === 'waiting' ? waiting(state) : failure(state);
@@ -299,7 +324,7 @@
 
   UI.walkthrough = {
     styles: STYLES,
-    mount(parent) {
+    mount(parent: ShadowRoot) {
       const style = el('style', {}, STYLES);
       const element = el('div', { class: 'w' });
       // outside the part that is replaced, so a screen reader hears the change
@@ -307,14 +332,14 @@
       parent.append(style, live, element);
       let was = '';
       // kept here, so folding the walkthrough does not close the changes
-      const open = new Set();
+      const open = new Set<string | undefined>();
       return {
         element,
-        update(state) {
+        update(state: PrrWtState) {
           element.querySelectorAll('details').forEach((d) => { if (d.open) open.add(d.dataset.id); else open.delete(d.dataset.id); });
-          const active = element.getRootNode().activeElement;
+          const active = (element.getRootNode() as ShadowRoot).activeElement as HTMLElement | null;
           const held = element.contains(active) ? active : null;
-          const at = held ? Array.from(element.querySelectorAll(STOPS)).filter((n) => keyOf(n) === keyOf(held)).indexOf(held) : 0;
+          const at = held ? Array.from(element.querySelectorAll<HTMLElement>(STOPS)).filter((n) => keyOf(n) === keyOf(held)).indexOf(held) : 0;
           element.replaceChildren(...draw(state));
           element.querySelectorAll('details').forEach((d) => { d.open = open.has(d.dataset.id); });
           if (state.phase === 'waiting') live.textContent = state.queued ? QUEUED : WRITING;
@@ -324,7 +349,7 @@
           was = state.phase;
         },
         // after Go to walkthrough and its like: scrolled into view, the heading focused
-        show(block) {
+        show(block?: ScrollLogicalPosition) {
           parent.host.scrollIntoView({ block });
           const title = element.querySelector('h2');
           if (title) quietly(title);

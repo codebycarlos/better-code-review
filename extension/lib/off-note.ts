@@ -3,9 +3,9 @@
 // With data-turn-on on it, the line has a button that switches the extension on.
 (function () {
   'use strict';
-  const note = document.getElementById('off-note');
+  const note = document.getElementById('off-note') as HTMLElement;
   if (!note) return;
-  const off = [...note.childNodes];
+  const off: Node[] = [...note.childNodes];
   function ask() {
     const button = document.createElement('button');
     button.type = 'button';
@@ -22,7 +22,7 @@
     button.addEventListener('click', () => self.PRR_SWITCH.write(true));
     off.push(button);
   }
-  const show = async (on) => {
+  const show = async (on: boolean) => {
     if (!on && note.hasAttribute('data-consent')) note.replaceChildren(...(await self.PRR_SWITCH.agreed() ? off : ask()));
     note.hidden = on;
   };

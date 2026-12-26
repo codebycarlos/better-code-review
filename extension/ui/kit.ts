@@ -1,10 +1,21 @@
 // Shared pieces of the comment and pull request controls: elements, Octicons and a line that screen readers hear.
 // Every builder takes plain data and calls the handlers it is given. Styles are in ui/styles.js.
-(function (root) {
+type PrrChild = Node | string | null | false | undefined;
+type PrrAttrs = Record<string, string | number | boolean | null | undefined>;
+interface PrrKit {
+  el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs?: PrrAttrs | null, ...children: PrrChild[]): HTMLElementTagNameMap[K];
+  icon(name: string): SVGSVGElement;
+  announcer(): { node: HTMLSpanElement; say(words: string): void };
+  id(stem: string): string;
+  plural(n: number, one: string, many: string): string;
+}
+interface PrrUi { kit: PrrKit }
+
+(function (root: typeof globalThis) {
   'use strict';
   const UI = (root.PRRUI = root.PRRUI || {});
   if (UI.kit) return;
-  const PATHS = {
+  const PATHS: Record<string, string[]> = {
     copy: ['M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z', 'M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z'],
     down: ['m4.427 7.427 3.396 3.396a.25.25 0 0 0 .354 0l3.396-3.396A.25.25 0 0 0 11.396 7H4.604a.25.25 0 0 0-.177.427Z'],
     up: ['m4.427 9.573 3.396-3.396a.25.25 0 0 1 .354 0l3.396 3.396a.25.25 0 0 1-.177.427H4.604a.25.25 0 0 1-.177-.427Z'],
@@ -16,17 +27,17 @@
     x: ['M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l3.22 3.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-3.22 3.22a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z']
   };
 
-  function el(tag, attrs, ...children) {
+  function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs?: PrrAttrs | null, ...children: PrrChild[]) {
     const made = document.createElement(tag);
     Object.entries(attrs || {}).forEach(([name, value]) => {
       if (value == null || value === false) return;
-      made.setAttribute(name, value === true ? '' : value);
+      made.setAttribute(name, value === true ? '' : value as string);
     });
-    made.append(...children.filter((child) => child != null && child !== false && child !== ''));
+    made.append(...children.filter((child) => child != null && child !== false && child !== '') as (Node | string)[]);
     return made;
   }
 
-  function icon(name) {
+  function icon(name: string) {
     const ns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(ns, 'svg');
     Object.entries({ class: 'prr-icon', viewBox: '0 0 16 16', width: '16', height: '16', 'aria-hidden': 'true', focusable: 'false' }).forEach(([n, v]) => svg.setAttribute(n, v));
@@ -37,12 +48,12 @@
   // A status region that is empty when it is added, then filled, which is what makes a screen reader say it.
   function announcer() {
     const node = el('span', { class: 'prr-sr', role: 'status' });
-    return { node, say: (words) => { node.textContent = ''; setTimeout(() => { node.textContent = words; }, 50); } };
+    return { node, say: (words: string) => { node.textContent = ''; setTimeout(() => { node.textContent = words; }, 50); } };
   }
 
   let ids = 0;
-  const id = (stem) => stem + '-' + (ids += 1);
-  const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+  const id = (stem: string) => stem + '-' + (ids += 1);
+  const plural = (n: number, one: string, many: string) => n + ' ' + (n === 1 ? one : many);
 
   UI.kit = { el, icon, announcer, id, plural };
 })(self);

@@ -1,9 +1,19 @@
 // What a pull request page says about your unfinished review: GitHub's own count of pending comments, whether the whole
 // Conversation timeline is drawn, whether the pull request is over, and its title.
-(function (PRR) {
+interface PrrAnchorsUnfinished {
+  total(): number | null;
+  bare(): boolean;
+  marked(): boolean;
+  wholeTimeline(): boolean;
+  stale(): boolean;
+  loaded(): boolean;
+  closed(): boolean;
+  title(ctx: { owner: string; repo: string; pr: string }): string | null;
+}
+(function (PRR: Prr) {
   'use strict';
-  const U = (PRR.anchors.unfinished = {});
-  const digits = (node) => (node && /^\s*\d+\s*$/.test(node.textContent || '') ? Number(node.textContent) : null);
+  const U = (PRR.anchors.unfinished = {} as PrrAnchorsUnfinished);
+  const digits = (node: Node | null) => (node && /^\s*\d+\s*$/.test(node.textContent || '') ? Number(node.textContent) : null);
   const buttons = () => PRR.anchors.submit.find().elements.filter((n) => n.matches('button, summary'));
 
   // The number GitHub states, or null. It covers every file, which the comments drawn on the page do not.
@@ -33,6 +43,6 @@
   // The title from the tab's own name, or null while the tab still names another page.
   U.title = (ctx) => {
     const m = /^(.*?) by [^ ]+ · Pull Request #(\d+) · ([^ ]+)/.exec(document.title);
-    return m && m[2] === ctx.pr && m[3].toLowerCase() === (ctx.owner + '/' + ctx.repo).toLowerCase() ? m[1] : null;
+    return m && m[2] === ctx.pr && m[3]!.toLowerCase() === (ctx.owner + '/' + ctx.repo).toLowerCase() ? m[1]! : null;
   };
 })(self.PRR);

@@ -1,14 +1,16 @@
 // Which pull request layout GitHub drew: none, react (the new Files changed), classic, preview (the Conversation tab is named Overview), loading or unknown.
-(function (PRR) {
+type PrrLayoutKind = PrrPageKind | 'none' | 'preview' | 'loading';
+interface PrrAnchorsLayout { recognised(): string; left(): number; kind(): PrrLayoutKind }
+(function (PRR: Prr) {
   'use strict';
   const A = PRR.anchors;
   if (A.layout) return;
-  const L = (A.layout = {});
+  const L = (A.layout = {} as PrrAnchorsLayout);
   const PULL = /^\/[^/]+\/[^/]+\/pull\/\d+(?:\/|$)/;
   const CHANGES = /^\/[^/]+\/[^/]+\/pull\/\d+\/changes(?:\/|$)/;
   const FILES = /^\/[^/]+\/[^/]+\/pull\/\d+\/(?:files|changes)(?:\/|$)/;
   const CLASSIC = 'nav.tabnav-tabs, .gh-header, .pr-toolbar, .js-reviews-container, #review-changes-modal, .js-discussion, .js-check-suites-sidebar';
-  const known = [
+  const known: [string, () => number][] = [
     ['tab strip', () => A.tabs.find().elements.length],
     ['diff', () => (A.pageKind() === 'unknown' ? 0 : 1)],
     ['comments', () => A.comments.all().length],
@@ -19,7 +21,7 @@
     ['reviewers', () => A.reviewers.find().elements.length],
     ['description', () => A.description.find().elements.length]
   ];
-  L.recognised = () => (known.find(([, count]) => count() > 0) || [''])[0];
+  L.recognised = () => (known.find(([, count]) => count() > 0) || [''])[0]!;
 
   let since = Date.now(), at = '';
   const waited = () => {

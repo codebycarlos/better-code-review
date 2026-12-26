@@ -2,10 +2,13 @@
 // GitHub's own variables colour them, in light and dark. The root is closed because notes, convention text and counts come
 // from this computer, and a script of the page must not read them. Every aria id stays inside one root.
 // Contract: PRRUI.styles is the CSS; PRRUI.shadow(tag, className, ...children) -> { host, root }.
-(function (root) {
+type PrrShadow = (tag: string, className: string, ...children: (Node | string | null | false | undefined)[]) => { host: HTMLElement; root: ShadowRoot };
+interface PrrUi { styles: string; markdownStyles: string; shadow: PrrShadow }
+
+(function (root: typeof globalThis) {
   'use strict';
   const UI = (root.PRRUI = root.PRRUI || {});
-  if (UI.shadow) return;
+  if (UI.shadow as PrrShadow | undefined) return;
   // text drawn by ui/markdown.js, here and on the Checks page
   const MD = `.prr-md { overflow-wrap: anywhere; }
 .prr-md > * { margin: 0 0 12px; }
@@ -289,14 +292,14 @@ a.prr-finish-review:hover { text-decoration: none; }
 :host(.prr-page-actions) > div:empty, .prr-page-actions > div:empty { display: none; }
 .prr-page-said:empty { display: none; }
 `;
-  UI.shadow = function (tag, className, ...children) {
+  UI.shadow = function (tag: string, className: string, ...children: (Node | string | null | false | undefined)[]) {
     const PRR = root.PRR;
     const host = document.createElement(tag);
     host.className = className;
     const shadow = host.attachShadow({ mode: PRR.config.shadowMode });
     const style = document.createElement('style');
     style.textContent = UI.styles;
-    shadow.append(style, ...children.filter(Boolean));
+    shadow.append(style, ...children.filter(Boolean) as (Node | string)[]);
     host.addEventListener('keydown', (event) => event.stopPropagation());     // GitHub's own shortcuts
     return { host, root: shadow };
   };

@@ -2,11 +2,12 @@
 // Opens the extension and helper of this checkout in a browser of their own: npm run preview (in extension/) or node extension/preview.js [url]
 // The profile is kept, so GitHub asks for a sign-in only the first time. The installed extension is not touched.
 // Saved reviews and comments are the real ones.
-const { spawn } = require('child_process');
-const crypto = require('crypto');
-const fs = require('fs');
-const os = require('os');
-const path = require('path');
+import type {} from 'node:os'; // makes this a module to tsc, so its names stay its own
+const { spawn } = require('child_process') as typeof import('node:child_process');
+const crypto = require('crypto') as typeof import('node:crypto');
+const fs = require('fs') as typeof import('node:fs');
+const os = require('os') as typeof import('node:os');
+const path = require('path') as typeof import('node:path');
 
 const HOST = 'com.ai_pr_review.helper';
 const HELPER = path.join(__dirname, '..', 'helper', 'host.py');

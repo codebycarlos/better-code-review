@@ -1,5 +1,8 @@
 // Service worker: the only place that talks to the helper and to the connected AI. A content script never reaches it any other way.
+interface PrrPendingIds { comments: any[]; others: any[]; unavailable: string }
+interface PrrEarlier { review_id: string; review: any; findings: any[] }
 'use strict';
+declare function importScripts(...urls: string[]): void;
 importScripts('lib/protocol.js', 'lib/switch.js', 'lib/settings.js', 'lib/keep.js', 'lib/seen.js', 'lib/ai-answers.js', 'lib/prompts.js', 'lib/ai-client.js', 'lib/inbox.js',
   'lib/provider-schema.js', 'lib/provider-rules.js', 'lib/provider.js', 'lib/walkthrough.js', 'lib/reviews.js');
 const C = self.PRR_CONTRACT;
@@ -8,21 +11,21 @@ const SETTINGS = self.PRR_SETTINGS;
 const KEEP = self.PRR_KEEP;
 const MAX_PAGES = 200;
 const KEEP_MS = 20000;
-const bad = (state, detail) => ({ v: C.version, ok: false, state, detail: String(detail || '').slice(0, 200) });
-const recent = new Map();           // owner/repo#pr@review -> {at, reply}: one gh read per 20 seconds, however often the page redraws
-const earlier = new Map();          // owner/repo#pr@key or owner/repo#pr#id -> {at, review}: an earlier review is read once and kept 5 minutes
+const bad = (state: string, detail?: unknown) => ({ v: C.version, ok: false, state, detail: String(detail || '').slice(0, 200) });
+const recent = new Map<string, { at: number; reply: PrrPendingIds }>();           // owner/repo#pr@review -> {at, reply}: one gh read per 20 seconds, however often the page redraws
+const earlier = new Map<string, { at: number; review: PrrEarlier | null }>();          // owner/repo#pr@key or owner/repo#pr#id -> {at, review}: an earlier review is read once and kept 5 minutes
 const EARLIER_KEEP_MS = 300000;
 const EARLIER_KEPT = 30;            // most earlier reviews kept at once
 const NAMED_MAX = 8;                // most reviews loaded because a marker names them
 
 // Asks the helper one thing. Every failure becomes {ok:false, state, detail}.
-function callHost(op, fields, caller) {
-  return new Promise((resolve) => {
-    const fail = (state, detail) => resolve({ v: C.version, ok: false, state, detail: String(detail || '').slice(0, 200) });
+function callHost(op: string, fields: object | undefined, caller?: string) {
+  return new Promise<any>((resolve) => {
+    const fail = (state: string, detail?: unknown) => resolve({ v: C.version, ok: false, state, detail: String(detail || '').slice(0, 200) });
     try {
-      chrome.runtime.sendNativeMessage(C.hostName, Object.assign({}, fields, { v: C.version, op }, { caller: caller || 'extension' }), (reply) => {
+      chrome.runtime.sendNativeMessage(C.hostName, Object.assign({}, fields, { v: C.version, op }, { caller: caller || 'extension' }), (reply: any) => {
         const err = chrome.runtime.lastError;
-        if (err) return fail(/not found|forbidden/i.test(err.message) ? 'host-missing' : 'host-error', err.message);
+        if (err) return fail(/not found|forbidden/i.test(err.message!) ? 'host-missing' : 'host-error', err.message);
         if (!reply || typeof reply !== 'object') return fail('host-error', 'The helper sent no reply.');
         if (reply.v !== C.version) return fail('protocol', 'The helper speaks contract ' + reply.v + ', this extension speaks ' + C.version + '.');
         resolve(reply);
@@ -32,31 +35,31 @@ function callHost(op, fields, caller) {
 }
 
 // The helper, as lib/reviews.js asks it for one of its operations about this pull request.
-const hostFor = (fields, caller) => (name, more) => callHost(name, Object.assign({}, fields, more), caller);
+const hostFor = (fields: object, caller?: string) => (name: string, more?: object) => callHost(name, Object.assign({}, fields, more), caller);
 
 // The helper names the review to show (`pick`): the fullest made for this head, else the fullest at the newest review's commit, marked stale.
-function pickedReview(list) {
-  return list.reviews.find((r) => r && r.id === list.pick) || null;
+function pickedReview(list: any) {
+  return list.reviews.find((r: any) => r && r.id === list.pick) || null;
 }
 
 // GitHub's ids for the findings' pending comments. Never fatal: without them the page is matched by marker, file, line and text.
 // `fresh` skips the 20-second keep: the side panel shows what GitHub holds now. `unavailable` says why the ids could not be read.
 // `others` are the pending comments whose marker names another review of the pull request, each with that review's key.
-async function pendingIds(msg, reviewId, caller, fresh) {
+async function pendingIds(msg: any, reviewId: string, caller: string, fresh?: boolean): Promise<PrrPendingIds> {
   const key = msg.owner + '/' + msg.repo + '#' + msg.pr + '@' + reviewId;
   const hit = recent.get(key);
   if (!fresh && hit && Date.now() - hit.at < KEEP_MS) return hit.reply;
   const reply = await callHost(C.op.PENDING_COMMENTS, { owner: msg.owner, repo: msg.repo, pr: msg.pr, review_id: reviewId, ...(fresh ? { fresh: true } : {}) }, caller);
   const comments = reply.ok && Array.isArray(reply.comments) ? reply.comments : [];
-  const others = reply.ok && Array.isArray(reply.others) ? reply.others.filter((c) => c && typeof c.review === 'string') : [];
+  const others = reply.ok && Array.isArray(reply.others) ? reply.others.filter((c: any) => c && typeof c.review === 'string') : [];
   const unavailable = reply.ok ? String(reply.unavailable || '') : String(reply.detail || reply.state || 'GitHub could not be read.');
   const answer = { comments, others, unavailable: unavailable.slice(0, 200) };
   if (reply.ok && !unavailable) recent.set(key, { at: Date.now(), reply: answer });
   return answer;
 }
 
-function withIds(findings, comments) {
-  const by = new Map(comments.map((c) => [String(c.finding), c]));
+function withIds(findings: any[], comments: any[]) {
+  const by = new Map<string, any>(comments.map((c) => [String(c.finding), c]));
   return findings.map((f) => {
     const c = by.get(String(f.id));
     return c ? Object.assign({}, f, { comment_id: c.comment_id, comment_node_id: c.comment_node_id }) : f;
@@ -64,9 +67,9 @@ function withIds(findings, comments) {
 }
 
 // Every page of one review, named by its id or by the key a marker holds: {ok: true, first, findings}, or the failed reply.
-async function readReview(fields, caller) {
-  const findings = [];
-  let first = null, offset = 0;
+async function readReview(fields: object, caller: string): Promise<any> {
+  const findings: any[] = [];
+  let first: any = null, offset = 0;
   for (let pages = 0; pages < MAX_PAGES; pages++) {
     const asked = Object.assign({}, fields, { offset });
     const page = await self.PRR_REVIEWS.get(asked, hostFor(asked, caller));
@@ -84,29 +87,29 @@ async function readReview(fields, caller) {
 
 // An earlier review of the same pull request, read once and kept: {review_id, review, findings}, or null when it cannot be read.
 // `name` is the cache key and `fields` name the review to the helper. A miss is kept 20 seconds, so a key no review holds is not asked for on every pass.
-async function earlierReview(name, fields, caller) {
+async function earlierReview(name: string, fields: object, caller: string) {
   const hit = earlier.get(name);
   if (hit && Date.now() - hit.at < (hit.review ? EARLIER_KEEP_MS : KEEP_MS)) return hit.review;
   const got = await readReview(fields, caller);
-  const review = got.ok ? { review_id: got.first.review.id, review: got.first.review, findings: got.findings } : null;
-  if (earlier.size >= EARLIER_KEPT) earlier.delete(earlier.keys().next().value);
+  const review: PrrEarlier | null = got.ok ? { review_id: got.first.review.id, review: got.first.review, findings: got.findings } : null;
+  if (earlier.size >= EARLIER_KEPT) earlier.delete(earlier.keys().next().value!);
   earlier.set(name, { at: Date.now(), review });
   return review;
 }
 
 // The other reviews the page's pending comments came from: the ones their markers name, as gh read them (`ids.others`) or as the
 // page read them (`msg.keys`). No other review is loaded.
-async function earlierReviews(msg, list, picked, shown, ids, caller) {
+async function earlierReviews(msg: any, list: any, picked: any, shown: any, ids: PrrPendingIds, caller: string) {
   const pr = msg.owner + '/' + msg.repo + '#' + msg.pr;
   const where = { owner: msg.owner, repo: msg.repo, pr: msg.pr };
-  const fromPage = Array.isArray(msg.keys) ? msg.keys.filter((k) => typeof k === 'string' && k && k.length <= 200) : [];
+  const fromPage = Array.isArray(msg.keys) ? msg.keys.filter((k: unknown) => typeof k === 'string' && k && k.length <= 200) : [];
   const keys = Array.from(new Set(ids.others.map((c) => c.review).concat(fromPage))).filter((k) => k !== shown.key).slice(0, NAMED_MAX);
-  const out = [], have = new Set([picked.id]);
-  const add = (one, comments) => {
+  const out: PrrEarlier[] = [], have = new Set([picked.id]);
+  const add = (one: PrrEarlier | null, comments: any[]) => {
     if (!one || have.has(one.review_id)) return;
     have.add(one.review_id);
     // A review saved as a folder holds no date of its own: the list of reviews has the one the helper read from the folder.
-    const row = list.reviews.find((r) => r && r.id === one.review_id);
+    const row = list.reviews.find((r: any) => r && r.id === one.review_id);
     const dated = one.review.created_at || !row ? one.review : Object.assign({}, one.review, { created_at: String(row.created_at || '') });
     out.push({ review_id: one.review_id, review: dated, findings: withIds(one.findings, comments) });
   };
@@ -114,7 +117,7 @@ async function earlierReviews(msg, list, picked, shown, ids, caller) {
   return out;
 }
 
-async function loadReview(msg, caller, fresh) {
+async function loadReview(msg: any, caller: string, fresh?: boolean): Promise<any> {
   const where = { owner: msg.owner, repo: msg.repo, pr: msg.pr };
   const asked = Object.assign({ head: String(msg.head || '') }, where);
   const list = await self.PRR_REVIEWS.list(asked, hostFor(asked, caller));
@@ -134,7 +137,7 @@ async function loadReview(msg, caller, fresh) {
 }
 
 // Who sent a message: a page of this extension (the side panel) or a content script on a GitHub tab.
-function callerOf(sender) {
+function callerOf(sender: chrome.runtime.MessageSender) {
   return sender.url && sender.url.indexOf('chrome-extension://' + chrome.runtime.id + '/') === 0 ? 'extension' : 'github';
 }
 
@@ -145,20 +148,20 @@ const ROW_OPS = [C.op.START_REVIEW, C.op.CANCEL_REVIEW, C.op.REVIEW_STATUS, C.op
   C.op.PR_SEEN, C.op.REPLY_SEND, C.op.REPLY_DRAFTS, C.op.REPLY_DRAFT_SAVE, C.op.REPLY_FACTS, C.op.CHANGES_CHECK,
   C.op.WALKTHROUGH_START, C.op.WALKTHROUGH_GET, C.op.WALKTHROUGH_CANCEL];
 
-const folderOf = (held, fields) => held.folders[(fields.owner + '/' + fields.repo).toLowerCase()] || '';
+const folderOf = (held: any, fields: any) => held.folders[(fields.owner + '/' + fields.repo).toLowerCase()] || '';
 
 // What you keep is answered here, from this browser's storage, with or without the helper.
-const KEPT = { [C.op.COMMENT_SAVE]: (fields) => KEEP.save(fields), [C.op.REPLY_DRAFTS]: (fields) => KEEP.drafts(fields), [C.op.REPLY_DRAFT_SAVE]: (fields) => KEEP.saveDraft(fields),
+const KEPT: Record<string, (fields: any) => unknown> = { [C.op.COMMENT_SAVE]: (fields) => KEEP.save(fields), [C.op.REPLY_DRAFTS]: (fields) => KEEP.drafts(fields), [C.op.REPLY_DRAFT_SAVE]: (fields) => KEEP.saveDraft(fields),
   [C.op.PR_SEEN]: (fields) => self.PRR_SEEN.update(fields) };
-async function kept(op, fields) {
+async function kept(op: string, fields: any) {
   try {
-    return Object.assign({ v: C.version, ok: true }, await KEPT[op](fields));
-  } catch (e) { return bad(e.state || 'storage', e.message); }
+    return Object.assign({ v: C.version, ok: true }, await KEPT[op](fields) as object);
+  } catch (e) { return bad((e as { state?: string }).state || 'storage', (e as Error).message); }
 }
 
 // GitHub's side comes from the helper and what you noted from storage, so it shows even when GitHub cannot be read. A change
 // this extension made on GitHub is then noted here too.
-async function withKept(op, fields, reply) {
+async function withKept(op: string, fields: any, reply: any) {
   try {
     if (op === C.op.PR_COMMENTS) return Object.assign({}, reply, { data: await KEEP.shown(fields) });
     if (op === C.op.COMMENT_UPDATE && reply.ok && reply.updated) await KEEP.save(Object.assign({}, fields, { status: 'ready', suggestion: null, note: undefined, ai: undefined }));
@@ -171,41 +174,41 @@ async function withKept(op, fields, reply) {
 
 // The walkthrough is made by the connected AI. The helper only reads GitHub for it, the ticket from your AI review, and
 // the walkthroughs it saved before.
-const WALK_OPS = new Map([[C.op.WALKTHROUGH_START, 'start'], [C.op.WALKTHROUGH_GET, 'get'], [C.op.WALKTHROUGH_CANCEL, 'cancel']]);
-async function walkthrough(op, fields, caller) {
-  const host = (name, more) => callHost(name, Object.assign({}, fields, more), caller);
+const WALK_OPS = new Map<string, 'start' | 'get' | 'cancel'>([[C.op.WALKTHROUGH_START, 'start'], [C.op.WALKTHROUGH_GET, 'get'], [C.op.WALKTHROUGH_CANCEL, 'cancel']]);
+async function walkthrough(op: string, fields: any, caller: string) {
+  const host = (name: string, more?: object) => callHost(name, Object.assign({}, fields, more), caller);
   if (op === C.op.WALKTHROUGH_START && !(await SETTINGS.read()).walkthrough) return bad('refused', 'The walkthrough is switched off in Preferences.');
-  try { return Object.assign({ v: C.version, ok: true }, await self.PRR_WALK[WALK_OPS.get(op)](fields, host)); } catch (e) { return bad('storage', 'The walkthrough could not be read.'); }
+  try { return Object.assign({ v: C.version, ok: true }, await self.PRR_WALK[WALK_OPS.get(op)!](fields, host)); } catch (e) { return bad('storage', 'The walkthrough could not be read.'); }
 }
 
 // The last read of each pull request, so a revisit draws at once. storage.session is memory only, closed to pages, and emptied
 // when the extension reloads or the browser shuts.
-const lastKey = (fields) => 'prr.last.' + (fields.owner + '/' + fields.repo).toLowerCase() + '#' + fields.pr;
-async function lastRead(fields) {
+const lastKey = (fields: any) => 'prr.last.' + (fields.owner + '/' + fields.repo).toLowerCase() + '#' + fields.pr;
+async function lastRead(fields: any) {
   let last = null, data = {};
   try { last = (await chrome.storage.session.get(lastKey(fields)))[lastKey(fields)] || null; } catch (e) { /* none kept */ }
   try { data = await KEEP.shown(fields); } catch (e) { /* none noted */ }
   return { v: C.version, ok: true, last, data };
 }
-async function keepRead(fields, reply) {
+async function keepRead(fields: any, reply: any) {
   if (!reply.ok || reply.unavailable) return;
   try { await chrome.storage.session.set({ [lastKey(fields)]: reply }); } catch (e) { /* too big: the next visit reads it again */ }
 }
 
 // A page never supplies a prompt, a path or a setting: those come from this browser's storage. An AI review is started with
 // the pull request's name and nothing else of the page's.
-const REVIEW_OPS = new Map([[C.op.CANCEL_REVIEW, 'cancel'], [C.op.REVIEW_STATUS, 'status'], [C.op.GET_REVIEW, 'get']]);
-async function sendOp(op, given, caller) {
-  const fields = Object.assign({}, given && typeof given === 'object' ? given : {});
+const REVIEW_OPS = new Map<string, 'cancel' | 'status' | 'get'>([[C.op.CANCEL_REVIEW, 'cancel'], [C.op.REVIEW_STATUS, 'status'], [C.op.GET_REVIEW, 'get']]);
+async function sendOp(op: string, given: unknown, caller: string): Promise<any> {
+  const fields: Record<string, any> = Object.assign({}, given && typeof given === 'object' ? given : {});
   delete fields.prompt; delete fields.folder; delete fields.instructions; delete fields.saved;
   if (Object.prototype.hasOwnProperty.call(KEPT, op)) return kept(op, fields);
   // The page says what to work on; the prompt is written here, and only while that kind of AI action is switched on.
   if (op === C.op.AI_START) {
     const held = await SETTINGS.read();
-    const setting = { improve: 'improve', ask: 'ask', reply: 'draft_reply', replies: 'draft_reply', addressed: 'check_ai' }[fields.kind];
-    if (setting && !held[setting]) return bad('refused', 'This AI action is switched off in Preferences.');
+    const setting = { improve: 'improve', ask: 'ask', reply: 'draft_reply', replies: 'draft_reply', addressed: 'check_ai' }[fields.kind as string];
+    if (setting && !(held as unknown as Record<string, unknown>)[setting]) return bad('refused', 'This AI action is switched off in Preferences.');
     let made;
-    try { made = PRR_AI.request(fields, held.sounds_like); } catch (e) { return bad('bad-message', 'The AI request could not be built.'); }
+    try { made = PRR_AI.request(fields as PrrAiInput, held.sounds_like); } catch (e) { return bad('bad-message', 'The AI request could not be built.'); }
     return callHost(op, made, caller);
   }
   if (WALK_OPS.has(op)) return walkthrough(op, fields, caller);
@@ -247,8 +250,8 @@ async function sendOp(op, given, caller) {
 
 // The replies a page draws its AI controls from also say whether an AI is connected. Whether a review or a reply can run is
 // the helper's to say: with no connection, a command of its own counts as an AI once the person has asked for its buttons.
-const AI_FIELD = { [C.op.REVIEW_STATUS]: 'commands', [C.op.PR_COMMENTS]: 'commands', [C.op.WALKTHROUGH_GET]: 'answer_command' };
-async function withAi(op, reply) {
+const AI_FIELD: Record<string, string> = { [C.op.REVIEW_STATUS]: 'commands', [C.op.PR_COMMENTS]: 'commands', [C.op.WALKTHROUGH_GET]: 'answer_command' };
+async function withAi(op: string, reply: any) {
   if (!Object.prototype.hasOwnProperty.call(AI_FIELD, op)) return reply;
   let ai = reply.ai || await self.PRR_PROVIDER.gate();
   const field = AI_FIELD[op];
@@ -257,7 +260,7 @@ async function withAi(op, reply) {
 }
 
 // Answers one message. True when the reply comes later.
-function answer(msg, caller, sendResponse, sender) {
+function answer(msg: any, caller: string, sendResponse: (reply?: unknown) => void, sender: chrome.runtime.MessageSender) {
   // the connected AI (lib/provider.js), which checks the sender itself
   if (typeof msg.type === 'string' && msg.type.startsWith('ai.')) {
     self.PRR_PROVIDER.handle(msg, sender).then((reply) => sendResponse(Object.assign({ v: C.version }, reply)), () => sendResponse(bad('crash', 'The extension could not ask the AI.')));
@@ -319,7 +322,7 @@ if (chrome.storage.onChanged) {
 // The toolbar icon reads OFF while the switch is off and carries no badge while it is on.
 // The toolbar icon: OFF while switched off, else how many pull requests have comments you have not submitted.
 let badgeReading = 0;
-async function badge(on) {
+async function badge(on: boolean | null) {
   if (!chrome.action) return;
   const mine = ++badgeReading;
   const n = on ? await self.PRR_SEEN.stored() : 0;
@@ -340,7 +343,7 @@ function panelSetup() {
   if (!chrome.sidePanel) return;
   chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: false }).catch(() => {});
 }
-function panelForTab(tab) {
+function panelForTab(tab?: chrome.tabs.Tab) {
   if (!chrome.sidePanel || !tab || tab.id == null) return;
   chrome.sidePanel.setOptions({ tabId: tab.id, path: PANEL_PAGE + '?tab=' + tab.id, enabled: true }).catch(() => {});
 }

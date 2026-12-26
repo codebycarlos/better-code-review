@@ -2,16 +2,21 @@
 // Classic: .file-header[data-path]. The React page names the path in the header's link and in the id diff-<sha256 of the path>.
 // React page, as seen signed in (tests/fixtures/react-files.html): div#diff-<sha256> > div.diffHeaderWrapper__<hash> > div.diff-file-header__<hash>
 // > [collapse button] [div.file-path-section__<hash>: h3 > a > code, copy and expand buttons] [div: diffstat, Viewed, comment, menu].
-(function (PRR) {
+interface PrrAnchorsFiles extends PrrScanner {
+  pathOf(header: Element | null | undefined): string;
+  shaOf(header: Element | null | undefined): string;
+  chipHost(header: Element): { parent: Element; before: Node | null };
+}
+(function (PRR: Prr) {
   'use strict';
-  const F = (PRR.anchors.files = { version: '1' });
+  const F = (PRR.anchors.files = { version: '1' } as PrrAnchorsFiles);
   // Tries each candidate in order. elements: the first that finds anything. by: its selector.
-  const scan = (list) => {
-    const tried = list.map(([by, fn]) => { let nodes = []; try { nodes = Array.from(fn()); } catch (e) { /* a bad selector finds nothing */ } return { by, nodes }; });
+  const scan = (list: PrrCandidates): PrrScan => {
+    const tried = list.map(([by, fn]) => { let nodes: HTMLElement[] = []; try { nodes = Array.from(fn()); } catch (e) { /* a bad selector finds nothing */ } return { by, nodes }; });
     const hit = tried.find((t) => t.nodes.length);
     return { elements: hit ? hit.nodes : [], by: hit ? hit.by : '', tried: tried.map((t) => ({ by: t.by, count: t.nodes.length })) };
   };
-  const all = (sel) => () => document.querySelectorAll(sel);
+  const all = (sel: string) => () => document.querySelectorAll<HTMLElement>(sel);
 
   F.candidates = [
     ['div[class*="diffHeaderWrapper"]', all('div[class*="diffHeaderWrapper"]')],
@@ -20,8 +25,8 @@
     ['[data-testid=file-header]', all('[data-testid="file-header"]')],
     ['[class*="DiffFileHeader"]', all('[class*="DiffFileHeader"]')],
     // the header is the child of the diff box that holds the name, never the box itself: a chip put in the box sits outside the header
-    ['div[id^=diff-] > :has(h3)', () => Array.from(document.querySelectorAll('div[id^="diff-"]')).filter((n) => /^diff-[0-9a-f]{64}$/.test(n.id))
-      .map((box) => Array.from(box.children).find((c) => !c.querySelector('table') && c.querySelector('h3'))).filter(Boolean)]
+    ['div[id^=diff-] > :has(h3)', () => Array.from(document.querySelectorAll<HTMLElement>('div[id^="diff-"]')).filter((n) => /^diff-[0-9a-f]{64}$/.test(n.id))
+      .map((box) => Array.from(box.children as HTMLCollectionOf<HTMLElement>).find((c) => !c.querySelector('table') && c.querySelector('h3'))).filter(Boolean) as HTMLElement[]]
   ];
   F.find = () => scan(F.candidates);
 
@@ -39,7 +44,7 @@
   F.shaOf = (header) => {
     const box = header && header.closest ? header.closest('[id^="diff-"]') : null;
     const m = box ? /^diff-([0-9a-f]{64})$/.exec(box.id) : null;
-    return m ? m[1] : '';
+    return m ? m[1]! : '';
   };
 
   // Where a chip goes: after the file name. Classic: the end of .file-info. React page: the end of the box that holds the

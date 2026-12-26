@@ -1,9 +1,10 @@
 // Links to the issue forms on GitHub. A bug report carries the versions, and the names of the checks that failed. It never says which page.
+declare var PRR_FEEDBACK: { idea(): string; bug(failed?: string[]): string };
 (function () {
   'use strict';
   if (self.PRR_FEEDBACK) return;
   const NEW = 'https://github.com/codebycarlos/better-code-review/issues/new?template=';
-  function details(failed) {
+  function details(failed?: string[]) {
     const m = chrome.runtime.getManifest();
     const agent = navigator.userAgent;
     const chromeVersion = (/Chrome\/(\d+)/.exec(agent) || [])[1] || 'unknown';
@@ -14,8 +15,8 @@
   }
   self.PRR_FEEDBACK = {
     idea: () => NEW + 'feedback.yml',
-    bug: (failed) => NEW + 'bug.yml&details=' + encodeURIComponent(details(failed))
+    bug: (failed?: string[]) => NEW + 'bug.yml&details=' + encodeURIComponent(details(failed))
   };
-  const bug = document.getElementById('report-bug');
+  const bug = document.getElementById('report-bug') as HTMLAnchorElement | null;
   if (bug && location.protocol === 'chrome-extension:') bug.href = self.PRR_FEEDBACK.bug();
 })();

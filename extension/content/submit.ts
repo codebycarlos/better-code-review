@@ -3,6 +3,8 @@
 // It never presses Submit review and never touches a review type: the only thing it does to GitHub's controls is fill the empty
 // summary box, and only when the reviewer presses "Insert AI summary". It then reads the box back and says so only when the
 // text is there; when the page put the box back, it offers "Copy summary". data-prr-submit-state on <html> says what happened.
+interface PrrLoadReply { ok?: boolean; summary?: unknown; review?: { summary?: unknown } | null }
+interface Prr { submit: { check(): Promise<void> } }
 (function (PRR) {
   'use strict';
   if (PRR.submit) return;
@@ -12,19 +14,19 @@
   const SETTLE_MS = 300;
   const READ_BACK_MS = 150;
   const CACHE_MS = 60000;
-  const info = new WeakMap();
+  const info = new WeakMap<Element, { verified: boolean | null }>();
   // per help element: the box it fills and its parts, and what pressing its button came to ('filled' or 'insert-failed')
-  const drawn = new WeakMap(), outcome = new WeakMap();
-  const API = (PRR.submit = {});
-  let cache = { key: '', at: 0, reply: null }, running = false, again = false;
+  const drawn = new WeakMap<Element, { box: HTMLTextAreaElement; press: HTMLElement }>(), outcome = new WeakMap<Element, string>();
+  const API = (PRR.submit = {} as Prr['submit']);
+  let cache: { key: string; at: number; reply: PrrLoadReply | null } = { key: '', at: 0, reply: null }, running = false, again = false;
 
-  function state(name, detail) {
+  function state(name: string, detail?: object) {
     html.dataset.prrSubmitState = name;
     if (detail) html.dataset.prrSubmitDetail = JSON.stringify(detail); else delete html.dataset.prrSubmitDetail;
   }
   state('idle');
 
-  async function reviewFor(ctx) {
+  async function reviewFor(ctx: PrrPageCtx) {
     const key = ctx.owner + '/' + ctx.repo + '#' + ctx.pr;
     const fresh = [cache.key === key, Date.now() - cache.at < CACHE_MS].every(Boolean);
     if (fresh) return cache.reply;
@@ -37,11 +39,11 @@
     return cache.reply;
   }
 
-  const owned = new Map();
+  const owned = new Map<string, boolean>();
   let early = '';
 
   // asked before the dialog opens, so the help is there with it. A failed read is not kept: the dialog asks again.
-  async function loadEarly(ctx) {
+  async function loadEarly(ctx: PrrPageCtx) {
     const key = ctx.owner + '/' + ctx.repo + '#' + ctx.pr;
     if (early === key) return;
     early = key;
@@ -49,7 +51,7 @@
     await ownPull(ctx);
   }
 
-  async function ownPull(ctx) {
+  async function ownPull(ctx: PrrPageCtx) {
     const key = ctx.owner + '/' + ctx.repo + '#' + ctx.pr;
     if (owned.has(key)) return owned.get(key);
     let reply = null;
@@ -61,7 +63,7 @@
     return reply.own === true;
   }
 
-  function summaryOf(reply) {
+  function summaryOf(reply: PrrLoadReply) {
     const own = reply.review ? reply.review.summary : '';
     const given = typeof own === 'string' ? own : '';
     const text = given ? given : reply.summary;
@@ -69,13 +71,13 @@
   }
 
   // the dialog's own summary box, never a text box outside the dialog
-  function boxOf(dialog) {
+  function boxOf(dialog: Element) {
     const box = S.box(dialog);
     return [!!box, box ? dialog.contains(box) : false].every(Boolean) ? box : null;
   }
 
   // the throwaway element: does GitHub's own redraw leave an addition at the help's place alone (U2)
-  async function survives(before) {
+  async function survives(before: Element) {
     const probe = document.createElement('span');
     probe.hidden = true;
     probe.setAttribute('data-prr-probe', '1');
@@ -87,17 +89,17 @@
     return kept;
   }
 
-  function fill(box, text) {
-    const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+  function fill(box: HTMLTextAreaElement, text: string) {
+    const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!;
     set.call(box, text);
     box.dispatchEvent(new Event('input', { bubbles: true }));
     box.dispatchEvent(new Event('change', { bubbles: true }));
   }
 
-  const lines = (text) => String(text).replace(/\r\n?/g, '\n');
-  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const lines = (text: string) => String(text).replace(/\r\n?/g, '\n');
+  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-  function build(dialog, box, summary, own) {
+  function build(dialog: Element, box: HTMLTextAreaElement, summary: string, own: boolean) {
     const made = self.PRRUI.submitCheck.help({ own });
     const { press, hint, copy, status } = made;
     const wrap = self.PRRUI.shadow('div', HELP, made.root).host;
@@ -109,7 +111,7 @@
     };
     refresh();
     box.addEventListener('input', refresh);
-    const say = (text, name) => { status.textContent = text; outcome.set(wrap, name); state(name); refresh(); };
+    const say = (text: string, name: string) => { status.textContent = text; outcome.set(wrap, name); state(name); refresh(); };
     press.addEventListener('click', async (e) => {
       if (![e.isTrusted, empty()].every(Boolean)) return;
       // the box the help was built for has left the dialog: the next pass draws the help again for the one that is there
@@ -133,13 +135,13 @@
   }
 
   // Help anywhere but in the open Submit review dialog is removed: none is drawn there, and a dialog GitHub closed or drew again leaves none behind.
-  function sweep(dialog) {
+  function sweep(dialog: Element | null | undefined) {
     document.querySelectorAll('.' + HELP).forEach((node) => { if (!(dialog ? dialog.contains(node) : false)) node.remove(); });
   }
 
   // needs no AI review: only your own statuses
-  let improveHost = null, improveWords = '';
-  function improveLine(dialog) {
+  let improveHost: Element | null = null, improveWords: string | null = '';
+  function improveLine(dialog: Element) {
     const data = PRR.block ? PRR.block.state().data : null;
     const improve = data ? data.comments.filter((r) => r.pending && r.mine && (data.data[r.node_id] || {}).status === 'improve').length : 0;
     const made = self.PRRUI.submitCheck.build({ improve });
@@ -149,9 +151,9 @@
     if (had) had.remove();
     const box = made ? boxOf(dialog) : null;
     if (!box) return;
-    improveHost = self.PRRUI.shadow('div', 'prr-submit-check-host', made.root).host;
+    improveHost = self.PRRUI.shadow('div', 'prr-submit-check-host', made!.root).host;
     improveWords = words;
-    S.helpAfter(dialog, box).insertAdjacentElement('afterend', improveHost);
+    S.helpAfter(dialog, box).insertAdjacentElement('afterend', improveHost!);
   }
 
   async function check() {
@@ -160,11 +162,11 @@
     sweep(dialog);
     if (!dialog) { state('idle'); if (ctx) loadEarly(ctx); return; }
     if (!info.has(dialog)) info.set(dialog, { verified: null });
-    const mine = info.get(dialog);
+    const mine = info.get(dialog)!;
     improveLine(dialog);
-    const reply = await reviewFor(ctx);
+    const reply = await reviewFor(ctx!);
     if (!reply) { state('no-review'); return; }
-    const own = await ownPull(ctx);
+    const own = await ownPull(ctx!);
     const box = dialog.isConnected ? boxOf(dialog) : null;
     if (!box) { state('no-box'); return; }
     if (mine.verified === null) mine.verified = await survives(S.helpAfter(dialog, box));
@@ -179,14 +181,14 @@
     if (!wrap) {
       const before = S.helpAfter(dialog, box);
       if (![before !== dialog, dialog.contains(before)].every(Boolean)) { state('no-box'); return; }
-      wrap = build(dialog, box, summary, own);
+      wrap = build(dialog, box, summary, own!);
       // never above a box being typed in: it would move under the reviewer
-      before.insertAdjacentElement(box.getRootNode().activeElement === box ? 'afterend' : 'beforebegin', wrap);
+      before.insertAdjacentElement((box.getRootNode() as Document | ShadowRoot).activeElement === box ? 'afterend' : 'beforebegin', wrap);
     }
     const detail = { summary: !!summary };
     const came = outcome.get(wrap);
     if (came) { state(came, detail); return; }
-    const shown = !drawn.get(wrap).press.hidden;
+    const shown = !drawn.get(wrap!)!.press.hidden;
     state(shown ? 'offered' : (summary ? 'box-has-text' : 'no-summary'), detail);
   }
 
@@ -199,7 +201,7 @@
     }
   }
   const schedule = () => PRR.loop.schedule();
-  document.addEventListener('toggle', (e) => { if (S.togglesInPlace(e.target)) schedule(); }, true);
+  document.addEventListener('toggle', (e) => { if (S.togglesInPlace(e.target as Element)) schedule(); }, true);
   API.check = pass;
   PRR.loop.register('submit', pass, { surfaces: ['submit help'], stamp: 'prrSubmit' });
 })(self.PRR);

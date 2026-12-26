@@ -1,30 +1,36 @@
 // Everything you keep, as one JSON file, and reading such a file back. An import adds to what is here and never replaces
 // something newer.
-(function (root) {
+interface PrrExport { better_code_review: number; made_at: string; settings: unknown; comments: Record<string, unknown> }
+declare var PRR_BACKUP: {
+  exportData(): Promise<PrrExport>;
+  importData(text: string): Promise<{ comments: number; preferences: number; kept: number }>;
+  deleteAll(): Promise<void>;
+};
+(function (root: typeof globalThis) {
   'use strict';
   const KEEP = root.PRR_KEEP;
   const SETTINGS = 'prr.settings';
   const VERSION = 1;
-  const isObject = (value) => !!value && typeof value === 'object' && !Array.isArray(value);
+  const isObject = (value: unknown): value is Record<string, any> => !!value && typeof value === 'object' && !Array.isArray(value);
   const NOT_OURS = 'This file is not a Better Code Review export.';
 
   async function exportData() {
     const all = await chrome.storage.local.get(null);
-    const comments = {};
-    Object.keys(all).filter((k) => k.startsWith(KEEP.PREFIX)).forEach((k) => { comments[k.slice(KEEP.PREFIX.length)] = all[k].comments; });
+    const comments: Record<string, unknown> = {};
+    Object.keys(all).filter((k) => k.startsWith(KEEP.PREFIX)).forEach((k) => { comments[k.slice(KEEP.PREFIX.length)] = (all[k] as { comments?: unknown }).comments; });
     return { better_code_review: VERSION, made_at: new Date().toISOString(), settings: all[SETTINGS] || {}, comments };
   }
 
-  const newer = (a, b) => String(a || '') > String(b || '');
+  const newer = (a: unknown, b: unknown) => String(a || '') > String(b || '');
   // Two entries of one comment: the newer status wins, the newer draft wins, and two different notes are both kept.
-  function merge(here, there) {
+  function merge(here: PrrKeptEntry | null, there: PrrKeptEntry) {
     if (!here) return there;
     const theirsNewer = newer(there.updated_at, here.updated_at);
-    const out = theirsNewer ? Object.assign({}, here, there) : Object.assign({}, there, here);
+    const out: PrrKeptEntry = theirsNewer ? Object.assign({}, here, there) : Object.assign({}, there, here);
     // what is missing here and changed since the file was made was cleared, sent or deleted
-    if (!theirsNewer) ['status', 'suggestion', 'asked', 'ai', 'draft'].forEach((name) => { if (!(name in here)) delete out[name]; });
+    if (!theirsNewer) ['status', 'suggestion', 'asked', 'ai', 'draft'].forEach((name) => { if (!(name in here)) delete out[name as keyof PrrKeptEntry]; });
     // the status has its own time: a draft save or a note edit does not make an old status new
-    const at = (entry) => entry.status_at || (entry.status ? entry.updated_at : '');
+    const at = (entry: PrrKeptEntry) => entry.status_at || (entry.status ? entry.updated_at : '');
     if (at(here) && at(there)) {
       const won = newer(at(there), at(here)) ? there : here;
       if (won.status) out.status = won.status; else delete out.status;
@@ -33,7 +39,7 @@
     if (here.draft && there.draft) out.draft = newer(there.draft.at, here.draft.at) ? there.draft : here.draft;
     if (here.note && there.note && here.note !== there.note) {
       // whole paragraphs, so that importing the same file again adds nothing
-      const has = (all, part) => ('\n\n' + all + '\n\n').includes('\n\n' + part + '\n\n');
+      const has = (all: string, part: string) => ('\n\n' + all + '\n\n').includes('\n\n' + part + '\n\n');
       if (has(here.note, there.note)) out.note = here.note;
       else if (has(there.note, here.note)) out.note = there.note;
       else out.note = here.note + '\n\n' + there.note;
@@ -42,9 +48,9 @@
   }
 
   // The fields of an imported entry that are usable; anything else in the file is left out.
-  function clean(entry) {
+  function clean(entry: unknown): PrrKeptEntry | null {
     if (!isObject(entry)) return null;
-    const out = {};
+    const out: PrrKeptEntry = {};
     if (['improve', 'ready', 'addressed'].includes(entry.status)) out.status = entry.status;
     if (typeof entry.note === 'string' && entry.note) out.note = entry.note;
     if (typeof entry.suggestion === 'string' && entry.suggestion.length <= 120) out.suggestion = entry.suggestion;
@@ -58,33 +64,33 @@
     return out;
   }
 
-  const TEXTS = { prompt: 4000, editor: 40, link: 500, sounds_like: 4000 };
+  const TEXTS: Record<string, number> = { prompt: 4000, editor: 40, link: 500, sounds_like: 4000 };
   const SWITCHES = ['improve', 'ask', 'draft_reply', 'check_ai', 'walkthrough', 'picture'];
   // The settings of a file that are usable; anything else in it is left out.
-  function cleanSettings(settings) {
-    const out = {};
+  function cleanSettings(settings: Record<string, any>) {
+    const out: Record<string, any> & { folders?: any } = {};
     Object.keys(TEXTS).forEach((name) => { if (typeof settings[name] === 'string' && settings[name].length <= TEXTS[name]) out[name] = settings[name]; });
     SWITCHES.forEach((name) => { if (typeof settings[name] === 'boolean') out[name] = settings[name]; });
     out.folders = Object.fromEntries(Object.entries(isObject(settings.folders) ? settings.folders : {})
-      .filter(([repo, folder]) => /^[a-z0-9._-]{1,100}\/[a-z0-9._-]{1,100}$/.test(repo) && typeof folder === 'string' && folder.length <= 1000));
+      .filter(([repo, folder]) => /^[a-z0-9._-]{1,100}\/[a-z0-9._-]{1,100}$/.test(repo) && typeof folder === 'string' && folder.length <= 1000)) as Record<string, string>;
     return out;
   }
 
   // {comments, preferences, kept}: how many comments the file added to or changed, and how many preferences it set here
   // or left as they were. Throws a plain message for a file that cannot be used.
-  function importData(text) {
-    let file = null;
+  function importData(text: string) {
+    let file: any = null;
     try { file = JSON.parse(text); } catch (e) { throw new Error(NOT_OURS); }
     if (!isObject(file) || file.better_code_review !== VERSION || !isObject(file.comments)) throw new Error(NOT_OURS);
     return KEEP.locked(async () => {
       const held = await chrome.storage.local.get(null);
-      const items = {};
-      const cleared = held[KEEP.CLEARED] || {};
+      const items: Record<string, unknown> = {};
+      const cleared = (held[KEEP.CLEARED] || {}) as Record<string, string>;
       let changed = 0, preferences = 0, kept = 0;
       Object.keys(file.comments).forEach((pr) => {
         if (!/^[a-z0-9._-]{1,100}\/[a-z0-9._-]{1,100}#[0-9]{1,9}$/.test(pr) || !isObject(file.comments[pr])) return;
         const key = KEEP.PREFIX + pr;
-        const comments = Object.assign({}, held[key] && held[key].comments);
+        const comments: Record<string, PrrKeptEntry> = Object.assign({}, held[key] && (held[key] as { comments?: Record<string, PrrKeptEntry> }).comments);
         let touched = false;
         Object.keys(file.comments[pr]).forEach((node) => {
           const there = clean(file.comments[pr][node]);
@@ -103,10 +109,10 @@
       });
       // settings: only what is not set here, and a default counts as not set
       if (isObject(file.settings)) {
-        const mine = held[SETTINGS] || {};
+        const mine = (held[SETTINGS] || {}) as Record<string, any>;
         const theirs = cleanSettings(file.settings);
-        const defaults = (root.PRR_SETTINGS && root.PRR_SETTINGS.DEFAULTS) || {};
-        const made = Object.assign({}, mine);
+        const defaults = ((root.PRR_SETTINGS && root.PRR_SETTINGS.DEFAULTS) || {}) as Record<string, unknown>;
+        const made: Record<string, any> = Object.assign({}, mine);
         Object.keys(theirs).forEach((name) => {
           if (name === 'folders') return;
           const now = name in mine ? mine[name] : defaults[name];
@@ -140,7 +146,7 @@
   // The store is emptied, not the database deleted: the service worker holds it open.
   function clearWalkthroughs() {
     if (!root.indexedDB) return Promise.resolve();
-    return new Promise((done, failed) => {
+    return new Promise<void>((done, failed) => {
       const open = root.indexedDB.open('prr', 1);
       open.onupgradeneeded = () => open.result.createObjectStore('walkthroughs');
       open.onerror = () => failed(open.error);

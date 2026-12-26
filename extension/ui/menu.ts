@@ -2,13 +2,25 @@
 // and closing returns focus to the button. A pointer press lights no row; a key press starts on the first.
 // build({ label, icon, name, kind, header, footer, menuName, groups: [{ title, items: [{ label, hint, count, dot, disabled, selected, onSelect }] }] })
 // An item that carries `selected` is one of a set of choices: it gets a check, and the keyboard opens on the chosen one.
-(function (root) {
+interface PrrMenuItem { label: string; hint?: string | null; count?: number | string | null; dot?: string | null; disabled?: boolean; danger?: boolean; selected?: boolean; onSelect?: (() => void) | null }
+interface PrrMenuGroup { title?: string | null; items: PrrMenuItem[] }
+interface PrrMenuData { label?: string | null; icon?: string | null; name?: string | null; kind?: string; header?: string | null; footer?: string | null; menuName?: string; dot?: string | null; groups?: PrrMenuGroup[] }
+interface PrrMenuHandle {
+  root: HTMLSpanElement;
+  button: HTMLButtonElement;
+  open(at?: number): void;
+  close(returnFocus?: boolean): void;
+  face(label?: string | null, lead?: string | null, dot?: string | null): void;
+}
+interface PrrUi { menu: { build(data: PrrMenuData): PrrMenuHandle } }
+
+(function (root: typeof globalThis) {
   'use strict';
   const UI = (root.PRRUI = root.PRRUI || {});
   if (UI.menu) return;
   const { el, icon, id } = UI.kit;
 
-  function build(data) {
+  function build(data: PrrMenuData) {
     const groups = (data.groups || []).filter((group) => group.items.length);
     const menuId = id('prr-menu');
     const iconOnly = data.kind === 'icon';
@@ -16,19 +28,19 @@
       type: 'button', class: 'prr-button' + (iconOnly ? ' prr-button-icon' : ''), 'aria-haspopup': 'menu', 'aria-expanded': 'false',
       'aria-controls': menuId, 'aria-label': data.name
     });
-    function face(label, lead, dot) {
+    function face(label?: string | null, lead?: string | null, dot?: string | null) {
       button.replaceChildren(...[lead ? icon(lead) : null, dot ? el('span', { class: 'prr-dot prr-dot-' + dot }) : null,
-        label ? el('span', {}, label) : null, iconOnly ? null : icon('down')].filter(Boolean));
+        label ? el('span', {}, label) : null, iconOnly ? null : icon('down')].filter(Boolean) as Node[]);
     }
     face(data.label, data.icon, data.dot);
 
     const list = el('div', { class: 'prr-menu', id: menuId, role: 'menu', tabindex: '-1', 'aria-label': data.menuName || data.name || data.label, popover: 'auto' });
     // the browser keeps it in the top layer and closes it on an outside press
     button.popoverTargetElement = list;
-    const notes = [];
-    const note = (cls, words) => { const node = el('div', { class: cls, id: id('prr-menu-note'), role: 'presentation' }, words); notes.push(node.id); return node; };
+    const notes: string[] = [];
+    const note = (cls: string, words: string) => { const node = el('div', { class: cls, id: id('prr-menu-note'), role: 'presentation' }, words); notes.push(node.id); return node; };
     if (data.header) list.append(note('prr-menu-header', data.header));
-    const items = [];
+    const items: HTMLButtonElement[] = [];
     groups.forEach((group, at) => {
       const box = el('div', { role: 'group', class: 'prr-menu-group' + (at ? ' prr-menu-divided' : '') });
       if (group.title) {
@@ -45,7 +57,7 @@
           el('span', { class: 'prr-menu-label', id: labelId }, item.label, item.count != null ? el('span', { class: 'prr-count' }, String(item.count)) : null),
           item.hint ? el('span', { class: 'prr-menu-hint', id: hintId }, item.hint) : null);
         // one row is lit at a time: the pointer moves the focus, so the arrow keys carry on from where it is
-        row.addEventListener('pointermove', () => { const to = item.disabled ? list : row; if (to.getRootNode().activeElement !== to) to.focus({ preventScroll: true }); });
+        row.addEventListener('pointermove', () => { const to = item.disabled ? list : row; if ((to.getRootNode() as Document).activeElement !== to) to.focus({ preventScroll: true }); });
         row.addEventListener('click', () => { if (item.disabled) return; close(true); if (item.onSelect) item.onSelect(); });
         items.push(row);
         box.append(row);
@@ -58,9 +70,9 @@
 
     // no row stays lit once the pointer is off the rows
     list.addEventListener('pointerleave', () => { if (isOpen()) list.focus({ preventScroll: true }); });
-    list.addEventListener('pointermove', (event) => { if (!event.target.closest('.prr-menu-item')) list.focus({ preventScroll: true }); });
+    list.addEventListener('pointermove', (event) => { if (!(event.target as Element).closest('.prr-menu-item')) list.focus({ preventScroll: true }); });
     const wrap = el('span', { class: 'prr-anchor' }, button, list);
-    const focus = (at) => items[(at + items.length) % items.length].focus();
+    const focus = (at: number) => items[(at + items.length) % items.length]!.focus();
     const isOpen = () => list.matches(':popover-open');
 
     // under the button, its right edges level, kept inside the window
@@ -79,8 +91,8 @@
       list.style.left = Math.max(8, Math.min(from.right - width, page.clientWidth - 8 - width)) + 'px';
       list.style.top = (above ? from.top - 4 - height : under) + 'px';
     }
-    const follow = (on) => ['scroll', 'resize'].forEach((type) => window[on ? 'addEventListener' : 'removeEventListener'](type, place, true));
-    function open(at) {
+    const follow = (on: boolean) => ['scroll', 'resize'].forEach((type) => window[on ? 'addEventListener' : 'removeEventListener'](type, place, true));
+    function open(at?: number) {
       if (!isOpen()) list.showPopover();
       button.setAttribute('aria-expanded', 'true');
       place();
@@ -88,7 +100,7 @@
       if (at === -1) list.focus({ preventScroll: true });
       else focus(at === undefined ? Math.max(0, items.findIndex((row) => row.getAttribute('aria-checked') === 'true')) : at);
     }
-    function close(returnFocus) {
+    function close(returnFocus?: boolean) {
       if (!isOpen()) return;
       list.hidePopover();
       if (returnFocus) button.focus();
@@ -106,9 +118,9 @@
       open(event.key === 'ArrowUp' ? items.length - 1 : undefined);
     });
     list.addEventListener('keydown', (event) => {
-      const at = items.indexOf(event.target);
+      const at = items.indexOf(event.target as HTMLButtonElement);
       const moves = { ArrowDown: at + 1, ArrowUp: at < 0 ? items.length - 1 : at - 1, Home: 0, End: items.length - 1 };
-      if (event.key in moves) { event.preventDefault(); focus(moves[event.key]); return; }
+      if (event.key in moves) { event.preventDefault(); focus((moves as Record<string, number>)[event.key]!); return; }
       if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(true); return; }
       if (event.key === 'Tab') { close(false); return; }
       // a letter goes to the next item that starts with it
@@ -116,7 +128,7 @@
       const letter = event.key.toLowerCase();
       for (let step = 1; step <= items.length; step++) {
         const next = (Math.max(at, -1) + step) % items.length;
-        const label = items[next].querySelector('.prr-menu-label').textContent.trim().toLowerCase();
+        const label = items[next]!.querySelector('.prr-menu-label')!.textContent!.trim().toLowerCase();
         if (label.startsWith(letter)) { event.preventDefault(); focus(next); return; }
       }
     });

@@ -1,4 +1,13 @@
-(function (root) {
+interface PrrNotOk { ok: false; reason: string }
+interface PrrProof { sha: string; path?: string; start?: number; end?: number; url: string }
+interface PrrReplyOk { ok: true; view: string; state: string; reply: string; proof: PrrProof[]; note: string; why: string }
+type PrrReplyResult = PrrNotOk | PrrReplyOk;
+declare var PRR_REPLIES: {
+  reply(raw: unknown, facts: PrrFacts, options?: { repo?: string }): PrrReplyResult;
+  replies(raw: unknown, factsById: Record<string, PrrFacts>, options?: { repo?: string }): { ok: boolean; replies: Record<string, PrrReplyResult> };
+  addressed(raw: unknown, facts: PrrFacts, options?: { head?: string }): PrrNotOk | { ok: true; answer: string; why: string; quote: string; sha: string };
+};
+(function (root: typeof globalThis) {
   'use strict';
   if (root.PRR_REPLIES) return;
   // tag characters can carry a hidden message; the England, Scotland and Wales flags are the ones that use them
@@ -29,31 +38,31 @@
   const REPLY_MAX = 2000;
   const FORM = 'The AI did not answer in the expected form. Try again.';
   const NOTHING = 'The AI found nothing it could say from what it was given. Write the reply yourself.';
-  const no = (reason) => ({ ok: false, reason });
-  const isObject = (value) => Object.prototype.toString.call(value) === '[object Object]';
-  const text = (value) => (typeof value === 'string' ? value.replace(/\r\n/g, '\n').trim() : '');
-  const oneOf = (value, list, other) => (list.includes(value) ? value : other);
+  const no = (reason: string): PrrNotOk => ({ ok: false, reason });
+  const isObject = (value: unknown) => Object.prototype.toString.call(value) === '[object Object]';
+  const text = (value: unknown) => (typeof value === 'string' ? value.replace(/\r\n/g, '\n').trim() : '');
+  const oneOf = <O>(value: any, list: string[], other: O): string | O => (list.includes(value) ? value : other);
 
-  function json(raw) {
+  function json(raw: unknown) {
     const value = root.PRR_JSON.read(raw);
-    return isObject(value) ? value : null;
+    return isObject(value) ? value as Record<string, any> : null;
   }
 
-  const prose = (value) => value.split(CODE).filter((_, i) => i % 2 === 0).join(' ');
-  function links(value) {
-    const found = prose(value).match(/(?:https?:\/\/|www\.)[^\s<>()\]]+|\]\([^)\n]*\)|^\s*\[[^\]\n]+\]:\s*\S+|<\/?[a-z][^>\n]*>/gim) || [];
+  const prose = (value: string) => value.split(CODE).filter((_, i) => i % 2 === 0).join(' ');
+  function links(value: string) {
+    const found: string[] = prose(value).match(/(?:https?:\/\/|www\.)[^\s<>()\]]+|\]\([^)\n]*\)|^\s*\[[^\]\n]+\]:\s*\S+|<\/?[a-z][^>\n]*>/gim) || [];
     return found.map((s) => s.trim().replace(/[.,;:!?]+$/, ''));
   }
-  const mentions = (value) => (prose(value).match(/(?<![\w.])@[a-z0-9][a-z0-9-]*(?:\/[a-z0-9_-]+)?/gi) || []).map((s) => s.toLowerCase());
+  const mentions = (value: string) => (prose(value).match(/(?<![\w.])@[a-z0-9][a-z0-9-]*(?:\/[a-z0-9_-]+)?/gi) || []).map((s) => s.toLowerCase());
 
-  function supplied(facts) {
+  function supplied(facts: PrrFacts) {
     const out = [facts.code, facts.diff_hunk, facts.notes];
     (facts.thread || []).forEach((c) => out.push(c.body));
     (facts.commits || []).forEach((c) => out.push(c.sha, c.message, c.diff));
     return out.map((s) => String(s || '')).join('\n');
   }
 
-  function unfit(value, facts) {
+  function unfit(value: string, facts: PrrFacts) {
     const known = supplied(facts);
     const lower = known.toLowerCase();
     const hidden = [INVISIBLE.test(value.replace(FLAGS, '')), value.includes('<!--')].includes(true);
@@ -61,35 +70,35 @@
     if (hidden) return 'The reply held hidden text.';
     if (links(value).some((l) => !known.includes(l))) return 'The reply added a link that the thread does not have.';
     if (mentions(value).some((m) => !mentions(known).includes(m))) return 'The reply added a mention that the thread does not have.';
-    const shas = value.match(SHAS) || [];
+    const shas: string[] = value.match(SHAS) || [];
     if (shas.some((s) => !lower.includes(s.toLowerCase()))) return 'The reply named a commit that is not on this pull request.';
     return '';
   }
 
-  function commitOf(sha, facts) {
+  function commitOf(sha: unknown, facts: PrrFacts) {
     const wanted = text(sha).toLowerCase();
     if (!/^[0-9a-f]{7,40}$/.test(wanted)) return null;
     const found = (facts.commits || []).filter((c) => c.sha.startsWith(wanted));
     return found.length === 1 ? found[0] : null;
   }
 
-  function changesTheLine(commit, facts) {
+  function changesTheLine(commit: PrrCommit, facts: PrrFacts) {
     if (commit.merge) return false;
     if (commit.touches === 'line') return true;
     return facts.file_comment ? commit.touches === 'file' : false;
   }
 
-  function linkTo(repo, commit) {
+  function linkTo(repo: string | undefined, commit: PrrCommit) {
     if (!repo) return '';
     const path = String(commit.path).split('/').map(encodeURIComponent).join('/');
     let lines = '';
-    if (commit.start) lines = '#L' + commit.start + (commit.end > commit.start ? '-L' + commit.end : '');
+    if (commit.start) lines = '#L' + commit.start + (commit.end! > commit.start ? '-L' + commit.end : '');
     return 'https://github.com/' + repo + '/blob/' + commit.sha + '/' + path + lines;
   }
 
-  function proofs(list, facts, repo) {
-    const out = new Map();
-    (Array.isArray(list) ? list : []).filter(isObject).forEach((item) => {
+  function proofs(list: unknown, facts: PrrFacts, repo?: string): PrrProof[] {
+    const out = new Map<string, PrrProof>();
+    (Array.isArray(list) ? list : []).filter(isObject).forEach((item: any) => {
       const commit = commitOf(item.sha, facts);
       if (!commit) return;
       if (!changesTheLine(commit, facts)) return;
@@ -99,7 +108,7 @@
     return Array.from(out.values());
   }
 
-  function one(value, facts, repo) {
+  function one(value: any, facts: PrrFacts, repo?: string): PrrReplyResult {
     if (!isObject(facts)) return no('The facts for this comment are missing. Try again.');
     if (facts.missing) return no(String(facts.missing));
     if (!isObject(value)) return no(FORM);
@@ -110,8 +119,8 @@
     let reply = text(value.reply);
     const proof = proofs(value.proof, facts, repo);
     const note = INVISIBLE.test(text(value.note).replace(FLAGS, '')) ? '' : text(value.note).slice(0, 300);
-    const out = (more) => Object.assign({ ok: true, view, state, reply, proof, note, why: '' }, more);
-    const empty = (why) => out({ reply: '', state: 'needs_you', why });
+    const out = (more: Partial<PrrReplyOk>): PrrReplyOk => Object.assign({ ok: true as const, view, state, reply, proof, note, why: '' }, more);
+    const empty = (why: string) => out({ reply: '', state: 'needs_you', why });
 
     const wrong = unfit(reply, facts);
     if (wrong) return empty(wrong + ' Write the reply yourself.');
@@ -130,17 +139,17 @@
     return out({ why: doubt });
   }
 
-  function reply(raw, facts, { repo } = {}) {
+  function reply(raw: unknown, facts: PrrFacts, { repo }: { repo?: string } = {}) {
     const value = json(raw);
     return value ? one(value, facts, repo) : no(FORM);
   }
 
-  function replies(raw, factsById, { repo } = {}) {
+  function replies(raw: unknown, factsById: Record<string, PrrFacts>, { repo }: { repo?: string } = {}) {
     const value = json(raw);
     const inner = value ? value.replies : null;
     const given = isObject(inner) ? inner : null;
-    const out = {};
-    const each = (id) => {
+    const out: Record<string, PrrReplyResult> = {};
+    const each = (id: string) => {
       if (!given) return no(FORM);
       if (!Object.prototype.hasOwnProperty.call(given, id)) return no('The AI gave no reply for this comment. Draft it alone.');
       return one(given[id], factsById[id], repo);
@@ -149,18 +158,18 @@
     return { ok: Boolean(given), replies: out };
   }
 
-  const bare = (line) => line.replace(/^[+-]/, '').replace(/\s+/g, ' ').trim();
-  const isChange = (line) => /^[+-](?![+-]{2} )/.test(line);
+  const bare = (line: string) => line.replace(/^[+-]/, '').replace(/\s+/g, ' ').trim();
+  const isChange = (line: string) => /^[+-](?![+-]{2} )/.test(line);
 
-  function quoted(quote, facts) {
-    const changed = new Set();
+  function quoted(quote: unknown, facts: PrrFacts) {
+    const changed = new Set<string>();
     (facts.commits || []).filter((c) => !c.merge).forEach((c) => String(c.diff || '').split('\n').filter(isChange).forEach((l) => changed.add(bare(l))));
     const lines = text(quote).split('\n').filter((l) => !/^\s*(?:```|@@)/.test(l)).map(bare).filter(Boolean);
     if (!lines.some((l) => l.length >= 4)) return false;
     return lines.every((l) => changed.has(l));
   }
 
-  function addressed(raw, facts, { head } = {}) {
+  function addressed(raw: unknown, facts: PrrFacts, { head }: { head?: string } = {}): PrrNotOk | { ok: true; answer: string; why: string; quote: string; sha: string } {
     const value = json(raw);
     if (!value) return no(FORM);
     if (!ANSWERS.includes(value.answer)) return no(FORM);
