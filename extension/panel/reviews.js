@@ -9,14 +9,15 @@
   const address = (p) => 'https://github.com/' + encodeURIComponent(p.owner) + '/' + encodeURIComponent(p.repo) + '/pull/' + Number(p.pr);
   const many = (n, one, more) => n + ' ' + (n === 1 ? one : more);
 
+  // Each line is a list of parts, and a part (a count with its label) never wraps in the middle
   function unfinished(c) {
     const lines = [];
     if (c.pending) {
       const marks = [c.improve && c.improve + ' marked Needs work', c.ready && c.ready + ' marked Ready'].filter(Boolean);
-      lines.push(many(c.pending, 'pending comment', 'pending comments') + (marks.length ? ', ' + marks.join(', ') : ''));
+      lines.push([many(c.pending, 'pending comment', 'pending comments'), ...marks]);
     }
     const kept = [c.notes && many(c.notes, 'private note', 'private notes'), c.drafts && many(c.drafts, 'unsent reply', 'unsent replies')].filter(Boolean);
-    if (kept.length) lines.push(kept.join(', '));
+    if (kept.length) lines.push(kept);
     return lines;
   }
 
@@ -27,7 +28,7 @@
     let cards = null, failed = false, current = '', asked = 0;
 
     const inbox = ctx.inbox;
-    const heading = el('h2', 'prrv-h1', 'Unfinished');
+    const heading = el('h2', 'prrv-h1', 'Your unfinished reviews');
     heading.tabIndex = -1;
     const said = el('p', 'prrv-said');
     said.setAttribute('role', 'status');
@@ -50,7 +51,7 @@
         const link = body.querySelector('[data-key="' + CSS.escape(keyOf(c.owner, c.repo, c.pr)) + '"]');
         if (link) link.focus();
       });
-      gone.replaceChildren(el('span', '', 'Removed ' + name + '.'), undo);
+      gone.replaceChildren(el('span', '', 'Removed ' + name + '. Your notes and replies are kept.'), undo);
       gone.hidden = false;
     }
 
@@ -71,8 +72,16 @@
       link.appendChild(el('span', 'prrv-where', name));
       const title = PRR.clean(c.title, 200);
       if (title) link.appendChild(el('span', 'prrv-title', title));
-      const listed = inbox ? inbox.sectionOf(key) : '';
-      unfinished(c).concat(listed || []).forEach((line) => link.appendChild(el('span', 'prrv-what', line)));
+      unfinished(c).forEach((parts) => {
+        const line = el('span', 'prrv-what');
+        parts.forEach((part, i) => line.append(i ? ', ' : '', el('span', 'prrv-pair', part)));
+        link.appendChild(line);
+      });
+      const listed = inbox ? inbox.sectionOf(key) : null;
+      if (listed) {
+        link.appendChild(el('span', 'prrui-pill prrv-listed', listed.name));
+        if (listed.reason) link.appendChild(el('span', 'prrv-what', listed.reason));
+      }
       link.addEventListener('click', (e) => {
         if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
         e.preventDefault();
@@ -81,7 +90,7 @@
       const remove = el('button', 'prrv-remove', '×');
       remove.type = 'button';
       remove.dataset.key = 'remove ' + key;
-      remove.title = 'Remove from this list';
+      remove.title = 'Remove from this list. Notes and replies are kept.';
       remove.setAttribute('aria-label', 'Remove ' + name + ' from this list');
       remove.addEventListener('click', async () => {
         const at = cards.indexOf(c);
@@ -101,24 +110,38 @@
 
     function render() {
       const focused = body.contains(document.activeElement) ? document.activeElement.dataset.key : null;
+      const row = focused ? document.activeElement.closest('.prrv-row') : null;
+      const at = row ? [...row.parentNode.children].indexOf(row) : -1;
       const parts = [];
-      if (failed) parts.push(el('p', 'prrv-empty', 'Could not read the list. Close the panel and open it again.'));
-      else if (!cards) {
+      if (failed) {
+        const again = el('button', 'prrui-btn', 'Try again');
+        again.type = 'button';
+        again.dataset.key = 'again';
+        again.addEventListener('click', load);
+        parts.push(el('p', 'prrv-failed', 'Could not read your unfinished reviews.'), again);
+      }
+      // with an inbox under it, its own loading line is enough
+      else if (!cards && !inbox) {
         const loading = el('p', 'prrv-empty', 'Loading…');
         loading.setAttribute('role', 'status');
         parts.push(loading);
-      } else if (cards.length) {
+      } else if (cards && cards.length) {
         const list = el('ul', 'prrv-list');
         cards.forEach((c) => list.appendChild(card(c)));
-        parts.push(el('p', 'prrv-hint', 'From pull requests opened in this browser.'), list);
+        parts.push(el('p', 'prrv-hint', 'Not yet sent, from pull requests opened in this browser.'), list);
       }
-      else if (!inbox) parts.push(el('p', 'prrv-empty', 'Nothing unfinished in this browser.'));
+      else if (cards && !inbox) parts.push(el('p', 'prrv-empty', 'Nothing unfinished in this browser.'));
       // with an inbox under it, an empty list is not drawn at all
-      heading.hidden = !!inbox && !failed && !!cards && !cards.length;
+      heading.hidden = !!inbox && !failed && (!cards || !cards.length);
       body.replaceChildren(...parts);
       if (focused) {
         const again = body.querySelector('[data-key="' + CSS.escape(focused) + '"]');
-        if (again) again.focus({ preventScroll: true });
+        const rows = body.querySelectorAll('.prrv-row');
+        // the card with focus went away: the next one takes it
+        const next = again || (at >= 0 && rows.length ? rows[Math.min(at, rows.length - 1)].querySelector('.prrv-link') : null);
+        if (next) next.focus({ preventScroll: true });
+        else if (!heading.hidden) heading.focus({ preventScroll: true });
+        else if (ctx.emptied) ctx.emptied();
       }
       if (inbox) inbox.sync((cards || []).map((c) => keyOf(c.owner, c.repo, c.pr)), current);
     }

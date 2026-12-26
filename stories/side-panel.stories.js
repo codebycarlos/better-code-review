@@ -49,7 +49,11 @@ const show = (cards, inbox = waiting, { off = false } = {}) => () => {
   if (off) {
     const note = document.createElement('p');
     note.className = 'prr-off-note';
-    note.textContent = 'Better Code Review is off, so nothing is added to GitHub. This panel still works. Turn it on from the toolbar icon.';
+    note.textContent = 'Better Code Review is off, so nothing is added to GitHub. This panel still works. ';
+    const on = document.createElement('button');
+    on.className = 'prrui-btn';
+    on.textContent = 'Turn on';
+    note.append(on);
     main.append(note);
   }
   const top = document.createElement('div');

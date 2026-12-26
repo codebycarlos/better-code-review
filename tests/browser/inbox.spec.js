@@ -128,8 +128,8 @@ for (const scheme of ['light', 'dark']) {
         const panel = await s.open();
         await says(panel, words);
         const shown = await text(panel);
-        if (options.unfinished !== false) assert.match(shown, /Unfinished[\s\S]*#42/);
-        else assert.doesNotMatch(shown, /Unfinished/);
+        if (options.unfinished !== false) assert.match(shown, /unfinished reviews[\s\S]*#42/);
+        else assert.doesNotMatch(shown, /unfinished reviews/);
         if (name !== 'nothing-needs-you') assert.doesNotMatch(shown, /Nothing needs you/);
         await check(panel, name + '-' + scheme);
         assert.deepEqual(s.errors, []);
