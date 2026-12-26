@@ -172,6 +172,20 @@ async function walkthrough(op, fields, caller) {
   try { return Object.assign({ v: C.version, ok: true }, await self.PRR_WALK[WALK_OPS.get(op)](fields, host)); } catch (e) { return bad('storage', 'The walkthrough could not be read.'); }
 }
 
+// The last read of each pull request, so a revisit draws at once. storage.session is memory only, closed to pages, and emptied
+// when the extension reloads or the browser shuts.
+const lastKey = (fields) => 'prr.last.' + (fields.owner + '/' + fields.repo).toLowerCase() + '#' + fields.pr;
+async function lastRead(fields) {
+  let last = null, data = {};
+  try { last = (await chrome.storage.session.get(lastKey(fields)))[lastKey(fields)] || null; } catch (e) { /* none kept */ }
+  try { data = await KEEP.shown(fields); } catch (e) { /* none noted */ }
+  return { v: C.version, ok: true, last, data };
+}
+async function keepRead(fields, reply) {
+  if (!reply.ok || reply.unavailable) return;
+  try { await chrome.storage.session.set({ [lastKey(fields)]: reply }); } catch (e) { /* too big: the next visit reads it again */ }
+}
+
 // A page never supplies a prompt, a path or a setting: those come from this browser's storage. An AI review is started with
 // the pull request's name and nothing else of the page's.
 async function sendOp(op, given, caller) {
@@ -188,6 +202,12 @@ async function sendOp(op, given, caller) {
     return callHost(op, made, caller);
   }
   if (WALK_OPS.has(op)) return walkthrough(op, fields, caller);
+  if (op === C.op.PR_COMMENTS) {
+    if (fields.cached === true) return lastRead(fields);
+    const reply = await callHost(op, fields, caller);
+    await keepRead(fields, reply);
+    return withKept(op, fields, reply);
+  }
   if (op === C.op.START_REVIEW) {
     const held = await SETTINGS.read();
     const problem = SETTINGS.error(held.prompt);

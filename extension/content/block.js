@@ -18,6 +18,7 @@
   const OPENED_MS = 10000;         // how long "Opening in ..." stays
   const saves = new Map();         // node id -> what was last saved on it, and when in the count of saves
   let saved = 0;
+  let early = { key: '', data: null };   // what is drawn until the first read lands
   const closed = new Set();     // convention boxes closed by hand
   const drawn = new Map();         // block key -> { node, signature }
   const unmatched = new Set();     // page comments a fresh read did not know either
@@ -86,20 +87,45 @@
     const asked = (async () => {
       const reply = await B.ask(PRR.contract.op.PR_COMMENTS, { owner: ctx.owner, repo: ctx.repo, pr: ctx.pr });
       let data = reply.ok && !reply.unavailable ? reply : null;
-      if (data) await loadReview(ctx, data);
       // a failed read keeps what was read before: an empty page reading would look like lost marks
-      else if (held.key === key && !held.data.partial) data = held.data;
-      else data = Object.assign(fromPage(B.onPage()), { data: reply.data || {}, commands: reply.commands || 'missing' });
+      const got = !!data;
+      if (!got && held.key === key && !held.data.partial) data = held.data;
+      else if (!got) data = Object.assign(fromPage(B.onPage()), { data: reply.data || {}, commands: reply.commands || 'missing' });
       // saved while this was on its way: GitHub's answer may be the older one
       saves.forEach((s, node) => { if (s.at > before) data.data[node] = s.value; });
       // asked before a reset: it is not kept
       if (mine !== turn) return data;
+      const first = held.key !== key;
       held = { key, at: Date.now(), data };
       if (last.ctx && keyOf(last.ctx) === key) last.data = data;
+      // the comments are drawn now; the saved review adds its convention boxes when it lands
+      if (got) {
+        if (first) PRR.loop.schedule();
+        await loadReview(ctx, data);
+        if (first && mine === turn) PRR.loop.schedule();
+      }
       return data;
     })();
     reading = asked;
     try { return await asked; } finally { if (reading === asked) reading = null; }
+  }
+
+  // Reads without holding up the drawing: the loop draws again when the answer is in.
+  function refreshLater(ctx, fresh) {
+    const mine = turn;
+    read(ctx, fresh).then(() => { if (mine === turn) PRR.loop.schedule(); }, () => {});
+  }
+
+  // Before the first read: what the service worker last read, else the page's own comments that name their GitHub id (a note
+  // or status saved on any other could not be found again). What you noted comes from the browser's storage either way.
+  async function firstDraw(ctx) {
+    const reply = await B.ask(PRR.contract.op.PR_COMMENTS, { owner: ctx.owner, repo: ctx.repo, pr: ctx.pr, cached: true });
+    const before = reply.ok && reply.last && reply.last.viewer === login() ? reply.last : null;
+    let data = before;
+    if (!data) {
+      data = fromPage(B.onPage().filter((p) => p.nodeId));
+    }
+    return Object.assign({}, data, { data: (reply.ok && reply.data) || {}, loading: true });
   }
 
   // A saved review adds only the convention box.
@@ -531,12 +557,25 @@
     if (self.PRR_SETTINGS) {
       try { editor = EDITOR.nameOf((await self.PRR_SETTINGS.read()).editor) || 'editor'; } catch (e) { editor = 'editor'; }
     }
-    const mine = turn;
-    let data = await read(ctx, false);
-    const strange = () => (data.partial ? [] : B.onPage().filter((p) => !match(data, p)).map((p) => p.nodeId || p.id));
-    if (Date.now() - held.at > AGAIN_MS && strange().some((key) => !unmatched.has(key))) {
-      data = await read(ctx, true);
-      strange().forEach((key) => unmatched.add(key));
+    const mine = turn, key = keyOf(ctx);
+    let data;
+    // only the first read of a pull request is not waited for: after it there is something on the page
+    if (held.key !== key) {
+      // asked first, so an answer that is quick is what gets drawn
+      refreshLater(ctx, false);
+      if (early.key !== key) {
+        const first = await firstDraw(ctx);
+        if (mine !== turn) return { comments: 0, blocks: 0 };
+        early = { key, data: first };
+      }
+      data = held.key === key ? held.data : early.data;
+    } else {
+      data = await read(ctx, false);
+      const strange = () => (data.partial ? [] : B.onPage().filter((p) => !match(data, p)).map((p) => p.nodeId || p.id));
+      if (Date.now() - held.at > AGAIN_MS && strange().some((id) => !unmatched.has(id))) {
+        data = await read(ctx, true);
+        strange().forEach((id) => unmatched.add(id));
+      }
     }
     if (mine !== turn) return { comments: 0, blocks: 0 };
     last = { ctx, data };
@@ -544,8 +583,8 @@
     const done = paint();
     if (PRR.pageActions) PRR.pageActions.draw(ctx, data);
     if (PRR.ai) PRR.ai.refresh(ctx);
-    if (PRR.reply) PRR.reply.refresh(ctx);
-    return done;
+    if (PRR.reply && !data.loading) PRR.reply.refresh(ctx);
+    return data.loading ? Object.assign({ loading: true }, done) : done;
   };
   // A resolved thread must leave the unresolved count at once, so the comments are read again. GitHub's button is only listened to.
   const RESOLVE_MS = [1000, 3000];
@@ -571,7 +610,7 @@
     if (PRR.reply) PRR.reply.remove();
     if (PRR.pageActions) PRR.pageActions.remove();
   };
-  B.reset = function () { closeUntouched(); turn++; reading = null; B.remove(); held = { key: '', at: 0, data: null }; reviewKey = ''; findings = new Map(); reviewed = false; closed.clear(); drafts.clear(); saves.clear(); unmatched.clear(); vanished.clear(); last = { ctx: null, data: null }; if (PRR.ai) PRR.ai.reset(); if (PRR.reply) PRR.reply.reset(); };
+  B.reset = function () { closeUntouched(); turn++; reading = null; early = { key: '', data: null }; B.remove(); held = { key: '', at: 0, data: null }; reviewKey = ''; findings = new Map(); reviewed = false; closed.clear(); drafts.clear(); saves.clear(); unmatched.clear(); vanished.clear(); last = { ctx: null, data: null }; if (PRR.ai) PRR.ai.reset(); if (PRR.reply) PRR.reply.reset(); };
 
   // A note box with unsaved words is kept. Comment ids are unique, so it shows on its own pull request only.
   function closeUntouched() {

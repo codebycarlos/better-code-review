@@ -402,7 +402,7 @@ test('after a scroll by hand Next and Previous start from the screen, and our ow
 test('a first review that ends with no new comments makes the header menu say Run AI review again', { skip: S.skip }, async () => {
   await on({ rows: rows().map((r) => Object.assign(r, { ai: false })) }, async (tab) => {
     await tab.evaluate(() => { const send = chrome.runtime.sendMessage; chrome.runtime.sendMessage = (m, cb) => {
-      if (m.type === 'row.op' && m.op === 'pr_comments') return send(m, cb);
+      if (m.type === 'row.op') return send(m, cb);
       const reply = window.done ? { ok: true, review: { id: 'rev-1' }, findings: [], next: null, total: 0 } : { ok: false, state: 'no-review' };
       if (cb) cb(reply); return Promise.resolve(reply);
     }; });

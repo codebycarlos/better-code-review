@@ -402,7 +402,7 @@ const onFiles = async (run) => withPage(await launch(), ...FILES, run, TOOLBAR);
 const hear = (page, started) => page.evaluate((reply) => {
   const before = window.chrome.runtime.sendMessage;
   window.asked = [];
-  window.chrome.runtime.sendMessage = async (m) => { window.asked.push(m.op || m.type); return m.op === 'start_review' ? reply : before(m); };
+  window.chrome.runtime.sendMessage = async (m) => { window.asked.push(m.fields && m.fields.cached ? 'cached read' : m.op || m.type); return m.op === 'start_review' ? reply : before(m); };
 }, started);
 const choose = async (page, name) => {
   await page.locator('.prr-page-actions button[aria-haspopup]', { hasText: 'Actions' }).click();

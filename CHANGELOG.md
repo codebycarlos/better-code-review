@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: controls show at once on a pull request instead of after the helper has answered, with **Loading comments** until it does. A revisit starts from the last read.
 - Stepping through comments: a **Step through** switch with both counts replaces the **Show unresolved** button, and **Go to comment** returns to the current one.
 - **Actions** menu and messages: messages can be dismissed and are read out, **Delete AI comments** is set apart, and the menu stays inside the window.
 - AI review: the page says when a review is running and finished, and **Run AI review** is unavailable while one runs.

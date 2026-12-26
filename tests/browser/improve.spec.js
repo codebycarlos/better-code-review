@@ -149,7 +149,7 @@ it('a reset while the comments are being read still draws them', {}, async (page
     const send = chrome.runtime.sendMessage;
     let slow = true;
     chrome.runtime.sendMessage = async (m) => {
-      const late = slow && m.op === 'pr_comments';
+      const late = slow && m.op === 'pr_comments' && !(m.fields && m.fields.cached);
       if (late) slow = false;
       const reply = await send(m);
       if (late) await new Promise((r) => setTimeout(r, 1500));
@@ -160,7 +160,7 @@ it('a reset while the comments are being read still draws them', {}, async (page
     self.PRR.block.reset(); self.PRR.loop.schedule();
     window.later = rows;
   });
-  await page.waitForFunction(() => window.fake.calls.filter((c) => c === 'pr_comments').length === 2);
+  await page.waitForFunction(() => window.fake.calls.filter((c) => c === 'pr_comments').length >= 2);
   await page.evaluate(() => { window.fake.rows = window.later; self.PRR.block.reset(); self.PRR.loop.schedule(); });
   await page.waitForFunction(() => self.PRR.block.hit(self.PRR.block.onPage()[0].container) !== null, null, { timeout: 5000 });
 });

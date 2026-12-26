@@ -437,7 +437,7 @@
     // GitHub's own count, which holds without the helper; never on the Overview layout
     const unsent = ctx.onConversation && PRR.seen && !(A.layout && A.layout.kind() === 'preview') ? PRR.seen.pending() : 0;
     const offered = walkthrough();
-    const want = JSON.stringify([aiPending, mineToAnswer, toAddress, reviewed, review.running, data.state, data.commands, improve, colleague, offers, offered, unsent]);
+    const want = JSON.stringify([aiPending, mineToAnswer, toAddress, reviewed, review.running, data.state, data.commands, !!data.loading, improve, colleague, offers, offered, unsent]);
     if (bar && bar.host.isConnected && bar.host.parentNode === slot.parent && (signature === want || menuOpen())) return;
     // the focus goes back to the same button of the new bar, or to Actions
     const held = bar && bar.root.activeElement;
@@ -467,11 +467,12 @@
     }
     signature = want;
     actionsButton = actions && actions.menu.button;
-    if (!copy && !actions && !all) { bar = null; return; }
+    const loading = data.loading ? loadingStatus() : null;
+    if (!copy && !actions && !all && !loading) { bar = null; return; }
     const parts = [copy && copy.root, actions && actions.root].filter(Boolean);
     // a menu that was open while the data changed is drawn again once it shuts
     parts.forEach((part) => part.addEventListener('toggle', (e) => { if (e.newState === 'closed') setTimeout(() => PRR.block.redrawBar()); }, true));
-    const drawn = UI.shadow('div', 'prr-page-actions', copy && copy.root, copy && copy.failed, all, actions && actions.root);
+    const drawn = UI.shadow('div', 'prr-page-actions', loading, copy && copy.root, copy && copy.failed, all, actions && actions.root);
     bar = { host: drawn.host, root: drawn.root, parts, extra: all, copy: copy && copy.root, menu: actions && actions.menu };
     slot.parent.insertBefore(bar.host, slot.before);
     matchGithub(slot, [copy && copy.root, all, actions && actions.root].filter(Boolean), bar.host);
@@ -672,6 +673,13 @@
     });
     seen.observe(sticky);
     sized = { bar: sticky, seen };
+  }
+
+  // the words go in a moment after the region, so a screen reader hears them
+  function loadingStatus() {
+    const words = el('span', {});
+    setTimeout(() => { words.textContent = 'Loading comments'; }, 50);
+    return el('div', { class: 'prr-working prr-loading', role: 'status' }, el('span', { class: 'prr-spinner', 'aria-hidden': 'true' }), words);
   }
 
   P.problem = '';

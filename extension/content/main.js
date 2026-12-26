@@ -67,8 +67,9 @@
       const result = await PRR.block.apply(ctx);
       if (key !== now) return;
       PRR.seen.read(ctx);
-      document.documentElement.dataset.prrDecorated = JSON.stringify(result);
-      PRR.setState(result.blocks ? 'decorated ' + result.blocks + ' of ' + result.comments : 'no-comments', where(kind));
+      if (!result.loading) document.documentElement.dataset.prrDecorated = JSON.stringify(result);
+      if (result.loading) PRR.setState('loading', where(kind));
+      else PRR.setState(result.blocks ? 'decorated ' + result.blocks + ' of ' + result.comments : 'no-comments', where(kind));
       PRR.menu.refresh();
       // a three-dot menu that could not take the actions stays reported until one takes them
       if (PRR.menu.problem) PRR.setState('menu-miss', PRR.menu.problem);
