@@ -47,9 +47,12 @@ body { min-width: 0; overflow-x: hidden; }
 .prrv-link:hover .prrv-title, .prrv-link:hover .prrv-where { color: var(--prr-accent); text-decoration: underline; }
 .prrv-link[aria-current="page"] .prrv-title, .prrv-link[aria-current="page"] .prrv-where { font-weight: 600; }
 .prrv-remove {
-  position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; padding: 0; font: inherit; font-size: 18px; line-height: 1;
+  position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center;
   color: var(--prr-fg-muted); background: none; border: 0; border-radius: var(--prr-radius); cursor: pointer;
 }
 .prrv-remove:hover { color: var(--prr-fg); background: var(--prr-border); }
 .prrv-where, .prrv-what { font-size: 12px; color: var(--prr-fg-muted); }
 .prrv-title { font-weight: 500; }
+.prrv-reason { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--prr-fg); }
+.prrv-reason svg { flex: none; color: var(--prr-attention); }
+.prrv-h1 .prrv-count { vertical-align: 2px; }

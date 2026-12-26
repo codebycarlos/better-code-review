@@ -9,6 +9,29 @@
   const address = (p) => 'https://github.com/' + encodeURIComponent(p.owner) + '/' + encodeURIComponent(p.repo) + '/pull/' + Number(p.pr);
   const many = (n, one, more) => n + ' ' + (n === 1 ? one : more);
 
+  // pending comments are on Files changed
+  const target = (c) => address(c) + (c.pending > 0 ? '/files' : '');
+  const SHOWN = 5;
+
+  // a 16px Octicon: x, or the attention circle
+  function icon(d) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    Object.entries({ viewBox: '0 0 16 16', width: '16', height: '16', fill: 'currentColor', 'aria-hidden': 'true' }).forEach(([k, v]) => svg.setAttribute(k, v));
+    const path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', d);
+    svg.appendChild(path);
+    return svg;
+  }
+  const X = 'M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l3.22 3.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-3.22 3.22a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z';
+  const ALERT = 'M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM8 4a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 8 4Zm0 8a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z';
+  // why GitHub lists a pull request
+  UI.reason = (text) => {
+    const line = PRR.el('span', 'prrv-reason');
+    line.append(icon(ALERT), text);
+    return line;
+  };
+
   // Each line is a list of parts, and a part (a count with its label) never wraps in the middle
   function unfinished(c) {
     const lines = [];
@@ -25,10 +48,11 @@
   // panel/inbox.js, when the panel has one: a pull request in both lists is shown here, with its section named.
   function mount(host, ctx) {
     const el = PRR.el;
-    let cards = null, failed = false, current = '', asked = 0;
+    let cards = null, failed = false, current = '', asked = 0, all = false;
 
     const inbox = ctx.inbox;
     const heading = el('h2', 'prrv-h1', 'Your unfinished reviews');
+    const count = el('span', 'prrv-count');
     heading.tabIndex = -1;
     const said = el('p', 'prrv-said');
     said.setAttribute('role', 'status');
@@ -46,6 +70,7 @@
       undo.addEventListener('click', async () => {
         try { await ctx.restore(c); } catch (e) { tell('Could not put it back. Try again.', true); return; }
         gone.hidden = true;
+        all = true;
         await load();
         tell('Put ' + name + ' back.');
         const link = body.querySelector('[data-key="' + CSS.escape(keyOf(c.owner, c.repo, c.pr)) + '"]');
@@ -66,7 +91,7 @@
       const link = el('a', 'prrv-link');
       const key = keyOf(c.owner, c.repo, c.pr);
       const name = PRR.clean(c.owner + '/' + c.repo, 120) + ' #' + Number(c.pr);
-      link.href = address(c);
+      link.href = target(c);
       link.dataset.key = key;
       if (key === current) link.setAttribute('aria-current', 'page');
       link.appendChild(el('span', 'prrv-where', name));
@@ -80,14 +105,15 @@
       const listed = inbox ? inbox.sectionOf(key) : null;
       if (listed) {
         link.appendChild(el('span', 'prrui-pill prrv-listed', listed.name));
-        if (listed.reason) link.appendChild(el('span', 'prrv-what', listed.reason));
+        if (listed.reason) link.appendChild(UI.reason(listed.reason));
       }
       link.addEventListener('click', (e) => {
         if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
         e.preventDefault();
-        ctx.open(address(c));
+        ctx.open(target(c));
       });
-      const remove = el('button', 'prrv-remove', '×');
+      const remove = el('button', 'prrv-remove');
+      remove.appendChild(icon(X));
       remove.type = 'button';
       remove.dataset.key = 'remove ' + key;
       remove.title = 'Remove from this list. Notes and replies are kept.';
@@ -127,12 +153,25 @@
         parts.push(loading);
       } else if (cards && cards.length) {
         const list = el('ul', 'prrv-list');
-        cards.forEach((c) => list.appendChild(card(c)));
+        (all ? cards : cards.slice(0, SHOWN)).forEach((c) => list.appendChild(card(c)));
         parts.push(el('p', 'prrv-hint', 'Not yet sent, from pull requests opened in this browser.'), list);
+        if (!all && cards.length > SHOWN) {
+          const more = el('button', 'prrui-btn', 'Show all ' + cards.length);
+          more.type = 'button';
+          more.addEventListener('click', () => {
+            all = true;
+            render();
+            body.querySelectorAll('.prrv-link')[SHOWN].focus();
+          });
+          parts.push(more);
+        }
       }
       else if (cards && !inbox) parts.push(el('p', 'prrv-empty', 'Nothing unfinished in this browser.'));
       // with an inbox under it, an empty list is not drawn at all
       heading.hidden = !!inbox && !failed && (!cards || !cards.length);
+      count.textContent = cards && cards.length ? String(cards.length) : '';
+      count.hidden = !count.textContent;
+      if (count.parentNode !== heading) heading.append(' ', count);
       body.replaceChildren(...parts);
       if (focused) {
         const again = body.querySelector('[data-key="' + CSS.escape(focused) + '"]');

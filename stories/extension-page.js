@@ -20,8 +20,6 @@ function chromeStub(helper, version, stored, host, ai, panelFails) {
     const act = setInterval(() => {
       if (document.documentElement.dataset.ready !== 'true') return;
       clearInterval(act);
-      document.getElementById('ai-group').open = true;
-      document.querySelector('[aria-controls="panel-ai"]').click();
       if (ai.name && ai.name !== 'Claude') { document.getElementById('ai-kind-other').click(); document.getElementById('ai-name').value = ai.name; }
       if (ai.press) document.getElementById('ai-connect').click();
     }, 50);
@@ -50,6 +48,7 @@ function chromeStub(helper, version, stored, host, ai, panelFails) {
       },
       onChanged: { addListener: () => {} }
     },
+    action: { getBadgeText: (which, done) => done(stored.badge || '') },
     sidePanel: { open: () => (panelFails ? Promise.reject(new Error('no')) : Promise.resolve()) },
     tabs: { query: (which, done) => { if (done) done([{ id: 1 }]); } }
   };

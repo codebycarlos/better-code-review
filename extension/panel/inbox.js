@@ -13,6 +13,7 @@
   function mount(host, ctx) {
     const el = PRR.el;
     let result = null, reading = false, asked = 0, current = '', taken = new Set(), leaving = new Set(), wake = 0;
+    const opened = new Set();   // long sections shown in full
 
     const heading = el('h2', 'prrv-h1', 'Inbox');
     heading.tabIndex = -1;
@@ -47,7 +48,7 @@
       if (key === current) a.setAttribute('aria-current', 'page');
       a.appendChild(el('span', 'prrv-where', PRR.clean(row.owner + '/' + row.repo, 120) + ' #' + Number(row.pr)));
       a.appendChild(el('span', 'prrv-title', PRR.clean(row.title, 200)));
-      if (row.reason) a.appendChild(el('span', 'prrv-what', row.reason));
+      if (row.reason) a.appendChild(UI.reason(row.reason));
       else if (row.author) a.appendChild(el('span', 'prrv-what', 'by ' + PRR.clean(row.author, 60)));
       li.appendChild(a);
       return li;
@@ -98,7 +99,9 @@
         const title = el('h3', 'prrv-h2', INBOX.SECTIONS[i].name);
         title.appendChild(el('span', 'prrv-count', String(rows.length)));
         const list = el('ul', 'prrv-list');
-        rows.forEach((row) => list.appendChild(item(row)));
+        const key = INBOX.SECTIONS[i].key;
+        const cut = !opened.has(key) && rows.length > 10;
+        (cut ? rows.slice(0, 10) : rows).forEach((row) => list.appendChild(item(row)));
         if (section.failed) {
           title.lastChild.remove();
           const note = el('div', 'prrui-notice prrv-error');
@@ -110,6 +113,17 @@
         }
         parts.push(title);
         if (rows.length) parts.push(list);
+        if (cut) {
+          const more = el('button', 'prrui-btn', 'Show all ' + rows.length);
+          more.type = 'button';
+          more.setAttribute('aria-label', 'Show all ' + rows.length + ' in ' + INBOX.SECTIONS[i].name);
+          more.addEventListener('click', () => {
+            opened.add(key);
+            render();
+            body.querySelector('[data-key="' + CSS.escape(INBOX.keyOf(rows[10])) + '"]').focus();
+          });
+          parts.push(more);
+        }
         if (section.total) parts.push(el('p', 'prrv-hint prrv-short', 'GitHub counts ' + Number(section.total) + ' here. Some are not shown.'));
       });
       const text = words(shown);
