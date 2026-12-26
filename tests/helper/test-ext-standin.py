@@ -14,7 +14,6 @@ sys.path.insert(0, str(HERE))
 
 import ext_fixtures  # noqa: E402
 import host  # noqa: E402
-from ops import status  # noqa: E402
 
 STUB = HERE.parent / "fixtures" / "stub-gh.py"
 STAND_IN = PLUGIN / "tests" / "browser" / "helper-stand-in.js"
@@ -22,7 +21,7 @@ HEAD = "a" * 40
 FINDING = {"id": "f1", "path": "src/a.ts", "line": 3, "headline": "One", "body": "Body"}
 REPORT = {"meta": {"owner": "acme", "repo": "widgets", "pr": 42, "head_sha": HEAD}, "findings": [FINDING]}
 FIXTURE = {"head": HEAD, "findings": [], "coverage": [{"path": "src/a.ts", "read": False, "reason_not_read": "Too large"}]}
-ASKS = [{"op": "review_status"}, {"op": "github_info"}, {"op": "list_reviews"}, {"op": "list_reviews", "board": True}, {"op": "get_review"},
+ASKS = [{"op": "github_info"}, {"op": "list_reviews"}, {"op": "list_reviews", "board": True}, {"op": "get_review"},
         {"op": "get_part", "part": "tab"}, {"op": "pending_comments"}, {"op": "walkthrough_get"}, {"op": "walkthrough_cancel"}]
 RUN = """
 const s = require(process.argv[1]), asks = JSON.parse(process.argv[2]), out = [];
@@ -75,14 +74,6 @@ class TestTheStandInAnswersAsTheHelperDoes(unittest.TestCase):
             real = self.real(ask)
             self.assertEqual(extra(mine, real, ask["op"]), [], ask)
             self.assertEqual(sorted(set(real) - set(mine) - {"others"}), [], "the stand-in leaves out a key of " + ask["op"])
-
-    def test_the_parts_of_review_status_have_the_real_keys(self):
-        real = {"running": status.running_reply("2026-12-20T10:00:00Z", {}, "one"), "last": status.ended("failed", "x"),
-                "comments": status.comments_of({"findings": [{"comment": {"result": "added"}}]}),
-                "review": self.real({"op": "review_status"})["review"]}
-        for name, shape in real.items():
-            self.assertEqual(sorted(self.stand_in[name]), sorted(shape), name)
-
 
 if __name__ == "__main__":
     unittest.main()

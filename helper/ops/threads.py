@@ -9,7 +9,7 @@ submits. Statuses, private notes and drafts are the extension's own, in chrome.s
 """
 import json
 
-from ops import HostError, github_comments as gc
+from ops import HostError, ai_jobs, github_comments as gc
 from ops import comments as pending_ops
 from ops import start, store
 
@@ -106,9 +106,9 @@ def pr_comments(msg):
     try:
         found = read_all(slug, pr)
     except Exception as err:   # no gh, not signed in, offline: the page's own comments are used
-        return {"unavailable": ("%s: %s" % (type(err).__name__, err))[:200], "commands": start.commands()[0]}
+        return {"unavailable": ("%s: %s" % (type(err).__name__, err))[:200], "commands": ai_jobs.command()[0]}
     fit(found["comments"])
-    return dict(found, commands=start.commands()[0])
+    return dict(found, commands=ai_jobs.command()[0])
 
 
 def node_of(msg):
@@ -227,6 +227,8 @@ def delete_ai(msg):
     except gc.GitHubError as err:
         raise HostError("github", "GitHub could not be read, so nothing was deleted. Try again. (%s)" % str(err)[:120])
     cache, ours, kept = {}, [], 0
+    # the words of the reviews the connected AI keeps, which the helper has no file of
+    given = msg.get("saved") if isinstance(msg.get("saved"), dict) else {}
     for one in found:
         mark = one.get("marker")
         if not mark:
@@ -235,6 +237,9 @@ def delete_ai(msg):
         if review not in cache:
             cache[review] = saved_bodies(slug, pr, review)
         saved = cache[review].get(mark["finding"], set())
+        ai = given.get(review)
+        if isinstance(ai, dict) and isinstance(ai.get(mark["finding"]), str):
+            saved = saved | {words(ai[mark["finding"]])}
         if unedited(one["body"], saved):
             ours.append((str(one.get("node_id") or ""), saved))
         else:

@@ -360,9 +360,8 @@ def since_check(msg):
         answers[str(wanted)] = {"changed": found["changed"], "history_changed": found["history_changed"],
                                 "made_at": root.get("original_commit_id") or "", "newer_commits": len(found["commits"]),
                                 "newer_reply": any(c.get("user") != viewer for c in later)}
-    takes_since = any("{since}" in arg for arg in start.commands()[1] or [])
     return {"head": head, "review": out_review, "force_pushed": pushed, "new_commits": new, "comments": answers,
-            "since_command": takes_since}
+            "since_command": False}      # the service worker says whether the connected AI can
 
 
 OPS = {"reply_facts": reply_facts, "since_check": since_check}

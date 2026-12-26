@@ -10,6 +10,7 @@ const path = require('node:path');
 const tmp = require('./tmp.js');
 const { execSync } = require('node:child_process');
 const H = require('./harness');
+const standIn = require('./helper-stand-in.js');
 
 function loadPlaywright() {
   const tries = [process.env.PRR_PLAYWRIGHT, 'playwright'];
@@ -369,6 +370,7 @@ test('Try again asks first, warns on a merged pull request, and shows the helper
         else real(name, msg, cb);
       };
     });
+    await worker.evaluate(standIn.reviews);
     const page = await open(ctx, URL + '#ai-review', pageFor('light', REVIEWED));
     await filled(page);
     await page.evaluate(() => document.getElementById('prr-checks-pane').shadowRoot.querySelector('.prr-again').click());
@@ -520,6 +522,7 @@ async function github(ctx, answers) {
       else real(name, msg, cb);
     };
   }, answers);
+  await worker.evaluate(standIn.reviews);
   return worker;
 }
 const comment = (finding, id) => ({ finding, id, mine: true });

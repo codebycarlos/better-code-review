@@ -5,7 +5,7 @@
 A sample provider with one job: an AI review by the Codex command line. Findings go to the AI review page, and
 nothing is added to GitHub.
 
-**The buttons on GitHub do not use this yet.** No AI review button asks a connected provider yet, and this
+**Not tried with the real Codex program.** **Run AI review** asks a connected provider, and this
 sample offers no other job.
 
 **Codex may be able to read other files on your computer during a review.** It runs in an empty folder with its

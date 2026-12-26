@@ -4,7 +4,7 @@ A sample provider that runs Better Code Review's AI jobs with Claude on your own
 it is one folder, with its own helper program and skills.
 
 **Improve with AI**, **Ask AI**, **Draft reply with AI**, **Check with AI** and **Create walkthrough with AI** use this connection.
-The last three also need the installer's helper. AI review does not use it yet.
+The last three also need the installer's helper. AI review needs it for the GitHub ids of its comments.
 
 A walkthrough reads up to 270,000 characters of diff, and 45,000 of one file. The extension names what was not read.
 
@@ -65,7 +65,7 @@ To make your own, copy this folder, then:
 
 ## Settings
 
-In `~/.local/share/better-code-review/claude/config.json`: `model` (`sonnet`), `effort` and `review_minutes` (45).
+In `~/.local/share/better-code-review/claude/config.json`: `model` (`sonnet`), `effort` (`low`) and `review_minutes` (45).
 
 ## Uninstall
 

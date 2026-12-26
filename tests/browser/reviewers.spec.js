@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const H = require('./harness');
+const standIn = require('./helper-stand-in.js');
 
 const PR_URL = 'https://github.com/acme/widgets/pull/42';
 const HEAD = 'a'.repeat(40);
@@ -65,6 +66,7 @@ async function session(scheme, shape, options) {
   const fx = base();
   if (shape) shape(fx);
   await worker.evaluate(installStub, fx);
+  await worker.evaluate(standIn.reviews);
   const page = await H.open(ctx, PR_URL, given.html ?? H.fixture('classic-conversation.html'));
   const calls = (op) => worker.evaluate((name) => self.__calls.filter((c) => c.op === name).map((c) => ({ op: c.op, caller: c.caller, at: c.at, fields: c.fields })), op);
   const all = () => worker.evaluate(() => self.__calls.map((c) => ({ op: c.op, caller: c.caller, at: c.at })));
@@ -189,7 +191,7 @@ test('confirming starts one review for this pull request, shows the stage and of
     await until(s.page, () => document.querySelector('[data-prr-row="claude"]').dataset.prrState === 'reviewing');
     const started = await s.calls('start_review');
     assert.equal(started.length, 1);
-    assert.deepEqual([started[0].fields.owner, started[0].fields.repo, started[0].fields.pr, started[0].caller], ['acme', 'widgets', '42', 'github']);
+    assert.deepEqual([started[0].fields.owner, started[0].fields.repo, started[0].fields.pr], ['acme', 'widgets', '42']);
     assert.match(await stateText(s), /^Reviewing… /);
     await s.set({ running: { stage: 'reviewers reading (2 of 5 done)', stage_key: 'reviewers', done: 2, of: 5, started_at: '', can_stop: true, elapsed_seconds: 40 } });
     await s.poke();

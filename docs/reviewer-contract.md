@@ -255,63 +255,11 @@ Your `message` is the line under it. The extension never uses `result` to decide
 
 ## Starting from Chrome
 
-Skip this part if you start your reviewer yourself. Save a file, and it appears.
-
-A Chrome extension cannot know how to run your reviewer, so tell it in `~/.config/ai-pr-review/commands.json`:
-
-```json
-{
-  "review": ["/path/to/your-reviewer", "--pr", "{pr}", "--out", "{file}", "--since={since}"],
-  "answer": ["/full/path/to/my-ai", "--no-tools"]
-}
-```
-
-Each command is a list: a full path, then its arguments. The extension starts it directly, without a shell. Without `review`, Run AI review is not shown.
-
-You write this file. No reviewer writes it for you.
-
-### Placeholders
-
-The extension replaces these inside any argument of `review`:
-
-| Placeholder | Replaced with |
-|---|---|
-| `{pr}` | The address of the pull request |
-| `{file}` | The full path where the review must be written |
-| `{since}` | The commit to start after |
-
-When there is no commit to start after, every argument that contains `{since}` is dropped, so write `--since={since}` as one argument. Other text in braces stays as it is. Nothing else in the command is read.
-
-Both use whatever account that program is signed in to, and the extension never chooses, shows or stores one.
-`answer` gets only what a program needs to run and sign in: your home folder, `PATH`, language and proxy settings, and variables that start with `ANTHROPIC_`, `CLAUDE_`, `OPENAI_`, `CODEX_`, `GEMINI_`, `MISTRAL_`, `OLLAMA_`, `AZURE_`, `AWS_`, `GOOGLE_`, `VERTEX_`, `CLOUD_ML_`, `CLOUDSDK_` or `XDG_`. If yours needs another one, point `answer` at a small script that sets it.
-
-If your reviewer needs a model or a key, choose it there or in your own settings.
-
-### What a review gets
-
-| Where | What |
-|---|---|
-| Standard input | The prompt from the extension’s Settings, as plain text. The user writes it. Do not depend on its words |
-| Working folder | The user’s clone of the repository. It can be on another branch and hold unsaved work, so change nothing in it |
-| `AI_PR_REVIEW_PR` | The address of the pull request, ready for `pr` |
-| `AI_PR_REVIEW_FILE` | The full path of the file to save. Its folder exists, and the file does not |
-| `AI_PR_REVIEW_SINCE` | Only for Review new commits with AI: the commit to start after, ready for `since_sha` |
-
-The last three are environment variables, for reviewers that prefer them to placeholders.
-
-### What the extension expects
-
-- **Save to the path you are given.** That is how the page knows that this review is the one it started.
-- **The review ends when the program ends.** If the file is still `running` then, the row says the review ended early.
-- **No file.** The row says that the review finished but saved nothing. Read the answer shows the last 20,000 characters the program printed, so print something useful. The extension does not turn printed text into findings.
-- **Stop** asks the program and everything it started to end (SIGTERM). Save `stopped` then, if you can. After 10 seconds the extension ends them by force. It does the same when a review has run for 45 minutes. A program that starts its own session and outlives its parent cannot be found, so end such a program yourself.
-- **One at a time.** The extension does not start a second review of a pull request while one is running. It runs at most three reviews at once.
-- **Nobody can answer questions.** Do not wait for one.
-- **The program must exist.** When the first item of `review` is not found, nothing starts and the row says: The AI reviewer has moved or was removed. Install it again.
+The extension does not start your reviewer. **Run AI review** asks the AI connected under **Your AI**, under [the provider interface](../interface/INTERFACE.md). Run your reviewer yourself, or on a timer, and save the file: it appears.
 
 ### Other AI buttons
 
-The walkthrough is not part of this contract. It and Improve with AI, Ask AI, Draft reply and Check with AI use Your AI, under [the provider interface](../interface/INTERFACE.md). The current extension sends nothing to an `answer` command.
+The walkthrough is not part of this contract. It and Improve with AI, Ask AI, Draft reply and Check with AI use Your AI, under [the provider interface](../interface/INTERFACE.md). The current extension sends nothing to a command of your own.
 
 ## Versions
 

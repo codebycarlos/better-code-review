@@ -99,7 +99,7 @@ A pending comment keeps the marker of the review that added it. After a second r
 
 ### Which review is picked
 
-A pull request can have more than one saved review. `list_reviews` and `review_status` use one rule (`pick_review` in `helper/ops/store.py`), so the AI review row and the comments read the same review.
+A pull request can have more than one saved review. `list_reviews` and the AI review row use one rule (`pick_review` in `helper/ops/store.py`), so the AI review row and the comments read the same review.
 
 1. Only reviews whose `state` is `done` count. A review that is still running or that failed never replaces the last finished one. With none, `pick` is `""` and `review` is `null`.
 2. Among them, the reviews made at `head` come first. With none, or with no `head`, they are those made at the commit of the newest one, and `pick_matches_head` is `false`.
@@ -107,20 +107,19 @@ A pull request can have more than one saved review. `list_reviews` and `review_s
 
 ### Reply shapes
 
-`unreadable[]`, in `list_reviews` and `review_status`, is `{file, reason}` for each saved file of this pull request that was left out whole: `file` is the file name, `reason` says why in plain words. At most 20. A file counts for the pull request its `pr` names, so a file that names none is not listed. A bad file never hides a good one.
+`unreadable[]`, in `list_reviews`, is `{file, reason}` for each saved file of this pull request that was left out whole: `file` is the file name, `reason` says why in plain words. At most 20. A file counts for the pull request its `pr` names, so a file that names none is not listed. A bad file never hides a good one.
 
 `list_reviews` sends `reviews[]` (newest first) of `{id, owner, repo, pr, head_sha, created_at, findings, state}` (`findings` is a count), `pick` (a review id or `""`), `pick_matches_head` and `unreadable[]`.
 
-`review_status` sends:
+The worker answers `start_review`, `cancel_review` and `review_status` itself, from the connected AI (`lib/reviews.js`). The helper has no such requests. `review_status` answers:
 
 | Field | Holds |
 |---|---|
-| `running` | `null`, or `{stage, stage_key, done, of, started_at, elapsed_seconds, quiet_seconds, message, can_stop}`. `stage` is the review's `progress.text`, `done` and `of` its `progress.done` and `total` (`null` when not given), `message` the review's own line, or `""`. `can_stop` is true only for a run that the helper started, which `cancel_review` can stop |
-| `last` | `null`, or how the newest run ended: `{state, headline, reason, not_added, checks, log_tail, started_at, finished_at, answer}`. `state` is `cancelled`, `failed`, `stopped` (the review says `stopped`, `reason` is its `message`), `no_review` (the command ended well and saved nothing), `unreadable` (the run's own file was left out, `reason` is `<file>: <why>`) or `partial` (a check failed, `reason` names it). `answer` (at most 20 000 characters) and `reason` have secrets hidden and the home folder written `~` |
-| `review` | `null`, or the picked review: `{id, head_sha, created_at, findings, matches_head, decision, rules, message}`. `message` is the review's own line, or `""` |
-| `comments` | `null`, or what adding the comments of that review came to: `{state (partial or done), reason, added, skipped, failed, total}`. `reason` is the `why` of the first comment not added, as written. `skipped` counts `already_there`, which `total` leaves out: `total` is `added` plus `failed` |
-| `unreadable` | As above |
-| `commands`, `limits` | `commands` as in `hello`, `limits {running, max}` |
+| `running` | `null`, or `{stage, done, of, started_at, elapsed_seconds, quiet_seconds, message, can_stop}` |
+| `last` | `null`, or how the newest run ended: `{state (failed, stopped or partial), headline, reason, not_added, checks, log_tail, started_at, finished_at, answer}` |
+| `review` | `null`, or the picked review: `{id, head_sha, created_at, findings, matches_head, decision, rules, message}` |
+| `comments` | `null`, or what adding the comments of that review came to: `{state (partial or done), reason, added, skipped, failed, total}` |
+| `unreadable`, `commands` | As above, and whether the connected AI reviews (`ok`, `missing` or `none`) |
 
 `get_review` sends `review` (the header below), `verdict {decision, counts}`, `findings[]` (a finding the reviewer could not add to GitHub has `not_added: true`), `next`, `total`, `left_out` (findings left out for a mistake) and on the first page `coverage[]` of `{path, read, reason_not_read}` (at most 200 000 bytes) when the review lists unread files.
 
@@ -199,15 +198,12 @@ Sent with `chrome.runtime.sendNativeMessage` as `{"v": 2, "op": "...", ...}`. Th
 
 | `op` | Request | Reply |
 |---|---|---|
-| `hello` | none | `protocol`, `extension_version` (from `extension/manifest.json`; `host_version` holds the same), `commands` (`ok`, `missing` or `broken`, for `~/.config/ai-pr-review/commands.json`), `tools {gh, python3: true or false}` |
+| `hello` | none | `protocol`, `extension_version` (from `extension/manifest.json`; `host_version` holds the same), `commands` (`ok`, `missing` or `broken`, for the `answer` command of `~/.config/ai-pr-review/commands.json`), `tools {gh, python3: true or false}` |
 | `list_reviews` | `owner`, `repo`, `pr`, optional `head` (the 40-character sha on the page). Or `board: true` and optional `fresh`, for `extension` callers only | See [Reply shapes](#reply-shapes) and [Which review is picked](#which-review-is-picked). With `board`: `cards[]`, one for each reviewed pull request, `checked_at` and `error` |
 | `get_review` | `review_id`, or `review_key` (the key a marker holds, at most 200 characters) with `owner`, `repo` and `pr` when no id is given, and `offset` (from 0) | `review` (see [The review header](#the-review-header)), `verdict`, `findings[]`, `next`, `total`, `left_out`, and on the first page `coverage[]` of `{path, read, reason_not_read}` (unread files first, at most 200 000 bytes) when the review holds coverage |
 | `get_part` | `review_id`, `part` (`tab` or `conventions`), `offset` (from 0), `caller` as every request | `review {id, key, head_sha}`, `part`, `data` (see [The two parts of `get_part`](#the-two-parts-of-get_part)), `rows_key`, `next`, `total`. Open to `github` and `extension` callers |
 | `pending_comments` | `owner`, `repo`, `pr`, `review_id`, optional `fresh` (skip the 20-second keep) | `total` (every comment in the pending review now, AI or yours; without it the row shows no number), optional `body`, `path` and `line` on each comment (what the copy buttons build their text from); `key`, `comments[]` of `{finding, comment_id, comment_node_id}`, `others[]` of `{finding, comment_id, comment_node_id, review}` when pending comments carry the marker of another review (`review` is that review's key, at most 400 rows), and `unavailable` (a reason) when gh could not be read |
-| `start_review` | `owner`, `repo`, `pr`, `prompt` (at most 12000 characters; the service worker adds it), `folder` and optional `since_review: true` (Review new commits with AI: the helper uses the commit of your last submitted review as `{since}`, and none after a force push) | `{started: true}`, or `started: false` with a `reason` (`no-command`, `busy-pr`, `busy-total`, `no-clone` when `folder` is empty, `github` when GitHub could not be read) and a `message`. Runs the `review` list of `commands.json` in the local clone, with the prompt on stdin and `AI_PR_REVIEW_PR`, `AI_PR_REVIEW_FILE` and sometimes `AI_PR_REVIEW_SINCE` set |
-| `conventions` | none | `repos[]` of `{repo, created_at, state, count, note}` (at most 5, newest first, from the newest review of each repository that says anything) and `running`. Open to `extension` callers only |
-| `cancel_review` | `owner`, `repo`, `pr` | `cancelled` |
-| `review_status` | `owner`, `repo`, `pr`, optional `head` | `running` (`{stage, stage_key, done, of, started_at, elapsed_seconds, quiet_seconds, message, can_stop}` or null), `last` (`{state (cancelled, failed, stopped, no_review, unreadable or partial), headline, reason, not_added, checks, log_tail, started_at, finished_at, answer}` or null), `review` (`{id, head_sha, created_at, findings, matches_head, decision, rules, message}` or null), `unreadable[]`, `comments` (`{state (partial or done), reason, added, skipped, failed, total}` or null), `commands` and `limits {running, max}` |
+| `conventions` | none | `repos[]` of `{repo, created_at, state, count, note}` (at most 5, newest first, from the newest review of each repository that says anything). Open to `extension` callers only |
 | `github_info` | `owner`, `repo`, `pr` | `login`, `state` (`OPEN`, `MERGED`, `CLOSED` or empty), `author`, `head`, `own`, `unavailable` |
 | `github_signed_in` | none, for `extension` callers only | `signed_in`: false only when `gh` holds no sign-in for github.com. Asked by the toolbar popup |
 | `pr_checks` | `owner`, `repo`, `pr` | `base`, `checks[]` of `{name, workflow, state (failed, cancelled, pending, passed or skipped), link, inherited, note}` (failed first), `counts`, `unavailable`, `cached`. `inherited` is true when the same check also failed on the base branch. The extension labels GitHub's own rows on the Checks tab with it and draws no list of its own. Reads `gh` only, kept 60 seconds. Open to `github` and `extension` callers |
@@ -219,7 +215,7 @@ Sent with `chrome.runtime.sendNativeMessage` as `{"v": 2, "op": "...", ...}`. Th
 | `ai_cancel` | `job` | `cancelled`: whether a waiting or running job was stopped. Sent by Improve with AI and Ask AI |
 | `reply_send` | `owner`, `repo`, `pr`, `comment_id`, `last_id`, `text`, `request_id`, optional `last_body` | Posts one reply on the first comment of the thread, the one public write, only from a button press. `sent: true` with `reply_id`, `node_id`, `url`, `thread`, `where` (`thread`, `pending`, `elsewhere`, `unchecked`), `reused`, `message`, or `sent: false` with `reason` (`used-id`, `unknown`, `not-found`, `changed`, `pending-review`, `github`, `rejected`) and `message`. Never sends again by itself |
 | `reply_facts` | `owner`, `repo`, `pr`, `comment_ids` (10 at most) | `head`, `viewer`, `repo`, `pr`, `facts` by comment id: the commits since the comment, which change its line or file, and the code near it, and `thread_nodes`. Reads GitHub only |
-| `since_check` | `owner`, `repo`, `pr`, `comment_ids` (100 at most) | `head`, `review` (`sha`, `submitted_at`, or `null`), `force_pushed`, `new_commits`, `comments` by id: `changed`, `history_changed`, `made_at`, `newer_commits`, `newer_reply`, and `since_command` (the `review` command takes `{since}`). `comment_ids` may be empty. No AI |
+| `since_check` | `owner`, `repo`, `pr`, `comment_ids` (100 at most) | `head`, `review` (`sha`, `submitted_at`, or `null`), `force_pushed`, `new_commits`, `comments` by id: `changed`, `history_changed`, `made_at`, `newer_commits`, `newer_reply`, and `since_command` (false; the worker sets it to whether the connected AI can review from a commit). `comment_ids` may be empty. No AI |
 | `walkthrough_start` | `owner`, `repo`, `pr`, optional `head`, `again` | Answered by the worker (`lib/walkthrough.js`). Reads the ticket with the helper's `walkthrough_get` (`ticket: true`) and asks the connected AI. `started`, `head`, or `reason` and `message` |
 | `walkthrough_get` | `owner`, `repo`, `pr`, optional `head` | `answer_command` (`ok`, `missing` or `none`), `run` (the running job, or `null`), `walkthrough` (the answer and the diff it is checked against, or `null`), `stale`, `since` (commits since it was made). The worker keeps walkthroughs in IndexedDB for three head commits. It asks the helper's `walkthrough_get` with `made: {head, commits}` for `stale` and `since`, and plain for one saved by an earlier version |
 | `walkthrough_cancel` | `owner`, `repo`, `pr` | `cancelled`. Stops the AI's job, and any run the helper still has |

@@ -1,7 +1,7 @@
 """The `conventions` request: what the newest reviews said about each repository's conventions.
 
 The extension never looks for conventions itself: it only repeats what a review file says. For the extension's own pages."""
-from ops import HostError, start, store
+from ops import HostError, store
 
 MOST = 5
 
@@ -23,7 +23,7 @@ def conventions(msg):
         if not held or data["created_at"] > held["created_at"]:
             newest[repo.lower()] = {"repo": repo, "created_at": data["created_at"], "state": said["state"],
                                     "count": said.get("count"), "note": said.get("note", "")}
-    return {"repos": sorted(newest.values(), key=lambda r: r["created_at"], reverse=True)[:MOST], "running": start.running_count()}
+    return {"repos": sorted(newest.values(), key=lambda r: r["created_at"], reverse=True)[:MOST]}
 
 
 OPS = {"conventions": conventions}

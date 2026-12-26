@@ -346,7 +346,7 @@
       const found = [];
       let offset = 0;
       for (let pages = 0; pages < 50 && offset != null; pages++) {
-        const page = await ctx.call('get_review', { review_id: review.id, offset });
+        const page = await ctx.call('get_review', Object.assign(target(), { review_id: review.id, offset }));
         if (!page.ok) { state.error = words(page); render(); return; }
         found.push(...page.findings.filter((f) => f.not_added));
         offset = page.next;

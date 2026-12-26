@@ -1,6 +1,6 @@
 # Feature matrix
 
-What each feature needs. The helper is installed by `./install`. Improve with AI and Ask AI need no helper: they use the AI connected under **Your AI** in Preferences. Draft reply with AI and Check with AI use it too, and need the helper to read the thread. The walkthrough uses Your AI and needs the helper. Run AI review needs the helper and a command of yours, and does not use Your AI yet. The helper also needs Chrome's permission, which is asked when you press Connect under Your AI. "Reviewer" means a program that follows [the reviewer contract](reviewer-contract.md).
+What each feature needs. The helper is installed by `./install`. Improve with AI and Ask AI need no helper: they use the AI connected under **Your AI** in Preferences. Draft reply with AI and Check with AI use it too, and need the helper to read the thread. The walkthrough uses Your AI and needs the helper. Run AI review uses Your AI, and needs the helper to show the row. The helper also needs Chrome's permission, which is asked when you press Connect under Your AI. "Reviewer" means a program that follows [the reviewer contract](reviewer-contract.md).
 
 | Feature | Helper | A saved review file | `review` command | `answer` command |
 |---|---|---|---|---|
@@ -9,7 +9,7 @@ What each feature needs. The helper is installed by `./install`. Improve with AI
 | AI review row under Reviewers | Yes | Yes | No | No |
 | Findings, summary, what was checked on the Checks tab | Yes | Yes | No | No |
 | Convention box under an AI comment | Yes | Yes | No | No |
-| Run AI review, Stop, Try again | Yes | No | Yes | No |
+| Run AI review, Stop, Try again | Yes, and Your AI | No | No | No |
 | Copy comments not added | Yes | Yes | No | No |
 | Create walkthrough with AI, Go to walkthrough, Update walkthrough with AI | Yes, and Your AI | No | No | No |
 | Improve, Ask AI | No, needs Your AI | No | No | No |
@@ -20,7 +20,7 @@ What each feature needs. The helper is installed by `./install`. Improve with AI
 | Draft reply with AI, Draft N replies with AI, Reply | Yes, and Your AI | No | No | No |
 | Check with AI, Check with AI what was addressed | Yes, and Your AI | No | No | No |
 | Set status on a posted comment (Addressed, Clear status) | Yes | No | No | No |
-| Review new commits with AI (the command must take `{since}`) | Yes | No | Yes | No |
+| Review new commits with AI (the connected AI must offer it) | Yes, and Your AI | No | No | No |
 | Points hidden in a code review bot's summary, with Copy prompt | Yes | No | No | No |
 | Edit and delete your own pending AI comments | Yes | Yes | No | No |
 | Copy prompt, Set status (and Clear status), Next comment, Previous comment | Yes | No | No | No |

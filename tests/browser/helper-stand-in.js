@@ -42,4 +42,14 @@ const last = (over) => ({ state: 'failed', headline: 'The AI review failed', rea
 const review = (over) => ({ id: 'rev-1', head_sha: '', created_at: '2026-12-20T10:00:00Z', findings: 0, matches_head: null, decision: 'comment', rules: null, message: '', ...over });
 const comments = (over) => ({ state: 'done', reason: '', added: 0, skipped: 0, failed: 0, total: 0, ...over });
 
-module.exports = { install, running, last, review, comments };
+// The row is drawn from what lib/reviews.js answers (tests/unit/reviews.test.cjs); in the specs the stand-in answers for it.
+function reviews() {
+  const ask = (op, fields) => new Promise((done) => chrome.runtime.sendNativeMessage('', Object.assign({ v: 2, op }, fields), done));
+  self.PRR_REVIEWS = Object.assign({}, self.PRR_REVIEWS, {
+    status: (_fields, host) => host('review_status'),
+    start: (fields) => ask('start_review', fields),
+    cancel: (fields) => ask('cancel_review', fields)
+  });
+}
+
+module.exports = { reviews, install, running, last, review, comments };

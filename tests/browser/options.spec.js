@@ -1,5 +1,5 @@
 // The preferences page against the real helper code (helper/host.py, run by python3 for each message) in a temporary HOME:
-// the AI review prompt and each of its messages, each state of the Conventions section, and the reviewer setup help.
+// the AI review prompt and each of its messages, each state of the Conventions section.
 // Nothing reaches GitHub or a model. PRR_SHOTS: a folder for light and dark screenshots.
 'use strict';
 const { test } = require('node:test');
@@ -49,7 +49,6 @@ const toggle = async (page, key) => {
   await page.evaluate((selector) => { const group = document.querySelector(selector).closest('details'); if (group) group.open = true; }, head);
   await page.click(head);
 };
-const advanced = (page) => page.evaluate(() => { document.getElementById('advanced').open = true; });
 
 async function axe(page) {
   await page.evaluate(fs.readFileSync(AXE, 'utf8'));
@@ -156,7 +155,7 @@ test('the AI review prompt: each message, the preview, save, reset and the saved
   }
 });
 
-test('Conventions: each state, newest first, five at most; setup help for a missing and a broken commands file', { skip }, async () => {
+test('Conventions: each state, newest first, five at most', { skip }, async () => {
   const sb = sandbox();
   const ctx = await H.launch('light');
   try {
@@ -165,16 +164,6 @@ test('Conventions: each state, newest first, five at most; setup help for a miss
     assert.equal(await page.locator('#value-conventions').innerText(), 'No AI review yet');
     await toggle(page, 'conventions');
     assert.equal((await page.locator('#conventions li').innerText()).replace(/\n+/g, ' | '), 'No AI review yet | Run an AI review to see if your reviewer finds any');
-    await advanced(page);
-    assert.equal(await page.locator('#setup').isVisible(), true);
-    assert.equal(await page.locator('#setup-broken').isHidden(), true, 'a file never written is not a warning');
-    assert.match(await page.locator('#setup-why').innerText(), /^No AI reviewer is set up/);
-    sb.commands('{');
-    await toggle(page, 'helper');
-    await page.click('#recheck');
-    await page.waitForFunction(() => /cannot be read/.test(document.getElementById('setup-why').textContent));
-    assert.match(await page.locator('#setup-broken').innerText(), /^The commands file cannot be read\. See Advanced/);
-    sb.commands('{"review": ["true"]}');
     sb.review('counted', 'acme/app', 2, { state: 'used', count: 42 });
     sb.review('older', 'acme/app', 9, { state: 'none' });
     sb.review('uncounted', 'acme/web', 3, { state: 'used' });
@@ -184,7 +173,6 @@ test('Conventions: each state, newest first, five at most; setup help for a miss
     sb.review('sixth', 'acme/six', 7, { state: 'none' });
     await page.close();
     page = await openOptions(ctx, sb);
-    assert.equal(await page.locator('#setup').isHidden(), true);
     assert.equal(await page.locator('#value-conventions').innerText(), 'acme/app: 42 conventions checked, 2 days ago');
     await toggle(page, 'conventions');
     const lines = (await page.locator('#conventions li').allInnerTexts()).map((t) => t.replace(/\s*\n\s*/g, ' | '));
@@ -328,6 +316,5 @@ test('with no helper the row says it is optional, and nothing asks for ./install
     await shot(page, 'no-helper', 'main');
     assert.match(await page.locator('#panel-helper').innerText(), /it is optional\. How to install it/);
     assert.doesNotMatch(await page.locator('body').innerText(), /\.\/install|not answering/i);
-    assert.equal(await page.locator('#advanced').isHidden(), true);
   } finally { await ctx.close(); }
 });

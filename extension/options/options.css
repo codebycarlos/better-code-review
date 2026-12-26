@@ -37,10 +37,6 @@ html { background: var(--prr-bg); }
 .opt-group > .opt-item { border-top: 1px solid var(--prr-border); }
 .opt-panel > .prrui-btn { align-self: flex-start; }
 .opt-panel > .prrui-btn[hidden], .opt-field[hidden] { display: none; }
-.opt-advanced { display: block; margin-top: 16px; }
-.opt-advanced[hidden] { display: none; }
-.opt-advanced summary { cursor: pointer; font-weight: 600; }
-.opt-advanced > :not(summary) { margin-top: 12px; }
 #commands-json { white-space: pre; }
 .opt-panel > .prrui-btn { align-self: flex-end; }
 .opt-banner { margin: 0 0 16px; }

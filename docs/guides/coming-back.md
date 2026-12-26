@@ -32,6 +32,6 @@ Open **Actions** and choose **Review new commits with AI**. It reviews what chan
 
 ![The Actions menu after new commits, with Run AI review again and Review new commits with AI.](../images/coming-back.png)
 
-Your review command has to accept `{since}` for this to appear. See [the reviewer contract](../reviewer-contract.md).
+The connected AI has to offer this. Neither sample does yet.
 
 After a force push, the whole pull request is reviewed again.

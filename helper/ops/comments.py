@@ -18,6 +18,7 @@ import re
 import time
 
 from ops import HostError, github_comments, read_report, review_id_of, review_path
+from ops.github_comments import SAFE
 
 CALLERS = {"pending_comments": ("github", "extension")}
 
@@ -68,12 +69,22 @@ def add_bodies(reply, bodies):
         row["body"] = body
 
 
+def key_named(review_id):
+    """The key a review's comments are marked with. A review the connected AI keeps has no file here: its id is its key."""
+    try:
+        path = review_path(review_id)
+        return review_key(path, read_report(path))
+    except HostError:
+        if isinstance(review_id, str) and ":" in review_id and SAFE.fullmatch(review_id):
+            return review_id
+        raise
+
+
 def pending_comments(msg):
     if not isinstance(msg, dict) or msg.get("caller") not in CALLERS["pending_comments"]:
         raise HostError("not-allowed", "pending_comments is not open to this caller.")
     slug, pr = target(msg)
-    path = review_path(msg.get("review_id"))
-    key = review_key(path, read_report(path))
+    key = key_named(msg.get("review_id"))
     try:
         found = read_comments(slug, pr, msg.get("fresh") is True)
     except Exception as err:   # no gh, not signed in, offline: the extension falls back to matching by file, line and text

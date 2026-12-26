@@ -40,16 +40,16 @@ Google Chrome, Python 3 and the [GitHub command line tool](https://cli.github.co
 
 AI is optional. Improve with AI, Ask AI, **Draft reply with AI** and **Check with AI** use the connection you make under
 **Your AI** in Preferences. The last two also need the installer's helper, to read the thread. The walkthrough uses it too, and needs
-the helper for the ticket and the count of new commits. **Run AI review** still uses the helper and your
-[reviewer command](docs/guides/connect-your-own-reviewer.md).
+the helper for the ticket and the count of new commits. **Run AI review** uses it too, with the helper
+for the GitHub ids of its comments.
 
 ## AI samples
 
 A provider is a program on your computer that does the AI work. Improve with AI, Ask AI, Draft reply with AI, Check
-with AI and the walkthrough use it. AI reviews do not yet: they use the [reviewer command](docs/guides/connect-your-own-reviewer.md).
+with AI, the walkthrough and the AI review use it.
 
-- [Claude](providers/claude/README.md): Improve with AI, Ask AI, Draft reply, Check with AI and the walkthrough. [SKILLS.md](providers/claude/SKILLS.md) says how to change them.
-- [Codex](providers/codex/README.md): AI review only, which no button uses yet.
+- [Claude](providers/claude/README.md): Improve with AI, Ask AI, Draft reply, Check with AI, the walkthrough and AI review. [SKILLS.md](providers/claude/SKILLS.md) says how to change them.
+- [Codex](providers/codex/README.md): AI review only. Not tried with the real program.
 - [Example](providers/example/README.md): made-up answers and no AI. Copy it to write your own, following [the interface](interface/INTERFACE.md).
 
 ## Docs

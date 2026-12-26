@@ -17,7 +17,7 @@ HOST_NAME = "com.better_code_review." + PROVIDER_ID
 NAME = "Claude sample"
 ROOT = Path(__file__).resolve().parent.parent
 DATA = Path(os.path.expanduser("~/.local/share/better-code-review/" + PROVIDER_ID))
-DEFAULTS = {"model": "sonnet", "effort": "", "review_minutes": 45}
+DEFAULTS = {"model": "sonnet", "effort": "low", "review_minutes": 45}
 FOLDERS = ("~/.local/bin", "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin")
 PR_URL = re.compile(r"^https://github\.com/([A-Za-z0-9-]+)/([A-Za-z0-9._-]+)/pull/([1-9][0-9]*)$")
 

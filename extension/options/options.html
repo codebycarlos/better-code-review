@@ -13,7 +13,6 @@
 
     <p id="off-note" class="prrui-notice opt-banner" role="status" hidden>Better Code Review is off, so nothing is added to GitHub. These preferences still save. Turn it on from the toolbar icon.</p>
 
-    <p id="setup-broken" class="prrui-notice opt-banner" role="status" hidden></p>
 
     
     <div class="opt-list">
@@ -217,21 +216,6 @@
       </section>
     </div>
 
-    <details id="advanced" class="opt-card opt-advanced" hidden>
-      <summary>Advanced: set up AI reviews</summary>
-      <div id="setup">
-        <p id="setup-why"></p>
-      </div>
-      <p><code>review</code> is your program that does an AI review, as a line in <code>~/.config/ai-pr-review/commands.json</code>. Put your own full path in:</p>
-      <code id="commands-json" class="opt-cmd">{
-  "review": ["/path/to/your-reviewer", "--pr", "{pr}", "--out", "{file}", "--since={since}"]
-}</code>
-      <div class="opt-actions">
-        <p id="commands-copied" class="opt-saved" role="status" aria-live="polite"></p>
-        <button type="button" id="commands-copy" class="prrui-btn">Copy</button>
-      </div>
-      <p class="opt-muted opt-small"><a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/connect-your-own-reviewer.md" target="_blank" rel="noopener">How to write a reviewer</a></p>
-    </details>
     <p class="opt-feedback">
       <a href="https://github.com/codebycarlos/better-code-review/issues/new?template=feedback.yml" target="_blank" rel="noopener">Give feedback</a>
       <a id="report-bug" href="https://github.com/codebycarlos/better-code-review/issues/new?template=bug.yml" target="_blank" rel="noopener">Report a bug</a>

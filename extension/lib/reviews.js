@@ -1,0 +1,175 @@
+// The service worker's AI review: the connected AI makes and keeps it (lib/provider.js). Its answers are turned into the
+// shapes the pages already draw. A pull request the AI has no review of shows the ones the helper saved before, which are
+// only read.
+(function (root) {
+  'use strict';
+  const DECISION = { approve: 'Approve', comment: 'Comment', request_changes: 'Request changes' };
+  const ONLY_WHOLE = 'The connected AI reviews only the whole pull request.';
+  const urlOf = (fields) => 'https://github.com/' + fields.owner + '/' + fields.repo + '/pull/' + fields.pr;
+  const named = (fields) => !!(fields && fields.owner && fields.repo && fields.pr);
+
+  // the AI's own reviews of this pull request, newest first; none when no AI can list them
+  async function made(fields) {
+    const none = { reviews: [], unread: [] };
+    if (!named(fields)) return none;
+    const got = await root.PRR_PROVIDER.begin('reviews', { pr: { url: urlOf(fields) } });
+    return got.ok ? got.output : Object.assign(none, { failed: got });
+  }
+
+  async function command() {
+    const ai = await root.PRR_PROVIDER.hello(false);
+    if (ai.state === 'none') return 'none';
+    return ai.state === 'ready' && !ai.jobs.includes('review') ? 'missing' : 'ok';
+  }
+
+  const done = (reviews) => reviews.filter((r) => r.state === 'done');
+  const pick = (reviews, head) => done(reviews).find((r) => r.head_sha === head) || done(reviews)[0] || null;
+  const rowOf = (r) => ({ id: r.id, head_sha: r.head_sha, created_at: r.created_at, findings: r.findings.length, state: r.state });
+  const unreadOf = (own) => own.unread.map((reason) => ({ file: 'Review', reason }));
+
+  async function list(fields, host) {
+    const own = await made(fields);
+    const picked = pick(own.reviews, String(fields.head || ''));
+    if (picked) return { ok: true, reviews: done(own.reviews).map(rowOf), pick: picked.id, pick_matches_head: picked.head_sha === fields.head, unreadable: unreadOf(own) };
+    const saved = await host('list_reviews');
+    // with no helper to ask, the AI's own answer stands
+    if (!saved.ok && !own.failed) return { ok: true, reviews: [], pick: '', pick_matches_head: false, unreadable: unreadOf(own) };
+    return saved;
+  }
+
+  // ---- one review, as get_review and get_part send it
+  const header = (r) => ({ id: r.id, key: r.id, head_sha: r.head_sha, created_at: r.created_at, summary: r.summary || '' });
+  const notRead = (r) => (r.files && r.files.not_read) || [];
+  function findingOf(f) {
+    const convention = f.convention || {};
+    const out = { id: f.id, path: f.path || '', line: f.line || null, start_line: f.start_line || null, side: f.side === 'LEFT' ? 'LEFT' : 'RIGHT',
+      headline: f.title || '', body: f.body, convention: convention.title || '', convention_text: convention.text || '' };
+    if (f.comment && f.comment.result === 'not_added') out.not_added = true;
+    return out;
+  }
+
+  function page(r) {
+    return { ok: true, review: header(r), verdict: { decision: DECISION[r.verdict] || '', counts: {} }, findings: r.findings.map(findingOf),
+      next: null, total: r.findings.length, left_out: 0,
+      coverage: r.files ? notRead(r).map((f) => ({ path: f.path, read: false, reason_not_read: f.why || '' })) : undefined };
+  }
+
+  async function get(fields, host) {
+    const id = fields.review_id || fields.review_key;
+    const found = (await made(fields)).reviews.find((r) => r.id === id);
+    return found ? page(found) : host('get_review');
+  }
+
+  function partOf(r, part) {
+    const all = new Map(r.findings.map((f) => [f.id, { id: f.id, title: f.title || f.path || 'Comment', path: f.path || '', line: f.line || null }]));
+    const conventions = r.conventions || null;
+    if (part === 'conventions') {
+      const rows = ((conventions && conventions.list) || []).map((c) => ({ title: c.title, state: c.state, section: c.section || '', text: c.text || '',
+        findings: (c.findings || []).filter((id) => all.has(id)).map((id) => ({ id, title: all.get(id).title })) }));
+      return { data: { conventions: rows }, rows_key: 'conventions', total: rows.length };
+    }
+    const row = (name, state, note, found) => ({ name, state, note, found_count: found.length, ids: found.map((f) => f.id), findings: found });
+    const listed = new Set();
+    const checks = (r.checks || []).map((c) => {
+      const ids = Array.from(new Set(c.findings || [])).filter((id) => all.has(id));
+      ids.forEach((id) => listed.add(id));
+      return row(c.name, c.state, c.note || '', ids.map((id) => all.get(id)));
+    });
+    const other = Array.from(all.values()).filter((f) => !listed.has(f.id));
+    if (checks.length && other.length) checks.push(row('Other comments', 'ran', '', other));
+    const files = r.files || {};
+    const ticket = r.ticket && r.ticket.state === 'read'
+      ? { points: (r.ticket.points || []).map((p) => ({ text: p.text || '', state: p.state || '', note: p.note || '' })) } : null;
+    return { rows_key: 'checks', total: checks.length, data: { checks, ticket, created_at: r.created_at,
+      conventions: conventions ? { state: conventions.state, note: conventions.note || '', count: Number.isInteger(conventions.count) ? conventions.count : null } : null,
+      files: { total: Number.isInteger(files.total) ? files.total : null, not_read_count: notRead(r).length, not_read: notRead(r).slice(0, 60).map((f) => ({ path: f.path, why: f.why || '' })) } } };
+  }
+
+  async function getPart(fields, host) {
+    const found = ['tab', 'conventions'].includes(fields.part) && !fields.offset ? (await made(fields)).reviews.find((r) => r.id === fields.review_id) : null;
+    if (!found) return host('get_part');
+    return Object.assign({ ok: true, review: { id: found.id, key: found.id, head_sha: found.head_sha }, part: fields.part, next: null }, partOf(found, fields.part));
+  }
+
+  // ---- what the Reviewers row asks while it waits
+  const seconds = (since) => Math.max(0, Math.round((Date.now() - Date.parse(since)) / 1000)) || 0;
+
+  function runningOf(r) {
+    const progress = r.progress || {};
+    return { stage: progress.text || 'Starting', done: progress.done, of: progress.total, started_at: r.created_at,
+      elapsed_seconds: seconds(r.created_at), quiet_seconds: r.updated_at ? seconds(r.updated_at) : 0, message: '', can_stop: r.can_stop !== false };
+  }
+
+  // how the newest run ended, when it did not end as a whole review
+  function lastOf(r) {
+    if (!r || r.state === 'running') return null;
+    const skipped = (r.checks || []).filter((c) => c.state === 'failed');
+    const state = r.state === 'done' ? (skipped.length ? 'partial' : '') : r.state;
+    if (!state) return null;
+    const headline = { partial: 'Reviewed, but a check did not run', failed: 'The review failed', stopped: 'Stopped' }[state];
+    const reason = state === 'partial' ? skipped.map((c) => c.name + (c.note ? ': ' + c.note : '')).join(', ').slice(0, 200) : r.message || '';
+    return { state, headline, reason, not_added: 0, checks: [], log_tail: (r.details || '').split('\n').filter(Boolean).slice(-20),
+      started_at: r.created_at, finished_at: r.updated_at || r.created_at, answer: '' };
+  }
+
+  function commentsOf(r) {
+    const results = r ? r.findings.map((f) => f.comment).filter(Boolean) : [];
+    if (!results.length) return null;
+    const count = (name) => results.filter((c) => c.result === name).length;
+    const added = count('added'), failed = count('not_added');
+    const why = results.find((c) => c.result === 'not_added' && c.reason);
+    return { state: failed ? 'partial' : 'done', reason: why ? why.reason : '', added, skipped: count('already_there'), failed, total: added + failed };
+  }
+
+  async function status(fields, host) {
+    const own = await made(fields);
+    const head = String(fields.head || '');
+    const running = own.reviews.find((r) => r.state === 'running');
+    const picked = pick(own.reviews, head);
+    let review = picked && { id: picked.id, head_sha: picked.head_sha, created_at: picked.created_at, findings: picked.findings.length,
+      matches_head: head ? picked.head_sha === head : null, decision: DECISION[picked.verdict] || '',
+      rules: picked.conventions && picked.conventions.count, message: picked.message || '' };
+    if (!review) {
+      const saved = await host('list_reviews');
+      const row = saved.ok && (saved.reviews || []).find((r) => r && r.id === saved.pick);
+      if (row) review = { id: row.id, head_sha: row.head_sha, created_at: row.created_at, findings: row.findings, matches_head: head ? saved.pick_matches_head : null, decision: '', message: '' };
+      // with no helper and no AI there is nothing to say but why
+      else if (!saved.ok && !own.reviews.length && (await root.PRR_PROVIDER.hello(false)).state !== 'ready') return saved;
+    }
+    return { ok: true, running: running ? runningOf(running) : null, last: lastOf(own.reviews[0]), review: review || null, comments: commentsOf(picked),
+      unreadable: unreadOf(own), commands: await command() };
+  }
+
+  // ---- what a page starts or stops
+  async function start(fields, sinceReview) {
+    const ai = await root.PRR_PROVIDER.hello(false);
+    const refused = (reason, message) => ({ ok: true, started: false, reason, message });
+    if (ai.state !== 'ready') return refused('no-command', ai.detail);
+    if (!ai.jobs.includes('review')) return refused('no-command', 'The connected AI does not do this.');
+    const given = { pr: { url: urlOf(fields) } };
+    if (sinceReview) {
+      const last = ai.jobs.includes('review_since') && done((await made(fields)).reviews)[0];
+      if (!last) return refused('since', ONLY_WHOLE);
+      given.since_sha = last.head_sha;
+    }
+    const got = await root.PRR_PROVIDER.begin('review', given);
+    if (got.ok) return { ok: true, started: true, id: got.output.id };
+    return refused(got.state, got.state === 'off' ? 'AI review is switched off in Preferences.' : got.detail);
+  }
+
+  async function cancel(fields) {
+    const running = (await made(fields)).reviews.find((r) => r.state === 'running');
+    if (!running) return { ok: true, cancelled: false };
+    const got = await root.PRR_PROVIDER.begin('stop', { pr: { url: urlOf(fields) }, id: running.id });
+    return got.ok ? { ok: true, cancelled: true } : got;
+  }
+
+  // the words each comment of the AI's reviews was added with: what "delete the AI's comments" compares with
+  async function bodies(fields) {
+    const out = {};
+    for (const r of (await made(fields)).reviews) out[r.id] = Object.fromEntries(r.findings.map((f) => [f.id, f.body]));
+    return out;
+  }
+
+  root.PRR_REVIEWS = { command, list, get, getPart, status, start, cancel, bodies };
+})(typeof self === 'undefined' ? globalThis : self);

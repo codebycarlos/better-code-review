@@ -31,7 +31,7 @@ import ext_fixtures  # noqa: E402
 
 NO_CALLER_NEEDED = {"hello"}          # reads nothing private: the protocol, the extension's version and which tools exist
 BAD_CALLERS = [None, "", "evil", "GITHUB", "Extension", 5, True, ["github"], {"x": 1}]
-REVIEW_OPS = ("get_review", "get_part", "pending_comments", "review_status")
+REVIEW_OPS = ("get_review", "get_part", "pending_comments")
 TRAVERSAL = ["../x", "..", ".", "a/b", "/etc/passwd", "..%2f", "%2e%2e", "a\0b", "", " ", "x" * 5000, 5, None, ["a"], {"a": 1}, REVIEW + "/../" + REVIEW,
              REVIEW + ".notes", REVIEW + "\n", "-rf", "~"]
 
@@ -130,8 +130,6 @@ class TestBadInputIsRefusedCalmly(Sandbox):
             for name in REVIEW_OPS:
                 reply = self.ask(name, review_id=review_id, finding_id="f1", finding_ids=["f1"], kind="fix", confirmed=True, path="a.ts", line=1, part="checks",
                                  owner="acme", repo="parcels", pr="128")
-                if name == "review_status":         # the review is optional for these: a bad id is ignored, never opened
-                    continue
                 self.assertFalse(reply["ok"], "%s accepted review_id %r" % (name, review_id))
                 self.assertNotEqual(reply["state"], "host-error", "%s %r: %r" % (name, review_id, reply))
         self.only_reads()

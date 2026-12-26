@@ -10,13 +10,11 @@
 | Better Code Review is switched off. | Switch it on from the toolbar icon |
 | Your AI is not answering. See Your AI in Preferences. | Open Preferences and connect it again under **Your AI** |
 | Nothing about AI shows on a pull request | Connect an AI under **Your AI** in Preferences |
-| No AI reviewer is set up. See Preferences. | See [Connect your own reviewer](connect-your-own-reviewer.md) |
 
 ## When you install
 
 | Problem | What to do |
 |---|---|
-| "An AI review is running. Wait for it to finish, or stop it." | Press **Stop** on the AI review row, or wait. Then run `./install` again |
 | The new version does not work for you | Run `./install --rollback`, then press **Reload** on `chrome://extensions` |
 
 ## On a pull request
@@ -29,7 +27,6 @@
 | There is no **Improve with AI** or **Ask AI** | Connect an AI under **Your AI** in Preferences |
 | There is no **Draft reply with AI** or **Check with AI** | Connect an AI under **Your AI** in Preferences that offers it. The Claude sample does |
 | One AI button is missing | Its switch may be off. See [AI features](settings.md#ai-features) |
-| The AI reviewer has moved or was removed. Install it again. | `commands.json` names a program that is not there. Correct the path |
 | This review was saved by a newer version. | [Update](getting-started.md#update) the extension |
 
 For messages on the AI review row, see [When something goes wrong](ai-review.md#when-something-goes-wrong).

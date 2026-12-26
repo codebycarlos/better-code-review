@@ -1,0 +1,61 @@
+'use strict';
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { test } = require('node:test');
+require(path.join(__dirname, '..', '..', 'extension', 'lib', 'reviews.js'));
+const REVIEWS = globalThis.PRR_REVIEWS;
+
+const HEAD = 'a'.repeat(40);
+const who = { owner: 'acme', repo: 'widgets', pr: '42', head: HEAD };
+const finding = { id: 'f1', path: 'src/a.ts', line: 3, title: 'Total is kept', body: 'The total is not reset.', comment: { result: 'not_added', reason: 'No pending review.' } };
+const review = { id: 'r1', state: 'done', head_sha: HEAD, created_at: '2026-12-20T01:00:00Z', verdict: 'request_changes', findings: [finding], checks: [{ name: 'Bugs', state: 'ran', findings: ['f1'] }] };
+
+let ai, kept, begun;
+globalThis.PRR_PROVIDER = {
+  hello: async () => ai,
+  begin: async (job, input) => {
+    begun.push([job, input]);
+    if (ai.state !== 'ready') return { ok: false, state: ai.state, detail: ai.detail };
+    return { ok: true, output: job === 'reviews' ? { reviews: kept, unread: [] } : { id: 'r2' } };
+  }
+};
+const reset = (reviews, jobs) => { ai = { state: 'ready', jobs: jobs || ['review', 'reviews', 'stop'] }; kept = reviews; begun = []; };
+const none = async () => ({ ok: false, state: 'no-helper' });
+
+test('the connected AI\'s review is listed and read in the shape the pages draw', async () => {
+  reset([review]);
+  const listed = await REVIEWS.list(who, none);
+  assert.deepEqual([listed.pick, listed.pick_matches_head], ['r1', true]);
+  const got = await REVIEWS.get(Object.assign({ review_id: 'r1' }, who), none);
+  assert.deepEqual([got.verdict.decision, got.findings[0].headline, got.findings[0].not_added], ['Request changes', 'Total is kept', true]);
+  const tab = await REVIEWS.getPart(Object.assign({ part: 'tab', review_id: 'r1' }, who), none);
+  assert.deepEqual(tab.data.checks.map((c) => [c.name, c.found_count]), [['Bugs', 1]]);
+  assert.deepEqual(await REVIEWS.bodies(who), { r1: { f1: finding.body } });
+  const status = await REVIEWS.status(who, none);
+  assert.deepEqual([status.running, status.review.id, status.comments.state], [null, 'r1', 'partial']);
+});
+
+test('with no review of its own the helper\'s saved ones are asked for', async () => {
+  reset([]);
+  const asked = [];
+  const saved = async (op) => { asked.push(op); return { ok: true, pick: 'old', reviews: [] }; };
+  assert.equal((await REVIEWS.list(who, saved)).pick, 'old');
+  await REVIEWS.get(Object.assign({ review_id: 'old' }, who), saved);
+  assert.deepEqual(asked, ['list_reviews', 'get_review']);
+});
+
+test('start asks the AI for the whole pull request and refuses a review of new commits it does not offer', async () => {
+  reset([review]);
+  assert.deepEqual(await REVIEWS.start(who, false), { ok: true, started: true, id: 'r2' });
+  assert.deepEqual(begun.at(-1), ['review', { pr: { url: 'https://github.com/acme/widgets/pull/42' } }]);
+  assert.equal((await REVIEWS.start(who, true)).reason, 'since');
+  reset([], ['walkthrough']);
+  assert.deepEqual([(await REVIEWS.start(who, false)).reason, await REVIEWS.command()], ['no-command', 'missing']);
+  assert.equal(begun.length, 0);
+});
+
+test('cancel stops the running review', async () => {
+  reset([Object.assign({}, review, { state: 'running' })]);
+  assert.deepEqual(await REVIEWS.cancel(who), { ok: true, cancelled: true });
+  assert.deepEqual(begun.at(-1), ['stop', { pr: { url: 'https://github.com/acme/widgets/pull/42' }, id: 'r1' }]);
+});

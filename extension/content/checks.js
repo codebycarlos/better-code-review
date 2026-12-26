@@ -92,7 +92,7 @@
     let first = null, offset = 0;
     for (let pages = 0; pages < MAX_PAGES; pages++) {
       let reply = null;
-      try { reply = await chrome.runtime.sendMessage({ v: PRR.contract.version, type: PART_MESSAGE, review_id: reviewId, part: name, offset }); } catch (e) { return null; }
+      try { reply = await chrome.runtime.sendMessage({ v: PRR.contract.version, type: PART_MESSAGE, ...context(), review_id: reviewId, part: name, offset }); } catch (e) { return null; }
       if (!answered(reply)) return null;
       if (!first) first = reply;
       else if (reply.rows_key) { if (addsRows(first, reply)) first.data[reply.rows_key].push(...reply.data[reply.rows_key]); }

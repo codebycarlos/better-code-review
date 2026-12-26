@@ -1,7 +1,7 @@
 // Service worker: the only place that talks to the helper and to the connected AI. A content script never reaches it any other way.
 'use strict';
 importScripts('lib/protocol.js', 'lib/switch.js', 'lib/settings.js', 'lib/keep.js', 'lib/seen.js', 'lib/ai-answers.js', 'lib/prompts.js', 'lib/ai-client.js', 'lib/inbox.js',
-  'lib/provider-schema.js', 'lib/provider-rules.js', 'lib/provider.js', 'lib/walkthrough.js');
+  'lib/provider-schema.js', 'lib/provider-rules.js', 'lib/provider.js', 'lib/walkthrough.js', 'lib/reviews.js');
 const C = self.PRR_CONTRACT;
 const SWITCH = self.PRR_SWITCH;
 const SETTINGS = self.PRR_SETTINGS;
@@ -30,6 +30,9 @@ function callHost(op, fields, caller) {
     } catch (e) { fail('host-error', e); }
   });
 }
+
+// The helper, as lib/reviews.js asks it for one of its operations about this pull request.
+const hostFor = (fields, caller) => (name, more) => callHost(name, Object.assign({}, fields, more), caller);
 
 // The helper names the review to show (`pick`): the fullest made for this head, else the fullest at the newest review's commit, marked stale.
 function pickedReview(list) {
@@ -65,7 +68,8 @@ async function readReview(fields, caller) {
   const findings = [];
   let first = null, offset = 0;
   for (let pages = 0; pages < MAX_PAGES; pages++) {
-    const page = await callHost(C.op.GET_REVIEW, Object.assign({}, fields, { offset }), caller);
+    const asked = Object.assign({}, fields, { offset });
+    const page = await self.PRR_REVIEWS.get(asked, hostFor(asked, caller));
     if (!page.ok) return page;
     if (!Array.isArray(page.findings) || (!first && (!page.review || typeof page.review !== 'object'))) return bad('review-unreadable', 'The helper sent a page with no findings.');
     first = first || page;
@@ -111,13 +115,15 @@ async function earlierReviews(msg, list, picked, shown, ids, caller) {
 }
 
 async function loadReview(msg, caller, fresh) {
-  const list = await callHost(C.op.LIST_REVIEWS, { owner: msg.owner, repo: msg.repo, pr: msg.pr, head: String(msg.head || '') }, caller);
+  const where = { owner: msg.owner, repo: msg.repo, pr: msg.pr };
+  const asked = Object.assign({ head: String(msg.head || '') }, where);
+  const list = await self.PRR_REVIEWS.list(asked, hostFor(asked, caller));
   if (!list.ok) return list;
   if (!Array.isArray(list.reviews)) return bad('host-error', 'The helper sent a list of reviews that is not a list.');
   if (!list.reviews.length) return { v: C.version, ok: false, state: 'no-review', detail: msg.owner + '/' + msg.repo + '#' + msg.pr };
   const picked = pickedReview(list);
   if (!picked) return bad('host-error', 'The helper named no review to show.');
-  const got = await readReview({ review_id: picked.id }, caller);
+  const got = await readReview(Object.assign({ review_id: picked.id }, where), caller);
   if (!got.ok) return got;
   const first = got.first;
   const ids = await pendingIds(msg, picked.id, caller, fresh);
@@ -174,9 +180,10 @@ async function walkthrough(op, fields, caller) {
 
 // A page never supplies a prompt, a path or a setting: those come from this browser's storage. An AI review is started with
 // the pull request's name and nothing else of the page's.
+const REVIEW_OPS = new Map([[C.op.CANCEL_REVIEW, 'cancel'], [C.op.REVIEW_STATUS, 'status'], [C.op.GET_REVIEW, 'get']]);
 async function sendOp(op, given, caller) {
   const fields = Object.assign({}, given && typeof given === 'object' ? given : {});
-  delete fields.prompt; delete fields.folder; delete fields.instructions;
+  delete fields.prompt; delete fields.folder; delete fields.instructions; delete fields.saved;
   if (Object.prototype.hasOwnProperty.call(KEPT, op)) return kept(op, fields);
   // The page says what to work on; the prompt is written here, and only while that kind of AI action is switched on.
   if (op === C.op.AI_START) {
@@ -196,10 +203,23 @@ async function sendOp(op, given, caller) {
     if (!/^[A-Za-z0-9_][A-Za-z0-9._-]{0,99}$/.test(String(owner)) || !/^(?!\.\.?$)[A-Za-z0-9_.][A-Za-z0-9._-]{0,99}$/.test(String(repo)) || !/^[0-9]{1,9}$/.test(String(pr))) {
       return bad('bad-message', 'owner, repo and pr are needed');
     }
-    const url = 'https://github.com/' + owner + '/' + repo + '/pull/' + pr;
-    return callHost(op, Object.assign({ owner, repo, pr, prompt: SETTINGS.render(held.prompt, url), folder: folderOf(held, fields) }, fields.since_review === true ? { since_review: true } : {}), caller);
+    return Object.assign({ v: C.version }, await self.PRR_REVIEWS.start({ owner, repo, pr }, fields.since_review === true));
   }
-  return withKept(op, fields, await callHost(op, fields, caller));
+  const reviewing = REVIEW_OPS.get(op);
+  if (reviewing) return Object.assign({ v: C.version }, await self.PRR_REVIEWS[reviewing](fields, hostFor(fields, caller)));
+  // a comment the connected AI added is unchanged while it holds the words of its review
+  if (op === C.op.DELETE_AI) fields.saved = await self.PRR_REVIEWS.bodies(fields);
+  const reply = await callHost(op, fields, caller);
+  // whether a review can start is the connected AI's to say; with none connected the helper's answer stands, for the replies
+  if (op === C.op.PR_COMMENTS && reply.ok) {
+    const mine = await self.PRR_REVIEWS.command();
+    if (mine !== 'none') reply.commands = mine;
+  }
+  if (op === C.op.CHANGES_CHECK && reply.ok) {
+    const ai = await self.PRR_PROVIDER.hello(false);
+    if (ai.state === 'ready') reply.since_command = ai.jobs.includes('review_since');
+  }
+  return withKept(op, fields, reply);
 }
 
 // The replies a page draws its AI controls from also say whether an AI is connected. Whether a review or a reply can run is
@@ -226,7 +246,9 @@ function answer(msg, caller, sendResponse, sender) {
   }
   if (msg.type === C.message.PART) {
     // A content script reads one more page of a part (the Checks entry), by the review's id.
-    callHost(C.op.GET_PART, { review_id: msg.review_id, part: msg.part, offset: msg.offset }, caller).then(sendResponse, (e) => sendResponse(bad('host-error', e)));
+    const asked = { review_id: msg.review_id, part: msg.part, offset: msg.offset };
+    self.PRR_REVIEWS.getPart(Object.assign({ owner: msg.owner, repo: msg.repo, pr: msg.pr }, asked), hostFor(asked, caller))
+      .then((reply) => sendResponse(Object.assign({ v: C.version }, reply)), (e) => sendResponse(bad('host-error', e)));
     return true;
   }
   if (msg.type === C.message.ROW_OP) {

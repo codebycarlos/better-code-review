@@ -4,6 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const H = require('./harness.js');
+const standIn = require('./helper-stand-in.js');
 
 const BASE = 'https://github.com/acme/widgets/pull/';
 
@@ -82,6 +83,7 @@ async function start(t, init) {
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'https://github.com' });
   const sw = ctx.serviceWorkers()[0];
   await sw.evaluate(install, init);
+  await sw.evaluate(standIn.reviews);
   // what you keep is in the browser's storage: statuses and drafts are put there first, and read from there
   const KEY = 'prr.comments.acme/widgets#42';
   const kept = {};

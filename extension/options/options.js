@@ -91,16 +91,6 @@
     return lines;
   }
 
-  // only a file that is there and wrong is worth a banner: one never written is a choice
-  function setup(hello) {
-    const review = hello.ok ? hello.commands : 'ok';
-    $('setup').hidden = review === 'ok';
-    say('setup-why', review === 'ok' ? '' : review === 'broken' ? 'The commands file cannot be read, so no AI review can be started.' : 'No AI reviewer is set up, so no AI review can be started.');
-    $('advanced').hidden = $('setup').hidden;
-    say('setup-broken', review === 'broken' ? 'The commands file cannot be read. See Advanced at the bottom of this page.' : '');
-    $('setup-broken').hidden = review !== 'broken';
-  }
-
   // The helper's own AI command shows its button once the person has agreed to what an AI is sent.
   async function offerHelperAi(usable) {
     const agreed = await self.PRR_SWITCH.aiAgreed();
@@ -126,8 +116,6 @@
       $('helper-status').hidden = true;
       $('helper-help').hidden = true;
       $('helper-about').hidden = false;
-      $('advanced').hidden = true;
-      $('setup-broken').hidden = true;
       $('helper-ai').hidden = true;
       return;
     }
@@ -143,11 +131,10 @@
     const version = 'version ' + String(hello.host_version || 'unknown');
     say('value-helper', !hello.ok ? 'Not answering' : (box.hidden ? 'Working, ' : 'Needs attention, ') + version);
     if (!hello.ok || !box.hidden) open($('panel-helper').previousElementSibling.querySelector('button'), true);
-    setup(hello);
     await offerHelperAi(hello.ok && hello.commands === 'ok');
   }
 
-  const HELPER_AI = ['AI reviews send the pull request, its comments and related code to the program in your commands file. That program may send them to an AI company, whose terms then apply.',
+  const HELPER_AI = ['AI replies and walkthroughs send the pull request, its comments and related code to the program in your commands file. That program may send them to an AI company, whose terms then apply.',
     'Other people wrote some of this text. Check that you are allowed to share it.'];
 
   async function allowHelper() {
@@ -366,10 +353,6 @@
     $('helper-ai').addEventListener('click', async () => {
       const yes = await self.PRRUI.confirm.ask({ title: 'Use the helper’s AI?', lines: HELPER_AI, confirmLabel: 'Agree', opener: $('helper-ai'), run: () => self.PRR_SWITCH.agreeAi() });
       if (yes) $('helper-ai').hidden = true;
-    });
-    $('commands-copy').addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText($('commands-json').textContent + '\n'); say('commands-copied', 'Copied.'); }
-      catch (e) { say('commands-copied', 'Could not copy. Select the text instead.', 'danger'); }
     });
     ['improve', 'ask', 'draft_reply', 'check_ai', 'walkthrough', 'picture'].forEach((id) => $(id).addEventListener('change', saveFeature));
     $('editor').addEventListener('change', linkRow);
