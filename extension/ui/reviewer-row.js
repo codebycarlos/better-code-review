@@ -159,13 +159,14 @@
         const err = PRR.inline(el('p', 'prr-rr-line prr-rr-error'), state.error);
         err.setAttribute('role', 'alert');
         extra.appendChild(err);
+        if (state.needsFolder) extra.appendChild(button({ id: 'preferences', label: 'Open Preferences', aria: 'Open Preferences to set the repository folder' }, () => act('preferences')));
       }
       if (v.links.length) {
         const list = el('ul', 'prr-rr-links');
         v.links.forEach((item) => { const li = el('li'); li.appendChild(link(item)); list.appendChild(li); });
         extra.appendChild(list);
       }
-      v.notes.forEach((note) => extra.appendChild(el('p', 'prr-rr-line', note)));
+      v.notes.forEach((note) => extra.appendChild(PRR.inline(el('p', 'prr-rr-line'), note)));
     }
 
     let menu = null;
@@ -244,6 +245,8 @@
     function settle(next) {
       const wasRunning = state.status ? Boolean(state.status.running) : false;
       if (next.running) state.started = false;
+      // a review started elsewhere makes an old start error wrong
+      if (next.running && !wasRunning) { state.error = ''; state.needsFolder = false; }
       const finishedSince = next.last ? next.last.started_at >= state.startedIso : false;
       if (ctx.ended && !next.running && (wasRunning || (state.started && finishedSince))) ctx.ended();
       if (state.started) { if (finishedSince) state.started = false; }
@@ -289,12 +292,12 @@
 
     // Review new commits starts at once, as it does from Actions.
     async function startReview(opener, since) {
-      const going = () => { state.busy = true; state.error = ''; state.copied = ''; render(); };
+      const going = () => { state.busy = true; state.error = ''; state.needsFolder = false; state.copied = ''; render(); };
       const fields = since ? Object.assign(target(), { since_review: true }) : target();
       const done = await UI.startReview({ call: () => ctx.call('start_review', fields), info: state.info, view: view(), ask: !since, opener, words, going });
       if (!done) return;
       state.busy = false;
-      if (!done.started) state.error = done.words;
+      if (!done.started) { state.error = done.words; state.needsFolder = done.reason === 'no-clone'; }
       else {
         state.started = true;
         state.startedIso = new Date(Date.now() - SOON_MS).toISOString().slice(0, 19) + 'Z';
@@ -360,7 +363,9 @@
       const v = view();
       const lines = [v.text, v.reason].concat(v.written, last ? last.log_tail : []).filter(Boolean);
       const done = await copy(lines.join('\n'));
-      live.textContent = done ? 'Copied the details.' : 'Copying was blocked.';
+      state.copied = done ? 'Copied the details.' : 'Copying was blocked.';
+      render();
+      live.textContent = state.copied;
     }
 
     function act(id, opener) {
@@ -389,7 +394,7 @@
       element: root,
       reread: readPending,
       redraw: render,
-      update() { state.needDetail = true; tick(true); },
+      update() { state.error = ''; state.needsFolder = false; state.needDetail = true; render(); tick(true); },
       destroy() {
         state.gone = true;
         clearTimeout(state.timer);

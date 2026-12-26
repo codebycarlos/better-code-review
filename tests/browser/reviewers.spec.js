@@ -275,12 +275,20 @@ test('a poll leaves the open menu open, and focus stays on the link or button it
     await s.page.waitForTimeout(2200);
     await s.poke();
     await until(s.page, () => /Another/.test(document.querySelector('[data-prr-row="claude"]').textContent));
-    assert.equal(await s.page.evaluate(() => document.activeElement.getAttribute('href')), '/acme/widgets/pull/42/checks');
+    assert.equal(await s.page.evaluate(() => document.activeElement.getAttribute('href')), '/acme/widgets/pull/42/checks#ai-review');
   } finally { await s.ctx.close(); }
 });
 
-test('no AI reviewer set up: the row says why and opens Preferences', { skip }, async () => {
-  const s = await session('light', (fx) => { fx.status.commands = 'none'; });
+test('no review command and nothing saved: no row', { skip }, async () => {
+  const s = await session('light', (fx) => { fx.status.commands = 'missing'; }, { row: false });
+  try {
+    await until(s.page, () => document.querySelector('[data-prr-row="claude"]')?.dataset.prrState === 'not-reviewed');
+    assert.equal(await s.page.locator(ROW).isVisible(), false);
+  } finally { await s.ctx.close(); }
+});
+
+test('a broken commands file: the row says why and opens Preferences', { skip }, async () => {
+  const s = await session('light', (fx) => { fx.status.commands = 'broken'; });
   try {
     assert.equal(await stateText(s), 'Not reviewed');
     assert.equal((await lines(s))[0], 'No AI reviewer is set up');
@@ -317,12 +325,12 @@ test('connected: the row offers a review', { skip }, async () => {
   } finally { await s.ctx.close(); }
 });
 
-test('an AI that stopped answering: the row stays and says so', { skip }, async () => {
+test('an AI that stopped answering: the review row does not mention it', { skip }, async () => {
   const s = await session('light', null, { ai: 'silent' });
   try {
     assert.equal(await s.page.locator(ROW).isVisible(), true);
-    assert.match(await s.page.locator(ROW).innerText(), /Your AI is not answering\. See Your AI in Preferences\./);
-    assert.deepEqual(await items(s), ['Open Preferences']);
+    assert.doesNotMatch(await s.page.locator(ROW).innerText(), /not answering/);
+    assert.deepEqual(await items(s), []);
   } finally { await s.ctx.close(); }
 });
 
@@ -436,7 +444,7 @@ test('a finished review shows the verdict pill, its two links and Run AI review 
     const links = s.page.locator(ROW + ' a.prr-rr-link');
     assert.deepEqual(await links.allInnerTexts(), ['2 pending comments', 'Checked 41 conventions']);
     assert.equal(await links.first().getAttribute('href'), '/acme/widgets/pull/42/files');
-    assert.equal(await links.nth(1).getAttribute('href'), '/acme/widgets/pull/42/checks');
+    assert.equal(await links.nth(1).getAttribute('href'), '/acme/widgets/pull/42/checks#ai-review');
     await shoot(s, 'reviewed', 'light');
     await shoot(s, 'reviewed', 'dark');
     await choose(s, 'Run AI review again');
@@ -613,11 +621,11 @@ test('merged, closed and the reviewer\'s own pull request are allowed and labell
   }
 });
 
-test('gh signed in as someone else than the page: the row says so and offers nothing', { skip }, async () => {
+test('gh signed in as someone else than the page: a note says so and no review starts from here', { skip }, async () => {
   const s = await session('light', (fx) => { fx.info.login = 'otherperson'; });
   try {
-    await until(s.page, () => document.querySelector('[data-prr-row="claude"]').dataset.prrState === 'login-mismatch');
-    assert.equal(await stateText(s), 'gh is signed in as otherperson');
+    await until(s.page, () => /gh is signed in as otherperson/.test(document.querySelector('[data-prr-row="claude"]').textContent));
+    assert.equal(await stateText(s), 'Not reviewed');
     assert.equal(await s.page.locator(ROW + ' button').count(), 0);
     await shoot(s, 'login-mismatch', 'light');
     await shoot(s, 'login-mismatch', 'dark');

@@ -58,7 +58,7 @@
     const out = [];
     const count = input.pending ? input.pending.count : null;
     if (count > 0) out.push({ text: noun(count, 'pending comment', 'pending comments'), href: prefix + '/files' });
-    if (Number.isInteger(review.rules)) out.push({ text: 'Checked ' + noun(review.rules, 'convention', 'conventions'), href: prefix + '/checks' });
+    if (Number.isInteger(review.rules)) out.push({ text: 'Checked ' + noun(review.rules, 'convention', 'conventions'), href: prefix + '/checks#ai-review' });
     return out;
   }
 
@@ -178,17 +178,12 @@
   const AI = ['review', 'retry', 'rereview', 'since'];
   const NO_REVIEWER = 'No AI reviewer is set up';
 
-  const SILENT = 'Your AI is not answering';
-
   function compute(input) {
     const status = input ? input.status : null;
     if (!status) return base('loading', 'Reading the state…');
     // with a connection made and no helper, this row could only ask for ./install: AI reviews do not use a connection yet
     if (!status.ok) return Object.assign(failure(status), { hidden: status.ai === 'none' || (!!status.ai && status.state === 'host-missing') });
     const info = infoOf(input);
-    if (mismatch(info, input.pageUser)) {
-      return base('login-mismatch', '`gh` is signed in as ' + info.login, { reason: 'Run `gh auth login` to sign in as the person using this page.' });
-    }
     let view;
     if (status.running) view = running(status);
     else if (input.started) view = base('reviewing', 'Reviewing… starting');
@@ -201,9 +196,10 @@
     const bad = Array.isArray(status.unreadable) ? status.unreadable : [];
     view.written = view.written.concat(bad.map((u) => clean(u.file + ': ' + u.reason, 300)).filter((line) => !view.written.includes(line)));
     view.notes = notes(info);
-    // With no AI connected the row is drawn only to show a saved review, and offers nothing that needs one.
+    // With nothing saved or running there is nothing to say, unless the commands file needs mending.
+    view.hidden = !review && !status.running && !input.started && !bad.length && (status.ai === 'none' || status.commands === 'missing');
+    // With no AI connected the row offers nothing that needs one.
     if (status.ai === 'none') {
-      view.hidden = !review;
       view.direct = view.direct.filter((spec) => !AI.includes(spec.id));
       view.menu = view.menu.filter((spec) => !AI.includes(spec.id));
     } else if (status.commands && status.commands !== 'ok') {
@@ -215,9 +211,11 @@
         else view.notes.unshift(NO_REVIEWER);
       }
     }
-    if (status.ai === 'silent') {
-      view.notes.unshift(SILENT + '. See Your AI in Preferences.');
-      if (!view.menu.some((spec) => spec.id === ITEMS.preferences.id)) view.menu = view.menu.concat(ITEMS.preferences);
+    // A review would be posted as the other account, so none starts from here.
+    if (mismatch(info, input.pageUser)) {
+      view.direct = view.direct.filter((spec) => !AI.includes(spec.id));
+      view.menu = view.menu.filter((spec) => !AI.includes(spec.id));
+      view.notes.unshift('`gh` is signed in as ' + info.login + '. Run `gh auth login` to sign in as the person using this page.');
     }
     return view;
   }
@@ -255,7 +253,7 @@
     const reply = await call();
     if (!reply.ok) return { started: false, words: (words ?? UI.errors.words)(reply) };
     if (reply.started) return { started: true };
-    return { started: false, words: (reply.message ? clean(reply.message, 300) : REFUSED[reply.reason]) || 'The AI review did not start.' };
+    return { started: false, reason: reply.reason, words: (reply.message ? clean(reply.message, 300) : REFUSED[reply.reason]) || 'The AI review did not start.' };
   }
 
   UI.startReview = start;

@@ -86,9 +86,12 @@
     clearTimeout(state.timer);
     if (got.ok === false) return missed(page, state);
     state.misses = 0;
-    state.got = got;
-    schedule();
+    if (state.lost) { state.lost = false; state.problem = ''; }
     const run = got.run ? got.run.state : '';
+    // the helper sends no walkthrough while a run goes, so the one being read stays
+    const keep = ['waiting', 'running'].includes(run) && !got.walkthrough && state.got && state.got.walkthrough;
+    state.got = keep ? Object.assign({}, got, { walkthrough: state.got.walkthrough, stale: state.got.stale, since: state.got.since }) : got;
+    schedule();
     if (['waiting', 'running'].includes(run)) state.timer = setTimeout(() => read(page, state), POLL_MS);
   }
 
@@ -99,6 +102,7 @@
       state.timer = setTimeout(() => read(page, state), POLL_MS);
     } else if (state.got) {
       state.problem = 'The walkthrough could not be read. Try again.';
+      state.lost = true;
       state.got = Object.assign({}, state.got, { run: null });
       schedule();
     }
@@ -116,6 +120,7 @@
     const failed = Boolean(state.got.run) && state.got.run.state === 'failed';
     const again = Boolean(state.got.walkthrough) && !failed;
     state.problem = '';
+    state.lost = false;
     state.got = Object.assign({}, state.got, { run: { state: 'waiting' } });
     schedule();
     const instructions = self.PRR_WALKTHROUGH_PROMPT.text(state.settings.picture !== false);
@@ -131,6 +136,21 @@
       return;
     }
     await read(page, state);
+  }
+
+  // Try again after a failed read reads again: the run may still be going
+  function reread(page, state) {
+    state.lost = false;
+    state.problem = '';
+    state.misses = 0;
+    schedule();
+    return read(page, state);
+  }
+
+  // Dismiss: the helper forgets a failed run, which is what cancel does
+  function dismiss(page, state) {
+    state.problem = '';
+    return cancel(page, state);
   }
 
   async function cancel(page, state) {
@@ -176,7 +196,11 @@
     const checked = got.walkthrough ? self.PRR_WALKTHROUGH.check(got.walkthrough) : null;
     const [phase, message] = phaseOf(got, checked, state.problem);
     const passed = checked ? checked.ok : false;
+    const run = got.run ? got.run.state : '';
+    const failedRun = phase === 'failed' && !state.lost && (run === 'failed' || Boolean(state.problem));
     return {
+      queued: run === 'waiting' && Boolean(got.run.head),
+      retry: state.lost ? () => reread(page, state) : null, dismiss: failedRun ? () => dismiss(page, state) : null,
       phase, message, view: passed ? checked.view : null, stale: got.stale === true, since: Number(got.since), pr: page.pr,
       repoUrl: '/' + page.owner + '/' + page.repo, showPicture: state.settings.picture !== false, folded: state.folded,
       create: got.ai === 'none' ? null : () => create(page, state), cancel: () => cancel(page, state), fold: (folded) => fold(state, folded)

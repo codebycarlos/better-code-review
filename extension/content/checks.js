@@ -129,7 +129,7 @@
 
   function buildGroup(tpl, data) {
     const decision = decisionOf(data);
-    const tone = decision === 'Approve' ? 'success' : 'neutral';
+    const tone = decision === 'Approve' ? 'success' : decision === 'Request changes' ? 'alert' : 'neutral';
     const phrase = PHRASE[decision] || 'Reviewed';
     const wrap = PRR.el('div', '');
     wrap.setAttribute(OURS, 'group');
@@ -148,7 +148,7 @@
     const row = PRR.el('div', classOf(tpl.row));
     row.setAttribute(OURS, 'item');
     const mark = icon(tone);
-    mark.setAttribute('class', K.ICON.base.concat('prr-checks-icon', K.ICON[tone]).join(' '));
+    mark.setAttribute('class', K.ICON.base.concat('prr-checks-icon', K.ICON[tone] || 'color-fg-attention').join(' '));
     mark.removeAttribute('aria-hidden');
     mark.setAttribute('role', 'img');
     mark.setAttribute('aria-label', 'AI review: ' + phrase);
@@ -302,7 +302,11 @@
 
   async function fillTab(ctx, view, data) {
     const asked = partsOf(data.review.id);
+    const wait = PRR.el('p', 'muted failed', 'Loading the checks…');
+    wait.setAttribute('role', 'status');
+    view.slot.append(wait);
     const [tab, listed] = await Promise.all([asked.get('tab'), asked.get('conventions')]);
+    wait.remove();
     if (!tab || !listed) {
       const failed = PRR.el('p', 'muted failed', 'The checks could not be read.');
       const retry = PRR.el('button', 'prr-again', 'Try again');

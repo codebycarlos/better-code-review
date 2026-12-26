@@ -311,7 +311,11 @@ def settle(record):
         one = ai_jobs.find_job({"job": job})
         found.append(ai_jobs.current(one) if one else {"state": "gone"})
     states = [f.get("state") for f in found]
-    for bad in ("failed", "gone", "cancelled"):
+    # a job that is no longer kept says nothing: there is no run to show
+    if "gone" in states and "failed" not in states:
+        record["run"] = None
+        return None
+    for bad in ("failed", "cancelled"):
         if bad in states:
             one = found[states.index(bad)]
             return {"state": "cancelled" if bad == "cancelled" else "failed", "code": str(one.get("code", bad)),

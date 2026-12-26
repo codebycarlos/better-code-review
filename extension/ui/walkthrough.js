@@ -5,6 +5,7 @@
   const LIGHT = '--w-fg:var(--fgColor-default,#1f2328);--w-muted:var(--fgColor-muted,#59636e);--w-bg:var(--bgColor-default,#fff);--w-head:var(--bgColor-muted,#f6f8fa);--w-line:var(--borderColor-default,#d1d9e0);--w-link:var(--fgColor-accent,#0969da);--w-attn:var(--fgColor-attention,#9a6700);--w-ok:var(--fgColor-success,#1a7f37);--w-focus:var(--focus-outlineColor,#0969da);--w-btn:var(--button-default-bgColor-rest,#f6f8fa);--w-add:var(--diffBlob-additionLine-bgColor,#dafbe1);--w-del:var(--diffBlob-deletionLine-bgColor,#ffebe9);--w-kw:var(--color-prettylights-syntax-keyword,#cf222e);--w-str:var(--color-prettylights-syntax-string,#0a3069);--w-con:var(--color-prettylights-syntax-constant,#0550ae);--w-com:var(--color-prettylights-syntax-comment,#59636e);--w-fn:var(--color-prettylights-syntax-entity,#6639ba);';
   const DARK = '--w-fg:var(--fgColor-default,#f0f6fc);--w-muted:var(--fgColor-muted,#9198a1);--w-bg:var(--bgColor-default,#0d1117);--w-head:var(--bgColor-muted,#151b23);--w-line:var(--borderColor-default,#3d444d);--w-link:var(--fgColor-accent,#4493f8);--w-attn:var(--fgColor-attention,#d29922);--w-ok:var(--fgColor-success,#3fb950);--w-focus:var(--focus-outlineColor,#4493f8);--w-btn:var(--button-default-bgColor-rest,#212830);--w-add:var(--diffBlob-additionLine-bgColor,#12261e);--w-del:var(--diffBlob-deletionLine-bgColor,#25171c);--w-kw:var(--color-prettylights-syntax-keyword,#ff7b72);--w-str:var(--color-prettylights-syntax-string,#a5d6ff);--w-con:var(--color-prettylights-syntax-constant,#79c0ff);--w-com:var(--color-prettylights-syntax-comment,#9198a1);--w-fn:var(--color-prettylights-syntax-entity,#d2a8ff);';
   const WRITING = 'AI is writing the walkthrough…';
+  const QUEUED = 'Waiting to start the walkthrough…';
   const STYLES = [
     // positioned, so GitHub's timeline line passes under the cards, not over them
     ':host{display:block;position:relative;margin:16px 0 0;scroll-margin-top:80px}',
@@ -15,7 +16,7 @@
     '.card{border:1px solid var(--w-line);border-radius:6px;background:var(--w-bg);margin:0 0 12px;overflow:hidden}.w>:last-child{margin-bottom:0}',
     'h2,h3,h4,p,ul{margin:0;padding:0;font-size:14px}ul{list-style:none}',
     '.head,.sub,.foot{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;justify-content:space-between;padding:8px 16px}',
-    '.head{justify-content:flex-start}.head h2{margin-right:auto}.head+.foot{border-top:1px solid var(--w-line)}.foot>button{margin-left:auto}.head~.body{border-top:1px solid var(--w-line)}.head~.sub+.body{border-top:0}',
+    '.head{justify-content:flex-start;flex-wrap:nowrap}.head h2{margin-right:auto}.head>span{min-width:0}.head>.fold{flex:none}.head+.foot{border-top:1px solid var(--w-line)}.foot>button{margin-left:auto}.head~.body{border-top:1px solid var(--w-line)}.head~.sub+.body{border-top:0}',
     '.fold{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0}.fold::before{content:"";width:6px;height:6px;border:solid var(--w-muted);border-width:2px 0 0 2px;transform:translateY(1px) rotate(45deg)}.fold.shut::before{border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}',
     'button.go{font-size:inherit;font-weight:400;line-height:inherit;color:var(--w-link);background:none;border:0;border-radius:6px;padding:0}button.go:hover{text-decoration:underline}',
     '.head,.sub{background:var(--w-head);font-weight:600}.sub{border-top:1px solid var(--w-line);border-bottom:1px solid var(--w-line)}',
@@ -178,8 +179,9 @@
   }
 
   // one row under the heading: a failed run, or new commits
-  const line = (words, name, run) => el('div', { class: 'foot' }, ...[words, run && button(name, run)].filter(Boolean));
-  const failure = (state) => line(el('span', { role: 'alert' }, state.message), 'Try again', state.create);
+  const line = (words, name, run, ...more) => el('div', { class: 'foot' }, ...[words, run && button(name, run), ...more].filter(Boolean));
+  const failure = (state) => line(el('span', { role: 'alert' }, state.message), 'Try again', state.retry || state.create, state.dismiss && button('Dismiss', state.dismiss));
+  const waiting = (state) => line(el('span', {}, state.queued ? QUEUED : WRITING, el('span', { class: 'muted' }, ' This can take a few minutes.')), 'Cancel', state.cancel);
   const heading = (...rest) => el('div', { class: 'head' }, el('h2', { tabindex: '-1' }, 'Walkthrough'), ...rest);
   const section = (...children) => el('section', { class: 'card', 'aria-label': 'Walkthrough' }, ...children);
 
@@ -196,6 +198,7 @@
     const fold = button(null, () => state.fold(!folded), { class: folded ? 'fold shut' : 'fold', 'data-id': 'fold', 'aria-label': folded ? 'Unfold walkthrough' : 'Fold walkthrough' });
     const main = section(heading(el('span', { class: 'muted' }, 'Written for ' + view.head.slice(0, 7)), fold));
     if (state.phase === 'failed') main.append(failure(state));
+    else if (state.phase === 'waiting') main.append(waiting(state));
     else if (state.stale) main.append(line(el('span', {}, newCommits(state)), 'Update', state.create));
     if (folded) return [main];
     const short = view.notRead.length ? note('Too long to read in full: ' + view.notRead.join(', ')) : null;
@@ -227,8 +230,8 @@
 
   function draw(state) {
     if (state.phase === 'start') return [];
-    if (state.phase === 'done' || (state.phase === 'failed' && state.view)) return done(state);
-    const row = state.phase === 'waiting' ? line(el('span', {}, WRITING), 'Cancel', state.cancel) : failure(state);
+    if (state.phase === 'done' || state.view) return done(state);
+    const row = state.phase === 'waiting' ? waiting(state) : failure(state);
     return [section(heading(), row)];
   }
 
@@ -249,7 +252,7 @@
           const held = element.contains(active) ? active : null;
           element.replaceChildren(...draw(state));
           element.querySelectorAll('details').forEach((d) => { d.open = open.has(d.dataset.id); });
-          if (state.phase === 'waiting') live.textContent = WRITING;
+          if (state.phase === 'waiting') live.textContent = state.queued ? QUEUED : WRITING;
           else if (state.phase !== 'done') live.textContent = '';
           else if (was === 'waiting') live.textContent = 'Walkthrough ready';
           if (held) refocus(element, held, state.phase !== was);

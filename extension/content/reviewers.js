@@ -7,14 +7,6 @@
   const UI = (self.PRRUI = self.PRRUI || {});
   const CONVERSATION = /^\/[^/]+\/[^/]+\/pull\/\d+\/?$/;
   const ROW_OP = PRR.contract.message.ROW_OP ?? 'row.op';
-  const WORDS = {
-    'host-missing': 'The helper is not set up. The setup guide says how.',
-    'host-error': 'The helper did not answer. Reload this page.',
-    'not-allowed': 'The helper does not allow that here.',
-    'head-moved': 'The pull request has new commits since the review. Nothing was added.',
-    refused: 'GitHub refused the change.',
-    github: 'GitHub could not be reached. Check that gh is signed in.'
-  };
   PRR.config.rowPollMs = PRR.config.rowPollMs ?? 5000;
   const mounted = { key: '', host: null, row: null, pending: null };
   let running = false;
@@ -35,11 +27,6 @@
     } catch (e) { return failure; }
   }
 
-  const words = (reply) => {
-    if (/extension was reloaded/i.test(reply.detail)) return 'Reload this page to finish the update.';
-    return (reply.state === 'protocol' ? PRR.contract.protocolWords(reply) : WORDS[reply.state]) ?? PRR.clean(reply.detail, 200);
-  };
-
   function remove() {
     if (mounted.row) mounted.row.destroy();
     if (mounted.host) mounted.host.remove();
@@ -54,7 +41,7 @@
 
   function context(page) {
     const changes = (sha) => (A.timeline.listsCommit(page, sha) ? '/' + page.owner + '/' + page.repo + '/pull/' + page.pr + '/files/' + sha + '..HEAD' : '');
-    return { pr: { owner: page.owner, repo: page.repo, pr: page.pr }, call, words, changes, head: () => A.head(), pageUser: () => A.reviewers.userLogin(), pollMs: PRR.config.rowPollMs, newCommits, ended: () => { if (PRR.block && PRR.block.reviewEnded) PRR.block.reviewEnded(); } };
+    return { pr: { owner: page.owner, repo: page.repo, pr: page.pr }, call, words: UI.errors.words, changes, head: () => A.head(), pageUser: () => A.reviewers.userLogin(), pollMs: PRR.config.rowPollMs, newCommits, ended: () => { if (PRR.block && PRR.block.reviewEnded) PRR.block.reviewEnded(); } };
   }
 
   // after point.after when the anchor names one, else last in the block

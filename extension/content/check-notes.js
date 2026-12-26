@@ -54,17 +54,13 @@
   function removeAll() { document.querySelectorAll('[' + OURS + ']').forEach((n) => n.remove()); }
 
   function label(link, row, kept) {
-    const text = row.inherited ? LABEL.yes : LABEL.no;
+    const said = row.inherited ? LABEL.yes : LABEL.no;
+    const text = row.note ? said + '. ' + row.note : said;
     const next = link.nextElementSibling;
     const have = next && next.getAttribute(OURS) === 'job' ? next : null;
     if (have && have.textContent === text) { kept.add(have); return; }
     const node = PRR.el('span', 'prr-check-note', text);
     node.setAttribute(OURS, 'job');
-    if (row.note) {
-      node.title = row.note;
-      node.tabIndex = 0;
-      node.setAttribute('aria-description', row.note);
-    }
     link.after(node);
     kept.add(node);
   }
