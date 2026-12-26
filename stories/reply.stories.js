@@ -48,7 +48,7 @@ export const PostedStatusMenu = { render: posted('addressed'), play: press('.prr
 const onTop = (options) => () => screen('top', top(options), file('src/cart/total.ts', comment({ kind: 'quiet', convention: null })));
 const openActions = async ({ canvasElement }) => {
   const host = await seen(canvasElement, '.prr-page-actions');
-  [...host.shadowRoot.querySelectorAll('button[aria-haspopup]')].find((b) => b.textContent.trim() === 'Actions').click();
+  [...host.shadowRoot.querySelectorAll('button[aria-haspopup]')].find((b) => b.textContent.trim() === 'Review tools').click();
 };
 const drafts = { own: true, offers: { drafts: 3, pushedSinceComments: true } };
 const back = { own: false, offers: { checks: 2, moved: true, newCommits: { count: 3 } } };

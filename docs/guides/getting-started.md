@@ -34,7 +34,7 @@ To use another folder, set `AI_PR_REVIEW_EXTENSION_DIR` before you install.
 
 1. On a pull request, open **Files changed**.
 2. Write a comment and choose **Start a review**.
-3. Under your comment, find **Copy prompt** and **Set status**. The three dots have **Add private note**.
+3. At the end of the thread, beside **Resolve conversation**, find **Copy prompt** and **Set status**. Each thread has one set. The three dots have **Add private note**.
 4. Submit your review with GitHub's own button.
 
 Next, read [Checking comments](checking-comments.md). If the pull request is yours, read [Replying](replying.md).

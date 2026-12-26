@@ -37,7 +37,7 @@ for (const scheme of ['light', 'dark']) {
     await page.route('**/*', (route) => (route.request().url() === URL ? route.fulfill({ contentType: 'text/html', body: html(scheme) }) : route.abort()));
     await page.goto(URL, { waitUntil: 'domcontentloaded' });
 
-    const first = page.locator('.prr-block').first();
+    const first = page.locator('.prr-thread').first();
     await first.getByRole('button', { name: /Set status/ }).click();
     await first.locator('[role^=menuitem]', { hasText: 'Ready' }).last().click();
     await menu(page, 9003, 'Add private note');

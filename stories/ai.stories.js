@@ -43,7 +43,7 @@ export const ThreeDotsWithAi = { render: () => screen('ai', file('src/cart/total
 const onTop = (improve) => () => screen('top', top({ own: false, improve, more: ['ai', 'ai'] }), file('src/cart/total.ts', comment({ aiReview: false, convention: null })));
 const openActions = async ({ canvasElement }) => {
   const host = await seen(canvasElement, '.prr-page-actions');
-  [...host.shadowRoot.querySelectorAll('button[aria-haspopup]')].find((b) => b.textContent.trim() === 'Actions').click();
+  [...host.shadowRoot.querySelectorAll('button[aria-haspopup]')].find((b) => b.textContent.trim() === 'Review tools').click();
 };
 export const ImproveAllBesideActions = { render: onTop(3) };
 export const ActionsWithImprove = { render: onTop(3), play: openActions };

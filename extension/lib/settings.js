@@ -65,5 +65,14 @@
     try { await chrome.storage.local.set({ [FOLDED]: (folded ? rest.concat(key) : rest).slice(-200) }); } catch (e) { /* kept for this page only */ }
   }
 
-  root.PRR_SETTINGS = { KEY, PROMPT, LIMIT, error, render, read, write, foldedWalkthroughs, foldWalkthrough };
+  // Whether you last shut a convention box under a comment: the next ones are drawn the same way
+  const SHUT = 'prr.convention.shut';
+  async function conventionShut() {
+    try { return (await chrome.storage.local.get(SHUT))[SHUT] === true; } catch (e) { return false; }
+  }
+  async function foldConvention(shut) {
+    try { await chrome.storage.local.set({ [SHUT]: !!shut }); } catch (e) { /* kept for this page only */ }
+  }
+
+  root.PRR_SETTINGS = { KEY, PROMPT, LIMIT, error, render, read, write, foldedWalkthroughs, foldWalkthrough, conventionShut, foldConvention };
 })(self);

@@ -123,7 +123,7 @@
       return el('li', { class: 'prr-point' }, el('div', { class: 'prr-point-words' }, el('code', {}, point.where), el('span', {}, point.title)), copy);
     });
     const said = UI.kit.announcer();
-    return el('details', { class: 'prr-points' }, el('summary', {}, plural(list.length, 'more point', 'more points') + ' in this summary'), el('ul', {}, ...items), failed, said.node);
+    return el('details', { class: 'prr-points' }, el('summary', {}, UI.kit.icon('closed'), plural(list.length, 'more point', 'more points') + ' in this summary'), el('ul', {}, ...items), failed, said.node);
   }
 
   UI.replyPanel = { draft, check, points };

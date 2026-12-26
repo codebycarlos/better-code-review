@@ -101,7 +101,14 @@ export function comment(options = {}) {
 }
 
 export const file = (path, ...comments) => el('section', { class: 'gh-box' + (path ? ' file' : ''), ...(path ? { 'data-tagsearch-path': path } : {}) },
-  path ? el('div', { class: 'gh-file' }, path) : null, ...comments);
+  path ? el('div', { class: 'gh-file' }, path) : null, ...(path ? comments.map((c) => (c.classList.contains('gh-thread') ? c : thread([c]))) : comments));
+
+// A review thread as GitHub cards it: its comments, the Reply button and, for who may resolve it, the Resolve conversation row
+export function thread(comments, { resolve } = {}) {
+  comments.forEach((c) => { if (c.story) c.story.thread = 't' + comments[0].story.id; });
+  return el('div', { class: 'gh-thread js-resolvable-timeline-thread-container' }, ...comments,
+    resolve ? el('div', { class: 'gh-resolve' }, el('button', { type: 'button', class: 'gh-btn gh-btn-small' }, 'Resolve conversation')) : null);
+}
 
 // The top of the pull request as GitHub draws it, for content/actions-menu.js to add to. sticky: the Files changed bar.
 // options: own, state, reviewed, offers, improve, preview, unsent (the Conversation tab), more (rows not drawn: 'waiting' | 'ai' | a status or null of a pending comment).
@@ -136,7 +143,7 @@ async function draw(root) {
   });
   const rows = list.map((c) => ({
     id: c.id, node_id: 'c' + c.id, author: c.author, mine: c.mine, pending: c.pending, body: c.body, ai: c.aiReview, finding: 'f' + c.id,
-    review: 'r1', thread: 't' + c.id, resolved: c.kind === 'quiet', path: c.file ? PATH : '', line: c.file ? 12 : null
+    review: 'r1', thread: c.thread || 't' + c.id, resolved: c.kind === 'quiet', path: c.file ? PATH : '', line: c.file ? 12 : null
   })).concat(more);
   const marks = Object.fromEntries(list.map((c) => ['c' + c.id, c.status]).concat(more.map((r) => [r.node_id, r.status]))
     .filter(([, status]) => status).map(([id, status]) => [id, { status }]));

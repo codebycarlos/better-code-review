@@ -14,6 +14,7 @@
   const EXAMPLE = 'https://github.com/owner/repo/pull/123';
   const SOUNDS_LIMIT = 3000;
   let saved = null;      // the settings as storage holds them
+  let wiping = false;    // all data was just deleted: leave without asking about unsaved words
 
   // Asks the helper one thing. Every failure becomes {ok:false, state, detail}.
   function callHost(op, fields) {
@@ -294,6 +295,28 @@
   }
 
   // ---- your data, out as one file and back
+  // the page starts again from nothing, then says what happened
+  const DELETED = 'prr.deleted';
+  function deleteData() {
+    const first = document.createElement('button');
+    first.type = 'button';
+    first.textContent = 'Export first';
+    first.addEventListener('click', () => exportData());
+    self.PRRUI.confirm.ask({
+      title: 'Delete all data?',
+      lines: ['Deletes your statuses, private notes, drafts, preferences and walkthroughs from this browser. You cannot undo it.',
+        'Nothing on GitHub changes. You will be asked to agree again before anything is sent to an AI.'],
+      content: first, confirmLabel: 'Delete all data', danger: true, runningLabel: 'Deleting\u2026',
+      opener: $('delete-data'),
+      run: async () => {
+        await BACKUP.deleteAll();
+        sessionStorage.setItem(DELETED, '1');
+        wiping = true;
+        location.reload();
+      }
+    });
+  }
+
   async function exportData() {
     const data = await BACKUP.exportData();
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2) + '\n'], { type: 'application/json' }));
@@ -374,6 +397,7 @@
     ['improve', 'ask', 'draft_reply', 'check_ai', 'walkthrough', 'picture'].forEach((id) => $(id).addEventListener('change', saveFeature));
     $('editor').addEventListener('change', linkRow);
     $('export').addEventListener('click', exportData);
+    $('delete-data').addEventListener('click', deleteData);
     $('import').addEventListener('click', () => $('import-file').click());
     $('import-file').addEventListener('change', importData);
     $('sounds_like').addEventListener('input', countSounds);
@@ -398,10 +422,16 @@
     });
     $('guide').addEventListener('click', () => window.open(GUIDE, '_blank', 'noopener'));
     $('recheck').addEventListener('click', () => { helper(); conventions(); });
-    window.addEventListener('beforeunload', (event) => { if (unsaved()) event.preventDefault(); });
+    window.addEventListener('beforeunload', (event) => { if (!wiping && unsaved()) event.preventDefault(); });
     document.documentElement.dataset.ready = 'true';
     await helper();
     await conventions();
+    if (sessionStorage.getItem(DELETED)) {
+      sessionStorage.removeItem(DELETED);
+      const head = document.querySelector('[aria-controls="panel-data"]');
+      if (head.getAttribute('aria-expanded') === 'false') head.click();
+      say('data-saved', 'All data deleted.');
+    }
   }
 
   start();

@@ -28,7 +28,7 @@ const focused = (page) => page.evaluate(() => { let n = document.activeElement; 
 const dots = (page, scope) => page.locator(scope + ' [data-testid="comment-header-hamburger"]');
 const DIFF = '#r' + ID, PANEL = '#paneldiscussion_r' + ID, CONV = '#discussion_r' + ID;
 const noteBox = (page) => page.getByRole('textbox', { name: 'Private note' });
-const typing = (page) => page.waitForFunction(() => { const h = document.querySelector('.prr-block'); return h && h.shadowRoot.activeElement && h.shadowRoot.activeElement.tagName === 'TEXTAREA'; });
+const typing = (page) => page.waitForFunction(() => { const h = document.querySelector('.prr-block:not(.prr-thread)'); return h && h.shadowRoot.activeElement && h.shadowRoot.activeElement.tagName === 'TEXTAREA'; });
 
 // ---- the React Files changed page ----------------------------------------------------------------------------------------------------
 
@@ -40,7 +40,7 @@ test('React page: the comment in the diff gets the label and the block, matched 
     assert.match(s.s, /^decorated 1 of 1/, JSON.stringify(s));
     assert.deepEqual(await labels(page, DIFF), ['AI review']);
     assert.deepEqual(await labels(page, PANEL), []);
-    assert.equal(await page.locator('.prr-block').count(), 1);
+    assert.equal(await page.locator('.prr-block:not(.prr-thread)').count(), 1);
     assert.equal(await page.locator(PANEL + ' [class*="prr-"]').count(), 0);
     assert.equal(await page.locator(S.ITEMS).count(), 0, 'and nothing in a menu until one opens');
     assert.equal(s.notice, '');
@@ -105,11 +105,11 @@ test('React page: a real click on Add private note opens the note under that com
     const page = await openReact(ctx);
     await S.choose(page, 'Add private note');
     await noteBox(page).waitFor();
-    const where = await page.locator('.prr-block').evaluateAll((list) => list.map((h) => [!!h.closest('#r5000001'), !!h.closest('.markdown-body')]));
+    const where = await page.locator('.prr-block:not(.prr-thread)').evaluateAll((list) => list.map((h) => [!!h.closest('#r5000001'), !!h.closest('.markdown-body')]));
     assert.deepEqual(where, [[true, false]]);
     await noteBox(page).fill('Only for me.');
     await page.getByRole('button', { name: 'Save note' }).click();
-    await page.waitForFunction(() => { const h = document.querySelector('.prr-block'); return h && !h.shadowRoot.querySelector('textarea'); });
+    await page.waitForFunction(() => { const h = document.querySelector('.prr-block:not(.prr-thread)'); return h && !h.shadowRoot.querySelector('textarea'); });
     await page.getByRole('button', { name: 'Edit private note' }).waitFor();
     await S.choose(page, 'Edit private note');
     assert.equal(await noteBox(page).inputValue(), 'Only for me.', 'the saved note comes back');
@@ -191,7 +191,7 @@ test('Conversation tab: the review-thread card gets the AI review label, matched
     const s = await state(page);
     assert.match(s.s, /^decorated 1 of 1/, JSON.stringify(s));
     assert.deepEqual(await labels(page, CONV), ['AI review']);
-    assert.equal(await page.locator('.prr-block').count(), 1);
+    assert.equal(await page.locator('.prr-block:not(.prr-thread)').count(), 1);
     assert.equal(await page.locator('.prr-notice').count(), 0);
     await S.shoot(page, 'kebab-conversation-light', CONV);
   } finally { await ctx.close(); }

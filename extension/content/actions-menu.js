@@ -1,4 +1,4 @@
-// The page-level parts: Actions, Copy prompt for every waiting comment, the progress strip and moving between pending comments.
+// The page-level parts: Review tools, Copy prompt for every waiting comment, the progress strip and moving between pending comments.
 // The one write to GitHub here is Delete all AI comments, which the helper carries out on your own pending comments only.
 (function (PRR) {
   'use strict';
@@ -14,19 +14,18 @@
   const said = el('div', { class: 'prr-page-said' });
   const heard = UI.kit.announcer();
   heard.node.classList.add('prr-announce');
-  let saidHost = null, earHost = null, sayTimer = 0;
-  const SAY_MS = 8000;
-  // the AI review of this pull request, so Actions and Files changed can say it is running
+  let saidHost = null, earHost = null;
+  // the warning that not every comment was read, while it is the message shown
+  let unreadBox = null, warned = false;
+  // the AI review of this pull request, so Review tools and Files changed can say it is running
   const review = { key: '', running: false, timer: 0 };
 
   function unsay() {
-    clearTimeout(sayTimer);
     said.replaceChildren();
     if (saidHost) saidHost.remove();
   }
-  // The one message area of the page. `keep`: it stays until something else is said or it is dismissed.
-  function say(tone, text, action, keep) {
-    clearTimeout(sayTimer);
+  // The one message area of the page. A message stays until it is dismissed or something else is said: some are instructions.
+  function say(tone, text, action) {
     const calm = tone === 'success' || tone === 'muted';
     const box = UI.notice.build({ tone, text, action }).root;
     // a box that arrives already filled may not be read out, so the announcer says the calm ones
@@ -38,7 +37,6 @@
     said.replaceChildren(box);
     placeSaid();
     if (calm) heard.say(text);
-    if (calm && !action && !keep) sayTimer = setTimeout(() => { if (!box.matches(':focus-within')) unsay(); }, SAY_MS);
     return box;
   }
   P.say = say;
@@ -69,7 +67,7 @@
     const n = counted.ids.length;
     if (!n) { say('muted', 'There are no AI comments to delete.'); return; }
     const kept = counted.kept ? 'Comments you wrote or edited stay. ' + counted.kept + ' AI ' + (counted.kept === 1 ? 'comment also stays. You edited it, or its' : 'comments also stay. You edited them, or their') + ' review is no longer saved.' : 'Comments you wrote or edited stay.';
-    const pressed = await UI.confirm.ask({ title: 'Delete ' + n + ' AI ' + (n === 1 ? 'comment' : 'comments') + '?', lines: [kept, 'You cannot undo this.'], confirmLabel: 'Delete ' + comments(n), danger: true, run: () => remove(ctx, counted.ids) });
+    const pressed = await UI.confirm.ask({ title: 'Delete ' + n + ' AI ' + (n === 1 ? 'comment' : 'comments') + '?', lines: [kept, 'You cannot undo this.'], confirmLabel: 'Delete ' + comments(n), danger: true, runningLabel: 'Deleting ' + comments(n) + '\u2026', run: () => remove(ctx, counted.ids) });
     if (pressed) focusAfter();
   }
   async function watchReview(ctx) {
@@ -84,7 +82,7 @@
     if (review.running === was) return;
     PRR.block.redrawBar();
     if (!ctx.onFiles) return;
-    if (review.running) say('muted', 'AI review running.', null, true);
+    if (review.running) say('muted', 'AI review running.');
     else if (reply.last && reply.last.state === 'failed') say('danger', 'The AI review did not finish. See Reviewers on the Conversation tab.');
     else say('success', 'AI review finished.', { label: 'Reload', onSelect: () => location.reload() });
   }
@@ -120,7 +118,7 @@
     const row = PRR.reviewers && PRR.reviewers.row();
     if (row) row.update();
     review.running = true;
-    say(ctx.onFiles ? 'muted' : 'success', (ctx.onFiles ? 'AI review running.' : 'AI review started.') + (note ? ' ' + note : ''), null, ctx.onFiles);
+    say(ctx.onFiles ? 'muted' : 'success', (ctx.onFiles ? 'AI review running.' : 'AI review started.') + (note ? ' ' + note : ''));
     PRR.block.redrawBar();
     clearTimeout(review.timer);
     review.timer = setTimeout(() => watchReview(ctx), PRR.config.rowPollMs || 5000);
@@ -196,7 +194,7 @@
     const now = view(data), list = ordered(now.rows);
     const pending = now.name === 'pending';
     const ctx = PRR.block.ctx(), first = now.outdated[0];
-    return { set: now.name, counts: now.counts, statuses: list.map((r) => (pending ? statusOf(data, r) : null)), at: list.findIndex((r) => r.node_id === at),
+    return { set: now.name, counts: now.counts, statuses: list.map((r) => (pending ? statusOf(data, r) : null)), at: list.findIndex((r) => r.node_id === at), partial: !!data.unread,
       outdated: now.outdated.length, outdatedHref: first && ctx ? '/' + ctx.owner + '/' + ctx.repo + '/pull/' + ctx.pr + '#discussion_r' + first.id : '' };
   }
 
@@ -325,7 +323,7 @@
     return 0;
   }
 
-  const STATUS = { improve: 'Improve.', ready: 'Ready.', addressed: 'Addressed.' };
+  const STATUS = { improve: 'Needs work.', ready: 'Ready.', addressed: 'Addressed.' };
   async function move(step) {
     const mine = ++latest;
     const data = PRR.block.state().data;
@@ -362,7 +360,7 @@
     const pending = drawnSet === 'pending';
     // going round the end is shown as well as said
     if (wrapped) say('muted', wrapped.trim());
-    heard.say(wrapped + (pending ? 'Comment ' : 'Unresolved comment ') + (i + 1) + ' of ' + list.length + '.' + (row.path ? ' ' + row.path + line + '.' : '') + (pending ? ' ' + (STATUS[statusOf(data, row)] || 'No status.') : ''));
+    heard.say(wrapped + (pending ? 'Comment ' : 'Unresolved conversation ') + (i + 1) + (data.unread ? '' : ' of ' + list.length) + '.' + (row.path ? ' ' + row.path + line + '.' : '') + (pending ? ' ' + (STATUS[statusOf(data, row)] || 'No status.') : ''));
   }
 
   function lost(row, list, i) {
@@ -378,7 +376,7 @@
       { label: 'See it on Conversation', onSelect: () => location.assign('/' + ctx.owner + '/' + ctx.repo + '/pull/' + ctx.pr + hash) });
   }
 
-  // the count: back to the comment you are on, or to the first, with the focus on its controls
+  // the row's button: back to the comment you are on, or to the first, with the focus on its controls
   async function here() {
     const mine = ++latest;
     const rows = view(PRR.block.state().data).rows;
@@ -402,13 +400,16 @@
     land(node, latest);
   }
 
+  // the strip's button: to the comment you are on, or to the first
+  const goTo = () => (at && view(PRR.block.state().data).rows.some((r) => r.node_id === at) ? focusComment() : here());
+
   // to the other set, from where the reader is: nothing scrolls, and the next press starts from the screen
   function swap() {
     set = drawnSet === 'pending' ? 'unresolved' : 'pending';
     PRR.block.redrawBar();
     const now = view(PRR.block.state().data), n = now.rows.length;
     placeSaid();
-    heard.say('Showing ' + n + ' ' + now.name + ' ' + (n === 1 ? 'comment' : 'comments') + '.');
+    heard.say('Showing ' + n + ' ' + now.name + ' ' + (now.name === 'unresolved' ? (n === 1 ? 'conversation' : 'conversations') : (n === 1 ? 'comment' : 'comments')) + '.');
   }
   function forget() {
     at = '';
@@ -423,7 +424,7 @@
 
   function drawBar(ctx, data) {
     const slot = H.actions();
-    if (!slot) { if (bar) bar.host.remove(); bar = null; P.problem = 'no place for the Actions button'; return; }
+    if (!slot) { if (bar) bar.host.remove(); bar = null; P.problem = 'no place for the Review tools button'; return; }
     P.problem = '';
     const aiPending = pendingRows(data).filter((r) => r.ai).length;
     const mine = data.viewer === data.author && data.state === 'open';
@@ -439,7 +440,7 @@
     const offered = walkthrough();
     const want = JSON.stringify([aiPending, mineToAnswer, toAddress, reviewed, review.running, data.state, data.commands, improve, colleague, offers, offered, unsent]);
     if (bar && bar.host.isConnected && bar.host.parentNode === slot.parent && (signature === want || menuOpen())) return;
-    // the focus goes back to the same button of the new bar, or to Actions
+    // the focus goes back to the same button of the new bar, or to Review tools
     const held = bar && bar.root.activeElement;
     if (bar) bar.host.remove();
     const copy = UI.copyPrompt.forAll({ waiting: mineToAnswer, address: toAddress }, { copy: (kind) => PRR.block.copy(ctx, kind, kind === 'address' ? PRR.block.toAddress : PRR.block.waiting),
@@ -449,17 +450,18 @@
     const { drafts, checks, newCommits } = offers;
     const reviewNew = () => runReview(ctx, { since_review: true }, newCommits.forced ? UI.prActions.FORCED : '');
     const actions = aiPending || canRun || improve != null || drafts || checks || offered ? UI.prActions.build({ aiPending, reviewed, running: review.running, state: data.state, improve, drafts, checks, newCommits, canRun, walkthrough: offered },
-      { deleteAll: () => deleteAll(ctx), runReview: () => runReview(ctx), improve: improveAll, draftAll: () => PRR.reply.draftAll(), checkAll: () => PRR.reply.checkAll(), reviewNew, walkthrough: () => PRR.walkthrough.press() }) : null;
-    // one more button beside Actions: the first that fits
+      { deleteAll: () => deleteAll(ctx), runReview: () => runReview(ctx), improve: improveAll, draftAll: () => PRR.reply.draftAll(), checkAll: () => PRR.reply.checkAll(), reviewNew, walkthrough: () => PRR.walkthrough.press(),
+        preferences: () => chrome.runtime.sendMessage({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS }) }) : null;
+    // one more button beside Review tools: the first that fits
     const open = data.state === 'open', own = data.viewer === data.author;
     let next = null, finish = null;
     if (unsent) {
       const words = comments(unsent).replace(' ', ' pending ');
       finish = el('a', { class: 'prr-button prr-finish-review', href: H.filesLink(ctx), 'aria-label': 'Finish your review, ' + words,
-        title: 'Only you can see your ' + words + ' until you submit.' }, 'Finish your review', el('span', { class: 'prr-count' }, String(unsent)));
+        title: 'Submit your review to post your ' + words + '.' }, 'Finish your review', el('span', { class: 'prr-count' }, String(unsent)));
     } else if (open && own && drafts && offers.pushedSinceComments) next = [UI.prActions.draftWords(drafts), () => PRR.reply.draftAll(), 'prr-draft-all'];
     else if (colleague && improve) next = [UI.prActions.improveWords(improve), improveAll, 'prr-improve-all'];
-    else if (colleague && offers.moved && checks) next = [UI.prActions.CHECK, () => PRR.reply.checkAll(), 'prr-check-all'];
+    else if (colleague && offers.moved && checks) next = [UI.prActions.checkWords(checks), () => PRR.reply.checkAll(), 'prr-check-all'];
     let all = finish;
     if (next) {
       all = el('button', { type: 'button', class: 'prr-button ' + next[2] }, next[0]);
@@ -529,7 +531,7 @@
     if (!place || (!now.statuses.length && !now.outdated)) { if (strip) strip.host.remove(); strip = null; return; }
     if (strip && strip.host.isConnected) { strip.made.update(now); return; }
     if (strip) strip.host.remove();
-    const made = UI.progressStrip.build(now, { move, swap, go: focusComment });
+    const made = UI.progressStrip.build(now, { move, swap, go: goTo });
     strip = { made, host: UI.shadow('div', 'prr-strip-host', made.root).host };
     place.parent.insertBefore(strip.host, place.before);
     level(strip.host);
@@ -543,10 +545,9 @@
       nav = null;
     } else {
       if (!nav) {
-        const made = UI.progressStrip.build(Object.assign({ compact: true }, now), { move, here, swap, go: focusComment });
+        const made = UI.progressStrip.build(Object.assign({ compact: true }, now), { move, swap, go: here });
         nav = { made, host: UI.shadow('div', 'prr-nav-host', made.root).host };
         nav.host.setAttribute('data-prr-off', '');
-        ['mouseleave', 'focusout'].forEach((type) => nav.host.addEventListener(type, () => setTimeout(show)));
       } else nav.made.update(now);
       if (nav.host.parentNode !== sticky) sticky.append(nav.host);
     }
@@ -554,33 +555,41 @@
     show();
   }
 
-  // the row comes when the strip has left by the top, and stays while it is in use
+  // Exactly one of the two shows: the row comes only once the whole strip is above the bar's lower edge, and goes as soon as
+  // any of it is back. Both rects are read on each scroll, since GitHub's bar can change height when it sticks.
   function watch() {
     const sticky = nav && H.stickyBar();
     const key = sticky && strip ? strip.host : null;
-    if (watched && watched.strip === key && watched.bar === sticky) return;
-    if (watched) watched.seen.disconnect();
+    if (watched && watched.strip === key && watched.bar === sticky) return measure();
+    if (watched) watched.stop();
     watched = null;
     away = false;
     if (!key) return;
-    const height = Math.round(sticky.getBoundingClientRect().height);
-    const seen = new IntersectionObserver((entries) => {
-      const last = entries[entries.length - 1];
-      away = !last.isIntersecting && last.boundingClientRect.top < height + 1;
-      const held = away && strip && strip.host.matches(':focus-within') ? strip.made.root.getRootNode().activeElement : null;
-      show();
-      if (held && nav) {
-        const swapper = held.classList.contains('prr-strip-swap') && nav.made.root.querySelector('.prr-strip-swap[data-set="' + held.getAttribute('data-set') + '"]');
-        const same = swapper && swapper.getClientRects().length ? swapper : nav.made.root.querySelector(held.classList.contains('prr-strip-previous') ? '.prr-nav-previous' : '.prr-nav-next');
-        same.focus({ preventScroll: true });
-      }
-    }, { rootMargin: '-' + height + 'px 0px 0px 0px' });
-    seen.observe(key);
-    watched = { strip: key, bar: sticky, seen };
+    const sizes = new ResizeObserver(measure);
+    [key, sticky].forEach((node) => sizes.observe(node));
+    addEventListener('scroll', measure, { capture: true, passive: true });
+    watched = { strip: key, bar: sticky, stop: () => { sizes.disconnect(); removeEventListener('scroll', measure, { capture: true }); } };
+    measure();
+  }
+  function measure() {
+    if (!watched || !nav || !strip) return;
+    const gone = watched.strip.getBoundingClientRect().bottom <= watched.bar.getBoundingClientRect().bottom;
+    if (gone === away) return;
+    const host = gone ? strip.host : nav.host, made = gone ? strip.made : nav.made;
+    const held = host.matches(':focus-within') ? made.root.getRootNode().activeElement : null;
+    away = gone;
+    show();
+    if (!held) return;
+    // focus goes to the same control in the one now showing
+    const to = gone ? nav.made.root : strip.made.root, prefix = gone ? '.prr-nav-' : '.prr-strip-';
+    const swapper = held.classList.contains('prr-strip-swap') && to.querySelector('.prr-strip-swap[aria-current="true"], .prr-strip-swap');
+    const previous = held.matches('.prr-strip-previous, .prr-nav-previous');
+    const same = swapper && swapper.getClientRects().length ? swapper : to.querySelector(prefix + (previous ? 'previous' : 'next'));
+    if (same) same.focus({ preventScroll: true });
   }
 
   function show() {
-    const on = !!nav && (away || nav.host.matches(':hover, :focus-within'));
+    const on = !!nav && away;
     if (nav) nav.host.toggleAttribute('data-prr-off', !on);
     const sticky = nav && H.stickyBar();
     if (sticky) seat(sticky);
@@ -639,20 +648,20 @@
     offset = { height, style, tree: at ? tree : null };
   }
 
-  // Where ours would widen GitHub's sticky bar or make it taller: the extra button goes, then Copy prompt, then Actions is an icon
+  // Where ours would widen GitHub's sticky bar or make it taller: the extra button goes, then Copy prompt, then Review tools is an icon
   function fit() {
     const sticky = bar && H.stickyBar();
     if (!sticky) return;
     const { extra, copy, menu } = bar;
     [bar.host, extra, copy].forEach((node) => { if (node) node.style.display = ''; });
-    if (menu) { menu.face('Actions'); menu.button.removeAttribute('aria-label'); }
+    if (menu) { menu.face('Review tools'); menu.button.removeAttribute('aria-label'); menu.button.removeAttribute('title'); }
     bar.host.style.display = 'none';
     const height = sticky.offsetHeight, width = Math.max(sticky.scrollWidth, sticky.clientWidth);
     bar.host.style.display = '';
     const over = () => sticky.scrollWidth > width + 1 || sticky.offsetHeight > height + 1;
     if (extra && over()) extra.style.display = 'none';
     if (copy && over()) copy.style.display = 'none';
-    if (menu && over()) { menu.face('', 'kebab'); menu.button.setAttribute('aria-label', 'Actions'); }
+    if (menu && over()) { menu.face('', 'kebab'); menu.button.setAttribute('aria-label', 'Review tools'); menu.button.title = 'Review tools'; }
     if (!menu && over()) bar.host.style.display = 'none';
   }
   // a new width means fitting again, and GitHub may have moved its own sticky parts
@@ -675,6 +684,18 @@
   }
 
   P.problem = '';
+  // said once each time a read fails, and taken down when one works
+  function warnUnread(data) {
+    if (!data.unread) {
+      if (warned && unreadBox && unreadBox.isConnected) unsay();
+      warned = false;
+      return;
+    }
+    if (warned) return;
+    warned = true;
+    unreadBox = say('warning', 'Could not read all comments. Counts may be incomplete.', { label: 'Try again', onSelect: () => { warned = false; unsay(); PRR.block.refresh(); } });
+  }
+
   P.draw = function (ctx, data) {
     if (!ctx || !data || PRR.isOff()) return;
     // the choice of set lasts as long as this pull request's Files changed
@@ -692,6 +713,7 @@
     const now = progress(data);
     drawStrip(ctx, now);
     drawNav(ctx, now);
+    warnUnread(data);
     resized();
     const unknown = ctx.onFiles ? rows.rows.filter((r) => r.path && !hashes.has(r.path)) : [];
     if (unknown.length) Promise.all(unknown.map((r) => hash(r.path))).then(() => PRR.block.redrawBar());
@@ -705,6 +727,7 @@
     review.running = false;
     actionsButton = null;
     bar = strip = nav = null;
+    warned = false;
     set = drawnSet = '';
     forget();
     watch();

@@ -39,6 +39,8 @@ body { margin: 0; background: var(--bgColor-default); }
 /* as on GitHub, the comment box is padded, so what stands after the text keeps clear of the border */
 .gh-comment { padding: 0 16px 8px; }
 .gh-comment + .gh-comment { border-top: 1px solid var(--borderColor-muted); }
+.gh-thread + .gh-thread { border-top: 1px solid var(--borderColor-muted); }
+.gh-resolve { display: flex; padding: 8px 16px; border-top: 1px solid var(--borderColor-muted); }
 .gh-head { display: flex; flex-direction: row-reverse; align-items: center; gap: 4px; padding: 8px 0 0; }
 .gh-head h3 { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; min-width: 0; font-size: 14px; font-weight: 400; }
 .gh-head .author { font-weight: 600; }

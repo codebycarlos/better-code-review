@@ -8,7 +8,7 @@ Open it from the popup, or press Alt+Shift+R.
 
 The pull requests you have something unfinished on, newest first:
 
-- Pending comments you have not submitted, with how many are marked Improve or Ready
+- Pending comments you have not submitted, with how many are marked Needs work or Ready
 - Private notes
 - Replies you have written and not sent
 

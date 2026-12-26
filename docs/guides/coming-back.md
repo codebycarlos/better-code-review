@@ -14,13 +14,13 @@ On the **Conversation** tab, open the three-dot menu of a comment you posted and
 
 ## Check if a comment was addressed
 
-Press **Check with AI** under a comment you posted. The button appears once there is a newer commit or reply, and needs an AI connected under **Your AI** in Preferences.
+Press **Check with AI** at the end of a thread you commented on. The button appears once there is a newer commit or reply, and needs an AI connected under **Your AI** in Preferences.
 
 ![A posted comment with an AI answer saying it looks addressed.](../images/looks-addressed.png)
 
 The answer is one of: looks addressed, partly addressed, not addressed yet, could not tell. Nothing is posted and the thread stays open.
 
-To check every comment, open **Actions** and choose **Check with AI what was addressed**.
+To check every comment, open **Review tools** and choose **Check changes with AI**.
 
 ## Mark a comment as addressed
 
@@ -28,9 +28,9 @@ Press **Set status**, then **Addressed**. **Clear status** removes it.
 
 ## Review only the new commits
 
-Open **Actions** and choose **Review new commits with AI**. It reviews what changed since the last review you submitted.
+Open **Review tools** and choose **Review new commits with AI**. It reviews what changed since the last review you submitted.
 
-![The Actions menu after new commits, with Run AI review again and Review new commits with AI.](../images/coming-back.png)
+![The Review tools menu after new commits, with Run AI review again and Review new commits with AI.](../images/coming-back.png)
 
 Your review command has to accept `{since}` for this to appear. See [the reviewer contract](../reviewer-contract.md).
 

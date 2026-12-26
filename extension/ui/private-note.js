@@ -32,7 +32,7 @@
     const box = el('section', { class: 'prr-note', 'aria-labelledby': titleId },
       el('div', { class: 'prr-note-head' }, el('strong', { id: titleId }, 'Private note'), close),
       editor.root,
-      el('p', { class: 'prr-muted prr-help', id: helpId }, 'Only you see this. It is saved in this browser.' + (data.copy ? ' Copy prompt on this comment includes it.' : '')),
+      el('p', { class: 'prr-muted prr-help', id: helpId }, 'Saved in this browser, never posted to GitHub.' + (data.copy ? ' To show an AI agent, use Copy prompt on this comment and paste it in.' : '')),
       failed, el('div', { class: 'prr-actions' }, cancel, save));
     return { root: box, field };
   }

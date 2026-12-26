@@ -10,7 +10,7 @@ const review = (options) => () => screen('top', top({ own: false, ...options }),
 const COPY = '.gh-header-actions .prr-copy button';
 const actions = async ({ canvasElement }) => {
   const host = await seen(canvasElement, '.prr-page-actions');
-  [...host.shadowRoot.querySelectorAll('button[aria-haspopup]')].find((b) => b.textContent.trim() === 'Actions').click();
+  [...host.shadowRoot.querySelectorAll('button[aria-haspopup]')].find((b) => b.textContent.trim() === 'Review tools').click();
 };
 
 export const YourPullRequestThreeWaiting = { render: at({ waiting: 3 }) };

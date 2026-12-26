@@ -4,20 +4,20 @@ For when other people, or a review bot, left comments on your pull request.
 
 ## Address the comments first
 
-1. Press **Copy prompt**, then **Address all N comments**. Paste it into your coding tool.
+1. Press **Copy prompt**, then **Prompt to address N comments**. Paste it into your coding tool.
 2. It checks each comment against the code. If the comment is right, it changes the code and runs the tests. If not, it tells you why.
 3. On your own pull request, it commits the changes and asks before it pushes.
 4. Reply to each comment yourself, use **Reply to all N comments**, or [draft replies with AI](#draft-a-reply-with-ai).
 
-![The Copy prompt menu with Address all 3 comments and Reply to all 3 comments.](../images/copy-prompt.png)
+![The Copy prompt menu with Prompt to address 3 comments and Prompt to draft 3 replies.](../images/copy-prompt.png)
 
-For one comment, use the **Copy prompt** beside it.
+For one thread, use the **Copy prompt** at the end of it. With replies, it is about the latest comment.
 
 ## Draft a reply with AI
 
 This needs an AI connected under **Your AI** in Preferences.
 
-1. Press **Draft reply with AI** under the comment. A box opens: write any notes for the AI in it.
+1. Press **Draft reply with AI** at the end of the thread. A box opens: write any notes for the AI in it.
 2. Press **Draft with AI**.
 3. Edit the draft. **Improve with AI** rewrites what is in the box, and **Undo** puts it back.
 4. Press **Reply** to send it.

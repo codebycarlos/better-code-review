@@ -8,13 +8,13 @@ For when you have pending comments and want to check them before you submit.
 
 ## Copy prompt
 
-Copies a prompt to paste into your coding tool.
+Copies a prompt to paste into your AI coding tool. With one choice, the button copies at once.
 
 | Choice | What it asks for |
 |---|---|
-| Address this comment | Change the code if the comment is right. If not, say why |
-| Reply to this comment | Draft a reply to someone else's comment |
-| Improve this comment | Better wording for your own pending comment, checked against the code |
+| Prompt to address this comment | Change the code if the comment is right. If not, say why |
+| Prompt to draft a reply | Draft a reply to someone else's comment |
+| Prompt to improve the wording | Better wording for your own pending comment, checked against the code |
 
 The prompt includes the comment, its thread, its convention and your private note.
 
@@ -22,10 +22,12 @@ The prompt includes the comment, its thread, its convention and your private not
 
 | Status | Meaning |
 |---|---|
-| Improve | You want better wording |
+| Needs work | You want better wording |
 | Ready | You are happy to post it |
 
-Statuses are optional, and only you see them.
+A thread has one status. **Copy prompt** and **Set status** stand at the right end of the thread, on the **Resolve conversation** line where GitHub shows one.
+
+Statuses are optional and are not shown on GitHub.
 
 ## Move between your comments
 
@@ -35,13 +37,13 @@ A strip in **Files changed** counts your pending comments and shows how many you
 
 **Previous comment** and **Next comment** move through them in page order, opening closed files on the way. When you scroll down, a thin row under GitHub's bar at the top says which pending comment you're on, with the same two buttons.
 
-With two or more unresolved comments, the same buttons move through those too. The **Step through** switch then appears: **Your unsent comments** or **Open conversations**, each with its count. Nothing scrolls until you press **Next comment**, and **Go to comment** takes you back to the one you're on. Each open conversation is one stop, whoever wrote it.
+With two or more unresolved conversations, the same buttons move through those too. A two-part switch then appears: **Pending comments** or **Unresolved conversations**, each with its count. In the row that stays at the top, the same choice is a menu. Nothing scrolls until you press **Next comment**. **Go to first comment**, then **Go to comment**, takes you to where you are.
 
-Outdated conversations are skipped. The strip says how many there are, and **See the first outdated** opens the first one on **Conversation**. Unresolved comments need the helper. They are not offered on a merged or closed pull request, or while GitHub shows only some commits.
+Outdated conversations are skipped. The strip says how many there are, and **See the first outdated** opens the first one on **Conversation**. Unresolved conversations need the helper. They are not offered on a merged or closed pull request, or while GitHub shows only some commits.
 
 ## Comments you haven't submitted
 
-While you have pending comments, **Finish your review** stands beside **Actions** on **Conversation** and takes you to **Files changed**. It submits nothing. Only you can see pending comments until you submit them.
+While you have pending comments, **Finish your review** stands beside **Review tools** on **Conversation** and takes you to **Files changed**. It submits nothing. Pending comments are not posted until you submit them.
 
 The toolbar icon shows how many pull requests have comments you haven't submitted. The number comes from what this browser last saw, so it can be out of date. Open the pull request to bring it up to date, or select **x** on its card in the side panel.
 
@@ -68,11 +70,11 @@ This and **Ask AI** need an AI connected under **Your AI** in Preferences, such 
 
 Your comment on GitHub changes only at step 4, and it stays pending. **Undo** puts the old words back.
 
-To improve several at once, mark each one **Improve**. Then open **Actions** and choose **Improve N comments with AI**.
+To improve several at once, mark each one **Needs work**. Then open **Review tools** and choose **Improve N comments with AI**.
 
 ## Ask AI about a comment
 
-Select the three dots, then **Ask AI about this comment**. The AI also gets the code around it from your clone. Only you see the answer.
+Select the three dots, then **Ask AI about this comment**. The AI also gets the code around it from your clone. The answer is not shown on GitHub.
 
 ![A question to the AI about a comment, with its answer.](../images/ask-ai.png)
 
@@ -80,7 +82,7 @@ It can be wrong, so check the code.
 
 ## Delete AI comments
 
-Open **Actions** and choose **Delete all AI comments**. You cannot undo this.
+Open **Review tools** and choose **Delete all AI comments**. You cannot undo this.
 
 ![A box asking Delete 17 AI comments.](../images/delete-ai-comments.png)
 
@@ -92,4 +94,4 @@ Use GitHub's own **Submit review**.
 
 ![The Finish your review box with Insert AI summary.](../images/submit-check.png)
 
-**Insert AI summary** puts the AI review's summary in the box, and you can edit it. A line tells you if any comments are still marked Improve.
+**Insert AI summary** puts the AI review's summary in the box, and you can edit it. A line tells you if any comments are still marked Needs work.
