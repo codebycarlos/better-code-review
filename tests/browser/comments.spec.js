@@ -25,7 +25,7 @@ function fake(rows) {
     if (m.keys && state.review) return state.review;
     if (m.type !== 'row.op') return { ok: false, state: 'no-review' };
     if (m.op === 'pr_comments') return { ok: true, viewer: 'me', author: 'me', state: 'open', comments: state.rows, data: state.data, commands: 'ok' };
-    if (m.op === 'comment_save') { state.saved.push(m.fields); state.data[m.fields.node_id] = { status: m.fields.status, note: m.fields.note }; return Object.assign({ ok: true }, m.fields); }
+    if (m.op === 'comment_save') { state.saved.push(m.fields); state.data[m.fields.node_id] = Object.assign({}, state.data[m.fields.node_id], m.fields); return Object.assign({ ok: true }, state.data[m.fields.node_id]); }
     if (m.op === 'delete_ai') {
       if (!m.fields.ids) return { ok: true, ids: state.rows.filter((r) => r.pending && r.ai).map((r) => r.node_id), kept: 0 };
       state.deletes.push(m.fields.ids);
@@ -90,7 +90,7 @@ for (const [name, fixture, suffix] of PAGES) {
 function placed() {
   const wrong = [];
   self.PRR.block.onPage().forEach((p) => {
-    const node = p.container.querySelector('[data-prr-block]') || (p.container.nextElementSibling && p.container.nextElementSibling.closest('[data-prr-block]'));
+    const node = p.container.querySelector('[data-prr-block]:not(.prr-thread)') || (p.container.nextElementSibling && p.container.nextElementSibling.closest('[data-prr-block]:not(.prr-thread)'));
     if (!node) return;
     let before = node.previousElementSibling;
     while (before && before.hasAttribute('data-prr-points')) before = before.previousElementSibling;
@@ -116,7 +116,7 @@ const shot = async (page, name, clip) => {
   await page.setViewportSize({ width: 1280, height: 900 });
 };
 
-test('a thread with a reply box: the block is the last part of its own comment, never in the reply strip', { skip: S.skip }, async () => {
+test('a thread with a reply box: a comment with nothing under it gets no block, and the one row of the thread is after the reply strip', { skip: S.skip }, async () => {
   await withPage(await launch(), 'classic-files-pending.html', '/files', async (page) => {
     const found = await page.evaluate(async () => {
       const p = self.PRR.block.onPage().find((one) => !one.issue);
@@ -129,10 +129,9 @@ test('a thread with a reply box: the block is the last part of its own comment, 
       card.append(reply);
       self.PRR.block.redraw();
       await new Promise((r) => setTimeout(r, 400));
-      const mine = p.container.querySelectorAll('[data-prr-block]');
-      return { inside: mine.length, last: mine.length === 1 && p.container.lastElementChild === mine[0], after: mine[0] && mine[0].previousElementSibling.className, strip: reply.previousElementSibling.hasAttribute('data-prr-block') };
+      return { inComment: p.container.querySelectorAll('[data-prr-block]').length, rows: card.querySelectorAll('.prr-thread').length, after: card.querySelector('.prr-thread').previousElementSibling === reply, inStrip: reply.querySelectorAll('[data-prr-block]').length };
     });
-    assert.deepStrictEqual(found, { inside: 1, last: true, after: 'made-reactions', strip: false });
+    assert.deepStrictEqual(found, { inComment: 0, rows: 1, after: true, inStrip: 0 });
   });
 });
 
@@ -197,11 +196,12 @@ test('several comments on one line: each keeps its own block, in order', { skip:
       });
       const mine = window.fake.rows[0];
       window.fake.rows.push(...[901, 902].map((n) => Object.assign({}, mine, { id: n, node_id: 'N' + n })));
+      window.fake.rows.forEach((r) => { window.fake.data[r.node_id] = { note: 'mine' }; });     // something of its own under each comment
       self.PRR.block.reset();
       await self.PRR.block.apply(self.PRR.anchors.pageContext());
     });
-    const order = () => page.evaluate(() => Array.from(document.querySelectorAll('[data-prr-block]'), (n) => (n.parentElement.id === 'r' + n.dataset.prrBlock || n.parentElement.dataset.markerNavigationCommentId === n.dataset.prrBlock ? 'own' : 'stray')));
-    const ids = () => page.evaluate(() => Array.from(document.querySelectorAll('[data-prr-block]'), (n) => n.dataset.prrBlock));
+    const order = () => page.evaluate(() => Array.from(document.querySelectorAll('[data-prr-block]:not(.prr-thread)'), (n) => (n.parentElement.id === 'r' + n.dataset.prrBlock || n.parentElement.dataset.markerNavigationCommentId === n.dataset.prrBlock ? 'own' : 'stray')));
+    const ids = () => page.evaluate(() => Array.from(document.querySelectorAll('[data-prr-block]:not(.prr-thread)'), (n) => n.dataset.prrBlock));
     const before = await ids();
     assert.ok((await order()).every((o) => o === 'own'), JSON.stringify(await order()));
     await enter(page, false);
@@ -274,7 +274,7 @@ test('a closed convention box stays closed when the status changes, and a title 
     assert.strictEqual((await block.locator('.prr-convention').textContent()).split('One import a file').length, 2);
     await draw('Import one thing from each file.');
     if (await head.getAttribute('aria-expanded') === 'true') await head.click();
-    await block.locator('.prr-actions > .prr-anchor:last-child > button').click();
+    await page.locator('.prr-thread .prr-actions > .prr-anchor:last-child > button').first().click();
     await page.locator('.prr-menu:popover-open [role^="menuitem"]', { hasText: 'Ready' }).click();
     await page.waitForFunction(() => window.fake.saved.length === 1);
     await page.waitForTimeout(150);

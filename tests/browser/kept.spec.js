@@ -15,7 +15,8 @@ function comment(r) {
   <div class="edit-comment-hide"><div class="comment-body markdown-body js-comment-body"><p>${r.body}</p></div></div>
   <form class="js-comment-update"><textarea aria-label="Edit">${r.body}</textarea></form></div>`;
 }
-const threads = (rows) => rows.map((r) => `<div class="js-comment-container js-resolvable-timeline-thread-container"><a class="text-mono" href="#">${r.path}</a><table class="diff-table"><tr><td class="blob-num" data-line-number="${r.line}"></td><td class="blob-code">code</td></tr></table><div class="js-inline-comments-container"><div class="js-line-comments"><div class="js-comments-holder">${comment(r)}</div><div class="inline-comment-form-container"><button>Reply</button></div></div></div></div>`).join('');
+// `replies` are the later comments of a thread; `resolve` draws GitHub's Resolve conversation row under it
+const threads = (rows) => rows.filter((r) => !r.reply).map((r) => `<div class="js-comment-container js-resolvable-timeline-thread-container"><a class="text-mono" href="#">${r.path}</a><table class="diff-table"><tr><td class="blob-num" data-line-number="${r.line}"></td><td class="blob-code">code</td></tr></table><div class="js-inline-comments-container"><div class="js-line-comments"><div class="js-comments-holder">${comment(r)}${(r.replies || []).map(comment).join('')}</div><div class="inline-comment-form-container"><button>Reply</button></div></div></div>${r.resolve ? '<div class="resolve-row" style="display:flex;padding:8px 16px"><form onsubmit="return false"><button>Resolve conversation</button></form></div>' : ''}</div>`).join('');
 
 const [SHELL, INNER] = H.fixture('classic-conversation.html').split('<div id="repo-content-pjax-container">');
 function body(tab, rows) {
@@ -330,4 +331,54 @@ test('Delete all says why each kept comment stays', { skip: H.skip }, async (t) 
   const dialog = page.locator('[data-prr-confirm]');
   await dialog.waitFor({ state: 'attached' });
   assert.match(await dialog.getAttribute('data-prr-dialog'), /2 AI comments also stay\. You edited them, or their review is no longer saved\./);
+});
+
+const bar = (page) => page.locator('.js-resolvable-timeline-thread-container > .prr-block, .js-inline-comments-container .prr-block.prr-thread');
+const labels = (page) => page.locator('.prr-thread').getByRole('button').allTextContents();
+const edges = (page) => page.evaluate(() => {
+  const row = document.querySelector('.resolve-row').getBoundingClientRect();
+  const theirs = document.querySelector('.resolve-row button').getBoundingClientRect();
+  const host = document.querySelector('.prr-thread').getBoundingClientRect();
+  const pad = parseFloat(document.querySelector('.prr-thread').style.paddingRight);
+  return { gap: Math.abs(row.right - 16 - (host.right - pad)), top: host.top, bottom: host.bottom, mid: theirs.top + theirs.height / 2 };
+});
+
+test('a thread has one row of buttons, at the right end of the Resolve conversation row', async (t) => {
+  const first = row(1, { pending: false, resolve: true });
+  first.replies = [row(2, { pending: false, thread: 'T1', reply: true })];
+  const gh = await start(t, { rows: [first, first.replies[0]], data: { N9002: { status: 'addressed' } } });
+  const page = await gh.open();
+  await bar(page).first().waitFor();
+  assert.strictEqual(await page.locator('.prr-thread').count(), 1, 'one set for two comments');
+  await until(async () => (await labels(page)).some((x) => /Status: Addressed/.test(x)), "a reply's saved status shows for the thread");
+  assert.strictEqual(await page.locator('.js-comments-holder').getByRole('button', { name: /Status|Copy prompt/ }).count(), 0, 'none under a comment');
+  for (const width of [1200, 420]) {
+    await page.setViewportSize({ width, height: 800 });
+    await until(async () => (await edges(page)).gap <= 1, 'right edges aligned at ' + width);
+  }
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await until(async () => { const e = await edges(page); return e.top < e.mid && e.bottom > e.mid; }, "on the line of GitHub's button");
+  if (process.env.SHOTS) {
+    for (const scheme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme: scheme });
+      for (const width of [1200, 420]) {
+        await page.setViewportSize({ width, height: 800 });
+        await new Promise((r) => setTimeout(r, 300));
+        await page.locator('.js-resolvable-timeline-thread-container').screenshot({ path: process.env.SHOTS + '/thread-' + scheme + '-' + width + '.png' });
+      }
+    }
+  }
+  await page.evaluate(() => { document.querySelector('.inline-comment-form-container').innerHTML = '<textarea rows="5"></textarea><button>Comment</button>'; });
+  await until(async () => { const e = await edges(page); return e.top < e.mid && e.bottom > e.mid; }, 'still there with the reply box open');
+  assert.strictEqual(await page.locator('.prr-thread').count(), 1);
+});
+
+test('a thread with no Resolve conversation gets a row of its own, once, after GitHub redraws it', async (t) => {
+  const gh = await start(t, { rows: [row(1, { pending: false })] });
+  const page = await gh.open();
+  await page.locator('.prr-thread').waitFor();
+  assert.strictEqual(await page.locator('.inline-comment-form-container + .prr-thread.prr-own').count(), 1);
+  await page.evaluate(() => { const box = document.querySelector('.js-comments-holder'); box.innerHTML = box.innerHTML.replace(/<div[^>]*data-prr-block[^>]*><\/div>/g, ''); });
+  await until(async () => (await page.locator('.prr-thread').count()) === 1, 'one row again');
+  if (process.env.SHOTS) await page.locator('.js-resolvable-timeline-thread-container').screenshot({ path: process.env.SHOTS + '/thread-own.png' });
 });

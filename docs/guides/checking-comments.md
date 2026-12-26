@@ -25,6 +25,8 @@ The prompt includes the comment, its thread, its convention and your private not
 | Needs work | You want better wording |
 | Ready | You are happy to post it |
 
+A thread has one status. **Copy prompt** and **Set status** stand at the right end of the thread, on the **Resolve conversation** line where GitHub shows one.
+
 Statuses are optional and are not shown on GitHub.
 
 ## Move between your comments

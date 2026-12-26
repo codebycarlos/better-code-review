@@ -11,13 +11,13 @@ For when other people, or a review bot, left comments on your pull request.
 
 ![The Copy prompt menu with Prompt to address 3 comments and Prompt to draft 3 replies.](../images/copy-prompt.png)
 
-For one comment, use the **Copy prompt** beside it.
+For one thread, use the **Copy prompt** at the end of it. With replies, it is about the latest comment.
 
 ## Draft a reply with AI
 
 This needs an AI connected under **Your AI** in Preferences.
 
-1. Press **Draft reply with AI** under the comment. A box opens: write any notes for the AI in it.
+1. Press **Draft reply with AI** at the end of the thread. A box opens: write any notes for the AI in it.
 2. Press **Draft with AI**.
 3. Edit the draft. **Improve with AI** rewrites what is in the box, and **Undo** puts it back.
 4. Press **Reply** to send it.

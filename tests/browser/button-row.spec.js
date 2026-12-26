@@ -1,6 +1,6 @@
-// The buttons under a review comment share the line of GitHub's reactions where there is room. One row of the table is one
-// state; every state is held to the same rules. Headless, on the saved pages, with made-up comments and reactions.
-// PRR_EXT_DIR loads another copy of the extension (with open shadow roots). PRR_SHOTS keeps a picture of the rows marked shot, in PRR_SCHEME when set.
+// A thread's one row of buttons ends at the right of the thread, on the line of GitHub's Resolve conversation where the page has
+// one. One row of the table is one state; every state is held to the same rules. Headless, on the saved pages, with made-up comments
+// and reactions. PRR_EXT_DIR loads another copy of the extension (with open shadow roots). PRR_SHOTS keeps a picture of the rows marked shot, in PRR_SCHEME when set.
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -244,8 +244,7 @@ function faults(card) {
   return wrong;
 }
 
-const beside = (page) => page.evaluate(() => Array.from(document.querySelectorAll('[data-prr-block]'), (n) => n.classList.contains('prr-beside')));
-const labels = (page) => page.evaluate(() => Array.from(document.querySelectorAll('[data-prr-block]'), (n) => Array.from(n.shadowRoot.querySelectorAll('.prr-footer .prr-actions button'))
+const labels = (page) => page.evaluate(() => Array.from(document.querySelectorAll('.prr-thread[data-prr-block]'), (n) => Array.from(n.shadowRoot.querySelectorAll('.prr-footer .prr-actions button'))
   .filter((b) => !b.closest('[popover]') && b.getBoundingClientRect().width).map((b) => b.textContent.trim()).join(' + ')));
 const where = () => JSON.stringify(Array.from(document.querySelectorAll('[data-prr-block]'), (n) => [n.getAttribute('style'), n.getBoundingClientRect().top, n.getBoundingClientRect().height,
   Array.from(n.shadowRoot.querySelectorAll('button'), (b) => [b.getBoundingClientRect().left, b.getBoundingClientRect().top])]));
@@ -310,7 +309,9 @@ const STEPS = {
   remove: async (page) => {
     await page.evaluate((selector) => {
       const comment = document.querySelector(selector);
-      const next = comment.nextSibling, parent = comment.parentNode;
+      let next = comment.nextSibling;
+      while (next && next.nodeType === 1 && next.matches('[data-prr-block]')) next = next.nextSibling;     // GitHub does not place by ours
+      const parent = comment.parentNode;
       comment.remove();
       window.undo = () => parent.insertBefore(comment, next);
     }, COMMENT);
@@ -350,45 +351,44 @@ const STEPS = {
   wide: (page) => resize(page, 720)
 };
 
-// beside: which layout the first comment must end in
 const STATES = [
-  { name: 'new page, pending, emoji button only, 720', page: 'react', width: 720, beside: true, shot: true },
-  { name: 'new page, pending, a few reactions, dark, 720', page: 'react', scheme: 'dark', width: 720, reactions: [3, 1, 0], beside: true, shot: true },
+  { name: 'new page, pending, emoji button only, 720', page: 'react', width: 720, shot: true },
+  { name: 'new page, pending, a few reactions, dark, 720', page: 'react', scheme: 'dark', width: 720, reactions: [3, 1, 0], shot: true },
   { name: 'new page, many reactions that wrap, 400', page: 'react', width: 400, reactions: [14, 9, 6] },
-  { name: 'new page, reactions, 300', page: 'react', width: 300, reactions: [3, 2, 1], beside: false, shot: true },
+  { name: 'new page, reactions, 300', page: 'react', width: 300, reactions: [3, 2, 1], shot: true },
   { name: 'new page, reactions, 400, dark', page: 'react', scheme: 'dark', width: 400, reactions: [3, 2, 1], shot: true },
-  { name: 'new page, posted AI review, status set, 1200', page: 'react', width: 1200, kinds: ['posted'], ai: true, status: 'addressed', reactions: [2], beside: true },
-  { name: 'new page, posted on someone else\'s pull request', page: 'react', width: 720, kinds: ['posted'], theirs: true, reactions: [2], beside: true },
+  { name: 'new page, posted AI review, status set, 1200', page: 'react', width: 1200, kinds: ['posted'], ai: true, status: 'addressed', reactions: [2] },
+  { name: 'new page, posted on someone else\'s pull request', page: 'react', width: 720, kinds: ['posted'], theirs: true, reactions: [2] },
   { name: 'new page, someone else\'s, draft reply saved, dark', page: 'react', scheme: 'dark', width: 720, kinds: ['other'], draft: true, reactions: [2, 0, 1] },
   { name: 'new page, someone else\'s, 400', page: 'react', width: 400, kinds: ['other'], reactions: [2] },
-  { name: 'new page, AI review with the convention and a note, dark', page: 'react', scheme: 'dark', width: 720, ai: true, status: 'ready', reactions: [3], steps: ['note'], beside: true, shot: true },
+  { name: 'new page, AI review with the convention and a note, dark', page: 'react', scheme: 'dark', width: 720, ai: true, status: 'ready', reactions: [3], steps: ['note'], shot: true },
   { name: 'new page, long text, note saved, 400', page: 'react', width: 400, ai: true, text: LONG, steps: ['saved'] },
-  { name: 'new page, AI boxes open', page: 'react', width: 720, reactions: [3], steps: ['ask', 'improve'], beside: true },
-  { name: 'new page, edit then cancel', page: 'react', width: 720, reactions: [3, 1, 2], steps: ['edit', 'cancel'], beside: true },
+  { name: 'new page, AI boxes open', page: 'react', width: 720, reactions: [3], steps: ['ask', 'improve'] },
+  { name: 'new page, edit then cancel', page: 'react', width: 720, reactions: [3, 1, 2], steps: ['edit', 'cancel'] },
   { name: 'new page, being edited', page: 'react', width: 720, reactions: [3], steps: ['edit'] },
-  { name: 'new page, comment gone and back', page: 'react', width: 720, reactions: [3, 1], steps: ['remove'], beside: true },
+  { name: 'new page, comment gone and back', page: 'react', width: 720, reactions: [3, 1], steps: ['remove'] },
   { name: 'new page, reactions added later', page: 'react', width: 400, steps: ['more', 'most'] },
-  { name: 'new page, reaction row drawn again', page: 'react', width: 720, steps: ['redraw'], beside: true },
+  { name: 'new page, reaction row drawn again', page: 'react', width: 720, steps: ['redraw'] },
   { name: 'new page, font arrives late', page: 'react', width: 400, reactions: [2], steps: ['font'] },
-  { name: 'new page, narrowed then widened', page: 'react', width: 720, reactions: [3, 1, 2], steps: ['narrow', 'wide'], beside: true },
+  { name: 'new page, narrowed then widened', page: 'react', width: 720, reactions: [3, 1, 2], steps: ['narrow', 'wide'] },
   { name: 'new page at 200%, dark', page: 'react', scheme: 'dark', viewport: { width: 640, height: 500 }, zoom: 2, reactions: [3, 1] },
-  { name: 'new page, three in a thread with different reactions', page: 'react', width: 720, thread: true, reactions: [6, 0, 2], beside: true, shot: true },
-  { name: 'older page, no reactions, 720', page: 'classic', width: 720, beside: false },
-  { name: 'older page, reactions, 720, dark', page: 'classic', scheme: 'dark', width: 720, reactions: [3], beside: true, shot: true },
+  { name: 'new page, three in a thread with different reactions', page: 'react', width: 720, thread: true, reactions: [6, 0, 2], shot: true },
+  { name: 'older page, no reactions, 720', page: 'classic', width: 720 },
+  { name: 'older page, reactions, 720, dark', page: 'classic', scheme: 'dark', width: 720, reactions: [3], shot: true },
   { name: 'older page, many reactions, 400', page: 'classic', width: 400, reactions: [14] },
-  { name: 'older page, reactions, 300, AI', page: 'classic', width: 300, ai: true, reactions: [2], beside: false },
+  { name: 'older page, reactions, 300, AI', page: 'classic', width: 300, ai: true, reactions: [2] },
   { name: 'older page, reactions, 400', page: 'classic', width: 400, reactions: [3], status: 'improve' },
-  { name: 'older page, reactions added later', page: 'classic', width: 720, steps: ['more'], beside: true },
-  { name: 'older page, reactions taken away', page: 'classic', width: 720, reactions: [3], steps: ['none'], beside: false },
-  { name: 'older page, reply box open', page: 'classic', width: 1200, reactions: [3], steps: ['reply'], beside: true },
-  { name: 'older page, edit then cancel', page: 'classic', width: 720, reactions: [3], steps: ['edit', 'cancel'], beside: true },
+  { name: 'older page, reactions added later', page: 'classic', width: 720, steps: ['more'] },
+  { name: 'older page, reactions taken away', page: 'classic', width: 720, reactions: [3], steps: ['none'] },
+  { name: 'older page, reply box open', page: 'classic', width: 1200, reactions: [3], steps: ['reply'] },
+  { name: 'older page, edit then cancel', page: 'classic', width: 720, reactions: [3], steps: ['edit', 'cancel'] },
   { name: 'older page, being edited', page: 'classic', width: 720, reactions: [3], steps: ['edit'] },
-  { name: 'older page, collapsed then expanded', page: 'classic', width: 720, reactions: [3], steps: ['fold'], beside: true },
+  { name: 'older page, collapsed then expanded', page: 'classic', width: 720, reactions: [3], steps: ['fold'] },
   { name: 'older page, three in a thread, note, dark', page: 'classic', scheme: 'dark', width: 720, thread: true, ai: true, reactions: [2, 0, 5], steps: ['note'] },
-  { name: 'older page, resolved, yours pending', page: 'classic', width: 720, resolved: true, reactions: [2], beside: true },
+  { name: 'older page, resolved, yours pending', page: 'classic', width: 720, resolved: true, reactions: [2] },
   { name: 'older page, resolved, someone else\'s', page: 'classic', width: 720, kinds: ['resolved'], resolved: true, reactions: [2], none: true },
-  { name: 'Conversation, reactions, 720', page: 'conversation', width: 720, reactions: [3], beside: true, shot: true },
-  { name: 'Conversation, no reactions, dark, 1200', page: 'conversation', scheme: 'dark', width: 1200, beside: false },
+  { name: 'Conversation, reactions, 720', page: 'conversation', width: 720, reactions: [3], shot: true },
+  { name: 'Conversation, no reactions, dark, 1200', page: 'conversation', scheme: 'dark', width: 1200 },
   { name: 'Conversation, many reactions, AI, 300', page: 'conversation', width: 300, ai: true, reactions: [9] }
 ];
 
@@ -413,7 +413,6 @@ for (const state of STATES) {
       const editing = (state.steps || []).at(-1) === 'edit';
       if (state.none) assert.deepEqual((await labels(page)).filter(Boolean), []);
       else if (!editing) assert.match((await labels(page))[0], WANTED[(state.kinds || ['pending'])[0]](state));
-      if (state.beside !== undefined) assert.equal((await beside(page))[0], state.beside, 'the first comment ' + (state.beside ? 'shares the reaction line' : 'keeps its own line'));
       // we leave GitHub's elements as they were
       if (!state.steps && !state.resolved) assert.deepEqual(await page.evaluate(snapshot, page.spec.card), page.github);
       if (SHOTS && state.shot) await page.locator(page.spec.card).first().screenshot({ path: path.join(SHOTS, state.name.replace(/[^a-z0-9]+/gi, '-') + '-' + (process.env.PRR_SCHEME || state.scheme || 'light') + '.png') });

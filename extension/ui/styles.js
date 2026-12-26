@@ -256,6 +256,12 @@ a.prr-finish-review:hover { text-decoration: none; }
 .prr-notice-box > .prr-button, .prr-notice-box > .prr-anchor, .prr-working > .prr-button, .prr-line > .prr-button { margin-left: auto; }
 :host(.prr-block.prr-in-thread) { margin: 8px 12px; }
 :host(.prr-block.prr-in-comment), :host(.prr-block[data-prr-points]) { margin: 0 16px 16px; }
+/* the one row of a thread's buttons: in GitHub's Resolve conversation row, or a row that looks like it */
+:host(.prr-block.prr-thread) { margin: 0; padding: 8px 12px; gap: 8px; }
+:host(.prr-block.prr-thread) .prr-actions { justify-content: flex-end; margin-left: auto; }
+:host(.prr-block.prr-thread.prr-own) { border-top: 1px solid var(--borderColor-muted, #d1d9e0b3); }
+:host(.prr-block.prr-thread.prr-joined) { position: relative; z-index: 1; padding-top: 0; padding-bottom: 0; pointer-events: none; }
+:host(.prr-block.prr-thread.prr-joined) > * { pointer-events: auto; width: max-content; margin-left: auto; }
 /* beside GitHub's reactions the block overlaps their line, so only what it draws takes the pointer */
 :host(.prr-block.prr-beside) { pointer-events: none; }
 :host(.prr-block.prr-beside) > * { pointer-events: auto; }
