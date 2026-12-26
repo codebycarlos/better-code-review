@@ -63,7 +63,7 @@
       const all = await entries(key);
       const entry = Object.assign({}, all[node]);
       edit(entry);
-      if (Object.keys(entry).some((name) => name !== 'updated_at')) { entry.updated_at = now(); all[node] = entry; } else delete all[node];
+      if (Object.keys(entry).some((name) => name !== 'updated_at' && name !== 'status_at')) { entry.updated_at = now(); all[node] = entry; } else delete all[node];
       if (Object.keys(all).length) await put({ [key]: { schema: 1, comments: all } });
       else await chrome.storage.local.remove(key);
       return entry;
@@ -95,6 +95,7 @@
     if (!names.length) refuse('status, note, suggestion, asked or ai is needed');
     names.forEach((name) => { if (!VALID[name](fields[name])) refuse(name + ' is not usable'); });
     const entry = await change(fields, (held) => names.forEach((name) => {
+      if (name === 'status' && (held.status || null) !== fields.status) held.status_at = now();
       const value = name === 'ai' && fields.ai ? { answer: fields.ai.answer, why: fields.ai.why, sha: fields.ai.sha } : fields[name];
       if (value) held[name] = value; else delete held[name];
     }));

@@ -101,6 +101,7 @@
     const address = state.repoUrl + '/blob/' + head + '/' + file.path.split('/').map(encodeURIComponent).join('/');
     const whole = file.status === 'deleted' ? null : link('Whole file', address, 'Whole file ' + file.path);
     const rows = file.lines.map(([mark, number, text]) => {
+      if (mark === '@') return el('tr', {}, el('td', { class: 'n' }, '…'), el('td', {}, el('span', { class: 'hidden' }, 'lines left out')));
       const [cls, said] = ROW.has(mark) ? ROW.get(mark) : ROW.get(' ');
       return el('tr', cls ? { class: cls } : {}, el('td', { class: 'n' }, String(number)),
         el('td', {}, el('span', { 'aria-hidden': 'true' }, mark + ' '), said ? el('span', { class: 'hidden' }, said + ': ') : null, ...colours(text)));
@@ -108,7 +109,7 @@
     const code = rows.length ? el('div', { class: 'code', tabindex: '0', role: 'group', 'aria-label': 'Lines of ' + file.path }, el('table', {}, el('tbody', {}, ...rows))) : null;
     return el('div', { class: 'file' },
       el('div', { class: 'foot' }, el('span', {}, el('code', {}, file.path)), el('span', { class: 'row' }, fileLink(state, file.path), whole)),
-      code, file.more ? el('p', { class: 'foot muted' }, file.more + ' more lines in Files changed') : null);
+      code, file.more ? el('p', { class: 'foot muted' }, file.more + (file.more === 1 ? ' more changed line' : ' more changed lines') + ' in Files changed') : null);
   }
 
   function commitList(state, commits, id) {

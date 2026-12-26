@@ -77,10 +77,11 @@
     const busy = { disabled: !!state.sending };
     const changed = !!state.problem && !!state.problem.changed;
     const remove = !state.running && (state.text || state.ai) ? button('Delete draft', 'remove', () => on.remove(), null, busy) : null;
-    const improve = idle ? button('Improve with AI', 'improve', () => on.improve(), null, { disabled: !!state.sending || !area.field.value.trim() }) : null;
+    const retry = state.problem && !changed ? state.problem.retry : null;
+    const improve = idle && state.canImprove ? button(retry === 'improve' ? 'Try again' : 'Improve with AI', 'improve', () => on.improve(), null, { disabled: !!state.sending || !area.field.value.trim() }) : null;
     if (improve) box.addEventListener('input', (event) => { improve.disabled = !!state.sending || !event.target.value.trim(); });
     box.append(el('div', { class: 'prr-actions' }, remove, state.undo != null && !state.running ? button('Undo', 'undo', () => on.undo(), null, busy) : null, improve,
-      idle ? button(state.problem && !changed ? 'Try again' : state.ran ? 'Draft again with AI' : 'Draft with AI', 'again', () => on.again(), null, busy) : null, send));
+      idle ? button(retry === 'draft' ? 'Try again' : state.ran ? 'Draft again with AI' : 'Draft with AI', 'again', () => on.again(), null, busy) : null, send));
     return box;
   }
 

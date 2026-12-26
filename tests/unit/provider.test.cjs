@@ -305,3 +305,22 @@ test('after unsupported, hello is asked again', async () => {
   assert.equal((await w.send(AI('reviews', { pr: { url: PR } }))).state, 'unsupported');
   assert.deepEqual(w.ports.map((p) => p.sent[0].job), ['hello', 'reviews', 'hello']);
 });
+
+test('a script that started on another page is judged by the address its tab shows now', async () => {
+  const w = load();
+  const moved = { id: ID, url: 'https://github.com/acme/app/issues', tab: { id: 1, url: PR + '/files' } };
+  assert.equal((await w.send({ type: 'ai.hello' }, moved)).ai.state, 'ready');
+  const left = { id: ID, url: PR + '/files', tab: { id: 1, url: 'https://github.com/acme/app/issues' } };
+  assert.equal((await w.send({ type: 'ai.hello' }, left)).state, 'not-allowed');
+});
+
+test('a failed check is asked again after two seconds, not after a minute', async () => {
+  let up = false;
+  const w = load({ behave: (request, port) => (up ? port.ok(helloOf()) : port.drop('gone')) });
+  const before = (await w.send({ type: 'ai.hello' })).ai.state;
+  assert.notEqual(before, 'ready');
+  up = true;
+  assert.equal((await w.send({ type: 'ai.hello' })).ai.state, before);
+  w.local['prr.ai.hello'].at -= 3000;
+  assert.equal((await w.send({ type: 'ai.hello' })).ai.state, 'ready');
+});

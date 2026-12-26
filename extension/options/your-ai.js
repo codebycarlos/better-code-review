@@ -5,7 +5,7 @@
   const C = self.PRR_CONTRACT;
   const $ = (id) => document.getElementById(id);
   // only the jobs a button on GitHub sends to a connection: add one here when its button is wired
-  const DOES = { improve: 'improve a comment', ask: 'answer a question' };
+  const DOES = { improve: 'improve a comment', ask: 'answer a question', reply: 'draft a reply', check: 'check what was addressed', walkthrough: 'write a walkthrough' };
 
   const send = (type, more) => new Promise((resolve) => {
     chrome.runtime.sendMessage(Object.assign({ v: C.version, type }, more), (reply) => resolve(chrome.runtime.lastError ? null : reply));

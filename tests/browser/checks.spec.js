@@ -648,3 +648,13 @@ for (const mode of ['light', 'dark']) {
     }, mode);
   });
 }
+
+test('#ai-review says why the review could not be read, with Try again, in place of GitHub\'s pane', { skip }, async () => {
+  const ctx = await launch();
+  try {
+    await ctx.serviceWorkers()[0].evaluate(() => { chrome.runtime.sendNativeMessage = (name, msg, cb) => cb({ v: 2, ok: false, state: 'failed', detail: 'no' }); });
+    const page = await open(ctx, URL + '#ai-review', pageFor('light', REVIEWED));
+    await page.getByRole('button', { name: 'Try again' }).waitFor();
+    assert.equal(await page.locator('#gh-pane').isVisible(), false);
+  } finally { await ctx.close(); }
+});

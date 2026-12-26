@@ -102,10 +102,11 @@
     $('setup-broken').hidden = review !== 'broken';
   }
 
-  // The helper's own AI command shows its button once the person has agreed to what an AI is sent.
+  // The helper's own AI command has its buttons shown once the person agrees to what an AI is sent, and hidden again here.
   async function offerHelperAi(usable) {
-    const agreed = await self.PRR_SWITCH.aiAgreed();
-    $('helper-ai').hidden = agreed || !usable;
+    const agreed = await self.PRR_SWITCH.helperAiAgreed();
+    say('helper-ai', (agreed ? 'Hide' : 'Show') + ' the helper’s AI buttons on GitHub');
+    $('helper-ai').hidden = !usable;
   }
 
   async function helper() {
@@ -286,8 +287,16 @@
     }
     say('folder-error', problem);
     if (problem) { wrong.setAttribute('aria-invalid', 'true'); wrong.focus(); return; }
-    await SETTINGS.write({ folders });
-    saved.folders = folders;
+    // a folder added from GitHub since this page was opened stays: only what was changed here is applied
+    const next = Object.assign({}, (await SETTINGS.read()).folders);
+    folderInputs().forEach((input) => {
+      const repo = input.dataset.repo, value = input.value.trim();
+      if (value === saved.folders[repo]) return;
+      if (value) next[repo] = value; else delete next[repo];
+    });
+    if (added) next[added] = where;
+    await SETTINGS.write({ folders: next });
+    saved.folders = next;
     $('new-repo').value = $('new-folder').value = '';
     drawFolders();
     values();
@@ -339,7 +348,10 @@
       const done = await BACKUP.importData(await file.text());
       saved = await SETTINGS.read();
       fill();
-      say('data-saved', done.comments ? 'Imported ' + done.comments + (done.comments === 1 ? ' comment.' : ' comments.') : 'Imported. Nothing on comments was new.');
+      const some = (n, one) => n + ' ' + one + (n === 1 ? '' : 's');
+      say('data-saved', (done.comments ? 'Imported ' + some(done.comments, 'comment') + '.' : 'Imported. Nothing on comments was new.') +
+        (done.preferences ? ' Imported ' + some(done.preferences, 'preference') + '.' : '') +
+        (done.kept ? ' Kept your own ' + some(done.kept, 'preference') + ' where the file differs.' : ''));
     } catch (e) { say('data-saved', e.message, 'danger'); }
   }
 
@@ -376,9 +388,33 @@
     say('features-saved', 'Saved.');
   }
 
+  // saved somewhere else while this page is open: fields nobody has typed in follow
+  async function refresh() {
+    const now = await SETTINGS.read();
+    if ($('editor').value === chosen(saved.editor) && $('link').value.trim() === saved.link) {
+      Object.assign(saved, { editor: now.editor, link: now.link });
+      $('editor').value = chosen(now.editor);
+      $('link').value = now.link;
+      linkRow();
+    }
+    if (JSON.stringify(now.folders) !== JSON.stringify(saved.folders)) {
+      const typed = folderInputs().filter((input) => input.value.trim() !== saved.folders[input.dataset.repo]).map((input) => [input.dataset.repo, input.value]);
+      const focused = document.activeElement && document.activeElement.dataset.repo;
+      saved.folders = now.folders;
+      drawFolders();
+      folderInputs().forEach((input) => {
+        const held = typed.find(([repo]) => repo === input.dataset.repo);
+        if (held) input.value = held[1];
+        if (input.dataset.repo === focused) input.focus();
+      });
+    }
+    values();
+  }
+
   async function start() {
     saved = await SETTINGS.read();
     fill();
+    if (chrome.storage.onChanged) chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && changes[SETTINGS.KEY]) refresh(); });
     // your-ai.js may have answered already
     const heard = () => { connected = self.PRR_AI_STATE === 'ready'; if (self.PRR_AI_STATE && self.PRR_AI_STATE !== 'none') $('ai-group').open = true; values(); };
     document.addEventListener('prr:ai', heard);
@@ -387,8 +423,9 @@
     if (location.hash === '#ai') { $('ai-group').open = true; open(document.querySelector('[aria-controls="panel-ai"]'), true); }
     $('helper-allow').addEventListener('click', allowHelper);
     $('helper-ai').addEventListener('click', async () => {
-      const yes = await self.PRRUI.confirm.ask({ title: 'Use the helper’s AI?', lines: HELPER_AI, confirmLabel: 'Agree', opener: $('helper-ai'), run: () => self.PRR_SWITCH.agreeAi() });
-      if (yes) $('helper-ai').hidden = true;
+      if (await self.PRR_SWITCH.helperAiAgreed()) { await self.PRR_SWITCH.hideHelperAi(); await offerHelperAi(true); return; }
+      const yes = await self.PRRUI.confirm.ask({ title: 'Use the helper’s AI?', lines: HELPER_AI, confirmLabel: 'Agree', opener: $('helper-ai'), run: () => self.PRR_SWITCH.agreeHelperAi() });
+      if (yes) await offerHelperAi(true);
     });
     $('commands-copy').addEventListener('click', async () => {
       try { await navigator.clipboard.writeText($('commands-json').textContent + '\n'); say('commands-copied', 'Copied.'); }

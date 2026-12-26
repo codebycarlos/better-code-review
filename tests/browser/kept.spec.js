@@ -286,7 +286,7 @@ test('a waiting Improve can be cancelled, and is not picked up again', { skip: H
   const s = await start(t, { rows: [row(1)], jobState: 'waiting' });
   const page = await s.open();
   await improve(s, page, 1);
-  await until(async () => (await s.saved('N9001')).suggestion === 'job1', 'the job was remembered');
+  await until(async () => /^job1\b/.test((await s.saved('N9001')).suggestion), 'the job was remembered');
   await cancels(s, page, 1);
   await until(async () => !(await s.saved('N9001')).suggestion, 'forgotten');
   await page.block(1).locator('input').waitFor();

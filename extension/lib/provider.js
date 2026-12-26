@@ -5,6 +5,7 @@
   const SCHEMA = root.PRR_SCHEMA, RULES = root.PRR_RULES;
   const CONNECTION = 'prr.ai', HELLO = 'prr.ai.hello', JOBS = 'prr.ai.jobs';
   const HELLO_MS = 60000, AT_ONCE = 3, KEPT = 10;
+  const FAILED_MS = 2000;                 // a failed check is asked again soon, so that Try again can work
   const LONG = ['improve', 'ask', 'reply', 'check', 'walkthrough'];
   const LIMITED = ['improve', 'ask', 'reply', 'check'];
   const KNOWN = ['review', 'review_since', 'reviews', 'stop'].concat(LONG);
@@ -114,7 +115,7 @@
     if (!id) return view('none');
     if (!(await allowed())) return view('permission', { id });
     const cached = await get(chrome.storage.local, HELLO);
-    if (!fresh && cached && cached.id === id && Date.now() - cached.at < HELLO_MS) { const { at, ...rest } = cached; return rest; }
+    if (!fresh && cached && cached.id === id && Date.now() - cached.at < (cached.state === 'ready' ? HELLO_MS : FAILED_MS)) { const { at, ...rest } = cached; return rest; }
     if (!asking || asking.id !== id) {
       const mine = { id };
       mine.promise = ask(id).finally(() => { if (asking === mine) asking = null; });
@@ -273,8 +274,10 @@
   function senderOf(sender) {
     if (!sender || sender.id !== chrome.runtime.id) return null;
     if (String(sender.url).startsWith('chrome-extension://' + chrome.runtime.id + '/')) return { own: true };
-    const pr = prOf(sender.url);
-    return pr && sender.tab ? { pr } : null;
+    if (!sender.tab) return null;
+    // sender.url keeps the address the script started on; GitHub changes pages without loading again, and tab.url follows
+    const pr = prOf(sender.tab.url || sender.url);
+    return pr ? { pr } : null;
   }
 
   async function run(job, given, from) {

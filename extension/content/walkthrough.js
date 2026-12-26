@@ -81,7 +81,8 @@
   const fields = (page) => ({ owner: page.owner, repo: page.repo, pr: Number(page.pr) });
 
   async function read(page, state) {
-    const got = await send(OP.get, Object.assign(fields(page), { head: pageHead() }));
+    state.head = pageHead();
+    const got = await send(OP.get, Object.assign(fields(page), { head: state.head }));
     if (now !== state) return;
     clearTimeout(state.timer);
     if (got.ok === false) return missed(page, state);
@@ -233,6 +234,8 @@
       now.page = page;
       begin(page, now);
     }
+    // new commits drawn under the same page: ask again, once for each
+    if (idle(now) && pageHead() !== now.head) read(page, now);
     if (silent()) { remove(); tell(null); stamp('off'); return; }
     const found = A.description.find();
     if (!found.elements.length) { remove(); tell(null); stamp('no-anchor'); return; }
@@ -254,6 +257,9 @@
 
   const schedule = () => PRR.loop.schedule();
 
+  // a reply is held and no run is going, so nothing else will read again
+  const idle = (state) => Boolean(state.got) && !state.busy && !['waiting', 'running'].includes(state.got.run && state.got.run.state);
+
   // Preferences are changed in another tab, so they are read again on the way back to this one
   async function recheck() {
     const state = now;
@@ -261,7 +267,14 @@
     if (!state.settings) return;
     const next = await self.PRR_SETTINGS.read();
     const changed = ['walkthrough', 'picture'].some((name) => next[name] !== state.settings[name]);
-    if ([now === state, changed].every(Boolean)) { reset(''); schedule(); }
+    if (now !== state) return;
+    if (changed) { reset(''); schedule(); return; }
+    // an AI may have been connected, or commits pushed, while this tab was away
+    if (next.walkthrough !== false && idle(state) && !state.rechecking) {
+      state.rechecking = true;
+      await read(state.page, state);
+      state.rechecking = false;
+    }
   }
   document.addEventListener('visibilitychange', recheck);
   window.addEventListener('focus', recheck);

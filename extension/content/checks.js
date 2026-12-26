@@ -35,6 +35,7 @@
 
   const POLL_MS = 10000;
   let shownPane = null, polling = 0, refreshing = false;
+  let held = null;
   let key = '', review = null, loading = null, failedAt = 0, running = false, again = false, bare = false;
   const taken = [];
   let group = null, host = null, shown = '', parts = new Map(), partsFor = '';
@@ -359,6 +360,7 @@
   }
 
   function reveal(pane, ctx, data) {
+    if (held) { held.remove(); held = null; }
     if (pane.hidden !== true) { pane.hidden = true; pane.dataset.prrHid = '1'; }
     const outdated = host ? shown !== data.review.id : true;
     if (outdated) { if (host) host.remove(); render(ctx, data); }
@@ -385,7 +387,30 @@
     clearTimeout(polling);
     shownPane = null;
     if (host) { host.remove(); host = null; shown = ''; }
+    if (held) { held.remove(); held = null; }
     document.querySelectorAll('[data-prr-hid]').forEach((p) => { p.hidden = false; delete p.dataset.prrHid; });
+  }
+  // #ai-review before the review is read: our pane says so, or why it could not, in place of GitHub's own check
+  function hold(pane, ctx, text, retry) {
+    if (pane.hidden !== true) { pane.hidden = true; pane.dataset.prrHid = '1'; }
+    if (held) held.remove();
+    held = PRR.el('div', '');
+    held.setAttribute(OURS, 'pane');
+    held.id = 'prr-checks-pane';
+    stopKeys(held);
+    const root = held.attachShadow({ mode: PRR.config.shadowMode });
+    const wrap = PRR.el('div', 'wrap');
+    const said = PRR.el('p', 'muted failed', text);
+    said.setAttribute('role', retry ? 'alert' : 'status');
+    wrap.append(PRR.el('h1', '', 'AI review'), said);
+    if (retry) {
+      const button = PRR.el('button', 'prr-again', 'Try again');
+      button.type = 'button';
+      button.addEventListener('click', retry);
+      wrap.appendChild(button);
+    }
+    root.append(PRR.el('style', '', PANE_CSS + self.PRRUI.checksList.CSS), wrap);
+    pane.after(held);
   }
   function cleanup() {
     conceal();
@@ -405,15 +430,26 @@
       const pane = K.pane().elements[0];
       if (!pane) { cleanup(); stamp('no-anchor', 'pane'); return; }
       if (!review) {
+        if (location.hash !== HASH) conceal();
         const since = Date.now() - failedAt;
         const waiting = failedAt > 0 ? since < PRR.config.graceMs * 2 : false;
         if (waiting) return;
         stamp('loading');
+        if (location.hash === HASH) hold(pane, ctx, 'Loading the AI review…');
         loading = loading || load(ctx);
         const reply = await loading;
         loading = null;
         if (key !== now) return;
-        if (!reply.ok) { failedAt = Date.now(); cleanup(); stamp(reply.state === 'no-review' ? 'no-review' : 'message', reply.state); return; }
+        if (!reply.ok) {
+          failedAt = Date.now();
+          cleanup();
+          stamp(reply.state === 'no-review' ? 'no-review' : 'message', reply.state);
+          if (reply.state === 'no-review') return;
+          if (location.hash === HASH) hold(pane, ctx, reply.message || 'The AI review could not be loaded.', () => { failedAt = 0; schedule(); });
+          // nothing else may move on the page, so ask again once the wait is over
+          setTimeout(schedule, PRR.config.graceMs * 2 + 50);
+          return;
+        }
         // the contract: a review that lists no checks has no page here
         const tab = await partsOf(reply.review.id).get('tab');
         if (key !== now) return;

@@ -25,8 +25,8 @@
   S.watch((on) => { show(on); if (!on) $('your-ai').hidden = true; });
   S.ready.then(show);
 
-  // Asked once the popup is drawn. Only what a person has to put right is said. When nothing can work, the side panel's button
-  // goes: Preferences always stays.
+  // Asked once the popup is drawn. Only what a person has to put right is said. The side panel and Preferences need neither
+  // the helper nor gh, so their buttons stay.
   const C = self.PRR_CONTRACT;
   const code = (text) => {
     const node = document.createElement('code');
@@ -35,10 +35,9 @@
   };
   const GUIDE = 'https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/getting-started.md';
   const link = (text, href) => Object.assign(document.createElement('a'), { textContent: text, href, target: '_blank', rel: 'noopener' });
-  function say(blocked, ...parts) {
+  function say(...parts) {
     $('helper').replaceChildren(...parts);
     $('problem').hidden = false;
-    if (blocked) panel.hidden = true;
   }
   // the switch works with no helper
   function ask(op, then) {
@@ -48,7 +47,7 @@
         // no helper is a normal way to use the extension, so it is not a problem to report
         if (failed) return;
         if (reply && reply.v !== C.version) {
-          say(true, C.protocolWords(), ' ', link('How to update', GUIDE + '#update'));
+          say(C.protocolWords(), ' ', link('How to update', GUIDE + '#update'));
         } else if (reply) {
           then(reply);
         }
@@ -59,7 +58,7 @@
     if (agreed) ask(C.op.HELLO, (hello) => {
       if (!hello.ok || (hello.tools && hello.tools.gh === false)) return;
       ask('github_signed_in', (github) => {
-        if (github.signed_in === false) say(true, 'GitHub is not signed in on this computer. Run ', code('gh auth login'), '.');
+        if (github.signed_in === false) say('GitHub is not signed in on this computer. Run ', code('gh auth login'), '.');
       });
     });
   });

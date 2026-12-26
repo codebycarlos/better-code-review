@@ -129,7 +129,7 @@ test('the AI review prompt: each message, the preview, save, reset and the saved
     await second.click('#folder-save');
     await second.waitForFunction(() => document.getElementById('value-folder').textContent === '1 folder set');
     const folders = { 'acme/widgets': '/home/you/code/widgets' };
-    assert.deepEqual(await stored(), { prompt: 'Look at {{pr_url}}', editor: 'vscode', link: '', folders, sounds_like: '', improve: true, ask: true, draft_reply: true, check_ai: true, walkthrough: true, picture: true });
+    assert.deepEqual(await stored(), { prompt: 'Look at {{pr_url}}', editor: 'vscode', link: '', folders });
 
     assert.equal(await second.locator('#value-features').textContent(), 'All on');
     assert.equal(await second.locator('#value-sounds').textContent(), 'For Improve with AI and Draft reply');
@@ -148,7 +148,7 @@ test('the AI review prompt: each message, the preview, save, reset and the saved
     assert.equal(await second.isDisabled('#picture'), true, 'no picture without the walkthrough');
     await second.check('#walkthrough');
     await second.waitForFunction(() => !document.getElementById('picture').disabled);
-    assert.deepEqual(await stored(), { prompt: 'Look at {{pr_url}}', editor: 'vscode', link: '', folders, sounds_like: 'Short and friendly.', improve: false, ask: true, draft_reply: true, check_ai: true, walkthrough: true, picture: true });
+    assert.deepEqual(await stored(), { prompt: 'Look at {{pr_url}}', editor: 'vscode', link: '', folders, sounds_like: 'Short and friendly.', improve: false, walkthrough: true });
     const third = await openOptions(ctx, sb);
     assert.deepEqual([await third.inputValue('#sounds_like'), await third.isChecked('#improve'), await third.isChecked('#ask')], ['Short and friendly.', false, true]);
   } finally {
@@ -350,4 +350,45 @@ test('Delete all data asks first, offers an export, then empties the browser sto
     await page.getByText('All data deleted.').waitFor();
     assert.equal(await page.evaluate(async () => (await chrome.storage.local.get('prr.comments.acme/widgets#1'))['prr.comments.acme/widgets#1']), undefined);
   } finally { await ctx.close(); }
+});
+
+test('a folder saved elsewhere while the page is open is neither lost nor hidden', { skip }, async () => {
+  const sb = sandbox();
+  const ctx = await H.launch('light');
+  try {
+    const page = await openOptions(ctx, sb);
+    await page.evaluate(() => new Promise((done) => chrome.storage.local.set({ 'prr.settings': { folders: { 'acme/gadgets': '/home/you/code/gadgets' } } }, done)));
+    await page.waitForFunction(() => document.getElementById('value-folder').textContent === '1 folder set');
+    await toggle(page, 'folder');
+    await page.fill('#new-repo', 'acme/widgets');
+    await page.fill('#new-folder', '/home/you/code/widgets');
+    await page.click('#folder-save');
+    await page.waitForFunction(() => document.getElementById('value-folder').textContent === '2 folders set');
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('the helper’s AI buttons are shown by agreeing and hidden again by the same button', { skip }, async () => {
+  const sb = sandbox();
+  sb.commands('{"review": ["true"], "answer": ["true"]}');
+  const ctx = await H.launch('light');
+  try {
+    const page = await openOptions(ctx, sb);
+    const button = page.locator('#helper-ai');
+    await page.evaluate(() => { document.querySelectorAll('details').forEach((d) => { d.open = true; }); });
+    await toggle(page, 'helper');
+    const reads = (words) => page.waitForFunction((w) => document.getElementById('helper-ai').textContent === w, words);
+    await reads('Show the helper’s AI buttons on GitHub');
+    await page.evaluate(() => self.PRR_SWITCH.agreeHelperAi());
+    await page.reload();
+    await page.waitForFunction(() => document.documentElement.dataset.ready === 'true');
+    await toggle(page, 'helper');
+    await reads('Hide the helper’s AI buttons on GitHub');
+    await button.click();
+    await reads('Show the helper’s AI buttons on GitHub');
+    assert.equal(await page.evaluate(() => self.PRR_SWITCH.helperAiAgreed()), false);
+  } finally {
+    await ctx.close();
+  }
 });
