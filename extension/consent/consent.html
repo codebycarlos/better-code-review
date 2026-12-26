@@ -9,11 +9,19 @@
 </head>
 <body>
   <main class="con-main">
-    <h1>Before you start</h1>
+    <h1 id="title">Before you start</h1>
     <p>Better Code Review reads the pull requests you open on github.com: comments, usernames, code and your own username. It uses them to show your progress and tools on the page.</p>
     <p>Your statuses, notes, drafts and settings are saved in this browser. We do not receive them.</p>
     <p>AI help is off until you connect a program.</p>
-    <p id="done" role="status" hidden>Better Code Review is on. Reload any GitHub page that was already open.</p>
+    <div id="done" role="status" hidden>
+      <p>Next:</p>
+      <ol>
+        <li>Open a pull request on GitHub. Reload it if it was already open.</li>
+        <li>Press Alt+Shift+R for your unfinished work and inbox.</li>
+        <li>Press the toolbar icon to switch it off or open Preferences.</li>
+      </ol>
+      <p><a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/getting-started.md" target="_blank" rel="noopener">Read the getting started guide</a></p>
+    </div>
     <div id="choice" class="con-actions">
       <a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/privacy.md" target="_blank" rel="noopener">Privacy policy</a>
       <button type="button" id="not-now" class="prrui-btn">Not now</button>

@@ -22,6 +22,7 @@ test('before Agree the switch is off, and Agree turns it on', { skip: H.skip }, 
     await page.goto(BASE + '/consent/consent.html');
     await page.click('#agree');
     await page.locator('#done').waitFor();
+    await page.locator('h1', { hasText: 'Better Code Review is on' }).waitFor();
     assert.equal((await stored(ctx, 'prr.consent')).version, 1);
     await popup.locator('#switch').waitFor();
     assert.equal(await popup.locator('#consent').isHidden(), true);

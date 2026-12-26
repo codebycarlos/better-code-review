@@ -87,6 +87,7 @@ export const InboxLoading = { render: show(first, null) };
 export const SignedOut = { render: show(first, { state: 'signed-out', sections: null }) };
 export const CouldNotRefresh = { render: show(first, { ...waiting, state: 'offline' }) };
 export const CouldNotRefreshNoList = { render: show(first, { state: 'offline', sections: null }) };
+export const AskedToSlowDown = { render: show(first, { ...waiting, state: 'offline', at: Date.now(), waitUntil: Date.now() + 600000 }) };
 export const GitHubChanged = { render: show(first, { state: 'changed', sections: null }) };
 export const OneSectionFailed = { render: show(first, failed) };
 export const ExtensionOff = { render: show(first, waiting, { off: true }) };

@@ -112,7 +112,10 @@
   async function fetchAll(fetcher, login, last) {
     const answers = await Promise.all(SECTIONS.map((s) => readSection(s, fetcher)));
     const now = Date.now();
-    const result = Object.assign(combine(answers, last), { login, at: now, waitUntil: answers.some((a) => a.state === 'refused' || a.refused) ? now + WAIT_MS : 0 });
+    const combined = combine(answers, last);
+    // when the list shown was read: an earlier time when the last one is kept
+    const listAt = combined.state === 'offline' && last ? last.listAt || last.at : now;
+    const result = Object.assign(combined, { login, at: now, listAt, waitUntil: answers.some((a) => a.state === 'refused' || a.refused) ? now + WAIT_MS : 0 });
     // the account changed while GitHub was answering: this list is the other account's
     if (await loginNow() === login) await chrome.storage.session.set({ [KEY]: result });
     return result;
@@ -124,7 +127,9 @@
     if (!(root.PRR_SWITCH && await root.PRR_SWITCH.agreed())) return { state: 'not-agreed', sections: null, login: '', at: Date.now(), waitUntil: 0 };
     const login = await loginNow();
     const last = await held(login);
-    if (!force && last && (Date.now() - last.at < FRESH_MS || Date.now() < last.waitUntil)) return last;
+    // a failed read is not reused, so signing in or getting back online shows at once; a wait GitHub asked for still holds
+    const good = !!last && last.state === 'ok' && !last.sections.some((s) => s.failed);
+    if (!force && last && ((good && Date.now() - last.at < FRESH_MS) || Date.now() < last.waitUntil)) return last;
     if (!reading || reading.login !== login) {
       const mine = { login };
       mine.done = fetchAll(fetcher, login, last).finally(() => { if (reading === mine) reading = null; });

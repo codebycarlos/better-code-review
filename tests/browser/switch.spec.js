@@ -456,7 +456,7 @@ test('the side panel plus the preferences page say the switch is off, both keep 
     assert.match(await note.innerText(), /^Better Code Review is off, so nothing is added to GitHub\. This panel still works\./);
     assert.equal(await note.getAttribute('role'), 'status');
     // nothing unfinished is not drawn, and the Inbox works with the switch off: here GitHub cannot be reached
-    await until(panel, () => document.querySelector('.prrv-note').textContent === 'Could not refresh.');
+    await until(panel, () => document.querySelector('.prrv-note').textContent.startsWith('Could not reach GitHub.'));
     assert.equal(await panel.locator('#reviews .prrv-row, #reviews h2:visible').count(), 0);
 
     const options = await s.ctx.newPage();
