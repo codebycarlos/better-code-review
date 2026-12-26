@@ -38,8 +38,12 @@ A long section is read up to 100 pull requests. When GitHub counts more than the
 
 A pull request is listed once. If you have unfinished work on it, it stays in the first list and says which section it is in.
 
-It reads GitHub when you open the panel, when you come back to it after 2 minutes and when you press **Refresh**. Nothing is read while the panel is closed. If GitHub asks it to slow down, it waits 10 minutes before reading by itself again.
+Before you have turned the extension on, the panel shows one button, **Read and turn on**, in place of the Inbox.
 
-GitHub does not document how to read this list, so it can stop working without warning. The Inbox then says it cannot read it. If your company uses single sign-on and yours has run out, some pull requests may be missing without a message. Check GitHub's inbox when it matters.
+If you are signed out, **Sign in to GitHub** opens in a new tab. Opening a pull request that is already in your tab leaves the page where it is.
+
+It reads GitHub when you open the panel, when you come back to it after 2 minutes and when you press **Refresh**. A read that failed is tried again the next time, without the 2 minute wait. Nothing is read while the panel is closed. If GitHub asks it to slow down, it waits 10 minutes before reading by itself again.
+
+GitHub does not document how to read this list, so it can stop working without warning. The Inbox then says it cannot read it. When it cannot reach GitHub, or GitHub asks it to slow down, it says which, and how old the list is. If your company uses single sign-on and yours has run out, some pull requests may be missing without a message. Check GitHub's inbox when it matters.
 
 After you switch GitHub account, the two lists can differ until you open a GitHub page.

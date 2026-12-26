@@ -35,6 +35,12 @@
     const body = el('div', 'prrv-body');
     host.replaceChildren(heading, said, body);
 
+    // read out only, unless it is a failure, which is also shown
+    function tell(text, failure) {
+      said.className = failure ? 'prrv-failed' : 'prrv-said';
+      said.textContent = text;
+    }
+
     function card(c) {
       const li = el('li', 'prrv-row');
       const link = el('a', 'prrv-link');
@@ -60,9 +66,9 @@
       remove.setAttribute('aria-label', 'Remove ' + name + ' from this list');
       remove.addEventListener('click', async () => {
         const at = cards.indexOf(c);
-        try { await ctx.remove(c); } catch (e) { said.textContent = 'Could not remove it. Try again.'; return; }
+        try { await ctx.remove(c); } catch (e) { tell('Could not remove it. Try again.', true); return; }
         await load();
-        said.textContent = 'Removed ' + name + ' from the list.';
+        tell('Removed ' + name + ' from the list.');
         const links = body.querySelectorAll('.prrv-link');
         const next = links[Math.min(at, links.length - 1)];
         if (next) next.focus();
@@ -88,7 +94,7 @@
       }
       else if (!inbox) parts.push(el('p', 'prrv-empty', 'Nothing unfinished in this browser.'));
       // with an inbox under it, an empty list is not drawn at all
-      heading.hidden = !!inbox && !failed && !(cards && cards.length);
+      heading.hidden = !!inbox && !failed && !!cards && !cards.length;
       body.replaceChildren(...parts);
       if (focused) {
         const again = body.querySelector('[data-key="' + CSS.escape(focused) + '"]');
@@ -112,7 +118,7 @@
       render();
     }
 
-    if (ctx.watch) ctx.watch(() => { said.textContent = ''; load(); });
+    if (ctx.watch) ctx.watch(() => { tell(''); load(); });
     if (ctx.onTab) ctx.onTab(async () => { const was = current; await seeTab(); if (was !== current && cards) render(); });
     render();
     load();

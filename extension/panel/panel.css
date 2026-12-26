@@ -10,6 +10,8 @@ body { min-width: 0; overflow-x: hidden; }
 
 .prrv-h1 { margin: 0 0 4px; font-size: 16px; font-weight: 600; }
 .prrv-said { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.prr-off-note .prrui-btn { display: flex; margin-top: 8px; }
+.prrv-failed { margin: 0 0 8px; font-size: 12px; color: var(--prr-danger); }
 .prrv-hint { margin: 0 0 12px; font-size: 12px; color: var(--prr-fg-muted); }
 .prrv-empty { margin: 16px 0; color: var(--prr-fg-muted); }
 .prrv-note { margin: 12px 0 0; color: var(--prr-fg-muted); }

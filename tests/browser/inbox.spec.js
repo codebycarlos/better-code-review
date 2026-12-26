@@ -115,7 +115,7 @@ const STATES = [
   ['part-of-a-list', { answers: { ...LISTED, 'needs-action': ok([raw(39, 'Round the delivery cost', 'MERGE_CONFLICTS')], 7) } }, 'GitHub counts 7 here.'],
   ['no-unfinished-work', { unfinished: false }, 'Ready to merge'],
   ['signed-out', { answers: each(signedOut) }, 'Sign in to GitHub to see your inbox.'],
-  ['could-not-refresh', { answers: each('offline') }, 'Could not refresh.'],
+  ['could-not-refresh', { answers: each('offline') }, 'Could not reach GitHub.'],
   ['github-changed', { answers: each({ status: 200, body: '<html></html>' }) }, 'Could not read GitHub\'s inbox.'],
   ['one-section-failed', { answers: { ...LISTED, 'needs-action': ok([raw(9, 'Unrelated', undefined)]) } }, 'Could not read Needs action.']
 ];
@@ -143,7 +143,8 @@ for (const scheme of ['light', 'dark']) {
       await says(panel, 'Ready to merge');
       await answer(s.worker, each('offline'));
       await panel.getByRole('button', { name: 'Refresh' }).click();
-      await says(panel, 'Could not refresh.');
+      await says(panel, 'Could not reach GitHub.');
+      assert.match(await text(panel), /This list is from \d\d:\d\d\./);
       assert.match(await text(panel), /Round the delivery cost/);
       await check(panel, 'could-not-refresh-with-list-' + scheme);
     } finally { await s.ctx.close(); }
@@ -155,13 +156,40 @@ test('before the person agrees the Inbox asks GitHub nothing, and reads once the
   try {
     await s.worker.evaluate(() => chrome.storage.local.remove('prr.consent'));
     const panel = await s.open();
-    await says(panel, 'press the toolbar icon and agree first');
-    await panel.getByRole('button', { name: 'Refresh' }).click();
+    await says(panel, 'Read and turn on');
+    assert.equal(await panel.locator('#inbox').isHidden(), true);
+    assert.doesNotMatch(await text(panel), /still works/);
     await panel.waitForTimeout(500);
     assert.equal(await s.asked(), 0);
     await s.worker.evaluate(() => chrome.storage.local.set({ 'prr.consent': { version: 1 } }));
     await says(panel, 'Add a discount for large orders');
     assert.equal(await s.asked(), 3);
     assert.deepEqual(s.errors, []);
+  } finally { await s.ctx.close(); }
+});
+
+test('signing in opens a new tab, and an open pull request is not loaded again', { skip }, async () => {
+  const s = await setup({ answers: each(signedOut) });
+  try {
+    const panel = await s.open();
+    await says(panel, 'Sign in to GitHub to see your inbox.');
+    assert.equal(await panel.locator('#inbox .prrv-foot a').getAttribute('target'), '_blank');
+    await panel.evaluate(() => {
+      chrome.tabs.query = async () => [{ id: 1, url: 'https://github.com/acme/widgets/pull/42/files' }];
+      chrome.tabs.update = async (_id, p) => { window.__opened.push(p); };
+    });
+    await panel.locator('#reviews .prrv-link').click();
+    await panel.waitForFunction(() => window.__opened.length === 1);
+    assert.deepEqual(await panel.evaluate(() => window.__opened), [{ active: true }]);
+  } finally { await s.ctx.close(); }
+});
+
+test('a failed remove says so on screen', { skip }, async () => {
+  const s = await setup();
+  try {
+    const panel = await s.open();
+    await panel.evaluate(() => { self.PRR_SEEN.remove = async () => { throw new Error('no'); }; });
+    await panel.locator('.prrv-remove').click();
+    await panel.locator('.prrv-failed', { hasText: 'Could not remove it.' }).waitFor();
   } finally { await s.ctx.close(); }
 });

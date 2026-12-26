@@ -29,6 +29,8 @@
     function link(cls, url, text) {
       const a = el('a', cls, text);
       a.href = url;
+      // signing in opens a new tab, so the tab you are on stays as it is
+      if (url === SIGN_IN) { a.target = '_blank'; a.rel = 'noopener'; return a; }
       a.addEventListener('click', (e) => {
         if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
         e.preventDefault();
@@ -51,20 +53,26 @@
       return li;
     }
 
+    const clock = (at) => new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+
     // The one sentence about the list, or nothing when the list speaks for itself
     function words(shown) {
       if (!result) return reading ? 'Loading…' : 'Could not read GitHub\'s inbox.';
-      if (result.state === 'not-agreed') return 'To see your inbox, press the toolbar icon and agree first.';
+      if (result.state === 'not-agreed') return '';
       if (result.state === 'signed-out') return 'Sign in to GitHub to see your inbox.';
-      if (result.state === 'changed') return 'Could not read GitHub\'s inbox.';
-      if (result.state === 'offline') return 'Could not refresh.';
+      const limited = result.waitUntil > Date.now() ? 'GitHub asked us to slow down. Try again after ' + clock(result.waitUntil) + '.' : '';
+      const from = result.sections && (result.listAt || result.at) ? ' This list is from ' + clock(result.listAt || result.at) + '.' : '';
+      if (result.state === 'changed') return 'Could not read GitHub\'s inbox. Check it on GitHub with the link below.';
+      if (result.state === 'offline') return (limited || 'Could not reach GitHub. Check your connection, then press Refresh.') + from;
       const failed = INBOX.SECTIONS.filter((s, i) => result.sections[i].failed).map((s) => s.name);
-      if (failed.length) return failed.map((name) => 'Could not read ' + name + '.').join(' ');
+      if (failed.length) return failed.map((name) => 'Could not read ' + name + '.').concat(limited || []).join(' ');
       if (shown || result.sections.some((s) => s.total)) return '';
-      return result.sections.some((s) => s.rows.length) ? 'Everything that needs you is under Unfinished.' : 'Nothing needs you.';
+      return result.sections.some((s) => s.rows.length) ? 'Everything that needs you is under Unfinished.' : 'Nothing needs you. Only the last month is read, and team requests and drafts are left out.';
     }
 
     function render() {
+      // before consent the line at the top of the panel says it all
+      host.hidden = !!result && result.state === 'not-agreed';
       const focused = body.contains(document.activeElement) ? document.activeElement.dataset.key : null;
       const parts = [];
       let shown = 0;
@@ -107,14 +115,18 @@
       const mine = ++asked;
       reading = true;
       refresh.setAttribute('aria-disabled', 'true');
+      if (force) refresh.textContent = 'Refreshing…';
       if (!result) render();
       let next = null;
       try { next = await ctx.read(force); } catch (e) { next = null; }
       if (mine !== asked) return;
       reading = false;
       refresh.removeAttribute('aria-disabled');
+      refresh.textContent = 'Refresh';
       // no answer from the extension itself: keep what is shown
       show(next || (result && Object.assign({}, result, { state: 'offline' })));
+      // a list that looks the same still says it was read again
+      if (force && next && next.state === 'ok' && !said.textContent) said.textContent = 'Updated at ' + clock(next.at) + '.';
     }
 
     refresh.addEventListener('click', () => { if (!reading) load(true); });
@@ -122,6 +134,7 @@
 
     return {
       load,
+      signedOut: () => !!result && result.state === 'signed-out',
       // which section lists a pull request, by name, for the extra line on its unfinished card
       sectionOf(key) {
         const sections = (result && result.sections) || [];
