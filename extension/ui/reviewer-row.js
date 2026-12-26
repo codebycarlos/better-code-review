@@ -32,7 +32,9 @@
     '.prr-rr-pill[data-tone="warn"]{color:var(--fgColor-severe,var(--prr-rr-warn));background:var(--bgColor-severe-muted,var(--prr-rr-warn-bg));border-color:var(--borderColor-severe-muted,var(--prr-rr-warn))}',
     '.prr-rr-pill[data-tone="ok"]{color:var(--fgColor-success,var(--prr-rr-ok));background:var(--bgColor-success-muted,var(--prr-rr-ok-bg));border-color:transparent}',
     '.prr-rr-pill[data-tone="neutral"]{background:var(--bgColor-neutral-muted,var(--prr-rr-neutral-bg));border-color:transparent}',
-    '.prr-rr-controls{grid-column:3;grid-row:1;display:flex;gap:8px;margin:-4px 0 8px}.prr-rr-controls:empty{display:none}',
+    '.prr-rr-controls{grid-column:3;grid-row:1;display:flex;gap:8px;margin:-4px 0 0}.prr-rr-controls:empty{display:none}',
+    // a verdict pill is a box under the buttons, so it keeps the 8px between boxes
+    '.prr-rr-main:has(.prr-rr-pill)>.prr-rr-controls{margin-bottom:8px}',
     '.prr-rr-btn{appearance:none;min-height:28px;padding:0 12px;border:1px solid var(--button-default-borderColor-rest,var(--prr-rr-border));border-radius:6px;background:var(--button-default-bgColor-rest,var(--prr-rr-btn));color:var(--fgColor-default,var(--prr-rr-fg));font:inherit;font-weight:500;cursor:pointer;white-space:nowrap}',
     '.prr-rr-btn:where(:not(:disabled)):hover{background:var(--button-default-bgColor-hover,var(--prr-rr-btn-hover))}',
     '.prr-rr-btn:where(:not(:disabled)):active{background:var(--button-default-bgColor-active,var(--prr-rr-btn-active))}',
@@ -50,7 +52,7 @@
   ].join('');
 
   // The answer is drawn in a closed root, so a script of the page cannot read it. Colours and fonts are inherited.
-  const BOX_CSS = '.prr-rr-answer{margin:4px 0 0 28px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto;font-family:inherit;color:var(--fgColor-muted,var(--prr-rr-muted))}';
+  const BOX_CSS = '.prr-rr-answer{margin:4px 0 0 28px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto;font-family:inherit;color:var(--fgColor-muted,var(--prr-rr-muted))}.prr-rr-answer:focus-visible{outline:2px solid var(--focus-outlineColor,var(--prr-rr-focus));outline-offset:1px}';
   function boxed(node) {
     const made = UI.shadow('div', 'prr-rr-box');
     const style = document.createElement('style');
@@ -159,7 +161,12 @@
         extra.appendChild(unread);
       }
       // The reviewer's own words, as text and never as markup.
-      if (state.answerOpen && v.answer) extra.appendChild(boxed(el('pre', 'prr-rr-answer', v.answer)));
+      if (state.answerOpen && v.answer) {
+        const answer = el('pre', 'prr-rr-answer', v.answer);
+        answer.tabIndex = 0;
+        answer.setAttribute('aria-label', 'The answer');
+        extra.appendChild(boxed(answer));
+      }
       if (state.copied) extra.appendChild(el('p', 'prr-rr-line', state.copied));
       if (state.error) {
         const err = PRR.inline(el('p', 'prr-rr-line prr-rr-error'), state.error);
@@ -186,14 +193,14 @@
 
     // Drawn again only when its own content changes: a poll must not close an open menu.
     function actions(v) {
-      const drawn = JSON.stringify([v.direct, v.menu, state.busy]);
+      const drawn = JSON.stringify([v.direct, v.menu, state.busy, state.answerOpen]);
       if (drawn === state.drawn) return;
       state.drawn = drawn;
       if (menu) menu.close(false);
       menu = null;
       controls.replaceChildren(...v.direct.map((spec) => button(spec, (b) => act(spec.id, b))));
       if (!v.menu.length) return;
-      const made = UI.menu.build({ label: 'Actions', name: 'AI review actions', groups: [{ items: v.menu.map((item) => ({ label: item.label, hint: item.hint, onSelect: () => act(item.id, made.button) })) }] });
+      const made = UI.menu.build({ label: 'Actions', name: 'AI review actions', groups: [{ items: v.menu.map((item) => ({ label: item.id === 'answer' && state.answerOpen ? 'Hide the answer' : item.label, hint: item.hint, onSelect: () => act(item.id, made.button) })) }] });
       made.button.classList.add('prr-button-small');
       made.button.style.paddingInline = '8px'; // two buttons and the name share a narrow sidebar
       made.button.disabled = state.busy;

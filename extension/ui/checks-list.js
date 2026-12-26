@@ -33,6 +33,7 @@
     '.prr-checked svg{flex:none;fill:currentColor}.prr-toggle>svg,.prr-item-head>svg,.prr-gap{flex:none;width:16px;margin-top:2px;color:var(--c-muted)}',
     '.prr-conv>.note,.prr-conv>.titles{padding:0 16px 0 40px;margin:0 0 8px}.prr-conv>.titles+.prr-more{margin:0 0 8px 40px}',
     '.prr-checked>li.prr-open-row{padding:0}.prr-open-row>.prr-toggle+.note{margin-top:-4px}.prr-open-row>.note,.prr-open-row>.titles,.prr-open-row>.titles+.prr-more{padding:0 16px 0 40px;margin:0 0 8px}.prr-open-row>button.prr-more{margin-left:40px;padding:0}',
+    '.prr-open-row>.note+.titles,.prr-conv>.note+.titles{margin-top:-4px}.prr-checked button.prr-local{text-align:left;margin:0}.prr-local-text{color:var(--c-fg);overflow-wrap:anywhere}',
     '.prr-point .note{margin:0;padding:0 16px 8px 40px;font-size:12px;color:var(--c-muted)}.prr-point .prr-item-head{padding-bottom:4px}',
     '.prr-checked a{color:var(--c-link,var(--fgColor-accent,#0969da));text-decoration:none}.prr-checked a:hover{text-decoration:underline}.prr-checked a:focus-visible{outline:2px solid var(--focus-outlineColor,#0969da);outline-offset:1px}',
     '.prr-checked code{overflow-wrap:break-word}.prr-unread{margin:4px 0 0;padding:0;list-style:none;font-size:12px;color:var(--c-muted)}.prr-unread>li+li{margin-top:4px}',
@@ -117,14 +118,38 @@
   }
   const sideOf = (view, check, attrs) => live(view, el('span', { class: 'side', ...attrs }), (n) => { n.textContent = countWords(idsOf(check), totalOf(check), view.map); });
 
+  function textInPlace(view, finding, words) {
+    const bodyId = UI.kit.id('prr-text');
+    const open = view.opened.has(finding.id);
+    const head = el('button', { type: 'button', class: 'prr-more prr-local', 'aria-expanded': String(open), 'aria-controls': bodyId }, words);
+    const body = el('div', { id: bodyId, class: 'prr-local-text', hidden: !open });
+    const fill = async () => {
+      body.textContent = '';
+      const text = await view.textOf(finding.id);
+      body.replaceChildren(text ? UI.markdown(text) : el('p', {}, 'The text could not be read.'));
+    };
+    head.addEventListener('click', () => {
+      const show = body.hidden;
+      body.hidden = !show;
+      head.setAttribute('aria-expanded', String(show));
+      if (show) { view.opened.add(finding.id); fill(); } else view.opened.delete(finding.id);
+    });
+    if (open) fill();
+    return [head, body];
+  }
+
   // A finding's title, as a link to its comment when GitHub has one.
   function title(view, tag, attrs, finding, before) {
     return live(view, el(tag, attrs), (node) => {
       const comment = view.map && view.base && finding.id ? view.map.get(finding.id) : null;
+      const had = node.contains(node.getRootNode().activeElement);
+      // read from GitHub and not there: the title opens the finding's text in place
+      const local = !comment && view.map && finding.id && view.textOf;
       const words = inline(comment ? el('a', { href: view.base + '#r' + comment }) : el('span', {}), finding.title);
       // a link inside a link is left as its words
-      if (comment) words.querySelectorAll('a').forEach((a) => a.replaceWith(...a.childNodes));
-      node.replaceChildren(...(before ? [before] : []), words);
+      if (comment || local) words.querySelectorAll('a').forEach((a) => a.replaceWith(...a.childNodes));
+      node.replaceChildren(...(before ? [before] : []), ...(local ? textInPlace(view, finding, words) : [words]));
+      if (had) node.querySelector('a, button')?.focus();
     });
   }
 
@@ -236,14 +261,14 @@
     const names = () => el('div', { class: 'prr-conv-body' }, el('ul', { class: 'prr-items' },
       ...checks.map((c) => el('li', { class: 'prr-point' }, el('div', { class: 'prr-item-head' }, el('span', { class: 'prr-gap', 'aria-hidden': 'true' }),
         el('span', { class: 'prr-item-title' }, c.name)), c.note ? el('p', { class: 'note' }, c.note) : null))));
-    return openRow('prr-open-row', 'Not needed (' + checks.length + ')', null, [], [], names);
+    return openRow('prr-open-row', 'Checks not needed (' + checks.length + ')', null, [], [], names);
   }
 
   // data: {checks: [{name, state, note, findings: [{id, title}], ids, found_count}], conventions: {state, note, count, list} | null,
   //        files: {total, not_read_count, not_read: [{path, why}]}, ticket: {points} | null}, base: the Files changed address.
   // conventions.list: [{title, state, section, text, findings}]. The element has setComments(map), see countWords.
   function build(data, handlers) {
-    const view = { map: null, base: data.base || '', redraws: [] };
+    const view = { map: null, base: data.base || '', redraws: [], opened: new Set(), textOf: handlers && handlers.textOf };
     const conventions = data.conventions || {};
     const wrap = el('div', { class: 'prr-checks-list' });
     if (conventions.state === 'not_loaded') {

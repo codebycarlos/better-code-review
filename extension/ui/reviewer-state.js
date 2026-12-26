@@ -21,7 +21,7 @@
   const same = (a, b) => str(a).toLowerCase() === str(b).toLowerCase();
 
   const CONTROLS = {
-    review: { id: 'review', label: 'Run AI review', aria: 'Run an AI review of this pull request' },
+    review: { id: 'review', label: 'Run AI review', aria: 'Run AI review of this pull request' },
     retry: { id: 'retry', label: 'Try again', aria: 'Try again: start an AI review of this pull request' },
     cancel: { id: 'cancel', label: 'Stop', aria: 'Stop the review' }
   };
@@ -70,8 +70,8 @@
 
   function failure(status) {
     if (status.state === 'host-error' && /extension was reloaded/i.test(str(status.detail))) return base('unavailable', 'Reload this page to finish the update.', { reload: true });
-    if (status.state === 'host-missing') return base('no-helper', 'Set up the helper to run AI reviews');
-    return base('unavailable', first(status.state === 'protocol' && root.PRR && root.PRR.contract ? root.PRR.contract.protocolWords(status) : '', FAILED_HELPER[status.state], clean(status.detail, 200), 'Something went wrong. Try again.'));
+    if (status.state === 'host-missing') return base('no-helper', 'Set up the helper to run AI reviews', { reload: true });
+    return base('unavailable', first(status.state === 'protocol' && root.PRR && root.PRR.contract ? root.PRR.contract.protocolWords(status) : '', FAILED_HELPER[status.state], clean(status.detail, 200), 'Something went wrong. Try again.'), { reload: status.state !== 'not-allowed' });
   }
 
   // A partial run saved this review itself, so the review is newer than the start: it is matched on the run's own times.
@@ -126,7 +126,7 @@
       case 'failed': return base('failed', said('The review failed'), { written, direct, menu: [ITEMS.copy] });
       case 'stopped': return base('stopped', said('Stopped'), { written, direct });
       case 'unreadable': return base('unreadable', said('The review could not be read'), { written, direct });
-      case 'no_review': return base('no-review', 'The AI review finished, but saved no review', { reason: 'So no comments were added', direct,
+      case 'no_review': return base('no-review', 'The AI ran but did not save a review', { reason: 'So no comments were added', direct,
         answer: str(last.answer), menu: (str(last.answer) ? [ITEMS.answer] : []).concat(ITEMS.prompt) });
       case 'cancelled': return base('cancelled', 'Review cancelled', { direct });
       default: return null;
@@ -177,6 +177,7 @@
 
   const AI = ['review', 'retry', 'rereview', 'since'];
   const NO_REVIEWER = 'No AI reviewer is set up';
+  const UNREADABLE_COMMANDS = 'The commands file cannot be read';
 
   function compute(input) {
     const status = input ? input.status : null;
@@ -207,15 +208,16 @@
       view.menu = view.menu.filter((spec) => !AI.includes(spec.id));
       if (view.key !== 'reviewing') {
         view.menu = view.menu.concat(ITEMS.preferences);
-        if (view.key === 'not-reviewed') view.reason = NO_REVIEWER;
-        else view.notes.unshift(NO_REVIEWER);
+        const why = status.commands === 'broken' ? UNREADABLE_COMMANDS : NO_REVIEWER;
+        if (view.key === 'not-reviewed') view.reason = why;
+        else view.notes.unshift(why);
       }
     }
     // A review would be posted as the other account, so none starts from here.
     if (mismatch(info, input.pageUser)) {
       view.direct = view.direct.filter((spec) => !AI.includes(spec.id));
       view.menu = view.menu.filter((spec) => !AI.includes(spec.id));
-      view.notes.unshift('`gh` is signed in as ' + info.login + '. Run `gh auth login` to sign in as the person using this page.');
+      view.notes.unshift('AI review is unavailable here: `gh` is signed in as ' + info.login + ', so comments would post from that account. Run `gh auth login` and sign in as ' + input.pageUser + '.');
     }
     return view;
   }
@@ -239,7 +241,7 @@
     if (shut) lines.push('This pull request is ' + state.toLowerCase() + '. The AI review adds no comments. The Checks tab shows what it checked.');
     if (own) lines.push('This is your pull request. GitHub lets you submit only as Comment.');
     if (view.key === 'reviewed') lines.push('Nothing has changed since the last review.');
-    if (!shut) lines.push('The findings are added to your pending review. Nothing is submitted.');
+    if (!shut) lines.push('The comments are added to your pending review. Nothing is submitted.');
     return lines;
   }
 

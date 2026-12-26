@@ -155,7 +155,7 @@ test('a click on the row shows the review in a shadow pane and hides GitHub\'s p
       };
     });
     assert.deepEqual(got.title, ['AI review']);
-    assert.deepEqual(got.names, ['Security', 'Conventions', 'Bugs', 'Ticket', 'Other comments', 'Files', 'Not needed (1)']);
+    assert.deepEqual(got.names, ['Security', 'Conventions', 'Bugs', 'Ticket', 'Other comments', 'Files', 'Checks not needed (1)']);
     assert.deepEqual(got.sides, ['Not checked', '12 checked, 1 broken', '2 found', '', '1 found', '4 of 5 read'], 'GitHub cannot be read, so nothing is called a comment');
     assert.equal(got.status, 'Changes requested. 4 found. Reviewed on 15 January 2026 at 1234567');
     assert.equal(got.more, '/acme/widgets/pull/12/files');
@@ -236,7 +236,7 @@ test('a moved head commit shows the warning strip with both commits', { skip }, 
       const strip = document.getElementById('prr-checks-pane').shadowRoot.querySelector('.warn');
       return strip ? strip.textContent : '';
     });
-    assert.match(warn, /Reviewed on 15 January 2026 at 1234567\. The pull request has moved on to aaaaaaa\./);
+    assert.match(warn, /Reviewed on 15 January 2026 at 1234567\. There are new commits since this review, now at aaaaaaa\./);
     await shoot(page, 'checks-stale-light');
   } finally { await ctx.close(); }
 });
@@ -249,7 +249,7 @@ test('the head commit is also read from the picked run\'s address, the only plac
     const page = await open(ctx, URL + '#ai-review', withRun);
     await filled(page);
     const warn = await page.evaluate(() => { const strip = document.getElementById('prr-checks-pane').shadowRoot.querySelector('.warn'); return strip ? strip.textContent : ''; });
-    assert.match(warn, /The pull request has moved on to aaaaaaa\./);
+    assert.match(warn, /There are new commits since this review, now at aaaaaaa\./);
   } finally { await ctx.close(); }
 });
 
@@ -560,7 +560,7 @@ test('every comment there is counted as comments, and Walkthrough and a Final ch
   };
   await onGitHub({ comments: ALL }, older, async (page) => {
     await until(page, '.status', /4 comments/);
-    assert.deepEqual(await textsOf(page, '.prr-checked .name'), ['Conventions', 'Bugs', 'Security', 'Ticket', 'Other comments', 'Files', 'Not needed (2)']);
+    assert.deepEqual(await textsOf(page, '.prr-checked .name'), ['Conventions', 'Bugs', 'Security', 'Ticket', 'Other comments', 'Files', 'Checks not needed (2)']);
     assert.deepEqual((await textsOf(page, '.prr-checked .side')).slice(1, 3), ['2 comments', 'No comments']);
     assert.doesNotMatch((await textsOf(page, '.prr-checked'))[0], /Walkthrough|Final check|`/);
     const last = page.locator('#prr-checks-pane .prr-toggle', { hasText: 'Not needed' });

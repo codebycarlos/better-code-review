@@ -119,7 +119,7 @@ test('the row is added under Reviewers like GitHub draws one: icon, name, state,
     const button = s.page.locator(ROW + ' button');
     assert.equal(await button.count(), 1);
     assert.equal(await button.innerText(), 'Run AI review');
-    assert.equal(await button.getAttribute('aria-label'), 'Run an AI review of this pull request');
+    assert.equal(await button.getAttribute('aria-label'), 'Run AI review of this pull request');
     assert.equal(await s.page.locator(ROW + ' [role=status]').count(), 1, 'a polite live region announces the state');
     const ops = (await s.all()).map((c) => c.op);
     assert.ok(ops.includes('review_status'));
@@ -153,7 +153,7 @@ test('Review opens the confirmation; Escape closes it, hands focus back and star
     await openDialog(s);
     const text = await dialogText(s);
     assert.match(text, /^Run an AI review of this pull request\? \| This starts your AI reviewer\./);
-    assert.match(text, /The findings are added to your pending review\. Nothing is submitted\.$/);
+    assert.match(text, /The comments are added to your pending review\. Nothing is submitted\.$/);
     if (SHOTS) {
       fs.mkdirSync(SHOTS, { recursive: true });
       await s.page.screenshot({ path: path.join(SHOTS, 'm1-dialog-light.png') });
@@ -291,7 +291,7 @@ test('a broken commands file: the row says why and opens Preferences', { skip },
   const s = await session('light', (fx) => { fx.status.commands = 'broken'; });
   try {
     assert.equal(await stateText(s), 'Not reviewed');
-    assert.equal((await lines(s))[0], 'No AI reviewer is set up');
+    assert.equal((await lines(s))[0], 'The commands file cannot be read');
     assert.deepEqual([await direct(s), await items(s)], [[], ['Open Preferences']]);
   } finally { await s.ctx.close(); }
 });

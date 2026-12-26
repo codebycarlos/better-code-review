@@ -28,9 +28,10 @@
   const PANE_CSS = ':host{display:block}.wrap{' + LIGHT + ';color:var(--c-fg);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif;overflow-wrap:break-word;padding:16px}'
     + '@media (prefers-color-scheme:dark){.wrap{' + DARK + '}}:host-context([data-color-mode=dark]) .wrap{' + DARK + '}:host-context([data-color-mode=light]) .wrap{' + LIGHT + '}'
     + '.wrap *{box-sizing:border-box}h1{margin:0;font-size:16px;font-weight:600;line-height:1.5}.status{margin:2px 0 0;font-size:12px;color:var(--c-muted)}'
-    + '.newer{margin:8px 0 0;font-size:12px;color:var(--c-muted)}.newer:empty{margin:0}.failed{margin:16px 0 0}'
+    + '.newer{margin:8px 0 0;font-size:12px;color:var(--c-muted)}.newer:empty{margin:0}.newer .prr-again{display:block}.failed{margin:16px 0 0}'
     + 'code{font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--bgColor-neutral-muted,#818b981f);padding:.2em .4em;border-radius:6px}'
-    + '.warn{display:flex;gap:8px;align-items:flex-start;margin:16px 0 0;padding:8px 16px;color:var(--c-fg);background:var(--c-attnbg);border:1px solid var(--c-attnline);border-radius:6px}.warn svg{flex:none;margin-top:3px;fill:var(--c-attn)}'
+    + '.warn{display:flex;gap:8px;align-items:flex-start;margin:16px 0 0;padding:8px 16px;color:var(--c-fg);background:var(--c-attnbg);border:1px solid var(--c-attnline);border-radius:6px}.warn svg{flex:none;margin-top:3px;fill:var(--c-attn)}.warn .prr-again{display:block}'
+    + '.warn.danger{background:var(--bgColor-danger-muted,#f851491a);border-color:var(--borderColor-danger-muted,#f8514966)}.warn.danger svg{fill:var(--c-bad)}'
     + '.muted{color:var(--c-muted)}.more{margin:16px 0 0}.more a{color:var(--c-link)}a:focus-visible,input:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--focus-outlineColor,#0969da);outline-offset:2px}';
 
   const POLL_MS = 10000;
@@ -211,8 +212,17 @@
     if (!data.stale) reviewedAt(status, headOf(data), createdOf(data, tab));
   }
   function sayWarning(view, data) {
+    const strip = data.stale ? warning(headOf(data), createdOf(data, view.tab), view.again) : null;
+    // drawn again only when it says something else, so its button keeps the focus
+    if ((strip ? strip.textContent : '') === view.warn.textContent) return;
     view.warn.textContent = '';
-    if (data.stale) view.warn.appendChild(warning(headOf(data), createdOf(data, view.tab)));
+    if (strip) view.warn.appendChild(strip);
+  }
+  function againButton(label, run) {
+    const button = PRR.el('button', 'prr-again', label);
+    button.type = 'button';
+    button.addEventListener('click', run);
+    return button;
   }
 
   function buildPane(ctx, data) {
@@ -241,7 +251,7 @@
     return view;
   }
 
-  function warning(head, created) {
+  function warning(head, created, start) {
     const now = K.head();
     const strip = PRR.el('div', 'warn');
     strip.setAttribute('role', 'status');
@@ -249,21 +259,22 @@
     strip.appendChild(icon('alert'));
     const text = PRR.el('span');
     reviewedAt(text, head, created);
-    text.appendChild(document.createTextNode('. The pull request has moved on' + (now ? ' to ' : '.')));
+    text.appendChild(document.createTextNode('. There are new commits since this review' + (now ? ', now at ' : '.')));
     if (now) { text.appendChild(PRR.el('code', '', short(now))); text.appendChild(document.createTextNode('.')); }
     text.appendChild(document.createTextNode(' The findings may no longer match the code.'));
     strip.appendChild(text);
+    if (start) text.appendChild(againButton('Review new commits', () => start(true)));
     return strip;
   }
 
   let starting = false;
-  async function tryAgain(ctx, box) {
+  async function tryAgain(ctx, box, since) {
     if (starting) return;
     starting = true;
     const opener = box.getRootNode().activeElement;
     const target = { owner: ctx.owner, repo: ctx.repo, pr: ctx.pr };
     const info = await PRR.block.ask(PRR.contract.op.GITHUB_INFO, target);
-    const done = await self.PRRUI.startReview({ call: () => PRR.block.ask(PRR.contract.op.START_REVIEW, target), info, opener });
+    const done = await self.PRRUI.startReview({ call: () => PRR.block.ask(PRR.contract.op.START_REVIEW, since ? Object.assign({ since_review: true }, target) : target), info, opener });
     starting = false;
     if (!done) return;
     box.textContent = done.started ? 'AI review started.' : done.words;
@@ -277,6 +288,19 @@
     const map = new Map();
     reply.comments.forEach((c) => { if (c.finding && c.id && !map.has(c.finding)) map.set(c.finding, c.id); });
     return map;
+  }
+  // the drafted text of one finding, from the saved review
+  async function textOf(ctx, reviewId, id) {
+    let offset = 0;
+    for (let pages = 0; pages < MAX_PAGES && offset != null; pages++) {
+      let page = null;
+      try { page = await PRR.block.ask(PRR.contract.op.GET_REVIEW, { owner: ctx.owner, repo: ctx.repo, pr: ctx.pr, review_id: reviewId, offset }); } catch (e) { return ''; }
+      if (!page || !page.ok || !Array.isArray(page.findings)) return '';
+      const found = page.findings.find((f) => f.id === String(id));
+      if (found) return String(found.body || found.headline || '').replace(/<!--[\s\S]*?-->/g, '').trim();
+      offset = page.next;
+    }
+    return '';
   }
   // a newer run that the saved review does not hold yet
   async function runNow(ctx) {
@@ -294,7 +318,11 @@
     const last = run && run.last;
     const newer = !!last && ['failed', 'unreadable'].includes(last.state) && String(last.finished_at || '') > String(createdOf(data, view.tab));
     const words = run && run.running ? 'A new AI review is running.' : newer ? 'A newer AI review failed' + (last.reason ? ': ' + last.reason : '.') : '';
-    if (view.newer.textContent !== words) view.newer.textContent = words;
+    if (view.said_newer !== words) {
+      view.said_newer = words;
+      view.newer.textContent = words;
+      if (newer && !run.running) view.newer.appendChild(againButton('Run AI review again', () => view.again(false)));
+    }
     clearTimeout(polling);
     polling = 0;
     // it is asked for again until the run ends, which is when its review is read
@@ -303,15 +331,22 @@
     view.polled = !!(run && run.running);
   }
 
+  function danger(words) {
+    const box = PRR.el('div', 'warn danger failed');
+    box.append(icon('alert'), PRR.el('span', '', words));
+    return box;
+  }
+
   async function fillTab(ctx, view, data) {
     const asked = partsOf(data.review.id);
-    const wait = PRR.el('p', 'muted failed', 'Loading the checks…');
+    const wait = PRR.el('p', 'muted failed');
     wait.setAttribute('role', 'status');
     view.slot.append(wait);
+    wait.textContent = 'Loading the checks…';
     const [tab, listed] = await Promise.all([asked.get('tab'), asked.get('conventions')]);
     wait.remove();
     if (!tab || !listed) {
-      const failed = PRR.el('p', 'muted failed', 'The checks could not be read.');
+      const failed = danger('The checks could not be read.');
       const retry = PRR.el('button', 'prr-again', 'Try again');
       failed.setAttribute('role', 'alert');
       retry.type = 'button';
@@ -326,7 +361,8 @@
     view.tab = tab;
     const said = PRR.el('p', 'muted');
     said.setAttribute('role', 'status');
-    view.list = self.PRRUI.checksList.build(Object.assign({ base: filesUrl(ctx) }, tab), { tryAgain: () => tryAgain(ctx, said) });
+    view.again = (since) => tryAgain(ctx, said, since);
+    view.list = self.PRRUI.checksList.build(Object.assign({ base: filesUrl(ctx) }, tab), { tryAgain: () => view.again(false), textOf: (id) => textOf(ctx, data.review.id, id) });
     view.slot.append(view.list, said);
     sayStatus(view, data);
     sayWarning(view, data);
@@ -400,7 +436,7 @@
     stopKeys(held);
     const root = held.attachShadow({ mode: PRR.config.shadowMode });
     const wrap = PRR.el('div', 'wrap');
-    const said = PRR.el('p', 'muted failed', text);
+    const said = retry ? danger(text) : PRR.el('p', 'muted failed', text);
     said.setAttribute('role', retry ? 'alert' : 'status');
     wrap.append(PRR.el('h1', '', 'AI review'), said);
     if (retry) {
