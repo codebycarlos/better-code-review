@@ -110,8 +110,15 @@ test('React page: a real click on Add private note opens the note under that com
     await noteBox(page).fill('Only for me.');
     await page.getByRole('button', { name: 'Save note' }).click();
     await page.waitForFunction(() => { const h = document.querySelector('.prr-block'); return h && !h.shadowRoot.querySelector('textarea'); });
-    await S.choose(page, 'Add private note');
+    await page.getByRole('button', { name: 'Edit private note' }).waitFor();
+    await S.choose(page, 'Edit private note');
     assert.equal(await noteBox(page).inputValue(), 'Only for me.', 'the saved note comes back');
+    // closed with unsaved words, the box keeps them
+    await noteBox(page).fill('Typed, not saved.');
+    await page.getByRole('button', { name: 'Close private note' }).click();
+    await page.getByText('Private note, not saved').waitFor();
+    await page.getByRole('button', { name: 'Edit private note' }).click();
+    assert.equal(await noteBox(page).inputValue(), 'Typed, not saved.');
   } finally { await ctx.close(); }
 });
 

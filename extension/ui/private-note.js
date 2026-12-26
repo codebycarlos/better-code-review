@@ -1,5 +1,7 @@
 // The private note on a comment, in a box like GitHub's own without the formatting bar.
-// build({ text, error }, { save(text) -> true | false | the words to show, close() })
+// build({ text, error, copy }, { save(text) -> true | false | the words to show, close() }); copy: the comment has Copy prompt.
+// field.defaultValue is the text the box was given, so a changed box can be told from an untouched one.
+// line({ unsaved }, { edit() }) stands for a note while its box is closed.
 (function (root) {
   'use strict';
   const UI = (root.PRRUI = root.PRRUI || {});
@@ -11,6 +13,7 @@
     const helpId = id('prr-note-help');
     const editor = UI.textbox.build({ labelledby: titleId, describedby: helpId, placeholder: 'Note', value: data.text });
     const field = editor.field;
+    field.defaultValue = field.value;
 
     const failed = el('div', {});
     const fail = (words) => failed.replaceChildren(UI.notice.build({ text: words || UI.notice.WORDS.note }).root);
@@ -29,10 +32,16 @@
     const box = el('section', { class: 'prr-note', 'aria-labelledby': titleId },
       el('div', { class: 'prr-note-head' }, el('strong', { id: titleId }, 'Private note'), close),
       editor.root,
-      el('p', { class: 'prr-muted prr-help', id: helpId }, 'Included when you use Copy prompt on this comment.'),
+      el('p', { class: 'prr-muted prr-help', id: helpId }, 'Only you see this. It is saved in this browser.' + (data.copy ? ' Copy prompt on this comment includes it.' : '')),
       failed, el('div', { class: 'prr-actions' }, cancel, save));
     return { root: box, field };
   }
 
-  UI.privateNote = { build };
+  function line(data, on) {
+    const edit = el('button', { type: 'button', class: 'prr-button prr-button-small', 'data-act': 'note', 'aria-label': 'Edit private note' }, 'Edit');
+    edit.addEventListener('click', () => on.edit());
+    return el('div', { class: 'prr-note-head' }, el('span', { class: 'prr-muted' }, data.unsaved ? 'Private note, not saved' : 'Private note'), edit);
+  }
+
+  UI.privateNote = { build, line };
 })(self);

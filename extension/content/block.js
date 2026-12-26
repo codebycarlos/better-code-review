@@ -14,6 +14,8 @@
 
   let held = { key: '', at: 0, data: null }, reading = null, turn = 0, findings = new Map(), reviewKey = '', reviewed = false, editor = 'editor';
   const open = new Map();          // node id -> the private note's box, held so typed text outlives a redraw
+  const drafts = new Map();        // node id -> a closed note box whose words were not saved
+  const OPENED_MS = 10000;         // how long "Opening in ..." stays
   const saves = new Map();         // node id -> what was last saved on it, and when in the count of saves
   let saved = 0;
   const closed = new Set();     // convention boxes closed by hand
@@ -236,6 +238,18 @@
     } catch (e) { host({ tone: 'danger', text: e.message }); }
   }
 
+  // Opens at once and reads behind: another tab may have saved a note, which build() puts in an untouched box.
+  function editNote(node) {
+    const opening = !open.has(node);
+    if (opening) { open.set(node, drafts.get(node) || null); drafts.delete(node); }
+    paint();
+    const had = drawn.get(node);
+    if (had && !had.node.isConnected) { const p = pageOf(node); if (p) place(p, had.node, had.root); }
+    const field = had && had.root.querySelector('.prr-note:not(.prr-ai) textarea');
+    if (field) field.focus();
+    if (opening) B.refresh();
+  }
+
   function build(ctx, data, p, row, kind) {
     const saved = data.data[row.node_id] || {};
     const view = { kind: kind === 'earlier' ? 'quiet' : kind, aiReview: !!row.ai, convention: conventionOf(row), status: saved.status || null,
@@ -263,16 +277,27 @@
     if (footer) parts[1] = footer.root;
     if (open.has(row.node_id)) {
       const shut = () => { open.delete(row.node_id); B.redraw(); };
-      if (!open.get(row.node_id)) open.set(row.node_id, UI.privateNote.build({ text: saved.note || '' }, {
+      let box = open.get(row.node_id);
+      if (!box) open.set(row.node_id, box = UI.privateNote.build({ text: saved.note || '', copy: !!(footer && footer.copy) }, {
         save: async (text) => {
           const reply = await save(ctx, row, { note: text });
           if (reply.ok) { shut(); announce(row.node_id, 'Note saved'); B.focusBack(row.node_id, 'note'); return true; }
           const why = reply.state === 'storage-full' || /extension was reloaded/i.test(reply.detail);
           return why ? 'Could not save the note. Copy your text. ' + UI.errors.words(reply) : false;
         },
-        close: () => { shut(); B.focusBack(row.node_id, 'note'); }
+        close: () => {
+          const held = open.get(row.node_id), typed = held.querySelector('textarea');
+          if (typed.value !== typed.defaultValue) drafts.set(row.node_id, held);
+          shut();
+          B.focusBack(row.node_id, 'note');
+        }
       }).root);
-      parts.push(open.get(row.node_id));
+      // a note saved elsewhere since the box opened replaces untouched words only
+      const field = box.querySelector('textarea');
+      if (field.value === field.defaultValue && field.value !== (saved.note || '')) field.value = field.defaultValue = saved.note || '';
+      parts.push(box);
+    } else if (saved.note || drafts.has(row.node_id)) {
+      parts.push(UI.privateNote.line({ unsaved: drafts.has(row.node_id) }, { edit: () => editNote(row.node_id) }));
     }
     if (PRR.reply) parts.push(PRR.reply.box(row.node_id));
     if (PRR.ai) parts.push(PRR.ai.box(row.node_id));
@@ -443,7 +468,7 @@
       const row = match(data, p);
       if (!row) return;
       const key = row.node_id, kind = kinds.get(key);
-      const signature = JSON.stringify([kind, row.ai, conventionOf(row), data.data[key] || null, open.has(key), own(data), editor, !!(PRR.ai && PRR.ai.box(key)), PRR.reply && PRR.reply.sig(row)]);
+      const signature = JSON.stringify([kind, row.ai, conventionOf(row), data.data[key] || null, open.has(key), drafts.has(key), own(data), editor, !!(PRR.ai && PRR.ai.box(key)), PRR.reply && PRR.reply.sig(row)]);
       const had = drawn.get(key);
       seen.add(key);
       if (had && (had.node.isConnected || had.empty) && had.signature === signature) { tend(p, had); return; }
@@ -546,7 +571,7 @@
     if (PRR.reply) PRR.reply.remove();
     if (PRR.pageActions) PRR.pageActions.remove();
   };
-  B.reset = function () { closeUntouched(); turn++; reading = null; B.remove(); held = { key: '', at: 0, data: null }; reviewKey = ''; findings = new Map(); reviewed = false; closed.clear(); saves.clear(); unmatched.clear(); vanished.clear(); last = { ctx: null, data: null }; if (PRR.ai) PRR.ai.reset(); if (PRR.reply) PRR.reply.reset(); };
+  B.reset = function () { closeUntouched(); turn++; reading = null; B.remove(); held = { key: '', at: 0, data: null }; reviewKey = ''; findings = new Map(); reviewed = false; closed.clear(); drafts.clear(); saves.clear(); unmatched.clear(); vanished.clear(); last = { ctx: null, data: null }; if (PRR.ai) PRR.ai.reset(); if (PRR.reply) PRR.reply.reset(); };
 
   // A note box with unsaved words is kept. Comment ids are unique, so it shows on its own pull request only.
   function closeUntouched() {
@@ -572,15 +597,8 @@
     const flags = PRR.ai ? PRR.ai.flags() : {};
     if (flags.improve && row.pending && row.mine) list.push({ key: 'improve', label: 'Improve with AI', hint: 'Suggests better wording', run: () => PRR.ai.openImprove(row.node_id) });
     if (flags.ask) list.push({ key: 'ask', label: 'Ask AI about this comment', hint: 'Your comment does not change', run: () => PRR.ai.openAsk(row.node_id) });
-    list.push({ key: 'note', label: 'Add private note', run: async () => {
-      // read first: another tab may have saved a note, which this box would replace
-      if (!open.has(row.node_id)) { await B.refresh(); open.set(row.node_id, null); }
-      paint();
-      const had = drawn.get(row.node_id);
-      if (had && !had.node.isConnected) { const p = pageOf(row.node_id); if (p) place(p, had.node, had.root); }
-      const field = had && had.root.querySelector('.prr-note:not(.prr-ai) textarea');
-      if (field) field.focus();
-    } });
+    const noted = drafts.has(row.node_id) || !!(last.data.data[row.node_id] || {}).note;
+    list.push({ key: 'note', label: noted ? 'Edit private note' : 'Add private note', run: () => editNote(row.node_id) });
     if (row.path) list.push({ key: 'editor', label: 'Open in ' + (editor || 'editor'), run: () => {
       openInEditor(ctx, row, document.activeElement, (said, link) => {
         const had = drawn.get(row.node_id);
@@ -589,6 +607,7 @@
         const note = UI.notice.build(said).root;
         if (link) note.append(' ', link);
         had.said.replaceChildren(note);
+        if (said.tone === 'success') setTimeout(() => note.remove(), OPENED_MS);
       });
     } });
     return list;

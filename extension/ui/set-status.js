@@ -13,7 +13,7 @@
     const hints = { improve: 'You want better wording', ready: 'You are happy to post it', addressed: 'You are happy with the change' };
     const groups = [{ items: offered.map((value) => ({ label: WORDS[value], hint: hints[value], onSelect: set(value) })) }];
     if (status) groups.push({ items: [{ label: 'Clear status', onSelect: set(null) }] });
-    const menu = UI.menu.build({ label: status ? 'Status: ' + WORDS[status] : 'Set status', dot: status, menuName: 'Set status', groups });
+    const menu = UI.menu.build({ label: status ? 'Status: ' + WORDS[status] : 'Set status', dot: status, menuName: 'Set status', header: 'Only you see this. GitHub is not changed.', groups });
     menu.button.classList.add('prr-button-small');
     return { root: menu.root, menu };
   }

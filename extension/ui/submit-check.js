@@ -10,7 +10,7 @@
     const n = data.improve;
     if (!n) return null;
     const words = n === 1 ? '1 comment is still marked Improve.' : n + ' comments are still marked Improve.';
-    return { root: el('p', { class: 'prr-submit-check', role: 'status' }, icon('alert'), el('span', {}, words)) };
+    return { root: el('p', { class: 'prr-submit-check', role: 'status' }, icon('alert'), el('span', {}, words + ' You can still submit.')) };
   }
 
   function button(label, extra) {
