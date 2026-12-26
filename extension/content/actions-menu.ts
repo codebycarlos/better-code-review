@@ -235,7 +235,7 @@ interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): v
     const pending = now.name === 'pending';
     const ctx = PRR.block.ctx();
     return { set: now.name, counts: now.counts, statuses: list.map((r) => (pending ? statusOf(data, r) : null)), at: list.findIndex((r) => r.node_id === at), partial: !!data.unread,
-      outdated: now.outdated.length, outdatedHrefs: ctx ? now.outdated.map((r) => '/' + ctx.owner + '/' + ctx.repo + '/pull/' + ctx.pr + '#discussion_r' + r.id) : [] };
+      outdated: now.outdated.length, copy: copyOffer(data), outdatedHrefs: ctx ? now.outdated.map((r) => '/' + ctx.owner + '/' + ctx.repo + '/pull/' + ctx.pr + '#discussion_r' + r.id) : [] };
   }
 
   const drawnNow = (node: Element | null) => !!node && node.getClientRects().length > 0;
@@ -465,7 +465,13 @@ interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): v
     unsay();
   }
 
-  const copyFor = (ctx: PrrPageCtx, kind: string) => PRR.block.copy(ctx, kind, kind === 'mine' ? pendingRows : kind === 'address' ? PRR.block.toAddress : PRR.block.waiting);
+  const notReadyRows = (data: PrrPageData) => pendingRows(data).filter((r) => (data.data[r.node_id] || {}).status !== 'ready');
+  // what the two Copy prompt dropdowns offer
+  const copyOffer = (data: PrrPageData) => {
+    const own = data.viewer === data.author && data.state === 'open';
+    return { waiting: own ? PRR.block.waiting(data).length : 0, address: own ? PRR.block.toAddress(data).length : 0, mine: notReadyRows(data).length };
+  };
+  const copyFor = (ctx: PrrPageCtx, kind: string) => PRR.block.copy(ctx, kind, kind === 'mine' || kind === 'mine-words' ? notReadyRows : kind === 'address' ? PRR.block.toAddress : PRR.block.waiting);
   const walkthrough = () => (PRR.walkthrough && PRR.walkthrough.offer ? PRR.walkthrough.offer() : null);
   const menuOpen = () => !!bar && bar.parts.some((part) => part.querySelector('[aria-expanded="true"]'));
 
@@ -488,12 +494,13 @@ interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): v
     const pending = pendingRows(data).length;
     const notReady = PRR.ai && pending ? PRR.ai.notReady() : '';
     const codespace = !!(self.PRR_TIDY && self.PRR_TIDY.codespace());
-    const want = JSON.stringify([codespace, pending, notReady, aiPending, mineToAnswer, toAddress, reviewed, review.running, data.state, data.commands, !!data.loading, improve, colleague, offers, offered, unsent]);
+    const toWork = notReadyRows(data).length;
+    const want = JSON.stringify([codespace, pending, toWork, notReady, aiPending, mineToAnswer, toAddress, reviewed, review.running, data.state, data.commands, !!data.loading, improve, colleague, offers, offered, unsent]);
     if (bar && bar.host.isConnected && bar.host.parentNode === slot.parent && (signature === want || menuOpen())) return;
     // the focus goes back to the same button of the new bar, or to Review tools
     const held = bar && bar.root.activeElement;
     if (bar) bar.host.remove();
-    const copy = UI.copyPrompt.forAll({ waiting: mineToAnswer, address: toAddress, pending }, { copy: (kind) => copyFor(ctx, kind),
+    const copy = UI.copyPrompt.forAll({ waiting: mineToAnswer, address: toAddress, mine: toWork }, { copy: (kind) => copyFor(ctx, kind),
       failed: () => say('danger', UI.notice.WORDS.copy) })!;
     const canRun = data.commands === 'ok';
     const improveAll = () => working('Improving ' + comments(improve!) + ' with AI\u2026', () => PRR.ai.improveAll());
@@ -599,7 +606,7 @@ interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): v
       nav = null;
     } else {
       if (!nav) {
-        const made = UI.progressStrip.build(Object.assign({ compact: true }, now), { move, swap, go: here, copy: () => copyFor(ctx, 'mine') })!;
+        const made = UI.progressStrip.build(Object.assign({ compact: true }, now), { move, swap, go: here, copy: (kind) => copyFor(ctx, kind), copyFailed: () => say('danger', UI.notice.WORDS.copy) })!;
         nav = { made, host: UI.shadow('div', 'prr-nav-host', made.root).host };
         nav.host.setAttribute('data-prr-off', '');
       } else nav.made.update(now);

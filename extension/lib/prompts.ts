@@ -1,6 +1,6 @@
 // The texts Copy prompt puts on the clipboard.
 // build(kind, { repo: 'owner/repo', pr, own, comments: [{ id, path, line, old, author, body, mine, chat, replies: [{ author, body }], convention, note }] })
-// kind is 'address', 'reply', 'improve' or 'mine' (your pending comments, which are not pasted: the reader fetches them with gh). own: you wrote the pull request (null when unknown). The words are fixed: change them only with the plan's Copy prompt texts.
+// kind is 'address', 'reply', 'improve', or 'mine' and 'mine-words' (all your pending comments not marked Ready). own: you wrote the pull request (null when unknown). The words are fixed: change them only with the plan's Copy prompt texts.
 interface PrrSaid { author?: string; body?: string }
 interface PrrPromptComment { id?: string | number; path?: string; line?: number | null; old?: boolean; author?: string; body?: string; mine?: boolean; chat?: unknown; replies?: PrrSaid[]; convention?: string; note?: string }
 interface PrrPromptData { repo: string; pr: number | string; own?: boolean | null; comments: PrrPromptComment[] }
@@ -104,20 +104,26 @@ declare var PRR_PROMPTS: {
     return out.join('\n');
   }
 
-  function mine(data: PrrPromptData) {
-    const [owner, repo] = data.repo.split('/'), api = 'repos/' + owner + '/' + repo + '/pulls/' + data.pr + '/reviews';
-    const notes = data.comments.filter((c) => c.note).map((c) => c.id + ' (' + where(c) + '):\n' + indent(c.note));
-    return ['Address my pending review comments on https://github.com/' + data.repo + '/pull/' + data.pr,
-      'They are not submitted yet. Read them with gh:',
-      '1. gh api ' + api + ' --jq \'.[] | select(.state=="PENDING") | .id\'',
-      '2. gh api --paginate ' + api + '/REVIEW_ID/comments --jq \'.[] | {id, path, diff_hunk, body}\'',
-      'For each comment, read the code, then change it, or tell me why it is not an issue.',
-      'Do not submit the review and post nothing on GitHub.',
-      ...(notes.length ? ['', 'My private notes, by comment id. Follow them, and do not post them:', ...notes] : [])].join('\n') + '\n';
+  // Over your pending comments: 'mine' follows the address text, 'mine-words' the improve one.
+  function mine(kind: string, data: PrrPromptData) {
+    const n = data.comments.length, first = n === 1;
+    const on = data.repo + ' #' + data.pr + ': https://github.com/' + data.repo + '/pull/' + data.pr;
+    const opening = [first ? 'This is my pending review comment on ' + on : 'These are my ' + n + ' pending review comments on ' + on,
+      first ? 'It is not submitted yet.' : 'They are not submitted yet.'];
+    const body = kind === 'mine'
+      ? TEXTS.address!(n, '', { own: !!data.own, drafts: 'none' }).slice(1, -1).concat('Say only what you did and tested. Do not submit the review and post nothing on GitHub.')
+      : [first ? 'Suggest better wording for it.' : 'Suggest better wording for each one.',
+        'Keep the meaning. Make it short, clear and friendly. Check that what it says is true in the code, and tell me if it is not, with the file and line that shows it.',
+        'Do not change any code.',
+        first ? 'Give me only the new comment. Do not submit the review and post nothing on GitHub.'
+          : 'Give me each new comment under its number, with its id, file and line. Do not submit the review and post nothing on GitHub.'];
+    const noted = data.comments.some((c) => c.note);
+    return opening.concat(body.filter(Boolean) as string[], quoted(noted) + (noted ? ' Follow my notes, and do not post them.' : ''), '',
+      data.comments.map((c, i) => entry(c, i, null)).join('\n\n')).join('\n') + '\n';
   }
 
   function build(kind: string, data: PrrPromptData) {
-    if (kind === 'mine') return mine(data);
+    if (kind === 'mine' || kind === 'mine-words') return mine(kind, data);
     const list = data.comments;
     // your own comments need no reply, and a point from a review summary has no thread to reply to
     const others = list.filter((c) => c.id && !c.mine);

@@ -490,7 +490,7 @@ interface Prr {
   }
   function refit() {
     drawn.forEach((had) => { if (had.node.isConnected) fit(had.node, had.root); });
-    bars.forEach((bar) => { if (bar.node.isConnected) fitBar(bar.node, bar.root, barSpot(bar.card, bar.p!)); });
+    bars.forEach((bar) => { if (bar.node.isConnected) fitBar(bar.node, bar.root, barSpot(bar.card, bar.p!), bar.card); });
   }
   function lastLine(comment: Element) {
     const row = Array.from(comment.querySelectorAll(REACTIONS)).find((n) => n.getClientRects().length);
@@ -582,16 +582,51 @@ interface Prr {
     return { after };
   }
 
+  // Where GitHub's reply row beside ours is painted another colour than what is behind ours (the Overview layout), ours takes
+  // that colour and covers the line between them. The colour is read from GitHub's row, so it follows the theme.
+  const opaque = (n: Element) => { const c = getComputedStyle(n).backgroundColor; return c === 'transparent' || /[,/] *0\)$/.test(c) ? '' : c; };
+  function behind(from: Element | null) {
+    for (let n = from; n; n = n.parentElement) if (opaque(n)) return opaque(n);
+    return '';
+  }
+  // the element that paints a row: the row, the only child filling it, or a wrapper round it that ours is not in
+  function painter(row: Element, ours: Element) {
+    // a control's own background is not the row's
+    for (let n: Element | null = row; n && !n.matches('button, input, textarea, select, summary, a'); n = n.children.length === 1 ? n.children[0]! : null) if (opaque(n)) return n;
+    for (let n = row.parentElement; n && !n.contains(ours); n = n.parentElement) if (opaque(n)) return n;
+    return null;
+  }
+  function surface(node: HTMLElement, card: Element, row?: Element) {
+    let below: Element | null = null;
+    for (let n: Element | null = node; n && n !== card && !below; n = n.parentElement) {
+      below = n.nextElementSibling;
+      while (below && !below.getBoundingClientRect().height) below = below.nextElementSibling;
+    }
+    // only a row of controls: GitHub's reply box and Resolve, never the next thing in the page
+    const beside = below && (below.matches('button, textarea, input') || below.querySelector('button, textarea, input')) ? below : row;
+    const theirs = beside ? painter(beside, node) : null;
+    if (!theirs || opaque(theirs) === behind(node.parentElement)) return;
+    node.style.background = opaque(theirs);
+    if (beside !== below) return;
+    const line = parseFloat(getComputedStyle(theirs).borderTopWidth) || 0;
+    if (!line) return;
+    node.style.position = 'relative';
+    node.style.zIndex = '1';
+    node.style.marginBottom = -line + 'px';
+  }
+  new MutationObserver(() => PRR.loop.schedule()).observe(document.documentElement, { attributeFilter: ['data-color-mode', 'data-light-theme', 'data-dark-theme'] });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => PRR.loop.schedule());
+
   // Our buttons end where the row's own content ends, on the line of GitHub's buttons when there is room for them
-  function fitBar(node: HTMLElement, root: ShadowRoot, at: PrrBarSpot) {
+  function fitBar(node: HTMLElement, root: ShadowRoot, at: PrrBarSpot, card: Element) {
     const actions = root.querySelector<HTMLElement>('.prr-actions');
     node.classList.remove('prr-joined');
-    node.style.marginTop = node.style.marginBottom = node.style.paddingRight = '';
+    node.style.marginTop = node.style.marginBottom = node.style.paddingRight = node.style.background = node.style.position = node.style.zIndex = '';
     node.classList.toggle('prr-own', !at.row);
-    if (!at.row || !actions) return;
+    if (!at.row || !actions) { surface(node, card, at.row); return; }
     const row = at.row.getBoundingClientRect();
     const theirs = Array.from(at.row.querySelectorAll('button, input, textarea, select, summary, a[href]')).map((n) => n.getBoundingClientRect()).filter((r) => r.width && r.height);
-    if (!theirs.length) return;
+    if (!theirs.length) { surface(node, card, at.row); return; }
     // the row is padded the same at both sides, or has a control that ends at its right edge
     const edge = Math.max(row.right - (Math.min(...theirs.map((r) => r.left)) - row.left), ...theirs.map((r) => r.right));
     node.style.paddingRight = Math.max(0, node.getBoundingClientRect().right - edge) + 'px';
@@ -600,7 +635,7 @@ interface Prr {
     const button = at.resolve!.getBoundingClientRect();
     const used = Math.max(...theirs.filter((r) => r.top < button.bottom && r.bottom > button.top).map((r) => r.right));
     const said = (Array.from(root.querySelector('.prr-footer')!.children) as HTMLElement[]).some((n) => n !== actions && n.offsetHeight) || (Array.from(root.children) as HTMLElement[]).some((n) => n.localName === 'div' && !n.classList.contains('prr-footer') && n.offsetHeight);
-    if (said || edge - used - 8 < need) return;
+    if (said || edge - used - 8 < need) { surface(node, card, at.row); return; }
     node.classList.add('prr-joined');
     const mine = actions.getBoundingClientRect();
     node.style.marginTop = (button.top + button.height / 2 - (mine.top + mine.height / 2)) + 'px';
@@ -620,7 +655,7 @@ interface Prr {
     watcher.observe(bar.root, { subtree: true, childList: true });
     sizes.observe(bar.card);
     follow(bar.node, bar.root);
-    fitBar(bar.node, bar.root, at);
+    fitBar(bar.node, bar.root, at, bar.card);
   }
 
   function dropBar(card: Element) {

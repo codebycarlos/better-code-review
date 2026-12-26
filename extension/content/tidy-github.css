@@ -12,4 +12,5 @@ html:not([data-prr-show-copilot]) :is(
 
 /* GitHub's codespace button goes only while Review tools holds it */
 html:has([data-prr-codespace]) .js-reviews-container:has(> a[aria-label*="codespace" i]),
-html:has([data-prr-codespace]) a[aria-label="Review this pull request in a codespace"] { display: none !important; }
+html:has([data-prr-codespace]) a[aria-label="Review this pull request in a codespace"],
+html:has([data-prr-codespace]) a[data-prr-theirs-codespace] { display: none !important; }

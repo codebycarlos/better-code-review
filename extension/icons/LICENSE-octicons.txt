@@ -1,4 +1,4 @@
-The glyph in icon.svg is the "code-review" icon from Primer Octicons (https://github.com/primer/octicons).
+The glyph in icon.svg is the "hubot" icon from Primer Octicons (https://github.com/primer/octicons).
 
 MIT License
 

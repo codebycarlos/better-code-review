@@ -87,8 +87,6 @@ interface PrrUi { prActions: PrrPrActions }
       { title: 'This pull request', items: (data.codespace ? [{ label: 'Review in codespace', hint: 'Opens GitHub\u2019s codespace for this pull request', onSelect: () => on.codespace!() }] as PrrMenuItem[] : []).concat(data.canRun === false ? [] : [run(data.reviewed ? 'Run AI review again' : 'Run AI review', 'Adds pending comments for you to check', () => on.runReview())].concat(data.newCommits
         ? [run('Review new commits with AI', data.newCommits.forced ? FORCED : UI.kit.plural(data.newCommits.count, 'commit', 'commits') + ' since your review. Adds pending comments.', () => on.reviewNew())] : []))
         .concat(walk ? [walkthroughItem(walk, () => on.walkthrough())] : []) },
-      // before Delete, so Delete is last and never first
-      { items: on.preferences ? [{ label: 'Preferences', onSelect: () => on.preferences!() }] : [] },
       { items: deletes }
     ] });
     return { root: menu.root, menu };

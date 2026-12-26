@@ -13,8 +13,10 @@ interface PrrStripData {
   outdatedHrefs?: string[] | null;
   partial?: boolean;
   compact?: boolean;
+  // the thin row only: what its Copy prompt offers, as UI.copyPrompt.forAll takes it
+  copy?: { waiting?: number; address?: number | null; mine?: number };
 }
-interface PrrStripOn { move(step: number): void; swap(): void; go(): void; copy?(): unknown }
+interface PrrStripOn { move(step: number): void; swap(): void; go(): void; copy?(kind: PrrCopyKind): unknown; copyFailed?(): void }
 interface PrrProgressStrip {
   build(data: PrrStripData, on: PrrStripOn): { root: HTMLElement; update(now: PrrStripData): void } | null;
   words(statuses: (string | null)[]): string;
@@ -60,7 +62,7 @@ interface PrrUi { progressStrip: PrrProgressStrip }
   const NAMES: Record<string, string> = { pending: 'Your pending comments', unresolved: 'Unresolved conversations' };
   const noun = (set: string, n: number) => (set === 'unresolved' ? (n === 1 ? 'conversation' : 'conversations') : (n === 1 ? 'comment' : 'comments'));
   const SETS = [
-    { set: 'pending', short: 'Pending', label: 'Pending comments', help: 'Not posted until you submit your review.' },
+    { set: 'pending', short: 'Pending', label: 'Pending comments', help: '' },
     { set: 'unresolved', short: 'Unresolved', label: 'Unresolved conversations', help: 'Posted conversations nobody has resolved.' }
   ];
 
@@ -71,7 +73,7 @@ interface PrrUi { progressStrip: PrrProgressStrip }
     const help = el('p', { class: 'prr-strip-help prr-muted', id: helpId });
     const parts = SETS.map((s) => {
       const count = el('span', { class: 'prr-count' });
-      const button = el('button', { type: 'button', class: 'prr-button prr-button-small prr-strip-swap', 'data-set': s.set, 'aria-describedby': helpId }, el('span', {}, s.label), count);
+      const button = el('button', { type: 'button', class: 'prr-button prr-button-small prr-strip-swap', 'data-set': s.set, 'aria-describedby': s.help ? helpId : null }, el('span', {}, s.label), count);
       button.addEventListener('click', () => { if (s.set !== current) on.swap(); });
       return { button, count, s };
     });
@@ -86,6 +88,7 @@ interface PrrUi { progressStrip: PrrProgressStrip }
         else button.removeAttribute('aria-current');
       });
       help.textContent = SETS.find((s) => s.set === current)!.help;
+      if (!help.textContent) help.hidden = true;
     };
     return { node, help, update };
   }
@@ -138,12 +141,18 @@ interface PrrUi { progressStrip: PrrProgressStrip }
       const bar = el('div', { 'aria-hidden': 'true', class: 'prr-nav-bar' });
       const share = el('div', { 'aria-hidden': 'true' });
       bar.append(share);
-      const copy = on.copy ? el('button', { type: 'button', class: 'prr-button prr-button-small prr-nav-copy', title: 'Copy a prompt that asks your AI coding tool to address your pending comments' }, 'Copy prompt') : null;
-      if (copy) copy.addEventListener('click', async () => {
-        const done = await Promise.resolve(on.copy!()).catch(() => false);
-        copy.textContent = done ? 'Copied' : 'Not copied';
-        setTimeout(() => { copy.textContent = 'Copy prompt'; }, 1500);
-      });
+      // the same dropdown as beside GitHub's top buttons, drawn again when what it offers changes
+      const copy = el('span', { class: 'prr-nav-copy' });
+      let offered = '';
+      const offer = (now: PrrStripData) => {
+        const key = JSON.stringify(on.copy && now.copy || null);
+        if (key === offered || copy.querySelector('[aria-expanded="true"]')) return;
+        offered = key;
+        const made = on.copy && now.copy ? UI.copyPrompt.forAll(now.copy, { copy: (kind) => on.copy!(kind), failed: on.copyFailed }) : null;
+        if (made) made.menu.button.classList.add('prr-button-small');
+        copy.hidden = !made;
+        copy.replaceChildren(...(made ? [made.root] : []));
+      };
       const made = el('div', { class: 'prr-nav', role: 'group' }, count, chosen.node, marks, bar, copy,
         el('span', { class: 'prr-strip-end' }, goTo, el('span', { class: 'prr-strip-buttons' }, previous, next)));
       const update = (now: PrrStripData) => {
@@ -157,7 +166,7 @@ interface PrrUi { progressStrip: PrrProgressStrip }
         marks.textContent = mine ? ready + ' ready, ' + improve + (improve === 1 ? ' needs work' : ' need work') : '';
         bar.hidden = !mine || !(ready || improve);
         if (!bar.hidden) segments(share, now, false);
-        if (copy) copy.hidden = !mine;
+        offer(now);
         toward(now);
         goTo.hidden = !total;
         previous.hidden = total < 2;

@@ -8,7 +8,7 @@ For when you have pending comments and want to check them before you submit.
 
 ## Copy prompt
 
-To fix all your pending comments at once, use the **Copy prompt** beside **Review tools** or in the row that stays at the top. The prompt tells your coding tool to read the comments with `gh` and includes your private notes.
+To work on all your pending comments not marked Ready, use the **Copy prompt** beside **Review tools** or in the row that stays at the top. It offers **Prompt to address these comments**, where your coding tool changes the code or says why it is not an issue, and **Prompt to improve the wording**, where it suggests better wording. Both prompts list each comment and include your private notes.
 
 Copies a prompt to paste into your AI coding tool. With one choice, the button copies at once.
 

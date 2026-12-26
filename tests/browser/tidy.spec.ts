@@ -38,6 +38,30 @@ test('Copilot controls are hidden, late menus too, and what people wrote is left
   } finally { await ctx.close(); }
 });
 
+// the shape of the Files changed toolbar button: icon only, named by the tooltip beside it
+const ICON = '<svg class="octicon octicon-copilot" width="16" height="16"></svg>';
+const TOOLBAR = '<!doctype html><title>t</title><div id="bar" style="display:flex;gap:8px"><button id="comments">c</button>'
+  + '<div id="wrap"><button id="panel" type="button" data-component="IconButton" aria-labelledby="_r_1_">' + ICON + '</button>'
+  + '<span id="_r_1_" class="prc-TooltipV2-Tooltip-tLeuB" role="tooltip">Open Copilot panel</span></div>'
+  + '<button id="side">s</button></div>'
+  + '<button id="bare">' + ICON + '</button><button id="tipped" aria-labelledby="_r_2_">x</button><button id="classic">y</button><tool-tip for="classic">Ask Copilot</tool-tip>'
+  + '<a id="author" href="/apps/copilot-pull-request-reviewer">' + ICON + '</a><button id="other" aria-labelledby="_r_3_">z</button><span id="_r_3_" role="tooltip">Open side panel</span>';
+
+test('the Copilot icon button named by its tooltip goes with its wrapper, leaving no gap', { skip: H.skip }, async () => {
+  const ctx = await H.launch();
+  try {
+    const page = await H.open(ctx, URL_FILES, TOOLBAR);
+    await page.locator('#panel').waitFor({ state: 'hidden' });
+    // its tooltip arrives after the button
+    await page.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<span id="_r_2_" role="tooltip">Open Copilot chat</span>'));
+    await page.locator('#tipped').waitFor({ state: 'hidden' });
+    assert.deepEqual(await shown(page, ['wrap', 'panel', '_r_1_', 'bare', 'classic']), []);
+    assert.deepEqual(await shown(page, ['comments', 'side', 'author', 'other']), ['comments', 'side', 'author', 'other']);
+    const gap = await page.evaluate(() => document.getElementById('side')!.getBoundingClientRect().left - document.getElementById('comments')!.getBoundingClientRect().right);
+    assert.equal(gap, 8);
+  } finally { await ctx.close(); }
+});
+
 test('Review in codespace moves into Review tools, and comes back when switched off', { skip: H.skip }, async () => {
   const ctx = await H.launch();
   try {

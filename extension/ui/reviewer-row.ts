@@ -61,7 +61,6 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
   const SOON_MS = 4000;
   const IDLE_TIMES = 12;   // with nothing running, ask a twelfth as often
   const FRESH_MS = 2000;
-  const ICON = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAABmJLR0QA/wD/AP+gvaeTAAADjklEQVRYhcWXX2hbVRzHP+f+2V1I0xbr4jrRKal1qOBWR/cyHVKf7AIW6oqyIkb8U7XdHiYVH/awp8k2FqijimxKFbESnCNTfNgeRgvOQluUPbSpYaxg13UTTNLQ3twkx4csWWmS5V6bbt+ny/n97vl+z+/8zu93jmAFfIfmvemU1oeQ7cATgJvqIAlEQPys6emB6PHNC3mDyH88emDhVYE4DXiqRFoOCSlkYDboDRUE3CYfXilonSGlkPtmg96Q8B2a96Yt9S/Wf+WrEdez6SYlndL67gM5QK2lar0aityLLLa+sG0DTz+sVoXpyt9pRqasYoNkr4bEt3r8+W06Q+/VVoU8j+7BGCPTRSKaNKBm9WjLVh2AJz/6B9MqER4HMHTB9LEGWh7TSwnwKKV+ErfPwlrJV84hypyvkgLuBiGgY6dBY/2dXxvrFTp2GmVJ7gZHAlQFjnbVcHK/h1afXhjf5dM5ud/D0a4aVIdL0uw66ioEuz20bzcYvLjEuXGzYPtp3KSxXqHf7+YBt8KHQwnb22dLr9sQfPVuHS8/a3DkbJJPw8kin8GLSxw5m+SlZzZw+u1a3Ia9/bAlwL/DYHezTmhsmTOXlsr6nbm0RGhsmd3NOv4dRvUEhCdNRiMWna0bCexxlfUL7HHR2bqR0YhFeNIs6+dYQNKUvPlFjF/+MDnc4abfX9yle9pcHO5wc+FKire+jJM07eWA7SS0MtA3lGBxWdLT5mJqLl1IxFeeM+j3uxm+vMwnPyySydqd1YEAgEwWPh5e5LcZi7Honar2e9Ti4DcJzk2YSIe1y5EAAClzx24lrv+bLRqzi5I5kF+Foa/9fpKfo1xkSkZg4louvNPHGoBc6A9+myA8kVul7yGVr9+p5ZEG++16/GqJdlxOwMiURfdgjF1NOqoi6Glz4fOqBfLvP6hDkis+lZDJSi7PWIxGHAgAGJm2Cu2zpy139h/fpPLd+3UIAa+fijEzn6kooBJsJ6HPqzLcWwdA12cxojfWTg42C9HVmxn8LQYCeO1U9cghF4EEFS6lb3we58WndH79M8WNmIMqUxlxsfXAzUlgezVndYBJBcT5+0SOgLCi6ekBcttwrxFLadaAEj2+eUEKGYBSr4N1g0SIwNyJLbcUgNmgNySF3AfE7wF5DCE6rwUf/BFWPUabeq9vslStF0k70EyJN8P/xCIQEXA+pVkDcye23Mob/gOjTTXpPz3SUQAAAABJRU5ErkJggg==';
   const LIGHT = '--prr-rr-fg:#1f2328;--prr-rr-muted:#59636e;--prr-rr-border:#d1d9e0;--prr-rr-btn:#f6f8fa;--prr-rr-btn-hover:#eff2f5;--prr-rr-btn-active:#e6eaef;--prr-rr-danger:#d1242f;--prr-rr-focus:#0969da;--prr-rr-warn:#bc4c00;--prr-rr-neutral-bg:#818b981f;--prr-rr-link:#0969da;';
   const DARK = '--prr-rr-fg:#f0f6fc;--prr-rr-muted:#9198a1;--prr-rr-border:#3d444d;--prr-rr-btn:#212830;--prr-rr-btn-hover:#262c36;--prr-rr-btn-active:#2a313c;--prr-rr-danger:#f85149;--prr-rr-focus:#4493f8;--prr-rr-warn:#f0883e;--prr-rr-neutral-bg:#656c7633;--prr-rr-link:#4493f8;';
   const CSS = [
@@ -72,7 +71,8 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
     '.prr-rr{box-sizing:border-box;margin:8px 0 0;font:12px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif;color:var(--fgColor-default,var(--prr-rr-fg))}',
     '.prr-rr *{box-sizing:border-box}',
     '.prr-rr-main{display:grid;grid-template-columns:20px minmax(0,1fr) auto;column-gap:8px;align-items:start}',
-    '.prr-rr-avatar{grid-column:1;grid-row:1;width:20px;height:20px;border-radius:50%;box-shadow:0 0 0 1px var(--borderColor-default,var(--prr-rr-border))}',
+    '.prr-rr-avatar{grid-column:1;grid-row:1;width:20px;height:20px;border-radius:50%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:var(--bgColor-success-emphasis,#1f883d);color:var(--fgColor-onEmphasis,#fff)}',
+    '.prr-rr-avatar svg{width:14px;height:14px;fill:currentColor}',
     // the buttons sit level with the name, so the words below have the whole width
     '.prr-rr-text{display:contents}.prr-rr-text>*{grid-column:2/-1;min-width:0}',
     '.prr-rr-text>.prr-rr-name{grid-column:2;grid-row:1;display:block;font-weight:600;line-height:20px;white-space:nowrap}',
@@ -144,11 +144,9 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
     root.setAttribute('data-prr-row', 'claude');
     root.hidden = true;
     const main = el('div', 'prr-rr-main');
-    const avatar = el('img', 'prr-rr-avatar');
-    avatar.src = ICON;
-    avatar.alt = '';
-    avatar.width = 20;
-    avatar.height = 20;
+    const avatar = el('span', 'prr-rr-avatar');
+    avatar.setAttribute('aria-hidden', 'true');
+    avatar.append(UI.kit.icon('hubot'));
     const text = el('div', 'prr-rr-text');
     const line = el('div', 'prr-rr-state');
     const why = el('div');   // the grey line: under the state, above the button when a narrow column wraps it

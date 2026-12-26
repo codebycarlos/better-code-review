@@ -115,7 +115,9 @@ test('the row is added under Reviewers like GitHub draws one: icon, name, state,
     assert.equal(await s.page.evaluate(() => document.documentElement.dataset.prrReviewersState), 'row');
     assert.equal(await s.page.locator('#partial-discussion-sidebar ' + ROW).count(), 1);
     assert.equal(await s.page.locator(ROW + ' .prr-rr-name').innerText(), 'AI review');
-    assert.match(await s.page.locator(ROW + ' img.prr-rr-avatar').getAttribute('src'), /^data:image\/png;base64,/);
+    const mark = s.page.locator(ROW + ' .prr-rr-avatar');
+    assert.equal(await mark.locator('svg').count(), 1);
+    assert.match(await mark.evaluate((n: Element) => getComputedStyle(n).backgroundColor), /^rgb\((31, 136, 61|35, 134, 54)\)$/);
     assert.equal(await stateText(s), 'Not reviewed');
     const button = s.page.locator(ROW + ' button');
     assert.equal(await button.count(), 1);
@@ -431,7 +433,7 @@ test('a failed review shows the reason, Try again opens the same confirmation, C
   try {
     assert.equal(await stateText(s), 'The review failed');
     assert.match(await s.page.locator(ROW + ' .prr-rr-line').first().innerText(), /^the session exited with code 1 <img/);
-    assert.equal(await s.page.locator(ROW + ' img').count(), 1, 'only the avatar is an image');
+    assert.equal(await s.page.locator(ROW + ' img').count(), 0, 'the message is text, not an image');
     assert.equal(await s.page.evaluate(() => window.__pwned), undefined);
     assert.deepEqual([await direct(s), await items(s)], [['Try again'], ['Copy details']]);
     await shoot(s, 'failed', 'light');

@@ -40,7 +40,7 @@ interface PrrUi { commentBlock: PrrCommentBlock }
   if (UI.commentBlock) return;
   const { el, icon, id } = UI.kit;
 
-  const label = (data: PrrCommentData) => (data.aiReview && data.kind !== 'quiet' ? el('span', { class: 'prr-label-ai' }, 'From AI review') : null);
+  const label = (data: PrrCommentData) => (data.aiReview && data.kind !== 'quiet' ? el('span', { class: 'prr-label-ai' }, icon('hubot'), 'From AI review') : null);
 
   // two texts that differ only in backticks, case or the closing full stop say the same thing
   const same = (a: string, b: string) => [a, b].map((words) => words.replace(/[`*]/g, '').trim().replace(/[.:;]+$/, '').toLowerCase()).reduce(((x: string, y: string) => x === y) as unknown as (x: string, y: string) => string);

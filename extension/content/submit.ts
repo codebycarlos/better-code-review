@@ -139,6 +139,27 @@ interface Prr { submit: { check(): Promise<void> } }
     document.querySelectorAll('.' + HELP).forEach((node) => { if (!(dialog ? dialog.contains(node) : false)) node.remove(); });
   }
 
+  // GitHub's dialog gives its children no inset of their own, so a line added between them takes the review choices' inset
+  // and keeps 8px (Primer) clear of whatever is drawn above it. Measured, as GitHub's class names change.
+  const GAP = 8;
+  function space(dialog: Element, host: HTMLElement) {
+    const radio = dialog.querySelector('input[type="radio"]')?.getBoundingClientRect(), at = host.getBoundingClientRect();
+    if (!radio?.width || !at.width) return;
+    const had = (side: 'marginLeft' | 'marginTop') => parseFloat(host.style[side]);
+    const left = had('marginLeft') || 0, top = Number.isNaN(had('marginTop')) ? GAP : had('marginTop');
+    const above = host.previousElementSibling;
+    const bottoms = (above ? [above, ...Array.from(above.querySelectorAll('*'))] : []).map((n) => n.getBoundingClientRect()).filter((r) => r.width > 1 && r.height > 1).map((r) => r.bottom);
+    const side = Math.max(0, Math.round(radio.left - at.left + left)) + 'px';
+    const down = (bottoms.length ? Math.max(GAP, Math.ceil(Math.max(...bottoms) + GAP - at.top + top)) : GAP) + 'px';
+    if (host.style.marginLeft !== side) host.style.marginLeft = host.style.marginRight = side;
+    if (host.style.marginTop !== down) host.style.marginTop = down;
+    const next = host.nextElementSibling;
+    const tops = (next ? [next, ...Array.from(next.querySelectorAll('*'))] : []).map((n) => n.getBoundingClientRect()).filter((r) => r.width > 1 && r.height > 1).map((r) => r.top);
+    const foot = parseFloat(host.style.marginBottom);
+    const under = (tops.length ? Math.max(GAP, Math.ceil(GAP - (Math.min(...tops) - at.bottom) + (Number.isNaN(foot) ? GAP : foot))) : GAP) + 'px';
+    if (host.style.marginBottom !== under) host.style.marginBottom = under;
+  }
+
   // needs no AI review: only your own statuses
   let improveHost: Element | null = null, improveWords: string | null = '';
   function improveLine(dialog: Element) {
@@ -148,13 +169,14 @@ interface Prr { submit: { check(): Promise<void> } }
     const made = self.PRRUI.submitCheck.build({ pending: statuses.length, ready: count('ready'), improve: count('improve') });
     const words = made ? made.root.textContent : '';
     const had = dialog.querySelector('.prr-submit-check-host');
-    if (had && had === improveHost && improveWords === words) return;
+    if (had && had === improveHost && improveWords === words) { space(dialog, had as HTMLElement); return; }
     if (had) had.remove();
     const box = made ? boxOf(dialog) : null;
     if (!box) return;
     improveHost = self.PRRUI.shadow('div', 'prr-submit-check-host', made!.root).host;
     improveWords = words;
     S.helpAfter(dialog, box).insertAdjacentElement('afterend', improveHost!);
+    space(dialog, improveHost as HTMLElement);
   }
 
   async function check() {
@@ -186,6 +208,7 @@ interface Prr { submit: { check(): Promise<void> } }
       // never above a box being typed in: it would move under the reviewer
       before.insertAdjacentElement((box.getRootNode() as Document | ShadowRoot).activeElement === box ? 'afterend' : 'beforebegin', wrap);
     }
+    space(dialog, wrap as HTMLElement);
     const detail = { summary: !!summary };
     const came = outcome.get(wrap);
     if (came) { state(came, detail); return; }

@@ -73,7 +73,8 @@ button:focus-visible, .prr-textarea:focus-visible, .prr-input:focus-visible, .pr
 .prr-dot-addressed { background: var(--borderColor-done-emphasis, #8250df); }
 .prr-dot-ready { background: var(--borderColor-success-emphasis, #1f883d); }
 
-.prr-label-ai { display: inline-block; padding: 0 7px; border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: 2em; font-size: 12px; font-weight: 500; line-height: 18px; color: var(--fgColor-muted, #59636e); white-space: nowrap; }
+.prr-label-ai { display: inline-flex; align-items: center; gap: 4px; padding: 0 7px; border: 1px solid var(--borderColor-success-emphasis, #1f883d); border-radius: 2em; font-size: 12px; font-weight: 500; line-height: 18px; color: var(--fgColor-success, #1a7f37); white-space: nowrap; }
+.prr-label-ai svg { width: 12px; height: 12px; fill: currentColor; }
 .prr-convention { border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: 6px; overflow: hidden; }
 .prr-convention-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 8px; box-sizing: border-box; width: 100%; margin: 0; padding: 8px 12px; border: 0; background: var(--bgColor-muted, #f6f8fa); color: inherit; font: inherit; text-align: left; }
 button.prr-convention-head { cursor: pointer; }

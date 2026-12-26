@@ -441,3 +441,25 @@ test('keyboard focus stays on its button when the layout changes, and Tab goes o
     assert.equal(await focused(), 'Copy prompt');
   } finally { await page.done(); }
 });
+
+// GitHub's muted reply row below ours: the two read as one surface
+for (const page of ['react', 'classic', 'conversation']) {
+  for (const [scheme, muted] of [['light', 'rgb(246, 248, 250)'], ['dark', 'rgb(21, 27, 35)']]) {
+    test('the row takes the colour of a darker reply row below it, with no line between: ' + page + ', ' + scheme, { skip: S.skip, timeout: 90000 }, async () => {
+      const shown = await load({ name: 'surface', page, scheme, width: 300, reactions: [0] });
+      try {
+        const host = shown.locator('.prr-thread[data-prr-block]').last();
+        const own = () => host.evaluate((n: HTMLElement) => n.style.background);
+        assert.equal(await own(), '', 'nothing of its own with no darker row below');
+        await host.evaluate((n: HTMLElement, bg: string) => {
+          n.insertAdjacentHTML('afterend', '<div id="their-reply" style="background:' + bg + ';border-top:1px solid #888"><textarea></textarea></div>');
+          self.PRR.loop.schedule();
+        }, muted!);
+        await shown.waitForTimeout(600);
+        assert.equal(await host.evaluate((n: HTMLElement) => getComputedStyle(n).backgroundColor), muted);
+        const gap = await host.evaluate((n: HTMLElement) => document.getElementById('their-reply')!.getBoundingClientRect().top + 1 - n.getBoundingClientRect().bottom);
+        assert.ok(gap <= 0.5, 'their border is covered: ' + gap);
+      } finally { await shown.context().close(); }
+    });
+  }
+}

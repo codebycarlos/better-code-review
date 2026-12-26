@@ -17,6 +17,7 @@ const actions = async ({ canvasElement }: { canvasElement: HTMLElement }) => {
 export const YourPullRequestThreeWaiting = { render: at({ waiting: 3 }) };
 export const CopyPromptForAllComments = { render: at({ waiting: 3 }), play: press(COPY) };
 export const CopyPromptForOneComment = { render: at({ waiting: 1 }), play: press(COPY) };
+export const CopyPromptForMyPendingComments = { render: review({ unsent: 2, more: many(2, null as unknown as string) }), play: press('.prr-page-actions .prr-copy button') };
 export const NothingWaiting = { render: at({ waiting: 0 }) };
 export const Merged = { render: at({ waiting: 3, state: 'merged' }) };
 export const ActionsWithAiComments = { render: review({ more: many(16, 'ai') }), play: actions };

@@ -301,7 +301,7 @@ test('by keyboard: menus are popovers, the delete dialog is modal, Cancel has fo
     // the pointer takes the lit row with it, so one row is highlighted at a time
     const rows = page.locator('.prr-menu:popover-open [role="menuitem"]');
     await rows.first().hover();
-    assert.deepStrictEqual(await rows.evaluateAll((l: any) => l.map((r: any) => getComputedStyle(r).backgroundColor !== 'rgba(0, 0, 0, 0)')), [true, false, false]);
+    assert.deepStrictEqual(await rows.evaluateAll((l: any) => l.map((r: any) => getComputedStyle(r).backgroundColor !== 'rgba(0, 0, 0, 0)')), [true, false]);
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Escape');
     assert.strictEqual(await page.locator('.prr-menu:popover-open').count(), 0);
@@ -675,3 +675,52 @@ for (const [name, author] of [['your own', 'me'], ['a colleague\u2019s', 'sam-k'
     });
   });
 }
+
+// the three shapes of GitHub's Submit review dialog, each put on a page with a pending comment of yours that is not Ready
+for (const variant of ['submit-dialog', 'react-submit-dialog', 'classic-submit-dialog']) {
+  test('the not-Ready line stands clear of what is around it and in line with the review choices: ' + variant, { skip: S.skip }, async () => {
+    await withPage(await launch(), 'classic-files-pending.html', '/files', async (page: import('playwright').Page) => {
+      const source: string = S.fixture(variant + '.html');
+      const style = source.match(/<style>[\s\S]*?<\/style>/)![0];
+      const markup = variant === 'submit-dialog' ? source.match(/const dialog = `([\s\S]*?)`;/)![1]!
+        : variant === 'react-submit-dialog' ? source.slice(source.indexOf('<div role="dialog"'), source.lastIndexOf('</div>') + 6)
+          : source.match(/<anchored-position[^>]*id="review-changes-modal"[\s\S]*?<\/anchored-position>/)![0].replace(' popover="auto"', '');
+      await page.evaluate((html: string) => {
+        document.body.insertAdjacentHTML('afterbegin', '<div id="mount">' + html.replace('{{BODY}}', '') + '</div>');
+        self.PRR.loop.schedule();
+      }, style + markup);
+      const host = page.locator('#mount .prr-submit-check-host');
+      await host.waitFor();
+      await page.waitForTimeout(500);
+      const at = await host.evaluate((node: HTMLElement) => {
+        const box = node.getBoundingClientRect(), drawn = (n: Element) => n.getBoundingClientRect();
+        const seen = (from: Element | null) => (from ? [from, ...Array.from(from.querySelectorAll('*'))] : []).map(drawn).filter((r) => r.width > 1 && r.height > 1);
+        const above = seen(node.previousElementSibling), below = seen(node.nextElementSibling);
+        return {
+          above: above.length ? box.top - Math.max(...above.map((r) => r.bottom)) : 8,
+          below: below.length ? Math.min(...below.map((r) => r.top)) - box.bottom : 8,
+          left: box.left - drawn(document.querySelector('#mount input[type="radio"]')!).left
+        };
+      });
+      assert.ok(at.above >= 7.5 && at.below >= 7.5, JSON.stringify(at));
+      assert.ok(Math.abs(at.left) <= 1, JSON.stringify(at));
+    });
+  });
+}
+
+test('the top Copy prompt is one menu: address them, or improve the wording', { skip: S.skip }, async () => {
+  await withPage(await launch(), 'classic-files-pending.html', '/files', async (page: import('playwright').Page) => {
+    const top = page.locator('.prr-page-actions').getByRole('button', { name: 'Copy prompt' });
+    assert.equal(await top.count(), 1);
+    await top.click();
+    const menu = page.getByRole('menu').filter({ hasText: 'Copies text to paste into your AI coding tool' });
+    assert.match((await menu.innerText()), /not marked Ready/);
+    await menu.getByRole('menuitem', { name: /Prompt to address/ }).first().click();
+    await page.waitForFunction(async () => (await navigator.clipboard.readText()).length > 0);
+    const address = await page.evaluate(() => navigator.clipboard.readText());
+    assert.match(address, /pull\/42[\s\S]*change the code to address it/);
+    await top.click();
+    await menu.getByRole('menuitem', { name: /Prompt to improve the wording/ }).click();
+    await page.waitForFunction(async () => (await navigator.clipboard.readText()).includes('Do not change any code.'));
+  }, TOOLBAR);
+});
