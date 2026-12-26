@@ -1,4 +1,4 @@
-"""The extension specs remove every temp folder they make: none calls mkdtempSync itself, and tests/tmp.js sweeps what it hands out."""
+"""The extension specs remove every temp folder they make: none calls mkdtempSync itself, and tests/browser/tmp.ts sweeps what it hands out."""
 import re
 import shutil
 import subprocess
@@ -11,20 +11,20 @@ NODE = shutil.which("node")
 
 
 def makes_its_own_folder(path):
-    return path.name != "tmp.js" and re.search(r"mkdtempSync\(", path.read_text()) is not None
+    return path.name != "tmp.ts" and re.search(r"mkdtempSync\(", path.read_text()) is not None
 
 
 class TestSpecsCleanUp(unittest.TestCase):
     def test_no_spec_makes_a_temp_folder_by_itself(self):
-        found = [p.name for p in sorted(SPECS.glob("*.js")) if makes_its_own_folder(p)]
-        self.assertEqual(found, [], "use tmp.mk('prr-name-') from tests/tmp.js, which removes the folder when the process ends")
+        found = [p.name for p in sorted(SPECS.glob("*.ts")) if makes_its_own_folder(p)]
+        self.assertEqual(found, [], "use tmp.mk('prr-name-') from tests/browser/tmp.ts, which removes the folder when the process ends")
 
     @unittest.skipUnless(NODE, "node is not installed")
     def test_tmp_removes_its_folders_when_the_process_ends(self):
         script = "const t=require(process.argv[1]);for(const p of ['prr-a-','prr-b-'])console.log(t.mk(p));"
         marker = tempfile.mkdtemp(prefix="prr-check-")
         try:
-            out = subprocess.run([NODE, "-e", script, str(SPECS / "tmp.js")], capture_output=True, text=True, timeout=30, env={"TMPDIR": marker, "PATH": "/usr/bin:/bin"})
+            out = subprocess.run([NODE, "-e", script, str(SPECS / "tmp.ts")], capture_output=True, text=True, timeout=30, env={"TMPDIR": marker, "PATH": "/usr/bin:/bin"})
             self.assertEqual(out.returncode, 0, out.stderr)
             made = out.stdout.split()
             self.assertEqual(len(made), 2)

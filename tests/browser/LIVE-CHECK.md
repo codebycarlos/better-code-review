@@ -6,9 +6,9 @@ Three tools run in the tab, pasted through the Chrome JavaScript tool:
 
 | Tool | Global | What it returns |
 |---|---|---|
-| `tests/browser/live-check.js` | `PRR_LIVE` | What the installed extension drew, as JSON, and the rules that failed |
-| `tests/browser/canary.js` | `PRR_CANARY` | The differences between the live page's structure and the outline saved beside a capture |
-| `tests/browser/capture.js` | `PRR_CAPTURE` | A sanitised copy of the page, saved as a fixture |
+| `tests/browser/live-check.ts` | `PRR_LIVE` | What the installed extension drew, as JSON, and the rules that failed |
+| `tests/browser/canary.ts` | `PRR_CANARY` | The differences between the live page's structure and the outline saved beside a capture |
+| `tests/browser/capture.ts` | `PRR_CAPTURE` | A sanitised copy of the page, saved as a fixture |
 
 ## Never click
 
@@ -38,7 +38,7 @@ The local server that used to carry the tools into the tab and save what they ma
 To run the check on one pull request:
 
 1. Open the page in the tab.
-2. Paste the whole of `tests/browser/canary.js`, then `capture.js`, then `live-check.js`, each in a paste of its own. A full page load loses them.
+2. Paste the whole of `tests/browser/canary.ts`, then `capture.js`, then `live-check.js`, each in a paste of its own. A full page load loses them.
 3. Check they are there. It answers `PRR_CANARY`, `PRR_CAPTURE` and `PRR_LIVE`.
 
    ```js
@@ -73,4 +73,4 @@ The result also holds `data-prr-state`, `data-prr-detail`, every other `data-prr
 
 ## Capture a page
 
-The saved pages are in `tests/browser/fixtures`, listed in its `INDEX.md`. `PRR_CAPTURE.take` makes a sanitised copy of a page, but writing it to a file needs the missing tool. After any change to a fixture, run `node --test tests/browser/capture.spec.js tests/browser/coverage.spec.js`.
+The saved pages are in `tests/browser/fixtures`, listed in its `INDEX.md`. `PRR_CAPTURE.take` makes a sanitised copy of a page, but writing it to a file needs the missing tool. After any change to a fixture, run `node --test tests/browser/capture.spec.ts tests/browser/coverage.spec.ts`.

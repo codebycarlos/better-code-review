@@ -1,0 +1,443 @@
+// A thread's one row of buttons ends at the right of the thread, on the line of GitHub's Resolve conversation where the page has
+// one. One row of the table is one state; every state is held to the same rules. Headless, on the saved pages, with made-up comments
+// and reactions. PRR_EXT_DIR loads another copy of the extension (with open shadow roots). PRR_SHOTS keeps a picture of the rows marked shot, in PRR_SCHEME when set.
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const S = require('./harness.ts');
+
+const FROM = process.env.PRR_EXT_DIR || S.copyExtension();
+const entry = JSON.parse(fs.readFileSync(path.join(FROM, 'manifest.json'), 'utf8')).content_scripts[0];
+const SHOTS = process.env.PRR_SHOTS;
+const ORIGIN = 'https://github.com/acme/widgets/pull/42';
+const HEADER = '<div class="gh-header-show"><div class="gh-header-actions"></div></div>';
+const COMMENT = '[data-marker-navigation-comment-id^="PRRC_"], .review-comment';
+
+const PAGES = {
+  react: { fixture: 'react-pending-real.html', suffix: '/changes', card: '[data-testid="review-thread"]' },
+  classic: { fixture: 'classic-files-pending.html', suffix: '/files', card: '.review-thread-component' },
+  conversation: { fixture: 'real-conversation.html', suffix: '', card: '.review-thread-component' }
+};
+
+// Primer's own button styles, which the saved pages were cut without
+const PRIMER = '.x-react, [aria-label="Reactions"] > button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 28px; min-width: 28px; margin: 0; padding: 0 8px; border: 1px solid #8884; border-radius: 99px; background: transparent; color: inherit; font: 12px sans-serif; list-style: none; }' +
+  '.x-react::-webkit-details-marker { display: none; } [aria-label="Reactions"], .x-reactions { display: flex; flex-wrap: wrap; gap: 4px; } .x-reactions { padding: 0 0 8px; } .comment-reactions:not(:has(.x-reactions)) { display: none; }' +
+  '.gap-2 { gap: 8px; } [popover]:not(:popover-open) { display: none; } .x-form { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px; } .x-form textarea { flex-basis: 100%; }' +
+  'html[data-color-mode="dark"] body { background: #0d1117; color: #f0f6fc; }';
+const LONG = 'This needs a second look before it goes in, because the result is read without being checked and nobody would notice. '.repeat(4);
+
+// runs in the page: the helper
+function fake(setup) {
+  const state = { rows: [], data: {}, jobs: {} };
+  let made = 0;
+  const answer = (m) => {
+    if (m.keys) return { ok: true, review: { key: 'r1' }, findings: [{ id: 'f1', convention: 'Every `find` result is checked', convention_text: 'A missing item is an ordinary case here.' }] };
+    if (m.type === 'ai.hello') return { ok: true, ai: { state: 'ready', jobs: ['improve', 'ask'] } };
+    if (m.type !== 'row.op') return { ok: false, state: 'no-review' };
+    const f = m.fields;
+    if (m.op === 'pr_comments') return { ok: true, viewer: 'me', author: setup.author, state: 'open', comments: JSON.parse(JSON.stringify(state.rows)), data: JSON.parse(JSON.stringify(state.data)), commands: 'ok' };
+    if (m.op === 'comment_save') { state.data[f.node_id] = Object.assign({}, state.data[f.node_id], f.status === undefined ? { note: f.note } : { status: f.status }); return Object.assign({ ok: true }, state.data[f.node_id]); }
+    if (m.op === 'reply_drafts') return { ok: true, drafts: setup.drafts };
+    if (m.op === 'ai_start') { const job = 'job' + (++made); state.jobs[job] = { ok: true, job, job_state: 'running', kind: f.kind, comment: f.comment, about: JSON.stringify({ question: f.question, head: f.head }), supplied: [] }; return { ok: true, started: true, job, job_state: 'running' }; }
+    if (m.op === 'ai_result') return f.job ? state.jobs[f.job] || { ok: true, job: f.job, job_state: 'gone' } : f.kind ? { ok: true, job: null } : { ok: true, answer_command: 'ok' };
+    return { ok: false, state: 'bad-op' };
+  };
+  const event = { addListener() {}, removeListener() {} };
+  const get = (keys, done) => { if (keys === 'prr.consent') { const said = { [keys]: { version: 1 } }; if (done) done(said); return Promise.resolve(said); } const out = Array.isArray(keys) || typeof keys !== 'object' ? {} : Object.assign({}, keys); if (done) done(out); return Promise.resolve(out); };
+  window.fake = state;
+  window.chrome = {
+    runtime: { id: 'fake', sendMessage: (m, done) => { const reply = answer(m); if (done) setTimeout(() => done(reply), 10); return Promise.resolve(reply); }, getManifest: () => ({}), onMessage: event, getURL: (p) => p },
+    storage: { local: { get, set: async () => {} }, sync: { get, set: async () => {} }, onChanged: event }
+  };
+  window.loopErrors = [];
+  window.addEventListener('error', (e) => window.loopErrors.push(e.message));
+  // what our code watches, to find what it keeps watching after it has gone
+  const Real = window.ResizeObserver;
+  window.watched = new Set();
+  window.ResizeObserver = class extends Real {
+    observe(n, o) { window.watched.add(n); super.observe(n, o); }
+    unobserve(n) { window.watched.delete(n); super.unobserve(n); }
+    disconnect() { window.watched.clear(); super.disconnect(); }
+  };
+}
+
+// runs in the page before the extension: the thread, the text and the width of this state
+function arrange(spec) {
+  const threadOf = (body) => body.closest(spec.card);
+  const bodies = () => Array.from(document.querySelectorAll('.markdown-body')).filter(threadOf);
+  if (spec.thread) {
+    const first = bodies()[0].closest(spec.comment);
+    let after = first;
+    for (let i = 1; i < 3; i++) {
+      const copy = first.cloneNode(true);
+      copy.id = (first.id.startsWith('discussion_r') ? 'discussion_r' : 'r') + (900 + i);
+      if (copy.dataset.markerNavigationCommentId) copy.dataset.markerNavigationCommentId = 'PRRC_copy' + i;
+      after.after(copy);
+      after = copy;
+    }
+  }
+  document.querySelectorAll('[aria-hidden="true"]:not(svg):not([data-component="Tooltip"])').forEach((n) => n.setAttribute('aria-hidden', 'false'));
+  if (spec.text) bodies().forEach((b) => { b.innerHTML = '<p>' + spec.text + '</p>'; });
+  if (spec.width) document.querySelectorAll(spec.card).forEach((c) => { c.style.display = 'block';    // an inline element on the saved pages, which ignores a width
+    c.style.width = c.style.minWidth = c.style.maxWidth = spec.width + 'px'; });
+}
+
+// runs in the page: n reactions on the at-th review comment, drawn the way each GitHub page draws them
+function react([at, n, selector]) {
+  const comment = document.querySelectorAll(selector)[at];
+  if (!comment) return;
+  const button = (words) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'x-react'; b.textContent = words; return b; };
+  const words = Array.from({ length: n }, (_, i) => ['+1', 'tada', 'heart', 'rocket', 'eyes', 'laugh'][i % 6] + ' ' + (i + 1));
+  const toolbar = comment.querySelector('[aria-label="Reactions"]');
+  if (toolbar) {
+    toolbar.querySelectorAll('.x-react').forEach((b) => b.remove());
+    toolbar.append(...words.map(button));
+    return;
+  }
+  let holder = comment.querySelector('.comment-reactions');
+  if (!holder) {                                         // the saved Conversation page was cut without it
+    holder = document.createElement('div');
+    holder.className = 'comment-reactions';
+    comment.querySelector('.edit-comment-hide').after(holder);
+  }
+  holder.querySelectorAll('.x-reactions').forEach((b) => b.remove());
+  if (!n) return;
+  const row = document.createElement('div');
+  row.className = 'x-reactions';
+  const add = document.createElement('details');
+  add.innerHTML = '<summary class="x-react">:)</summary>';
+  row.append(add, ...words.map(button));
+  holder.append(row);
+}
+const reactOn = (page, at, n) => page.evaluate(react, [at, n, COMMENT]);
+
+let browser;
+test.after(async () => { if (browser) await browser.close(); });
+
+// the comments the helper knows: kinds[i] is pending, posted, other or resolved, for the i-th review comment
+async function load(state) {
+  if (!browser) browser = await S.playwright.chromium.launch({ executablePath: S.chromePath, headless: true });
+  const spec = PAGES[state.page];
+  const scheme = process.env.PRR_SCHEME || state.scheme || 'light';
+  const ctx = await browser.newContext({ viewport: state.viewport || { width: 1500, height: 1000 }, colorScheme: scheme, deviceScaleFactor: state.zoom || (SHOTS ? 2 : 1) });
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(10000);
+  const url = ORIGIN + spec.suffix;
+  const html = S.fixture(spec.fixture).replace(/<body[^>]*>/, (body) => body + (spec.suffix ? '' : HEADER))
+    .replace(/data-color-mode="(light|dark|auto)"/, 'data-color-mode="' + scheme + '"');
+  await page.route('**/*', (route) => (route.request().url() === url ? route.fulfill({ contentType: 'text/html', body: html }) : route.abort()));
+  page.errors = [];
+  page.on('pageerror', (e) => page.errors.push(e.message));
+  await page.goto(url, { waitUntil: 'domcontentloaded' });
+  await page.addStyleTag({ content: PRIMER });
+  await page.evaluate(arrange, { card: spec.card, comment: COMMENT, thread: !!state.thread, text: state.text, width: state.width });
+  const reactions = state.reactions || [];
+  for (let at = 0; at < reactions.length; at++) await reactOn(page, at, reactions[at]);
+  const github = await page.evaluate(snapshot, spec.card);
+  const kinds = state.kinds || ['pending'];
+  const drafts = {};
+  if (state.draft) drafts.PRRC_a = 'It is checked in the caller.';
+  await page.evaluate('(' + fake + ')(' + JSON.stringify({ author: state.theirs ? 'sam-k' : 'me', drafts }) + ')');
+  for (const file of entry.js) {
+    await page.addScriptTag({ content: fs.readFileSync(path.join(FROM, file), 'utf8') });
+    if (file === 'lib/settings.js') await page.evaluate(() => { self.PRR_SETTINGS.read = async () => ({ improve: true, ask: true, draft_reply: true, check_ai: true, folders: {} }); });
+  }
+  for (const file of entry.css) await page.addStyleTag({ content: fs.readFileSync(path.join(FROM, file), 'utf8') });
+  await page.evaluate(({ kinds, ai, status }) => {
+    window.fake.rows = self.PRR.block.onPage().filter((p) => !p.issue).map((p, at) => {
+      const kind = kinds[at] || kinds[kinds.length - 1];
+      const mine = kind === 'pending' || kind === 'posted';
+      const node = p.nodeId || 'N' + at;
+      if (status) window.fake.data[node] = { status };
+      return { id: Number(p.id) || at + 1, node_id: node, mine, pending: kind === 'pending', ai: !!ai, review: ai ? 'r1' : '', finding: ai ? 'f1' : '',
+        author: mine ? 'me' : 'sam-k', body: '`find` can return nothing here.', resolved: kind === 'resolved', old: false, thread: 'T' + at, path: 'src/a.ts', line: 12 };
+    });
+    self.PRR.block.reset();
+    self.PRR.loop.schedule();
+  }, { kinds, ai: state.ai, status: state.status });
+  if (!state.none) await page.locator('[data-prr-block]').first().waitFor({ state: 'attached' });
+  await page.waitForTimeout(600);
+  page.spec = spec;
+  page.github = github;
+  page.done = () => ctx.close();
+  return page;
+}
+
+// runs in the page: GitHub's own cards without anything of ours
+function snapshot(card) {
+  return Array.from(document.querySelectorAll(card), (node) => {
+    const copy = node.cloneNode(true);
+    copy.querySelectorAll('[data-prr-block], .prr-label-ai').forEach((n) => n.remove());
+    return copy.innerHTML.replace(/\s+/g, ' ');
+  });
+}
+
+// runs in the page: everything that is wrong with what is on screen now
+function faults(card) {
+  const wrong = [];
+  const box = (n) => n.getBoundingClientRect();
+  const gap = (a, b) => Math.max(b.left - a.right, a.left - b.right, b.top - a.bottom, a.top - b.bottom);
+  const shown = (n) => box(n).width > 0 && box(n).height > 0 && n.checkVisibility({ visibilityProperty: true });
+  const name = (n) => (n.textContent || n.getAttribute('aria-label') || n.className || n.localName).trim().slice(0, 30);
+  const blocks = Array.from(document.querySelectorAll('[data-prr-block]'));
+  const ours = blocks.flatMap((host) => Array.from(host.shadowRoot.querySelectorAll('.prr-footer .prr-actions button'))
+    .filter((b) => !b.closest('[popover]') && shown(b)).map((b) => ({ b, host })));
+  const controls = Array.from(document.querySelectorAll('button, a[href], summary, input, textarea, select, [role="button"]'))
+    .filter((n) => !n.closest('[data-prr-block], [class^="prr-"], [popover], details-menu') && shown(n));
+  const edges = new Map();
+  ours.forEach(({ b, host }, at) => {
+    const r = box(b), c = host.closest(card);
+    if (!c) { wrong.push(name(b) + ' is outside every card'); return; }
+    const C = box(c);
+    if (r.left < C.left - 0.5 || r.right > C.right + 0.5 || r.top < C.top - 0.5 || r.bottom > C.bottom + 0.5) wrong.push(name(b) + ' is outside its card');
+    controls.forEach((n) => { if (gap(r, box(n)) < 7.5) wrong.push(name(b) + ' is ' + gap(r, box(n)).toFixed(1) + 'px from GitHub\'s ' + name(n)); });
+    ours.slice(at + 1).forEach((o) => { if (gap(r, box(o.b)) < 7.5) wrong.push(name(b) + ' is ' + gap(r, box(o.b)).toFixed(1) + 'px from our ' + name(o.b)); });
+    if (host.closest('[aria-hidden="true"]') || b.closest('[aria-hidden="true"]')) wrong.push(name(b) + ' is in an aria-hidden element');
+    b.scrollIntoView({ block: 'center' });
+    const s = box(b), hit = host.shadowRoot.elementFromPoint(s.left + s.width / 2, s.top + s.height / 2);
+    if (!hit || !b.contains(hit)) wrong.push(name(b) + ' does not take a click');
+  });
+  blocks.forEach((host) => {
+    const root = host.shadowRoot;
+    const mine = ours.filter((o) => o.host === host).map((o) => o.b);
+    if (mine.length) {
+      const right = Math.round(box(host.closest(card)).right - Math.max(...mine.map((b) => box(b).right)));
+      edges.set(right, (edges.get(right) || []).concat(host.dataset.prrBlock));
+      const seen = mine.slice().sort((a, b) => (Math.abs(box(a).top - box(b).top) > 4 ? box(a).top - box(b).top : box(a).left - box(b).left));
+      if (seen.some((b, i) => b !== mine[i])) wrong.push('Tab order does not follow what is seen: ' + mine.map(name).join(', '));
+      // one row wherever the buttons fit the width the block has
+      const parts = Array.from(mine[0].closest('.prr-actions').children).filter((n) => box(n).width);
+      const need = parts.reduce((sum, n) => sum + box(n).width, 8 * (parts.length - 1));
+      if (need <= box(host).width && new Set(parts.map((n) => Math.round(box(n).top))).size > 1) wrong.push('two rows where one fits: ' + need + ' in ' + box(host).width);
+    }
+    // the convention box, the note and the AI boxes keep the block's width and stand clear of the buttons
+    Array.from(root.querySelectorAll('.prr-convention, .prr-note')).filter((n) => shown(n) && !(n.parentElement && n.parentElement.closest('.prr-note'))).forEach((n) => {
+      const r = box(n), h = box(host);
+      if (Math.abs(r.width - h.width) > 1) wrong.push(n.className + ' is not the width of the block: ' + r.width + ' of ' + h.width);
+      mine.forEach((b) => { if (gap(r, box(b)) < 7.5) wrong.push(n.className + ' is ' + gap(r, box(b)).toFixed(1) + 'px from ' + name(b)); });
+      controls.forEach((c) => { if (gap(r, box(c)) < -0.5) wrong.push(n.className + ' overlaps GitHub\'s ' + name(c)); });
+    });
+    const comment = host.closest('[data-marker-navigation-comment-id], .review-comment');
+    const body = comment && comment.querySelector('.markdown-body');
+    if (body && shown(body)) mine.forEach((b) => { if (gap(box(body), box(b)) < -0.5) wrong.push(name(b) + ' overlaps the text'); });
+  });
+  const lines = Array.from(edges.keys());
+  if (lines.length && Math.max(...lines) - Math.min(...lines) > 1) wrong.push('the right edges differ: ' + JSON.stringify(Array.from(edges)));
+  // every reaction and the emoji button still take a click, and stand where they would without us
+  const reactions = Array.from(document.querySelectorAll('[aria-label="Reactions"] button, .comment-reactions button, .comment-reactions summary'))
+    .filter((n) => !n.closest('[popover]') && shown(n));
+  reactions.forEach((n) => {
+    n.scrollIntoView({ block: 'center' });
+    const r = box(n), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    if (!hit || !n.contains(hit)) wrong.push('GitHub\'s ' + name(n) + ' does not take a click: ' + (hit && (hit.localName + '.' + hit.className)));
+  });
+  window.scrollTo(0, 0);
+  const at = () => reactions.map((n) => { const r = box(n), c = box(n.closest('[data-marker-navigation-comment-id], .review-comment')); return [r.left - c.left, r.top - c.top].map(Math.round).join(); });
+  const withUs = at();
+  const was = blocks.map((h) => h.style.display);
+  blocks.forEach((h) => { h.style.display = 'none'; });
+  const without = at();
+  blocks.forEach((h, i) => { h.style.display = was[i]; });
+  if (withUs.join(' ') !== without.join(' ')) wrong.push('GitHub\'s reactions move with our block: ' + withUs + ' / ' + without);
+  return wrong;
+}
+
+const labels = (page) => page.evaluate(() => Array.from(document.querySelectorAll('.prr-thread[data-prr-block]'), (n) => Array.from(n.shadowRoot.querySelectorAll('.prr-footer .prr-actions button'))
+  .filter((b) => !b.closest('[popover]') && b.getBoundingClientRect().width).map((b) => b.textContent.trim()).join(' + ')));
+const where = () => JSON.stringify(Array.from(document.querySelectorAll('[data-prr-block]'), (n) => [n.getAttribute('style'), n.getBoundingClientRect().top, n.getBoundingClientRect().height,
+  Array.from(n.shadowRoot.querySelectorAll('button'), (b) => [b.getBoundingClientRect().left, b.getBoundingClientRect().top])]));
+
+async function holds(page, when) {
+  assert.deepEqual(await page.evaluate(faults, page.spec.card), [], when);
+  const first = await page.evaluate(where);
+  const moved = await page.evaluate(() => new Promise((done) => {
+    let n = 0;
+    const seen = new MutationObserver((list) => { n += list.length; });
+    document.querySelectorAll('[data-prr-block]').forEach((h) => { seen.observe(h, { attributes: true }); seen.observe(h.shadowRoot, { subtree: true, attributes: true, childList: true }); });
+    setTimeout(() => { seen.disconnect(); done(n); }, 400);
+  }));
+  assert.equal(moved, 0, when + ': the block keeps being changed');
+  assert.equal(await page.evaluate(where), first, when + ': the positions do not stay');
+  assert.deepEqual((await page.evaluate(() => window.loopErrors)).concat(page.errors), [], when);
+}
+
+const settle = (page) => page.evaluate(() => self.PRR.loop.schedule()).then(() => page.waitForTimeout(700));
+const act = (page, at, key) => page.evaluate(({ at, key }) => {
+  const p = self.PRR.block.onPage().filter((q) => !q.issue)[at];
+  self.PRR.actions.items(self.PRR.block.hit(p.container)).find((i) => i.key === key).run();
+}, { at, key }).then(() => page.waitForTimeout(700));
+const resize = (page, width) => page.evaluate(({ card, width }) => document.querySelectorAll(card).forEach((c) => { c.style.width = c.style.minWidth = c.style.maxWidth = width + 'px'; }),
+  { card: page.spec.card, width }).then(() => page.waitForTimeout(500));
+
+const STEPS = {
+  note: (page) => act(page, 0, 'note'),
+  saved: async (page) => {
+    await act(page, 0, 'note');
+    await page.locator('[data-prr-block] .prr-note textarea').first().fill('Ask about the caller.');
+    await page.locator('[data-prr-block] .prr-note button', { hasText: 'Save' }).first().click();
+    await page.waitForTimeout(700);
+  },
+  ask: (page) => act(page, 0, 'ask'),
+  improve: (page) => act(page, 0, 'improve'),
+  // GitHub takes the drawn text away and puts its form there
+  edit: async (page) => {
+    await page.evaluate((selector) => {
+      const comment = document.querySelector(selector);
+      const gone = Array.from(comment.querySelectorAll('[class*="BodyHTMLContainer"], .edit-comment-hide, [class*="ReactionViewerContainer"]'));
+      const form = document.createElement('div');
+      form.className = 'x-form';
+      form.innerHTML = '<textarea aria-label="Comment body">being edited</textarea><button type="button">Cancel</button><button type="button">Update comment</button>';
+      gone[0].before(form);
+      window.undo = () => { form.remove(); gone.forEach((n) => { n.style.display = ''; }); };
+      gone.forEach((n) => { n.style.display = 'none'; });
+    }, COMMENT);
+    await settle(page);
+  },
+  cancel: async (page) => { await page.evaluate(() => window.undo()); await settle(page); },
+  reply: async (page) => {
+    await page.evaluate((card) => {
+      const form = document.createElement('div');
+      form.className = 'x-form inline-comment-form-container open';
+      form.innerHTML = '<textarea aria-label="Reply"></textarea><button type="button">Cancel</button><button type="button">Comment</button>';
+      const thread = document.querySelector(card);
+      (thread.querySelector('.js-inline-comments-container') || thread).append(form);
+    }, page.spec.card);
+    await settle(page);
+  },
+  remove: async (page) => {
+    await page.evaluate((selector) => {
+      const comment = document.querySelector(selector);
+      let next = comment.nextSibling;
+      while (next && next.nodeType === 1 && next.matches('[data-prr-block]')) next = next.nextSibling;     // GitHub does not place by ours
+      const parent = comment.parentNode;
+      comment.remove();
+      window.undo = () => parent.insertBefore(comment, next);
+    }, COMMENT);
+    await settle(page);
+    assert.deepEqual(await page.evaluate(() => Array.from(window.watched).filter((n) => !n.isConnected).map((n) => n.localName + '.' + n.className)), [], 'nothing that left the page is still watched');
+    await page.evaluate(() => window.undo());
+    await settle(page);
+  },
+  fold: async (page) => {
+    const set = (hidden) => page.evaluate(({ card, hidden }) => document.querySelectorAll(card).forEach((t) => Array.from(t.children).forEach((n) => { if (n.dataset.target) n.hidden = hidden; })), { card: page.spec.card, hidden });
+    await set(true);
+    await settle(page);
+    await set(false);
+    await settle(page);
+  },
+  // reactions that arrive after our buttons are drawn
+  more: async (page) => { await reactOn(page, 0, 2); await settle(page); },
+  most: async (page) => { await reactOn(page, 0, 14); await settle(page); },
+  none: async (page) => { await reactOn(page, 0, 0); await settle(page); },
+  // React draws the reaction row again, as new elements
+  redraw: async (page) => {
+    await page.evaluate(() => { const row = document.querySelector('[aria-label="Reactions"], .x-reactions'); row.replaceWith(row.cloneNode(true)); });
+    await settle(page);
+    await reactOn(page, 0, 5);
+    await settle(page);
+  },
+  // a font that arrives late makes our buttons wider, with nothing else changing
+  font: async (page) => {
+    await page.evaluate(() => document.querySelectorAll('[data-prr-block]').forEach((h) => {
+      const style = document.createElement('style');
+      style.textContent = '.prr-button { letter-spacing: 3px; }';
+      h.shadowRoot.append(style);
+    }));
+    await page.waitForTimeout(500);
+  },
+  narrow: (page) => resize(page, 300),
+  wide: (page) => resize(page, 720)
+};
+
+const STATES = [
+  { name: 'new page, pending, emoji button only, 720', page: 'react', width: 720, shot: true },
+  { name: 'new page, pending, a few reactions, dark, 720', page: 'react', scheme: 'dark', width: 720, reactions: [3, 1, 0], shot: true },
+  { name: 'new page, many reactions that wrap, 400', page: 'react', width: 400, reactions: [14, 9, 6] },
+  { name: 'new page, reactions, 300', page: 'react', width: 300, reactions: [3, 2, 1], shot: true },
+  { name: 'new page, reactions, 400, dark', page: 'react', scheme: 'dark', width: 400, reactions: [3, 2, 1], shot: true },
+  { name: 'new page, posted AI review, status set, 1200', page: 'react', width: 1200, kinds: ['posted'], ai: true, status: 'addressed', reactions: [2] },
+  { name: 'new page, posted on someone else\'s pull request', page: 'react', width: 720, kinds: ['posted'], theirs: true, reactions: [2] },
+  { name: 'new page, someone else\'s, draft reply saved, dark', page: 'react', scheme: 'dark', width: 720, kinds: ['other'], draft: true, reactions: [2, 0, 1] },
+  { name: 'new page, someone else\'s, 400', page: 'react', width: 400, kinds: ['other'], reactions: [2] },
+  { name: 'new page, AI review with the convention and a note, dark', page: 'react', scheme: 'dark', width: 720, ai: true, status: 'ready', reactions: [3], steps: ['note'], shot: true },
+  { name: 'new page, long text, note saved, 400', page: 'react', width: 400, ai: true, text: LONG, steps: ['saved'] },
+  { name: 'new page, AI boxes open', page: 'react', width: 720, reactions: [3], steps: ['ask', 'improve'] },
+  { name: 'new page, edit then cancel', page: 'react', width: 720, reactions: [3, 1, 2], steps: ['edit', 'cancel'] },
+  { name: 'new page, being edited', page: 'react', width: 720, reactions: [3], steps: ['edit'] },
+  { name: 'new page, comment gone and back', page: 'react', width: 720, reactions: [3, 1], steps: ['remove'] },
+  { name: 'new page, reactions added later', page: 'react', width: 400, steps: ['more', 'most'] },
+  { name: 'new page, reaction row drawn again', page: 'react', width: 720, steps: ['redraw'] },
+  { name: 'new page, font arrives late', page: 'react', width: 400, reactions: [2], steps: ['font'] },
+  { name: 'new page, narrowed then widened', page: 'react', width: 720, reactions: [3, 1, 2], steps: ['narrow', 'wide'] },
+  { name: 'new page at 200%, dark', page: 'react', scheme: 'dark', viewport: { width: 640, height: 500 }, zoom: 2, reactions: [3, 1] },
+  { name: 'new page, three in a thread with different reactions', page: 'react', width: 720, thread: true, reactions: [6, 0, 2], shot: true },
+  { name: 'older page, no reactions, 720', page: 'classic', width: 720 },
+  { name: 'older page, reactions, 720, dark', page: 'classic', scheme: 'dark', width: 720, reactions: [3], shot: true },
+  { name: 'older page, many reactions, 400', page: 'classic', width: 400, reactions: [14] },
+  { name: 'older page, reactions, 300, AI', page: 'classic', width: 300, ai: true, reactions: [2] },
+  { name: 'older page, reactions, 400', page: 'classic', width: 400, reactions: [3], status: 'improve' },
+  { name: 'older page, reactions added later', page: 'classic', width: 720, steps: ['more'] },
+  { name: 'older page, reactions taken away', page: 'classic', width: 720, reactions: [3], steps: ['none'] },
+  { name: 'older page, reply box open', page: 'classic', width: 1200, reactions: [3], steps: ['reply'] },
+  { name: 'older page, edit then cancel', page: 'classic', width: 720, reactions: [3], steps: ['edit', 'cancel'] },
+  { name: 'older page, being edited', page: 'classic', width: 720, reactions: [3], steps: ['edit'] },
+  { name: 'older page, collapsed then expanded', page: 'classic', width: 720, reactions: [3], steps: ['fold'] },
+  { name: 'older page, three in a thread, note, dark', page: 'classic', scheme: 'dark', width: 720, thread: true, ai: true, reactions: [2, 0, 5], steps: ['note'] },
+  { name: 'older page, resolved, yours pending', page: 'classic', width: 720, resolved: true, reactions: [2] },
+  { name: 'older page, resolved, someone else\'s', page: 'classic', width: 720, kinds: ['resolved'], resolved: true, reactions: [2], none: true },
+  { name: 'Conversation, reactions, 720', page: 'conversation', width: 720, reactions: [3], shot: true },
+  { name: 'Conversation, no reactions, dark, 1200', page: 'conversation', scheme: 'dark', width: 1200 },
+  { name: 'Conversation, many reactions, AI, 300', page: 'conversation', width: 300, ai: true, reactions: [9] }
+];
+
+// a saved draft's box brings its own buttons, and the footer's are hidden
+const WANTED = {
+  pending: () => /^Copy prompt \+ (Improve with AI \+ )?(Set status|Status: [\w ]+)$/,
+  posted: (s) => (s.ai && !s.theirs ? /^Copy prompt \+ .*(Mark addressed|Addressed)$/ : /^(Mark addressed|Addressed)$/),
+  other: (s) => (s.draft ? /^$/ : /^Copy prompt( \+ Draft reply with AI)?$/)
+};
+
+for (const state of STATES) {
+  test(state.name, { skip: S.skip, timeout: 90000 }, async () => {
+    const page = await load(state);
+    try {
+      if (state.resolved) await page.evaluate((card) => document.querySelectorAll(card).forEach((c) => { c.dataset.resolved = 'true'; }), page.spec.card);
+      await holds(page, 'first');
+      // one order at every width: the buttons, then the convention
+      assert.ok(await page.evaluate(() => Array.from(document.querySelectorAll('.prr-block:not(.prr-thread)')).every((host) => {
+        const footer = host.shadowRoot.querySelector('.prr-footer'), convention = host.shadowRoot.querySelector('.prr-convention');
+        return !footer || !convention || !!(footer.compareDocumentPosition(convention) & Node.DOCUMENT_POSITION_FOLLOWING);
+      })), 'the buttons come before the convention');
+      if (state.width) assert.equal(await page.evaluate((card) => Math.round(document.querySelector(card).getBoundingClientRect().width), page.spec.card), state.width);
+      for (const step of state.steps || []) {
+        await STEPS[step](page);
+        await holds(page, 'after ' + step);
+      }
+      const editing = (state.steps || []).at(-1) === 'edit';
+      if (state.none) assert.deepEqual((await labels(page)).filter(Boolean), []);
+      else if (!editing) assert.match((await labels(page))[0], WANTED[(state.kinds || ['pending'])[0]](state));
+      // we leave GitHub's elements as they were
+      if (!state.steps && !state.resolved) assert.deepEqual(await page.evaluate(snapshot, page.spec.card), page.github);
+      if (SHOTS && state.shot) await page.locator(page.spec.card).first().screenshot({ path: path.join(SHOTS, state.name.replace(/[^a-z0-9]+/gi, '-') + '-' + (process.env.PRR_SCHEME || state.scheme || 'light') + '.png') });
+    } finally { await page.done(); }
+  });
+}
+
+test('keyboard focus stays on its button when the layout changes, and Tab goes on from the reactions', { skip: S.skip, timeout: 90000 }, async () => {
+  const page = await load({ page: 'react', width: 720, reactions: [3] });
+  const focused = () => page.evaluate(() => { let n = document.activeElement; while (n && n.shadowRoot && n.shadowRoot.activeElement) n = n.shadowRoot.activeElement; return n.textContent.trim(); });
+  try {
+    for (const name of ['Copy prompt', 'Set status']) {
+      await page.locator('[data-prr-block] button', { hasText: name }).first().focus();
+      for (const step of ['narrow', 'wide']) {
+        await STEPS[step](page);
+        assert.equal(await focused(), name, 'after ' + step);
+      }
+    }
+    await page.evaluate(() => Array.from(document.querySelector('[aria-label="Reactions"]').querySelectorAll('button')).at(-1).focus());
+    await page.keyboard.press('Tab');
+    assert.equal(await focused(), 'Copy prompt');
+  } finally { await page.done(); }
+});

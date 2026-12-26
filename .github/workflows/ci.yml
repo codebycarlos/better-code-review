@@ -31,4 +31,4 @@ jobs:
           npm install --no-save playwright axe-core
           npx playwright install --with-deps chromium
       - name: Tests
-        run: node tests/browser/run-all.js
+        run: node tests/browser/run-all.ts

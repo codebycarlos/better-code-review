@@ -3,6 +3,7 @@
 
 The manifest goes in without "key": the store refuses it on the first upload and gives the item its own."""
 import json
+import subprocess
 import sys
 import zipfile
 from pathlib import Path
@@ -16,11 +17,12 @@ def files():
     for path in sorted(EXT.rglob("*")):
         name = path.relative_to(EXT).as_posix()
         hidden = any(part == "node_modules" or part.startswith(".") for part in name.split("/"))
-        if path.is_file() and not hidden and name not in LEFT_OUT:
+        if path.is_file() and not hidden and path.suffix != ".ts" and name not in LEFT_OUT:
             yield name
 
 
 def build(out):
+    subprocess.run(["node", str(EXT.parent / "scripts" / "build.mjs")], check=True)
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zipped:
         for name in files():
             if name == "manifest.json":

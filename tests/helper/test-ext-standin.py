@@ -17,7 +17,7 @@ import host  # noqa: E402
 from ops import status  # noqa: E402
 
 STUB = HERE.parent / "fixtures" / "stub-gh.py"
-STAND_IN = PLUGIN / "tests" / "browser" / "helper-stand-in.js"
+STAND_IN = PLUGIN / "tests" / "browser" / "helper-stand-in.ts"
 HEAD = "a" * 40
 FINDING = {"id": "f1", "path": "src/a.ts", "line": 3, "headline": "One", "body": "Body"}
 REPORT = {"meta": {"owner": "acme", "repo": "widgets", "pr": 42, "head_sha": HEAD}, "findings": [FINDING]}

@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parent
 HOST_NAME = "com.ai_pr_review.helper"
 MARKER = ".pr-review-extension-copy"
 COMMAND_MARK = "# Written by the AI PR review ./install."
-SKIP = shutil.ignore_patterns("node_modules", "tests", "__pycache__", ".git", ".DS_Store")
+SKIP = shutil.ignore_patterns("node_modules", "tests", "__pycache__", ".git", ".DS_Store", "*.ts")
 RUNNING = "An AI review is running. Wait for it to finish, or stop it."
 HELP = "If the helper has a problem, open Preferences, then Helper."
 FIRST = ("To load the extension:\n"
@@ -190,7 +190,7 @@ def check_copy(target):
 def files_of(folder):
     """The files that make the extension, leaving out what installing adds."""
     return {p.relative_to(folder).as_posix(): p for p in folder.rglob("*")
-            if p.is_file() and p.name not in (MARKER, "build.json", ".DS_Store") and not {"tests", "node_modules", "__pycache__"} & set(p.relative_to(folder).parts)}
+            if p.is_file() and p.suffix != ".ts" and p.name not in (MARKER, "build.json", ".DS_Store") and not {"tests", "node_modules", "__pycache__"} & set(p.relative_to(folder).parts)}
 
 
 def same_extension(source, copy):
@@ -228,6 +228,16 @@ def commit():
     return done.stdout.strip() if done.returncode == 0 else ""
 
 
+def build():
+    """Turns the extension's TypeScript into the JavaScript Chrome loads. Needs Node 22.13 or newer and no packages."""
+    try:
+        done = subprocess.run(["node", str(ROOT / "scripts" / "build.mjs")], capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        raise Stop("Building the extension needs Node 22.13 or newer on your PATH. Nothing was changed.")
+    if done.returncode != 0:
+        raise Stop("Building the extension failed. It needs Node 22.13 or newer. Nothing was changed.\n" + done.stderr[-600:])
+
+
 def install_extension():
     target, previous, source = extension_dir(), share() / "extension-previous", ROOT / "extension"
     fresh = share() / (".extension-%d" % os.getpid())
@@ -253,6 +263,7 @@ def install():
     if review_running():
         raise Stop(RUNNING)
     check_copy(extension_dir())
+    build()
     backup()
     launcher = install_helper()
     register(launcher)
