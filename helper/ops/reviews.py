@@ -65,7 +65,7 @@ def pick(rows, head):
 
 
 def find_reviews(msg, unreadable=None):
-    """The reviews of one pull request, with no caller check: for the helper's own modules (the board)."""
+    """The reviews of one pull request, with no caller check: for the helper's own modules (status.py)."""
     base = reviews_dir()
     if not os.path.isdir(base):
         return {"reviews": []}
@@ -297,7 +297,7 @@ def stale(entry, fresh, now):
 
 
 def reviewed():
-    """[(key, owner, repo, number, rows)] for each pull request with a saved review, newest first."""
+    """[(key, owner, repo, number, rows)] for each pull request with a review or an AI review run, newest first."""
     from ops import start
     pulls = {}
     base = reviews_dir()
@@ -305,6 +305,21 @@ def reviewed():
         owner, _, repo = row["repo"].partition("/")
         key = "%s#%d" % (row["repo"].lower(), row["pr"])
         pulls.setdefault(key, {"who": (owner, repo, row["pr"]), "rows": [], "at": row["created_at"]})["rows"].append(row)
+    try:
+        names = os.listdir(start.folder())
+    except OSError:
+        names = []
+    for name in names:
+        if not name.endswith(".json") or name.startswith("."):
+            continue
+        record = read_json_file(os.path.join(start.folder(), name))
+        owner, repo, number = record.get("owner"), record.get("repo"), record.get("pr")
+        if not (isinstance(owner, str) and isinstance(repo, str) and start.NAME.fullmatch(owner) and start.REPO.fullmatch(repo)
+                and positive(number)):
+            continue
+        key = "%s/%s#%d" % (owner.lower(), repo.lower(), number)
+        entry = pulls.setdefault(key, {"who": (owner, repo, number), "rows": [], "at": ""})
+        entry["at"] = max(entry["at"], str(record.get("started_at") or ""))
     out = [(key, *p["who"], p["rows"]) for key, p in sorted(pulls.items(), key=lambda kv: kv[1]["at"], reverse=True)]
     return [one for one in out if start.NAME.fullmatch(one[1]) and start.REPO.fullmatch(one[2])][:BOARD_MAX]
 
@@ -314,13 +329,17 @@ def read_json_file(path):
     return data if isinstance(data, dict) else {}
 
 
-def card_of(facts):
-    """(group, headline, detail, at): facts from GitHub, never words an AI wrote."""
+def card_of(facts, running, last, findings):
+    """(group, headline, detail, at): facts from GitHub and about the run, never words an AI wrote."""
     state = (facts or {}).get("state")
     if state == "MERGED":
         return "done", "Merged", "Merged", facts["merged_at"]
     if state == "CLOSED":
         return "done", "Closed without merging", "Closed", facts["closed_at"]
+    if running:
+        return "waiting", "AI review running", "Started", running["started_at"]
+    if last and last["state"] == "failed":
+        return "turn", last["headline"], last["reason"], last["finished_at"] if not last["reason"] else ""
     if not facts:
         return "waiting", "Not checked on GitHub yet", "", ""
     if facts["pending"]:
@@ -349,6 +368,7 @@ def card_of(facts):
 
 def board(fresh):
     """The cards, one for each pull request, and when GitHub was last read. An old answer is kept when GitHub cannot be read."""
+    from ops import start, status
     store = review_store()
     path = os.path.join(str(store.state_folder()), BOARD_CACHE)
     cache = read_json_file(path)
@@ -373,10 +393,14 @@ def board(fresh):
             pass
     cards = []
     for key, owner, repo, number, rows in pulls:
+        stem = "%s-%s-%d" % (owner, repo, number)
+        record = start.read_record(stem)
+        running, last = status.run_state(stem, rows) if record or (rows and rows[0]["state"] != "done") else (None, None)
         facts = (have.get(key) or {}).get("facts")
-        if not any(r["state"] == "done" for r in rows):
-            continue                              # an unfinished review alone: there is nothing to come back to
-        group, headline, detail, at = card_of(facts)
+        done = [r for r in rows if r["state"] == "done"]
+        if not done and not running and not (last and last["state"] == "failed"):
+            continue                              # a cancelled run alone: there is nothing to come back to
+        group, headline, detail, at = card_of(facts, running, last, done[0]["findings"] if done else 0)
         cards.append({"owner": owner, "repo": repo, "pr": number, "title": facts["title"] if facts else "",
                       "own": bool(facts and facts["own"]), "group": group, "headline": headline, "detail": detail[:200], "at": at,
                       "sort": (facts or {}).get("updated_at") or (rows[0]["created_at"] if rows else "")})

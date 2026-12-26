@@ -46,16 +46,40 @@ test('with no review of its own the helper\'s saved ones are asked for', async (
 
 test('start asks the AI for the whole pull request and refuses a review of new commits it does not offer', async () => {
   reset([review]);
-  assert.deepEqual(await REVIEWS.start(who, false), { ok: true, started: true, id: 'r2' });
+  assert.deepEqual(await REVIEWS.start(who, false, none), { ok: true, started: true, id: 'r2' });
   assert.deepEqual(begun.at(-1), ['review', { pr: { url: 'https://github.com/acme/widgets/pull/42' } }]);
-  assert.equal((await REVIEWS.start(who, true)).reason, 'since');
+  assert.equal((await REVIEWS.start(who, true, none)).reason, 'since');
   reset([], ['walkthrough']);
-  assert.deepEqual([(await REVIEWS.start(who, false)).reason, await REVIEWS.command()], ['no-command', 'missing']);
+  assert.deepEqual([(await REVIEWS.start(who, false, none)).reason, await REVIEWS.command()], ['no-command', 'missing']);
   assert.equal(begun.length, 0);
 });
 
 test('cancel stops the running review', async () => {
   reset([Object.assign({}, review, { state: 'running' })]);
-  assert.deepEqual(await REVIEWS.cancel(who), { ok: true, cancelled: true });
+  assert.deepEqual(await REVIEWS.cancel(who, none), { ok: true, cancelled: true });
   assert.deepEqual(begun.at(-1), ['stop', { pr: { url: 'https://github.com/acme/widgets/pull/42' }, id: 'r1' }]);
+});
+
+test('a reviewer command in commands.json wins over the connected AI', async () => {
+  reset([review]);
+  const asked = [];
+  const commanded = async (op, more) => {
+    asked.push([op, more]);
+    if (op === 'hello') return { ok: true, commands: 'ok' };
+    if (op === 'review_status') return { ok: true, commands: 'ok', running: { stage: 'Reading' }, review: null, last: null };
+    return { ok: true, started: true, cancelled: true };
+  };
+  await REVIEWS.start(who, true, commanded);
+  await REVIEWS.cancel(who, commanded);
+  assert.equal((await REVIEWS.status(who, commanded)).running.stage, 'Reading');
+  assert.deepEqual(asked.map((a) => a[0]), ['hello', 'start_review', 'cancel_review', 'review_status']);
+  assert.deepEqual(asked[1][1], { since_review: true });
+  assert.equal(begun.length, 0);
+});
+
+test('with no command, a saved review keeps its decision and last run', async () => {
+  reset([]);
+  const old = { id: 'old', decision: 'Approve' };
+  const got = await REVIEWS.status(who, async () => ({ ok: true, commands: 'missing', running: null, review: old, last: { state: 'failed' }, comments: null, unreadable: [] }));
+  assert.deepEqual([got.review, got.last.state, got.commands], [old, 'failed', 'ok']);
 });

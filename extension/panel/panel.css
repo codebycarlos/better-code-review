@@ -11,33 +11,48 @@ body { min-width: 0; overflow-x: hidden; }
 .prrv-h1 { margin: 0 0 4px; font-size: 16px; font-weight: 600; }
 .prrv-said { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .prr-off-note .prrui-btn { display: flex; margin-top: 8px; }
+.prrv-undo { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 8px; font-size: 12px; overflow-wrap: anywhere; }
+.prrv-undo[hidden] { display: none; }
 .prrv-failed { margin: 0 0 8px; font-size: 12px; color: var(--prr-danger); }
 .prrv-hint { margin: 0 0 12px; font-size: 12px; color: var(--prr-fg-muted); }
-.prrv-empty { margin: 16px 0; color: var(--prr-fg-muted); }
-.prrv-note { margin: 12px 0 0; color: var(--prr-fg-muted); }
+.prrv-empty { margin: 24px 0; color: var(--prr-fg-muted); }
+.prrv-note { margin: 12px 0 0; font-size: 12px; color: var(--prr-fg-muted); }
+.prrv-note.prrui-notice { color: var(--prr-fg); }
 .prrv-note:empty { margin: 0; }
 #reviews:has(.prrv-row) + #inbox { margin-top: 24px; }
 .prrv-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .prrv-top .prrv-h1 { margin: 0; }
 .prrv-short { margin: 8px 0 0; }
-.prrv-h2 { display: flex; gap: 8px; margin: 16px 0 8px; font-size: 12px; font-weight: 600; }
-.prrv-count { font-weight: 400; color: var(--prr-fg-muted); }
+.prrv-h2 { display: flex; align-items: center; gap: 8px; margin: 24px 0 8px; font-size: 14px; font-weight: 600; }
+/* Primer's CounterLabel */
+.prrv-count { padding: 0 6px; font-size: 12px; font-weight: 500; line-height: 18px; background: var(--prr-press); border-radius: 2em; }
+.prrv-body > .prrui-btn { margin-top: 8px; }
+.prrv-error { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .prrv-foot { margin: 16px 0 0; font-size: 12px; }
 
 .prrv-list { margin: 0; padding: 0; list-style: none; border: 1px solid var(--prr-border); border-radius: var(--prr-radius); }
-.prrv-row { display: flex; align-items: flex-start; gap: 8px; padding: 12px; overflow-wrap: anywhere; }
+.prrv-row { position: relative; overflow-wrap: anywhere; }
 .prrv-row + .prrv-row { border-top: 1px solid var(--prr-border); }
-.prrv-row:has([aria-current="page"]) { background: var(--prr-bg-subtle); }
+.prrv-row:hover { background: var(--prr-bg-subtle); }
+.prrv-row:has([aria-current="page"]) { background: var(--prr-accent-bg); box-shadow: inset 3px 0 0 var(--prr-accent); }
 .prrv-row:first-child { border-top-left-radius: inherit; border-top-right-radius: inherit; }
 .prrv-row:last-child { border-bottom-left-radius: inherit; border-bottom-right-radius: inherit; }
-.prrv-link { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; color: var(--prr-fg); border-radius: var(--prr-radius); }
+/* the link is the whole row, so all of it can be clicked; Remove sits above it, beside the first line only */
+.prrv-link { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 12px; color: var(--prr-fg); border-radius: inherit; }
+.prrv-link:focus-visible { outline-offset: -2px; }
+#reviews .prrv-where { padding-right: 32px; }
+.prrv-pair { display: inline-block; }
+.prrv-listed { align-self: flex-start; }
 .prrv-link:hover { text-decoration: none; }
 .prrv-link:hover .prrv-title, .prrv-link:hover .prrv-where { color: var(--prr-accent); text-decoration: underline; }
 .prrv-link[aria-current="page"] .prrv-title, .prrv-link[aria-current="page"] .prrv-where { font-weight: 600; }
 .prrv-remove {
-  flex: none; width: 28px; height: 28px; margin: -4px -4px 0 0; padding: 0; font: inherit; font-size: 18px; line-height: 1;
+  position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center;
   color: var(--prr-fg-muted); background: none; border: 0; border-radius: var(--prr-radius); cursor: pointer;
 }
 .prrv-remove:hover { color: var(--prr-fg); background: var(--prr-border); }
 .prrv-where, .prrv-what { font-size: 12px; color: var(--prr-fg-muted); }
 .prrv-title { font-weight: 500; }
+.prrv-reason { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--prr-fg); }
+.prrv-reason svg { flex: none; color: var(--prr-attention); }
+.prrv-h1 .prrv-count { vertical-align: 2px; }

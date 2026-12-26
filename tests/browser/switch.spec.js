@@ -21,7 +21,7 @@ const POPUP = 'chrome-extension://' + ID + '/popup/popup.html';
 const PR = 'https://github.com/acme/widgets/pull/42';
 const HEAD = 'c'.repeat(40);
 const JOB = 'https://github.com/acme/widgets/actions/runs/';
-const OFF_WORDS = 'Off: GitHub looks as it does without the extension';
+const OFF_WORDS = 'Better Code Review is off.';
 
 const fixture = () => ({
   head: HEAD,
@@ -224,21 +224,21 @@ test('the popup says only what has to be put right, and draws without waiting fo
     const fine = await popupWith(s, answers());
     await fine.waitForTimeout(300);
     assert.equal(await fine.locator('#problem').isVisible(), false);
-    assert.deepEqual((await fine.locator('main').innerText()).split(/\n+/), ['Better Code Review', 'Open side panel', 'Preferences', 'Give feedback', 'Report a bug']);
+    assert.deepEqual((await fine.locator('main').innerText()).split(/\n+/), ['Better Code Review', 'On', 'Open side panel', await fine.locator('#shortcut').innerText(), 'Preferences', 'Give feedback', 'Report a bug']);
     const absent = await popupWith(s, 'absent');
     await absent.waitForTimeout(300);
     assert.equal(await absent.locator('#problem').isVisible(), false, 'no helper is not a problem');
     assert.equal(await absent.locator('#actions').isVisible(), true);
     const cases = [
-      [answers({ v: 1 }), 'The extension and its helper are different versions. Update the helper, then reload the page. How to update', false],
-      [answers({}, { signed_in: false }), 'GitHub is not signed in on this computer. Run gh auth login.', false]
+      [answers({ v: 1 }), 'The extension and its helper are different versions. To update, run git pull and ./install in the Better Code Review folder, then reload the GitHub page. How to update', true],
+      [answers({}, { signed_in: false }), 'GitHub is not signed in on this computer. Run gh auth login in a terminal, then reload the GitHub page. Open Preferences', true]
     ];
     for (const [replies, words, buttons] of cases) {
       const popup = await popupWith(s, replies);
       await popup.locator('#problem').waitFor();
       assert.equal(await popup.locator('#helper').innerText(), words);
       assert.equal(await popup.locator('#open-panel').isVisible(), buttons, words);
-      assert.equal(await popup.getByRole('link', { name: 'Preferences' }).or(popup.getByRole('button', { name: 'Preferences' })).isVisible(), true, 'Preferences always stays');
+      assert.equal(await popup.getByRole('link', { name: 'Preferences', exact: true }).or(popup.getByRole('button', { name: 'Preferences', exact: true })).isVisible(), true, 'Preferences always stays');
       assert.equal(await popup.evaluate(() => document.body.scrollWidth <= 300), true);
       if (process.env.PRR_SHOTS) await popup.locator('main').screenshot({ path: process.env.PRR_SHOTS + '/popup-state-' + cases.findIndex((c) => c[1] === words) + '.png' });
     }
@@ -252,8 +252,8 @@ test('the popup links to Your AI only while none is connected, and never nags', 
     const before = await popupWith(s, answers({ commands: 'missing' }));
     await before.waitForTimeout(300);
     assert.equal(await before.locator('#problem').isVisible(), false);
-    assert.equal(await before.getByRole('link', { name: 'Set up Your AI' }).getAttribute('href'), '../options/options.html#ai');
-    await before.getByRole('button', { name: 'Dismiss Set up Your AI' }).click();
+    assert.equal(await before.getByRole('link', { name: 'Connect your AI (optional)' }).getAttribute('href'), '../options/options.html#ai');
+    await before.getByRole('button', { name: 'Dismiss Connect your AI' }).click();
     assert.equal(await before.locator('#your-ai').isVisible(), false);
     const again = await popupWith(s, answers());
     await again.waitForTimeout(300);

@@ -12,6 +12,7 @@ const load = async () => {
   await import('../extension/ui/kit.js');
   await import('../extension/ui/styles.js');
   await import('../extension/ui/menu.js');
+  await import('../extension/ui/errors.js');
   await import('../extension/ui/reviewer-state.js');
   await import('../extension/ui/reviewer-row.js');
   return {};

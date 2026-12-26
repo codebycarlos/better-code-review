@@ -27,7 +27,7 @@ it('a draft waits in an editable box with its proof, and nothing is sent by draf
   await A.arrange(page, 'waiting');
   await draft(page);
   assert.strictEqual(await box(page).inputValue(), 'It was addressed in bbbbbbb. The guard is in.');
-  assert.match(await panel(page).textContent(), /AI agrees with this comment\. Proof: bbbbbbb, src\/a\.ts line 12/);
+  assert.match(await panel(page).textContent(), /AI agrees with this comment\. See: bbbbbbb, src\/a\.ts line 12/);
   assert.match(await panel(page).textContent(), /Not sent until you press Reply/);
   assert.doesNotMatch(await panel(page).textContent(), /Only you see this/);
   assert.strictEqual((await sends(page)).length, 0);
@@ -90,7 +90,10 @@ it('an unknown outcome keeps the request id for the next press, so the helper on
   await draft(page);
   await send(page).click();
   await panel(page).getByText('We could not confirm it was sent. Check the thread before you try again.').waitFor();
-  await send(page).click();
+  assert.ok(await box(page).evaluate((n) => n.readOnly), 'the text stays as sent');
+  await panel(page).getByRole('link', { name: 'See the thread' }).waitFor();
+  await panel(page).getByRole('button', { name: 'Draft again with AI' }).waitFor();
+  await panel(page).getByRole('button', { name: 'Check and send' }).click();
   await page.waitForTimeout(500);
   const list = await sends(page);
   assert.strictEqual(list.length, 2);
@@ -145,10 +148,10 @@ it('a draft that could not be saved says so and keeps the text', {}, async (page
   assert.strictEqual(await box(page).evaluate((el) => el.getRootNode().activeElement === el), true);
 });
 
-it('Dismiss puts focus back on Draft reply', {}, async (page) => {
+it('Close draft puts focus back on Draft reply', {}, async (page) => {
   await A.arrange(page, 'waiting');
   await draft(page);
-  await panel(page).getByRole('button', { name: 'Dismiss' }).click();
+  await panel(page).getByRole('button', { name: 'Close draft' }).click();
   await page.waitForFunction(() => { let a = document.activeElement; while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement; return a.getAttribute('data-act') === 'draft'; });
   assert.strictEqual(await focused(page), 'draft');
 });
@@ -190,7 +193,7 @@ it('while a draft is open the buttons under the comment are hidden, and come bac
   await copy.waitFor();
   await draft(page);
   assert.strictEqual(await copy.isVisible(), false);
-  await panel(page).getByRole('button', { name: 'Dismiss' }).click();
+  await panel(page).getByRole('button', { name: 'Close draft' }).click();
   await copy.waitFor();
 });
 
@@ -305,7 +308,7 @@ it('a reply still pending in your review does not answer the thread', {}, async 
   assert.strictEqual(await page.getByRole('button', { name: 'Draft reply with AI' }).count(), before);
 });
 
-const sent = (page) => page.evaluate(() => Object.values(window.fake.jobs).map((job) => job.fields));
+const sent = (page) => page.evaluate(() => Object.values(window.fake.jobs).map((job) => job.input));
 
 it('Draft again sends what you typed to the AI as your notes', {}, async (page) => {
   await A.arrange(page, 'waiting');
@@ -313,7 +316,7 @@ it('Draft again sends what you typed to the AI as your notes', {}, async (page) 
   await box(page).fill('Say no, the caller checks it.');
   await page.locator('[data-kind=draft] [data-at=again]').first().click();
   await started(page);
-  assert.strictEqual((await sent(page))[0].facts.notes, 'Say no, the caller checks it.');
+  assert.strictEqual((await sent(page))[0].request, 'Say no, the caller checks it.');
 });
 
 it('Improve on a reply sends the thread and the code with your words', {}, async (page) => {
@@ -322,9 +325,11 @@ it('Improve on a reply sends the thread and the code with your words', {}, async
   await box(page).fill('no, caller checks');
   await page.locator('[data-kind=draft] [data-at=improve]').first().click();
   await started(page);
-  const [fields] = await sent(page);
-  assert.strictEqual(fields.body, 'no, caller checks');
-  assert.strictEqual(fields.facts && fields.facts.code, '12 return price;');
+  const [input] = await sent(page);
+  const [comment] = input.comments;
+  assert.strictEqual(comment.thread.at(-1).body, 'no, caller checks');
+  assert.strictEqual(comment.path, 'src/a.ts');
+  assert.strictEqual(comment.diff_hunk, '@@ -12 +12 @@');
 });
 
 it('X keeps the draft, and Delete draft can be undone', {}, async (page) => {
@@ -332,8 +337,8 @@ it('X keeps the draft, and Delete draft can be undone', {}, async (page) => {
   await draftButton(page).click();
   assert.strictEqual(await calls(page, 'ai_start'), 0);
   await box(page).fill('My notes.');
-  await panel(page).getByRole('button', { name: 'Dismiss' }).click();
-  await draftButton(page).click();
+  await panel(page).getByRole('button', { name: 'Close draft' }).click();
+  await page.getByRole('button', { name: 'Show reply draft' }).first().click();
   assert.strictEqual(await box(page).inputValue(), 'My notes.');
   await panel(page).getByRole('button', { name: 'Delete draft' }).click();
   await panel(page).getByRole('button', { name: 'Undo' }).click();

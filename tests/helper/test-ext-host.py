@@ -136,6 +136,13 @@ class TestPick(HostCase):
     def test_no_review_names_none(self):
         self.assertEqual(self.picked(), ("", False))
 
+    def test_the_status_of_the_row_names_the_same_review(self):
+        self.put("full", "2026-12-20T01:00:00Z")
+        self.put("broke", "2026-12-20T02:00:00Z", state="failed")
+        status = self.ask("review_status", head=PICK_HEAD, caller="github", **PICK_WHO)
+        self.assertEqual((status["review"]["id"], status["review"]["matches_head"]), ("full", True))
+
+
 class TestGetReview(HostCase):
     def test_findings_carry_what_a_thread_needs_and_nothing_else(self):
         reply = self.ask("get_review", review_id=REVIEW)

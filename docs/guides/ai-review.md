@@ -2,15 +2,15 @@
 
 An AI review reads a pull request and adds comments to your **pending** review. Nobody else sees them until you submit.
 
-The extension does not review code itself. It asks the AI you connect under **Your AI** in Preferences and shows what that AI saved. Reviews saved before by your own reviewer command still show, but the command is no longer started. Also, Chrome must have allowed the helper: see step 5 of [Getting started](getting-started.md). Until then, the **AI review** row is not drawn. A pull request with a saved AI review still shows it.
+The extension does not review code itself. It starts your AI reviewer and shows what the reviewer saved. First, [connect a reviewer](connect-your-own-reviewer.md). AI reviews do not use **Your AI** yet, but Chrome must have allowed the helper: see step 5 of [Getting started](getting-started.md). Until then, the **AI review** row is not drawn. A pull request with a saved AI review still shows it.
 
 ## Start a review
 
-Under **Reviewers** on the pull request, press **Run AI review**. It is also in **Actions**.
+Under **Reviewers** on the pull request, press **Run AI review**. It is also in **Review tools**.
 
-![The Actions menu with Delete all AI comments and Run AI review again.](../images/actions-menu.png)
+![The Review tools menu with Delete all AI comments and Run AI review again.](../images/actions-menu.png)
 
-You can run one review at a time for each pull request. The Claude sample stops a review after 45 minutes, reads only the change and reviews the whole pull request each time.
+You can run three reviews at once, one for each pull request. A review stops after 45 minutes.
 
 ## Follow the progress
 
@@ -51,6 +51,9 @@ Keep `{{pr_url}}`, which becomes the link to the pull request. Add your own word
 | The review failed, or The AI review failed | Read the line under it. It comes from your reviewer or the helper. Then press **Try again** |
 | Reviewed, but not every check ran | Read the Checks tab. Run the review again if you need the missing check |
 | 1 of 2 comments were added | Read the reason under it, then choose **Copy comments not added** |
+| The AI review finished, but saved no review | Press **Read the answer** to see what the reviewer printed. Press **Edit prompt** if the prompt did not ask for a review |
 | Stopped, or Review cancelled | Press **Try again** |
+| Set the folder of this repository in Preferences, under Repository folders. | Add it under [Repository folders](settings.md#repository-folders) |
+| Three reviews are already running. Wait for one to finish. | Wait |
 | Your AI is not answering. See Your AI in Preferences. | Open Preferences and connect it again |
-| The connected AI does not do this. | Connect one that reviews under **Your AI** |
+| No AI reviewer is set up. See Preferences. | [Connect a reviewer](connect-your-own-reviewer.md) |

@@ -1,4 +1,4 @@
-// In GitHub's Submit review box: the summary button above the text box, and a line while comments are still marked Improve.
+// In GitHub's Submit review box: the summary button above the text box, and a line while comments are still marked Needs work.
 // Neither blocks Submit.
 (function (root) {
   'use strict';
@@ -9,7 +9,7 @@
   function build(data) {
     const n = data.improve;
     if (!n) return null;
-    const words = n === 1 ? '1 comment is still marked Improve.' : n + ' comments are still marked Improve.';
+    const words = n === 1 ? '1 comment is still marked Needs work.' : n + ' comments are still marked Needs work.';
     return { root: el('p', { class: 'prr-submit-check', role: 'status' }, icon('alert'), el('span', {}, words + ' You can still submit.')) };
   }
 

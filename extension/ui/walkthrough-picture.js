@@ -43,7 +43,7 @@
     const at = (id) => graph.node(id);
     const order = graph.nodes().sort((a, b) => at(a).y - at(b).y || at(a).x - at(b).x);
     const row = (id) => order.indexOf(id);
-    const boxes = new Map(), arrows = [];
+    const boxes = new Map(), arrows = [], rows = new Map();
     let top = 0, lanes = 0;
     order.forEach((id) => {
       const into = picture.edges.filter((e) => e.to === id);
@@ -52,6 +52,7 @@
       labelled.forEach((e, i) => {
         const next = row(e.from) === row(id) - 1;
         arrows.push({ label: e.label, x: next ? WIDE / 2 : WIDE - 4, y: top + 18 + LINE * i, anchor: next ? 'middle' : 'end' });
+        if (!next) rows.set(e, top + 22 + LINE * i);
       });
       top += gap;
       boxes.set(id, Object.assign({}, at(id), { x: WIDE / 2, y: top + at(id).height / 2 }));
@@ -63,7 +64,10 @@
         arrows.push({ points: [{ x: WIDE / 2, y: from.y + from.height / 2 }, { x: WIDE / 2, y: to.y - to.height / 2 }] });
       } else {
         const lane = WIDE + 8 + 8 * lanes++;
-        arrows.push({ points: [{ x: WIDE, y: from.y }, { x: lane, y: from.y }, { x: lane, y: to.y }, { x: WIDE, y: to.y }] });
+        // a labelled one turns in under its words, so they are read as its own
+        const turn = rows.get(e);
+        const end = turn ? [{ x: lane, y: turn }, { x: WIDE / 2, y: turn }, { x: WIDE / 2, y: to.y - to.height / 2 }] : [{ x: lane, y: to.y }, { x: WIDE, y: to.y }];
+        arrows.push({ points: [{ x: WIDE, y: from.y }, { x: lane, y: from.y }, ...end] });
       }
     });
     return { width: WIDE + (lanes ? 8 + 8 * lanes : 0), height: top + 8, boxes: order.map((id) => boxes.get(id)), arrows };
@@ -82,8 +86,8 @@
     // the column starts at x = 0, so its box edges need a pixel either side
     const edge = narrow ? 1 : 0;
     const art = svg('svg', { class: 'pic', viewBox: -edge + ' 0 ' + (width + 2 * edge) + ' ' + height, width: width + 2 * edge, height, role: 'img', 'aria-label': 'Picture of the change, described in the list below' });
-    // A wide picture shrinks only so far, then scrolls
-    if (!narrow) art.style.minWidth = Math.round(width * 0.7) + 'px';
+    // never shrunk, so its 12px words stay 12px: a wide picture scrolls
+    art.style.minWidth = width + 2 * edge + 'px';
     const marker = svg('marker', { id: 'tip', viewBox: '0 0 8 8', refX: 7, refY: 4, markerWidth: 7, markerHeight: 7, orient: 'auto' });
     marker.append(svg('path', { d: 'M0 0L8 4L0 8z', class: 'tip' }));
     const defs = svg('defs');

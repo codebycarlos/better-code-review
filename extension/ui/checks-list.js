@@ -7,15 +7,27 @@
   if (UI.checksList) return;
   const SHOWN = 3;
   const UNREAD_SHOWN = 5;
-  const POINTS = { missing: ['Missing', 'broken'], partly: ['Partly', 'not_applicable'], unsure: ['Unsure', 'not_applicable'], met: ['Met', 'followed'] };
+  const POINTS = { missing: ['Missing', 'missing'], partly: ['Partly', 'partly'], unsure: ['Unsure', 'unsure'], met: ['Met', 'met'] };
   const SECOND_CHECKS = ['final check', 'verifier', 'writer'];
   const NOTHING_TO_READ = /^no changed files of this kind\.?$/i;
   const NONE = 'No conventions are set up, so none were checked.';
   const STATES = {
     followed: ['Followed', 'M8 16A8 8 0 1 1 8 0a8 8 0 0 1 0 16Zm3.78-9.72a.751.751 0 0 0-.018-1.042.751.751 0 0 0-1.042-.018L6.75 9.19 5.28 7.72a.751.751 0 0 0-1.042.018.751.751 0 0 0-.018 1.042l2 2a.75.75 0 0 0 1.06 0Z'],
-    broken: ['Broken', 'M2.343 13.657A8 8 0 1 1 13.658 2.343 8 8 0 0 1 2.343 13.657ZM6.03 4.97a.751.751 0 0 0-1.042.018.751.751 0 0 0-.018 1.042L6.94 8 4.97 9.97a.749.749 0 0 0 .326 1.275.749.749 0 0 0 .734-.215L8 9.06l1.97 1.97a.749.749 0 0 0 1.275-.326.749.749 0 0 0-.215-.734L9.06 8l1.97-1.97a.749.749 0 0 0-.326-1.275.749.749 0 0 0-.734.215L8 6.94Z'],
+    broken: ['Not followed', 'M2.343 13.657A8 8 0 1 1 13.658 2.343 8 8 0 0 1 2.343 13.657ZM6.03 4.97a.751.751 0 0 0-1.042.018.751.751 0 0 0-.018 1.042L6.94 8 4.97 9.97a.749.749 0 0 0 .326 1.275.749.749 0 0 0 .734-.215L8 9.06l1.97 1.97a.749.749 0 0 0 1.275-.326.749.749 0 0 0-.215-.734L9.06 8l1.97-1.97a.749.749 0 0 0-.326-1.275.749.749 0 0 0-.734.215L8 6.94Z'],
     not_applicable: ['Does not apply', 'M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Zm9.78-2.22-5.5 5.5a.749.749 0 0 1-1.275-.326.749.749 0 0 1 .215-.734l5.5-5.5a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042Z'],
     tool: ['Checked by a tool', 'M0 2.75C0 1.784.784 1 1.75 1h12.5c.966 0 1.75.784 1.75 1.75v10.5A1.75 1.75 0 0 1 14.25 15H1.75A1.75 1.75 0 0 1 0 13.25Zm1.75-.25a.25.25 0 0 0-.25.25v10.5c0 .138.112.25.25.25h12.5a.25.25 0 0 0 .25-.25V2.75a.25.25 0 0 0-.25-.25ZM7.25 8a.749.749 0 0 1-.22.53l-2.25 2.25a.749.749 0 0 1-1.275-.326.749.749 0 0 1 .215-.734L5.44 8 3.72 6.28a.749.749 0 0 1 .326-1.275.749.749 0 0 1 .734.215l2.25 2.25c.141.14.22.331.22.53Zm1.5 1.5h3a.75.75 0 0 1 0 1.5h-3a.75.75 0 0 1 0-1.5Z']
+  };
+  const MET = STATES.followed[1], CROSS = STATES.broken[1];
+  const ALERT = 'M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z';
+  const QUESTION = 'M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.92 6.085h.001a.749.749 0 1 1-1.342-.67c.169-.339.436-.701.849-.977C6.845 4.16 7.369 4 8 4a2.756 2.756 0 0 1 1.637.525c.503.377.863.965.863 1.725 0 .448-.115.83-.329 1.15-.205.307-.47.513-.692.662-.109.072-.22.138-.313.195l-.006.004a6.24 6.24 0 0 0-.26.16.952.952 0 0 0-.276.245.75.75 0 0 1-1.248-.832c.184-.264.42-.489.692-.661.107-.07.214-.134.307-.191l.005-.003c.129-.079.24-.146.325-.204a.783.783 0 0 0 .22-.2.5.5 0 0 0 .08-.3.596.596 0 0 0-.25-.485.75.75 0 0 0-.46-.15c-.355 0-.592.094-.764.209a1.02 1.02 0 0 0-.36.43ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z';
+  Object.assign(STATES, { met: ['Met', MET], partly: ['Partly', ALERT], missing: ['Missing', CROSS], unsure: ['Unsure', QUESTION] });
+  // a row's leading icon. The order is the order the rows are listed in.
+  const RESULTS = {
+    unchecked: [0, 'Not checked', ALERT],
+    broken: [1, 'Not followed', CROSS],
+    found: [1, 'Has comments', 'M8 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z'],
+    clean: [2, 'Clean', 'M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z'],
+    idle: [3, 'Not needed', STATES.not_applicable[1]]
   };
   const HOVER = 'var(--bgColor-muted,var(--c-subtle,#f6f8fa))';
   const CSS = [
@@ -23,7 +35,7 @@
     '.prr-checked{margin:16px 0 0;padding:0;list-style:none;border:1px solid var(--c-line);border-radius:6px;overflow:hidden}',
     '.prr-checked>li{padding:8px 16px;border-top:1px solid var(--c-line)}.prr-checked>li:first-child{border-top:0}.prr-checked>li.prr-conv{padding:0}.prr-checked:has(.prr-toggle)>li:not(.prr-conv,.prr-open-row){padding-left:40px}',
     '.prr-checked .top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px}.prr-checked .name{font-weight:600}.prr-checked .top>.side{margin-left:auto;white-space:nowrap}',
-    '.prr-checked .side,.prr-checked .note,.prr-checked .titles,.prr-none{color:var(--c-muted)}',
+    '.prr-checked .note,.prr-checked .titles,.prr-none,.prr-checked .side.quiet{color:var(--c-muted)}',
     '.prr-checked .note,.prr-checked .titles{margin:4px 0 0;padding:0;font-size:12px;list-style:none}.prr-checked .titles>li+li{margin-top:4px}.prr-none{margin:16px 0 0}',
     '.prr-checked button{font:inherit;color:inherit;text-align:left;cursor:pointer}',
     '.prr-checked .prr-toggle,.prr-checked .prr-item-head{display:flex;gap:8px;width:100%;margin:0;padding:8px 16px;border:0;background:none}',
@@ -31,11 +43,16 @@
     '.prr-checked button.prr-toggle:hover,.prr-checked button.prr-item-head:hover{background:' + HOVER + '}',
     '.prr-checked button:focus-visible{outline:2px solid var(--focus-outlineColor,#0969da);outline-offset:-2px}',
     '.prr-checked svg{flex:none;fill:currentColor}.prr-toggle>svg,.prr-item-head>svg,.prr-gap{flex:none;width:16px;margin-top:2px;color:var(--c-muted)}',
-    '.prr-conv>.note,.prr-conv>.titles{padding:0 16px 0 40px;margin:0 0 8px}.prr-conv>.titles+.prr-more{margin:0 0 8px 40px}',
-    '.prr-checked>li.prr-open-row{padding:0}.prr-open-row>.prr-toggle+.note{margin-top:-4px}.prr-open-row>.note,.prr-open-row>.titles,.prr-open-row>.titles+.prr-more{padding:0 16px 0 40px;margin:0 0 8px}.prr-open-row>button.prr-more{margin-left:40px;padding:0}',
+    '.prr-conv>.note,.prr-conv>.titles{padding:0 16px 0 64px;margin:0 0 8px}.prr-conv>.titles+.prr-more{margin:0 0 8px 64px}',
+    '.prr-checked>li.prr-open-row{padding:0}.prr-open-row>.prr-toggle+.note{margin-top:-4px}.prr-open-row>.note,.prr-open-row>.titles,.prr-open-row>.titles+.prr-more{padding:0 16px 0 64px;margin:0 0 8px}.prr-open-row>button.prr-more{margin-left:64px;padding:0}',
+    '.prr-open-row>.note+.titles,.prr-conv>.note+.titles{margin-top:-4px}.prr-checked button.prr-local{text-align:left;margin:0}.prr-local-text{color:var(--c-fg);overflow-wrap:anywhere}',
     '.prr-point .note{margin:0;padding:0 16px 8px 40px;font-size:12px;color:var(--c-muted)}.prr-point .prr-item-head{padding-bottom:4px}',
     '.prr-checked a{color:var(--c-link,var(--fgColor-accent,#0969da));text-decoration:none}.prr-checked a:hover{text-decoration:underline}.prr-checked a:focus-visible{outline:2px solid var(--focus-outlineColor,#0969da);outline-offset:1px}',
     '.prr-checked code{overflow-wrap:break-word}.prr-unread{margin:4px 0 0;padding:0;list-style:none;font-size:12px;color:var(--c-muted)}.prr-unread>li+li{margin-top:4px}',
+    '.prr-checked .top{justify-content:flex-start;align-items:center;column-gap:8px}.prr-checked>li:not(.prr-conv,.prr-open-row)>:not(.top){margin-left:24px}',
+    '.prr-checked svg.prr-result{flex:none;width:16px;margin:0;color:var(--c-muted)}.prr-result[data-result=unchecked],.prr-result[data-result=found]{color:var(--c-attn,#9a6700)!important}.prr-result[data-result=broken]{color:var(--c-bad,#d1242f)!important}.prr-result[data-result=clean]{color:var(--c-ok,#1a7f37)!important}',
+    '.prr-state[data-state=met] svg{color:var(--c-ok,#1a7f37)}.prr-state[data-state=partly] svg{color:var(--c-attn,#9a6700)}.prr-state[data-state=missing] svg{color:var(--c-bad,#d1242f)}',
+    '.prr-conv-body h2.prr-group>button.prr-toggle{margin:-8px -16px;width:calc(100% + 32px);font-weight:600}',
     '.prr-conv-body{border-top:1px solid var(--c-line)}',
     '.prr-conv-body h2.prr-group{display:flex;gap:8px;margin:0;padding:8px 16px;font-size:12px;line-height:16px;font-weight:600;background:' + HOVER + ';border-bottom:1px solid var(--c-line)}',
     '.prr-group .n{font-weight:400;color:var(--c-muted)}.prr-conv-body section+section h2.prr-group{border-top:1px solid var(--c-line)}',
@@ -57,7 +74,7 @@
   // What a set of findings came to. map: finding id -> GitHub comment id, or null when GitHub has not been read.
   function countWords(ids, total, map) {
     if (!total) return 'No comments';
-    if (!map || !ids.length) return total + ' found';
+    if (!map || !ids.length) return plural(total);
     const there = ids.filter((id) => map.has(id)).length;
     return there === total ? plural(there) : there + ' of ' + total + ' on GitHub';
   }
@@ -115,16 +132,59 @@
     draw(node);
     return node;
   }
-  const sideOf = (view, check, attrs) => live(view, el('span', { class: 'side', ...attrs }), (n) => { n.textContent = countWords(idsOf(check), totalOf(check), view.map); });
+  const sideOf = (view, check, attrs) => live(view, el('span', { class: 'side', ...attrs }), (n) => {
+    n.textContent = countWords(idsOf(check), totalOf(check), view.map);
+    n.classList.toggle('quiet', !totalOf(check));
+  });
+
+  // puts the row's result icon before its name, and notes where the row goes
+  function marked(item, result) {
+    const [rank, word, shape] = RESULTS[result];
+    const svg = UI.kit.icon('check');
+    svg.setAttribute('class', 'prr-icon prr-result');
+    svg.setAttribute('data-result', result);
+    svg.removeAttribute('aria-hidden');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', word);
+    svg.firstChild.setAttribute('d', shape);
+    item.querySelector('.name').before(svg);
+    item.prrRank = rank;
+    return item;
+  }
+  const resultOf = (check) => (check && check.state !== 'ran' ? 'unchecked' : totalOf(check) ? 'found' : 'clean');
+
+  function textInPlace(view, finding, words) {
+    const bodyId = UI.kit.id('prr-text');
+    const open = view.opened.has(finding.id);
+    const head = el('button', { type: 'button', class: 'prr-more prr-local', 'aria-expanded': String(open), 'aria-controls': bodyId }, words);
+    const body = el('div', { id: bodyId, class: 'prr-local-text', hidden: !open });
+    const fill = async () => {
+      body.textContent = '';
+      const text = await view.textOf(finding.id);
+      body.replaceChildren(text ? UI.markdown(text) : el('p', {}, 'The text could not be read.'));
+    };
+    head.addEventListener('click', () => {
+      const show = body.hidden;
+      body.hidden = !show;
+      head.setAttribute('aria-expanded', String(show));
+      if (show) { view.opened.add(finding.id); fill(); } else view.opened.delete(finding.id);
+    });
+    if (open) fill();
+    return [head, body];
+  }
 
   // A finding's title, as a link to its comment when GitHub has one.
   function title(view, tag, attrs, finding, before) {
     return live(view, el(tag, attrs), (node) => {
       const comment = view.map && view.base && finding.id ? view.map.get(finding.id) : null;
+      const had = node.contains(node.getRootNode().activeElement);
+      // read from GitHub and not there: the title opens the finding's text in place
+      const local = !comment && view.map && finding.id && view.textOf;
       const words = inline(comment ? el('a', { href: view.base + '#r' + comment }) : el('span', {}), finding.title);
       // a link inside a link is left as its words
-      if (comment) words.querySelectorAll('a').forEach((a) => a.replaceWith(...a.childNodes));
-      node.replaceChildren(...(before ? [before] : []), words);
+      if (comment || local) words.querySelectorAll('a').forEach((a) => a.replaceWith(...a.childNodes));
+      node.replaceChildren(...(before ? [before] : []), ...(local ? textInPlace(view, finding, words) : [words]));
+      if (had) node.querySelector('a, button')?.focus();
     });
   }
 
@@ -158,9 +218,13 @@
     return item;
   }
 
-  function group(view, name, list) {
-    return el('section', {}, el('h2', { class: 'prr-group' }, name, el('span', { class: 'n' }, String(list.length))),
-      el('ul', { class: 'prr-items' }, ...list.map((c) => conventionItem(view, c))));
+  // only the conventions not followed are open: the others fold, with their count
+  function group(view, name, list, folded) {
+    const items = () => el('ul', { class: 'prr-items' }, ...list.map((c) => conventionItem(view, c)));
+    const count = el('span', { class: 'n' }, String(list.length));
+    if (!folded) return el('section', {}, el('h2', { class: 'prr-group' }, name, count), items());
+    const open = disclosure({ class: 'prr-toggle' }, [el('span', {}, name), ' ', count], items);
+    return el('section', {}, el('h2', { class: 'prr-group' }, open.head), open.body);
   }
 
   function grouped(view, list) {
@@ -172,8 +236,8 @@
     });
     const broken = list.filter((c) => c.state === 'broken');
     const rest = sections.size > 1 || !sections.has('') ? 'Other conventions' : 'Conventions';
-    return el('div', { class: 'prr-conv-body' }, broken.length ? group(view, 'Broken', broken) : null,
-      ...Array.from(sections, ([name, rows]) => group(view, name || rest, rows)));
+    return el('div', { class: 'prr-conv-body' }, broken.length ? group(view, 'Not followed', broken) : null,
+      ...Array.from(sections, ([name, rows]) => group(view, name || rest, rows, true)));
   }
 
   function conventionsRow(view, check, conventions) {
@@ -186,15 +250,15 @@
     if (!list.length) {
       const item = row('Conventions', side || (check ? sideOf(view, check) : ''), [note], findingTitles(view, findings));
       if (held !== null && ran) item.firstChild.after(el('p', { class: 'note' }, UI.kit.plural(held, 'convention', 'conventions') + ' checked. This review did not save which.'));
-      return item;
+      return marked(item, resultOf(check));
     }
     const broken = list.filter((c) => c.state === 'broken');
-    const summary = (held === null ? list.length : held) + ' checked, ' + (broken.length || 'none') + ' broken';
+    const summary = (held === null ? list.length : held) + ' checked, ' + (broken.length || 'none') + ' not followed';
     // the summary already says this much
-    const said = /^\d+ of \d+ broken$/.test(String(note || '').trim()) ? '' : note;
+    const said = /^\d+ of \d+ (broken|not followed)$/.test(String(note || '').trim()) ? '' : note;
     const named = new Set(broken.flatMap((c) => findingsOf(c).map((f) => f.id || f.title)));
-    return openRow('prr-conv', 'Conventions', el('span', { class: 'side' }, side || summary), Array.from(new Set([said, conventions.note])),
-      findingTitles(view, findings.filter((f) => !named.has(f.id || f.title) && !named.has(f.title))), () => grouped(view, list));
+    return marked(openRow('prr-conv', 'Conventions', el('span', { class: 'side' }, side || summary), Array.from(new Set([said, conventions.note])),
+      findingTitles(view, findings.filter((f) => !named.has(f.id || f.title) && !named.has(f.title))), () => grouped(view, list)), !ran ? 'unchecked' : broken.length ? 'broken' : totalOf(check) ? 'found' : 'clean');
   }
 
   function pointsSummary(points) {
@@ -217,8 +281,9 @@
     const rank = (p) => (order.includes(p.state) ? order.indexOf(p.state) : order.indexOf('unsure'));
     const sorted = points.slice().sort((a, b) => rank(a) - rank(b));
     const side = !check || check.state === 'ran' ? (check ? sideOf(view, check) : el('span', { class: 'side' })) : el('span', { class: 'side' }, 'Not checked');
-    return openRow('prr-open-row', check ? check.name : 'Ticket', side, [pointsSummary(points), check && check.note],
-      findingTitles(view, findingsOf(check)), () => el('div', { class: 'prr-conv-body' }, el('ul', { class: 'prr-items' }, ...sorted.map(pointItem))));
+    const result = check && check.state !== 'ran' ? 'unchecked' : totalOf(check) || points.some((p) => p.state !== 'met') ? 'found' : 'clean';
+    return marked(openRow('prr-open-row', check ? check.name : 'Ticket', side, [pointsSummary(points), check && check.note],
+      findingTitles(view, findingsOf(check)), () => el('div', { class: 'prr-conv-body' }, el('ul', { class: 'prr-items' }, ...sorted.map(pointItem)))), result);
   }
 
   function filesRow(files) {
@@ -228,26 +293,27 @@
     if (!total) return null;
     const list = el('ul', { class: 'prr-unread', 'aria-label': 'Not read' }, ...unread.map((f) => el('li', {}, el('code', {}, f.path), f.why ? ' ' + f.why : '')));
     const rest = missed - unread.length;
-    return row('Files', (total - missed) + ' of ' + total + ' read', [unread.length ? 'Not read:' : ''],
-      unread.length ? [...showAll(list, UNREAD_SHOWN), ...notesOf([rest > 0 ? rest + ' more are not listed here.' : ''])] : []);
+    return marked(row('Files', (total - missed) + ' of ' + total + ' read', [unread.length ? 'Not read:' : ''],
+      unread.length ? [...showAll(list, UNREAD_SHOWN), ...notesOf([rest > 0 ? rest + ' more are not listed here.' : ''])] : []), missed ? 'unchecked' : 'clean');
   }
 
   function notNeededRow(checks) {
     const names = () => el('div', { class: 'prr-conv-body' }, el('ul', { class: 'prr-items' },
       ...checks.map((c) => el('li', { class: 'prr-point' }, el('div', { class: 'prr-item-head' }, el('span', { class: 'prr-gap', 'aria-hidden': 'true' }),
         el('span', { class: 'prr-item-title' }, c.name)), c.note ? el('p', { class: 'note' }, c.note) : null))));
-    return openRow('prr-open-row', 'Not needed (' + checks.length + ')', null, [], [], names);
+    return marked(openRow('prr-open-row', 'Checks not needed (' + checks.length + ')', null, [], [], names), 'idle');
   }
 
   // data: {checks: [{name, state, note, findings: [{id, title}], ids, found_count}], conventions: {state, note, count, list} | null,
   //        files: {total, not_read_count, not_read: [{path, why}]}, ticket: {points} | null}, base: the Files changed address.
   // conventions.list: [{title, state, section, text, findings}]. The element has setComments(map), see countWords.
   function build(data, handlers) {
-    const view = { map: null, base: data.base || '', redraws: [] };
+    const view = { map: null, base: data.base || '', redraws: [], opened: new Set(), textOf: handlers && handlers.textOf };
     const conventions = data.conventions || {};
     const wrap = el('div', { class: 'prr-checks-list' });
     if (conventions.state === 'not_loaded') {
-      const again = el('button', { type: 'button', class: 'prr-again' }, 'Try again');
+      // only another run loads them, so the button says it runs one
+      const again = el('button', { type: 'button', class: 'prr-again' }, 'Run AI review again');
       again.addEventListener('click', () => handlers.tryAgain());
       wrap.append(el('p', { class: 'prr-none' }, 'The conventions could not be loaded' + (conventions.note ? ': ' + conventions.note : '.')), again);
     }
@@ -261,7 +327,7 @@
       const name = called(c);
       if (name === 'walkthrough') return;
       if (SECOND_CHECKS.includes(name)) {
-        if (c.state === 'failed') failed.push(row(c.name, 'Not checked', ['The comments were not checked a second time.', c.note]));
+        if (c.state === 'failed') failed.push(marked(row(c.name, 'Not checked', ['The comments were not checked a second time.', c.note]), 'unchecked'));
         return;
       }
       const isConventions = used && name === 'conventions';
@@ -271,14 +337,16 @@
       if (isConventions) { hasConventions = true; into.push(conventionsRow(view, c, conventions)); return; }
       if (name === 'ticket' && points.length) { hasTicket = true; into.push(ticketRow(view, c, points)); return; }
       const side = c.state === 'ran' ? sideOf(view, c) : 'Not checked';
-      into.push(row(c.name, side, [c.note], findingTitles(view, findingsOf(c))));
+      into.push(marked(row(c.name, side, [c.note], findingTitles(view, findingsOf(c))), resultOf(c)));
     });
     const held = listed || typeof conventions.count === 'number';
     if (used && held && !hasConventions && !(data.checks || []).some((c) => called(c) === 'conventions')) ran.unshift(conventionsRow(view, null, conventions));
     if (points.length && !hasTicket) ran.push(ticketRow(view, null, points));
     const files = filesRow(data.files || {});
-    const rows = [...failed, ...ran, ...last, files, notNeeded.length ? notNeededRow(notNeeded) : null].filter(Boolean);
-    wrap.append(rows.length ? el('ul', { class: 'prr-checked' }, ...rows) : el('p', { class: 'prr-none' }, 'This review does not say what was checked.'));
+    const rows = [...failed, ...ran, ...last, files, notNeeded.length ? notNeededRow(notNeeded) : null].filter(Boolean).sort((a, b) => a.prrRank - b.prrRank);
+    if (rows.length) wrap.append(el('ul', { class: 'prr-checked' }, ...rows));
+    // the not-loaded message already says why the list is empty
+    else if (conventions.state !== 'not_loaded') wrap.append(el('p', { class: 'prr-none' }, 'This review does not say what was checked.'));
     if (conventions.state === 'none') wrap.append(el('p', { class: 'prr-none' }, NONE));
     wrap.setComments = (map) => { view.map = map; view.redraws.forEach((draw) => draw()); };
     return wrap;

@@ -4,7 +4,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const H = require('./harness.js');
-const standIn = require('./helper-stand-in.js');
 
 const BASE = 'https://github.com/acme/widgets/pull/';
 
@@ -16,7 +15,8 @@ function comment(r) {
   <div class="edit-comment-hide"><div class="comment-body markdown-body js-comment-body"><p>${r.body}</p></div></div>
   <form class="js-comment-update"><textarea aria-label="Edit">${r.body}</textarea></form></div>`;
 }
-const threads = (rows) => rows.map((r) => `<div class="js-comment-container js-resolvable-timeline-thread-container"><a class="text-mono" href="#">${r.path}</a><table class="diff-table"><tr><td class="blob-num" data-line-number="${r.line}"></td><td class="blob-code">code</td></tr></table><div class="js-inline-comments-container"><div class="js-line-comments"><div class="js-comments-holder">${comment(r)}</div><div class="inline-comment-form-container"><button>Reply</button></div></div></div></div>`).join('');
+// `replies` are the later comments of a thread; `resolve` draws GitHub's Resolve conversation row under it
+const threads = (rows) => rows.filter((r) => !r.reply).map((r) => `<div class="js-comment-container js-resolvable-timeline-thread-container"><a class="text-mono" href="#">${r.path}</a><table class="diff-table"><tr><td class="blob-num" data-line-number="${r.line}"></td><td class="blob-code">code</td></tr></table><div class="js-inline-comments-container"><div class="js-line-comments"><div class="js-comments-holder">${comment(r)}${(r.replies || []).map(comment).join('')}</div><div class="inline-comment-form-container"><button>Reply</button></div></div></div>${r.resolve ? '<div class="resolve-row" style="display:flex;padding:8px 16px"><form onsubmit="return false"><button>Resolve conversation</button></form></div>' : ''}</div>`).join('');
 
 const [SHELL, INNER] = H.fixture('classic-conversation.html').split('<div id="repo-content-pjax-container">');
 function body(tab, rows) {
@@ -34,6 +34,7 @@ function install(init) {
   self.CALLS = [];
   const c = (v) => JSON.parse(JSON.stringify(v));
   const ops = {
+    hello: () => ({ commands: 'ok' }),
     pr_comments: () => ({ viewer: 'secretperson', author: 'someone', state: 'open', comments: c(s.rows), data: {}, commands: 'ok' }),
     comment_update: (m) => { s.rows.find((x) => x.node_id === m.node_id).body = m.text; return { updated: true, node_id: m.node_id, body: m.text }; },
     ai_start: (m) => { const job = 'job' + (++s.made); s.jobs[job] = { job, job_state: s.jobState, about: m.about ?? '', supplied: [] }; return { started: true, job, job_state: s.jobState }; },
@@ -83,7 +84,6 @@ async function start(t, init) {
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'https://github.com' });
   const sw = ctx.serviceWorkers()[0];
   await sw.evaluate(install, init);
-  await sw.evaluate(standIn.reviews);
   // what you keep is in the browser's storage: statuses and drafts are put there first, and read from there
   const KEY = 'prr.comments.acme/widgets#42';
   const kept = {};
@@ -150,8 +150,8 @@ test('a status saved after Copy prompt shows', { skip: H.skip }, async (t) => {
   await press(page.block(1), 'Copy prompt');
   await page.block(1).locator('.prr-anchor').first().locator('[role=menuitem]').first().click();
   await until(async () => (await s.calls('pr_comments')).length > 1, 'Copy prompt read the comments');
-  await setStatus(page, 1, 'Improve');
-  await shows(page.block(1), /Status: Improve/);
+  await setStatus(page, 1, 'Needs work');
+  await shows(page.block(1), /Status: Needs work/);
 });
 
 test('a note, a question and a rewritten suggestion stay through the Checks tab', { skip: H.skip }, async (t) => {
@@ -200,7 +200,8 @@ test('the note box opens with what another tab saved', { skip: H.skip }, async (
   await b.bringToFront();
   await b.menu(1, 'private note');
   await b.block(1).locator('textarea').waitFor();
-  assert.strictEqual(await b.block(1).locator('textarea').inputValue(), 'Note from tab A');
+  // the box opens at once and the other tab's words arrive with the read behind it
+  await until(async () => (await b.block(1).locator('textarea').inputValue()) === 'Note from tab A', 'the note from tab A');
 });
 
 test('Ask AI reads the comment again before it asks', { skip: H.skip }, async (t) => {
@@ -219,7 +220,7 @@ test('a review started from Actions shows on the Reviewers row at once', { skip:
   const page = await s.open();
   const main = page.locator('.prr-rr-main');
   await shows(main, /Not reviewed/);
-  await press(page.locator('.prr-page-actions'), 'Actions');
+  await press(page.locator('.prr-page-actions'), 'Review tools');
   await page.locator('.prr-menu:popover-open [role=menuitem]', { hasText: 'Run AI review' }).click();
   // the dialog's root is closed: it opens on Cancel
   await page.locator('[data-prr-confirm]').waitFor({ state: 'attached' });
@@ -231,13 +232,13 @@ test('a review started from Actions shows on the Reviewers row at once', { skip:
 test('after the extension reloads, the marks stay and the words say to reload the page', { skip: H.skip }, async (t) => {
   const s = await start(t, { rows: [row(1), row(2)], data: { N9001: { status: 'improve' } } });
   const page = await s.open();
-  await shows(page.block(1), /Status: Improve/);
+  await shows(page.block(1), /Status: Needs work/);
   await page.menu(2, 'private note');
   await page.block(2).locator('textarea').fill('kept words');
   await s.F(() => { setTimeout(() => chrome.runtime.reload(), 50); }).catch(() => {});
   await until(async () => {
     await setStatus(page, 2, 'Ready');
-    return /Could not save the status\. Reload this page to finish the update\./.test(await text(page.block(2)));
+    return /Status not saved\. .*Reload this page to finish the update\./.test(await text(page.block(2)));
   }, 'the status failure says to reload');
   await press(page.block(2), 'Save note');
   await shows(page.block(2), /Copy your text\. Reload this page/);
@@ -245,7 +246,7 @@ test('after the extension reloads, the marks stay and the words say to reload th
   await page.evaluate(() => { const real = Date.now.bind(Date); Date.now = () => real() + 120000; });
   await page.touch();
   await press(page.block(1), 'Status:');
-  assert.match(await text(page.block(1)), /Status: Improve/);
+  assert.match(await text(page.block(1)), /Status: Needs work/);
 });
 
 test('a dismissed suggestion does not come back while its save is still on the way', { skip: H.skip }, async (t) => {
@@ -258,7 +259,8 @@ test('a dismissed suggestion does not come back while its save is still on the w
   await page.block(1).locator('button[aria-label="Close"]').click();
   const asked = (await s.calls('ai.job')).length;
   await page.touch();
-  await until(async () => !(await s.saved('N9001')).suggestion, 'saved');
+  // it is kept, marked as closed
+  await until(async () => String((await s.saved('N9001')).suggestion).endsWith('=x'), 'saved');
   assert.strictEqual((await s.calls('ai.job')).length, asked);
   assert.strictEqual(await page.block(1).locator('textarea').count(), 0);
 });
@@ -269,6 +271,10 @@ test('putting a suggestion in GitHub\u2019s box marks the comment ready', { skip
   await improve(s, page, 1);
   await finish(s, suggestion);
   await press(page.block(1), 'Put in comment box');
+  await shows(page.block(1), /GitHub\u2019s box/);
+  // Ready waits until GitHub holds the text: saved there, and the box closed
+  await s.F((words) => { self.F.rows[0].body = words; }, suggestion);
+  await page.evaluate(() => { document.querySelector('#discussion_r9001 textarea[aria-label="Edit"]').closest('form').style.display = 'none'; });
   await until(async () => (await s.saved('N9001')).status === 'ready', 'the status moved on');
   assert.strictEqual(await page.locator('#discussion_r9001 textarea[aria-label="Edit"]').inputValue(), suggestion);
   await shows(page.block(1), /Status: Ready/);
@@ -286,7 +292,7 @@ test('a waiting Improve can be cancelled, and is not picked up again', { skip: H
   const s = await start(t, { rows: [row(1)], jobState: 'waiting' });
   const page = await s.open();
   await improve(s, page, 1);
-  await until(async () => (await s.saved('N9001')).suggestion === 'job1', 'the job was remembered');
+  await until(async () => /^job1\b/.test((await s.saved('N9001')).suggestion), 'the job was remembered');
   await cancels(s, page, 1);
   await until(async () => !(await s.saved('N9001')).suggestion, 'forgotten');
   await page.block(1).locator('input').waitFor();
@@ -305,9 +311,9 @@ test('a waiting Ask AI can be cancelled', { skip: H.skip }, async (t) => {
 test('a waiting Check with AI can be cancelled', { skip: H.skip }, async (t) => {
   const s = await start(t, { rows: [row(4, { pending: false })], jobState: 'waiting', since: { comments: { 9004: { changed: true, newer_commits: 1, newer_reply: false } } } });
   const page = await s.open();
-  await press(page.block(4), 'Check with AI');
+  await press(page.block(4), 'Check changes with AI');
   await cancels(s, page, 4);
-  await page.block(4).locator('button', { hasText: 'Check with AI' }).waitFor();
+  await page.block(4).locator('button', { hasText: 'Check changes with AI' }).waitFor();
 });
 
 test('Stop shows only for a run that can be stopped, and says when nothing was', { skip: H.skip }, async (t) => {
@@ -326,9 +332,59 @@ test('Stop shows only for a run that can be stopped, and says when nothing was',
 test('Delete all says why each kept comment stays', { skip: H.skip }, async (t) => {
   const s = await start(t, { rows: [row(1)], kept: 2 });
   const page = await s.open();
-  await press(page.locator('.prr-page-actions'), 'Actions');
+  await press(page.locator('.prr-page-actions'), 'Review tools');
   await page.locator('.prr-menu:popover-open [role=menuitem]', { hasText: 'Delete all AI comments' }).click();
   const dialog = page.locator('[data-prr-confirm]');
   await dialog.waitFor({ state: 'attached' });
-  assert.match(await dialog.getAttribute('data-prr-dialog'), /2 AI comments also stay\. You edited them, or their review is no longer saved\./);
+  assert.match(await dialog.getAttribute('data-prr-dialog'), /including 2 AI comments that were edited or whose review is no longer saved\./);
+});
+
+const bar = (page) => page.locator('.js-resolvable-timeline-thread-container > .prr-block, .js-inline-comments-container .prr-block.prr-thread');
+const labels = (page) => page.locator('.prr-thread').getByRole('button').allTextContents();
+const edges = (page) => page.evaluate(() => {
+  const row = document.querySelector('.resolve-row').getBoundingClientRect();
+  const theirs = document.querySelector('.resolve-row button').getBoundingClientRect();
+  const host = document.querySelector('.prr-thread').getBoundingClientRect();
+  const pad = parseFloat(document.querySelector('.prr-thread').style.paddingRight);
+  return { gap: Math.abs(row.right - 16 - (host.right - pad)), top: host.top, bottom: host.bottom, mid: theirs.top + theirs.height / 2 };
+});
+
+test('a thread has one row of buttons, at the right end of the Resolve conversation row', async (t) => {
+  const first = row(1, { pending: false, resolve: true });
+  first.replies = [row(2, { pending: false, thread: 'T1', reply: true })];
+  const gh = await start(t, { rows: [first, first.replies[0]], data: { N9002: { status: 'addressed' } } });
+  const page = await gh.open();
+  await bar(page).first().waitFor();
+  assert.strictEqual(await page.locator('.prr-thread').count(), 1, 'one set for two comments');
+  await until(async () => (await labels(page)).some((x) => /Addressed/.test(x)), "a reply's saved status shows for the thread");
+  assert.strictEqual(await page.locator('.js-comments-holder').getByRole('button', { name: /Status|addressed|Copy prompt/i }).count(), 0, 'none under a comment');
+  for (const width of [1200, 420]) {
+    await page.setViewportSize({ width, height: 800 });
+    await until(async () => (await edges(page)).gap <= 1, 'right edges aligned at ' + width);
+  }
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await until(async () => { const e = await edges(page); return e.top < e.mid && e.bottom > e.mid; }, "on the line of GitHub's button");
+  if (process.env.SHOTS) {
+    for (const scheme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme: scheme });
+      for (const width of [1200, 420]) {
+        await page.setViewportSize({ width, height: 800 });
+        await new Promise((r) => setTimeout(r, 300));
+        await page.locator('.js-resolvable-timeline-thread-container').screenshot({ path: process.env.SHOTS + '/thread-' + scheme + '-' + width + '.png' });
+      }
+    }
+  }
+  await page.evaluate(() => { document.querySelector('.inline-comment-form-container').innerHTML = '<textarea rows="5"></textarea><button>Comment</button>'; });
+  await until(async () => { const e = await edges(page); return e.top < e.mid && e.bottom > e.mid; }, 'still there with the reply box open');
+  assert.strictEqual(await page.locator('.prr-thread').count(), 1);
+});
+
+test('a thread with no Resolve conversation gets a row of its own, once, after GitHub redraws it', async (t) => {
+  const gh = await start(t, { rows: [row(1, { pending: false })] });
+  const page = await gh.open();
+  await page.locator('.prr-thread').waitFor();
+  assert.strictEqual(await page.locator('.inline-comment-form-container + .prr-thread.prr-own').count(), 1);
+  await page.evaluate(() => { const box = document.querySelector('.js-comments-holder'); box.innerHTML = box.innerHTML.replace(/<div[^>]*data-prr-block[^>]*><\/div>/g, ''); });
+  await until(async () => (await page.locator('.prr-thread').count()) === 1, 'one row again');
+  if (process.env.SHOTS) await page.locator('.js-resolvable-timeline-thread-container').screenshot({ path: process.env.SHOTS + '/thread-own.png' });
 });

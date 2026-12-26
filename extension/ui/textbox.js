@@ -18,6 +18,8 @@
     function choose(at) {
       body.setAttribute('aria-labelledby', tabs[at].id);
       tabs.forEach((button, i) => { button.setAttribute('aria-selected', String(i === at)); button.tabIndex = i === at ? 0 : -1; });
+      // the preview holds nothing to tab to, so the panel takes the focus
+      if (at === 1) body.tabIndex = 0; else body.removeAttribute('tabindex');
       field.hidden = at === 1;
       preview.hidden = at === 0;
       draw();

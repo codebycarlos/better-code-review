@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-- The helper no longer starts a reviewer command. The `review` list of `commands.json`, the Advanced section of Preferences and the helper's review requests are removed. Saved reviews still show.
-- AI review uses the AI you connect in Preferences. A `review` command in `commands.json` is no longer started. Reviews saved before still show. The side panel's cards do not list the new reviews yet.
+- Fixed: controls show at once on a pull request instead of after the helper has answered, with **Loading comments** until it does. A revisit starts from the last read.
+- AI review uses your own `review` command from `commands.json` when you have one. With none, it uses the AI you connect in Preferences. The side panel's cards do not list the connected AI's reviews yet.
 - Stepping through comments: a **Step through** switch with both counts replaces the **Show unresolved** button, and **Go to comment** returns to the current one.
 - **Actions** menu and messages: messages can be dismissed and are read out, **Delete AI comments** is set apart, and the menu stays inside the window.
 - AI review: the page says when a review is running and finished, and **Run AI review** is unavailable while one runs.

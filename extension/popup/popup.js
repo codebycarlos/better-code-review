@@ -4,7 +4,8 @@
   const S = self.PRR_SWITCH;
   const $ = (id) => document.getElementById(id);
   const button = $('switch'), status = $('status'), panel = $('open-panel'), preferences = $('preferences');
-  const OFF = 'Off: GitHub looks as it does without the extension';
+  const OFF = 'Better Code Review is off.';
+  const canOpen = chrome.sidePanel ? !!chrome.tabs : false;
 
   function show(on) {
     button.setAttribute('aria-checked', String(on));
@@ -12,8 +13,11 @@
       // until the person agrees there is nothing to switch
       button.hidden = !agreed;
       $('consent').hidden = agreed;
+      $('switch-state').textContent = agreed ? (on ? 'On' : 'Off') : '';
+      status.textContent = on ? '' : agreed ? OFF : 'Not turned on yet.';
+      panel.hidden = !canOpen || !agreed;
+      preferences.className = agreed ? 'prrui-btn' : 'pop-link';
     });
-    status.textContent = on ? '' : OFF;
   }
   $('consent').addEventListener('click', () => window.open('../consent/consent.html', '_blank', 'noopener'));
   // a button, so Space and Enter press it; the service worker and every GitHub tab hear the change from storage
@@ -23,10 +27,10 @@
     S.write(next).catch(() => S.read().then(show));
   });
   S.watch((on) => { show(on); if (!on) $('your-ai').hidden = true; });
-  S.ready.then(show);
+  S.ready.then(show).then(() => { document.documentElement.dataset.ready = 'true'; });
 
-  // Asked once the popup is drawn. Only what a person has to put right is said. When nothing can work, the side panel's button
-  // goes: Preferences always stays.
+  // Asked once the popup is drawn. Only what a person has to put right is said. The side panel and Preferences need neither
+  // the helper nor gh, so their buttons stay.
   const C = self.PRR_CONTRACT;
   const code = (text) => {
     const node = document.createElement('code');
@@ -35,10 +39,9 @@
   };
   const GUIDE = 'https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/getting-started.md';
   const link = (text, href) => Object.assign(document.createElement('a'), { textContent: text, href, target: '_blank', rel: 'noopener' });
-  function say(blocked, ...parts) {
+  function say(...parts) {
     $('helper').replaceChildren(...parts);
-    $('problem').hidden = false;
-    if (blocked) panel.hidden = true;
+    $('flash').hidden = false;
   }
   // the switch works with no helper
   function ask(op, then) {
@@ -48,7 +51,7 @@
         // no helper is a normal way to use the extension, so it is not a problem to report
         if (failed) return;
         if (reply && reply.v !== C.version) {
-          say(true, C.protocolWords(), ' ', link('How to update', GUIDE + '#update'));
+          say(C.protocolWords(), ' ', link('How to update', GUIDE + '#update'));
         } else if (reply) {
           then(reply);
         }
@@ -59,9 +62,20 @@
     if (agreed) ask(C.op.HELLO, (hello) => {
       if (!hello.ok || (hello.tools && hello.tools.gh === false)) return;
       ask('github_signed_in', (github) => {
-        if (github.signed_in === false) say(true, 'GitHub is not signed in on this computer. Run ', code('gh auth login'), '.');
+        if (github.signed_in === false) say('GitHub is not signed in on this computer. Run ', code('gh auth login'), ' in a terminal, then reload the GitHub page. ', link('Open Preferences', '../options/options.html#helper'));
       });
     });
+  });
+  if (chrome.commands) chrome.commands.getAll((all) => {
+    const set = (all || []).find((one) => one.name === 'open-side-panel');
+    if (set && set.shortcut) { $('shortcut').textContent = set.shortcut; $('shortcut').hidden = false; }
+  });
+  // what the number on the toolbar icon counts
+  if (chrome.action && chrome.action.getBadgeText) chrome.action.getBadgeText({}, (text) => {
+    const n = Number.parseInt(text, 10);
+    if (!n) return;
+    $('unsent').textContent = text + (n === 1 ? ' pull request' : ' pull requests') + ' with unsubmitted comments';
+    $('unsent').hidden = false;
   });
   // the offer to set up an AI goes for good once dismissed: Preferences is still the way in
   const DISMISSED = 'prr.ai.setupDismissed';
@@ -77,12 +91,11 @@
 
   // the tab is read now: Chrome opens a side panel only straight from the click, with no wait in between
   let tabId = null;
-  const canOpen = chrome.sidePanel ? !!chrome.tabs : false;
   if (canOpen) chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => { tabId = tabs && tabs[0] ? tabs[0].id : null; });
-  else panel.hidden = true;
   panel.addEventListener('click', () => {
-    if (tabId === null) return;
-    chrome.sidePanel.open({ tabId }).then(() => window.close(), () => {});
+    const failed = () => say('The side panel did not open. Go to a GitHub tab and try again.');
+    if (tabId === null) return failed();
+    chrome.sidePanel.open({ tabId }).then(() => window.close(), failed);
   });
 
   // the preferences page is the manifest's options page (options/options.html), opened in its own tab

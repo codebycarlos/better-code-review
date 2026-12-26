@@ -26,8 +26,8 @@ const custom = (link, says) => ask({ editor: 'custom', link, folder: FOLDER }, s
 export const FirstTime = ask({});
 export const EditorChosen = ask({ editor: 'zed', folder: FOLDER });
 export const CustomLink = custom('myeditor://open?file={path}&line={line}');
-export const LinkWithoutAScheme = custom('open {path}', 'Start the link with your editor\'s scheme, such as myeditor://');
-export const LinkOfTheWrongKind = custom('https://example.com/{path}', 'This kind of link cannot be used. Use your editor\'s own scheme.');
+export const LinkWithoutAScheme = custom('open {path}', 'Start the link with your editor\'s own name, such as myeditor://');
+export const LinkOfTheWrongKind = custom('https://example.com/{path}', 'This kind of link cannot be used. Start it with your editor\'s own name.');
 export const LinkWithASpace = custom('myeditor://open {path}', 'The link cannot hold spaces, quotes or backslashes.');
 export const LinkWithoutThePath = custom('myeditor://open', 'Put {path} where the file goes.');
 export const FolderNotAFullPath = ask({ editor: 'zed', folder: 'code/widgets' }, 'Give the full path of the folder, such as /home/you/code/project.');

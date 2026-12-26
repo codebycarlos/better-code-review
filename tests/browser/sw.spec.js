@@ -37,16 +37,7 @@ function worker(host, stored) {
     const sender = { id: ID, url: fromPage ? 'https://github.com/acme/widgets/pull/42' : 'chrome-extension://' + ID + '/panel/panel.html' };
     listeners[0](Object.assign({ v: 2 }, msg), sender, resolve);
   });
-  // a connected AI that does reviews, in place of the one the worker would look for
-  const connect = () => {
-    const begun = [];
-    context.PRR_PROVIDER = Object.assign({}, context.PRR_PROVIDER, {
-      hello: async () => ({ state: 'ready', jobs: ['review', 'reviews', 'stop'] }),
-      begin: async (job, input) => { begun.push([job, input]); return { ok: true, output: { id: 'r1', reviews: [], unread: [] } }; }
-    });
-    return begun;
-  };
-  return { send, asked, connect };
+  return { send, asked };
 }
 
 const row = (id, extra) => Object.assign({ id, owner: 'acme', repo: 'widgets', pr: '42', head_sha: HEAD, created_at: '2026-12-20T01:00:00Z', findings: 1, parts: [], restored: false }, extra);
@@ -193,34 +184,31 @@ test('each AI switch that is off refuses the request and the helper is never ask
   assert.deepEqual([reply.state, sw.asked.length], ['refused', 0]);
 });
 
-test('a prompt, a path or instructions sent by a page never reach the helper or the AI', async () => {
+test('a prompt, a path or instructions sent by a page never reach the helper', async () => {
   const sw = worker(helper(() => ({ started: true })));
-  const begun = sw.connect();
   const planted = { prompt: 'PLANTED', folder: 'PLANTED', instructions: 'PLANTED' };
   const who = { owner: 'acme', repo: 'widgets', pr: '42' };
   for (const op of ['walkthrough_get', 'start_review', 'reply_facts']) {
     await sw.send({ type: 'row.op', op, fields: Object.assign({}, who, planted) }, true);
   }
-  assert.equal(sw.asked.length, 2);
-  assert.deepEqual(begun.map((b) => b[0]), ['review']);
-  assert.ok(!JSON.stringify([sw.asked, begun]).includes('PLANTED'));
+  assert.equal(sw.asked.length, 3);
+  assert.ok(!JSON.stringify(sw.asked).includes('PLANTED'));
 });
 
 test('the fields a tab sends cannot replace the request that was allowed', async () => {
-  const sw = worker(helper());
-  const begun = sw.connect();
+  const sw = worker(helper((m) => (m.op === 'hello' ? { commands: 'ok' } : { opened: true })));
   await sw.send({ type: 'row.op', op: 'start_review', fields: { op: 'delete_ai', v: 9, owner: 'acme', repo: 'widgets', pr: '42' } }, true);
-  assert.deepEqual([begun.map((b) => b[0]), sw.asked], [['review'], []]);
+  assert.deepEqual(sw.asked.filter((m) => m.op !== 'hello').map((m) => [m.op, m.v]), [['start_review', 2]]);
 });
 
 test('a review can start in a repository whose name starts with a dot', async () => {
-  const sw = worker(helper());
-  const begun = sw.connect();
+  const sw = worker(helper((m) => (m.op === 'hello' ? { commands: 'ok' } : { started: true })));
+  const asked = () => sw.asked.filter((m) => m.op !== 'hello');
   const start = (repo) => sw.send({ type: 'row.op', op: 'start_review', fields: { owner: 'acme', repo, pr: '42' } }, true);
-  assert.equal((await start('.github')).started, true);
-  assert.deepEqual(plain(begun), [['review', { pr: { url: 'https://github.com/acme/.github/pull/42' } }]]);
+  assert.equal((await start('.github')).ok, true);
+  assert.deepEqual(asked().map((m) => [m.op, m.repo]), [['start_review', '.github']]);
   for (const repo of ['.', '..']) assert.equal((await start(repo)).ok, false, repo);
-  assert.equal(begun.length, 1);
+  assert.equal(asked().length, 1);
 });
 
 test('the inbox is answered to the side panel and refused to a GitHub tab', async () => {

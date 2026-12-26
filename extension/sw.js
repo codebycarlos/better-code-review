@@ -178,6 +178,20 @@ async function walkthrough(op, fields, caller) {
   try { return Object.assign({ v: C.version, ok: true }, await self.PRR_WALK[WALK_OPS.get(op)](fields, host)); } catch (e) { return bad('storage', 'The walkthrough could not be read.'); }
 }
 
+// The last read of each pull request, so a revisit draws at once. storage.session is memory only, closed to pages, and emptied
+// when the extension reloads or the browser shuts.
+const lastKey = (fields) => 'prr.last.' + (fields.owner + '/' + fields.repo).toLowerCase() + '#' + fields.pr;
+async function lastRead(fields) {
+  let last = null, data = {};
+  try { last = (await chrome.storage.session.get(lastKey(fields)))[lastKey(fields)] || null; } catch (e) { /* none kept */ }
+  try { data = await KEEP.shown(fields); } catch (e) { /* none noted */ }
+  return { v: C.version, ok: true, last, data };
+}
+async function keepRead(fields, reply) {
+  if (!reply.ok || reply.unavailable) return;
+  try { await chrome.storage.session.set({ [lastKey(fields)]: reply }); } catch (e) { /* too big: the next visit reads it again */ }
+}
+
 // A page never supplies a prompt, a path or a setting: those come from this browser's storage. An AI review is started with
 // the pull request's name and nothing else of the page's.
 const REVIEW_OPS = new Map([[C.op.CANCEL_REVIEW, 'cancel'], [C.op.REVIEW_STATUS, 'status'], [C.op.GET_REVIEW, 'get']]);
@@ -195,6 +209,13 @@ async function sendOp(op, given, caller) {
     return callHost(op, made, caller);
   }
   if (WALK_OPS.has(op)) return walkthrough(op, fields, caller);
+  if (op === C.op.PR_COMMENTS) {
+    if (fields.cached === true) return lastRead(fields);
+    const reply = await callHost(op, fields, caller);
+    await keepRead(fields, reply);
+    if (reply.ok && !reply.unavailable) { try { await KEEP.adopt(fields, reply.comments); } catch (e) { /* it stays under the old id, and moves next time */ } }
+    return withKept(op, fields, reply);
+  }
   if (op === C.op.START_REVIEW) {
     const held = await SETTINGS.read();
     const problem = SETTINGS.error(held.prompt);
@@ -203,19 +224,21 @@ async function sendOp(op, given, caller) {
     if (!/^[A-Za-z0-9_][A-Za-z0-9._-]{0,99}$/.test(String(owner)) || !/^(?!\.\.?$)[A-Za-z0-9_.][A-Za-z0-9._-]{0,99}$/.test(String(repo)) || !/^[0-9]{1,9}$/.test(String(pr))) {
       return bad('bad-message', 'owner, repo and pr are needed');
     }
-    return Object.assign({ v: C.version }, await self.PRR_REVIEWS.start({ owner, repo, pr }, fields.since_review === true));
+    const url = 'https://github.com/' + owner + '/' + repo + '/pull/' + pr;
+    const run = hostFor({ owner, repo, pr, prompt: SETTINGS.render(held.prompt, url), folder: folderOf(held, fields) }, caller);
+    return Object.assign({ v: C.version }, await self.PRR_REVIEWS.start({ owner, repo, pr }, fields.since_review === true, run));
   }
   const reviewing = REVIEW_OPS.get(op);
   if (reviewing) return Object.assign({ v: C.version }, await self.PRR_REVIEWS[reviewing](fields, hostFor(fields, caller)));
   // a comment the connected AI added is unchanged while it holds the words of its review
   if (op === C.op.DELETE_AI) fields.saved = await self.PRR_REVIEWS.bodies(fields);
   const reply = await callHost(op, fields, caller);
-  // whether a review can start is the connected AI's to say; with none connected the helper's answer stands, for the replies
-  if (op === C.op.PR_COMMENTS && reply.ok) {
+  // with no reviewer command, whether a review can start is the connected AI's to say
+  if (op === C.op.PR_COMMENTS && reply.ok && (reply.commands || 'missing') === 'missing') {
     const mine = await self.PRR_REVIEWS.command();
     if (mine !== 'none') reply.commands = mine;
   }
-  if (op === C.op.CHANGES_CHECK && reply.ok) {
+  if (op === C.op.CHANGES_CHECK && reply.ok && !(await self.PRR_REVIEWS.hasCommand(hostFor(fields, caller)))) {
     const ai = await self.PRR_PROVIDER.hello(false);
     if (ai.state === 'ready') reply.since_command = ai.jobs.includes('review_since');
   }
@@ -223,13 +246,13 @@ async function sendOp(op, given, caller) {
 }
 
 // The replies a page draws its AI controls from also say whether an AI is connected. Whether a review or a reply can run is
-// the helper's to say: with no connection, a command of its own counts as an AI once the person has agreed to AI.
+// the helper's to say: with no connection, a command of its own counts as an AI once the person has asked for its buttons.
 const AI_FIELD = { [C.op.REVIEW_STATUS]: 'commands', [C.op.PR_COMMENTS]: 'commands', [C.op.WALKTHROUGH_GET]: 'answer_command' };
 async function withAi(op, reply) {
   if (!Object.prototype.hasOwnProperty.call(AI_FIELD, op)) return reply;
   let ai = reply.ai || await self.PRR_PROVIDER.gate();
   const field = AI_FIELD[op];
-  if (field === 'commands' && ai === 'none' && reply[field] === 'ok' && await SWITCH.aiAgreed()) ai = 'on';
+  if (field === 'commands' && ai === 'none' && reply[field] === 'ok' && await SWITCH.helperAiAgreed()) ai = 'on';
   return Object.assign({}, reply, { ai }, ai === 'none' && field ? { [field]: 'none' } : {});
 }
 

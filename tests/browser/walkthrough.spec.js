@@ -66,7 +66,7 @@ function fake(setup) {
       state.run = { state: 'running' };
       return { ok: true, started: true, head: 'c'.repeat(40) };
     }
-    if (m.op === 'walkthrough_cancel') { state.run = null; return { ok: true, cancelled: true }; }
+    if (m.op === 'walkthrough_cancel') { state.run = null; if (m.fields.remove) state.walkthrough = null; return { ok: true, cancelled: true }; }
     return { ok: false };
   };
   window.fake = state;
@@ -151,7 +151,7 @@ t('press starts it with no instructions from the page, puts the waiting box in v
   assert.equal((await offer(page)).state, 'done');
   assert.equal(await wt(page, '[role=status]').textContent(), 'Walkthrough ready');
   assert.equal(await focused(wt(page, 'h2')), true, 'the focus stays on the heading');
-  assert.deepEqual(await wt(page, 'h3').allInnerTexts(), ['Summary', 'Ticket', 'Potentially out of scope', 'A missing item no longer breaks the total', 'Orders over 50 get a discount', 'Other changes']);
+  assert.deepEqual(await wt(page, 'h3').allInnerTexts(), ['Summary', 'Ticket\n1 met, 1 partly, 1 missing', 'Changes the ticket did not ask for', 'A missing item no longer breaks the total', 'Orders over 50 get a discount', 'Other changes']);
   assert.ok((await wt(page, 'h3:text-is("Summary")').boundingBox()).width <= 1, 'no second bar under the title');
   assert.equal(await wt(page, 'details[open]').count(), 0);
   assert.equal(await wt(page, 'svg.pic').count(), 1);
@@ -160,7 +160,7 @@ t('press starts it with no instructions from the page, puts the waiting box in v
   assert.deepEqual([...new Set(await wt(page, 'svg .flag').allTextContents())], ['Changed']);
   assert.equal(await wt(page, 'svg rect.back').count(), 3, 'a plate behind each arrow label');
   assert.equal(await wt(page, 'ul.hidden li').count(), 3);
-  assert.match(await wt(page, '.point').nth(2).innerText(), /Not here\s+The receipt shows it too\.\s+No change adds it/);
+  assert.match(await wt(page, '.point').nth(2).innerText(), /Missing\s+The receipt shows it too\.\s+No change does this/);
 }));
 
 t('a ticket point opens and focuses its change, and only a missing one says no change adds it', () => {
@@ -168,8 +168,8 @@ t('a ticket point opens and focuses its change, and only a missing one says no c
   answer.points = [{ point: 1, change: 2, note: '' }];
   return withPage(DONE({}, answer), async (page) => {
     assert.equal(await wt(page, 'details[data-id=box1] > summary .count').innerText(), 'Change 2 of 3');
-    assert.doesNotMatch(await wt(page, '.point').nth(1).innerText(), /No change adds it/);
-    await wt(page, 'button:text-is("Change 2")').focus();
+    assert.doesNotMatch(await wt(page, '.point').nth(1).innerText(), /No change does this/);
+    await wt(page, 'button:text-is("Go to change 2")').focus();
     await page.keyboard.press('Enter');
     assert.equal(await wt(page, 'details[data-id=box1]').evaluate((d) => d.open), true);
     assert.equal(await focused(wt(page, 'details[data-id=box1] > summary')), true);
@@ -189,18 +189,18 @@ t('backticks are drawn as code, each part has its own paragraph, and with no tic
     assert.deepEqual(await wt(page, 'h3:text-is("Summary") + .body > p > code').allTextContents(), ['cart', 'total()']);
     assert.equal(await wt(page, 'details[data-id=box0] > summary code').textContent(), 'find');
     assert.equal(await wt(page, 'details[data-id=box0] .two code').textContent(), '0');
-    assert.equal(await wt(page, 'p:text-is("The description does not mention these.")').count(), 1);
+    assert.equal(await wt(page, 'h3:text-is("Changes the description does not mention")').count(), 1);
   });
 });
 
 t('the fold button hides it all but the heading, and is remembered for this pull request', async () => {
   await withPage(DONE(), async (page) => {
-    await wt(page, 'button[aria-label="Fold walkthrough"]').focus();
+    await wt(page, 'button[aria-label="Walkthrough"][aria-expanded="true"]').focus();
     await page.keyboard.press('Enter');
-    await wt(page, 'button[aria-label="Unfold walkthrough"]').waitFor();
+    await wt(page, 'button[aria-label="Walkthrough"][aria-expanded="false"]').waitFor();
     assert.equal(await wt(page, 'details').count(), 0);
     assert.equal(await wt(page, '.body').count(), 0);
-    assert.equal(await focused(wt(page, 'button[aria-label="Unfold walkthrough"]')), true);
+    assert.equal(await focused(wt(page, 'button[aria-label="Walkthrough"][aria-expanded="false"]')), true);
     assert.deepEqual(await page.evaluate(() => window.fake.stored['prr.walkthrough.folded']), ['acme/widgets#42']);
     await press(page);
     await wt(page, 'details').first().waitFor();
@@ -249,6 +249,7 @@ t('Cancel with nothing older removes the box and gives the focus to Actions', ()
 t('Cancel with an older one shows it again and focuses its heading', () => withPage(DONE({ run: { state: 'running' } }), async (page) => {
   await wt(page, 'button:text-is("Cancel")').click();
   await wt(page, 'details').first().waitFor();
+  await wt(page, 'button:text-is("Cancel")').waitFor({ state: 'detached' });
   assert.equal(await focused(wt(page, 'h2')), true);
 }));
 
@@ -274,7 +275,7 @@ t('a refusal to start and an unreadable answer are failures too', async () => {
 t('after a push the old one stays, says how many commits came since, and Update asks again', () => withPage(DONE({ stale: true, since: 2 }), async (page) => {
   await shown(page, '2 new commits since this was made').waitFor();
   assert.deepEqual(await offer(page), { state: 'stale', since: 2 });
-  await wt(page, 'button:text-is("Update")').click();
+  await wt(page, 'button:text-is("Update walkthrough")').click();
   await shown(page, 'AI is writing the walkthrough…').waitFor();
   assert.equal((await calls(page, 'walkthrough_start'))[0].fields.again, true);
 }));
@@ -285,7 +286,27 @@ t('one failed read keeps the box, and three say it could not be read', () => wit
   assert.equal(await shown(page, 'AI is writing the walkthrough…').count(), 1);
   assert.equal(await wt(page, '[role=alert]').count(), 0);
   await page.evaluate(() => { window.fake.fail = 3; });
-  await wt(page, '[role=alert]:text-is("The walkthrough could not be read. Try again.")').waitFor();
+  await wt(page, '[role=alert]:text-is("Could not load the walkthrough.")').waitFor();
+}));
+
+t('Write again replaces a finished one, and folding keeps an open change', () => withPage(DONE(), async (page) => {
+  await wt(page, 'details[data-id=box0] > summary').click();
+  await wt(page, 'button[aria-label="Walkthrough"][aria-expanded="true"]').click();
+  await wt(page, 'button[aria-label="Walkthrough"][aria-expanded="false"]').click();
+  assert.equal(await wt(page, 'details[data-id=box0]').evaluate((d) => d.open), true);
+  await wt(page, 'button:text-is("Write again")').click();
+  await shown(page, 'AI is writing the walkthrough…').waitFor();
+  assert.equal((await calls(page, 'walkthrough_start'))[0].fields.again, true);
+}));
+
+t('Remove asks first, then takes the finished walkthrough away', () => withPage(DONE(), async (page) => {
+  await wt(page, 'button:text-is("Remove")').click();
+  await page.locator('[data-prr-confirm]').waitFor({ state: 'attached' });
+  assert.equal((await calls(page, 'walkthrough_cancel')).length, 0);
+  // the dialog is in a closed shadow root: Cancel has the focus and the next stop is Remove walkthrough
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.fake.calls.some((c) => c.op === 'walkthrough_cancel' && c.fields.remove === true));
 }));
 
 t('Try again after a failed update uses the finished parts again', () => withPage(DONE({ run: { state: 'failed', detail: 'No.' }, stale: true }), async (page) => {
@@ -298,7 +319,7 @@ t('a part of the answer that cannot be read is named', () => {
   const found = ENTRY();
   found.answers.push('I could not do it');
   return withPage({ walkthrough: found }, async (page) => {
-    assert.equal(await wt(page, ':text-is("Part 2 of 2 of the AI answer could not be read.")').count(), 1);
+    assert.equal(await wt(page, ':text("Some of the AI answer could not be read")').count(), 1);
   });
 });
 
@@ -337,12 +358,12 @@ t('a bad picture is left out without a word, and the picture switch hides a good
   const bad = ANSWER();
   bad.picture.edges[0].to = 'nowhere';
   await withPage(DONE({}, bad), async (page) => {
-    assert.equal(await wt(page, 'svg').count(), 0);
+    assert.equal(await wt(page, '.drawing svg').count(), 0);
     assert.equal(await wt(page, '[role=alert]').count(), 0);
     assert.equal(await wt(page, 'h3:text-is("Summary")').count(), 1);
   });
   await withPage(DONE({ settings: { picture: false } }), async (page) => {
-    assert.equal(await wt(page, 'svg').count(), 0);
+    assert.equal(await wt(page, '.drawing svg').count(), 0);
   });
 });
 
@@ -465,3 +486,11 @@ t('Cancel while it is still starting cancels once the start answers', () => with
   assert.equal(await page.evaluate(() => window.fake.run), null);
   assert.equal(await page.locator(host).count(), 0);
 }));
+
+t('coming back to the tab asks again, so commits pushed meanwhile are seen', async () => {
+  await withPage(DONE({}), async (page) => {
+    const before = (await calls(page, 'walkthrough_get')).length;
+    await page.evaluate(() => window.fake.changeSettings({}));
+    await page.waitForFunction((n) => window.fake.calls.filter((c) => c.op === 'walkthrough_get').length > n, before);
+  });
+});

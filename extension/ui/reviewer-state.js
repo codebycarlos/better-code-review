@@ -5,10 +5,12 @@
   const UI = (root.PRRUI = root.PRRUI || {});
   const QUIET_SECONDS = 600;
   const DECISIONS = {
-    'Request changes': { text: 'Changes requested', tone: 'warn' },
-    Approve: { text: 'Approved', tone: 'ok' },
-    Comment: { text: 'Commented', tone: 'neutral' }
+    'Request changes': { text: 'AI suggests changes', tone: 'neutral' },
+    Approve: { text: 'AI suggests approving', tone: 'neutral' },
+    Comment: { text: 'AI left comments', tone: 'neutral' }
   };
+  // once there are newer commits, the verdict is about an old one
+  const PAST = { 'Request changes': 'AI suggested changes', Approve: 'AI suggested approving', Comment: 'AI left comments' };
   const FAILED_HELPER = {
     'host-error': 'The helper did not answer. Reload the page.',
     'not-allowed': 'The helper does not allow that here.'
@@ -21,13 +23,13 @@
   const same = (a, b) => str(a).toLowerCase() === str(b).toLowerCase();
 
   const CONTROLS = {
-    review: { id: 'review', label: 'Run AI review', aria: 'Run an AI review of this pull request' },
+    review: { id: 'review', label: 'Run AI review', aria: 'Run AI review of this pull request' },
     retry: { id: 'retry', label: 'Try again', aria: 'Try again: start an AI review of this pull request' },
     cancel: { id: 'cancel', label: 'Stop', aria: 'Stop the review' }
   };
   const ITEMS = {
     again: { id: 'rereview', label: 'Run AI review again' },
-    since: { id: 'since', label: 'Review new commits with AI' },
+    since: { id: 'since', label: 'Review new commits', aria: 'Review new commits with AI' },
     refused: { id: 'copy-refused', label: 'Copy comments not added' },
     copy: { id: 'copy', label: 'Copy details' },
     answer: { id: 'answer', label: 'Read the answer' },
@@ -69,9 +71,9 @@
   }
 
   function failure(status) {
-    if (status.state === 'host-error' && /extension was reloaded/i.test(str(status.detail))) return base('unavailable', 'Reload this page to finish the update.');
-    if (status.state === 'host-missing') return base('no-helper', 'Set up the helper to run AI reviews');
-    return base('unavailable', first(status.state === 'protocol' && root.PRR && root.PRR.contract ? root.PRR.contract.protocolWords(status) : '', FAILED_HELPER[status.state], clean(status.detail, 200), 'Something went wrong. Try again.'));
+    if (status.state === 'host-error' && /extension was reloaded/i.test(str(status.detail))) return base('unavailable', 'Reload this page to finish the update.', { reload: true });
+    if (status.state === 'host-missing') return base('no-helper', 'Set up the helper to run AI reviews', { reload: true });
+    return base('unavailable', first(status.state === 'protocol' && root.PRR && root.PRR.contract ? root.PRR.contract.protocolWords(status) : '', FAILED_HELPER[status.state], clean(status.detail, 200), 'Something went wrong. Try again.'), { reload: status.state !== 'not-allowed' });
   }
 
   // A partial run saved this review itself, so the review is newer than the start: it is matched on the run's own times.
@@ -126,7 +128,7 @@
       case 'failed': return base('failed', said('The review failed'), { written, direct, menu: [ITEMS.copy] });
       case 'stopped': return base('stopped', said('Stopped'), { written, direct });
       case 'unreadable': return base('unreadable', said('The review could not be read'), { written, direct });
-      case 'no_review': return base('no-review', 'The AI review finished, but saved no review', { reason: 'So no comments were added', direct,
+      case 'no_review': return base('no-review', 'The AI ran but did not save a review', { reason: 'So no comments were added', direct,
         answer: str(last.answer), menu: (str(last.answer) ? [ITEMS.answer] : []).concat(ITEMS.prompt) });
       case 'cancelled': return base('cancelled', 'Review cancelled', { direct });
       default: return null;
@@ -140,16 +142,17 @@
     const told = comments ? outcome(comments) : null;
     const written = review.message ? [clean(review.message, 200)] : [];
     const sha = str(review.head_sha).slice(0, 7);
-    const at = sha ? 'Reviewed at ' + sha : 'Reviewed';
+    const at = sha ? 'Reviewed commit ' + sha : 'Reviewed';
     const menu = [ITEMS.again];
     // Missing comments stay said after new commits.
     if (isStale(review, head)) {
-      const since = input.newCommits ? [Object.assign({}, ITEMS.since, { hint: input.newCommits.forced ? FORCED : '' })] : [];
-      return base('new-commits', 'New commits since the review', { reason: comments && comments.failed > 0 ? told.text : '', menu: since.concat(menu), links: changesLink(review, input), written });
+      const was = PAST[review.decision] && sha ? PAST[review.decision] + ' at ' + sha : at;
+      const reason = comments && comments.failed > 0 ? told.text : input.newCommits && input.newCommits.forced ? FORCED : '';
+      return base('new-commits', was, { reason, direct: input.newCommits ? [ITEMS.since] : [], menu, links: changesLink(review, input), written });
     }
     const partial = partOf(status, review);
     if (partial && !(comments && comments.failed > 0)) {
-      return base('partial', first(clean(partial.headline, 120), 'Reviewed, but not every check ran'), { reason: clean(partial.reason, 200), menu, written });
+      return base('partial', first(clean(partial.headline, 120), 'Reviewed, but not every check ran'), { reason: clean(partial.reason, 200), menu, direct: [CONTROLS.retry], written });
     }
     if (told) return base('result', told.text ?? at, { reason: told.reason, written, menu });
     return base('reviewed', at, { pill: DECISIONS[review.decision] ?? null, reason: review.findings === 0 ? 'No problems found' : '', menu, written });
@@ -177,6 +180,7 @@
 
   const AI = ['review', 'retry', 'rereview', 'since'];
   const NO_REVIEWER = 'No AI reviewer is set up';
+  const UNREADABLE_COMMANDS = 'The commands file cannot be read';
 
   function compute(input) {
     const status = input ? input.status : null;
@@ -207,16 +211,19 @@
       view.menu = view.menu.filter((spec) => !AI.includes(spec.id));
       if (view.key !== 'reviewing') {
         view.menu = view.menu.concat(ITEMS.preferences);
-        if (view.key === 'not-reviewed') view.reason = NO_REVIEWER;
-        else view.notes.unshift(NO_REVIEWER);
+        const why = status.commands === 'broken' ? UNREADABLE_COMMANDS : NO_REVIEWER;
+        if (view.key === 'not-reviewed') view.reason = why;
+        else view.notes.unshift(why);
       }
     }
     // A review would be posted as the other account, so none starts from here.
     if (mismatch(info, input.pageUser)) {
       view.direct = view.direct.filter((spec) => !AI.includes(spec.id));
       view.menu = view.menu.filter((spec) => !AI.includes(spec.id));
-      view.notes.unshift('`gh` is signed in as ' + info.login + '. Run `gh auth login` to sign in as the person using this page.');
+      view.notes.unshift('AI review is unavailable here: `gh` is signed in as ' + info.login + ', so comments would post from that account. Run `gh auth login` and sign in as ' + input.pageUser + '.');
     }
+    // with no button to say so, the words do
+    if (view.key === 'new-commits' && !view.reason && !view.direct.some((spec) => spec.id === 'since')) view.reason = 'New commits since then';
     return view;
   }
 
@@ -235,11 +242,12 @@
     const state = info ? str(info.state).toUpperCase() : '';
     const own = info ? info.own : false;
     const lines = ['This starts your AI reviewer.'];
+    if (view.since) lines.push('It reviews only the commits since the last review.');
     const shut = state === 'MERGED' || state === 'CLOSED';
     if (shut) lines.push('This pull request is ' + state.toLowerCase() + '. The AI review adds no comments. The Checks tab shows what it checked.');
     if (own) lines.push('This is your pull request. GitHub lets you submit only as Comment.');
     if (view.key === 'reviewed') lines.push('Nothing has changed since the last review.');
-    if (!shut) lines.push('The findings are added to your pending review. Nothing is submitted.');
+    if (!shut) lines.push('The comments are added to your pending review. Nothing is submitted.');
     return lines;
   }
 

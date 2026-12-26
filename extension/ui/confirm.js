@@ -1,9 +1,10 @@
 // A native modal <dialog> styled like GitHub's, inside a closed shadow root: the confirmation before a paid review and every
 // other modal of the extension.
-// Contract: PRRUI.confirm = { ask(options) -> Promise<boolean>, mount(parent, ctx) }; options are { title, lines, confirmLabel, cancelLabel, danger, opener, run, content, focus, check, mark }.
+// Contract: PRRUI.confirm = { ask(options) -> Promise<boolean>, mount(parent, ctx) }; options are { title, lines, confirmLabel, cancelLabel, danger, opener, run, runningLabel, content, focus, check, mark }.
 // content is a node shown under the lines, focus the control in it to start on, check() keeps the dialog open when it returns false,
 // and mark is one more attribute for the host.
-// With run(), the dialog stays open and cannot be closed until it settles.
+// With run(), the dialog stays open and cannot be closed until it settles, showing runningLabel beside a spinner.
+// With content, a press outside does nothing, so typed words are not lost.
 (function (root) {
   'use strict';
   const UI = (root.PRRUI = root.PRRUI || {});
@@ -16,27 +17,36 @@
     ':host{all:initial;' + LIGHT + '}',
     ':host-context(html[data-color-mode="dark"]){' + DARK + '}',
     '@media (prefers-color-scheme:dark){:host-context(html[data-color-mode="auto"]),:host-context(html:not([data-color-mode])){' + DARK + '}}',
-    'dialog{box-sizing:border-box;width:480px;max-width:calc(100% - 32px);max-height:calc(100% - 32px);margin:auto;padding:0;overflow:auto;border-radius:12px;background:var(--overlay-bgColor,var(--bgColor-default,var(--c-bg)));color:var(--fgColor-default,var(--c-fg));border:1px solid var(--borderColor-default,var(--c-border));box-shadow:var(--shadow-floating-large,0 24px 48px #1f23283d);font:14px/1.5 ' + FONT + '}',
+    'dialog{box-sizing:border-box;width:480px;max-width:calc(100% - 32px);max-height:calc(100% - 32px);margin:auto;padding:0;overflow:hidden;border-radius:12px;background:var(--overlay-bgColor,var(--bgColor-default,var(--c-bg)));color:var(--fgColor-default,var(--c-fg));border:1px solid var(--borderColor-default,var(--c-border));box-shadow:var(--shadow-floating-large,0 24px 48px #1f23283d);font:14px/1.5 ' + FONT + '}',
     'dialog::backdrop{background:var(--overlay-backdrop-bgColor,var(--c-back,#1b1f2480))}',
-    'h2{margin:0;padding:16px;border-bottom:1px solid var(--borderColor-muted,var(--c-border));font-size:14px;font-weight:600;line-height:1.5}',
-    '.body{padding:16px}.body p{margin:0 0 8px;overflow-wrap:anywhere}.body p:last-child{margin-bottom:0}',
+    'dialog[open]{display:flex;flex-direction:column}',
+    '@media (max-width:767px){dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:12px 12px 0 0}}',
+    '.head{display:flex;align-items:flex-start;gap:8px;padding:8px 8px 8px 16px;border-bottom:1px solid var(--borderColor-muted,var(--c-border))}',
+    'h2{flex:1;margin:0;padding:8px 0;font-size:14px;font-weight:600;line-height:1.5;overflow-wrap:anywhere}',
+    '.body{min-height:0;overflow:auto;padding:16px}.body p{margin:0 0 8px;overflow-wrap:anywhere}.body p:last-child{margin-bottom:0}',
     '.foot{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:12px;padding:16px;border-top:1px solid var(--borderColor-muted,var(--c-border))}',
     '.fields{display:flex;flex-direction:column;gap:16px}',
-    'label{display:flex;flex-direction:column;gap:6px;font-weight:600;overflow-wrap:anywhere}label[hidden]{display:none}',
+    '.field{display:flex;flex-direction:column;gap:4px}.field[hidden]{display:none}',
+    'label{display:flex;flex-direction:column;gap:4px;font-weight:600;overflow-wrap:anywhere}label[hidden]{display:none}',
     'input,select{box-sizing:border-box;width:100%;height:32px;padding:0 8px;border:1px solid var(--borderColor-default,var(--c-border));border-radius:6px;background:var(--bgColor-default,var(--c-field));color:var(--fgColor-default,var(--c-fg));font:inherit;font-weight:400}',
+    'select{padding-right:12px}input[aria-invalid="true"],select[aria-invalid="true"]{border-color:var(--borderColor-danger-emphasis,var(--c-red))}',
     'input:focus-visible,select:focus-visible{outline:2px solid var(--focus-outlineColor,var(--c-focus));outline-offset:-1px}',
     'small{color:var(--fgColor-muted,var(--c-muted));font-size:12px;font-weight:400}',
     '.error{margin:0;color:var(--fgColor-danger,var(--c-red))}.error:empty{display:none}',
     'button{appearance:none;min-height:32px;padding:0 12px;border:1px solid var(--button-default-borderColor-rest,var(--c-border));border-radius:6px;background:var(--button-default-bgColor-rest,var(--c-btn));color:var(--fgColor-default,var(--c-fg));font:inherit;font-weight:500;cursor:pointer}',
-    'button:where(:not(:disabled)):hover{background:var(--button-default-bgColor-hover,var(--c-btn-hover))}',
-    'button:where(:not(:disabled)):active{background:var(--button-default-bgColor-active,var(--c-btn-active))}',
-    'button.go{border-color:transparent;background:var(--button-primary-bgColor-rest,var(--c-green));color:#fff}',
-    'button.go:where(:not(:disabled)):hover{background:var(--button-primary-bgColor-hover,var(--c-green-hover))}',
-    'button.go:where(:not(:disabled)):active{background:var(--button-primary-bgColor-active,var(--c-green-active))}',
+    'button:where(:not([aria-disabled="true"])):hover{background:var(--button-default-bgColor-hover,var(--c-btn-hover))}',
+    'button:where(:not([aria-disabled="true"])):active{background:var(--button-default-bgColor-active,var(--c-btn-active))}',
+    'button.x{display:inline-flex;align-items:center;justify-content:center;width:32px;padding:0;border-color:transparent;background:transparent;color:var(--fgColor-muted,var(--c-muted))}',
+    'button.go{border-color:var(--button-primary-borderColor-rest,transparent);background:var(--button-primary-bgColor-rest,var(--c-green));color:#fff}',
+    'button.go:where(:not([aria-disabled="true"])):hover{background:var(--button-primary-bgColor-hover,var(--c-green-hover))}',
+    'button.go:where(:not([aria-disabled="true"])):active{background:var(--button-primary-bgColor-active,var(--c-green-active))}',
     'button.go.danger{background:var(--bgColor-danger-emphasis,var(--c-red));color:#fff}',
-    'button.go.danger:where(:not(:disabled)):hover{background:var(--button-danger-bgColor-hover,var(--c-red-hover))}',
-    'button.go.danger:where(:not(:disabled)):active{background:var(--button-danger-bgColor-active,var(--c-red-active))}',
-    'button:disabled{opacity:.6;cursor:default}',
+    'button.go.danger:where(:not([aria-disabled="true"])):hover{background:color-mix(in srgb,var(--bgColor-danger-emphasis,var(--c-red)) 85%,black)}',
+    'button.go.danger:where(:not([aria-disabled="true"])):active{background:color-mix(in srgb,var(--bgColor-danger-emphasis,var(--c-red)) 75%,black)}',
+    'button[aria-disabled="true"]{opacity:.6;cursor:default}',
+    '.spin{display:inline-block;box-sizing:border-box;width:14px;height:14px;margin-right:8px;vertical-align:-2px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}',
+    '@keyframes spin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.spin{animation:none}}',
+    '.said{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}',
     'button:focus-visible{outline:2px solid var(--focus-outlineColor,var(--c-focus));outline-offset:-2px}',
     'button.go:focus-visible{outline-offset:2px}'
   ].join('');
@@ -51,13 +61,14 @@
   function build(options) {
     const style = node('style', '', CSS);
     const dialog = node('dialog');
+    if (!options.content || options.danger) dialog.setAttribute('role', 'alertdialog');
     dialog.setAttribute('aria-labelledby', TITLE_ID);
-    dialog.setAttribute('aria-describedby', BODY_ID);
     const title = node('h2', '', options.title);
     title.id = TITLE_ID;
     const body = node('div', 'body');
-    body.id = BODY_ID;
-    options.lines.forEach((line) => body.appendChild(node('p', '', line)));
+    // the lines describe the dialog; fields under them name themselves
+    const described = options.lines.map((line, at) => { const made = node('p', '', line); made.id = BODY_ID + '-' + at; body.appendChild(made); return made.id; });
+    if (described.length) dialog.setAttribute('aria-describedby', described.join(' '));
     if (options.content) body.appendChild(options.content);
     const cancel = node('button', 'no', options.cancelLabel);
     cancel.type = 'button';
@@ -66,8 +77,21 @@
     go.type = 'button';
     const foot = node('div', 'foot');
     foot.append(cancel, go);
-    dialog.append(title, body, foot);
-    return { style, dialog, cancel, go };
+    const said = node('span', 'said');
+    said.setAttribute('role', 'status');
+    const close = node('button', 'x');
+    close.type = 'button';
+    close.setAttribute('aria-label', 'Close');
+    const cross = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    Object.entries({ width: '16', height: '16', viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.5', 'aria-hidden': 'true' }).forEach(([name, value]) => cross.setAttribute(name, value));
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', 'M4 4l8 8M12 4l-8 8');
+    cross.appendChild(path);
+    close.appendChild(cross);
+    const head = node('div', 'head');
+    head.append(title, close);
+    dialog.append(head, body, foot, said);
+    return { style, dialog, close, cancel, go, said };
   }
 
   function ask(given) {
@@ -78,6 +102,7 @@
       cancelLabel: String(given.cancelLabel ?? 'Cancel'),
       danger: given.danger === true,
       run: typeof given.run === 'function' ? given.run : null,
+      runningLabel: given.runningLabel ? String(given.runningLabel) : '',
       content: given.content ?? null
     };
     const opener = given.opener ?? document.activeElement;
@@ -91,10 +116,15 @@
       const parts = build(options);
       shadow.append(parts.style, parts.dialog);
       let finished = false, running = false;
+      // GitHub changes pages without loading again: a question about the page you left is cancelled
+      const where = () => (root.location ? root.location.pathname : '');
+      const asked = where();
+      const watching = setInterval(() => { if (where() !== asked) dismiss(); }, 200);
 
       function finish(answer) {
         if (finished) return;
         finished = true;
+        clearInterval(watching);
         if (parts.dialog.open) parts.dialog.close();
         host.remove();
         if (canFocus && opener.isConnected) opener.focus();
@@ -102,12 +132,17 @@
       }
       const dismiss = () => { if (!running) finish(false); };
 
-      parts.cancel.addEventListener('click', dismiss);
+      [parts.cancel, parts.close].forEach((button) => button.addEventListener('click', dismiss));
       async function accept(event) {
         if (!event.isTrusted || running || (given.check && !given.check())) return;
         if (options.run) {
           running = true;
-          parts.cancel.disabled = parts.go.disabled = true;
+          // aria-disabled, so the focus stays where it is
+          [parts.close, parts.cancel, parts.go].forEach((button) => button.setAttribute('aria-disabled', 'true'));
+          const label = options.runningLabel || options.confirmLabel;
+          parts.go.replaceChildren(node('span', 'spin'), document.createTextNode(label));
+          parts.go.firstChild.setAttribute('aria-hidden', 'true');
+          parts.said.textContent = label;
           try { await options.run(); } catch (e) { /* the caller's run() says what failed */ }
         }
         finish(true);
@@ -123,7 +158,7 @@
       parts.dialog.addEventListener('mousedown', (event) => {
         const box = parts.dialog.getBoundingClientRect();
         const outside = event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
-        if (event.target === parts.dialog && outside) dismiss();
+        if (event.target === parts.dialog && outside && !options.content) dismiss();
       });
       parts.dialog.addEventListener('keydown', (event) => event.stopPropagation());
       document.body.appendChild(host);

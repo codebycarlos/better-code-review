@@ -23,8 +23,8 @@ const view = {
     points: [
       { text: 'No error for a removed item.', state: 'met', status: 'Met', change: 1, note: 'A missing item counts as zero' },
       { text: 'The discount is shown.', state: 'partly', status: 'Partly', change: 2, note: '' },
-      { text: 'The receipt shows it too.', state: 'missing', status: 'Not here', change: 0, note: '' },
-      { text: 'Old orders keep their price.', state: 'unsure', status: 'Not sure', change: 0, note: '' }
+      { text: 'The receipt shows it too.', state: 'missing', status: 'Missing', change: 0, note: '' },
+      { text: 'Old orders keep their price.', state: 'unsure', status: 'Unsure', change: 0, note: '' }
     ]
   },
   outOfScope: [{ path: 'docs/cart.md', text: 'Adds a note to the documentation.' },

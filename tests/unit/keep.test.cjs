@@ -22,7 +22,7 @@ function context(local, navigator) {
   const page = { chrome: { storage: { local } }, navigator, TextEncoder };
   page.self = page;
   vm.createContext(page);
-  ['keep.js', 'backup.js', 'editor-link.js'].forEach((file) => vm.runInContext(fs.readFileSync(path.join(__dirname, '..', '..', 'extension', 'lib', file), 'utf8'), page));
+  ['settings.js', 'keep.js', 'backup.js', 'editor-link.js'].forEach((file) => vm.runInContext(fs.readFileSync(path.join(__dirname, '..', '..', 'extension', 'lib', file), 'utf8'), page));
   return page;
 }
 function sharedLocks() {
@@ -47,7 +47,31 @@ test('clearing everything removes the entry and then the pull request', async ()
   const page = fresh();
   await page.PRR_KEEP.save(at('PRRC_a', { status: 'ready' }));
   await page.PRR_KEEP.save(at('PRRC_a', { status: null }));
-  assert.deepEqual(plain(page.chrome.storage.local.held), {});
+  // only the note of when it was removed stays
+  assert.deepEqual(Object.keys(page.chrome.storage.local.held), [page.PRR_KEEP.CLEARED]);
+});
+
+test('what was kept under a comment number moves to its id and loses nothing', async () => {
+  const { PRR_KEEP: keep } = fresh();
+  await keep.save(at('11', { status: 'ready', note: 'old' }));
+  await keep.saveDraft(at('11', { text: 'draft' }));
+  await keep.save(at('22', { note: 'number' }));
+  await keep.save(at('PRRC_b', { note: 'id' }));
+  await keep.adopt(PR, [{ id: 11, node_id: 'PRRC_a' }, { id: 22, node_id: 'PRRC_b' }]);
+  const shown = plain(await keep.shown(PR));
+  assert.deepEqual(Object.keys(shown).sort(), ['PRRC_a', 'PRRC_b']);
+  assert.deepEqual(shown.PRRC_a, { status: 'ready', note: 'old' });
+  assert.ok(shown.PRRC_b.note.includes('id') && shown.PRRC_b.note.includes('number'));
+  assert.equal((await keep.drafts(PR)).drafts.PRRC_a.text, 'draft');
+});
+
+test('an older export does not bring back what was removed since', async () => {
+  const page = fresh();
+  await page.PRR_KEEP.save(at('PRRC_a', { note: 'gone soon' }));
+  const file = JSON.stringify(await page.PRR_BACKUP.exportData());
+  await page.PRR_KEEP.save(at('PRRC_a', { note: '' }));
+  await page.PRR_BACKUP.importData(file);
+  assert.deepEqual(plain(await page.PRR_KEEP.shown(PR)), {});
 });
 
 test('what is not usable is refused', async () => {
@@ -81,9 +105,9 @@ test('an export imported elsewhere gives the same data', async () => {
   await from.PRR_KEEP.saveDraft(at('PRRC_a', { text: 'draft' }));
   from.chrome.storage.local.held['prr.settings'] = { editor: 'zed', folders: { 'acme/widgets': '/src/widgets' } };
   const file = JSON.stringify(await from.PRR_BACKUP.exportData());
-  assert.deepEqual(plain(await to.PRR_BACKUP.importData(file)), { comments: 1 });
+  assert.deepEqual(plain(await to.PRR_BACKUP.importData(file)), { comments: 1, preferences: 2, kept: 0 });
   assert.deepEqual(plain(to.chrome.storage.local.held), plain(from.chrome.storage.local.held));
-  assert.deepEqual(plain(await to.PRR_BACKUP.importData(file)), { comments: 0 });
+  assert.deepEqual(plain(await to.PRR_BACKUP.importData(file)), { comments: 0, preferences: 0, kept: 0 });
 });
 
 test('import adds: the newer status and draft win, both notes are kept, and settings set here stay', async () => {
@@ -131,4 +155,52 @@ test('an import leaves out settings of the wrong kind, and keeps the ones set he
   await page.PRR_BACKUP.importData(JSON.stringify({ better_code_review: 1, comments: {},
     settings: { editor: 'vscode', prompt: 7, ask: 'no', walkthrough: false, surprise: 'x', folders: { 'a/b': '/there', 'c/d': '/new', 'bad': '/x', 'e/f': 5 } } }));
   assert.deepEqual(plain(held['prr.settings']), { editor: 'zed', walkthrough: false, folders: { 'a/b': '/here', 'c/d': '/new' } });
+});
+
+test('an import leaves cleared things cleared and an older status does not win', async () => {
+  const { PRR_KEEP: keep, PRR_BACKUP: backup } = fresh();
+  await keep.save(at('PRRC_a', { status: 'ready', suggestion: 'job1', note: 'n' }));
+  const file = await backup.exportData();
+  await new Promise((r) => setTimeout(r, 5));
+  await keep.save(at('PRRC_a', { status: 'addressed', suggestion: null }));
+  await backup.importData(typeof file === 'string' ? file : JSON.stringify(file));
+  const now = (await keep.shown(PR)).PRRC_a;
+  assert.equal(now.status, 'addressed');
+  assert.equal(now.suggestion, undefined);
+});
+
+test('writing one setting holds only that one, and an import may replace a default', async () => {
+  const local = storage();
+  const page = context(local);
+  page.chrome.runtime = {};
+  page.chrome.storage.local = {
+    get: (key, done) => (done ? local.get(key).then(done) : local.get(key)),
+    set: (items, done) => local.set(items).then(done), remove: local.remove
+  };
+  await page.PRR_SETTINGS.write({ editor: '' });
+  assert.deepEqual(plain(local.held['prr.settings']), { editor: '' });
+  const file = JSON.parse(JSON.stringify(await page.PRR_BACKUP.exportData()));
+  const text = typeof file === 'string' ? JSON.parse(file) : file;
+  text.settings = { editor: 'vscode', improve: true };
+  assert.deepEqual(plain(await page.PRR_BACKUP.importData(JSON.stringify(text))), { comments: 0, preferences: 1, kept: 0 });
+  assert.equal(local.held['prr.settings'].editor, 'vscode');
+});
+
+test('a note edit does not let an older status in a file replace a newer one here', async () => {
+  const wait = () => new Promise((r) => setTimeout(r, 5));
+  const { PRR_KEEP: keep, PRR_BACKUP: backup } = fresh();
+  await keep.save(at('PRRC_a', { status: 'improve' }));
+  const other = await backup.exportData();
+  await wait();
+  await keep.save(at('PRRC_a', { status: 'addressed' }));
+  const newer = await backup.exportData();
+  await keep.save(at('PRRC_a', { status: 'improve' }));
+  await wait();
+  other.comments = JSON.parse(JSON.stringify(newer.comments));
+  const entry = Object.values(other.comments)[0].PRRC_a;
+  Object.assign(entry, { status: 'ready', status_at: '2000-01-01T00:00:00.000Z', updated_at: '2999-01-01T00:00:00.000Z', note: 'edited later' });
+  await backup.importData(JSON.stringify(other));
+  const held = (await keep.shown(PR)).PRRC_a;
+  assert.equal(held.status, 'improve');
+  assert.equal(held.note, 'edited later');
 });

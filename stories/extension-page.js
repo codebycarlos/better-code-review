@@ -1,5 +1,5 @@
 // One of the extension's own pages, loaded from its own files in a frame, with a made-up chrome in front of it.
-function chromeStub(helper, version, stored, host, ai) {
+function chromeStub(helper, version, stored, host, ai, panelFails) {
   stored = Object.assign({ 'prr.consent': { version: 1 }, 'prr.consent.ai': { version: 1 } }, stored);
   const answer = (message) => {
     if (helper === 'missing') return undefined;
@@ -20,8 +20,6 @@ function chromeStub(helper, version, stored, host, ai) {
     const act = setInterval(() => {
       if (document.documentElement.dataset.ready !== 'true') return;
       clearInterval(act);
-      document.getElementById('ai-group').open = true;
-      document.querySelector('[aria-controls="panel-ai"]').click();
       if (ai.name && ai.name !== 'Claude') { document.getElementById('ai-kind-other').click(); document.getElementById('ai-name').value = ai.name; }
       if (ai.press) document.getElementById('ai-connect').click();
     }, 50);
@@ -50,20 +48,22 @@ function chromeStub(helper, version, stored, host, ai) {
       },
       onChanged: { addListener: () => {} }
     },
-    tabs: { query: () => {} }
+    action: { getBadgeText: (which, done) => done(stored.badge || '') },
+    sidePanel: { open: () => (panelFails ? Promise.reject(new Error('no')) : Promise.resolve()) },
+    tabs: { query: (which, done) => { if (done) done([{ id: 1 }]); } }
   };
   // an export says it worked without saving a file on this computer
   const click = HTMLAnchorElement.prototype.click;
   HTMLAnchorElement.prototype.click = function () { if (!this.download) click.call(this); };
 }
 
-export function extensionPage(path, { width, height, theme, helper = 'ok', stored = {}, host = {}, ai = null }) {
+export function extensionPage(path, { width, height, theme, helper = 'ok', stored = {}, host = {}, ai = null, panelFails = false }) {
   const frame = document.createElement('iframe');
   frame.title = path;
   frame.style.cssText = 'display:block;border:0;width:' + width + ';height:' + height + 'px;color-scheme:' + theme;
   const folder = '/ext/' + path.slice(0, path.lastIndexOf('/') + 1);
   fetch('/ext/' + path).then((reply) => reply.text()).then((html) => {
-    const args = [helper, self.PRR_CONTRACT.version, stored, host, ai].map((value) => JSON.stringify(value)).join(',');
+    const args = [helper, self.PRR_CONTRACT.version, stored, host, ai, panelFails].map((value) => JSON.stringify(value)).join(',');
     const stub = '<base href="' + folder + '"><script>(' + chromeStub + ')(' + args + ')</' + 'script>';
     // the page's own files are named in full: Chrome looks ahead for them before it reads <base>
     const placed = html.replace(/ (src|href)="(?![a-z]+:|\/|#)/g, ' $1="' + folder);

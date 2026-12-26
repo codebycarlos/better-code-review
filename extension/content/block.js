@@ -9,17 +9,19 @@
   const { el } = UI.kit;
   const B = (PRR.block = {});
   const KEEP_MS = 60000, AGAIN_MS = 10000;
+  const RETRY_MS = 10000;
   const BOTS = /^(github-actions|vercel|netlify|codecov|codecov-commenter|linear|sonarcloud|dependabot|renovate|changeset-bot)(\[bot\])?$/i;
   const ISSUE = '[id^="issuecomment-"]';
 
-  let held = { key: '', at: 0, data: null }, reading = null, turn = 0, findings = new Map(), reviewKey = '', reviewed = false, editor = 'editor';
+  let held = { key: '', at: 0, data: null }, reading = null, turn = 0, findings = new Map(), reviewKey = '', reviewed = false, current = false, retry = 0, failures = 0, editor = 'editor';
   const open = new Map();          // node id -> the private note's box, held so typed text outlives a redraw
   const drafts = new Map();        // node id -> a closed note box whose words were not saved
-  const OPENED_MS = 10000;         // how long "Opening in ..." stays
   const saves = new Map();         // node id -> what was last saved on it, and when in the count of saves
   let saved = 0;
-  const closed = new Set();     // convention boxes closed by hand
+  let foldedShut = false;       // the last choice made on any convention box: open until you shut one
+  let early = { key: '', data: null };   // what is drawn until the first read lands
   const drawn = new Map();         // block key -> { node, signature }
+  const bars = new Map();          // thread card -> the one row of buttons for that thread
   const unmatched = new Set();     // page comments a fresh read did not know either
   const vanished = new Map();      // node id -> when its going from the page last had the comments read again
 
@@ -72,7 +74,8 @@
 
   async function read(ctx, fresh) {
     const key = keyOf(ctx);
-    if (!fresh && held.key === key && Date.now() - held.at < KEEP_MS) return held.data;
+    // a failed read is tried again soon, and after each further failure a little later
+    if (!fresh && held.key === key && Date.now() - held.at < (held.data.unread ? Math.min(KEEP_MS, RETRY_MS * failures) : KEEP_MS)) return held.data;
     const mine = turn;
     if (reading) {
       if (!fresh) return reading;
@@ -86,24 +89,65 @@
     const asked = (async () => {
       const reply = await B.ask(PRR.contract.op.PR_COMMENTS, { owner: ctx.owner, repo: ctx.repo, pr: ctx.pr });
       let data = reply.ok && !reply.unavailable ? reply : null;
-      if (data) await loadReview(ctx, data);
       // a failed read keeps what was read before: an empty page reading would look like lost marks
-      else if (held.key === key && !held.data.partial) data = held.data;
-      else data = Object.assign(fromPage(B.onPage()), { data: reply.data || {}, commands: reply.commands || 'missing' });
+      const got = !!data;
+      if (!got && held.key === key && !held.data.partial) data = Object.assign({}, held.data);
+      else if (!got) data = Object.assign(fromPage(B.onPage()), { data: reply.data || {}, commands: reply.commands || 'missing' });
+      // either way not every comment was read, and the page says so. With no helper that is how it always is.
+      data.unread = !got && reply.state !== 'host-missing';
       // saved while this was on its way: GitHub's answer may be the older one
       saves.forEach((s, node) => { if (s.at > before) data.data[node] = s.value; });
       // asked before a reset: it is not kept
       if (mine !== turn) return data;
+      const first = held.key !== key;
       held = { key, at: Date.now(), data };
       if (last.ctx && keyOf(last.ctx) === key) last.data = data;
+      clearTimeout(retry);
+      failures = data.unread ? failures + 1 : 0;
+      if (data.unread) retry = setTimeout(() => { if (mine === turn && !away) refreshLater(ctx, true); }, Math.min(KEEP_MS, RETRY_MS * failures));
+      if (got) adopt(data);
+      // the comments are drawn now; the saved review adds its convention boxes when it lands
+      if (got) {
+        if (first) PRR.loop.schedule();
+        await loadReview(ctx, data);
+        if (first && mine === turn) PRR.loop.schedule();
+      }
       return data;
     })();
     reading = asked;
     try { return await asked; } finally { if (reading === asked) reading = null; }
   }
 
+  // A comment first read from the page is known by its number. Once GitHub's id is read, what was open moves to it.
+  function adopt(data) {
+    data.comments.forEach((r) => {
+      const old = String(r.id);
+      if (old === String(r.node_id)) return;
+      [open, drafts].forEach((map) => { if (map.has(old)) { map.set(r.node_id, map.get(old)); map.delete(old); } });
+    });
+  }
+
+  // Reads without holding up the drawing: the loop draws again when the answer is in.
+  function refreshLater(ctx, fresh) {
+    const mine = turn;
+    read(ctx, fresh).then(() => { if (mine === turn) PRR.loop.schedule(); }, () => {});
+  }
+
+  // Before the first read: what the service worker last read, else the page's own comments that name their GitHub id (a note
+  // or status saved on any other could not be found again). What you noted comes from the browser's storage either way.
+  async function firstDraw(ctx) {
+    const reply = await B.ask(PRR.contract.op.PR_COMMENTS, { owner: ctx.owner, repo: ctx.repo, pr: ctx.pr, cached: true });
+    const before = reply.ok && reply.last && reply.last.viewer === login() ? reply.last : null;
+    let data = before;
+    if (!data) {
+      data = fromPage(B.onPage().filter((p) => p.nodeId));
+    }
+    return Object.assign({}, data, { data: (reply.ok && reply.data) || {}, loading: true });
+  }
+
   // A saved review adds only the convention box.
   async function loadReview(ctx, data) {
+    foldedShut = await self.PRR_SETTINGS.conventionShut();
     const keys = Array.from(new Set(data.comments.map((r) => r.review).filter(Boolean))).sort();
     const wanted = keyOf(ctx) + ' ' + keys.join(' ');
     if (wanted === reviewKey) return;
@@ -111,8 +155,11 @@
     try {
       reply = await chrome.runtime.sendMessage({ v: PRR.contract.version, type: PRR.contract.message.LOAD, owner: ctx.owner, repo: ctx.repo, pr: ctx.pr, head: A.head(), keys });
     } catch (e) { reply = null; }
+    // a load that failed keeps what was shown and is asked again with the next read
+    if (!reply || (!reply.ok && reply.state !== 'no-review')) return;
     reviewKey = wanted;
-    reviewed = !!(reply && reply.ok);
+    reviewed = !!reply.ok;
+    current = reviewed && !reply.stale && !(reply.review && reply.review.matches_head === false);
     findings = new Map();
     if (!reviewed) return;
     [reply].concat(reply.older || []).forEach((set) => (set.findings || []).forEach((f) => findings.set((set.review && set.review.key ? set.review.key : '') + '\n' + f.id, f)));
@@ -250,35 +297,56 @@
     if (opening) B.refresh();
   }
 
-  function build(ctx, data, p, row, kind) {
+  // what the buttons for a comment are drawn from
+  function viewOf(data, row, kind) {
     const saved = data.data[row.node_id] || {};
     const view = { kind: kind === 'earlier' ? 'quiet' : kind, aiReview: !!row.ai, convention: conventionOf(row), status: saved.status || null,
-      ownPullRequest: own(data), file: !!row.path, editor: editor || 'editor', conventionClosed: closed.has(row.node_id) };
+      ownPullRequest: own(data), file: !!row.path, place: row.path ? row.path + (row.line > 0 ? ' line ' + row.line : '') : '', editor: editor || 'editor', conventionClosed: foldedShut };
     if (kind === 'earlier') view.aiReview = false;
     if (PRR.reply) Object.assign(view, PRR.reply.footer(row));
-    const said = el('div', {});
-    const handlers = {
+    view.improve = canImprove(row, view.status);
+    return view;
+  }
+  // Improve with AI shows beside the status that asks for it, until its box is open
+  const canImprove = (row, status) => status === 'improve' && !!(row.pending && row.mine && PRR.ai && PRR.ai.flags().improve && !PRR.ai.box(row.node_id));
+
+  // `of` is the thread whose status these are, first comment first. It is read from the first that has one and saved on the
+  // first, so a status saved on a reply is not lost. Clearing it clears the replies' too, or one would come back.
+  function handlersFor(ctx, data, row, said, of, rootOf) {
+    return {
       draft: () => PRR.reply.draft(row.node_id),
       check: () => PRR.reply.check(row.node_id),
+      showCheck: () => PRR.reply.reopenCheck(row.node_id),
+      improve: () => PRR.ai.openImprove(row.node_id),
       copy: (k) => B.copy(ctx, k, (fresh) => fresh.comments.filter((r) => r.node_id === row.node_id)),
-      conventionToggled: (shut) => { if (shut) closed.add(row.node_id); else closed.delete(row.node_id); },
+      conventionToggled: (shut) => { foldedShut = shut; self.PRR_SETTINGS.foldConvention(shut); },
       set: async (status) => {
-        const reply = await save(ctx, row, { status });
-        if (!reply.ok) { said.replaceChildren(UI.notice.build({ tone: 'danger', text: 'Could not save the status. ' + UI.errors.words(reply) }).root); return; }
+        let reply = await save(ctx, of[0], { status });
+        if (reply.ok && !status) for (const other of of.slice(1)) if (reply.ok && (data.data[other.node_id] || {}).status) reply = await save(ctx, other, { status });
+        if (!reply.ok) { const words = 'Status not saved. ' + UI.errors.words(reply), box = UI.notice.build({ tone: 'danger', text: words }).root; UI.errors.link(box, words); said.replaceChildren(box); return; }
         B.redraw();
-        const again = drawn.get(row.node_id);
-        const button = again && again.root.querySelector('.prr-actions > .prr-anchor:last-child button');
+        const root = rootOf();
+        const button = root && root.querySelector('[data-act="status"]');
         if (button) button.focus();
         if (status === 'improve' && row.pending && row.mine && PRR.ai && PRR.ai.open && PRR.ai.flags().improve) PRR.ai.open(row.node_id, 'improve');
       }
     };
-    const parts = [UI.commentBlock.convention(view, handlers), null, said];
-    const footer = UI.commentBlock.footer(view, handlers);
-    if (footer) parts[1] = footer.root;
+  }
+
+  // In a thread the buttons are in the thread's own row, so the comment's block holds everything else
+  function build(ctx, data, p, row, kind, threaded) {
+    const saved = data.data[row.node_id] || {};
+    const view = viewOf(data, row, kind);
+    const said = el('div', {});
+    const handlers = handlersFor(ctx, data, row, said, [row], () => (drawn.get(row.node_id) || {}).root);
+    const footer = threaded ? null : UI.commentBlock.footer(view, handlers);
+    // one order at every width: the buttons, the convention, then the panels
+    const parts = [footer && footer.root, UI.commentBlock.convention(view, handlers), said];
+    const copies = view.kind === 'pending' || view.kind === 'waiting' || (!!view.posted && view.ownPullRequest && view.aiReview);
     if (open.has(row.node_id)) {
       const shut = () => { open.delete(row.node_id); B.redraw(); };
       let box = open.get(row.node_id);
-      if (!box) open.set(row.node_id, box = UI.privateNote.build({ text: saved.note || '', copy: !!(footer && footer.copy) }, {
+      if (!box) open.set(row.node_id, box = UI.privateNote.build({ text: saved.note || '', copy: copies }, {
         save: async (text) => {
           const reply = await save(ctx, row, { note: text });
           if (reply.ok) { shut(); announce(row.node_id, 'Note saved'); B.focusBack(row.node_id, 'note'); return true; }
@@ -290,6 +358,14 @@
           if (typed.value !== typed.defaultValue) drafts.set(row.node_id, held);
           shut();
           B.focusBack(row.node_id, 'note');
+        },
+        // Cancel throws the change away, after asking; the X keeps it
+        cancel: async (button) => {
+          const typed = open.get(row.node_id).querySelector('textarea');
+          if (typed.value !== typed.defaultValue && !(await UI.confirm.ask({ title: 'Discard your changes to this note?', lines: [], confirmLabel: 'Discard changes', cancelLabel: 'Keep editing', danger: true, opener: button }))) return;
+          drafts.delete(row.node_id);
+          shut();
+          B.focusBack(row.node_id, 'note');
         }
       }).root);
       // a note saved elsewhere since the box opened replaces untouched words only
@@ -297,7 +373,7 @@
       if (field.value === field.defaultValue && field.value !== (saved.note || '')) field.value = field.defaultValue = saved.note || '';
       parts.push(box);
     } else if (saved.note || drafts.has(row.node_id)) {
-      parts.push(UI.privateNote.line({ unsaved: drafts.has(row.node_id) }, { edit: () => editNote(row.node_id) }));
+      parts.push(UI.privateNote.line({ unsaved: drafts.has(row.node_id), text: drafts.has(row.node_id) ? drafts.get(row.node_id).querySelector('textarea').value : saved.note }, { edit: () => editNote(row.node_id) }));
     }
     if (PRR.reply) parts.push(PRR.reply.box(row.node_id));
     if (PRR.ai) parts.push(PRR.ai.box(row.node_id));
@@ -366,7 +442,10 @@
     const had = fitting.get(node);
     if (had) [had.comment, had.footer, had.row].forEach((n) => { if (n) sizes.unobserve(n); });
   }
-  function refit() { drawn.forEach((had) => { if (had.node.isConnected) fit(had.node, had.root); }); }
+  function refit() {
+    drawn.forEach((had) => { if (had.node.isConnected) fit(had.node, had.root); });
+    bars.forEach((bar) => { if (bar.node.isConnected) fitBar(bar.node, bar.root, barSpot(bar.card, bar.p)); });
+  }
   function lastLine(comment) {
     const row = Array.from(comment.querySelectorAll(REACTIONS)).find((n) => n.getClientRects().length);
     if (!row) return null;
@@ -376,12 +455,6 @@
     const top = Math.max(...all.map((r) => r.top));
     const line = all.filter((r) => r.top > top - r.height / 2);
     return { row, top, above: all.filter((r) => !line.includes(r)), bottom: Math.max(...line.map((r) => r.bottom)), right: Math.max(...line.map((r) => r.right)) };
-  }
-  // moving a focused button drops the focus
-  function reorder(root, move) {
-    const active = root.activeElement;
-    move();
-    if (active && root.activeElement !== active) active.focus({ preventScroll: true });
   }
   function fit(node, root) {
     const held = fitting.get(node), footer = root.querySelector('.prr-footer');
@@ -408,14 +481,10 @@
       node.classList.remove('prr-beside');
       node.style.marginTop = '';
       footer.style.marginLeft = '';
-      const convention = Array.from(root.children).find((n) => n.querySelector('.prr-convention') || n.classList.contains('prr-convention'));
-      if (convention) reorder(root, () => convention.after(footer));
       return;
     }
     if (!node.classList.contains('prr-beside')) {
       node.classList.add('prr-beside');
-      const first = Array.from(root.children).find((n) => n.localName !== 'style');
-      if (first !== footer) reorder(root, () => first.before(footer));
     }
     const left = Math.max(0, line.right + 8 - box.left) + 'px';
     if (footer.style.marginLeft !== left) footer.style.marginLeft = left;
@@ -443,8 +512,121 @@
   const watcher = new MutationObserver(() => {
     if (due) return;
     due = true;
-    requestAnimationFrame(() => { due = false; drawn.forEach((had) => follow(had.node, had.root)); });
+    requestAnimationFrame(() => { due = false; [...drawn.values(), ...bars.values()].forEach((had) => follow(had.node, had.root)); });
   });
+
+  // ---- one row of buttons a thread ----------------------------------------------------------------------------------------------
+  const LINES = '.js-inline-comments-container, .js-line-comments';
+  // the whole card where there is one, so its Resolve conversation row is inside; else the comments on one line
+  const cardOf = (p) => (p.issue ? null : p.container.closest(CARD) || p.container.closest(LINES) || p.container.closest('[class*="ReviewThreadContainer__"]'));
+
+  // GitHub's row with Resolve conversation, when this thread shows one; else the place a row of ours goes
+  function barSpot(card, p) {
+    const resolve = Array.from(card.querySelectorAll('button')).find((b) => PRR.anchors.header.resolveButton(b) === b && b.getClientRects().length);
+    if (resolve) {
+      let row = resolve;
+      while (row.parentElement !== card && row.getBoundingClientRect().width < card.clientWidth - 40) row = row.parentElement;
+      return { after: row, row, resolve };
+    }
+    const reply = card.querySelector('.inline-comment-form-container');
+    if (reply) return { after: reply };
+    // a card that is the comment itself takes the row inside it
+    let after = card === p.container ? Array.from(card.children).filter((n) => !n.matches('.prr-thread')).pop() : p.container;
+    while (after.nextElementSibling && after.nextElementSibling.matches('[data-prr-block]:not(.prr-thread), [data-prr-points]')) after = after.nextElementSibling;
+    return { after };
+  }
+
+  // Our buttons end where the row's own content ends, on the line of GitHub's buttons when there is room for them
+  function fitBar(node, root, at) {
+    const actions = root.querySelector('.prr-actions');
+    node.classList.remove('prr-joined');
+    node.style.marginTop = node.style.marginBottom = node.style.paddingRight = '';
+    node.classList.toggle('prr-own', !at.row);
+    if (!at.row || !actions) return;
+    const row = at.row.getBoundingClientRect();
+    const theirs = Array.from(at.row.querySelectorAll('button, input, textarea, select, summary, a[href]')).map((n) => n.getBoundingClientRect()).filter((r) => r.width && r.height);
+    if (!theirs.length) return;
+    // the row is padded the same at both sides, or has a control that ends at its right edge
+    const edge = Math.max(row.right - (Math.min(...theirs.map((r) => r.left)) - row.left), ...theirs.map((r) => r.right));
+    node.style.paddingRight = Math.max(0, node.getBoundingClientRect().right - edge) + 'px';
+    const buttons = Array.from(actions.children).filter((n) => n.offsetWidth);
+    const need = buttons.reduce((sum, n) => sum + Math.ceil(n.getBoundingClientRect().width), 8 * (buttons.length - 1));
+    const button = at.resolve.getBoundingClientRect();
+    const used = Math.max(...theirs.filter((r) => r.top < button.bottom && r.bottom > button.top).map((r) => r.right));
+    const said = Array.from(root.querySelector('.prr-footer').children).some((n) => n !== actions && n.offsetHeight) || Array.from(root.children).some((n) => n.localName === 'div' && !n.classList.contains('prr-footer') && n.offsetHeight);
+    if (said || edge - used - 8 < need) return;
+    node.classList.add('prr-joined');
+    const mine = actions.getBoundingClientRect();
+    node.style.marginTop = (button.top + button.height / 2 - (mine.top + mine.height / 2)) + 'px';
+    // pulled up, ours must still not end the card above the foot of GitHub's row
+    node.style.marginBottom = Math.max(0, at.row.getBoundingClientRect().bottom - node.getBoundingClientRect().bottom) + 'px';
+  }
+
+  function placeBar(bar, p) {
+    const at = barSpot(bar.card, p);
+    if (bar.node.previousElementSibling !== at.after) {
+      const active = bar.root.activeElement;
+      at.after.after(bar.node);
+      if (active) active.focus({ preventScroll: true });
+    }
+    bar.p = p;
+    watcher.observe(document.body, { subtree: true, attributeFilter: ['aria-hidden'] });
+    watcher.observe(bar.root, { subtree: true, childList: true });
+    sizes.observe(bar.card);
+    follow(bar.node, bar.root);
+    fitBar(bar.node, bar.root, at);
+  }
+
+  function dropBar(card) {
+    const bar = bars.get(card);
+    if (!bar) return;
+    release(bar.node);
+    sizes.unobserve(card);
+    bar.node.remove();
+    bars.delete(card);
+  }
+
+  // The buttons are the last comment's, the status is the thread's. A posted comment of yours anywhere in the thread gives it
+  // Set status, and Check with AI checks that comment
+  function paintBar(ctx, data, card, p, row, kind) {
+    const view = viewOf(data, row, kind);
+    const rows = row.thread ? data.comments.filter((r) => r.thread === row.thread) : [row];
+    const footers = PRR.reply ? rows.map((r) => [r, PRR.reply.footer(r)]) : [];
+    const checked = (footers.find(([, f]) => f.check) || [])[0];
+    view.posted = footers.some(([, f]) => f.posted);
+    view.check = !!checked;
+    const shut = (footers.find(([, f]) => f.shut) || [])[0];
+    view.shut = !!shut;
+    view.status = rows.map((r) => (data.data[r.node_id] || {}).status).find(Boolean) || null;
+    view.improve = canImprove(row, view.status);
+    const signature = JSON.stringify([row.node_id, kind, row.ai, view.place, view.improve, view.status, view.posted, checked && checked.node_id, shut && shut.node_id, own(data), editor, PRR.reply && PRR.reply.sig(row)]);
+    let bar = bars.get(card);
+    if (!bar || !bar.node.isConnected || bar.signature !== signature) {
+      const active = bar && bar.root.activeElement && bar.root.activeElement.textContent;
+      dropBar(card);
+      card.querySelectorAll('.prr-thread').forEach((n) => n.remove());
+      const said = el('div', {});
+      const drawnRoot = () => (bars.get(card) || {}).root;
+      const handlers = handlersFor(ctx, data, row, said, rows, drawnRoot);
+      if (checked) handlers.check = handlersFor(ctx, data, checked, said, rows, drawnRoot).check;
+      if (shut) handlers.showCheck = handlersFor(ctx, data, shut, said, rows, drawnRoot).showCheck;
+      const footer = UI.commentBlock.footer(view, handlers);
+      if (!footer) return;
+      const { host: node, root } = UI.shadow('div', 'prr-block', footer.root, said);
+      node.classList.add('prr-thread');
+      node.dataset.prrBlock = String(row.node_id);
+      bar = { node, root, card, signature, id: row.node_id };
+      bars.set(card, bar);
+      // a late font or zoom widens the buttons with the card unchanged
+      const drawnFooter = root.querySelector('.prr-footer');
+      fitting.set(node, { comment: null, footer: drawnFooter, row: null });
+      sizes.observe(drawnFooter);
+      placeBar(bar, p);
+      if (active) { const again = Array.from(root.querySelectorAll('button')).find((b) => b.textContent === active); if (again) again.focus({ preventScroll: true }); }
+      return;
+    }
+    placeBar(bar, p);
+  }
 
   // what GitHub drew again around an unchanged block: the label put back, the block moved back under its comment
   function tend(p, had) {
@@ -464,26 +646,41 @@
     const kinds = B.kinds(data);
     const pages = B.onPage();
     const seen = new Set();
+    const threads = new Map();     // card -> its last comment on the page
     pages.forEach((p) => {
       const row = match(data, p);
       if (!row) return;
       const key = row.node_id, kind = kinds.get(key);
-      const signature = JSON.stringify([kind, row.ai, conventionOf(row), data.data[key] || null, open.has(key), drafts.has(key), own(data), editor, !!(PRR.ai && PRR.ai.box(key)), PRR.reply && PRR.reply.sig(row)]);
+      const card = cardOf(p);
+      if (card) threads.set(card, { p, row, kind });
+      const signature = JSON.stringify([kind, row.ai, conventionOf(row), data.data[key] || null, open.has(key), !!card, drafts.has(key), own(data), editor, !!(PRR.ai && PRR.ai.box(key)), PRR.reply && PRR.reply.sig(row)]);
       const had = drawn.get(key);
       seen.add(key);
       if (had && (had.node.isConnected || had.empty) && had.signature === signature) { tend(p, had); return; }
       const active = had && had.root.activeElement;     // an AI box moves into the new block and keeps the focus
+      const act = active && active.getAttribute('data-act');
+      const shown = !!had && !!had.root.querySelector('.prr-more[aria-expanded="true"]');
       if (had) { release(had.node); had.node.remove(); if (had.label) had.label.remove(); }
-      p.container.querySelectorAll('[data-prr-block], .prr-label-ai').forEach((n) => n.remove());
-      const made = build(ctx, data, p, row, kind);
+      p.container.querySelectorAll('[data-prr-block]:not(.prr-thread), .prr-label-ai').forEach((n) => n.remove());
+      const made = build(ctx, data, p, row, kind, !!card);
       // with no convention, footer or note there is nothing to put under the comment
       if (!made.empty) place(p, made.node, made.root);
       if (made.label) C.placeLabel(p.comment, made.label);
+      if (shown) { const more = made.root.querySelector('.prr-more'); if (more) more.click(); }
       drawn.set(key, { node: made.node, root: made.root, label: made.label, said: made.said, empty: made.empty, signature });
       if (active && active.isConnected && made.node.isConnected && made.root.contains(active)) active.focus({ preventScroll: true });
+      else if (act) { const again = made.root.querySelector('[data-act="' + act + '"]'); if (again) again.focus({ preventScroll: true }); }
     });
     drawn.forEach((had, key) => { if (!seen.has(key)) { release(had.node); had.node.remove(); if (had.label) had.label.remove(); drawn.delete(key); gone(data, key); } });
-    return { comments: pages.length, blocks: Array.from(drawn.values()).filter((d) => d.node.isConnected).length };
+    threads.forEach((last, card) => paintBar(ctx, data, card, last.p, last.row, last.kind));
+    bars.forEach((bar, card) => { if (!threads.has(card)) dropBar(card); });
+    // a draft box brings its own buttons, so the thread's row steps aside as the comment's own footer does
+    bars.forEach((bar, card) => {
+      const drafting = [...drawn.values()].some((d) => card.contains(d.node) && d.root.querySelector('.prr-reply:not(.prr-reply-sent)'));
+      bar.node.style.display = drafting ? 'none' : '';
+    });
+    const shown = [...drawn.values(), ...bars.values()].filter((d) => d.node.isConnected);
+    return { comments: pages.length, blocks: new Set(shown.map((d) => d.node.dataset.prrBlock)).size };
   }
   // A comment deleted on GitHub leaves its file behind; a file GitHub unloads as you scroll takes its comments with it.
   // One comment has this done at most once in AGAIN_MS, so a comment that is only folded away cannot loop.
@@ -518,7 +715,8 @@
   // after a box closes or the block is redrawn: the block's button of that name, or else the comment's three dots
   B.focusBack = function (commentId, name) {
     const had = drawn.get(commentId);
-    let target = had && had.node.isConnected ? had.root.querySelector('[data-act="' + name + '"]:not(:disabled)') : null;
+    const find = (at) => (at && at.node.isConnected ? at.root.querySelector('[data-act="' + name + '"]:not(:disabled)') : null);
+    let target = find(had) || find(Array.from(bars.values()).find((bar) => bar.id === commentId));
     if (!target) {
       const p = pageOf(commentId);
       const menu = p && p.comment ? C.kebab(p.comment) : null;
@@ -531,12 +729,27 @@
     if (self.PRR_SETTINGS) {
       try { editor = EDITOR.nameOf((await self.PRR_SETTINGS.read()).editor) || 'editor'; } catch (e) { editor = 'editor'; }
     }
-    const mine = turn;
-    let data = await read(ctx, false);
-    const strange = () => (data.partial ? [] : B.onPage().filter((p) => !match(data, p)).map((p) => p.nodeId || p.id));
-    if (Date.now() - held.at > AGAIN_MS && strange().some((key) => !unmatched.has(key))) {
-      data = await read(ctx, true);
-      strange().forEach((key) => unmatched.add(key));
+    const mine = turn, key = keyOf(ctx);
+    let data;
+    // only the first read of a pull request is not waited for: after it there is something on the page
+    if (held.key !== key) {
+      // asked first, so an answer that is quick is what gets drawn
+      refreshLater(ctx, false);
+      if (early.key !== key) {
+        const first = await firstDraw(ctx);
+        if (mine !== turn) return { comments: 0, blocks: 0 };
+        early = { key, data: first };
+      }
+      data = held.key === key ? held.data : early.data;
+    } else {
+      data = await read(ctx, false);
+      // read from the page: GitHub may have drawn more of it since
+      if (data.partial) data.comments = fromPage(B.onPage()).comments;
+      const strange = () => (data.partial ? [] : B.onPage().filter((p) => !match(data, p)).map((p) => p.nodeId || p.id));
+      if (Date.now() - held.at > AGAIN_MS && strange().some((id) => !unmatched.has(id))) {
+        data = await read(ctx, true);
+        strange().forEach((id) => unmatched.add(id));
+      }
     }
     if (mine !== turn) return { comments: 0, blocks: 0 };
     last = { ctx, data };
@@ -544,8 +757,8 @@
     const done = paint();
     if (PRR.pageActions) PRR.pageActions.draw(ctx, data);
     if (PRR.ai) PRR.ai.refresh(ctx);
-    if (PRR.reply) PRR.reply.refresh(ctx);
-    return done;
+    if (PRR.reply && !data.loading) PRR.reply.refresh(ctx);
+    return data.loading ? Object.assign({ loading: true }, done) : done;
   };
   // A resolved thread must leave the unresolved count at once, so the comments are read again. GitHub's button is only listened to.
   const RESOLVE_MS = [1000, 3000];
@@ -559,7 +772,7 @@
       if (resolvedNow() === before) setTimeout(() => { if (mine === turn) B.refresh(); }, RESOLVE_MS[1]);
     }, RESOLVE_MS[0]);
   }, true);
-  B.state = () => ({ reviewed, data: last.data });
+  B.state = () => ({ reviewed, current, data: last.data });
   B.ctx = () => last.ctx;
   B.refresh = async function () { if (last.ctx) { await read(last.ctx, true); B.redraw(); } return last.data; };
   // a run that added no comment still leaves a new review to read
@@ -568,10 +781,11 @@
     away = true;
     drawn.forEach((had) => { release(had.node); had.node.remove(); if (had.label) had.label.remove(); });
     drawn.clear();
+    Array.from(bars.keys()).forEach(dropBar);
     if (PRR.reply) PRR.reply.remove();
     if (PRR.pageActions) PRR.pageActions.remove();
   };
-  B.reset = function () { closeUntouched(); turn++; reading = null; B.remove(); held = { key: '', at: 0, data: null }; reviewKey = ''; findings = new Map(); reviewed = false; closed.clear(); drafts.clear(); saves.clear(); unmatched.clear(); vanished.clear(); last = { ctx: null, data: null }; if (PRR.ai) PRR.ai.reset(); if (PRR.reply) PRR.reply.reset(); };
+  B.reset = function () { closeUntouched(); turn++; reading = null; early = { key: '', data: null }; B.remove(); held = { key: '', at: 0, data: null }; reviewKey = ''; findings = new Map(); reviewed = false; current = false; clearTimeout(retry); failures = 0; saves.clear(); unmatched.clear(); vanished.clear(); last = { ctx: null, data: null }; if (PRR.ai) PRR.ai.reset(); if (PRR.reply) PRR.reply.reset(); };
 
   // A note box with unsaved words is kept. Comment ids are unique, so it shows on its own pull request only.
   function closeUntouched() {
@@ -595,8 +809,8 @@
     const ctx = last.ctx, row = hit.row;
     const list = [];
     const flags = PRR.ai ? PRR.ai.flags() : {};
-    if (flags.improve && row.pending && row.mine) list.push({ key: 'improve', label: 'Improve with AI', hint: 'Suggests better wording', run: () => PRR.ai.openImprove(row.node_id) });
-    if (flags.ask) list.push({ key: 'ask', label: 'Ask AI about this comment', hint: 'Your comment does not change', run: () => PRR.ai.openAsk(row.node_id) });
+    if (flags.improve && row.pending && row.mine) list.push({ key: 'improve', label: 'Improve with AI', run: () => PRR.ai.openImprove(row.node_id) });
+    if (flags.ask) list.push({ key: 'ask', label: 'Ask AI about this comment', run: () => PRR.ai.openAsk(row.node_id) });
     const noted = drafts.has(row.node_id) || !!(last.data.data[row.node_id] || {}).note;
     list.push({ key: 'note', label: noted ? 'Edit private note' : 'Add private note', run: () => editNote(row.node_id) });
     if (row.path) list.push({ key: 'editor', label: 'Open in ' + (editor || 'editor'), run: () => {
@@ -604,10 +818,10 @@
         const had = drawn.get(row.node_id);
         if (!had) return;
         if (!had.node.isConnected) { const p = pageOf(row.node_id); if (p) place(p, had.node, had.root); }
-        const note = UI.notice.build(said).root;
-        if (link) note.append(' ', link);
+        const dismiss = said.tone === 'success' ? { label: 'Dismiss', onSelect: () => note.remove() } : null;
+        const note = UI.notice.build(Object.assign({ action: dismiss }, said)).root;
+        if (link) note.querySelector('p').append(' ', link);
         had.said.replaceChildren(note);
-        if (said.tone === 'success') setTimeout(() => note.remove(), OPENED_MS);
       });
     } });
     return list;

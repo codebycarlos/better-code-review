@@ -124,6 +124,30 @@ class TestBoard(unittest.TestCase):
     def test_an_ai_review_nothing_sent_from(self):
         self.assertEqual(self.one(pull()), ("turn", "AI review ready", "Nothing sent by you yet"))
 
+    def record(self, **kw):
+        os.makedirs(start.folder(), exist_ok=True)
+        record = dict({"owner": "acme", "repo": "widgets", "pr": 7, "name": "acme-widgets-7-20261221-100000", "state": "ended",
+                       "exit_code": 1, "answer": "Ran out of AI plan usage", "started_at": "2026-12-21T10:00:00Z",
+                       "finished_at": "2026-12-21T10:01:00Z", "pid": os.getpid()}, **kw)
+        Path(start.record_path("acme-widgets-7")).write_text(json.dumps(record))
+
+    def test_a_failed_run_with_no_review_file(self):
+        self.record()
+        self.github(pull())
+        card = self.ask()["cards"][0]
+        self.assertEqual((card["group"], card["headline"], card["detail"]), ("turn", "The AI review failed", "Ran out of AI plan usage"))
+
+    def test_a_running_review_waits(self):
+        self.record(state="running", started_at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
+        self.github(pull())
+        card = self.ask()["cards"][0]
+        self.assertEqual((card["group"], card["headline"]), ("waiting", "AI review running"))
+
+    def test_a_cancelled_run_alone_has_no_card(self):
+        self.record(state="cancelled")
+        self.github(pull())
+        self.assertEqual(self.ask()["cards"], [])
+
     def test_one_query_for_many_and_the_answer_is_cached(self):
         for number in (1, 2, 3):
             self.save(number)

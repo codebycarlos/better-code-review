@@ -10,7 +10,7 @@ const { playwright, chromePath } = require('../tests/browser/harness.js');
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const OUT = path.join(ROOT, 'docs', 'images');
-const SITE = 'http://stories.test/';
+const SITE = 'https://stories.test/';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 
 // file name, story title, story, then: width, fixed height, the element the picture starts at, a button to press
@@ -27,7 +27,7 @@ const SHOTS = [
   ['improve', '5b/1 Improve and Ask AI', 'Suggestion', card],
   ['looks-addressed', '6 and 7/Replies and coming back', 'LooksAddressed'],
   ['popup', 'Popup', 'On', { width: 320 }],
-  ['preferences', 'Preferences', 'Ready'],
+  ['preferences', 'Preferences', 'Ready', { height: 2120 }],
   ['private-note', '5a/3 Private note', 'Filled', card],
   ['progress', '5a/4 Progress strip', 'PartlyMarked'],
   ['reply-draft', '6 and 7/Replies and coming back', 'Draft'],

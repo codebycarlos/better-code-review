@@ -76,6 +76,17 @@ class CommandTest(unittest.TestCase):
         self.assertFalse((self.installer.share() / "helper").exists())
         self.assertTrue(kept.is_dir())
 
+    def test_a_first_install_says_how_to_load_and_an_update_says_reload(self):
+        os.environ.pop("AI_PR_REVIEW_EXTENSION_DIR", None)
+        with mock.patch.multiple(self.installer, install_helper=mock.DEFAULT, register=mock.DEFAULT, backup=mock.DEFAULT,
+                                 review_running=mock.Mock(return_value=False)):
+            first = self.run_quietly(self.installer.install)
+            again = self.run_quietly(self.installer.install)
+        self.assertIn("Load unpacked and choose %s" % self.installer.extension_dir().resolve(), first)
+        self.assertNotIn("Reload", first)
+        self.assertIn("press Reload", again)
+        self.assertNotIn("Load unpacked", again)
+
     def test_someone_elses_command_is_left_alone(self):
         self.command.parent.mkdir(parents=True)
         self.command.write_text("mine\n")

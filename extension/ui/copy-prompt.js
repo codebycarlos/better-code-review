@@ -4,17 +4,27 @@
   'use strict';
   const UI = (root.PRRUI = root.PRRUI || {});
   if (UI.copyPrompt) return;
-  const { el, announcer, plural } = UI.kit;
-  const HEADER = 'Paste into your coding session';
+  const { el, icon, announcer, plural } = UI.kit;
+  const HEADER = 'Copies text to paste into your AI coding tool';
 
   function dropdown(items, on) {
     const said = announcer();
     const failed = el('div', {});
     let timer = 0;
-    const menu = UI.menu.build({
+    // one choice needs no menu: the button copies at once
+    const menu = items.length > 1 ? UI.menu.build({
       label: 'Copy prompt', icon: 'copy', header: HEADER,
       groups: [{ items: items.map(([kind, label, hint]) => ({ label, hint, onSelect: () => run(kind) })) }]
-    });
+    }) : single(items[0]);
+    function single([kind, , hint]) {
+      const button = el('button', { type: 'button', class: 'prr-button', title: HEADER + '. ' + hint + '.' });
+      const face = (label, lead) => button.replaceChildren(icon(lead), el('span', {}, label));
+      face('Copy prompt', 'copy');
+      button.addEventListener('click', (event) => { event.preventDefault(); run(kind); });
+      return { root: button, button, face };
+    }
+    // `compact`: there is room for the icon only
+    const rest = () => menu.face(menu.compact ? '' : 'Copy prompt', 'copy');
     async function run(kind) {
       failed.replaceChildren();
       clearTimeout(timer);
@@ -23,7 +33,7 @@
       menu.face('Copying\u2026', 'copy');
       const done = await Promise.resolve(on.copy(kind)).catch(() => false);
       if (!done) {
-        menu.face('Copy prompt', 'copy');
+        rest();
         menu.button.style.minWidth = '';
         if (on.failed) on.failed();
         else failed.append(UI.notice.build({ text: UI.notice.WORDS.copy }).root);
@@ -31,27 +41,28 @@
       }
       menu.face('Copied', 'check');
       said.say('Copied');
-      timer = setTimeout(() => { menu.face('Copy prompt', 'copy'); menu.button.style.minWidth = ''; }, 1500);
+      timer = setTimeout(() => { rest(); menu.button.style.minWidth = ''; }, 1500);
     }
     return { root: el('span', { class: 'prr-copy' }, menu.root, said.node), failed, menu, run };
   }
 
-  const HINT = 'Your session changes the code, or says why it is not an issue';
+  const HINT = 'Your AI coding tool changes the code, or says why it is not an issue';
+
+  const IMPROVE = 'Prompt to improve the wording';
 
   function forComment(data, on) {
-    const items = [['address', 'Address this comment', HINT]];
-    if (!data.yours) items.push(['reply', 'Reply to this comment', 'Your session drafts the reply']);
-    else if (!data.posted) items.push(['improve', 'Improve this comment', 'Your session suggests better wording']);
+    const items = [['address', 'Prompt to address this comment', HINT]];
+    if (!data.yours) items.push(['reply', 'Prompt to draft a reply', 'Your AI coding tool drafts the reply']);
+    else if (!data.posted) items.push(['improve', IMPROVE, 'Your AI coding tool suggests better wording']);
     return dropdown(items, on);
   }
 
   // Beside GitHub's top buttons on your own pull request, while any comment waits for you or your AI review left one open.
   function forAll(data, on) {
     const n = data.waiting, open = data.address == null ? n : data.address;
-    const all = (count) => (count === 1 ? 'this comment' : 'all ' + plural(count, 'comment', 'comments'));
     const items = [];
-    if (open) items.push(['address', 'Address ' + all(open), open === 1 ? HINT : 'Your session changes the code where they are right, and explains the rest']);
-    if (n) items.push(['reply', 'Reply to ' + all(n), n === 1 ? 'Your session drafts the reply' : 'Your session drafts the replies']);
+    if (open) items.push(['address', 'Prompt to address ' + (open === 1 ? 'this comment' : plural(open, 'comment', 'comments')), open === 1 ? HINT : 'Your AI coding tool changes the code where they are right, and explains the rest']);
+    if (n) items.push(['reply', 'Prompt to draft ' + (n === 1 ? 'a reply' : plural(n, 'reply', 'replies')), n === 1 ? 'Your AI coding tool drafts the reply' : 'Your AI coding tool drafts the replies']);
     return items.length ? dropdown(items, on) : null;
   }
 

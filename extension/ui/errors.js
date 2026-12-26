@@ -14,8 +14,8 @@
     'no-review': 'No saved review was found for this pull request. Reload the page.',
     'review-missing': 'That review is no longer saved. Reload the page to load the newest one.',
     'review-unreadable': 'The saved review could not be read. Run the review again.',
-    'finding-missing': 'The saved review no longer has this finding. Reload the page.',
-    'no-place': 'This finding names no file or line, so there is nothing to open. Read it in the review.',
+    'finding-missing': 'The saved review no longer has this AI comment. Reload the page.',
+    'no-place': 'This AI comment names no file or line, so there is nothing to open. Read it in the review.',
     'refused': 'GitHub refused that. Check that the pull request is still open, then try again.',
     'head-moved': 'The pull request has new commits since the review. Run the review again.',
     'github': 'GitHub did not answer. Check your connection and try again.',
@@ -42,10 +42,18 @@
     return Object.prototype.hasOwnProperty.call(WORDS, state) ? WORDS[state] : UNKNOWN;
   }
 
-  // puts a link after the words that name the setup guide
+  // gives a message that says to reload a button that does it, and links the setup guide where the words name it
   function link(root, text) {
+    const said = root.matches('p') ? root : root.querySelector('p');
+    if (said && /\breload (the|this) page\b/i.test(text) && !root.querySelector('button:not(.prr-dismiss)')) {
+      const reload = UI.kit.el('button', { type: 'button', class: 'prr-button prr-button-small' }, 'Reload');
+      reload.addEventListener('click', () => location.reload());
+      if (said === root) said.append(' ', reload);
+      else said.after(reload);
+    }
     if (!/setup guide/i.test(text)) return;
-    root.querySelector('p').append(' ', UI.kit.el('a', { href: GUIDE, target: '_blank', rel: 'noopener noreferrer' }, 'Open the setup guide'));
+    const at = root.matches('p') ? root : root.querySelector('p');
+    if (at) at.append(' ', UI.kit.el('a', { href: GUIDE, target: '_blank', rel: 'noopener noreferrer' }, 'Open the setup guide'));
   }
 
   UI.errors = { words, link };

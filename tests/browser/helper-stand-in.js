@@ -17,6 +17,7 @@ function install(fx) {
     const review = { id: 'rev-1', key: 'k', head_sha: head, created_at: at, summary: '' };
     const row = { id: 'rev-1', owner: 'acme', repo: 'widgets', pr: '42', head_sha: head, created_at: at, findings: f.total ?? findings.length, state: 'done' };
     const replies = {
+      hello: () => ok({ commands: f.status?.commands ?? 'ok' }),
       review_status: () => ok(Object.assign({ running: null, last: null, review: null, comments: null, unreadable: [], commands: 'ok', limits: { running: 0, max: 3 } }, f.status)),
       github_info: () => ok(Object.assign({ login: 'secretperson', state: 'OPEN', author: 'someone', head: f.pageHead ?? f.head, own: false, unavailable: '' }, f.info)),
       list_reviews: () => (msg.board
@@ -42,14 +43,4 @@ const last = (over) => ({ state: 'failed', headline: 'The AI review failed', rea
 const review = (over) => ({ id: 'rev-1', head_sha: '', created_at: '2026-12-20T10:00:00Z', findings: 0, matches_head: null, decision: 'comment', rules: null, message: '', ...over });
 const comments = (over) => ({ state: 'done', reason: '', added: 0, skipped: 0, failed: 0, total: 0, ...over });
 
-// The row is drawn from what lib/reviews.js answers (tests/unit/reviews.test.cjs); in the specs the stand-in answers for it.
-function reviews() {
-  const ask = (op, fields) => new Promise((done) => chrome.runtime.sendNativeMessage('', Object.assign({ v: 2, op }, fields), done));
-  self.PRR_REVIEWS = Object.assign({}, self.PRR_REVIEWS, {
-    status: (_fields, host) => host('review_status'),
-    start: (fields) => ask('start_review', fields),
-    cancel: (fields) => ask('cancel_review', fields)
-  });
-}
-
-module.exports = { reviews, install, running, last, review, comments };
+module.exports = { install, running, last, review, comments };

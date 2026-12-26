@@ -1,6 +1,6 @@
-// The service worker's AI review: the connected AI makes and keeps it (lib/provider.js). Its answers are turned into the
-// shapes the pages already draw. A pull request the AI has no review of shows the ones the helper saved before, which are
-// only read.
+// The service worker's AI review. A person's own reviewer command (commands.json) is run by the helper, and wins. With
+// none, the connected AI makes and keeps the review (lib/provider.js), and its answers are turned into the shapes the pages
+// already draw. Reviews saved by a command show either way.
 (function (root) {
   'use strict';
   const DECISION = { approve: 'Approve', comment: 'Comment', request_changes: 'Request changes' };
@@ -22,16 +22,26 @@
     return ai.state === 'ready' && !ai.jobs.includes('review') ? 'missing' : 'ok';
   }
 
+  // whether the helper has a reviewer command to run: a broken file counts, so that the helper says what is wrong with it
+  async function hasCommand(host) {
+    const got = await host('hello');
+    return !!(got.ok && got.commands && got.commands !== 'missing');
+  }
+
   const done = (reviews) => reviews.filter((r) => r.state === 'done');
   const pick = (reviews, head) => done(reviews).find((r) => r.head_sha === head) || done(reviews)[0] || null;
   const rowOf = (r) => ({ id: r.id, head_sha: r.head_sha, created_at: r.created_at, findings: r.findings.length, state: r.state });
   const unreadOf = (own) => own.unread.map((reason) => ({ file: 'Review', reason }));
 
+  // the newer of the two: the AI's reviews, or the ones a reviewer command saved
   async function list(fields, host) {
     const own = await made(fields);
     const picked = pick(own.reviews, String(fields.head || ''));
-    if (picked) return { ok: true, reviews: done(own.reviews).map(rowOf), pick: picked.id, pick_matches_head: picked.head_sha === fields.head, unreadable: unreadOf(own) };
     const saved = await host('list_reviews');
+    const theirs = saved.ok && (saved.reviews || []).find((r) => r && r.id === saved.pick);
+    if (picked && !(theirs && Date.parse(theirs.created_at) > Date.parse(picked.created_at))) {
+      return { ok: true, reviews: done(own.reviews).map(rowOf), pick: picked.id, pick_matches_head: picked.head_sha === fields.head, unreadable: unreadOf(own) };
+    }
     // with no helper to ask, the AI's own answer stands
     if (!saved.ok && !own.failed) return { ok: true, reviews: [], pick: '', pick_matches_head: false, unreadable: unreadOf(own) };
     return saved;
@@ -122,26 +132,30 @@
   }
 
   async function status(fields, host) {
+    // the helper's answer: its command's runs, and the decision and last run of the reviews it saved
+    const saved = await host('review_status');
+    const commanded = !!(saved.ok && saved.commands && saved.commands !== 'missing');
+    if (saved.ok && (saved.running || (commanded && (saved.review || saved.last)))) return saved;
     const own = await made(fields);
     const head = String(fields.head || '');
     const running = own.reviews.find((r) => r.state === 'running');
     const picked = pick(own.reviews, head);
-    let review = picked && { id: picked.id, head_sha: picked.head_sha, created_at: picked.created_at, findings: picked.findings.length,
+    const review = picked && { id: picked.id, head_sha: picked.head_sha, created_at: picked.created_at, findings: picked.findings.length,
       matches_head: head ? picked.head_sha === head : null, decision: DECISION[picked.verdict] || '',
       rules: picked.conventions && picked.conventions.count, message: picked.message || '' };
-    if (!review) {
-      const saved = await host('list_reviews');
-      const row = saved.ok && (saved.reviews || []).find((r) => r && r.id === saved.pick);
-      if (row) review = { id: row.id, head_sha: row.head_sha, created_at: row.created_at, findings: row.findings, matches_head: head ? saved.pick_matches_head : null, decision: '', message: '' };
-      // with no helper and no AI there is nothing to say but why
-      else if (!saved.ok && !own.reviews.length && (await root.PRR_PROVIDER.hello(false)).state !== 'ready') return saved;
-    }
-    return { ok: true, running: running ? runningOf(running) : null, last: lastOf(own.reviews[0]), review: review || null, comments: commentsOf(picked),
-      unreadable: unreadOf(own), commands: await command() };
+    // a page left over from before an update can start nothing, AI or not
+    if (saved.state === 'host-error' && /extension was reloaded/i.test(String(saved.detail))) return saved;
+    const before = saved.ok ? saved : {};
+    // with no helper and no AI there is nothing to say but why
+    if (!saved.ok && !own.reviews.length && (await root.PRR_PROVIDER.hello(false)).state !== 'ready') return saved;
+    return { ok: true, running: running ? runningOf(running) : null, last: own.reviews.length ? lastOf(own.reviews[0]) : before.last || null,
+      review: review || before.review || null, comments: picked ? commentsOf(picked) : before.comments || null,
+      unreadable: unreadOf(own).concat(before.unreadable || []), commands: commanded ? saved.commands : await command() };
   }
 
-  // ---- what a page starts or stops
-  async function start(fields, sinceReview) {
+  // ---- what a page starts or stops. `host` carries the prompt and the repository folder for the helper's command.
+  async function start(fields, sinceReview, host) {
+    if (await hasCommand(host)) return host('start_review', sinceReview ? { since_review: true } : {});
     const ai = await root.PRR_PROVIDER.hello(false);
     const refused = (reason, message) => ({ ok: true, started: false, reason, message });
     if (ai.state !== 'ready') return refused('no-command', ai.detail);
@@ -157,7 +171,9 @@
     return refused(got.state, got.state === 'off' ? 'AI review is switched off in Preferences.' : got.detail);
   }
 
-  async function cancel(fields) {
+  async function cancel(fields, host) {
+    const stopped = await host('cancel_review');
+    if (stopped.ok && stopped.cancelled) return stopped;
     const running = (await made(fields)).reviews.find((r) => r.state === 'running');
     if (!running) return { ok: true, cancelled: false };
     const got = await root.PRR_PROVIDER.begin('stop', { pr: { url: urlOf(fields) }, id: running.id });
@@ -171,5 +187,5 @@
     return out;
   }
 
-  root.PRR_REVIEWS = { command, list, get, getPart, status, start, cancel, bodies };
+  root.PRR_REVIEWS = { hasCommand, command, list, get, getPart, status, start, cancel, bodies };
 })(typeof self === 'undefined' ? globalThis : self);

@@ -10,7 +10,6 @@ const path = require('node:path');
 const tmp = require('./tmp.js');
 const { execSync } = require('node:child_process');
 const H = require('./harness');
-const standIn = require('./helper-stand-in.js');
 
 function loadPlaywright() {
   const tries = [process.env.PRR_PLAYWRIGHT, 'playwright'];
@@ -127,7 +126,7 @@ test('the row sits in a group of its own with GitHub-looking classes, and GitHub
     assert.equal(made.item, 'd-flex position-relative checks-list-item', 'the row carries GitHub\'s classes, without the selected marker');
     assert.equal(made.theirRow, 'd-flex position-relative checks-list-item selected');
     assert.equal(made.link[0], made.link[1]);
-    assert.deepEqual(made.icon, ['img', 'AI review: Changes requested', 'checks-list-item-icon d-inline-block text-center ml-1 mr-2 v-align-middle selected-color-white']);
+    assert.deepEqual(made.icon, ['img', 'AI review: AI suggests changes', 'checks-list-item-icon d-inline-block text-center ml-1 mr-2 v-align-middle selected-color-white']);
     assert.deepEqual([made.ids, made.hooks], [0, 0], 'no id and no js- hook is copied from GitHub');
     assert.equal(await page.locator('#gh-pane').isVisible(), true);
     assert.equal(await pane(page).count(), 0);
@@ -156,9 +155,9 @@ test('a click on the row shows the review in a shadow pane and hides GitHub\'s p
       };
     });
     assert.deepEqual(got.title, ['AI review']);
-    assert.deepEqual(got.names, ['Security', 'Conventions', 'Bugs', 'Ticket', 'Other comments', 'Files', 'Not needed (1)']);
-    assert.deepEqual(got.sides, ['Not checked', '12 checked, 1 broken', '2 found', '', '1 found', '4 of 5 read'], 'GitHub cannot be read, so nothing is called a comment');
-    assert.equal(got.status, 'Changes requested. 4 found. Reviewed on 15 January 2026 at 1234567');
+    assert.deepEqual(got.names, ['Security', 'Files', 'Conventions', 'Bugs', 'Ticket', 'Other comments', 'Checks not needed (1)']);
+    assert.deepEqual(got.sides, ['Not checked', '4 of 5 read', '12 checked, 1 not followed', '2 comments', '', '1 comment'], 'GitHub cannot be read, so nothing is called a comment');
+    assert.equal(got.status, 'AI suggests changes. 4 comments. Reviewed on 15 January 2026 at 1234567');
     assert.equal(got.more, '/acme/widgets/pull/12/files');
     assert.equal(got.warn, 0, 'no warning when the head commit is the reviewed one');
     assert.equal(await page.evaluate(() => document.documentElement.dataset.prrChecksDetail || ''), '');
@@ -237,7 +236,7 @@ test('a moved head commit shows the warning strip with both commits', { skip }, 
       const strip = document.getElementById('prr-checks-pane').shadowRoot.querySelector('.warn');
       return strip ? strip.textContent : '';
     });
-    assert.match(warn, /Reviewed on 15 January 2026 at 1234567\. The pull request has moved on to aaaaaaa\./);
+    assert.match(warn, /Reviewed on 15 January 2026 at 1234567\. There are new commits since this review, now at aaaaaaa\./);
     await shoot(page, 'checks-stale-light');
   } finally { await ctx.close(); }
 });
@@ -250,7 +249,7 @@ test('the head commit is also read from the picked run\'s address, the only plac
     const page = await open(ctx, URL + '#ai-review', withRun);
     await filled(page);
     const warn = await page.evaluate(() => { const strip = document.getElementById('prr-checks-pane').shadowRoot.querySelector('.warn'); return strip ? strip.textContent : ''; });
-    assert.match(warn, /The pull request has moved on to aaaaaaa\./);
+    assert.match(warn, /There are new commits since this review, now at aaaaaaa\./);
   } finally { await ctx.close(); }
 });
 
@@ -365,12 +364,12 @@ test('Try again asks first, warns on a merged pull request, and shows the helper
       self.__starts = 0;
       const real = chrome.runtime.sendNativeMessage.bind(chrome.runtime);
       chrome.runtime.sendNativeMessage = (name, msg, cb) => {
-        if (msg.op === 'github_info') cb({ v: 2, ok: true, state: 'MERGED', unavailable: '' });
+        if (msg.op === 'hello') cb({ v: 2, ok: true, commands: 'ok' });
+        else if (msg.op === 'github_info') cb({ v: 2, ok: true, state: 'MERGED', unavailable: '' });
         else if (msg.op === 'start_review') { self.__starts += 1; cb({ v: 2, ok: true, started: false, reason: 'github', message: 'GitHub could not be read. Try again.' }); }
         else real(name, msg, cb);
       };
     });
-    await worker.evaluate(standIn.reviews);
     const page = await open(ctx, URL + '#ai-review', pageFor('light', REVIEWED));
     await filled(page);
     await page.evaluate(() => document.getElementById('prr-checks-pane').shadowRoot.querySelector('.prr-again').click());
@@ -396,19 +395,22 @@ async function reviewed(mode, mutate, work) {
   } finally { await ctx.close(); }
 }
 
-test('the Conventions row opens onto every convention, the broken ones first, then by section', { skip }, async () => {
+test('the Conventions row opens onto every convention, the ones not followed open, the rest folded by section', { skip }, async () => {
   await reviewed('light', null, async (page) => {
     const toggle = page.locator(TOGGLE);
     assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
-    assert.match(await toggle.textContent(), /Conventions12 checked, 1 broken/);
+    assert.match(await toggle.textContent(), /Conventions12 checked, 1 not followed/);
     assert.equal(await page.locator('#prr-checks-pane .prr-item-title').count(), 0, 'nothing is built while closed');
     await toggle.click();
     assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
-    assert.deepEqual(await page.locator('#prr-checks-pane .prr-group').allTextContents(), ['Broken1', 'Naming2', 'Money2', 'Screens2', 'Tests2', 'Style3']);
+    assert.equal(await page.locator('#prr-checks-pane .prr-item-title').count(), 1, 'only the convention not followed is listed');
+    const folded = page.locator('#prr-checks-pane h2 > button[aria-expanded="false"]');
+    while (await folded.count()) await folded.first().click();
+    assert.deepEqual(await page.locator('#prr-checks-pane .prr-group').allTextContents(), ['Not followed1', 'Naming 2', 'Money 2', 'Screens 2', 'Tests 2', 'Style 3']);
     assert.equal(await page.locator('#prr-checks-pane .prr-item-title').count(), 12);
     assert.equal(await page.locator('#prr-checks-pane .prr-item-title').first().textContent(), 'Names say the unit');
     const states = await page.locator('#prr-checks-pane .prr-state').allTextContents();
-    assert.deepEqual([...new Set(states)].sort(), ['Broken', 'Checked by a tool', 'Does not apply', 'Followed']);
+    assert.deepEqual([...new Set(states)].sort(), ['Checked by a tool', 'Does not apply', 'Followed', 'Not followed']);
     assert.equal(await page.locator('#prr-checks-pane .prr-item-findings li').textContent(), 'Finding: Price has no unit');
     await toggle.click();
     assert.equal(await page.locator('#prr-checks-pane .prr-conv-body').isVisible(), false);
@@ -483,8 +485,10 @@ test('500 conventions arrive in pages and are all listed', { skip }, async () =>
     report.conventions.list = Array.from({ length: 500 }, (_, i) => ({ title: 'Convention number ' + i, state: i % 100 ? 'followed' : 'broken', section: 'Section ' + (i % 7), text: 'Because `value` matters. '.repeat(120) }));
   };
   await reviewed('light', many, async (page) => {
-    assert.match(await page.locator(TOGGLE).textContent(), /500 checked, 5 broken/);
+    assert.match(await page.locator(TOGGLE).textContent(), /500 checked, 5 not followed/);
     await page.locator(TOGGLE).click();
+    const folded = page.locator('#prr-checks-pane h2 > button[aria-expanded="false"]');
+    while (await folded.count()) await folded.first().click();
     assert.equal(await page.locator('#prr-checks-pane .prr-item-title').count(), 500);
   });
 });
@@ -496,7 +500,7 @@ test('every finding of a check is shown, the rest behind a button, with code as 
     report.checks[1].findings = extra.map((f) => f.id);
   };
   await reviewed('light', many, async (page) => {
-    const bugs = page.locator('#prr-checks-pane .prr-checked > li').nth(2);
+    const bugs = page.locator('#prr-checks-pane .prr-checked > li').filter({ has: page.locator('.name', { hasText: 'Bugs' }) });
     assert.equal(await bugs.locator('.titles li:visible').count(), 3);
     assert.equal(await bugs.locator('.titles code').first().textContent(), 'item0');
     assert.doesNotMatch(await bugs.textContent(), /`|and \d+ more/);
@@ -522,7 +526,6 @@ async function github(ctx, answers) {
       else real(name, msg, cb);
     };
   }, answers);
-  await worker.evaluate(standIn.reviews);
   return worker;
 }
 const comment = (finding, id) => ({ finding, id, mine: true });
@@ -546,8 +549,8 @@ const until = (page, selector, pattern) => page.waitForFunction(([sel, source]) 
 test('counts are the comments on GitHub, and a title links to its own', { skip }, async () => {
   await onGitHub({ comments: ALL.slice(0, 2) }, null, async (page) => {
     await until(page, '.status', /4 on GitHub/);
-    assert.deepEqual(await textsOf(page, '.prr-checked .side'), ['Not checked', '12 checked, 1 broken', '1 of 2 on GitHub', '', '0 of 1 on GitHub', '4 of 5 read']);
-    assert.match((await textsOf(page, '.status'))[0], /^Changes requested\. 2 of 4 on GitHub\. Reviewed on/);
+    assert.deepEqual(await textsOf(page, '.prr-checked .side'), ['Not checked', '4 of 5 read', '12 checked, 1 not followed', '1 of 2 on GitHub', '', '0 of 1 on GitHub']);
+    assert.match((await textsOf(page, '.status'))[0], /^AI suggests changes\. 2 of 4 on GitHub\. Reviewed on/);
     const links = await inPane(page, (root) => Array.from(root.querySelectorAll('.prr-checked .titles a'), (a) => [a.textContent, a.getAttribute('href')]));
     assert.deepEqual(links, [['The total is never reset', '/acme/widgets/pull/12/files#r901']]);
     assert.match((await textsOf(page, '.titles'))[0], /The refund test was removed/, 'a finding with no comment is plain text');
@@ -563,8 +566,8 @@ test('every comment there is counted as comments, and Walkthrough and a Final ch
   };
   await onGitHub({ comments: ALL }, older, async (page) => {
     await until(page, '.status', /4 comments/);
-    assert.deepEqual(await textsOf(page, '.prr-checked .name'), ['Conventions', 'Bugs', 'Security', 'Ticket', 'Other comments', 'Files', 'Not needed (2)']);
-    assert.deepEqual((await textsOf(page, '.prr-checked .side')).slice(1, 3), ['2 comments', 'No comments']);
+    assert.deepEqual(await textsOf(page, '.prr-checked .name'), ['Files', 'Conventions', 'Bugs', 'Ticket', 'Other comments', 'Security', 'Checks not needed (2)']);
+    assert.deepEqual((await textsOf(page, '.prr-checked .side')).filter((t) => /comments?$/.test(t)), ['2 comments', '1 comment', 'No comments']);
     assert.doesNotMatch((await textsOf(page, '.prr-checked'))[0], /Walkthrough|Final check|`/);
     const last = page.locator('#prr-checks-pane .prr-toggle', { hasText: 'Not needed' });
     await last.click();
@@ -651,3 +654,13 @@ for (const mode of ['light', 'dark']) {
     }, mode);
   });
 }
+
+test('#ai-review says why the review could not be read, with Try again, in place of GitHub\'s pane', { skip }, async () => {
+  const ctx = await launch();
+  try {
+    await ctx.serviceWorkers()[0].evaluate(() => { chrome.runtime.sendNativeMessage = (name, msg, cb) => cb({ v: 2, ok: false, state: 'failed', detail: 'no' }); });
+    const page = await open(ctx, URL + '#ai-review', pageFor('light', REVIEWED));
+    await page.getByRole('button', { name: 'Try again' }).waitFor();
+    assert.equal(await page.locator('#gh-pane').isVisible(), false);
+  } finally { await ctx.close(); }
+});

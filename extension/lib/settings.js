@@ -45,13 +45,17 @@
     });
   }
 
+  // Only what was chosen is held, so an import can tell a preference that was set from a default.
   function write(changes) {
-    return read().then((now) => new Promise((resolve, reject) => {
-      chrome.storage.local.set({ [KEY]: Object.assign(now, changes) }, () => {
-        const err = chrome.runtime.lastError;
-        if (err) reject(new Error(err.message)); else resolve();
+    return new Promise((resolve, reject) => {
+      chrome.storage.local.get(KEY, (got) => {
+        const held = Object.assign({}, got && got[KEY], changes);
+        chrome.storage.local.set({ [KEY]: held }, () => {
+          const err = chrome.runtime.lastError;
+          if (err) reject(new Error(err.message)); else resolve();
+        });
       });
-    }));
+    });
   }
 
   // The pull requests whose walkthrough is folded, newest last
@@ -65,5 +69,16 @@
     try { await chrome.storage.local.set({ [FOLDED]: (folded ? rest.concat(key) : rest).slice(-200) }); } catch (e) { /* kept for this page only */ }
   }
 
-  root.PRR_SETTINGS = { KEY, PROMPT, LIMIT, error, render, read, write, foldedWalkthroughs, foldWalkthrough };
+  // Whether you last shut a convention box under a comment: the next ones are drawn the same way
+  const SHUT = 'prr.convention.shut';
+  async function conventionShut() {
+    try { return (await chrome.storage.local.get(SHUT))[SHUT] === true; } catch (e) { return false; }
+  }
+  async function foldConvention(shut) {
+    try { await chrome.storage.local.set({ [SHUT]: !!shut }); } catch (e) { /* kept for this page only */ }
+  }
+
+  const DEFAULTS = { prompt: PROMPT, editor: '', link: '', sounds_like: '', improve: true, ask: true, draft_reply: true, check_ai: true, walkthrough: true, picture: true };
+
+  root.PRR_SETTINGS = { KEY, DEFAULTS, PROMPT, LIMIT, error, render, read, write, foldedWalkthroughs, foldWalkthrough, conventionShut, foldConvention };
 })(self);

@@ -21,14 +21,17 @@
     let picked = asked ? rows.filter(newSide) : [];
     if (picked.length) {
       const first = rows.indexOf(picked[0]), last = rows.indexOf(picked[picked.length - 1]);
-      picked = rows.slice(first, last + 1).filter((r) => r[0] !== '@');
+      // a hunk boundary stays as its own row, so two places in the file do not read as one
+      picked = rows.slice(first, last + 1);
     } else {
       const start = rows.findIndex((r) => r[0] === '@') + 1;
       const rest = rows.slice(start);
       const next = rest.findIndex((r) => r[0] === '@');
       picked = next < 0 ? rest : rest.slice(0, next);
     }
-    return { lines: picked.slice(0, LINES_SHOWN), more: Math.max(0, picked.length - LINES_SHOWN) };
+    const lines = picked.slice(0, LINES_SHOWN);
+    // every changed line of the file that is not on show, wherever it is
+    return { lines, more: rows.filter((r) => (r[0] === '+' || r[0] === '-') && !lines.includes(r)).length };
   }
 
   // Before and after are shown only as a pair whose quotes are lines of the box's own files
@@ -126,7 +129,7 @@
     return passes ? { nodes: made, edges: arrows } : null;
   }
 
-  const WORDS = new Map([['met', 'Met'], ['partly', 'Partly'], ['missing', 'Not here'], ['unsure', 'Not sure']]);
+  const WORDS = new Map([['met', 'Met'], ['partly', 'Partly'], ['missing', 'Missing'], ['unsure', 'Unsure']]);
 
   function ticketOf(ticket, answers, maps) {
     if (!ticket) return null;

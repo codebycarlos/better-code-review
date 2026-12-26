@@ -28,7 +28,7 @@ const focused = (page) => page.evaluate(() => { let n = document.activeElement; 
 const dots = (page, scope) => page.locator(scope + ' [data-testid="comment-header-hamburger"]');
 const DIFF = '#r' + ID, PANEL = '#paneldiscussion_r' + ID, CONV = '#discussion_r' + ID;
 const noteBox = (page) => page.getByRole('textbox', { name: 'Private note' });
-const typing = (page) => page.waitForFunction(() => { const h = document.querySelector('.prr-block'); return h && h.shadowRoot.activeElement && h.shadowRoot.activeElement.tagName === 'TEXTAREA'; });
+const typing = (page) => page.waitForFunction(() => { const h = document.querySelector('.prr-block:not(.prr-thread)'); return h && h.shadowRoot.activeElement && h.shadowRoot.activeElement.tagName === 'TEXTAREA'; });
 
 // ---- the React Files changed page ----------------------------------------------------------------------------------------------------
 
@@ -38,9 +38,9 @@ test('React page: the comment in the diff gets the label and the block, matched 
     const page = await openReact(ctx);
     const s = await state(page);
     assert.match(s.s, /^decorated 1 of 1/, JSON.stringify(s));
-    assert.deepEqual(await labels(page, DIFF), ['AI review']);
+    assert.deepEqual(await labels(page, DIFF), ['From AI review']);
     assert.deepEqual(await labels(page, PANEL), []);
-    assert.equal(await page.locator('.prr-block').count(), 1);
+    assert.equal(await page.locator('.prr-block:not(.prr-thread)').count(), 1);
     assert.equal(await page.locator(PANEL + ' [class*="prr-"]').count(), 0);
     assert.equal(await page.locator(S.ITEMS).count(), 0, 'and nothing in a menu until one opens');
     assert.equal(s.notice, '');
@@ -105,11 +105,11 @@ test('React page: a real click on Add private note opens the note under that com
     const page = await openReact(ctx);
     await S.choose(page, 'Add private note');
     await noteBox(page).waitFor();
-    const where = await page.locator('.prr-block').evaluateAll((list) => list.map((h) => [!!h.closest('#r5000001'), !!h.closest('.markdown-body')]));
+    const where = await page.locator('.prr-block:not(.prr-thread)').evaluateAll((list) => list.map((h) => [!!h.closest('#r5000001'), !!h.closest('.markdown-body')]));
     assert.deepEqual(where, [[true, false]]);
     await noteBox(page).fill('Only for me.');
     await page.getByRole('button', { name: 'Save note' }).click();
-    await page.waitForFunction(() => { const h = document.querySelector('.prr-block'); return h && !h.shadowRoot.querySelector('textarea'); });
+    await page.waitForFunction(() => { const h = document.querySelector('.prr-block:not(.prr-thread)'); return h && !h.shadowRoot.querySelector('textarea'); });
     await page.getByRole('button', { name: 'Edit private note' }).waitFor();
     await S.choose(page, 'Edit private note');
     assert.equal(await noteBox(page).inputValue(), 'Only for me.', 'the saved note comes back');
@@ -157,11 +157,11 @@ test('React page: a menu with no item to copy says so in the menu and on the pag
   try {
     // GitHub draws its items another way: the list is there, and none of its children is an item with a label
     const page = await openReact(ctx, (h) => h.split('role="menuitem"').join('role="option"'));
-    assert.deepEqual(await labels(page, DIFF), ['AI review'], 'the label does not depend on the menu');
+    assert.deepEqual(await labels(page, DIFF), ['From AI review'], 'the label does not depend on the menu');
     await dots(page, DIFF).click();
     await page.waitForSelector(S.ITEMS);
     const miss = await page.locator(S.ITEMS).evaluateAll((list) => list.map((n) => [n.dataset.prrItem, n.textContent, n.getAttribute('aria-disabled'), n.getAttribute('role')]));
-    assert.deepEqual(miss, [['miss', 'AI review actions unavailable here', 'true', 'menuitem']]);
+    assert.deepEqual(miss, [['miss', 'Better Code Review could not add its items here', 'true', 'menuitem']]);
     assert.equal(await page.evaluate((sel) => document.querySelector(sel) === document.querySelector('#__primerPortalRoot__ ul[role="menu"]').lastElementChild, S.ITEMS), true, 'the last item');
     const s = await state(page);
     assert.equal(s.s, 'menu-miss', JSON.stringify(s));
@@ -190,8 +190,8 @@ test('Conversation tab: the review-thread card gets the AI review label, matched
     const page = await openCard(ctx);
     const s = await state(page);
     assert.match(s.s, /^decorated 1 of 1/, JSON.stringify(s));
-    assert.deepEqual(await labels(page, CONV), ['AI review']);
-    assert.equal(await page.locator('.prr-block').count(), 1);
+    assert.deepEqual(await labels(page, CONV), ['From AI review']);
+    assert.equal(await page.locator('.prr-block:not(.prr-thread)').count(), 1);
     assert.equal(await page.locator('.prr-notice').count(), 0);
     await S.shoot(page, 'kebab-conversation-light', CONV);
   } finally { await ctx.close(); }
@@ -250,7 +250,7 @@ test('Conversation tab: a card that arrives later (Load more) is labelled, and i
     assert.deepEqual([quiet.s, quiet.d, quiet.notice], ['no-comments', 'unknown page, 0 comment containers', '']);
     await page.evaluate((html) => document.getElementById('js-progressive-timeline-item-container').insertAdjacentHTML('beforeend', html), card);
     await page.waitForSelector('.prr-label-ai');
-    assert.deepEqual(await labels(page, CONV), ['AI review']);
+    assert.deepEqual(await labels(page, CONV), ['From AI review']);
     await page.locator(CONV + ' summary.timeline-comment-action').click();
     await page.waitForSelector(S.ITEMS);
     assert.deepEqual(await S.items(page), OWN);

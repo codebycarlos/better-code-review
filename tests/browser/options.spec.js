@@ -1,5 +1,5 @@
 // The preferences page against the real helper code (helper/host.py, run by python3 for each message) in a temporary HOME:
-// the AI review prompt and each of its messages, each state of the Conventions section.
+// the AI review prompt and each of its messages, each state of the Conventions section, and the reviewer setup help.
 // Nothing reaches GitHub or a model. PRR_SHOTS: a folder for light and dark screenshots.
 'use strict';
 const { test } = require('node:test');
@@ -43,12 +43,9 @@ async function openOptions(ctx, sb) {
   return page;
 }
 
-// opens the group or the Advanced block a row is in first
-const toggle = async (page, key) => {
-  const head = '[aria-controls="panel-' + key + '"]';
-  await page.evaluate((selector) => { const group = document.querySelector(selector).closest('details'); if (group) group.open = true; }, head);
-  await page.click(head);
-};
+// opens the folded part a section is in, if it is in one
+const toggle = (page, key) => page.evaluate((id) => { const fold = document.getElementById(id).closest('details'); if (fold) fold.open = true; }, 'panel-' + key);
+const advanced = (page) => page.evaluate(() => { document.getElementById('advanced').open = true; });
 
 async function axe(page) {
   await page.evaluate(fs.readFileSync(AXE, 'utf8'));
@@ -70,11 +67,8 @@ test('the AI review prompt: each message, the preview, save, reset and the saved
   const ctx = await H.launch('light');
   try {
     const page = await openOptions(ctx, sb);
-    const head = page.locator('[aria-controls="panel-prompt"]');
-    assert.equal(await head.getAttribute('aria-expanded'), 'false');
-    await head.press('Enter');
-    assert.equal(await head.getAttribute('aria-expanded'), 'true');
-    assert.equal(await head.evaluate((n) => n === document.activeElement), true, 'focus stays on the row');
+    assert.equal(await page.locator('#more').getAttribute('open'), null, 'only Advanced is folded');
+    await page.locator('#more > summary').press('Enter');
     const box = page.locator('#prompt');
     const error = page.locator('#prompt-error');
     const saved = page.locator('#prompt-saved');
@@ -117,10 +111,8 @@ test('the AI review prompt: each message, the preview, save, reset and the saved
 
     await toggle(second, 'editor');
     await second.selectOption('#editor', 'cursor');
-    await second.click('#editor-save');
     await second.waitForFunction(() => document.getElementById('value-editor').textContent === 'Open in Cursor');
     await second.selectOption('#editor', 'vscode');
-    await second.click('#editor-save');
     await second.waitForFunction(() => document.getElementById('value-editor').textContent === 'Open in VS Code');
     await toggle(second, 'folder');
     await second.fill('#new-repo', 'acme/widgets');
@@ -128,12 +120,17 @@ test('the AI review prompt: each message, the preview, save, reset and the saved
     await second.click('#folder-save');
     await second.waitForFunction(() => document.getElementById('value-folder').textContent === '1 folder set');
     const folders = { 'acme/widgets': '/home/you/code/widgets' };
-    assert.deepEqual(await stored(), { prompt: 'Look at {{pr_url}}', editor: 'vscode', link: '', folders, sounds_like: '', improve: true, ask: true, draft_reply: true, check_ai: true, walkthrough: true, picture: true });
+    assert.deepEqual(await stored(), { prompt: 'Look at {{pr_url}}', editor: 'vscode', link: '', folders });
 
+    // no program is registered for the test's AI, and the row says what that means for the features
+    await second.waitForFunction(() => document.getElementById('value-ai').textContent === 'Not found');
+    assert.equal(await second.locator('#value-features').textContent(), 'Needs an AI');
+    // from here as if it answered
+    await second.evaluate(() => { self.PRR_AI_STATE = 'ready'; document.dispatchEvent(new CustomEvent('prr:ai')); });
     assert.equal(await second.locator('#value-features').textContent(), 'All on');
     assert.equal(await second.locator('#value-sounds').textContent(), 'For Improve with AI and Draft reply');
     await toggle(second, 'sounds');
-    assert.equal(await second.locator('#sounds-help').innerText(), 'Saved on your computer. Sent to your AI when it writes for you.');
+    assert.equal(await second.locator('#sounds-help').innerText(), 'Describe how you write, for example “Short and friendly. Say why it matters.” It is saved on your computer and sent to your AI when it writes for you.');
     assert.equal(await second.locator('#sounds_like').getAttribute('maxlength'), '3000');
     await second.fill('#sounds_like', 'Short and friendly.');
     assert.equal(await second.locator('#sounds-count').innerText(), '19 of 3,000');
@@ -142,12 +139,12 @@ test('the AI review prompt: each message, the preview, save, reset and the saved
     await toggle(second, 'features');
     assert.deepEqual([await second.isChecked('#improve'), await second.isChecked('#ask')], [true, true], 'on by default');
     await second.uncheck('#improve');
-    await second.waitForFunction(() => document.getElementById('value-features').textContent === 'On: Ask AI, Draft reply with AI, Check with AI, Walkthrough, Picture');
+    await second.waitForFunction(() => document.getElementById('value-features').textContent === 'On: Ask AI, Draft reply with AI, Check changes with AI, Walkthrough, Diagram');
     await second.uncheck('#walkthrough');
     assert.equal(await second.isDisabled('#picture'), true, 'no picture without the walkthrough');
     await second.check('#walkthrough');
     await second.waitForFunction(() => !document.getElementById('picture').disabled);
-    assert.deepEqual(await stored(), { prompt: 'Look at {{pr_url}}', editor: 'vscode', link: '', folders, sounds_like: 'Short and friendly.', improve: false, ask: true, draft_reply: true, check_ai: true, walkthrough: true, picture: true });
+    assert.deepEqual(await stored(), { prompt: 'Look at {{pr_url}}', editor: 'vscode', link: '', folders, sounds_like: 'Short and friendly.', improve: false, walkthrough: true });
     const third = await openOptions(ctx, sb);
     assert.deepEqual([await third.inputValue('#sounds_like'), await third.isChecked('#improve'), await third.isChecked('#ask')], ['Short and friendly.', false, true]);
   } finally {
@@ -155,15 +152,25 @@ test('the AI review prompt: each message, the preview, save, reset and the saved
   }
 });
 
-test('Conventions: each state, newest first, five at most', { skip }, async () => {
+test('Conventions: each state, newest first, five at most; setup help for a missing and a broken commands file', { skip }, async () => {
   const sb = sandbox();
   const ctx = await H.launch('light');
   try {
     let page = await openOptions(ctx, sb);
     assert.match(await page.locator('#value-helper').innerText(), /^(Working|Needs attention), version /);
-    assert.equal(await page.locator('#value-conventions').innerText(), 'No AI review yet');
     await toggle(page, 'conventions');
+    assert.equal(await page.locator('#value-conventions').textContent(), 'No AI review yet');
     assert.equal((await page.locator('#conventions li').innerText()).replace(/\n+/g, ' | '), 'No AI review yet | Run an AI review to see if your reviewer finds any');
+    await advanced(page);
+    assert.equal(await page.locator('#setup').isVisible(), true);
+    assert.equal(await page.locator('#setup-broken').isHidden(), true, 'a file never written is not a warning');
+    assert.match(await page.locator('#setup-why').innerText(), /^No AI reviewer is set up/);
+    sb.commands('{');
+    await toggle(page, 'helper');
+    await page.click('#recheck');
+    await page.waitForFunction(() => /cannot be read/.test(document.getElementById('setup-why').textContent));
+    assert.match(await page.locator('#setup-broken').innerText(), /^The commands file cannot be read\. See Advanced/);
+    sb.commands('{"review": ["true"]}');
     sb.review('counted', 'acme/app', 2, { state: 'used', count: 42 });
     sb.review('older', 'acme/app', 9, { state: 'none' });
     sb.review('uncounted', 'acme/web', 3, { state: 'used' });
@@ -173,7 +180,8 @@ test('Conventions: each state, newest first, five at most', { skip }, async () =
     sb.review('sixth', 'acme/six', 7, { state: 'none' });
     await page.close();
     page = await openOptions(ctx, sb);
-    assert.equal(await page.locator('#value-conventions').innerText(), 'acme/app: 42 conventions checked, 2 days ago');
+    assert.equal(await page.locator('#setup').isHidden(), true);
+    assert.equal(await page.locator('#value-conventions').textContent(), 'acme/app: 42 conventions checked, 2 days ago');
     await toggle(page, 'conventions');
     const lines = (await page.locator('#conventions li').allInnerTexts()).map((t) => t.replace(/\s*\n\s*/g, ' | '));
     assert.deepEqual(lines, ['acme/app | 42 conventions checked, 2 days ago', 'acme/web | Conventions checked, 3 days ago', 'acme/site | None set up. AI reviews still work',
@@ -194,17 +202,16 @@ test('the rows are in order, one column, evenly spaced, and fit 400px', { skip }
     const ctx = await H.launch(scheme);
     try {
       const page = await openOptions(ctx, sb);
-      await page.evaluate(() => { document.getElementById('ai-group').open = true; });
-      assert.deepEqual(await page.locator('.opt-name').allInnerTexts(), ['Editor', 'Repository folders', 'Your AI', 'AI review prompt', 'Conventions', 'How your comments should sound', 'AI features', 'Your data', 'Helper']);
+      await page.evaluate(() => { document.getElementById('more').open = true; });
+      assert.deepEqual(await page.locator('.opt-name').allInnerTexts(), ['Editor', 'Repository folders', 'Your AI', 'AI features', 'How your comments should sound', 'Your data', 'Helper', 'AI review prompt', 'Conventions']);
       for (const width of [900, 400]) {
         await page.setViewportSize({ width, height: 900 });
         for (const key of ['ai', 'prompt', 'conventions', 'sounds', 'features', 'editor', 'folder', 'data', 'helper']) {
-          const head = page.locator('[aria-controls="panel-' + key + '"]');
-          if (await head.getAttribute('aria-expanded') !== 'true') await head.click();
+          await toggle(page, key);
         }
         const found = await page.evaluate(() => [...document.querySelectorAll('.opt-panel')].map((panel) => {
           const box = panel.getBoundingClientRect();
-          const title = panel.closest('.opt-item').querySelector('.opt-title').getBoundingClientRect();
+          const title = panel.closest('.opt-item').querySelector('.opt-name').getBoundingClientRect();
           const inside = [...panel.querySelectorAll('input, textarea, button, p, ul, label')].map((n) => n.getBoundingClientRect()).filter((r) => r.width > 1);
           const lefts = [...panel.querySelectorAll('input, textarea, p, ul, label')].map((n) => n.getBoundingClientRect()).filter((r) => r.width > 1).map((r) => r.left);
           return { indent: lefts.length ? Math.min(...lefts) - title.left : 0, right: box.right - Math.max(...inside.map((r) => r.right)) };
@@ -316,5 +323,67 @@ test('with no helper the row says it is optional, and nothing asks for ./install
     await shot(page, 'no-helper', 'main');
     assert.match(await page.locator('#panel-helper').innerText(), /it is optional\. How to install it/);
     assert.doesNotMatch(await page.locator('body').innerText(), /\.\/install|not answering/i);
+    assert.equal(await page.locator('#advanced').isHidden(), true);
   } finally { await ctx.close(); }
+});
+
+test('Delete all data asks first, offers an export, then empties the browser store', { skip }, async () => {
+  const ctx = await H.launch('light');
+  try {
+    const page = await openOptions(ctx, sandbox());
+    await page.evaluate(() => chrome.storage.local.set({ 'prr.comments.acme/widgets#1': { schema: 1, comments: { PRRC_1: { status: 'improve' } } } }));
+    await toggle(page, 'data');
+    // the dialog's shadow root is closed: open the ones made from here on, to read its buttons
+    await page.evaluate(() => { const real = Element.prototype.attachShadow; Element.prototype.attachShadow = function (o) { return real.call(this, Object.assign({}, o, { mode: 'open' })); }; });
+    await page.click('#delete-data');
+    const dialog = page.getByRole('alertdialog', { name: 'Delete all data?' });
+    assert.equal(await dialog.getByRole('button', { name: 'Export first' }).count(), 1);
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    assert.ok(Object.keys(await page.evaluate(() => chrome.storage.local.get(null))).length, 'Cancel keeps the data');
+    await page.click('#delete-data');
+    await dialog.getByRole('button', { name: 'Delete all data' }).click();
+    await page.getByText('All data deleted.').waitFor();
+    assert.equal(await page.evaluate(async () => (await chrome.storage.local.get('prr.comments.acme/widgets#1'))['prr.comments.acme/widgets#1']), undefined);
+  } finally { await ctx.close(); }
+});
+
+test('a folder saved elsewhere while the page is open is neither lost nor hidden', { skip }, async () => {
+  const sb = sandbox();
+  const ctx = await H.launch('light');
+  try {
+    const page = await openOptions(ctx, sb);
+    await page.evaluate(() => new Promise((done) => chrome.storage.local.set({ 'prr.settings': { folders: { 'acme/gadgets': '/home/you/code/gadgets' } } }, done)));
+    await page.waitForFunction(() => document.getElementById('value-folder').textContent === '1 folder set');
+    await toggle(page, 'folder');
+    await page.fill('#new-repo', 'acme/widgets');
+    await page.fill('#new-folder', '/home/you/code/widgets');
+    await page.click('#folder-save');
+    await page.waitForFunction(() => document.getElementById('value-folder').textContent === '2 folders set');
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('the helper’s AI buttons are shown by agreeing and hidden again by the same button', { skip }, async () => {
+  const sb = sandbox();
+  sb.commands('{"review": ["true"], "answer": ["true"]}');
+  const ctx = await H.launch('light');
+  try {
+    const page = await openOptions(ctx, sb);
+    const button = page.locator('#helper-ai');
+    await page.evaluate(() => { document.querySelectorAll('details').forEach((d) => { d.open = true; }); });
+    await toggle(page, 'helper');
+    const reads = (words) => page.waitForFunction((w) => document.getElementById('helper-ai').textContent === w, words);
+    await reads('Show the helper’s AI buttons on GitHub');
+    await page.evaluate(() => self.PRR_SWITCH.agreeHelperAi());
+    await page.reload();
+    await page.waitForFunction(() => document.documentElement.dataset.ready === 'true');
+    await toggle(page, 'helper');
+    await reads('Hide the helper’s AI buttons on GitHub');
+    await button.click();
+    await reads('Show the helper’s AI buttons on GitHub');
+    assert.equal(await page.evaluate(() => self.PRR_SWITCH.helperAiAgreed()), false);
+  } finally {
+    await ctx.close();
+  }
 });

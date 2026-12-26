@@ -1,3 +1,4 @@
+import { seen } from './seen.js';
 // The side panel's unfinished work and inbox, with made-up pull requests. Light or dark follows the computer, as the panel does.
 import base from '../extension/ui/base.css?inline';
 import panel from '../extension/panel/panel.css?inline';
@@ -48,7 +49,11 @@ const show = (cards, inbox = waiting, { off = false } = {}) => () => {
   if (off) {
     const note = document.createElement('p');
     note.className = 'prr-off-note';
-    note.textContent = 'Better Code Review is off, so nothing is added to GitHub. This panel still works. Turn it on from the toolbar icon.';
+    note.textContent = 'Better Code Review is off, so nothing is added to GitHub. This panel still works. ';
+    const on = document.createElement('button');
+    on.className = 'prrui-btn';
+    on.textContent = 'Turn on';
+    note.append(on);
     main.append(note);
   }
   const top = document.createElement('div');
@@ -57,7 +62,7 @@ const show = (cards, inbox = waiting, { off = false } = {}) => () => {
   under.id = 'inbox';
   main.append(top, under);
   root.append(style, main);
-  let left = cards, reviews = null;
+  let last, left = cards, reviews = null;
   const second = self.PRRUI.inbox.mount(under, {
     open: () => {},
     read: () => (inbox === null ? new Promise(() => {}) : Promise.resolve(inbox)),
@@ -68,7 +73,8 @@ const show = (cards, inbox = waiting, { off = false } = {}) => () => {
     inbox: second,
     currentUrl: async () => 'https://github.com/acme/widgets/pull/42',
     load: () => (left === null ? new Promise(() => {}) : Promise.resolve(left)),
-    remove: async (gone) => { left = left.filter((c) => c !== gone); }
+    remove: async (gone) => { last = left; left = left.filter((c) => c !== gone); },
+    restore: async () => { left = last; }
   });
   second.load(false);
   return root;
@@ -76,12 +82,15 @@ const show = (cards, inbox = waiting, { off = false } = {}) => () => {
 
 const first = several.slice(0, 1);
 export const Listed = { render: show(first) };
+export const Removed = { render: show(several), play: async (story) => { (await seen(story.canvasElement, '.prrv-remove')).click(); } };
 export const Several = { render: show(several) };
 export const InBothLists = { render: show(first, answer([row(42, 'Keep the cart total right', { author: 'sam' }), row(51, 'Add a discount for large orders', { author: 'sam' })])) };
 export const NoUnfinishedWork = { render: show([]) };
 export const NothingNeedsYou = { render: show([], answer()) };
 export const EverythingIsUnfinished = { render: show(first, answer([row(42, 'Keep the cart total right', { author: 'sam' })])) };
 export const LongTitles = { render: show(long, answer([row(1290, long[0].title, { author: 'sam' })])) };
+const forty = Array.from({ length: 40 }, (unused, i) => card(String(100 + i), 'Unfinished change ' + (i + 1), { pending: 1 + (i % 3) }));
+export const FortyUnfinished = { render: show(forty) };
 export const Loading = { render: show(null, null) };
 export const InboxLoading = { render: show(first, null) };
 export const SignedOut = { render: show(first, { state: 'signed-out', sections: null }) };

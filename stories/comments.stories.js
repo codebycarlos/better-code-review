@@ -1,4 +1,4 @@
-import { screen, comment, file, el, press } from './page.js';
+import { screen, comment, file, thread, el, press } from './page.js';
 
 export default { title: '5a/1 Comment blocks', parameters: { ui: ['comment-block', 'set-status', 'copy-prompt', 'markdown', 'menu'] } };
 
@@ -35,3 +35,8 @@ export const YourPostedComment = { render: one({ kind: 'posted', when: 'yesterda
 export const NothingAdded = { render: () => screen('comment-quiet',
   el('p', { class: 'prr-muted' }, 'Resolved, or you spoke last'), file('src/cart/total.ts', comment({ kind: 'quiet', author: 'sam-k' }), comment({ kind: 'quiet', author: 'sam-k', aiReview: false, convention: null, body: 'Done in the last commit.' })),
   el('p', { class: 'prr-muted' }, 'A status bot'), file('', comment({ kind: 'quiet', author: 'ci-status', aiReview: false, convention: null, file: false, body: 'All checks have passed.' }))) };
+
+const talk = (options) => () => screen('comment-thread', file('src/cart/total.ts', thread([comment({ kind: 'posted', when: 'yesterday', ...options }),
+  comment({ kind: 'quiet', author: 'sam-k', aiReview: false, convention: null, body: 'Done in the last commit.' })], options)));
+export const ThreadWithResolveConversation = { render: talk({ resolve: true, status: 'addressed' }) };
+export const ThreadWithoutResolveConversation = { render: talk({ resolve: false }) };

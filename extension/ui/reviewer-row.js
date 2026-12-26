@@ -10,8 +10,8 @@
   const IDLE_TIMES = 12;   // with nothing running, ask a twelfth as often
   const FRESH_MS = 2000;
   const ICON = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAABmJLR0QA/wD/AP+gvaeTAAADjklEQVRYhcWXX2hbVRzHP+f+2V1I0xbr4jrRKal1qOBWR/cyHVKf7AIW6oqyIkb8U7XdHiYVH/awp8k2FqijimxKFbESnCNTfNgeRgvOQluUPbSpYaxg13UTTNLQ3twkx4csWWmS5V6bbt+ny/n97vl+z+/8zu93jmAFfIfmvemU1oeQ7cATgJvqIAlEQPys6emB6PHNC3mDyH88emDhVYE4DXiqRFoOCSlkYDboDRUE3CYfXilonSGlkPtmg96Q8B2a96Yt9S/Wf+WrEdez6SYlndL67gM5QK2lar0aityLLLa+sG0DTz+sVoXpyt9pRqasYoNkr4bEt3r8+W06Q+/VVoU8j+7BGCPTRSKaNKBm9WjLVh2AJz/6B9MqER4HMHTB9LEGWh7TSwnwKKV+ErfPwlrJV84hypyvkgLuBiGgY6dBY/2dXxvrFTp2GmVJ7gZHAlQFjnbVcHK/h1afXhjf5dM5ud/D0a4aVIdL0uw66ioEuz20bzcYvLjEuXGzYPtp3KSxXqHf7+YBt8KHQwnb22dLr9sQfPVuHS8/a3DkbJJPw8kin8GLSxw5m+SlZzZw+u1a3Ia9/bAlwL/DYHezTmhsmTOXlsr6nbm0RGhsmd3NOv4dRvUEhCdNRiMWna0bCexxlfUL7HHR2bqR0YhFeNIs6+dYQNKUvPlFjF/+MDnc4abfX9yle9pcHO5wc+FKire+jJM07eWA7SS0MtA3lGBxWdLT5mJqLl1IxFeeM+j3uxm+vMwnPyySydqd1YEAgEwWPh5e5LcZi7Honar2e9Ti4DcJzk2YSIe1y5EAAClzx24lrv+bLRqzi5I5kF+Foa/9fpKfo1xkSkZg4louvNPHGoBc6A9+myA8kVul7yGVr9+p5ZEG++16/GqJdlxOwMiURfdgjF1NOqoi6Glz4fOqBfLvP6hDkis+lZDJSi7PWIxGHAgAGJm2Cu2zpy139h/fpPLd+3UIAa+fijEzn6kooBJsJ6HPqzLcWwdA12cxojfWTg42C9HVmxn8LQYCeO1U9cghF4EEFS6lb3we58WndH79M8WNmIMqUxlxsfXAzUlgezVndYBJBcT5+0SOgLCi6ekBcttwrxFLadaAEj2+eUEKGYBSr4N1g0SIwNyJLbcUgNmgNySF3AfE7wF5DCE6rwUf/BFWPUabeq9vslStF0k70EyJN8P/xCIQEXA+pVkDcye23Mob/gOjTTXpPz3SUQAAAABJRU5ErkJggg==';
-  const LIGHT = '--prr-rr-fg:#1f2328;--prr-rr-muted:#59636e;--prr-rr-border:#d1d9e0;--prr-rr-btn:#f6f8fa;--prr-rr-btn-hover:#eff2f5;--prr-rr-btn-active:#e6eaef;--prr-rr-danger:#d1242f;--prr-rr-focus:#0969da;--prr-rr-warn:#bc4c00;--prr-rr-warn-bg:#fff1e5;--prr-rr-ok:#1a7f37;--prr-rr-ok-bg:#dafbe1;--prr-rr-neutral-bg:#818b981f;--prr-rr-link:#0969da;';
-  const DARK = '--prr-rr-fg:#f0f6fc;--prr-rr-muted:#9198a1;--prr-rr-border:#3d444d;--prr-rr-btn:#212830;--prr-rr-btn-hover:#262c36;--prr-rr-btn-active:#2a313c;--prr-rr-danger:#f85149;--prr-rr-focus:#4493f8;--prr-rr-warn:#f0883e;--prr-rr-warn-bg:#db6d281a;--prr-rr-ok:#3fb950;--prr-rr-ok-bg:#2ea04326;--prr-rr-neutral-bg:#656c7633;--prr-rr-link:#4493f8;';
+  const LIGHT = '--prr-rr-fg:#1f2328;--prr-rr-muted:#59636e;--prr-rr-border:#d1d9e0;--prr-rr-btn:#f6f8fa;--prr-rr-btn-hover:#eff2f5;--prr-rr-btn-active:#e6eaef;--prr-rr-danger:#d1242f;--prr-rr-focus:#0969da;--prr-rr-warn:#bc4c00;--prr-rr-neutral-bg:#818b981f;--prr-rr-link:#0969da;';
+  const DARK = '--prr-rr-fg:#f0f6fc;--prr-rr-muted:#9198a1;--prr-rr-border:#3d444d;--prr-rr-btn:#212830;--prr-rr-btn-hover:#262c36;--prr-rr-btn-active:#2a313c;--prr-rr-danger:#f85149;--prr-rr-focus:#4493f8;--prr-rr-warn:#f0883e;--prr-rr-neutral-bg:#656c7633;--prr-rr-link:#4493f8;';
   const CSS = [
     ':root{' + LIGHT + '}',
     ':root[data-color-mode="dark"]{' + DARK + '}',
@@ -25,11 +25,14 @@
     '.prr-rr-text{display:contents}.prr-rr-text>*{grid-column:2/-1;min-width:0}',
     '.prr-rr-text>.prr-rr-name{grid-column:2;grid-row:1;display:block;font-weight:600;line-height:20px;white-space:nowrap}',
     '.prr-rr-state{color:var(--fgColor-muted,var(--prr-rr-muted));overflow-wrap:anywhere}',
+    '.prr-rr-state>svg{vertical-align:-3px;fill:currentColor}',
+    '.prr-rr[data-prr-state="failed"] .prr-rr-state,.prr-rr[data-prr-state="unreadable"] .prr-rr-state{color:var(--fgColor-danger,var(--prr-rr-danger))}',
+    '.prr-rr[data-prr-state="partial"] .prr-rr-state{color:var(--fgColor-severe,var(--prr-rr-warn))}',
     '.prr-rr-pill{display:inline-block;padding:0 7px;border:1px solid var(--borderColor-default,var(--prr-rr-border));border-radius:2em;font-weight:500;line-height:18px;white-space:nowrap}',
-    '.prr-rr-pill[data-tone="warn"]{color:var(--fgColor-severe,var(--prr-rr-warn));background:var(--bgColor-severe-muted,var(--prr-rr-warn-bg));border-color:var(--borderColor-severe-muted,var(--prr-rr-warn))}',
-    '.prr-rr-pill[data-tone="ok"]{color:var(--fgColor-success,var(--prr-rr-ok));background:var(--bgColor-success-muted,var(--prr-rr-ok-bg));border-color:transparent}',
     '.prr-rr-pill[data-tone="neutral"]{background:var(--bgColor-neutral-muted,var(--prr-rr-neutral-bg));border-color:transparent}',
-    '.prr-rr-controls{grid-column:3;grid-row:1;display:flex;gap:8px;margin:-4px 0 8px}.prr-rr-controls:empty{display:none}',
+    '.prr-rr-controls{grid-column:3;grid-row:1;display:flex;gap:8px;margin:-4px 0 0}.prr-rr-controls:empty{display:none}',
+    // a verdict pill is a box under the buttons, so it keeps the 8px between boxes
+    '.prr-rr-main:has(.prr-rr-pill)>.prr-rr-controls{margin-bottom:8px}',
     '.prr-rr-btn{appearance:none;min-height:28px;padding:0 12px;border:1px solid var(--button-default-borderColor-rest,var(--prr-rr-border));border-radius:6px;background:var(--button-default-bgColor-rest,var(--prr-rr-btn));color:var(--fgColor-default,var(--prr-rr-fg));font:inherit;font-weight:500;cursor:pointer;white-space:nowrap}',
     '.prr-rr-btn:where(:not(:disabled)):hover{background:var(--button-default-bgColor-hover,var(--prr-rr-btn-hover))}',
     '.prr-rr-btn:where(:not(:disabled)):active{background:var(--button-default-bgColor-active,var(--prr-rr-btn-active))}',
@@ -47,7 +50,7 @@
   ].join('');
 
   // The answer is drawn in a closed root, so a script of the page cannot read it. Colours and fonts are inherited.
-  const BOX_CSS = '.prr-rr-answer{margin:4px 0 0 28px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto;font-family:inherit;color:var(--fgColor-muted,var(--prr-rr-muted))}';
+  const BOX_CSS = '.prr-rr-answer{margin:4px 0 0 28px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto;font-family:inherit;color:var(--fgColor-muted,var(--prr-rr-muted))}.prr-rr-answer:focus-visible{outline:2px solid var(--focus-outlineColor,var(--prr-rr-focus));outline-offset:1px}';
   function boxed(node) {
     const made = UI.shadow('div', 'prr-rr-box');
     const style = document.createElement('style');
@@ -84,7 +87,7 @@
   function mount(parent, ctx) {
     addStyle();
     const pr = ctx.pr;
-    const state = { status: null, info: null, started: false, startedIso: '', busy: false, error: '', needDetail: true, infoAsked: false, ticking: false, gone: false, timer: 0, signature: '', said: '', pending: { count: null, unavailable: '' }, pendingFor: '', asked: 0, paced: false, reading: false, readAt: 0, answerOpen: false, copied: '', drawn: '' };
+    const state = { status: null, info: null, started: false, startedIso: '', busy: false, error: '', needDetail: true, infoAsked: false, ticking: false, gone: false, timer: 0, signature: '', said: '', pending: { count: null, unavailable: '' }, pendingFor: '', asked: 0, paced: false, reading: false, readAt: 0, misses: 0, answerOpen: false, copied: '', drawn: '' };
     const root = el('div', 'prr-rr');
     root.setAttribute('data-prr-row', 'claude');
     root.hidden = true;
@@ -134,6 +137,9 @@
 
     function stateLine(v) {
       line.replaceChildren();
+      // each state that is not a plain "nothing yet" has its own icon, so none looks like Not reviewed
+      const mark = { failed: 'alert', unreadable: 'alert', partial: 'alert', 'no-review': 'alert', unavailable: 'alert', 'no-helper': 'alert', stopped: 'x', cancelled: 'x' }[v.key];
+      if (mark && UI.kit) line.appendChild(UI.kit.icon(mark)).style.marginRight = '4px';
       if (v.key !== 'reviewed') { PRR.inline(line, v.text); return; }
       line.appendChild(document.createTextNode(v.pill ? v.text + ': ' : v.text));
       if (!v.pill) return;
@@ -147,17 +153,26 @@
       why.replaceChildren();
       if (v.reason && v.reason !== state.error) why.appendChild(PRR.inline(el('p', 'prr-rr-line'), v.reason));
       v.written.forEach((words) => why.appendChild(el('p', 'prr-rr-line', words)));
+      // under the words: beside the name it would not fit a narrow sidebar
+      const since = v.direct.find((spec) => spec.id === 'since');
+      if (since) why.appendChild(el('p', 'prr-rr-line')).appendChild(button(since, (b) => act(since.id, b)));
       if (v.unread) {
         const unread = el('p', 'prr-rr-line', 'Could not read your comments from GitHub ');
         unread.appendChild(button({ id: 'reread', label: 'Try again', aria: 'Try again: read your comments from GitHub' }, () => readPending()));
         extra.appendChild(unread);
       }
       // The reviewer's own words, as text and never as markup.
-      if (state.answerOpen && v.answer) extra.appendChild(boxed(el('pre', 'prr-rr-answer', v.answer)));
+      if (state.answerOpen && v.answer) {
+        const answer = el('pre', 'prr-rr-answer', v.answer);
+        answer.tabIndex = 0;
+        answer.setAttribute('aria-label', 'The answer');
+        extra.appendChild(boxed(answer));
+      }
       if (state.copied) extra.appendChild(el('p', 'prr-rr-line', state.copied));
       if (state.error) {
         const err = PRR.inline(el('p', 'prr-rr-line prr-rr-error'), state.error);
         err.setAttribute('role', 'alert');
+        if (UI.errors) UI.errors.link(err, state.error);
         extra.appendChild(err);
         if (state.needsFolder) extra.appendChild(button({ id: 'preferences', label: 'Open Preferences', aria: 'Open Preferences to set the repository folder' }, () => act('preferences')));
       }
@@ -167,22 +182,28 @@
         extra.appendChild(list);
       }
       v.notes.forEach((note) => extra.appendChild(PRR.inline(el('p', 'prr-rr-line'), note)));
+      if (v.key === 'no-helper' && UI.errors) {
+        const help = el('p', 'prr-rr-line', 'The helper is a small program that runs the AI on this computer.');
+        UI.errors.link(help, 'setup guide');
+        extra.appendChild(help);
+      }
+      if (v.reload) extra.appendChild(el('p', 'prr-rr-line')).appendChild(button({ id: 'reload', label: 'Reload page', aria: 'Reload page' }, () => location.reload()));
     }
 
     let menu = null;
 
     // Drawn again only when its own content changes: a poll must not close an open menu.
     function actions(v) {
-      const drawn = JSON.stringify([v.direct, v.menu, state.busy]);
+      const drawn = JSON.stringify([v.direct, v.menu, state.busy, state.answerOpen]);
       if (drawn === state.drawn) return;
       state.drawn = drawn;
       if (menu) menu.close(false);
       menu = null;
-      controls.replaceChildren(...v.direct.map((spec) => button(spec, (b) => act(spec.id, b))));
+      controls.replaceChildren(...v.direct.filter((spec) => spec.id !== 'since').map((spec) => button(spec, (b) => act(spec.id, b))));
       if (!v.menu.length) return;
-      const made = UI.menu.build({ label: 'Actions', name: 'AI review actions', groups: [{ items: v.menu.map((item) => ({ label: item.label, hint: item.hint, onSelect: () => act(item.id, made.button) })) }] });
+      const made = UI.menu.build({ kind: 'icon', icon: 'kebab', name: 'AI review options', groups: [{ items: v.menu.map((item) => ({ label: item.id === 'answer' && state.answerOpen ? 'Hide the answer' : item.label, hint: item.hint, onSelect: () => act(item.id, made.button) })) }] });
       made.button.classList.add('prr-button-small');
-      made.button.style.paddingInline = '8px'; // two buttons and the name share a narrow sidebar
+      made.button.style.width = '28px';
       made.button.disabled = state.busy;
       controls.appendChild(UI.shadow('span', 'prr-rr-menu', made.root).host);
       menu = made;
@@ -265,6 +286,7 @@
         if (reply.ok) {
           settle(reply);
           state.status = keepDetail(reply);
+          state.misses = 0;
           if (wantDetail) state.needDetail = false;
           if (!state.infoAsked) loadInfo();
           if (state.needDetail) setTimeout(() => tick(true), 0);
@@ -276,7 +298,7 @@
             state.pendingFor = key;
             readPending();
           }
-        } else state.status = reply;
+        } else if (++state.misses >= 3 || !state.status || /extension was reloaded/i.test(reply.detail || '')) state.status = reply;   // one failed check says nothing about a run
         render();
         if (busy() !== state.paced) schedule();
       } finally { state.ticking = false; }
@@ -294,7 +316,7 @@
     async function startReview(opener, since) {
       const going = () => { state.busy = true; state.error = ''; state.needsFolder = false; state.copied = ''; render(); };
       const fields = since ? Object.assign(target(), { since_review: true }) : target();
-      const done = await UI.startReview({ call: () => ctx.call('start_review', fields), info: state.info, view: view(), ask: !since, opener, words, going });
+      const done = await UI.startReview({ call: () => ctx.call('start_review', fields), info: state.info, view: since ? Object.assign({}, view(), { since: true }) : view(), opener, words, going });
       if (!done) return;
       state.busy = false;
       if (!done.started) { state.error = done.words; state.needsFolder = done.reason === 'no-clone'; }

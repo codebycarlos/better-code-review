@@ -11,22 +11,23 @@
   <main class="opt-main">
     <h1 class="opt-h1">Better Code Review preferences</h1>
 
-    <p id="off-note" class="prrui-notice opt-banner" role="status" hidden>Better Code Review is off, so nothing is added to GitHub. These preferences still save. Turn it on from the toolbar icon.</p>
+    <p id="off-note" class="prrui-notice opt-banner" role="status" data-consent hidden>Better Code Review is off, so nothing is added to GitHub. These preferences still save. Turn it on from the toolbar icon.</p>
 
+    <p id="helper-warn" class="prrui-notice opt-banner" role="status" hidden>The helper needs attention. <a href="#h-helper">Open Helper</a></p>
+    <p id="setup-broken" class="prrui-notice opt-banner" role="status" hidden></p>
 
     
-    <div class="opt-list">
+    <section class="opt-block" aria-labelledby="g-general">
+      <h2 id="g-general" class="opt-group-title">General</h2>
+      <div class="opt-list">
       <section class="opt-item" aria-labelledby="h-editor">
-        <h2 class="opt-h2"><button type="button" class="opt-head" aria-expanded="false" aria-controls="panel-editor">
-          <svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg>
-          <span class="opt-title"><span id="h-editor" class="opt-name">Editor</span><span id="value-editor" class="opt-value"></span></span>
-        </button></h2>
-        <div id="panel-editor" class="opt-panel" hidden>
+        <div class="opt-top"><h3 id="h-editor" class="opt-name" tabindex="-1">Editor</h3><p id="value-editor" class="opt-value"></p></div>
+        <div id="panel-editor" class="opt-panel">
       <form id="editor-form" novalidate>
-        <label for="editor" class="opt-label">Editor</label>
+        <label for="editor" class="opt-hide">Editor</label>
         <p id="editor-help" class="opt-muted opt-small">“Open in editor”, in a comment’s three-dot menu, opens the file with a link your editor understands.</p>
         <select id="editor" class="opt-input" aria-describedby="editor-help editor-error">
-          <option value="">Ask the first time</option>
+          <option value="">Not set. You are asked on first use</option>
           <option value="vscode">VS Code</option>
           <option value="cursor">Cursor</option>
           <option value="zed">Zed</option>
@@ -47,21 +48,21 @@
         </div>
       </section>
       <section class="opt-item" aria-labelledby="h-folder">
-        <h2 class="opt-h2"><button type="button" class="opt-head" aria-expanded="false" aria-controls="panel-folder">
-          <svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg>
-          <span class="opt-title"><span id="h-folder" class="opt-name">Repository folders</span><span id="value-folder" class="opt-value"></span></span>
-        </button></h2>
-        <div id="panel-folder" class="opt-panel" hidden>
+        <div class="opt-top"><h3 id="h-folder" class="opt-name" tabindex="-1">Repository folders</h3><p id="value-folder" class="opt-value"></p></div>
+        <div id="panel-folder" class="opt-panel">
       <form id="folder-form" novalidate>
-        <p class="opt-muted opt-small">Where your copy of each repository is on this computer. Give the full path. Empty a folder to forget it.</p>
+        <p class="opt-muted opt-small">Where your copy of each repository is on this computer. Give the full path.</p>
         <div id="folders"></div>
-        <div class="opt-field">
-          <label for="new-repo" class="opt-label">Add a repository</label>
+        <p class="opt-muted opt-small">Removes it from this list. Your files are not touched.</p>
+        <fieldset class="opt-set">
+          <legend class="opt-label">Add a repository</legend>
           <div class="opt-pair">
-            <input id="new-repo" class="opt-input" type="text" spellcheck="false" autocomplete="off" placeholder="owner/repo" aria-label="Repository, as owner/repo">
-            <input id="new-folder" class="opt-input" type="text" spellcheck="false" autocomplete="off" placeholder="/home/you/code/project" aria-label="Its folder">
+            <div><label for="new-repo">Repository, as owner/repo</label>
+              <input id="new-repo" class="opt-input" type="text" spellcheck="false" autocomplete="off" placeholder="owner/repo"></div>
+            <div><label for="new-folder">Its folder</label>
+              <input id="new-folder" class="opt-input" type="text" spellcheck="false" autocomplete="off" placeholder="/home/you/code/project"></div>
           </div>
-        </div>
+        </fieldset>
         <p id="folder-error" class="opt-error" role="alert"></p>
         <div class="opt-actions">
           <p id="folder-saved" class="opt-saved" role="status" aria-live="polite"></p>
@@ -70,15 +71,19 @@
       </form>
         </div>
       </section>
-      <details id="ai-group" class="opt-item opt-group">
-        <summary class="opt-group-name">AI (optional)</summary>
+      </div>
+    </section>
+    <section class="opt-block" aria-labelledby="g-ai">
+      <h2 id="g-ai" class="opt-group-title">AI (optional)</h2>
+      <div class="opt-list">
       <section class="opt-item" aria-labelledby="h-ai">
-        <h2 class="opt-h2"><button type="button" class="opt-head" aria-expanded="false" aria-controls="panel-ai">
-          <svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg>
-          <span class="opt-title"><span id="h-ai" class="opt-name">Your AI</span><span id="value-ai" class="opt-value">Checking…</span></span>
-        </button></h2>
-        <div id="panel-ai" class="opt-panel" hidden>
-          <p class="opt-muted">Connect an AI program on this computer to use <b>Improve with AI</b> and <b>Ask AI</b>. It is optional. AI reviews, reply drafts and walkthroughs are <a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/connect-your-own-reviewer.md" target="_blank" rel="noopener">set up separately</a>.</p>
+        <div class="opt-top"><h3 id="h-ai" class="opt-name" tabindex="-1">Your AI</h3><p id="value-ai" class="opt-value">Checking…</p></div>
+        <div id="panel-ai" class="opt-panel">
+          <p class="opt-muted">Connect an AI program on this computer to use <b>Improve with AI</b> and <b>Ask AI</b>. It is optional. With the helper installed it also drafts replies, checks what was addressed and writes walkthroughs. Only AI reviews are <a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/connect-your-own-reviewer.md" target="_blank" rel="noopener">set up separately</a>.</p>
+          <div id="ai-row" class="opt-row" hidden>
+            <span><span id="ai-who"></span> <span class="prrui-pill">Connected</span></span>
+            <button type="button" id="ai-change" class="prrui-btn">Change</button>
+          </div>
           <form id="ai-form" novalidate>
             <fieldset class="opt-set">
               <legend class="opt-label">Which AI do you use?</legend>
@@ -98,60 +103,36 @@
             </div>
             <div class="opt-actions">
               <button type="button" id="ai-disconnect" class="prrui-btn" hidden>Disconnect</button>
-              <button type="submit" id="ai-connect" class="prrui-btn" data-kind="primary">Connect</button>
+              <button type="submit" id="ai-connect" class="prrui-btn" data-kind="primary" aria-describedby="ai-status">Connect</button>
             </div>
           </form>
           <p id="ai-status" role="status" aria-live="polite"></p>
         </div>
       </section>
-      <section class="opt-item" aria-labelledby="h-prompt">
-        <h2 class="opt-h2"><button type="button" class="opt-head" aria-expanded="false" aria-controls="panel-prompt">
-          <svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg>
-          <span class="opt-title"><span id="h-prompt" class="opt-name">AI review prompt</span><span id="value-prompt" class="opt-value">What to ask for when you start an AI review</span></span>
-        </button></h2>
-        <div id="panel-prompt" class="opt-panel" hidden>
-      <p id="prompt-help" class="opt-muted">This is what your AI reviewer is asked to do when you start an AI review. The reviewer may add instructions of its own. Comments go to your pending review. Nothing is submitted until you submit it.</p>
-      <textarea id="prompt" class="opt-input opt-prompt" rows="6" spellcheck="true" aria-labelledby="h-prompt" aria-describedby="prompt-help prompt-plain prompt-error"></textarea>
-      <div class="opt-row">
-        <button type="button" id="insert" class="prrui-btn">Insert PR link</button>
-        <span id="count" class="opt-muted opt-small"></span>
-      </div>
-      <p id="prompt-plain" class="opt-muted opt-small">{{pr_url}} becomes the link to the pull request. To write it as plain text, put \ before it.</p>
-      <p id="prompt-error" class="opt-error" role="alert"></p>
-      <div class="opt-preview">
-        <h3 id="h-preview" class="opt-h3">What is sent</h3>
-        <output id="preview" for="prompt" aria-labelledby="h-preview"></output>
-      </div>
-      <div class="opt-actions">
-        <p id="prompt-saved" class="opt-saved" role="status" aria-live="polite"></p>
-        <button type="button" id="reset" class="prrui-btn">Reset to default</button>
-        <button type="button" id="prompt-save" class="prrui-btn" data-kind="primary">Save</button>
-      </div>
-        </div>
-      </section>
-      <section class="opt-item" aria-labelledby="h-conventions">
-        <h2 class="opt-h2"><button type="button" class="opt-head" aria-expanded="false" aria-controls="panel-conventions">
-          <svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg>
-          <span class="opt-title"><span id="h-conventions" class="opt-name">Conventions</span><span id="value-conventions" class="opt-value">Looking for the last reviews</span></span>
-        </button></h2>
-        <div id="panel-conventions" class="opt-panel" hidden>
-      <p>Your team’s written rules for code, such as “Names say the unit”. They are optional.</p>
-      <p class="opt-muted">Your AI reviewer reads them, not this extension. When a comment comes from one, the convention is shown under it.</p>
-      <ul id="conventions" class="opt-repos"></ul>
-      <div class="opt-actions opt-guide">
-        <button type="button" id="guide" class="prrui-btn">How to set up conventions</button>
-        <span class="opt-muted opt-small">Opens the guide on GitHub</span>
-      </div>
+      <section class="opt-item" aria-labelledby="h-features">
+        <div class="opt-top"><h3 id="h-features" class="opt-name" tabindex="-1">AI features</h3><p id="value-features" class="opt-value"></p></div>
+        <div id="panel-features" class="opt-panel">
+      <p class="opt-muted opt-small">Features you turn off are hidden and never run.</p>
+      <fieldset class="opt-set">
+        <legend class="opt-label">Needs Your AI</legend>
+        <label class="opt-check"><input type="checkbox" class="opt-switch" role="switch" id="improve"> Improve with AI</label>
+        <label class="opt-check"><input type="checkbox" class="opt-switch" role="switch" id="ask"> Ask AI</label>
+      </fieldset>
+      <fieldset class="opt-set">
+        <legend class="opt-label">Needs Your AI and the helper</legend>
+        <label class="opt-check"><input type="checkbox" class="opt-switch" role="switch" id="draft_reply"> Draft reply with AI</label>
+        <label class="opt-check"><input type="checkbox" class="opt-switch" role="switch" id="check_ai"> Check changes with AI</label>
+        <label class="opt-check"><input type="checkbox" class="opt-switch" role="switch" id="walkthrough"> Walkthrough</label>
+        <label class="opt-check opt-check-under"><input type="checkbox" class="opt-switch" role="switch" id="picture"> Diagram in the walkthrough</label>
+      </fieldset>
+      <p id="features-saved" class="opt-saved" role="status" aria-live="polite"></p>
         </div>
       </section>
       <section class="opt-item" aria-labelledby="h-sounds">
-        <h2 class="opt-h2"><button type="button" class="opt-head" aria-expanded="false" aria-controls="panel-sounds">
-          <svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg>
-          <span class="opt-title"><span id="h-sounds" class="opt-name">How your comments should sound</span><span id="value-sounds" class="opt-value"></span></span>
-        </button></h2>
-        <div id="panel-sounds" class="opt-panel" hidden>
+        <div class="opt-top"><h3 id="h-sounds" class="opt-name" tabindex="-1">How your comments should sound</h3><p id="value-sounds" class="opt-value"></p></div>
+        <div id="panel-sounds" class="opt-panel">
       <form id="sounds-form" novalidate>
-        <p id="sounds-help" class="opt-muted opt-small">Saved on your computer. Sent to your AI when it writes for you.</p>
+        <p id="sounds-help" class="opt-muted opt-small">Describe how you write, for example “Short and friendly. Say why it matters.” It is saved on your computer and sent to your AI when it writes for you.</p>
         <textarea id="sounds_like" class="opt-input opt-prompt" rows="3" maxlength="3000" aria-labelledby="h-sounds" aria-describedby="sounds-help sounds-count"></textarea>
         <div class="opt-actions">
           <span id="sounds-count" class="opt-muted opt-small"></span>
@@ -161,52 +142,29 @@
       </form>
         </div>
       </section>
-      <section class="opt-item" aria-labelledby="h-features">
-        <h2 class="opt-h2"><button type="button" class="opt-head" aria-expanded="false" aria-controls="panel-features">
-          <svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg>
-          <span class="opt-title"><span id="h-features" class="opt-name">AI features</span><span id="value-features" class="opt-value"></span></span>
-        </button></h2>
-        <div id="panel-features" class="opt-panel" hidden>
-      <p class="opt-muted opt-small">A feature that is off draws nothing and starts no AI.</p>
-      <fieldset class="opt-set">
-        <legend class="opt-label">Needs Your AI</legend>
-        <label class="opt-check"><input type="checkbox" id="improve"> Improve with AI</label>
-        <label class="opt-check"><input type="checkbox" id="ask"> Ask AI</label>
-      </fieldset>
-      <fieldset class="opt-set">
-        <legend class="opt-label">Needs Your AI and the helper</legend>
-        <label class="opt-check"><input type="checkbox" id="draft_reply"> Draft reply with AI</label>
-        <label class="opt-check"><input type="checkbox" id="check_ai"> Check with AI what was addressed</label>
-        <label class="opt-check"><input type="checkbox" id="walkthrough"> Walkthrough</label>
-        <label class="opt-check opt-check-under"><input type="checkbox" id="picture"> Picture in the walkthrough</label>
-      </fieldset>
-      <p id="features-saved" class="opt-saved" role="status" aria-live="polite"></p>
-        </div>
-      </section>
-      </details>
-
+      </div>
+    </section>
+    <section class="opt-block" aria-labelledby="g-data">
+      <h2 id="g-data" class="opt-group-title">Your data and helper</h2>
+      <div class="opt-list">
       <section class="opt-item" aria-labelledby="h-data">
-        <h2 class="opt-h2"><button type="button" class="opt-head" aria-expanded="false" aria-controls="panel-data">
-          <svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg>
-          <span class="opt-title"><span id="h-data" class="opt-name">Your data</span><span id="value-data" class="opt-value">Statuses, notes and drafts, kept in this browser</span></span>
-        </button></h2>
-        <div id="panel-data" class="opt-panel" hidden>
-      <p class="opt-muted opt-small">Export saves your statuses, private notes, unsent drafts and these preferences in one JSON file. Import adds a file’s contents to what is here; nothing newer is replaced.</p>
-      <div class="opt-row opt-start">
+        <div class="opt-top"><h3 id="h-data" class="opt-name" tabindex="-1">Your data</h3><p id="value-data" class="opt-value">Statuses, notes and drafts, kept in this browser</p></div>
+        <div id="panel-data" class="opt-panel">
+      <p class="opt-muted opt-small">Export saves your statuses, private notes, unsent drafts and these preferences to one file. Import adds the contents of such a file to this browser. Where both have the same item, the newer one is kept.</p>
+      <div class="opt-row opt-end">
         <button type="button" id="export" class="prrui-btn">Export data</button>
         <button type="button" id="import" class="prrui-btn">Import data</button>
         <input id="import-file" aria-label="Data file to import" type="file" accept=".json,application/json" hidden>
+        <button type="button" id="delete-data" class="prrui-btn">Delete all data</button>
       </div>
       <p id="data-saved" class="opt-saved" role="status" aria-live="polite"></p>
+      <button type="button" id="discard" class="prrui-btn" hidden>Discard changes</button>
         </div>
       </section>
       <section class="opt-item" aria-labelledby="h-helper">
-        <h2 class="opt-h2"><button type="button" class="opt-head" aria-expanded="false" aria-controls="panel-helper">
-          <svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg>
-          <span class="opt-title"><span id="h-helper" class="opt-name">Helper</span><span id="value-helper" class="opt-value">Looking for the helper</span></span>
-        </button></h2>
-        <div id="panel-helper" class="opt-panel" hidden>
-      <p id="helper-status" class="opt-muted" role="status" aria-live="polite">Looking for the helper.</p>
+        <div class="opt-top"><h3 id="h-helper" class="opt-name" tabindex="-1">Helper</h3><p id="value-helper" class="opt-value">Looking for the helper</p></div>
+        <div id="panel-helper" class="opt-panel">
+      <p id="helper-status" class="opt-muted" role="status" aria-live="polite" tabindex="-1">Looking for the helper.</p>
           <p id="helper-about" class="opt-muted opt-small">A small program on this computer. It talks to GitHub for AI reviews, the side panel and conventions, and it is optional. <a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/getting-started.md#install" target="_blank" rel="noopener">How to install it</a></p>
           <button type="button" id="helper-allow" class="prrui-btn" hidden>Allow the helper</button>
           <button type="button" id="helper-ai" class="prrui-btn" hidden>Show the helper’s AI buttons on GitHub</button>
@@ -214,9 +172,65 @@
       <button type="button" id="recheck" class="prrui-btn">Check again</button>
         </div>
       </section>
-    </div>
+      </div>
+    </section>
+    <details id="more" class="opt-list opt-block">
+      <summary class="opt-group-name"><svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg>Advanced</summary>
+      <section class="opt-item" aria-labelledby="h-prompt">
+        <div class="opt-top"><h3 id="h-prompt" class="opt-name" tabindex="-1">AI review prompt</h3><p id="value-prompt" class="opt-value">What to ask for when you start an AI review</p></div>
+        <div id="panel-prompt" class="opt-panel">
+      <p id="prompt-help" class="opt-muted">Your request to the AI reviewer, sent each time you start an AI review. The reviewer may add its own instructions. Its comments wait in your pending review until you submit it.</p>
+      <textarea id="prompt" class="opt-input opt-prompt" rows="6" spellcheck="true" aria-labelledby="h-prompt" aria-describedby="prompt-help prompt-plain prompt-error"></textarea>
+      <div class="opt-row">
+        <button type="button" id="insert" class="prrui-btn">Insert PR link</button>
+        <span id="count" class="opt-muted opt-small"></span>
+      </div>
+      <details class="opt-more"><summary>About {{pr_url}}</summary>
+        <p id="prompt-plain" class="opt-muted opt-small">{{pr_url}} becomes the link to the pull request. To write it as plain text, put \ before it.</p>
+      </details>
+      <p id="prompt-error" class="opt-error" role="alert"></p>
+      <div class="opt-preview">
+        <h3 id="h-preview" class="opt-h3">What is sent</h3>
+        <div id="preview"></div>
+      </div>
+      <div class="opt-actions">
+        <p id="prompt-saved" class="opt-saved" role="status" aria-live="polite"></p>
+        <button type="button" id="reset-undo" class="prrui-btn" hidden>Undo reset</button>
+        <button type="button" id="reset" class="prrui-btn">Reset to default</button>
+        <button type="button" id="prompt-save" class="prrui-btn" data-kind="primary">Save</button>
+      </div>
+        </div>
+      </section>
+      <section class="opt-item" aria-labelledby="h-conventions">
+        <div class="opt-top"><h3 id="h-conventions" class="opt-name" tabindex="-1">Conventions</h3><p id="value-conventions" class="opt-value">Looking for the last reviews</p></div>
+        <div id="panel-conventions" class="opt-panel">
+      <p>Your team’s written rules for code, such as “Names say the unit”. They are optional.</p>
+      <p class="opt-muted">Your AI reviewer reads them, not this extension. When a comment comes from one, the convention is shown under it.</p>
+      <ul id="conventions" class="opt-repos"></ul>
+      <p class="opt-guide"><a id="guide" href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/conventions.md" target="_blank" rel="noopener">How to set up conventions</a></p>
+        </div>
+      </section>
+    </details>
 
+    <details id="advanced" class="opt-card opt-advanced" hidden>
+      <summary>Advanced: set up AI reviews</summary>
+      <div id="setup">
+        <p id="setup-why"></p>
+      </div>
+      <p><code>review</code> is your program that does an AI review, as a line in <code>~/.config/ai-pr-review/commands.json</code>. Put your own full path in:</p>
+      <code id="commands-json" class="opt-cmd">{
+  "review": ["/path/to/your-reviewer", "--pr", "{pr}", "--out", "{file}", "--since={since}"]
+}</code>
+      <div class="opt-actions">
+        <p id="commands-copied" class="opt-saved" role="status" aria-live="polite"></p>
+        <button type="button" id="commands-copy" class="prrui-btn">Copy</button>
+      </div>
+      <p class="opt-muted opt-small"><a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/connect-your-own-reviewer.md" target="_blank" rel="noopener">How to write a reviewer</a></p>
+    </details>
     <p class="opt-feedback">
+      <span id="version" class="opt-muted"></span>
+      <a href="https://github.com/codebycarlos/better-code-review#readme" target="_blank" rel="noopener">Guide</a>
+      <a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/privacy.md" target="_blank" rel="noopener">Privacy</a>
       <a href="https://github.com/codebycarlos/better-code-review/issues/new?template=feedback.yml" target="_blank" rel="noopener">Give feedback</a>
       <a id="report-bug" href="https://github.com/codebycarlos/better-code-review/issues/new?template=bug.yml" target="_blank" rel="noopener">Report a bug</a>
     </p>

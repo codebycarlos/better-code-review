@@ -128,8 +128,8 @@ for (const scheme of ['light', 'dark']) {
         const panel = await s.open();
         await says(panel, words);
         const shown = await text(panel);
-        if (options.unfinished !== false) assert.match(shown, /Unfinished[\s\S]*#42/);
-        else assert.doesNotMatch(shown, /Unfinished/);
+        if (options.unfinished !== false) assert.match(shown, /unfinished reviews[\s\S]*#42/);
+        else assert.doesNotMatch(shown, /unfinished reviews/);
         if (name !== 'nothing-needs-you') assert.doesNotMatch(shown, /Nothing needs you/);
         await check(panel, name + '-' + scheme);
         assert.deepEqual(s.errors, []);
@@ -191,5 +191,17 @@ test('a failed remove says so on screen', { skip }, async () => {
     await panel.evaluate(() => { self.PRR_SEEN.remove = async () => { throw new Error('no'); }; });
     await panel.locator('.prrv-remove').click();
     await panel.locator('.prrv-failed', { hasText: 'Could not remove it.' }).waitFor();
+  } finally { await s.ctx.close(); }
+});
+
+test('a review that leaves Unfinished makes the Inbox ask GitHub again', { skip }, async () => {
+  const s = await setup();
+  try {
+    const panel = await s.open();
+    await says(panel, 'Ready to merge');
+    const before = await s.asked();
+    await s.worker.evaluate(() => self.PRR_SEEN.update({ login: 'ada', owner: 'acme', repo: 'widgets', pr: '42', title: 'Keep the cart total right', total: 0, drawn: [], visit: true }));
+    for (let i = 0; i < 50 && (await s.asked()) === before; i++) await panel.waitForTimeout(100);
+    assert.equal(await s.asked(), before + 3);
   } finally { await s.ctx.close(); }
 });

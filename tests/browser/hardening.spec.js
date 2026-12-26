@@ -190,6 +190,8 @@ async function openPr(ctx, html = pageWithPendingComment(), url = URL_FILES) {
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => /^(decorated|no-comments|no-match|off$|message$|idle)/.test(document.documentElement.dataset.prrState || 'x') || !document.documentElement.dataset.prrState, null, { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(600);
+  // the comments are drawn before the helper answers
+  await page.waitForFunction(() => document.documentElement.dataset.prrState !== 'loading', null, { timeout: 15000 }).catch(() => {});
   return page;
 }
 // GitHub's page is intact when every id it was served with is still there, its title is the same, and the comment text can still be read.

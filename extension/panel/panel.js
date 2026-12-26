@@ -18,12 +18,13 @@
     return p ? p[1].toLowerCase() : '';
   };
 
-  // Opens a pull request in the panel's tab, so the panel stays beside it. One already open there is left where it is.
+  // Opens a pull request in the panel's tab, so the panel stays beside it. One already open there is left where it is, unless its Files changed is
+  // asked for and another tab of it is shown.
   async function open(url) {
     const tab = await currentTab();
     const id = tab ? tab.id : null;
     try {
-      if (id != null) await chrome.tabs.update(id, pullOf(url) && pullOf(url) === pullOf(tab.url) ? { active: true } : { url, active: true });
+      if (id != null) await chrome.tabs.update(id, pullOf(url) && pullOf(url) === pullOf(tab.url) && !(/\/files$/.test(url) && !/\/pull\/\d+\/(files|changes)/.test(tab.url)) ? { active: true } : { url, active: true });
       else await chrome.tabs.create({ url });
     } catch (e) { window.open(url, '_blank', 'noopener'); }
   }
@@ -57,6 +58,7 @@
     emptied: () => document.querySelector('#inbox h2').focus(),
     load: async () => SEEN.list(await chrome.storage.local.get(null)),
     remove: (card) => SEEN.remove(card),
+    restore: (card) => SEEN.restore(card),
     watch: (changed) => chrome.storage.onChanged.addListener((_changes, area) => { if (area === 'local') changed(); })
   });
   // GitHub is asked only while the panel is on screen: when it opens and when you come back to it

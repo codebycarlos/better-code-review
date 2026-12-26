@@ -64,3 +64,12 @@ test('cancel stops the job', async () => {
 test('with no helper and nothing kept, the failure is passed on, so nothing is offered', async () => {
   assert.deepEqual(await WALK.get(who('4'), none), { ok: false });
 });
+
+test('a removed walkthrough stays removed, the one the helper saved too', async () => {
+  await WALK.start(who('5'), none);
+  await WALK.done('job-' + made, 'https://github.com/acme/widgets/pull/5', { ok: true, output });
+  delete jobs['job-' + made];
+  await WALK.cancel(Object.assign(who('5'), { remove: true }), none);
+  const got = await WALK.get(who('5'), host(() => ({ ok: true, walkthrough: { head: HEAD } })));
+  assert.deepEqual([got.walkthrough, got.run], [null, null]);
+});

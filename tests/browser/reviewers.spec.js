@@ -6,7 +6,6 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const H = require('./harness');
-const standIn = require('./helper-stand-in.js');
 
 const PR_URL = 'https://github.com/acme/widgets/pull/42';
 const HEAD = 'a'.repeat(40);
@@ -30,6 +29,7 @@ function installStub(fx) {
     const copy = (value) => JSON.parse(JSON.stringify(value));
     let reply;
     if (f.down) reply = bad(f.down, 'down');
+    else if (msg.op === 'hello') reply = ok({ commands: f.status.commands ?? 'ok' });
     else if (msg.op === 'review_status') reply = ok(copy(f.status));
     else if (msg.op === 'github_info') reply = ok(copy(f.info));
     else if (msg.op === 'start_review') {
@@ -66,7 +66,6 @@ async function session(scheme, shape, options) {
   const fx = base();
   if (shape) shape(fx);
   await worker.evaluate(installStub, fx);
-  await worker.evaluate(standIn.reviews);
   const page = await H.open(ctx, PR_URL, given.html ?? H.fixture('classic-conversation.html'));
   const calls = (op) => worker.evaluate((name) => self.__calls.filter((c) => c.op === name).map((c) => ({ op: c.op, caller: c.caller, at: c.at, fields: c.fields })), op);
   const all = () => worker.evaluate(() => self.__calls.map((c) => ({ op: c.op, caller: c.caller, at: c.at })));
@@ -121,7 +120,7 @@ test('the row is added under Reviewers like GitHub draws one: icon, name, state,
     const button = s.page.locator(ROW + ' button');
     assert.equal(await button.count(), 1);
     assert.equal(await button.innerText(), 'Run AI review');
-    assert.equal(await button.getAttribute('aria-label'), 'Run an AI review of this pull request');
+    assert.equal(await button.getAttribute('aria-label'), 'Run AI review of this pull request');
     assert.equal(await s.page.locator(ROW + ' [role=status]').count(), 1, 'a polite live region announces the state');
     const ops = (await s.all()).map((c) => c.op);
     assert.ok(ops.includes('review_status'));
@@ -155,7 +154,7 @@ test('Review opens the confirmation; Escape closes it, hands focus back and star
     await openDialog(s);
     const text = await dialogText(s);
     assert.match(text, /^Run an AI review of this pull request\? \| This starts your AI reviewer\./);
-    assert.match(text, /The findings are added to your pending review\. Nothing is submitted\.$/);
+    assert.match(text, /The comments are added to your pending review\. Nothing is submitted\.$/);
     if (SHOTS) {
       fs.mkdirSync(SHOTS, { recursive: true });
       await s.page.screenshot({ path: path.join(SHOTS, 'm1-dialog-light.png') });
@@ -191,7 +190,7 @@ test('confirming starts one review for this pull request, shows the stage and of
     await until(s.page, () => document.querySelector('[data-prr-row="claude"]').dataset.prrState === 'reviewing');
     const started = await s.calls('start_review');
     assert.equal(started.length, 1);
-    assert.deepEqual([started[0].fields.owner, started[0].fields.repo, started[0].fields.pr], ['acme', 'widgets', '42']);
+    assert.deepEqual([started[0].fields.owner, started[0].fields.repo, started[0].fields.pr, started[0].caller], ['acme', 'widgets', '42', 'github']);
     assert.match(await stateText(s), /^Reviewing… /);
     await s.set({ running: { stage: 'reviewers reading (2 of 5 done)', stage_key: 'reviewers', done: 2, of: 5, started_at: '', can_stop: true, elapsed_seconds: 40 } });
     await s.poke();
@@ -282,7 +281,7 @@ test('a poll leaves the open menu open, and focus stays on the link or button it
 });
 
 test('no review command and nothing saved: no row', { skip }, async () => {
-  const s = await session('light', (fx) => { fx.status.commands = 'missing'; }, { row: false });
+  const s = await session('light', (fx) => { fx.status.commands = 'missing'; }, { row: false, ai: 'none' });
   try {
     await until(s.page, () => document.querySelector('[data-prr-row="claude"]')?.dataset.prrState === 'not-reviewed');
     assert.equal(await s.page.locator(ROW).isVisible(), false);
@@ -293,7 +292,7 @@ test('a broken commands file: the row says why and opens Preferences', { skip },
   const s = await session('light', (fx) => { fx.status.commands = 'broken'; });
   try {
     assert.equal(await stateText(s), 'Not reviewed');
-    assert.equal((await lines(s))[0], 'No AI reviewer is set up');
+    assert.equal((await lines(s))[0], 'The commands file cannot be read');
     assert.deepEqual([await direct(s), await items(s)], [[], ['Open Preferences']]);
   } finally { await s.ctx.close(); }
 });
@@ -320,8 +319,11 @@ test('never connected, with a saved review: the row still shows it and offers no
 });
 
 test('never connected, with your own review command: the row offers a review', { skip }, async () => {
-  const s = await session('light', (fx) => { fx.status.commands = 'ok'; }, { ai: 'none' });
+  const s = await session('light', (fx) => { fx.status.commands = 'ok'; }, { ai: 'none', row: false });
   try {
+    await s.worker.evaluate(() => chrome.storage.local.set({ 'prr.consent.helperAi': { version: 1 } }));
+    await s.poke();
+    await until(s.page, () => document.querySelector('[data-prr-row="claude"] button'));
     assert.deepEqual(await direct(s), ['Run AI review']);
   } finally { await s.ctx.close(); }
 });
@@ -375,7 +377,7 @@ test('every state has its own direct button, menu items and links', () => {
   assert.deepEqual(see({ review: REVIEW }), [[], [again], links]);
   assert.deepEqual(see({ review: REVIEW, comments: some }), [[], [again, lost], links]);
   assert.deepEqual(see({ review: old }), [[], [again], ['See'].concat(links)]);
-  assert.deepEqual(see({ review: old, comments: some }, { newCommits: { count: 2 } }), [[], ['Review new commits with AI', again, lost], ['See'].concat(links)]);
+  assert.deepEqual(see({ review: old, comments: some }, { newCommits: { count: 2 } }), [['Review new commits'], [again, lost], ['See'].concat(links)]);
   assert.deepEqual(see(Object.assign({ review: REVIEW }, ended('failed'))), [['Try again'], ['Copy details'], links]);
   for (const state of ['stopped', 'cancelled', 'unreadable']) assert.deepEqual(see(ended(state)), [['Try again'], [], []], state);
   assert.deepEqual(see(ended('no_review', { answer: 'No.' })), [['Try again'], ['Read the answer', 'Edit prompt'], []]);
@@ -448,8 +450,8 @@ test('a finished review shows the verdict pill, its two links and Run AI review 
   const s = await session('light', (fx) => { fx.status.review = REVIEW; fx.total = 2; });
   try {
     await until(s.page, () => document.querySelector('[data-prr-row="claude"] a.prr-rr-link'));
-    assert.equal(await stateText(s), AT + ': Changes requested');
-    assert.equal(await s.page.locator(ROW + ' .prr-rr-pill').getAttribute('data-tone'), 'warn');
+    assert.equal(await stateText(s), AT + ': AI suggests changes');
+    assert.equal(await s.page.locator(ROW + ' .prr-rr-pill').getAttribute('data-tone'), 'neutral');
     const links = s.page.locator(ROW + ' a.prr-rr-link');
     assert.deepEqual(await links.allInnerTexts(), ['2 pending comments', 'Checked 41 conventions']);
     assert.equal(await links.first().getAttribute('href'), '/acme/widgets/pull/42/files');
@@ -463,7 +465,7 @@ test('a finished review shows the verdict pill, its two links and Run AI review 
 });
 
 test('the other verdicts use GitHub words and pill colours', { skip }, async () => {
-  for (const [decision, text, tone] of [['Approve', AT + ': Approved', 'ok'], ['Comment', AT + ': Commented', 'neutral']]) {
+  for (const [decision, text, tone] of [['Approve', AT + ': AI suggests approving', 'neutral'], ['Comment', AT + ': AI left comments', 'neutral']]) {
     const s = await session('light', (fx) => { fx.status.review = Object.assign({}, REVIEW, { decision }); });
     try {
       await until(s.page, REVIEWED);
@@ -477,7 +479,8 @@ test('new commits since the review: the links stay', { skip }, async () => {
   const s = await session('light', (fx) => { fx.status.review = Object.assign({}, REVIEW, { head_sha: OLD_HEAD, matches_head: false }); fx.total = 2; }, { html: H.fixture('classic-conversation.html').replace('<div class="js-discussion">', '<div class="js-discussion"><a href="/acme/widgets/pull/42/commits/' + OLD_HEAD + '">Add a total</a>') });
   try {
     await until(s.page, () => document.querySelector('[data-prr-row="claude"]').dataset.prrState === 'new-commits');
-    assert.equal(await stateText(s), 'New commits since the review');
+    assert.match(await stateText(s), /^AI suggested changes at [0-9a-f]{7}$/);
+    assert.deepEqual(await lines(s).then((all) => all.filter((t) => t === 'New commits since then')), ['New commits since then']);
     assert.deepEqual([await direct(s), await items(s)], [[], ['Run AI review again']]);
     assert.deepEqual(await s.page.locator(ROW + ' a.prr-rr-link').allInnerTexts(), ['See what changed', '2 pending comments', 'Checked 41 conventions']);
     assert.equal(await s.page.locator(ROW + ' a.prr-rr-link').first().getAttribute('href'), '/acme/widgets/pull/42/files/' + OLD_HEAD + '..HEAD');
@@ -489,10 +492,10 @@ const said = (state, reason, added, skipped, failed, total) => ({ state, reason,
 const lines = (s) => s.page.locator(ROW + ' .prr-rr-line').allInnerTexts();
 
 // what the helper says about adding, the state line, the grey lines, the pull request's state
-const AT = 'Reviewed at ' + HEAD.slice(0, 7);
+const AT = 'Reviewed commit ' + HEAD.slice(0, 7);
 const RESULTS = [
   ['refused', said('partial', 'GitHub refused these comments', 8, 0, 6, 14), '8 of 14 comments were added', 'GitHub refused these comments'],
-  ['all-there', said('done', null, 0, 9, 0, 0), AT + ': Changes requested', '']
+  ['all-there', said('done', null, 0, 9, 0, 0), AT + ': AI suggests changes', '']
 ];
 
 test('refused comments are counted, and their place and full text can be copied', { skip }, async () => {
@@ -528,7 +531,7 @@ test('nothing new to add says so from the skipped count, and no findings says No
     const s = await session('light', (fx) => { fx.status.review = Object.assign({}, REVIEW, { findings }); fx.status.comments = comments; });
     try {
       await until(s.page, () => document.querySelectorAll('[data-prr-row="claude"] .prr-rr-line').length > 0);
-      assert.equal(await stateText(s), comments ? AT : AT + ': Changes requested');
+      assert.equal(await stateText(s), comments ? AT : AT + ': AI suggests changes');
       assert.equal((await lines(s))[0], grey);
     } finally { await s.ctx.close(); }
   }
@@ -641,8 +644,8 @@ test('gh signed in as someone else than the page: a note says so and no review s
   } finally { await s.ctx.close(); }
 });
 
-test('a connection made and no helper: no row asking for ./install', { skip }, async () => {
-  const s = await session('light', (fx) => { fx.down = 'host-missing'; }, { row: false });
+test('no helper and no AI connected: no row asking for ./install', { skip }, async () => {
+  const s = await session('light', (fx) => { fx.down = 'host-missing'; }, { row: false, ai: 'none' });
   try {
     await until(s.page, () => document.querySelector('[data-prr-row="claude"]').dataset.prrState === 'no-helper');
     assert.equal(await s.page.locator(ROW).isVisible(), false);
@@ -713,7 +716,7 @@ test('a partial review says which check did not run', { skip }, async () => {
   try {
     assert.equal(await stateText(s), 'Reviewed, but Security did not run');
     assert.match(await s.page.locator(ROW).innerText(), /It took too long/);
-    assert.deepEqual([await direct(s), await items(s)], [[], ['Run AI review again']]);
+    assert.deepEqual([await direct(s), await items(s)], [['Try again'], ['Run AI review again']]);
   } finally { await s.ctx.close(); }
 });
 

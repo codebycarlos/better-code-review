@@ -151,13 +151,13 @@
     if (record.run) out.run = record.run.failed;
     const head = SHA.test(String(fields.head)) ? fields.head : '';
     const entry = record.made.slice().reverse().find((e) => e.head === head) || record.made[record.made.length - 1];
-    if (!entry) {
+    if (!entry && !record.removed) {
       // one saved by the helper before the connected AI made them
       const before = await host('walkthrough_get');
       // with no helper to ask, nothing is offered
       if (!before.ok && !record.run) return before;
       if (before.ok && (before.walkthrough || before.run)) Object.assign(out, { run: out.run || before.run, walkthrough: before.walkthrough, stale: before.stale, since: before.since });
-    } else {
+    } else if (entry) {
       out.walkthrough = entry;
       if (head !== entry.head) {
         const count = await host('walkthrough_get', { made: { head: entry.head, commits: entry.commits.map((c) => c.sha) } });
@@ -173,6 +173,8 @@
     const stopped = await change(keyOf(fields), async (record) => {
       const run = record.run;
       record.run = null;
+      // removed: the saved ones go, and one the helper kept is not brought back
+      if (fields.remove) Object.assign(record, { made: [], removed: true });
       if (run && run.job) await root.PRR_PROVIDER.stop(run.job);
       return !!run;
     });

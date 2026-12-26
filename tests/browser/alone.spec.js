@@ -37,7 +37,7 @@ for (const scheme of ['light', 'dark']) {
     await page.route('**/*', (route) => (route.request().url() === URL ? route.fulfill({ contentType: 'text/html', body: html(scheme) }) : route.abort()));
     await page.goto(URL, { waitUntil: 'domcontentloaded' });
 
-    const first = page.locator('.prr-block').first();
+    const first = page.locator('.prr-thread').first();
     await first.getByRole('button', { name: /Set status/ }).click();
     await first.locator('[role^=menuitem]', { hasText: 'Ready' }).last().click();
     await menu(page, 9003, 'Add private note');
@@ -70,7 +70,7 @@ for (const scheme of ['light', 'dark']) {
     await page.keyboard.press('Enter');
     assert.strictEqual(await dialog.count(), 1, 'a javascript link is refused');
     await shoot(page, 'open-in-editor-custom-refused-' + scheme);
-    await page.keyboard.press('Shift+Tab');
+    // the focus is on the refused link, one after the editor
     await page.keyboard.press('Shift+Tab');
     await page.waitForTimeout(1200);
     await page.keyboard.type('VS Code');
@@ -96,7 +96,6 @@ for (const scheme of ['light', 'dark']) {
     options.on('pageerror', (e) => errors.push(String(e)));
     await options.goto('chrome-extension://' + H.extensionId() + '/options/options.html');
     await options.waitForTimeout(800);
-    for (const panel of ['editor', 'folder', 'data']) await options.locator(`[aria-controls="panel-${panel}"]`).click();
     if (SHOTS) await options.screenshot({ path: path.join(SHOTS, 'preferences-' + scheme + '.png'), fullPage: true });
     assert.deepStrictEqual(errors, []);
   });

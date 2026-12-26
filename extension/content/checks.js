@@ -18,7 +18,7 @@
     neutral: 'M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Zm9.78-2.22-5.5 5.5a.749.749 0 0 1-1.275-.326.749.749 0 0 1 .215-.734l5.5-5.5a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042Z',
     alert: 'M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z'
   };
-  const PHRASE = { 'Request changes': 'Changes requested', Approve: 'Approved', Comment: 'Commented' };
+  const PHRASE = { 'Request changes': 'AI suggests changes', Approve: 'AI suggests approving', Comment: 'AI left comments' };
   const DOC_CSS = '[data-prr-checks="group"] summary:focus-visible,[data-prr-checks="row"]:focus-visible{outline:2px solid var(--focus-outlineColor,#0969da);outline-offset:-2px}'
     + '[data-prr-checks="group"] svg.prr-checks-icon{fill:currentColor}';
   const LIGHT = '--c-fg:var(--fgColor-default,#1f2328);--c-muted:var(--fgColor-muted,#59636e);--c-bg:var(--bgColor-default,#fff);--c-line:var(--borderColor-default,#d1d9e0);'
@@ -28,13 +28,16 @@
   const PANE_CSS = ':host{display:block}.wrap{' + LIGHT + ';color:var(--c-fg);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif;overflow-wrap:break-word;padding:16px}'
     + '@media (prefers-color-scheme:dark){.wrap{' + DARK + '}}:host-context([data-color-mode=dark]) .wrap{' + DARK + '}:host-context([data-color-mode=light]) .wrap{' + LIGHT + '}'
     + '.wrap *{box-sizing:border-box}h1{margin:0;font-size:16px;font-weight:600;line-height:1.5}.status{margin:2px 0 0;font-size:12px;color:var(--c-muted)}'
-    + '.newer{margin:8px 0 0;font-size:12px;color:var(--c-muted)}.newer:empty{margin:0}.failed{margin:16px 0 0}'
+    + '.newer{margin:8px 0 0;font-size:12px;color:var(--c-muted)}.newer:empty{margin:0}.newer .prr-again{display:block}.failed{margin:16px 0 0}'
     + 'code{font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--bgColor-neutral-muted,#818b981f);padding:.2em .4em;border-radius:6px}'
-    + '.warn{display:flex;gap:8px;align-items:flex-start;margin:16px 0 0;padding:8px 16px;color:var(--c-fg);background:var(--c-attnbg);border:1px solid var(--c-attnline);border-radius:6px}.warn svg{flex:none;margin-top:3px;fill:var(--c-attn)}'
+    + '.warn{display:flex;gap:8px;align-items:flex-start;margin:16px 0 0;padding:8px 16px;color:var(--c-fg);background:var(--c-attnbg);border:1px solid var(--c-attnline);border-radius:6px}.warn svg{flex:none;margin-top:3px;fill:var(--c-attn)}.warn .prr-again{display:block}'
+    + '.warn.danger{background:var(--bgColor-danger-muted,#f851491a);border-color:var(--borderColor-danger-muted,#f8514966)}.warn.danger svg{fill:var(--c-bad)}'
     + '.muted{color:var(--c-muted)}.more{margin:16px 0 0}.more a{color:var(--c-link)}a:focus-visible,input:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--focus-outlineColor,#0969da);outline-offset:2px}';
 
   const POLL_MS = 10000;
   let shownPane = null, polling = 0, refreshing = false;
+  let held = null;
+  let broken = '';
   let key = '', review = null, loading = null, failedAt = 0, running = false, again = false, bare = false;
   const taken = [];
   let group = null, host = null, shown = '', parts = new Map(), partsFor = '';
@@ -129,8 +132,8 @@
 
   function buildGroup(tpl, data) {
     const decision = decisionOf(data);
-    const tone = decision === 'Approve' ? 'success' : decision === 'Request changes' ? 'alert' : 'neutral';
-    const phrase = PHRASE[decision] || 'Reviewed';
+    const tone = decision === 'Approve' ? 'success' : decision === 'Request changes' || data.failed ? 'alert' : 'neutral';
+    const phrase = data.failed ? 'Could not load' : PHRASE[decision] || 'Reviewed';
     const wrap = PRR.el('div', '');
     wrap.setAttribute(OURS, 'group');
     const suite = PRR.el('details', classOf(tpl.suite));
@@ -152,10 +155,11 @@
     mark.removeAttribute('aria-hidden');
     mark.setAttribute('role', 'img');
     mark.setAttribute('aria-label', 'AI review: ' + phrase);
+    if (data.failed) wrap.dataset.prrFailed = '1';
     const link = PRR.el('a', classOf(tpl.link));
     link.setAttribute('href', HASH);
     link.setAttribute(OURS, 'row');
-    link.appendChild(PRR.el('span', '', 'AI review'));
+    link.appendChild(PRR.el('span', '', data.failed ? 'AI review: Could not load' : 'AI review'));
     // the icon and the link each sit at the end of their own run of wrappers; the wrappers the two share are built once
     const shared = tpl.toIcon.filter((n) => tpl.toLink.includes(n));
     const base = nest(shared);
@@ -210,8 +214,17 @@
     if (!data.stale) reviewedAt(status, headOf(data), createdOf(data, tab));
   }
   function sayWarning(view, data) {
+    const strip = data.stale ? warning(headOf(data), createdOf(data, view.tab), view.again) : null;
+    // drawn again only when it says something else, so its button keeps the focus
+    if ((strip ? strip.textContent : '') === view.warn.textContent) return;
     view.warn.textContent = '';
-    if (data.stale) view.warn.appendChild(warning(headOf(data), createdOf(data, view.tab)));
+    if (strip) view.warn.appendChild(strip);
+  }
+  function againButton(label, run) {
+    const button = PRR.el('button', 'prr-again', label);
+    button.type = 'button';
+    button.addEventListener('click', run);
+    return button;
   }
 
   function buildPane(ctx, data) {
@@ -240,7 +253,7 @@
     return view;
   }
 
-  function warning(head, created) {
+  function warning(head, created, start) {
     const now = K.head();
     const strip = PRR.el('div', 'warn');
     strip.setAttribute('role', 'status');
@@ -248,23 +261,26 @@
     strip.appendChild(icon('alert'));
     const text = PRR.el('span');
     reviewedAt(text, head, created);
-    text.appendChild(document.createTextNode('. The pull request has moved on' + (now ? ' to ' : '.')));
+    text.appendChild(document.createTextNode('. There are new commits since this review' + (now ? ', now at ' : '.')));
     if (now) { text.appendChild(PRR.el('code', '', short(now))); text.appendChild(document.createTextNode('.')); }
     text.appendChild(document.createTextNode(' The findings may no longer match the code.'));
     strip.appendChild(text);
+    if (start) text.appendChild(againButton('Review new commits', () => start(true)));
     return strip;
   }
 
   let starting = false;
-  async function tryAgain(ctx, box) {
+  async function tryAgain(ctx, box, since) {
     if (starting) return;
     starting = true;
     const opener = box.getRootNode().activeElement;
     const target = { owner: ctx.owner, repo: ctx.repo, pr: ctx.pr };
     const info = await PRR.block.ask(PRR.contract.op.GITHUB_INFO, target);
-    const done = await self.PRRUI.startReview({ call: () => PRR.block.ask(PRR.contract.op.START_REVIEW, target), info, opener });
+    const done = await self.PRRUI.startReview({ call: () => PRR.block.ask(PRR.contract.op.START_REVIEW, since ? Object.assign({ since_review: true }, target) : target), info, opener });
     starting = false;
-    if (done) box.textContent = done.started ? 'AI review started.' : done.words;
+    if (!done) return;
+    box.textContent = done.started ? 'AI review started.' : done.words;
+    if (!done.started) self.PRRUI.errors.link(box, done.words);
   }
   // GitHub's comments now: finding id -> comment id, or null when GitHub could not be read
   async function commentsNow(ctx) {
@@ -274,6 +290,19 @@
     const map = new Map();
     reply.comments.forEach((c) => { if (c.finding && c.id && !map.has(c.finding)) map.set(c.finding, c.id); });
     return map;
+  }
+  // the drafted text of one finding, from the saved review
+  async function textOf(ctx, reviewId, id) {
+    let offset = 0;
+    for (let pages = 0; pages < MAX_PAGES && offset != null; pages++) {
+      let page = null;
+      try { page = await PRR.block.ask(PRR.contract.op.GET_REVIEW, { owner: ctx.owner, repo: ctx.repo, pr: ctx.pr, review_id: reviewId, offset }); } catch (e) { return ''; }
+      if (!page || !page.ok || !Array.isArray(page.findings)) return '';
+      const found = page.findings.find((f) => f.id === String(id));
+      if (found) return String(found.body || found.headline || '').replace(/<!--[\s\S]*?-->/g, '').trim();
+      offset = page.next;
+    }
+    return '';
   }
   // a newer run that the saved review does not hold yet
   async function runNow(ctx) {
@@ -291,7 +320,11 @@
     const last = run && run.last;
     const newer = !!last && ['failed', 'unreadable'].includes(last.state) && String(last.finished_at || '') > String(createdOf(data, view.tab));
     const words = run && run.running ? 'A new AI review is running.' : newer ? 'A newer AI review failed' + (last.reason ? ': ' + last.reason : '.') : '';
-    if (view.newer.textContent !== words) view.newer.textContent = words;
+    if (view.said_newer !== words) {
+      view.said_newer = words;
+      view.newer.textContent = words;
+      if (newer && !run.running) view.newer.appendChild(againButton('Run AI review again', () => view.again(false)));
+    }
     clearTimeout(polling);
     polling = 0;
     // it is asked for again until the run ends, which is when its review is read
@@ -300,15 +333,22 @@
     view.polled = !!(run && run.running);
   }
 
+  function danger(words) {
+    const box = PRR.el('div', 'warn danger failed');
+    box.append(icon('alert'), PRR.el('span', '', words));
+    return box;
+  }
+
   async function fillTab(ctx, view, data) {
     const asked = partsOf(data.review.id);
-    const wait = PRR.el('p', 'muted failed', 'Loading the checks…');
+    const wait = PRR.el('p', 'muted failed');
     wait.setAttribute('role', 'status');
     view.slot.append(wait);
+    wait.textContent = 'Loading the checks…';
     const [tab, listed] = await Promise.all([asked.get('tab'), asked.get('conventions')]);
     wait.remove();
     if (!tab || !listed) {
-      const failed = PRR.el('p', 'muted failed', 'The checks could not be read.');
+      const failed = danger('The checks could not be read.');
       const retry = PRR.el('button', 'prr-again', 'Try again');
       failed.setAttribute('role', 'alert');
       retry.type = 'button';
@@ -323,7 +363,8 @@
     view.tab = tab;
     const said = PRR.el('p', 'muted');
     said.setAttribute('role', 'status');
-    view.list = self.PRRUI.checksList.build(Object.assign({ base: filesUrl(ctx) }, tab), { tryAgain: () => tryAgain(ctx, said) });
+    view.again = (since) => tryAgain(ctx, said, since);
+    view.list = self.PRRUI.checksList.build(Object.assign({ base: filesUrl(ctx) }, tab), { tryAgain: () => view.again(false), textOf: (id) => textOf(ctx, data.review.id, id) });
     view.slot.append(view.list, said);
     sayStatus(view, data);
     sayWarning(view, data);
@@ -357,6 +398,7 @@
   }
 
   function reveal(pane, ctx, data) {
+    if (held) { held.remove(); held = null; }
     if (pane.hidden !== true) { pane.hidden = true; pane.dataset.prrHid = '1'; }
     const outdated = host ? shown !== data.review.id : true;
     if (outdated) { if (host) host.remove(); render(ctx, data); }
@@ -383,11 +425,48 @@
     clearTimeout(polling);
     shownPane = null;
     if (host) { host.remove(); host = null; shown = ''; }
+    if (held) { held.remove(); held = null; }
     document.querySelectorAll('[data-prr-hid]').forEach((p) => { p.hidden = false; delete p.dataset.prrHid; });
+  }
+  // #ai-review before the review is read: our pane says so, or why it could not, in place of GitHub's own check
+  function hold(pane, ctx, text, retry) {
+    if (pane.hidden !== true) { pane.hidden = true; pane.dataset.prrHid = '1'; }
+    if (held) held.remove();
+    held = PRR.el('div', '');
+    held.setAttribute(OURS, 'pane');
+    held.id = 'prr-checks-pane';
+    stopKeys(held);
+    const root = held.attachShadow({ mode: PRR.config.shadowMode });
+    const wrap = PRR.el('div', 'wrap');
+    const said = retry ? danger(text) : PRR.el('p', 'muted failed', text);
+    said.setAttribute('role', retry ? 'alert' : 'status');
+    wrap.append(PRR.el('h1', '', 'AI review'), said);
+    if (retry) {
+      const button = PRR.el('button', 'prr-again', 'Try again');
+      button.type = 'button';
+      button.addEventListener('click', retry);
+      wrap.appendChild(button);
+    }
+    root.append(PRR.el('style', '', PANE_CSS + self.PRRUI.checksList.CSS), wrap);
+    pane.after(held);
   }
   function cleanup() {
     conceal();
     if (group) { group.remove(); group = null; }
+  }
+
+  // a review that could not be read keeps its entry, and its pane says why with a way to ask again
+  function showBroken(tpl, pane, ctx) {
+    addDocStyle();
+    placeGroup(tpl, { failed: true });
+    const link = group.querySelector('[' + OURS + '="row"]');
+    const item = group.querySelector('[' + OURS + '="item"]');
+    const picked = location.hash === HASH;
+    if (picked) link.setAttribute('aria-current', 'true'); else link.removeAttribute('aria-current');
+    item.classList.toggle(K.SELECTED, picked);
+    if (!picked) return conceal();
+    unmark(tpl.list);
+    hold(pane, ctx, broken, () => { failedAt = 0; schedule(); });
   }
 
   async function apply() {
@@ -397,21 +476,41 @@
       const ctx = PRR.isOff() ? null : context();
       if (!ctx) { if (key) { key = ''; review = null; loading = null; cleanup(); } stamp('idle'); return; }
       const now = ctx.owner + '/' + ctx.repo + '#' + ctx.pr;
-      if (now !== key) { key = now; review = null; loading = null; failedAt = 0; cleanup(); }
+      if (now !== key) { key = now; review = null; loading = null; failedAt = 0; broken = ''; cleanup(); }
       const tpl = K.rowTemplate(K.find().elements[0]);
       if (!tpl.list) { cleanup(); stamp('no-anchor', 'list'); return; }
       const pane = K.pane().elements[0];
       if (!pane) { cleanup(); stamp('no-anchor', 'pane'); return; }
       if (!review) {
+        if (location.hash !== HASH) conceal();
         const since = Date.now() - failedAt;
         const waiting = failedAt > 0 ? since < PRR.config.graceMs * 2 : false;
-        if (waiting) return;
+        if (waiting) { if (broken) showBroken(tpl, pane, ctx); return; }
         stamp('loading');
+        if (location.hash === HASH) hold(pane, ctx, 'Loading the AI review…');
         loading = loading || load(ctx);
         const reply = await loading;
         loading = null;
         if (key !== now) return;
-        if (!reply.ok) { failedAt = Date.now(); cleanup(); stamp(reply.state === 'no-review' ? 'no-review' : 'message', reply.state); return; }
+        if (!reply.ok) {
+          failedAt = Date.now();
+          stamp(reply.state === 'no-review' ? 'no-review' : 'message', reply.state);
+          broken = '';
+          if (reply.state === 'no-review') { cleanup(); return; }
+          // with no helper installed there is nothing to list, so only the address shows why
+          if (reply.state === 'host-missing') {
+            cleanup();
+            if (location.hash === HASH) hold(pane, ctx, reply.message || 'The AI review could not be loaded.', () => { failedAt = 0; schedule(); });
+          } else {
+            broken = reply.message || 'The AI review could not be loaded.';
+            showBroken(tpl, pane, ctx);
+          }
+          // nothing else may move on the page, so ask again once the wait is over
+          setTimeout(schedule, PRR.config.graceMs * 2 + 50);
+          return;
+        }
+        broken = '';
+        if (group && group.dataset.prrFailed) { group.remove(); group = null; }
         // the contract: a review that lists no checks has no page here
         const tab = await partsOf(reply.review.id).get('tab');
         if (key !== now) return;

@@ -112,5 +112,17 @@
     });
   }
 
-  root.PRR_SEEN = { PREFIX, LOGIN, CAP, update, list, waiting, stored, watch, remove };
+  function restore(card) {
+    const at = whereOf(card);
+    return KEEP.locked(async () => {
+      const key = keyOf((await chrome.storage.local.get(LOGIN))[LOGIN] || '', at);
+      const prev = (await chrome.storage.local.get(key))[key];
+      if (!prev) return;
+      const record = Object.assign({}, prev);
+      delete record.hidden;
+      await chrome.storage.local.set({ [key]: record });
+    });
+  }
+
+  root.PRR_SEEN = { PREFIX, LOGIN, CAP, update, list, waiting, stored, watch, remove, restore };
 })(self);

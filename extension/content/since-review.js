@@ -33,7 +33,7 @@
     want.after.after(link);
   }
 
-  // "View changes since this comment", last in the three-dot menu of each comment of yours that has newer commits
+  // "View changes since this comment", with the extension's items in the three-dot menu of each comment of yours that has newer commits
   function drawComments(page) {
     const pull = openPull(page);
     const want = new Map();
@@ -43,14 +43,18 @@
       });
     }
     document.querySelectorAll('.prr-since-comment').forEach((n) => {
-      if (want.get(n.parentElement) === n.getAttribute('href')) want.delete(n.parentElement); else n.remove();
+      const divider = n.parentElement.querySelector('.prr-menu-divider');
+      // the extension's items may arrive after the link: it moves up to sit with them
+      if (want.get(n.parentElement) !== n.getAttribute('href')) n.remove();
+      else { want.delete(n.parentElement); if (divider && !(n.compareDocumentPosition(divider) & Node.DOCUMENT_POSITION_FOLLOWING)) divider.before(n); }
     });
     want.forEach((href, menu) => {
       const link = PRR.el('a', '', 'View changes since this comment');
       link.className = 'prr-since-comment dropdown-item btn-link';
       link.setAttribute('role', 'menuitem');
       link.href = href;
-      menu.append(link);
+      const divider = menu.querySelector('.prr-menu-divider');
+      if (divider) divider.before(link); else menu.append(link);
     });
   }
 

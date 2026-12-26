@@ -16,7 +16,7 @@ Your code goes to OpenAI and uses your Codex plan.
 
 ## Set up
 
-Install Better Code Review from the Chrome Web Store. You also need Google Chrome on macOS or Linux, Python 3.9
+Load Better Code Review unpacked, as the [Quick start](../../README.md#quick-start) says. You also need Google Chrome on macOS or Linux, Python 3.9
 or later, the Codex command line signed in (`codex login`), and `gh` signed in. In this folder:
 
 ```

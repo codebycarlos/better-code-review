@@ -7,6 +7,8 @@
   // raise a version when what is read or sent changes, so the person is asked again
   const CONSENT = 'prr.consent', CONSENT_VERSION = 1;
   const AI_CONSENT = 'prr.consent.ai', AI_CONSENT_VERSION = 1;
+  // the helper's own command is agreed to apart from Your AI, so Disconnect there does not leave it behind
+  const HELPER_CONSENT = 'prr.consent.helperAi';
   const S = (root.PRR_SWITCH = { KEY, value: null });
 
   const get = (key) => new Promise((resolve) => {
@@ -20,6 +22,9 @@
   S.agree = () => chrome.storage.local.set({ [CONSENT]: answer(CONSENT_VERSION) });
   S.aiAgreed = () => get(AI_CONSENT).then((said) => !!said && said.version === AI_CONSENT_VERSION);
   S.agreeAi = () => chrome.storage.local.set({ [AI_CONSENT]: answer(AI_CONSENT_VERSION) });
+  S.helperAiAgreed = () => get(HELPER_CONSENT).then((said) => !!said && said.version === AI_CONSENT_VERSION);
+  S.agreeHelperAi = () => chrome.storage.local.set({ [HELPER_CONSENT]: answer(AI_CONSENT_VERSION) });
+  S.hideHelperAi = () => chrome.storage.local.remove(HELPER_CONSENT);
 
   // Resolves true (on) or false (off) and keeps the answer in value. Consent that cannot be read counts as not given.
   S.read = () => Promise.all([get(KEY), S.agreed()]).then(([stored, agreed]) => (S.value = agreed && stored !== false));

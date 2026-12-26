@@ -10,6 +10,9 @@ const at = (data, on = {}) => () => {
 
 export const WithCopyPrompt = { render: at({ text: '', copy: true }) };
 export const Closed = { render: () => screen('private-note', file('src/cart/total.ts', comment({ under: () => UI.privateNote.line({}, { edit() {} }) }))) };
+const line = (data) => () => screen('private-note', file('src/cart/total.ts', comment({ under: () => UI.privateNote.line(data, { edit() {} }) })));
+export const Saved = { render: line({ text: 'Ask in the call whether an empty cart can reach this.\nCheck the discount path too.' }) };
+export const NotSaved = { render: line({ unsaved: true, text: 'Ask in the call whether an empty cart can reach this.' }) };
 export const Empty = { render: at({ text: '' }) };
 export const Filled = { render: at({ text: 'Ask in the call whether an empty cart can reach this.' }) };
 export const SaveFailed = { render: at({ text: 'Ask in the call whether an empty cart can reach this.', error: true }) };

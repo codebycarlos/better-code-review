@@ -169,13 +169,34 @@ Open the pull request. The AI review row shows the review. The **Checks** tab na
 
 You need nothing more. A reviewer that you start yourself, or that runs on a timer, only has to save files in this folder.
 
-## 5. Start reviews from Chrome
+## 5. Start it from Chrome
 
-The extension does not start your program. **Run AI review** asks the AI connected under **Your AI** in Preferences. To have your reviewer behind that button, wrap it in a provider: see [the provider interface](../../interface/INTERFACE.md).
+To start a review from the page, say how to run your reviewer. Create `~/.config/ai-pr-review/commands.json`:
+
+```json
+{
+  "review": ["/full/path/to/todo-reviewer.py"]
+}
+```
+
+A command is a list: the full path, then each argument. There is no shell, so `~` and `$HOME` do not work here.
+
+Now press **Run AI review** on the AI review row, then confirm. The helper starts your program in your clone of the repository, and gives it:
+
+| What | Where |
+|---|---|
+| The [review prompt](ai-review.md#write-your-review-prompt) | Standard input |
+| The pull request's address | `AI_PR_REVIEW_PR`, or `{pr}` in the command |
+| The file to save | `AI_PR_REVIEW_FILE`, or `{file}` in the command |
+| The commit to start after, for [new commits only](coming-back.md#review-only-the-new-commits) | `AI_PR_REVIEW_SINCE`, or `{since}` in the command |
+
+**Review new commits with AI** appears only if the command holds `{since}`, for example `"--since={since}"`.
+
+The clone can hold your unsaved work, so a reviewer must change nothing in it. This small example ignores the prompt. An AI reviewer would send it to its AI.
 
 ## 6. Turn on the other AI buttons
 
-**Create walkthrough with AI**, **Improve with AI**, **Ask AI about this comment**, **Draft reply with AI** and **Check with AI** do not use a command in this file: they use **Your AI** in Preferences. You can turn each one off in [Preferences](settings.md#ai-features).
+**Create walkthrough with AI**, **Improve with AI**, **Ask AI about this comment**, **Draft reply with AI** and **Check changes with AI** do not use a command in this file: they use **Your AI** in Preferences. You can turn each one off in [Preferences](settings.md#ai-features).
 
 ## 7. Add comments to GitHub
 

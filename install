@@ -27,8 +27,12 @@ MARKER = ".pr-review-extension-copy"
 COMMAND_MARK = "# Written by the AI PR review ./install."
 SKIP = shutil.ignore_patterns("node_modules", "tests", "__pycache__", ".git", ".DS_Store")
 RUNNING = "An AI review is running. Wait for it to finish, or stop it."
-DONE = ("Open chrome://extensions and press Reload on Better Code Review. Do not press Remove. "
-        "If the popup says the helper is missing, restart Chrome.")
+HELP = "If the helper has a problem, open Preferences, then Helper."
+FIRST = ("To load the extension:\n"
+         "  1. Open chrome://extensions and turn on Developer mode.\n"
+         "  2. Press Load unpacked and choose %s\n"
+         "  3. On the page that opens, press \"Agree and turn on\".\n" + HELP)
+UPDATE = "Open chrome://extensions and press Reload on Better Code Review. Do not press Remove.\n" + HELP
 # (macOS folder under ~/Library/Application Support, Linux folder under ~/.config, always written)
 BROWSERS = (("Google/Chrome", "google-chrome", True), ("Chromium", "chromium", False), ("Microsoft Edge", "microsoft-edge", False),
             ("BraveSoftware/Brave-Browser", "BraveSoftware/Brave-Browser", False), ("Arc/User Data", None, False))
@@ -252,8 +256,9 @@ def install():
     backup()
     launcher = install_helper()
     register(launcher)
+    first = not (extension_dir() / "manifest.json").is_file()
     install_extension()
-    print(DONE)
+    print(FIRST % extension_dir().resolve() if first else UPDATE)
 
 
 def rollback():
@@ -264,7 +269,7 @@ def rollback():
         raise Stop("There is no earlier extension to go back to.")
     check_copy(target)
     replace_contents(previous, target)
-    print("The earlier extension is back in %s. %s" % (target, DONE))
+    print("The earlier extension is back in %s. %s" % (target, UPDATE))
 
 
 def main(args):

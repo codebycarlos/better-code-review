@@ -53,7 +53,7 @@ test('only real commits are listed', () => {
 test('ticket points are matched by number against our own boxes', () => {
   const ticket = { state: 'read', title: 'Totals', url: '', answer: '', points: [{ text: 'No error', state: 'met', note: '' }, { text: 'Discounts', state: 'odd', note: 'n' }] };
   const points = view({ changes: [change()], points: [{ point: 1, change: 1, note: 'here' }, { point: 2, change: 9 }, { point: 7, change: 1 }] }, { ticket }).ticket.points;
-  assert.deepStrictEqual(points.map((p) => [p.status, p.change, p.note]), [['Met', 1, 'here'], ['Not sure', 0, 'n']]);
+  assert.deepStrictEqual(points.map((p) => [p.status, p.change, p.note]), [['Met', 1, 'here'], ['Unsure', 0, 'n']]);
 });
 
 test('out of scope rows name files in the diff, once', () => {
@@ -108,4 +108,13 @@ test('the parts that could not be read are named', () => {
 test('each part keeps its own summary paragraph', () => {
   const part = (summary) => JSON.stringify({ summary, changes: [change()] });
   assert.strictEqual(check(entry({}, { answers: [part('One.\n\nStill one.'), part('Two.')] })).view.summary, 'One. Still one.\n\nTwo.');
+});
+
+test('a ranged excerpt keeps the hunk boundary and counts every changed line not on show', () => {
+  const rows = [['@', 1, '@@ -1 +1 @@'], ['+', 1, 'one();'], ['@', 40, '@@ -40 +40 @@'], ['+', 40, 'forty();'], ['@', 90, '@@ -90 +90 @@'], ['+', 90, 'ninety();']];
+  const files = [{ path: 'src/a.ts', status: 'changed', lines: rows }];
+  const out = view({ changes: [change({ before: undefined, after: undefined, files: [{ path: 'src/a.ts', from: 1, to: 40 }] })] }, { files });
+  const file = out.boxes[0].files[0];
+  assert.deepStrictEqual(file.lines.map((r) => r[0]), ['+', '@', '+']);
+  assert.strictEqual(file.more, 1);
 });

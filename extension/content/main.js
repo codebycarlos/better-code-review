@@ -10,17 +10,39 @@
   const OFF = 'The extra actions are off on this page: GitHub changed its layout. Your comments are unaffected.';
   let key = '', running = false, again = false;
 
+  let dismissed = '';
+  // Under the pull request's header, or at the top of the main content when GitHub's header is not found
+  function place(node) {
+    const header = document.querySelector('#partial-discussion-header, [data-component="PageHeader"], .gh-header');
+    if (header) { header.after(node); return; }
+    (document.querySelector('main, [role="main"]') || document.body).prepend(node);
+  }
+  function warning() {
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    Object.entries({ viewBox: '0 0 16 16', width: '16', height: '16', fill: 'currentColor', 'aria-hidden': 'true' }).forEach(([k, v]) => svg.setAttribute(k, v));
+    const path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', 'M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z');
+    svg.appendChild(path);
+    return svg;
+  }
+
   function notice(text, failed) {
     let node = document.querySelector('.prr-notice');
-    if (!text) { if (node) node.remove(); return; }
-    if (!node) { node = PRR.el('div', 'prr-notice'); node.setAttribute('role', 'status'); document.body.appendChild(node); }
+    if (!text || dismissed === key) { if (node) node.remove(); return; }
+    if (!node) { node = PRR.el('div', 'prr-notice'); node.setAttribute('role', 'status'); place(node); }
     if (node.dataset.said === text) return;
     node.dataset.said = text;
     const link = PRR.el('a', '', 'Report this');
     link.href = self.PRR_FEEDBACK.bug(failed);
     link.target = '_blank';
     link.rel = 'noopener';
-    node.replaceChildren(text + ' ', link);
+    const close = PRR.el('button', '', 'Dismiss');
+    close.type = 'button';
+    close.addEventListener('click', () => { dismissed = key; node.remove(); });
+    const words = PRR.el('span', '', text + ' ');
+    words.appendChild(link);
+    node.replaceChildren(warning(), words, close);
   }
 
   function reset() { PRR.block.reset(); notice(''); A.restartClock(); }
@@ -67,8 +89,9 @@
       const result = await PRR.block.apply(ctx);
       if (key !== now) return;
       PRR.seen.read(ctx);
-      document.documentElement.dataset.prrDecorated = JSON.stringify(result);
-      PRR.setState(result.blocks ? 'decorated ' + result.blocks + ' of ' + result.comments : 'no-comments', where(kind));
+      if (!result.loading) document.documentElement.dataset.prrDecorated = JSON.stringify(result);
+      if (result.loading) PRR.setState('loading', where(kind));
+      else PRR.setState(result.blocks ? 'decorated ' + result.blocks + ' of ' + result.comments : 'no-comments', where(kind));
       PRR.menu.refresh();
       // a three-dot menu that could not take the actions stays reported until one takes them
       if (PRR.menu.problem) PRR.setState('menu-miss', PRR.menu.problem);

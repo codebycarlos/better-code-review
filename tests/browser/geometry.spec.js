@@ -531,7 +531,7 @@ async function checksPage(scheme) {
   return page;
 }
 
-check('Conventions on the Checks page opens to one convention per row, the broken one first, formatted', async () => {
+check('Conventions on the Checks page opens to one convention per row, the one not followed first, formatted', async () => {
   for (const scheme of SCHEMES) {
     const page = await checksPage(scheme);
     const pane = page.locator('#prr-checks-pane');
@@ -539,13 +539,15 @@ check('Conventions on the Checks page opens to one convention per row, the broke
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 900 });
       if (width === 400) await page.addStyleTag({ content: 'aside[aria-label="Check suites"] { display: none !important; }' });
+      const folded = pane.locator('h2 > button[aria-expanded="false"]');
+      while (await folded.count()) await folded.first().click();
       const heads = pane.locator('.prr-item-head').filter({ visible: true });
       await heads.first().waitFor();
       assert.ok(await heads.count() >= 2, 'the list is open');
       const boxes = [];
       for (const head of await heads.all()) boxes.push(await head.boundingBox());
       boxes.slice(1).forEach((b, i) => assert.ok(b.y >= boxes[i].y + boxes[i].height - 0.5, 'row ' + (i + 2) + ' is on a line of its own'));
-      assert.match(await pane.locator('.prr-group').filter({ visible: true }).first().textContent(), /^Broken/);
+      assert.match(await pane.locator('.prr-group').filter({ visible: true }).first().textContent(), /^Not followed/);
       const first = heads.first();
       if (await first.getAttribute('aria-expanded') !== 'true') await first.click();
       assert.equal(await first.getAttribute('aria-expanded'), 'true');
@@ -619,7 +621,7 @@ const INDENTED = '<!doctype html><html data-color-mode="light"><head><meta chars
   '<form class="js-comment-update"></form><div class="ml edit-comment-hide"><div class="comment-reactions">+1</div></div>' +
   '</div></div><div class="inline-comment-form-container"><button>Reply</button></div></div></body></html>';
 
-check('the convention box and the buttons keep to the left and right edge of the comment text', async () => {
+check('the convention box keeps to the left and right edge of the comment text', async () => {
   const shapes = Object.entries(PAGES).map(([name, spec]) => [name, pageFor(spec), spec.suffix]);
   shapes.push(['saved classic Files changed', S.pluginFixture('files-changed-classic.html').replace(/<\/tr>/,
     () => '</tr><tr class="inline-comments"><td colspan="4"><div class="review-comment js-comment" id="r7000000102"><div class="comment-body js-comment-body"><p>' + BODY + '</p></div></div></td></tr>'), '/files']);
@@ -635,15 +637,13 @@ check('the convention box and the buttons keep to the left and right edge of the
       const gaps = await page.evaluate(() => self.PRR.block.onPage().flatMap((p) => {
         const node = p.container.querySelector('[data-prr-block]');
         const box = node && node.shadowRoot.querySelector('.prr-convention');
-        const buttons = node ? Array.from(node.shadowRoot.querySelectorAll('.prr-actions > * > button, .prr-actions > button'), (b) => b.getBoundingClientRect()).filter((b) => b.width) : [];
         const text = p.bodyEl.getBoundingClientRect(), style = getComputedStyle(p.bodyEl);
         const left = text.left + parseFloat(style.paddingLeft), right = text.right - parseFloat(style.paddingRight);
         const out = [];
         if (box) { const b = box.getBoundingClientRect(); out.push({ what: 'convention', left: b.left - left, right: right - b.right }); }
-        if (buttons.length) out.push({ what: 'buttons', left: Math.min(0, Math.min(...buttons.map((b) => b.left)) - left), right: right - Math.max(...buttons.map((b) => b.right)) });
         return out;
       }));
-      for (const what of ['convention', 'buttons']) if (!gaps.some((g) => g.what === what)) wrong.push(name + ', ' + width + ': no ' + what + ' measured');
+      if (!gaps.length) wrong.push(name + ', ' + width + ': no convention measured');
       for (const g of gaps) if (Math.abs(g.left) > 0.5 || Math.abs(g.right) > 0.5) wrong.push(name + ', ' + width + ': ' + g.what + ' is off the text by ' + g.left.toFixed(1) + ' left and ' + g.right.toFixed(1) + ' right');
     }
   }

@@ -109,11 +109,11 @@ test('a card opens by keyboard and is removed by hand', { skip }, async () => {
     assert.equal(await panel.evaluate(() => document.activeElement.dataset.key), 'acme/widgets#43');
     await panel.keyboard.press('Enter');
     await panel.waitForFunction(() => window.__opened.length === 1);
-    assert.deepEqual(await panel.evaluate(() => window.__opened), [BASE + '43']);
+    assert.deepEqual(await panel.evaluate(() => window.__opened), [BASE + '43/files']);
     await panel.keyboard.press('Tab');
     assert.equal(await panel.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Remove acme/widgets #43 from this list');
-    const gap = await panel.locator('.prrv-row').first().evaluate((li) => li.querySelector('button').getBoundingClientRect().left - li.querySelector('a').getBoundingClientRect().right);
-    assert.ok(gap >= 4, 'link and button do not touch, ' + gap);
+    const gap = await panel.locator('.prrv-row').first().evaluate((li) => li.querySelector('button').getBoundingClientRect().left - (li.querySelector('.prrv-where').getBoundingClientRect().right - parseFloat(getComputedStyle(li.querySelector('.prrv-where')).paddingRight)));
+    assert.ok(gap >= 4, 'text and button do not touch, ' + gap);
     await panel.keyboard.press('Enter');
     await s.until(1);
     await panel.waitForFunction(() => document.activeElement.dataset.key === 'acme/widgets#42');

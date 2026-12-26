@@ -33,7 +33,6 @@ async function session(scheme, shape, options) {
   const fx = baseFixture();
   if (shape) shape(fx);
   await worker.evaluate(standIn.install, fx);
-  await worker.evaluate(standIn.reviews);
   const github = await H.open(ctx, PR_URL, given.html ?? H.fixture('classic-conversation.html'));
   const calls = (op) => worker.evaluate((name) => self.__calls.filter((c) => c.op === name).map((c) => ({ op: c.op, caller: c.caller, fields: c.fields })), op);
   return { ctx, worker, github, calls };

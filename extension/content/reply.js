@@ -11,7 +11,7 @@
   const HIDDEN = /(nitpick|outside diff range|duplicate|additional) comments? \(\d+\)/i;
   const NO_PRESS = 'We could not confirm it was sent. Check the thread before you try again.';
 
-  let ctx = null, on = { draft: false, check: false }, available = { draft: false, check: false }, askedAt = 0, loadedFor = null, since = null;
+  let ctx = null, on = { draft: false, check: false, improve: false }, available = { draft: false, check: false, improve: false }, askedAt = 0, loadedFor = null, since = null;
   const held = new Map();          // node id -> { draft, check, node, body, said }
 
   const op = () => PRR.contract.op;
@@ -27,7 +27,7 @@
     async available() {
       const reply = await message('hello', {});
       const jobs = reply.ok && reply.ai && reply.ai.state === 'ready' ? reply.ai.jobs : [];
-      return { draft: jobs.includes('reply'), check: jobs.includes('check') };
+      return { draft: jobs.includes('reply'), check: jobs.includes('check'), improve: jobs.includes('improve') };
     },
     start: (job, comments, head, request) => {
       const pr = { url: 'https://github.com/' + ctx.owner + '/' + ctx.repo + '/pull/' + ctx.pr };
@@ -65,7 +65,7 @@
 
   R.flags = () => {
     const live = helper() && !PRR.isOff();
-    return { draft: live && available.draft && on.draft, check: live && available.check && on.check };
+    return { draft: live && available.draft && on.draft, check: live && available.check && on.check, improve: live && available.improve && on.improve };
   };
 
   function entry(node) {
@@ -100,7 +100,10 @@
     const mine = submitted().some((r) => r.node_id === row.node_id);
     return {
       draft: flags.draft && !(at && at.draft && !at.draft.hidden) && waiting().some((r) => r.node_id === row.node_id),
-      posted: mine, check: mine && flags.check && isNewer(row) && !(at && at.check && at.check.running)
+      saved: !!(at && at.draft && at.draft.hidden),
+      posted: mine, check: mine && flags.check && isNewer(row) && !(at && at.check && at.check.running),
+      // a check you closed: it can be read again without another run
+      shut: mine && flags.check && dismissed(row.node_id) && !(at && at.check)
     };
   };
   R.sig = (row) => JSON.stringify([R.footer(row), !!R.box(row.node_id), since && since.head]);
@@ -136,8 +139,8 @@
     const active = where.activeElement;
     const focused = active && at.body.contains(active) ? [active.closest('[data-kind]').dataset.kind, active.dataset.at] : null;
     const parts = [];
-    if (check) parts.push(el('div', { 'data-kind': 'check' }, UI.replyPanel.check(check, { cancel: () => cancelCheck(node), dismiss: () => dismissCheck(node) })));
-    if (show.draft) parts.push(el('div', { 'data-kind': 'draft' }, UI.replyPanel.draft(Object.assign({ canDraft: R.flags().draft }, at.draft), draftHandlers(node))));
+    if (check) parts.push(el('div', { 'data-kind': 'check' }, UI.replyPanel.check(check, { cancel: () => cancelCheck(node), dismiss: () => dismissCheck(node), again: () => R.check(node) })));
+    if (show.draft) parts.push(el('div', { 'data-kind': 'draft' }, UI.replyPanel.draft(Object.assign({ canDraft: R.flags().draft, canImprove: R.flags().improve }, at.draft), draftHandlers(node))));
     const fresh = parts.find((part) => part.dataset.kind === 'draft');
     if (fresh) UI.aiPanel.keep(at.body, fresh, at.draft, (was, now) => was.prrBuilt !== now.value);
     at.body.replaceChildren(...parts);
@@ -148,7 +151,7 @@
     }
     if (focused) {
       const box = at.body.querySelector('[data-kind="' + focused[0] + '"]');
-      const next = box && (box.querySelector('[data-at="' + focused[1] + '"]:not(:disabled)') || box.querySelector('textarea, button:not(:disabled)'));
+      const next = box && (box.querySelector('[data-at="' + focused[1] + '"]:not(:disabled)') || box.querySelector('textarea, button:not(:disabled):not([data-at="close"])'));
       if (next) next.focus({ preventScroll: true });
     }
   }
@@ -185,7 +188,6 @@
       state.problem = null;
     } else {
       state.problem = { tone: 'error', unsaved: true, text: 'Your draft was not saved. Copy it before you reload. ' + UI.errors.words(reply) };
-      say(node, state.problem.text);
     }
     draw(node);
   }
@@ -271,9 +273,10 @@
     if (state.running || state.sending || !before.trim()) return;
     const token = ++state.token;
     const stale = () => !current(node, state, token);
-    Object.assign(state, { running: true, improving: true, job: null, problem: null, undo: null, drawn: before });
+    Object.assign(state, { action: 'improve', running: true, improving: true, job: null, problem: null, undo: null, drawn: before });
     draw(node);
     focusOn(node, 'cancel');
+    say(node, 'AI is writing a suggestion');
     // the thread and the code go with your words, so that the AI knows what they are about
     const row = rowOf(node);
     const facted = row ? await PRR.block.ask(op().REPLY_FACTS, place({ comment_ids: [row.id] })) : { ok: false };
@@ -303,6 +306,7 @@
     setText(state, result.comment);
     keep(node, state);
     say(node, 'AI suggestion ready');
+    const mine = inside(node);
     draw(node);
     if (mine) focusOn(node, 'text');
   }
@@ -352,6 +356,10 @@
     if (known) state.request = null;
     const words = reply.message || (reply.state === 'host-error' ? NO_PRESS : UI.errors.words(reply));
     state.problem = { tone: ['changed', 'pending-review'].includes(reply.reason) ? 'warning' : 'error', text: words, changed: reply.reason === 'changed' };
+    // it may be on GitHub already: the next press sends the same id, so the helper looks first
+    if (reply.reason === 'unknown' || reply.state === 'host-error') {
+      Object.assign(state.problem, { unconfirmed: true, url: location.pathname.replace(/\/(files|changes|commits)(\/.*)?$/, '') + '#discussion_r' + row.id });
+    }
     if (reply.reason === 'changed') {
       await PRR.block.refresh();
       const now = rowOf(node);
@@ -361,7 +369,6 @@
         if (newest.id !== last.id && !newest.mine && newest.author) state.problem.text = newest.author + ' replied after this draft.';
       }
     }
-    say(node, state.problem.text);
     draw(node);
     if (mine) focusOn(node, 'send');
   }
@@ -369,22 +376,20 @@
   function failure(reply) {
     if (reply.state === 'timeout') return { tone: 'error', text: 'The AI took too long. Try again.' };
     const detail = String(reply.detail || '');
-    if (/log(ged)? ?in|sign(ed)? ?in|authenticat|credential|api key/i.test(detail)) return { tone: 'error', text: 'The AI is not signed in. Open a terminal and sign in to your AI command.' };
-    if (/limit|quota|credit/i.test(detail)) return { tone: 'warning', text: 'Your AI plan has run out for now. Try again later.' };
     return { tone: 'error', text: detail || UI.errors.words(reply) };
   }
 
   function begin(node) {
     const at = entry(node);
     const state = at.draft && !at.draft.sent ? at.draft : (at.draft = blank());
-    Object.assign(state, { running: true, improving: false, ran: true, job: null, problem: null, hidden: false, deleted: null, token: state.token + 1 });
+    Object.assign(state, { action: 'draft', running: true, improving: false, ran: true, job: null, problem: null, hidden: false, deleted: null, token: state.token + 1 });
     draw(node);
+    say(node, 'AI is drafting a reply');
     return state;
   }
   function fail(node, state, problem) {
     state.running = false;
-    state.problem = problem;
-    say(node, problem.text);
+    state.problem = Object.assign({ retry: state.action }, problem);
     draw(node);
   }
   function land(node, state, result, facts) {
@@ -499,6 +504,13 @@
     back(node, 'check');
   }
 
+  R.reopenCheck = function (node) {
+    remember(node, null);
+    entry(node);
+    draw(node);
+    focusOn(node, 'close');
+  };
+
   function cancelCheck(node) {
     const state = held.get(node).check;
     state.token++;
@@ -519,8 +531,9 @@
     const stale = () => !held.has(node) || held.get(node).check !== state || state.token !== 0;
     let ended;
     const inCheck = () => { const box = at.body.querySelector('[data-kind="check"]'); return !!box && box.contains(at.node.getRootNode().activeElement); };
-    const stop = (more) => { const held = !!at.node && inCheck(); Object.assign(state, { running: false }, more); ended = more.problem ? 'failed' : 'answered'; say(node, more.problem ? more.problem.text : 'AI check ready'); draw(node); if (held && !inCheck()) back(node, 'check'); };
+    const stop = (more) => { const held = !!at.node && inCheck(); Object.assign(state, { running: false }, more); ended = more.problem ? 'failed' : 'answered'; if (!more.problem) say(node, 'AI check ready'); draw(node); if (held && !inCheck()) back(node, 'check'); };
     draw(node);
+    say(node, 'AI is checking what changed');
     if (!bulk) focusOn(node, 'cancel');
     const row = rowOf(node);
     if (!row) return;
@@ -600,8 +613,8 @@
     slot.parent.insertBefore(elsewhere, slot.before);
   }
 
-  // how the drafts on your own pull request stand, beside GitHub's top buttons
-  let progress = null;
+  // how the drafts on your own pull request stand, in the page's message area
+  let told = '', toldBox = null;
   function draftWords() {
     const now = data();
     if (!now || !now.viewer || now.viewer !== now.author) return '';
@@ -612,17 +625,15 @@
     if (!ready) return '';
     return ready === 1 ? '1 draft reply to check. It is not sent until you press Reply.' : ready + ' draft replies to check. None are sent until you press Reply.';
   }
+  // said only when it changes: a redraw neither brings back a dismissed message nor covers a newer one
   function tellDrafts() {
     const words = ctx && !PRR.isOff() ? draftWords() : '';
-    const slot = words ? PRR.anchors.header.actions() : null;
-    if (!slot) { if (progress) progress.host.remove(); progress = null; return; }
-    if (!progress || !progress.host.isConnected) {
-      const line = el('p', { class: 'prr-muted', role: 'status' });
-      progress = { line, host: UI.shadow('div', 'prr-page-actions', line).host };
-      progress.host.dataset.prrProgress = '';
-      slot.parent.insertBefore(progress.host, slot.before);
-    }
-    if (progress.line.textContent !== words) progress.line.textContent = words;
+    const key = words && ctx.owner + '/' + ctx.repo + '#' + ctx.pr + ' ' + words;
+    const area = PRR.pageActions;
+    if (key === told || !area || !area.say) return;
+    told = key;
+    if (words) toldBox = area.say('muted', words, null, true);
+    else if (toldBox) area.unsay(toldBox);
   }
 
   // ---- what Actions and the button beside it offer -----------------------------------------------------------------------------------
@@ -739,7 +750,7 @@
     try { saved = await self.PRR_SETTINGS.read(); } catch (e) { saved = null; }
     if (!saved || ctx !== next) return;
     const before = JSON.stringify([on, available]);
-    on = { draft: saved.draft_reply, check: saved.check_ai };
+    on = { draft: saved.draft_reply, check: saved.check_ai, improve: saved.improve };
     if (((on.draft && waiting().length) || (on.check && submitted().length)) && Date.now() - askedAt > ASK_AGAIN_MS) {
       askedAt = Date.now();
       available = await client().available();
@@ -752,7 +763,7 @@
     const now = data();
     if (helper() && loadedFor !== now) { loadedFor = now; await load(now); }
   };
-  R.remove = () => document.querySelectorAll('[data-prr-points], [data-prr-elsewhere], [data-prr-progress]').forEach((n) => n.remove());
+  R.remove = () => (told = '', toldBox && PRR.pageActions && PRR.pageActions.unsay(toldBox), document.querySelectorAll('[data-prr-points], [data-prr-elsewhere]').forEach((n) => n.remove()));
   R.reset = function () {
     R.remove();
     const off = PRR.flag && PRR.flag.on === false;

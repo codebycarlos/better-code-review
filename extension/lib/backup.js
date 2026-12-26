@@ -19,7 +19,17 @@
   // Two entries of one comment: the newer status wins, the newer draft wins, and two different notes are both kept.
   function merge(here, there) {
     if (!here) return there;
-    const out = newer(there.updated_at, here.updated_at) ? Object.assign({}, here, there) : Object.assign({}, there, here);
+    const theirsNewer = newer(there.updated_at, here.updated_at);
+    const out = theirsNewer ? Object.assign({}, here, there) : Object.assign({}, there, here);
+    // what is missing here and changed since the file was made was cleared, sent or deleted
+    if (!theirsNewer) ['status', 'suggestion', 'asked', 'ai', 'draft'].forEach((name) => { if (!(name in here)) delete out[name]; });
+    // the status has its own time: a draft save or a note edit does not make an old status new
+    const at = (entry) => entry.status_at || (entry.status ? entry.updated_at : '');
+    if (at(here) && at(there)) {
+      const won = newer(at(there), at(here)) ? there : here;
+      if (won.status) out.status = won.status; else delete out.status;
+      if (won.status_at) out.status_at = won.status_at; else delete out.status_at;
+    }
     if (here.draft && there.draft) out.draft = newer(there.draft.at, here.draft.at) ? there.draft : here.draft;
     if (here.note && there.note && here.note !== there.note) {
       // whole paragraphs, so that importing the same file again adds nothing
@@ -44,6 +54,7 @@
     if (isObject(entry.draft) && typeof entry.draft.text === 'string' && entry.draft.text) out.draft = { text: entry.draft.text, at: String(entry.draft.at || '') };
     if (!Object.keys(out).length) return null;
     out.updated_at = String(entry.updated_at || '');
+    if (typeof entry.status_at === 'string' && entry.status_at) out.status_at = entry.status_at;
     return out;
   }
 
@@ -59,7 +70,8 @@
     return out;
   }
 
-  // {comments}: how many comments the file added to or changed. Throws a plain message for a file that cannot be used.
+  // {comments, preferences, kept}: how many comments the file added to or changed, and how many preferences it set here
+  // or left as they were. Throws a plain message for a file that cannot be used.
   function importData(text) {
     let file = null;
     try { file = JSON.parse(text); } catch (e) { throw new Error(NOT_OURS); }
@@ -67,7 +79,8 @@
     return KEEP.locked(async () => {
       const held = await chrome.storage.local.get(null);
       const items = {};
-      let changed = 0;
+      const cleared = held[KEEP.CLEARED] || {};
+      let changed = 0, preferences = 0, kept = 0;
       Object.keys(file.comments).forEach((pr) => {
         if (!/^[a-z0-9._-]{1,100}\/[a-z0-9._-]{1,100}#[0-9]{1,9}$/.test(pr) || !isObject(file.comments[pr])) return;
         const key = KEEP.PREFIX + pr;
@@ -77,6 +90,9 @@
           const there = clean(file.comments[pr][node]);
           if (!there || node === '__proto__' || node.length > 120) return;
           const here = Object.prototype.hasOwnProperty.call(comments, node) ? comments[node] : null;
+          // removed here since the file was made: it stays removed
+          const gone = cleared[key + ' ' + node];
+          if (!here && gone && !newer(there.updated_at, gone)) return;
           const made = merge(here, there);
           if (here && JSON.stringify(made) === JSON.stringify(here)) return;
           comments[node] = made;
@@ -85,18 +101,58 @@
         });
         if (touched) items[key] = { schema: 1, comments };
       });
-      // settings: only what is not set here
+      // settings: only what is not set here, and a default counts as not set
       if (isObject(file.settings)) {
         const mine = held[SETTINGS] || {};
         const theirs = cleanSettings(file.settings);
-        const made = Object.assign({}, theirs, mine);
+        const defaults = (root.PRR_SETTINGS && root.PRR_SETTINGS.DEFAULTS) || {};
+        const made = Object.assign({}, mine);
+        Object.keys(theirs).forEach((name) => {
+          if (name === 'folders') return;
+          const now = name in mine ? mine[name] : defaults[name];
+          if (theirs[name] === now) return;
+          if (name in mine && mine[name] !== defaults[name]) { kept++; return; }
+          if (theirs[name] === defaults[name]) return;
+          made[name] = theirs[name];
+          preferences++;
+        });
         made.folders = Object.assign({}, theirs.folders, mine.folders);
+        Object.keys(theirs.folders).forEach((repo) => {
+          const now = mine.folders && mine.folders[repo];
+          if (!now) preferences++; else if (now !== theirs.folders[repo]) kept++;
+        });
         items[SETTINGS] = made;
       }
       if (Object.keys(items).length) await KEEP.put(items);
-      return { comments: changed };
+      return { comments: changed, preferences, kept };
     });
   }
 
-  root.PRR_BACKUP = { exportData, importData };
+  // Everything this extension keeps in the browser. Nothing on GitHub and nothing the helper saved is touched.
+  function deleteAll() {
+    return KEEP.locked(async () => {
+      await chrome.storage.local.clear();
+      if (chrome.storage.session) await chrome.storage.session.clear();
+      await clearWalkthroughs();
+    });
+  }
+
+  // The store is emptied, not the database deleted: the service worker holds it open.
+  function clearWalkthroughs() {
+    if (!root.indexedDB) return Promise.resolve();
+    return new Promise((done, failed) => {
+      const open = root.indexedDB.open('prr', 1);
+      open.onupgradeneeded = () => open.result.createObjectStore('walkthroughs');
+      open.onerror = () => failed(open.error);
+      open.onsuccess = () => {
+        const db = open.result;
+        const tx = db.transaction('walkthroughs', 'readwrite');
+        tx.objectStore('walkthroughs').clear();
+        tx.oncomplete = () => { db.close(); done(); };
+        tx.onerror = () => { db.close(); failed(tx.error); };
+      };
+    });
+  }
+
+  root.PRR_BACKUP = { exportData, importData, deleteAll };
 })(self);

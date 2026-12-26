@@ -34,17 +34,18 @@ To use another folder, set `AI_PR_REVIEW_EXTENSION_DIR` before you install.
 
 1. On a pull request, open **Files changed**.
 2. Write a comment and choose **Start a review**.
-3. Under your comment, find **Copy prompt** and **Set status**. The three dots have **Add private note**.
+3. At the end of the thread, beside **Resolve conversation**, find **Copy prompt** and **Set status**. Each thread has one set. The three dots have **Add private note**.
 4. Submit your review with GitHub's own button.
 
 Next, read [Checking comments](checking-comments.md). If the pull request is yours, read [Replying](replying.md).
 
 ## Add an AI reviewer
 
-For Improve with AI, Ask AI, reply drafts, Check with AI and walkthroughs, connect an AI under **Your AI** in Preferences. For Claude, follow the
+For Improve with AI, Ask AI, reply drafts, Check changes with AI and walkthroughs, connect an AI under **Your AI** in Preferences. For Claude, follow the
 [Claude sample](../../providers/claude/README.md).
 
-Reply drafts, Check with AI, walkthroughs and AI reviews also need the installer.
+Reply drafts, Check changes with AI and walkthroughs also need the installer. AI reviews use the AI you connect in
+Preferences, or your own [reviewer command](connect-your-own-reviewer.md).
 
 ## Update
 

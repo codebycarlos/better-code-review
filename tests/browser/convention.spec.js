@@ -57,7 +57,7 @@ test('the explanation is formatted, without the title again', async () => {
   assert.equal(await body.locator('code').count(), 2);
   assert.equal(await body.locator('a').count(), 1);
   assert.doesNotMatch(await body.innerText(), /Test names|`|\]\(/);
-  assert.equal(await body.evaluate((n) => getComputedStyle(n).padding), '12px 16px');
+  assert.equal(await body.evaluate((n) => getComputedStyle(n).padding), '12px');
   assert.equal(await body.locator('ul').evaluate((n) => getComputedStyle(n).paddingLeft), '20px');
   await L.apart({ first: body.locator('li').nth(0), second: body.locator('li').nth(1) }, 8);
   assert.equal(await page.locator('.prr-convention-head strong').evaluate((n) => getComputedStyle(n).fontWeight), '600');

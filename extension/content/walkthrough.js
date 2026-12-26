@@ -8,11 +8,14 @@
   const html = document.documentElement;
   const UI = (self.PRRUI = self.PRRUI || {});
   const CONVERSATION = /^\/([^/]+)\/([^/]+)\/pull\/(\d+)\/?$/;
+  // the pull request's other tabs, where a saved walkthrough is still offered
+  const OTHER_TAB = /^\/([^/]+)\/([^/]+)\/pull\/(\d+)\/(?:files|changes|commits|checks)(?:\/|$)/;
+  const GO = '#prr-walkthrough';
   const OPS = PRR.contract.op;
   const named = (key, fallback) => (OPS[key] ? OPS[key] : fallback);
   const OP = { start: named('WALKTHROUGH_START', 'walkthrough_start'), get: named('WALKTHROUGH_GET', 'walkthrough_get'), cancel: named('WALKTHROUGH_CANCEL', 'walkthrough_cancel') };
   const POLL_MS = 1000;
-  const fresh = (key) => ({ key, page: null, got: null, settings: null, folded: false, offer: null, problem: '', busy: false, misses: 0, host: null, view: null, timer: 0, drawn: '' });
+  const fresh = (key) => ({ key, page: null, got: null, settings: null, folded: false, offer: null, problem: '', unloaded: false, busy: false, misses: 0, host: null, view: null, timer: 0, drawn: '' });
   let now = fresh('');
   let told = 'null';
   PRR.walkthrough = { host: () => now.host, offer: () => now.offer, press };
@@ -81,11 +84,13 @@
   const fields = (page) => ({ owner: page.owner, repo: page.repo, pr: Number(page.pr) });
 
   async function read(page, state) {
-    const got = await send(OP.get, Object.assign(fields(page), { head: pageHead() }));
+    state.head = pageHead();
+    const got = await send(OP.get, Object.assign(fields(page), { head: state.head }));
     if (now !== state) return;
     clearTimeout(state.timer);
-    if (got.ok === false) return missed(page, state);
+    if (got.ok === false) return missed(page, state, got);
     state.misses = 0;
+    state.unloaded = false;
     if (state.lost) { state.lost = false; state.problem = ''; }
     const run = got.run ? got.run.state : '';
     // the helper sends no walkthrough while a run goes, so the one being read stays
@@ -96,14 +101,21 @@
   }
 
   // one poll can fail while the job goes on, so the last good reply stays
-  function missed(page, state) {
+  function missed(page, state, reply) {
     state.misses += 1;
     if (state.misses < 3) {
       state.timer = setTimeout(() => read(page, state), POLL_MS);
     } else if (state.got) {
-      state.problem = 'The walkthrough could not be read. Try again.';
+      state.problem = 'Could not load the walkthrough.';
       state.lost = true;
       state.got = Object.assign({}, state.got, { run: null });
+      schedule();
+    } else if (reply.state && reply.state !== 'host-missing') {
+      // with no helper installed nothing is offered, so nothing is said either
+      state.unloaded = true;
+      state.problem = 'Could not load the walkthrough.';
+      state.lost = true;
+      state.got = { run: null };
       schedule();
     }
   }
@@ -163,6 +175,16 @@
     if (held && !state.host && PRR.pageActions && PRR.pageActions.focus) PRR.pageActions.focus();
   }
 
+  async function remove_(page, state) {
+    const yes = await UI.confirm.ask({ title: 'Remove this walkthrough?', lines: ['It is removed from this browser. Nothing on GitHub changes.'], confirmLabel: 'Remove walkthrough', danger: true });
+    if (!yes || now !== state) return;
+    await send(OP.cancel, Object.assign(fields(page), { remove: true }));
+    await read(page, state);
+    if (now !== state) return;
+    apply();
+    if (!state.host && PRR.pageActions && PRR.pageActions.focus) PRR.pageActions.focus();
+  }
+
   function fold(state, folded) {
     state.folded = folded;
     schedule();
@@ -173,6 +195,7 @@
     const state = now;
     const offer = state.offer;
     if (!offer) return;
+    if (state.away) return location.assign('/' + state.page.owner + '/' + state.page.repo + '/pull/' + state.page.pr + GO);
     if (offer.state === 'none' || offer.state === 'stale') create(state.page, state);
     else if (state.folded) fold(state, false);
     apply();
@@ -184,7 +207,7 @@
     const run = got.run ? got.run.state : '';
     if (['waiting', 'running'].includes(run)) return ['waiting', ''];
     if (problem) return ['failed', problem];
-    if (run === 'failed') return ['failed', got.run.detail ? got.run.detail : 'The AI command did not finish.'];
+    if (run === 'failed') return ['failed', got.run.detail ? got.run.detail : 'The AI stopped before it finished the walkthrough. Try again.'];
     if (!checked) return ['start', ''];
     return checked.ok ? ['done', ''] : ['failed', checked.reason];
   }
@@ -202,7 +225,9 @@
       retry: state.lost ? () => reread(page, state) : null, dismiss: failedRun ? () => dismiss(page, state) : null,
       phase, message, view: passed ? checked.view : null, stale: got.stale === true, since: Number(got.since), pr: page.pr,
       repoUrl: '/' + page.owner + '/' + page.repo, showPicture: state.settings.picture !== false, folded: state.folded,
-      create: got.ai === 'none' ? null : () => create(page, state), cancel: () => cancel(page, state), fold: (folded) => fold(state, folded)
+      create: got.ai === 'none' || state.unloaded ? null : () => create(page, state),
+      remove: state.unloaded ? null : () => remove_(page, state),
+      preferences: state.unloaded ? null : () => chrome.runtime.sendMessage({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS }), cancel: () => cancel(page, state), fold: (folded) => fold(state, folded)
     };
   }
 
@@ -218,13 +243,34 @@
 
   function silent() {
     if (!now.got) return true;
+    if (now.unloaded) return false;
     // a saved walkthrough stays with no AI connected
     if (now.got.ai === 'none' && now.got.walkthrough) return false;
     return now.got.answer_command !== 'ok';
   }
 
+  async function look(page, state) {
+    const settings = await self.PRR_SETTINGS.read();
+    if (now !== state || settings.walkthrough === false) return;
+    const got = await send(OP.get, Object.assign(fields(page), { head: '' }));
+    if (now === state && got.walkthrough) tell({ state: 'done', since: 0 });
+  }
+
+  function elsewhere(match) {
+    const page = { owner: match[1], repo: match[2], pr: match[3] };
+    const key = 'tab:' + (page.owner + '/' + page.repo + '#' + page.pr).toLowerCase();
+    stamp('idle');
+    if (now.key === key) return;
+    reset(key);
+    tell(null);
+    Object.assign(now, { page, away: true });
+    look(page, now);
+  }
+
   function apply() {
     const match = location.pathname.match(CONVERSATION);
+    const tab = !match && !PRR.isOff() ? location.pathname.match(OTHER_TAB) : null;
+    if (tab) return elsewhere(tab);
     if (!match || PRR.isOff()) { reset(''); tell(null); stamp('idle'); return; }
     const page = { owner: match[1], repo: match[2], pr: match[3] };
     const key = (page.owner + '/' + page.repo + '#' + page.pr).toLowerCase();
@@ -233,6 +279,8 @@
       now.page = page;
       begin(page, now);
     }
+    // new commits drawn under the same page: ask again, once for each
+    if (idle(now) && pageHead() !== now.head) read(page, now);
     if (silent()) { remove(); tell(null); stamp('off'); return; }
     const found = A.description.find();
     if (!found.elements.length) { remove(); tell(null); stamp('no-anchor'); return; }
@@ -241,7 +289,12 @@
     if (next.phase === 'start') remove();
     else draw(found.elements[0], next);
     const state = next.phase === 'start' ? 'none' : next.phase === 'done' && next.stale ? 'stale' : next.phase;
-    tell(next.create ? { state, since: next.since || 0 } : null);
+    tell(next.create || next.view ? { state: next.create ? state : 'done', since: next.since || 0 } : null);
+    // arrived from Go to walkthrough on another tab
+    if (location.hash === GO && now.view && next.phase !== 'start') {
+      history.replaceState(history.state, '', location.pathname + location.search);
+      now.view.show('start');
+    }
   }
 
   function draw(description, next) {
@@ -254,6 +307,9 @@
 
   const schedule = () => PRR.loop.schedule();
 
+  // a reply is held and no run is going, so nothing else will read again
+  const idle = (state) => Boolean(state.got) && !state.unloaded && !state.busy && !['waiting', 'running'].includes(state.got.run && state.got.run.state);
+
   // Preferences are changed in another tab, so they are read again on the way back to this one
   async function recheck() {
     const state = now;
@@ -261,7 +317,14 @@
     if (!state.settings) return;
     const next = await self.PRR_SETTINGS.read();
     const changed = ['walkthrough', 'picture'].some((name) => next[name] !== state.settings[name]);
-    if ([now === state, changed].every(Boolean)) { reset(''); schedule(); }
+    if (now !== state) return;
+    if (changed) { reset(''); schedule(); return; }
+    // an AI may have been connected, or commits pushed, while this tab was away
+    if (next.walkthrough !== false && idle(state) && !state.rechecking) {
+      state.rechecking = true;
+      await read(state.page, state);
+      state.rechecking = false;
+    }
   }
   document.addEventListener('visibilitychange', recheck);
   window.addEventListener('focus', recheck);

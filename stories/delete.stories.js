@@ -12,6 +12,22 @@ const partly = () => {
   return screen('delete-partly', notice.root, file('src/cart/total.ts', comment({ convention: null })));
 };
 
-export const ConfirmWithEditedOnesKept = ask('Delete 17 AI comments?', ['Comments you wrote or edited stay. 3 AI comments also stay. You edited them, or their review is no longer saved.', 'You cannot undo this.'], 'Delete 17 comments');
-export const ConfirmNoneEdited = ask('Delete 20 AI comments?', ['Comments you wrote or edited stay.', 'You cannot undo this.'], 'Delete 20 comments');
+export const ConfirmWithEditedOnesKept = ask('Delete 17 AI comments?', ['The 17 AI comments you have not edited will be deleted.', 'Comments you wrote or edited stay, including 3 AI comments that were edited or whose review is no longer saved.', 'You cannot undo this.'], 'Delete 17 comments');
+export const ConfirmNoneEdited = ask('Delete 20 AI comments?', ['The 20 AI comments you have not edited will be deleted.', 'Comments you wrote or edited stay.', 'You cannot undo this.'], 'Delete 20 comments');
+// the dialog takes a press only from a person, so the story hands its own listener one
+export const DeleteInProgress = {
+  render: ConfirmNoneEdited.render,
+  play: () => {
+    const add = EventTarget.prototype.addEventListener;
+    let press;
+    EventTarget.prototype.addEventListener = function (type, listener, options) {
+      if (type === 'click' && this.classList?.contains('go')) press = () => listener({ isTrusted: true });
+      return add.call(this, type, listener, options);
+    };
+    UI.confirm.ask({ title: 'Delete 20 AI comments?', lines: ['The 20 AI comments you have not edited will be deleted.', 'Comments you wrote or edited stay.', 'You cannot undo this.'],
+      confirmLabel: 'Delete 20 comments', danger: true, runningLabel: 'Deleting 20 comments\u2026', run: () => new Promise(() => {}) });
+    EventTarget.prototype.addEventListener = add;
+    press();
+  }
+};
 export const SomeNotDeleted = { render: partly };

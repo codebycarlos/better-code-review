@@ -12,7 +12,8 @@
   // changed, changed() says the list is new. The result's shape is in lib/inbox.js.
   function mount(host, ctx) {
     const el = PRR.el;
-    let result = null, reading = false, asked = 0, current = '', taken = new Set();
+    let result = null, reading = false, asked = 0, current = '', taken = new Set(), leaving = new Set(), wake = 0;
+    const opened = new Set();   // long sections shown in full
 
     const heading = el('h2', 'prrv-h1', 'Inbox');
     heading.tabIndex = -1;
@@ -47,13 +48,27 @@
       if (key === current) a.setAttribute('aria-current', 'page');
       a.appendChild(el('span', 'prrv-where', PRR.clean(row.owner + '/' + row.repo, 120) + ' #' + Number(row.pr)));
       a.appendChild(el('span', 'prrv-title', PRR.clean(row.title, 200)));
-      if (row.reason) a.appendChild(el('span', 'prrv-what', row.reason));
+      if (row.reason) a.appendChild(UI.reason(row.reason));
       else if (row.author) a.appendChild(el('span', 'prrv-what', 'by ' + PRR.clean(row.author, 60)));
       li.appendChild(a);
       return li;
     }
 
     const clock = (at) => new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+
+    // GitHub asked for a wait, and something is missing that asking again would bring
+    const failedIn = () => INBOX.SECTIONS.filter((s, i) => result && result.sections && result.sections[i].failed).map((s) => s.name);
+    const broken = () => !!result && (result.state === 'offline' || result.state === 'changed' || (result.state === 'ok' && failedIn().length > 0));
+    const waiting = () => broken() && result.waitUntil > Date.now();
+
+    function retry(name) {
+      const b = el('button', 'prrui-btn', 'Try again');
+      b.type = 'button';
+      b.dataset.key = 'again ' + name;
+      if (name !== 'all') b.setAttribute('aria-label', 'Try again to read ' + name);
+      b.addEventListener('click', () => { if (!reading) load(true); });
+      return b;
+    }
 
     // The one sentence about the list, or nothing when the list speaks for itself
     function words(shown) {
@@ -62,12 +77,12 @@
       if (result.state === 'signed-out') return 'Sign in to GitHub to see your inbox.';
       const limited = result.waitUntil > Date.now() ? 'GitHub asked us to slow down. Try again after ' + clock(result.waitUntil) + '.' : '';
       const from = result.sections && (result.listAt || result.at) ? ' This list is from ' + clock(result.listAt || result.at) + '.' : '';
-      if (result.state === 'changed') return 'Could not read GitHub\'s inbox. Check it on GitHub with the link below.';
-      if (result.state === 'offline') return (limited || 'Could not reach GitHub. Check your connection, then press Refresh.') + from;
-      const failed = INBOX.SECTIONS.filter((s, i) => result.sections[i].failed).map((s) => s.name);
+      if (result.state === 'changed') return 'Could not read GitHub\'s inbox. Check it on GitHub below.';
+      if (result.state === 'offline') return (limited || 'Could not reach GitHub. Check your connection.') + from;
+      const failed = failedIn();
       if (failed.length) return failed.map((name) => 'Could not read ' + name + '.').concat(limited || []).join(' ');
       if (shown || result.sections.some((s) => s.total)) return '';
-      return result.sections.some((s) => s.rows.length) ? 'Everything that needs you is under Unfinished.' : 'Nothing needs you. Only the last month is read, and team requests and drafts are left out.';
+      return result.sections.some((s) => s.rows.length) ? 'Everything that needs you is listed above.' : 'Nothing needs you. Shows the last month, without team requests or drafts.';
     }
 
     function render() {
@@ -77,21 +92,54 @@
       const parts = [];
       let shown = 0;
       ((result && result.sections) || []).forEach((section, i) => {
-        const rows = section.rows.filter((row) => !taken.has(INBOX.keyOf(row)));
+        const rows = section.rows.filter((row) => !taken.has(INBOX.keyOf(row)) && !leaving.has(INBOX.keyOf(row)));
         // `total` is set only when GitHub counts more than were read
-        if (!rows.length && !section.total) return;
+        if (!rows.length && !section.total && !section.failed) return;
         shown += rows.length;
         const title = el('h3', 'prrv-h2', INBOX.SECTIONS[i].name);
         title.appendChild(el('span', 'prrv-count', String(rows.length)));
         const list = el('ul', 'prrv-list');
-        rows.forEach((row) => list.appendChild(item(row)));
+        const key = INBOX.SECTIONS[i].key;
+        const cut = !opened.has(key) && rows.length > 10;
+        (cut ? rows.slice(0, 10) : rows).forEach((row) => list.appendChild(item(row)));
+        if (section.failed) {
+          title.lastChild.remove();
+          const note = el('div', 'prrui-notice prrv-error');
+          note.dataset.tone = 'danger';
+          note.appendChild(el('span', '', 'Could not read ' + INBOX.SECTIONS[i].name + '.'));
+          if (!waiting()) note.appendChild(retry(INBOX.SECTIONS[i].name));
+          parts.push(title, note);
+          return;
+        }
         parts.push(title);
         if (rows.length) parts.push(list);
-        if (section.total) parts.push(el('p', 'prrv-hint prrv-short', 'Not the whole list: GitHub counts ' + Number(section.total) + ' here.'));
+        if (cut) {
+          const more = el('button', 'prrui-btn', 'Show all ' + rows.length);
+          more.type = 'button';
+          more.setAttribute('aria-label', 'Show all ' + rows.length + ' in ' + INBOX.SECTIONS[i].name);
+          more.addEventListener('click', () => {
+            opened.add(key);
+            render();
+            body.querySelector('[data-key="' + CSS.escape(INBOX.keyOf(rows[10])) + '"]').focus();
+          });
+          parts.push(more);
+        }
+        if (section.total) parts.push(el('p', 'prrv-hint prrv-short', 'GitHub counts ' + Number(section.total) + ' here. Some are not shown.'));
       });
       const text = words(shown);
       // written only when it changes, so a screen reader hears it once
       if (said.textContent !== text) said.textContent = text;
+      // failures look like failures; a failed section says so in its own place, so this line is then only read out
+      const sections = failedIn().length > 0 && result.state === 'ok';
+      said.className = sections && !waiting() ? 'prrv-said' : broken() ? 'prrv-note prrui-notice' : 'prrv-note';
+      if (broken() && !sections) said.dataset.tone = 'danger';
+      else delete said.dataset.tone;
+      if (broken() && !sections && !waiting()) parts.unshift(retry('all'));
+      clearTimeout(wake);
+      if (waiting()) {
+        refresh.setAttribute('aria-disabled', 'true');
+        wake = setTimeout(render, result.waitUntil - Date.now() + 100);
+      } else if (!reading) refresh.removeAttribute('aria-disabled');
       const foot = el('p', 'prrv-foot');
       const signedOut = !!result && result.state === 'signed-out';
       const away = link('', signedOut ? SIGN_IN : INBOX.PAGE, signedOut ? 'Sign in to GitHub' : 'Open GitHub\'s inbox');
@@ -121,25 +169,31 @@
       try { next = await ctx.read(force); } catch (e) { next = null; }
       if (mine !== asked) return;
       reading = false;
-      refresh.removeAttribute('aria-disabled');
       refresh.textContent = 'Refresh';
       // no answer from the extension itself: keep what is shown
       show(next || (result && Object.assign({}, result, { state: 'offline' })));
       // a list that looks the same still says it was read again
-      if (force && next && next.state === 'ok' && !said.textContent) said.textContent = 'Updated at ' + clock(next.at) + '.';
+      if (force && next && next.state === 'ok' && !failedIn().length) said.textContent = (said.textContent ? said.textContent + ' ' : '') + 'Updated at ' + clock(next.at) + '.';
     }
 
-    refresh.addEventListener('click', () => { if (!reading) load(true); });
+    refresh.addEventListener('click', () => { if (!reading && !waiting()) load(true); });
     if (ctx.watch) ctx.watch((next) => { if (next) show(next); else { show(null); load(false); } });
 
     return {
       load,
+      // these were just dealt with here, so GitHub is asked again and they are held back until it has answered
+      async reread(keys) {
+        keys.forEach((key) => leaving.add(key));
+        await load(true);
+        keys.forEach((key) => leaving.delete(key));
+        render();
+      },
       signedOut: () => !!result && result.state === 'signed-out',
-      // which section lists a pull request, by name, for the extra line on its unfinished card
+      // which section lists a pull request, and why, for its unfinished card
       sectionOf(key) {
         const sections = (result && result.sections) || [];
         const i = sections.findIndex((s) => s.rows.some((row) => INBOX.keyOf(row) === key));
-        return i < 0 ? '' : INBOX.SECTIONS[i].name;
+        return i < 0 ? null : { name: INBOX.SECTIONS[i].name, reason: sections[i].rows.find((row) => INBOX.keyOf(row) === key).reason };
       },
       // the unfinished cards and the pull request in the tab
       sync(keys, tabKey) {

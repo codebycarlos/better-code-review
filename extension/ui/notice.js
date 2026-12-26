@@ -12,7 +12,7 @@
     submitted: 'You have already submitted this review, so this change was not saved.',
     copy: 'Could not copy. Try again.',
     note: 'Could not save the note. Your text is kept. Try again.',
-    newer: 'This review was saved by a newer version. Update the extension to see it.'
+    newer: 'This review was saved by a newer version. Update the extension on chrome://extensions, then reload this page.'
   };
 
   function build(data) {
