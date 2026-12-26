@@ -77,7 +77,7 @@
       return button;
     };
     const status = pending || data.posted ? UI.setStatus.build(data, on) : null;
-    const row = el('div', { class: 'prr-actions' }, copy && copy.root, waiting && data.draft ? ask('Draft reply with AI', 'draft', on.draft) : null,
+    const row = el('div', { class: 'prr-actions' }, copy && copy.root, waiting && data.draft ? ask(data.saved ? 'Show reply draft' : 'Draft reply with AI', 'draft', on.draft) : null,
       data.check ? ask('Check with AI', 'check', on.check) : null, status ? status.root : null);
     const foot = el('div', { class: 'prr-footer' }, copy && copy.failed, row);
     if (copy && window.ResizeObserver) {

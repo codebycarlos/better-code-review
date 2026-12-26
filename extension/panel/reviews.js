@@ -20,7 +20,7 @@
     return lines;
   }
 
-  // ctx: load() gives the cards, remove(card) takes one off the list, watch(fn) says when storage changed. `inbox` is
+  // ctx: load() gives the cards, remove(card) takes one off the list, restore(card) puts it back, watch(fn) says when storage changed. `inbox` is
   // panel/inbox.js, when the panel has one: a pull request in both lists is shown here, with its section named.
   function mount(host, ctx) {
     const el = PRR.el;
@@ -33,7 +33,26 @@
     said.setAttribute('role', 'status');
     said.setAttribute('aria-live', 'polite');
     const body = el('div', 'prrv-body');
-    host.replaceChildren(heading, said, body);
+    // what was just removed, with the way back
+    const gone = el('p', 'prrv-undo');
+    gone.hidden = true;
+    host.replaceChildren(heading, said, gone, body);
+
+    function offerUndo(c, name) {
+      const undo = el('button', 'prrui-btn', 'Undo');
+      undo.type = 'button';
+      undo.setAttribute('aria-label', 'Undo removing ' + name);
+      undo.addEventListener('click', async () => {
+        try { await ctx.restore(c); } catch (e) { tell('Could not put it back. Try again.', true); return; }
+        gone.hidden = true;
+        await load();
+        tell('Put ' + name + ' back.');
+        const link = body.querySelector('[data-key="' + CSS.escape(keyOf(c.owner, c.repo, c.pr)) + '"]');
+        if (link) link.focus();
+      });
+      gone.replaceChildren(el('span', '', 'Removed ' + name + '.'), undo);
+      gone.hidden = false;
+    }
 
     // read out only, unless it is a failure, which is also shown
     function tell(text, failure) {
@@ -69,6 +88,7 @@
         try { await ctx.remove(c); } catch (e) { tell('Could not remove it. Try again.', true); return; }
         await load();
         tell('Removed ' + name + ' from the list.');
+        if (ctx.restore) offerUndo(c, name);
         const links = body.querySelectorAll('.prrv-link');
         const next = links[Math.min(at, links.length - 1)];
         if (next) next.focus();

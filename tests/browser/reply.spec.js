@@ -335,7 +335,7 @@ it('X keeps the draft, and Delete draft can be undone', {}, async (page) => {
   assert.strictEqual(await calls(page, 'ai_start'), 0);
   await box(page).fill('My notes.');
   await panel(page).getByRole('button', { name: 'Dismiss' }).click();
-  await draftButton(page).click();
+  await page.getByRole('button', { name: 'Show reply draft' }).first().click();
   assert.strictEqual(await box(page).inputValue(), 'My notes.');
   await panel(page).getByRole('button', { name: 'Delete draft' }).click();
   await panel(page).getByRole('button', { name: 'Undo' }).click();

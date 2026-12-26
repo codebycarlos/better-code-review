@@ -46,14 +46,14 @@
     return { root: el('span', { class: 'prr-copy' }, menu.root, said.node), failed, menu, run };
   }
 
-  const HINT = 'Your session changes the code, or says why it is not an issue';
+  const HINT = 'Your AI coding tool changes the code, or says why it is not an issue';
 
   const IMPROVE = 'Prompt to improve the wording';
 
   function forComment(data, on) {
     const items = [['address', 'Prompt to address this comment', HINT]];
-    if (!data.yours) items.push(['reply', 'Prompt to draft a reply', 'Your session drafts the reply']);
-    else if (!data.posted) items.push(['improve', IMPROVE, 'Your session suggests better wording']);
+    if (!data.yours) items.push(['reply', 'Prompt to draft a reply', 'Your AI coding tool drafts the reply']);
+    else if (!data.posted) items.push(['improve', IMPROVE, 'Your AI coding tool suggests better wording']);
     return dropdown(items, on);
   }
 
@@ -61,8 +61,8 @@
   function forAll(data, on) {
     const n = data.waiting, open = data.address == null ? n : data.address;
     const items = [];
-    if (open) items.push(['address', 'Prompt to address ' + (open === 1 ? 'this comment' : plural(open, 'comment', 'comments')), open === 1 ? HINT : 'Your session changes the code where they are right, and explains the rest']);
-    if (n) items.push(['reply', 'Prompt to draft ' + (n === 1 ? 'a reply' : plural(n, 'reply', 'replies')), n === 1 ? 'Your session drafts the reply' : 'Your session drafts the replies']);
+    if (open) items.push(['address', 'Prompt to address ' + (open === 1 ? 'this comment' : plural(open, 'comment', 'comments')), open === 1 ? HINT : 'Your AI coding tool changes the code where they are right, and explains the rest']);
+    if (n) items.push(['reply', 'Prompt to draft ' + (n === 1 ? 'a reply' : plural(n, 'reply', 'replies')), n === 1 ? 'Your AI coding tool drafts the reply' : 'Your AI coding tool drafts the replies']);
     return items.length ? dropdown(items, on) : null;
   }
 

@@ -25,6 +25,9 @@
     '.prr-rr-text{display:contents}.prr-rr-text>*{grid-column:2/-1;min-width:0}',
     '.prr-rr-text>.prr-rr-name{grid-column:2;grid-row:1;display:block;font-weight:600;line-height:20px;white-space:nowrap}',
     '.prr-rr-state{color:var(--fgColor-muted,var(--prr-rr-muted));overflow-wrap:anywhere}',
+    '.prr-rr-state>svg{vertical-align:-3px;fill:currentColor}',
+    '.prr-rr[data-prr-state="failed"] .prr-rr-state,.prr-rr[data-prr-state="unreadable"] .prr-rr-state{color:var(--fgColor-danger,var(--prr-rr-danger))}',
+    '.prr-rr[data-prr-state="partial"] .prr-rr-state{color:var(--fgColor-severe,var(--prr-rr-warn))}',
     '.prr-rr-pill{display:inline-block;padding:0 7px;border:1px solid var(--borderColor-default,var(--prr-rr-border));border-radius:2em;font-weight:500;line-height:18px;white-space:nowrap}',
     '.prr-rr-pill[data-tone="warn"]{color:var(--fgColor-severe,var(--prr-rr-warn));background:var(--bgColor-severe-muted,var(--prr-rr-warn-bg));border-color:var(--borderColor-severe-muted,var(--prr-rr-warn))}',
     '.prr-rr-pill[data-tone="ok"]{color:var(--fgColor-success,var(--prr-rr-ok));background:var(--bgColor-success-muted,var(--prr-rr-ok-bg));border-color:transparent}',
@@ -134,6 +137,9 @@
 
     function stateLine(v) {
       line.replaceChildren();
+      // each state that is not a plain "nothing yet" has its own icon, so none looks like Not reviewed
+      const mark = { failed: 'alert', unreadable: 'alert', partial: 'alert', 'no-review': 'alert', unavailable: 'alert', 'no-helper': 'alert', stopped: 'x', cancelled: 'x' }[v.key];
+      if (mark && UI.kit) line.appendChild(UI.kit.icon(mark)).style.marginRight = '4px';
       if (v.key !== 'reviewed') { PRR.inline(line, v.text); return; }
       line.appendChild(document.createTextNode(v.pill ? v.text + ': ' : v.text));
       if (!v.pill) return;
@@ -168,6 +174,12 @@
         extra.appendChild(list);
       }
       v.notes.forEach((note) => extra.appendChild(PRR.inline(el('p', 'prr-rr-line'), note)));
+      if (v.key === 'no-helper' && UI.errors) {
+        const help = el('p', 'prr-rr-line', 'The helper is a small program that runs the AI on this computer.');
+        UI.errors.link(help, 'setup guide');
+        extra.appendChild(help);
+      }
+      if (v.reload) extra.appendChild(el('p', 'prr-rr-line')).appendChild(button({ id: 'reload', label: 'Reload page', aria: 'Reload page' }, () => location.reload()));
     }
 
     let menu = null;

@@ -1,6 +1,6 @@
 // Your pending comments, or every unresolved one, on Files changed: the strip above the first file, and the thin row under GitHub's sticky bar.
 // build({ set: 'pending' | 'unresolved', statuses: [null | 'improve' | 'ready', ...], at, counts: { pending, unresolved }, outdated,
-//   outdatedHref, partial, compact }, { move(step), swap(), go() }) -> { root, update(the same fields) }. `partial`: not every
+//   outdatedHrefs, partial, compact }, { move(step), swap(), go() }) -> { root, update(the same fields) }. `partial`: not every
 // comment could be read, so no "of N". The switch shows when both
 // counts are above 0; `outdated` counts the unresolved threads the buttons skip.
 // update() changes the words and segments in place, so a focused button stays focused.
@@ -15,7 +15,7 @@
     const improve = statuses.filter((s) => s === 'improve').length;
     const ready = statuses.filter((s) => s === 'ready').length;
     if (!improve && !ready) return plural(total, 'pending comment', 'pending comments');
-    return (improve + ready) + ' of ' + total + ' pending marked. ' + improve + (improve === 1 ? ' needs work, ' : ' need work, ') + ready + ' ready.';
+    return (improve + ready) + ' of ' + total + ' pending comments have a status. ' + improve + (improve === 1 ? ' needs work, ' : ' need work, ') + ready + ' ready.';
   }
 
   // too many comments for segments to be seen: one line filled by share
@@ -108,7 +108,7 @@
       button.addEventListener('click', () => on.move(by));
       return button;
     };
-    const goTo = el('button', { type: 'button', class: 'prr-button prr-button-small prr-button-quiet prr-strip-go' });
+    const goTo = el('button', { type: 'button', class: 'prr-button prr-button-small prr-strip-go' });
     goTo.addEventListener('click', () => on.go());
     const toward = (now) => { goTo.textContent = now.at < 0 ? 'Go to first comment' : 'Go to comment'; };
     const place = (now) => (now.at < 0 ? '' : now.partial ? String(now.at + 1) : (now.at + 1) + ' of ' + now.statuses.length);
@@ -138,15 +138,18 @@
     const bar = el('div', { 'aria-hidden': 'true' });
     const said = el('p');
     const older = el('span', { class: 'prr-strip-outdated' });
-    const first = el('a', { class: 'prr-strip-first' }, 'See the first outdated');
+    const links = el('span', { class: 'prr-strip-first' });
+    let linked = '';
     const previous = step('prr-strip-previous', 'Previous comment', -1);
     const buttons = el('span', { class: 'prr-strip-buttons' }, previous, step('prr-strip-next', 'Next comment', 1));
-    const made = el('section', { class: 'prr-strip' }, bar, said, older, first, el('span', { class: 'prr-strip-end' }, goTo, chosen.node, buttons), chosen.help);
+    const made = el('section', { class: 'prr-strip' }, bar, said, older, links, el('span', { class: 'prr-strip-end' }, goTo, buttons));
+    made.prepend(chosen.node, chosen.help);
     const update = (now) => {
       const total = now.statuses.length, set = now.set || 'pending', outdated = now.outdated || 0;
       made.setAttribute('aria-label', NAMES[set]);
       const unresolved = set === 'unresolved';
-      bar.hidden = unresolved;
+      // with no status yet an empty bar only looks switched off
+      bar.hidden = unresolved || !now.statuses.some((s) => s === 'improve' || s === 'ready');
       const at = place(now);
       if (!unresolved) {
         segments(bar, now, false);
@@ -156,9 +159,18 @@
       } else if (!total) said.textContent = plural(outdated, 'unresolved conversation', 'unresolved conversations') + ', all outdated.';
       else said.textContent = (at || total) + ' unresolved ' + noun(set, total);
       older.hidden = !(outdated && total);
-      older.textContent = older.hidden ? '' : outdated + (outdated === 1 ? ' more is outdated.' : ' more are outdated.');
-      first.hidden = !outdated;
-      if (outdated) first.href = now.outdatedHref || '#';
+      older.textContent = older.hidden ? '' : plural(outdated, 'outdated conversation', 'outdated conversations') + ' too.';
+      links.hidden = !outdated;
+      const hrefs = outdated ? now.outdatedHrefs || ['#'] : [];
+      if (linked !== hrefs.join()) {
+        linked = hrefs.join();
+        const one = hrefs.length === 1;
+        links.replaceChildren(...(one ? [] : [el('span', {}, 'See outdated:')]), ...hrefs.map((href, i) => {
+            const a = el('a', one ? {} : { 'aria-label': 'See outdated conversation ' + (i + 1) + ' of ' + hrefs.length }, one ? 'See the outdated conversation' : String(i + 1));
+            a.href = href;
+            return a;
+          }));
+      }
       buttons.hidden = !total;
       previous.hidden = total < 2;
       toward(now);

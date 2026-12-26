@@ -714,7 +714,7 @@ test('a partial review says which check did not run', { skip }, async () => {
   try {
     assert.equal(await stateText(s), 'Reviewed, but Security did not run');
     assert.match(await s.page.locator(ROW).innerText(), /It took too long/);
-    assert.deepEqual([await direct(s), await items(s)], [[], ['Run AI review again']]);
+    assert.deepEqual([await direct(s), await items(s)], [['Try again'], ['Run AI review again']]);
   } finally { await s.ctx.close(); }
 });
 

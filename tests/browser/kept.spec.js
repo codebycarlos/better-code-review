@@ -237,7 +237,7 @@ test('after the extension reloads, the marks stay and the words say to reload th
   await s.F(() => { setTimeout(() => chrome.runtime.reload(), 50); }).catch(() => {});
   await until(async () => {
     await setStatus(page, 2, 'Ready');
-    return /Could not save the status\. Reload this page to finish the update\./.test(await text(page.block(2)));
+    return /Status not saved\. .*Reload this page to finish the update\./.test(await text(page.block(2)));
   }, 'the status failure says to reload');
   await press(page.block(2), 'Save note');
   await shows(page.block(2), /Copy your text\. Reload this page/);

@@ -9,7 +9,7 @@ What each feature needs. The helper is installed by `./install`. Improve with AI
 | AI review row under Reviewers | Yes | Yes | No | No |
 | Findings, summary, what was checked on the Checks tab | Yes | Yes | No | No |
 | Convention box under an AI comment | Yes | Yes | No | No |
-| Run AI review, Stop, Try again | Yes | No | Yes | No |
+| Run AI review, Stop, Try again, Run AI review again (when the conventions were not loaded) | Yes | No | Yes | No |
 | Copy comments not added | Yes | Yes | No | No |
 | Create walkthrough with AI, Go to walkthrough, Update walkthrough with AI | Yes, and Your AI | No | No | No |
 | Improve, Ask AI | No, needs Your AI | No | No | No |
@@ -25,7 +25,7 @@ What each feature needs. The helper is installed by `./install`. Improve with AI
 | Edit and delete your own pending AI comments | Yes | Yes | No | No |
 | Copy prompt, Set status (and Clear status), Next comment, Previous comment | Yes | No | No | No |
 | Finish your review on Conversation, and the toolbar number of pull requests with unsubmitted comments | Yes | No | No | No |
-| Move through unresolved conversations, with the Pending comments and Unresolved conversations switch and See the first outdated | Yes | No | No | No |
+| Move through unresolved conversations, with the Pending comments and Unresolved conversations switch and a link to each outdated one | Yes | No | No | No |
 | Add private note, Open in your editor | Yes | No | No | No |
 | Review tools menu: Delete all AI comments, Preferences | Yes | No | No | No |
 | Delete all data, in Preferences | Yes | No | No | No |

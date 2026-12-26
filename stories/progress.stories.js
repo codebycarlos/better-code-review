@@ -29,6 +29,7 @@ export const Unresolved = { render: unresolved(0, 12, 0) };
 export const PendingAndUnresolved = { render: unresolved(5, 12, 0) };
 export const SwappedToUnresolved = { render: unresolved(5, 12, 0), play: press('.prr-strip-swap[data-set="unresolved"]') };
 export const UnresolvedWithOutdated = { render: unresolved(0, 8, 4) };
+export const UnresolvedWithOneOutdated = { render: unresolved(0, 8, 1) };
 export const OnlyOutdated = { render: () => screen('progress', top({ sticky: true, own: false, more: posted(4, { outdated: true }) }), file('src/cart/total.ts')) };
 export const StickyBarUnresolved = { render: unresolved(0, 12, 0, true), play: async (story) => {
   (await seen(story.canvasElement, '.prr-strip-next')).click();

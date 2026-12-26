@@ -100,6 +100,7 @@
     const mine = submitted().some((r) => r.node_id === row.node_id);
     return {
       draft: flags.draft && !(at && at.draft && !at.draft.hidden) && waiting().some((r) => r.node_id === row.node_id),
+      saved: !!(at && at.draft && at.draft.hidden),
       posted: mine, check: mine && flags.check && isNewer(row) && !(at && at.check && at.check.running)
     };
   };
@@ -148,7 +149,7 @@
     }
     if (focused) {
       const box = at.body.querySelector('[data-kind="' + focused[0] + '"]');
-      const next = box && (box.querySelector('[data-at="' + focused[1] + '"]:not(:disabled)') || box.querySelector('textarea, button:not(:disabled)'));
+      const next = box && (box.querySelector('[data-at="' + focused[1] + '"]:not(:disabled)') || box.querySelector('textarea, button:not(:disabled):not([data-at="close"])'));
       if (next) next.focus({ preventScroll: true });
     }
   }

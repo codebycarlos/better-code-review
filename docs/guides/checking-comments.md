@@ -23,7 +23,7 @@ The prompt includes the comment, its thread, its convention and your private not
 | Status | Meaning |
 |---|---|
 | Needs work | You want better wording |
-| Ready | You are happy to post it |
+| Ready | You are happy to submit your review with it |
 
 A thread has one status. **Copy prompt** and **Set status** stand at the right end of the thread, on the **Resolve conversation** line where GitHub shows one.
 
@@ -39,7 +39,7 @@ A strip in **Files changed** counts your pending comments and shows how many you
 
 With two or more unresolved conversations, the same buttons move through those too. A two-part switch then appears: **Pending comments** or **Unresolved conversations**, each with its count. In the row that stays at the top, the same choice is a menu. Nothing scrolls until you press **Next comment**. **Go to first comment**, then **Go to comment**, takes you to where you are.
 
-Outdated conversations are skipped. The strip says how many there are, and **See the first outdated** opens the first one on **Conversation**. Unresolved conversations need the helper. They are not offered on a merged or closed pull request, or while GitHub shows only some commits.
+Outdated conversations are skipped. The strip says how many there are, and **See the outdated conversation** opens it on **Conversation**, with a numbered link for each when there are several. Unresolved conversations need the helper. They are not offered on a merged or closed pull request, or while GitHub shows only some commits.
 
 ## Comments you haven't submitted
 

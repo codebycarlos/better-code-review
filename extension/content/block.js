@@ -319,7 +319,7 @@
       set: async (status) => {
         let reply = await save(ctx, of[0], { status });
         if (reply.ok && !status) for (const other of of.slice(1)) if (reply.ok && (data.data[other.node_id] || {}).status) reply = await save(ctx, other, { status });
-        if (!reply.ok) { const words = 'Could not save the status. ' + UI.errors.words(reply), box = UI.notice.build({ tone: 'danger', text: words }).root; UI.errors.link(box, words); said.replaceChildren(box); return; }
+        if (!reply.ok) { const words = 'Status not saved. ' + UI.errors.words(reply), box = UI.notice.build({ tone: 'danger', text: words }).root; UI.errors.link(box, words); said.replaceChildren(box); return; }
         B.redraw();
         const root = rootOf();
         const button = root && root.querySelector('.prr-actions > .prr-anchor:last-child button');
@@ -354,6 +354,14 @@
           if (typed.value !== typed.defaultValue) drafts.set(row.node_id, held);
           shut();
           B.focusBack(row.node_id, 'note');
+        },
+        // Cancel throws the change away, after asking; the X keeps it
+        cancel: async (button) => {
+          const typed = open.get(row.node_id).querySelector('textarea');
+          if (typed.value !== typed.defaultValue && !(await UI.confirm.ask({ title: 'Discard your changes to this note?', lines: [], confirmLabel: 'Discard changes', cancelLabel: 'Keep editing', danger: true, opener: button }))) return;
+          drafts.delete(row.node_id);
+          shut();
+          B.focusBack(row.node_id, 'note');
         }
       }).root);
       // a note saved elsewhere since the box opened replaces untouched words only
@@ -361,7 +369,7 @@
       if (field.value === field.defaultValue && field.value !== (saved.note || '')) field.value = field.defaultValue = saved.note || '';
       parts.push(box);
     } else if (saved.note || drafts.has(row.node_id)) {
-      parts.push(UI.privateNote.line({ unsaved: drafts.has(row.node_id) }, { edit: () => editNote(row.node_id) }));
+      parts.push(UI.privateNote.line({ unsaved: drafts.has(row.node_id), text: drafts.has(row.node_id) ? drafts.get(row.node_id).querySelector('textarea').value : saved.note }, { edit: () => editNote(row.node_id) }));
     }
     if (PRR.reply) parts.push(PRR.reply.box(row.node_id));
     if (PRR.ai) parts.push(PRR.ai.box(row.node_id));
@@ -538,7 +546,7 @@
   function fitBar(node, root, at) {
     const actions = root.querySelector('.prr-actions');
     node.classList.remove('prr-joined');
-    node.style.marginTop = node.style.paddingRight = '';
+    node.style.marginTop = node.style.marginBottom = node.style.paddingRight = '';
     node.classList.toggle('prr-own', !at.row);
     if (!at.row || !actions) return;
     const row = at.row.getBoundingClientRect();
@@ -556,6 +564,8 @@
     node.classList.add('prr-joined');
     const mine = actions.getBoundingClientRect();
     node.style.marginTop = (button.top + button.height / 2 - (mine.top + mine.height / 2)) + 'px';
+    // pulled up, ours must still not end the card above the foot of GitHub's row
+    node.style.marginBottom = Math.max(0, at.row.getBoundingClientRect().bottom - node.getBoundingClientRect().bottom) + 'px';
   }
 
   function placeBar(bar, p) {
@@ -650,14 +660,18 @@
       seen.add(key);
       if (had && (had.node.isConnected || had.empty) && had.signature === signature) { tend(p, had); return; }
       const active = had && had.root.activeElement;     // an AI box moves into the new block and keeps the focus
+      const act = active && active.getAttribute('data-act');
+      const shown = !!had && !!had.root.querySelector('.prr-more[aria-expanded="true"]');
       if (had) { release(had.node); had.node.remove(); if (had.label) had.label.remove(); }
       p.container.querySelectorAll('[data-prr-block]:not(.prr-thread), .prr-label-ai').forEach((n) => n.remove());
       const made = build(ctx, data, p, row, kind, !!card);
       // with no convention, footer or note there is nothing to put under the comment
       if (!made.empty) place(p, made.node, made.root);
       if (made.label) C.placeLabel(p.comment, made.label);
+      if (shown) { const more = made.root.querySelector('.prr-more'); if (more) more.click(); }
       drawn.set(key, { node: made.node, root: made.root, label: made.label, said: made.said, empty: made.empty, signature });
       if (active && active.isConnected && made.node.isConnected && made.root.contains(active)) active.focus({ preventScroll: true });
+      else if (act) { const again = made.root.querySelector('[data-act="' + act + '"]'); if (again) again.focus({ preventScroll: true }); }
     });
     drawn.forEach((had, key) => { if (!seen.has(key)) { release(had.node); had.node.remove(); if (had.label) had.label.remove(); drawn.delete(key); gone(data, key); } });
     threads.forEach((last, card) => paintBar(ctx, data, card, last.p, last.row, last.kind));

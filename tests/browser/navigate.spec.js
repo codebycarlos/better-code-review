@@ -479,7 +479,7 @@ test('unresolved: swap from pending, one stop a thread in file order, round and 
     assert.strictEqual(await swap.getAttribute('aria-current'), 'true');
     assert.strictEqual(await focusName(tab), 'Unresolved conversations13');
     assert.strictEqual(await tab.evaluate(() => window.scrollY), at, 'swapping does not move the page');
-    assert.strictEqual(await words(tab.locator('.prr-strip-outdated')), '1 more is outdated.');
+    assert.strictEqual(await words(tab.locator('.prr-strip-outdated')), '1 outdated conversation too.');
     await shot(tab, 'unresolved');
     await tab.locator('.prr-strip-next').click();
     await nav(tab).waitFor();

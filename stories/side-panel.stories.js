@@ -1,3 +1,4 @@
+import { seen } from './seen.js';
 // The side panel's unfinished work and inbox, with made-up pull requests. Light or dark follows the computer, as the panel does.
 import base from '../extension/ui/base.css?inline';
 import panel from '../extension/panel/panel.css?inline';
@@ -57,7 +58,7 @@ const show = (cards, inbox = waiting, { off = false } = {}) => () => {
   under.id = 'inbox';
   main.append(top, under);
   root.append(style, main);
-  let left = cards, reviews = null;
+  let last, left = cards, reviews = null;
   const second = self.PRRUI.inbox.mount(under, {
     open: () => {},
     read: () => (inbox === null ? new Promise(() => {}) : Promise.resolve(inbox)),
@@ -68,7 +69,8 @@ const show = (cards, inbox = waiting, { off = false } = {}) => () => {
     inbox: second,
     currentUrl: async () => 'https://github.com/acme/widgets/pull/42',
     load: () => (left === null ? new Promise(() => {}) : Promise.resolve(left)),
-    remove: async (gone) => { left = left.filter((c) => c !== gone); }
+    remove: async (gone) => { last = left; left = left.filter((c) => c !== gone); },
+    restore: async () => { left = last; }
   });
   second.load(false);
   return root;
@@ -76,6 +78,7 @@ const show = (cards, inbox = waiting, { off = false } = {}) => () => {
 
 const first = several.slice(0, 1);
 export const Listed = { render: show(first) };
+export const Removed = { render: show(several), play: async (story) => { (await seen(story.canvasElement, '.prrv-remove')).click(); } };
 export const Several = { render: show(several) };
 export const InBothLists = { render: show(first, answer([row(42, 'Keep the cart total right', { author: 'sam' }), row(51, 'Add a discount for large orders', { author: 'sam' })])) };
 export const NoUnfinishedWork = { render: show([]) };

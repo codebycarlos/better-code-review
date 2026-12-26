@@ -1,7 +1,7 @@
 // The private note on a comment, in a box like GitHub's own without the formatting bar.
-// build({ text, error, copy }, { save(text) -> true | false | the words to show, close() }); copy: the comment has Copy prompt.
+// build({ text, error, copy }, { save(text) -> true | false | the words to show, close(), cancel(button) }); copy: the comment has Copy prompt.
 // field.defaultValue is the text the box was given, so a changed box can be told from an untouched one.
-// line({ unsaved }, { edit() }) stands for a note while its box is closed.
+// line({ unsaved, text }, { edit() }) stands for a note while its box is closed.
 (function (root) {
   'use strict';
   const UI = (root.PRRUI = root.PRRUI || {});
@@ -21,7 +21,7 @@
     const cancel = el('button', { type: 'button', class: 'prr-button prr-button-small' }, 'Cancel');
     const save = el('button', { type: 'button', class: 'prr-button prr-button-small prr-button-primary' }, 'Save note');
     close.addEventListener('click', () => on.close());
-    cancel.addEventListener('click', () => on.close());
+    cancel.addEventListener('click', () => on.cancel(cancel));
     save.addEventListener('click', async () => {
       failed.replaceChildren();
       const length = field.value.length;
@@ -43,7 +43,8 @@
   function line(data, on) {
     const edit = el('button', { type: 'button', class: 'prr-button prr-button-small', 'data-act': 'note', 'aria-label': 'Edit private note' }, 'Edit');
     edit.addEventListener('click', () => on.edit());
-    return el('div', { class: 'prr-note-head' }, el('span', { class: 'prr-muted' }, data.unsaved ? 'Private note, not saved' : 'Private note'), edit);
+    const head = el('div', { class: 'prr-note-head' }, el('span', { class: 'prr-muted' }, data.unsaved ? 'Private note, not saved' : 'Private note'), edit);
+    return data.text ? el('div', { class: 'prr-note-line' }, head, el('p', { class: 'prr-note-text' }, data.text)) : head;
   }
 
   UI.privateNote = { build, line };

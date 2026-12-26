@@ -57,6 +57,7 @@
     emptied: () => document.querySelector('#inbox h2').focus(),
     load: async () => SEEN.list(await chrome.storage.local.get(null)),
     remove: (card) => SEEN.remove(card),
+    restore: (card) => SEEN.restore(card),
     watch: (changed) => chrome.storage.onChanged.addListener((_changes, area) => { if (area === 'local') changed(); })
   });
   // GitHub is asked only while the panel is on screen: when it opens and when you come back to it

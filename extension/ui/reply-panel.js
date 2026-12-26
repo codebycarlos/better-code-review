@@ -76,7 +76,8 @@
     const idle = state.canDraft && !state.running;
     const busy = { disabled: !!state.sending };
     const changed = !!state.problem && !!state.problem.changed;
-    const remove = !state.running && (state.text || state.ai) ? button('Delete draft', 'remove', () => on.remove(), null, busy) : null;
+    const remove = !state.running && (state.text || state.ai) ? button('Delete draft', 'remove', () => on.remove(), null, Object.assign({}, busy)) : null;
+    if (remove) remove.classList.add('prr-remove');
     const retry = state.problem && !changed ? state.problem.retry : null;
     const improve = idle && state.canImprove ? button(retry === 'improve' ? 'Try again' : 'Improve with AI', 'improve', () => on.improve(), null, { disabled: !!state.sending || !area.field.value.trim() }) : null;
     if (improve) box.addEventListener('input', (event) => { improve.disabled = !!state.sending || !event.target.value.trim(); });

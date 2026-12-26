@@ -69,7 +69,7 @@
   }
 
   function failure(status) {
-    if (status.state === 'host-error' && /extension was reloaded/i.test(str(status.detail))) return base('unavailable', 'Reload this page to finish the update.');
+    if (status.state === 'host-error' && /extension was reloaded/i.test(str(status.detail))) return base('unavailable', 'Reload this page to finish the update.', { reload: true });
     if (status.state === 'host-missing') return base('no-helper', 'Set up the helper to run AI reviews');
     return base('unavailable', first(status.state === 'protocol' && root.PRR && root.PRR.contract ? root.PRR.contract.protocolWords(status) : '', FAILED_HELPER[status.state], clean(status.detail, 200), 'Something went wrong. Try again.'));
   }
@@ -149,7 +149,7 @@
     }
     const partial = partOf(status, review);
     if (partial && !(comments && comments.failed > 0)) {
-      return base('partial', first(clean(partial.headline, 120), 'Reviewed, but not every check ran'), { reason: clean(partial.reason, 200), menu, written });
+      return base('partial', first(clean(partial.headline, 120), 'Reviewed, but not every check ran'), { reason: clean(partial.reason, 200), menu, direct: [CONTROLS.retry], written });
     }
     if (told) return base('result', told.text ?? at, { reason: told.reason, written, menu });
     return base('reviewed', at, { pill: DECISIONS[review.decision] ?? null, reason: review.findings === 0 ? 'No problems found' : '', menu, written });

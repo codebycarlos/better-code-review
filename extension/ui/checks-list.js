@@ -247,7 +247,8 @@
     const conventions = data.conventions || {};
     const wrap = el('div', { class: 'prr-checks-list' });
     if (conventions.state === 'not_loaded') {
-      const again = el('button', { type: 'button', class: 'prr-again' }, 'Try again');
+      // only another run loads them, so the button says it runs one
+      const again = el('button', { type: 'button', class: 'prr-again' }, 'Run AI review again');
       again.addEventListener('click', () => handlers.tryAgain());
       wrap.append(el('p', { class: 'prr-none' }, 'The conventions could not be loaded' + (conventions.note ? ': ' + conventions.note : '.')), again);
     }

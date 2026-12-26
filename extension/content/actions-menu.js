@@ -198,9 +198,9 @@
   function progress(data) {
     const now = view(data), list = ordered(now.rows);
     const pending = now.name === 'pending';
-    const ctx = PRR.block.ctx(), first = now.outdated[0];
+    const ctx = PRR.block.ctx();
     return { set: now.name, counts: now.counts, statuses: list.map((r) => (pending ? statusOf(data, r) : null)), at: list.findIndex((r) => r.node_id === at), partial: !!data.unread,
-      outdated: now.outdated.length, outdatedHref: first && ctx ? '/' + ctx.owner + '/' + ctx.repo + '/pull/' + ctx.pr + '#discussion_r' + first.id : '' };
+      outdated: now.outdated.length, outdatedHrefs: ctx ? now.outdated.map((r) => '/' + ctx.owner + '/' + ctx.repo + '/pull/' + ctx.pr + '#discussion_r' + r.id) : [] };
   }
 
   const drawnNow = (node) => !!node && node.getClientRects().length > 0;
@@ -676,6 +676,11 @@
     const height = sticky.offsetHeight, width = Math.max(sticky.scrollWidth, sticky.clientWidth);
     bar.host.style.display = '';
     const over = () => sticky.scrollWidth > width + 1 || sticky.offsetHeight > height + 1;
+    // Finish your review is in no menu, so it is shortened before it goes; the other buttons are in Review tools too
+    if (extra && extra.matches('.prr-finish-review')) {
+      extra.firstChild.textContent = 'Finish your review';
+      if (over()) extra.firstChild.textContent = 'Finish';
+    }
     if (extra && over()) extra.style.display = 'none';
     // Copy prompt is nowhere else up here, so it shrinks and is never taken away
     if (copyMenu) { copyMenu.compact = false; copyMenu.face('Copy prompt', 'copy'); copyMenu.button.removeAttribute('aria-label'); }
