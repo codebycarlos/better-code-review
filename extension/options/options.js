@@ -10,6 +10,7 @@
   const el = PRR.el;
   const $ = (id) => document.getElementById(id);
   const GUIDE = 'https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/conventions.md';
+  const TROUBLE = 'https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/troubleshooting.md';
   const EXAMPLE = 'https://github.com/owner/repo/pull/123';
   const SOUNDS_LIMIT = 3000;
   let saved = null;      // the settings as storage holds them
@@ -42,20 +43,30 @@
     $(head.getAttribute('aria-controls')).hidden = !on;
   }
 
+  // whether each kind of AI can run: your-ai.js says for the connection, the helper for its answer command
+  let connected = false, answers = false;
+
   function values() {
     say('value-editor', EDITOR.EDITORS[saved.editor] ? 'Open in ' + EDITOR.nameOf(saved.editor) : 'Asked the first time');
     const count = Object.keys(saved.folders).length;
-    say('value-folder', count === 1 ? '1 folder set' : count ? count + ' folders set' : 'Asked the first time');
+    say('value-folder', count === 1 ? '1 folder set' : count ? count + ' folders set' : 'None set. Open in editor asks for one');
     say('value-sounds', saved.sounds_like || 'For Improve with AI and Draft reply');
     const on = [saved.improve && 'Improve with AI', saved.ask && 'Ask AI', saved.draft_reply && 'Draft reply with AI', saved.check_ai && 'Check with AI', saved.walkthrough && 'Walkthrough', saved.walkthrough && saved.picture && 'Picture'].filter(Boolean);
-    say('value-features', on.length === 6 ? 'All on' : on.length ? 'On: ' + on.join(', ') : 'All off');
+    say('value-features', on.length && !connected && !answers ? 'Needs an AI' : on.length === 6 ? 'All on' : on.length ? 'On: ' + on.join(', ') : 'All off');
   }
 
   // ---- helper state and what to do when something is missing (each command is exact)
   function help(parent, lines) {
     lines.forEach((line) => {
       if (line.cmd) parent.appendChild(el('code', 'opt-cmd', line.cmd));
-      else parent.appendChild(el('p', '', line.text));
+      else if (line.link) {
+        const p = el('p'), a = el('a', '', line.link);
+        a.href = line.href;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        p.appendChild(a);
+        parent.appendChild(p);
+      } else parent.appendChild(el('p', '', line.text));
     });
   }
 
@@ -65,7 +76,9 @@
       if (hello.state === 'protocol') {
         lines.push({ text: C.protocolWords(hello) });
       } else {
-        lines.push({ text: 'The helper did not answer: ' + (hello.detail || hello.state) + '. Press Check again.' });
+        lines.push({ text: 'The helper did not answer. Press Check again.' });
+        lines.push({ link: 'What to check', href: TROUBLE });
+        if (hello.detail || hello.state) lines.push({ text: 'Details: ' + (hello.detail || hello.state) });
       }
       return lines;
     }
@@ -84,31 +97,63 @@
     moved: 'The program in your answer command is not there any more'
   };
 
-  // The second command: without it the AI buttons are hidden, so say how to set it up.
+  // The second command: without it reply drafts, Check with AI and the walkthrough are hidden, so say so.
   async function answerSetup(hello) {
     const reply = hello.ok ? await callHost('ai_result', {}) : hello;
     const why = reply.ok ? ANSWER_WHY[reply.answer_command] : '';
-    say('answer-why', why ? why + ', so reply drafts, Check with AI and the walkthrough are hidden. Improve with AI and Ask AI use Your AI instead.' : '');
+    say('answer-why', why ? why + ', so reply drafts, Check with AI and the walkthrough are hidden.' : '');
     $('setup-answer').hidden = !why;
     $('answer-warning').hidden = !(reply.ok && reply.answer_open_tools === true);
+    answers = Boolean(reply.ok && reply.answer_command === 'ok');
+    values();
+    return reply.ok ? reply.answer_command : '';
+  }
+
+  // only a file that is there and wrong is worth a banner: one never written is a choice
+  function setup(hello, answer) {
+    const review = hello.ok ? hello.commands : 'ok';
+    $('setup').hidden = review === 'ok';
+    say('setup-why', review === 'ok' ? '' : review === 'broken' ? 'The commands file cannot be read, so no AI review can be started.' : 'No AI reviewer is set up, so no AI review can be started.');
+    $('advanced').hidden = $('setup').hidden && $('setup-answer').hidden;
+    const wrong = review === 'broken' ? 'The commands file cannot be read.' : answer === 'broken' || answer === 'moved' ? ANSWER_WHY[answer] + '.' : '';
+    say('setup-broken', wrong ? wrong + ' See Advanced at the bottom of this page.' : '');
+    $('setup-broken').hidden = !wrong;
+  }
+
+  // The helper's own AI commands show their buttons once the person has agreed to what an AI is sent.
+  async function offerHelperAi(usable) {
+    const agreed = await self.PRR_SWITCH.aiAgreed();
+    $('helper-ai').hidden = agreed || !usable;
   }
 
   async function helper() {
-    // not allowed yet: nothing to ask, and nothing to nag about. Connecting in "Your AI" allows it.
+    // not allowed yet: nothing to ask, and nothing to nag about
+    $('helper-allow').hidden = Boolean(chrome.runtime.sendNativeMessage);
     if (!chrome.runtime.sendNativeMessage) {
       say('value-helper', 'Not allowed yet');
       $('helper-status').hidden = false;
-      say('helper-status', 'Chrome has not been asked to let the extension talk to this computer. Connect in Your AI to allow it.');
+      say('helper-status', 'Chrome has not been asked to let the extension talk to this computer.');
       return;
     }
     say('helper-status', 'Looking for the helper.');
     say('value-helper', 'Looking for the helper');
     const hello = await callHost('hello', {});
+    if (hello.state === 'host-missing') {
+      // no helper is a normal way to use the extension
+      say('value-helper', 'Not installed, optional');
+      say('helper-status', '');
+      $('helper-status').hidden = true;
+      $('helper-help').hidden = true;
+      $('helper-about').hidden = false;
+      $('advanced').hidden = true;
+      $('setup-broken').hidden = true;
+      $('helper-ai').hidden = true;
+      $('answer-warning').hidden = true;
+      return;
+    }
+    $('helper-about').hidden = hello.ok;
     const lines = guidance(hello);
     // the first line is the status, so the box below does not say it again
-    // With no helper there is nothing to report: Your AI is the way to connect one.
-    $('panel-helper').parentElement.hidden = hello.state === 'host-missing';
-    if (hello.state === 'host-missing') { $('setup').hidden = true; $('setup-answer').hidden = true; return; }
     say('helper-status', hello.ok ? '' : lines.shift().text);
     $('helper-status').hidden = hello.ok;
     const box = $('helper-help');
@@ -118,9 +163,27 @@
     const version = 'version ' + String(hello.host_version || 'unknown');
     say('value-helper', !hello.ok ? 'Not answering' : (box.hidden ? 'Working, ' : 'Needs attention, ') + version);
     if (!hello.ok || !box.hidden) open($('panel-helper').previousElementSibling.querySelector('button'), true);
-    $('setup').hidden = !(hello.ok && hello.commands !== 'ok');
-    say('setup-why', hello.commands === 'broken' ? 'The commands file cannot be read, so no AI review can be started.' : 'No AI reviewer is set up, so no AI review can be started.');
-    await answerSetup(hello);
+    const answer = await answerSetup(hello);
+    setup(hello, answer);
+    await offerHelperAi(hello.ok && (hello.commands === 'ok' || answer === 'ok'));
+  }
+
+  const HELPER_AI = ['AI reviews, reply drafts, Check with AI and the walkthrough send the pull request, its comments and related code to the programs in your commands file. Those programs may send them to an AI company, whose terms then apply.',
+    'Other people wrote some of this text. Check that you are allowed to share it.'];
+
+  async function allowHelper() {
+    // Chrome asks only while a person's own click still counts
+    let granted = false;
+    try { granted = await chrome.permissions.request({ permissions: ['nativeMessaging'] }); } catch (e) { /* refused */ }
+    if (!granted) { say('helper-status', 'Chrome did not allow it.'); return; }
+    await afterAllowed();
+  }
+
+  async function afterAllowed() {
+    // Chrome may give an open page the new permission only once it is loaded again
+    if (!chrome.runtime.sendNativeMessage) { say('helper-status', 'Allowed. Reload this page to see the helper.'); $('helper-status').hidden = false; return; }
+    await helper();
+    await conventions();
   }
 
   // ---- conventions: one line for each repository, from what its newest review said
@@ -225,19 +288,24 @@
     event.preventDefault();
     const folders = {};
     const added = $('new-repo').value.trim().toLowerCase(), where = $('new-folder').value.trim();
-    let problem = '';
+    let problem = '', wrong = null;
+    const fields = folderInputs().concat($('new-repo'), $('new-folder'));
+    fields.forEach((input) => input.removeAttribute('aria-invalid'));
     folderInputs().forEach((input) => {
       const value = input.value.trim();
       if (!value) return;
-      problem = problem || EDITOR.folderProblem(value);
+      const bad = !problem && EDITOR.folderProblem(value);
+      if (bad) { problem = input.dataset.repo + ': ' + bad; wrong = input; }
       folders[input.dataset.repo] = value;
     });
     if (added || where) {
-      problem = problem || (/^[a-z0-9._-]+\/[a-z0-9._-]+$/.test(added) ? EDITOR.folderProblem(where) : 'Give the repository as owner/repo.');
+      const named = /^[a-z0-9._-]+\/[a-z0-9._-]+$/.test(added);
+      const bad = !problem && (named ? EDITOR.folderProblem(where) : 'Give the repository as owner/repo.');
+      if (bad) { problem = named ? added + ': ' + bad : bad; wrong = $(named ? 'new-folder' : 'new-repo'); }
       folders[added] = where;
     }
     say('folder-error', problem);
-    if (problem) return;
+    if (problem) { wrong.setAttribute('aria-invalid', 'true'); wrong.focus(); return; }
     await SETTINGS.write({ folders });
     saved.folders = folders;
     $('new-repo').value = $('new-folder').value = '';
@@ -262,6 +330,8 @@
     const file = $('import-file').files[0];
     $('import-file').value = '';
     if (!file) return;
+    // import redraws every field, which would lose what is typed and not saved
+    if (unsaved()) { say('data-saved', 'Save or undo your changes above first, then import.', 'danger'); return; }
     try {
       if (file.size > 20 * 1024 * 1024) throw new Error('This file is too large to be a Better Code Review export.');
       const done = await BACKUP.importData(await file.text());
@@ -307,6 +377,21 @@
   async function start() {
     saved = await SETTINGS.read();
     fill();
+    // your-ai.js may have answered already
+    const heard = () => { connected = self.PRR_AI_STATE === 'ready'; if (self.PRR_AI_STATE && self.PRR_AI_STATE !== 'none') $('ai-group').open = true; values(); };
+    document.addEventListener('prr:ai', heard);
+    document.addEventListener('prr:allowed', afterAllowed);
+    heard();
+    if (location.hash === '#ai') { $('ai-group').open = true; open(document.querySelector('[aria-controls="panel-ai"]'), true); }
+    $('helper-allow').addEventListener('click', allowHelper);
+    $('helper-ai').addEventListener('click', async () => {
+      const yes = await self.PRRUI.confirm.ask({ title: 'Use the helper’s AI?', lines: HELPER_AI, confirmLabel: 'Agree', opener: $('helper-ai'), run: () => self.PRR_SWITCH.agreeAi() });
+      if (yes) $('helper-ai').hidden = true;
+    });
+    $('commands-copy').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText($('commands-json').textContent + '\n'); say('commands-copied', 'Copied.'); }
+      catch (e) { say('commands-copied', 'Could not copy. Select the text instead.', 'danger'); }
+    });
     ['improve', 'ask', 'draft_reply', 'check_ai', 'walkthrough', 'picture'].forEach((id) => $(id).addEventListener('change', saveFeature));
     $('editor').addEventListener('change', linkRow);
     $('export').addEventListener('click', exportData);

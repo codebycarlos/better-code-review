@@ -22,10 +22,11 @@
     show(next);
     S.write(next).catch(() => S.read().then(show));
   });
-  S.watch(show);
+  S.watch((on) => { show(on); if (!on) $('your-ai').hidden = true; });
   S.ready.then(show);
 
-  // Asked once the popup is drawn. Only what a person has to put right is said. When nothing can work, the buttons go.
+  // Asked once the popup is drawn. Only what a person has to put right is said. When nothing can work, the side panel's button
+  // goes: Preferences always stays.
   const C = self.PRR_CONTRACT;
   const code = (text) => {
     const node = document.createElement('code');
@@ -37,7 +38,7 @@
   function say(blocked, ...parts) {
     $('helper').replaceChildren(...parts);
     $('problem').hidden = false;
-    $('actions').hidden = blocked;
+    if (blocked) panel.hidden = true;
   }
   // the switch works with no helper
   function ask(op, then) {
@@ -47,7 +48,7 @@
         // no helper is a normal way to use the extension, so it is not a problem to report
         if (failed) return;
         if (reply && reply.v !== C.version) {
-          say(true, C.protocolWords());
+          say(true, C.protocolWords(), ' ', link('How to update', GUIDE + '#update'));
         } else if (reply) {
           then(reply);
         }
@@ -64,8 +65,9 @@
   });
   // the offer to set up an AI goes for good once dismissed: Preferences is still the way in
   const DISMISSED = 'prr.ai.setupDismissed';
-  if (chrome.runtime.sendMessage) chrome.storage.local.get(DISMISSED, (got) => {
-    if (!(got && got[DISMISSED])) chrome.runtime.sendMessage({ v: C.version, type: 'ai.hello' }, (reply) => { $('your-ai').hidden = !(reply && reply.ai && reply.ai.state === 'none'); });
+  // Nothing is offered before the person has agreed, or while the extension is off.
+  if (chrome.runtime.sendMessage) Promise.all([S.agreed(), S.read(), new Promise((done) => chrome.storage.local.get(DISMISSED, done))]).then(([agreed, on, got]) => {
+    if (agreed && on && !(got && got[DISMISSED])) chrome.runtime.sendMessage({ v: C.version, type: 'ai.hello' }, (reply) => { $('your-ai').hidden = !(reply && reply.ai && reply.ai.state === 'none'); });
   });
   $('your-ai-dismiss').addEventListener('click', () => {
     chrome.storage.local.set({ [DISMISSED]: true });

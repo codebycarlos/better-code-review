@@ -3,7 +3,7 @@
 A sample provider that runs Better Code Review's AI jobs with Claude on your own computer. Copy it and change it:
 it is one folder, with its own helper program and skills.
 
-For now, only **Improve with AI** uses this connection. The other AI buttons on GitHub do not use it yet.
+For now, **Improve with AI** and **Ask AI** use this connection. The other AI buttons on GitHub do not use it yet.
 
 The review is deliberately small. Claude sees the change, its title and description, your instructions and your
 conventions. It gets no repository, tests or tools.
@@ -21,9 +21,9 @@ In Claude Code:
 /better-code-review:setup YOUR_EXTENSION_ID
 ```
 
-Your extension ID is in Preferences, under **Your AI**. After setup, open **Your AI**, type or pick `Claude` as the
-connection name and press **Connect**. Allow what Chrome asks, then reload your pull request page. This is all Improve
-with AI and Ask AI need: you do not need `./install`.
+In Preferences, open **AI (optional)**, then **Your AI**. Choose **Claude Code** to see these commands with your
+extension ID filled in. After setup, press **Connect**, allow what Chrome asks, then reload your pull request page. This
+is all Improve with AI and Ask AI need: you do not need `./install`.
 
 Setup remembers your `PATH` and Claude account. Run it again if either changes.
 

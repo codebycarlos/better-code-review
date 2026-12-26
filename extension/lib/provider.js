@@ -134,8 +134,15 @@
     if (!id) return no('bad-message', 'A connection name has only letters, digits and _.');
     if (!(await allowed())) return { ok: true, ai: view('permission', { id }) };
     cancelAll();
+    const before = await get(chrome.storage.local, CONNECTION);
     await set(chrome.storage.local, CONNECTION, { id });
-    return { ok: true, ai: await hello(true) };
+    const ai = await hello(true);
+    // nothing is registered under this name, so it is not kept: GitHub would say the AI is not answering
+    if (ai.state === 'missing') {
+      await set(chrome.storage.local, CONNECTION, before || null);
+      await set(chrome.storage.local, HELLO, null);
+    }
+    return { ok: true, ai };
   }
 
   async function disconnect() {

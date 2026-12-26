@@ -10,8 +10,10 @@
   const send = (type, more) => new Promise((resolve) => {
     chrome.runtime.sendMessage(Object.assign({ v: C.version, type }, more), (reply) => resolve(chrome.runtime.lastError ? null : reply));
   });
-  // a known connection is shown as the field's list writes it
-  const shownName = (id) => { const known = Array.from($('ai-names').options).find((one) => one.value.toLowerCase() === id); return known ? known.value : id; };
+  const NAMES = { claude: 'Claude Code' };
+  const shownName = (id) => NAMES[id] || id;
+  const PROVIDERS = 'https://github.com/codebycarlos/better-code-review/tree/main/providers';
+  const COMMANDS = ['/plugin marketplace add codebycarlos/better-code-review', '/plugin install better-code-review@better-code-review', '/better-code-review:setup ' + chrome.runtime.id];
 
   function words(ai) {
     if (ai.state === 'ready') {
@@ -19,19 +21,47 @@
       return 'Connected to ' + ai.name + ', version ' + ai.version + '. ' + (jobs.length ? 'It can: ' + jobs.join(', ') + '.' : 'It offers nothing the buttons on GitHub use yet.') + (ai.problem ? ' ' + ai.problem : '');
     }
     if (ai.state === 'none') return '';
-    if (ai.state === 'missing') return 'Not found. Nothing on this computer is registered for ' + shownName(ai.id) + '. Check the name, or set that connection up.';
+    if (ai.state === 'missing') return 'Not found. Nothing on this computer is registered for ' + shownName(ai.id) + '. Set it up first, then press Connect again.';
     if (ai.state === 'version') return 'Wrong version. ' + ai.detail;
     return ai.detail;
   }
 
+  const other = () => $('ai-kind-other').checked;
+  function kind(isOther) {
+    $(isOther ? 'ai-kind-other' : 'ai-kind-claude').checked = true;
+    $('ai-other').hidden = !isOther;
+    $('ai-claude').hidden = isOther;
+  }
+
+  function status(ai) {
+    $('ai-status').textContent = words(ai);
+    if (ai.state !== 'missing') return;
+    const link = Object.assign(document.createElement('a'), { textContent: 'Set-up guide', href: PROVIDERS + (ai.id === 'claude' ? '/claude' : ''), target: '_blank', rel: 'noopener' });
+    $('ai-status').append(' ', link);
+  }
+
+  // what options.js needs to know about the connection
+  function tell(state) {
+    self.PRR_AI_STATE = state;
+    document.dispatchEvent(new CustomEvent('prr:ai'));
+  }
+
   function show(reply) {
     const ai = reply && reply.ai;
-    if (!ai) { $('ai-status').textContent = (reply && reply.detail) || 'The extension did not answer. Try again.'; return; }
+    if (!ai) {
+      $('value-ai').textContent = 'Not known';
+      $('ai-status').textContent = (reply && reply.detail) || 'The extension did not answer. Try again.';
+      return;
+    }
     $('value-ai').textContent = ai.state === 'ready' ? 'Connected to ' + ai.name
       : { none: 'Not connected', missing: 'Not found', version: 'Wrong version', permission: 'Not allowed' }[ai.state] || 'Not answering';
-    $('ai-status').textContent = words(ai);
+    status(ai);
     $('ai-disconnect').hidden = ai.state === 'none';
-    if (ai.id && !$('ai-name').value) $('ai-name').value = shownName(ai.id);
+    if (ai.id && !$('ai-name').value) {
+      kind(ai.id !== 'claude');
+      if (ai.id !== 'claude') $('ai-name').value = shownName(ai.id);
+    }
+    tell(ai.state);
   }
 
   const SHARED = ['When you press an AI button, the extension sends that comment, its replies, usernames and related code to the program you choose. That program may send them to an AI company, whose terms then apply.',
@@ -42,8 +72,9 @@
 
   async function connect(event) {
     event.preventDefault();
-    const name = $('ai-name').value.trim();
-    if (!/^[A-Za-z0-9_]{1,40}$/.test(name)) { $('ai-status').textContent = 'A connection name has only letters, digits and _.'; $('ai-name').focus(); return; }
+    const name = other() ? $('ai-name').value.trim() : 'claude';
+    $('ai-name').removeAttribute('aria-invalid');
+    if (!/^[A-Za-z0-9_]{1,40}$/.test(name)) { $('ai-status').textContent = 'A connection name has only letters, digits and _.'; $('ai-name').setAttribute('aria-invalid', 'true'); $('ai-name').focus(); return; }
     // Chrome asks only while a person's own click still counts, so the request starts inside that click
     const request = () => chrome.permissions.request({ permissions: ['nativeMessaging'] });
     let granted = false;
@@ -60,15 +91,34 @@
     } catch (e) { /* refused */ }
     if (!granted) { $('ai-status').textContent = 'Chrome did not allow it, so nothing was connected.'; return; }
     $('ai-status').textContent = 'Connecting.';
-    show(await send('ai.connect', { id: name }));
+    document.dispatchEvent(new CustomEvent('prr:allowed'));
+    const reply = await send('ai.connect', { id: name });
+    if (!(reply && reply.ai && reply.ai.state === 'missing')) { show(reply); return; }
+    // nothing was saved: the row shows what was connected before, and the message says what happened
+    show(await send('ai.hello', { fresh: true }));
+    status(reply.ai);
   }
 
   $('ai-extension').textContent = chrome.runtime.id;
+  COMMANDS.forEach((command, at) => {
+    const item = document.createElement('li');
+    const code = Object.assign(document.createElement('code'), { textContent: command });
+    const copy = Object.assign(document.createElement('button'), { type: 'button', className: 'prrui-btn', textContent: 'Copy' });
+    copy.setAttribute('aria-label', 'Copy command ' + (at + 1));
+    copy.addEventListener('click', async () => {
+      let done = true;
+      try { await navigator.clipboard.writeText(command); } catch (e) { done = false; }
+      $('ai-copied').textContent = done ? 'Command ' + (at + 1) + ' copied.' : 'Could not copy. Select the text instead.';
+    });
+    item.append(code, copy);
+    $('ai-commands').append(item);
+  });
+  ['ai-kind-claude', 'ai-kind-other'].forEach((id) => $(id).addEventListener('change', () => kind(other())));
   $('ai-form').addEventListener('submit', connect);
   $('ai-disconnect').addEventListener('click', async () => {
     $('ai-name').value = '';
     show(await send('ai.disconnect'));
-    $('ai-name').focus();
+    (other() ? $('ai-name') : $('ai-connect')).focus();
   });
-  send('ai.hello', { fresh: true }).then((reply) => { if (reply && reply.ai) show(reply); });
+  send('ai.hello', { fresh: true }).then(show);
 })();

@@ -230,14 +230,15 @@ test('the popup says only what has to be put right, and draws without waiting fo
     assert.equal(await absent.locator('#problem').isVisible(), false, 'no helper is not a problem');
     assert.equal(await absent.locator('#actions').isVisible(), true);
     const cases = [
-      [answers({ v: 1 }), 'The extension and its helper are different versions. Update the helper, then reload the page.', false],
+      [answers({ v: 1 }), 'The extension and its helper are different versions. Update the helper, then reload the page. How to update', false],
       [answers({}, { signed_in: false }), 'GitHub is not signed in on this computer. Run gh auth login.', false]
     ];
     for (const [replies, words, buttons] of cases) {
       const popup = await popupWith(s, replies);
       await popup.locator('#problem').waitFor();
       assert.equal(await popup.locator('#helper').innerText(), words);
-      assert.equal(await popup.locator('#actions').isVisible(), buttons, words);
+      assert.equal(await popup.locator('#open-panel').isVisible(), buttons, words);
+      assert.equal(await popup.getByRole('link', { name: 'Preferences' }).or(popup.getByRole('button', { name: 'Preferences' })).isVisible(), true, 'Preferences always stays');
       assert.equal(await popup.evaluate(() => document.body.scrollWidth <= 300), true);
       if (process.env.PRR_SHOTS) await popup.locator('main').screenshot({ path: process.env.PRR_SHOTS + '/popup-state-' + cases.findIndex((c) => c[1] === words) + '.png' });
     }
@@ -251,7 +252,7 @@ test('the popup links to Your AI only while none is connected, and never nags', 
     const before = await popupWith(s, answers({ commands: 'missing' }));
     await before.waitForTimeout(300);
     assert.equal(await before.locator('#problem').isVisible(), false);
-    assert.equal(await before.getByRole('link', { name: 'Set up Your AI' }).getAttribute('href'), '../options/options.html');
+    assert.equal(await before.getByRole('link', { name: 'Set up Your AI' }).getAttribute('href'), '../options/options.html#ai');
     await before.getByRole('button', { name: 'Dismiss Set up Your AI' }).click();
     assert.equal(await before.locator('#your-ai').isVisible(), false);
     const again = await popupWith(s, answers());

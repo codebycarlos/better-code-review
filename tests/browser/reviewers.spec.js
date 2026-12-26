@@ -289,7 +289,7 @@ test('no AI reviewer set up: the row says why and opens Preferences', { skip }, 
 });
 
 test('never connected: nothing about AI is drawn on the pull request', { skip }, async () => {
-  const s = await session('light', null, { ai: 'none', row: false });
+  const s = await session('light', (fx) => { fx.status.commands = 'none'; }, { ai: 'none', row: false });
   try {
     await until(s.page, () => document.documentElement.dataset.prrReviewersState === 'row');
     await s.page.waitForTimeout(1500);
@@ -306,6 +306,13 @@ test('never connected, with a saved review: the row still shows it and offers no
     assert.equal(await stateKey(s), 'reviewed');
     assert.deepEqual([await direct(s), await items(s)], [[], []]);
     assert.doesNotMatch(await s.page.locator(ROW).innerText(), /No AI reviewer|Preferences/);
+  } finally { await s.ctx.close(); }
+});
+
+test('never connected, with your own review command: the row offers a review', { skip }, async () => {
+  const s = await session('light', (fx) => { fx.status.commands = 'ok'; }, { ai: 'none' });
+  try {
+    assert.deepEqual(await direct(s), ['Run AI review']);
   } finally { await s.ctx.close(); }
 });
 

@@ -14,6 +14,8 @@ const preferences = (options = {}, more = {}) => ({
 const row = (name, options, act) => preferences(options, {
   parameters: { sections: ['h-' + name] },
   play: inPage(async (page, view) => {
+    const group = page.getElementById('h-' + name).closest('details');
+    if (group) group.open = true;
     const head = page.getElementById('h-' + name).closest('button');
     if (head.getAttribute('aria-expanded') !== 'true') head.click();
     if (act) await act(page, view);
@@ -26,6 +28,7 @@ export const NoHelper = preferences({ helper: 'missing' });
 export const DifferentVersion = preferences({ helper: 'old' });
 export const SwitchedOff = preferences({ stored: { 'prr.enabled': false } }, { parameters: { sections: ['off-note'] } });
 export const NoReviewer = preferences({ helper: 'no-reviewer' }, { parameters: { sections: ['setup'] } });
+export const BrokenAnswerCommand = preferences({ host: { answer_command: 'broken' } }, { parameters: { sections: ['setup-broken'] } });
 export const NoAnswerCommand = preferences({ host: { answer_command: 'missing' } }, { parameters: { sections: ['setup-answer'] } });
 export const AnswerCommandWithTools = preferences({ host: { answer_open_tools: true } }, { parameters: { sections: ['answer-warning'] } });
 
@@ -82,7 +85,8 @@ const yourAi = (ai) => preferences({ ai });
 const ready = { state: 'ready', id: 'claude', name: 'Claude', version: '1.0.0', jobs: ['review', 'reviews', 'stop', 'improve', 'ask', 'reply', 'check', 'walkthrough'] };
 
 export const YourAiNone = yourAi({});
-export const YourAiByHand = row('ai', { ai: {} }, (page) => { page.querySelector('.opt-manual').open = true; });
+export const YourAiOther = row('ai', { ai: {} }, (page) => { page.getElementById('ai-kind-other').click(); });
+export const Advanced = row('helper', { helper: 'no-reviewer' }, (page) => { page.getElementById('advanced').open = true; });
 export const YourAiConnecting = yourAi({ name: 'Claude', press: true, hold: true });
 export const YourAiConnected = yourAi({ said: ready });
 // Chrome draws the list of names itself, so this shows another one picked while the first is connected

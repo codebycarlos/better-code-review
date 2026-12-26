@@ -20,8 +20,9 @@ function chromeStub(helper, version, stored, host, ai) {
     const act = setInterval(() => {
       if (document.documentElement.dataset.ready !== 'true') return;
       clearInterval(act);
+      document.getElementById('ai-group').open = true;
       document.querySelector('[aria-controls="panel-ai"]').click();
-      if (ai.name) document.getElementById('ai-name').value = ai.name;
+      if (ai.name && ai.name !== 'Claude') { document.getElementById('ai-kind-other').click(); document.getElementById('ai-name').value = ai.name; }
       if (ai.press) document.getElementById('ai-connect').click();
     }, 50);
   }

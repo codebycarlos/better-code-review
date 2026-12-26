@@ -19,6 +19,6 @@ which the extension refuses, so leave code alone in your own.
 
 1. Rename `com.better_code_review.example.json` to `com.better_code_review.` and your id.
 2. In the file, set `name` to match, and `path` to the full path of your program.
-3. Replace `EXTENSION_ID` with the extension's id, shown in Preferences under **Your AI**.
+3. Replace `EXTENSION_ID` with the extension's id, shown in Preferences under **Your AI** when you choose **Other**.
 4. Move the file to the folder for your system. See [Register your provider](../../interface/INTERFACE.md#register-your-provider).
-5. In **Your AI**, type your id as the connection name and press **Connect**.
+5. In **Your AI**, choose **Other**, type your id as the connection name and press **Connect**.

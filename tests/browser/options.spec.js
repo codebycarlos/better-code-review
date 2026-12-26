@@ -43,7 +43,13 @@ async function openOptions(ctx, sb) {
   return page;
 }
 
-const toggle = (page, key) => page.click('[aria-controls="panel-' + key + '"]');
+// opens the group or the Advanced block a row is in first
+const toggle = async (page, key) => {
+  const head = '[aria-controls="panel-' + key + '"]';
+  await page.evaluate((selector) => { const group = document.querySelector(selector).closest('details'); if (group) group.open = true; }, head);
+  await page.click(head);
+};
+const advanced = (page) => page.evaluate(() => { document.getElementById('advanced').open = true; });
 
 async function axe(page) {
   await page.evaluate(fs.readFileSync(AXE, 'utf8'));
@@ -61,6 +67,7 @@ async function shot(page, name, selector) {
 
 test('the AI review prompt: each message, the preview, save, reset and the saved value', { skip }, async () => {
   const sb = sandbox();
+  sb.commands('{"review": ["true"], "answer": ["true"]}');
   const ctx = await H.launch('light');
   try {
     const page = await openOptions(ctx, sb);
@@ -158,12 +165,15 @@ test('Conventions: each state, newest first, five at most; setup help for a miss
     assert.equal(await page.locator('#value-conventions').innerText(), 'No AI review yet');
     await toggle(page, 'conventions');
     assert.equal((await page.locator('#conventions li').innerText()).replace(/\n+/g, ' | '), 'No AI review yet | Run an AI review to see if your reviewer finds any');
+    await advanced(page);
     assert.equal(await page.locator('#setup').isVisible(), true);
+    assert.equal(await page.locator('#setup-broken').isHidden(), true, 'a file never written is not a warning');
     assert.match(await page.locator('#setup-why').innerText(), /^No AI reviewer is set up/);
     sb.commands('{');
     await toggle(page, 'helper');
     await page.click('#recheck');
     await page.waitForFunction(() => /cannot be read/.test(document.getElementById('setup-why').textContent));
+    assert.match(await page.locator('#setup-broken').innerText(), /^The commands file cannot be read\. See Advanced/);
     sb.commands('{"review": ["true"]}');
     sb.review('counted', 'acme/app', 2, { state: 'used', count: 42 });
     sb.review('older', 'acme/app', 9, { state: 'none' });
@@ -196,7 +206,8 @@ test('the rows are in order, one column, evenly spaced, and fit 400px', { skip }
     const ctx = await H.launch(scheme);
     try {
       const page = await openOptions(ctx, sb);
-      assert.deepEqual(await page.locator('.opt-name').allInnerTexts(), ['Your AI', 'AI review prompt', 'Conventions', 'How your comments should sound', 'AI features', 'Editor', 'Repository folders', 'Your data', 'Helper']);
+      await page.evaluate(() => { document.getElementById('ai-group').open = true; });
+      assert.deepEqual(await page.locator('.opt-name').allInnerTexts(), ['Editor', 'Repository folders', 'Your AI', 'AI review prompt', 'Conventions', 'How your comments should sound', 'AI features', 'Your data', 'Helper']);
       for (const width of [900, 400]) {
         await page.setViewportSize({ width, height: 900 });
         for (const key of ['ai', 'prompt', 'conventions', 'sounds', 'features', 'editor', 'folder', 'data', 'helper']) {
@@ -251,9 +262,11 @@ test('with no answer command Preferences shows how to set one up, and warns abou
   const ctx = await H.launch('light');
   try {
     const page = await openOptions(ctx, sb);
+    await page.waitForSelector('#advanced', { state: 'visible' });
+    await advanced(page);
     await page.waitForSelector('#setup-answer', { state: 'visible' });
     assert.match(await page.locator('#answer-why').innerText(), /^No AI command for questions is set up, so reply drafts/);
-    assert.match(await page.locator('#setup-answer .opt-cmd').innerText(), /"--tools", "", "--disallowedTools", "mcp__\*",/);
+    assert.match(await page.locator('#commands-json').innerText(), /"--tools", "", "--disallowedTools", "mcp__\*",/);
     assert.equal(await page.locator('#answer-warning').isHidden(), true);
     sb.commands('{"review": ["true"], "answer": ["true"]}');
     await toggle(page, 'helper');
@@ -319,15 +332,26 @@ test('in forced colours a switch still looks different on and off', { skip }, as
   } finally { await ctx.close(); }
 });
 
-test('with no helper there is no helper row, and nothing asks for ./install', { skip }, async () => {
+test('AI features say they need an AI until one can run', { skip }, async () => {
+  const sb = sandbox();
+  const ctx = await H.launch('light');
+  try {
+    const page = await openOptions(ctx, sb);
+    await page.waitForFunction(() => document.getElementById('value-features').textContent === 'Needs an AI');
+  } finally { await ctx.close(); }
+});
+
+test('with no helper the row says it is optional, and nothing asks for ./install', { skip }, async () => {
   const ctx = await H.launch('light');
   try {
     const page = await ctx.newPage();
     await page.addInitScript(() => { chrome.runtime.sendNativeMessage = (name, msg, cb) => cb({ v: 2, ok: false, state: 'host-missing' }); });
     await page.goto(URL);
-    await page.waitForFunction(() => document.getElementById('panel-helper').parentElement.hidden);
+    await page.waitForFunction(() => document.getElementById('value-helper').textContent === 'Not installed, optional');
+    await toggle(page, 'helper');
     await shot(page, 'no-helper', 'main');
-    assert.doesNotMatch(await page.locator('body').innerText(), /install|not answering/i);
-    assert.equal(await page.locator('#h-ai').isVisible(), true);
+    assert.match(await page.locator('#panel-helper').innerText(), /it is optional\. How to install it/);
+    assert.doesNotMatch(await page.locator('body').innerText(), /\.\/install|not answering/i);
+    assert.equal(await page.locator('#advanced').isHidden(), true);
   } finally { await ctx.close(); }
 });

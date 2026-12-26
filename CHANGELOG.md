@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Connecting an AI: choose **Claude Code** to copy its three setup commands with your extension ID filled in. A connection that is not found is no longer kept.
+- Preferences: **Allow the helper** has its own button, the AI settings are in one **AI (optional)** section, and setting up a reviewer by hand is under **Advanced**.
+- **Run AI review** and reply drafts show when your own commands can run them, with or without a connection.
+- Fixed: the toolbar popup always keeps **Preferences**, Import no longer discards unsaved typing, and folder errors name the repository.
 - On Files changed, the Previous comment and Next comment row sits directly under GitHub's toolbar buttons, level with the right edge of the review button.
 - **Your AI** in Preferences says what connecting is and how to do it, and the toolbar's **Set up Your AI** can be dismissed.
 - Finish your review on the Conversation tab, and a toolbar number for pull requests with comments you haven't submitted.

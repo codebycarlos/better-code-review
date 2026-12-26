@@ -13,42 +13,90 @@
 
     <p id="off-note" class="prrui-notice opt-banner" role="status" hidden>Better Code Review is off, so nothing is added to GitHub. These preferences still save. Turn it on from the toolbar icon.</p>
 
-    <section id="setup" class="opt-card" aria-labelledby="h-setup" hidden>
-      <h2 id="h-setup" class="opt-h2">Set up your AI reviewer</h2>
-      <p id="setup-why"></p>
-      <p>AI reviews do not use Your AI yet. To run them, create <code>~/.config/ai-pr-review/commands.json</code> with the program that does the review:</p>
-      <code class="opt-cmd">{"review": ["/path/to/your-reviewer", "--pr", "{pr}", "--out", "{file}", "--since={since}"]}</code>
-      <p>The program gets the prompt on standard input and writes its review to <code>{file}</code>. In the list, <code>{pr}</code> is the pull request’s address, <code>{file}</code> is where to write and <code>{since}</code> is the commit to start after. With no commit to start after, an argument holding <code>{since}</code> is left out.</p>
-    </section>
-
-    <section id="setup-answer" class="opt-card" aria-labelledby="h-answer" hidden>
-      <h2 id="h-answer" class="opt-h2">Set up AI help</h2>
-      <p id="answer-why"></p>
-      <p>Reply drafts, Check with AI and the walkthrough do not use Your AI yet. Add an <code>answer</code> line to <code>~/.config/ai-pr-review/commands.json</code>. With Claude Code, use the full path of <code>claude</code>:</p>
-      <code class="opt-cmd">"answer": ["/full/path/to/claude", "-p", "--model", "claude-sonnet-5-6", "--effort", "low", "--safe-mode", "--restricted", "--strict-mcp-config", "--tools", "", "--disallowedTools", "mcp__*", "--permission-mode", "dontAsk", "--no-session-persistence"]</code>
-      <p>The program must have no tools and no access to files or the network.</p>
-    </section>
+    <p id="setup-broken" class="prrui-notice opt-banner" role="status" hidden></p>
 
     <p id="answer-warning" class="prrui-notice opt-banner" role="status" hidden>Your <code>answer</code> command runs <code>claude</code> with tools. It reads text other people wrote, so add <code>--tools ""</code> to it.</p>
 
     <div class="opt-list">
+      <section class="opt-item" aria-labelledby="h-editor">
+        <h2 class="opt-h2"><button type="button" class="opt-head" aria-expanded="false" aria-controls="panel-editor">
+          <svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg>
+          <span class="opt-title"><span id="h-editor" class="opt-name">Editor</span><span id="value-editor" class="opt-value"></span></span>
+        </button></h2>
+        <div id="panel-editor" class="opt-panel" hidden>
+      <form id="editor-form" novalidate>
+        <label for="editor" class="opt-label">Editor</label>
+        <p id="editor-help" class="opt-muted opt-small">“Open in editor”, in a comment’s three-dot menu, opens the file with a link your editor understands.</p>
+        <select id="editor" class="opt-input" aria-describedby="editor-help editor-error">
+          <option value="">Ask the first time</option>
+          <option value="vscode">VS Code</option>
+          <option value="cursor">Cursor</option>
+          <option value="zed">Zed</option>
+          <option value="jetbrains">JetBrains</option>
+          <option value="custom">Another editor (custom link)</option>
+        </select>
+        <div id="link-row" class="opt-field" hidden>
+          <label for="link" class="opt-label">Link pattern</label>
+          <input id="link" class="opt-input" type="text" spellcheck="false" autocomplete="off" placeholder="myeditor://open?file={path}&amp;line={line}" aria-describedby="link-help editor-error">
+          <p id="link-help" class="opt-muted opt-small">{path} is the file, {line} the line number.</p>
+        </div>
+        <p id="editor-error" class="opt-error" role="alert"></p>
+        <div class="opt-actions">
+          <p id="editor-saved" class="opt-saved" role="status" aria-live="polite"></p>
+          <button type="submit" id="editor-save" class="prrui-btn" data-kind="primary">Save</button>
+        </div>
+      </form>
+        </div>
+      </section>
+      <section class="opt-item" aria-labelledby="h-folder">
+        <h2 class="opt-h2"><button type="button" class="opt-head" aria-expanded="false" aria-controls="panel-folder">
+          <svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg>
+          <span class="opt-title"><span id="h-folder" class="opt-name">Repository folders</span><span id="value-folder" class="opt-value"></span></span>
+        </button></h2>
+        <div id="panel-folder" class="opt-panel" hidden>
+      <form id="folder-form" novalidate>
+        <p class="opt-muted opt-small">Where your copy of each repository is on this computer. Give the full path. Empty a folder to forget it.</p>
+        <div id="folders"></div>
+        <div class="opt-field">
+          <label for="new-repo" class="opt-label">Add a repository</label>
+          <div class="opt-pair">
+            <input id="new-repo" class="opt-input" type="text" spellcheck="false" autocomplete="off" placeholder="owner/repo" aria-label="Repository, as owner/repo">
+            <input id="new-folder" class="opt-input" type="text" spellcheck="false" autocomplete="off" placeholder="/home/you/code/project" aria-label="Its folder">
+          </div>
+        </div>
+        <p id="folder-error" class="opt-error" role="alert"></p>
+        <div class="opt-actions">
+          <p id="folder-saved" class="opt-saved" role="status" aria-live="polite"></p>
+          <button type="submit" id="folder-save" class="prrui-btn" data-kind="primary">Save</button>
+        </div>
+      </form>
+        </div>
+      </section>
+      <details id="ai-group" class="opt-item opt-group">
+        <summary class="opt-group-name">AI (optional)</summary>
       <section class="opt-item" aria-labelledby="h-ai">
         <h2 class="opt-h2"><button type="button" class="opt-head" aria-expanded="false" aria-controls="panel-ai">
           <svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg>
-          <span class="opt-title"><span id="h-ai" class="opt-name">Your AI</span><span id="value-ai" class="opt-value">Not connected</span></span>
+          <span class="opt-title"><span id="h-ai" class="opt-name">Your AI</span><span id="value-ai" class="opt-value">Checking…</span></span>
         </button></h2>
         <div id="panel-ai" class="opt-panel" hidden>
-          <p class="opt-muted">Connecting lets <b>Improve with AI</b> and <b>Ask AI</b> use an AI tool you already have on this computer. A connection is a small program that passes your request to that tool and brings the answer back. It is optional, and AI reviews are set up separately.</p>
-          <ol class="opt-steps">
-            <li>Install a connection by following <a href="https://github.com/codebycarlos/better-code-review/tree/main/providers" target="_blank" rel="noopener">its setup guide</a>.</li>
-            <li>Type the name the guide gives you in the box below.</li>
-            <li>Press <b>Connect</b>, then allow what Chrome asks.</li>
-          </ol>
+          <p class="opt-muted">Connect an AI program on this computer to use <b>Improve with AI</b> and <b>Ask AI</b>. It is optional. AI reviews, reply drafts and walkthroughs are <a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/connect-your-own-reviewer.md" target="_blank" rel="noopener">set up separately</a>.</p>
           <form id="ai-form" novalidate>
-            <div class="opt-field">
+            <fieldset class="opt-set">
+              <legend class="opt-label">Which AI do you use?</legend>
+              <label class="opt-check"><input type="radio" name="ai-kind" id="ai-kind-claude" checked> Claude Code</label>
+              <label class="opt-check"><input type="radio" name="ai-kind" id="ai-kind-other"> Other</label>
+            </fieldset>
+            <div id="ai-claude" class="opt-field">
+              <p>In Claude Code, run these three commands one at a time. Then press <b>Connect</b> and allow what Chrome asks.</p>
+              <ol id="ai-commands" class="opt-steps"></ol>
+              <p class="opt-muted opt-small">You also need Python 3 and <code>gh</code>, signed in. <a href="https://github.com/codebycarlos/better-code-review/tree/main/providers/claude" target="_blank" rel="noopener">Set-up guide</a></p>
+              <p id="ai-copied" class="opt-saved" role="status" aria-live="polite"></p>
+            </div>
+            <div id="ai-other" class="opt-field" hidden>
               <label class="opt-label" for="ai-name">Connection name</label>
-              <input id="ai-name" class="opt-input" type="text" list="ai-names" spellcheck="false" autocomplete="off">
-              <datalist id="ai-names"><option value="Claude"></option><option value="Codex"></option></datalist>
+              <input id="ai-name" class="opt-input" type="text" spellcheck="false" autocomplete="off" aria-describedby="ai-status">
+              <p class="opt-muted opt-small">The <a href="https://github.com/codebycarlos/better-code-review/tree/main/providers" target="_blank" rel="noopener">set-up guide</a> of your connection gives this name. It may ask for this extension id: <code id="ai-extension"></code></p>
             </div>
             <div class="opt-actions">
               <button type="button" id="ai-disconnect" class="prrui-btn" hidden>Disconnect</button>
@@ -56,13 +104,8 @@
             </div>
           </form>
           <p id="ai-status" role="status" aria-live="polite"></p>
-          <details class="opt-manual">
-            <summary>Setting up a connection by hand</summary>
-            <p class="opt-muted">A setup guide may ask for this extension id: <code id="ai-extension"></code></p>
-          </details>
         </div>
       </section>
-
       <section class="opt-item" aria-labelledby="h-prompt">
         <h2 class="opt-h2"><button type="button" class="opt-head" aria-expanded="false" aria-controls="panel-prompt">
           <svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg>
@@ -127,69 +170,23 @@
         </button></h2>
         <div id="panel-features" class="opt-panel" hidden>
       <p class="opt-muted opt-small">A feature that is off draws nothing and starts no AI.</p>
-      <label class="opt-check"><input type="checkbox" id="improve"> Improve with AI</label>
-      <label class="opt-check"><input type="checkbox" id="ask"> Ask AI</label>
-      <label class="opt-check"><input type="checkbox" id="draft_reply"> Draft reply with AI</label>
-      <label class="opt-check"><input type="checkbox" id="check_ai"> Check with AI what was addressed</label>
-      <label class="opt-check"><input type="checkbox" id="walkthrough"> Walkthrough</label>
-      <label class="opt-check opt-check-under"><input type="checkbox" id="picture"> Picture in the walkthrough</label>
+      <fieldset class="opt-set">
+        <legend class="opt-label">Needs Your AI</legend>
+        <label class="opt-check"><input type="checkbox" id="improve"> Improve with AI</label>
+        <label class="opt-check"><input type="checkbox" id="ask"> Ask AI</label>
+      </fieldset>
+      <fieldset class="opt-set">
+        <legend class="opt-label">Needs the helper’s <code>answer</code> command</legend>
+        <label class="opt-check"><input type="checkbox" id="draft_reply"> Draft reply with AI</label>
+        <label class="opt-check"><input type="checkbox" id="check_ai"> Check with AI what was addressed</label>
+        <label class="opt-check"><input type="checkbox" id="walkthrough"> Walkthrough</label>
+        <label class="opt-check opt-check-under"><input type="checkbox" id="picture"> Picture in the walkthrough</label>
+      </fieldset>
       <p id="features-saved" class="opt-saved" role="status" aria-live="polite"></p>
         </div>
       </section>
-      <section class="opt-item" aria-labelledby="h-editor">
-        <h2 class="opt-h2"><button type="button" class="opt-head" aria-expanded="false" aria-controls="panel-editor">
-          <svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg>
-          <span class="opt-title"><span id="h-editor" class="opt-name">Editor</span><span id="value-editor" class="opt-value"></span></span>
-        </button></h2>
-        <div id="panel-editor" class="opt-panel" hidden>
-      <form id="editor-form" novalidate>
-        <label for="editor" class="opt-label">Editor</label>
-        <p id="editor-help" class="opt-muted opt-small">“Open in editor”, in a comment’s three-dot menu, opens the file with a link your editor understands.</p>
-        <select id="editor" class="opt-input" aria-describedby="editor-help editor-error">
-          <option value="">Ask the first time</option>
-          <option value="vscode">VS Code</option>
-          <option value="cursor">Cursor</option>
-          <option value="zed">Zed</option>
-          <option value="jetbrains">JetBrains</option>
-          <option value="custom">Another editor (custom link)</option>
-        </select>
-        <div id="link-row" class="opt-field" hidden>
-          <label for="link" class="opt-label">Link pattern</label>
-          <input id="link" class="opt-input" type="text" spellcheck="false" autocomplete="off" placeholder="myeditor://open?file={path}&amp;line={line}" aria-describedby="link-help editor-error">
-          <p id="link-help" class="opt-muted opt-small">{path} is the file, {line} the line number.</p>
-        </div>
-        <p id="editor-error" class="opt-error" role="alert"></p>
-        <div class="opt-actions">
-          <p id="editor-saved" class="opt-saved" role="status" aria-live="polite"></p>
-          <button type="submit" id="editor-save" class="prrui-btn" data-kind="primary">Save</button>
-        </div>
-      </form>
-        </div>
-      </section>
-      <section class="opt-item" aria-labelledby="h-folder">
-        <h2 class="opt-h2"><button type="button" class="opt-head" aria-expanded="false" aria-controls="panel-folder">
-          <svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg>
-          <span class="opt-title"><span id="h-folder" class="opt-name">Repository folders</span><span id="value-folder" class="opt-value"></span></span>
-        </button></h2>
-        <div id="panel-folder" class="opt-panel" hidden>
-      <form id="folder-form" novalidate>
-        <p class="opt-muted opt-small">Where your copy of each repository is on this computer. Give the full path. Empty a folder to forget it.</p>
-        <div id="folders"></div>
-        <div class="opt-field">
-          <label for="new-repo" class="opt-label">Add a repository</label>
-          <div class="opt-pair">
-            <input id="new-repo" class="opt-input" type="text" spellcheck="false" autocomplete="off" placeholder="owner/repo" aria-label="Repository, as owner/repo">
-            <input id="new-folder" class="opt-input" type="text" spellcheck="false" autocomplete="off" placeholder="/home/you/code/project" aria-label="Its folder">
-          </div>
-        </div>
-        <p id="folder-error" class="opt-error" role="alert"></p>
-        <div class="opt-actions">
-          <p id="folder-saved" class="opt-saved" role="status" aria-live="polite"></p>
-          <button type="submit" id="folder-save" class="prrui-btn" data-kind="primary">Save</button>
-        </div>
-      </form>
-        </div>
-      </section>
+      </details>
+
       <section class="opt-item" aria-labelledby="h-data">
         <h2 class="opt-h2"><button type="button" class="opt-head" aria-expanded="false" aria-controls="panel-data">
           <svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg>
@@ -212,11 +209,34 @@
         </button></h2>
         <div id="panel-helper" class="opt-panel" hidden>
       <p id="helper-status" class="opt-muted" role="status" aria-live="polite">Looking for the helper.</p>
+          <p id="helper-about" class="opt-muted opt-small">A small program on this computer. It talks to GitHub for AI reviews, the side panel and conventions, and it is optional. <a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/getting-started.md#install" target="_blank" rel="noopener">How to install it</a></p>
+          <button type="button" id="helper-allow" class="prrui-btn" hidden>Allow the helper</button>
+          <button type="button" id="helper-ai" class="prrui-btn" hidden>Show the helper’s AI buttons on GitHub</button>
       <div id="helper-help" class="opt-help" hidden></div>
       <button type="button" id="recheck" class="prrui-btn">Check again</button>
         </div>
       </section>
     </div>
+
+    <details id="advanced" class="opt-card opt-advanced" hidden>
+      <summary>Advanced: set up AI reviews and reply drafts</summary>
+      <div id="setup">
+        <p id="setup-why"></p>
+      </div>
+      <div id="setup-answer">
+        <p id="answer-why"></p>
+      </div>
+      <p>Both are lines in <code>~/.config/ai-pr-review/commands.json</code>. <code>review</code> is your program that does an AI review. <code>answer</code> writes reply drafts, Check with AI and the walkthrough: it must have no tools and no access to files or the network. Put your own full paths in:</p>
+      <code id="commands-json" class="opt-cmd">{
+  "review": ["/path/to/your-reviewer", "--pr", "{pr}", "--out", "{file}", "--since={since}"],
+  "answer": ["/full/path/to/claude", "-p", "--model", "claude-sonnet-5-6", "--effort", "low", "--safe-mode", "--restricted", "--strict-mcp-config", "--tools", "", "--disallowedTools", "mcp__*", "--permission-mode", "dontAsk", "--no-session-persistence"]
+}</code>
+      <div class="opt-actions">
+        <p id="commands-copied" class="opt-saved" role="status" aria-live="polite"></p>
+        <button type="button" id="commands-copy" class="prrui-btn">Copy</button>
+      </div>
+      <p class="opt-muted opt-small"><a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/connect-your-own-reviewer.md" target="_blank" rel="noopener">How to write a reviewer</a></p>
+    </details>
     <p class="opt-feedback">
       <a href="https://github.com/codebycarlos/better-code-review/issues/new?template=feedback.yml" target="_blank" rel="noopener">Give feedback</a>
       <a id="report-bug" href="https://github.com/codebycarlos/better-code-review/issues/new?template=bug.yml" target="_blank" rel="noopener">Report a bug</a>

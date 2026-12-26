@@ -197,12 +197,17 @@ async function sendOp(op, given, caller) {
   return withKept(op, fields, await callHost(op, fields, caller));
 }
 
-// The replies a page draws its AI controls from also say whether an AI is connected. With none, they say no command is set.
-const AI_FIELD = { [C.op.REVIEW_STATUS]: '', [C.op.PR_COMMENTS]: 'commands', [C.op.AI_RESULT]: 'answer_command', [C.op.WALKTHROUGH_GET]: 'answer_command' };
+// The replies a page draws its AI controls from also say whether an AI is connected. Whether a review or a reply can run is
+// the helper's to say: with no connection, a command of its own counts as an AI once the person has agreed to AI.
+const AI_FIELD = { [C.op.REVIEW_STATUS]: 'commands', [C.op.PR_COMMENTS]: 'commands', [C.op.AI_RESULT]: 'answer_command', [C.op.WALKTHROUGH_GET]: 'answer_command' };
 async function withAi(op, reply) {
   if (!Object.prototype.hasOwnProperty.call(AI_FIELD, op)) return reply;
-  const ai = await self.PRR_PROVIDER.gate();
-  return Object.assign({}, reply, { ai }, ai === 'none' && AI_FIELD[op] ? { [AI_FIELD[op]]: 'none' } : {});
+  let ai = await self.PRR_PROVIDER.gate();
+  if (ai === 'none' && reply[AI_FIELD[op]] === 'ok') {
+    if (await SWITCH.aiAgreed()) ai = 'on';
+    else return Object.assign({}, reply, { ai, [AI_FIELD[op]]: 'none' });
+  }
+  return Object.assign({}, reply, { ai });
 }
 
 // Answers one message. True when the reply comes later.

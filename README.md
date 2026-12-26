@@ -34,8 +34,8 @@ Google Chrome, Python 3 and the [GitHub command line tool](https://cli.github.co
 
 3. Open `chrome://extensions`, turn on **Developer mode**, press **Load unpacked** and choose `~/Downloads/pr-review-extension`.
 4. On the page that opens, press **Agree and turn on**.
-5. In Preferences, under **Your AI**, type a connection name, press **Connect** and allow it. Chrome asks this once, and
-   the installer's helper needs the permission too. With no AI to connect, any name will do: it says Not found.
+5. In Preferences, under **Helper**, press **Allow the helper** and allow what Chrome asks. To use an AI, open
+   **AI (optional)**.
 6. Open a pull request on github.com.
 
 AI is optional. Improve with AI and Ask AI use the connection you make under **Your AI** in Preferences. **Run AI

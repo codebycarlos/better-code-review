@@ -44,14 +44,16 @@ async function openRow(ctx, init) {
   if (init) await page.addInitScript(init);
   await page.goto(URL);
   await page.waitForFunction(() => document.documentElement.dataset.ready === 'true');
+  await page.evaluate(() => { document.getElementById('ai-group').open = true; });
   await page.click('[aria-controls="panel-ai"]');
   return page;
 }
 
 const says = (page, words) => page.waitForFunction((w) => document.getElementById('ai-status').textContent.includes(w), words);
-const value = (page) => page.locator('#value-ai').innerText();
+const value = (page) => page.locator('#value-ai').textContent();
 async function connect(page, name) {
-  await page.fill('#ai-name', name);
+  if (name === 'Claude') await page.check('#ai-kind-claude');
+  else { await page.check('#ai-kind-other'); await page.fill('#ai-name', name); }
   await page.click('#ai-connect');
 }
 
@@ -73,7 +75,7 @@ test('Your AI: not connected, connected, wrong version, not found and Disconnect
     assert.equal(await value(page), 'Connected to Fake <b>AI</b>');
     assert.equal(await page.locator('#ai-status b').count(), 0, 'what a provider says is text');
 
-    const boxes = await page.locator('#ai-form .prrui-btn').evaluateAll((all) => all.map((b) => b.getBoundingClientRect().toJSON()));
+    const boxes = await page.locator('#ai-form .opt-actions .prrui-btn').evaluateAll((all) => all.map((b) => b.getBoundingClientRect().toJSON()));
     assert.ok(boxes[1].left - boxes[0].right >= 6, 'the buttons do not touch');
     if (fs.existsSync(AXE)) {
       await page.evaluate(fs.readFileSync(AXE, 'utf8'));
@@ -84,7 +86,8 @@ test('Your AI: not connected, connected, wrong version, not found and Disconnect
     await page.reload();
     await page.waitForFunction(() => document.getElementById('value-ai').textContent.startsWith('Connected to'));
     await page.click('[aria-controls="panel-ai"]');
-    assert.equal(await page.locator('#ai-name').inputValue(), 'Claude');
+    assert.equal(await page.locator('#ai-kind-claude').isChecked(), true);
+    assert.equal(await page.locator('#ai-commands code').last().textContent(), '/better-code-review:setup ' + H.extensionId());
 
     await connect(page, 'Codex');
     await says(page, 'Wrong version.');
@@ -92,7 +95,7 @@ test('Your AI: not connected, connected, wrong version, not found and Disconnect
 
     await connect(page, 'my_provider');
     await says(page, 'Not found. Nothing on this computer is registered for my_provider.');
-    assert.equal(await value(page), 'Not found');
+    assert.equal(await value(page), 'Wrong version', 'a name nothing answers to is not saved');
 
     await page.click('#ai-disconnect');
     await page.waitForFunction(() => document.getElementById('value-ai').textContent === 'Not connected');
