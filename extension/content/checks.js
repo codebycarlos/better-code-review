@@ -18,7 +18,7 @@
     neutral: 'M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Zm9.78-2.22-5.5 5.5a.749.749 0 0 1-1.275-.326.749.749 0 0 1 .215-.734l5.5-5.5a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042Z',
     alert: 'M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z'
   };
-  const PHRASE = { 'Request changes': 'Changes requested', Approve: 'Approved', Comment: 'Commented' };
+  const PHRASE = { 'Request changes': 'AI suggests changes', Approve: 'AI suggests approving', Comment: 'AI left comments' };
   const DOC_CSS = '[data-prr-checks="group"] summary:focus-visible,[data-prr-checks="row"]:focus-visible{outline:2px solid var(--focus-outlineColor,#0969da);outline-offset:-2px}'
     + '[data-prr-checks="group"] svg.prr-checks-icon{fill:currentColor}';
   const LIGHT = '--c-fg:var(--fgColor-default,#1f2328);--c-muted:var(--fgColor-muted,#59636e);--c-bg:var(--bgColor-default,#fff);--c-line:var(--borderColor-default,#d1d9e0);'
@@ -37,6 +37,7 @@
   const POLL_MS = 10000;
   let shownPane = null, polling = 0, refreshing = false;
   let held = null;
+  let broken = '';
   let key = '', review = null, loading = null, failedAt = 0, running = false, again = false, bare = false;
   const taken = [];
   let group = null, host = null, shown = '', parts = new Map(), partsFor = '';
@@ -131,8 +132,8 @@
 
   function buildGroup(tpl, data) {
     const decision = decisionOf(data);
-    const tone = decision === 'Approve' ? 'success' : decision === 'Request changes' ? 'alert' : 'neutral';
-    const phrase = PHRASE[decision] || 'Reviewed';
+    const tone = decision === 'Approve' ? 'success' : decision === 'Request changes' || data.failed ? 'alert' : 'neutral';
+    const phrase = data.failed ? 'Could not load' : PHRASE[decision] || 'Reviewed';
     const wrap = PRR.el('div', '');
     wrap.setAttribute(OURS, 'group');
     const suite = PRR.el('details', classOf(tpl.suite));
@@ -154,10 +155,11 @@
     mark.removeAttribute('aria-hidden');
     mark.setAttribute('role', 'img');
     mark.setAttribute('aria-label', 'AI review: ' + phrase);
+    if (data.failed) wrap.dataset.prrFailed = '1';
     const link = PRR.el('a', classOf(tpl.link));
     link.setAttribute('href', HASH);
     link.setAttribute(OURS, 'row');
-    link.appendChild(PRR.el('span', '', 'AI review'));
+    link.appendChild(PRR.el('span', '', data.failed ? 'AI review: Could not load' : 'AI review'));
     // the icon and the link each sit at the end of their own run of wrappers; the wrappers the two share are built once
     const shared = tpl.toIcon.filter((n) => tpl.toLink.includes(n));
     const base = nest(shared);
@@ -453,6 +455,20 @@
     if (group) { group.remove(); group = null; }
   }
 
+  // a review that could not be read keeps its entry, and its pane says why with a way to ask again
+  function showBroken(tpl, pane, ctx) {
+    addDocStyle();
+    placeGroup(tpl, { failed: true });
+    const link = group.querySelector('[' + OURS + '="row"]');
+    const item = group.querySelector('[' + OURS + '="item"]');
+    const picked = location.hash === HASH;
+    if (picked) link.setAttribute('aria-current', 'true'); else link.removeAttribute('aria-current');
+    item.classList.toggle(K.SELECTED, picked);
+    if (!picked) return conceal();
+    unmark(tpl.list);
+    hold(pane, ctx, broken, () => { failedAt = 0; schedule(); });
+  }
+
   async function apply() {
     if (running) { again = true; return; }
     running = true;
@@ -460,7 +476,7 @@
       const ctx = PRR.isOff() ? null : context();
       if (!ctx) { if (key) { key = ''; review = null; loading = null; cleanup(); } stamp('idle'); return; }
       const now = ctx.owner + '/' + ctx.repo + '#' + ctx.pr;
-      if (now !== key) { key = now; review = null; loading = null; failedAt = 0; cleanup(); }
+      if (now !== key) { key = now; review = null; loading = null; failedAt = 0; broken = ''; cleanup(); }
       const tpl = K.rowTemplate(K.find().elements[0]);
       if (!tpl.list) { cleanup(); stamp('no-anchor', 'list'); return; }
       const pane = K.pane().elements[0];
@@ -469,7 +485,7 @@
         if (location.hash !== HASH) conceal();
         const since = Date.now() - failedAt;
         const waiting = failedAt > 0 ? since < PRR.config.graceMs * 2 : false;
-        if (waiting) return;
+        if (waiting) { if (broken) showBroken(tpl, pane, ctx); return; }
         stamp('loading');
         if (location.hash === HASH) hold(pane, ctx, 'Loading the AI review…');
         loading = loading || load(ctx);
@@ -478,14 +494,23 @@
         if (key !== now) return;
         if (!reply.ok) {
           failedAt = Date.now();
-          cleanup();
           stamp(reply.state === 'no-review' ? 'no-review' : 'message', reply.state);
-          if (reply.state === 'no-review') return;
-          if (location.hash === HASH) hold(pane, ctx, reply.message || 'The AI review could not be loaded.', () => { failedAt = 0; schedule(); });
+          broken = '';
+          if (reply.state === 'no-review') { cleanup(); return; }
+          // with no helper installed there is nothing to list, so only the address shows why
+          if (reply.state === 'host-missing') {
+            cleanup();
+            if (location.hash === HASH) hold(pane, ctx, reply.message || 'The AI review could not be loaded.', () => { failedAt = 0; schedule(); });
+          } else {
+            broken = reply.message || 'The AI review could not be loaded.';
+            showBroken(tpl, pane, ctx);
+          }
           // nothing else may move on the page, so ask again once the wait is over
           setTimeout(schedule, PRR.config.graceMs * 2 + 50);
           return;
         }
+        broken = '';
+        if (group && group.dataset.prrFailed) { group.remove(); group = null; }
         // the contract: a review that lists no checks has no page here
         const tab = await partsOf(reply.review.id).get('tab');
         if (key !== now) return;

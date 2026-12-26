@@ -8,6 +8,9 @@
   const html = document.documentElement;
   const UI = (self.PRRUI = self.PRRUI || {});
   const CONVERSATION = /^\/([^/]+)\/([^/]+)\/pull\/(\d+)\/?$/;
+  // the pull request's other tabs, where a saved walkthrough is still offered
+  const OTHER_TAB = /^\/([^/]+)\/([^/]+)\/pull\/(\d+)\/(?:files|changes|commits|checks)(?:\/|$)/;
+  const GO = '#prr-walkthrough';
   const OPS = PRR.contract.op;
   const named = (key, fallback) => (OPS[key] ? OPS[key] : fallback);
   const OP = { start: named('WALKTHROUGH_START', 'walkthrough_start'), get: named('WALKTHROUGH_GET', 'walkthrough_get'), cancel: named('WALKTHROUGH_CANCEL', 'walkthrough_cancel') };
@@ -182,6 +185,7 @@
     const state = now;
     const offer = state.offer;
     if (!offer) return;
+    if (state.away) return location.assign('/' + state.page.owner + '/' + state.page.repo + '/pull/' + state.page.pr + GO);
     if (offer.state === 'none' || offer.state === 'stale') create(state.page, state);
     else if (state.folded) fold(state, false);
     apply();
@@ -234,8 +238,28 @@
     return now.got.answer_command !== 'ok';
   }
 
+  async function look(page, state) {
+    const settings = await self.PRR_SETTINGS.read();
+    if (now !== state || settings.walkthrough === false) return;
+    const got = await send(OP.get, Object.assign(fields(page), { head: '' }));
+    if (now === state && got.walkthrough) tell({ state: 'done', since: 0 });
+  }
+
+  function elsewhere(match) {
+    const page = { owner: match[1], repo: match[2], pr: match[3] };
+    const key = 'tab:' + (page.owner + '/' + page.repo + '#' + page.pr).toLowerCase();
+    stamp('idle');
+    if (now.key === key) return;
+    reset(key);
+    tell(null);
+    Object.assign(now, { page, away: true });
+    look(page, now);
+  }
+
   function apply() {
     const match = location.pathname.match(CONVERSATION);
+    const tab = !match && !PRR.isOff() ? location.pathname.match(OTHER_TAB) : null;
+    if (tab) return elsewhere(tab);
     if (!match || PRR.isOff()) { reset(''); tell(null); stamp('idle'); return; }
     const page = { owner: match[1], repo: match[2], pr: match[3] };
     const key = (page.owner + '/' + page.repo + '#' + page.pr).toLowerCase();
@@ -254,7 +278,12 @@
     if (next.phase === 'start') remove();
     else draw(found.elements[0], next);
     const state = next.phase === 'start' ? 'none' : next.phase === 'done' && next.stale ? 'stale' : next.phase;
-    tell(next.create ? { state, since: next.since || 0 } : null);
+    tell(next.create || next.view ? { state: next.create ? state : 'done', since: next.since || 0 } : null);
+    // arrived from Go to walkthrough on another tab
+    if (location.hash === GO && now.view && next.phase !== 'start') {
+      history.replaceState(history.state, '', location.pathname + location.search);
+      now.view.show('start');
+    }
   }
 
   function draw(description, next) {

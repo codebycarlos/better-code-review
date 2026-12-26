@@ -5,10 +5,12 @@
   const UI = (root.PRRUI = root.PRRUI || {});
   const QUIET_SECONDS = 600;
   const DECISIONS = {
-    'Request changes': { text: 'Changes requested', tone: 'warn' },
-    Approve: { text: 'Approved', tone: 'ok' },
-    Comment: { text: 'Commented', tone: 'neutral' }
+    'Request changes': { text: 'AI suggests changes', tone: 'neutral' },
+    Approve: { text: 'AI suggests approving', tone: 'neutral' },
+    Comment: { text: 'AI left comments', tone: 'neutral' }
   };
+  // once there are newer commits, the verdict is about an old one
+  const PAST = { 'Request changes': 'AI suggested changes', Approve: 'AI suggested approving', Comment: 'AI left comments' };
   const FAILED_HELPER = {
     'host-error': 'The helper did not answer. Reload the page.',
     'not-allowed': 'The helper does not allow that here.'
@@ -27,7 +29,7 @@
   };
   const ITEMS = {
     again: { id: 'rereview', label: 'Run AI review again' },
-    since: { id: 'since', label: 'Review new commits with AI' },
+    since: { id: 'since', label: 'Review new commits', aria: 'Review new commits with AI' },
     refused: { id: 'copy-refused', label: 'Copy comments not added' },
     copy: { id: 'copy', label: 'Copy details' },
     answer: { id: 'answer', label: 'Read the answer' },
@@ -140,12 +142,13 @@
     const told = comments ? outcome(comments) : null;
     const written = review.message ? [clean(review.message, 200)] : [];
     const sha = str(review.head_sha).slice(0, 7);
-    const at = sha ? 'Reviewed at ' + sha : 'Reviewed';
+    const at = sha ? 'Reviewed commit ' + sha : 'Reviewed';
     const menu = [ITEMS.again];
     // Missing comments stay said after new commits.
     if (isStale(review, head)) {
-      const since = input.newCommits ? [Object.assign({}, ITEMS.since, { hint: input.newCommits.forced ? FORCED : '' })] : [];
-      return base('new-commits', 'New commits since the review', { reason: comments && comments.failed > 0 ? told.text : '', menu: since.concat(menu), links: changesLink(review, input), written });
+      const was = PAST[review.decision] && sha ? PAST[review.decision] + ' at ' + sha : at;
+      const reason = comments && comments.failed > 0 ? told.text : input.newCommits && input.newCommits.forced ? FORCED : '';
+      return base('new-commits', was, { reason, direct: input.newCommits ? [ITEMS.since] : [], menu, links: changesLink(review, input), written });
     }
     const partial = partOf(status, review);
     if (partial && !(comments && comments.failed > 0)) {
@@ -219,6 +222,8 @@
       view.menu = view.menu.filter((spec) => !AI.includes(spec.id));
       view.notes.unshift('AI review is unavailable here: `gh` is signed in as ' + info.login + ', so comments would post from that account. Run `gh auth login` and sign in as ' + input.pageUser + '.');
     }
+    // with no button to say so, the words do
+    if (view.key === 'new-commits' && !view.reason && !view.direct.some((spec) => spec.id === 'since')) view.reason = 'New commits since then';
     return view;
   }
 

@@ -53,7 +53,7 @@ test('only real commits are listed', () => {
 test('ticket points are matched by number against our own boxes', () => {
   const ticket = { state: 'read', title: 'Totals', url: '', answer: '', points: [{ text: 'No error', state: 'met', note: '' }, { text: 'Discounts', state: 'odd', note: 'n' }] };
   const points = view({ changes: [change()], points: [{ point: 1, change: 1, note: 'here' }, { point: 2, change: 9 }, { point: 7, change: 1 }] }, { ticket }).ticket.points;
-  assert.deepStrictEqual(points.map((p) => [p.status, p.change, p.note]), [['Met', 1, 'here'], ['Not sure', 0, 'n']]);
+  assert.deepStrictEqual(points.map((p) => [p.status, p.change, p.note]), [['Met', 1, 'here'], ['Unsure', 0, 'n']]);
 });
 
 test('out of scope rows name files in the diff, once', () => {

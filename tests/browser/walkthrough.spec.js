@@ -151,7 +151,7 @@ t('press starts it with no instructions from the page, puts the waiting box in v
   assert.equal((await offer(page)).state, 'done');
   assert.equal(await wt(page, '[role=status]').textContent(), 'Walkthrough ready');
   assert.equal(await focused(wt(page, 'h2')), true, 'the focus stays on the heading');
-  assert.deepEqual(await wt(page, 'h3').allInnerTexts(), ['Summary', 'Ticket', 'Changes the ticket did not ask for', 'A missing item no longer breaks the total', 'Orders over 50 get a discount', 'Other changes']);
+  assert.deepEqual(await wt(page, 'h3').allInnerTexts(), ['Summary', 'Ticket\n1 met, 1 partly, 1 missing', 'Changes the ticket did not ask for', 'A missing item no longer breaks the total', 'Orders over 50 get a discount', 'Other changes']);
   assert.ok((await wt(page, 'h3:text-is("Summary")').boundingBox()).width <= 1, 'no second bar under the title');
   assert.equal(await wt(page, 'details[open]').count(), 0);
   assert.equal(await wt(page, 'svg.pic').count(), 1);
@@ -160,7 +160,7 @@ t('press starts it with no instructions from the page, puts the waiting box in v
   assert.deepEqual([...new Set(await wt(page, 'svg .flag').allTextContents())], ['Changed']);
   assert.equal(await wt(page, 'svg rect.back').count(), 3, 'a plate behind each arrow label');
   assert.equal(await wt(page, 'ul.hidden li').count(), 3);
-  assert.match(await wt(page, '.point').nth(2).innerText(), /Not here\s+The receipt shows it too\.\s+No change does this/);
+  assert.match(await wt(page, '.point').nth(2).innerText(), /Missing\s+The receipt shows it too\.\s+No change does this/);
 }));
 
 t('a ticket point opens and focuses its change, and only a missing one says no change adds it', () => {
@@ -195,12 +195,12 @@ t('backticks are drawn as code, each part has its own paragraph, and with no tic
 
 t('the fold button hides it all but the heading, and is remembered for this pull request', async () => {
   await withPage(DONE(), async (page) => {
-    await wt(page, 'button[aria-label="Fold walkthrough"]').focus();
+    await wt(page, 'button[aria-label="Walkthrough"][aria-expanded="true"]').focus();
     await page.keyboard.press('Enter');
-    await wt(page, 'button[aria-label="Unfold walkthrough"]').waitFor();
+    await wt(page, 'button[aria-label="Walkthrough"][aria-expanded="false"]').waitFor();
     assert.equal(await wt(page, 'details').count(), 0);
     assert.equal(await wt(page, '.body').count(), 0);
-    assert.equal(await focused(wt(page, 'button[aria-label="Unfold walkthrough"]')), true);
+    assert.equal(await focused(wt(page, 'button[aria-label="Walkthrough"][aria-expanded="false"]')), true);
     assert.deepEqual(await page.evaluate(() => window.fake.stored['prr.walkthrough.folded']), ['acme/widgets#42']);
     await press(page);
     await wt(page, 'details').first().waitFor();
@@ -291,8 +291,8 @@ t('one failed read keeps the box, and three say it could not be read', () => wit
 
 t('Write again replaces a finished one, and folding keeps an open change', () => withPage(DONE(), async (page) => {
   await wt(page, 'details[data-id=box0] > summary').click();
-  await wt(page, 'button[aria-label="Fold walkthrough"]').click();
-  await wt(page, 'button[aria-label="Unfold walkthrough"]').click();
+  await wt(page, 'button[aria-label="Walkthrough"][aria-expanded="true"]').click();
+  await wt(page, 'button[aria-label="Walkthrough"][aria-expanded="false"]').click();
   assert.equal(await wt(page, 'details[data-id=box0]').evaluate((d) => d.open), true);
   await wt(page, 'button:text-is("Write again")').click();
   await shown(page, 'AI is writing the walkthrough…').waitFor();
@@ -348,12 +348,12 @@ t('a bad picture is left out without a word, and the picture switch hides a good
   const bad = ANSWER();
   bad.picture.edges[0].to = 'nowhere';
   await withPage(DONE({}, bad), async (page) => {
-    assert.equal(await wt(page, 'svg').count(), 0);
+    assert.equal(await wt(page, '.drawing svg').count(), 0);
     assert.equal(await wt(page, '[role=alert]').count(), 0);
     assert.equal(await wt(page, 'h3:text-is("Summary")').count(), 1);
   });
   await withPage(DONE({ settings: { picture: false } }), async (page) => {
-    assert.equal(await wt(page, 'svg').count(), 0);
+    assert.equal(await wt(page, '.drawing svg').count(), 0);
   });
 });
 

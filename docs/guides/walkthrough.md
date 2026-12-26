@@ -17,7 +17,7 @@ When the author pushes again, the heading says how many commits are new. Press *
 | Part | What it tells you |
 |---|---|
 | Summary | What the pull request is for, sometimes with a picture |
-| Ticket | Each point of the ticket: Met, Partly, Not here or Not sure |
+| Ticket | Each point of the ticket: Met, Partly, Missing or Unsure |
 | Changes the ticket did not ask for | Changes that the description and ticket do not mention |
 | One box for each change | Before, after, the code and the commits |
 

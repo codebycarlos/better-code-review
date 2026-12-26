@@ -2,8 +2,8 @@
 (function (root) {
   'use strict';
   const UI = (root.PRRUI = root.PRRUI || {});
-  const LIGHT = '--w-fg:var(--fgColor-default,#1f2328);--w-muted:var(--fgColor-muted,#59636e);--w-bg:var(--bgColor-default,#fff);--w-head:var(--bgColor-muted,#f6f8fa);--w-line:var(--borderColor-default,#d1d9e0);--w-link:var(--fgColor-accent,#0969da);--w-attn:var(--fgColor-attention,#9a6700);--w-ok:var(--fgColor-success,#1a7f37);--w-focus:var(--focus-outlineColor,#0969da);--w-btn:var(--button-default-bgColor-rest,#f6f8fa);--w-add:var(--diffBlob-additionLine-bgColor,#dafbe1);--w-add-num:var(--diffBlob-additionNum-bgColor,#aceebb);--w-del-num:var(--diffBlob-deletionNum-bgColor,#ffcecb);--w-del:var(--diffBlob-deletionLine-bgColor,#ffebe9);--w-kw:var(--color-prettylights-syntax-keyword,#cf222e);--w-str:var(--color-prettylights-syntax-string,#0a3069);--w-con:var(--color-prettylights-syntax-constant,#0550ae);--w-com:var(--color-prettylights-syntax-comment,#59636e);--w-fn:var(--color-prettylights-syntax-entity,#6639ba);';
-  const DARK = '--w-fg:var(--fgColor-default,#f0f6fc);--w-muted:var(--fgColor-muted,#9198a1);--w-bg:var(--bgColor-default,#0d1117);--w-head:var(--bgColor-muted,#151b23);--w-line:var(--borderColor-default,#3d444d);--w-link:var(--fgColor-accent,#4493f8);--w-attn:var(--fgColor-attention,#d29922);--w-ok:var(--fgColor-success,#3fb950);--w-focus:var(--focus-outlineColor,#4493f8);--w-btn:var(--button-default-bgColor-rest,#212830);--w-add:var(--diffBlob-additionLine-bgColor,#12261e);--w-add-num:var(--diffBlob-additionNum-bgColor,#1c4328);--w-del-num:var(--diffBlob-deletionNum-bgColor,#542426);--w-del:var(--diffBlob-deletionLine-bgColor,#25171c);--w-kw:var(--color-prettylights-syntax-keyword,#ff7b72);--w-str:var(--color-prettylights-syntax-string,#a5d6ff);--w-con:var(--color-prettylights-syntax-constant,#79c0ff);--w-com:var(--color-prettylights-syntax-comment,#9198a1);--w-fn:var(--color-prettylights-syntax-entity,#d2a8ff);';
+  const LIGHT = '--w-fg:var(--fgColor-default,#1f2328);--w-muted:var(--fgColor-muted,#59636e);--w-bg:var(--bgColor-default,#fff);--w-head:var(--bgColor-muted,#f6f8fa);--w-line:var(--borderColor-default,#d1d9e0);--w-link:var(--fgColor-accent,#0969da);--w-attn:var(--fgColor-attention,#9a6700);--w-ok:var(--fgColor-success,#1a7f37);--w-bad:var(--fgColor-danger,#d1242f);--w-bad-bg:var(--bgColor-danger-muted,#ffebe9);--w-btn-hover:var(--button-default-bgColor-hover,#eff2f5);--w-btn-active:var(--button-default-bgColor-active,#e6eaef);--w-focus:var(--focus-outlineColor,#0969da);--w-btn:var(--button-default-bgColor-rest,#f6f8fa);--w-add:var(--diffBlob-additionLine-bgColor,#dafbe1);--w-add-num:var(--diffBlob-additionNum-bgColor,#aceebb);--w-del-num:var(--diffBlob-deletionNum-bgColor,#ffcecb);--w-del:var(--diffBlob-deletionLine-bgColor,#ffebe9);--w-kw:var(--color-prettylights-syntax-keyword,#cf222e);--w-str:var(--color-prettylights-syntax-string,#0a3069);--w-con:var(--color-prettylights-syntax-constant,#0550ae);--w-com:var(--color-prettylights-syntax-comment,#59636e);--w-fn:var(--color-prettylights-syntax-entity,#6639ba);';
+  const DARK = '--w-fg:var(--fgColor-default,#f0f6fc);--w-muted:var(--fgColor-muted,#9198a1);--w-bg:var(--bgColor-default,#0d1117);--w-head:var(--bgColor-muted,#151b23);--w-line:var(--borderColor-default,#3d444d);--w-link:var(--fgColor-accent,#4493f8);--w-attn:var(--fgColor-attention,#d29922);--w-ok:var(--fgColor-success,#3fb950);--w-bad:var(--fgColor-danger,#f85149);--w-bad-bg:var(--bgColor-danger-muted,#f851491a);--w-btn-hover:var(--button-default-bgColor-hover,#262c36);--w-btn-active:var(--button-default-bgColor-active,#2a313c);--w-focus:var(--focus-outlineColor,#4493f8);--w-btn:var(--button-default-bgColor-rest,#212830);--w-add:var(--diffBlob-additionLine-bgColor,#12261e);--w-add-num:var(--diffBlob-additionNum-bgColor,#1c4328);--w-del-num:var(--diffBlob-deletionNum-bgColor,#542426);--w-del:var(--diffBlob-deletionLine-bgColor,#25171c);--w-kw:var(--color-prettylights-syntax-keyword,#ff7b72);--w-str:var(--color-prettylights-syntax-string,#a5d6ff);--w-con:var(--color-prettylights-syntax-constant,#79c0ff);--w-com:var(--color-prettylights-syntax-comment,#9198a1);--w-fn:var(--color-prettylights-syntax-entity,#d2a8ff);';
   const WRITING = 'AI is writing the walkthrough…';
   const QUEUED = 'Waiting to start the walkthrough…';
   const STYLES = [
@@ -16,8 +16,9 @@
     '.card{border:1px solid var(--w-line);border-radius:6px;background:var(--w-bg);margin:0 0 12px;overflow:hidden}.w>:last-child{margin-bottom:0}',
     'h2,h3,h4,p,ul{margin:0;padding:0;font-size:14px}ul{list-style:none}',
     '.head,.sub,.foot{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;justify-content:space-between;padding:8px 16px}',
-    '.head{justify-content:flex-start;flex-wrap:nowrap;box-sizing:border-box;min-height:44px}.head h2{margin-right:auto}.head>span{min-width:0}.head>.fold{flex:none}.head+.foot{border-top:1px solid var(--w-line)}.head~.body{border-top:1px solid var(--w-line)}.head~.sub+.body{border-top:0}',
-    '.fold{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0}.fold::before{content:"";width:6px;height:6px;border:solid var(--w-muted);border-width:2px 0 0 2px;transform:translateY(1px) rotate(45deg)}.fold.shut::before{border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}',
+    '.head{justify-content:flex-start;flex-wrap:nowrap;box-sizing:border-box;min-height:44px}.head>span{min-width:0}.head>.fold,.head>.ai{flex:none}.head>.from{margin-right:auto;font-size:12px}.head+.foot,.rest{border-top:1px solid var(--w-line)}.rest[hidden]{display:none}',
+    '.fold{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;color:var(--w-muted)}.fold svg,.status svg,.prr-notice-box>svg{flex:none;fill:currentColor}',
+    '.ai{padding:0 7px;border:1px solid var(--w-line);border-radius:2em;font-size:12px;font-weight:500;line-height:18px;color:var(--w-muted)}',
     'button.go{font-size:inherit;font-weight:400;line-height:inherit;color:var(--w-link);background:none;border:0;border-radius:6px;padding:0}button.go:hover{text-decoration:underline}',
     '.head,.sub{font-weight:600}.head{background:var(--w-head)}.sub{border-top:1px solid var(--w-line);padding-bottom:0}.sub+.body{padding-top:8px}',
     '.act{justify-content:flex-start}.attn{box-shadow:inset 4px 0 0 var(--w-attn);font-weight:600}',
@@ -41,12 +42,34 @@
     '.kw{color:var(--w-kw)}.str{color:var(--w-str)}.con{color:var(--w-con)}.com{color:var(--w-com)}.fn{color:var(--w-fn)}',
     'code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--w-head);border-radius:6px;padding:0 4px}',
     '.point{display:grid;grid-template-columns:90px 1fr;gap:8px;padding:8px 0;border-top:1px solid var(--w-line)}',
-    '.status{font-weight:600}.status::before{display:inline-block;width:16px}.status.met::before{content:"\\2713";color:var(--w-ok)}.status.partly::before,.status.missing::before{content:"\\25B2";font-size:11px;color:var(--w-attn)}.status.unsure::before{content:"?";color:var(--w-muted)}',
-    'ul.body a{text-decoration:underline}.count{flex:none}.picture{overflow-x:auto}.pic{display:block;margin:0 auto;max-width:100%;height:auto;font:12px/1 -apple-system,"Segoe UI",sans-serif}',
+    '.status{display:flex;gap:4px;align-items:flex-start;font-weight:600}.status svg{margin-top:2px}.status.met svg{color:var(--w-ok)}.status.partly svg{color:var(--w-attn)}.status.missing svg{color:var(--w-bad)}.status.unsure svg{color:var(--w-muted)}',
+    '.sub{justify-content:flex-start}',
+    'button:not(.go):hover{background:var(--w-btn-hover)}button:not(.go):active{background:var(--w-btn-active)}',
+    '.prr-spinner{flex:none;box-sizing:border-box;width:16px;height:16px;border:2px solid var(--w-line);border-top-color:var(--w-muted);border-radius:50%;animation:prr-spin .8s linear infinite}@keyframes prr-spin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.prr-spinner{animation:none}}',
+    '.foot.prr-notice-box{justify-content:flex-start;background:var(--w-bad-bg)}.prr-notice-box>svg{color:var(--w-bad)}',
+    'ul.body a{text-decoration:underline}.count{flex:none}.picture{overflow-x:auto}.pic{display:block;margin:0 auto;max-width:100%;height:auto;font:12px/1 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif}',
     '.pic .node{fill:var(--w-head);stroke:var(--w-line)}.pic .node.new{stroke:var(--w-link)}.pic .name{fill:var(--w-fg)}.pic .flag{fill:var(--w-link);font-weight:600}',
     '.pic .arrow{fill:none;stroke:var(--w-muted)}.pic .tip{fill:var(--w-muted)}.pic .back{fill:var(--w-bg)}.pic .on{fill:var(--w-muted)}',
     '.hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}'
   ].join('\n');
+
+  const ICONS = {
+    met: 'M8 16A8 8 0 1 1 8 0a8 8 0 0 1 0 16Zm3.78-9.72a.751.751 0 0 0-.018-1.042.751.751 0 0 0-1.042-.018L6.75 9.19 5.28 7.72a.751.751 0 0 0-1.042.018.751.751 0 0 0-.018 1.042l2 2a.75.75 0 0 0 1.06 0Z',
+    partly: 'M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z',
+    missing: 'M2.343 13.657A8 8 0 1 1 13.658 2.343 8 8 0 0 1 2.343 13.657ZM6.03 4.97a.751.751 0 0 0-1.042.018.751.751 0 0 0-.018 1.042L6.94 8 4.97 9.97a.749.749 0 0 0 .326 1.275.749.749 0 0 0 .734-.215L8 9.06l1.97 1.97a.749.749 0 0 0 1.275-.326.749.749 0 0 0-.215-.734L9.06 8l1.97-1.97a.749.749 0 0 0-.326-1.275.749.749 0 0 0-.734.215L8 6.94Z',
+    unsure: 'M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM6.92 6.085a.749.749 0 1 1-1.342-.67C6.03 4.51 6.93 4 8 4c1.34 0 2.5.95 2.5 2.25 0 1.02-.66 1.53-1.33 1.96-.34.22-.42.35-.42.54a.75.75 0 0 1-1.5 0c0-.98.72-1.5 1.11-1.75.47-.31.64-.46.64-.75 0-.36-.4-.75-1-.75-.6 0-.9.27-1.08.585Z',
+    open: 'M12.78 5.22a.749.749 0 0 1 0 1.06l-4.25 4.25a.749.749 0 0 1-1.06 0L3.22 6.28a.749.749 0 1 1 1.06-1.06L8 8.939l3.72-3.719a.749.749 0 0 1 1.06 0Z',
+    closed: 'M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z'
+  };
+  function icon(name) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    Object.entries({ viewBox: '0 0 16 16', width: '16', height: '16', 'aria-hidden': 'true' }).forEach(([k, v]) => svg.setAttribute(k, v));
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', ICONS[name] || ICONS.unsure);
+    svg.appendChild(path);
+    return svg;
+  }
 
   const given = (c) => ![null, undefined, ''].includes(c);
   function el(tag, attrs, ...children) {
@@ -157,7 +180,7 @@
     if (ticket.state === 'not_read') return [note('The ticket could not be read, so it was not checked.')];
     const title = ticket.url ? link(ticket.title ? ticket.title : 'Ticket', ticket.url) : el('span', { class: 'strong' }, ticket.title);
     const rows = ticket.points.map((p) => {
-      const row = el('li', { class: 'point' }, el('span', { class: 'status ' + p.state }, p.status),
+      const row = el('li', { class: 'point' }, el('span', { class: 'status ' + p.state }, icon(p.state), p.status),
         el('div', {}, said('p', {}, p.text), where(p)));
       return row;
     });
@@ -167,10 +190,14 @@
   function answerLine(ticket) {
     const state = ticket ? ticket.state : '';
     if (state !== 'read') return [];
-    const met = ticket.points.filter((p) => p.state === 'met').length;
-    const counted = ticket.points.length ? met + ' of ' + ticket.points.length + ' points are met.' : '';
-    const answer = ticket.answer ? ticket.answer : counted;
-    return answer ? [el('h4', {}, 'Does it do what the ticket asks?'), said('p', {}, answer)] : [];
+    return ticket.answer ? [el('h4', {}, 'Does it do what the ticket asks?'), said('p', {}, ticket.answer)] : [];
+  }
+
+  // "1 met, 1 partly" beside the Ticket heading
+  function counts(ticket) {
+    if (ticket.state !== 'read') return null;
+    const words = ['met', 'partly', 'missing', 'unsure'].map((state) => [ticket.points.filter((p) => p.state === state).length, state]).filter(([n]) => n);
+    return words.length ? el('span', { class: 'muted' }, words.map(([n, state]) => n + ' ' + state).join(', ')) : null;
   }
 
   function pictureOf(state) {
@@ -188,14 +215,23 @@
   const line = (words, name, run, ...more) => el('div', { class: 'foot act' }, ...[words, run && button(name, run), ...more].filter(Boolean));
   // with nothing to write one with, the row says why and where to change that
   const noAi = (state) => (state.create || !state.preferences ? [] : [el('span', { class: 'muted' }, 'No connected AI can write one.'), button('Open Preferences', state.preferences)]);
-  const failure = (state) => line(el('span', { role: 'alert' }, state.message), 'Try again', state.retry || state.create, state.dismiss && button('Dismiss', state.dismiss), ...(state.retry ? [] : noAi(state)));
+  const failure = (state) => {
+    const row = line(el('span', { role: 'alert' }, state.message), 'Try again', state.retry || state.create, state.dismiss && button('Dismiss', state.dismiss), ...(state.retry ? [] : noAi(state)));
+    row.classList.add('prr-notice-box', 'prr-error');
+    row.prepend(icon('partly'));
+    return row;
+  };
   const stale = (state) => {
     const row = line(el('span', {}, newCommits(state)), 'Update walkthrough', state.create, ...noAi(state));
     row.classList.add('attn');
     return row;
   };
-  const waiting = (state) => line(el('span', {}, state.queued ? QUEUED : WRITING, el('span', { class: 'muted' }, ' This can take a few minutes.')), 'Cancel', state.cancel);
-  const heading = (...rest) => el('div', { class: 'head' }, el('h2', { tabindex: '-1' }, 'Walkthrough'), ...rest);
+  const waiting = (state) => {
+    const row = line(el('span', {}, state.queued ? QUEUED : WRITING, el('span', { class: 'muted' }, ' This can take a few minutes.')), 'Cancel', state.cancel);
+    row.prepend(el('span', { class: 'prr-spinner', 'aria-hidden': 'true' }));
+    return row;
+  };
+  const heading = (lead, ...rest) => el('div', { class: 'head' }, ...[lead, el('h2', { tabindex: '-1' }, 'Walkthrough'), el('span', { class: 'ai' }, 'AI'), ...rest].filter(given));
   const section = (...children) => el('section', { class: 'card', 'aria-label': 'Walkthrough' }, ...children);
 
   function unreadParts(state) {
@@ -213,24 +249,29 @@
   function done(state) {
     const view = state.view;
     const folded = state.folded === true;
-    const fold = button(null, () => state.fold(!folded), { class: folded ? 'fold shut' : 'fold', 'data-id': 'fold', 'aria-label': folded ? 'Unfold walkthrough' : 'Fold walkthrough' });
+    const fold = button(null, () => state.fold(!folded), { class: 'fold', 'data-id': 'fold', 'aria-label': 'Walkthrough', 'aria-expanded': String(!folded), 'aria-controls': 'wt-rest' });
+    fold.append(icon(folded ? 'closed' : 'open'));
     const again = state.phase === 'done' && !state.stale && state.create ? button('Write again', state.create, { 'data-id': 'again' }) : null;
-    const main = section(heading(el('span', { class: 'muted' }, 'Written for ' + view.head.slice(0, 7)), again, fold));
+    const from = el('span', { class: 'muted from' }, 'Not posted to GitHub. Based on commit ' + view.head.slice(0, 7) + '.');
+    const main = section(heading(fold, from, again));
     if (state.phase === 'failed') main.append(failure(state));
     else if (state.phase === 'waiting') main.append(waiting(state));
     else if (state.stale) main.append(stale(state));
-    if (folded) return [main];
+    const rest = el('div', { class: 'rest', id: 'wt-rest' });
+    main.append(rest);
+    if (folded) { rest.setAttribute('hidden', ''); return [main]; }
     const summary = view.summary.split(/\n{2,}/).filter(Boolean).map((words) => said('p', {}, words));
-    main.append(el('h3', { class: 'hidden' }, 'Summary'),
-      el('div', { class: 'body' }, ...[...summary, pictureOf(state), notReadNote(state), unreadParts(state)].filter(given)));
-    if (view.ticket) main.append(el('h3', { class: 'sub' }, 'Ticket'), el('div', { class: 'body' }, ...ticketParts(view.ticket).filter(given)));
+    rest.append(el('h3', { class: 'hidden' }, 'Summary'), el('div', { class: 'body' }, ...[...summary, notReadNote(state), unreadParts(state)].filter(given)));
+    if (view.ticket) rest.append(el('h3', { class: 'sub' }, ...['Ticket', counts(view.ticket)].filter(given)), el('div', { class: 'body' }, ...ticketParts(view.ticket).filter(given)));
+    const picture = pictureOf(state);
+    if (picture) rest.append(el('div', { class: 'body drawing' }, picture));
     if (view.outOfScope.length) {
       const ticketed = view.ticket && view.ticket.state === 'read';
-      main.append(el('h3', { class: 'sub' }, ticketed ? 'Changes the ticket did not ask for' : 'Changes the description does not mention'), el('div', { class: 'body' },
+      rest.append(el('h3', { class: 'sub' }, ticketed ? 'Changes the ticket did not ask for' : 'Changes the description does not mention'), el('div', { class: 'body' },
         ticketed ? note('The ticket and the description do not mention these.') : null,
         el('ul', {}, ...view.outOfScope.map((o) => el('li', { class: 'scope' }, el('code', {}, o.path), fileLink(state, o.path), said('span', {}, o.text))))));
     }
-    main.append(...view.boxes.map((one, i) => box(state, view, one, i)));
+    rest.append(...view.boxes.map((one, i) => box(state, view, one, i)));
     return [main];
   }
 
@@ -252,7 +293,7 @@
     if (state.phase === 'start') return [];
     if (state.phase === 'done' || state.view) return done(state);
     const row = state.phase === 'waiting' ? waiting(state) : failure(state);
-    return [section(heading(), row)];
+    return [section(heading(null), row)];
   }
 
   UI.walkthrough = {

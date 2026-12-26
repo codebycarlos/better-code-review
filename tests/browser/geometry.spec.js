@@ -531,7 +531,7 @@ async function checksPage(scheme) {
   return page;
 }
 
-check('Conventions on the Checks page opens to one convention per row, the broken one first, formatted', async () => {
+check('Conventions on the Checks page opens to one convention per row, the one not followed first, formatted', async () => {
   for (const scheme of SCHEMES) {
     const page = await checksPage(scheme);
     const pane = page.locator('#prr-checks-pane');
@@ -539,13 +539,15 @@ check('Conventions on the Checks page opens to one convention per row, the broke
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 900 });
       if (width === 400) await page.addStyleTag({ content: 'aside[aria-label="Check suites"] { display: none !important; }' });
+      const folded = pane.locator('h2 > button[aria-expanded="false"]');
+      while (await folded.count()) await folded.first().click();
       const heads = pane.locator('.prr-item-head').filter({ visible: true });
       await heads.first().waitFor();
       assert.ok(await heads.count() >= 2, 'the list is open');
       const boxes = [];
       for (const head of await heads.all()) boxes.push(await head.boundingBox());
       boxes.slice(1).forEach((b, i) => assert.ok(b.y >= boxes[i].y + boxes[i].height - 0.5, 'row ' + (i + 2) + ' is on a line of its own'));
-      assert.match(await pane.locator('.prr-group').filter({ visible: true }).first().textContent(), /^Broken/);
+      assert.match(await pane.locator('.prr-group').filter({ visible: true }).first().textContent(), /^Not followed/);
       const first = heads.first();
       if (await first.getAttribute('aria-expanded') !== 'true') await first.click();
       assert.equal(await first.getAttribute('aria-expanded'), 'true');

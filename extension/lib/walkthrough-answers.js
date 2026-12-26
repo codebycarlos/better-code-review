@@ -129,7 +129,7 @@
     return passes ? { nodes: made, edges: arrows } : null;
   }
 
-  const WORDS = new Map([['met', 'Met'], ['partly', 'Partly'], ['missing', 'Not here'], ['unsure', 'Not sure']]);
+  const WORDS = new Map([['met', 'Met'], ['partly', 'Partly'], ['missing', 'Missing'], ['unsure', 'Unsure']]);
 
   function ticketOf(ticket, answers, maps) {
     if (!ticket) return null;
