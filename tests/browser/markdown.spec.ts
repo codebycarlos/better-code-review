@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const H = require('./harness.ts');
 
-let browser, page;
+let browser: any, page: any;
 before(async () => {
   if (H.skip) return;
   browser = await H.playwright.chromium.launch({ headless: true, executablePath: H.chromePath });
@@ -14,7 +14,7 @@ before(async () => {
   await page.addScriptTag({ content: fs.readFileSync(path.join(H.EXT, 'ui', 'markdown.js'), 'utf8') });
 });
 after(() => browser && browser.close());
-const html = (text) => page.evaluate((t) => self.PRRUI.markdown(t).innerHTML, text);
+const html = (text: string) => page.evaluate((t: import('node:test').TestContext) => self.PRRUI.markdown(t).innerHTML, text);
 const CASES = [
   ['one-character code', '`^` and `~`', '<p><code>^</code> and <code>~</code></p>'],
   ['a wrapped paragraph', 'one\ntwo\n\nthree', '<p>one two</p><p>three</p>'],
@@ -36,7 +36,7 @@ test('an https link opens in a new tab without the opener', { skip: H.skip }, as
 });
 test('hostile text is drawn quickly', { skip: H.skip }, async () => {
   for (const text of ['\n'.repeat(20000), '`'.repeat(20000), '*'.repeat(20000), '_a '.repeat(6000), '['.repeat(20000), '**a'.repeat(6000), '- '.repeat(9000), '|'.repeat(20000), ('| a |\n').repeat(3000)]) {
-    const ms = await page.evaluate((t) => { const from = performance.now(); self.PRRUI.markdown(t); return performance.now() - from; }, text);
+    const ms = await page.evaluate((t: import('node:test').TestContext) => { const from = performance.now(); self.PRRUI.markdown(t); return performance.now() - from; }, text);
     assert.ok(ms < 500, JSON.stringify(text.slice(0, 6)) + ' took ' + Math.round(ms) + 'ms');
   }
 });

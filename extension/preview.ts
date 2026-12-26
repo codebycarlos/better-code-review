@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Opens the extension and helper of this checkout in a browser of their own: npm run preview (in extension/) or node extension/preview.js [url]
+// Opens the extension and helper of this checkout in a browser of their own: npm run preview (in extension/) or node extension/preview.ts [url]
 // The profile is kept, so GitHub asks for a sign-in only the first time. The installed extension is not touched.
 // Saved reviews and comments are the real ones.
 import type {} from 'node:os'; // makes this a module to tsc, so its names stay its own
-const { spawn } = require('child_process') as typeof import('node:child_process');
+const { spawn, execFileSync } = require('child_process') as typeof import('node:child_process');
 const crypto = require('crypto') as typeof import('node:crypto');
 const fs = require('fs') as typeof import('node:fs');
 const os = require('os') as typeof import('node:os');
@@ -35,6 +35,8 @@ function extensionId() {
   const hash = crypto.createHash('sha256').update(Buffer.from(key, 'base64')).digest('hex').slice(0, 32);
   return hash.replace(/./g, (c) => String.fromCharCode(97 + parseInt(c, 16)));
 }
+
+execFileSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'build.mjs')], { stdio: 'inherit' }); // Chrome loads the built .js
 
 const chrome = browser();
 if (!chrome) {

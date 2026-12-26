@@ -5,29 +5,29 @@ export default { title: 'Changes since your review' };
 const load = async () => {
   self.chrome = self.chrome || {};
   self.chrome.runtime = self.chrome.runtime || { getManifest: () => ({ version: '0' }) };
-  await import('../extension/lib/protocol.js');
-  await import('../extension/lib/render.js');
+  await import('../extension/lib/protocol.js' as string);
+  await import('../extension/lib/render.js' as string);
   const loop = self.PRR.loop;
   self.PRR.loop = loop || { watch() {}, schedule() {}, register() {} };
-  await import('../extension/content/anchors/page.js');
-  await import('../extension/content/anchors/reviewers.js');
-  await import('../extension/content/anchors/timeline.js');
-  await import('../extension/content/since-review.js');
+  await import('../extension/content/anchors/page.js' as string);
+  await import('../extension/content/anchors/reviewers.js' as string);
+  await import('../extension/content/anchors/timeline.js' as string);
+  await import('../extension/content/since-review.js' as string);
   return {};
 };
 
-const story = (commit, more, entry) => ({
+const story = (commit: string, more?: object, entry?: string) => ({
   loaders: [load],
   ...more,
   render: () => {
-    let meta = document.querySelector('meta[name="user-login"]');
+    let meta = document.querySelector('meta[name="user-login"]') as HTMLMetaElement;
     if (!meta) meta = document.head.appendChild(Object.assign(document.createElement('meta'), { name: 'user-login' }));
     meta.content = 'sam';
     const root = document.createElement('div');
     root.style.cssText = 'max-width:760px;padding:16px';
     root.innerHTML = pullData() + (entry || review(1, 'sam', commit));
     // the pass reads the whole page, so the story is in it before the pass runs
-    queueMicrotask(() => self.PRR.sinceReview.draw({ owner: 'acme', repo: 'widgets', pr: '42', onConversation: true }));
+    queueMicrotask(() => self.PRR.sinceReview.draw({ owner: 'acme', repo: 'widgets', pr: '42', onConversation: true } as PrrPageContext));
     return root;
   }
 });

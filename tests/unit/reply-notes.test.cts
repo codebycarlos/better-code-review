@@ -5,13 +5,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const page = { crypto: require('node:crypto').webcrypto, Uint8Array };
+const page: any = { crypto: require('node:crypto').webcrypto, Uint8Array };
 page.self = page;
 for (const name of ['prompts', 'answer-json', 'ai-answers', 'reply-answers', 'ai-client']) {
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', '..', 'extension', 'lib', name + '.js'), 'utf8'), page);
 }
-const facts = (more) => Object.assign({ id: 1, path: 'src/a.ts', line: 12, thread: [{ author: 'sam-k', body: 'Can this be null?' }], code: '12 return price;', commits: [] }, more);
-const prompt = (input) => page.PRR_AI.request(Object.assign({ comment: 'N', owner: 'acme', repo: 'widgets', pr: 7 }, input), '').prompt;
+const facts = (more?: any) => Object.assign({ id: 1, path: 'src/a.ts', line: 12, thread: [{ author: 'sam-k', body: 'Can this be null?' }], code: '12 return price;', commits: [] }, more);
+const prompt = (input: any) => page.PRR_AI.request(Object.assign({ comment: 'N', owner: 'acme', repo: 'widgets', pr: 7 }, input), '').prompt;
 
 test('the reply prompt holds your notes', () => {
   assert.match(prompt({ kind: 'reply', facts: facts({ notes: 'the caller checks it' }) }), /-notes>\nthe caller checks it\n/);

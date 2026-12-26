@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const page = { crypto: require('node:crypto').webcrypto };
+const page: any = { crypto: require('node:crypto').webcrypto };
 page.self = page;
 vm.createContext(page);
 for (const name of ['answer-json.js', 'ai-answers.js', 'prompts.js', 'reply-answers.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', '..', 'extension', 'lib', name), 'utf8'), page);
@@ -21,8 +21,8 @@ const facts = {
     { sha: OTHER, path: 'src/a.ts', start: 0, end: 0, touches: 'file', merge: false, message: 'other', diff: '' }
   ]
 };
-const answer = (more) => JSON.stringify(Object.assign({ view: 'agrees', state: 'changed', reply: 'Ten matches the limit.', proof: [{ sha: SHA, path: 'src/a.ts', start: 11, end: 11 }], note: '' }, more));
-const read = (more) => R.reply(answer(more), facts, { repo: 'acme/widgets' });
+const answer = (more?: any) => JSON.stringify(Object.assign({ view: 'agrees', state: 'changed', reply: 'Ten matches the limit.', proof: [{ sha: SHA, path: 'src/a.ts', start: 11, end: 11 }], note: '' }, more));
+const read = (more?: any) => R.reply(answer(more), facts, { repo: 'acme/widgets' });
 
 test('code writes the sentence, only from a commit that changes the line', () => {
   const good = read();
@@ -53,7 +53,7 @@ test('a missing id fails alone', () => {
 });
 
 test('addressed needs a quote of changed lines', () => {
-  const ask = (more) => R.addressed(JSON.stringify(Object.assign({ answer: 'addressed', why: 'It is ten now.', quote: '+const n = 10;' }, more)), facts, { head: SHA });
+  const ask = (more?: any) => R.addressed(JSON.stringify(Object.assign({ answer: 'addressed', why: 'It is ten now.', quote: '+const n = 10;' }, more)), facts, { head: SHA });
   assert.deepEqual([ask().answer, ask().sha], ['addressed', SHA]);
   for (const quote of ['', 'const n = 99;', '11| const n = 10;']) assert.equal(ask({ quote }).answer, 'unsure', quote);
   assert.equal(ask({ answer: 'partly', quote: '' }).answer, 'unsure');
@@ -65,7 +65,7 @@ test('prompts keep GitHub text in a random tag, list every id and fit the helper
   const key = one.match(/<(data-[0-9a-f]{16})-thread>/)[1];
   assert.ok(one.includes('<' + key + '-style>\ncalm') && one.includes(SHA) && !one.includes('pr-review'));
   const long = 'x'.repeat(60000);
-  const big = (id) => Object.assign({}, facts, { id, thread: [{ author: 'bo', body: long }], code: long, commits: Array(30).fill(Object.assign({}, facts.commits[0], { diff: long })) });
+  const big = (id: any) => Object.assign({}, facts, { id, thread: [{ author: 'bo', body: long }], code: long, commits: Array(30).fill(Object.assign({}, facts.commits[0], { diff: long })) });
   const ten = P.replies([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(big), { sounds_like: long });
   assert.ok(ten.length < 60000, String(ten.length));
   assert.ok(ten.includes('required: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10.'));

@@ -6,9 +6,9 @@ import { screen } from './page.ts';
 
 const UI = self.PRRUI;
 // The library declares a script-level var, which a module import would keep to itself
-self.dagre = new Function(dagre + '\nreturn dagre;')();
+(self as unknown as { dagre: unknown }).dagre = new Function(dagre + '\nreturn dagre;')();
 
-const line = (mark, num, text) => [mark, num, text];
+const line = (mark: string, num: number, text: string) => [mark, num, text];
 const total = {
   path: 'src/cart/total.ts', status: 'changed', more: 0, lines: [
     line('@', 1, '@@ -1,3 +1,3 @@'), line(' ', 1, 'export function total(cart: Cart) {'),
@@ -43,10 +43,10 @@ const view = {
   notRead: []
 };
 
-function story(state) {
+function story(state: object) {
   return () => {
     const parent = document.createElement('div');
-    UI.walkthrough.mount(parent).update(Object.assign({ message: '', view: null, stale: false, since: 0, repoUrl: '/acme/widgets', pr: 42, showPicture: true, create() {}, cancel() {} }, state));
+    UI.walkthrough.mount(parent as unknown as ShadowRoot).update(Object.assign({ message: '', view: null, stale: false, since: 0, repoUrl: '/acme/widgets', pr: 42, showPicture: true, create() {}, cancel() {} }, state) as unknown as Parameters<PrrWtMounted['update']>[0]);
     return screen('walkthrough', parent);
   };
 }

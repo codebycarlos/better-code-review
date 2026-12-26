@@ -10,9 +10,9 @@ const OWN = path.join('ui', 'confirm.js');
 const MAKES = /aria-modal|(?<!\[)\brole=["']dialog|setAttribute\(\s*["']role["']\s*,\s*["']dialog|\brole:\s*["']dialog|createElement\(\s*["']dialog|\bshowModal\(/;
 const BOXES = /(?<![\w.])(window\.)?(alert|confirm|prompt)\(/;
 
-const files = (dir) => fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.name !== 'node_modules').flatMap((e) => (e.isDirectory() ? files(path.join(dir, e.name)) : /\.(js|html)$/.test(e.name) ? [path.join(dir, e.name)] : []));
-const code = (file) => fs.readFileSync(file, 'utf8').replace(/^\s*\/\/.*$/gm, '');
-const named = (pattern) => files(ROOT).map((f) => path.relative(ROOT, f)).filter((f) => f !== OWN && pattern.test(code(path.join(ROOT, f))));
+const files = (dir: any) => fs.readdirSync(dir, { withFileTypes: true }).filter((e: any) => e.name !== 'node_modules').flatMap((e: any) => (e.isDirectory() ? files(path.join(dir, e.name)) : /\.(js|html)$/.test(e.name) ? [path.join(dir, e.name)] : []));
+const code = (file: any) => fs.readFileSync(file, 'utf8').replace(/^\s*\/\/.*$/gm, '');
+const named = (pattern: any) => files(ROOT).map((f: any) => path.relative(ROOT, f)).filter((f: any) => f !== OWN && pattern.test(code(path.join(ROOT, f))));
 
 test('only ui/confirm.js makes a modal', () => assert.deepStrictEqual(named(MAKES), []));
 test('nothing uses the browser\'s own alert, confirm or prompt', () => assert.deepStrictEqual(named(BOXES), []));

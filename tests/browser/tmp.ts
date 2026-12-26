@@ -3,10 +3,10 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const made = [];
+const made: string[] = [];
 
 // a temp folder that is removed when the test process ends, pass or fail
-function mk(prefix) {
+function mk(prefix: string) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
   made.push(dir);
   return dir;

@@ -11,7 +11,7 @@ const { skip } = H;
 const URL = 'https://github.com/acme/widgets/pull/42';
 const SHOTS = String(process.env.PRR_SHOTS ?? '');
 const LINK = 'a.prr-since';
-let T, ctx;
+let T: any, ctx: any;
 
 before(async () => {
   T = await import('../../stories/since-timeline.ts');
@@ -19,37 +19,37 @@ before(async () => {
 });
 after(async () => { if (ctx) await ctx.close(); });
 
-const html = (timeline, data) => H.fixture('classic-conversation.html')
+const html = (timeline: any, data?: any) => H.fixture('classic-conversation.html')
   .replace('<div class="js-discussion">', () => '<div class="js-discussion">' + timeline)
   .replace('</body>', () => (data === undefined ? T.pullData() : data) + '</body>');
 
-async function drawn(timeline, data, check) {
+async function drawn(timeline: any, data?: any, check?: any) {
   const page = await H.open(ctx, URL, html(timeline, data));
   try {
-    const links = await page.locator(LINK).evaluateAll((list) => list.map((a) => a.getAttribute('href')));
+    const links = await page.locator(LINK).evaluateAll((list: any) => list.map((a: any) => a.getAttribute('href')));
     if (check) await check(page);
     return links;
   } finally { await page.close(); }
 }
 
 const RANGE = () => [T.PR + '/files/' + T.OLD + '..HEAD'];
-const mine = (commit, id) => T.review(id || 1, 'secretperson', commit);
+const mine = (commit: any, id?: any) => T.review(id || 1, 'secretperson', commit);
 
 test('new commits: one link, straight after GitHub\'s button and in its style', { skip }, async () => {
-  const links = await drawn(mine(T.OLD), undefined, async (page) => {
+  const links = await drawn(mine(T.OLD), undefined, async (page: import('playwright').Page) => {
     const link = page.locator(LINK);
     assert.equal(await link.innerText(), 'View changes since my review');
-    assert.equal(await link.evaluate((a) => a.previousElementSibling.textContent.trim()), 'View reviewed changes');
+    assert.equal(await link.evaluate((a: any) => a.previousElementSibling.textContent.trim()), 'View reviewed changes');
     assert.match(await link.getAttribute('class'), /Button--invisible/);
     // a redraw of the entry gets the link back, once
-    await page.evaluate(() => { const e = document.getElementById('pullrequestreview-1'); e.querySelector('.prr-since').remove(); e.outerHTML = e.outerHTML; });
+    await page.evaluate(() => { const e = document.getElementById('pullrequestreview-1'); e!.querySelector('.prr-since')!.remove(); e!.outerHTML = e!.outerHTML; });
     await link.waitFor();
     await page.waitForTimeout(400);
     assert.equal(await link.count(), 1);
     if (SHOTS) {
       fs.mkdirSync(SHOTS, { recursive: true });
       for (const scheme of ['light', 'dark']) {
-        await page.evaluate((s) => document.documentElement.setAttribute('data-color-mode', s), scheme);
+        await page.evaluate((s: any) => document.documentElement.setAttribute('data-color-mode', s), scheme);
         await page.locator('#pullrequestreview-1').screenshot({ path: path.join(SHOTS, 'since-review-' + scheme + '.png') });
       }
       await page.screenshot({ path: path.join(SHOTS, 'since-review-page.png') });
@@ -91,11 +91,11 @@ test('your own comment gets a menu item to the commits since its review, at its 
     T.reviewWith(2, 'ada', T.OLD, T.comment(7, 'secretperson') + T.comment(8, 'ada')) + T.reviewWith(3, 'secretperson', '', T.comment(9, 'secretperson'));
   const page = await H.open(ctx, URL, html(timeline));
   try {
-    const items = () => page.locator('.prr-since-comment').evaluateAll((list) => list.map((a) => [a.closest('[id^="discussion_r"]').id, a.getAttribute('href'), a.textContent]));
+    const items = () => page.locator('.prr-since-comment').evaluateAll((list: any) => list.map((a: any) => [a.closest('[id^="discussion_r"]').id, a.getAttribute('href'), a.textContent]));
     const want = [['discussion_r5', T.PR + '/files/' + T.OLD + '..HEAD#diff-' + hash, 'View changes since this comment']];
     await page.locator('.prr-since-comment').first().waitFor({ state: 'attached' });
     assert.deepEqual(await items(), want);
-    await page.evaluate(() => { const e = document.getElementById('pullrequestreview-1'); e.outerHTML = e.outerHTML.replace(/<a [^>]*prr-since-comment[^>]*>[^<]*<\/a>/, ''); });
+    await page.evaluate(() => { const e = document.getElementById('pullrequestreview-1'); e!.outerHTML = e!.outerHTML.replace(/<a [^>]*prr-since-comment[^>]*>[^<]*<\/a>/, ''); });
     await page.locator('.prr-since-comment').waitFor({ state: 'attached' });
     await page.waitForTimeout(400);
     assert.deepEqual(await items(), want);
@@ -118,7 +118,7 @@ test('a commit counts as listed by its timeline row, not by a link in a comment'
     for (const [body, listed] of [[T.commitRow(T.OLD), true], [react, true], [inComment, false], ['<a href="' + T.PR + '/files/' + T.OLD + '">sidebar</a>', false], ['', false]]) {
       await page.setContent(body);
       await page.addScriptTag({ content: 'self.PRR = { config: {} };\n' + source });
-      assert.equal(await page.evaluate((sha) => self.PRR.anchors.timeline.listsCommit({ owner: 'acme', repo: 'widgets', pr: '42' }, sha), T.OLD), listed, body);
+      assert.equal(await page.evaluate((sha: any) => self.PRR.anchors.timeline.listsCommit((({ owner: 'acme', repo: 'widgets', pr: '42' }) as any), sha), T.OLD), listed, body);
     }
   } finally { await page.close(); }
 });

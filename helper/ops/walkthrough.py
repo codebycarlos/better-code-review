@@ -1,9 +1,9 @@
 """walkthrough_start, walkthrough_get and walkthrough_cancel: the walkthrough under a pull request's description.
 
-The connected AI now writes the walkthrough (extension/lib/walkthrough.js). The extension asks walkthrough_get for the
+The connected AI now writes the walkthrough (extension/lib/walkthrough.ts). The extension asks walkthrough_get for the
 ticket, the commits since, and walkthroughs saved here before. walkthrough_start, for an extension from before that, adds what gh says about the pull request, as data inside
 tags with a random key, and starts one ai_jobs job for each part. Raw answers are kept here for each head commit and checked
-by the extension (lib/walkthrough-answers.js).
+by the extension (lib/walkthrough-answers.ts).
 """
 import hashlib
 import json

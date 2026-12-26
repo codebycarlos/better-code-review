@@ -13,40 +13,40 @@ register('data:text/javascript,' + encodeURIComponent('export async function loa
   'return /\\.css|\\?raw/.test(url) ? { format: "module", source: "export default \'var dagre\'", shortCircuit: true } : next(url, context); }'));
 
 const ROOT = path.join(__dirname, '..', '..');
-const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
-const UI_FILES = fs.readdirSync(path.join(ROOT, 'extension/ui')).filter((name) => name.endsWith('.ts'));
+const read = (file: any) => fs.readFileSync(path.join(ROOT, file), 'utf8');
+const UI_FILES = fs.readdirSync(path.join(ROOT, 'extension/ui')).filter((name: any) => name.endsWith('.ts'));
 // these draw nothing of their own: words for errors, the row's state, element helpers and the style sheet
 const DRAW_NOTHING = ['errors', 'kit', 'reviewer-state', 'styles'];
 
-globalThis.self = globalThis;
+(globalThis as any).self = globalThis;
 require(path.join(ROOT, 'extension/lib/protocol.js'));
 require(path.join(ROOT, 'extension/lib/editor-link.js'));
 // story files read the parts' words as they load
 ['kit', 'notice', 'reviewer-state'].forEach((name) => require(path.join(ROOT, 'extension/ui', name + '.js')));
 
-const stories = async (file) => {
+const stories = async (file: any) => {
   const loaded = await import(pathToFileURL(path.join(ROOT, 'stories', file)).href);
   // a story has its file's parameters and its own
   return Object.entries(loaded).filter(([name]) => name !== 'default')
-    .map(([, story]) => ({ ...story, parameters: { ...loaded.default.parameters, ...story.parameters } }));
+    .map(([, story]: any) => ({ ...story, parameters: { ...loaded.default.parameters, ...story.parameters } }));
 };
-let loaded = null;
+let loaded: any = null;
 const all = () => {
-  loaded = loaded || Promise.all(fs.readdirSync(path.join(ROOT, 'stories')).filter((name) => name.endsWith('.stories.ts')).map(stories)).then((lists) => lists.flat());
+  loaded = loaded || Promise.all(fs.readdirSync(path.join(ROOT, 'stories')).filter((name: any) => name.endsWith('.stories.ts')).map(stories)).then((lists) => lists.flat());
   return loaded;
 };
-const listed = async (name) => (await all()).flatMap((story) => (story.parameters && story.parameters[name]) || []);
-const missing = (wanted, shown) => [...new Set(wanted)].filter((one) => !shown.includes(one));
+const listed = async (name: any) => (await all()).flatMap((story: any) => (story.parameters && story.parameters[name]) || []);
+const missing = (wanted: any, shown: any) => [...new Set(wanted)].filter((one) => !shown.includes(one));
 
 test('every part in extension/ui that draws something has a story', async () => {
-  const parts = UI_FILES.map((name) => name.slice(0, -3)).filter((name) => !DRAW_NOTHING.includes(name));
+  const parts = UI_FILES.map((name: any) => name.slice(0, -3)).filter((name: any) => !DRAW_NOTHING.includes(name));
   assert.deepStrictEqual(missing(parts, await listed('ui')), []);
 });
 
 test('every section of the popup has a story', async () => {
-  const main = /<main[^>]*>([\s\S]*)<\/main>/.exec(read('extension/popup/popup.html'))[1];
+  const main = (/<main[^>]*>([\s\S]*)<\/main>/ as any).exec(read('extension/popup/popup.html'))[1];
   // the main element's own children, by their indent
-  const parts = [...main.matchAll(/^ {4}<\w+([^>]*)>/gm)].map(([, attrs]) => (/\bid="([^"]+)"/.exec(attrs) || /\bclass="([^" ]+)/.exec(attrs))[1]);
+  const parts = [...main.matchAll(/^ {4}<\w+([^>]*)>/gm)].map(([, attrs]) => ((/\bid="([^"]+)"/.exec(attrs) || /\bclass="([^" ]+)/.exec(attrs)) as any)[1]);
   assert.ok(parts.length > 3);
   assert.deepStrictEqual(missing(parts, await listed('sections')), []);
 });

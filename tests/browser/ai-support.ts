@@ -1,10 +1,11 @@
 // Shared by improve.spec.ts and ask.spec.ts: the content scripts on a fixture page with a stand-in helper.
 // Headless only. Nothing here reaches GitHub or an AI: every request but the fixture itself is refused.
 'use strict';
-const assert = require('node:assert');
+const assert: typeof import('node:assert') = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const S = require('./harness.ts');
+import type { Browser, Page } from 'playwright';
 
 const OPEN = S.copyExtension();
 const entry = JSON.parse(fs.readFileSync(path.join(S.EXT, 'manifest.json'), 'utf8')).content_scripts[0];
@@ -13,10 +14,10 @@ const BODY = '`find` can return nothing here.';
 const SUGGESTION = 'Could `find` return nothing here?';
 
 // runs in the page: `fake` is the helper and the service worker's `ai.*` messages, and keeps what it was asked
-function fake(setup) {
-  const state = Object.assign({ rows: [], data: {}, jobs: {}, calls: [], updates: [], settings: {}, command: 'ok', update: null }, setup);
+function fake(setup: Record<string, unknown>) {
+  const state: any = Object.assign({ rows: [], data: {}, jobs: {}, calls: [], updates: [], settings: {}, command: 'ok', update: null }, setup);
   let made = 0;
-  const answer = (m) => {
+  const answer = (m: any): unknown => {
     if (m.type.startsWith('ai.')) return ai(m.type, m);
     if (m.type !== 'row.op') return { ok: false, state: 'no-review' };
     if (state.helper === 'absent') return { v: 1, ok: false, state: 'host-missing', data: {} };
@@ -24,7 +25,7 @@ function fake(setup) {
     state.calls.push(m.op);
     if (m.op === 'pr_comments') return { ok: true, viewer: 'me', author: 'sam-k', state: 'open', comments: JSON.parse(JSON.stringify(state.rows)), data: JSON.parse(JSON.stringify(state.data)), commands: 'ok' };
     if (m.op === 'comment_save') {
-      const now = Object.assign({}, state.data[f.node_id]);
+      const now: any = Object.assign({}, state.data[f.node_id]);
       ['status', 'note', 'suggestion', 'asked'].forEach((k) => { if (k in f) now[k] = f[k] || undefined; });
       state.data[f.node_id] = now;
       return Object.assign({ ok: true, node_id: f.node_id }, now);
@@ -38,7 +39,7 @@ function fake(setup) {
     if (m.op === 'ai_result') {
       if (f.job) return state.jobs[f.job] ? state.jobs[f.job].reply : { ok: true, job: f.job, job_state: 'gone' };
       if (f.kind) {
-        const found = Object.values(state.jobs).reverse().find((j) => j.kind === f.kind && j.comment === f.comment);
+        const found = (Object.values(state.jobs) as any[]).reverse().find((j) => j.kind === f.kind && j.comment === f.comment);
         return found ? found.reply : { ok: true, job: null };
       }
       return { ok: true, answer_command: state.command };
@@ -47,13 +48,13 @@ function fake(setup) {
     if (m.op === 'comment_update') {
       state.updates.push(f);
       if (state.update) return state.update;
-      state.rows.find((r) => r.node_id === f.node_id).body = f.text;
+      state.rows.find((r: any) => r.node_id === f.node_id).body = f.text;
       state.data[f.node_id] = { status: 'ready' };
       return { ok: true, updated: true, node_id: f.node_id, body: f.text, status: 'ready' };
     }
     return { ok: false, state: 'bad-op' };
   };
-  const ai = (type, m) => {
+  const ai = (type: string, m: any) => {
     state.calls.push(type);
     if (type === 'ai.hello') return { ok: true, ai: { state: state.command === 'ok' ? 'ready' : 'silent', jobs: state.offers || ['improve', 'ask', 'reply', 'check'] } };
     if (['ai.improve', 'ai.ask', 'ai.reply', 'ai.check'].includes(type)) {
@@ -67,11 +68,11 @@ function fake(setup) {
     return { ok: false, state: 'bad-message' };
   };
   // value: {comment} for Improve, {answer} for Ask AI; more: for Improve, the whole result of a job that failed
-  state.finish = (job, value, more) => {
+  state.finish = (job: string, value: any, more?: any) => {
     const one = state.jobs[job];
     if (!one.input) return Object.assign(one.reply, { job_state: 'done', answer: JSON.stringify(value) }, more);
     // for Draft reply: {reply, note, proof}, or {replies: {id: the same}}; for Check: {answer, why, quote}
-    const result = (c) => {
+    const result = (c: any) => {
       if (one.kind === 'reply') {
         const v = value.replies ? value.replies[String(c.id)] : value;
         return v && Object.assign({ key: c.key, text: v.reply }, v.view ? { view: v.view } : {}, v.note ? { note: v.note } : {}, v.proof && v.proof.length ? { proof: v.proof } : {});
@@ -85,15 +86,15 @@ function fake(setup) {
   // GitHub's edit boxes, holding what was saved. The classic fixture's script fills its own, from __fixtureRaw, once the
   // menu is opened, and its form shows when Edit is pressed. The React page gets its boxes here, already open.
   document.addEventListener('click', (e) => {
-    const edit = e.target.closest('.js-comment-edit-button');
-    if (edit) edit.closest('.js-comment').querySelector('form.js-comment-update').style.display = 'block';
+    const edit = (e.target as Element).closest('.js-comment-edit-button');
+    if (edit) edit.closest('.js-comment')!.querySelector<HTMLElement>('form.js-comment-update')!.style.display = 'block';
   }, true);
   state.boxes = () => {
-    const mine = state.rows.find((r) => r.mine);
-    window.__fixtureRaw = mine ? mine.body : '';
+    const mine = state.rows.find((r: any) => r.mine);
+    (window as any).__fixtureRaw = mine ? mine.body : '';
     document.querySelectorAll('[class*="ReviewThreadWrapper__"]').forEach((wrapper) => {
       const comment = wrapper.closest('[data-marker-navigation-comment-id]');
-      const row = comment && state.rows.find((r) => r.mine && r.node_id === comment.getAttribute('data-marker-navigation-comment-id'));
+      const row = comment && state.rows.find((r: any) => r.mine && r.node_id === comment.getAttribute('data-marker-navigation-comment-id'));
       if (!row || wrapper.querySelector('textarea')) return;
       const box = document.createElement('textarea');
       box.setAttribute('aria-label', 'Markdown value');
@@ -102,46 +103,46 @@ function fake(setup) {
     });
   };
   const event = { addListener() {}, removeListener() {} };
-  const get = (keys, done) => {
+  const get = (keys: any, done?: (value: unknown) => void) => {
     if (keys === 'prr.consent') { const said = { [keys]: { version: 1 } }; if (done) done(said); return Promise.resolve(said); }
     const out = keys === 'prr.settings' ? { 'prr.settings': state.settings } : keys && !Array.isArray(keys) && typeof keys === 'object' ? keys : {};
     if (done) done(out);
     return Promise.resolve(out);
   };
-  window.fake = state;
-  window.chrome = {
-    runtime: { id: 'fake', sendMessage: async (m) => { await new Promise((r) => setTimeout(r, 20)); return answer(m); }, getManifest: () => ({}), onMessage: event, getURL: (p) => p },
+  (window as any).fake = state;
+  (window as any).chrome = {
+    runtime: { id: 'fake', sendMessage: async (m: unknown) => { await new Promise((r) => setTimeout(r, 20)); return answer(m); }, getManifest: () => ({}), onMessage: event, getURL: (p: string) => p },
     storage: { local: { get, set: async () => {} }, sync: { get, set: async () => {} }, onChanged: event }
   };
 }
 
-const row = (n, extra) => Object.assign({ id: n, node_id: 'N' + n, author: 'sam-k', mine: false, pending: false, body: 'Comment ' + n, ai: false, thread: 'T' + n, resolved: false, path: 'src/a.ts', line: 12, old: false }, extra);
+const row = (n: number, extra: object) => Object.assign({ id: n, node_id: 'N' + n, author: 'sam-k', mine: false, pending: false, body: 'Comment ' + n, ai: false, thread: 'T' + n, resolved: false, path: 'src/a.ts', line: 12, old: false }, extra);
 const MINE = { mine: true, pending: true, author: 'me', body: BODY };
 
 // the first comment is read from the helper, then the drawing has had time to finish; a slow machine takes over a second for the first
-const settled = async (page) => {
+const settled = async (page: Page) => {
   await page.waitForFunction(() => { const first = self.PRR.block.onPage()[0]; return !first || self.PRR.block.hit(first.container) !== null; }, null, { timeout: 15000 });
   await page.waitForTimeout(900);
 };
 
 // setup: {settings, command, mine: how many of the page's comments are your pending ones, data: status and so on by place}
-async function withPage(browser, setup, run, { fixture = 'classic-files-pending.html', suffix = '/files', from = OPEN, extra = '' } = {}) {
+async function withPage(browser: Browser, setup: Record<string, any>, run: (page: Page, rows: any[]) => unknown, { fixture = 'classic-files-pending.html', suffix = '/files', from = OPEN, extra = '' } = {}) {
   const ctx = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'], viewport: { width: 1280, height: 900 } });
   try {
     const url = 'https://github.com/acme/widgets/pull/42' + suffix;
     const page = await ctx.newPage();
-    const errors = [];
+    const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String(e)));
-    await page.route('**/*', (route) => (route.request().url() === url ? route.fulfill({ contentType: 'text/html', body: extra + S.fixture(fixture) }) : route.abort()));
+    await page.route('**/*', (route: import('playwright').Route) => (route.request().url() === url ? route.fulfill({ contentType: 'text/html', body: extra + S.fixture(fixture) }) : route.abort()));
     await page.goto(url, { waitUntil: 'domcontentloaded' });
     await page.evaluate('(' + fake + ')(' + JSON.stringify({ settings: setup.settings || {}, command: setup.command || 'ok', helper: setup.helper || '' }) + ')');
     for (const file of entry.js) await page.addScriptTag({ content: fs.readFileSync(path.join(from, file), 'utf8') });
     for (const file of entry.css) await page.addStyleTag({ content: fs.readFileSync(path.join(from, file), 'utf8') });
-    const found = await page.evaluate(() => self.PRR.block.onPage().filter((p) => !p.issue).map((p) => ({ id: p.id, nodeId: p.nodeId })));
-    const rows = found.map((p, at) => row(Number(p.id) || at + 1, Object.assign({ node_id: p.nodeId || 'N' + p.id }, at < (setup.mine || 1) ? MINE : {})));
-    const data = {};
-    (setup.data || []).forEach((value, at) => { if (value) data[rows[at].node_id] = value; });
-    await page.evaluate(([list, kept]) => { window.fake.rows = list; window.fake.data = kept; window.fake.boxes(); self.PRR.block.reset(); self.PRR.loop.schedule(); }, [rows, data]);
+    const found = await page.evaluate(() => self.PRR.block.onPage().filter((p: any) => !p.issue).map((p: any) => ({ id: p.id, nodeId: p.nodeId })));
+    const rows = found.map((p: any, at: number) => row(Number(p.id) || at + 1, Object.assign({ node_id: p.nodeId || 'N' + p.id }, at < (setup.mine || 1) ? MINE : {})));
+    const data: Record<string, unknown> = {};
+    (setup.data || []).forEach((value: unknown, at: number) => { if (value) data[rows[at]!.node_id] = value; });
+    await page.evaluate(([list, kept]) => { const stub = (window as any).fake; stub.rows = list; stub.data = kept; stub.boxes(); self.PRR.block.reset(); self.PRR.loop.schedule(); }, [rows, data]);
     await settled(page);
     await run(page, rows);
     assert.deepStrictEqual(errors, []);
@@ -149,21 +150,21 @@ async function withPage(browser, setup, run, { fixture = 'classic-files-pending.
 }
 
 // the three-dot menu's entry for the first comment, pressed
-const menu = (page, key) => page.evaluate((wanted) => {
-  const item = self.PRR.actions.items(self.PRR.block.hit(self.PRR.block.onPage()[0].container)).find((i) => i.key === wanted);
+const menu = (page: Page, key: string) => page.evaluate((wanted: string) => {
+  const item = self.PRR.actions.items(self.PRR.block.hit(self.PRR.block.onPage()[0]!.container)!).find((i: any) => i.key === wanted);
   if (!item) return false;
   item.run();
   return true;
 }, key);
-const calls = (page, op) => page.evaluate((name) => window.fake.calls.filter((c) => c === name).length, op);
-const started = (page, count = 1) => page.waitForFunction((n) => Object.keys(window.fake.jobs).length >= n, count);
-const finish = (page, job, value, more) => page.evaluate(([j, v, m]) => window.fake.finish(j, v, m), [job, value, more || {}]);
+const calls = (page: Page, op: string) => page.evaluate((name: string) => (window as any).fake.calls.filter((c: string) => c === name).length, op);
+const started = (page: Page, count = 1) => page.waitForFunction((n: number) => Object.keys((window as any).fake.jobs).length >= n, count);
+const finish = (page: Page, job: string, value: unknown, more?: unknown) => page.evaluate(([j, v, m]) => (window as any).fake.finish(j, v, m), [job, value, more || {}]);
 // what a reload does: nothing held in the page is left, the helper still has its jobs and notes
-const reload = async (page) => {
+const reload = async (page: Page) => {
   await page.evaluate(() => { self.PRR.block.reset(); self.PRR.loop.schedule(); });
   await settled(page);
 };
-const boxed = (page) => page.evaluate(() => Array.from(document.querySelectorAll('textarea[aria-label="Markdown value"], form.js-comment-update textarea'), (t) => t.value));
-const host = () => Array.from(document.querySelectorAll('[data-prr-block]'), (n) => n.textContent + n.innerHTML).join('');
+const boxed = (page: Page) => page.evaluate(() => Array.from(document.querySelectorAll('textarea[aria-label="Markdown value"], form.js-comment-update textarea'), (t) => (t as HTMLTextAreaElement).value));
+const host = () => Array.from(document.querySelectorAll('[data-prr-block]'), (n) => n.textContent! + n.innerHTML).join('');
 
 module.exports = { S, OPEN, HEAD, BODY, SUGGESTION, withPage, menu, calls, started, finish, reload, boxed, host };

@@ -11,11 +11,11 @@ const ANSWERED = { question: 'Is this right?', answer: ANSWER };
 const on = Object.fromEntries(['instruction', 'text', 'start', 'retry', 'improve', 'cancel', 'update', 'dismiss', 'close', 'useFresh', 'question', 'ask'].map((n) => [n, () => {}]));
 on.copy = () => Promise.resolve(true);
 
-const under = (kind, state) => () => screen('ai', file('src/cart/total.ts',
-  comment({ under: () => el('div', { class: 'prr-ai-box' }, el('div', { 'data-kind': kind }, UI.aiPanel[kind](state, on))) })));
-const improve = (state) => under('improve', state);
-const ask = (state) => under('ask', state);
-const failed = (tone, text, button, more) => improve({ problem: { tone, text, button }, text: null, ...more });
+const under = (kind: 'improve' | 'ask', state: object) => () => screen('ai', file('src/cart/total.ts',
+  comment({ under: () => el('div', { class: 'prr-ai-box' }, el('div', { 'data-kind': kind }, UI.aiPanel[kind](state as any, on as unknown as PrrAiImproveOn & PrrAiAskOn))) })));
+const improve = (state: object) => under('improve', state);
+const ask = (state: object) => under('ask', state);
+const failed = (tone: string, text: string, button?: string, more?: object) => improve({ problem: { tone, text, button }, text: null, ...more });
 const suggested = { text: SUGGESTION, instruction: '' };
 
 export const ImproveInstruction = { render: improve({ text: null, instruction: '' }) };
@@ -43,10 +43,10 @@ export const AskFailed = { render: ask({ question: 'Is this right?', answers: []
 
 export const ThreeDotsWithAi = { render: () => screen('ai', file('src/cart/total.ts', comment({ ai: { improve: true, ask: true } }))), play: press('[aria-label="Comment actions"]') };
 
-const onTop = (improve) => () => screen('top', top({ own: false, improve, more: ['ai', 'ai'] }), file('src/cart/total.ts', comment({ aiReview: false, convention: null })));
-const openActions = async ({ canvasElement }) => {
+const onTop = (improve: any) => () => screen('top', top({ own: false, improve, more: ['ai', 'ai'] }), file('src/cart/total.ts', comment({ aiReview: false, convention: null })));
+const openActions = async ({ canvasElement }: { canvasElement: HTMLElement }) => {
   const host = await seen(canvasElement, '.prr-page-actions');
-  [...host.shadowRoot.querySelectorAll('button[aria-haspopup]')].find((b) => b.textContent.trim() === 'Review tools').click();
+  [...host.shadowRoot!.querySelectorAll<HTMLElement>('button[aria-haspopup]')].find((b) => b.textContent!.trim() === 'Review tools')!.click();
 };
 export const ImproveAllBesideActions = { render: onTop(3) };
 export const ActionsWithImprove = { render: onTop(3), play: openActions };

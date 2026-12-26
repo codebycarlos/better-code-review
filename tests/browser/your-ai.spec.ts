@@ -14,16 +14,16 @@ const URL = 'chrome-extension://' + H.extensionId() + '/options/options.html';
 const AXE = String(process.env.PRR_AXE ?? path.join(REPO, 'extension', 'node_modules', 'axe-core', 'axe.min.js'));
 
 // replaces connectNative in the service worker: what each does goes by the name
-async function fakePorts(ctx) {
+async function fakePorts(ctx: any) {
   await ctx.serviceWorkers()[0].evaluate(() => {
     self.asked = [];
-    chrome.runtime.connectNative = (name) => {
-      let onMessage, onDisconnect;
+    chrome.runtime.connectNative = (((name: any) => {
+      let onMessage: any, onDisconnect: any;
       return {
-        onMessage: { addListener: (fn) => { onMessage = fn; } },
-        onDisconnect: { addListener: (fn) => { onDisconnect = fn; } },
+        onMessage: { addListener: (fn: any) => { onMessage = fn; } },
+        onDisconnect: { addListener: (fn: any) => { onDisconnect = fn; } },
         disconnect() {},
-        postMessage(request) {
+        postMessage(request: any) {
           self.asked.push([name.split('.').pop(), request.job]);
           const id = name.split('.').pop();
           const hello = { name: 'Fake <b>AI</b>', version: '2.1.0', jobs: ['improve', 'ask', 'telepathy'] };
@@ -35,11 +35,11 @@ async function fakePorts(ctx) {
         },
         get error() { return { message: 'Specified native messaging host not found.' }; }
       };
-    };
+    }) as any);
   });
 }
 
-async function openRow(ctx, init) {
+async function openRow(ctx: any, init?: any) {
   const page = await ctx.newPage();
   if (init) await page.addInitScript(init);
   await page.goto(URL);
@@ -47,9 +47,9 @@ async function openRow(ctx, init) {
   return page;
 }
 
-const says = (page, words) => page.waitForFunction((w) => document.getElementById('ai-status').textContent.includes(w), words);
-const value = (page) => page.locator('#value-ai').textContent();
-async function connect(page, name) {
+const says = (page: import('playwright').Page, words: string) => page.waitForFunction((w: string) => document.getElementById('ai-status')!.textContent.includes(w), words);
+const value = (page: import('playwright').Page) => page.locator('#value-ai').textContent();
+async function connect(page: import('playwright').Page, name: string) {
   if (await page.locator('#ai-change').isVisible()) await page.click('#ai-change');
   if (name === 'Claude') await page.check('#ai-kind-claude');
   else { await page.check('#ai-kind-other'); await page.fill('#ai-name', name); }
@@ -77,12 +77,12 @@ test('Your AI: not connected, connected, wrong version, not found and Disconnect
     assert.equal(await page.locator('#ai-connect').isVisible(), false);
     if (fs.existsSync(AXE)) {
       await page.evaluate(fs.readFileSync(AXE, 'utf8'));
-      assert.deepEqual(await page.evaluate(async () => (await window.axe.run(document)).violations.map((v) => v.id)), []);
+      assert.deepEqual(await page.evaluate(async () => (await window.axe.run(document)).violations.map((v: any) => v.id)), []);
     }
     if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.locator('[aria-labelledby="h-ai"]').screenshot({ path: path.join(SHOTS, 'your-ai.png') }); }
 
     await page.reload();
-    await page.waitForFunction(() => document.getElementById('value-ai').textContent.startsWith('Connected to'));
+    await page.waitForFunction(() => document.getElementById('value-ai')!.textContent.startsWith('Connected to'));
     assert.equal(await page.locator('#ai-kind-claude').isChecked(), true);
     assert.equal(await page.locator('#ai-commands code').last().textContent(), '/better-code-review:setup ' + H.extensionId());
 
@@ -95,7 +95,7 @@ test('Your AI: not connected, connected, wrong version, not found and Disconnect
     assert.equal(await value(page), 'Wrong version', 'a name nothing answers to is not saved');
 
     await page.click('#ai-disconnect');
-    await page.waitForFunction(() => document.getElementById('value-ai').textContent === 'Not connected');
+    await page.waitForFunction(() => document.getElementById('value-ai')!.textContent === 'Not connected');
     assert.equal(await page.locator('#ai-name').inputValue(), '');
     assert.equal(await page.locator('#ai-disconnect').isHidden(), true);
   } finally { await ctx.close(); }
@@ -153,16 +153,16 @@ test('end to end: the service worker, native messaging and providers/example', {
     // from the content script's side of a pull request page
     const url = 'https://github.com/acme/app/pull/12';
     const github = await ctx.newPage();
-    await github.route('https://github.com/**', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>pull</title>' }));
+    await github.route('https://github.com/**', (route: import('playwright').Route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>pull</title>' }));
     await github.goto(url);
     const cdp = await ctx.newCDPSession(github);
-    const worlds = [];
-    cdp.on('Runtime.executionContextCreated', (e) => worlds.push(e.context));
+    const worlds: any = [];
+    cdp.on('Runtime.executionContextCreated', (e: any) => worlds.push(e.context));
     await cdp.send('Runtime.enable');
     await github.waitForTimeout(500);
-    const world = worlds.find((w) => w.origin === 'chrome-extension://' + H.extensionId());
+    const world = worlds.find((w: any) => w.origin === 'chrome-extension://' + H.extensionId());
     assert.ok(world, 'the content script runs on the page');
-    const send = async (msg) => (await cdp.send('Runtime.evaluate', { contextId: world.id, awaitPromise: true, returnByValue: true,
+    const send = async (msg: any) => (await cdp.send('Runtime.evaluate', { contextId: world.id, awaitPromise: true, returnByValue: true,
       expression: 'chrome.runtime.sendMessage(' + JSON.stringify(Object.assign({ v: 2 }, msg)) + ')' })).result.value;
 
     const started = await send({ type: 'ai.improve', input: { pr: { url }, comments: [{ key: 'a', thread: [{ author: 'sam', mine: true, body: 'Reset   the  `total`   here.' }] }] } });

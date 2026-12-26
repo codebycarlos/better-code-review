@@ -1,8 +1,9 @@
 import { screen, comment, file, thread, el, press } from './page.ts';
+import type { CommentOptions } from './page.ts';
 
 export default { title: '5a/1 Comment blocks', parameters: { ui: ['comment-block', 'set-status', 'copy-prompt', 'markdown', 'menu'] } };
 
-const one = (options, path = 'src/cart/total.ts') => () => screen('comment', file(path, comment(options)));
+const one = (options: CommentOptions, path = 'src/cart/total.ts') => () => screen('comment', file(path, comment(options)));
 const DOTS = '[aria-label="Comment actions"]';
 const COPY = '.prr-copy button';
 const ITEM = '.prr-copy [role="menuitem"]';
@@ -36,7 +37,7 @@ export const NothingAdded = { render: () => screen('comment-quiet',
   el('p', { class: 'prr-muted' }, 'Resolved, or you spoke last'), file('src/cart/total.ts', comment({ kind: 'quiet', author: 'sam-k' }), comment({ kind: 'quiet', author: 'sam-k', aiReview: false, convention: null, body: 'Done in the last commit.' })),
   el('p', { class: 'prr-muted' }, 'A status bot'), file('', comment({ kind: 'quiet', author: 'ci-status', aiReview: false, convention: null, file: false, body: 'All checks have passed.' }))) };
 
-const talk = (options) => () => screen('comment-thread', file('src/cart/total.ts', thread([comment({ kind: 'posted', when: 'yesterday', ...options }),
+const talk = (options: CommentOptions & { resolve?: boolean }) => () => screen('comment-thread', file('src/cart/total.ts', thread([comment({ kind: 'posted', when: 'yesterday', ...options }),
   comment({ kind: 'quiet', author: 'sam-k', aiReview: false, convention: null, body: 'Done in the last commit.' })], options)));
 export const ThreadWithResolveConversation = { render: talk({ resolve: true, status: 'addressed' }) };
 export const ThreadWithoutResolveConversation = { render: talk({ resolve: false }) };

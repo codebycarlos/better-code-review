@@ -5,8 +5,8 @@ const assert = require('node:assert/strict');
 const H = require('./harness.ts');
 
 const BASE = 'chrome-extension://' + H.extensionId();
-const stored = (ctx, key) => ctx.serviceWorkers()[0].evaluate(async (k) => (await chrome.storage.local.get(k))[k], key);
-const forget = (ctx, keys) => ctx.serviceWorkers()[0].evaluate((k) => chrome.storage.local.remove(k), keys);
+const stored = (ctx: any, key: any) => ctx.serviceWorkers()[0].evaluate(async (k: any) => (await chrome.storage.local.get(k))[k], key);
+const forget = (ctx: any, keys: any) => ctx.serviceWorkers()[0].evaluate((k: any) => chrome.storage.local.remove(k), keys);
 
 test('before Agree the switch is off, and Agree turns it on', { skip: H.skip }, async () => {
   const ctx = await H.launch('light', 'none');
@@ -50,7 +50,7 @@ test('Connect asks first: Cancel connects nothing, Agree and connect saves the a
     await page.click('#ai-connect');
     await page.keyboard.press('Tab');
     await page.keyboard.press('Enter');
-    await page.waitForFunction(() => document.getElementById('ai-status').textContent.startsWith('Not found.'));
+    await page.waitForFunction(() => document.getElementById('ai-status')!.textContent.startsWith('Not found.'));
     assert.equal((await stored(ctx, 'prr.consent.ai')).version, 1);
   } finally { await ctx.close(); }
 });

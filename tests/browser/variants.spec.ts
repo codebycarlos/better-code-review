@@ -15,29 +15,29 @@ const ORIGIN = 'https://github.com/acme/widgets/pull/42';
 
 function fake() {
   const event = { addListener() {}, removeListener() {} };
-  const get = (keys, done) => { if (keys === 'prr.consent') { const said = { [keys]: { version: 1 } }; if (done) done(said); return Promise.resolve(said); } const out = Array.isArray(keys) || typeof keys !== 'object' ? {} : Object.assign({}, keys); if (done) done(out); return Promise.resolve(out); };
-  const answer = (m) => (m.op === 'pr_comments' ? { ok: true, viewer: 'me', author: 'me', state: 'open', comments: [{ id: 1, node_id: 'N1', mine: true, pending: true, ai: true, body: 'A made-up comment.', resolved: false, old: false, author: 'me', review: 'r1', finding: 'f1', thread: 'T1', path: 'src/a.ts', line: 12 }], data: {}, commands: 'ok' }
+  const get = (keys: any, done: any) => { if (keys === 'prr.consent') { const said = { [keys]: { version: 1 } }; if (done) done(said); return Promise.resolve(said); } const out = Array.isArray(keys) || typeof keys !== 'object' ? {} : Object.assign({}, keys); if (done) done(out); return Promise.resolve(out); };
+  const answer = (m: any) => (m.op === 'pr_comments' ? { ok: true, viewer: 'me', author: 'me', state: 'open', comments: [{ id: 1, node_id: 'N1', mine: true, pending: true, ai: true, body: 'A made-up comment.', resolved: false, old: false, author: 'me', review: 'r1', finding: 'f1', thread: 'T1', path: 'src/a.ts', line: 12 }], data: {}, commands: 'ok' }
     : m.keys ? { ok: true, review: { key: 'r1' }, findings: [] } : { ok: false, state: 'no-review' });
-  window.chrome = {
-    runtime: { id: 'fake', sendMessage: (m, done) => { const reply = answer(m); if (done) setTimeout(() => done(reply), 10); return Promise.resolve(reply); }, getManifest: () => ({}), onMessage: event, getURL: (p) => p },
+  (window as any).chrome = {
+    runtime: { id: 'fake', sendMessage: (m: any, done: any) => { const reply = answer(m); if (done) setTimeout(() => done(reply), 10); return Promise.resolve(reply); }, getManifest: () => ({}), onMessage: event, getURL: (p: any) => p },
     storage: { local: { get, set: async () => {} }, sync: { get, set: async () => {} }, onChanged: event }
   };
 }
 
-let browser, variants;
+let browser: any, variants: any;
 test.before(async () => {
   variants = await import(pathToFileURL(path.resolve(__dirname, '..', '..', 'stories', 'variants.ts')).href);
   browser = await S.playwright.chromium.launch({ executablePath: S.chromePath, headless: true });
 });
 test.after(async () => { if (browser) await browser.close(); });
 
-async function load(name, scheme) {
+async function load(name: string, scheme: any) {
   const { suffix, body } = variants.VARIANTS[name];
   const page = await browser.newPage({ viewport: { width: 1280, height: 600 }, colorScheme: scheme });
   page.setDefaultTimeout(8000);
   const url = ORIGIN + suffix;
   const html = '<!DOCTYPE html><html data-color-mode="' + scheme + '"><head><meta name="user-login" content="me"><meta name="color-scheme" content="' + scheme + '"><style>body{margin:0;font:14px/1.5 -apple-system,sans-serif}' + variants.VARIANT_CSS + '</style></head><body>' + body + '</body></html>';
-  await page.route('**/*', (route) => (route.request().url() === url ? route.fulfill({ contentType: 'text/html', body: html }) : route.abort()));
+  await page.route('**/*', (route: import('playwright').Route) => (route.request().url() === url ? route.fulfill({ contentType: 'text/html', body: html }) : route.abort()));
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   await page.evaluate('(' + fake + ')()');
   for (const file of entry.js) await page.addScriptTag({ content: fs.readFileSync(path.join(FROM, file), 'utf8') });
@@ -60,15 +60,15 @@ for (const name of ['classic Files changed', 'new Files changed', 'Conversation'
           const ours = page.locator('.prr-page-actions button:visible');
           const count = await ours.count();
           // on a narrow Files changed bar our buttons leave rather than make GitHub's bar taller
-          if (!count && width === 400 && /Files changed/.test(name) && await page.evaluate(() => document.querySelector('.prr-page-actions').style.display === 'none')) continue;
+          if (!count && width === 400 && /Files changed/.test(name) && await page.evaluate(() => (document.querySelector('.prr-page-actions') as HTMLElement)!.style.display === 'none')) continue;
           assert.ok(count > 0, 'our buttons are drawn');
           const height = (await page.locator(spec.theirs[0]).boundingBox()).height;
-          const parts = {};
+          const parts: any = {};
           for (let i = 0; i < count; i++) {
             assert.equal((await ours.nth(i).boundingBox()).height, height, 'button ' + i + ' height');
             parts['our button ' + i] = ours.nth(i);
           }
-          spec.theirs.forEach((selector, i) => { parts['GitHub button ' + i] = page.locator(selector); });
+          spec.theirs.forEach((selector: string, i: number) => { parts['GitHub button ' + i] = page.locator(selector); });
           await L.apart(parts, 8);
           // a narrow Files changed bar drops Copy prompt before it grows
           if (!(width === 400 && /Files changed/.test(name))) assert.ok(count > 1, 'Copy prompt and Actions are both drawn');
@@ -84,7 +84,7 @@ for (const name of ['classic Files changed', 'new Files changed', 'Conversation'
             }
           }
           await L.fits(page, width);
-        } catch (e) { wrong.push(scheme + ' ' + width + ': ' + e.message); }
+        } catch (e: any) { wrong.push(scheme + ' ' + width + ': ' + e.message); }
       }
       await page.close();
     }

@@ -3,7 +3,7 @@ import { screen, comment, file } from './page.ts';
 export default { title: '5a/6 Delete all AI comments', parameters: { ui: ['confirm'] } };
 const UI = self.PRRUI;
 
-const ask = (title, lines, confirmLabel) => ({
+const ask = (title: string, lines: string[], confirmLabel: string) => ({
   render: () => screen('delete', file('src/cart/total.ts', comment({ convention: null }))),
   play: () => { UI.confirm.ask({ title, lines, confirmLabel, danger: true }); }
 });
@@ -19,15 +19,15 @@ export const DeleteInProgress = {
   render: ConfirmNoneEdited.render,
   play: () => {
     const add = EventTarget.prototype.addEventListener;
-    let press;
-    EventTarget.prototype.addEventListener = function (type, listener, options) {
-      if (type === 'click' && this.classList?.contains('go')) press = () => listener({ isTrusted: true });
+    let press: (() => void) | undefined;
+    EventTarget.prototype.addEventListener = function (this: EventTarget, type: string, listener: any, options?: boolean | AddEventListenerOptions) {
+      if (type === 'click' && (this as HTMLElement).classList?.contains('go')) press = () => listener({ isTrusted: true });
       return add.call(this, type, listener, options);
     };
     UI.confirm.ask({ title: 'Delete 20 AI comments?', lines: ['The 20 AI comments you have not edited will be deleted.', 'Comments you wrote or edited stay.', 'You cannot undo this.'],
       confirmLabel: 'Delete 20 comments', danger: true, runningLabel: 'Deleting 20 comments\u2026', run: () => new Promise(() => {}) });
     EventTarget.prototype.addEventListener = add;
-    press();
+    press!();
   }
 };
 export const SomeNotDeleted = { render: partly };

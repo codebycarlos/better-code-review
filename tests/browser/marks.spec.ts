@@ -11,10 +11,10 @@ function load() {
   const self = { PRR_CONTRACT: { version: 2 } };
   const context = vm.createContext({ self, window: self, document: { documentElement: { dataset: {} } }, chrome: { runtime: { getManifest: () => ({}) } } });
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', '..', 'extension', 'lib', 'render.js'), 'utf8'), context);
-  return self.PRR;
+  return (self as any).PRR;
 }
 const PRR = load();
-const plain = (value) => JSON.parse(JSON.stringify(value));
+const plain = (value: any) => JSON.parse(JSON.stringify(value));
 
 for (const one of CASES) {
   test('shared example: ' + one.name, () => {

@@ -4,8 +4,8 @@ export default { title: '5a/7 Empty and error states', parameters: { ui: ['notic
 const UI = self.PRRUI;
 const W = UI.notice.WORDS;
 
-const at = (words, tone, action) => () => screen('error',
-  UI.notice.build({ text: words, tone, action: action && { label: action, onSelect: () => {} } }).root,
+const at = (words: any, tone: string, action?: string) => () => screen('error',
+  UI.notice.build({ text: words, tone, action: action ? { label: action, onSelect: () => {} } : null }).root,
   file('src/cart/total.ts', comment({ convention: null })));
 
 export const GitHubUnreachable = { render: at(W.unreachable, 'error', 'Try again') };

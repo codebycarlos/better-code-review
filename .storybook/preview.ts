@@ -45,10 +45,11 @@ export default {
     }
   },
   initialGlobals: { theme: 'light', files: 'classic', overview: 'off' },
-  decorators: [(story, context) => {
+  decorators: [(story: () => unknown, context: { globals: Record<string, string> }) => {
     const theme = context.globals.theme;
     const mode = theme.startsWith('light') ? 'light' : 'dark';
-    const variant = { dimmed: 'dark_dimmed', 'light-high': 'light_high_contrast', 'dark-high': 'dark_high_contrast' }[theme] || mode;
+    const variants: Record<string, string> = { dimmed: 'dark_dimmed', 'light-high': 'light_high_contrast', 'dark-high': 'dark_high_contrast' };
+    const variant = variants[theme] || mode;
     document.documentElement.setAttribute('data-color-mode', mode);
     document.documentElement.setAttribute('data-' + mode + '-theme', variant);
     document.querySelectorAll('[data-prr-confirm], .prr-notice').forEach((node) => node.remove());

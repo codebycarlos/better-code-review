@@ -5,7 +5,7 @@ export { seen };
 const UI = self.PRRUI;
 export const { el, icon } = UI.kit;
 
-export const button = (label, kind) => el('button', { type: 'button', class: 'prr-button' + (kind ? ' prr-button-' + kind : '') }, label);
+export const button = (label: string, kind?: string) => el('button', { type: 'button', class: 'prr-button' + (kind ? ' prr-button-' + kind : '') }, label);
 
 export const handlers = {
   copy: () => Promise.resolve(true),
@@ -26,36 +26,36 @@ export const BODY = '`find` returns nothing when the item has left the cart, and
 const PATH = 'src/cart/total.ts';
 let number = 0;
 
-let loaded = null;
+let loaded: Promise<void> | null = null;
 export function product() {
   loaded = loaded || (async () => {
     self.chrome = self.chrome || {};
     self.chrome.runtime = self.chrome.runtime || {};
     self.chrome.runtime.getManifest = self.chrome.runtime.getManifest || (() => ({ version: '0' }));
-    await import('../extension/lib/protocol.js');
-    await import('../extension/lib/render.js');
+    await import('../extension/lib/protocol.js' as string);
+    await import('../extension/lib/render.js' as string);
     const PRR = self.PRR;
     PRR.contract = self.PRR_CONTRACT;
     PRR.config.shadowMode = 'open';
     PRR.isOff = () => false;
     PRR.loop = PRR.loop || { watch() {}, schedule() {}, register() {} };
-    await import('../extension/lib/prompts.js');
-    await import('../extension/lib/editor-link.js');
-    await import('../extension/ui/errors.js');
-    await import('../extension/content/anchors/page.js');
-    await import('../extension/content/anchors/comments.js');
-    await import('../extension/content/anchors/header.js');
-    await import('../extension/content/block.js');
-    await import('../extension/content/actions-menu.js');
-    await import('../extension/content/menu.js');
+    await import('../extension/lib/prompts.js' as string);
+    await import('../extension/lib/editor-link.js' as string);
+    await import('../extension/ui/errors.js' as string);
+    await import('../extension/content/anchors/page.js' as string);
+    await import('../extension/content/anchors/comments.js' as string);
+    await import('../extension/content/anchors/header.js' as string);
+    await import('../extension/content/block.js' as string);
+    await import('../extension/content/actions-menu.js' as string);
+    await import('../extension/content/menu.js' as string);
   })();
   return loaded;
 }
 
-const words = (line) => line.split('`').map((part, i) => (i % 2 ? el('code', {}, part) : part));
+const words = (line: string) => line.split('`').map((part, i) => (i % 2 ? el('code', {}, part) : part));
 
 // GitHub's emoji reaction row, shaped as on its two pages. With no reaction yet the classic page draws the box empty.
-function reactions(list, react) {
+function reactions(list: Reaction[], react?: boolean) {
   const chips = list.map(([emoji, count]) => el('button', { type: 'button', class: 'gh-reaction', 'aria-haspopup': 'false' }, emoji + ' ' + count));
   const add = el('button', { type: 'button', class: 'gh-reaction', 'aria-haspopup': 'true', 'aria-label': 'Add or remove reactions' }, '\u263a');
   if (react) {
@@ -65,18 +65,36 @@ function reactions(list, react) {
   return el('div', { class: 'edit-comment-hide' }, el('div', { class: 'comment-reactions js-reactions-container gh-reactions' }, ...(list.length ? [add, ...chips] : [])));
 }
 
+type Reaction = [emoji: string, count: number];
+export interface CommentOptions {
+  kind?: 'pending' | 'waiting' | 'posted' | 'quiet'; aiReview?: boolean; convention?: typeof CONVENTION | null; status?: string | null; author?: string; when?: string;
+  body?: string; nitpick?: boolean; file?: boolean; ownPullRequest?: boolean; check?: unknown; draft?: unknown; ai?: { improve?: boolean; ask?: boolean };
+  under?: () => Element | null; copy?: false | (() => Promise<boolean>); reactions?: Reaction[]; react?: boolean;
+}
+type Drawn = CommentOptions & { id: number; mine: boolean; pending: boolean; author: string; body: string; thread?: string };
+export interface TopOptions {
+  sticky?: boolean; own?: boolean; state?: string; reviewed?: boolean; offers?: Record<string, unknown>; improve?: boolean; preview?: boolean; unsent?: number; unread?: boolean;
+  more?: (string | null | { posted: true; outdated?: boolean; resolved?: boolean })[];
+}
+
+// a row as the helper answers it for the pull request's comments
+interface Row {
+  id: number; node_id: string; author: string; mine: boolean; pending: boolean; body: string; ai?: boolean; finding?: string; review?: string;
+  thread: string; resolved: boolean; outdated?: boolean; path: string; line: number | null; status?: string | null;
+}
+
 // One review comment as GitHub draws it. options: kind ('pending' | 'waiting' | 'posted' | 'quiet'), aiReview, convention,
 // status, author, when, body, nitpick, file, ownPullRequest, check, draft, ai: { improve, ask }, under: () => element,
 // copy: () => Promise<boolean>, reactions: [[emoji, count]] for GitHub's reaction row, react: the new Files changed markup.
-export function comment(options = {}) {
-  const data = { kind: 'pending', aiReview: true, convention: CONVENTION, status: null, file: true, ownPullRequest: false, ...options };
+export function comment(options: CommentOptions = {}) {
+  const data: CommentOptions = { kind: 'pending', aiReview: true, convention: CONVENTION, status: null, file: true, ownPullRequest: false, ...options };
   const mine = data.kind === 'pending' || data.kind === 'posted';
   const pending = data.kind === 'pending';
   const author = data.author || (mine ? 'you' : 'sam-k');
   const id = ++number;
   const body = data.body || (data.nitpick ? 'Nitpick\n\n' + BODY : BODY);
   const dots = el('details', { class: 'gh-dots' }, el('summary', { 'aria-label': 'Comment actions', 'aria-haspopup': 'menu' }, icon('kebab')),
-    el('details-menu', { class: 'gh-menu', role: 'menu' }, ...(mine ? ['Edit', 'Delete'] : ['Copy link', 'Quote reply'])
+    el('details-menu' as 'div', { class: 'gh-menu', role: 'menu' }, ...(mine ? ['Edit', 'Delete'] : ['Copy link', 'Quote reply'])
       .map((label) => el('button', { type: 'button', class: 'dropdown-item', role: 'menuitem' }, label))));
   const text = () => body.split('\n\n').map((line) => el('p', {}, ...words(line)));
   const name = () => [el('span', { class: 'gh-avatar', 'aria-hidden': 'true' }), el('a', { class: 'author' }, author),
@@ -100,11 +118,11 @@ export function comment(options = {}) {
   return node;
 }
 
-export const file = (path, ...comments) => el('section', { class: 'gh-box' + (path ? ' file' : ''), ...(path ? { 'data-tagsearch-path': path } : {}) },
+export const file = (path: string, ...comments: HTMLElement[]) => el('section', { class: 'gh-box' + (path ? ' file' : ''), ...(path ? { 'data-tagsearch-path': path } : {}) },
   path ? el('div', { class: 'gh-file' }, path) : null, ...(path ? comments.map((c) => (c.classList.contains('gh-thread') ? c : thread([c]))) : comments));
 
 // A review thread as GitHub cards it: its comments, the Reply button and, for who may resolve it, the Resolve conversation row
-export function thread(comments, { resolve } = {}) {
+export function thread(comments: HTMLElement[], { resolve }: { resolve?: boolean } = {}) {
   comments.forEach((c) => { if (c.story) c.story.thread = 't' + comments[0].story.id; });
   return el('div', { class: 'gh-thread js-resolvable-timeline-thread-container' }, ...comments,
     resolve ? el('div', { class: 'gh-resolve' }, el('button', { type: 'button', class: 'gh-btn gh-btn-small' }, 'Resolve conversation')) : null);
@@ -112,7 +130,7 @@ export function thread(comments, { resolve } = {}) {
 
 // The top of the pull request as GitHub draws it, for content/actions-menu.js to add to. sticky: the Files changed bar.
 // options: own, state, reviewed, offers, improve, preview, unsent (the Conversation tab), more (rows not drawn: 'waiting' | 'ai' | a status or null of a pending comment).
-export function top(options = {}) {
+export function top(options: TopOptions = {}) {
   const title = el('h1', {}, 'Send the event only after the guard passes #42');
   const node = options.sticky
     ? el('div', { class: 'pr-toolbar gh-toolbar gh-sticky' }, title, el('div', { class: 'diffbar-item' }, el('button', { type: 'button', class: 'gh-btn gh-btn-small js-reviews-toggle' }, 'Submit review')))
@@ -122,17 +140,17 @@ export function top(options = {}) {
   return node;
 }
 
-async function draw(root) {
+async function draw(root: HTMLElement) {
   await product();
   const PRR = self.PRR;
-  const list = [...root.querySelectorAll('.gh-comment')].map((node) => node.story);
+  const list = [...root.querySelectorAll<HTMLElement>('.gh-comment')].map((node): Drawn => node.story);
   const byNode = new Map(list.map((c) => ['c' + c.id, c]));
-  const head = root.querySelector('[data-story-top]');
-  const at = (head && head.story) || {};
+  const head = root.querySelector<HTMLElement>('[data-story-top]');
+  const at: TopOptions = (head && head.story) || {};
   const own = at.own !== undefined ? at.own : list.some((c) => c.ownPullRequest);
-  const more = (at.more || []).map((kind, i) => {
+  const more = (at.more || []).map((kind, i): Row => {
     // { posted: true, outdated, resolved }: someone else's comment, already submitted
-    if (kind && kind.posted) {
+    if (kind && typeof kind === 'object') {
       const id = 1000 + i;
       return { id, node_id: 'c' + id, author: 'sam-k', mine: false, pending: false, body: BODY, ai: false, thread: 't' + id,
         resolved: !!kind.resolved, outdated: !!kind.outdated, path: PATH, line: 20 + i, status: null };
@@ -141,18 +159,18 @@ async function draw(root) {
     return { id, node_id: 'c' + id, author: waiting ? 'sam-k' : 'you', mine: !waiting, pending: !waiting, body: BODY, ai: kind === 'ai',
       review: 'r1', finding: 'f' + id, thread: 't' + id, resolved: false, path: PATH, line: 20 + i, status: waiting || kind === 'ai' ? null : kind };
   });
-  const rows = list.map((c) => ({
+  const rows = list.map((c): Row => ({
     id: c.id, node_id: 'c' + c.id, author: c.author, mine: c.mine, pending: c.pending, body: c.body, ai: c.aiReview, finding: 'f' + c.id,
     review: 'r1', thread: c.thread || 't' + c.id, resolved: c.kind === 'quiet', path: c.file ? PATH : '', line: c.file ? 12 : null
   })).concat(more);
   const marks = Object.fromEntries(list.map((c) => ['c' + c.id, c.status]).concat(more.map((r) => [r.node_id, r.status]))
     .filter(([, status]) => status).map(([id, status]) => [id, { status }]));
-  self.PRR_SETTINGS = { read: async () => ({ editor: 'zed', link: '', folders: { 'acme/widgets': '/home/you/code/widgets' } }) };
-  self.chrome.runtime.sendMessage = async (message) => {
+  (self as { PRR_SETTINGS: unknown }).PRR_SETTINGS = { read: async () => ({ editor: 'zed', link: '', folders: { 'acme/widgets': '/home/you/code/widgets' } }) };
+  (self.chrome.runtime as { sendMessage: unknown }).sendMessage = async (message: { type?: string; op?: string; fields: { status?: string; note?: string } }) => {
     if (message.type === PRR.contract.message.LOAD) {
       if (at.reviewed === false) return { ok: false };
       return { ok: true, review: { key: 'r1' }, older: [], findings: list.filter((c) => c.convention)
-        .map((c) => ({ id: 'f' + c.id, convention: c.convention.title, convention_text: c.convention.text })) };
+        .map((c) => ({ id: 'f' + c.id, convention: c.convention!.title, convention_text: c.convention!.text })) };
     }
     // at.unread: GitHub could not be asked, so only what the page shows is counted
     if (message.op === PRR.contract.op.PR_COMMENTS && at.unread) return { ok: false, state: 'host-error' };
@@ -163,26 +181,26 @@ async function draw(root) {
   const copies = () => (list.every((c) => c.copy !== false) ? Promise.resolve() : Promise.reject(new Error('blocked')));
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { write: copies, writeText: copies } });
   const nothing = () => {};
-  const extra = (name) => (id) => { const c = byNode.get(id); return c && c[name] ? c[name]() : null; };
+  const extra = (name: 'under') => (id: string) => { const c = byNode.get(id); return c && c[name] ? c[name]!() : null; };
   const boxes = new Map();
   const box = extra('under');
   PRR.reply = {
-    offers: () => at.offers || {}, footer: (row) => { const c = byNode.get(row.node_id) || {}; return { posted: c.kind === 'posted', draft: c.draft !== undefined ? c.draft : c.kind === 'waiting' && !c.under, check: !!c.check }; },
-    box: (id) => { if (!boxes.has(id)) boxes.set(id, box(id)); return boxes.get(id); },
+    offers: () => at.offers || {}, footer: (row: { node_id: string }) => { const c: Partial<Drawn> = byNode.get(row.node_id) || {}; return { posted: c.kind === 'posted', draft: c.draft !== undefined ? c.draft : c.kind === 'waiting' && !c.under, check: !!c.check }; },
+    box: (id: string) => { if (!boxes.has(id)) boxes.set(id, box(id)); return boxes.get(id); },
     sig: () => '', draft: nothing, check: nothing, refresh: nothing, reset: nothing, remove: nothing
-  };
+  } as unknown as Prr['reply'];
   const flags = () => ({ improve: list.some((c) => c.ai && c.ai.improve), ask: list.some((c) => c.ai && c.ai.ask) });
-  PRR.ai = { box: () => null, flags: () => (at.improve != null ? { improve: true } : flags()), marked: () => at.improve, improveAll: nothing, open: nothing, openImprove: nothing, openAsk: nothing, refresh: nothing, reset: nothing };
+  PRR.ai = { box: () => null, flags: () => (at.improve != null ? { improve: true } : flags()), marked: () => at.improve, improveAll: nothing, open: nothing, openImprove: nothing, openAsk: nothing, refresh: nothing, reset: nothing } as unknown as Prr['ai'];
   // at.preview: the Overview preview. A story's address is not a pull request's, so the product cannot tell the layout itself
-  PRR.anchors.layout = at.preview ? { kind: () => 'preview' } : undefined;
+  PRR.anchors.layout = (at.preview ? { kind: () => 'preview' } : undefined) as Prr['anchors']['layout'];
   // at.unsent: the Conversation tab, with that many comments not submitted
-  PRR.seen = at.unsent ? { pending: () => at.unsent } : null;
+  PRR.seen = (at.unsent ? { pending: () => at.unsent } : null) as Prr['seen'];
   PRR.block.reset();
-  await PRR.block.apply({ owner: 'acme', repo: 'widgets', pr: '42', onFiles: !at.unsent, onConversation: !!at.unsent });
+  await PRR.block.apply({ owner: 'acme', repo: 'widgets', pr: '42', onFiles: !at.unsent, onConversation: !!at.unsent } as PrrPageContext);
   root.dataset.storyDrawn = 'true';
 }
 
-export function screen(name, ...children) {
+export function screen(name: string, ...children: (Node | null)[]) {
   const root = el('div', { class: 'gh-page prr-part', 'data-prr-screen': name }, el('div', { class: 'gh-column' }, ...children));
   if (!root.querySelector('.gh-comment, [data-story-top]')) return root;
   const start = () => (root.isConnected ? draw(root) : requestAnimationFrame(start));
@@ -191,6 +209,6 @@ export function screen(name, ...children) {
 }
 
 // An element anywhere in the story, inside the extension's shadow roots too. Waits for it to be drawn.
-export const press = (...selectors) => async ({ canvasElement }) => {
-  for (const selector of selectors) (await seen(canvasElement, selector)).click();
+export const press = (...selectors: string[]) => async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+  for (const selector of selectors) (await seen(canvasElement, selector) as HTMLElement).click();
 };

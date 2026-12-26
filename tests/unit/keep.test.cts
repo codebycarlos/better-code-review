@@ -6,20 +6,20 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 // chrome.storage.local, which answers late, as the real one does
-function storage(held = {}) {
-  const copy = (value) => JSON.parse(JSON.stringify(value));
+function storage(held: any = {}) {
+  const copy = (value: any) => JSON.parse(JSON.stringify(value));
   const later = () => new Promise((resolve) => setImmediate(resolve));
   return {
     held,
-    async get(key) { await later(); if (key === null) return copy(held); return copy(Object.fromEntries([].concat(key).filter((k) => k in held).map((k) => [k, held[k]]))); },
-    async set(items) { await later(); Object.assign(held, copy(items)); },
-    async remove(key) { await later(); delete held[key]; }
+    async get(key: any) { await later(); if (key === null) return copy(held); return copy(Object.fromEntries([].concat(key).filter((k) => k in held).map((k) => [k, held[k]]))); },
+    async set(items: any) { await later(); Object.assign(held, copy(items)); },
+    async remove(key: any) { await later(); delete held[key]; }
   };
 }
 
 // one browser context: an extension page or the worker. Contexts given the same store and locks act as two tabs.
-function context(local, navigator) {
-  const page = { chrome: { storage: { local } }, navigator, TextEncoder };
+function context(local: any, navigator?: any) {
+  const page: any = { chrome: { storage: { local } }, navigator, TextEncoder };
   page.self = page;
   vm.createContext(page);
   ['settings.js', 'keep.js', 'backup.js', 'editor-link.js'].forEach((file) => vm.runInContext(fs.readFileSync(path.join(__dirname, '..', '..', 'extension', 'lib', file), 'utf8'), page));
@@ -27,12 +27,12 @@ function context(local, navigator) {
 }
 function sharedLocks() {
   let queue = Promise.resolve();
-  return { locks: { request(name, work) { const done = queue.then(work); queue = done.catch(() => {}); return done; } } };
+  return { locks: { request(name: any, work: any) { const done = queue.then(work); queue = done.catch(() => {}); return done; } } };
 }
-const plain = (value) => JSON.parse(JSON.stringify(value));
+const plain = (value: any) => JSON.parse(JSON.stringify(value));
 const fresh = () => context(storage());
 const PR = { owner: 'Acme', repo: 'widgets', pr: 7 };
-const at = (node_id, more) => Object.assign({}, PR, { node_id }, more);
+const at = (node_id: any, more: any) => Object.assign({}, PR, { node_id }, more);
 
 test('a status, a note and a draft are kept and read back, whatever the case of the repository', async () => {
   const { PRR_KEEP: keep } = fresh();
@@ -44,7 +44,7 @@ test('a status, a note and a draft are kept and read back, whatever the case of 
 });
 
 test('clearing everything removes the entry and then the pull request', async () => {
-  const page = fresh();
+  const page: any = fresh();
   await page.PRR_KEEP.save(at('PRRC_a', { status: 'ready' }));
   await page.PRR_KEEP.save(at('PRRC_a', { status: null }));
   // only the note of when it was removed stays
@@ -66,7 +66,7 @@ test('what was kept under a comment number moves to its id and loses nothing', a
 });
 
 test('an older export does not bring back what was removed since', async () => {
-  const page = fresh();
+  const page: any = fresh();
   await page.PRR_KEEP.save(at('PRRC_a', { note: 'gone soon' }));
   const file = JSON.stringify(await page.PRR_BACKUP.exportData());
   await page.PRR_KEEP.save(at('PRRC_a', { note: '' }));
@@ -84,14 +84,14 @@ test('what is not usable is refused', async () => {
 
 test('two tabs writing at once keep both writes', async () => {
   const local = storage(), navigator = sharedLocks();
-  const one = context(local, navigator).PRR_KEEP, two = context(local, navigator).PRR_KEEP;
+  const one = (context(local, navigator) as any).PRR_KEEP, two = (context(local, navigator) as any).PRR_KEEP;
   await Promise.all([one.save(at('PRRC_a', { status: 'ready' })), two.save(at('PRRC_b', { note: 'b' })), two.save(at('PRRC_a', { note: 'a' })), one.saveDraft(at('PRRC_b', { text: 'd' }))]);
   assert.deepEqual(plain(await one.shown(PR)), { PRRC_a: { status: 'ready', note: 'a' }, PRRC_b: { note: 'b' } });
   assert.equal((await two.drafts(PR)).drafts.PRRC_b.text, 'd');
 });
 
 test('a full store refuses to grow with a plain message, and still lets you remove', async () => {
-  const page = fresh();
+  const page: any = fresh();
   await page.PRR_KEEP.save(at('PRRC_a', { note: 'kept' }));
   page.chrome.storage.local.held.filler = 'x'.repeat(page.PRR_KEEP.LIMIT);
   await assert.rejects(page.PRR_KEEP.save(at('PRRC_b', { note: 'more' })), { state: 'storage-full', message: /Export your data in Preferences/ });
@@ -100,7 +100,7 @@ test('a full store refuses to grow with a plain message, and still lets you remo
 });
 
 test('an export imported elsewhere gives the same data', async () => {
-  const from = fresh(), to = fresh();
+  const from: any = fresh(), to: any = fresh();
   await from.PRR_KEEP.save(at('PRRC_a', { status: 'ready', note: 'mine' }));
   await from.PRR_KEEP.saveDraft(at('PRRC_a', { text: 'draft' }));
   from.chrome.storage.local.held['prr.settings'] = { editor: 'zed', folders: { 'acme/widgets': '/src/widgets' } };
@@ -111,8 +111,8 @@ test('an export imported elsewhere gives the same data', async () => {
 });
 
 test('import adds: the newer status and draft win, both notes are kept, and settings set here stay', async () => {
-  const page = fresh();
-  const entry = (more) => Object.assign({ updated_at: '2026-01-02T00:00:00Z' }, more);
+  const page: any = fresh();
+  const entry = (more: any) => Object.assign({ updated_at: '2026-01-02T00:00:00Z' }, more);
   page.chrome.storage.local.held['prr.comments.acme/widgets#7'] = { schema: 1, comments: { PRRC_a: entry({ status: 'ready', note: 'here', draft: { text: 'old', at: '2026-01-01T00:00:00Z' } }) } };
   page.chrome.storage.local.held['prr.settings'] = { editor: 'zed' };
   await page.PRR_BACKUP.importData(JSON.stringify({ better_code_review: 1, settings: { editor: 'vscode', link: 'x' },
@@ -124,13 +124,13 @@ test('import adds: the newer status and draft win, both notes are kept, and sett
 });
 
 test('a file that is not an export is refused and changes nothing', () => {
-  const page = fresh();
+  const page: any = fresh();
   for (const text of ['nope', '[]', '{"better_code_review":2,"comments":{}}']) assert.throws(() => page.PRR_BACKUP.importData(text), /not a Better Code Review export/);
 });
 
 test('the link of each editor, with the path encoded', () => {
   const { PRR_EDITOR: editor } = fresh();
-  const build = (name, more) => editor.build(Object.assign({ editor: name, folder: '/home/a b/code/', path: 'src/#x?.ts', line: 12 }, more));
+  const build = (name: any, more?: any) => editor.build(Object.assign({ editor: name, folder: '/home/a b/code/', path: 'src/#x?.ts', line: 12 }, more));
   assert.equal(build('vscode'), 'vscode://file/home/a%20b/code/src/%23x%3F.ts:12');
   assert.equal(build('cursor'), 'cursor://file/home/a%20b/code/src/%23x%3F.ts:12');
   assert.equal(build('zed', { line: null }), 'zed://file/home/a%20b/code/src/%23x%3F.ts:1');
@@ -141,7 +141,7 @@ test('the link of each editor, with the path encoded', () => {
 
 test('a path that leaves the folder, a relative folder and a dangerous scheme are refused', () => {
   const { PRR_EDITOR: editor } = fresh();
-  const build = (more) => editor.build(Object.assign({ editor: 'vscode', folder: '/code', path: 'a.ts', line: 1 }, more));
+  const build = (more: any) => editor.build(Object.assign({ editor: 'vscode', folder: '/code', path: 'a.ts', line: 1 }, more));
   for (const bad of ['../a', 'a/../b', '/etc/passwd', 'a\\..\\b', '', 'a//b']) assert.throws(() => build({ path: bad }), /cannot be opened/);
   for (const bad of ['code', '~/code', '/code/../x', '']) assert.throws(() => build({ folder: bad }));
   for (const link of ['javascript:{path}', 'JavaScript:{path}', 'data:{path}', 'file://{path}', 'https://x/{path}', '{path}', 'ed://no-path', 'ed://a b{path}']) {
@@ -151,7 +151,7 @@ test('a path that leaves the folder, a relative folder and a dangerous scheme ar
 
 test('an import leaves out settings of the wrong kind, and keeps the ones set here', async () => {
   const held = { 'prr.settings': { editor: 'zed', folders: { 'a/b': '/here' } } };
-  const page = context(storage(held), sharedLocks());
+  const page: any = context(storage(held), sharedLocks());
   await page.PRR_BACKUP.importData(JSON.stringify({ better_code_review: 1, comments: {},
     settings: { editor: 'vscode', prompt: 7, ask: 'no', walkthrough: false, surprise: 'x', folders: { 'a/b': '/there', 'c/d': '/new', 'bad': '/x', 'e/f': 5 } } }));
   assert.deepEqual(plain(held['prr.settings']), { editor: 'zed', walkthrough: false, folders: { 'a/b': '/here', 'c/d': '/new' } });
@@ -170,12 +170,12 @@ test('an import leaves cleared things cleared and an older status does not win',
 });
 
 test('writing one setting holds only that one, and an import may replace a default', async () => {
-  const local = storage();
-  const page = context(local);
+  const local: any = storage();
+  const page: any = context(local);
   page.chrome.runtime = {};
   page.chrome.storage.local = {
-    get: (key, done) => (done ? local.get(key).then(done) : local.get(key)),
-    set: (items, done) => local.set(items).then(done), remove: local.remove
+    get: (key: any, done: any) => (done ? local.get(key).then(done) : local.get(key)),
+    set: (items: any, done: any) => local.set(items).then(done), remove: local.remove
   };
   await page.PRR_SETTINGS.write({ editor: '' });
   assert.deepEqual(plain(local.held['prr.settings']), { editor: '' });
@@ -197,7 +197,7 @@ test('a note edit does not let an older status in a file replace a newer one her
   await keep.save(at('PRRC_a', { status: 'improve' }));
   await wait();
   other.comments = JSON.parse(JSON.stringify(newer.comments));
-  const entry = Object.values(other.comments)[0].PRRC_a;
+  const entry = (Object as any).values(other.comments)[0].PRRC_a;
   Object.assign(entry, { status: 'ready', status_at: '2000-01-01T00:00:00.000Z', updated_at: '2999-01-01T00:00:00.000Z', note: 'edited later' });
   await backup.importData(JSON.stringify(other));
   const held = (await keep.shown(PR)).PRRC_a;

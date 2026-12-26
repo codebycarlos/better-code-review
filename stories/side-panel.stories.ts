@@ -7,17 +7,17 @@ import panel from '../extension/panel/panel.css?inline';
 const load = async () => {
   self.chrome = self.chrome || {};
   self.chrome.runtime = self.chrome.runtime || { getManifest: () => ({ version: '0' }) };
-  await import('../extension/lib/protocol.js');
-  await import('../extension/lib/render.js');
-  await import('../extension/lib/inbox.js');
-  await import('../extension/panel/reviews.js');
-  await import('../extension/panel/inbox.js');
+  await import('../extension/lib/protocol.js' as string);
+  await import('../extension/lib/render.js' as string);
+  await import('../extension/lib/inbox.js' as string);
+  await import('../extension/panel/reviews.js' as string);
+  await import('../extension/panel/inbox.js' as string);
   return {};
 };
 
 export default { title: 'Side panel', loaders: [load] };
 
-const card = (pr, title, more) => ({ owner: 'acme', repo: 'widgets', pr, title, pending: 0, improve: 0, ready: 0, notes: 0, drafts: 0, ...more });
+const card = (pr: string | number, title: string, more?: object) => ({ owner: 'acme', repo: 'widgets', pr, title, pending: 0, improve: 0, ready: 0, notes: 0, drafts: 0, ...more }) as unknown as PrrSeenCard;
 const several = [
   card('42', 'Keep the cart total right', { pending: 5, improve: 1, ready: 2 }),
   card('43', 'Add a discount for large orders', { notes: 2 }),
@@ -27,19 +27,21 @@ const long = [
   card('1284', 'Retry the order upload when the server says it is busy, and keep the order of items in packages/checkout/src/basket/queue', { pending: 12, improve: 3, ready: 9, notes: 4, drafts: 2 })
 ];
 
-const row = (pr, title, more) => ({ owner: 'acme', repo: 'widgets', pr, title, author: '', reason: '', ...more });
+const row = (pr: string | number, title: string, more?: object) => ({ owner: 'acme', repo: 'widgets', pr, title, author: '', reason: '', ...more });
 // the answer as lib/inbox.js gives it: the rows of the three sections
-const answer = (review = [], action = [], ready = [], more = {}) => ({ state: 'ok', sections: [review, action, ready].map((rows) => ({ rows })), ...more });
+type Row = ReturnType<typeof row>;
+const answer = (review: Row[] = [], action: Row[] = [], ready: Row[] = [], more: object = {}): { state: string; sections: { rows: Row[]; failed?: boolean }[] | null } => ({ state: 'ok', sections: [review, action, ready].map((rows) => ({ rows })), ...more });
 const waiting = answer(
   [row(51, 'Add a discount for large orders', { author: 'sam' }), row(48, 'Show prices with two decimals', { author: 'alex' })],
   [row(39, 'Round the delivery cost', { reason: 'Merge conflicts' })],
   [row(37, 'Fix the empty basket message')]
 );
 const failed = answer([row(51, 'Add a discount for large orders', { author: 'sam' })]);
-failed.sections[1].failed = true;
+failed.sections![1]!.failed = true;
 
 // `cards` null is a list that is still being read, and so is an `inbox` of null. `off` shows the line for the switch.
-const show = (cards, inbox = waiting, { off = false } = {}) => () => {
+type Card = PrrSeenCard;
+const show = (cards: Card[] | null, inbox: object | null = waiting, { off = false } = {}) => () => {
   const root = document.createElement('div');
   root.style.cssText = 'max-width:360px';
   const style = document.createElement('style');
@@ -62,10 +64,10 @@ const show = (cards, inbox = waiting, { off = false } = {}) => () => {
   under.id = 'inbox';
   main.append(top, under);
   root.append(style, main);
-  let last, left = cards, reviews = null;
+  let last: Card[] | null = null, left = cards, reviews: { redraw(): void } | null = null;
   const second = self.PRRUI.inbox.mount(under, {
     open: () => {},
-    read: () => (inbox === null ? new Promise(() => {}) : Promise.resolve(inbox)),
+    read: () => (inbox === null ? new Promise(() => {}) : Promise.resolve(inbox as any)),
     changed: () => { if (reviews) reviews.redraw(); }
   });
   reviews = self.PRRUI.reviews.mount(top, {
@@ -73,7 +75,7 @@ const show = (cards, inbox = waiting, { off = false } = {}) => () => {
     inbox: second,
     currentUrl: async () => 'https://github.com/acme/widgets/pull/42',
     load: () => (left === null ? new Promise(() => {}) : Promise.resolve(left)),
-    remove: async (gone) => { last = left; left = left.filter((c) => c !== gone); },
+    remove: async (gone: Card) => { last = left; left = left!.filter((c: Card) => c !== gone); },
     restore: async () => { left = last; }
   });
   second.load(false);
@@ -82,7 +84,7 @@ const show = (cards, inbox = waiting, { off = false } = {}) => () => {
 
 const first = several.slice(0, 1);
 export const Listed = { render: show(first) };
-export const Removed = { render: show(several), play: async (story) => { (await seen(story.canvasElement, '.prrv-remove')).click(); } };
+export const Removed = { render: show(several), play: async (story: { canvasElement: HTMLElement }) => { ((await seen(story.canvasElement, '.prrv-remove')) as HTMLElement).click(); } };
 export const Several = { render: show(several) };
 export const InBothLists = { render: show(first, answer([row(42, 'Keep the cart total right', { author: 'sam' }), row(51, 'Add a discount for large orders', { author: 'sam' })])) };
 export const NoUnfinishedWork = { render: show([]) };

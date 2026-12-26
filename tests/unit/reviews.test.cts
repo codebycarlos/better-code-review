@@ -10,16 +10,16 @@ const who = { owner: 'acme', repo: 'widgets', pr: '42', head: HEAD };
 const finding = { id: 'f1', path: 'src/a.ts', line: 3, title: 'Total is kept', body: 'The total is not reset.', comment: { result: 'not_added', reason: 'No pending review.' } };
 const review = { id: 'r1', state: 'done', head_sha: HEAD, created_at: '2026-12-20T01:00:00Z', verdict: 'request_changes', findings: [finding], checks: [{ name: 'Bugs', state: 'ran', findings: ['f1'] }] };
 
-let ai, kept, begun;
-globalThis.PRR_PROVIDER = {
+let ai: any, kept: any, begun: any;
+(globalThis as any).PRR_PROVIDER = {
   hello: async () => ai,
-  begin: async (job, input) => {
+  begin: async (job: any, input: any) => {
     begun.push([job, input]);
     if (ai.state !== 'ready') return { ok: false, state: ai.state, detail: ai.detail };
     return { ok: true, output: job === 'reviews' ? { reviews: kept, unread: [] } : { id: 'r2' } };
   }
 };
-const reset = (reviews, jobs) => { ai = { state: 'ready', jobs: jobs || ['review', 'reviews', 'stop'] }; kept = reviews; begun = []; };
+const reset = (reviews: any, jobs?: any) => { ai = { state: 'ready', jobs: jobs || ['review', 'reviews', 'stop'] }; kept = reviews; begun = []; };
 const none = async () => ({ ok: false, state: 'no-helper' });
 
 test('the connected AI\'s review is listed and read in the shape the pages draw', async () => {
@@ -29,7 +29,7 @@ test('the connected AI\'s review is listed and read in the shape the pages draw'
   const got = await REVIEWS.get(Object.assign({ review_id: 'r1' }, who), none);
   assert.deepEqual([got.verdict.decision, got.findings[0].headline, got.findings[0].not_added], ['Request changes', 'Total is kept', true]);
   const tab = await REVIEWS.getPart(Object.assign({ part: 'tab', review_id: 'r1' }, who), none);
-  assert.deepEqual(tab.data.checks.map((c) => [c.name, c.found_count]), [['Bugs', 1]]);
+  assert.deepEqual(tab.data.checks.map((c: any) => [c.name, c.found_count]), [['Bugs', 1]]);
   assert.deepEqual(await REVIEWS.bodies(who), { r1: { f1: finding.body } });
   const status = await REVIEWS.status(who, none);
   assert.deepEqual([status.running, status.review.id, status.comments.state], [null, 'r1', 'partial']);
@@ -37,8 +37,8 @@ test('the connected AI\'s review is listed and read in the shape the pages draw'
 
 test('with no review of its own the helper\'s saved ones are asked for', async () => {
   reset([]);
-  const asked = [];
-  const saved = async (op) => { asked.push(op); return { ok: true, pick: 'old', reviews: [] }; };
+  const asked: any[] = [];
+  const saved = async (op: any) => { asked.push(op); return { ok: true, pick: 'old', reviews: [] }; };
   assert.equal((await REVIEWS.list(who, saved)).pick, 'old');
   await REVIEWS.get(Object.assign({ review_id: 'old' }, who), saved);
   assert.deepEqual(asked, ['list_reviews', 'get_review']);
@@ -62,8 +62,8 @@ test('cancel stops the running review', async () => {
 
 test('a reviewer command in commands.json wins over the connected AI', async () => {
   reset([review]);
-  const asked = [];
-  const commanded = async (op, more) => {
+  const asked: any[] = [];
+  const commanded = async (op: any, more: any) => {
     asked.push([op, more]);
     if (op === 'hello') return { ok: true, commands: 'ok' };
     if (op === 'review_status') return { ok: true, commands: 'ok', running: { stage: 'Reading' }, review: null, last: null };

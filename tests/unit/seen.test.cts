@@ -10,23 +10,23 @@ const LIB = path.join(__dirname, '..', '..', 'extension', 'lib');
 
 function world() {
   const data = {};
-  const copy = (v) => JSON.parse(JSON.stringify(v));
+  const copy = (v: any) => JSON.parse(JSON.stringify(v));
   const local = {
-    get: async (keys) => copy(keys === null ? data : Object.fromEntries([].concat(keys).filter((k) => k in data).map((k) => [k, data[k]]))),
-    set: async (items) => { Object.assign(data, copy(items)); },
-    remove: async (keys) => { [].concat(keys).forEach((k) => delete data[k]); }
+    get: async (keys: any) => copy(keys === null ? data : Object.fromEntries([].concat(keys).filter((k) => k in data).map((k) => [k, data[k]]))),
+    set: async (items: any) => { Object.assign(data, copy(items)); },
+    remove: async (keys: any) => { [].concat(keys).forEach((k) => delete data[k]); }
   };
-  const self = {};
+  const self: any = {};
   const context = vm.createContext({ self, chrome: { storage: { local } }, TextEncoder });
   ['keep.js', 'seen.js', 'backup.js'].forEach((f) => vm.runInContext(fs.readFileSync(path.join(LIB, f), 'utf8'), context));
   const seen = self.PRR_SEEN;
-  const page = (over) => Object.assign({ login: 'ada', owner: 'Acme', repo: 'parcels', pr: '7', title: 'Fix labels', total: null, drawn: [], closed: false, visit: false }, over);
-  const read = (over) => seen.update(page(over));
+  const page = (over: any) => Object.assign({ login: 'ada', owner: 'Acme', repo: 'parcels', pr: '7', title: 'Fix labels', total: null, drawn: [], closed: false, visit: false }, over);
+  const read = (over: any) => seen.update(page(over));
   const cards = () => JSON.parse(JSON.stringify(seen.list(copy(data))));
-  const note = (node, over) => self.PRR_KEEP.save(Object.assign({ owner: 'Acme', repo: 'parcels', pr: '7', node_id: node }, over));
+  const note = (node: any, over: any) => self.PRR_KEEP.save(Object.assign({ owner: 'Acme', repo: 'parcels', pr: '7', node_id: node }, over));
   return { data, self, seen, read, cards, note };
 }
-const one = (w) => { const all = w.cards(); assert.equal(all.length, 1); return all[0]; };
+const one = (w: any) => { const all = w.cards(); assert.equal(all.length, 1); return all[0]; };
 
 test('a full count makes a card with its marks', async () => {
   const w = world();
@@ -63,7 +63,7 @@ test('only a full reading lowers or removes', async () => {
 });
 
 test('a note or an unsent reply keeps the card, and a closed pull request with nothing pending drops it', async () => {
-  const w = world();
+  const w: any = world();
   await w.note('1', { note: 'ask about this' });
   await w.self.PRR_KEEP.saveDraft({ owner: 'Acme', repo: 'parcels', pr: '7', node_id: '2', text: 'half a reply' });
   await w.read({ total: 0, visit: true });
@@ -96,7 +96,7 @@ test('a note from before there were records shows without a title', async () => 
 });
 
 test('removed by hand: the note stays, and the card comes back on a visit or with more to do', async () => {
-  const w = world();
+  const w: any = world();
   await w.note('1', { note: 'keep me' });
   await w.read({ total: 1, visit: true });
   await w.seen.remove(one(w));
@@ -117,7 +117,7 @@ test('two tabs at once: both pull requests are kept', async () => {
 });
 
 test('at most 200 records, and the oldest with a note is not the one dropped', async () => {
-  const w = world();
+  const w: any = world();
   await w.note('1', { note: 'kept' });
   for (let pr = 7; pr < 7 + w.seen.CAP + 2; pr += 1) {
     await w.read({ pr: String(pr), total: 1, visit: true });
@@ -130,7 +130,7 @@ test('at most 200 records, and the oldest with a note is not the one dropped', a
 });
 
 test('a backup leaves the records out', async () => {
-  const w = world();
+  const w: any = world();
   await w.note('1', { note: 'n' });
   await w.read({ total: 1, visit: true });
   w.self.PRR_SETTINGS = { read: async () => ({}) };
@@ -154,7 +154,7 @@ test('waiting counts your listed pull requests with comments not submitted', asy
   await w.note('1', { note: 'notes alone' });
   await w.read({ pr: '9', total: 0, visit: true });
   assert.equal(waiting(), 2);
-  await w.seen.remove(w.cards().find((c) => c.pr === '8'));
+  await w.seen.remove(w.cards().find((c: any) => c.pr === '8'));
   assert.equal(waiting(), 1);
   await w.read({ login: 'grace', pr: '10', total: 0, visit: true });
   assert.equal(waiting(), 0, 'another account');

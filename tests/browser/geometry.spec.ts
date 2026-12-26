@@ -31,30 +31,30 @@ const TEXT = '`find` returns nothing when no item matches, so the answer is look
 const BODY = '`find` can return nothing here.';
 
 // runs in the page: the helper
-function fake(setup) {
+function fake(setup: any) {
   const state = { rows: [], data: {}, jobs: {}, walkthrough: setup.walkthrough || null };
   let made = 0;
-  const jobFor = (f) => {
+  const jobFor = (f: any) => {
     if (f.job) {
-      const known = state.jobs[f.job];
+      const known = (state.jobs as any)[f.job];
       if (known) return known;
       return { ok: true, job: f.job, job_state: 'gone' };
     }
     if (!f.kind) return { ok: true, answer_command: 'ok' };
-    const found = Object.values(state.jobs).find((j) => j.kind + j.comment === f.kind + f.comment);
+    const found = Object.values(state.jobs).find((j) => (j as any).kind + (j as any).comment === f.kind + f.comment);
     if (found) return found;
     return { ok: true, job: null };
   };
-  const answer = (m) => {
+  const answer = (m: any) => {
     if (m.keys) return { ok: true, review: { key: 'r1' }, findings: [{ id: 'f1', convention: setup.title, convention_text: setup.text }] };
     if (m.type !== 'row.op') return { ok: false, state: 'no-review' };
     const f = m.fields;
     if (m.op === 'pr_comments') return { ok: true, viewer: 'me', author: 'sam-k', state: 'open', comments: JSON.parse(JSON.stringify(state.rows)), data: JSON.parse(JSON.stringify(state.data)), commands: 'ok' };
-    if (m.op === 'comment_save') { state.data[f.node_id] = Object.assign({}, state.data[f.node_id], { status: f.status }); return Object.assign({ ok: true }, f); }
+    if (m.op === 'comment_save') { (state.data as any)[f.node_id] = Object.assign({}, (state.data as any)[f.node_id], { status: f.status }); return Object.assign({ ok: true }, f); }
     if (m.op === 'ai_start') {
       const job = 'job' + (++made);
       const about = f.kind === 'improve' ? { body: f.body, instruction: f.instruction } : { question: f.question, head: f.head };
-      state.jobs[job] = { ok: true, job, job_state: 'running', kind: f.kind, comment: f.comment, about: JSON.stringify(about), supplied: [] };
+      (state.jobs as any)[job] = { ok: true, job, job_state: 'running', kind: f.kind, comment: f.comment, about: JSON.stringify(about), supplied: [] };
       return { ok: true, started: true, job, job_state: 'running' };
     }
     if (m.op === 'ai_result') return jobFor(f);
@@ -62,7 +62,7 @@ function fake(setup) {
     return { ok: false, state: 'bad-op' };
   };
   const event = { addListener() {}, removeListener() {} };
-  const get = (keys, done) => {
+  const get = (keys: any, done: any) => {
     if (keys === 'prr.consent') { const said = { [keys]: { version: 1 } }; if (done) done(said); return Promise.resolve(said); }
     const defaults = typeof keys === 'object' ? keys : null;
     const out = Array.isArray(keys) ? {} : Object.assign({}, defaults);
@@ -70,37 +70,37 @@ function fake(setup) {
     return Promise.resolve(out);
   };
   window.fake = state;
-  window.chrome = {
-    runtime: { id: 'fake', sendMessage: (m, done) => { const reply = answer(m); if (done) setTimeout(() => done(reply), 10); return Promise.resolve(reply); }, getManifest: () => ({}), onMessage: event, getURL: (p) => p },
-    storage: { local: { get, set: async () => {} }, sync: { get, set: async () => {} }, onChanged: event }
+  (window as any).chrome = {
+    runtime: { id: 'fake', sendMessage: (m: any, done: any) => { const reply = answer(m); if (done) setTimeout(() => done(reply), 10); return Promise.resolve(reply); }, getManifest: (() => ({})) as any, onMessage: (event as any), getURL: (p: any) => p },
+    storage: { local: { get: get as any, set: async () => {} }, sync: { get: get as any, set: async () => {} }, onChanged: (event as any) }
   };
 }
 
-let browser;
-const held = [];
+let browser: import('playwright').Browser;
+const held: any = [];
 test.after(async () => { for (const ctx of held) await ctx.close(); if (browser) await browser.close(); });
 
-async function load(html, suffix, scheme, extra = {}) {
+async function load(html: string, suffix: string, scheme: string, extra = {}) {
   if (!browser) browser = await S.playwright.chromium.launch({ executablePath: S.chromePath, headless: true });
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: scheme });
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: (scheme as any) });
   held.push(ctx);
   const page = await ctx.newPage();
   page.setDefaultTimeout(8000);
   const url = ORIGIN + suffix;
   const body = html.replace(/data-color-mode="(light|dark|auto)"/, 'data-color-mode="' + scheme + '"');
-  await page.route('**/*', (route) => (route.request().url() === url ? route.fulfill({ contentType: 'text/html', body }) : route.abort()));
+  await page.route('**/*', (route: import('playwright').Route) => (route.request().url() === url ? route.fulfill({ contentType: 'text/html', body }) : route.abort()));
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   await page.evaluate('(' + fake + ')(' + JSON.stringify(Object.assign({ title: TITLE, text: TEXT }, extra)) + ')');
   for (const file of entry.js) {
     await page.addScriptTag({ content: fs.readFileSync(path.join(FROM, file), 'utf8') });
-    if (file === 'lib/settings.js') await page.evaluate(() => { self.PRR_SETTINGS.read = async () => ({ walkthrough: true, picture: true }); });
+    if (file === 'lib/settings.js') await page.evaluate(() => { self.PRR_SETTINGS.read = async () => ({ walkthrough: true, picture: true } as any); });
   }
   for (const file of entry.css) await page.addStyleTag({ content: fs.readFileSync(path.join(FROM, file), 'utf8') });
   return page;
 }
 
 // a made-up comment for one place on the page
-function row(place, at, mine, ai) {
+function row(place: any, at: any, mine: boolean, ai: boolean) {
   const number = Number(place.id);
   const made = { id: number > 0 ? number : at + 1, node_id: place.nodeId, mine, pending: mine, ai, body: BODY, resolved: false, old: false };
   Object.assign(made, mine ? { author: 'me' } : { author: 'sam-k' });
@@ -110,7 +110,7 @@ function row(place, at, mine, ai) {
 }
 
 // your pending comments first (the first from AI), then someone else's, which wait for you
-async function fill(page) {
+async function fill(page: import('playwright').Page) {
   const found = await page.evaluate(() => self.PRR.block.onPage().map((p) => ({ id: p.id, nodeId: p.nodeId || 'N' + p.id, issue: Boolean(p.issue) })));
   const inDiff = found.filter((p) => !p.issue);
   const rows = found.map((p) => {
@@ -124,14 +124,14 @@ async function fill(page) {
 }
 
 // the note, Ask and Improve boxes, each on a comment of its own where the page has enough
-async function openBoxes(page, rows) {
-  const mine = rows.filter((r) => r.mine).map((r) => r.node_id);
+async function openBoxes(page: import('playwright').Page, rows: any) {
+  const mine = rows.filter((r: any) => r.mine).map((r: any) => r.node_id);
   if (!mine.length) return;
   await page.evaluate((ids) => {
-    const run = (id, key) => {
+    const run = (id: string, key: string) => {
       const p = self.PRR.block.onPage().find((q) => (q.nodeId || 'N' + q.id) === id);
       if (!p) return;
-      const item = self.PRR.actions.items(self.PRR.block.hit(p.container)).find((i) => i.key === key);
+      const item = self.PRR.actions.items(self.PRR.block.hit(p.container)!).find((i) => i.key === key);
       if (item) item.run();
     };
     run(ids[0], 'note');
@@ -143,14 +143,14 @@ async function openBoxes(page, rows) {
 
 // the saved Conversation page was cut without GitHub's header, where Actions stands
 const HEADER = '<div class="gh-header-show"><div class="gh-header-actions"></div></div>';
-const pageFor = (spec) => S.fixture(spec.fixture).replace(/<body[^>]*>/, (body) => body + (spec.suffix ? '' : HEADER));
+const pageFor = (spec: any) => S.fixture(spec.fixture).replace(/<body[^>]*>/, (body: any) => body + (spec.suffix ? '' : HEADER));
 
 const opened = new Map();
-function open(name, scheme) {
+function open(name: string, scheme: string) {
   const key = name + ' ' + scheme;
   if (!opened.has(key)) {
     opened.set(key, (async () => {
-      const spec = PAGES[name];
+      const spec = (PAGES as any)[name];
       const page = await load(pageFor(spec), spec.suffix, scheme);
       const rows = await fill(page);
       await page.waitForTimeout(900);
@@ -162,7 +162,7 @@ function open(name, scheme) {
 }
 
 // every page, scheme and width in turn; a failure says which
-async function everywhere(run, names = Object.keys(PAGES)) {
+async function everywhere(run: any, names = Object.keys(PAGES)) {
   const wrong = [];
   for (const name of names) {
     for (const scheme of SCHEMES) {
@@ -170,7 +170,7 @@ async function everywhere(run, names = Object.keys(PAGES)) {
       for (const width of WIDTHS) {
         await page.setViewportSize({ width, height: 900 });
         await page.waitForTimeout(150);
-        try { await run(page, { name, scheme, width }); } catch (e) { wrong.push(name + ', ' + scheme + ', ' + width + ': ' + e.message.split('\n').slice(0, 6).join(' ')); }
+        try { await run(page, { name, scheme, width }); } catch (e) { wrong.push(name + ', ' + scheme + ', ' + width + ': ' + (e as any).message.split('\n').slice(0, 6).join(' ')); }
       }
       await page.setViewportSize({ width: 1280, height: 900 });
     }
@@ -195,16 +195,16 @@ const OURS = `(() => {
   return out;
 })()`;
 
-const check = (name, run) => test(name, { skip: S.skip, timeout: 300000 }, run);
+const check = (name: any, run: any) => test(name, { skip: S.skip, timeout: 300000 }, run);
 
 // every block is inside its card; a block in a Conversation comment keeps 8px from the card's border
-async function inCards(page, spec, when) {
+async function inCards(page: import('playwright').Page, spec: any, when: string) {
   const wrong = await page.evaluate((selector) => Array.from(document.querySelectorAll('[data-prr-block]')).flatMap((node) => {
     const card = node.closest(selector);
-    if (!card) return ['the block of ' + node.dataset.prrBlock + ' is outside every card'];
+    if (!card) return ['the block of ' + (node as HTMLElement).dataset.prrBlock + ' is outside every card'];
     const c = card.getBoundingClientRect();
     const min = node.classList.contains('prr-in-comment') ? 8 : 0;
-    const shown = Array.from(node.shadowRoot.querySelectorAll('button, textarea, .prr-convention, .prr-note'))
+    const shown = Array.from(node.shadowRoot!.querySelectorAll('button, textarea, .prr-convention, .prr-note'))
       .filter((n) => !n.closest('[popover]'))
       .filter((n) => n.getBoundingClientRect().width > 0);
     return shown.filter((n) => {
@@ -224,7 +224,7 @@ check('editing the only pending comment never says that GitHub changed its layou
   const edited = await page.evaluate(() => {
     const C = self.PRR.anchors.comments;
     const pending = C.all().filter((c) => C.isPending(c));
-    pending.forEach((c) => { const box = document.createElement('textarea'); box.value = 'being edited'; c.bodyEl.replaceWith(box); });
+    pending.forEach((c) => { const box = document.createElement('textarea'); box.value = 'being edited'; c.bodyEl!.replaceWith(box); });
     return pending.length;
   });
   assert.ok(edited > 0, 'the page has a pending comment');
@@ -245,13 +245,13 @@ check('each block is inside its comment from the first paint, staying put throug
         // where each block starts, measured from the card it is in
         const places = () => page.evaluate((selector) => Array.from(document.querySelectorAll('[data-prr-block]'), (n) => {
           const card = n.closest(selector);
-          return n.dataset.prrBlock + ' ' + (card ? Math.round(n.getBoundingClientRect().left - card.getBoundingClientRect().left) : 'has no card');
+          return (n as HTMLElement).dataset.prrBlock + ' ' + (card ? Math.round(n.getBoundingClientRect().left - card.getBoundingClientRect().left) : 'has no card');
         }), spec.card);
         const before = await places();
         assert.ok(before.length, 'blocks are drawn');
         await openBoxes(page, rows);
         for (const hidden of ['true', 'false']) {
-          await page.evaluate((h) => document.querySelectorAll('[data-inline-markers][aria-hidden], [data-inline-markers] [aria-hidden]:not(svg):not([data-component="Tooltip"]):not([data-prr-block])').forEach((n) => n.setAttribute('aria-hidden', h)), hidden);
+          await page.evaluate((h: string) => document.querySelectorAll('[data-inline-markers][aria-hidden], [data-inline-markers] [aria-hidden]:not(svg):not([data-component="Tooltip"]):not([data-prr-block])').forEach((n) => n.setAttribute('aria-hidden', h)), hidden);
           await page.waitForTimeout(300);
         }
         await inCards(page, spec, 'after an AI action');
@@ -261,45 +261,45 @@ check('each block is inside its comment from the first paint, staying put throug
         await page.setViewportSize({ width: 1280, height: 900 });
         await page.waitForTimeout(300);
         assert.deepEqual(await places(), before);
-      } catch (e) { wrong.push(name + ', ' + scheme + ': ' + e.message); }
+      } catch (e) { wrong.push(name + ', ' + scheme + ': ' + (e as any).message); }
     }
   }
   assert.deepEqual(wrong, []);
 });
 
 check('Pending, AI review, then the three dots stand in that order, 4px apart, with the dots last', async () => {
-  await everywhere(async (page) => {
+  await everywhere(async (page: import('playwright').Page) => {
     const header = page.locator('[data-testid="comment-header"], .timeline-comment-header, .timeline-comment-group > div:has(> h3)').filter({ has: page.locator('.prr-label-ai') }).first();
     const ai = header.locator('.prr-label-ai');
     const pending = header.locator('[data-testid="pending-badge"], .Label:text-is("Pending")').first();
     const dots = header.locator('[data-testid="comment-header-hamburger"], .timeline-comment-actions summary').filter({ visible: true }).last();
     await L.inOrder({ Pending: pending, 'AI review': ai, dots });
     await L.apart({ Pending: pending, 'AI review': ai, dots }, 4);
-    assert.equal(Math.round((await ai.boundingBox()).height), 20, 'the AI review pill is 20px high');
+    assert.equal(Math.round((await ai.boundingBox())!.height), 20, 'the AI review pill is 20px high');
     const [all, last] = [await header.boundingBox(), await dots.boundingBox()];
-    assert.ok(all.x + all.width - (last.x + last.width) < 24, 'the dots end the header');
+    assert.ok(all!.x + all!.width - (last!.x + last!.width) < 24, 'the dots end the header');
   }, ['new Files changed', 'classic Files changed']);
 });
 
 check('the progress strip stands 16px above the first file, and 16px under a block drawn over it', async () => {
-  await everywhere(async (page) => {
+  await everywhere(async (page: import('playwright').Page) => {
     const below = () => page.evaluate(() => {
       const strip = document.querySelector('.prr-strip-host');
-      return strip ? self.PRR.anchors.header.firstFile().getBoundingClientRect().top - strip.getBoundingClientRect().bottom : 'no strip';
+      return strip ? self.PRR.anchors.header.firstFile()!.getBoundingClientRect().top - strip.getBoundingClientRect().bottom : 'no strip';
     });
     const gap = await below();
-    assert.ok(gap >= 15.5 && gap <= 16.5, 'the gap under the strip is ' + gap);
+    assert.ok((gap as number) >= 15.5 && (gap as number) <= 16.5, 'the gap under the strip is ' + gap);
     for (const margin of [8, 24]) {
-      const over = await page.evaluate((px) => {
+      const over = await page.evaluate((px: any) => {
         const strip = document.querySelector('.prr-strip-host');
         const block = document.getElementById('over') || document.createElement('div');
         block.id = 'over';
         block.style.cssText = 'height:20px;margin:0 0 ' + px + 'px';
-        strip.before(block);
-        strip.remove();
+        strip!.before(block);
+        strip!.remove();
         self.PRR.block.redrawBar();
         const drawn = document.querySelector('.prr-strip-host');
-        return drawn.getBoundingClientRect().top + parseFloat(getComputedStyle(drawn).paddingTop) - block.getBoundingClientRect().bottom;
+        return drawn!.getBoundingClientRect().top + parseFloat(getComputedStyle(drawn!).paddingTop) - block.getBoundingClientRect().bottom;
       }, margin);
       assert.ok(Math.abs(over - 16) <= 0.5, 'under a block with ' + margin + 'px the gap over the strip is ' + over);
     }
@@ -307,9 +307,9 @@ check('the progress strip stands 16px above the first file, and 16px under a blo
 });
 
 check('the buttons of one block are one height, 8px apart', async () => {
-  await everywhere(async (page) => {
+  await everywhere(async (page: import('playwright').Page) => {
     const wrong = await page.evaluate(() => Array.from(document.querySelectorAll('[data-prr-block]')).flatMap((node) => {
-      const buttons = Array.from(node.shadowRoot.querySelectorAll('button.prr-button')).filter((n) => !n.closest('[popover]')).filter((n) => n.getBoundingClientRect().width);
+      const buttons = Array.from(node.shadowRoot!.querySelectorAll('button.prr-button')).filter((n) => !n.closest('[popover]')).filter((n) => n.getBoundingClientRect().width);
       const heights = Array.from(new Set(buttons.map((b) => Math.round(b.getBoundingClientRect().height))));
       const named = buttons.map((b) => b.textContent.trim()).join(', ');
       const uneven = heights.slice(1).map((h) => 'heights ' + heights[0] + ', ' + h + ': ' + named);
@@ -325,11 +325,11 @@ check('the buttons of one block are one height, 8px apart', async () => {
 });
 
 check('no button that wraps to a new line sits alone at the left', async () => {
-  await everywhere(async (page) => {
-    const wrong = await page.evaluate((ours) => eval(ours).filter((n) => n.classList.contains('prr-actions')).flatMap((bar) => {
+  await everywhere(async (page: import('playwright').Page) => {
+    const wrong = await page.evaluate((ours: string) => eval(ours).filter((n: any) => n.classList.contains('prr-actions')).flatMap((bar: any) => {
       const lines = new Map();
-      Array.from(bar.querySelectorAll('button')).filter((b) => !b.closest('[popover]')).filter((b) => b.getBoundingClientRect().width).forEach((b) => {
-        const top = Math.round(b.getBoundingClientRect().top);
+      Array.from(bar.querySelectorAll('button')).filter((b) => !(b as any).closest('[popover]')).filter((b) => (b as any).getBoundingClientRect().width).forEach((b) => {
+        const top = Math.round((b as any).getBoundingClientRect().top);
         lines.set(top, (lines.get(top) || []).concat(b));
       });
       const box = bar.getBoundingClientRect();
@@ -344,9 +344,9 @@ check('no button that wraps to a new line sits alone at the left', async () => {
 });
 
 check('the convention title is shown once, above real paragraphs with a list', async () => {
-  await everywhere(async (page) => {
-    const found = await page.evaluate((ours) => {
-      const box = eval(ours).find((n) => n.classList.contains('prr-convention'));
+  await everywhere(async (page: import('playwright').Page) => {
+    const found = await page.evaluate((ours: string) => {
+      const box = eval(ours).find((n: any) => n.classList.contains('prr-convention'));
       if (!box) return null;
       const body = box.querySelector('.prr-convention-body');
       return {
@@ -355,50 +355,50 @@ check('the convention title is shown once, above real paragraphs with a list', a
       };
     }, OURS);
     assert.ok(found, 'the convention box is drawn');
-    assert.equal(found.titles, 1, 'times the title is shown');
-    assert.ok(found.paragraphs >= 3, 'paragraphs: ' + found.paragraphs);
-    assert.equal(found.items, 2, 'list items');
+    assert.equal(found!.titles, 1, 'times the title is shown');
+    assert.ok(found!.paragraphs >= 3, 'paragraphs: ' + found!.paragraphs);
+    assert.equal(found!.items, 2, 'list items');
   });
 });
 
 check('no more than two borders are nested inside one another', async () => {
-  await everywhere(async (page) => {
-    const wrong = await page.evaluate((ours) => {
+  await everywhere(async (page: import('playwright').Page) => {
+    const wrong = await page.evaluate((ours: string) => {
       const all = new Set(eval(ours));
-      const boxed = (n) => {
+      const boxed = (n: any) => {
         if (n.matches('button, textarea, input, select, code, kbd, svg')) return false;
         if (n.getBoundingClientRect().height <= 24) return false;
         const s = getComputedStyle(n);
         return ['Top', 'Right', 'Bottom', 'Left']
-          .filter((e) => parseFloat(s['border' + e + 'Width']) > 0)
-          .filter((e) => !/rgba\(.*, 0\)|transparent/.test(s['border' + e + 'Color'])).length === 4;
+          .filter((e) => parseFloat((s as any)['border' + e + 'Width']) > 0)
+          .filter((e) => !/rgba\(.*, 0\)|transparent/.test((s as any)['border' + e + 'Color'])).length === 4;
       };
       return Array.from(all).filter(boxed).filter((n) => {
         let count = 0;
-        for (let at = n; at; at = at.parentElement || at.getRootNode().host) {
+        for (let at = n; at; at = (at as any).parentElement || (at as any).getRootNode().host) {
           if (!all.has(at)) continue;
           if (boxed(at)) count += 1;
         }
         return count > 2;
-      }).map((n) => n.className);
+      }).map((n) => (n as any).className);
     }, OURS);
     assert.deepEqual(wrong, []);
   });
 });
 
 check('no backticks are shown as text', async () => {
-  await everywhere(async (page) => {
-    const wrong = await page.evaluate((ours) => eval(ours).filter((n) => !n.matches('textarea, style'))
-      .filter((n) => Array.from(n.childNodes).filter((c) => c.nodeType === 3).some((c) => c.textContent.includes('`')))
-      .map((n) => n.textContent.slice(0, 80)), OURS);
+  await everywhere(async (page: import('playwright').Page) => {
+    const wrong = await page.evaluate((ours: string) => eval(ours).filter((n: any) => !n.matches('textarea, style'))
+      .filter((n: any) => Array.from(n.childNodes).filter((c) => (c as any).nodeType === 3).some((c) => (c as any).textContent.includes('`')))
+      .map((n: any) => n.textContent.slice(0, 80)), OURS);
     assert.deepEqual(wrong, []);
   });
 });
 
 check('"only you see" is said nowhere', async () => {
-  await everywhere(async (page) => {
-    const wrong = await page.evaluate((ours) => eval(ours).filter((n) => Array.from(n.childNodes).filter((c) => c.nodeType === 3).some((c) => /only you (can )?see/i.test(c.textContent)))
-      .map((n) => n.textContent.trim()), OURS);
+  await everywhere(async (page: import('playwright').Page) => {
+    const wrong = await page.evaluate((ours: string) => eval(ours).filter((n: any) => Array.from(n.childNodes).filter((c) => (c as any).nodeType === 3).some((c) => /only you (can )?see/i.test((c as any).textContent)))
+      .map((n: any) => n.textContent.trim()), OURS);
     assert.deepEqual(Array.from(new Set(wrong)), []);
   });
 });
@@ -417,7 +417,7 @@ check('the rows of an open menu do not touch', async () => {
           await button.click();
           const rows = page.locator('.prr-menu:popover-open [role^="menuitem"]');
           if (await rows.count() > 1) {
-            await L.apart(Object.fromEntries((await rows.all()).map((r, at) => [where + ' row ' + (at + 1), r])), 2);
+            await L.apart(Object.fromEntries((await rows.all()).map((r: number, at: number) => [where + ' row ' + (at + 1), r])), 2);
             seen += 1;
           }
           await page.keyboard.press('Escape');
@@ -431,10 +431,10 @@ check('the rows of an open menu do not touch', async () => {
 });
 
 check('nothing of ours floats over the page; the walkthrough starts from the Actions menu', async () => {
-  await everywhere(async (page) => {
-    const floating = await page.evaluate((ours) => eval(ours).filter((n) => !n.matches('[popover], dialog, .prr-sr-only'))
-      .filter((n) => ['fixed', 'sticky'].includes(getComputedStyle(n).position))
-      .filter((n) => n.getBoundingClientRect().width > 1).filter((n) => n.getBoundingClientRect().height > 1).map((n) => n.className), OURS);
+  await everywhere(async (page: import('playwright').Page) => {
+    const floating = await page.evaluate((ours: string) => eval(ours).filter((n: any) => !n.matches('[popover], dialog, .prr-sr-only'))
+      .filter((n: any) => ['fixed', 'sticky'].includes(getComputedStyle(n).position))
+      .filter((n: any) => n.getBoundingClientRect().width > 1).filter((n: any) => n.getBoundingClientRect().height > 1).map((n: any) => n.className), OURS);
     assert.deepEqual(floating, []);
     const box = await page.evaluate(() => { const n = document.querySelector('.prr-wt-host'); return n ? n.getBoundingClientRect().height : 0; });
     assert.equal(box, 0, 'no walkthrough box before one is asked for');
@@ -463,10 +463,10 @@ check('no line of GitHub\u2019s crosses the walkthrough box', async () => {
 
 check('the AI review row has its actions in one dropdown, nothing called Read findings', async () => {
   for (const scheme of SCHEMES) {
-    const s = await V.session(scheme, (fx) => { fx.status.review.matches_head = true; fx.status.review.head_sha = fx.head; });
+    const s = await V.session(scheme, (fx: any) => { fx.status.review.matches_head = true; fx.status.review.head_sha = fx.head; });
     try {
       const line = s.github.locator('[data-prr-row="claude"]');
-      await s.github.waitForFunction(() => document.querySelector('[data-prr-row="claude"]')?.dataset.prrState === 'reviewed');
+      await s.github.waitForFunction(() => (document.querySelector('[data-prr-row="claude"]') as HTMLElement)?.dataset.prrState === 'reviewed');
       assert.equal(await line.locator('.prr-rr-btn').count(), 0, 'no button beside the dropdown');
       assert.equal(await line.locator('.prr-rr-menu button.prr-button').count(), 1);
       assert.equal(await s.github.getByText('Read findings').count(), 0);
@@ -479,7 +479,7 @@ check('no two neighbouring controls of the AI review row are closer than 8px', a
   for (let w = 400; w <= 1469; w += 37) widths.push(w);
   for (const scheme of SCHEMES) {
     for (const decision of ['Request changes', 'Approve', 'Comment']) {
-      const s = await V.session(scheme, (fx) => Object.assign(fx.status.review, { matches_head: true, head_sha: fx.head, decision }));
+      const s = await V.session(scheme, (fx: any) => Object.assign(fx.status.review, { matches_head: true, head_sha: fx.head, decision }));
       try {
         await s.github.waitForFunction(() => document.querySelector('[data-prr-row="claude"] .prr-rr-pill'));
         const row = s.github.locator('[data-prr-row="claude"]');
@@ -487,11 +487,11 @@ check('no two neighbouring controls of the AI review row are closer than 8px', a
         const sizes = widths.map((w) => [w, null]).concat([220, 256, 272, 296, 320, 344, 384].map((w) => [1280, w]));
         for (const [width, side] of sizes) {
           await s.github.setViewportSize({ width, height: 900 });
-          await row.evaluate((n, px) => { n.style.width = px ? px + 'px' : ''; }, side);
+          await row.evaluate((n: string, px: string) => { (n as any).style.width = px ? px + 'px' : ''; }, side);
           const parts = {};
           const n = await controls.count();
           assert.ok(n >= 2, 'the pill and Actions are drawn at ' + width);
-          for (let i = 0; i < n; i++) parts[decision + ' ' + scheme + ' ' + width + '/' + side + ', control ' + i] = controls.nth(i);
+          for (let i = 0; i < n; i++) (parts as any)[decision + ' ' + scheme + ' ' + width + '/' + side + ', control ' + i] = controls.nth(i);
           await L.apart(parts, 8);
         }
       } finally { await s.ctx.close(); }
@@ -502,7 +502,7 @@ check('no two neighbouring controls of the AI review row are closer than 8px', a
 // the Checks page, with the real helper reading a made-up saved review
 const CHECKS_URL = 'https://github.com/acme/widgets/pull/12/checks';
 const REVIEWED = '1234567890abcdef1234567890abcdef12345678';
-async function checksPage(scheme) {
+async function checksPage(scheme: string) {
   const profile = tmp.mk('prr-profile-');
   const home = fs.realpathSync(tmp.mk('prr-runs-'));
   const runs = path.join(home, '.local', 'share', 'ai-pr-review', 'reviews');
@@ -525,7 +525,7 @@ async function checksPage(scheme) {
   const html = S.fixture('checks-page.html').replace('__MODE__', scheme).replace('__COMMIT__', '<a href="/acme/widgets/pull/12/commits/' + REVIEWED + '">1234567</a>');
   const page = await ctx.newPage();
   page.setDefaultTimeout(10000);
-  await page.route('https://github.com/**', (route) => (route.request().url().split('?')[0].split('#')[0] === CHECKS_URL ? route.fulfill({ contentType: 'text/html', body: html }) : route.abort()));
+  await page.route('https://github.com/**', (route: import('playwright').Route) => (route.request().url().split('?')[0].split('#')[0] === CHECKS_URL ? route.fulfill({ contentType: 'text/html', body: html }) : route.abort()));
   await page.goto(CHECKS_URL + '#ai-review', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => !['', 'loading', 'idle'].includes(document.documentElement.dataset.prrChecksState || ''));
   return page;
@@ -544,9 +544,9 @@ check('Conventions on the Checks page opens to one convention per row, the one n
       const heads = pane.locator('.prr-item-head').filter({ visible: true });
       await heads.first().waitFor();
       assert.ok(await heads.count() >= 2, 'the list is open');
-      const boxes = [];
+      const boxes: any = [];
       for (const head of await heads.all()) boxes.push(await head.boundingBox());
-      boxes.slice(1).forEach((b, i) => assert.ok(b.y >= boxes[i].y + boxes[i].height - 0.5, 'row ' + (i + 2) + ' is on a line of its own'));
+      boxes.slice(1).forEach((b: any, i: any) => assert.ok(b.y >= boxes[i].y + boxes[i].height - 0.5, 'row ' + (i + 2) + ' is on a line of its own'));
       assert.match(await pane.locator('.prr-group').filter({ visible: true }).first().textContent(), /^Not followed/);
       const first = heads.first();
       if (await first.getAttribute('aria-expanded') !== 'true') await first.click();
@@ -585,7 +585,7 @@ check('once the strip has scrolled away, the row under the bar keeps the count w
       await page.evaluate(() => window.scrollTo(0, 900));
       await page.locator('.prr-nav').waitFor();
       const parts = { Previous: page.locator('.prr-nav-previous'), Next: page.locator('.prr-nav-next') };
-      parts.count = page.locator('.prr-nav .prr-nav-count');
+      (parts as any).count = page.locator('.prr-nav .prr-nav-count');
       for (const [name, part] of Object.entries(parts)) await L.staysInView(page, part, name + ' (' + scheme + ', ' + width + ')', 1100);
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'bar-' + scheme + '-' + width + '.png') });
       await page.evaluate(() => window.scrollTo(0, 0));
@@ -601,12 +601,12 @@ check('the points list above a general comment is never put inside a table row',
   const page = await load(S.fixture('classic-files-pending.html').replace('</body>', () => SUMMARY + '</body>'), '/files', 'light');
   await fill(page);
   await page.locator('[data-prr-points]').waitFor({ state: 'attached' });
-  assert.equal(await page.evaluate(() => document.querySelector('[data-prr-points]').parentElement.localName), 'div');
+  assert.equal(await page.evaluate(() => document.querySelector('[data-prr-points]')!.parentElement!.localName), 'div');
 });
 
 test('pictures of the three pages', { skip: S.skip || (SHOTS ? false : 'set PRR_SHOTS to take screenshots'), timeout: 300000 }, async () => {
   fs.mkdirSync(SHOTS, { recursive: true });
-  await everywhere(async (page, at) => {
+  await everywhere(async (page: import('playwright').Page, at: any) => {
     await page.screenshot({ path: path.join(SHOTS, at.name.replace(/ /g, '-') + '-' + at.scheme + '-' + at.width + '.png'), fullPage: true });
   });
 });
@@ -636,8 +636,8 @@ check('the convention box keeps to the left and right edge of the comment text',
       await page.waitForTimeout(150);
       const gaps = await page.evaluate(() => self.PRR.block.onPage().flatMap((p) => {
         const node = p.container.querySelector('[data-prr-block]');
-        const box = node && node.shadowRoot.querySelector('.prr-convention');
-        const text = p.bodyEl.getBoundingClientRect(), style = getComputedStyle(p.bodyEl);
+        const box = node && node.shadowRoot!.querySelector('.prr-convention');
+        const text = p.bodyEl!.getBoundingClientRect(), style = getComputedStyle(p.bodyEl!);
         const left = text.left + parseFloat(style.paddingLeft), right = text.right - parseFloat(style.paddingRight);
         const out = [];
         if (box) { const b = box.getBoundingClientRect(); out.push({ what: 'convention', left: b.left - left, right: right - b.right }); }

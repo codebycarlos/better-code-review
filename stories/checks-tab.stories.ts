@@ -6,7 +6,7 @@ const UI = self.PRRUI;
 const VARS = '.prr-checks-story{--c-fg:var(--fgColor-default);--c-muted:var(--fgColor-muted);--c-bg:var(--bgColor-default);--c-line:var(--borderColor-default);--c-attn:var(--fgColor-attention);--c-ok:var(--fgColor-success);--c-bad:var(--fgColor-danger);--c-link:var(--fgColor-accent);--c-subtle:var(--bgColor-muted);color:var(--c-fg);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif;overflow-wrap:break-word}'
   + '.prr-checks-story code{font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--bgColor-neutral-muted);padding:.2em .4em;border-radius:6px}.prr-checks-story h1,.prr-checks-story h2{font-size:16px;margin:0}';
 
-const tab = (data) => () => {
+const tab = (data: PrrChecksData) => () => {
   const style = document.createElement('style');
   style.textContent = VARS + UI.checksList.CSS;
   const title = document.createElement('h1');
@@ -17,8 +17,8 @@ const tab = (data) => () => {
   return screen('checks-tab', style, box);
 };
 
-const ran = (name, titles = [], note = '') => ({ name, state: 'ran', note, ids: titles, found_count: titles.length, findings: titles.map((title) => ({ id: title, title })) });
-const off = (name, state, note) => ({ name, state, note, ids: [], found_count: 0, findings: [] });
+const ran = (name: string, titles: string[] = [], note = '') => ({ name, state: 'ran', note, ids: titles, found_count: titles.length, findings: titles.map((title) => ({ id: title, title })) });
+const off = (name: string, state: string, note: string) => ({ name, state, note, ids: [] as string[], found_count: 0, findings: [] as { id: string; title: string }[] });
 
 const reviewed = {
   base: '/acme/widgets/pull/12/files',
@@ -39,11 +39,11 @@ const reviewed = {
   files: { total: 23, not_read_count: 2, not_read: [{ path: 'bun.lock', why: 'Written by a tool.' }, { path: 'src/cart/total.snap', why: 'A test snapshot.' }] }
 };
 
-export const WithConventions = { render: tab(reviewed) };
+export const WithConventions = { render: tab(reviewed as PrrChecksData) };
 export const OnGitHub = {
   render: () => {
-    const node = tab(reviewed)();
-    const list = (node.shadowRoot || node).querySelector('.prr-checks-list');
+    const node = tab(reviewed as PrrChecksData)();
+    const list = (node.shadowRoot || node).querySelector<PrrChecksElement>('.prr-checks-list');
     if (list) list.setComments(new Map([['Saved carts are not restored', 1], ['The `discount` is applied twice', 2]]));
     return node;
   }

@@ -14,23 +14,23 @@ const output = { head_sha: HEAD, summary: 'Clearing resets the total.', commits:
   changes: [{ title: 'Reset', files: [{ path: 'src/a.ts' }], commits: [{ sha: HEAD, title: 'reset the total' }] }],
   not_read: [{ path: 'big.ts', why: 'The change is too large to read.' }] };
 
-const jobs = {};
+const jobs: any = {};
 let made = 0;
-globalThis.PRR_PROVIDER = {
-  hello: async () => ({ state: 'ready', jobs: ['walkthrough'] }),
+(globalThis as any).PRR_PROVIDER = {
+  hello: async (): Promise<any> => ({ state: 'ready', jobs: ['walkthrough'] }),
   begin: async () => { const job = 'job-' + (++made); jobs[job] = { job, state: 'running' }; return { ok: true, job }; },
-  peek: async (job) => jobs[job] || null,
-  stop: async (job) => { delete jobs[job]; }
+  peek: async (job: any) => jobs[job] || null,
+  stop: async (job: any) => { delete jobs[job]; }
 };
-const host = (answers) => async (op, more) => answers(op, more || {});
-const who = (pr) => ({ owner: 'acme', repo: 'widgets', pr, head: HEAD });
+const host = (answers: any) => async (op: any, more: any) => answers(op, more || {});
+const who = (pr: any) => ({ owner: 'acme', repo: 'widgets', pr, head: HEAD });
 const none = host(() => ({ ok: false }));
 
 test('an answer becomes a walkthrough that passes the checks, with its commits', () => {
-  const entry = WALK.entryOf(output, null);
+  const entry: any = WALK.entryOf(output, null);
   assert.deepEqual(entry.files[0], { path: 'src/a.ts', status: 'deleted', lines: [['@', 1, '@@ -1,2 +1,2 @@'], [' ', 1, 'one'], ['-', 2, 'two'], ['+', 2, 'three']] });
   assert.deepEqual(entry.not_read, ['big.ts']);
-  const checked = globalThis.PRR_WALKTHROUGH.check(entry);
+  const checked: any = globalThis.PRR_WALKTHROUGH.check(entry);
   assert.equal(checked.ok, true);
   assert.ok(JSON.stringify(checked.view).includes('reset the total'));
 });
@@ -43,7 +43,7 @@ test('start, running, done, kept, and counted once the page has a new head', asy
   const got = await WALK.get(who('1'), none);
   assert.deepEqual([got.answer_command, got.run, got.walkthrough.head, got.stale], ['ok', null, HEAD, false]);
   let asked;
-  const later = await WALK.get(Object.assign(who('1'), { head: NEXT }), host((op, more) => { asked = more.made; return { ok: true, counted: true, stale: true, since: 2 }; }));
+  const later = await WALK.get(Object.assign(who('1'), { head: NEXT }), host((op: any, more: any) => { asked = more.made; return { ok: true, counted: true, stale: true, since: 2 }; }));
   assert.deepEqual([asked, later.stale, later.since], [{ head: HEAD, commits: [HEAD] }, true, 2]);
 });
 

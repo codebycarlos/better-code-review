@@ -10,7 +10,7 @@ const V3 = require('./v3-support.ts');
 const ROWS = require('./actions-support.ts');
 
 function loadPlaywright() {
-  for (const name of [process.env.PRR_PLAYWRIGHT, 'playwright'].filter(Boolean)) { try { return require(name); } catch (e) { /* next */ } }
+  for (const name of [process.env.PRR_PLAYWRIGHT, 'playwright'].filter(Boolean)) { try { return require(name!); } catch (e) { /* next */ } }
   return null;
 }
 const pw = loadPlaywright();
@@ -55,7 +55,7 @@ function countMessages() {
 }
 function countHelper() {
   const real = chrome.runtime.sendNativeMessage.bind(chrome.runtime);
-  chrome.runtime.sendNativeMessage = (name, msg, cb) => { self.__calls.push({ op: msg.op, caller: msg.caller }); return real(name, msg, cb); };
+  chrome.runtime.sendNativeMessage = (((name: any, msg: any, cb: any) => { self.__calls.push({ op: msg.op, caller: msg.caller }); return real(name, msg, cb); }) as any);
 }
 
 async function session(scheme = 'light') {
@@ -71,18 +71,18 @@ async function session(scheme = 'light') {
   return { ctx, worker };
 }
 
-const setSwitch = (s, on) => s.worker.evaluate((value) => chrome.storage.local.set({ 'prr.enabled': value }), on);
-const stored = (s) => s.worker.evaluate(async () => (await chrome.storage.local.get('prr.enabled'))['prr.enabled']);
-const badge = (s) => s.worker.evaluate(() => chrome.action.getBadgeText({}));
-const badgeIs = (s, text) => s.worker.evaluate(async (want) => { while ((await chrome.action.getBadgeText({})) !== want) await new Promise((r) => setTimeout(r, 20)); }, text);
-const asked = (s) => s.worker.evaluate(() => ({ seen: self.__seen, helper: self.__calls.filter((c) => c.caller === 'github').length }));
-const until = (page, fn, arg) => page.waitForFunction(fn, arg, { timeout: 10000 });
-const pageState = (page) => page.evaluate(() => document.documentElement.dataset.prrState);
-const count = (selector) => document.querySelectorAll(selector).length;
+const setSwitch = (s: any, on: boolean) => s.worker.evaluate((value: any) => chrome.storage.local.set({ 'prr.enabled': value }), on);
+const stored = (s: any) => s.worker.evaluate(async () => (await chrome.storage.local.get('prr.enabled'))['prr.enabled']);
+const badge = (s: any) => s.worker.evaluate(() => chrome.action.getBadgeText({}));
+const badgeIs = (s: any, text: string) => s.worker.evaluate(async (want: string) => { while ((await chrome.action.getBadgeText({})) !== want) await new Promise((r) => setTimeout(r, 20)); }, text);
+const asked = (s: any) => s.worker.evaluate(() => ({ seen: self.__seen, helper: self.__calls.filter((c: any) => c.caller === 'github').length }));
+const until = (page: import('playwright').Page, fn: any, arg?: any) => page.waitForFunction(fn, arg, { timeout: 10000 });
+const pageState = (page: import('playwright').Page) => page.evaluate(() => document.documentElement.dataset.prrState);
+const count = (selector: any) => document.querySelectorAll(selector).length;
 
 // Every element on the page that this extension added or marked: a prr- class, a prr- id or a data-prr- attribute
 function ours() {
-  const out = [];
+  const out: string[] = [];
   document.querySelectorAll('head *, body, body *').forEach((node) => {
     const cls = node.getAttribute('class') ?? '';
     const marks = Array.from(node.attributes).map((a) => a.name).filter((n) => n.startsWith('data-prr-'));
@@ -94,15 +94,15 @@ function ours() {
 }
 const NONE_OF_OURS = '(' + ours + ')().length === 0';
 
-async function openPopup(s) {
+async function openPopup(s: any) {
   const popup = await s.ctx.newPage();
-  await popup.addInitScript(() => { chrome.runtime.sendNativeMessage = () => {}; });
+  await popup.addInitScript(() => { chrome.runtime.sendNativeMessage = ((() => {}) as any); });
   await popup.goto(POPUP);
   return popup;
 }
 
 // Off: everything of ours leaves the page and nothing is asked, even when GitHub redraws. On: `drawn` holds again, with no reload
-async function offThenOn(s, page, drawn, arg) {
+async function offThenOn(s: any, page: import('playwright').Page, drawn: any, arg: any) {
   await until(page, drawn, arg);
   await page.evaluate(() => { window.__sameDocument = true; });
   await setSwitch(s, false);
@@ -122,67 +122,67 @@ async function offThenOn(s, page, drawn, arg) {
 }
 
 // Evaluates an expression where the content scripts live on a GitHub tab
-async function inContentWorld(page, expression) {
+async function inContentWorld(page: import('playwright').Page, expression: string) {
   const cdp = await page.context().newCDPSession(page);
-  const worlds = [];
+  const worlds: any = [];
   cdp.on('Runtime.executionContextCreated', (e) => worlds.push(e.context));
   await cdp.send('Runtime.enable');
-  const world = worlds.find((c) => String(c.origin).startsWith('chrome-extension://' + ID));
-  assert.ok(world, 'the content scripts have a world on the page: ' + JSON.stringify(worlds.map((c) => [c.origin, c.name])));
+  const world = worlds.find((c: any) => String(c.origin).startsWith('chrome-extension://' + ID));
+  assert.ok(world, 'the content scripts have a world on the page: ' + JSON.stringify(worlds.map((c: any) => [c.origin, c.name])));
   const got = await cdp.send('Runtime.evaluate', { expression, contextId: world.id, awaitPromise: true, returnByValue: true });
   await cdp.detach();
   return got.result.value;
 }
 
-const rgb = (text) => text.match(/[\d.]+/g).slice(0, 3).map(Number);
-function luminance(text) {
-  const [r, g, b] = rgb(text).map((v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+const rgb = (text: any) => text.match(/[\d.]+/g).slice(0, 3).map(Number);
+function luminance(text: any) {
+  const [r, g, b] = rgb(text).map((v: number) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
-function contrast(a, b) {
+function contrast(a: string, b: string) {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 }
-const colours = (popup) => popup.evaluate(() => {
-  const of = (selector) => getComputedStyle(document.querySelector(selector));
+const colours = (popup: import('playwright').Page) => popup.evaluate(() => {
+  const of = (selector: string) => getComputedStyle(document.querySelector(selector)!);
   return { page: of('html').backgroundColor, label: of('#switch-label').color, status: of('#status').color,
     button: of('#preferences').color, buttonFace: of('#preferences').backgroundColor,
     track: of('.prrui-switch-track').backgroundColor, edge: of('.prrui-switch-track').borderTopColor, knob: of('.prrui-switch-knob').backgroundColor };
 });
 
 // What each surface has on the page once it is drawn: selector -> how many, read with every state attribute it needs
-const drawn = (want) => Object.entries(want.states).every(([name, value]) => document.documentElement.dataset[name] === value)
+const drawn = (want: any) => Object.entries(want.states).every(([name, value]) => document.documentElement.dataset[name] === value)
   ? Object.entries(want.counts).every(([selector, n]) => document.querySelectorAll(selector).length === n) : false;
 
 test('the popup holds one switch with a name and a state, pressed with Space and Enter, and the badge follows it', { skip }, async () => {
   const s = await session();
   try {
     const popup = await openPopup(s);
-    const control = popup.getByRole('switch', { name: 'Better Code Review', exact: true });
-    assert.equal(await popup.getByRole('switch').count(), 1, 'one switch');
+    const control = (popup as any).getByRole('switch', { name: 'Better Code Review', exact: true });
+    assert.equal(await (popup as any).getByRole('switch').count(), 1, 'one switch');
     assert.equal(await control.count(), 1, 'named by its visible label');
-    assert.equal(await popup.locator('#switch-label').isVisible(), true);
+    assert.equal(await (popup as any).locator('#switch-label').isVisible(), true);
     assert.equal(await control.getAttribute('aria-checked'), 'true', 'on by default');
-    assert.equal(await popup.locator('#status').innerText(), '', 'on needs no words');
-    assert.equal(await popup.getByText(/Build /).count(), 0);
+    assert.equal(await (popup as any).locator('#status').innerText(), '', 'on needs no words');
+    assert.equal(await (popup as any).getByText(/Build /).count(), 0);
     assert.equal(await stored(s), undefined, 'nothing is stored until the switch is used');
     assert.equal(await badge(s), '');
 
-    await popup.keyboard.press('Tab');
-    assert.equal(await popup.evaluate(() => document.activeElement.id), 'switch', 'the switch is the first stop');
-    const ring = await control.evaluate((n) => ({ style: getComputedStyle(n).outlineStyle, width: getComputedStyle(n).outlineWidth }));
+    await (popup as any).keyboard.press('Tab');
+    assert.equal(await (popup as any).evaluate(() => document.activeElement!.id), 'switch', 'the switch is the first stop');
+    const ring = await control.evaluate((n: any) => ({ style: getComputedStyle(n).outlineStyle, width: getComputedStyle(n).outlineWidth }));
     assert.deepEqual(ring, { style: 'solid', width: '2px' }, 'a visible focus ring');
 
-    await popup.keyboard.press('Space');
+    await (popup as any).keyboard.press('Space');
     assert.equal(await control.getAttribute('aria-checked'), 'false');
-    assert.equal(await popup.locator('#status').innerText(), OFF_WORDS);
-    assert.equal(await popup.locator('#status').getAttribute('role'), 'status');
+    assert.equal(await (popup as any).locator('#status').innerText(), OFF_WORDS);
+    assert.equal(await (popup as any).locator('#status').getAttribute('role'), 'status');
     await badgeIs(s, 'OFF');
     assert.deepEqual(Object.keys(await s.worker.evaluate(() => chrome.storage.local.get(null))).filter((k) => !k.startsWith('prr.ai') && !k.startsWith('prr.consent')), ['prr.enabled'], 'one key');
 
-    await popup.keyboard.press('Enter');
+    await (popup as any).keyboard.press('Enter');
     assert.equal(await control.getAttribute('aria-checked'), 'true');
-    assert.equal(await popup.locator('#status').innerText(), '');
+    assert.equal(await (popup as any).locator('#status').innerText(), '');
     await badgeIs(s, '');
     assert.equal(await stored(s), true);
 
@@ -190,57 +190,57 @@ test('the popup holds one switch with a name and a state, pressed with Space and
     assert.equal(await control.getAttribute('aria-checked'), 'false', 'a click moves it too');
     await badgeIs(s, 'OFF');
     await setSwitch(s, true);
-    await until(popup, () => document.getElementById('switch').getAttribute('aria-checked') === 'true');
-    assert.equal(await popup.locator('#status').innerText(), '', 'a change made elsewhere shows in an open popup');
+    await until(popup, () => document.getElementById('switch')!.getAttribute('aria-checked') === 'true');
+    assert.equal(await (popup as any).locator('#status').innerText(), '', 'a change made elsewhere shows in an open popup');
   } finally { await s.ctx.close(); }
 });
 
 // the popup's own messages to the helper: replies by op, or none at all, or left to Chrome, which has no helper here
-async function popupWith(s, replies) {
+async function popupWith(s: any, replies: any) {
   const popup = await s.ctx.newPage();
   if (replies !== undefined && replies !== 'absent') {
-    await popup.addInitScript((answers) => { chrome.runtime.sendNativeMessage = (name, msg, cb) => { if (answers) setTimeout(() => cb(answers[msg.op]), 5); }; }, replies);
+    await popup.addInitScript((answers: any) => { chrome.runtime.sendNativeMessage = (((name: any, msg: any, cb: any) => { if (answers) setTimeout(() => cb(answers[msg.op]), 5); }) as any); }, replies);
   }
   // Chrome's own answer for a helper that is not there, given here because this folder has no permission until someone connects
   if (replies === 'absent') {
     await popup.addInitScript(() => {
-      chrome.runtime.sendNativeMessage = (name, msg, cb) => {
+      chrome.runtime.sendNativeMessage = (((name: any, msg: any, cb: any) => {
         Object.defineProperty(chrome.runtime, 'lastError', { configurable: true, value: { message: 'Specified native messaging host not found.' } });
         cb();
-      };
+      }) as any);
     });
   }
   await popup.goto(POPUP);
   return popup;
 }
-const answers = (hello, github) => ({ hello: Object.assign({ v: 2, ok: true, commands: 'ok', tools: {} }, hello), github_signed_in: Object.assign({ v: 2, ok: true, signed_in: true }, github) });
+const answers = (hello?: any, github?: import('playwright').Page) => ({ hello: Object.assign({ v: 2, ok: true, commands: 'ok', tools: {} }, hello), github_signed_in: Object.assign({ v: 2, ok: true, signed_in: true }, github) });
 
 test('the popup says only what has to be put right, and draws without waiting for the helper', { skip }, async () => {
   const s = await session();
   try {
     const silent = await popupWith(s, null);
-    await silent.waitForTimeout(300);
-    assert.equal(await silent.locator('#problem').isVisible(), false);
+    await (silent as any).waitForTimeout(300);
+    assert.equal(await (silent as any).locator('#problem').isVisible(), false);
     const fine = await popupWith(s, answers());
-    await fine.waitForTimeout(300);
-    assert.equal(await fine.locator('#problem').isVisible(), false);
-    assert.deepEqual((await fine.locator('main').innerText()).split(/\n+/), ['Better Code Review', 'On', 'Open side panel', await fine.locator('#shortcut').innerText(), 'Preferences', 'Give feedback', 'Report a bug']);
+    await (fine as any).waitForTimeout(300);
+    assert.equal(await (fine as any).locator('#problem').isVisible(), false);
+    assert.deepEqual((await (fine as any).locator('main').innerText()).split(/\n+/), ['Better Code Review', 'On', 'Open side panel', await (fine as any).locator('#shortcut').innerText(), 'Preferences', 'Give feedback', 'Report a bug']);
     const absent = await popupWith(s, 'absent');
-    await absent.waitForTimeout(300);
-    assert.equal(await absent.locator('#problem').isVisible(), false, 'no helper is not a problem');
-    assert.equal(await absent.locator('#actions').isVisible(), true);
+    await (absent as any).waitForTimeout(300);
+    assert.equal(await (absent as any).locator('#problem').isVisible(), false, 'no helper is not a problem');
+    assert.equal(await (absent as any).locator('#actions').isVisible(), true);
     const cases = [
       [answers({ v: 1 }), 'The extension and its helper are different versions. To update, run git pull and ./install in the Better Code Review folder, then reload the GitHub page. How to update', true],
-      [answers({}, { signed_in: false }), 'GitHub is not signed in on this computer. Run gh auth login in a terminal, then reload the GitHub page. Open Preferences', true]
+      [answers({}, { signed_in: false } as any), 'GitHub is not signed in on this computer. Run gh auth login in a terminal, then reload the GitHub page. Open Preferences', true]
     ];
     for (const [replies, words, buttons] of cases) {
       const popup = await popupWith(s, replies);
-      await popup.locator('#problem').waitFor();
-      assert.equal(await popup.locator('#helper').innerText(), words);
-      assert.equal(await popup.locator('#open-panel').isVisible(), buttons, words);
-      assert.equal(await popup.getByRole('link', { name: 'Preferences', exact: true }).or(popup.getByRole('button', { name: 'Preferences', exact: true })).isVisible(), true, 'Preferences always stays');
-      assert.equal(await popup.evaluate(() => document.body.scrollWidth <= 300), true);
-      if (process.env.PRR_SHOTS) await popup.locator('main').screenshot({ path: process.env.PRR_SHOTS + '/popup-state-' + cases.findIndex((c) => c[1] === words) + '.png' });
+      await (popup as any).locator('#problem').waitFor();
+      assert.equal(await (popup as any).locator('#helper').innerText(), words);
+      assert.equal(await (popup as any).locator('#open-panel').isVisible(), buttons, words);
+      assert.equal(await (popup as any).getByRole('link', { name: 'Preferences', exact: true }).or((popup as any).getByRole('button', { name: 'Preferences', exact: true })).isVisible(), true, 'Preferences always stays');
+      assert.equal(await (popup as any).evaluate(() => document.body.scrollWidth <= 300), true);
+      if (process.env.PRR_SHOTS) await (popup as any).locator('main').screenshot({ path: process.env.PRR_SHOTS + '/popup-state-' + cases.findIndex((c) => c[1] === words) + '.png' });
     }
   } finally { await s.ctx.close(); }
 });
@@ -250,18 +250,18 @@ test('the popup links to Your AI only while none is connected, and never nags', 
   try {
     await H.connectAi(s.ctx, 'none');
     const before = await popupWith(s, answers({ commands: 'missing' }));
-    await before.waitForTimeout(300);
-    assert.equal(await before.locator('#problem').isVisible(), false);
-    assert.equal(await before.getByRole('link', { name: 'Connect your AI (optional)' }).getAttribute('href'), '../options/options.html#ai');
-    await before.getByRole('button', { name: 'Dismiss Connect your AI' }).click();
-    assert.equal(await before.locator('#your-ai').isVisible(), false);
+    await (before as any).waitForTimeout(300);
+    assert.equal(await (before as any).locator('#problem').isVisible(), false);
+    assert.equal(await (before as any).getByRole('link', { name: 'Connect your AI (optional)' }).getAttribute('href'), '../options/options.html#ai');
+    await (before as any).getByRole('button', { name: 'Dismiss Connect your AI' }).click();
+    assert.equal(await (before as any).locator('#your-ai').isVisible(), false);
     const again = await popupWith(s, answers());
-    await again.waitForTimeout(300);
-    assert.equal(await again.locator('#your-ai').isVisible(), false);
+    await (again as any).waitForTimeout(300);
+    assert.equal(await (again as any).locator('#your-ai').isVisible(), false);
     await H.connectAi(s.ctx);
     const after = await popupWith(s, answers());
-    await after.waitForTimeout(300);
-    assert.equal(await after.locator('#your-ai').isVisible(), false);
+    await (after as any).waitForTimeout(300);
+    assert.equal(await (after as any).locator('#your-ai').isVisible(), false);
   } finally { await s.ctx.close(); }
 });
 
@@ -270,8 +270,8 @@ test('the popup opens already off when the switch was left off', { skip }, async
   try {
     await setSwitch(s, false);
     const popup = await openPopup(s);
-    await until(popup, () => document.getElementById('switch').getAttribute('aria-checked') === 'false');
-    assert.equal(await popup.locator('#status').innerText(), OFF_WORDS);
+    await until(popup, () => document.getElementById('switch')!.getAttribute('aria-checked') === 'false');
+    assert.equal(await (popup as any).locator('#status').innerText(), OFF_WORDS);
     assert.equal(await badge(s), 'OFF');
   } finally { await s.ctx.close(); }
 });
@@ -281,12 +281,12 @@ for (const scheme of ['light', 'dark']) {
     const s = await session(scheme);
     try {
       const popup = await openPopup(s);
-      await popup.addStyleTag({ content: '.prrui-switch-track, .prrui-switch-knob { transition: none !important; }' });
+      await (popup as any).addStyleTag({ content: '.prrui-switch-track, .prrui-switch-knob { transition: none !important; }' });
       for (const state of ['on', 'off']) {
-        if (state === 'off') await popup.locator('#switch').click();
+        if (state === 'off') await (popup as any).locator('#switch').click();
         const c = await colours(popup);
         const said = scheme + ' ' + state + ' ' + JSON.stringify(c);
-        for (const text of ['label', 'status']) assert.ok(contrast(c[text], c.page) >= 4.5, text + ' text: ' + said);
+        for (const text of ['label', 'status']) assert.ok(contrast((c as any)[text], c.page) >= 4.5, text + ' text: ' + said);
         assert.ok(contrast(c.button, c.buttonFace) >= 4.5, 'the Preferences button text: ' + said);
         assert.ok(contrast(c.track, c.page) >= 3, 'the track stands out from the popup: ' + said);
         assert.ok(contrast(c.knob, c.track) >= 3, 'the knob stands out from the track: ' + said);
@@ -295,24 +295,24 @@ for (const scheme of ['light', 'dark']) {
         assert.equal(c.track, state === 'on' ? green : 'rgb(110, 118, 129)', 'the track colour: ' + said);
         assert.equal(c.knob, 'rgb(255, 255, 255)', 'the knob is white: ' + said);
       }
-      const places = await popup.evaluate(() => ['on', 'off'].map((state) => {
-        document.getElementById('switch').setAttribute('aria-checked', String(state === 'on'));
-        return Math.round(document.querySelector('.prrui-switch-knob').getBoundingClientRect().left - document.getElementById('switch').getBoundingClientRect().left);
+      const places = await (popup as any).evaluate(() => ['on', 'off'].map((state) => {
+        document.getElementById('switch')!.setAttribute('aria-checked', String(state === 'on'));
+        return Math.round(document.querySelector('.prrui-switch-knob')!.getBoundingClientRect().left - document.getElementById('switch')!.getBoundingClientRect().left);
       }));
       assert.ok(places[0] - places[1] >= 14, 'the knob sits right when on, left when off, so the state does not rest on colour: ' + places);
-      const size = await popup.locator('#switch').boundingBox();
+      const size = await (popup as any).locator('#switch').boundingBox();
       assert.ok(Math.min(size.width, size.height) >= 24, 'a target of 24px or more');
       // the small pill: a 32 by 16 track with fully round ends and a round knob, inside the 24px target
-      const shape = await popup.evaluate(() => {
+      const shape = await (popup as any).evaluate(() => {
         const track = document.querySelector('.prrui-switch-track'), knob = document.querySelector('.prrui-switch-knob');
-        const box = (n) => { const r = n.getBoundingClientRect(); return [r.width, r.height]; };
-        return { track: box(track), radius: parseFloat(getComputedStyle(track).borderTopLeftRadius), knob: box(knob), knobRadius: getComputedStyle(knob).borderTopLeftRadius };
+        const box = (n: any) => { const r = n.getBoundingClientRect(); return [r.width, r.height]; };
+        return { track: box(track), radius: parseFloat(getComputedStyle(track!).borderTopLeftRadius), knob: box(knob), knobRadius: getComputedStyle(knob!).borderTopLeftRadius };
       });
       assert.deepEqual(shape.track, [32, 16], 'the small track');
       assert.ok(shape.radius >= shape.track[1] / 2, 'a pill, not a box: ' + shape.radius);
       assert.deepEqual([shape.knob, shape.knobRadius], [[12, 12], '50%'], 'a round knob');
       assert.ok(size.width <= 32 && size.height <= 24, 'small: ' + JSON.stringify(size));
-      assert.equal(await popup.evaluate(() => document.body.scrollWidth <= 300), true, 'fits the popup width');
+      assert.equal(await (popup as any).evaluate(() => document.body.scrollWidth <= 300), true, 'fits the popup width');
     } finally { await s.ctx.close(); }
   });
 }
@@ -321,10 +321,10 @@ test('the popup has a Preferences button that opens the preferences page, and op
   const s = await session();
   try {
     const popup = await s.ctx.newPage();
-    await popup.addInitScript(() => { chrome.runtime.sendNativeMessage = () => {}; });
+    await popup.addInitScript(() => { chrome.runtime.sendNativeMessage = ((() => {}) as any); });
     await popup.addInitScript(() => { chrome.sidePanel.open = (options) => { window.__opened = options; return new Promise(() => {}); }; });
     await popup.goto(POPUP);
-    const own = await s.worker.evaluate(async (url) => (await chrome.tabs.query({})).find((t) => String(t.url ?? t.pendingUrl).startsWith(url)).id, POPUP);
+    const own = await s.worker.evaluate(async (url: string) => (await chrome.tabs.query({})).find((t) => String(t.url ?? t.pendingUrl).startsWith(url))!.id, POPUP);
     await popup.waitForTimeout(200);
     await popup.getByRole('button', { name: 'Open side panel' }).click();
     assert.deepEqual(await popup.evaluate(() => window.__opened), { tabId: own });
@@ -361,7 +361,7 @@ test('switching off in the popup clears the labels, the menu items and the panel
     await page.evaluate(() => { window.__sameDocument = true; });
     const popup = await openPopup(s);
 
-    await popup.getByRole('switch', { name: 'Better Code Review' }).click();
+    await (popup as any).getByRole('switch', { name: 'Better Code Review' }).click();
     await until(page, () => document.documentElement.dataset.prrState === 'off');
     await until(page, NONE_OF_OURS).catch(() => {});
     assert.deepEqual(await page.evaluate(ours), []);
@@ -371,14 +371,14 @@ test('switching off in the popup clears the labels, the menu items and the panel
     assert.deepEqual(await page.evaluate(ours), []);
     assert.deepEqual(await asked(s), before, 'no message leaves the tab, so the helper is not called');
     assert.equal(await page.locator('.js-comment-body').first().innerText(), 'Check the result before using it.', 'GitHub\'s comment is untouched');
-    assert.deepEqual(await page.locator('details[open] > details-menu > *').evaluateAll((list) => list.map((n) => n.textContent.trim())), ['Edit', 'Delete'], 'the open menu is GitHub\'s again');
+    assert.deepEqual(await page.locator('details[open] > details-menu > *').evaluateAll((list: any) => list.map((n: any) => n.textContent.trim())), ['Edit', 'Delete'], 'the open menu is GitHub\'s again');
     await page.locator('summary.timeline-comment-action').press('Enter');
     await page.locator('summary.timeline-comment-action').press('Enter');
     await page.waitForTimeout(300);
     assert.deepEqual(await page.evaluate(ours), [], 'opening the menu again adds nothing while the switch is off');
     assert.equal(await badge(s), 'OFF');
 
-    await popup.getByRole('switch', { name: 'Better Code Review' }).click();
+    await (popup as any).getByRole('switch', { name: 'Better Code Review' }).click();
     await until(page, () => document.documentElement.dataset.prrState === 'decorated 1 of 1');
     assert.equal(await page.locator('.prr-label-ai').count(), 1);
     assert.equal(await page.evaluate(() => window.__sameDocument), true, 'the page was not reloaded');
@@ -413,11 +413,11 @@ test('content/checks.js: off removes the AI review entry with its open pane, on 
     const url = 'https://github.com/acme/widgets/pull/12/checks';
     const html = H.fixture('checks-page.html').replace('__MODE__', 'light').replace('__COMMIT__', '');
     const page = await s.ctx.newPage();
-    await page.route('https://github.com/**', (route) => (route.request().url().split(/[?#]/)[0] === url ? route.fulfill({ contentType: 'text/html', body: html }) : route.abort()));
+    await page.route('https://github.com/**', (route: import('playwright').Route) => (route.request().url().split(/[?#]/)[0] === url ? route.fulfill({ contentType: 'text/html', body: html }) : route.abort()));
     await page.goto(url + '#ai-review', { waitUntil: 'domcontentloaded' });
     const selected = { states: { prrChecksState: 'selected' }, counts: { '#prr-checks-pane': 1, '[data-prr-checks="row"]': 1, '[data-prr-hid]': 1 } };
     await until(page, drawn, selected);
-    await page.evaluate(() => { document.querySelector('[data-prr-hid]').id = 'githubs-own-pane'; });
+    await page.evaluate(() => { document.querySelector('[data-prr-hid]')!.id = 'githubs-own-pane'; });
     assert.equal(await page.locator('#githubs-own-pane').isHidden(), true);
     await setSwitch(s, false);
     await until(page, () => document.documentElement.dataset.prrChecksState === 'idle');
@@ -456,7 +456,7 @@ test('the side panel plus the preferences page say the switch is off, both keep 
     assert.match(await note.innerText(), /^Better Code Review is off, so nothing is added to GitHub\. This panel still works\./);
     assert.equal(await note.getAttribute('role'), 'status');
     // nothing unfinished is not drawn, and the Inbox works with the switch off: here GitHub cannot be reached
-    await until(panel, () => document.querySelector('.prrv-note').textContent.startsWith('Could not reach GitHub.'));
+    await until(panel, () => document.querySelector('.prrv-note')!.textContent.startsWith('Could not reach GitHub.'));
     assert.equal(await panel.locator('#reviews .prrv-row, #reviews h2:visible').count(), 0);
 
     const options = await s.ctx.newPage();
@@ -474,8 +474,8 @@ test('the side panel plus the preferences page say the switch is off, both keep 
 test('the toolbar number counts pull requests with comments not submitted, and OFF wins', { skip }, async () => {
   const s = await session();
   try {
-    const keep = (items) => s.worker.evaluate((value) => chrome.storage.local.set(value), items);
-    const record = (pr, pending) => ({ schema: 1, login: 'ada', owner: 'acme', repo: 'widgets', pr, title: '', pending, ids: [], kept: 0, seen: 1 });
+    const keep = (items: any) => s.worker.evaluate((value: any) => chrome.storage.local.set(value), items);
+    const record = (pr: any, pending: number) => ({ schema: 1, login: 'ada', owner: 'acme', repo: 'widgets', pr, title: '', pending, ids: [], kept: 0, seen: 1 });
     await badgeIs(s, '');
     await keep({ 'prr.login': 'ada', 'prr.seen.ada acme/widgets#1': record('1', 3), 'prr.seen.ada acme/widgets#2': record('2', 1) });
     await badgeIs(s, '2');

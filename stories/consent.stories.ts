@@ -3,9 +3,9 @@ import { extensionPage } from './extension-page.ts';
 
 export default { title: 'Consent' };
 
-const consent = (stored) => ({
-  loaders: [async () => { await import('../extension/lib/protocol.js'); return {}; }],
-  render: (args, { globals }) => extensionPage('consent/consent.html', { width: '100%', height: 700, theme: globals.theme, stored })
+const consent = (stored?: Record<string, unknown>) => ({
+  loaders: [async () => { await import('../extension/lib/protocol.js' as string); return {}; }],
+  render: (args: unknown, { globals }: { globals: Record<string, string> }) => extensionPage('consent/consent.html', { width: '100%', height: 700, theme: globals.theme, stored })
 });
 
 export const BeforeYouAgree = consent({ 'prr.consent': null, 'prr.consent.ai': null });

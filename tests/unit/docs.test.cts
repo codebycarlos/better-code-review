@@ -6,13 +6,13 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..', '..');
 const LINKS = [/\]\(([^)\s]+)\)/g, /(?:src|srcset|href)="([^"]+)"/g];
-const markdown = (folder) => fs.readdirSync(path.join(ROOT, folder), { recursive: true })
-  .filter((name) => name.endsWith('.md')).map((name) => path.join(folder, name));
+const markdown = (folder: any) => fs.readdirSync(path.join(ROOT, folder), { recursive: true })
+  .filter((name: any) => name.endsWith('.md')).map((name: any) => path.join(folder, name));
 
 // Code blocks hold examples, not links of the page.
-const targets = (file) => {
+const targets = (file: any) => {
   const text = fs.readFileSync(path.join(ROOT, file), 'utf8').replace(/^(`{3,})[\s\S]*?^\1$/gm, '');
-  return LINKS.flatMap((pattern) => Array.from(text.matchAll(pattern), (m) => m[1]))
+  return LINKS.flatMap((pattern) => Array.from(text.matchAll(pattern), (m: any) => m[1]))
     .filter((link) => !/^([a-z]+:|#)/i.test(link))
     .map((link) => path.join(path.dirname(file), link.split('#')[0]));
 };
@@ -27,6 +27,6 @@ test('every relative link and picture points at a file', () => {
 
 test('every picture in docs/images is used', () => {
   const used = new Set(ALL.map((l) => l.target));
-  const unused = fs.readdirSync(path.join(ROOT, 'docs', 'images')).filter((name) => !used.has(path.join('docs', 'images', name)));
+  const unused = fs.readdirSync(path.join(ROOT, 'docs', 'images')).filter((name: any) => !used.has(path.join('docs', 'images', name)));
   assert.deepEqual(unused, []);
 });

@@ -7,12 +7,12 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..', '..');
 const FILES = ['comment-block', 'set-status', 'copy-prompt', 'pr-actions', 'progress-strip', 'checks-list'];
 const NAMED = [/label: '([A-Z][^']*?) ?'/g, /step\('[a-z-]+', '([A-Z][^']*)'/g, /el\('button', \{[^}]*\}, '([A-Z][^']*)'\)/g];
-const missing = (names, matrix) => names.filter((name) => !matrix.includes(name));
+const missing = (names: any, matrix: any) => names.filter((name: any) => !matrix.includes(name));
 
 test('every button is in the feature matrix', () => {
   const names = FILES.flatMap((file) => {
     const source = fs.readFileSync(path.join(ROOT, 'extension', 'ui', file + '.js'), 'utf8');
-    return NAMED.flatMap((pattern) => Array.from(source.matchAll(pattern), (m) => m[1]));
+    return NAMED.flatMap((pattern) => Array.from(source.matchAll(pattern), (m: any) => m[1]));
   });
   assert.ok(names.includes('Delete all AI comments') && names.includes('Next comment'), 'the buttons are found: ' + names.join(', '));
   assert.deepEqual(missing(names, fs.readFileSync(path.join(ROOT, 'docs', 'feature-matrix.md'), 'utf8')), []);

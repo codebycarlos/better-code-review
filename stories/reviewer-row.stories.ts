@@ -5,29 +5,29 @@ export default { title: 'Reviewers row', parameters: { ui: ['reviewer-row'] } };
 const load = async () => {
   self.chrome = self.chrome || {};
   self.chrome.runtime = self.chrome.runtime || { getManifest: () => ({ version: '0' }) };
-  await import('../extension/lib/protocol.js');
-  await import('../extension/lib/render.js');
+  await import('../extension/lib/protocol.js' as string);
+  await import('../extension/lib/render.js' as string);
   self.PRR.config.shadowMode = 'open';
-  await import('../extension/ui/confirm.js');
-  await import('../extension/ui/kit.js');
-  await import('../extension/ui/styles.js');
-  await import('../extension/ui/menu.js');
-  await import('../extension/ui/errors.js');
-  await import('../extension/ui/reviewer-state.js');
-  await import('../extension/ui/reviewer-row.js');
+  await import('../extension/ui/confirm.js' as string);
+  await import('../extension/ui/kit.js' as string);
+  await import('../extension/ui/styles.js' as string);
+  await import('../extension/ui/menu.js' as string);
+  await import('../extension/ui/errors.js' as string);
+  await import('../extension/ui/reviewer-state.js' as string);
+  await import('../extension/ui/reviewer-row.js' as string);
   return {};
 };
 
 const review = { id: 'r1', head_sha: 'a1b2c3d4e5', created_at: '2026-01-02T10:05:00Z', decision: 'Request changes', rules: 12, findings: 3, matches_head: true };
-const last = (state, more) => ({ ok: true, last: { state, started_at: '2026-01-02T10:00:00Z', finished_at: '2026-01-02T10:06:00Z', ...more } });
+const last = (state: string, more?: object) => ({ ok: true, last: { state, started_at: '2026-01-02T10:00:00Z', finished_at: '2026-01-02T10:06:00Z', ...more } });
 
-const row = (state, status, info) => ({
+const row = (state: string, status: object | null, info?: object) => ({
   loaders: [load],
   parameters: { row: { state, status, info: { ok: true, state: 'OPEN', login: 'sam', ...info } } },
-  render: (args, { parameters }) => {
+  render: (args: unknown, { parameters }: { parameters: Record<string, any> }) => {
     const root = document.createElement('div');
     root.style.cssText = 'max-width:296px;padding:16px';
-    const answers = {
+    const answers: Record<string, unknown> = {
       review_status: parameters.row.status,
       github_info: parameters.row.info,
       pending_comments: { ok: true, total: 2 }
@@ -36,7 +36,7 @@ const row = (state, status, info) => ({
       pr: { owner: 'acme', repo: 'widgets', pr: 42 },
       pageUser: 'sam',
       changes: (sha) => '/acme/widgets/pull/42/files/' + sha + '..HEAD',
-      call: (op) => (answers[op] ? Promise.resolve(answers[op]) : new Promise(() => {}))
+      call: (op: string): Promise<any> => (answers[op] ? Promise.resolve(answers[op]) : new Promise(() => {}))
     });
     return root;
   }
@@ -68,5 +68,5 @@ export const BrokenCommandsFile = row('not-reviewed', { ok: true, commands: 'bro
 
 export const ActionsOpen = {
   ...row('reviewed', { ok: true, review }),
-  play: async ({ canvasElement }) => (await seen(canvasElement, '.prr-rr-menu')).shadowRoot.querySelector('button[aria-haspopup]').click()
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => (await seen(canvasElement, '.prr-rr-menu')).shadowRoot!.querySelector<HTMLElement>('button[aria-haspopup]')!.click()
 };

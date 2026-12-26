@@ -9,7 +9,7 @@ const tmp = require('./tmp.ts');
 const runAll = require('./run-all.ts');
 
 const RUNNER = path.join(__dirname, 'run-all.ts');
-const lockIn = (dir) => path.join(dir, runAll.LOCK_NAME);
+const lockIn = (dir: any) => path.join(dir, runAll.LOCK_NAME);
 const deadPid = () => spawnSync(process.execPath, ['-e', '0']).pid;
 
 test('the first run gets the lock, a second run is refused, only the owner removes it', () => {
@@ -62,7 +62,7 @@ test('the Chromium and Playwright the environment names win over a search', () =
   assert.equal(runAll.playwrightDir({ PRR_PLAYWRIGHT: pkg + '-missing' }, home), pkg, 'a named folder that does not exist is passed over');
 });
 
-const summary = (pass, skipped, lines = []) => lines.concat('ℹ pass ' + pass, 'ℹ fail 0', 'ℹ skipped ' + skipped, '').join('\n');
+const summary = (pass: any, skipped: any, lines: string[] = []) => lines.concat('ℹ pass ' + pass, 'ℹ fail 0', 'ℹ skipped ' + skipped, '').join('\n');
 const SHOT = '﹣ dark theme (0.1ms) # set PRR_SHOTS to take screenshots';
 
 test('a run where browser tests did not run is not a pass', () => {
@@ -78,8 +78,8 @@ test('a run where browser tests did not run is not a pass', () => {
 
 test('the runner has the unit tests and the review format test, and CI runs the runner', () => {
   const files = runAll.suites();
-  const names = (list) => list.map((f) => path.basename(f));
-  assert.deepEqual(names(files.unit), fs.readdirSync(path.join(__dirname, '..', 'unit')).filter((f) => f.endsWith('.cts')).sort());
+  const names = (list: any) => list.map((f: any) => path.basename(f));
+  assert.deepEqual(names(files.unit), fs.readdirSync(path.join(__dirname, '..', 'unit')).filter((f: string) => f.endsWith('.cts')).sort());
   assert.ok(names(files.python).includes('test_review_format.py'));
   assert.ok(names(files.python).includes('test_interface.py'));
   assert.ok(names(files.specs).includes('run-all.spec.ts'));
@@ -89,8 +89,8 @@ test('the runner has the unit tests and the review format test, and CI runs the 
 
 test('every test file the support files and the live check name is there', () => {
   const root = path.join(__dirname, '..', '..');
-  const read = fs.readdirSync(__dirname).filter((f) => /\.(ts|md)$/.test(f) && f !== 'run-all.spec.ts');
-  const gone = read.flatMap((file) => (fs.readFileSync(path.join(__dirname, file), 'utf8').match(/\btests\/[\w/.-]+\.(ts|js|py|md)\b/g) ?? [])
-    .filter((named) => !fs.existsSync(path.join(root, named))).map((named) => file + ': ' + named));
+  const read = fs.readdirSync(__dirname).filter((f: string) => /\.(ts|md)$/.test(f) && f !== 'run-all.spec.ts');
+  const gone = read.flatMap((file: string) => (fs.readFileSync(path.join(__dirname, file), 'utf8').match(/\btests\/[\w/.-]+\.(ts|js|py|md)\b/g) ?? [])
+    .filter((named: any) => !fs.existsSync(path.join(root, named))).map((named: string) => file + ': ' + named));
   assert.deepEqual(gone, []);
 });

@@ -4,9 +4,9 @@ const assert = require('node:assert');
 const path = require('node:path');
 
 test('the last choice on a convention box is kept', async () => {
-  const held = {};
-  globalThis.chrome = { storage: { local: { get: async (key) => ({ [key]: held[key] }), set: async (items) => { Object.assign(held, items); } } } };
-  globalThis.self = globalThis;
+  const held: any = {};
+  (globalThis as any).chrome = { storage: { local: { get: async (key: any) => ({ [key]: held[key] }), set: async (items: any) => { Object.assign(held, items); } } } };
+  (globalThis as any).self = globalThis;
   require(path.join(__dirname, '..', '..', 'extension', 'lib', 'settings.js'));
   const settings = globalThis.PRR_SETTINGS;
   assert.equal(await settings.conventionShut(), false);

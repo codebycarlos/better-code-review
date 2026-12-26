@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { test } = require('node:test');
-globalThis.self = globalThis;
+(globalThis as any).self = globalThis;
 require(path.join(__dirname, '..', '..', 'extension', 'ui', 'reviewer-state.js'));
 
 test('reviewing new commits says so before it starts', () => {

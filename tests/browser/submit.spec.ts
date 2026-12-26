@@ -16,33 +16,33 @@ const REDRAW = 'new MutationObserver((list) => list.forEach((r) => r.addedNodes.
 
 // opts: body (text already in the box), noRequest (a dialog with no Request changes choice), redraw (GitHub removes what it did not draw)
 function html(opts = {}) {
-  let out = PAGE.replace('{{BODY}}', opts.body ? opts.body : '');
-  if (opts.noRequest) out = out.replace(/<!--rc-->.*?<!--\/rc-->/s, '').replace(/<!--ap-->.*?<!--\/ap-->/s, '');
-  if (opts.redraw) out = out.replace('/*REDRAW*/', REDRAW);
+  let out = PAGE.replace('{{BODY}}', (opts as any).body ? (opts as any).body : '');
+  if ((opts as any).noRequest) out = out.replace(/<!--rc-->.*?<!--\/rc-->/s, '').replace(/<!--ap-->.*?<!--\/ap-->/s, '');
+  if ((opts as any).redraw) out = out.replace('/*REDRAW*/', REDRAW);
   return out;
 }
-const open = (ctx, opts) => S.serve(ctx, S.URL_CONVERSATION, html(opts), () => document.documentElement.dataset.prrAnchors);
-const state = (page) => page.evaluate(() => ({ s: document.documentElement.dataset.prrSubmitState, d: document.documentElement.dataset.prrSubmitDetail ? JSON.parse(document.documentElement.dataset.prrSubmitDetail) : null }));
-const show = async (page) => { await page.getByRole('button', { name: 'Review changes' }).click(); };
-const settled = (page, wanted) => page.waitForFunction((w) => w.includes(document.documentElement.dataset.prrSubmitState), wanted, { timeout: 8000 });
-const events = (page) => page.evaluate(() => window.__events);
+const open = (ctx: any, opts?: any) => S.serve(ctx, S.URL_CONVERSATION, html(opts), () => document.documentElement.dataset.prrAnchors);
+const state = (page: import('playwright').Page) => page.evaluate(() => ({ s: document.documentElement.dataset.prrSubmitState, d: document.documentElement.dataset.prrSubmitDetail ? JSON.parse(document.documentElement.dataset.prrSubmitDetail) : null }));
+const show = async (page: import('playwright').Page) => { await page.getByRole('button', { name: 'Review changes' }).click(); };
+const settled = (page: import('playwright').Page, wanted: any) => page.waitForFunction((w: any) => w.includes(document.documentElement.dataset.prrSubmitState), wanted, { timeout: 8000 });
+const events = (page: import('playwright').Page) => page.evaluate(() => (window as any).__events);
 const DIALOG = '#mount [role="dialog"]', BOX = '#mount textarea';
-const radio = (page, value) => page.locator('#mount input[name="reviewEvent"][value="' + value + '"]');
-const checked = (page) => page.evaluate(() => Array.from(document.querySelectorAll('#mount input[name="reviewEvent"]')).filter((r) => r.checked).map((r) => r.value));
+const radio = (page: import('playwright').Page, value: any) => page.locator('#mount input[name="reviewEvent"][value="' + value + '"]');
+const checked = (page: import('playwright').Page) => page.evaluate(() => Array.from(document.querySelectorAll('#mount input[name="reviewEvent"]')).filter((r) => (r as any).checked).map((r) => (r as any).value));
 const INSERT = 'Insert AI summary';
 const ABOUT = 'You can edit it before you submit';
 const OWN = 'This is your pull request, so GitHub only allows Comment.';
 // the button, then the hint on the same line, both above the text box
-async function aboveBox(page, box, wraps = false) {
+async function aboveBox(page: import('playwright').Page, box: any, wraps = false) {
   const button = page.getByRole('button', { name: INSERT }), hint = page.locator('.prr-submit-about');
   if (!wraps) await L.inOrder({ button, hint });
   await L.apart({ button, hint }, 8);
   const [b, t] = [await button.boundingBox(), await page.locator(box).boundingBox()];
   const h = await hint.boundingBox();
-  assert.ok(Math.max(b.y + b.height, h.y + h.height) + 8 <= t.y, 'the button is above the text box: ' + (b.y + b.height) + ' against ' + t.y);
-  assert.equal(Math.round(b.height), 28);
+  assert.ok(Math.max(b!.y + b!.height, h!.y + h!.height) + 8 <= t!.y, 'the button is above the text box: ' + (b!.y + b!.height) + ' against ' + t!.y);
+  assert.equal(Math.round(b!.height), 28);
 }
-const status = (page, text) => page.locator('.prr-submit-status').filter({ hasText: text }).waitFor({ timeout: 8000 });
+const status = (page: import('playwright').Page, text: string) => page.locator('.prr-submit-status').filter({ hasText: text }).waitFor({ timeout: 8000 });
 // words the help shows: none of them may be on a page outside the Submit review dialog
 const HELP_WORDS = /Insert AI|Copy summary|Nothing (was|is) submitted|Could not insert|edit it before/;
 const QUIET = { input: 0, change: 0, submitted: 0, discarded: 0, radioClicks: 0, radioChanges: 0 };
@@ -75,7 +75,7 @@ test('an empty summary box gets Insert AI summary above it, and no review type i
     assert.equal(await page.getByText(/suggests/).count(), 0);
     const where = await page.evaluate(() => {
       const help = document.querySelector('.prr-submit-help');
-      return { holdsBox: !!help.nextElementSibling.querySelector('textarea'), parent: help.parentElement.className };
+      return { holdsBox: !!help!.nextElementSibling!.querySelector('textarea'), parent: help!.parentElement!.className };
     });
     assert.match(where.parent, /^AnchoredReviewBody__/);
     assert.equal(where.holdsBox, true, 'straight before the whole comment box');
@@ -210,8 +210,8 @@ const REAL_REPLY = H.fixture('react-inline-reply.html');
 const REAL = '[role="dialog"][aria-labelledby="anchored-review-title"]';
 const INLINE = 'td[role="dialog"]';
 const portal = () => REAL_DIALOG.slice(REAL_DIALOG.indexOf('<div data-component="Portal">'), REAL_DIALOG.indexOf('</body>'));
-const serveReal = (ctx, html) => S.serve(ctx, URL_CHANGES, html, () => document.documentElement.dataset.prrAnchors);
-const helpPlaces = (page) => page.evaluate((sel) => Array.from(document.querySelectorAll('.prr-submit-help')).map((h) => !!h.closest(sel)), REAL);
+const serveReal = (ctx: any, html: any) => S.serve(ctx, URL_CHANGES, html, () => document.documentElement.dataset.prrAnchors);
+const helpPlaces = (page: import('playwright').Page) => page.evaluate((sel: string) => Array.from(document.querySelectorAll('.prr-submit-help')).map((h) => !!h.closest(sel)), REAL);
 
 test('on the real Submit review dialog the help is drawn once, inside the dialog, and inserting fills the dialog\'s own box', { skip }, async () => {
   const ctx = await S.launch({ decision: 'Request changes' });
@@ -220,9 +220,9 @@ test('on the real Submit review dialog the help is drawn once, inside the dialog
     await settled(page, ['offered']);
     assert.deepEqual(await helpPlaces(page), [true], 'one help block, in the Submit review dialog');
     assert.equal(await page.locator('.prr-submit-about').textContent(), ABOUT);
-    const where = await page.evaluate((sel) => {
-      const dialog = document.querySelector(sel), help = dialog.querySelector('.prr-submit-help');
-      return { beforeBox: help.nextElementSibling.contains(dialog.querySelector('textarea')) };
+    const where = await page.evaluate((sel: string) => {
+      const dialog = document.querySelector(sel), help = dialog!.querySelector('.prr-submit-help');
+      return { beforeBox: help!.nextElementSibling!.contains(dialog!.querySelector('textarea')) };
     }, REAL);
     assert.deepEqual(where, { beforeBox: true }, 'above the summary box');
     await aboveBox(page, REAL + ' textarea');
@@ -231,7 +231,7 @@ test('on the real Submit review dialog the help is drawn once, inside the dialog
     await status(page, 'Inserted. Nothing was submitted.');
     assert.equal(await page.locator(REAL + ' textarea').inputValue(), SUMMARY);
     assert.deepEqual((await state(page)).s, 'filled');
-    assert.deepEqual(await page.evaluate(() => Array.from(document.querySelectorAll('input[name="reviewEvent"]')).filter((r) => r.checked).map((r) => r.value)), ['comment'], 'no type was picked');
+    assert.deepEqual(await page.evaluate(() => Array.from(document.querySelectorAll('input[name="reviewEvent"]')).filter((r) => (r as any).checked).map((r) => (r as any).value)), ['comment'], 'no type was picked');
   } finally { await ctx.close(); }
 });
 
@@ -274,7 +274,7 @@ test('help left outside the Submit review dialog is removed', { skip }, async ()
 });
 
 // A box the page controls, as React does: the page puts its own value back after the input event. once: only the first time.
-const CONTROLLED = (once) => '<script>(() => { let left = ' + (once ? 1 : 99) + '; const box = document.querySelector(\'[aria-labelledby="anchored-review-title"] textarea\'); box.addEventListener("input", () => { if (left-- > 0) setTimeout(() => { box.value = ""; }, 0); }); })();</script>';
+const CONTROLLED = (once: any) => '<script>(() => { let left = ' + (once ? 1 : 99) + '; const box = document.querySelector(\'[aria-labelledby="anchored-review-title"] textarea\'); box.addEventListener("input", () => { if (left-- > 0) setTimeout(() => { box.value = ""; }, 0); }); })();</script>';
 
 test('when the page puts the box back, the help says it could not insert and offers Copy summary, which copies', { skip }, async () => {
   const ctx = await S.launch({ decision: 'Request changes' });
@@ -315,7 +315,7 @@ test('when only the first fill is put back, a second press that holds says Inser
 // classic form's field names, and the page around it is tests/fixtures/classic-conversation.html. ----
 const CLASSIC = H.fixture('classic-conversation.html');
 const CLASSIC_MODAL = /<details id="review-changes-modal"[^>]*>.*?<\/details>/s;
-const classicForm = (open) => '<details id="review-changes-modal" class="js-reviews-container"' + (open ? ' open' : '') + '><summary>Review changes</summary><div role="dialog" aria-label="Review changes"><form>'
+const classicForm = (open: any) => '<details id="review-changes-modal" class="js-reviews-container"' + (open ? ' open' : '') + '><summary>Review changes</summary><div role="dialog" aria-label="Review changes"><form>'
   + '<textarea name="pull_request_review[body]" aria-label="Comment"></textarea>'
   + '<label><input type="radio" name="pull_request_review[event]" value="comment" checked> Comment</label><label><input type="radio" name="pull_request_review[event]" value="approve"> Approve</label><label><input type="radio" name="pull_request_review[event]" value="reject"> Request changes</label>'
   + '<button type="button">Submit review</button></form></div></details>';

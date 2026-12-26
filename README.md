@@ -16,12 +16,12 @@ A Chrome extension that helps you work through code review comments on GitHub.
 
 ## Quick start
 
-There is no Chrome Web Store listing yet. To use it without the installer, get the code, open `chrome://extensions`, turn
-on **Developer mode**, press **Load unpacked** and choose its `extension` folder. That gives you statuses, private notes,
+There is no Chrome Web Store listing yet. To use it without the installer, get the code, run `node scripts/build.mjs` in it (Node 22.13 or newer),
+open `chrome://extensions`, turn on **Developer mode**, press **Load unpacked** and choose its `extension` folder. That gives you statuses, private notes,
 Copy prompt, and, once you [connect Claude](providers/claude/README.md), Improve with AI and Ask AI.
 
 The rest (AI reviews, replies, Check with AI, walkthroughs, the side panel) still needs the installer. For it you need macOS or Linux,
-Google Chrome, Python 3 and the [GitHub command line tool](https://cli.github.com).
+Google Chrome, Python 3 and the [GitHub command line tool](https://cli.github.com), plus Node 22.13 or newer to build the extension.
 
 1. Sign in to GitHub with `gh auth login`.
 2. Get the code and run the installer:
@@ -75,8 +75,10 @@ Found a bug or have an idea? [Open an issue](https://github.com/codebycarlos/bet
 
 ```sh
 npm install
-node --test tests/unit/*.cjs
-node scripts/docs-pictures.js   # retakes the pictures in the docs
+npm run build                    # writes the .js Chrome loads beside each .ts
+npm run typecheck
+node --test tests/unit/*.cts
+node scripts/docs-pictures.ts   # retakes the pictures in the docs
 npm run storybook                # shows each part of the design
 ```
 

@@ -29,24 +29,24 @@ const PROBED_LISTS = ['checks.candidates', 'description.candidates', 'files.cand
 
 function anchorSource() {
   const manifest = JSON.parse(fs.readFileSync(path.join(H.EXT, 'manifest.json'), 'utf8'));
-  const files = manifest.content_scripts.flatMap((entry) => entry.js).filter((file) => file.startsWith('content/anchors/'));
-  return 'self.PRR = { config: { graceMs: 0 } };\n' + files.map((file) => fs.readFileSync(path.join(H.EXT, file), 'utf8')).join('\n;\n');
+  const files = manifest.content_scripts.flatMap((entry: any) => entry.js).filter((file: any) => file.startsWith('content/anchors/'));
+  return 'self.PRR = { config: { graceMs: 0 } };\n' + files.map((file: any) => fs.readFileSync(path.join(H.EXT, file), 'utf8')).join('\n;\n');
 }
 
-async function probe(paths) {
+async function probe(paths: any) {
   const A = self.PRR.anchors;
   const C = A.comments;
   await C.learnPaths(paths);
   const all = C.all();
   const pending = all.filter(C.isPending);
-  const listed = (scan) => ({ count: scan.elements.length, tried: scan.tried });
-  const counted = (count) => ({ count, tried: [] });
-  const on = (name) => counted(all.filter((c) => C.surface(c) === name).length);
-  const drawn = (c, where) => (where ? C.surface(c) === where : true);
-  const having = (read, where) => counted(pending.filter((c) => drawn(c, where)).filter((c) => Boolean(read(c))).length);
-  const isList = (value) => (Array.isArray(value) ? value.every((item) => Array.isArray(item)) : false);
-  const lists = Object.keys(A).flatMap((name) => Object.keys(Object(A[name])).filter((key) => isList(A[name][key])).map((key) => name + '.' + key));
-  const one = (value) => counted(value ? 1 : 0);
+  const listed = (scan: any) => ({ count: scan.elements.length, tried: scan.tried });
+  const counted = (count: any) => ({ count, tried: [] });
+  const on = (name: string) => counted(all.filter((c) => C.surface(c) === name).length);
+  const drawn = (c: any, where: any) => (where ? C.surface(c) === where : true);
+  const having = (read: any, where?: any) => counted(pending.filter((c) => drawn(c, where)).filter((c) => Boolean(read(c))).length);
+  const isList = (value: any) => (Array.isArray(value) ? value.every((item) => Array.isArray(item)) : false);
+  const lists = Object.keys(A).flatMap((name) => Object.keys(Object((A as any)[name])).filter((key) => isList((A as any)[name][key])).map((key) => name + '.' + key));
+  const one = (value: any) => counted(value ? 1 : 0);
   const strip = A.tabs.find().elements[0];
   const button = A.submit.find().elements[0];
   const dialog = A.submit.dialog().elements[0];
@@ -69,15 +69,15 @@ async function probe(paths) {
     'checks jobs': counted(A.checks.jobs(list).length), 'checks row template': one(A.checks.rowTemplate(list).list),
     'checks head commit': one(A.checks.head()), 'files head commit': one(A.head()), 'page layout': one(['react', 'classic', 'preview'].includes(A.layout.kind())),
     'actions place': one(A.header.actions()), 'first file': one(A.header.firstFile()), 'unfinished total': one(A.unfinished.total() !== null),
-    'your review': one(A.timeline.myReview({ owner: 'owner', repo: 'repo', pr: '1' }, A.reviewers.userLogin()))
+    'your review': one(A.timeline.myReview((({ owner: 'owner', repo: 'repo', pr: '1' }) as any), A.reviewers.userLogin()))
   };
   const html = document.documentElement;
   return { surfaces, lists, kind: A.pageKind(), selfcheck: html.getAttribute('data-prr-selfcheck'), state: html.getAttribute('data-prr-state') };
 }
 
-const proving = index.rows().filter((row) => row.surfaces.length > 0);
+const proving = index.rows().filter((row: any) => row.surfaces.length > 0);
 const seen = {};
-let ctx = null;
+let ctx: any = null;
 before(async () => {
   if (H.skip) return;
   ctx = await H.launch();
@@ -88,32 +88,32 @@ before(async () => {
     const page = await H.open(ctx, 'https://github.com' + meta.route, text);
     await page.evaluate(source);
     const paths = Array.from({ length: Number(meta.paths) + 1 }, (unused, k) => capture.pathFor(k));
-    seen[row.file] = await page.evaluate(probe, paths);
+    (seen as any)[row.file] = await page.evaluate(probe, paths);
     await page.close();
   }
 });
 after(async () => { if (ctx) await ctx.close(); });
 
-const claimsOf = (surface) => proving.filter((row) => row.surfaces.includes(surface)).map((row) => row.file);
-const stale = (listed, live) => Object.keys(listed).filter((key) => !live.includes(key));
+const claimsOf = (surface: any) => proving.filter((row: any) => row.surfaces.includes(surface)).map((row: any) => row.file);
+const stale = (listed: any, live: any) => Object.keys(listed).filter((key) => !live.includes(key));
 
 test('INDEX.md claims only surfaces this spec probes, and every anchor file has a probe', { skip: H.skip }, () => {
-  const unknown = proving.flatMap((row) => row.surfaces.filter((s) => !Object.hasOwn(SURFACES, s)).map((s) => row.file + ': ' + s));
+  const unknown = proving.flatMap((row: any) => row.surfaces.filter((s: any) => !Object.hasOwn(SURFACES, s)).map((s: any) => row.file + ': ' + s));
   assert.deepEqual(unknown, [], 'a surface in INDEX.md that this spec does not know');
-  const files = fs.readdirSync(ANCHORS).filter((file) => file.endsWith('.js'));
-  assert.deepEqual(files.filter((file) => !Object.values(SURFACES).includes(file)), [], 'an anchor file with no probe in this spec');
+  const files = fs.readdirSync(ANCHORS).filter((file: any) => file.endsWith('.js'));
+  assert.deepEqual(files.filter((file: any) => !Object.values(SURFACES).includes(file)), [], 'an anchor file with no probe in this spec');
 });
 
 test('every candidate list in content/anchors is probed', { skip: H.skip }, () => {
-  const lists = Array.from(new Set(Object.values(seen).flatMap((result) => result.lists))).sort();
+  const lists = Array.from(new Set(Object.values(seen).flatMap((result) => (result as any).lists))).sort();
   assert.deepEqual(lists, PROBED_LISTS, 'the named candidate lists the anchors hold differ from the lists this spec runs');
 });
 
-test('a claimed surface is found on its page', { skip: H.skip }, (t) => {
-  const found = (file) => Object.entries(seen[file].surfaces).filter(([, hit]) => hit.count > 0).map(([name, hit]) => name + ' ' + hit.count);
-  proving.forEach((row) => t.diagnostic(row.file + ' (' + seen[row.file].kind + ', ' + seen[row.file].state + '): ' + found(row.file).join(', ')));
-  const missing = proving.flatMap((row) => row.surfaces.filter((s) => seen[row.file].surfaces[s].count === 0).map((s) => row.file + ': ' + s));
-  const open = missing.filter((key) => !Object.hasOwn(GAPS.missing, key));
+test('a claimed surface is found on its page', { skip: H.skip }, (t: import('node:test').TestContext) => {
+  const found = (file: any) => Object.entries((seen as any)[file].surfaces).filter(([, hit]) => (hit as any).count > 0).map(([name, hit]) => name + ' ' + (hit as any).count);
+  proving.forEach((row: any) => t.diagnostic(row.file + ' (' + (seen as any)[row.file].kind + ', ' + (seen as any)[row.file].state + '): ' + found(row.file).join(', ')));
+  const missing = proving.flatMap((row: any) => row.surfaces.filter((s: any) => (seen as any)[row.file].surfaces[s].count === 0).map((s: any) => row.file + ': ' + s));
+  const open = missing.filter((key: any) => !Object.hasOwn(GAPS.missing, key));
   assert.deepEqual(open, [], 'the anchor finds nothing on a page that claims its surface');
   assert.deepEqual(stale(GAPS.missing, missing), [], 'tests/browser/coverage-gaps.json lists a missing surface that is now found: remove the entry');
 });
@@ -125,9 +125,9 @@ test('every surface has a page that holds it', { skip: H.skip }, () => {
   assert.deepEqual(stale(GAPS.surfaces, bare), [], 'tests/browser/coverage-gaps.json lists a surface that a page now claims: remove the entry');
 });
 
-test('every candidate finds something on some page', { skip: H.skip }, (t) => {
+test('every candidate finds something on some page', { skip: H.skip }, (t: import('node:test').TestContext) => {
   const hits = new Map();
-  Object.values(seen).forEach((result) => Object.keys(result.surfaces).forEach((surface) => result.surfaces[surface].tried.forEach((tried) => {
+  Object.values(seen).forEach((result) => Object.keys((result as any).surfaces).forEach((surface) => (result as any).surfaces[surface].tried.forEach((tried: any) => {
     const key = surface + ': ' + tried.by;
     hits.set(key, Number(hits.get(key) ?? 0) + tried.count);
   })));
@@ -144,9 +144,9 @@ test('every gap gives a reason', () => {
 });
 
 test('the extension passes its own self-check on each page with comments', { skip: H.skip }, () => {
-  const failed = proving.filter((row) => seen[row.file].surfaces['pending comments'].count > 0)
-    .filter((row) => JSON.parse(String(seen[row.file].selfcheck)).ok !== true).map((row) => row.file);
-  const open = failed.filter((file) => !Object.hasOwn(GAPS.selfcheck, file));
+  const failed = proving.filter((row: any) => (seen as any)[row.file].surfaces['pending comments'].count > 0)
+    .filter((row: any) => JSON.parse(String((seen as any)[row.file].selfcheck)).ok !== true).map((row: any) => row.file);
+  const open = failed.filter((file: any) => !Object.hasOwn(GAPS.selfcheck, file));
   assert.deepEqual(open, [], 'data-prr-selfcheck is not ok on a fixture page');
   assert.deepEqual(stale(GAPS.selfcheck, failed), [], 'tests/browser/coverage-gaps.json lists a self-check failure that now passes: remove the entry');
 });

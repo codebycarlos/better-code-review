@@ -5,11 +5,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const page = {};
+const page: any = {};
 page.self = page;
 vm.createContext(page);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', '..', 'extension', 'lib', 'answer-json.js'), 'utf8'), page);
-const read = (text) => JSON.parse(JSON.stringify(page.PRR_JSON.read(text)));
+const read = (text: any) => JSON.parse(JSON.stringify(page.PRR_JSON.read(text)));
 
 test('an answer is read with a fence or a sentence around it', () => {
   const want = { comment: 'Use `a`.' };

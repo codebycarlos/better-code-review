@@ -1,6 +1,9 @@
 // A pull request page drawn like GitHub's, in each of its layouts: classic and new Files changed, and the first tab with the
 // Overview preview off (Conversation) and on (Overview). The class names the extension looks for are GitHub's shapes.
 import { el, comment } from './page.ts';
+import type { CommentOptions, TopOptions } from './page.ts';
+
+export type Layout = 'classic' | 'new' | 'conversation' | 'overview';
 import { VARIANT_CSS } from './variants.ts';
 
 const CSS = VARIANT_CSS + `
@@ -32,15 +35,15 @@ const CSS = VARIANT_CSS + `
 const TITLE = 'Keep the cart total right';
 const BASE = '/acme/widgets/pull/42';
 
-function head(layout) {
-  const tab = (name, path, on) => '<a href="' + BASE + path + '"' + (on ? ' aria-current="page"' : '') + '>' + name + '</a>';
+function head(layout: Layout) {
+  const tab = (name: string, path: string, on?: boolean) => '<a href="' + BASE + path + '"' + (on ? ' aria-current="page"' : '') + '>' + name + '</a>';
   const files = layout === 'classic' || layout === 'new';
   const first = layout === 'overview' ? 'Overview' : 'Conversation';
   const tabs = tab(first, '', !files) + tab('Commits', '/commits') + tab('Checks', '/checks') + tab('Files changed', layout === 'classic' ? '/files' : '/changes', files);
   const title = '<h1>' + TITLE + ' <span class="prr-muted">#42</span></h1>';
   const meta = '<div class="gh-meta"><span class="gh-state">Open</span> sam-k wants to merge 3 commits into <code>main</code> from <code>cart-total</code></div>';
   const repo = '<div class="gh-repo"><strong>acme / widgets</strong><span>Code</span><span>Issues</span><strong>Pull requests</strong><span>Actions</span></div>';
-  const button = (label, cls) => '<button type="button" class="gh-btn ' + (layout === 'overview' ? '' : 'gh-btn-small ') + (cls || '') + '">' + label + '</button>';
+  const button = (label: string, cls?: string) => '<button type="button" class="gh-btn ' + (layout === 'overview' ? '' : 'gh-btn-small ') + (cls || '') + '">' + label + '</button>';
   if (layout === 'overview') {
     return repo + '<header class="prc-PageLayout-Header-story"><div class="constrainedHeader__story gh-head-row">' + title + '<div data-component="PH_Actions" class="gh-actions">' + button('Code') + '</div></div>' + meta +
       '<nav class="prc-UnderlineNav-UnderlineWrapper-story gh-tabs" aria-label="Pull request">' + tabs + '</nav></header>';
@@ -49,19 +52,19 @@ function head(layout) {
   return repo + header + meta + '<nav class="tabnav-tabs gh-tabs" aria-label="Pull request">' + tabs + '</nav>';
 }
 
-const bar = (layout) => (layout === 'classic'
+const bar = (layout: Layout) => (layout === 'classic'
   ? '<div class="pr-toolbar gh-bar"><span class="gh-grow">Changes from all commits</span><div class="pr-review-tools"><div class="diffbar-item js-reviews-container"><button type="button" class="gh-btn gh-btn-small js-reviews-toggle">Review changes</button></div></div></div>'
   : '<section class="stickyHeader__story gh-bar"><span class="gh-grow">All commits</span><span>0 / 2 viewed</span><button type="button" class="gh-btn gh-btn-small ReviewMenuButton__story">Submit review</button></section>');
 
-const line = (layout, n, text) => {
+const line = (layout: Layout, n: number, text: string) => {
   const cell = layout === 'new' ? { 'data-diff-cell': '' } : {};
   return el('tr', { class: 'diffLineRow__story' }, el('td', { ...cell, class: 'blob-num' }, String(n)), el('td', { ...cell, class: 'blob-code' }, text));
 };
 const CODE = ['const item = cart.find(id);', 'const price = item.price;', 'total += price * item.count;', 'return total;'];
-const lines = (layout, from, count) => Array.from({ length: count }, (_, i) => line(layout, from + i, CODE[i % CODE.length]));
+const lines = (layout: Layout, from: number, count: number) => Array.from({ length: count }, (_, i) => line(layout, from + i, CODE[i % CODE.length]));
 
 // One file of the diff, with a comment after every few lines. comments: the options page.js's comment() takes.
-function diff(layout, path, comments) {
+function diff(layout: Layout, path: string, comments: CommentOptions[]) {
   const rows = [...lines(layout, 1, 6)];
   comments.forEach((options, i) => rows.push(
     el('tr', {}, el('td', { colspan: '2' }, comment({ ...options, react: layout === 'new' }))), ...lines(layout, 7 + i * 20, 20)));
@@ -72,7 +75,7 @@ function diff(layout, path, comments) {
 }
 
 // layout: 'classic' | 'new' | 'conversation' | 'overview'. options go to page.js's draw (see top()). body: nodes under the head.
-export function github(layout, options, ...body) {
+export function github(layout: Layout, options: TopOptions, ...body: Node[]) {
   const node = el('div', { class: 'gh-shell' });
   const style = document.createElement('style');
   style.textContent = CSS;
@@ -84,12 +87,12 @@ export function github(layout, options, ...body) {
   return node;
 }
 
-export function filesChanged(layout, options, comments) {
+export function filesChanged(layout: Layout, options: TopOptions, comments: CommentOptions[]) {
   const holder = document.createElement('div');
   holder.innerHTML = bar(layout);
   const list = el('div', { class: 'gh-files', 'data-testid': 'progressive-diffs-list' }, diff(layout, 'src/cart/total.ts', comments));
-  return github(layout, options, holder.firstChild, list);
+  return github(layout, options, holder.firstChild!, list);
 }
 
-export const filesLayout = (globals) => (globals.files === 'new' ? 'new' : 'classic');
-export const tabLayout = (globals) => (globals.overview === 'on' ? 'overview' : 'conversation');
+export const filesLayout = (globals: { files?: string }): Layout => (globals.files === 'new' ? 'new' : 'classic');
+export const tabLayout = (globals: { overview?: string }): Layout => (globals.overview === 'on' ? 'overview' : 'conversation');

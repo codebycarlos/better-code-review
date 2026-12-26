@@ -7,7 +7,7 @@ const path = require('node:path');
 const H = require('./harness.ts');
 
 const FORMS = path.join(__dirname, '..', '..', '.github', 'ISSUE_TEMPLATE');
-const details = (href) => new URL(href).searchParams.get('details');
+const details = (href: any) => new URL(href).searchParams.get('details');
 
 for (const at of ['popup/popup.html', 'options/options.html']) {
   test(at + ' links to both forms, with the versions filled in', { skip: H.skip }, async () => {

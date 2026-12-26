@@ -6,13 +6,13 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const FILE = path.join(__dirname, '..', '..', 'extension', 'lib', 'inbox.js');
-const plain = (value) => JSON.parse(JSON.stringify(value));
+const plain = (value: any) => JSON.parse(JSON.stringify(value));
 
 // a fresh module with its own storage
 function load(login = 'ada', agreed = true) {
   const local = { 'prr.login': login }, session = {};
-  const area = (held) => ({ get: async (key) => (key in held ? { [key]: held[key] } : {}), set: async (changes) => { Object.assign(held, plain(changes)); }, remove: async (key) => { delete held[key]; } });
-  const context = { chrome: { storage: { local: area(local), session: area(session) } }, AbortSignal };
+  const area = (held: any) => ({ get: async (key: any) => (key in held ? { [key]: held[key] } : {}), set: async (changes: any) => { Object.assign(held, plain(changes)); }, remove: async (key: any) => { delete held[key]; } });
+  const context: any = { chrome: { storage: { local: area(local), session: area(session) } }, AbortSignal };
   context.self = context;
   if (agreed !== null) context.PRR_SWITCH = { agreed: async () => agreed };
   vm.createContext(context);
@@ -20,17 +20,17 @@ function load(login = 'ada', agreed = true) {
   return { inbox: context.PRR_INBOX, local, session };
 }
 
-const raw = (number, category, more) => ({ number, category, title: 'Change ' + number, repoNameWithOwner: 'acme/widgets', author: { displayLogin: 'sam' }, ...more });
-const listed = (results, error = null, totalCount = results.length) => json(200, { payload: { pullsInboxSurfaceContentRoute: { results, error, pageInfo: { totalCount } } } });
+const raw = (number: any, category: any, more?: any) => ({ number, category, title: 'Change ' + number, repoNameWithOwner: 'acme/widgets', author: { displayLogin: 'sam' }, ...more });
+const listed = (results: any, error = null, totalCount = results.length) => json(200, { payload: { pullsInboxSurfaceContentRoute: { results, error, pageInfo: { totalCount } } } });
 const CATEGORY = { 'review-requested': 'REVIEW_REQUESTED', 'needs-action': 'MERGE_CONFLICTS', 'ready-to-merge': 'READY_TO_MERGE' };
-const json = (status, body) => ({ status, text: async () => (typeof body === 'string' ? body : JSON.stringify(body)) });
+const json = (status: any, body: any) => ({ status, text: async () => (typeof body === 'string' ? body : JSON.stringify(body)) });
 // `answers` by filter; a filter with none answers an empty list
-function github(answers = {}) {
-  const asked = [];
-  const fetcher = async (url, options) => {
+function github(answers: any = {}) {
+  const asked: any[] = [];
+  const fetcher = async (url: any, options: any) => {
     asked.push({ url, options });
     const query = new URL(url).searchParams;
-    let made = answers[query.get('filter')];
+    let made = answers[query.get('filter') as string];
     // a list of answers is one for each page
     if (Array.isArray(made)) made = made[Number(query.get('page') || 1) - 1] || made[made.length - 1];
     if (made === 'offline') throw new TypeError('Failed to fetch');
@@ -38,8 +38,8 @@ function github(answers = {}) {
   };
   return { asked, fetcher };
 }
-const all = (make) => Object.fromEntries(Object.keys(CATEGORY).map((key) => [key, make(key)]));
-const numbers = (result) => plain(result.sections.map((s) => s.rows.map((r) => r.pr)));
+const all = (make: any) => Object.fromEntries(Object.keys(CATEGORY).map((key) => [key, make(key)]));
+const numbers = (result: any) => plain(result.sections.map((s: any) => s.rows.map((r: any) => r.pr)));
 
 test('three requests with the sign-in and the header GitHub needs', async () => {
   const { inbox } = load();
@@ -83,11 +83,11 @@ test('GitHub\'s names for a stuck pull request have words', async () => {
   const { inbox } = load();
   const names = ['MERGE_CONFLICTS', 'OUTDATED_BRANCH', 'CI_FAILING', 'CHANGES_REQUESTED'];
   const got = await inbox.readSection(inbox.SECTIONS[1], github({ 'needs-action': listed(names.map((name, i) => raw(i + 1, name))) }).fetcher);
-  assert.deepEqual(plain(got.rows.map((r) => r.reason)), ['Merge conflicts', 'Outdated branch', 'Checks failing', 'Changes requested']);
+  assert.deepEqual(plain(got.rows.map((r: any) => r.reason)), ['Merge conflicts', 'Outdated branch', 'Checks failing', 'Changes requested']);
 });
 
-const page = (from, count, total) => listed(Array.from({ length: count }, (_, i) => raw(from + i, 'REVIEW_REQUESTED')), null, total);
-const paged = async (pages) => {
+const page = (from: any, count: any, total: any) => listed(Array.from({ length: count }, (_, i) => raw(from + i, 'REVIEW_REQUESTED')), null, total);
+const paged = async (pages: any) => {
   const { inbox } = load();
   const gh = github({ 'review-requested': pages });
   const got = await inbox.readSection(inbox.SECTIONS[0], gh.fetcher);
@@ -125,7 +125,7 @@ test('a row that could build a wrong link is refused', async () => {
 
 test('each refusal has its own meaning', async () => {
   const cases = [['signed-out', json(404, { error: 'Couldn’t authenticate you' })], ['changed', json(404, { error: 'Not Found' })], ['changed', json(404, '<html>')],
-    ['changed', json(200, '<html>')], ['changed', json(200, { rows: [] })], ['changed', json(200, [])], ['changed', listed([], 'timeout')], ['offline', json(502, '')], ['offline', 'offline'], ['refused', json(429, '')], ['refused', json(403, '')]];
+    ['changed', json(200, '<html>')], ['changed', json(200, { rows: [] })], ['changed', json(200, [])], ['changed', listed([], 'timeout' as any)], ['offline', json(502, '')], ['offline', 'offline'], ['refused', json(429, '')], ['refused', json(403, '')]];
   const { inbox } = load();
   for (const [state, reply] of cases) {
     assert.equal((await inbox.readSection(inbox.SECTIONS[0], github({ 'review-requested': reply }).fetcher)).state, state);
@@ -145,7 +145,7 @@ test('offline keeps the last list, a changed page and a sign-out do not', async 
 });
 
 test('a result is kept 2 minutes, Refresh always reads, and requests made together share one read', async () => {
-  const { inbox, session } = load();
+  const { inbox, session }: any = load();
   const gh = github();
   await Promise.all([inbox.read({ fetcher: gh.fetcher }), inbox.read({ fetcher: gh.fetcher }), inbox.read({ force: true, fetcher: gh.fetcher })]);
   assert.equal(gh.asked.length, 3);
@@ -159,7 +159,7 @@ test('a result is kept 2 minutes, Refresh always reads, and requests made togeth
 });
 
 test('after a 429 it waits 10 minutes before reading by itself', async () => {
-  const { inbox, session } = load();
+  const { inbox, session }: any = load();
   const gh = github(all(() => json(429, '')));
   await inbox.read({ fetcher: gh.fetcher });
   session[inbox.KEY].at -= inbox.FRESH_MS + 1;
@@ -180,7 +180,7 @@ test('another account never sees the last list, even when GitHub cannot be read'
 
 test('nothing is asked of GitHub before the person agrees, or when that cannot be read', async () => {
   for (const agreed of [false, null]) {
-    const { inbox, session } = load('ada', agreed);
+    const { inbox, session } = load('ada', agreed as any);
     const gh = github();
     const result = await inbox.read({ force: true, fetcher: gh.fetcher });
     assert.equal(result.state, 'not-agreed');

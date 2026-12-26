@@ -5,21 +5,21 @@ const assert = require('node:assert');
 const A = require('./reply-support.ts');
 const { S, finish } = A;
 
-let browser;
+let browser: import('playwright').Browser;
 const launch = async () => browser || (browser = await S.playwright.chromium.launch({ executablePath: S.chromePath, headless: true }));
 test.after(async () => { if (browser) await browser.close(); });
 const BAR = { extra: '<div class="diffbar"><div class="diffbar-item"><button type="button" class="js-reviews-toggle">Review changes</button></div></div>' };
-const it = (name, setup, run) => test(name, { skip: S.skip, timeout: 60000 }, async () => A.withPage(await launch(), setup, run, BAR));
+const it = (name: any, setup: any, run: any) => test(name, { skip: S.skip, timeout: 60000 }, async () => A.withPage(await launch(), setup, run, BAR));
 
-it('twelve comments give two AI calls and twelve drafts or reasons; no send all', {}, async (page) => {
+it('twelve comments give two AI calls and twelve drafts or reasons; no send all', {}, async (page: import('playwright').Page) => {
   await A.arrange(page, 'waiting', {}, 12);
   await page.getByRole('button', { name: 'Draft 12 replies with AI' }).click();
   await page.waitForFunction(() => Object.keys(window.fake.jobs).length === 2);
-  const jobs = await page.evaluate(() => Object.entries(window.fake.jobs).map(([id, j]) => [id, j.input.comments.map((f) => f.id)]));
-  assert.deepStrictEqual(jobs.map(([, ids]) => ids.length).sort((a, b) => a - b), [2, 10]);
+  const jobs = await page.evaluate(() => Object.entries(window.fake.jobs).map(([id, j]) => [id, (j as any).input.comments.map((f: any) => f.id)]));
+  assert.deepStrictEqual(jobs.map(([, ids]) => ids.length).sort((a: number, b: number) => a - b), [2, 10]);
   for (const [job, ids] of jobs) {
     // the first of each call is left out of the answer: it fails alone
-    const given = Object.fromEntries(ids.slice(1).map((id) => [String(id), { view: 'disagrees', state: 'answered', reply: 'No change needed for ' + id + '.', proof: [], note: '' }]));
+    const given = Object.fromEntries(ids.slice(1).map((id: string) => [String(id), { view: 'disagrees', state: 'answered', reply: 'No change needed for ' + id + '.', proof: [], note: '' }]));
     await finish(page, job, { replies: given });
   }
   await page.waitForFunction(() => Object.keys(window.fake.drafts).length >= 10);
@@ -28,7 +28,7 @@ it('twelve comments give two AI calls and twelve drafts or reasons; no send all'
   assert.strictEqual(await page.evaluate(() => window.fake.sends.length), 0);
 });
 
-it('Copy prompt names no command, and asks for the drafts in the session', {}, async (page) => {
+it('Copy prompt names no command, and asks for the drafts in the session', {}, async (page: import('playwright').Page) => {
   const got = await page.evaluate(() => {
     const data = { repo: 'acme/widgets', pr: 42, comments: [{ id: 7, path: 'a.ts', line: 1, author: 'sam-k', body: 'x', replies: [] }] };
     return ['reply', 'address'].map((kind) => self.PRR_PROMPTS.build(kind, data));
@@ -41,8 +41,8 @@ const SUMMARY = '<div class="timeline-comment"><a class="author">coderabbitai</a
   '<details><summary>src/cart/total.ts (2)</summary><blockquote><p><code>12-14</code>: <strong>Check the item exists.</strong></p><p>It can be missing.</p>' +
   '<p><code>40</code>: <strong>Unused branch.</strong></p></blockquote></details></blockquote></details></div></div>';
 
-it('the points inside a bot summary are listed under it, closed, with Copy prompt and no Draft reply', {}, async (page) => {
-  await page.evaluate((html) => document.body.insertAdjacentHTML('afterbegin', html), SUMMARY);
+it('the points inside a bot summary are listed under it, closed, with Copy prompt and no Draft reply', {}, async (page: import('playwright').Page) => {
+  await page.evaluate((html: string) => document.body.insertAdjacentHTML('afterbegin', html), SUMMARY);
   await A.arrange(page, 'waiting');
   const summary = page.getByText('2 more points folded inside this summary');
   await summary.waitFor();
@@ -60,13 +60,13 @@ it('the points inside a bot summary are listed under it, closed, with Copy promp
   assert.strictEqual(await page.locator('.prr-points').count(), 1);
 });
 
-it('on your own pull request the header says drafting, then how many drafts wait, and nothing is sent', {}, async (page) => {
+it('on your own pull request the header says drafting, then how many drafts wait, and nothing is sent', {}, async (page: import('playwright').Page) => {
   await A.arrange(page, 'waiting', {}, 3);
   await page.getByRole('button', { name: 'Draft 3 replies with AI' }).click();
   await page.getByText('Drafting 3 replies', { exact: true }).waitFor();
   await page.waitForFunction(() => Object.keys(window.fake.jobs).length === 1);
-  const ids = await page.evaluate(() => window.fake.jobs.job1.input.comments.map((f) => f.id));
-  await finish(page, 'job1', { replies: Object.fromEntries(ids.map((id) => [String(id), { view: 'disagrees', state: 'answered', reply: 'No change needed.', proof: [], note: '' }])) });
+  const ids = await page.evaluate(() => window.fake.jobs.job1.input.comments.map((f: any) => f.id));
+  await finish(page, 'job1', { replies: Object.fromEntries(ids.map((id: any) => [String(id), { view: 'disagrees', state: 'answered', reply: 'No change needed.', proof: [], note: '' }])) });
   await page.getByText('3 draft replies to check. None are sent until you press Reply.').waitFor();
   assert.strictEqual(await page.getByText('Drafting 3 replies', { exact: true }).count(), 0);
   assert.strictEqual(await page.evaluate(() => window.fake.sends.length), 0);

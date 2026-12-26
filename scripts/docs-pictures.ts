@@ -11,11 +11,12 @@ const { playwright, chromePath } = require('../tests/browser/harness.ts');
 const ROOT = path.resolve(import.meta.dirname, '..');
 const OUT = path.join(ROOT, 'docs', 'images');
 const SITE = 'https://stories.test/';
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 
 // file name, story title, story, then: width, fixed height, the element the picture starts at, a button to press
-const card = { from: 'section.file' };
-const SHOTS = [
+interface ShotOptions { from?: string; press?: string; height?: number; width?: number }
+const card: ShotOptions = { from: 'section.file' };
+const SHOTS: [name: string, title: string, story: string, opts?: ShotOptions][] = [
   ['actions-menu', '5a/2 Top of the pull request', 'ActionsWithAiComments'],
   ['ask-ai', '5b/1 Improve and Ask AI', 'AskAnswer', card],
   ['checks-list', '8b/11 Checks tab', 'WithConventions'],
@@ -40,22 +41,22 @@ const SHOTS = [
 ];
 
 // runs in the page: the top and bottom of everything drawn, inside shadow roots and frames too
-function edges(from) {
+function edges(from?: string) {
   let top = Infinity, bottom = 0;
-  const walk = (root, offset) => {
+  const walk = (root: ParentNode, offset: number) => {
     for (const node of root.querySelectorAll('*')) {
       if (node.shadowRoot) walk(node.shadowRoot, offset);
-      if (node.tagName === 'IFRAME') { walk(node.contentDocument, offset + node.getBoundingClientRect().top); continue; }
+      if (node.tagName === 'IFRAME') { walk((node as HTMLIFrameElement).contentDocument!, offset + node.getBoundingClientRect().top); continue; }
       const box = node.getBoundingClientRect();
-      const style = node.ownerDocument.defaultView.getComputedStyle(node);
-      const drawn = [...node.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim()) ||
+      const style = node.ownerDocument.defaultView!.getComputedStyle(node);
+      const drawn = [...node.childNodes].some((c) => c.nodeType === 3 && c.textContent!.trim()) ||
         /^(svg|input|textarea|button)$/i.test(node.tagName) || parseFloat(style.borderBottomWidth) > 0;
       if (!drawn || box.width < 2 || box.height < 2 || !node.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
       top = Math.min(top, offset + box.top);
       bottom = Math.max(bottom, offset + box.bottom);
     }
   };
-  walk(document.querySelector('#storybook-root'), 0);
+  walk(document.querySelector('#storybook-root')!, 0);
   const start = from && document.querySelector(from);
   return { top: start ? start.getBoundingClientRect().top : top, bottom };
 }
@@ -64,15 +65,16 @@ async function main() {
   const only = process.argv.slice(2);
   const site = tmp.mk('prr-stories-');
   execFileSync(path.join(ROOT, 'node_modules', '.bin', 'storybook'), ['build', '-o', site, '--quiet'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
-  const stories = Object.values(JSON.parse(fs.readFileSync(path.join(site, 'index.json'), 'utf8')).entries);
+  const index = JSON.parse(fs.readFileSync(path.join(site, 'index.json'), 'utf8')) as { entries: Record<string, { id: string; title: string; name: string; exportName?: string }> };
+  const stories = Object.values(index.entries);
   const browser = await playwright.chromium.launch({ executablePath: chromePath, headless: true });
   try {
     for (const [name, title, story, opts = {}] of SHOTS.filter((s) => !only.length || only.includes(s[0]))) {
       const entry = stories.find((s) => s.title === title && s.exportName === story);
-      const id = entry ? entry.id : stories.find((s) => s.title === title && s.name.replace(/ /g, '').toLowerCase() === story.toLowerCase()).id;
+      const id = entry ? entry.id : stories.find((s) => s.title === title && s.name.replace(/ /g, '').toLowerCase() === story.toLowerCase())!.id;
       const width = opts.width || 800;
       const context = await browser.newContext({ viewport: { width, height: opts.height || 1400 }, deviceScaleFactor: 2, colorScheme: 'light', reducedMotion: 'reduce' });
-      await context.route('**/*', (route) => {
+      await context.route('**/*', (route: import('playwright-core').Route) => {
         const url = new URL(route.request().url());
         const file = path.join(site, decodeURIComponent(url.pathname));
         if (!url.href.startsWith(SITE) || !fs.existsSync(file)) return route.abort();
@@ -80,11 +82,11 @@ async function main() {
       });
       const page = await context.newPage();
       await page.goto(SITE + 'iframe.html?viewMode=story&globals=theme:light&id=' + id);
-      await page.waitForFunction(() => ['completed', 'finished'].includes(window.__STORYBOOK_PREVIEW__?.currentRender?.phase));
+      await page.waitForFunction(() => ['completed', 'finished'].includes((window as Window & { __STORYBOOK_PREVIEW__?: { currentRender?: { phase: string } } }).__STORYBOOK_PREVIEW__?.currentRender?.phase!));
       await page.waitForTimeout(1200);
-      if (name === 'popup') await page.evaluate(() => { document.querySelector('iframe').style.width = '100%'; });
+      if (name === 'popup') await page.evaluate(() => { document.querySelector('iframe')!.style.width = '100%'; });
       if (opts.press) await page.locator(opts.press).click();
-      let clip;
+      let clip: { x: number; y: number; width: number; height: number } | undefined;
       if (!opts.height) {
         const { top, bottom } = await page.evaluate(edges, opts.from);
         const y = Math.max(0, Math.floor(top) - 16);

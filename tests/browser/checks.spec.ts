@@ -14,7 +14,7 @@ const H = require('./harness.ts');
 function loadPlaywright() {
   const tries = [process.env.PRR_PLAYWRIGHT, 'playwright'];
   try { tries.push(path.join(execSync('npm root -g', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(), 'playwright')); } catch (e) { /* no npm */ }
-  for (const t of tries.filter(Boolean)) { try { return require(t); } catch (e) { /* next */ } }
+  for (const t of tries.filter(Boolean)) { try { return require((t as any)); } catch (e) { /* next */ } }
   return null;
 }
 const pw = loadPlaywright();
@@ -27,11 +27,11 @@ const PAGE = fs.readFileSync(path.join(__dirname, 'fixtures', 'checks-page.html'
 const URL = 'https://github.com/acme/widgets/pull/12/checks';
 const REVIEWED = '1234567890abcdef1234567890abcdef12345678';
 const NEWER = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
-const commit = (sha) => '<a href="/acme/widgets/pull/12/commits/' + sha + '">' + sha.slice(0, 7) + '</a>';
-const pageFor = (mode, sha) => PAGE.replace('__MODE__', mode).replace('__COMMIT__', sha ? commit(sha) : '');
+const commit = (sha: any) => '<a href="/acme/widgets/pull/12/commits/' + sha + '">' + sha.slice(0, 7) + '</a>';
+const pageFor = (mode: any, sha: any) => PAGE.replace('__MODE__', mode).replace('__COMMIT__', sha ? commit(sha) : '');
 
 // a runs folder holding the saved review, and a launcher that starts the helper with no gh on its PATH
-function hostFor(profile, mutate) {
+function hostFor(profile: any, mutate: any) {
   const home = fs.realpathSync(tmp.mk('prr-checks-runs-'));
   const runs = path.join(home, '.local', 'share', 'ai-pr-review', 'reviews');
   fs.mkdirSync(runs, { recursive: true });
@@ -63,25 +63,25 @@ async function launch(colorScheme = 'light', mutate = null, copy = {}) {
   return ctx;
 }
 
-async function open(ctx, url, html) {
+async function open(ctx: any, url: string, html: any) {
   const page = await ctx.newPage();
-  await page.route('https://github.com/**', (route) => (route.request().url().split('?')[0].split('#')[0] === URL ? route.fulfill({ contentType: 'text/html', body: html }) : route.abort()));
+  await page.route('https://github.com/**', (route: any) => (route.request().url().split('?')[0].split('#')[0] === URL ? route.fulfill({ contentType: 'text/html', body: html }) : route.abort()));
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => document.documentElement.dataset.prrChecksState && !['loading', 'idle'].includes(document.documentElement.dataset.prrChecksState), null, { timeout: 15000 });
   return page;
 }
 
-const state = (page) => page.evaluate(() => document.documentElement.dataset.prrChecksState);
-const pane = (page) => page.locator('#prr-checks-pane');
-const shoot = async (page, name) => {
+const state = (page: import('playwright').Page) => page.evaluate(() => document.documentElement.dataset.prrChecksState);
+const pane = (page: import('playwright').Page) => page.locator('#prr-checks-pane');
+const shoot = async (page: import('playwright').Page, name: string) => {
   if (!SHOTS) return;
   fs.mkdirSync(SHOTS, { recursive: true });
   await page.screenshot({ path: path.join(SHOTS, name + '.png'), fullPage: true });
 };
 const GH_ROW = '#js-selected-check-run', OTHER_ROW = 'aside a[href$="check_run_id=222"]';
 // GitHub draws a suite closed unless it holds the picked run: open the second one the way a reviewer does
-const openSuite = (page) => page.locator('#sidebar_check_suite_104 > summary span.Details-content--closed').click();
-const filled = (page) => page.waitForFunction(() => {
+const openSuite = (page: import('playwright').Page) => page.locator('#sidebar_check_suite_104 > summary span.Details-content--closed').click();
+const filled = (page: import('playwright').Page) => page.waitForFunction(() => {
   const host = document.getElementById('prr-checks-pane');
   const root = host && host.shadowRoot;
   return !!root && !!root.querySelector('[data-part="tab"] .prr-checked li');
@@ -98,22 +98,22 @@ test('the row sits in a group of its own with GitHub-looking classes, and GitHub
     const row = page.locator('[data-prr-checks="row"]');
     assert.equal(await row.textContent(), 'AI review');
     assert.equal(await row.getAttribute('href'), '#ai-review');
-    const made = await group.evaluate((n) => {
+    const made = await group.evaluate((n: any) => {
       const aside = document.querySelector('aside[aria-label="Check suites"]');
       const theirs = document.querySelector('#sidebar_check_suite_103');
-      const cls = (root, sel) => { const hit = root.querySelector(sel); return hit ? hit.className : null; };
+      const cls = (root: any, sel: string) => { const hit = root.querySelector(sel); return hit ? hit.className : null; };
       const mine = n.querySelector('details');
       const svg = n.querySelector('[data-prr-checks="item"] svg');
       return {
-        last: aside.lastElementChild === n, after: n.previousElementSibling.id, tag: n.localName, lists: n.querySelectorAll('ul, ol, li').length,
-        suite: [mine.className, theirs.className], open: mine.open,
+        last: aside!.lastElementChild === n, after: n.previousElementSibling.id, tag: n.localName, lists: n.querySelectorAll('ul, ol, li').length,
+        suite: [mine.className, theirs!.className], open: mine.open,
         summary: [cls(mine, 'summary'), cls(theirs, 'summary')],
         title: [n.querySelector('[data-prr-checks="title"]').parentElement.className, cls(theirs, 'summary span.h5')],
         chevrons: mine.querySelectorAll('summary svg.octicon-chevron-down, summary svg.octicon-chevron-right').length,
-        item: n.querySelector('[data-prr-checks="item"]').className, theirRow: theirs.querySelector('div.checks-list-item').className,
+        item: n.querySelector('[data-prr-checks="item"]').className, theirRow: theirs!.querySelector('div.checks-list-item')!.className,
         link: [n.querySelector('[data-prr-checks="row"]').className, cls(theirs, 'a.SideNav-subItem')],
         icon: [svg.getAttribute('role'), svg.getAttribute('aria-label'), svg.parentElement.parentElement.className],
-        ids: n.querySelectorAll('[id]').length, hooks: Array.from(n.querySelectorAll('*')).filter((x) => /(^| )js-/.test(x.getAttribute('class') || '')).length
+        ids: n.querySelectorAll('[id]').length, hooks: Array.from(n.querySelectorAll('*')).filter((x) => /(^| )js-/.test((x as any).getAttribute('class') || '')).length
       };
     });
     assert.deepEqual([made.last, made.after, made.tag, made.lists], [true, 'check_suite_104', 'div', 0], 'the group is the last box of GitHub\'s list, which holds no ul or li');
@@ -144,14 +144,14 @@ test('a click on the row shows the review in a shadow pane and hides GitHub\'s p
     assert.equal(await page.evaluate(() => location.hash), '#ai-review');
     assert.equal(await page.locator('#gh-pane').getAttribute('hidden'), '');
     assert.equal(await page.locator('#gh-pane').isVisible(), false);
-    assert.equal(await page.locator('#gh-pane').evaluate((n) => n.nextElementSibling.id), 'prr-checks-pane');
+    assert.equal(await page.locator('#gh-pane').evaluate((n: any) => n.nextElementSibling.id), 'prr-checks-pane');
     assert.equal(await page.locator('[data-prr-checks="row"]').getAttribute('aria-current'), 'true');
     const got = await page.evaluate(() => {
-      const root = document.getElementById('prr-checks-pane').shadowRoot;
-      const text = (sel) => Array.from(root.querySelectorAll(sel)).map((n) => n.textContent.trim());
+      const root = document.getElementById('prr-checks-pane')!.shadowRoot;
+      const text = (sel: string) => Array.from(root!.querySelectorAll(sel)).map((n) => n.textContent.trim());
       return {
-        title: text('h1'), names: text('.prr-checked .name'), sides: text('.prr-checked .side'), status: root.querySelector('.status').textContent,
-        more: root.querySelector('.more a').getAttribute('href'), warn: root.querySelectorAll('.warn').length
+        title: text('h1'), names: text('.prr-checked .name'), sides: text('.prr-checked .side'), status: root!.querySelector('.status')!.textContent,
+        more: root!.querySelector('.more a')!.getAttribute('href'), warn: root!.querySelectorAll('.warn').length
       };
     });
     assert.deepEqual(got.title, ['AI review']);
@@ -202,7 +202,7 @@ test('while our entry is selected GitHub\'s row loses its selected marker, and g
     assert.deepEqual(await marked(), ['item'], 'only our row looks selected, with GitHub\'s own selected class');
     const colours = await page.evaluate(() => {
       const item = document.querySelector('[data-prr-checks="item"]');
-      return [getComputedStyle(item).backgroundColor, getComputedStyle(item.querySelector('[data-prr-checks="row"]')).color];
+      return [getComputedStyle((item as any)).backgroundColor, getComputedStyle((item!.querySelector('[data-prr-checks="row"]') as any)).color];
     });
     assert.deepEqual(colours, ['rgb(9, 105, 218)', 'rgb(255, 255, 255)'], 'the page\'s stylesheet colours the selected row, as it does GitHub\'s');
     await openSuite(page);
@@ -233,7 +233,7 @@ test('a moved head commit shows the warning strip with both commits', { skip }, 
     const page = await open(ctx, URL + '#ai-review', pageFor('light', NEWER));
     await filled(page);
     const warn = await page.evaluate(() => {
-      const strip = document.getElementById('prr-checks-pane').shadowRoot.querySelector('.warn');
+      const strip = document.getElementById('prr-checks-pane')!.shadowRoot!.querySelector('.warn');
       return strip ? strip.textContent : '';
     });
     assert.match(warn, /Reviewed on 15 January 2026 at 1234567\. There are new commits since this review, now at aaaaaaa\./);
@@ -248,7 +248,7 @@ test('the head commit is also read from the picked run\'s address, the only plac
     assert.ok(withRun.includes(NEWER));
     const page = await open(ctx, URL + '#ai-review', withRun);
     await filled(page);
-    const warn = await page.evaluate(() => { const strip = document.getElementById('prr-checks-pane').shadowRoot.querySelector('.warn'); return strip ? strip.textContent : ''; });
+    const warn = await page.evaluate(() => { const strip = document.getElementById('prr-checks-pane')!.shadowRoot!.querySelector('.warn'); return strip ? strip.textContent : ''; });
     assert.match(warn, /There are new commits since this review, now at aaaaaaa\./);
   } finally { await ctx.close(); }
 });
@@ -278,17 +278,17 @@ test('without the list, nothing is added and the state says no-anchor', { skip }
 });
 
 test('typing in the pane triggers no GitHub shortcut, and review text is never markup', { skip }, async () => {
-  const hostile = (report) => { report.checks[0].note = '<img src=x onerror="window.__owned=1"> <b>bold</b>'; };
-  const ctx = await launch('light', hostile);
+  const hostile = (report: any) => { report.checks[0].note = '<img src=x onerror="window.__owned=1"> <b>bold</b>'; };
+  const ctx = await launch('light', (hostile as any));
   try {
     const page = await open(ctx, URL + '#ai-review', pageFor('light', REVIEWED));
     await filled(page);
     await page.locator('#prr-checks-pane h1').click();
     await page.keyboard.type('gj');
-    assert.equal(await page.evaluate(() => window.__keys), 0);
+    assert.equal(await page.evaluate(() => (window as any).__keys), 0);
     const markup = await page.evaluate(() => {
-      const root = document.getElementById('prr-checks-pane').shadowRoot;
-      return { images: root.querySelectorAll('img').length, bold: Array.from(root.querySelectorAll('b')).filter((b) => b.textContent === 'bold').length, owned: window.__owned || 0 };
+      const root = document.getElementById('prr-checks-pane')!.shadowRoot;
+      return { images: root!.querySelectorAll('img').length, bold: Array.from(root!.querySelectorAll('b')).filter((b) => b.textContent === 'bold').length, owned: (window as any).__owned || 0 };
     });
     assert.deepEqual(markup, { images: 0, bold: 0, owned: 0 });
   } finally { await ctx.close(); }
@@ -303,14 +303,14 @@ test('as shipped, the pane\'s shadow root is closed: a script of the page cannot
     await page.waitForFunction(() => { const host = document.getElementById('prr-checks-pane'); return host ? host.getBoundingClientRect().height > 100 : false; }, null, { timeout: 15000 });
     const seen = await page.evaluate(() => {
       const host = document.getElementById('prr-checks-pane');
-      return { root: host.shadowRoot, text: host.textContent, inner: host.innerHTML, kids: host.children.length };
+      return { root: host!.shadowRoot, text: host!.textContent, inner: host!.innerHTML, kids: host!.children.length };
     });
     assert.deepEqual(seen, { root: null, text: '', inner: '', kids: 0 });
   } finally { await ctx.close(); }
 });
 
 test('the shipped setting is closed, and no block opens a root by name', { skip: false }, () => {
-  const read = (file) => fs.readFileSync(path.join(H.EXT, file), 'utf8');
+  const read = (file: any) => fs.readFileSync(path.join(H.EXT, file), 'utf8');
   assert.match(read('lib/render.js'), /shadowMode: 'closed'/);
   for (const file of ['content/checks.js', 'content/walkthrough.js', 'ui/styles.js']) {
     assert.ok(!/attachShadow\(\{\s*mode:\s*'open'/.test(read(file)), file);
@@ -319,7 +319,7 @@ test('the shipped setting is closed, and no block opens a root by name', { skip:
 });
 
 test('a review that lists no checks gets no AI review page', { skip }, async () => {
-  const ctx = await launch('light', (report) => { delete report.checks; delete report.conventions; });
+  const ctx = await launch('light', (((report: any) => { delete report.checks; delete report.conventions; }) as any));
   try {
     const page = await open(ctx, URL + '#ai-review', pageFor('light', REVIEWED));
     assert.equal(await state(page), 'no-checks');
@@ -330,16 +330,16 @@ test('a review that lists no checks gets no AI review page', { skip }, async () 
 });
 
 test('conventions that did not load are a line above the list, and Try again says its answer in one place', { skip }, async () => {
-  const ctx = await launch('light', (report) => { report.conventions = { state: 'not_loaded', note: 'tests.md could not be read.' }; });
+  const ctx = await launch('light', (((report: any) => { report.conventions = { state: 'not_loaded', note: 'tests.md could not be read.' }; }) as any));
   try {
     const page = await open(ctx, URL + '#ai-review', pageFor('light', REVIEWED));
     await filled(page);
     const read = () => page.evaluate(() => {
-      const root = document.getElementById('prr-checks-pane').shadowRoot;
-      return { text: root.querySelector('[data-part="tab"]').textContent, said: root.querySelectorAll('[role="status"]').length,
-               paragraphs: root.querySelectorAll('[data-part="tab"] > p').length, height: root.querySelector('.prr-again').getBoundingClientRect().height };
+      const root = document.getElementById('prr-checks-pane')!.shadowRoot;
+      return { text: root!.querySelector('[data-part="tab"]')!.textContent, said: root!.querySelectorAll('[role="status"]').length,
+               paragraphs: root!.querySelectorAll('[data-part="tab"] > p').length, height: root!.querySelector('.prr-again')!.getBoundingClientRect().height };
     });
-    const press = () => page.evaluate(() => document.getElementById('prr-checks-pane').shadowRoot.querySelector('.prr-again').click());
+    const press = () => page.evaluate(() => (document.getElementById('prr-checks-pane')!.shadowRoot!.querySelector('.prr-again') as any)!.click());
     const before = await read();
     assert.match(before.text, /The conventions could not be loaded: tests\.md could not be read\./);
     assert.doesNotMatch(before.text, /No review ran/);
@@ -350,43 +350,43 @@ test('conventions that did not load are a line above the list, and Try again say
     assert.equal(await page.locator('[data-prr-confirm]').count(), 1, 'two presses ask once');
     await page.keyboard.press('Tab');
     await page.keyboard.press('Enter');
-    await page.waitForFunction(() => document.getElementById('prr-checks-pane').shadowRoot.querySelector('[data-part="tab"] > p[role="status"]').textContent !== '', null, { timeout: 10000 });
+    await page.waitForFunction(() => document.getElementById('prr-checks-pane')!.shadowRoot!.querySelector('[data-part="tab"] > p[role="status"]')!.textContent !== '', null, { timeout: 10000 });
     const after = await read();
     assert.deepEqual([after.said, after.paragraphs], [before.said, before.paragraphs], 'no paragraph is added by a press');
   } finally { await ctx.close(); }
 });
 
 test('Try again asks first, warns on a merged pull request, and shows the helper message', { skip }, async () => {
-  const ctx = await launch('light', (report) => { report.conventions = { state: 'not_loaded', note: 'tests.md could not be read.' }; });
+  const ctx = await launch('light', (((report: any) => { report.conventions = { state: 'not_loaded', note: 'tests.md could not be read.' }; }) as any));
   try {
     const worker = ctx.serviceWorkers()[0];
     await worker.evaluate(() => {
-      self.__starts = 0;
+      (self as any).__starts = 0;
       const real = chrome.runtime.sendNativeMessage.bind(chrome.runtime);
-      chrome.runtime.sendNativeMessage = (name, msg, cb) => {
-        if (msg.op === 'hello') cb({ v: 2, ok: true, commands: 'ok' });
-        else if (msg.op === 'github_info') cb({ v: 2, ok: true, state: 'MERGED', unavailable: '' });
-        else if (msg.op === 'start_review') { self.__starts += 1; cb({ v: 2, ok: true, started: false, reason: 'github', message: 'GitHub could not be read. Try again.' }); }
+      chrome.runtime.sendNativeMessage = (((name: string, msg: any, cb: any) => {
+        if ((msg as any).op === 'hello') cb({ v: 2, ok: true, commands: 'ok' });
+        else if ((msg as any).op === 'github_info') cb({ v: 2, ok: true, state: 'MERGED', unavailable: '' });
+        else if ((msg as any).op === 'start_review') { (self as any).__starts += 1; cb({ v: 2, ok: true, started: false, reason: 'github', message: 'GitHub could not be read. Try again.' }); }
         else real(name, msg, cb);
-      };
+      }) as any);
     });
     const page = await open(ctx, URL + '#ai-review', pageFor('light', REVIEWED));
     await filled(page);
-    await page.evaluate(() => document.getElementById('prr-checks-pane').shadowRoot.querySelector('.prr-again').click());
+    await page.evaluate(() => (document.getElementById('prr-checks-pane')!.shadowRoot!.querySelector('.prr-again') as any)!.click());
     const dialog = page.locator('[data-prr-confirm]');
     await dialog.waitFor({ state: 'attached' });
     assert.match(await dialog.getAttribute('data-prr-dialog'), /This pull request is merged\./);
-    assert.equal(await worker.evaluate(() => self.__starts), 0, 'nothing starts before the answer');
+    assert.equal(await worker.evaluate(() => (self as any).__starts), 0, 'nothing starts before the answer');
     await page.keyboard.press('Tab');
     await page.keyboard.press('Enter');
-    await page.waitForFunction(() => document.getElementById('prr-checks-pane').shadowRoot.querySelector('[data-part="tab"] > p[role="status"]').textContent === 'GitHub could not be read. Try again.', null, { timeout: 10000 });
+    await page.waitForFunction(() => document.getElementById('prr-checks-pane')!.shadowRoot!.querySelector('[data-part="tab"] > p[role="status"]')!.textContent === 'GitHub could not be read. Try again.', null, { timeout: 10000 });
   } finally { await ctx.close(); }
 });
 
-const inPane = (page, work, arg) => page.evaluate('(' + work + ')(document.getElementById("prr-checks-pane").shadowRoot, ' + JSON.stringify(arg === undefined ? null : arg) + ')');
+const inPane = (page: import('playwright').Page, work: any, arg?: any) => page.evaluate('(' + work + ')(document.getElementById("prr-checks-pane").shadowRoot, ' + JSON.stringify(arg === undefined ? null : arg) + ')');
 const TOGGLE = '#prr-checks-pane .prr-conv > .prr-toggle';
 
-async function reviewed(mode, mutate, work) {
+async function reviewed(mode: any, mutate: any, work: any) {
   const ctx = await launch(mode, mutate);
   try {
     const page = await open(ctx, URL + '#ai-review', pageFor(mode, REVIEWED));
@@ -396,7 +396,7 @@ async function reviewed(mode, mutate, work) {
 }
 
 test('the Conventions row opens onto every convention, the ones not followed open, the rest folded by section', { skip }, async () => {
-  await reviewed('light', null, async (page) => {
+  await reviewed('light', null, async (page: import('playwright').Page) => {
     const toggle = page.locator(TOGGLE);
     assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
     assert.match(await toggle.textContent(), /Conventions12 checked, 1 not followed/);
@@ -418,7 +418,7 @@ test('the Conventions row opens onto every convention, the ones not followed ope
 });
 
 test('a convention opens from the keyboard and its explanation is formatted', { skip }, async () => {
-  await reviewed('light', null, async (page) => {
+  await reviewed('light', null, async (page: import('playwright').Page) => {
     await page.locator(TOGGLE).focus();
     await page.keyboard.press('Enter');
     await page.keyboard.press('Tab');
@@ -431,14 +431,14 @@ test('a convention opens from the keyboard and its explanation is formatted', { 
     await shoot(page, 'conventions-open-light');
     await page.setViewportSize({ width: 400, height: 900 });
     // the saved page's sidebar has a fixed width, so it is taken away to leave the pane the whole 400px
-    await page.evaluate(() => { const aside = document.querySelector('aside[aria-label="Check suites"]'); (aside.closest('.Layout-sidebar') || aside).style.display = 'none'; });
+    await page.evaluate(() => { const aside = document.querySelector('aside[aria-label="Check suites"]'); (((aside!.closest('.Layout-sidebar') || aside)) as any)!.style.display = 'none'; });
     await shoot(page, 'conventions-open-400');
-    assert.equal(await inPane(page, (root) => { const w = root.querySelector('.prr-checked'); return w.scrollWidth <= w.clientWidth; }), true);
+    assert.equal(await inPane(page, (root: any) => { const w = root.querySelector('.prr-checked'); return w.scrollWidth <= w.clientWidth; }), true);
   });
 });
 
 test('the open row in dark', { skip }, async () => {
-  await reviewed('dark', null, async (page) => {
+  await reviewed('dark', null, async (page: import('playwright').Page) => {
     await page.locator(TOGGLE).click();
     await page.locator('#prr-checks-pane .prr-item-head[aria-expanded]').first().click();
     await shoot(page, 'conventions-open-dark');
@@ -446,7 +446,7 @@ test('the open row in dark', { skip }, async () => {
 });
 
 test('a review that did not save the list shows the count and no disclosure', { skip }, async () => {
-  await reviewed('light', (report) => { delete report.conventions.list; report.conventions.count = 224; }, async (page) => {
+  await reviewed('light', (report: any) => { delete report.conventions.list; report.conventions.count = 224; }, async (page: import('playwright').Page) => {
     assert.equal(await page.locator(TOGGLE).count(), 0);
     assert.match(await page.locator('#prr-checks-pane .prr-checked > li', { hasText: 'Conventions' }).textContent(), /224 conventions checked\. This review did not save which\./);
   });
@@ -454,14 +454,14 @@ test('a review that did not save the list shows the count and no disclosure', { 
 
 for (const [state, side] of [['failed', 'Not checked'], ['skipped', 'Not run']]) {
   test('a conventions check that ' + state + ', with no count and no list, says ' + side + ' and why, with no number', { skip }, async () => {
-    const without = (report) => {
+    const without = (report: any) => {
       delete report.conventions.list;
       delete report.conventions.count;
       delete report.conventions.note;
-      const check = report.checks.find((c) => c.name.toLowerCase() === 'conventions');
+      const check = report.checks.find((c: any) => c.name.toLowerCase() === 'conventions');
       Object.assign(check, { state, note: 'The rules could not be opened.', findings: [] });
     };
-    await reviewed('light', without, async (page) => {
+    await reviewed('light', without, async (page: import('playwright').Page) => {
       const row = page.locator('#prr-checks-pane .prr-checked > li', { hasText: 'Conventions' });
       await shoot(page, 'conventions-' + state);
       assert.equal(await row.count(), 1);
@@ -471,20 +471,20 @@ for (const [state, side] of [['failed', 'Not checked'], ['skipped', 'Not run']])
 }
 
 test('every name in the list starts in one column', { skip }, async () => {
-  await reviewed('light', null, async (page) => {
+  await reviewed('light', null, async (page: import('playwright').Page) => {
     await shoot(page, 'column');
-    const lefts = await inPane(page, (root) => Array.from(root.querySelectorAll('.prr-checked > li > .top > .name, .prr-checked > li > .prr-toggle > .name'), (n) => Math.round(n.getBoundingClientRect().left)));
-    assert.ok(lefts.length > 3);
-    assert.deepEqual([...new Set(lefts)], [lefts[0]], lefts.join(' '));
+    const lefts = await inPane(page, (root: any) => Array.from(root.querySelectorAll('.prr-checked > li > .top > .name, .prr-checked > li > .prr-toggle > .name'), (n) => Math.round((n as any).getBoundingClientRect().left)));
+    assert.ok((lefts as any).length > 3);
+    assert.deepEqual([...new Set((lefts as any))], [(lefts as any)[0]], (lefts as any).join(' '));
   });
 });
 
 test('500 conventions arrive in pages and are all listed', { skip }, async () => {
-  const many = (report) => {
+  const many = (report: any) => {
     report.conventions.count = 500;
     report.conventions.list = Array.from({ length: 500 }, (_, i) => ({ title: 'Convention number ' + i, state: i % 100 ? 'followed' : 'broken', section: 'Section ' + (i % 7), text: 'Because `value` matters. '.repeat(120) }));
   };
-  await reviewed('light', many, async (page) => {
+  await reviewed('light', many, async (page: import('playwright').Page) => {
     assert.match(await page.locator(TOGGLE).textContent(), /500 checked, 5 not followed/);
     await page.locator(TOGGLE).click();
     const folded = page.locator('#prr-checks-pane h2 > button[aria-expanded="false"]');
@@ -494,12 +494,12 @@ test('500 conventions arrive in pages and are all listed', { skip }, async () =>
 });
 
 test('every finding of a check is shown, the rest behind a button, with code as code', { skip }, async () => {
-  const many = (report) => {
+  const many = (report: any) => {
     const extra = Array.from({ length: 6 }, (_, i) => ({ id: 'more-' + i, title: 'Check `item' + i + '` for null', body: 'Is it set?' }));
     report.findings.push(...extra);
     report.checks[1].findings = extra.map((f) => f.id);
   };
-  await reviewed('light', many, async (page) => {
+  await reviewed('light', many, async (page: import('playwright').Page) => {
     const bugs = page.locator('#prr-checks-pane .prr-checked > li').filter({ has: page.locator('.name', { hasText: 'Bugs' }) });
     assert.equal(await bugs.locator('.titles li:visible').count(), 3);
     assert.equal(await bugs.locator('.titles code').first().textContent(), 'item0');
@@ -515,23 +515,23 @@ test('every finding of a check is shown, the rest behind a button, with code as 
 });
 
 // GitHub as the helper would report it: the comments that are there, and what the last run did.
-async function github(ctx, answers) {
+async function github(ctx: any, answers: any) {
   const worker = ctx.serviceWorkers()[0];
-  await worker.evaluate((given) => {
-    self.__answers = given;
+  await worker.evaluate((given: any) => {
+    (self as any).__answers = given;
     const real = chrome.runtime.sendNativeMessage.bind(chrome.runtime);
-    chrome.runtime.sendNativeMessage = (name, msg, cb) => {
-      if (msg.op === 'pr_comments') cb({ v: 2, ok: true, comments: self.__answers.comments });
-      else if (msg.op === 'review_status') cb(Object.assign({ v: 2, ok: true, running: null, last: null, review: null }, self.__answers.status));
+    chrome.runtime.sendNativeMessage = (((name: string, msg: any, cb: any) => {
+      if ((msg as any).op === 'pr_comments') cb({ v: 2, ok: true, comments: (self as any).__answers.comments });
+      else if ((msg as any).op === 'review_status') cb(Object.assign({ v: 2, ok: true, running: null, last: null, review: null }, (self as any).__answers.status));
       else real(name, msg, cb);
-    };
+    }) as any);
   }, answers);
   return worker;
 }
-const comment = (finding, id) => ({ finding, id, mine: true });
+const comment = (finding: any, id: any) => ({ finding, id, mine: true });
 const ALL = [comment('basket-total', 901), comment('price-name', 902), comment('old-test', 903), comment('no-voucher', 904)];
 
-async function onGitHub(answers, mutate, work, mode = 'light') {
+async function onGitHub(answers: any, mutate: any, work: any, mode = 'light') {
   const ctx = await launch(mode, mutate);
   try {
     const worker = await github(ctx, answers);
@@ -540,50 +540,50 @@ async function onGitHub(answers, mutate, work, mode = 'light') {
     await work(page, worker);
   } finally { await ctx.close(); }
 }
-const textsOf = (page, selector) => inPane(page, (root, sel) => Array.from(root.querySelectorAll(sel), (n) => n.textContent), selector);
-const until = (page, selector, pattern) => page.waitForFunction(([sel, source]) => {
-  const node = document.getElementById('prr-checks-pane').shadowRoot.querySelector(sel);
+const textsOf = (page: import('playwright').Page, selector: string) => inPane(page, (root: any, sel: string) => Array.from(root.querySelectorAll(sel), (n) => (n as any).textContent), selector);
+const until = (page: import('playwright').Page, selector: string, pattern: any) => page.waitForFunction(([sel, source]: any) => {
+  const node = document.getElementById('prr-checks-pane')!.shadowRoot!.querySelector(sel);
   return !!node && new RegExp(source).test(node.textContent);
 }, [selector, pattern.source], { timeout: 10000 });
 
 test('counts are the comments on GitHub, and a title links to its own', { skip }, async () => {
-  await onGitHub({ comments: ALL.slice(0, 2) }, null, async (page) => {
+  await onGitHub({ comments: ALL.slice(0, 2) }, null, async (page: import('playwright').Page) => {
     await until(page, '.status', /4 on GitHub/);
     assert.deepEqual(await textsOf(page, '.prr-checked .side'), ['Not checked', '4 of 5 read', '12 checked, 1 not followed', '1 of 2 on GitHub', '', '0 of 1 on GitHub']);
-    assert.match((await textsOf(page, '.status'))[0], /^AI suggests changes\. 2 of 4 on GitHub\. Reviewed on/);
-    const links = await inPane(page, (root) => Array.from(root.querySelectorAll('.prr-checked .titles a'), (a) => [a.textContent, a.getAttribute('href')]));
+    assert.match((((await textsOf(page, '.status'))) as any)[0], /^AI suggests changes\. 2 of 4 on GitHub\. Reviewed on/);
+    const links = await inPane(page, (root: any) => Array.from(root.querySelectorAll('.prr-checked .titles a'), (a) => [(a as any).textContent, (a as any).getAttribute('href')]));
     assert.deepEqual(links, [['The total is never reset', '/acme/widgets/pull/12/files#r901']]);
-    assert.match((await textsOf(page, '.titles'))[0], /The refund test was removed/, 'a finding with no comment is plain text');
+    assert.match((((await textsOf(page, '.titles'))) as any)[0], /The refund test was removed/, 'a finding with no comment is plain text');
     await shoot(page, 'checks-part-light');
   });
 });
 
 test('every comment there is counted as comments, and Walkthrough and a Final check that ran are not listed', { skip }, async () => {
-  const older = (report) => {
+  const older = (report: any) => {
     report.checks.push({ name: 'Walkthrough', state: 'ran' }, { name: 'Final check', state: 'ran' }, { name: 'stylelint', state: 'ran', note: 'no changed files of this kind' });
     delete report.checks[3].note;
     report.checks[3].state = 'ran';
   };
-  await onGitHub({ comments: ALL }, older, async (page) => {
+  await onGitHub({ comments: ALL }, older, async (page: import('playwright').Page) => {
     await until(page, '.status', /4 comments/);
     assert.deepEqual(await textsOf(page, '.prr-checked .name'), ['Files', 'Conventions', 'Bugs', 'Ticket', 'Other comments', 'Security', 'Checks not needed (2)']);
-    assert.deepEqual((await textsOf(page, '.prr-checked .side')).filter((t) => /comments?$/.test(t)), ['2 comments', '1 comment', 'No comments']);
-    assert.doesNotMatch((await textsOf(page, '.prr-checked'))[0], /Walkthrough|Final check|`/);
+    assert.deepEqual((((await textsOf(page, '.prr-checked .side'))) as any).filter((t: import('node:test').TestContext) => /comments?$/.test((t as any))), ['2 comments', '1 comment', 'No comments']);
+    assert.doesNotMatch((((await textsOf(page, '.prr-checked'))) as any)[0], /Walkthrough|Final check|`/);
     const last = page.locator('#prr-checks-pane .prr-toggle', { hasText: 'Not needed' });
     await last.click();
-    assert.match((await textsOf(page, '.prr-checked > li:last-child'))[0], /AccessibilityNo screens changed\.stylelintno changed files of this kind/);
+    assert.match((((await textsOf(page, '.prr-checked > li:last-child'))) as any)[0], /AccessibilityNo screens changed\.stylelintno changed files of this kind/);
   });
 });
 
 test('a Final check that failed is kept', { skip }, async () => {
-  await onGitHub({ comments: ALL }, (report) => report.checks.push({ name: 'Final check', state: 'failed' }), async (page) => {
-    assert.match((await textsOf(page, '.prr-checked'))[0], /Final checkNot checkedThe comments were not checked a second time\./);
+  await onGitHub({ comments: ALL }, (report: any) => report.checks.push({ name: 'Final check', state: 'failed' }), async (page: import('playwright').Page) => {
+    assert.match((((await textsOf(page, '.prr-checked'))) as any)[0], /Final checkNot checkedThe comments were not checked a second time\./);
   });
 });
 
 test('the ticket says how many points were met, and lists the unmet ones first', { skip }, async () => {
-  await onGitHub({ comments: ALL }, null, async (page) => {
-    assert.match((await textsOf(page, '.prr-checked'))[0], /Ticket1 of 2 points met, 1 missing/);
+  await onGitHub({ comments: ALL }, null, async (page: import('playwright').Page) => {
+    assert.match((((await textsOf(page, '.prr-checked'))) as any)[0], /Ticket1 of 2 points met, 1 missing/);
     await page.locator('#prr-checks-pane .prr-toggle', { hasText: 'Ticket' }).click();
     assert.deepEqual(await textsOf(page, '.prr-point .prr-item-title'), ['Vouchers are removed too', 'A shopper can empty the basket']);
     assert.deepEqual(await textsOf(page, '.prr-point .prr-state'), ['Missing', 'Met']);
@@ -591,22 +591,22 @@ test('the ticket says how many points were met, and lists the unmet ones first',
 });
 
 test('files not read are one to a line with why, counted before the list is cut', { skip }, async () => {
-  const many = (report) => { report.files = { total: 500, not_read: Array.from({ length: 200 }, (_, i) => ({ path: 'data/file-' + i + '.json', why: 'Too big.' })) }; };
-  await onGitHub({ comments: ALL }, many, async (page) => {
-    assert.match((await textsOf(page, '.prr-checked'))[0], /300 of 500 read/);
+  const many = (report: any) => { report.files = { total: 500, not_read: Array.from({ length: 200 }, (_, i) => ({ path: 'data/file-' + i + '.json', why: 'Too big.' })) }; };
+  await onGitHub({ comments: ALL }, many, async (page: import('playwright').Page) => {
+    assert.match((((await textsOf(page, '.prr-checked'))) as any)[0], /300 of 500 read/);
     const lines = page.locator('#prr-checks-pane .prr-unread li:visible');
     assert.equal(await lines.count(), 5);
     assert.equal(await lines.first().textContent(), 'data/file-0.json Too big.');
     await page.locator('#prr-checks-pane .prr-more', { hasText: 'Show all 60' }).click();
     assert.equal(await lines.count(), 60);
-    assert.match((await textsOf(page, '.prr-checked'))[0], /140 more are not listed here\./);
+    assert.match((((await textsOf(page, '.prr-checked'))) as any)[0], /140 more are not listed here\./);
   });
 });
 
 test('a newer run is said, and its review is read when the tab is looked at again', { skip }, async () => {
-  await onGitHub({ comments: ALL, status: { last: { state: 'failed', reason: 'It took too long.', finished_at: '2026-02-01T10:00:00Z' } } }, null, async (page, worker) => {
+  await onGitHub({ comments: ALL, status: { last: { state: 'failed', reason: 'It took too long.', finished_at: '2026-02-01T10:00:00Z' } } }, null, async (page: import('playwright').Page, worker: import('playwright').Worker) => {
     await until(page, '.newer', /A newer AI review failed: It took too long\./);
-    await worker.evaluate(() => { self.__answers.status = { running: { started_at: '2026-02-02T10:00:00Z' } }; });
+    await worker.evaluate(() => { (self as any).__answers.status = { running: { started_at: '2026-02-02T10:00:00Z' } }; });
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
     await until(page, '.newer', /A new AI review is running\./);
   });
@@ -618,39 +618,39 @@ test('a failed read says so, and Try again reads it', { skip }, async () => {
     const worker = ctx.serviceWorkers()[0];
     await worker.evaluate(() => {
       const real = chrome.runtime.sendNativeMessage.bind(chrome.runtime);
-      self.__broken = true;
-      chrome.runtime.sendNativeMessage = (name, msg, cb) => (msg.op === 'get_part' && self.__broken ? cb({ v: 2, ok: false, state: 'host-error' }) : real(name, msg, cb));
+      (self as any).__broken = true;
+      chrome.runtime.sendNativeMessage = (((name: string, msg: any, cb: any) => ((msg as any).op === 'get_part' && (self as any).__broken ? cb({ v: 2, ok: false, state: 'host-error' }) : real(name, msg, cb))) as any);
     });
     const page = await open(ctx, URL + '#ai-review', pageFor('light', REVIEWED));
     await until(page, '[data-part="tab"]', /The checks could not be read\./);
-    const focused = () => inPane(page, (root) => root.activeElement && root.activeElement.textContent);
+    const focused = () => inPane(page, (root: any) => root.activeElement && root.activeElement.textContent);
     await shoot(page, 'unread');
-    assert.equal(await inPane(page, (root) => root.querySelector('.failed').getAttribute('role')), 'alert');
-    await inPane(page, (root) => { const b = root.querySelector('.prr-again'); b.dataset.old = '1'; b.focus(); b.click(); });
-    await page.waitForFunction(() => { const b = document.getElementById('prr-checks-pane').shadowRoot.querySelector('.prr-again'); return b && !b.dataset.old; });
+    assert.equal(await inPane(page, (root: any) => root.querySelector('.failed').getAttribute('role')), 'alert');
+    await inPane(page, (root: any) => { const b = root.querySelector('.prr-again'); b.dataset.old = '1'; b.focus(); b.click(); });
+    await page.waitForFunction(() => { const b = document.getElementById('prr-checks-pane')!.shadowRoot!.querySelector('.prr-again'); return b && !(b as any).dataset.old; });
     await page.waitForTimeout(100);
     assert.equal(await focused(), 'Try again', 'focus is on the new button');
-    await worker.evaluate(() => { self.__broken = false; });
-    await inPane(page, (root) => root.querySelector('.prr-again').click());
+    await worker.evaluate(() => { (self as any).__broken = false; });
+    await inPane(page, (root: any) => root.querySelector('.prr-again').click());
     await filled(page);
     await page.waitForTimeout(100);
     assert.equal(await focused(), 'AI review', 'focus is on the title');
-    assert.match((await textsOf(page, '.prr-checked'))[0], /Conventions/);
+    assert.match((((await textsOf(page, '.prr-checked'))) as any)[0], /Conventions/);
   } finally { await ctx.close(); }
 });
 
 for (const mode of ['light', 'dark']) {
   test('the whole page, ' + mode + ' and narrow', { skip }, async () => {
-    await onGitHub({ comments: ALL.slice(0, 3) }, null, async (page) => {
+    await onGitHub({ comments: ALL.slice(0, 3) }, null, async (page: import('playwright').Page) => {
       await until(page, '.status', /on GitHub/);
       await shoot(page, 'page-' + mode);
       for (const name of ['Conventions', 'Ticket', 'Not needed']) await page.locator('#prr-checks-pane .prr-toggle', { hasText: name }).click();
       await shoot(page, 'page-open-' + mode);
       await page.setViewportSize({ width: 400, height: 900 });
-      await page.evaluate(() => { const aside = document.querySelector('aside[aria-label="Check suites"]'); (aside.closest('.Layout-sidebar') || aside).style.display = 'none'; });
+      await page.evaluate(() => { const aside = document.querySelector('aside[aria-label="Check suites"]'); (((aside!.closest('.Layout-sidebar') || aside)) as any)!.style.display = 'none'; });
       await shoot(page, 'page-open-400-' + mode);
-      assert.equal(await inPane(page, (root) => { const w = root.querySelector('.prr-checked'); return w.scrollWidth <= w.clientWidth; }), true);
-      assert.equal(await inPane(page, (root) => Array.from(root.querySelectorAll('.prr-checked .side'), (n) => n.getClientRects().length).every((n) => n <= 1)), true, 'a count never wraps');
+      assert.equal(await inPane(page, (root: any) => { const w = root.querySelector('.prr-checked'); return w.scrollWidth <= w.clientWidth; }), true);
+      assert.equal(await inPane(page, (root: any) => Array.from(root.querySelectorAll('.prr-checked .side'), (n) => (n as any).getClientRects().length).every((n) => n <= 1)), true, 'a count never wraps');
     }, mode);
   });
 }
@@ -658,7 +658,7 @@ for (const mode of ['light', 'dark']) {
 test('#ai-review says why the review could not be read, with Try again, in place of GitHub\'s pane', { skip }, async () => {
   const ctx = await launch();
   try {
-    await ctx.serviceWorkers()[0].evaluate(() => { chrome.runtime.sendNativeMessage = (name, msg, cb) => cb({ v: 2, ok: false, state: 'failed', detail: 'no' }); });
+    await ctx.serviceWorkers()[0].evaluate(() => { chrome.runtime.sendNativeMessage = (((name: string, msg: any, cb: any) => cb({ v: 2, ok: false, state: 'failed', detail: 'no' })) as any); });
     const page = await open(ctx, URL + '#ai-review', pageFor('light', REVIEWED));
     await page.getByRole('button', { name: 'Try again' }).waitFor();
     assert.equal(await page.locator('#gh-pane').isVisible(), false);

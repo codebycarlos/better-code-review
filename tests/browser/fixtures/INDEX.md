@@ -1,10 +1,10 @@
 # Fixtures
 
-Only a `capture` row proves that a selector fits the page GitHub draws. `tests/browser/coverage.spec.js` reads this table and runs the anchors against each page on the surfaces its row claims. The pages in the repo are reduced or synthetic, so a pass says the anchors read that markup, not that GitHub still draws it.
+Only a `capture` row proves that a selector fits the page GitHub draws. `tests/browser/coverage.spec.ts` reads this table and runs the anchors against each page on the surfaces its row claims. The pages in the repo are reduced or synthetic, so a pass says the anchors read that markup, not that GitHub still draws it.
 
 | Kind | What it is |
 |---|---|
-| `capture` | Written by `tests/browser/capture.js` from the live page, signed in. The file starts with a header that names the tool, and `tests/browser/capture.spec.js` fails when the body was edited afterwards. |
+| `capture` | Written by `tests/browser/capture.ts` from the live page, signed in. The file starts with a header that names the tool, and `tests/browser/capture.spec.ts` fails when the body was edited afterwards. |
 | `reduced` | Real markup, copied and shortened by hand. It never counts as coverage |
 | `synthetic` | Written by hand. It never counts as coverage |
 
@@ -45,4 +45,4 @@ None yet. Capture public pages only.
 
 ## Add a capture
 
-`tests/browser/LIVE-CHECK.md` gives the steps. Add the row here with the surfaces the page shows, then run `node --test tests/browser/coverage.spec.js`.
+`tests/browser/LIVE-CHECK.md` gives the steps. Add the row here with the surfaces the page shows, then run `node --test tests/browser/coverage.spec.ts`.

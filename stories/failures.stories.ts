@@ -2,13 +2,13 @@
 export default { title: 'Failures' };
 
 const load = async () => {
-  await import('../extension/lib/protocol.js');
+  await import('../extension/lib/protocol.js' as string);
   self.PRR = Object.assign(self.PRR || {}, { contract: self.PRR_CONTRACT, config: { shadowMode: 'open' } });
-  await import('../extension/ui/errors.js');
+  await import('../extension/ui/errors.js' as string);
   return {};
 };
 
-const failed = (state) => ({
+const failed = (state: string) => ({
   loaders: [load],
   parameters: { failure: state },
   render: () => {

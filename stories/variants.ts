@@ -1,7 +1,7 @@
 // The four places of GitHub's own controls that the extension sits beside, with sizes measured on 25 Dec 2026.
 // Classic and new Files changed and the Conversation tab have 28px buttons; the Overview preview's header has 32px ones.
 // Written by hand: shared by the stories and tests/browser/variants.spec.ts.
-const gh = (label, cls = '', small = true) => '<button type="button" class="gh-btn ' + (small ? 'gh-btn-small ' : '') + cls + '">' + label + '</button>';
+const gh = (label: string, cls = '', small = true) => '<button type="button" class="gh-btn ' + (small ? 'gh-btn-small ' : '') + cls + '">' + label + '</button>';
 
 export const VARIANT_CSS = `
 html[data-color-mode="dark"] { --bgColor-default: #0d1117; --bgColor-muted: #151b23; --fgColor-default: #f0f6fc; --fgColor-muted: #9198a1; --borderColor-default: #3d444d; --button-default-bgColor-rest: #212830; --button-default-borderColor-rest: #3d444d; --button-default-fgColor-rest: #f0f6fc; }
@@ -24,7 +24,7 @@ html[data-color-mode="dark"] { --bgColor-default: #0d1117; --bgColor-muted: #151
 const file = '<div class="gh-files"><div class="file" data-tagsearch-path="src/a.ts"><div class="file-header">src/a.ts</div></div></div>';
 const title = '<h1>A made-up change #42</h1>';
 
-export const VARIANTS = {
+export const VARIANTS: Record<string, { suffix: string; body: string; theirs: string[]; last?: string }> = {
   'classic Files changed': {
     suffix: '/files',
     body: '<div class="pr-toolbar gh-bar"><span class="gh-grow">Changes from all commits</span><div class="pr-review-tools"><div class="diffbar-item">' + gh('Ask Copilot') +
@@ -52,4 +52,4 @@ export const VARIANTS = {
   }
 };
 
-export const variantName = ({ files, overview, tab }) => (tab === 'files' ? (files === 'new' ? 'new' : 'classic') + ' Files changed' : overview === 'on' ? 'Overview' : 'Conversation');
+export const variantName = ({ files, overview, tab }: { files?: string; overview?: string; tab?: string }) => (tab === 'files' ? (files === 'new' ? 'new' : 'classic') + ' Files changed' : overview === 'on' ? 'Overview' : 'Conversation');

@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const H = require('./harness.ts');
+import type { Page } from 'playwright';
 const standIn = require('./helper-stand-in.ts');
 
 const PR_URL = 'https://github.com/acme/widgets/pull/42';
@@ -20,13 +21,13 @@ function baseFixture() {
 }
 
 // the Conversation page with submitted and pending review comments added to its discussion
-function conversationWith(comments) {
+function conversationWith(comments: { pending?: boolean; dom: string; text: string }[]) {
   const html = H.fixture('classic-conversation.html');
   const box = comments.map((c) => '<div class="review-comment js-comment-container' + (c.pending ? ' is-pending' : '') + '" id="' + c.dom + '"><div class="comment-body markdown-body js-comment-body"><p>' + c.text + '</p></div></div>').join('\n');
   return html.replace('<div class="js-discussion">', '<div class="js-discussion">\n' + box);
 }
 
-async function session(scheme, shape, options) {
+async function session(scheme?: 'light' | 'dark', shape?: ((fx: ReturnType<typeof baseFixture> & Record<string, any>) => void) | null, options?: { html?: string }) {
   const given = options ?? {};
   const ctx = await H.launch(scheme);
   const worker = ctx.serviceWorkers()[0];
@@ -34,11 +35,11 @@ async function session(scheme, shape, options) {
   if (shape) shape(fx);
   await worker.evaluate(standIn.install, fx);
   const github = await H.open(ctx, PR_URL, given.html ?? H.fixture('classic-conversation.html'));
-  const calls = (op) => worker.evaluate((name) => self.__calls.filter((c) => c.op === name).map((c) => ({ op: c.op, caller: c.caller, fields: c.fields })), op);
+  const calls = (op: string) => worker.evaluate((name: string) => (self as any).__calls.filter((c: any) => c.op === name).map((c: any) => ({ op: c.op, caller: c.caller, fields: c.fields })), op);
   return { ctx, worker, github, calls };
 }
 
-async function shoot(page, name, selector) {
+async function shoot(page: Page, name: string, selector?: string) {
   if (!SHOTS) return;
   fs.mkdirSync(SHOTS, { recursive: true });
   const target = selector ? page.locator(selector).first() : page;

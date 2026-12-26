@@ -7,18 +7,18 @@ const path = require('node:path');
 const H = require('./harness.ts');
 
 const STYLES = H.skip ? '' : fs.readFileSync(path.join(H.EXT, 'ui', 'styles.js'), 'utf8');
-let browser;
+let browser: import('playwright').Browser;
 after(async () => { await browser?.close(); });
 
-async function draw(html, options = {}) {
+async function draw(html: string, options = {}) {
   browser ??= await H.playwright.chromium.launch({ executablePath: H.chromePath, args: ['--headless=new'] });
   const page = await browser.newPage(options);
   await page.setContent('<body></body>');
   await page.addScriptTag({ content: STYLES });
-  await page.evaluate((markup) => { document.head.appendChild(document.createElement('style')).textContent = PRRUI.styles; document.body.innerHTML = markup; }, html);
+  await page.evaluate((markup: string) => { document.head.appendChild(document.createElement('style')).textContent = PRRUI.styles; document.body.innerHTML = markup; }, html);
   return page;
 }
-const css = (page, selector, name) => page.locator(selector).evaluate((node, prop) => getComputedStyle(node).getPropertyValue(prop), name);
+const css = (page: import('playwright').Page, selector: string, name: string) => page.locator(selector).evaluate((node: Element, prop: string) => getComputedStyle(node).getPropertyValue(prop), name);
 
 test('in forced colours the chosen tab has a Highlight line under it', { skip: H.skip }, async () => {
   const page = await draw('<div class="prr-tabs"><button class="prr-tab" aria-selected="true">Write</button><button class="prr-tab" aria-selected="false">Preview</button></div><i style="color: Highlight">x</i>', { forcedColors: 'active' });
@@ -34,7 +34,7 @@ test('at 360 wide the reply panel heading keeps its own width', { skip: H.skip }
 
 test('the AI box grows with its text and stops at 240px', { skip: H.skip }, async () => {
   const page = await draw('<div class="prr-ai"><textarea class="prr-textarea"></textarea></div>');
-  const height = async (lines) => { await page.locator('textarea').fill('line\n'.repeat(lines)); return (await page.locator('textarea').boundingBox()).height; };
+  const height = async (lines: number) => { await page.locator('textarea').fill('line\n'.repeat(lines)); return (await page.locator('textarea').boundingBox())!.height; };
   assert.equal(await height(0), 76);
   const some = await height(6);
   assert.ok(some > 100 && some < 240, String(some));

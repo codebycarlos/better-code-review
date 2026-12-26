@@ -3,9 +3,9 @@ import { extensionPage, inPage } from './extension-page.ts';
 
 export default { title: 'Popup' };
 
-const popup = (options) => ({
-  loaders: [async () => { await import('../extension/lib/protocol.js'); return {}; }],
-  render: (args, { globals }) => extensionPage('popup/popup.html', { width: '300px', height: 260, theme: globals.theme, ...options })
+const popup = (options?: object) => ({
+  loaders: [async () => { await import('../extension/lib/protocol.js' as string); return {}; }],
+  render: (args: unknown, { globals }: { globals: Record<string, string> }) => extensionPage('popup/popup.html', { width: '300px', height: 260, theme: globals.theme, ...options })
 });
 
 export const On = { ...popup(), parameters: { sections: ['pop-row', 'status', 'actions', 'pop-feedback'] } };
@@ -18,4 +18,4 @@ export const AiConnected = popup({ ai: { said: { state: 'ready' } } });
 export const AiNotSetUp = { ...popup({ ai: { said: { state: 'none' } } }), parameters: { sections: ['your-ai'] } };
 export const AiSetupDismissed = popup({ ai: { said: { state: 'none' } }, stored: { 'prr.ai.setupDismissed': true } });
 export const SignedOut = popup({ helper: 'signed-out' });
-export const PanelDidNotOpen = { ...popup({ panelFails: true }), play: inPage(async (page) => page.getElementById('open-panel').click()) };
+export const PanelDidNotOpen = { ...popup({ panelFails: true }), play: inPage(async (page) => page.getElementById('open-panel')!.click()) };

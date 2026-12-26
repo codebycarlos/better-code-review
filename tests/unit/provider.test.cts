@@ -10,49 +10,49 @@ const vm = require('node:vm');
 const REPO = path.join(__dirname, '..', '..');
 const ID = 'abcdefghijklmnopabcdefghijklmnop';
 const PR = 'https://github.com/acme/app/pull/12';
-const plain = (value) => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)));
+const plain = (value: any) => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)));
 const tick = () => new Promise((r) => setImmediate(r));
 const settle = async () => { for (let i = 0; i < 20; i++) await tick(); };
 
 const DOC = fs.readFileSync(path.join(REPO, 'interface', 'INTERFACE.md'), 'utf8');
-const examples = (label) => [...DOC.matchAll(new RegExp('<!-- example: ' + label + ' -->\\n```json\\n([\\s\\S]*?)\\n```', 'g'))].map((m) => JSON.parse(m[1]));
-const example = (label) => { const all = examples(label); assert.ok(all.length, 'INTERFACE.md has an example: ' + label); return all[0]; };
+const examples = (label: any) => [...DOC.matchAll(new RegExp('<!-- example: ' + label + ' -->\\n```json\\n([\\s\\S]*?)\\n```', 'g'))].map((m) => JSON.parse(m[1]));
+const example = (label: any) => { const all = examples(label); assert.ok(all.length, 'INTERFACE.md has an example: ' + label); return all[0]; };
 
 const ALL_JOBS = ['review', 'review_since', 'reviews', 'stop', 'improve', 'ask', 'reply', 'check', 'walkthrough'];
 const helloOf = (jobs = ALL_JOBS) => ({ name: 'Fake', version: '1.0.0', jobs });
 
 // behave(request, port) answers a request, or does nothing
-function load(opts = {}) {
-  const area = (held) => ({
-    get: (key, done) => done(key in held ? { [key]: plain(held[key]) } : {}),
-    set: (values, done) => { Object.assign(held, plain(values)); if (done) done(); }
+function load(opts: any = {}) {
+  const area = (held: any) => ({
+    get: (key: any, done: any) => done(key in held ? { [key]: plain(held[key]) } : {}),
+    set: (values: any, done: any) => { Object.assign(held, plain(values)); if (done) done(); }
   });
   const local = opts.local || { 'prr.ai': { id: 'fake' } };
   const session = opts.session || {};
-  const ports = [], timers = [];
-  const state = { allowed: opts.allowed !== false, behave: opts.behave || ((request, port) => port.ok(request.job === 'hello' ? helloOf() : {})) };
+  const ports: any[] = [], timers: any[] = [];
+  const state = { allowed: opts.allowed !== false, behave: opts.behave || ((request: any, port: any) => port.ok(request.job === 'hello' ? helloOf() : {})) };
   const chrome = {
     permissions: { contains: async () => state.allowed },
     storage: { local: area(local), session: area(session) },
     runtime: {
-      id: ID, lastError: undefined,
-      connectNative(name) {
-        const port = { name, open: true, sent: [], on: {},
-          onMessage: { addListener: (fn) => { port.on.message = fn; } },
-          onDisconnect: { addListener: (fn) => { port.on.disconnect = fn; } },
+      id: ID, lastError: undefined as any,
+      connectNative(name: any) {
+        const port: any = { name, open: true, sent: [], on: {},
+          onMessage: { addListener: (fn: any) => { port.on.message = fn; } },
+          onDisconnect: { addListener: (fn: any) => { port.on.disconnect = fn; } },
           disconnect() { port.open = false; },
-          postMessage(request) { port.sent.push(plain(request)); setImmediate(() => state.behave(port.sent[0], port)); },
-          reply(message) { if (port.open) port.on.message(message); },
-          ok(output) { port.reply({ interface: 1, ok: true, output }); },
-          fail(code, message = 'Said by the provider.') { port.reply({ interface: 1, ok: false, error: { code, message } }); },
-          drop(message) { chrome.runtime.lastError = { message }; port.open = false; port.on.disconnect(); chrome.runtime.lastError = undefined; }
+          postMessage(request: any) { port.sent.push(plain(request)); setImmediate(() => state.behave(port.sent[0], port)); },
+          reply(message: any) { if (port.open) port.on.message(message); },
+          ok(output: any) { port.reply({ interface: 1, ok: true, output }); },
+          fail(code: any, message = 'Said by the provider.') { port.reply({ interface: 1, ok: false, error: { code, message } }); },
+          drop(message: any) { chrome.runtime.lastError = { message }; port.open = false; port.on.disconnect(); chrome.runtime.lastError = undefined; }
         };
         ports.push(port);
         return port;
       }
     }
   };
-  const context = { chrome, console, TextEncoder, setTimeout: (fn, ms) => { timers.push({ fn, ms, live: true }); return timers.length - 1; }, clearTimeout: (n) => { if (timers[n]) timers[n].live = false; } };
+  const context: any = { chrome, console, TextEncoder, setTimeout: (fn: any, ms: any) => { timers.push({ fn, ms, live: true }); return timers.length - 1; }, clearTimeout: (n: any) => { if (timers[n]) timers[n].live = false; } };
   context.self = context;
   vm.createContext(context);
   for (const file of ['settings.js', 'ai-answers.js', 'provider-schema.js', 'provider-rules.js', 'provider.js']) {
@@ -60,22 +60,22 @@ function load(opts = {}) {
   }
   const own = { id: ID, url: 'chrome-extension://' + ID + '/panel/panel.html' };
   const page = { id: ID, url: PR + '/files', tab: { id: 1 } };
-  const send = async (msg, sender = page) => plain(await context.PRR_PROVIDER.handle(Object.assign({ v: 2 }, msg), sender));
+  const send = async (msg: any, sender: any = page) => plain(await context.PRR_PROVIDER.handle(Object.assign({ v: 2 }, msg), sender));
   return { context, rules: context.PRR_RULES, ports, timers, send, own, page, local, session, state,
     jobPorts: () => ports.filter((p) => p.sent[0] && p.sent[0].job !== 'hello') };
 }
 
 const R = load().rules;
-const output = (job, value, input) => plain(R.output(job, value, input));
-const comment = (key, body, more) => Object.assign({ key, thread: [{ author: 'sam', mine: false, body }] }, more);
-const asked = (...comments) => ({ pr: { url: PR }, comments: comments.length ? comments : [comment('a', 'Should total be reset here?')] });
-const AI = (job, input) => ({ type: 'ai.' + job, input: input || asked() });
+const output = (job: any, value: any, input: any) => plain(R.output(job, value, input));
+const comment = (key: any, body: any, more?: any) => Object.assign({ key, thread: [{ author: 'sam', mine: false, body }] }, more);
+const asked = (...comments: any[]) => ({ pr: { url: PR }, comments: comments.length ? comments : [comment('a', 'Should total be reset here?')] });
+const AI = (job: any, input?: any) => ({ type: 'ai.' + job, input: input || asked() });
 
 test('the copy of the schema in the extension is the interface one', () => {
   // without the words for readers
   const theirs = JSON.parse(fs.readFileSync(path.join(REPO, 'interface', 'schema.json'), 'utf8'),
     (key, value) => (['$schema', '$comment', 'title', 'description'].includes(key) && typeof value === 'string' ? undefined : value));
-  assert.deepEqual(plain(load().context.PRR_SCHEMA), theirs);
+  assert.deepEqual(plain((load().context as any).PRR_SCHEMA), theirs);
 });
 
 test('the interface examples pass as they are written', () => {
@@ -83,7 +83,7 @@ test('the interface examples pass as they are written', () => {
   assert.ok(R.input('improve', given));
   assert.deepEqual(output('improve', example('output improve'), given), example('output improve'));
   assert.deepEqual(output('hello', example('output hello'), {}), example('output hello'));
-  const about = { pr: { url: PR }, comments: given.comments.map((c) => Object.assign({}, c, { key: 'a', thread: c.thread })) };
+  const about = { pr: { url: PR }, comments: given.comments.map((c: any) => Object.assign({}, c, { key: 'a', thread: c.thread })) };
   for (const job of ['ask', 'reply', 'check']) {
     const value = example('output ' + job);
     const got = output(job, value, about);
@@ -98,7 +98,7 @@ test('the interface examples pass as they are written', () => {
 
 test('a rewrite that changes code, drops Nitpick, adds a link or a name, or is far longer is refused', () => {
   const given = asked(comment('a', 'Nitpick: rename `getTotal`, @sam-k.'));
-  const got = (text) => output('improve', { results: [{ key: 'a', text }] }, given).results[0];
+  const got = (text: any) => output('improve', { results: [{ key: 'a', text }] }, given).results[0];
   assert.equal(got('Nitpick: please rename `getTotal`, @sam-k.').text, 'Nitpick: please rename `getTotal`, @sam-k.');
   for (const bad of ['Nitpick: rename getTotal.', 'Rename `getTotal`.', 'Nitpick: `getTotal` https://example.com', 'Nitpick: `getTotal` @alex',
     'Nitpick: `getTotal` <!-- hidden -->', 'Nitpick: `getTotal`\u202e', 'Nitpick: `getTotal` ' + 'x'.repeat(700), '']) {
@@ -110,7 +110,7 @@ test('answers about comments: one result each, no links, no invented commits, no
   const given = asked(comment('a', 'Reset it?'), comment('b', 'And this?'));
   const reply = output('reply', { results: [{ key: 'a', text: 'I have fixed it.' }, { key: 'z', text: 'x' }] }, given);
   assert.deepEqual(reply.results, [{ key: 'a', error: R.UNREADABLE }, { key: 'b', error: 'The AI did not answer for this comment.' }]);
-  const one = (job, result) => output(job, { results: [result] }, asked(comment('a', 'Reset it?'))).results[0];
+  const one = (job: any, result: any) => output(job, { results: [result] }, asked(comment('a', 'Reset it?'))).results[0];
   assert.ok(one('reply', { key: 'a', text: 'Done in abc1234.' }).error);
   assert.ok(one('reply', { key: 'a', text: '' }).error, 'an empty reply needs a note');
   assert.equal(one('reply', { key: 'a', text: '', note: 'Nothing changed.' }).text, '');
@@ -129,7 +129,7 @@ test('a mistake in a review drops the review, the finding or the part, and says 
   const review = Object.assign({}, good, { summary: 7, findings: [finding, Object.assign({}, finding, { id: '_summary' }), Object.assign({}, finding, { id: 'other', body: '![x](y)' }), 'nonsense'] });
   const got = output('reviews', { reviews: [review, Object.assign({}, good, { id: 'r2', state: 'made-up' }), Object.assign({}, good, { id: 'r3', pr: PR + '999' })] }, { pr: { url } });
   assert.equal(got.reviews.length, 1);
-  assert.deepEqual(got.reviews[0].findings.map((f) => f.id), [finding.id]);
+  assert.deepEqual(got.reviews[0].findings.map((f: any) => f.id), [finding.id]);
   assert.ok(!('summary' in got.reviews[0]));
   assert.deepEqual(got.unread, ['A review could not be read: its state is missing or wrong.', 'A review of another pull request was left out.']);
   assert.equal(output('reviews', { reviews: 'none' }, { pr: { url } }), null);
@@ -154,7 +154,7 @@ test('a whole answer in the wrong shape, version or size is never used', async (
     [{ interface: 1, ok: false, error: { code: 'setup', message: 'Sign in first.' } }, 'setup']
   ];
   for (const [answer, state] of cases) {
-    const w = load({ behave: (request, port) => (request.job === 'hello' ? port.ok(helloOf()) : port.reply(answer)) });
+    const w = load({ behave: (request: any, port: any) => (request.job === 'hello' ? port.ok(helloOf()) : port.reply(answer)) });
     const got = await w.send(AI('reviews', { pr: { url: PR } }));
     assert.equal(got.state, state, JSON.stringify(answer).slice(0, 60));
     assert.ok(w.ports.every((p) => !p.open), 'every port is closed');
@@ -171,12 +171,12 @@ test('hello is asked once and cached, and says missing, crashed, the wrong versi
   assert.equal(w.ports[0].name, 'com.better_code_review.fake');
 
   for (const [behave, state] of [
-    [(q, p) => p.drop('Specified native messaging host not found.'), 'missing'],
-    [(q, p) => p.drop('Access to the specified native messaging host is forbidden.'), 'missing'],
-    [(q, p) => p.drop('Native host has exited.'), 'crash'],
-    [(q, p) => p.drop('Error when communicating with the native messaging host.'), 'form'],
-    [(q, p) => p.reply({ interface: 3, ok: true, output: helloOf() }), 'version'],
-    [(q, p) => p.ok({ name: 'x' }), 'form']
+    [(q: any, p: any) => p.drop('Specified native messaging host not found.'), 'missing'],
+    [(q: any, p: any) => p.drop('Access to the specified native messaging host is forbidden.'), 'missing'],
+    [(q: any, p: any) => p.drop('Native host has exited.'), 'crash'],
+    [(q: any, p: any) => p.drop('Error when communicating with the native messaging host.'), 'form'],
+    [(q: any, p: any) => p.reply({ interface: 3, ok: true, output: helloOf() }), 'version'],
+    [(q: any, p: any) => p.ok({ name: 'x' }), 'form']
   ]) assert.equal((await load({ behave }).send({ type: 'ai.hello' })).ai.state, state);
 
   const none = load({ local: {} });
@@ -188,7 +188,7 @@ test('hello is asked once and cached, and says missing, crashed, the wrong versi
 });
 
 test('unknown jobs are ignored, and a job the provider does not offer is not sent', async () => {
-  const w = load({ behave: (q, p) => p.ok(helloOf(['improve', 'review', 'telepathy'])) });
+  const w = load({ behave: (q: any, p: any) => p.ok(helloOf(['improve', 'review', 'telepathy'])) });
   assert.deepEqual((await w.send({ type: 'ai.hello' })).ai.jobs, ['improve'], 'a review nothing could show is ignored');
   assert.equal((await w.send(AI('ask', Object.assign(asked(), { request: 'Why?' })))).state, 'unsupported');
   assert.equal(w.jobPorts().length, 0);
@@ -228,8 +228,8 @@ test('a switched-off action and a request in the wrong shape are not sent', asyn
   assert.equal(off.jobPorts().length + w.jobPorts().length, 0);
 });
 
-const running = () => load({ behave: (q, p) => { if (q.job === 'hello') p.ok(helloOf()); } });
-const look = (w, job) => w.send({ type: 'ai.job', job });
+const running = () => load({ behave: (q: any, p: any) => { if (q.job === 'hello') p.ok(helloOf()); } });
+const look = (w: any, job: any) => w.send({ type: 'ai.job', job });
 
 test('a long job: one port, joined by a second press, three at once, and kept for a tab that comes back', async () => {
   const w = running();
@@ -249,7 +249,7 @@ test('a long job: one port, joined by a second press, three at once, and kept fo
   assert.deepEqual(done.result, { ok: true, output: { results: [{ key: 'a', text: 'Reset total here?' }] } });
   const list = await w.send({ type: 'ai.jobs' });
   assert.equal(list.jobs.length, 4);
-  assert.deepEqual(list.jobs.find((j) => j.job === first.job).keys, ['a']);
+  assert.deepEqual(list.jobs.find((j: any) => j.job === first.job).keys, ['a']);
 });
 
 test('time limits are the interface ones, and passing one closes the port', async () => {
@@ -301,7 +301,7 @@ test('after a service worker restart a job that was running is lost, and a finis
 });
 
 test('after unsupported, hello is asked again', async () => {
-  const w = load({ behave: (q, p) => (q.job === 'hello' ? p.ok(helloOf()) : p.fail('unsupported')) });
+  const w = load({ behave: (q: any, p: any) => (q.job === 'hello' ? p.ok(helloOf()) : p.fail('unsupported')) });
   assert.equal((await w.send(AI('reviews', { pr: { url: PR } }))).state, 'unsupported');
   assert.deepEqual(w.ports.map((p) => p.sent[0].job), ['hello', 'reviews', 'hello']);
 });
@@ -316,7 +316,7 @@ test('a script that started on another page is judged by the address its tab sho
 
 test('a failed check is asked again after two seconds, not after a minute', async () => {
   let up = false;
-  const w = load({ behave: (request, port) => (up ? port.ok(helloOf()) : port.drop('gone')) });
+  const w = load({ behave: (request: any, port: any) => (up ? port.ok(helloOf()) : port.drop('gone')) });
   const before = (await w.send({ type: 'ai.hello' })).ai.state;
   assert.notEqual(before, 'ready');
   up = true;

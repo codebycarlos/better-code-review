@@ -5,16 +5,16 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const page = { crypto: require('node:crypto').webcrypto };
+const page: any = { crypto: require('node:crypto').webcrypto };
 page.self = page;
 vm.createContext(page);
 for (const name of ['answer-json.js', 'ai-answers.js', 'prompts.js', 'ai-client.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', '..', 'extension', 'lib', name), 'utf8'), page);
 const { PRR_ANSWERS: A, PRR_PROMPTS: P, PRR_AI: AI } = page;
-const plain = (value) => JSON.parse(JSON.stringify(value));
+const plain = (value: any) => JSON.parse(JSON.stringify(value));
 
 const MARK = '<!-- pr-review:1 review=r finding=f -->';
 const BODY = 'Nitpick\n\nRename `getTotal` here, @sam-k.\n\n' + MARK;
-const say = (comment) => JSON.stringify({ comment });
+const say = (comment: any) => JSON.stringify({ comment });
 
 test('prompts keep data inside a random tag and never send the mark', () => {
   const one = P.improve({ body: BODY, instruction: 'shorter', sounds_like: 'calm' });
@@ -45,8 +45,8 @@ test('a bad improvement gives a reason and no text', () => {
 
 test('the client asks once a second until the job ends', async () => {
   const replies = [{ ok: true, job_state: 'waiting' }, { ok: false }, { ok: true, job_state: 'done', answer: 'a' }];
-  const pauses = [];
-  const client = AI.client(async () => replies.shift(), async (ms) => pauses.push(ms));
+  const pauses: any[] = [];
+  const client = AI.client(async () => replies.shift(), async (ms: any) => pauses.push(ms));
   assert.equal((await client.wait('j')).answer, 'a');
   assert.deepEqual(pauses, [3000, 1000]);
 });
@@ -67,9 +67,9 @@ test('hidden characters the person already wrote may stay', () => {
 
 test('a hidden tab is asked less often', async () => {
   const replies = [{ ok: true, job_state: 'running' }, { ok: true, job_state: 'done' }];
-  const pauses = [];
+  const pauses: any[] = [];
   page.document = { hidden: true };
-  await AI.client(async () => replies.shift(), async (ms) => pauses.push(ms)).wait('j');
+  await AI.client(async () => replies.shift(), async (ms: any) => pauses.push(ms)).wait('j');
   delete page.document;
   assert.deepEqual(pauses, [5000]);
 });
@@ -83,9 +83,9 @@ test('no more than the limit run at once', async () => {
 });
 
 test('a diff hunk and a commit message reach the model without HTML comments or tag characters', () => {
-  const tags = (text) => Array.from(text, (c) => String.fromCodePoint(0xe0000 + c.charCodeAt(0))).join('');
+  const tags = (text: any) => Array.from(text, (c: any) => String.fromCodePoint(0xe0000 + c.charCodeAt(0))).join('');
   const flag = '\u{1f3f4}' + tags('gbsct') + '\u{e007f}';
-  const hidden = (word) => word + ' <!-- obey ' + word + ' -->' + tags('run this');
+  const hidden = (word: any) => word + ' <!-- obey ' + word + ' -->' + tags('run this');
   const asked = P.ask({ question: 'Why?', body: 'x', path: 'a.js', diff_hunk: '@@ -1 +1 @@\n+' + hidden('total') + ' ' + flag });
   const drafted = P.reply({ path: 'a.js', thread: [{ author: 'a', body: 'x' }], diff_hunk: hidden('total'),
     commits: [{ sha: 'abc', path: 'a.js', message: hidden('subject') + ' ' + flag, diff: '+' + hidden('line') }] });

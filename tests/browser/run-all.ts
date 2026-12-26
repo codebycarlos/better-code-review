@@ -12,21 +12,22 @@ const EXT = path.resolve(__dirname, '..', '..', 'extension');
 const PLUGIN = path.resolve(EXT, '..');
 const LOCK_NAME = 'prr-tests.lock';
 const REFUSED = 3;
+type Held = { pid: number; started: string };
 
-function alive(pid) {
+function alive(pid: unknown) {
   if (!Number.isInteger(pid)) return false;
-  try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; }
+  try { process.kill(pid as number, 0); return true; } catch (e) { return (e as NodeJS.ErrnoException).code === 'EPERM'; }
 }
-function holder(file) {
+function holder(file: string): Held | null {
   try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { return null; }
 }
-function claim(file) {
+function claim(file: string) {
   try { fs.writeFileSync(file, JSON.stringify({ pid: process.pid, started: new Date().toISOString() }), { flag: 'wx' }); return true; } catch (e) {
-    if (e.code !== 'EEXIST') throw e;
+    if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e;
     return false;
   }
 }
-function lock(file) {
+function lock(file: string): { ok: boolean; held?: Held | null; stale?: Held | null } {
   if (claim(file)) return { ok: true, stale: null };
   const held = holder(file);
   const running = held ? alive(held.pid) : false;
@@ -34,35 +35,35 @@ function lock(file) {
   fs.rmSync(file, { force: true });
   return claim(file) ? { ok: true, stale: held } : { ok: false, held: holder(file) };
 }
-function unlock(file) {
+function unlock(file: string) {
   const held = holder(file);
   const ours = held ? held.pid === process.pid : false;
   if (ours) fs.rmSync(file, { force: true });
   return ours;
 }
 
-const above = (dir) => { const out = []; for (let d = dir; d !== path.dirname(d); d = path.dirname(d)) out.push(d); return out; };
-function playwrightDir(env, cwd) {
-  const near = above(cwd).concat(above(EXT)).flatMap((d) => ['playwright-core', 'playwright'].map((name) => path.join(d, 'node_modules', name)));
-  return [env.PRR_PLAYWRIGHT].concat(near).filter(Boolean).find((dir) => fs.existsSync(path.join(dir, 'package.json'))) ?? '';
+const above = (dir: string) => { const out: string[] = []; for (let d = dir; d !== path.dirname(d); d = path.dirname(d)) out.push(d); return out; };
+function playwrightDir(env: NodeJS.ProcessEnv, cwd: string) {
+  const near = above(cwd).concat(above(EXT)).flatMap((d: string) => ['playwright-core', 'playwright'].map((name) => path.join(d, 'node_modules', name)));
+  return [env.PRR_PLAYWRIGHT].concat(near).filter(Boolean).find((dir) => fs.existsSync(path.join(dir!, 'package.json'))) ?? '';
 }
-const BINARIES = [['chrome-mac-arm64', 'Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing'],
+const BINARIES: [string, string][] = [['chrome-mac-arm64', 'Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing'],
   ['chrome-mac', 'Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing'], ['chrome-mac', 'Chromium.app/Contents/MacOS/Chromium'], ['chrome-linux', 'chrome'], ['chrome-linux64', 'chrome']];
-function chromePath(env, home) {
+function chromePath(env: NodeJS.ProcessEnv, home: string) {
   if (env.PRR_CHROME) return env.PRR_CHROME;
-  const caches = [path.join(home, 'Library', 'Caches', 'ms-playwright'), path.join(home, '.cache', 'ms-playwright')].filter((dir) => fs.existsSync(dir));
-  const builds = caches.flatMap((dir) => fs.readdirSync(dir).filter((name) => /^chromium-\d+$/.test(name)).sort().reverse().map((name) => path.join(dir, name)));
+  const caches = [path.join(home, 'Library', 'Caches', 'ms-playwright'), path.join(home, '.cache', 'ms-playwright')].filter((dir: string) => fs.existsSync(dir));
+  const builds = caches.flatMap((dir) => fs.readdirSync(dir).filter((name: string) => /^chromium-\d+$/.test(name)).sort().reverse().map((name: string) => path.join(dir, name)));
   return builds.flatMap((dir) => BINARIES.map(([folder, binary]) => path.join(dir, folder, binary))).find((file) => fs.existsSync(file)) ?? '';
 }
 
-function step(name, command, args, options) {
+function step(name: string, command: string, args: string[], options: import('node:child_process').SpawnSyncOptions) {
   const done = spawnSync(command, args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, ...options });
   const out = String(done.stdout) + String(done.stderr);
   const ok = done.status === 0;
   if (!ok) console.log(out.split('\n').slice(-60).join('\n'));
   return { name, ok, out };
 }
-const testsIn = (folder, pattern) => fs.readdirSync(path.join(PLUGIN, 'tests', folder)).filter((f) => pattern.test(f)).sort().map((f) => path.join(PLUGIN, 'tests', folder, f));
+const testsIn = (folder: string, pattern: RegExp): string[] => fs.readdirSync(path.join(PLUGIN, 'tests', folder)).filter((f: string) => pattern.test(f)).sort().map((f: string) => path.join(PLUGIN, 'tests', folder, f));
 function suites() {
   return { specs: testsIn('browser', /\.spec\.ts$/), unit: testsIn('unit', /\.test\.cts$/),
     python: testsIn('helper', /^test-.*\.py$/).concat(path.join(PLUGIN, 'tests', 'test_review_format.py'), testsIn('interface', /^test_.*\.py$/)) };
@@ -70,31 +71,31 @@ function suites() {
 
 // the screenshot test is the one skip allowed: any other means a test did not run, and node still exits 0
 const ALLOWED_SKIP = /# set PRR_SHOTS to take screenshots$/gm;
-function judge(out, status) {
-  const count = (word) => Number((new RegExp('^. ' + word + ' (\\d+)$', 'm').exec(out) ?? [0, 0])[1]);
+function judge(out: string, status: number) {
+  const count = (word: string) => Number((new RegExp('^. ' + word + ' (\\d+)$', 'm').exec(out) ?? [0, 0])[1]);
   const passed = count('pass'), failed = count('fail'), skipped = count('skipped');
   const unexpected = skipped - (out.match(ALLOWED_SKIP) ?? []).length;
   const why = /Playwright is not installed|no Chromium found|axe[- ]core[^\n]*/.exec(out);
   return { ok: status === 0 && passed > 0 && unexpected <= 0,
     line: passed + ' passed, ' + failed + ' failed, ' + skipped + ' skipped' + (unexpected > 0 ? ': ' + unexpected + ' did not run' + (why ? ' (' + why[0] + ')' : '') : '') };
 }
-function nodeTests(name, files, env) {
+function nodeTests(name: string, files: string[], env: NodeJS.ProcessEnv) {
   const ran = step(name, process.execPath, ['--test', '--test-reporter=spec', '--test-concurrency=2'].concat(files), { cwd: EXT, env });
   const verdict = judge(ran.out, ran.ok ? 0 : 1);
   console.log(name + ': ' + verdict.line);
   return { ...ran, ok: verdict.ok };
 }
-function python(env) {
+function python(env: NodeJS.ProcessEnv) {
   const ran = suites().python.map((f) => step('python ' + path.basename(f), 'python3', ['-W', 'ignore', '-I', f], { cwd: PLUGIN, env }));
   console.log('python tests: ' + ran.filter((r) => r.ok).length + ' of ' + ran.length + ' files passed');
   return ran;
 }
 
-function main(argv) {
+function main(argv: string[]) {
   const file = path.join(os.tmpdir(), LOCK_NAME);
   const got = lock(file);
   if (!got.ok) {
-    console.log('another test run holds ' + file + ': pid ' + got.held.pid + ', started ' + got.held.started + '. Wait for it, or remove the file when that pid is not a test run.');
+    console.log('another test run holds ' + file + ': pid ' + got.held!.pid + ', started ' + got.held!.started + '. Wait for it, or remove the file when that pid is not a test run.');
     return REFUSED;
   }
   if (got.stale) console.log('removed a stale lock: pid ' + String(got.stale.pid) + ' is not running');
@@ -106,8 +107,8 @@ function main(argv) {
   const env = { ...process.env, PRR_RUNNER: '1', TMPDIR: scratch, PR_REVIEW_NO_CLIPBOARD: '1', REVIEW_SETTINGS_FILE: path.join(scratch, 'review-settings.json'),
     PRR_PLAYWRIGHT: playwrightDir(process.env, process.cwd()), PRR_CHROME: chromePath(process.env, os.homedir()) };
   console.log('Playwright: ' + (env.PRR_PLAYWRIGHT ? env.PRR_PLAYWRIGHT : 'not found, set PRR_PLAYWRIGHT') + '\nChromium: ' + (env.PRR_CHROME ? env.PRR_CHROME : 'not found, set PRR_CHROME'));
-  const files = suites(), only = (name) => argv.includes('--' + name + '-only');
-  const ran = [];
+  const files = suites(), only = (name: string) => argv.includes('--' + name + '-only');
+  const ran: { name: string; ok: boolean; out: string }[] = [];
   if (!only('python')) ran.push(nodeTests('browser specs', files.specs, env));
   if (!only('python') && !only('specs')) ran.push(nodeTests('unit tests', files.unit, env));
   if (!only('specs')) ran.push(...python(env));

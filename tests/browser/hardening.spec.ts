@@ -16,7 +16,7 @@ const FIXTURES = path.join(PLUGIN, 'tests', 'fixtures', 'extension');
 const MANIFEST = JSON.parse(fs.readFileSync(path.join(EXT, 'manifest.json'), 'utf8'));
 const skip = H.skip;
 
-function walk(dir, out = []) {
+function walk(dir: any, out: string[] = []) {
   for (const name of fs.readdirSync(dir)) {
     const full = path.join(dir, name);
     if (name === 'tests' || name === 'node_modules') continue;
@@ -24,11 +24,11 @@ function walk(dir, out = []) {
   }
   return out;
 }
-const rel = (file) => path.relative(EXT, file);
+const rel = (file: string) => path.relative(EXT, file);
 const FILES = walk(EXT);
 const SCRIPTS = FILES.filter((f) => f.endsWith('.js'));
 const PAGES = FILES.filter((f) => f.endsWith('.html'));
-const code = (file) => fs.readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
+const code = (file: string) => fs.readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
 
 // ---- static: no sink that turns text into markup or code, so a new one fails here -------------------------------------------------
 
@@ -58,14 +58,14 @@ test('every link the extension draws goes to github.com or the same page, or is 
   // options.js links to the file it has just made, to download your data, and to the troubleshooting guide.
   // The places that set an href. A new one fails here so someone reads where its address comes from.
   const KNOWN = { 'content/checks.js': 2, 'content/main.js': 1, 'content/since-review.js': 2, 'lib/feedback.js': 1, 'options/options.js': 2, 'panel/inbox.js': 1, 'panel/reviews.js': 1, 'ui/markdown.js': 1, 'ui/progress-strip.js': 1, 'ui/reviewer-row.js': 1, 'ui/walkthrough.js': 1 };
-  const seen = {};
+  const seen: any = {};
   for (const file of SCRIPTS) {
     const text = code(file);
     const n = (text.match(/\.href\s*=(?!=)|setAttribute\(\s*'href'/g) || []).length;
     if (n) seen[rel(file)] = n;
   }
   assert.deepEqual(seen, KNOWN, 'a new place sets an href: check its address is built from owner, repo, number and a 40-character commit only');
-  assert.match(fs.readFileSync(path.join(H.EXT, 'ui', 'markdown.js'), 'utf8'), /!m\[7\]\.startsWith\('https:\/\/'\)/, 'a link in written text is https only');
+  assert.match(fs.readFileSync(path.join(H.EXT, 'ui', 'markdown.js'), 'utf8'), /!m\[7\]\s*\.startsWith\('https:\/\/'\)/, 'a link in written text is https only');
 });
 
 // ---- manifest: only what is used ----------------------------------------------------------------------------------------------------
@@ -117,12 +117,12 @@ const PAGE = fs.existsSync(path.join(FIXTURES, 'files-changed-classic.html')) ? 
 const TEMPLATE = fs.readFileSync(path.join(FIXTURES, 'pending-comment.html'), 'utf8');
 const ASSET = 'packages/core/src/node/plugins/label.ts';
 const MARKER = '<!-- pr-review:1 review=acme/parcels#128@a1b2c3d4e5f6 finding=f1 -->';
-const escapeHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const escapeHtml = (s: any) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 function pageWithPendingComment() {
   const text = 'Check the result before using it.';
   const fill = { dom: 'r5000001', label: '<span class="Label Label--attention">Pending</span>', body: '<div class="comment-body markdown-body js-comment-body"><p>' + text + '</p></div>', raw: escapeHtml(text + '\n\n' + MARKER) };
-  const html = TEMPLATE.replace(/\{\{(\w+)\}\}/g, (_, k) => fill[k]);
+  const html = TEMPLATE.replace(/\{\{(\w+)\}\}/g, (_: any, k: any) => (fill as any)[k]);
   const sha = crypto.createHash('sha256').update(ASSET).digest('hex');
   const at = PAGE.indexOf('id="diff-' + sha + 'R30"');
   assert.ok(at > 0, 'the saved page has line 30 of ' + ASSET);
@@ -149,7 +149,7 @@ function stubGhEnv() {
   return { PATH: path.join(dir, 'bin') + path.delimiter + process.env.PATH, STUB_GH_DIR: path.join(dir, 'state') };
 }
 // A stand-in helper: `body` is Python run once per request with `msg` (the request) and `reply(obj)` / `raw(bytes)` to answer.
-function fakeHelper(body) {
+function fakeHelper(body: any) {
   const file = path.join(tmp.mk('prr-fake-'), 'helper.py');
   fs.writeFileSync(file, [
     '#!/usr/bin/env python3', 'import json, struct, sys',
@@ -160,7 +160,7 @@ function fakeHelper(body) {
 }
 const REVIEW_LIST = 'if msg["op"] == "list_reviews": reply({"ok": True, "pick": "r1", "reviews": [{"id": "r1", "owner": "acme", "repo": "parcels", "pr": "128", "head_sha": "' + 'f'.repeat(40) + '", "created_at": "2026-01-01T00:00:00Z", "findings": 1}]}); sys.exit(0)';
 
-async function launch(helper, extDir = null) {
+async function launch(helper: any, extDir = null) {
   const profile = tmp.mk('prr-profile-');
   const dir = extDir || H.copyExtension();
   if (helper) {
@@ -173,19 +173,21 @@ async function launch(helper, extDir = null) {
     env: Object.assign({}, process.env, { REVIEW_RUNS_DIR: reviewsFolder() }, stubGhEnv()),
     args: ['--headless=new', '--disable-extensions-except=' + dir, '--load-extension=' + dir]
   });
-  if (!ctx.serviceWorkers().length) await ctx.waitForEvent('serviceworker', { timeout: 15000 });
-  await H.agree(ctx);
+  try {
+    if (!ctx.serviceWorkers().length) await ctx.waitForEvent('serviceworker', { timeout: 15000 });
+    await H.agree(ctx);
+  } catch (e) { await ctx.close(); throw e; } // a browser left open holds the whole file open
   return ctx;
 }
 const MANIFEST_HOST = 'com.ai_pr_review.helper.json';
 
-async function serve(ctx, url, html) {
+async function serve(ctx: import('playwright').BrowserContext, url: string, html: string) {
   const page = await ctx.newPage();
-  await page.route('https://github.com/**', (route) => (route.request().url().split('?')[0] === url ? route.fulfill({ contentType: 'text/html', body: html }) : route.abort()));
-  await page.route(/githubassets\.com|avatars/, (route) => route.abort());
+  await page.route('https://github.com/**', (route: import('playwright').Route) => (route.request().url().split('?')[0] === url ? route.fulfill({ contentType: 'text/html', body: html }) : route.abort()));
+  await page.route(/githubassets\.com|avatars/, (route: import('playwright').Route) => route.abort());
   return page;
 }
-async function openPr(ctx, html = pageWithPendingComment(), url = URL_FILES) {
+async function openPr(ctx: import('playwright').BrowserContext, html = pageWithPendingComment(), url = URL_FILES) {
   const page = await serve(ctx, url, html);
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => /^(decorated|no-comments|no-match|off$|message$|idle)/.test(document.documentElement.dataset.prrState || 'x') || !document.documentElement.dataset.prrState, null, { timeout: 15000 }).catch(() => {});
@@ -196,12 +198,12 @@ async function openPr(ctx, html = pageWithPendingComment(), url = URL_FILES) {
 }
 // GitHub's page is intact when every id it was served with is still there, its title is the same, and the comment text can still be read.
 // (A tab or a row the extension adds is allowed; losing or changing something of GitHub's is not.)
-const idsOf = (html) => [...new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]))].filter((id) => !id.startsWith('prr'));
-const titleOf = (html) => (html.match(/<title>([^<]*)<\/title>/) || [])[1] || '';
-async function intact(page, html) {
+const idsOf = (html: string) => [...new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]))].filter((id) => !id.startsWith('prr'));
+const titleOf = (html: string) => (html.match(/<title>([^<]*)<\/title>/) || [])[1] || '';
+async function intact(page: import('playwright').Page, html: string) {
   return page.evaluate(({ ids, title }) => {
     const problems = [];
-    const missing = ids.filter((id) => !document.getElementById(id));
+    const missing = ids.filter((id: string) => !document.getElementById(id));
     if (missing.length) problems.push('ids gone: ' + missing.slice(0, 3).join(', '));
     if (title && document.title !== title.replace(/&amp;/g, '&').replace(/&#39;|&#x27;/g, "'").replace(/&quot;/g, '"')) problems.push('title changed: ' + document.title);
     if (!document.body.textContent.includes('Check the result before using it.')) problems.push('the comment text is gone');
@@ -215,17 +217,17 @@ async function intact(page, html) {
     return problems;
   }, { ids: idsOf(html), title: titleOf(html) });
 }
-const stateOf = (page) => page.evaluate(() => ({ s: document.documentElement.dataset.prrState || '', d: document.documentElement.dataset.prrDetail || '', ours: document.querySelectorAll('[class*="prr-"]').length }));
+const stateOf = (page: import('playwright').Page) => page.evaluate(() => ({ s: document.documentElement.dataset.prrState || '', d: document.documentElement.dataset.prrDetail || '', ours: document.querySelectorAll('[class*="prr-"]').length }));
 
 // A reply from the service worker to a LOAD, asked from an extension page.
-async function loadFrom(ctx) {
+async function loadFrom(ctx: import('playwright').BrowserContext) {
   const page = await ctx.newPage();
   await page.goto('chrome-extension://' + H.extensionId() + '/options/options.html');
-  const reply = await page.evaluate((v) => chrome.runtime.sendMessage({ v: 2, type: 'review.load', owner: 'acme', repo: 'parcels', pr: '128', head: v }), 'f'.repeat(40));
+  const reply = await page.evaluate((v: any) => chrome.runtime.sendMessage({ v: 2, type: 'review.load', owner: 'acme', repo: 'parcels', pr: '128', head: v }), 'f'.repeat(40));
   await page.close();
   return reply;
 }
-const calm = (reply) => {
+const calm = (reply: any) => {
   assert.equal(reply.ok, false, JSON.stringify(reply));
   assert.ok(typeof reply.state === 'string' && reply.state.length < 40);
   assert.ok(String(reply.detail || '').length <= 200);
@@ -281,7 +283,7 @@ test('on a page that is not a pull request nothing is asked of the helper, drawn
   const ctx = await launch('real');
   try {
     const worker = ctx.serviceWorkers()[0];
-    await worker.evaluate(() => { self.__prrSeen = 0; chrome.runtime.onMessage.addListener(() => { self.__prrSeen++; return false; }); });
+    await worker.evaluate(() => { (self as any).__prrSeen = 0; chrome.runtime.onMessage.addListener(() => { (self as any).__prrSeen++; return false; }); });
     const html = fs.readFileSync(path.join(__dirname, 'fixtures', 'react-changes.html'), 'utf8');
     for (const url of ['https://github.com/acme/widgets', 'https://github.com/acme/widgets/issues/42', 'https://github.com/acme/widgets/pulls', 'https://github.com/acme/widgets/blob/main/a.ts',
       'https://github.com/acme/widgets/actions', 'https://github.com/settings/profile', 'https://github.com/']) {
@@ -295,7 +297,7 @@ test('on a page that is not a pull request nothing is asked of the helper, drawn
       assert.deepEqual(s, { state: 'idle', ours: 0, marks: [] }, url);
       await page.close();
     }
-    assert.equal(await worker.evaluate(() => self.__prrSeen), 0, 'no message reached the service worker');
+    assert.equal(await worker.evaluate(() => (self as any).__prrSeen), 0, 'no message reached the service worker');
   } finally { await ctx.close(); }
 });
 
@@ -303,9 +305,9 @@ test('on a page that is not a pull request nothing is asked of the helper, drawn
 
 test('a content script that throws on load never breaks GitHub\'s page', { skip }, async () => {
   const html = pageWithPendingComment();
-  const scripts = [...new Set(MANIFEST.content_scripts.flatMap((s) => s.js))];
+  const scripts = [...new Set(MANIFEST.content_scripts.flatMap((s: any) => s.js))];
   assert.ok(scripts.length > 30, 'every content script is tried');
-  const problems = [];
+  const problems: any[] = [];
   const work = scripts.slice();
   async function worker() {
     for (let file = work.shift(); file; file = work.shift()) {
@@ -332,18 +334,18 @@ test('a page the scripts cannot read (GitHub changed its markup) shows one calm 
   try {
     const original = pageWithPendingComment();
     const variants = {
-      'file paths renamed': (h) => h.split('data-tagsearch-path').join('data-path'),
-      'diff table renamed': (h) => h.split('diff-table').join('diff-grid').split('js-file-content').join('js-file-body'),
-      'comment bodies renamed': (h) => h.split('js-comment-body').join('js-comment-text').split('markdown-body').join('md'),
-      'comment ids renamed': (h) => h.replace(/id="r5000001"/g, 'id="note-1"'),
-      'the whole page emptied': (h) => h.replace(/<body[\s\S]*<\/body>/i, '<body><main>Nothing here</main></body>')
+      'file paths renamed': (h: any) => h.split('data-tagsearch-path').join('data-path'),
+      'diff table renamed': (h: any) => h.split('diff-table').join('diff-grid').split('js-file-content').join('js-file-body'),
+      'comment bodies renamed': (h: any) => h.split('js-comment-body').join('js-comment-text').split('markdown-body').join('md'),
+      'comment ids renamed': (h: any) => h.replace(/id="r5000001"/g, 'id="note-1"'),
+      'the whole page emptied': (h: any) => h.replace(/<body[\s\S]*<\/body>/i, '<body><main>Nothing here</main></body>')
     };
     let offs = 0;
     for (const [name, change] of Object.entries(variants)) {
       const html = change(original);
       const page = await serve(ctx, URL_FILES, html);
-      const errors = [];
-      page.on('pageerror', (e) => errors.push(String(e)));
+      const errors: any[] = [];
+      page.on('pageerror', (e: any) => errors.push(String(e)));
       await page.goto(URL_FILES, { waitUntil: 'domcontentloaded' });
       await page.waitForTimeout(1800);
       const s = await stateOf(page);
@@ -351,7 +353,7 @@ test('a page the scripts cannot read (GitHub changed its markup) shows one calm 
       const notice = await page.evaluate(() => (document.querySelector('.prr-notice') || {}).textContent || '');
       assert.ok(!notice || /^(The extra actions are off|The PR has new commits)/.test(notice), name + ': ' + notice);
       if (s.s === 'off') {
-        const report = new URL(await page.locator('.prr-notice a').getAttribute('href')).searchParams.get('details');
+        const report = new URL(await page.locator('.prr-notice a').getAttribute('href') as string).searchParams.get('details');
         assert.match(report, /^Better Code Review \S+, Chrome \d+, \w+\nChecks that failed: [\w, -]+$/, name);
         offs += 1;
       }

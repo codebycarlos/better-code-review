@@ -9,9 +9,9 @@ const vm = require('node:vm');
 const ROOT = path.join(__dirname, '..', '..', 'extension');
 const sandbox = { self: {} };
 vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'lib', 'protocol.js'), 'utf8'), sandbox);
-const CONTRACT = sandbox.self.PRR_CONTRACT;
+const CONTRACT = (sandbox.self as any).PRR_CONTRACT;
 const words = CONTRACT.protocolWords;
-const seen = (helper, ext) => ({ state: 'protocol', detail: 'The helper speaks contract ' + helper + ', this extension speaks ' + ext + '.' });
+const seen = (helper: any, ext: any) => ({ state: 'protocol', detail: 'The helper speaks contract ' + helper + ', this extension speaks ' + ext + '.' });
 
 test('every mismatch says one thing: update the helper, then reload', () => {
   for (const reply of [seen(3, 2), seen(1, 2), {}, null, { detail: 'anything' }]) assert.equal(words(reply), 'The extension and its helper are different versions. To update, run git pull and ./install in the Better Code Review folder, then reload the GitHub page.');

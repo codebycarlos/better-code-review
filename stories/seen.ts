@@ -1,5 +1,5 @@
 // Waits for the product to draw, then finds an element inside its shadow roots.
-function find(root, selector) {
+function find(root: ParentNode, selector: string): Element | null {
   const hit = root.querySelector(selector);
   if (hit) return hit;
   for (const node of root.querySelectorAll('*')) {
@@ -8,7 +8,7 @@ function find(root, selector) {
   }
   return null;
 }
-export async function seen(root, selector) {
+export async function seen(root: ParentNode, selector: string): Promise<Element> {
   for (let tries = 0; tries < 200; tries++) {
     const drawn = !root.querySelector('.gh-comment, [data-story-top]') || root.querySelector('[data-story-drawn]');
     const hit = drawn && find(root, selector);

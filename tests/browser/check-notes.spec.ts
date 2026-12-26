@@ -13,7 +13,7 @@ const standIn = require('./helper-stand-in.ts');
 function loadPlaywright() {
   const tries = [process.env.PRR_PLAYWRIGHT, 'playwright'];
   try { tries.push(path.join(execSync('npm root -g', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(), 'playwright')); } catch (e) { /* no npm */ }
-  for (const t of tries.filter(Boolean)) { try { return require(t); } catch (e) { /* next */ } }
+  for (const t of tries.filter(Boolean)) { try { return require((t as any)); } catch (e) { /* next */ } }
   return null;
 }
 const pw = loadPlaywright();
@@ -37,7 +37,7 @@ const CHECKS = () => ({
   ]
 });
 
-async function session(scheme, shape, html) {
+async function session(scheme: string, shape?: any, html?: any) {
   const profile = tmp.mk('prr-profile-');
   const ext = H.copyExtension();
   const ctx = await pw.chromium.launchPersistentContext(profile, {
@@ -55,8 +55,8 @@ async function session(scheme, shape, html) {
   await page.waitForFunction(() => !['loading', undefined].includes(document.documentElement.dataset.prrCheckNotesState), null, { timeout: 10000 });
   return { ctx, worker, page };
 }
-const state = (s) => s.page.evaluate(() => document.documentElement.dataset.prrCheckNotesState);
-const rowOf = (s, job) => s.page.locator('a[href*="/job/' + job + '"]').locator('xpath=..');
+const state = (s: any) => s.page.evaluate(() => document.documentElement.dataset.prrCheckNotesState);
+const rowOf = (s: any, job: any) => s.page.locator('a[href*="/job/' + job + '"]').locator('xpath=..');
 
 test('a failed check is labelled beside GitHub\'s own row, and the workflow says so while folded', { skip }, async () => {
   const s = await session('light');
@@ -65,7 +65,7 @@ test('a failed check is labelled beside GitHub\'s own row, and the workflow says
     assert.equal(await s.page.evaluate(() => document.documentElement.dataset.prrCheckNotesCount), '3');
     assert.match(await rowOf(s, '5002').innerText(), /^eslint\s*Passes on the base branch/);
     assert.match(await rowOf(s, '6001').locator(NOTE).textContent(), /^Also failing on the base branch\. /);
-    const looks = (job) => rowOf(s, job).locator(NOTE).evaluate((n) => { const c = getComputedStyle(n); return [c.color, c.borderTopWidth, c.backgroundColor]; });
+    const looks = (job: any) => rowOf(s, job).locator(NOTE).evaluate((n: any) => { const c = getComputedStyle(n); return [c.color, c.borderTopWidth, c.backgroundColor]; });
     assert.deepEqual(await looks('6001'), await looks('5002'), 'plain grey text, the same for both facts');
     assert.deepEqual((await looks('5002')).slice(1), ['0px', 'rgba(0, 0, 0, 0)']);
     assert.match(await rowOf(s, '6001').locator(NOTE).textContent(), /also failed on main/);
@@ -96,28 +96,28 @@ test('GitHub redrawing a row gets its label back, once', { skip }, async () => {
   try {
     await s.page.evaluate(() => {
       const box = document.getElementById('check_suite_902');
-      const copy = box.cloneNode(true);
-      copy.querySelectorAll('[data-prr-check-note]').forEach((n) => n.remove());
-      box.replaceWith(copy);
+      const copy = box!.cloneNode(true);
+      (copy as any).querySelectorAll('[data-prr-check-note]').forEach((n: any) => n.remove());
+      box!.replaceWith(copy);
     });
     await s.page.waitForFunction(() => document.querySelectorAll('#check_suite_902 [data-prr-check-note="job"]').length === 2, null, { timeout: 10000 });
     await s.page.waitForFunction(() => document.querySelector('#sidebar_check_suite_902 > summary [data-prr-check-note]'), null, { timeout: 10000 });
     await s.page.waitForTimeout(400);
     assert.equal(await s.page.locator(NOTE + '[data-prr-check-note="job"]').count(), 3);
     assert.equal(await s.page.locator('#sidebar_check_suite_902 > summary ' + NOTE).count(), 1);
-    const calls = await s.worker.evaluate(() => self.__calls.filter((c) => c.op === 'pr_checks').length);
+    const calls = await s.worker.evaluate(() => self.__calls.filter((c: any) => c.op === 'pr_checks').length);
     assert.equal(calls, 1, 'a redraw does not ask the helper again within the minute');
   } finally { await s.ctx.close(); }
 });
 
 test('the switch off, a helper that cannot read gh, and a page with no job rows all add nothing', { skip }, async () => {
-  const off = await session('light', (fx) => { fx.switchedOff = true; });
+  const off = await session('light', (fx: any) => { fx.switchedOff = true; });
   try {
     assert.equal(await state(off), 'idle');
     assert.equal(await off.page.locator(NOTE).count(), 0);
-    assert.equal(await off.worker.evaluate(() => self.__calls.some((c) => c.op === 'pr_checks')), false, 'the helper is not asked for the checks');
+    assert.equal(await off.worker.evaluate(() => self.__calls.some((c: any) => c.op === 'pr_checks')), false, 'the helper is not asked for the checks');
   } finally { await off.ctx.close(); }
-  const down = await session('light', (fx) => { fx.down = { state: 'host-error', detail: 'gh is not signed in' }; });
+  const down = await session('light', (fx: any) => { fx.down = { state: 'host-error', detail: 'gh is not signed in' }; });
   try {
     assert.equal(await state(down), 'message');
     assert.equal(await down.page.locator(NOTE).count(), 0);
@@ -126,13 +126,13 @@ test('the switch off, a helper that cannot read gh, and a page with no job rows 
   try {
     assert.equal(await state(bare), 'no-anchor');
     assert.equal(await bare.page.locator(NOTE).count(), 0);
-    assert.equal(await bare.worker.evaluate(() => self.__calls.some((c) => c.op === 'pr_checks')), false);
+    assert.equal(await bare.worker.evaluate(() => self.__calls.some((c: any) => c.op === 'pr_checks')), false);
   } finally { await bare.ctx.close(); }
 });
 
 test('text from GitHub is drawn as text, never as markup', { skip }, async () => {
   const hostile = '<img src=x onerror="document.title=1">';
-  const s = await session('light', (fx) => { fx.checks.base = hostile; fx.checks.checks[1].note = hostile; });
+  const s = await session('light', (fx: any) => { fx.checks.base = hostile; fx.checks.checks[1].note = hostile; });
   try {
     assert.equal(await s.page.locator('aside img').count(), 0);
     assert.match(await s.page.locator('#sidebar_check_suite_902 > summary ' + NOTE).innerText(), /<img src=x/);

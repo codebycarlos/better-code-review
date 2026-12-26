@@ -5,16 +5,16 @@ const assert = require('node:assert');
 const A = require('./reply-support.ts');
 const { S, started, finish, calls, reload } = A;
 
-let browser;
+let browser: import('playwright').Browser;
 const launch = async () => browser || (browser = await S.playwright.chromium.launch({ executablePath: S.chromePath, headless: true }));
 test.after(async () => { if (browser) await browser.close(); });
 const BAR = { extra: '<div class="diffbar"><div class="diffbar-item"><button type="button" class="js-reviews-toggle">Review changes</button></div></div>' };
-const it = (name, setup, run) => test(name, { skip: S.skip, timeout: 60000 }, async () => A.withPage(await launch(), setup, run, BAR));
+const it = (name: any, setup: any, run: any) => test(name, { skip: S.skip, timeout: 60000 }, async () => A.withPage(await launch(), setup, run, BAR));
 
-const check = (page) => page.getByRole('button', { name: /^Check changes with AI(,|$)/ }).first();
-const actions = async (page) => { await page.getByRole('button', { name: 'Review tools' }).click(); };
+const check = (page: import('playwright').Page) => page.getByRole('button', { name: /^Check changes with AI(,|$)/ }).first();
+const actions = async (page: import('playwright').Page) => { await page.getByRole('button', { name: 'Review tools' }).click(); };
 
-it('the AI\u2019s opinion is one line that changes no status and goes out of date after a push', {}, async (page) => {
+it('the AI\u2019s opinion is one line that changes no status and goes out of date after a push', {}, async (page: import('playwright').Page) => {
   await A.arrange(page, 'posted');
   await check(page).click();
   await started(page);
@@ -29,7 +29,7 @@ it('the AI\u2019s opinion is one line that changes no status and goes out of dat
   await page.getByText('Earlier AI check', { exact: true }).waitFor();
 });
 
-it('addressed without a quote from the changed lines is unsure', {}, async (page) => {
+it('addressed without a quote from the changed lines is unsure', {}, async (page: import('playwright').Page) => {
   await A.arrange(page, 'posted');
   await check(page).click();
   await started(page);
@@ -37,14 +37,14 @@ it('addressed without a quote from the changed lines is unsure', {}, async (page
   await page.getByText(/AI could not tell\./).waitFor();
 });
 
-it('nothing near the comment changed: the AI is not asked', {}, async (page) => {
+it('nothing near the comment changed: the AI is not asked', {}, async (page: import('playwright').Page) => {
   await A.arrange(page, 'posted', { since: { changed: false } });
   await check(page).click();
   await page.getByText(/Nothing near this comment has changed/).waitFor();
   assert.strictEqual(await calls(page, 'ai.check'), 0);
 });
 
-it('a posted comment has one button that marks it addressed and clears it, with AI switched off too', { settings: { check_ai: false } }, async (page) => {
+it('a posted comment has one button that marks it addressed and clears it, with AI switched off too', { settings: { check_ai: false } }, async (page: import('playwright').Page) => {
   await A.arrange(page, 'posted');
   assert.strictEqual(await check(page).count(), 0);
   await page.getByRole('button', { name: /^Mark addressed/ }).first().click();
@@ -52,7 +52,7 @@ it('a posted comment has one button that marks it addressed and clears it, with 
   await page.getByRole('button', { name: /^Mark addressed/ }).first().waitFor();
 });
 
-it('Actions checks every posted comment, and Review new commits sends only a flag', {}, async (page) => {
+it('Actions checks every posted comment, and Review new commits sends only a flag', {}, async (page: import('playwright').Page) => {
   await A.arrange(page, 'posted');
   await actions(page);
   await page.getByRole('menuitem', { name: /Check changes with AI/ }).waitFor();
@@ -66,19 +66,19 @@ it('Actions checks every posted comment, and Review new commits sends only a fla
   assert.ok(!('prompt' in sent) && !('since' in sent));
 });
 
-it('after a force push it says the whole pull request is reviewed', {}, async (page) => {
+it('after a force push it says the whole pull request is reviewed', {}, async (page: import('playwright').Page) => {
   await A.arrange(page, 'posted', { since: { forced: true, commits: 0 } });
   await actions(page);
   await page.getByText('The history changed, so this reviews the whole pull request.').waitFor();
 });
 
-it('a review command with no {since} hides Review new commits', {}, async (page) => {
+it('a review command with no {since} hides Review new commits', {}, async (page: import('playwright').Page) => {
   await A.arrange(page, 'posted', { since: { command: false } });
   await actions(page);
   assert.strictEqual(await page.getByRole('menuitem', { name: /Review new commits/ }).count(), 0);
 });
 
-it('check all leaves out a comment marked Addressed, and one already answered for these commits', {}, async (page) => {
+it('check all leaves out a comment marked Addressed, and one already answered for these commits', {}, async (page: import('playwright').Page) => {
   await A.arrange(page, 'posted', {}, 4);
   await page.evaluate(() => {
     const [a, b] = window.fake.rows;
@@ -92,7 +92,7 @@ it('check all leaves out a comment marked Addressed, and one already answered fo
   assert.strictEqual(await calls(page, 'reply_facts'), 1);
 });
 
-it('after check all, answers on comments not drawn here are counted with a way to them', {}, async (page) => {
+it('after check all, answers on comments not drawn here are counted with a way to them', {}, async (page: import('playwright').Page) => {
   await A.arrange(page, 'posted', {}, 12);
   const drawn = await page.evaluate(() => self.PRR.block.onPage().filter((p) => !p.issue).length);
   await page.evaluate(() => { self.PRR.reply.checkAll(); });
@@ -105,7 +105,7 @@ it('after check all, answers on comments not drawn here are counted with a way t
 });
 
 for (const [name, value] of [['finishes', { answer: 'unsure', why: 'x', quote: '' }], ['fails', null]]) {
-  it('focus stays on the check when Check with AI ' + name, {}, async (page) => {
+  it('focus stays on the check when Check with AI ' + name, {}, async (page: import('playwright').Page) => {
     await A.arrange(page, 'posted');
     await check(page).click();
     await started(page);
@@ -116,7 +116,7 @@ for (const [name, value] of [['finishes', { answer: 'unsure', why: 'x', quote: '
   });
 }
 
-it('a closed AI check can be shown again without asking the AI again', {}, async (page) => {
+it('a closed AI check can be shown again without asking the AI again', {}, async (page: import('playwright').Page) => {
   await A.arrange(page, 'posted');
   await check(page).click();
   await started(page);

@@ -1,19 +1,19 @@
 # Message contract, version 2
 
-Content script (on github.com) asks the **service worker** (`sw.js`), and the service worker asks the **helper** (`helper/host.py`, started by Chrome through native messaging).
+Content script (on github.com) asks the **service worker** (`sw.ts`), and the service worker asks the **helper** (`helper/host.py`, started by Chrome through native messaging).
 
-Statuses, private notes and unsent reply drafts need no helper: the service worker keeps them in `chrome.storage.local` (`lib/keep.js`). Open in editor is a link the page builds (`lib/editor-link.js`).
+Statuses, private notes and unsent reply drafts need no helper: the service worker keeps them in `chrome.storage.local` (`lib/keep.ts`). Open in editor is a link the page builds (`lib/editor-link.ts`).
 
 - Helper name: `com.ai_pr_review.helper`
 - Launcher: `./install` copies the helper to `~/.local/share/ai-pr-review/helper/<version>/`, writes a launcher there, and writes the helper manifest `com.ai_pr_review.helper.json` pointing at that launcher
 - Extension ID, derived from the `key` in `manifest.json`: `emgjgenhgagdpbfoekonofheaoefokoj`. The manifest's `allowed_origins` is `["chrome-extension://emgjgenhgagdpbfoekonofheaoefokoj/"]`
 
-The version lives in `lib/protocol.js` (`version`), `helper/ops/__init__.py` (`PROTOCOL`) and the title above. `tests/helper/test-ext-manifest.py` keeps the three equal and checks that every `state` below is in `lib/protocol.js`.
+The version lives in `lib/protocol.ts` (`version`), `helper/ops/__init__.py` (`PROTOCOL`) and the title above. `tests/helper/test-ext-manifest.py` keeps the three equal and checks that every `state` below is in `lib/protocol.ts`.
 
 - Every request and reply carries `"v": 2`. A change to a field is a new version.
 - Both sides check it. The helper answers `protocol` when a request carries another version, and the service worker answers `protocol` when the helper replies with another.
 - Either way the fix is `./install` in the extension folder, then Reload on chrome://extensions.
-- The extension's own screens say it with one function, `PRR_CONTRACT.protocolWords(reply)` in `lib/protocol.js`: "The extension and its helper are different versions. Run ./install in the extension folder, then reload this extension on chrome://extensions."
+- The extension's own screens say it with one function, `PRR_CONTRACT.protocolWords(reply)` in `lib/protocol.ts`: "The extension and its helper are different versions. Run ./install in the extension folder, then reload this extension on chrome://extensions."
 
 ## What version 2 changed
 
@@ -65,7 +65,7 @@ Sent with `chrome.runtime.sendMessage`. The service worker ignores any sender th
 
 ### The inbox
 
-`lib/inbox.js` reads three addresses of `github.com/pulls/inbox/queries` with the browser's GitHub sign-in. No helper takes part. GitHub does not document these addresses. When `pageInfo.totalCount` is more than the rows of the first answer, it asks for `&page=2` and on, up to 4 requests and 100 rows a section, and stops when a page adds nothing.
+`lib/inbox.ts` reads three addresses of `github.com/pulls/inbox/queries` with the browser's GitHub sign-in. No helper takes part. GitHub does not document these addresses. When `pageInfo.totalCount` is more than the rows of the first answer, it asks for `&page=2` and on, up to 4 requests and 100 rows a section, and stops when a page adds nothing.
 
 `inbox` is `{state, sections, login, at, waitUntil}`:
 
@@ -99,7 +99,7 @@ A pending comment keeps the marker of the review that added it. After a second r
 
 ### Which review is picked
 
-`start_review`, `cancel_review` and `review_status` go to the helper's `review` command when `commands.json` has one. With none, the worker (`lib/reviews.js`) uses the connected AI, and `review_status` still gives the decision and last run of the reviews the helper saved.
+`start_review`, `cancel_review` and `review_status` go to the helper's `review` command when `commands.json` has one. With none, the worker (`lib/reviews.ts`) uses the connected AI, and `review_status` still gives the decision and last run of the reviews the helper saved.
 
 A pull request can have more than one saved review. `list_reviews` and `review_status` use one rule (`pick_review` in `helper/ops/store.py`), so the AI review row and the comments read the same review.
 
@@ -191,7 +191,7 @@ The pull requests with a folded walkthrough are kept in `chrome.storage.local` u
 | `comment_save` | `owner`, `repo`, `pr`, `node_id`, and `status` (`improve`, `ready`, `addressed` or empty), `note`, `suggestion` (the Improve job whose answer waits, or null) or `ai` (`{answer, why, sha}` or null) | The saved entry |
 | `reply_drafts` | `owner`, `repo`, `pr` | `drafts`: `{node_id: {text, at}}` |
 | `reply_draft_save` | `owner`, `repo`, `pr`, `node_id`, `text` (empty removes) | `node_id`, `saved` |
-| `pr_seen` | Answered by the service worker alone: `login`, `owner`, `repo`, `pr`, `title`, `total` (GitHub's count of your pending comments, or null when the page does not say), `drawn` (ids of the pending comments on the page), `closed`, `visit`. It keeps the side panel's record (`lib/seen.js`) | `pending`, the count the record now holds |
+| `pr_seen` | Answered by the service worker alone: `login`, `owner`, `repo`, `pr`, `title`, `total` (GitHub's count of your pending comments, or null when the page does not say), `drawn` (ids of the pending comments on the page), `closed`, `visit`. It keeps the side panel's record (`lib/seen.ts`) | `pending`, the count the record now holds |
 
 A write that would pass the size limit answers `storage-full`.
 
@@ -222,7 +222,7 @@ Sent with `chrome.runtime.sendNativeMessage` as `{"v": 2, "op": "...", ...}`. Th
 | `reply_send` | `owner`, `repo`, `pr`, `comment_id`, `last_id`, `text`, `request_id`, optional `last_body` | Posts one reply on the first comment of the thread, the one public write, only from a button press. `sent: true` with `reply_id`, `node_id`, `url`, `thread`, `where` (`thread`, `pending`, `elsewhere`, `unchecked`), `reused`, `message`, or `sent: false` with `reason` (`used-id`, `unknown`, `not-found`, `changed`, `pending-review`, `github`, `rejected`) and `message`. Never sends again by itself |
 | `reply_facts` | `owner`, `repo`, `pr`, `comment_ids` (10 at most) | `head`, `viewer`, `repo`, `pr`, `facts` by comment id: the commits since the comment, which change its line or file, and the code near it, and `thread_nodes`. Reads GitHub only |
 | `since_check` | `owner`, `repo`, `pr`, `comment_ids` (100 at most) | `head`, `review` (`sha`, `submitted_at`, or `null`), `force_pushed`, `new_commits`, `comments` by id: `changed`, `history_changed`, `made_at`, `newer_commits`, `newer_reply`, and `since_command` (the `review` command takes `{since}`). `comment_ids` may be empty. No AI |
-| `walkthrough_start` | `owner`, `repo`, `pr`, optional `head`, `again` | Answered by the worker (`lib/walkthrough.js`). Reads the ticket with the helper's `walkthrough_get` (`ticket: true`) and asks the connected AI. `started`, `head`, or `reason` and `message` |
+| `walkthrough_start` | `owner`, `repo`, `pr`, optional `head`, `again` | Answered by the worker (`lib/walkthrough.ts`). Reads the ticket with the helper's `walkthrough_get` (`ticket: true`) and asks the connected AI. `started`, `head`, or `reason` and `message` |
 | `walkthrough_get` | `owner`, `repo`, `pr`, optional `head` | `answer_command` (`ok`, `missing` or `none`), `run` (the running job, or `null`), `walkthrough` (the answer and the diff it is checked against, or `null`), `stale`, `since` (commits since it was made). The worker keeps walkthroughs in IndexedDB for three head commits. It asks the helper's `walkthrough_get` with `made: {head, commits}` for `stale` and `since`, and plain for one saved by an earlier version |
 | `walkthrough_cancel` | `owner`, `repo`, `pr`, optional `remove` | `cancelled`. Stops the AI's job, and any run the helper still has. With `remove`, the saved walkthrough is also removed from this browser |
 

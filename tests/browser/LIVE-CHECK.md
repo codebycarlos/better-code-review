@@ -33,12 +33,12 @@ Capture a screenshot before each click and send the click in a later message, so
 
 ## Run it
 
-The local server that used to carry the tools into the tab and save what they made (`capture-cli.js`) is not in this repository. So nothing is saved to disk: saved outlines (`PRR_CANARY.checkSaved`) and new captures wait for that tool.
+The local server that used to carry the tools into the tab and save what they made (`capture-cli`) is not in this repository. So nothing is saved to disk: saved outlines (`PRR_CANARY.checkSaved`) and new captures wait for that tool.
 
 To run the check on one pull request:
 
 1. Open the page in the tab.
-2. Paste the whole of `tests/browser/canary.ts`, then `capture.js`, then `live-check.js`, each in a paste of its own. A full page load loses them.
+2. Paste the whole of `tests/browser/canary.js`, then `capture.js`, then `live-check.js`, each in a paste of its own (`npm run build` writes them). A full page load loses them.
 3. Check they are there. It answers `PRR_CANARY`, `PRR_CAPTURE` and `PRR_LIVE`.
 
    ```js

@@ -9,37 +9,37 @@ const index = require('./fixture-index.ts');
 
 const LOOP = fs.readFileSync(path.join(H.EXT, 'lib', 'loop.js'), 'utf8');
 const OWN = '[class^="prr-"], [class*=" prr-"], [id^="prr-"], [data-prr-checks], [data-prr-check-note], [data-prr-chip]';
-const fixture = (name) => fs.readFileSync(path.join(index.FIXTURES, name), 'utf8');
+const fixture = (name: string) => fs.readFileSync(path.join(index.FIXTURES, name), 'utf8');
 
-let ctx = null;
+let ctx: any = null;
 before(async () => { if (!H.skip) ctx = await H.launch(); });
 after(async () => { if (ctx) await ctx.close(); });
 
-async function alone(layout) {
+async function alone(layout: any) {
   const page = await ctx.newPage();
   await page.setContent('<!doctype html><html><body><main id="github"></main></body></html>');
-  await page.evaluate(([source, kind]) => {
+  await page.evaluate(([source, kind]: any) => {
     const html = document.documentElement;
-    window.ran = { first: 0, second: 0, third: 0 };
-    window.kind = kind;
-    self.PRR = {
-      config: { graceMs: 0, debounceMs: 20 }, flag: { on: true }, gate: { closed: false, layout: 'none', state: '', detail: '' },
-      anchors: { layout: { kind: () => window.kind, left: () => 0 } },
-      setState(state, detail) { html.dataset.prrState = state; html.dataset.prrDetail = detail || ''; },
+    (window as any).ran = { first: 0, second: 0, third: 0 };
+    (window as any).kind = kind;
+    (self as any).PRR = {
+      config: { graceMs: 0, debounceMs: 20 } as any, flag: { on: true }, gate: { closed: false, layout: 'none', state: '', detail: '' },
+      anchors: { layout: { kind: () => (window as any).kind, left: () => 0 } } as any,
+      setState(state: any, detail: any) { html.dataset.prrState = state; html.dataset.prrDetail = detail || ''; },
       wake() {}
     };
     self.PRR.isOff = () => (self.PRR.flag.on !== true ? true : self.PRR.gate.closed);
     new Function(source)();
-    const count = (name) => () => { if (!self.PRR.isOff()) window.ran[name] += 1; };
+    const count = (name: string) => () => { if (!self.PRR.isOff()) (window as any).ran[name] += 1; };
     self.PRR.loop.register('rows', count('third'));
-    self.PRR.loop.register('checks', () => { window.ran.second += 1; throw new Error('the checks pass broke'); });
+    self.PRR.loop.register('checks', () => { (window as any).ran.second += 1; throw new Error('the checks pass broke'); });
     self.PRR.loop.register('addressed', count('first'));
     self.PRR.loop.start();
   }, [LOOP, layout]);
   await page.waitForTimeout(100);
   return page;
 }
-const ran = (page) => page.evaluate(() => ({ ...window.ran, state: document.documentElement.dataset.prrState, detail: document.documentElement.dataset.prrDetail, layout: document.documentElement.dataset.prrLayout }));
+const ran = (page: import('playwright').Page) => page.evaluate(() => ({ ...(window as any).ran, state: document.documentElement.dataset.prrState, detail: document.documentElement.dataset.prrDetail, layout: document.documentElement.dataset.prrLayout }));
 
 test('passes run in the loop\'s order, and one that throws is recorded without stopping the others', { skip: H.skip }, async () => {
   const page = await alone('react');
@@ -49,7 +49,7 @@ test('passes run in the loop\'s order, and one that throws is recorded without s
     assert.deepEqual([first.first, first.second, first.third], [1, 1, 1], 'the pass after the one that threw ran');
     assert.deepEqual([first.state, first.layout], ['pass-failed', 'react']);
     assert.match(first.detail, /^checks: Error: the checks pass broke/);
-    await page.evaluate(() => document.getElementById('github').appendChild(document.createElement('p')));
+    await page.evaluate(() => document.getElementById('github')!.appendChild(document.createElement('p')));
     await page.waitForTimeout(150);
     const second = await ran(page);
     assert.deepEqual([second.first, second.second, second.third], [2, 2, 2], 'a change GitHub made runs every pass once more');
@@ -69,14 +69,14 @@ test('a change the extension made to its own nodes starts no pass, and a label G
       chip.setAttribute('data-prr-chip', 'not-reviewed');
       const style = document.createElement('style');
       style.id = 'prr-chip-style';
-      box.append(label, panel, chip, style);
+      box!.append(label, panel, chip, style);
       panel.appendChild(document.createElement('p'));
       panel.remove();
       chip.remove();
     });
     await page.waitForTimeout(150);
     assert.equal((await ran(page)).first, 1, 'no pass ran for our own nodes');
-    await page.evaluate(() => document.querySelector('.prr-label').remove());
+    await page.evaluate(() => document.querySelector('.prr-label')!.remove());
     await page.waitForTimeout(150);
     assert.equal((await ran(page)).first, 2, 'the label has to come back');
   } finally { await page.close(); }
@@ -86,11 +86,11 @@ test('the unknown layout closes the gate: every pass cleans up, what is left is 
   for (const [layout, state] of [['unknown', 'unknown-layout']]) {
     const page = await alone('react');
     try {
-      await page.evaluate((kind) => {
+      await page.evaluate((kind: string) => {
         const left = document.createElement('div');
         left.className = 'prr-notice';
         document.body.appendChild(left);
-        window.kind = kind;
+        (window as any).kind = kind;
         self.PRR.loop.schedule();
       }, layout);
       await page.waitForTimeout(150);
@@ -102,16 +102,16 @@ test('the unknown layout closes the gate: every pass cleans up, what is left is 
   }
 });
 
-const state = (page) => page.evaluate((own) => {
+const state = (page: import('playwright').Page) => page.evaluate((own: any) => {
   const d = document.documentElement.dataset;
   return { layout: d.prrLayout, state: d.prrState, detail: d.prrDetail, selfcheck: d.prrSelfcheck ? JSON.parse(d.prrSelfcheck) : null, own: document.querySelectorAll(own).length };
 }, OWN);
-const routeOf = (file) => index.rows().find((row) => row.file === file).url;
-const show = (file, url) => H.open(ctx, 'https://github.com' + (url || routeOf(file)), fixture(file));
+const routeOf = (file: string) => index.rows().find((row: any) => row.file === file).url;
+const show = (file: string, url?: string) => H.open(ctx, 'https://github.com' + (url || routeOf(file)), fixture(file));
 const STATUSES = ['ok', 'none-here', 'failed'];
-const honest = (found) => {
-  const failed = found.surfaces.filter((s) => s.status === 'failed').map((s) => s.surface);
-  const checked = found.surfaces.filter((s) => s.status === 'ok').map((s) => s.surface);
+const honest = (found: any) => {
+  const failed = found.surfaces.filter((s: any) => s.status === 'failed').map((s: any) => s.surface);
+  const checked = found.surfaces.filter((s: any) => s.status === 'ok').map((s: any) => s.surface);
   return { ok: failed.length === 0, verified: failed.length === 0 && checked.length > 0, checked };
 };
 
@@ -121,7 +121,7 @@ test('the react layout: the new Files changed pages are read as react and the pa
     try {
       const s = await state(page);
       assert.deepEqual([s.layout, s.selfcheck.layout], ['react', 'react'], file);
-      assert.ok(!/-layout$/.test(s.state), file + ' ' + s.state);
+      assert.ok(!/-layout$/.test(s.state!), file + ' ' + s.state);
     } finally { await page.close(); }
   }
 });
@@ -132,7 +132,7 @@ test('the classic layout: the Conversation and Checks pages are read as classic 
     try {
       const s = await state(page);
       assert.deepEqual([s.layout, s.selfcheck.layout], ['classic', 'classic'], file);
-      assert.ok(!/-layout$/.test(s.state), file + ' ' + s.state);
+      assert.ok(!/-layout$/.test(s.state!), file + ' ' + s.state);
       if (file === 'classic-menu-conversation.html') assert.ok(s.own > 0, file + ': something was drawn');
     } finally { await page.close(); }
   }
@@ -181,7 +181,7 @@ test('an unknown layout: a pull request page where nothing is recognised reads l
 test('every fixture is read as the layout INDEX.md names', { skip: H.skip }, async () => {
   // nothing on these two pages is recognised until the test that uses them opens a dialog or waits
   const later = ['submit-dialog.html', 'understand-nostrip.html'];
-  const rows = index.rows().filter((row) => ['react', 'classic', 'preview'].includes(row.layout)).filter((row) => !later.includes(row.file));
+  const rows = index.rows().filter((row: any) => ['react', 'classic', 'preview'].includes(row.layout)).filter((row: any) => !later.includes(row.file));
   assert.ok(rows.length >= 18, 'the fixtures the index lists: ' + rows.length);
   const wrong = [];
   for (const row of rows) {
@@ -194,38 +194,38 @@ test('every fixture is read as the layout INDEX.md names', { skip: H.skip }, asy
 });
 
 test('the self-check stamp: one answer for each surface, and verified is true only when one found something and none failed', { skip: H.skip }, async () => {
-  const seen = {};
+  const seen: any = {};
   for (const file of ['react-menu-files.html', 'classic-menu-conversation.html', 'checks-page.html', 'react-changes.html', 'preview-conversation.html']) {
     const page = await show(file);
     try {
       const found = (await state(page)).selfcheck;
       seen[file] = found;
-      assert.deepEqual(found.surfaces.filter((s) => !STATUSES.includes(s.status)), [], file);
-      assert.deepEqual(found.surfaces.filter((s) => typeof s.reason !== 'string' || !s.reason), [], file + ': every answer gives its reason');
-      assert.deepEqual(found.surfaces.filter((s) => s.ok !== (s.status !== 'failed')), [], file);
+      assert.deepEqual(found.surfaces.filter((s: any) => !STATUSES.includes(s.status)), [], file);
+      assert.deepEqual(found.surfaces.filter((s: any) => typeof s.reason !== 'string' || !s.reason), [], file + ': every answer gives its reason');
+      assert.deepEqual(found.surfaces.filter((s: any) => s.ok !== (s.status !== 'failed')), [], file);
       assert.deepEqual({ ok: found.ok, verified: found.verified, checked: found.checked }, honest(found), file);
     } finally { await page.close(); }
   }
-  const names = (file) => seen[file].surfaces.map((s) => s.surface);
+  const names = (file: string) => seen[file].surfaces.map((s: any) => s.surface);
   ['pending', 'checks tab', 'check notes', 'reviewers row', 'submit help', 'walkthrough'].forEach((surface) => assert.ok(names('react-menu-files.html').includes(surface), surface));
   assert.deepEqual([seen['react-menu-files.html'].ok, seen['react-menu-files.html'].verified], [true, true], 'a Files changed page with pending comments');
-  const rows = seen['react-menu-files.html'].surfaces.find((s) => s.surface === 'pending');
+  const rows = seen['react-menu-files.html'].surfaces.find((s: any) => s.surface === 'pending');
   assert.deepEqual([rows.status, rows.pending], ['ok', 1]);
   // cut down too: it has a check list and no jobs for the notes to label
-  assert.deepEqual(seen['checks-page.html'].surfaces.filter((s) => s.status === 'failed').map((s) => s.surface), ['check notes']);
+  assert.deepEqual(seen['checks-page.html'].surfaces.filter((s: any) => s.status === 'failed').map((s: any) => s.surface), ['check notes']);
   const broken = seen['checks-page.html'];
   assert.deepEqual([broken.ok, broken.verified], [false, false], 'a surface that failed leaves the page unverified, whatever the others found');
 });
 
 test('a surface with nothing to check says none-here, never ok: no pending comment, and a page where the rows pass stops before its checks', { skip: H.skip }, async () => {
   const ROWS = ['pending'];
-  const seen = {};
+  const seen: any = {};
   for (const file of ['react-files.html', 'checks-page.html', 'classic-conversation.html', 'react-menu-files.html', 'classic-menu-conversation.html']) {
     const page = await show(file);
     try { seen[file] = await state(page); } finally { await page.close(); }
   }
-  const of = (file) => ROWS.map((name) => seen[file].selfcheck.surfaces.find((s) => s.surface === name) || { surface: name, status: 'no answer', reason: '' });
-  const statuses = (file) => of(file).map((s) => s.status);
+  const of = (file: string) => ROWS.map((name) => seen[file].selfcheck.surfaces.find((s: any) => s.surface === name) || { surface: name, status: 'no answer', reason: '' });
+  const statuses = (file: string) => of(file).map((s) => s.status);
   // the checks ran and found no pending comment
   assert.equal(seen['react-files.html'].state, 'no-comments');
   assert.deepEqual(statuses('react-files.html'), ['none-here']);
@@ -234,7 +234,7 @@ test('a surface with nothing to check says none-here, never ok: no pending comme
     assert.equal(seen[file].state, pageState, file);
     assert.deepEqual(statuses(file), ['none-here'], file + ': each surface of the rows pass has an answer');
     assert.deepEqual(of(file).filter((s) => !s.reason.startsWith(pageState)), [], file + ': the reason is the state of the page');
-    assert.deepEqual(seen[file].selfcheck.checked.filter((name) => ROWS.includes(name)), [], file);
+    assert.deepEqual(seen[file].selfcheck.checked.filter((name: string) => ROWS.includes(name)), [], file);
     assert.deepEqual({ ok: seen[file].selfcheck.ok, verified: seen[file].selfcheck.verified, checked: seen[file].selfcheck.checked }, honest(seen[file].selfcheck), file);
   }
   // pending comments under Pending labels were checked
@@ -247,44 +247,44 @@ test('a surface with nothing to check says none-here, never ok: no pending comme
 });
 
 const PANEL_LINES = [37, 14, 12, 11, 15, 19, 21, 32, 32, 41, 17, 87, 135];
-function sources(files) {
-  return 'self.PRR = { config: { graceMs: 0 }, version: "test", hooks: { selfcheck: [], actions: [], found: [], counter: [] } };\n' + files.map((file) => fs.readFileSync(path.join(H.EXT, file), 'utf8')).join('\n;\n');
+function sources(files: any) {
+  return 'self.PRR = { config: { graceMs: 0 }, version: "test", hooks: { selfcheck: [], actions: [], found: [], counter: [] } };\n' + files.map((file: string) => fs.readFileSync(path.join(H.EXT, file), 'utf8')).join('\n;\n');
 }
 
 test('the Comments side panel: each of 13 cards gives the line it prints', { skip: H.skip }, async () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(H.EXT, 'manifest.json'), 'utf8'));
-  const anchors = manifest.content_scripts.flatMap((entry) => entry.js).filter((file) => file.startsWith('content/anchors/'));
+  const anchors = manifest.content_scripts.flatMap((entry: any) => entry.js).filter((file: string) => file.startsWith('content/anchors/'));
   const page = await show('react-menu-files.html');
   try {
     await page.evaluate('self.chrome = Object.assign(self.chrome || {}, { runtime: { getManifest: () => ({ version: "test" }), getURL: (f) => f } });\n' + sources(['lib/protocol.js', 'lib/render.js'].concat(anchors)));
-    await page.evaluate((lines) => {
-      const card = document.querySelector('[id^="paneldiscussion_r"]').closest('article');
-      lines.forEach((line, k) => {
-        const copy = card.cloneNode(true);
-        copy.querySelectorAll('[class^="prr-"], [class*=" prr-"]').forEach((n) => n.remove());
-        const box = copy.querySelector('[id^="paneldiscussion_r"]');
-        box.id = 'paneldiscussion_r' + (900001 + k);
-        box.setAttribute('data-marker-navigation-comment-id', 'PRRC_made_up_' + k);
-        Array.from(copy.querySelector('h2').children).find((n) => /^Lines? \d/.test(n.textContent.trim())).textContent = 'Line ' + line;
-        card.parentElement.insertBefore(copy, card);
+    await page.evaluate((lines: any) => {
+      const card = document.querySelector('[id^="paneldiscussion_r"]')!.closest('article');
+      lines.forEach((line: number, k: any) => {
+        const copy = card!.cloneNode(true);
+        (copy as HTMLElement).querySelectorAll('[class^="prr-"], [class*=" prr-"]').forEach((n: any) => n.remove());
+        const box = (copy as HTMLElement).querySelector('[id^="paneldiscussion_r"]');
+        box!.id = 'paneldiscussion_r' + (900001 + k);
+        box!.setAttribute('data-marker-navigation-comment-id', 'PRRC_made_up_' + k);
+        Array.from((copy as HTMLElement).querySelector('h2')!.children).find((n) => /^Lines? \d/.test(n.textContent.trim()))!.textContent = 'Line ' + line;
+        card!.parentElement!.insertBefore(copy, card);
       });
-      card.remove();
+      card!.remove();
     }, PANEL_LINES);
     const got = await page.evaluate(() => {
       const C = self.PRR.anchors.comments;
       const all = C.all().filter(C.isPending);
       const cards = all.filter((c) => C.surface(c) === 'panel');
       const inDiff = all.filter((c) => C.surface(c) === 'diff');
-      const read = (c) => ({ id: c.id, path: C.pathOf(c), line: C.lineOf(c), words: C.drawnText(c) });
-      const label = (c) => Array.from(c.container.closest('article').querySelector('h2').children).map((n) => n.textContent.trim()).filter((t) => /^Line \d+$/.test(t)).join('|');
+      const read = (c: any) => ({ id: c.id, path: C.pathOf(c), line: C.lineOf(c), words: C.drawnText(c) });
+      const label = (c: any) => Array.from(c.container.closest('article').querySelector('h2').children).map((n: any) => n.textContent.trim()).filter((t) => /^Line \d+$/.test(t)).join('|');
       return { cards: cards.map(read), diff: inDiff.map(read), labels: cards.map(label) };
     });
     assert.equal(got.cards.length, 13);
-    assert.deepEqual(got.cards.map((c) => 'Line ' + c.line), got.labels, 'the line is the one the card prints after its path');
-    assert.deepEqual(got.cards.filter((c) => c.line === 0), []);
-    assert.deepEqual(got.cards.map((c) => c.line), PANEL_LINES);
+    assert.deepEqual(got.cards.map((c: any) => 'Line ' + c.line), got.labels, 'the line is the one the card prints after its path');
+    assert.deepEqual(got.cards.filter((c: any) => c.line === 0), []);
+    assert.deepEqual(got.cards.map((c: any) => c.line), PANEL_LINES);
     assert.equal(got.diff.length, 1);
-    assert.ok(got.cards.every((c) => c.path && c.path === got.cards[0].path), 'each card reads the path in its heading');
+    assert.ok(got.cards.every((c: any) => c.path && c.path === got.cards[0].path), 'each card reads the path in its heading');
   } finally { await page.close(); }
 });
 
@@ -293,10 +293,10 @@ test('a page that never stops changing is still drawn', { skip: H.skip }, async 
   try {
     await page.evaluate(() => {
       self.PRR.config.debounceMs = 150;
-      window.noise = setInterval(() => document.body.appendChild(document.createElement('i')), 30);
+      (window as any).noise = setInterval(() => document.body.appendChild(document.createElement('i')), 30);
     });
-    const from = (await page.evaluate(() => window.ran.first));
+    const from = (await page.evaluate(() => (window as any).ran.first));
     await page.waitForTimeout(1600);
-    assert.ok(await page.evaluate(() => window.ran.first) > from);
+    assert.ok(await page.evaluate(() => (window as any).ran.first) > from);
   } finally { await page.close(); }
 });

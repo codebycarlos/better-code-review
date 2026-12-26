@@ -1,7 +1,7 @@
 {
   "name": "better-code-review",
   "private": true,
-  "description": "Test setup only: the extension itself has no dependencies and no build step.",
+  "description": "Test setup only: the extension has no dependencies, and its build is node ../scripts/build.mjs.",
   "scripts": { "test": "node ../tests/browser/run-all.ts", "preview": "node preview.ts" },
   "devDependencies": { "playwright": "^1.55.0" }
 }

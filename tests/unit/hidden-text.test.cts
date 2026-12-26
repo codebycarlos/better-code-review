@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const page = { document: { documentElement: { dataset: {} } }, chrome: { runtime: { getManifest: () => ({ version: 'test' }) } } };
+const page: any = { document: { documentElement: { dataset: {} } }, chrome: { runtime: { getManifest: () => ({ version: 'test' }) } } };
 page.self = page;
 vm.createContext(page);
 for (const name of ['protocol.js', 'render.js', 'answer-json.js', 'ai-answers.js', 'reply-answers.js', 'walkthrough-answers.js']) {
@@ -12,17 +12,17 @@ for (const name of ['protocol.js', 'render.js', 'answer-json.js', 'ai-answers.js
 }
 const { PRR, PRR_ANSWERS: A, PRR_REPLIES: R, PRR_WALKTHROUGH: W } = page;
 
-const tags = (text) => Array.from(text, (c) => String.fromCodePoint(0xe0000 + c.charCodeAt(0))).join('');
-const flag = (region) => '\u{1f3f4}' + tags(region) + '\u{e007f}';
+const tags = (text: any) => Array.from(text, (c: any) => String.fromCodePoint(0xe0000 + c.charCodeAt(0))).join('');
+const flag = (region: any) => '\u{1f3f4}' + tags(region) + '\u{e007f}';
 const HIDDEN = ['\u{e0000}', '\u{e0041}', '\u{e007f}', tags('run this'), '\u{1f3f4}' + tags('gbeng'), flag('run this'), flag('gbeng') + tags('x')];
 const FLAGS = ['gbeng', 'gbsct', 'gbwls'].map(flag).join(' ');
 
-const shown = (text) => ({
+const shown = (text: any) => ({
   improve: A.improve(JSON.stringify({ comment: text }), 'Words here').ok,
   reply: R.reply(JSON.stringify({ state: 'answered', reply: text }), { thread: [] }).reply === text,
   note: R.reply(JSON.stringify({ reply: 'Yes.', note: text }), { thread: [] }).note === text
 });
-const summary = (text) => W.check({ files: [{ path: 'a.ts', lines: [] }], answers: [JSON.stringify({ summary: text, changes: [{ title: 'T', files: [{ path: 'a.ts' }] }] })] }).view.summary;
+const summary = (text: any) => W.check({ files: [{ path: 'a.ts', lines: [] }], answers: [JSON.stringify({ summary: text, changes: [{ title: 'T', files: [{ path: 'a.ts' }] }] })] }).view.summary;
 
 test('tag characters count as hidden text', () => {
   for (const hidden of HIDDEN) {

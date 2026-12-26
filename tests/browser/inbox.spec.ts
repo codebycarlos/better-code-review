@@ -12,22 +12,22 @@ const SHOTS = String(process.env.PRR_SHOTS ?? '');
 const AXE = String(process.env.PRR_AXE ?? '');
 const PANEL = 'chrome-extension://' + H.extensionId() + '/panel/panel.html';
 
-const raw = (number, title, category, author = 'sam') => ({ number, title, category, repoNameWithOwner: 'acme/widgets', author: { displayLogin: author } });
-const ok = (results, totalCount = results.length) => ({ status: 200, body: JSON.stringify({ payload: { pullsInboxSurfaceContentRoute: { results, error: null, pageInfo: { totalCount } } } }) });
+const raw = (number: any, title: any, category: any, author = 'sam') => ({ number, title, category, repoNameWithOwner: 'acme/widgets', author: { displayLogin: author } });
+const ok = (results: any, totalCount = results.length) => ({ status: 200, body: JSON.stringify({ payload: { pullsInboxSurfaceContentRoute: { results, error: null, pageInfo: { totalCount } } } }) });
 const LISTED = {
   'review-requested': ok([raw(51, 'Add a discount for large orders', 'REVIEW_REQUESTED'), raw(48, 'Show prices with two decimals', 'REVIEW_REQUESTED', 'alex')]),
   'needs-action': ok([raw(39, 'Round the delivery cost', 'MERGE_CONFLICTS')]),
   'ready-to-merge': ok([raw(37, 'Fix the empty basket message', 'READY_TO_MERGE')])
 };
-const each = (reply) => ({ 'review-requested': reply, 'needs-action': reply, 'ready-to-merge': reply });
+const each = (reply: any) => ({ 'review-requested': reply, 'needs-action': reply, 'ready-to-merge': reply });
 
 // Sets what GitHub answers from now on: {status, body} by filter, 'offline' or 'never'
-const answer = (worker, answers) => worker.evaluate((made) => {
-  self.__answers = made;
+const answer = (worker: import('playwright').Worker, answers: any) => worker.evaluate((made) => {
+  (self as any).__answers = made;
   self.__asked = self.__asked || 0;
   self.fetch = async (url) => {
     self.__asked++;
-    const one = self.__answers[new URL(url).searchParams.get('filter')];
+    const one = (self as any).__answers[new URL(url as any).searchParams.get('filter')!];
     if (one === 'never') return new Promise(() => {});
     if (one === 'offline' || !one) throw new TypeError('Failed to fetch');
     return new Response(one.body, { status: one.status });
@@ -35,19 +35,19 @@ const answer = (worker, answers) => worker.evaluate((made) => {
 }, answers);
 
 // one unfinished pull request, as the content script records it
-const seed = (worker) => worker.evaluate(() => self.PRR_SEEN.update({ login: 'ada', owner: 'acme', repo: 'widgets', pr: '42', title: 'Keep the cart total right', total: 5, drawn: [], visit: true }));
+const seed = (worker: import('playwright').Worker) => worker.evaluate(() => self.PRR_SEEN.update({ login: 'ada', owner: 'acme', repo: 'widgets', pr: '42', title: 'Keep the cart total right', total: 5, drawn: [], visit: true }));
 
 async function setup({ scheme = 'light', answers = LISTED, unfinished = true } = {}) {
   const ctx = await H.launch(scheme);
   const worker = ctx.serviceWorkers()[0];
   await answer(worker, answers);
   if (unfinished) await seed(worker);
-  const errors = [];
+  const errors: string[] = [];
   const open = async () => {
     const panel = await ctx.newPage();
     await panel.setViewportSize({ width: 360, height: 700 });
-    await panel.addInitScript(() => { window.__opened = []; if (chrome.tabs) chrome.tabs.update = async (_id, p) => { window.__opened.push(p.url); }; });
-    panel.on('pageerror', (e) => errors.push(String(e)));
+    await panel.addInitScript(() => { window.__opened = []; if (chrome.tabs) chrome.tabs.update = ((async (_id: any, p: any) => { window.__opened.push(p.url); }) as any); });
+    panel.on('pageerror', (e: any) => errors.push(String(e)));
     await panel.goto(PANEL);
     return panel;
   };
@@ -55,18 +55,18 @@ async function setup({ scheme = 'light', answers = LISTED, unfinished = true } =
   return { ctx, worker, open, asked, errors };
 }
 
-const text = (panel) => panel.locator('main').innerText();
-const says = (panel, words) => panel.waitForFunction((want) => document.querySelector('main').innerText.includes(want), words, { timeout: 5000 });
+const text = (panel: any) => panel.locator('main').innerText();
+const says = (panel: any, words: any) => panel.waitForFunction((want: string) => document.querySelector('main')!.innerText.includes(want), words, { timeout: 5000 });
 
-async function check(panel, name) {
+async function check(panel: string, name: string) {
   if (AXE && fs.existsSync(AXE)) {
-    await panel.evaluate(fs.readFileSync(AXE, 'utf8'));
-    assert.deepEqual(await panel.evaluate(async () => (await window.axe.run(document)).violations.map((v) => v.id)), [], name);
+    await (panel as any).evaluate(fs.readFileSync(AXE, 'utf8'));
+    assert.deepEqual(await (panel as any).evaluate(async () => (await window.axe.run(document)).violations.map((v: any) => v.id)), [], name);
   }
-  assert.equal(await panel.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, name + ' fits');
+  assert.equal(await (panel as any).evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, name + ' fits');
   if (!SHOTS) return;
   fs.mkdirSync(SHOTS, { recursive: true });
-  await panel.screenshot({ path: path.join(SHOTS, name + '.png'), fullPage: true, animations: 'disabled' });
+  await (panel as any).screenshot({ path: path.join(SHOTS, name + '.png'), fullPage: true, animations: 'disabled' });
 }
 
 test('GitHub is asked only while a panel is open, and two panels share one answer', { skip }, async () => {
@@ -101,9 +101,9 @@ test('rows open in the same tab, an unfinished one gets a line, and a new list k
     await panel.keyboard.press('Enter');
     assert.deepEqual(await panel.evaluate(() => window.__opened), ['https://github.com/acme/widgets/pull/39']);
     await answer(s.worker, LISTED);
-    await panel.evaluate(() => document.querySelector('#inbox button').click());
+    await panel.evaluate(() => (document.querySelector('#inbox button') as HTMLElement)!.click());
     await says(panel, 'Show prices with two decimals');
-    assert.equal(await panel.evaluate(() => document.activeElement.dataset.key), 'acme/widgets#39');
+    assert.equal(await panel.evaluate(() => (document.activeElement as HTMLElement)!.dataset.key), 'acme/widgets#39');
   } finally { await s.ctx.close(); }
 });
 
@@ -123,12 +123,12 @@ const STATES = [
 for (const scheme of ['light', 'dark']) {
   for (const [name, options, words] of STATES) {
     test('the panel says ' + name + ', ' + scheme, { skip }, async () => {
-      const s = await setup({ scheme, ...options });
+      const s = await setup({ scheme, ...(options as any) });
       try {
         const panel = await s.open();
         await says(panel, words);
         const shown = await text(panel);
-        if (options.unfinished !== false) assert.match(shown, /unfinished reviews[\s\S]*#42/);
+        if ((options as any).unfinished !== false) assert.match(shown, /unfinished reviews[\s\S]*#42/);
         else assert.doesNotMatch(shown, /unfinished reviews/);
         if (name !== 'nothing-needs-you') assert.doesNotMatch(shown, /Nothing needs you/);
         await check(panel, name + '-' + scheme);
@@ -175,8 +175,8 @@ test('signing in opens a new tab, and an open pull request is not loaded again',
     await says(panel, 'Sign in to GitHub to see your inbox.');
     assert.equal(await panel.locator('#inbox .prrv-foot a').getAttribute('target'), '_blank');
     await panel.evaluate(() => {
-      chrome.tabs.query = async () => [{ id: 1, url: 'https://github.com/acme/widgets/pull/42/files' }];
-      chrome.tabs.update = async (_id, p) => { window.__opened.push(p); };
+      chrome.tabs.query = (async () => [{ id: 1, url: 'https://github.com/acme/widgets/pull/42/files' }]) as any;
+      chrome.tabs.update = ((async (_id: any, p: any) => { window.__opened.push(p); }) as any);
     });
     await panel.locator('#reviews .prrv-link').click();
     await panel.waitForFunction(() => window.__opened.length === 1);

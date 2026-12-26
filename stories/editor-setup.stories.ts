@@ -4,11 +4,11 @@ import { screen, comment, file } from './page.ts';
 export default { title: '5a/8 Editor setup', parameters: { ui: ['editor-setup', 'confirm'] } };
 
 const UI = self.PRRUI;
-const loaders = [async () => { await import('../extension/lib/editor-link.js'); await import('../extension/ui/editor-setup.js'); return {}; }];
+const loaders = [async () => { await import('../extension/lib/editor-link.js' as string); await import('../extension/ui/editor-setup.js' as string); return {}; }];
 const FOLDER = '/home/you/code/widgets';
 
 // The window only takes a real press of its button, so an error is shown by running its own check.
-const ask = (given, says) => ({
+const ask = (given: object, says?: string) => ({
   loaders,
   render: () => screen('editor', file('src/cart/total.ts', comment({ convention: null }))),
   play: async () => {
@@ -17,11 +17,11 @@ const ask = (given, says) => ({
     UI.confirm.ask = (options) => { check = options.check; return open(options); };
     UI.editorSetup.ask({ repo: 'acme/widgets', ...given });
     UI.confirm.ask = open;
-    if (says) check();
+    if (says) check!();
   },
   parameters: { says }
 });
-const custom = (link, says) => ask({ editor: 'custom', link, folder: FOLDER }, says);
+const custom = (link: string, says?: string) => ask({ editor: 'custom', link, folder: FOLDER }, says);
 
 export const FirstTime = ask({});
 export const EditorChosen = ask({ editor: 'zed', folder: FOLDER });
