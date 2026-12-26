@@ -19,6 +19,7 @@ On the github.com pull requests you open, it reads comments, usernames, code and
 | For each pull request with something unfinished: its repository, number, title, your pending comment count and your GitHub login, for the [side panel](side-panel.md) | Chrome's storage for this extension | Until you remove it |
 | What you agreed to, and when | Chrome's storage for this extension | Until you remove it |
 | Your inbox, for each pull request its repository, number, title, author and why it is listed | Chrome's memory for this extension | Until you close Chrome |
+| The last read of each pull request you opened: its comments, their authors and files, so a revisit draws at once | Chrome's memory for this extension | Until you close Chrome or reload the extension |
 | AI reviews | `~/.local/share/ai-pr-review/reviews/` | Until you delete them |
 | Walkthroughs, for the last three head commits of each pull request | Chrome's storage for this extension | Until you remove the extension |
 | Walkthroughs made by an earlier version, AI suggestions for comments, and two backups made by `./install` | `~/.local/share/ai-pr-review/` | See below |
