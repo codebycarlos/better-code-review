@@ -27,7 +27,7 @@ it('a draft waits in an editable box with its proof, and nothing is sent by draf
   await A.arrange(page, 'waiting');
   await draft(page);
   assert.strictEqual(await box(page).inputValue(), 'It was addressed in bbbbbbb. The guard is in.');
-  assert.match(await panel(page).textContent(), /AI agrees with this comment\. Proof: bbbbbbb, src\/a\.ts line 12/);
+  assert.match(await panel(page).textContent(), /AI agrees with this comment\. See: bbbbbbb, src\/a\.ts line 12/);
   assert.match(await panel(page).textContent(), /Not sent until you press Reply/);
   assert.doesNotMatch(await panel(page).textContent(), /Only you see this/);
   assert.strictEqual((await sends(page)).length, 0);
@@ -90,7 +90,10 @@ it('an unknown outcome keeps the request id for the next press, so the helper on
   await draft(page);
   await send(page).click();
   await panel(page).getByText('We could not confirm it was sent. Check the thread before you try again.').waitFor();
-  await send(page).click();
+  assert.ok(await box(page).evaluate((n) => n.readOnly), 'the text stays as sent');
+  await panel(page).getByRole('link', { name: 'See the thread' }).waitFor();
+  await panel(page).getByRole('button', { name: 'Draft again with AI' }).waitFor();
+  await panel(page).getByRole('button', { name: 'Check and send' }).click();
   await page.waitForTimeout(500);
   const list = await sends(page);
   assert.strictEqual(list.length, 2);

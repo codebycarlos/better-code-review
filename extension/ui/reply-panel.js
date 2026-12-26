@@ -23,7 +23,7 @@
   function proofLine(ai) {
     const line = el('p', { class: 'prr-answer' }, ai.view === '' ? '' : VIEWS[ai.view] || VIEWS.unsure);
     if (ai.proof.length) {
-      line.append(' Proof: ');
+      line.append(' See: ');
       ai.proof.forEach((p, i) => {
         if (i) line.append(', ');
         const words = p.sha.slice(0, 7) + ', ' + p.path + (p.start ? ' line ' + p.start : '');
@@ -62,16 +62,18 @@
       if (state.ai.why) box.append(el('p', { class: 'prr-muted' }, ...coded(state.ai.why)));
       if (state.ai.note && state.ai.note !== state.ai.why) box.append(el('p', { class: 'prr-muted' }, ...coded('Note from AI: ' + state.ai.note)));
     }
+    const unconfirmed = !!state.problem && !!state.problem.unconfirmed;
     if (state.problem) box.append(problem(state.problem));
+    if (unconfirmed && state.problem.url) box.append(el('p', { class: 'prr-help' }, link(state.problem.url, 'See the thread')));
     const area = UI.textbox.build({ labelledby: titleId, describedby: noteId, placeholder: state.canDraft ? 'Write your reply, or notes for the AI.' : 'Write your reply', value: state.text || '' });
     area.field.dataset.at = 'text';
     const off = () => !!state.sending || !area.field.value.trim();
-    const send = button(state.sending ? 'Sending' : state.problem && state.problem.changed ? 'Reply anyway' : 'Reply', 'send', (event) => on.send(event, send), 'primary');
+    const send = button(state.sending ? 'Sending' : unconfirmed ? 'Check and send' : state.problem && state.problem.changed ? 'Reply anyway' : 'Reply', 'send', (event) => on.send(event, send), 'primary');
     send.disabled = off();
     area.field.addEventListener('input', () => on.text(area.field.value));
     // on the box, so that it still works for a field kept from the last drawing
     box.addEventListener('input', (event) => { send.disabled = !!state.sending || !event.target.value.trim(); });
-    if (state.sending || state.improving) area.field.readOnly = true;
+    if (state.sending || state.improving || unconfirmed) area.field.readOnly = true;
     box.append(area.root);
     const idle = state.canDraft && !state.running;
     const busy = { disabled: !!state.sending };
@@ -79,10 +81,10 @@
     const remove = !state.running && (state.text || state.ai) ? button('Delete draft', 'remove', () => on.remove(), null, Object.assign({}, busy)) : null;
     if (remove) remove.classList.add('prr-remove');
     const retry = state.problem && !changed ? state.problem.retry : null;
-    const improve = idle && state.canImprove ? button(retry === 'improve' ? 'Try again' : 'Improve with AI', 'improve', () => on.improve(), null, { disabled: !!state.sending || !area.field.value.trim() }) : null;
+    const improve = idle && state.canImprove && !unconfirmed ? button(retry === 'improve' ? 'Try again' : 'Improve with AI', 'improve', () => on.improve(), null, { disabled: !!state.sending || !area.field.value.trim() }) : null;
     if (improve) box.addEventListener('input', (event) => { improve.disabled = !!state.sending || !event.target.value.trim(); });
-    const drafting = state.ran ? 'Draft again with AI' : 'Draft with AI';
-    const draftWords = (value) => (retry === 'draft' ? 'Try again' : drafting + (value.trim() ? ' (replaces text)' : ''));
+    const drafting = state.ran || unconfirmed ? 'Draft again with AI' : 'Draft with AI';
+    const draftWords = (value) => (retry === 'draft' ? 'Try again' : drafting + (value.trim() && !unconfirmed ? ' (replaces text)' : ''));
     const again = idle ? button(draftWords(state.text || ''), 'again', () => on.again(), null, busy) : null;
     if (again) box.addEventListener('input', (event) => { again.textContent = draftWords(event.target.value); });
     box.append(el('div', { class: 'prr-actions' }, remove, state.undo != null && !state.running ? button('Undo', 'undo', () => on.undo(), null, busy) : null, improve, again, send));
@@ -106,7 +108,7 @@
       body = [el('p', { class: a.old ? 'prr-muted' : null }, verdict, ...coded(a.why ? ' ' + a.why : '')),
         el('p', { class: 'prr-muted prr-help' }, 'Checked commit ' + a.sha.slice(0, 7) + '.', a.old ? ' Commits were pushed since this check.' : '')];
     }
-    if (body.length) body.push(el('p', { class: 'prr-muted prr-help' }, 'Your status does not change.'));
+    if (a && body.length) body.push(el('p', { class: 'prr-muted prr-help' }, 'If you agree, mark it as addressed.'));
     const end = () => el('span', { class: 'prr-head-end' }, close);
     if (state.folded && verdict && !state.problem) box.append(el('div', { class: 'prr-note-head' }, el('details', {}, el('summary', {}, title + ': ' + verdict), ...body), end()));
     else if (close) box.append(el('div', { class: 'prr-note-head' }, el('div', {}, el('strong', {}, title), ...body), end()));

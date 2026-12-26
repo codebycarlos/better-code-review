@@ -11,7 +11,7 @@ test.after(async () => { if (browser) await browser.close(); });
 const BAR = { extra: '<div class="diffbar"><div class="diffbar-item"><button type="button" class="js-reviews-toggle">Review changes</button></div></div>' };
 const it = (name, setup, run) => test(name, { skip: S.skip, timeout: 60000 }, async () => A.withPage(await launch(), setup, run, BAR));
 
-const check = (page) => page.getByRole('button', { name: 'Check with AI', exact: true }).first();
+const check = (page) => page.getByRole('button', { name: /^Check changes with AI(,|$)/ }).first();
 const actions = async (page) => { await page.getByRole('button', { name: 'Review tools' }).click(); };
 
 it('the AI\u2019s opinion is one line that changes no status and goes out of date after a push', {}, async (page) => {
@@ -44,13 +44,12 @@ it('nothing near the comment changed: the AI is not asked', {}, async (page) => 
   assert.strictEqual(await calls(page, 'ai.check'), 0);
 });
 
-it('Set status offers Addressed and Clear status, with AI switched off too', { settings: { check_ai: false } }, async (page) => {
+it('a posted comment has one button that marks it addressed and clears it, with AI switched off too', { settings: { check_ai: false } }, async (page) => {
   await A.arrange(page, 'posted');
   assert.strictEqual(await check(page).count(), 0);
-  await page.getByRole('button', { name: 'Set status' }).first().click();
-  await page.getByRole('menuitem', { name: /Addressed/ }).click();
-  await page.getByRole('button', { name: /Status: Addressed|Addressed/ }).first().click();
-  await page.getByRole('menuitem', { name: /Clear status/ }).waitFor();
+  await page.getByRole('button', { name: /^Mark addressed/ }).first().click();
+  await page.getByRole('button', { name: /^Addressed\. Press to clear/ }).first().click();
+  await page.getByRole('button', { name: /^Mark addressed/ }).first().waitFor();
 });
 
 it('Actions checks every posted comment, and Review new commits sends only a flag', {}, async (page) => {
@@ -111,7 +110,7 @@ for (const [name, value] of [['finishes', { answer: 'unsure', why: 'x', quote: '
     await check(page).click();
     await started(page);
     await finish(page, 'job1', value, value ? undefined : { ok: false, state: 'failed', detail: 'No.' });
-    await page.getByRole('button', { name: 'Check with AI', exact: true }).or(page.locator('.prr-check')).first().waitFor();
+    await page.getByRole('button', { name: /^Check changes with AI(,|$)/ }).or(page.locator('.prr-check')).first().waitFor();
     await page.waitForTimeout(500);
     assert.strictEqual(await page.evaluate(() => { let n = document.activeElement; while (n && n.shadowRoot) n = n.shadowRoot.activeElement; return !!n && n !== document.body && n.tagName === 'BUTTON'; }), true);
   });

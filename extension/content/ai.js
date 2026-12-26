@@ -181,14 +181,14 @@
   }
 
   // One press, one job: for one comment, or for every marked one.
-  async function start(nodes) {
+  async function start(nodes, progress) {
     const taken = [];
     nodes.forEach((node) => {
       const at = entry(node);
       const state = at.improve || (at.improve = blank());
       if (state.running) return;
       const token = ++state.token;
-      Object.assign(state, { running: true, job: null, problem: null, updated: null, hidden: false });
+      Object.assign(state, { running: true, job: null, problem: null, updated: null, hidden: false, progress });
       taken.push({ node, state, stale: () => !live(node, 'improve', state) || state.token !== token });
       draw(node);
       say(node, 'AI is writing a suggestion');
@@ -378,14 +378,15 @@
 
   const marked = () => (data() ? data().comments.filter((r) => r.pending && r.mine && savedOf(r.node_id).status === 'improve') : []);
   P.marked = () => marked().length;
-  // one job for all of them, up to the most one request holds
+  // one job for all of them, up to the most one request holds at a time
   P.improveAll = async function () {
     await PRR.block.refresh();
-    await start(marked().map((r) => r.node_id).filter((node) => {
+    const all = marked().map((r) => r.node_id).filter((node) => {
       const state = held.get(node) && held.get(node).improve;
       if (state && state.hidden) { state.hidden = false; remember(node, state); draw(node); }
       return !state || (!state.running && state.text == null);
-    }).slice(0, 50));
+    });
+    for (let done = 0; done < all.length; done += 50) await start(all.slice(done, done + 50), all.length > 50 ? done + ' of ' + all.length + ' done' : '');
   };
   P.openImprove = function (node) {
     const at = entry(node);

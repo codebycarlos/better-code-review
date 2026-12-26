@@ -41,6 +41,6 @@ Some review bots put extra points inside one long summary. The extension lists t
 | Message | What to do |
 |---|---|
 | You have a pending review, so nothing was sent. | Submit or discard your review first |
-| GitHub did not answer, and the reply is not in the thread. | Look at the thread before you press Reply again, so you do not reply twice |
-| We could not confirm it was sent. | Look at the thread first |
+| GitHub did not answer, and the reply is not in the thread. | Choose **See the thread**, or press **Check and send**, which looks before it posts, so you do not reply twice |
+| We could not confirm it was sent. | Choose **See the thread**, or press **Check and send**. The text cannot change until the answer is known |
 | GitHub refused the reply, so nothing was sent. | Check that you can comment on this pull request |

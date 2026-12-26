@@ -354,6 +354,10 @@
     if (known) state.request = null;
     const words = reply.message || (reply.state === 'host-error' ? NO_PRESS : UI.errors.words(reply));
     state.problem = { tone: ['changed', 'pending-review'].includes(reply.reason) ? 'warning' : 'error', text: words, changed: reply.reason === 'changed' };
+    // it may be on GitHub already: the next press sends the same id, so the helper looks first
+    if (reply.reason === 'unknown' || reply.state === 'host-error') {
+      Object.assign(state.problem, { unconfirmed: true, url: location.pathname.replace(/\/(files|changes|commits)(\/.*)?$/, '') + '#discussion_r' + row.id });
+    }
     if (reply.reason === 'changed') {
       await PRR.block.refresh();
       const now = rowOf(node);

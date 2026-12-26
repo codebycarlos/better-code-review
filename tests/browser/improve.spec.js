@@ -76,7 +76,7 @@ it('the hidden mark is never sent or shown and is put back in the box', {}, asyn
 
 it('what you typed while the AI ran is kept, and the new suggestion waits beside it', {}, async (page) => {
   await suggested(page);
-  await press(page, 'Try again');
+  await press(page, 'Rewrite');
   await started(page, 2);
   await suggestion(page).fill('My own words.');
   await finish(page, 'job2', { comment: 'Another `find` suggestion.' });
@@ -299,7 +299,7 @@ it('at 400px a button that wraps stays on the right', {}, async (page) => {
   await finish(page, 'job1', { comment: SUGGESTION });
   await suggestion(page).waitFor();
   await page.setViewportSize({ width: 400, height: 900 });
-  await right('Try again');
+  await right('Rewrite');
   await right(PUT);
 });
 
@@ -346,7 +346,7 @@ const DRAWN = { strong: 'Yes', items: 1, raw: false, scrolls: true, inside: true
 
 it('a new suggestion is drawn as markdown, and Use this puts the text as written in the box', {}, async (page) => {
   await suggested(page);
-  await press(page, 'Try again');
+  await press(page, 'Rewrite');
   await started(page, 2);
   await suggestion(page).fill('My own words.');
   await finish(page, 'job2', { comment: WRITTEN });

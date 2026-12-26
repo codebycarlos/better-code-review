@@ -32,12 +32,13 @@
   }
 
   // one text input and its button, which Enter presses too
-  function line({ label, placeholder, value, at, go, typed, submit, blocked }) {
-    const input = el('input', { type: 'text', class: 'prr-input', 'aria-label': label, placeholder, 'data-at': at, autocomplete: 'off', maxlength: '2000' });
+  function line({ label, placeholder, value, at, go, typed, submit, blocked, shown }) {
+    const input = el('input', { type: 'text', class: 'prr-input', 'aria-label': shown ? null : label, placeholder, 'data-at': at, autocomplete: 'off', maxlength: '2000' });
     input.value = value || '';
     input.addEventListener('input', () => typed(input.value));
     const button = el('button', { type: 'submit', class: 'prr-button prr-button-small', 'data-at': at + '-go', 'aria-disabled': blocked ? 'true' : null }, go);
-    const form = el('form', { class: 'prr-line' }, input, button);
+    // the label holds its field, so a field kept from the last drawing stays labelled
+    const form = el('form', { class: 'prr-line' }, shown ? el('label', {}, el('span', {}, label), input) : input, button);
     form.addEventListener('submit', (event) => { event.preventDefault(); if (!blocked) submit(); });
     return form;
   }
@@ -73,7 +74,8 @@
       return box;
     }
     if (shown) box.append(problem(shown, on));
-    const instruct = (go) => line({ label: 'Tell the AI what to change', placeholder: 'For example: friendlier', value: state.instruction,
+    const writing = 'AI is writing a suggestion' + (state.progress ? ', ' + state.progress : '') + '. You can carry on.';
+    const instruct = (go) => line({ shown: suggested, label: suggested ? 'What should change?' : 'Tell the AI what to change', placeholder: 'For example: friendlier', value: state.instruction,
       at: 'instruction', go, typed: on.instruction, submit: on.start, blocked: state.running });
     if (suggested) {
       const editor = UI.textbox.build({ labelledby: titleId, value: state.text });
@@ -82,16 +84,18 @@
       editor.field.addEventListener('input', () => on.text(editor.field.value));
       box.append(editor.root);
       if (state.fresh != null) {
-        box.append(el('div', { class: 'prr-fresh' }, el('strong', {}, 'A new suggestion'), written(state.fresh), press('Use this suggestion', 'fresh', on.useFresh)));
+        const body = written(state.fresh);
+        box.append(el('div', { class: 'prr-fresh' },
+          el('div', { class: 'prr-note-head' }, el('strong', {}, 'A new suggestion'), press('Use this suggestion', 'fresh', on.useFresh)), body, showMore(body)));
       }
-      if (state.running) box.append(working('AI is writing a suggestion. You can carry on.', on));
-      box.append(instruct('Try again'));
+      if (state.running) box.append(working(writing, on));
       // with the comment submitted or removed there is nowhere to put it, and the notice says so
       const ended = !!state.problem && !!state.problem.ended;
       const undo = state.undo ? press('Undo', 'undo', on.undoFresh) : null;
       if (undo || !ended) box.append(el('div', { class: 'prr-actions' }, undo,
         ended ? null : press('Put in comment box', 'update', on.update, 'primary', { 'aria-disabled': state.sending ? 'true' : null })));
-    } else if (state.running) box.append(working('AI is writing a suggestion. You can carry on.', on));
+      box.append(el('hr', { class: 'prr-divider' }), instruct('Rewrite'));
+    } else if (state.running) box.append(working(writing, on));
     else box.append(instruct(retrying ? 'Try again' : 'Improve with AI'));
     return box;
   }
@@ -102,6 +106,20 @@
     return out;
   }
 
+  // a long answer stops at the textbox's height until asked for
+  function showMore(body) {
+    body.id = id('prr-long');
+    body.classList.add('prr-clip');
+    const more = el('button', { type: 'button', class: 'prr-more', 'aria-controls': body.id, 'aria-expanded': 'false', hidden: true }, 'Show more');
+    more.addEventListener('click', () => {
+      const all = body.classList.toggle('prr-clip') === false;
+      more.setAttribute('aria-expanded', String(all));
+      more.textContent = all ? 'Show less' : 'Show more';
+    });
+    if (root.ResizeObserver) new ResizeObserver(() => { if (body.classList.contains('prr-clip') && body.clientHeight) more.hidden = body.scrollHeight <= body.clientHeight; }).observe(body);
+    return more;
+  }
+
   // {question, running, asked, problem, answers: [{question, answer}]}
   function ask(state, on) {
     const titleId = id('prr-ai');
@@ -110,12 +128,14 @@
     (state.answers || []).forEach((one, at) => {
       const copy = copyButton('Copy answer ' + (at + 1), () => one.answer, on);
       copy.dataset.at = 'copy-' + at;
-      box.append(el('div', { class: 'prr-qa' }, el('div', { class: 'prr-note-head' }, el('strong', {}, one.question), copy), written(one.answer)));
+      // only the newest answer is open, so the question box stays near
+      if (at === state.answers.length - 1) box.append(el('div', { class: 'prr-qa' }, el('div', { class: 'prr-note-head' }, el('strong', {}, one.question), copy), written(one.answer)));
+      else box.append(el('details', { class: 'prr-qa-old' }, el('summary', {}, one.question), el('div', { class: 'prr-qa' }, copy, written(one.answer))));
     });
     if (state.running) box.append(el('div', { class: 'prr-qa' }, state.asked ? el('strong', {}, state.asked) : null, working('AI is writing an answer. You can carry on.', on)));
     const retrying = !!state.problem && state.problem.button === 'retry';
     if (state.problem) box.append(problem(retrying ? Object.assign({}, state.problem, { button: null }) : state.problem, on));
-    box.append(line({ label: 'Your question', placeholder: (state.answers || []).length ? 'Ask a further question' : 'Ask about this comment or its code', value: state.question,
+    box.append(line({ shown: true, label: 'Your question', placeholder: (state.answers || []).length ? 'Ask a further question' : 'Ask about this comment or its code', value: state.question,
       at: 'question', go: retrying ? 'Try again' : 'Ask AI', typed: on.question, submit: on.ask, blocked: state.running }));
     return box;
   }
