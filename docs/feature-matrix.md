@@ -31,5 +31,6 @@ What each feature needs. The helper is installed by `./install`. Improve with AI
 | Add private note, Open in your editor | Yes | No | No | No |
 | Review tools menu: Delete all AI comments | Yes | No | No | No |
 | Delete all data, in Preferences | Yes | No | No | No |
+| Tour in the side panel, from the Help menu (?) or Replay tour in Preferences: Before, After, Play, Pause, Back, Next, Skip tour, Done | No | No | No | No |
 
 Draft reply with AI and Check with AI each have a switch in Preferences, on by default. Off: nothing is drawn and nothing starts.

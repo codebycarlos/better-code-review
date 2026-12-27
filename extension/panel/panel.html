@@ -6,6 +6,7 @@
 <title>Better Code Review</title>
 <link rel="stylesheet" href="../ui/base.css">
 <link rel="stylesheet" href="panel.css">
+<link rel="stylesheet" href="tour.css">
 </head>
 <body>
   <main class="prr-main">
@@ -19,6 +20,7 @@
         <span class="prrui-switch-track"><span class="prrui-switch-knob"></span></span>
       </button>
     </header>
+    <div id="tour" hidden></div>
     <p id="status" class="prr-status" role="status" aria-live="polite"></p>
     <button type="button" id="consent" class="prrui-btn prr-consent" data-kind="primary" hidden>Read and turn on</button>
     <div id="problem" class="prr-problem" role="status">
@@ -50,9 +52,29 @@
   <script src="../lib/keep.js"></script>
   <script src="../lib/seen.js"></script>
   <script src="../lib/inbox.js"></script>
+  <script src="../ui/kit.js"></script>
+  <script src="../ui/markdown.js"></script>
+  <script src="../ui/styles.js"></script>
+  <script src="../ui/menu.js"></script>
+  <script src="../ui/notice.js"></script>
+  <script src="../ui/textbox.js"></script>
+  <script src="../ui/copy-prompt.js"></script>
+  <script src="../ui/set-status.js"></script>
+  <script src="../ui/comment-block.js"></script>
+  <script src="../ui/private-note.js"></script>
+  <script src="../ui/progress-strip.js"></script>
+  <script src="../ui/submit-check.js"></script>
+  <script src="../ui/confirm.js"></script>
+  <script src="../ui/errors.js"></script>
+  <script src="../ui/reviewer-state.js"></script>
+  <script src="../ui/reviewer-row.js"></script>
+  <script src="../vendor/dagre/dagre.min.js"></script>
+  <script src="../ui/walkthrough-picture.js"></script>
+  <script src="../ui/walkthrough.js"></script>
   <script src="reviews.js"></script>
   <script src="inbox.js"></script>
   <script src="controls.js"></script>
+  <script src="tour.js"></script>
   <script src="panel.js"></script>
 </body>
 </html>

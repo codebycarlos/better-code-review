@@ -41,7 +41,7 @@ interface PrrUi { walkthrough: PrrWalkthrough }
     '.card{border:1px solid var(--w-line);border-radius:6px;background:var(--w-bg);margin:0 0 12px;overflow:hidden}.w>:last-child{margin-bottom:0}',
     'h2,h3,h4,p,ul{margin:0;padding:0;font-size:14px}ul{list-style:none}',
     '.head,.sub,.foot{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;justify-content:space-between;padding:8px 16px}',
-    '.head{justify-content:flex-start;flex-wrap:nowrap;box-sizing:border-box;min-height:44px}.head>span{min-width:0}.head>.fold,.head>.ai{flex:none}.head>.from{margin-right:auto;font-size:12px}.head+.foot,.rest{border-top:1px solid var(--w-line)}.rest[hidden]{display:none}',
+    '.head{justify-content:flex-start;box-sizing:border-box;min-height:44px}.head>span{min-width:0}.head>.fold,.head>h2,.head>.ai{flex:none}.head>.from{flex:1 1 18ch;margin-right:auto;font-size:12px}.head+.foot,.rest{border-top:1px solid var(--w-line)}.rest[hidden]{display:none}',
     '.fold{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;color:var(--w-muted)}.fold svg,.status svg,.prr-notice-box>svg{flex:none;fill:currentColor}',
     '.ai{padding:0 7px;border:1px solid var(--w-line);border-radius:2em;font-size:12px;font-weight:500;line-height:18px;color:var(--w-muted)}',
     'button.go{font-size:inherit;font-weight:400;line-height:inherit;color:var(--w-link);background:none;border:0;border-radius:6px;padding:0}button.go:hover{text-decoration:underline}',

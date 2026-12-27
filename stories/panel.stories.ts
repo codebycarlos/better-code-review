@@ -12,6 +12,7 @@ const unsent = { 'prr.login': 'sam', 'prr.seen.sam acme/widgets#42': { schema: 1
 export const On = { ...panel(), parameters: { sections: ['prr-head', 'status', 'reviews', 'inbox', 'prr-foot'] } };
 export const NotAgreed = { ...panel({ stored: { 'prr.consent': null, 'prr.consent.ai': null } }), parameters: { sections: ['consent'] } };
 export const NotSubmitted = panel({ stored: unsent });
+export const Tour = { ...panel({ stored: { 'prr.tour': 'due' }, height: 820 }), parameters: { sections: ['tour'] } };
 export const Off = panel({ stored: { 'prr.enabled': false } });
 export const NoHelper = { ...panel({ helper: 'missing' }), parameters: { sections: ['problem'] } };
 export const DifferentVersion = panel({ helper: 'old' });
