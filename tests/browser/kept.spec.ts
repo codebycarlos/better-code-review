@@ -147,15 +147,23 @@ async function improve(s: any, page: any, n: number) {
 test('a status saved after Copy prompt shows', { skip: H.skip }, async (t: import('node:test').TestContext) => {
   const s = await start(t, { rows: [row(1)] });
   const page = await s.open();
-  // a redraw of the block can close the menu between opening it and the click, so open it again when that happens
-  const item = page.block(1).locator('.prr-anchor').first().locator('[role=menuitem]').first();
-  await until(async () => {
-    if (!await item.isVisible()) await press(page.block(1), 'Copy prompt');
-    return item.click({ timeout: 1000 }).then(() => true, () => false);
-  }, 'the first item of Copy prompt clicked');
+  await press(page.block(1), 'Copy prompt');
+  await page.block(1).locator('[role=menuitem]', { hasText: 'address this comment' }).click();
   await until(async () => (await s.calls('pr_comments')).length > 1, 'Copy prompt read the comments');
   await setStatus(page, 1, 'Needs work');
   await shows(page.block(1), /Status: Needs work/);
+});
+
+test('an open menu stays open when the pull request head is read after the first draw', { skip: H.skip }, async (t: import('node:test').TestContext) => {
+  const s = await start(t, { rows: [row(1)], delay: { since_check: 2000 } });
+  const page = await s.open();
+  await press(page.block(1), 'Set status');
+  const item = page.block(1).locator('[role^=menuitem]', { hasText: 'Needs work' });
+  await item.waitFor();
+  // the menu is open before the helper answers
+  await until(async () => (await s.calls('since_check')).length, 'the head was asked for');
+  await page.waitForTimeout(2500);
+  assert.ok(await item.isVisible(), 'the menu is still open');
 });
 
 test('a note, a question and a rewritten suggestion stay through the Checks tab', { skip: H.skip }, async (t: import('node:test').TestContext) => {

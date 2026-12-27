@@ -3,6 +3,7 @@
 ## Unreleased
 
 - The toolbar icon now opens the side panel, which holds the on/off switch, **Preferences**, warnings and everything else the popup did. The popup is gone.
+- Fixed: a menu under a comment no longer closes by itself just after the page loads.
 - Fixed: controls show at once on a pull request instead of after the helper has answered, with **Loading comments** until it does. A revisit starts from the last read.
 - AI review uses your own `review` command from `commands.json` when you have one. With none, it uses the AI you connect in Preferences. The side panel's cards do not list the connected AI's reviews yet.
 - Stepping through comments: a **Step through** switch with both counts replaces the **Show unresolved** button, and **Go to comment** returns to the current one.
