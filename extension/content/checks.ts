@@ -340,9 +340,10 @@ interface PrrRunReply { ok: boolean; running?: boolean; last?: { state: string; 
     clearTimeout(polling);
     polling = 0;
     // it is asked for again until the run ends, which is when its review is read
-    if (run && run.running) polling = setTimeout(refresh, POLL_MS);
+    // one failed poll (no `run`) does not end the watch
+    if (run ? run.running : view.polled) polling = setTimeout(refresh, POLL_MS);
     else if (run && run.review && run.review.id !== data.review.id && view.polled) refresh();
-    view.polled = !!(run && run.running);
+    if (run) view.polled = !!run.running;
   }
 
   function danger(words: string) {
@@ -443,6 +444,8 @@ interface PrrRunReply { ok: boolean; running?: boolean; last?: { state: string; 
   // #ai-review before the review is read: our pane says so, or why it could not, in place of GitHub's own check
   function hold(pane: HTMLElement, ctx: PrrPageRef, text: string, retry?: () => unknown) {
     if (pane.hidden !== true) { pane.hidden = true; pane.dataset.prrHid = '1'; }
+    // focus inside the pane being replaced, such as on Try again, moves to the new one's heading
+    const focused = !!held && document.activeElement === held;
     if (held) held.remove();
     held = PRR.el('div', '');
     held.setAttribute(OURS, 'pane');
@@ -452,7 +455,9 @@ interface PrrRunReply { ok: boolean; running?: boolean; last?: { state: string; 
     const wrap = PRR.el('div', 'wrap');
     const said = retry ? danger(text) : PRR.el('p', 'muted failed', text);
     said.setAttribute('role', retry ? 'alert' : 'status');
-    wrap.append(PRR.el('h1', '', 'AI review'), said);
+    const title = PRR.el('h1', '', 'AI review');
+    title.tabIndex = -1;
+    wrap.append(title, said);
     if (retry) {
       const button = PRR.el('button', 'prr-again', 'Try again');
       button.type = 'button';
@@ -461,6 +466,7 @@ interface PrrRunReply { ok: boolean; running?: boolean; last?: { state: string; 
     }
     root.append(PRR.el('style', '', PANE_CSS + self.PRRUI.checksList.CSS), wrap);
     pane.after(held);
+    if (focused) title.focus();
   }
   function cleanup() {
     conceal();
@@ -505,7 +511,8 @@ interface PrrRunReply { ok: boolean; running?: boolean; last?: { state: string; 
         loading = null;
         if (key !== now) return;
         if (!reply.ok) {
-          failedAt = Date.now();
+          // no review is an answer, not a failure: ask again much later, or when the tab is come back to
+          failedAt = Date.now() + (reply.state === 'no-review' ? 300000 : 0);
           stamp(reply.state === 'no-review' ? 'no-review' : 'message', reply.state);
           broken = '';
           if (reply.state === 'no-review') { cleanup(); return; }

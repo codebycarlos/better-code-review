@@ -40,7 +40,7 @@ interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): v
   // the warning that not every comment was read, while it is the message shown
   let unreadBox: HTMLDivElement | null = null, warned = false;
   // the AI review of this pull request, so Review tools and Files changed can say it is running
-  const review: { key: string; running: boolean; timer: number | ReturnType<typeof setTimeout> } = { key: '', running: false, timer: 0 };
+  const review: { key: string; running: boolean; watched?: boolean; timer: number | ReturnType<typeof setTimeout> } = { key: '', running: false, timer: 0 };
 
   function unsay() {
     said.replaceChildren();
@@ -785,9 +785,10 @@ interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): v
     setFor = key;
     listen();
     const asked = review.key !== key;
-    if (asked) { clearTimeout(review.timer); review.key = key; review.running = false; }
+    if (asked) { clearTimeout(review.timer); review.key = key; review.running = false; review.watched = false; }
     drawBar(ctx, data);
-    if (asked && data.commands === 'ok') watchReview(ctx);
+    // on a first visit whether a review can run is known only later
+    if (!review.watched && data.commands === 'ok') { review.watched = true; watchReview(ctx); }
     const rows = view(data);
     if (drawnSet && rows.name !== drawnSet) forget();
     drawnSet = rows.name;

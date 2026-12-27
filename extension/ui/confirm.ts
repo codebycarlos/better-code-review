@@ -33,7 +33,7 @@ interface PrrUi { confirm: PrrConfirm }
   const BODY_ID = 'prr-confirm-body';
   const FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif';
   const LIGHT = '--c-red:#cf222e;--c-fg:#1f2328;--c-muted:#59636e;--c-bg:#ffffff;--c-border:#d1d9e0;--c-btn:#f6f8fa;--c-btn-hover:#eff2f5;--c-btn-active:#e6eaef;--c-green:#1f883d;--c-green-hover:#1a7f37;--c-green-active:#197935;--c-red-hover:#a40e26;--c-red-active:#8b0820;--c-back:#1b1f2480;--c-focus:#0969da;--c-field:#ffffff;color-scheme:light;';
-  const DARK = '--c-red:#b62324;--c-fg:#f0f6fc;--c-muted:#9198a1;--c-bg:#151b23;--c-border:#3d444d;--c-btn:#212830;--c-btn-hover:#262c36;--c-btn-active:#2a313c;--c-green:#238636;--c-green-hover:#2ea043;--c-green-active:#1c6a2e;--c-red-hover:#da3633;--c-red-active:#8e1519;--c-back:#010409cc;--c-focus:#4493f8;--c-field:#0d1117;color-scheme:dark;';
+  const DARK = '--c-red:#b62324;--c-fg:#f0f6fc;--c-muted:#9198a1;--c-bg:#151b23;--c-border:#3d444d;--c-btn:#212830;--c-btn-hover:#262c36;--c-btn-active:#2a313c;--c-green:#238636;--c-green-hover:#1f7a30;--c-green-active:#1c6a2e;--c-red-hover:#da3633;--c-red-active:#8e1519;--c-back:#010409cc;--c-focus:#4493f8;--c-field:#0d1117;color-scheme:dark;';
   const CSS = [
     ':host{all:initial;' + LIGHT + '}',
     ':host-context(html[data-color-mode="dark"]){' + DARK + '}',

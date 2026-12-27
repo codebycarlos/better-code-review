@@ -3,7 +3,8 @@
 interface PrrExport { better_code_review: number; made_at: string; settings: unknown; comments: Record<string, unknown> }
 declare var PRR_BACKUP: {
   exportData(): Promise<PrrExport>;
-  importData(text: string): Promise<{ comments: number; preferences: number; kept: number }>;
+  newPrompt(text: string): Promise<string>;
+  importData(text: string, keepPrompt?: boolean): Promise<{ comments: number; preferences: number; kept: number }>;
   deleteAll(): Promise<void>;
 };
 (function (root: typeof globalThis) {
@@ -28,7 +29,7 @@ declare var PRR_BACKUP: {
     const theirsNewer = newer(there.updated_at, here.updated_at);
     const out: PrrKeptEntry = theirsNewer ? Object.assign({}, here, there) : Object.assign({}, there, here);
     // what is missing here and changed since the file was made was cleared, sent or deleted
-    if (!theirsNewer) ['status', 'suggestion', 'asked', 'ai', 'draft'].forEach((name) => { if (!(name in here)) delete out[name as keyof PrrKeptEntry]; });
+    if (!theirsNewer) ['status', 'note', 'suggestion', 'asked', 'ai', 'draft'].forEach((name) => { if (!(name in here)) delete out[name as keyof PrrKeptEntry]; });
     // the status has its own time: a draft save or a note edit does not make an old status new
     const at = (entry: PrrKeptEntry) => entry.status_at || (entry.status ? entry.updated_at : '');
     if (at(here) && at(there)) {
@@ -78,10 +79,25 @@ declare var PRR_BACKUP: {
 
   // {comments, preferences, kept}: how many comments the file added to or changed, and how many preferences it set here
   // or left as they were. Throws a plain message for a file that cannot be used.
-  function importData(text: string) {
+  function parse(text: string): any {
     let file: any = null;
     try { file = JSON.parse(text); } catch (e) { throw new Error(NOT_OURS); }
     if (!isObject(file) || file.better_code_review !== VERSION || !isObject(file.comments)) throw new Error(NOT_OURS);
+    return file;
+  }
+
+  // The AI review prompt an import of this file would set, or '': it tells the AI what to do, so it is shown first.
+  async function newPrompt(text: string): Promise<string> {
+    const file = parse(text);
+    const theirs: string | undefined = isObject(file.settings) ? cleanSettings(file.settings).prompt : undefined;
+    const mine = ((await chrome.storage.local.get(SETTINGS))[SETTINGS] || {}) as Record<string, any>;
+    const usual = root.PRR_SETTINGS && root.PRR_SETTINGS.DEFAULTS && root.PRR_SETTINGS.DEFAULTS.prompt;
+    const set = 'prompt' in mine && mine.prompt !== usual;
+    return theirs !== undefined && !set && theirs !== usual && theirs !== mine.prompt ? theirs : '';
+  }
+
+  function importData(text: string, keepPrompt?: boolean) {
+    const file = parse(text);
     return KEEP.locked(async () => {
       const held = await chrome.storage.local.get(null);
       const items: Record<string, unknown> = {};
@@ -111,6 +127,7 @@ declare var PRR_BACKUP: {
       if (isObject(file.settings)) {
         const mine = (held[SETTINGS] || {}) as Record<string, any>;
         const theirs = cleanSettings(file.settings);
+        if (keepPrompt) delete theirs.prompt;
         const defaults = ((root.PRR_SETTINGS && root.PRR_SETTINGS.DEFAULTS) || {}) as Record<string, unknown>;
         const made: Record<string, any> = Object.assign({}, mine);
         Object.keys(theirs).forEach((name) => {
@@ -160,5 +177,5 @@ declare var PRR_BACKUP: {
     });
   }
 
-  root.PRR_BACKUP = { exportData, importData, deleteAll };
+  root.PRR_BACKUP = { exportData, importData, newPrompt, deleteAll };
 })(self);

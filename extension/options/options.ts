@@ -75,11 +75,13 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
         const row = el('div', 'opt-step'), copy = el('button', 'prrui-btn', 'Copy');
         copy.type = 'button';
         copy.setAttribute('aria-label', 'Copy ' + line.cmd);
+        const said = el('span', 'opt-said');
+        said.setAttribute('role', 'status');
         copy.addEventListener('click', async () => {
-          try { await navigator.clipboard.writeText(line.cmd!); copy.textContent = 'Copied'; }
-          catch (e) { copy.textContent = 'Select the text'; }
+          try { await navigator.clipboard.writeText(line.cmd!); said.textContent = 'Copied.'; }
+          catch (e) { said.textContent = 'Could not copy. Select the text instead.'; }
         });
-        row.append(el('code', 'opt-cmd', line.cmd), copy);
+        row.append(el('code', 'opt-cmd', line.cmd), copy, said);
         parent.appendChild(row);
       }
       else if (line.link) {
@@ -416,7 +418,10 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     $('discard').hidden = true;
     try {
       if (file.size > 20 * 1024 * 1024) throw new Error('This file is too large to be a Better Code Review export.');
-      const done = await BACKUP.importData(await file.text());
+      const text = await file.text();
+      const prompt = await BACKUP.newPrompt(text);
+      const use = !prompt || await self.PRRUI.confirm.ask({ title: 'Use the AI review prompt in this file?', lines: ['It tells your AI what to do in an AI review. Cancel keeps your prompt and imports the rest.', prompt], confirmLabel: 'Use this prompt', opener: $('import') });
+      const done = await BACKUP.importData(text, !use);
       saved = await SETTINGS.read();
       fill();
       const some = (n: number, one: string) => n + ' ' + one + (n === 1 ? '' : 's');

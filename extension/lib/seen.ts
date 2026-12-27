@@ -48,7 +48,9 @@ declare var PRR_SEEN: {
       const before = prev ? prev.pending : 0;
       const pending = certain ? r.total! : Math.max(before, drawn.length);
       count = pending;
-      let ids = Array.from(new Set(((prev && prev.ids) || []).concat(drawn))).slice(-IDS);
+      let ids = ((prev && prev.ids) || []).filter((id) => !drawn.includes(id)).concat(drawn).slice(-IDS);
+      // never more ids than comments, so that a deleted one drops out: what is drawn now stays, then the latest seen
+      if (certain) ids = r.total ? ids.slice(-r.total) : [];
       if (certain && drawn.length >= r.total!) ids = r.total ? drawn : [];
       if (!pending && !kept) {
         if (prev) await chrome.storage.local.remove(key);

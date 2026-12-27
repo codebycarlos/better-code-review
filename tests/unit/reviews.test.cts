@@ -7,7 +7,7 @@ const REVIEWS = globalThis.PRR_REVIEWS;
 
 const HEAD = 'a'.repeat(40);
 const who = { owner: 'acme', repo: 'widgets', pr: '42', head: HEAD };
-const finding = { id: 'f1', path: 'src/a.ts', line: 3, title: 'Total is kept', body: 'The total is not reset.', comment: { result: 'not_added', reason: 'No pending review.' } };
+const finding = { id: 'f1', path: 'src/a.ts', line: 3, title: 'Total is kept', body: 'The total is not reset.', comment: { result: 'not_added', why: 'No pending review.' } };
 const review = { id: 'r1', state: 'done', head_sha: HEAD, created_at: '2026-12-20T01:00:00Z', verdict: 'request_changes', findings: [finding], checks: [{ name: 'Bugs', state: 'ran', findings: ['f1'] }] };
 
 let ai: any, kept: any, begun: any;
@@ -33,6 +33,7 @@ test('the connected AI\'s review is listed and read in the shape the pages draw'
   assert.deepEqual(await REVIEWS.bodies(who), { r1: { f1: finding.body } });
   const status = await REVIEWS.status(who, none);
   assert.deepEqual([status.running, status.review.id, status.comments.state], [null, 'r1', 'partial']);
+  assert.equal(status.comments.reason, 'No pending review.');
 });
 
 test('with no review of its own the helper\'s saved ones are asked for', async () => {
