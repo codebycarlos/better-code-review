@@ -387,3 +387,16 @@ test('the helper’s AI buttons are shown by agreeing and hidden again by the sa
     await ctx.close();
   }
 });
+
+test('Replay tour is a Primer button, and the Remove sentence shows only with folders to remove', { skip }, async () => {
+  const ctx = await H.launch('light');
+  try {
+    const page = await openOptions(ctx, sandbox());
+    assert.match(String(await (page as any).locator('#replay-tour').getAttribute('class')), /\bprrui-btn\b/);
+    assert.equal(await (page as any).locator('#folders-note').isVisible(), false);
+    await (page as any).locator('#new-repo').fill('acme/widgets');
+    await (page as any).locator('#new-folder').fill('/home/you/code/widgets');
+    await (page as any).locator('#folder-save').click();
+    await (page as any).locator('#folders-note').waitFor({ state: 'visible' });
+  } finally { await ctx.close(); }
+});

@@ -14,7 +14,7 @@ const SITE = 'https://stories.test/';
 const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 
 // file name, story title, story, then: width, fixed height, the element the picture starts at, a button to press
-interface ShotOptions { from?: string; press?: string; height?: number; width?: number }
+interface ShotOptions { from?: string; press?: string; height?: number; width?: number; whole?: boolean }
 const card: ShotOptions = { from: 'section.file' };
 const SHOTS: [name: string, title: string, story: string, opts?: ShotOptions][] = [
   ['actions-menu', '5a/2 Top of the pull request', 'ActionsWithAiComments'],
@@ -34,7 +34,7 @@ const SHOTS: [name: string, title: string, story: string, opts?: ShotOptions][] 
   ['improve', '5b/1 Improve and Ask AI', 'Suggestion', card],
   ['looks-addressed', '6 and 7/Replies and coming back', 'LooksAddressed'],
   ['panel', 'Side panel page', 'NotSubmitted', { width: 360, height: 520 }],
-  ['preferences', 'Preferences', 'Ready', { height: 2120 }],
+  ['preferences', 'Preferences', 'Ready', { whole: true }],
   ['private-note', '5a/3 Private note', 'Filled', card],
   ['progress', '5a/4 Progress strip', 'PartlyMarked'],
   ['reply-draft', '6 and 7/Replies and coming back', 'Draft'],
@@ -95,8 +95,18 @@ async function main() {
       await page.waitForTimeout(1200);
       if (name === 'panel') await page.evaluate(() => { document.querySelector('iframe')!.style.width = '100%'; });
       if (opts.press) await page.locator(opts.press).click();
+      // the whole page in its frame: the frame and the window grow to it, so no card is cut off
+      if (opts.whole) {
+        const height = await page.evaluate(() => {
+          const frame = document.querySelector('iframe')!;
+          const tall = frame.contentDocument!.documentElement.scrollHeight;
+          frame.style.height = tall + 'px';
+          return Math.ceil(frame.getBoundingClientRect().top * 2 + tall);
+        });
+        await page.setViewportSize({ width, height });
+      }
       let clip: { x: number; y: number; width: number; height: number } | undefined;
-      if (!opts.height) {
+      if (!opts.height && !opts.whole) {
         const { top, bottom } = await page.evaluate(edges, opts.from);
         const y = Math.max(0, Math.floor(top) - 16);
         clip = { x: 0, y, width, height: Math.ceil(bottom) + 16 - y };

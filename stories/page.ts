@@ -169,7 +169,7 @@ async function draw(root: HTMLElement) {
   })).concat(more);
   const marks = Object.fromEntries(list.map((c) => ['c' + c.id, c.status]).concat(more.map((r) => [r.node_id, r.status]))
     .filter(([, status]) => status).map(([id, status]) => [id, { status }]));
-  (self as { PRR_SETTINGS: unknown }).PRR_SETTINGS = { conventionShut: async () => false, read: async () => ({ editor: 'zed', link: '', folders: { 'acme/widgets': '/home/you/code/widgets' } }) };
+  (self as { PRR_SETTINGS: unknown }).PRR_SETTINGS = { conventionShut: async () => false, foldConvention: async () => {}, read: async () => ({ editor: 'zed', link: '', folders: { 'acme/widgets': '/home/you/code/widgets' } }) };
   (self.chrome.runtime as { sendMessage: unknown }).sendMessage = async (message: { type?: string; op?: string; fields: { status?: string; note?: string } }) => {
     if (message.type === PRR.contract.message.LOAD) {
       if (at.reviewed === false) return { ok: false };
@@ -200,7 +200,11 @@ async function draw(root: HTMLElement) {
   // at.unsent: the Conversation tab, with that many comments not submitted
   PRR.seen = (at.unsent ? { pending: () => at.unsent } : null) as Prr['seen'];
   PRR.block.reset();
-  await PRR.block.apply({ owner: 'acme', repo: 'widgets', pr: '42', onFiles: !at.unsent, onConversation: !!at.unsent } as PrrPageContext);
+  const ctx = { owner: 'acme', repo: 'widgets', pr: '42', onFiles: !at.unsent, onConversation: !!at.unsent } as PrrPageContext;
+  await PRR.block.apply(ctx);
+  // the stories have no redraw loop: read and draw again, so what the saved review adds (the convention box) is drawn
+  await PRR.block.refresh();
+  await PRR.block.apply(ctx);
   root.dataset.storyDrawn = 'true';
 }
 

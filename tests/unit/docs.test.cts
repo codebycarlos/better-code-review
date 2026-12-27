@@ -30,3 +30,8 @@ test('every picture in docs/images is used', () => {
   const unused = fs.readdirSync(path.join(ROOT, 'docs', 'images')).filter((name: any) => !used.has(path.join('docs', 'images', name)));
   assert.deepEqual(unused, []);
 });
+
+test('the Preferences picture is the whole page, not a fixed height that cuts a card off', () => {
+  const script = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../scripts/docs-pictures.ts'), 'utf8');
+  assert.match(script, /'preferences', 'Preferences', 'Ready', \{ whole: true \}/);
+});

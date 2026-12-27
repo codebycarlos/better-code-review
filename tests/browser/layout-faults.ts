@@ -76,6 +76,8 @@ function faults(saved?: boolean): string[] {
       // tab underlines are a part of the tabs
       if ((!top && !bottom) || (line(n, 'left') && line(n, 'right')) || n.matches('[role="tablist"], [role="tab"], .prr-tabs') || chain(n).some((a) => a.matches('[role="menu"]'))) return;
       const r = n.getBoundingClientRect();
+      // the line under a box's own head (the convention box) spans that box, not the thread
+      if (chain(n).slice(1).some((a) => a !== card && chain(a).includes(card) && line(a, 'left') && line(a, 'right') && r.width >= a.clientWidth - 1)) return;
       if (r.width < wide - 2) found.push('partial line: ' + (n.getAttribute('class') || n.localName).slice(0, 50) + ' is ' + Math.round(r.width) + 'px of ' + wide);
       if (top) lines.push(r.top);
       if (bottom) lines.push(r.bottom - 1);

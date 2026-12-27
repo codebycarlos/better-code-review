@@ -53,7 +53,7 @@
       <form id="folder-form" novalidate>
         <p class="opt-muted opt-small">Where your copy of each repository is on this computer. Give the full path.</p>
         <div id="folders"></div>
-        <p class="opt-muted opt-small">Removes it from this list. Your files are not touched.</p>
+        <p id="folders-note" class="opt-muted opt-small" hidden><b>Remove</b> takes a folder off this list. Your files are not touched.</p>
         <fieldset class="opt-set">
           <legend class="opt-label">Add a repository</legend>
           <div class="opt-pair">
@@ -85,7 +85,7 @@
       <section class="opt-item" aria-labelledby="h-tour">
         <div class="opt-top"><h3 id="h-tour" class="opt-name" tabindex="-1">Tour</h3><p class="opt-value">Seven short steps, shown in the side panel</p></div>
         <div class="opt-panel">
-          <button type="button" id="replay-tour" class="prr-button">Replay tour</button>
+          <button type="button" id="replay-tour" class="prrui-btn">Replay tour</button>
           <p id="tour-said" class="opt-saved" role="status" aria-live="polite"></p>
         </div>
       </section>
@@ -97,7 +97,7 @@
       <section class="opt-item" aria-labelledby="h-ai">
         <div class="opt-top"><h3 id="h-ai" class="opt-name" tabindex="-1">Your AI</h3><p id="value-ai" class="opt-value">Checking…</p></div>
         <div id="panel-ai" class="opt-panel">
-          <p class="opt-muted">Connect an AI program on this computer to use <b>Improve with AI</b> and <b>Ask AI</b>. It is optional. With the helper installed it also drafts replies, checks what was addressed and writes walkthroughs. Only AI reviews are <a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/connect-your-own-reviewer.md" target="_blank" rel="noopener">set up separately</a>.</p>
+          <p class="opt-muted">Connect an AI program on this computer to use <b>Improve with AI</b> and <b>Ask AI</b>. It is optional. With the helper installed it also drafts replies, checks what was addressed, writes walkthroughs and runs AI reviews, if it offers them. <a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/connect-your-own-reviewer.md" target="_blank" rel="noopener">Your own review command</a> is used instead for reviews.</p>
           <div id="ai-row" class="opt-row" hidden>
             <span><span id="ai-who"></span> <span class="prrui-pill">Connected</span></span>
             <button type="button" id="ai-change" class="prrui-btn">Change</button>

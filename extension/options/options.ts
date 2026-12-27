@@ -283,6 +283,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
   const linkRow = () => { $('link-row').hidden = $('editor-save').hidden = $('editor').value !== 'custom'; };
 
   function drawFolders() {
+    $('folders-note').hidden = !Object.keys(saved.folders).length;
     $('folders').replaceChildren(...Object.keys(saved.folders).sort().map((repo, at) => {
       const row = el('div', 'opt-field');
       const label = el('label', 'opt-label', repo);

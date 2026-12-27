@@ -2,7 +2,7 @@
 
 For when you have pending comments and want to check them before you submit.
 
-![A pending comment with the From AI review label, Copy prompt and Status: Ready.](../images/comment.png)
+![A pending comment with the From AI review label, a Convention box, Copy prompt and Status: Ready.](../images/comment.png)
 
 **From AI review** marks a comment that an AI review added. The **Convention** box shows the [team convention](conventions.md) behind it.
 

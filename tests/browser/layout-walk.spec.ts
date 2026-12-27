@@ -58,6 +58,8 @@ test('every story keeps the layout rules and throws nothing', { skip: H.skip, ti
       } catch { errors.push('never drawn'); }
       await page.waitForTimeout(500);
       if (await page.evaluate(() => /sb-show-errordisplay/.test(document.body.className))) errors.push(await page.locator('.sb-errordisplay').innerText());
+      // the story's data holds a convention, so its box must be drawn
+      if (id === '5a-1-comment-blocks--status-ready' && !await page.locator('.prr-convention').count()) errors.push('no convention box');
       errors.concat(await page.evaluate(faults, false)).forEach((f: string) => found.push(id + ' @' + width + ': ' + f.slice(0, 300)));
     }
     await page.close();
