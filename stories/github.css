@@ -11,7 +11,14 @@ body { margin: 0; background: var(--bgColor-default); }
 .gh-comment { padding: 0 16px 8px; }
 .gh-comment + .gh-comment { border-top: 1px solid var(--borderColor-muted); }
 .gh-thread + .gh-thread { border-top: 1px solid var(--borderColor-muted); }
-.gh-resolve { display: flex; padding: 8px 16px; border-top: 1px solid var(--borderColor-muted); }
+/* one line between the reply row and this one */
+.gh-reply + .gh-resolve { border-top: 0; }
+/* as on Files changed: the button's room is its row's margin, not padding */
+.gh-resolve { border-top: 1px solid var(--borderColor-muted); }
+.gh-resolve-form { display: flex; margin: 8px 16px; }
+.gh-reply { display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--borderColor-muted); }
+.gh-reply .inline-comment-form-container { flex: 1; min-width: 0; }
+.gh-reply .gh-reply-button.gh-reply-button { width: 100%; justify-content: flex-start; }
 .gh-head { display: flex; flex-direction: row-reverse; align-items: center; gap: 4px; padding: 8px 0 0; }
 .gh-head h3 { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; min-width: 0; font-size: 14px; font-weight: 400; }
 .gh-head .author { font-weight: 600; }

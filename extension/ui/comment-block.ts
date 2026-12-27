@@ -96,18 +96,6 @@ interface PrrUi { commentBlock: PrrCommentBlock }
     return el('div', { class: 'prr-convention' }, head, body);
   }
 
-  // One observer for every footer: all the widths are read before any class changes, so a page of comments is laid out once.
-  const tightUnder = new WeakMap<Element, number>(), resized = new Set<Element>();
-  function tighten() {
-    const wide = [...resized].map((foot) => [foot, foot.clientWidth] as const);
-    resized.clear();
-    wide.forEach(([foot, width]) => { if (width) foot.classList.toggle('prr-tight', width < tightUnder.get(foot)!); });
-  }
-  const widths = window.ResizeObserver ? new ResizeObserver((entries) => {
-    if (!resized.size) requestAnimationFrame(tighten);
-    entries.forEach((entry) => resized.add(entry.target));
-  }) : null;
-
   // The buttons under the comment: Copy prompt then Set status on your pending one, Copy prompt then Draft reply with AI on a
   // waiting one, and Check changes with AI then Set status on one you posted.
   function footer(data: PrrCommentData, on: PrrCommentOn) {
@@ -125,18 +113,11 @@ interface PrrUi { commentBlock: PrrCommentBlock }
       data.improve ? ask('Improve with AI', 'improve-comment', on.improve) : null,
       data.check ? ask('Check changes with AI', 'check', on.check) : null,
       data.shut ? ask('Show AI check', 'check-show', on.showCheck) : null, status ? status.root : null);
-    // Set status is the main task, so Copy prompt has no border
-    if (copy) copy.root.querySelector('button')!.classList.add('prr-button-quiet');
     // every comment has the same buttons, so each name ends with its comment's place
     if (data.place) row.querySelectorAll('button:not([role^="menuitem"])').forEach((button) => {
       button.setAttribute('aria-label', (button.getAttribute('aria-label') || button.textContent || 'Copy prompt') + ', ' + data.place);
     });
     const foot = el('div', { class: 'prr-footer' }, copy && copy.failed, row);
-    if (copy && widths) {
-      // by the block's own width: in a narrow block Copy prompt is its icon, so the buttons fit one row
-      tightUnder.set(foot, data.improve ? 440 : 280);
-      widths.observe(foot);
-    }
     return { root: foot, copy, status };
   }
 

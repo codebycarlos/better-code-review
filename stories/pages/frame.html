@@ -43,7 +43,9 @@
   document.body.replaceChildren(...saved.body.childNodes);
   const content = manifest.content_scripts.find((entry) => entry.css);
   content.css.forEach((p) => { const link = document.createElement('link'); link.rel = 'stylesheet'; link.href = new URL('../ext/' + p, base).href; document.head.append(link); });
-  const order = ['lib/protocol.js', 'lib/switch.js', 'lib/settings.js', 'sw.js'].concat(content.js);
+  // what the service worker imports, read from it
+  const imported = (await get('../ext/sw.js')).match(/importScripts\(([^)]*)\)/)[1].match(/[^'",\s]+\.js/g);
+  const order = imported.concat('sw.js', content.js);
   for (const p of order.filter((p, i) => order.indexOf(p) === i)) {
     await new Promise((done) => { const script = document.createElement('script'); script.src = new URL('../ext/' + p, base).href; script.onload = script.onerror = done; document.body.append(script); });
   }

@@ -72,7 +72,8 @@ interface PrrUi { menu: { build(data: PrrMenuData): PrrMenuHandle } }
     list.addEventListener('pointerleave', () => { if (isOpen()) list.focus({ preventScroll: true }); });
     list.addEventListener('pointermove', (event) => { if (!(event.target as Element).closest('.prr-menu-item')) list.focus({ preventScroll: true }); });
     const wrap = el('span', { class: 'prr-anchor' }, button, list);
-    const focus = (at: number) => items[(at + items.length) % items.length]!.focus();
+    const shown = () => items.filter((row) => !row.hidden);
+    const focus = (at: number) => shown()[(at + shown().length) % shown().length]!.focus();
     const isOpen = () => list.matches(':popover-open');
 
     // under the button, its right edges level, kept inside the window
@@ -98,7 +99,7 @@ interface PrrUi { menu: { build(data: PrrMenuData): PrrMenuHandle } }
       place();
       follow(true);
       if (at === -1) list.focus({ preventScroll: true });
-      else focus(at === undefined ? Math.max(0, items.findIndex((row) => row.getAttribute('aria-checked') === 'true')) : at);
+      else focus(at === undefined ? Math.max(0, shown().findIndex((row) => row.getAttribute('aria-checked') === 'true')) : at);
     }
     function close(returnFocus?: boolean) {
       if (!isOpen()) return;
@@ -115,20 +116,20 @@ interface PrrUi { menu: { build(data: PrrMenuData): PrrMenuHandle } }
     button.addEventListener('keydown', (event) => {
       if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
       event.preventDefault();
-      open(event.key === 'ArrowUp' ? items.length - 1 : undefined);
+      open(event.key === 'ArrowUp' ? shown().length - 1 : undefined);
     });
     list.addEventListener('keydown', (event) => {
-      const at = items.indexOf(event.target as HTMLButtonElement);
-      const moves = { ArrowDown: at + 1, ArrowUp: at < 0 ? items.length - 1 : at - 1, Home: 0, End: items.length - 1 };
+      const at = shown().indexOf(event.target as HTMLButtonElement);
+      const moves = { ArrowDown: at + 1, ArrowUp: at < 0 ? shown().length - 1 : at - 1, Home: 0, End: shown().length - 1 };
       if (event.key in moves) { event.preventDefault(); focus((moves as Record<string, number>)[event.key]!); return; }
       if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(true); return; }
       if (event.key === 'Tab') { close(false); return; }
       // a letter goes to the next item that starts with it
       if (event.key.length !== 1 || event.key === ' ' || event.ctrlKey || event.metaKey || event.altKey) return;
       const letter = event.key.toLowerCase();
-      for (let step = 1; step <= items.length; step++) {
-        const next = (Math.max(at, -1) + step) % items.length;
-        const label = items[next]!.querySelector('.prr-menu-label')!.textContent!.trim().toLowerCase();
+      for (let step = 1; step <= shown().length; step++) {
+        const next = (Math.max(at, -1) + step) % shown().length;
+        const label = shown()[next]!.querySelector('.prr-menu-label')!.textContent!.trim().toLowerCase();
         if (label.startsWith(letter)) { event.preventDefault(); focus(next); return; }
       }
     });

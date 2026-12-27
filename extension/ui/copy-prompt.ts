@@ -4,11 +4,12 @@ type PrrCopyKind = 'address' | 'reply' | 'improve' | 'mine' | 'mine-words';
 type PrrCopyGroup = { title?: string; items: PrrCopyItem[] };
 type PrrCopyItem = [kind: PrrCopyKind, label: string, hint: string];
 interface PrrCopyOn { copy(kind: PrrCopyKind): unknown; failed?: (() => void) | null }
-interface PrrCopyMenu { root: HTMLElement; button: HTMLButtonElement; face(label: string, lead: string): void; compact?: boolean }
+interface PrrCopyMenu { root: HTMLElement; button: HTMLButtonElement; face(label: string, lead: string): void }
 interface PrrCopyDropdown { root: HTMLSpanElement; failed: HTMLDivElement; menu: PrrCopyMenu; run(kind: PrrCopyKind): Promise<void> }
 interface PrrCopyPrompt {
   forComment(data: { yours?: unknown; posted?: unknown; ownPullRequest?: unknown; ai?: unknown }, on: PrrCopyOn): PrrCopyDropdown;
   forAll(data: { waiting?: number; address?: number | null; mine?: number }, on: PrrCopyOn): PrrCopyDropdown | null;
+  forPoint(on: PrrCopyOn): PrrCopyDropdown;
 }
 interface PrrUi { copyPrompt: PrrCopyPrompt }
 
@@ -16,7 +17,7 @@ interface PrrUi { copyPrompt: PrrCopyPrompt }
   'use strict';
   const UI = (root.PRRUI = root.PRRUI || {});
   if (UI.copyPrompt) return;
-  const { el, icon, announcer, plural } = UI.kit;
+  const { el, announcer, plural } = UI.kit;
   const HEADER = 'Copies text to paste into your AI coding tool';
 
   function dropdown(groups: PrrCopyGroup[], on: PrrCopyOn, label = 'Copy prompt') {
@@ -24,20 +25,12 @@ interface PrrUi { copyPrompt: PrrCopyPrompt }
     const said = announcer();
     const failed = el('div', {});
     let timer: number | ReturnType<typeof setTimeout> = 0;
-    // one choice needs no menu: the button copies at once
-    const menu: PrrCopyMenu = items.length > 1 ? UI.menu.build({
+    // one component everywhere: the written-out button and its dropdown, also with one choice
+    const menu: PrrCopyMenu = UI.menu.build({
       label, icon: 'copy', header: HEADER,
       groups: groups.map((group) => ({ title: group.title, items: group.items.map(([kind, label, hint]) => ({ label, hint, onSelect: () => run(kind) })) }))
-    }) : single(items[0]!);
-    function single([kind, , hint]: PrrCopyItem) {
-      const button = el('button', { type: 'button', class: 'prr-button', title: HEADER + '. ' + hint + '.' });
-      const face = (label: string, lead: string) => button.replaceChildren(icon(lead), el('span', {}, label));
-      face(label, 'copy');
-      button.addEventListener('click', (event) => { event.preventDefault(); run(kind); });
-      return { root: button, button, face };
-    }
-    // `compact`: there is room for the icon only
-    const rest = () => menu.face(menu.compact ? '' : label, 'copy');
+    });
+    const rest = () => menu.face(label, 'copy');
     async function run(kind: PrrCopyKind) {
       failed.replaceChildren();
       clearTimeout(timer);
@@ -85,5 +78,8 @@ interface PrrUi { copyPrompt: PrrCopyPrompt }
     return groups.length ? dropdown(groups, on) : null;
   }
 
-  UI.copyPrompt = { forComment, forAll };
+  // a point folded inside a bot's summary
+  const forPoint = (on: PrrCopyOn) => dropdown([{ items: [['address', 'Prompt to address this point', HINT]] }], on);
+
+  UI.copyPrompt = { forComment, forAll, forPoint };
 })(self);

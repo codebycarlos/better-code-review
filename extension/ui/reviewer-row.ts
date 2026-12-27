@@ -92,7 +92,7 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
     '.prr-rr-btn:focus-visible,.prr-rr-link:focus-visible{outline:2px solid var(--focus-outlineColor,var(--prr-rr-focus));outline-offset:1px}',
     '.prr-rr-controls>.prr-rr-btn{padding-inline:8px}',
     '.prr-rr-extra>:first-child{margin-top:8px}',
-    '.prr-rr-links{display:flex;flex-wrap:wrap;gap:0 12px;margin:4px 0 0 28px;padding:0;list-style:none}',
+    '.prr-rr-links{display:flex;flex-wrap:wrap;gap:4px 12px;margin:4px 0 0 28px;padding:0;list-style:none}',
     '.prr-rr-link{display:inline-block;padding:4px 0;color:var(--fgColor-accent,var(--prr-rr-link));text-decoration:none}.prr-rr-link:hover{text-decoration:underline}.prr-rr-link:active{color:var(--fgColor-default,var(--prr-rr-fg))}',
     '.prr-rr-line{margin:4px 0 0 28px;color:var(--fgColor-muted,var(--prr-rr-muted));overflow-wrap:anywhere}',
     '.prr-rr-text .prr-rr-line{margin:2px 0 0}',

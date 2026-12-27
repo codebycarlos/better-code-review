@@ -37,7 +37,22 @@ export const NothingAdded = { render: () => screen('comment-quiet',
   el('p', { class: 'prr-muted' }, 'Resolved, or you spoke last'), file('src/cart/total.ts', comment({ kind: 'quiet', author: 'sam-k' }), comment({ kind: 'quiet', author: 'sam-k', aiReview: false, convention: null, body: 'Done in the last commit.' })),
   el('p', { class: 'prr-muted' }, 'A status bot'), file('', comment({ kind: 'quiet', author: 'ci-status', aiReview: false, convention: null, file: false, body: 'All checks have passed.' }))) };
 
-const talk = (options: CommentOptions & { resolve?: boolean }) => () => screen('comment-thread', file('src/cart/total.ts', thread([comment({ kind: 'posted', when: 'yesterday', ...options }),
+const talk = (options: CommentOptions & { resolve?: boolean; reply?: boolean }) => () => screen('comment-thread', file('src/cart/total.ts', thread([comment({ kind: 'posted', when: 'yesterday', ...options }),
   comment({ kind: 'quiet', author: 'sam-k', aiReview: false, convention: null, body: 'Done in the last commit.' })], options)));
 export const ThreadWithResolveConversation = { render: talk({ resolve: true, status: 'addressed' }) };
 export const ThreadWithoutResolveConversation = { render: talk({ resolve: false }) };
+
+// someone else's comment: the thread as Files changed draws it, with its Reply row and Resolve conversation
+const theirs = (options: CommentOptions & { resolve?: boolean; reply?: boolean }) => () => screen('comment-theirs', file('src/cart/total.ts',
+  thread([comment({ kind: 'waiting', ownPullRequest: true, aiReview: false, convention: null, when: '2 hours ago', ...options })], options)));
+const narrow = { globals: { viewport: { value: 'narrow' } } };
+export const OthersComment = { render: theirs({}) };
+export const OthersCommentWithReply = { render: theirs({ reply: true }) };
+export const OthersCommentWithReplyAndResolve = { render: theirs({ reply: true, resolve: true }) };
+export const OthersCommentResolved = { render: theirs({ kind: 'quiet', reply: true, resolve: true }) };
+export const OthersCommentNarrow = { ...narrow, render: theirs({ reply: true, resolve: true }) };
+export const OthersCommentDark = { globals: { theme: 'dark' }, render: theirs({ reply: true, resolve: true }) };
+export const YourPendingCommentInAThread = { render: talk({ kind: 'pending', reply: true, resolve: true }) };
+export const ResolvedThread = { render: talk({ kind: 'quiet', reply: true, resolve: true }) };
+export const ThreadNarrow = { ...narrow, render: talk({ reply: true, resolve: true }) };
+export const ThreadDark = { globals: { theme: 'dark' }, render: talk({ reply: true, resolve: true }) };
