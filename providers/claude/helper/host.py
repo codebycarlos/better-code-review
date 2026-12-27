@@ -19,7 +19,7 @@ SHORT = ("improve", "ask", "reply", "check", "walkthrough")
 
 def hello(given):
     has = lambda skill: (ROOT / "skills" / skill / "SKILL.md").is_file()
-    offered = (["review", "reviews", "stop"] if has("review") else []) + [s for s in SHORT if has(s)]
+    offered = (["review", "review_since", "reviews", "stop"] if has("review") else []) + [s for s in SHORT if has(s)]
     answer = {"name": NAME, "version": manifest()["version"], "jobs": offered}
     try:
         find("claude")

@@ -118,6 +118,19 @@ def view(url):
     return json.loads(gh(["pr", "view", number, "--repo", slug, "--json", "headRefOid,title,body"], timeout=20))
 
 
+def since_diff(slug, number, since, head):
+    """The diff of the commits after `since`, or None when that commit is no longer behind the head."""
+    if not re.fullmatch(r"[0-9a-f]{7,40}", since):
+        return None
+    path = "repos/%s/compare/%s...%s" % (slug, since, head)
+    try:
+        if gh(["api", path, "--jq", ".status"]).strip() not in ("ahead", "identical"):
+            return None
+        return gh(["api", path, "-H", "Accept: application/vnd.github.diff"])
+    except Failure:
+        return None
+
+
 def parse(diff):
     """One entry per file: its path, size and lines as (side, number, mark, text)."""
     files, one, old, new, left, right = [], None, 0, 0, 0, 0
@@ -336,6 +349,13 @@ def review(review_id, lock_fd):
     if view(url)["headRefOid"] != seen["headRefOid"]:
         raise Failure("New commits arrived while the change was read. Run it again.")
     save(review_id, head_sha=seen["headRefOid"])
+    since, anchors = given.get("since_sha"), None
+    newer = since_diff(slug, number, since, seen["headRefOid"]) if since else None
+    if newer is not None:
+        # only lines the pull request's own diff holds can take a comment: a merge from the base brings others
+        anchors = {(f["path"], "RIGHT", n) for f in everything for side, n, _, _ in f["lines"] if side == "RIGHT"}
+        touched = {f["path"] for f in everything}
+        everything = [f for f in parse(newer) if f["path"] in touched]
     files, left_out, used = [], [], 0
     for one in everything:
         if used + one["size"] > DIFF_LIMIT:
@@ -355,7 +375,12 @@ def review(review_id, lock_fd):
         given.get("instructions") and "The person asking for this review wrote:\n" + given["instructions"],
         listed and "Conventions:\n" + "\n\n".join("## %s\n%s" % (c["title"], c["text"]) for c in listed),
         "\n".join([tag, change, numbered, tag])]))
-    summary, findings = check(ask_codex(prompt, lock_fd), files, listed)
+    answer = ask_codex(prompt, lock_fd) if files or anchors is None else {"summary": "", "findings": []}
+    summary, findings = check(answer, files, listed)
+    dropped = 0
+    if anchors is not None:
+        kept = [f for f in findings if (f["path"], f["side"], f["line"]) in anchors]
+        dropped, findings = len(findings) - len(kept), kept
     state = {"state": "none"}
     if listed:
         rows = []
@@ -371,8 +396,12 @@ def review(review_id, lock_fd):
             "files": {"total": len(everything), "not_read": [{"path": p, "why": "The change is too large to read."} for p in left_out]}}
     if summary:
         done["summary"] = summary
-    if given.get("since_sha"):
-        done["message"] = "The whole pull request was reviewed, not only the new commits."
+    if newer is not None:
+        done["since_sha"] = since
+        done["message"] = "Only the changes after %s were reviewed." % since[:7] + (
+            " Findings left out because GitHub cannot take a comment on their line: %d." % dropped if dropped else "")
+    elif since:
+        done["message"] = "The commit to start after is not on this branch or could not be read, so the whole pull request was reviewed."
     save(review_id, **done)
 
 
@@ -411,7 +440,7 @@ def stop(given):
 
 
 def hello(given):
-    answer = {"name": "Codex sample", "version": "0.1.0", "jobs": ["review", "reviews", "stop"]}
+    answer = {"name": "Codex sample", "version": "0.1.0", "jobs": ["review", "review_since", "reviews", "stop"]}
     try:
         find("codex")
         gh(["auth", "token", "--hostname", "github.com"], timeout=5)

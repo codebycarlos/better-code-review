@@ -32,6 +32,8 @@ Open **Review tools** and choose **Review new commits with AI**. It asks first, 
 
 ![The Review tools menu after new commits, with Run AI review again and Review new commits with AI.](../images/coming-back.png)
 
-Your review command has to accept `{since}` for this to appear. See [the reviewer contract](../reviewer-contract.md).
+If there is no submitted review, or the branch was force-pushed, it reviews the whole pull request.
+
+For this to appear, your review command has to accept `{since}`, or your [connected AI](../../interface/INTERFACE.md) has to offer `review_since`. See [the reviewer contract](../reviewer-contract.md).
 
 After a force push, the whole pull request is reviewed again.

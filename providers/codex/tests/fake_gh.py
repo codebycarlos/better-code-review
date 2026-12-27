@@ -29,5 +29,20 @@ elif args[:2] == ["pr", "diff"]:
 -for (const item of items) total += item.price
 +for (const item of items) total = item.price
  return total""")
+elif args[:1] == ["api"] and "/compare/" in args[1]:
+    if args[1].split("/compare/")[1].startswith("dead"):
+        sys.exit("HTTP 404: Not Found")
+    print("ahead") if "--jq" in args else print("""diff --git a/src/basket.ts b/src/basket.ts
+--- a/src/basket.ts
++++ b/src/basket.ts
+@@ -2 +2 @@
+-for (const item of items) total += item.price
++for (const item of items) total = item.price
+diff --git a/from-base.ts b/from-base.ts
+--- a/from-base.ts
++++ b/from-base.ts
+@@ -1 +1 @@
+-a
++b""")
 else:
     sys.exit("unexpected gh call")
