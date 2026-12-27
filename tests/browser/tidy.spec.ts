@@ -90,6 +90,7 @@ test('Review in codespace moves into Review tools, and comes back when switched 
     const theirs = page.locator('a[aria-label="Review this pull request in a codespace"]');
     await page.evaluate(() => document.querySelector('a[aria-label*="codespace"]')!.addEventListener('click', (e) => { e.preventDefault(); document.body.dataset.opened = 'yes'; }));
     await theirs.waitFor({ state: 'hidden' });
+    await page.locator('.js-reviews-container:has(> a[aria-label*="codespace"])').waitFor({ state: 'hidden' });
     await page.getByRole('button', { name: 'Review tools' }).click();
     await page.getByRole('menuitem', { name: /Review in codespace/ }).click();
     assert.equal(await page.evaluate(() => document.body.dataset.opened), 'yes');

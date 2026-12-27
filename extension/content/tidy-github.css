@@ -29,7 +29,8 @@ html:not([data-prr-show-copilot]) :is(
   [data-prr-copilot]
 ):not(:is(.markdown-body, .markdown-title, .comment-body, .commit-desc, [data-testid="markdown-body"], .blob-code, .diff-text-cell) *) { display: none !important; }
 
-/* GitHub's codespace button goes only while Review tools holds it */
-html:has([data-prr-codespace]) .js-reviews-container:has(> a[aria-label*="codespace" i]),
+/* GitHub's codespace button goes only while Review tools holds it.
+   The container is matched on our own mark: a :has() on aria-label here costs milliseconds on every change to a large diff. */
+html:has([data-prr-codespace]) .js-reviews-container:has(> a[data-prr-theirs-codespace]),
 html:has([data-prr-codespace]) a[aria-label="Review this pull request in a codespace"],
 html:has([data-prr-codespace]) a[data-prr-theirs-codespace] { display: none !important; }
