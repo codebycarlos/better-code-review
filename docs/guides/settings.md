@@ -65,7 +65,7 @@ How many conventions the last AI review checked. See [Conventions](conventions.m
 
 Both are on unless you switch them off.
 
-- **Hide GitHub Copilot** hides the Copilot buttons and menu items on github.com. Comments, code and names stay.
+- **Hide GitHub Copilot** hides Copilot's buttons, menu items, chat panel, review limit banner, suggestion as a reviewer and links to github.com/copilot. Comments, code and names stay.
 - **Move “Review in codespace” into Review tools** hides GitHub's button and adds the same action to the menu.
 
 The Copilot controls are matched by their labels and links, so a control that GitHub renames can show again.

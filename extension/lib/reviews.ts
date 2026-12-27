@@ -174,9 +174,11 @@ declare var PRR_REVIEWS: {
     if (!ai.jobs.includes('review')) return refused('no-command', 'The connected AI does not do this.');
     const given: { pr: { url: string }; since_sha?: string } = { pr: { url: urlOf(fields) } };
     if (sinceReview) {
-      const last = ai.jobs.includes('review_since') && done((await made(fields)).reviews)[0];
-      if (!last) return refused('since', ONLY_WHOLE);
-      given.since_sha = last.head_sha;
+      if (!ai.jobs.includes('review_since')) return refused('since', ONLY_WHOLE);
+      // as with a command: from your last submitted review, and the whole pull request when there is none or after a force push
+      const since = await host('since_check', { comment_ids: [] });
+      if (!since.ok) return refused('github', since.message || since.detail || 'GitHub could not be read. Try again.');
+      if (since.review && !since.force_pushed) given.since_sha = since.review.sha;
     }
     const got = await root.PRR_PROVIDER.begin('review', given);
     if (got.ok) return { ok: true, started: true, id: got.output.id };

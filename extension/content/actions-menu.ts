@@ -113,6 +113,7 @@ interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): v
     if (!ctx.onFiles) return;
     if (review.running) sayRunning(ctx);
     else if (reply.last && UNFINISHED[reply.last.state]) say(reply.last.state === 'cancelled' ? 'muted' : 'danger', UNFINISHED[reply.last.state] + ' See Reviewers on the Conversation tab.');
+    else if (reply.last && reply.last.state === 'partial') say('warning', 'Reviewed, but not every check ran.', { label: 'Reload', onSelect: () => location.reload() });
     else say('success', 'AI review finished.', { label: 'Reload', onSelect: () => location.reload() });
   }
   // Files changed has no Reviewers row, so the message leads to the one that can stop the review

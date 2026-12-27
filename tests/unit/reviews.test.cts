@@ -55,6 +55,21 @@ test('start asks the AI for the whole pull request and refuses a review of new c
   assert.equal(begun.length, 0);
 });
 
+test('a review of new commits starts after your last submitted review, or covers everything after a force push', async () => {
+  const jobs = ['review', 'review_since', 'reviews', 'stop'];
+  const pr = { url: 'https://github.com/acme/widgets/pull/42' };
+  const sha = 'b'.repeat(40);
+  const checked = (more: any) => async (op: any) => (op === 'since_check' ? Object.assign({ ok: true, review: { sha }, force_pushed: false }, more) : { ok: false, state: 'no-helper' });
+  for (const [more, given] of [[{}, { pr, since_sha: sha }], [{ force_pushed: true }, { pr }], [{ review: null }, { pr }]] as any[]) {
+    reset([review], jobs);
+    await REVIEWS.start(who, true, checked(more));
+    assert.deepEqual(begun.at(-1), ['review', given]);
+  }
+  reset([review], jobs);
+  assert.equal((await REVIEWS.start(who, true, checked({ ok: false }))).reason, 'github');
+  assert.equal(begun.length, 0);
+});
+
 test('cancel stops the running review', async () => {
   reset([Object.assign({}, review, { state: 'running' })]);
   assert.deepEqual(await REVIEWS.cancel(who, none), { ok: true, cancelled: true });
