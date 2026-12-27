@@ -67,12 +67,12 @@ function withIds(findings: any[], comments: any[]) {
 }
 
 // Every page of one review, named by its id or by the key a marker holds: {ok: true, first, findings}, or the failed reply.
-async function readReview(fields: object, caller: string): Promise<any> {
+async function readReview(fields: object, caller: string, once: PrrReviewsOnce): Promise<any> {
   const findings: any[] = [];
   let first: any = null, offset = 0;
   for (let pages = 0; pages < MAX_PAGES; pages++) {
     const asked = Object.assign({}, fields, { offset });
-    const page = await self.PRR_REVIEWS.get(asked, hostFor(asked, caller));
+    const page = await self.PRR_REVIEWS.get(asked, hostFor(asked, caller), once);
     if (!page.ok) return page;
     if (!Array.isArray(page.findings) || (!first && (!page.review || typeof page.review !== 'object'))) return bad('review-unreadable', 'The helper sent a page with no findings.');
     first = first || page;
@@ -87,10 +87,10 @@ async function readReview(fields: object, caller: string): Promise<any> {
 
 // An earlier review of the same pull request, read once and kept: {review_id, review, findings}, or null when it cannot be read.
 // `name` is the cache key and `fields` name the review to the helper. A miss is kept 20 seconds, so a key no review holds is not asked for on every pass.
-async function earlierReview(name: string, fields: object, caller: string) {
+async function earlierReview(name: string, fields: object, caller: string, once: PrrReviewsOnce) {
   const hit = earlier.get(name);
   if (hit && Date.now() - hit.at < (hit.review ? EARLIER_KEEP_MS : KEEP_MS)) return hit.review;
-  const got = await readReview(fields, caller);
+  const got = await readReview(fields, caller, once);
   const review: PrrEarlier | null = got.ok ? { review_id: got.first.review.id, review: got.first.review, findings: got.findings } : null;
   if (earlier.size >= EARLIER_KEPT) earlier.delete(earlier.keys().next().value!);
   earlier.set(name, { at: Date.now(), review });
@@ -99,7 +99,7 @@ async function earlierReview(name: string, fields: object, caller: string) {
 
 // The other reviews the page's pending comments came from: the ones their markers name, as gh read them (`ids.others`) or as the
 // page read them (`msg.keys`). No other review is loaded.
-async function earlierReviews(msg: any, list: any, picked: any, shown: any, ids: PrrPendingIds, caller: string) {
+async function earlierReviews(msg: any, list: any, picked: any, shown: any, ids: PrrPendingIds, caller: string, once: PrrReviewsOnce) {
   const pr = msg.owner + '/' + msg.repo + '#' + msg.pr;
   const where = { owner: msg.owner, repo: msg.repo, pr: msg.pr };
   const fromPage = Array.isArray(msg.keys) ? msg.keys.filter((k: unknown) => typeof k === 'string' && k && k.length <= 200) : [];
@@ -113,24 +113,24 @@ async function earlierReviews(msg: any, list: any, picked: any, shown: any, ids:
     const dated = one.review.created_at || !row ? one.review : Object.assign({}, one.review, { created_at: String(row.created_at || '') });
     out.push({ review_id: one.review_id, review: dated, findings: withIds(one.findings, comments) });
   };
-  for (const key of keys) add(await earlierReview(pr + '@' + key, Object.assign({ review_key: key }, where), caller), ids.others.filter((c) => c.review === key));
+  for (const key of keys) add(await earlierReview(pr + '@' + key, Object.assign({ review_key: key }, where), caller, once), ids.others.filter((c) => c.review === key));
   return out;
 }
 
 async function loadReview(msg: any, caller: string, fresh?: boolean): Promise<any> {
   const where = { owner: msg.owner, repo: msg.repo, pr: msg.pr };
   const asked = Object.assign({ head: String(msg.head || '') }, where);
-  const list = await self.PRR_REVIEWS.list(asked, hostFor(asked, caller));
+  const once: PrrReviewsOnce = {};
+  const list = await self.PRR_REVIEWS.list(asked, hostFor(asked, caller), once);
   if (!list.ok) return list;
   if (!Array.isArray(list.reviews)) return bad('host-error', 'The helper sent a list of reviews that is not a list.');
   if (!list.reviews.length) return { v: C.version, ok: false, state: 'no-review', detail: msg.owner + '/' + msg.repo + '#' + msg.pr };
   const picked = pickedReview(list);
   if (!picked) return bad('host-error', 'The helper named no review to show.');
-  const got = await readReview(Object.assign({ review_id: picked.id }, where), caller);
+  const [got, ids] = await Promise.all([readReview(Object.assign({ review_id: picked.id }, where), caller, once), pendingIds(msg, picked.id, caller, fresh)]);
   if (!got.ok) return got;
   const first = got.first;
-  const ids = await pendingIds(msg, picked.id, caller, fresh);
-  const older = await earlierReviews(msg, list, picked, first.review, ids, caller);
+  const older = await earlierReviews(msg, list, picked, first.review, ids, caller, once);
   return { v: C.version, ok: true, review_id: picked.id, review: first.review, verdict: first.verdict, coverage: Array.isArray(first.coverage) ? first.coverage : undefined,
            findings: withIds(got.findings, ids.comments), left_out: Number.isInteger(first.left_out) ? first.left_out : 0,
            stale: !!msg.head && picked.head_sha !== msg.head, pending_unavailable: ids.unavailable, older: older.length ? older : undefined };

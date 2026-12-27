@@ -1,12 +1,14 @@
 // The service worker's AI review. A person's own reviewer command (commands.json) is run by the helper, and wins. With
 // none, the connected AI makes and keeps the review (lib/provider.js), and its answers are turned into the shapes the pages
 // already draw. Reviews saved by a command show either way.
+// One load passes `once`, so the AI is asked for its reviews one time for the whole load, not again for every page.
+type PrrReviewsOnce = { made?: Promise<any> };
 interface PrrReviewFields { owner?: string; repo?: string; pr?: string | number; head?: string; review_id?: string; review_key?: string; part?: string; offset?: number }
 declare var PRR_REVIEWS: {
   hasCommand(host: PrrWalkHost): Promise<boolean>;
   command(): Promise<'none' | 'missing' | 'ok'>;
-  list(fields: PrrReviewFields, host: PrrWalkHost): Promise<any>;
-  get(fields: PrrReviewFields, host: PrrWalkHost): Promise<any>;
+  list(fields: PrrReviewFields, host: PrrWalkHost, once?: PrrReviewsOnce): Promise<any>;
+  get(fields: PrrReviewFields, host: PrrWalkHost, once?: PrrReviewsOnce): Promise<any>;
   getPart(fields: PrrReviewFields, host: PrrWalkHost): Promise<any>;
   status(fields: PrrReviewFields, host: PrrWalkHost): Promise<any>;
   start(fields: PrrReviewFields, sinceReview: unknown, host: PrrWalkHost): Promise<any>;
@@ -29,6 +31,8 @@ declare var PRR_REVIEWS: {
     const got = await root.PRR_PROVIDER.begin('reviews', { pr: { url: urlOf(fields) } });
     return got.ok ? got.output : Object.assign(none, { failed: got });
   }
+
+  const madeOnce = (fields: PrrReviewFields, once?: PrrReviewsOnce): ReturnType<typeof made> => (once ? (once.made ||= made(fields)) : made(fields));
 
   async function command(): Promise<'none' | 'missing' | 'ok'> {
     const ai = await root.PRR_PROVIDER.hello(false);
@@ -68,10 +72,9 @@ declare var PRR_REVIEWS: {
   }
 
   // the newer of the two: the AI's reviews, or the ones a reviewer command saved
-  async function list(fields: PrrReviewFields, host: PrrWalkHost): Promise<any> {
-    const own = await made(fields);
+  async function list(fields: PrrReviewFields, host: PrrWalkHost, once?: PrrReviewsOnce): Promise<any> {
+    const [own, saved] = await Promise.all([madeOnce(fields, once), host('list_reviews')]);
     const picked = pick(own.reviews, String(fields.head || ''));
-    const saved = await host('list_reviews');
     const theirs = saved.ok && (saved.reviews || []).find((r: any) => r && r.id === saved.pick);
     if (picked && !(theirs && Date.parse(theirs.created_at) > Date.parse(picked.created_at))) {
       return { ok: true, reviews: done(own.reviews).map(rowOf), pick: picked.id, pick_matches_head: picked.head_sha === fields.head, unreadable: unreadOf(own) };
@@ -98,9 +101,9 @@ declare var PRR_REVIEWS: {
       coverage: r.files ? notRead(r).map((f) => ({ path: f.path, read: false, reason_not_read: f.why || '' })) : undefined };
   }
 
-  async function get(fields: PrrReviewFields, host: PrrWalkHost): Promise<any> {
+  async function get(fields: PrrReviewFields, host: PrrWalkHost, once?: PrrReviewsOnce): Promise<any> {
     const id = fields.review_id || fields.review_key;
-    const found = (await made(fields)).reviews.find((r) => r.id === id);
+    const found = (await madeOnce(fields, once)).reviews.find((r) => r.id === id);
     return found ? page(found) : host('get_review');
   }
 
