@@ -188,6 +188,8 @@ test('Conversation tab: the review-thread card gets the AI review label, matched
   const ctx = await launch({ pending: BY_ID });
   try {
     const page = await openCard(ctx);
+    // the block waits for the helper's answer, which a busy machine gives late
+    await page.locator('.prr-block:not(.prr-thread)').waitFor({ state: 'attached' });
     const s = await state(page);
     assert.match(s.s, /^decorated 1 of 1/, JSON.stringify(s));
     assert.deepEqual(await labels(page, CONV), ['From AI review']);
