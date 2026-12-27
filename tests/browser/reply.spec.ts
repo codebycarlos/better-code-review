@@ -44,7 +44,7 @@ it('the note from the AI is shown beside the draft, with its code drawn as code'
 it('a provider with no reply or check job draws no Draft reply button', {}, async (page: import('playwright').Page) => {
   await page.evaluate(() => { window.fake.offers = ['improve', 'ask']; });
   await A.arrange(page, 'waiting');
-  await page.waitForTimeout(400);
+  await page.clock.runFor(400);
   assert.strictEqual(await draftButton(page).count(), 0);
   assert.strictEqual(await calls(page, 'ai.reply'), 0);
 });
@@ -53,7 +53,7 @@ it('a script click and a made-up event send nothing', {}, async (page: import('p
   await A.arrange(page, 'waiting');
   await draft(page);
   await send(page).evaluate((b) => { (b as any).click(); b.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
-  await page.waitForTimeout(400);
+  await page.clock.runFor(400);
   assert.strictEqual((await sends(page)).length, 0);
 });
 
@@ -75,11 +75,11 @@ it('a refusal shows the helper\u2019s words, keeps the text and is not sent agai
   await draft(page);
   await send(page).press('Enter');
   await panel(page).getByText('Submit your pending review first, then press Reply.').waitFor();
-  await page.waitForTimeout(500);
+  await page.clock.runFor(500);
   assert.strictEqual((await sends(page)).length, 1);
   assert.match(await box(page).inputValue(), /The guard is in/);
   await send(page).click();
-  await page.waitForTimeout(500);
+  await page.clock.runFor(500);
   const list = await sends(page);
   assert.strictEqual(list.length, 2);
   assert.notStrictEqual(list[0].request_id, list[1].request_id);
@@ -94,7 +94,7 @@ it('an unknown outcome keeps the request id for the next press, so the helper on
   await panel(page).getByRole('link', { name: 'See the thread' }).waitFor();
   await panel(page).getByRole('button', { name: 'Draft again with AI' }).waitFor();
   await panel(page).getByRole('button', { name: 'Check and send' }).click();
-  await page.waitForTimeout(500);
+  await page.clock.runFor(500);
   const list = await sends(page);
   assert.strictEqual(list.length, 2);
   assert.strictEqual(list[0].request_id, list[1].request_id);
@@ -168,7 +168,7 @@ it('switching off cancels a draft job that is still waiting its turn', {}, async
   });
   await startDraft(page);
   await started(page);
-  await page.waitForTimeout(200);
+  await page.clock.runFor(200);
   await page.evaluate(() => { self.PRR.flag.on = false; self.PRR.block.reset(); });
   await page.waitForFunction(() => window.fake.jobs.job1.reply.result?.state === 'cancelled');
 });
@@ -217,7 +217,7 @@ it('when the thread changed, the buttons say Draft again with AI and Reply anywa
   await send(page).click();
   await panel(page).getByRole('button', { name: 'Reply anyway' }).waitFor();
   await panel(page).getByRole('button', { name: 'Draft again with AI' }).waitFor();
-  await page.waitForTimeout(400);
+  await page.clock.runFor(400);
   assert.strictEqual((await sends(page)).length, 1);
 });
 
@@ -227,7 +227,7 @@ const saved = async (page: import('playwright').Page, text: string) => {
 };
 const readAgain = async (page: import('playwright').Page) => {
   await page.evaluate(async () => { await self.PRR.block.refresh(); self.PRR.loop.schedule(); });
-  await page.waitForTimeout(1200);
+  await page.clock.runFor(1200);
 };
 const sentIs = async (page: import('playwright').Page, text: string) => {
   await send(page).click();
@@ -241,7 +241,7 @@ for (const [name, answer] of [['failed', 'return { ok: false, state: "host-error
     await saved(page, 'Old draft.');
     await page.evaluate((body: string) => { const f = chrome.runtime.sendMessage; const Wait = Object.getPrototypeOf(async () => {}).constructor; const act = new Wait('m', 'f', 'if (m.op === "reply_draft_save") { ' + body + ' } return f(m);'); chrome.runtime.sendMessage = (m) => act(m, f); }, answer);
     await box(page).fill('My own words.');
-    await page.waitForTimeout(800);
+    await page.clock.runFor(800);
     await readAgain(page);
     assert.strictEqual(await box(page).inputValue(), 'My own words.');
     await sentIs(page, 'My own words.');
@@ -260,7 +260,7 @@ it('an emptied box stays empty, even when saving that fails', {}, async (page: i
   await saved(page, 'Old draft.');
   await page.evaluate(() => { const f = chrome.runtime.sendMessage; chrome.runtime.sendMessage = async (m) => ((m! as any).op === 'reply_draft_save' ? { ok: false, state: 'host-error' } : f(m)); });
   await box(page).fill('');
-  await page.waitForTimeout(800);
+  await page.clock.runFor(800);
   await readAgain(page);
   assert.strictEqual(await box(page).inputValue(), '');
   assert.strictEqual((await sends(page)).length, 0);
@@ -270,7 +270,7 @@ it('Draft again keeps what you typed, also while the AI runs, and offers Undo', 
   await A.arrange(page, 'waiting');
   await saved(page, 'Old draft.');
   await box(page).fill('My own words.');
-  await page.waitForTimeout(800);
+  await page.clock.runFor(800);
   await page.locator('[data-kind=draft] [data-at=again]').first().click();
   await started(page);
   await box(page).fill('My own words, and more.');
@@ -288,7 +288,7 @@ it('edits to an AI suggestion are kept over a visit to the list', {}, async (pag
   const back = page.url();
   for (const [where, wait] of [['/acme/widgets/pulls', 1000], [back, 3000]]) {
     await page.evaluate((to: any) => { history.pushState({}, '', to); self.PRR.loop.schedule(); }, where);
-    await page.waitForTimeout(wait as number);
+    await page.clock.runFor(wait as number);
   }
   assert.strictEqual(await page.locator('[data-at=suggestion]').inputValue(), 'AI words, much edited by me');
 });
@@ -302,7 +302,7 @@ it('a reply still pending in your review does not answer the thread', {}, async 
     self.PRR.block.reset();
     self.PRR.loop.schedule();
   });
-  await page.waitForTimeout(1200);
+  await page.clock.runFor(1200);
   const waits = await page.evaluate(() => self.PRR.block.waiting(self.PRR.block.state().data!).map((r) => r.thread));
   assert.ok(waits.includes(await page.evaluate(() => window.fake.rows[0].thread)));
   assert.strictEqual(await page.getByRole('button', { name: 'Draft reply with AI' }).count(), before);
