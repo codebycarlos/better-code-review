@@ -59,7 +59,10 @@
     load: async () => SEEN.list(await chrome.storage.local.get(null)),
     remove: (card: PrrSeenCard) => SEEN.remove(card),
     restore: (card: PrrSeenCard) => SEEN.restore(card),
-    watch: (changed: () => void) => chrome.storage.onChanged.addListener((_changes, area) => { if (area === 'local') changed(); })
+    // only what SEEN.list reads: other writes (the AI's hello, settings, folds) leave the cards alone
+    watch: (changed: () => void) => chrome.storage.onChanged.addListener((changes, area) => {
+      if (area === 'local' && Object.keys(changes).some((k) => k === SEEN.LOGIN || k.startsWith(SEEN.PREFIX) || k.startsWith(self.PRR_KEEP.PREFIX))) changed();
+    })
   });
   // GitHub is asked only while the panel is on screen: when it opens and when you come back to it
   const look = () => { if (document.visibilityState === 'visible') inbox.load(false); };
