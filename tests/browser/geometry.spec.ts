@@ -574,18 +574,16 @@ const BAR_PAGE = `<!doctype html><html data-color-mode="light"><head><meta chars
 <div class="BodyHTMLContainer__a"><div class="markdown-body"><p>Comment ${i + 1}</p></div></div></div></div></div></div></td></tr>`).join('')}</tbody></table></div></div>
 <div style="height:900px"></div></body></html>`;
 
-check('once the strip has scrolled away, the row under the bar keeps the count with Previous, Next', async () => {
+check('scrolled down, the strip stays under the bar with its count, Previous and Next', async () => {
   for (const scheme of SCHEMES) {
     const page = await load(BAR_PAGE, '/changes', scheme);
     await fill(page);
     await page.locator('.prr-strip').first().waitFor();
-    assert.ok(await page.locator('.prr-strip-previous').count(), 'the strip itself has Previous');
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 900 });
       await page.evaluate(() => window.scrollTo(0, 900));
-      await page.locator('.prr-nav').waitFor();
-      const parts = { Previous: page.locator('.prr-nav-previous'), Next: page.locator('.prr-nav-next') };
-      (parts as any).count = page.locator('.prr-nav .prr-nav-count');
+      await page.locator('.prr-strip-host[data-prr-stuck]').waitFor({ state: 'attached' });
+      const parts = { Previous: page.locator('.prr-strip-previous'), Next: page.locator('.prr-strip-next'), strip: page.locator('.prr-strip') };
       for (const [name, part] of Object.entries(parts)) await L.staysInView(page, part, name + ' (' + scheme + ', ' + width + ')', 1100);
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'bar-' + scheme + '-' + width + '.png') });
       await page.evaluate(() => window.scrollTo(0, 0));

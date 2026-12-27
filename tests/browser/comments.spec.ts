@@ -335,7 +335,7 @@ test('Set status saves, shows the count, and Copy prompt puts the text on the cl
     await page.locator('[data-prr-block] button', { hasText: 'Set status' }).first().click();
     await page.locator('.prr-menu:popover-open [role^="menuitem"]', { hasText: 'Needs work' }).click();
     await page.waitForFunction(() => window.fake.saved.length === 1);
-    assert.match(await page.locator('.prr-strip p:not(.prr-strip-help)').textContent(), /1 of 1 pending comments have a status/);
+    assert.strictEqual(await page.locator('.prr-strip-status').textContent(), '0 ready, 1 needs work');
     await page.locator('[data-prr-block] button', { hasText: 'Copy prompt' }).first().click();
     await page.locator('.prr-menu:popover-open [role="menuitem"]', { hasText: 'Address this comment' }).click();
     await page.waitForFunction(async () => (await navigator.clipboard.readText()).startsWith('This is a review comment'));

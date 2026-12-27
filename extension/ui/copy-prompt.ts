@@ -5,7 +5,7 @@ type PrrCopyGroup = { title?: string; items: PrrCopyItem[] };
 type PrrCopyItem = [kind: PrrCopyKind, label: string, hint: string];
 interface PrrCopyOn { copy(kind: PrrCopyKind): unknown; failed?: (() => void) | null }
 interface PrrCopyMenu { root: HTMLElement; button: HTMLButtonElement; face(label: string, lead: string): void; compact?: boolean }
-interface PrrCopyDropdown { root: HTMLSpanElement; failed: HTMLDivElement; menu: PrrCopyMenu; run(kind: PrrCopyKind): Promise<void> }
+interface PrrCopyDropdown { root: HTMLSpanElement; failed: HTMLDivElement; menu: PrrCopyMenu; groups: PrrCopyGroup[]; run(kind: PrrCopyKind): Promise<void> }
 interface PrrCopyPrompt {
   forComment(data: { yours?: unknown; posted?: unknown; ownPullRequest?: unknown; ai?: unknown }, on: PrrCopyOn): PrrCopyDropdown;
   forAll(data: { waiting?: number; address?: number | null; mine?: number }, on: PrrCopyOn): PrrCopyDropdown | null;
@@ -56,7 +56,7 @@ interface PrrUi { copyPrompt: PrrCopyPrompt }
       said.say('Copied');
       timer = setTimeout(() => { rest(); menu.button.style.minWidth = ''; }, 1500);
     }
-    return { root: el('span', { class: 'prr-copy' }, menu.root, said.node), failed, menu, run };
+    return { root: el('span', { class: 'prr-copy' }, menu.root, said.node), failed, menu, groups, run };
   }
 
   const HINT = 'Your AI coding tool changes the code, or says why it is not an issue';

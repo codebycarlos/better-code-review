@@ -1,4 +1,4 @@
-// Moving between pending comments on a made-up Files changed page: the strip, the row under the sticky bar, Next and Previous.
+// Moving between pending comments on a made-up Files changed page: the strip that sticks under GitHub's bar, Next and Previous.
 // Headless only. Nothing here reaches GitHub: every request but the page itself is refused.
 'use strict';
 const test = require('node:test');
@@ -100,7 +100,7 @@ async function on(options: any, run: any) {
 }
 
 const shot = async (tab: any, name: string) => { if (SHOTS) await tab.screenshot({ path: path.join(SHOTS, name + '.png') }); };
-const nav = (tab: any) => tab.locator('.prr-nav');
+const nav = (tab: any) => tab.locator('.prr-strip');
 const press = async (tab: any, at: any) => { await tab.mouse.click(at.x, at.y); await pass(tab, 500); };
 const centre = async (part: any) => { const b = await part.boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
 // where the comment's thread landed, and the file it is in
@@ -110,12 +110,10 @@ const landed = (tab: any, n: any) => tab.evaluate((id: any) => {
 }, n);
 const focusName = (tab: any) => tab.evaluate(() => { let at = document.activeElement; while (at!.shadowRoot && at!.shadowRoot.activeElement) at = at!.shadowRoot.activeElement; return at!.getAttribute('aria-label') || at!.textContent.trim(); });
 // "3 of 20 pending comments" reads here as "3 of 20"
-const count = async (tab: any) => (await nav(tab).locator('.prr-nav-count').textContent()).replace(/ pending comments$/, '');
-// bar, our row, file header, air
-const ROW = 39;
-// the row starts where the bar's buttons end, so only part of it reaches under the bar
-const BELOW = 25;
-const UNDER = 60 + BELOW + 40 + 16;
+const count = async (tab: any) => (await nav(tab).locator('.prr-strip-count').textContent()).replace(/ pending comments$/, '');
+// bar, our strip, file header, air
+const ROW = 40;
+const UNDER = 60 + ROW + 40 + 16;
 // a message said under the bar pushes the landing down by its own height, so it covers nothing
 const under = (tab: any) => tab.evaluate(() => { const said = document.querySelector('.prr-said-host'); return said ? (said as any).offsetHeight : 0; }).then((h: any) => UNDER + h);
 
@@ -128,48 +126,9 @@ test('the strip stands 16px above the first file, on both pages', { skip: S.skip
   });
 });
 
-// the strip where the reader can see it, and the row: never both
-const alone = async (tab: any, when: any) => {
-  await tab.waitForTimeout(400);
-  const both = await tab.evaluate(() => {
-    const strip = document.querySelector('.prr-strip-host'), row = document.querySelector('.prr-nav-host');
-    const seen = (n: any) => !!n && n.checkVisibility({ visibilityProperty: true }) && n.getBoundingClientRect().bottom > 60 && n.getBoundingClientRect().top < innerHeight && n.getBoundingClientRect().height > 0;
-    return seen(strip) && seen(row);
-  });
-  assert.strictEqual(both, false, 'strip and row together ' + when);
-};
-
-test('the strip and the row are never on screen together, by mouse or keyboard', { skip: S.skip }, async () => {
-  await on({ realTime: true }, async (tab: any) => {
-    const top = () => tab.evaluate(() => window.scrollTo(0, 0));
-    const next = () => nav(tab).getByRole('button', { name: 'Next comment' });
-    const down = async () => { await tab.evaluate(() => window.scrollTo(0, 700)); await nav(tab).waitFor(); };
-    await down();
-    await next().click();
-    await alone(tab, 'after Next');
-    await tab.mouse.wheel(0, -100000);
-    await alone(tab, 'after the wheel to the top');
-    await down();
-    await next().focus();
-    await tab.keyboard.press('Enter');
-    await top();
-    await alone(tab, 'with the keyboard in the row');
-    await down();
-    await next().hover();
-    await top();
-    await alone(tab, 'with the pointer on the row');
-    await down();
-    await nav(tab).getByRole('button', { name: 'Previous comment' }).click();
-    await top();
-    await alone(tab, 'after Previous');
-  });
-});
-
 test('21 presses of Next without moving the pointer put every comment in view, and Previous goes back the same way', { skip: S.skip }, async () => {
   await on({}, async (tab: any) => {
-    assert.strictEqual(await nav(tab).isVisible(), false, 'no row while the strip shows');
-    await tab.evaluate(() => window.scrollTo(0, 700));
-    await nav(tab).waitFor();
+    await scrollDown(tab);
     assert.strictEqual(await count(tab), '20');
     const next = await centre(nav(tab).getByRole('button', { name: 'Next comment' }));
     const from = [];
@@ -199,8 +158,8 @@ test('21 presses of Next without moving the pointer put every comment in view, a
 
 test('a closed file is opened by Expand file, and Expand all lines is never pressed', { skip: S.skip }, async () => {
   await on({ closed: FILES[1] }, async (tab: any) => {
-    const next = tab.locator('.prr-strip').getByRole('button', { name: 'Next comment' });
-    for (let i = 0; i < 8; i++) { await (i ? nav(tab).getByRole('button', { name: 'Next comment' }) : next).click(); await pass(tab, 600); }
+    const next = nav(tab).getByRole('button', { name: 'Next comment' });
+    for (let i = 0; i < 8; i++) { await next.click(); await pass(tab, 600); }
     assert.strictEqual(await count(tab), '8 of 20');
     assert.deepStrictEqual(await tab.evaluate(() => (window as any).pressed), ['toggle']);
     assert.ok(Math.abs(await landed(tab, 8) - UNDER) <= 2);
@@ -220,35 +179,35 @@ test('a file GitHub has not loaded is not called old, and an outdated comment is
 });
 
 const sticking = (tab: any) => tab.evaluate(() => ({ head: getComputedStyle((document.querySelector('[class*="diffHeaderWrapper__"]') as any)).top, styles: document.querySelectorAll('style[data-prr-offset]').length,
-  page: document.documentElement.scrollHeight, strip: Math.round(document.querySelector('.prr-strip-host')!.getBoundingClientRect().top + window.scrollY) }));
+  page: document.documentElement.scrollHeight, strip: Math.round(document.querySelector('[data-testid="progressive-diffs-list"]')!.getBoundingClientRect().top + window.scrollY) }));
 
-test('the file headers leave room for the row from the start, nothing moves when it shows, and it leaves nothing behind', { skip: S.skip }, async () => {
+test('the file headers leave room for the strip from the start, nothing moves when it sticks, and it leaves nothing behind', { skip: S.skip }, async () => {
   await on({}, async (tab: any) => {
     const before = await sticking(tab);
-    assert.deepStrictEqual([before.head, before.styles], [60 + BELOW - 0.5 + 'px', 1]);
+    assert.deepStrictEqual([before.head, before.styles], [60 + ROW + 'px', 1]);
     await scrollDown(tab);
-    const row = await tab.locator('.prr-nav-host').boundingBox();
+    const row = await tab.locator('.prr-strip').boundingBox();
     assert.deepStrictEqual(await sticking(tab), before);
-    assert.strictEqual(row.y + row.height + 'px', before.head, 'the headers stick at the foot of the row');
+    assert.strictEqual(row.y + row.height + 'px', before.head, 'the headers stick at the foot of the strip');
     assert.strictEqual(Math.round(row.height), ROW);
     await tab.evaluate(() => window.scrollTo(0, 0));
     await pass(tab, 300);
     assert.deepStrictEqual(await sticking(tab), before);
     await scrollDown(tab);
     await tab.evaluate(() => self.PRR.pageActions.remove());
-    assert.strictEqual(await tab.locator('.prr-nav-host, style[data-prr-offset], [data-prr-under]').count(), 0);
+    assert.strictEqual(await tab.locator('.prr-strip-host, style[data-prr-offset], [data-prr-under]').count(), 0);
     assert.strictEqual(await tab.evaluate(() => getComputedStyle(document.querySelector('[class*="diffHeaderWrapper__"]')!).top), '60px');
   });
 });
 
-test('a control reached by keyboard is not left behind the bar, the row or the file header', { skip: S.skip }, async () => {
+test('a control reached by keyboard is not left behind the bar, the strip or the file header', { skip: S.skip }, async () => {
   await on({ realTime: true }, async (tab: any) => {
     await tab.evaluate(() => {
       const cells = document.querySelectorAll('.diffEntry__a')[0]!.querySelectorAll('td[style]');
       [cells[2], cells[3]].forEach((cell, i) => cell!.prepend(Object.assign(document.createElement('button'), { id: 'key' + i, textContent: 'key' })));
     });
     await scrollDown(tab);
-    // the first one sits behind the row and the header, the second is in the open
+    // the first one sits behind the strip and the header, the second is in the open
     await tab.evaluate(() => { window.scrollBy(0, document.getElementById('key0')!.getBoundingClientRect().top - 80); document.getElementById('key1')!.focus({ preventScroll: true }); });
     await tab.waitForTimeout(100);
     for (let i = 0; i < 20 && await tab.evaluate(() => document.activeElement!.id) !== 'key0'; i++) await tab.keyboard.press('Shift+Tab');
@@ -259,55 +218,36 @@ test('a control reached by keyboard is not left behind the bar, the row or the f
   });
 });
 
-test('Next comment ends level with GitHub\u2019s review button, however far in it sits', { skip: S.skip }, async () => {
-  for (const width of [1469, 1012, 768, 400]) {
-    await on({ width }, async (tab: any) => {
-      await tab.addStyleTag({ content: 'section[class*="stickyHeader__"] { padding-right: 46px !important; }' });
-      await scrollDown(tab);
-      const last = await tab.locator('section button[class*="ReviewMenuButton"]').boundingBox();
-      const next = await nav(tab).getByRole('button', { name: 'Next comment' }).boundingBox();
-      assert.ok(Math.abs(last.x + last.width - next.x - next.width) < 0.5, width + ': ' + (next.x + next.width - last.x - last.width));
-    });
-  }
-});
 
-test('the row and Actions never break GitHub\u2019s bar, light and dark', { skip: S.skip }, async () => {
+test('the strip and Actions never break GitHub\u2019s bar, and the strip keeps one line from 320px, light and dark', { skip: S.skip }, async () => {
   for (const scheme of ['light', 'dark']) {
-    for (const width of [1469, 1012, 768, 400, 360]) {
+    for (const width of [1469, 1012, 768, 400, 360, 320]) {
       await on({ width, scheme }, async (tab: any) => {
         await scrollDown(tab);
         const got = await tab.evaluate(() => {
-          const bar = document.querySelector('section');
-          const box = bar!.getBoundingClientRect(), row = document.querySelector('.prr-nav-host')!.getBoundingClientRect();
-          return { height: box.height, gap: Math.round(row.top - Math.max(...Array.from(bar!.querySelectorAll('button'), (b) => b.getBoundingClientRect().bottom))), wide: Math.round(row.width - box.width),
+          const bar = document.querySelector('section'), host = document.querySelector('.prr-strip-host')!, row = host.shadowRoot!.querySelector('.prr-strip')!;
+          const box = bar!.getBoundingClientRect(), at = row.getBoundingClientRect();
+          return { height: box.height, gap: Math.round(at.top - box.bottom), row: at.height, over: row.scrollWidth - row.clientWidth,
             sizes: Array.from(bar!.querySelectorAll(':scope > button'), (b) => b.getBoundingClientRect().height) };
         });
-        assert.deepStrictEqual(got, { height: 60, gap: 0, wide: 0, sizes: [32, 32] }, width + ' ' + scheme);
-        for (const name of ['Previous comment', 'Next comment']) assert.strictEqual(await nav(tab).getByRole('button', { name }).isVisible(), true, name + ' at ' + width);
+        assert.deepStrictEqual(got, { height: 60, gap: 0, row: ROW, over: 0, sizes: [32, 32] }, width + ' ' + scheme);
+        assert.strictEqual(await nav(tab).getByRole('button', { name: 'Next comment' }).isVisible(), true, 'Next at ' + width);
         await shot(tab, 'bar-' + width + '-' + scheme);
       });
     }
   }
 });
 
-test('a status change keeps the focus, and Previous back to the top keeps it too', { skip: S.skip }, async () => {
+test('a status change and scrolling keep the focus', { skip: S.skip }, async () => {
   await on({ rows: rows().reverse() }, async (tab: any) => {
-    await tab.evaluate(() => window.scrollTo(0, 700));
+    await scrollDown(tab);
     const next = nav(tab).getByRole('button', { name: 'Next comment' });
     await next.focus();
     await tab.evaluate(async () => { window.fake.data.PRRC_1 = { status: 'improve' }; await self.PRR.block.refresh(); });
     assert.strictEqual(await focusName(tab), 'Next comment');
-    await nav(tab).getByRole('button', { name: 'Previous comment' }).focus();
     await tab.evaluate(() => window.scrollTo(0, 0));
     await pass(tab, 400);
-    assert.strictEqual(await focusName(tab), 'Previous comment');
-    assert.strictEqual(await nav(tab).isVisible(), false);
-    const strip = tab.locator('.prr-strip').getByRole('button', { name: 'Previous comment' });
-    await strip.focus();
-    await tab.evaluate(() => window.scrollTo(0, 900));
-    await pass(tab, 400);
-    assert.strictEqual(await focusName(tab), 'Previous comment');
-    assert.strictEqual(await nav(tab).isVisible(), true);
+    assert.strictEqual(await focusName(tab), 'Next comment');
   });
 });
 
@@ -356,8 +296,8 @@ test('pageActions.focus() puts the focus on the Actions button', { skip: S.skip 
 
 const many = (n: any) => rows((Array.from({ length: n - 20 }, (_, i) => Object.assign(rows()[0], { id: 100 + i, node_id: 'far' + i, thread: 'far' + i, path: 'src/menu/list.ts', line: 200 + i })) as any));
 const widths = (part: any) => part.locator('.prr-fill').evaluateAll((l: any) => l.map((n: any) => n.getBoundingClientRect().width));
-const strip = (tab: any) => tab.locator('.prr-strip');
-const scrollDown = async (tab: any) => { await tab.evaluate(() => window.scrollTo(0, 700)); await nav(tab).waitFor(); await pass(tab, 300); };
+const strip = nav;
+const scrollDown = async (tab: any) => { await tab.evaluate(() => window.scrollTo(0, 700)); await tab.locator('.prr-strip-host[data-prr-stuck]').waitFor({ state: 'attached' }); await pass(tab, 300); };
 
 test('over 24 comments the tracker is one line filled by share, above the files', { skip: S.skip }, async () => {
   await on({ rows: many(40) }, async (tab: any) => {
@@ -493,29 +433,40 @@ const mixed = () => {
 };
 const words = async (part: any) => (await part.textContent()).replace(/\s+/g, ' ').trim();
 
+// the set Previous and Next step through is chosen in the strip's menu
+const choose = async (tab: any, label: string) => {
+  await nav(tab).locator('.prr-strip-swap').click();
+  await tab.locator('[role="menuitemradio"]', { hasText: label }).click();
+  await pass(tab, 300);
+};
+const chosen = (tab: any) => nav(tab).locator('.prr-strip-swap').getAttribute('aria-label');
+
 test('unresolved: swap from pending, one stop a thread in file order, round and back, without the resolved or outdated', { skip: S.skip }, async () => {
   await on({ rows: mixed() }, async (tab: any) => {
     await shot(tab, 'pending-and-unresolved');
-    const swap = tab.locator('.prr-strip .prr-strip-swap[data-set="unresolved"]');
-    assert.strictEqual(await swap.textContent(), 'Unresolved conversations13');
-    assert.strictEqual(await swap.getAttribute('aria-current'), null);
-    await swap.focus();
+    const swap = nav(tab).locator('.prr-strip-swap');
     const at = await tab.evaluate(() => window.scrollY);
+    await swap.focus();
     await tab.keyboard.press('Enter');
+    const other = tab.locator('.prr-menu:popover-open [role="menuitemradio"][aria-checked="false"]');
+    assert.ok((await other.textContent()).includes('Unresolved conversations'));
+    const outdated = tab.locator('.prr-menu:popover-open');
+    await other.click();
     await pass(tab, 300);
-    assert.strictEqual(await swap.getAttribute('aria-current'), 'true');
-    assert.strictEqual(await focusName(tab), 'Unresolved conversations13');
+    assert.strictEqual(await chosen(tab), 'Unresolved 13: unresolved conversations');
+    assert.strictEqual(await focusName(tab), 'Unresolved 13: unresolved conversations');
     assert.strictEqual(await tab.evaluate(() => window.scrollY), at, 'swapping does not move the page');
-    assert.strictEqual(await words(tab.locator('.prr-strip-outdated')), '1 outdated conversation too.');
+    await swap.click();
+    assert.ok((await words(outdated)).includes('1 outdated conversation, skipped by Previous and Next'));
+    await tab.keyboard.press('Escape');
     await shot(tab, 'unresolved');
-    await tab.locator('.prr-strip-next').click();
-    await nav(tab).waitFor();
+    await nav(tab).getByRole('button', { name: 'Next comment' }).click();
     const next = nav(tab).getByRole('button', { name: 'Next comment' });
     const seen = [];
     for (let i = 0; i < 13; i++) {
       if (i) await next.click();
       await pass(tab, 500);
-      seen.push(Number((await words(nav(tab).locator('.prr-nav-count'))).split(' ')[0]));
+      seen.push(Number((await words(nav(tab).locator('.prr-strip-count'))).split(' ')[0]));
       assert.ok(Math.abs(await landed(tab, 5 + seen[i]) - await under(tab)) <= 2, 'stop ' + seen[i]);
     }
     assert.deepStrictEqual(seen, Array.from({ length: 13 }, (_, i) => i % 12 + 1));
@@ -526,45 +477,42 @@ test('unresolved: swap from pending, one stop a thread in file order, round and 
 
 test('unresolved: resolving lowers the count without moving, and submitting turns pending into unresolved', { skip: S.skip }, async () => {
   await on({ rows: mixed() }, async (tab: any) => {
-    await tab.locator('.prr-strip .prr-strip-swap:not([aria-current])').click();
+    await choose(tab, 'Unresolved conversations');
     const at = await tab.evaluate(() => window.scrollY);
     await tab.evaluate(async () => { window.fake.rows.forEach((r: any) => { if (r.thread === 'T6') r.resolved = true; }); await self.PRR.block.refresh(); });
     await pass(tab, 300);
-    assert.strictEqual(await tab.locator('.prr-strip .prr-strip-swap[data-set="unresolved"]').textContent(), 'Unresolved conversations12');
-    assert.ok((await tab.locator('.prr-strip').textContent()).includes('11'));
+    assert.strictEqual(await chosen(tab), 'Unresolved 12: unresolved conversations');
     assert.strictEqual(await tab.evaluate(() => window.scrollY), at);
     await tab.evaluate(async () => { window.fake.rows.forEach((r: any) => { r.pending = false; }); await self.PRR.block.refresh(); });
     await pass(tab, 300);
-    assert.strictEqual(await tab.locator('.prr-strip .prr-strip-swap:visible').count(), 0);
-    assert.ok((await tab.locator('.prr-strip').textContent()).includes('16'));
+    assert.strictEqual(await nav(tab).locator('.prr-strip-swap').count(), 0);
+    assert.ok((await nav(tab).textContent()).includes('16'));
   });
 });
 
-test('only outdated comments: words and a link, no buttons and no row', { skip: S.skip }, async () => {
+test('only outdated comments: the count and links in the menu, no Previous or Next', { skip: S.skip }, async () => {
   await on({ rows: rows().slice(0, 4).map((c) => posted(c, { outdated: true })) }, async (tab: any) => {
-    assert.ok((await tab.locator('.prr-strip').textContent()).includes('4 unresolved conversations, all outdated.'));
-    assert.strictEqual(await tab.locator('.prr-strip-first').count(), 1);
-    assert.strictEqual(await tab.locator('.prr-strip button:visible').count(), 0);
-    await tab.evaluate(() => window.scrollTo(0, 900));
-    await pass(tab, 400);
-    assert.strictEqual(await tab.locator('.prr-nav-host').count() ? await nav(tab).isVisible() : false, false);
+    assert.ok((await nav(tab).textContent()).includes('4 outdated conversations'));
+    assert.strictEqual(await nav(tab).getByRole('button', { name: /comment$/ }).count(), 0);
+    await nav(tab).getByRole('button', { name: 'More comment actions' }).click();
+    assert.strictEqual(await tab.locator('.prr-menu:popover-open [role="menuitem"]', { hasText: 'See outdated conversation' }).count(), 4);
     await shot(tab, 'only-outdated');
   });
 });
 
-test('the unresolved row is one line at every width, light and dark', { skip: S.skip }, async () => {
+test('the unresolved strip is one line at every width, light and dark', { skip: S.skip }, async () => {
   for (const scheme of ['light', 'dark']) {
-    for (const width of [1469, 1012, 768, 400, 360]) {
+    for (const width of [1469, 1012, 768, 400, 360, 320]) {
       await on({ width, scheme, rows: mixed() }, async (tab: any) => {
-        await scrollDown(tab);
-        assert.strictEqual(Math.round((await tab.locator('.prr-nav-host').boundingBox()).height), ROW, 'pending ' + width);
-        await shot(tab, 'row-pending-' + width + '-' + scheme);
-        await tab.evaluate(() => window.scrollTo(0, 0));
-        await tab.locator('.prr-strip .prr-strip-swap:not([aria-current])').click();
-        await scrollDown(tab);
-        assert.strictEqual(Math.round((await tab.locator('.prr-nav-host').boundingBox()).height), ROW, 'unresolved ' + width);
-        for (const name of ['Previous comment', 'Next comment']) assert.strictEqual(await nav(tab).getByRole('button', { name }).isVisible(), true);
-        await shot(tab, 'row-unresolved-' + width + '-' + scheme);
+        for (const set of ['pending', 'unresolved']) {
+          if (set === 'unresolved') await choose(tab, 'Unresolved conversations');
+          await scrollDown(tab);
+          assert.strictEqual(Math.round((await nav(tab).boundingBox()).height), ROW, set + ' ' + width);
+          for (const name of ['Previous comment', 'Next comment']) assert.strictEqual(await nav(tab).getByRole('button', { name }).isVisible(), true, name + ' ' + width);
+          assert.strictEqual(await nav(tab).evaluate((n: any) => n.scrollWidth - n.clientWidth), 0, set + ' overflows at ' + width);
+          await shot(tab, 'row-' + set + '-' + width + '-' + scheme);
+          await tab.evaluate(() => window.scrollTo(0, 0));
+        }
       });
     }
   }
@@ -572,7 +520,7 @@ test('the unresolved row is one line at every width, light and dark', { skip: S.
 
 test('pressing GitHub\u2019s Resolve conversation reads the comments again, and our code never presses it', { skip: S.skip }, async () => {
   await on({ rows: mixed() }, async (tab: any) => {
-    await tab.locator('.prr-strip .prr-strip-swap:not([aria-current])').click();
+    await choose(tab, 'Unresolved conversations');
     await tab.evaluate(() => {
       const button = document.createElement('button');
       button.textContent = 'Resolve conversation';
@@ -580,90 +528,67 @@ test('pressing GitHub\u2019s Resolve conversation reads the comments again, and 
       button.addEventListener('click', () => { window.fake.rows.forEach((r: any) => { if (r.thread === 'T6') r.resolved = true; }); });
       document.getElementById('r6')!.append(button);
     });
-    assert.ok((await tab.locator('.prr-strip').textContent()).includes('12 unresolved'));
+    assert.ok((await nav(tab).textContent()).includes('12 unresolved conversations'));
     await tab.locator('#resolve').click();
-    await tab.locator('.prr-strip').getByText('11 unresolved conversations', { exact: false }).waitFor({ timeout: 8000 });
+    await nav(tab).getByText('11 unresolved conversations', { exact: true }).waitFor({ timeout: 8000 });
     assert.deepStrictEqual(await tab.evaluate(() => (window as any).pressed), ['toggle']);
   });
 });
 
 const AXE = process.env.PRR_AXE || path.join(S.EXT, 'node_modules', 'axe-core', 'axe.min.js');
-test('both sets pass axe, strip and row, light and dark', { skip: S.skip || (fs.existsSync(AXE) ? false : 'axe-core is not installed') }, async () => {
+test('both sets pass axe, at rest and stuck, light and dark', { skip: S.skip || (fs.existsSync(AXE) ? false : 'axe-core is not installed') }, async () => {
   for (const scheme of ['light', 'dark']) {
     await on({ scheme, rows: mixed() }, async (tab: any) => {
       await tab.evaluate(fs.readFileSync(AXE, 'utf8'));
-      const look = () => tab.evaluate(async () => (await window.axe.run({ include: ['.prr-strip-host', '.prr-nav-host'].filter((s) => document.querySelector(s)) },
+      const look = () => tab.evaluate(async () => (await window.axe.run({ include: ['.prr-strip-host'] },
         { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa'] })).violations.map((v: any) => v.id + ': ' + v.nodes.map((n: any) => n.target.join(' ') + ' ' + n.any.map((a: any) => a.message).join(' ')).join(', ')));
       for (const set of ['pending', 'unresolved']) {
-        if (set === 'unresolved') { await tab.evaluate(() => window.scrollTo(0, 0)); await tab.locator('.prr-strip .prr-strip-swap:not([aria-current])').click(); }
+        if (set === 'unresolved') { await tab.evaluate(() => window.scrollTo(0, 0)); await choose(tab, 'Unresolved conversations'); }
         assert.deepStrictEqual(await look(), [], set + ' strip ' + scheme);
         await scrollDown(tab);
-        assert.deepStrictEqual(await look(), [], set + ' row ' + scheme);
+        assert.deepStrictEqual(await look(), [], set + ' stuck ' + scheme);
       }
     });
   }
 });
 
-test('a narrow row still says what it counts and switches sets, and the switch is announced and stays', { skip: S.skip }, async () => {
-  await on({ width: 360, rows: rows().slice(0, 5).concat(posted(rows()[5])) .concat(posted(rows()[6])) }, async (tab: any) => {
+test('a narrow strip still says what it counts and switches sets, and the switch is announced and stays', { skip: S.skip }, async () => {
+  await on({ width: 320, rows: rows().slice(0, 5).concat(posted(rows()[5])) .concat(posted(rows()[6])) }, async (tab: any) => {
     await scrollDown(tab);
-    const counted = nav(tab).locator('.prr-nav-count'), swap = nav(tab).locator('.prr-strip-swap');
-    assert.strictEqual((await counted.innerText()).trim(), '5 pending comments');
-    assert.strictEqual(await swap.getAttribute('aria-label'), 'Pending 5: pending comments');
-    await swap.focus();
-    await tab.keyboard.press('Enter');
-    const other = nav(tab).locator('[role="menuitemradio"][aria-checked="false"]');
-    assert.ok((await other.textContent()).includes('Unresolved conversations'));
-    await other.click();
-    await pass(tab, 300);
-    assert.strictEqual((await counted.innerText()).trim(), '2 unresolved conversations');
+    const counted = nav(tab).locator('.prr-strip-count');
+    assert.strictEqual((await counted.textContent()).trim(), '5 pending comments');
+    assert.strictEqual(await chosen(tab), 'Pending 5: pending comments');
+    await choose(tab, 'Unresolved conversations');
+    assert.strictEqual((await counted.textContent()).trim(), '2 unresolved conversations');
     assert.strictEqual(await focusName(tab), 'Unresolved 2: unresolved conversations');
     assert.strictEqual((await tab.locator('.prr-announce').textContent()), 'Showing 2 unresolved conversations.');
-    assert.strictEqual(Math.round((await tab.locator('.prr-nav-host').boundingBox()).height), ROW);
+    assert.strictEqual(Math.round((await nav(tab).boundingBox()).height), ROW);
   });
 });
 
-test('exactly one of the strip and the row shows at every scroll position, even with the row in use', { skip: S.skip }, async () => {
+test('the strip stays in view at every scroll position, under a taller bar too', { skip: S.skip }, async () => {
   await on({}, async (tab: any) => {
     // GitHub's bar may grow once it sticks
     for (const tall of [false, true]) {
-      if (tall) await tab.addStyleTag({ content: 'section[class*="stickyHeader__"] { height: 90px !important; }' });
-      const edge = await tab.evaluate(() => { window.scrollTo(0, 0); return document.querySelector('.prr-strip-host')!.getBoundingClientRect().bottom - document.querySelector('section')!.getBoundingClientRect().height; });
-      for (const y of [0, edge - 20, edge - 1, edge + 1, edge + 20, 700, edge + 1, edge - 1, edge - 20, 0]) {
+      if (tall) { await tab.addStyleTag({ content: 'section[class*="stickyHeader__"] { height: 90px !important; }' }); await pass(tab, 300); }
+      for (const y of [0, 100, 140, 180, 700, 0]) {
         await tab.evaluate((to: any) => window.scrollTo(0, to), y);
         await pass(tab, 150);
-        const gone = await tab.evaluate(() => document.querySelector('.prr-strip-host')!.getBoundingClientRect().bottom <= document.querySelector('section')!.getBoundingClientRect().bottom);
-        const row = await tab.locator('.prr-nav-host').count() && await nav(tab).isVisible();
-        assert.strictEqual(!!row, gone, (tall ? 'tall bar ' : '') + 'at ' + y);
+        const at = await nav(tab).boundingBox(), bar = await tab.locator('body > section').boundingBox();
+        assert.ok(at.y >= bar.y + bar.height - 0.5 && at.y + at.height <= 800, (tall ? 'tall bar ' : '') + 'at ' + y + ': ' + at.y);
       }
     }
-    await tab.evaluate(() => window.scrollTo(0, 700));
-    await pass(tab, 200);
-    await nav(tab).getByRole('button', { name: 'Next comment' }).focus();
-    await nav(tab).hover();
-    await tab.evaluate(() => window.scrollTo(0, 0));
-    await pass(tab, 200);
-    assert.strictEqual(await nav(tab).isVisible(), false);
-    assert.strictEqual(await focusName(tab), 'Next comment');
   });
 });
 
-test('the chosen half of the switch is neutral, with no ring after a click', { skip: S.skip }, async () => {
-  await on({ rows: mixed() }, async (tab: any) => {
-    const chosen = tab.locator('.prr-strip .prr-strip-swap[aria-current="true"]');
-    await chosen.click();
-    const look = await chosen.evaluate((b: any) => { const s = getComputedStyle(b); return { border: s.borderTopColor, weight: s.fontWeight, outline: s.outlineStyle }; });
-    assert.deepStrictEqual(look, { border: 'rgb(129, 139, 152)', weight: '600', outline: 'none' });
-  });
-});
 
-test('the row stays on one line at every width, on a comment', { skip: S.skip }, async () => {
-  for (const width of [360, 400, 480, 520, 580, 600, 700, 720, 900, 1012]) {
+test('the strip stays on one line at every width, on a comment', { skip: S.skip }, async () => {
+  for (const width of [320, 360, 400, 480, 520, 580, 600, 700, 720, 900, 1012]) {
     await on({ width, rows: mixed() }, async (tab: any) => {
       await scrollDown(tab);
       await nav(tab).getByRole('button', { name: 'Next comment' }).click();
       await pass(tab, 400);
-      assert.strictEqual(Math.round((await tab.locator('.prr-nav-host').boundingBox()).height), ROW, 'at ' + width);
+      assert.deepStrictEqual(await nav(tab).evaluate((n: any) => [n.getBoundingClientRect().height, n.scrollWidth - n.clientWidth]), [ROW, 0], 'at ' + width);
     });
   }
 });
