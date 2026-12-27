@@ -240,11 +240,11 @@ test('preferences pass axe in light and dark', { skip }, async () => {
       await toggle(page, 'prompt');
       await (page as any).fill('#prompt', 'Review {pr_url}');
       await axe(page);
-      const popup = await ctx.newPage();
-      await popup.goto('chrome-extension://' + H.extensionId() + '/popup/popup.html');
-      await popup.setViewportSize({ width: 360, height: 420 });
-      await popup.waitForTimeout(800);
-      await shot(popup, 'popup-' + scheme);
+      const panel = await ctx.newPage();
+      await panel.goto('chrome-extension://' + H.extensionId() + '/panel/panel.html');
+      await panel.setViewportSize({ width: 360, height: 420 });
+      await panel.waitForTimeout(800);
+      await shot(panel, 'panel-' + scheme);
     } finally {
       await ctx.close();
     }
@@ -288,7 +288,7 @@ test('in forced colours a switch still looks different on and off', { skip }, as
   try {
     const page = await ctx.newPage();
     await page.emulateMedia({ forcedColors: 'active' });
-    await page.goto('chrome-extension://' + H.extensionId() + '/popup/popup.html');
+    await page.goto('chrome-extension://' + H.extensionId() + '/panel/panel.html');
     await page.waitForSelector('.prrui-switch');
     const look = (on: boolean) => page.evaluate((checked: string) => {
       const node = document.querySelector('.prrui-switch');

@@ -47,7 +47,7 @@ For reply messages, see [Replying](replying.md#messages-when-you-reply).
 
 ## Still stuck?
 
-Select **Report a bug** in the toolbar popup. It fills in your versions.
+Select **Report a bug** at the foot of the side panel. It fills in your versions.
 
 ## Your own reviewer
 

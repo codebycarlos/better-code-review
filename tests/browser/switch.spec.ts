@@ -1,5 +1,5 @@
-// The on/off switch: the toolbar popup, the badge, and every surface on a GitHub page leaving and coming back with no reload.
-// Chrome loads the extension folder itself here, so the popup under test is popup/popup.html as it ships, and a stand-in answers for the helper.
+// The on/off switch: the side panel's switch, the badge, and every surface on a GitHub page leaving and coming back with no reload.
+// Chrome loads the extension folder itself here, so the page under test is panel/panel.html as it ships, and a stand-in answers for the helper.
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -17,11 +17,11 @@ const pw = loadPlaywright();
 const chromePath = String(process.env.PRR_CHROME ?? (pw ? pw.chromium.executablePath() : ''));
 const skip = H.skip;
 const ID = H.extensionId();
-const POPUP = 'chrome-extension://' + ID + '/popup/popup.html';
+const PANEL = 'chrome-extension://' + ID + '/panel/panel.html';
 const PR = 'https://github.com/acme/widgets/pull/42';
 const HEAD = 'c'.repeat(40);
 const JOB = 'https://github.com/acme/widgets/actions/runs/';
-const OFF_WORDS = 'Better Code Review is off.';
+const OFF_WORDS = 'Better Code Review is off, so nothing is added to GitHub. This panel still works.';
 
 const fixture = () => ({
   head: HEAD,
@@ -94,11 +94,12 @@ function ours() {
 }
 const NONE_OF_OURS = '(' + ours + ')().length === 0';
 
-async function openPopup(s: any) {
-  const popup = await s.ctx.newPage();
-  await popup.addInitScript(() => { chrome.runtime.sendNativeMessage = ((() => {}) as any); });
-  await popup.goto(POPUP);
-  return popup;
+async function openPanel(s: any) {
+  const panel = await s.ctx.newPage();
+  await panel.addInitScript(() => { chrome.runtime.sendNativeMessage = ((() => {}) as any); });
+  await panel.setViewportSize({ width: 300, height: 600 });
+  await panel.goto(PANEL);
+  return panel;
 }
 
 // Off: everything of ours leaves the page and nothing is asked, even when GitHub redraws. On: `drawn` holds again, with no reload
@@ -143,10 +144,10 @@ function contrast(a: string, b: string) {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 }
-const colours = (popup: import('playwright').Page) => popup.evaluate(() => {
+const colours = (panel: import('playwright').Page) => panel.evaluate(() => {
   const of = (selector: string) => getComputedStyle(document.querySelector(selector)!);
-  return { page: of('html').backgroundColor, label: of('#switch-label').color, status: of('#status').color,
-    button: of('#preferences').color, buttonFace: of('#preferences').backgroundColor,
+  return { page: of('body').backgroundColor, label: of('#switch-label').color, status: of('#status').color,
+    button: of('#preferences').color,
     track: of('.prrui-switch-track').backgroundColor, edge: of('.prrui-switch-track').borderTopColor, knob: of('.prrui-switch-knob').backgroundColor };
 });
 
@@ -154,35 +155,37 @@ const colours = (popup: import('playwright').Page) => popup.evaluate(() => {
 const drawn = (want: any) => Object.entries(want.states).every(([name, value]) => document.documentElement.dataset[name] === value)
   ? Object.entries(want.counts).every(([selector, n]) => document.querySelectorAll(selector).length === n) : false;
 
-test('the popup holds one switch with a name and a state, pressed with Space and Enter, and the badge follows it', { skip }, async () => {
+test('the panel holds one switch with a name and a state, pressed with Space and Enter, and the badge follows it', { skip }, async () => {
   const s = await session();
   try {
-    const popup = await openPopup(s);
-    const control = (popup as any).getByRole('switch', { name: 'Better Code Review', exact: true });
-    assert.equal(await (popup as any).getByRole('switch').count(), 1, 'one switch');
+    const panel = await openPanel(s);
+    const control = (panel as any).getByRole('switch', { name: 'Better Code Review', exact: true });
+    assert.equal(await (panel as any).getByRole('switch').count(), 1, 'one switch');
     assert.equal(await control.count(), 1, 'named by its visible label');
-    assert.equal(await (popup as any).locator('#switch-label').isVisible(), true);
+    assert.equal(await (panel as any).locator('#switch-label').isVisible(), true);
     assert.equal(await control.getAttribute('aria-checked'), 'true', 'on by default');
-    assert.equal(await (popup as any).locator('#status').innerText(), '', 'on needs no words');
-    assert.equal(await (popup as any).getByText(/Build /).count(), 0);
+    assert.equal(await (panel as any).locator('#status').innerText(), '', 'on needs no words');
+    assert.equal(await (panel as any).getByText(/Build /).count(), 0);
     assert.equal(await stored(s), undefined, 'nothing is stored until the switch is used');
     assert.equal(await badge(s), '');
 
-    await (popup as any).keyboard.press('Tab');
-    assert.equal(await (popup as any).evaluate(() => document.activeElement!.id), 'switch', 'the switch is the first stop');
+    await (panel as any).keyboard.press('Tab');
+    assert.equal(await (panel as any).evaluate(() => document.activeElement!.id), 'preferences', 'Preferences is the first stop');
+    await (panel as any).keyboard.press('Tab');
+    assert.equal(await (panel as any).evaluate(() => document.activeElement!.id), 'switch', 'the switch is next');
     const ring = await control.evaluate((n: any) => ({ style: getComputedStyle(n).outlineStyle, width: getComputedStyle(n).outlineWidth }));
     assert.deepEqual(ring, { style: 'solid', width: '2px' }, 'a visible focus ring');
 
-    await (popup as any).keyboard.press('Space');
+    await (panel as any).keyboard.press('Space');
     assert.equal(await control.getAttribute('aria-checked'), 'false');
-    assert.equal(await (popup as any).locator('#status').innerText(), OFF_WORDS);
-    assert.equal(await (popup as any).locator('#status').getAttribute('role'), 'status');
+    assert.equal(await (panel as any).locator('#status').innerText(), OFF_WORDS);
+    assert.equal(await (panel as any).locator('#status').getAttribute('role'), 'status');
     await badgeIs(s, 'OFF');
     assert.deepEqual(Object.keys(await s.worker.evaluate(() => chrome.storage.local.get(null))).filter((k) => !k.startsWith('prr.ai') && !k.startsWith('prr.consent')), ['prr.enabled'], 'one key');
 
-    await (popup as any).keyboard.press('Enter');
+    await (panel as any).keyboard.press('Enter');
     assert.equal(await control.getAttribute('aria-checked'), 'true');
-    assert.equal(await (popup as any).locator('#status').innerText(), '');
+    assert.equal(await (panel as any).locator('#status').innerText(), '');
     await badgeIs(s, '');
     assert.equal(await stored(s), true);
 
@@ -190,120 +193,118 @@ test('the popup holds one switch with a name and a state, pressed with Space and
     assert.equal(await control.getAttribute('aria-checked'), 'false', 'a click moves it too');
     await badgeIs(s, 'OFF');
     await setSwitch(s, true);
-    await until(popup, () => document.getElementById('switch')!.getAttribute('aria-checked') === 'true');
-    assert.equal(await (popup as any).locator('#status').innerText(), '', 'a change made elsewhere shows in an open popup');
+    await until(panel, () => document.getElementById('switch')!.getAttribute('aria-checked') === 'true');
+    assert.equal(await (panel as any).locator('#status').innerText(), '', 'a change made elsewhere shows in an open panel');
   } finally { await s.ctx.close(); }
 });
 
-// the popup's own messages to the helper: replies by op, or none at all, or left to Chrome, which has no helper here
-async function popupWith(s: any, replies: any) {
-  const popup = await s.ctx.newPage();
+// the panel's own messages to the helper: replies by op, or none at all, or left to Chrome, which has no helper here
+async function panelWith(s: any, replies: any) {
+  const panel = await s.ctx.newPage();
   if (replies !== undefined && replies !== 'absent') {
-    await popup.addInitScript((answers: any) => { chrome.runtime.sendNativeMessage = (((name: any, msg: any, cb: any) => { if (answers) setTimeout(() => cb(answers[msg.op]), 5); }) as any); }, replies);
+    await panel.addInitScript((answers: any) => { chrome.runtime.sendNativeMessage = (((name: any, msg: any, cb: any) => { if (answers) setTimeout(() => cb(answers[msg.op]), 5); }) as any); }, replies);
   }
   // Chrome's own answer for a helper that is not there, given here because this folder has no permission until someone connects
   if (replies === 'absent') {
-    await popup.addInitScript(() => {
+    await panel.addInitScript(() => {
       chrome.runtime.sendNativeMessage = (((name: any, msg: any, cb: any) => {
         Object.defineProperty(chrome.runtime, 'lastError', { configurable: true, value: { message: 'Specified native messaging host not found.' } });
         cb();
       }) as any);
     });
   }
-  await popup.goto(POPUP);
-  return popup;
+  await panel.setViewportSize({ width: 300, height: 600 });
+  await panel.goto(PANEL);
+  return panel;
 }
 const answers = (hello?: any, github?: import('playwright').Page) => ({ hello: Object.assign({ v: 2, ok: true, commands: 'ok', tools: {} }, hello), github_signed_in: Object.assign({ v: 2, ok: true, signed_in: true }, github) });
 
-test('the popup says only what has to be put right, and draws without waiting for the helper', { skip }, async () => {
+test('the panel says only what has to be put right, and draws without waiting for the helper', { skip }, async () => {
   const s = await session();
   try {
-    const silent = await popupWith(s, null);
+    const silent = await panelWith(s, null);
     await (silent as any).waitForTimeout(300);
     assert.equal(await (silent as any).locator('#problem').isVisible(), false);
-    const fine = await popupWith(s, answers());
+    const fine = await panelWith(s, answers());
     await (fine as any).waitForTimeout(300);
     assert.equal(await (fine as any).locator('#problem').isVisible(), false);
-    assert.deepEqual((await (fine as any).locator('main').innerText()).split(/\n+/), ['Better Code Review', 'On', 'Open side panel', await (fine as any).locator('#shortcut').innerText(), 'Preferences', 'Give feedback', 'Report a bug']);
-    const absent = await popupWith(s, 'absent');
+    const absent = await panelWith(s, 'absent');
     await (absent as any).waitForTimeout(300);
     assert.equal(await (absent as any).locator('#problem').isVisible(), false, 'no helper is not a problem');
-    assert.equal(await (absent as any).locator('#actions').isVisible(), true);
     const cases = [
       [answers({ v: 1 }), 'The extension and its helper are different versions. To update, run git pull and ./install in the Better Code Review folder, then reload the GitHub page. How to update', true],
       [answers({}, { signed_in: false } as any), 'GitHub is not signed in on this computer. Run gh auth login in a terminal, then reload the GitHub page. Open Preferences', true]
     ];
-    for (const [replies, words, buttons] of cases) {
-      const popup = await popupWith(s, replies);
-      await (popup as any).locator('#problem').waitFor();
-      assert.equal(await (popup as any).locator('#helper').innerText(), words);
-      assert.equal(await (popup as any).locator('#open-panel').isVisible(), buttons, words);
-      assert.equal(await (popup as any).getByRole('link', { name: 'Preferences', exact: true }).or((popup as any).getByRole('button', { name: 'Preferences', exact: true })).isVisible(), true, 'Preferences always stays');
-      assert.equal(await (popup as any).evaluate(() => document.body.scrollWidth <= 300), true);
-      if (process.env.PRR_SHOTS) await (popup as any).locator('main').screenshot({ path: process.env.PRR_SHOTS + '/popup-state-' + cases.findIndex((c) => c[1] === words) + '.png' });
+    for (const [replies, words] of cases) {
+      const panel = await panelWith(s, replies);
+      await (panel as any).locator('#problem').waitFor();
+      assert.equal(await (panel as any).locator('#helper').innerText(), words);
+      assert.equal(await (panel as any).getByRole('button', { name: 'Preferences', exact: true }).isVisible(), true, 'Preferences always stays');
+      assert.equal(await (panel as any).evaluate(() => document.body.scrollWidth <= 300), true);
+      if (process.env.PRR_SHOTS) await (panel as any).locator('main').screenshot({ path: process.env.PRR_SHOTS + '/panel-state-' + cases.findIndex((c) => c[1] === words) + '.png' });
     }
   } finally { await s.ctx.close(); }
 });
 
-test('the popup links to Your AI only while none is connected, and never nags', { skip }, async () => {
+test('the panel links to Your AI only while none is connected, and never nags', { skip }, async () => {
   const s = await session();
   try {
     await H.connectAi(s.ctx, 'none');
-    const before = await popupWith(s, answers({ commands: 'missing' }));
+    const before = await panelWith(s, answers({ commands: 'missing' }));
     await (before as any).waitForTimeout(300);
     assert.equal(await (before as any).locator('#problem').isVisible(), false);
     assert.equal(await (before as any).getByRole('link', { name: 'Connect your AI (optional)' }).getAttribute('href'), '../options/options.html#ai');
     await (before as any).getByRole('button', { name: 'Dismiss Connect your AI' }).click();
     assert.equal(await (before as any).locator('#your-ai').isVisible(), false);
-    const again = await popupWith(s, answers());
+    const again = await panelWith(s, answers());
     await (again as any).waitForTimeout(300);
     assert.equal(await (again as any).locator('#your-ai').isVisible(), false);
     await H.connectAi(s.ctx);
-    const after = await popupWith(s, answers());
+    const after = await panelWith(s, answers());
     await (after as any).waitForTimeout(300);
     assert.equal(await (after as any).locator('#your-ai').isVisible(), false);
   } finally { await s.ctx.close(); }
 });
 
-test('the popup opens already off when the switch was left off', { skip }, async () => {
+test('the panel opens already off when the switch was left off', { skip }, async () => {
   const s = await session();
   try {
     await setSwitch(s, false);
-    const popup = await openPopup(s);
-    await until(popup, () => document.getElementById('switch')!.getAttribute('aria-checked') === 'false');
-    assert.equal(await (popup as any).locator('#status').innerText(), OFF_WORDS);
+    const panel = await openPanel(s);
+    await until(panel, () => document.getElementById('switch')!.getAttribute('aria-checked') === 'false');
+    assert.equal(await (panel as any).locator('#status').innerText(), OFF_WORDS);
     assert.equal(await badge(s), 'OFF');
   } finally { await s.ctx.close(); }
 });
 
 for (const scheme of ['light', 'dark']) {
-  test('the popup reads in ' + scheme + ', on and off', { skip }, async () => {
+  test('the panel reads in ' + scheme + ', on and off', { skip }, async () => {
     const s = await session(scheme);
     try {
-      const popup = await openPopup(s);
-      await (popup as any).addStyleTag({ content: '.prrui-switch-track, .prrui-switch-knob { transition: none !important; }' });
+      const panel = await openPanel(s);
+      await (panel as any).addStyleTag({ content: '.prrui-switch-track, .prrui-switch-knob { transition: none !important; }' });
       for (const state of ['on', 'off']) {
-        if (state === 'off') await (popup as any).locator('#switch').click();
-        const c = await colours(popup);
+        if (state === 'off') await (panel as any).locator('#switch').click();
+        const c = await colours(panel);
         const said = scheme + ' ' + state + ' ' + JSON.stringify(c);
         for (const text of ['label', 'status']) assert.ok(contrast((c as any)[text], c.page) >= 4.5, text + ' text: ' + said);
-        assert.ok(contrast(c.button, c.buttonFace) >= 4.5, 'the Preferences button text: ' + said);
-        assert.ok(contrast(c.track, c.page) >= 3, 'the track stands out from the popup: ' + said);
+        assert.ok(contrast(c.button, c.page) >= 3, 'the Preferences gear: ' + said);
+        assert.ok(contrast(c.track, c.page) >= 3, 'the track stands out from the panel: ' + said);
         assert.ok(contrast(c.knob, c.track) >= 3, 'the knob stands out from the track: ' + said);
         // GitHub's colours: its success green when on (#1f883d light, #238636 dark), grey when off, a white knob both ways
         const green = scheme === 'dark' ? 'rgb(35, 134, 54)' : 'rgb(31, 136, 61)';
         assert.equal(c.track, state === 'on' ? green : 'rgb(110, 118, 129)', 'the track colour: ' + said);
         assert.equal(c.knob, 'rgb(255, 255, 255)', 'the knob is white: ' + said);
       }
-      const places = await (popup as any).evaluate(() => ['on', 'off'].map((state) => {
+      const places = await (panel as any).evaluate(() => ['on', 'off'].map((state) => {
         document.getElementById('switch')!.setAttribute('aria-checked', String(state === 'on'));
         return Math.round(document.querySelector('.prrui-switch-knob')!.getBoundingClientRect().left - document.getElementById('switch')!.getBoundingClientRect().left);
       }));
       assert.ok(places[0] - places[1] >= 14, 'the knob sits right when on, left when off, so the state does not rest on colour: ' + places);
-      const size = await (popup as any).locator('#switch').boundingBox();
+      const size = await (panel as any).locator('#switch').boundingBox();
       assert.ok(Math.min(size.width, size.height) >= 24, 'a target of 24px or more');
       // the small pill: a 32 by 16 track with fully round ends and a round knob, inside the 24px target
-      const shape = await (popup as any).evaluate(() => {
+      const shape = await (panel as any).evaluate(() => {
         const track = document.querySelector('.prrui-switch-track'), knob = document.querySelector('.prrui-switch-knob');
         const box = (n: any) => { const r = n.getBoundingClientRect(); return [r.width, r.height]; };
         return { track: box(track), radius: parseFloat(getComputedStyle(track!).borderTopLeftRadius), knob: box(knob), knobRadius: getComputedStyle(knob!).borderTopLeftRadius };
@@ -312,7 +313,7 @@ for (const scheme of ['light', 'dark']) {
       assert.ok(shape.radius >= shape.track[1] / 2, 'a pill, not a box: ' + shape.radius);
       assert.deepEqual([shape.knob, shape.knobRadius], [[12, 12], '50%'], 'a round knob');
       assert.ok(size.width <= 32 && size.height <= 24, 'small: ' + JSON.stringify(size));
-      assert.equal(await (popup as any).evaluate(() => document.body.scrollWidth <= 300), true, 'fits the popup width');
+      assert.equal(await (panel as any).evaluate(() => document.body.scrollWidth <= 300), true, 'fits the panel width');
     } finally { await s.ctx.close(); }
   });
 }
@@ -346,26 +347,14 @@ test('the shortcut opens the side panel, and closes one that is open', { skip },
   } finally { await s.ctx.close(); }
 });
 
-test('the popup has a Preferences button that opens the preferences page, and opens the side panel of its tab', { skip }, async () => {
+test('the panel has a Preferences button that opens the preferences page', { skip }, async () => {
   const s = await session();
   try {
-    const popup = await s.ctx.newPage();
-    await popup.addInitScript(() => { chrome.runtime.sendNativeMessage = ((() => {}) as any); });
-    await popup.addInitScript(() => { chrome.sidePanel.open = (options) => { window.__opened = options; return new Promise(() => {}); }; });
-    await popup.goto(POPUP);
-    const own = await s.worker.evaluate(async (url: string) => (await chrome.tabs.query({})).find((t) => String(t.url ?? t.pendingUrl).startsWith(url))!.id, POPUP);
-    await popup.waitForTimeout(200);
-    await popup.getByRole('button', { name: 'Open side panel' }).click();
-    assert.deepEqual(await popup.evaluate(() => window.__opened), { tabId: own });
-    const button = popup.getByRole('button', { name: 'Preferences', exact: true });
+    const panel = await openPanel(s);
+    const button = panel.getByRole('button', { name: 'Preferences', exact: true });
     assert.equal(await button.count(), 1);
-    assert.equal(await popup.getByRole('link', { name: 'Preferences' }).count(), 0, 'a button, not a link');
-    assert.doesNotMatch(await popup.locator('body').innerText(), /Options/, 'nothing is called Options');
-    // side by side with Open side panel, and the same button
-    const [a, b] = [await popup.locator('#open-panel').boundingBox(), await button.boundingBox()];
-    assert.equal(a.y, b.y, 'on one line');
-    assert.equal(a.height, b.height);
-    assert.equal(await button.getAttribute('class'), await popup.locator('#open-panel').getAttribute('class'));
+    assert.equal(await button.getAttribute('title'), 'Preferences', 'the gear says what it is on hover');
+    assert.doesNotMatch(await panel.locator('body').innerText(), /Options/, 'nothing is called Options');
     const opened = s.ctx.waitForEvent('page', { timeout: 10000 });
     await button.click();
     const preferences = await opened;
@@ -374,7 +363,7 @@ test('the popup has a Preferences button that opens the preferences page, and op
   } finally { await s.ctx.close(); }
 });
 
-test('switching off in the popup clears the labels, the menu items and the panel of pending comments, with no helper call; on puts the labels back', { skip }, async () => {
+test('switching off in the panel clears the labels, the menu items and the panel of pending comments, with no helper call; on puts the labels back', { skip }, async () => {
   const ctx = await ROWS.launch({ pending: [{ id: 5000001, node_id: 'PRRC_fixture5000001', finding: 'f1' }] });
   try {
     const s = { ctx, worker: ctx.serviceWorkers()[0] };
@@ -388,9 +377,9 @@ test('switching off in the popup clears the labels, the menu items and the panel
     await ROWS.openMenu(page);
     assert.deepEqual(await ROWS.items(page), ['Improve with AI', 'Ask AI about this comment', 'Add private note', 'Open in editor'], 'a note is open under the comment and the menu is open with our items in it');
     await page.evaluate(() => { window.__sameDocument = true; });
-    const popup = await openPopup(s);
+    const panel = await openPanel(s);
 
-    await (popup as any).getByRole('switch', { name: 'Better Code Review' }).click();
+    await (panel as any).getByRole('switch', { name: 'Better Code Review' }).click();
     await until(page, () => document.documentElement.dataset.prrState === 'off');
     await until(page, NONE_OF_OURS).catch(() => {});
     assert.deepEqual(await page.evaluate(ours), []);
@@ -407,7 +396,7 @@ test('switching off in the popup clears the labels, the menu items and the panel
     assert.deepEqual(await page.evaluate(ours), [], 'opening the menu again adds nothing while the switch is off');
     assert.equal(await badge(s), 'OFF');
 
-    await (popup as any).getByRole('switch', { name: 'Better Code Review' }).click();
+    await (panel as any).getByRole('switch', { name: 'Better Code Review' }).click();
     await until(page, () => document.documentElement.dataset.prrState === 'decorated 1 of 1');
     assert.equal(await page.locator('.prr-label-ai').count(), 1);
     assert.equal(await page.evaluate(() => window.__sameDocument), true, 'the page was not reloaded');
@@ -480,9 +469,8 @@ test('the side panel plus the preferences page say the switch is off, both keep 
     const tabId = await s.worker.evaluate(async () => (await chrome.tabs.query({ url: 'https://github.com/*' }))[0].id);
     const panel = await s.ctx.newPage();
     await panel.goto('chrome-extension://' + ID + '/panel/panel.html?tab=' + tabId);
-    const note = panel.locator('#off-note');
-    await note.waitFor({ state: 'visible' });
-    assert.match(await note.innerText(), /^Better Code Review is off, so nothing is added to GitHub\. This panel still works\./);
+    const note = panel.locator('#status');
+    await until(panel, (words: string) => document.getElementById('status')!.textContent === words, OFF_WORDS);
     assert.equal(await note.getAttribute('role'), 'status');
     // nothing unfinished is not drawn, and the Inbox works with the switch off: here GitHub cannot be reached
     await until(panel, () => document.querySelector('.prrv-note')!.textContent.startsWith('Could not reach GitHub.'));
@@ -495,7 +483,7 @@ test('the side panel plus the preferences page say the switch is off, both keep 
     assert.equal(await options.locator('#recheck').isEnabled(), true);
 
     await setSwitch(s, true);
-    await note.waitFor({ state: 'hidden' });
+    await until(panel, () => document.getElementById('status')!.textContent === '');
     await options.locator('#off-note').waitFor({ state: 'hidden' });
   } finally { await s.ctx.close(); }
 });

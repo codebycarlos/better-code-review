@@ -337,20 +337,20 @@ for (const [scheme, size] of THEMES) {
   });
 }
 
-// ---------- the toolbar popup: the switch and its two buttons ----------
+// ---------- the side panel: the switch, Preferences and the links ----------
 
 for (const scheme of ['light', 'dark']) {
-  test('toolbar popup: axe, names and focus rings, on and off, ' + scheme, { skip }, async () => {
+  test('side panel head and foot: axe, names and focus rings, on and off, ' + scheme, { skip }, async () => {
     const ctx = await H.launch(scheme);
     try {
       const page = await ctx.newPage();
-      await page.setViewportSize({ width: 300, height: 160 });
+      await page.setViewportSize({ width: 300, height: 700 });
       await page.addInitScript({ content: AXE_SOURCE });
-      // the two buttons show only once the helper has answered
+      // a helper that answers, so no warning is drawn
       await page.addInitScript(() => {
         chrome.runtime.sendNativeMessage = (((name: string, msg: any, cb: any) => cb({ ok: true, v: (msg as any).v, commands: 'ok', tools: { gh: true }, signed_in: true })) as any);
       });
-      await page.goto('chrome-extension://' + H.extensionId() + '/popup/popup.html');
+      await page.goto('chrome-extension://' + H.extensionId() + '/panel/panel.html');
       await page.waitForTimeout(300);
       for (const state of ['on', 'off']) {
         if (state === 'off') { await page.getByRole('switch').click(); await page.waitForTimeout(300); }
@@ -359,7 +359,7 @@ for (const scheme of ['light', 'dark']) {
       assert.deepEqual(await names(page, 'body'), [], 'every control has a name');
       const ring = await focusRing(page, 'body');
       assert.deepEqual(ring.problems, [], 'focus rings');
-      assert.equal(ring.shown, 5, 'the switch, Open side panel, Preferences and the two feedback links');
+      assert.equal(ring.shown, 7, 'Preferences, the switch, Refresh, the inbox link, Dismiss or Connect your AI, and the two feedback links');
     } finally { await ctx.close(); }
   });
 }

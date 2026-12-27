@@ -1,4 +1,4 @@
-// The consent page, opened once after install and from the popup. Nothing is read on GitHub until Agree.
+// The consent page, opened once after install and from the side panel. Nothing is read on GitHub until Agree.
 (function () {
   'use strict';
   const S = self.PRR_SWITCH;

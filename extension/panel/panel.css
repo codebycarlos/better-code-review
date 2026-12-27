@@ -2,15 +2,8 @@
 html, body { height: 100%; }
 body { min-width: 0; overflow-x: hidden; }
 .prr-main { padding: var(--prr-gutter); }
-/* The line that says the switch is off: the look of a notice under a class of its own, since the ui/ modules own .prrui-notice. */
-.prr-off-note {
-  margin: 0 0 12px; padding: 8px 12px; font-size: 12px; color: var(--prr-fg); background: var(--prr-attention-bg);
-  border: 1px solid var(--prr-attention); border-radius: var(--prr-radius); overflow-wrap: anywhere;
-}
-
 .prrv-h1 { margin: 0 0 4px; font-size: 16px; font-weight: 600; }
 .prrv-said { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.prr-off-note .prrui-btn { display: flex; margin-top: 8px; }
 .prrv-undo { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 8px; font-size: 12px; overflow-wrap: anywhere; }
 .prrv-undo[hidden] { display: none; }
 .prrv-failed { margin: 0 0 8px; font-size: 12px; color: var(--prr-danger); }
@@ -56,3 +49,25 @@ body { min-width: 0; overflow-x: hidden; }
 .prrv-reason { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--prr-fg); }
 .prrv-reason svg { flex: none; color: var(--prr-attention); }
 .prrv-h1 .prrv-count { vertical-align: 2px; }
+/* The head: the name, Preferences and the switch. The switch, buttons and focus ring come from ../ui/base.css. */
+.prr-head { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; min-height: 28px; }
+.prr-label { flex: 1; min-width: 0; margin: 0; font-size: 16px; font-weight: 600; }
+.prr-state { font-size: 12px; color: var(--prr-fg-muted); }
+.prr-icon, .prr-dismiss { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; padding: 0; color: var(--prr-fg-muted); background: none; border: 0; border-radius: var(--prr-radius); cursor: pointer; }
+.prr-icon:hover, .prr-dismiss:hover { color: var(--prr-fg); background: var(--prr-btn-hover); }
+.prr-status { margin: 0 0 12px; font-size: 12px; color: var(--prr-fg-muted); }
+.prr-status:empty { margin: 0; }
+.prr-consent { margin: 0 0 16px; min-height: 32px; font-size: 14px; }
+/* the live region is in the page from the start, taking no room until there is something to say */
+.prr-problem:has(> [hidden]) { position: absolute; }
+.prr-flash { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 16px; }
+.prr-flash p { margin: 0; }
+.prr-flash svg { flex: none; margin-top: 1px; color: var(--prr-attention); }
+.prr-problem code { padding: 1px 4px; font: 12px var(--prr-mono); background: var(--prr-bg-inset); border-radius: var(--prr-radius); }
+.prr-problem a, .prr-offer a, .prr-links a { color: var(--prr-accent); }
+.prr-offer { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 24px; padding: 4px 4px 4px 8px; font-size: 12px; background: var(--prr-bg-subtle); border-radius: var(--prr-radius); }
+.prr-foot { margin-top: 24px; font-size: 12px; color: var(--prr-fg-muted); }
+.prr-foot p { margin: 8px 0 0; }
+.prr-links { display: flex; gap: 16px; }
+.prr-foot kbd { font: 11px var(--prr-mono); }
+.prr-main [hidden] { display: none; }

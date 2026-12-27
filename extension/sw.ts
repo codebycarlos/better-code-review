@@ -336,12 +336,11 @@ SWITCH.watch(badge);
 SWITCH.ready.then(badge);
 self.PRR_SEEN.watch(() => SWITCH.ready.then(() => badge(SWITCH.value)));
 
-// The side panel: Chrome's own, one per tab, opened from its button in the toolbar, the shortcut, or the panel's own entry.
-// A click on the toolbar button opens the popup (popup/popup.html), which holds the switch and a button that opens the panel.
+// The side panel: Chrome's own, one per tab. The toolbar icon and the shortcut open it; Chrome closes it on a second click of the icon.
 const PANEL_PAGE = 'panel/panel.html';
 function panelSetup() {
   if (!chrome.sidePanel) return;
-  chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: false }).catch(() => {});
+  chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
 }
 function panelForTab(tab?: chrome.tabs.Tab) {
   if (!chrome.sidePanel || !tab || tab.id == null) return;

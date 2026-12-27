@@ -27,7 +27,7 @@ const SHOTS: [name: string, title: string, story: string, opts?: ShotOptions][] 
   ['delete-ai-comments', '5a/6 Delete all AI comments', 'ConfirmWithEditedOnesKept', { height: 480 }],
   ['improve', '5b/1 Improve and Ask AI', 'Suggestion', card],
   ['looks-addressed', '6 and 7/Replies and coming back', 'LooksAddressed'],
-  ['popup', 'Popup', 'On', { width: 320 }],
+  ['panel', 'Side panel page', 'NotSubmitted', { width: 360, height: 520 }],
   ['preferences', 'Preferences', 'Ready', { height: 2120 }],
   ['private-note', '5a/3 Private note', 'Filled', card],
   ['progress', '5a/4 Progress strip', 'PartlyMarked'],
@@ -84,7 +84,7 @@ async function main() {
       await page.goto(SITE + 'iframe.html?viewMode=story&globals=theme:light&id=' + id);
       await page.waitForFunction(() => ['completed', 'finished'].includes((window as Window & { __STORYBOOK_PREVIEW__?: { currentRender?: { phase: string } } }).__STORYBOOK_PREVIEW__?.currentRender?.phase!));
       await page.waitForTimeout(1200);
-      if (name === 'popup') await page.evaluate(() => { document.querySelector('iframe')!.style.width = '100%'; });
+      if (name === 'panel') await page.evaluate(() => { document.querySelector('iframe')!.style.width = '100%'; });
       if (opts.press) await page.locator(opts.press).click();
       let clip: { x: number; y: number; width: number; height: number } | undefined;
       if (!opts.height) {

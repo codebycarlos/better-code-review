@@ -49,7 +49,7 @@ for (const scheme of ['light', 'dark']) {
     });
   });
 
-  test('popup and Preferences buttons have their own rest, hover and pressed looks, ' + scheme, { skip: H.skip }, async () => {
+  test('side panel and Preferences buttons have their own rest, hover and pressed looks, ' + scheme, { skip: H.skip }, async () => {
     await onBlank(scheme, async (page: import('playwright').Page) => {
       await page.addStyleTag({ path: file('ui/base.css') });
       for (const kind of ['', 'primary', 'danger', 'danger-solid']) {

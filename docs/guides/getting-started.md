@@ -23,7 +23,7 @@ An AI is optional. You can add one later. Until you connect one under **Your AI*
 
 2. Open `chrome://extensions` and turn on **Developer mode**.
 3. Press **Load unpacked** and choose `~/Downloads/pr-review-extension`.
-4. On the page that opens, read what the extension reads and press **Agree and turn on**. Until then it does nothing on GitHub. If you closed the page, press **Read and turn on** in the toolbar popup.
+4. On the page that opens, read what the extension reads and press **Agree and turn on**. Until then it does nothing on GitHub. If you closed the page, press **Read and turn on** in the side panel.
 5. Open Preferences. Under **Helper**, press **Allow the helper** and allow what Chrome asks.
 
 The installer puts the extension in that folder. It also installs a small **helper** program, which talks to GitHub and runs your AI, and adds the `ai-pr-review` command to `~/.local/bin`.

@@ -2,9 +2,9 @@
 
 Shows two lists: your unfinished work, then your GitHub inbox. It needs no helper.
 
-Open it from the popup, or press Alt+Shift+R. On Chrome 141 or later, press Alt+Shift+R again to close it.
+Select the extension icon in the toolbar, or press Alt+Shift+R. Select the icon again to close it. On Chrome 141 or later, press Alt+Shift+R again to close it.
 
-## Your unfinished reviews
+## Not submitted yet
 
 The pull requests you have something unfinished on, newest first:
 

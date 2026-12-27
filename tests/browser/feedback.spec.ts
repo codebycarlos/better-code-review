@@ -1,4 +1,4 @@
-// The feedback links in the popup and Preferences, and "Report this" in the layout notice.
+// The feedback links in the side panel and Preferences, and "Report this" in the layout notice.
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -9,7 +9,7 @@ const H = require('./harness.ts');
 const FORMS = path.join(__dirname, '..', '..', '.github', 'ISSUE_TEMPLATE');
 const details = (href: any) => new URL(href).searchParams.get('details');
 
-for (const at of ['popup/popup.html', 'options/options.html']) {
+for (const at of ['panel/panel.html', 'options/options.html']) {
   test(at + ' links to both forms, with the versions filled in', { skip: H.skip }, async () => {
     const ctx = await H.launch();
     try {

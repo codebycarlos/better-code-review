@@ -88,8 +88,8 @@ test('the manifest asks for exactly what the code uses', () => {
   assert.deepEqual([...used].sort(), ['action', 'commands', 'permissions', 'runtime', 'sidePanel', 'storage', 'tabs', 'windows']);
   const calls = new Set();
   for (const file of SCRIPTS) for (const m of code(file).matchAll(/\bchrome\.runtime\.(sendNativeMessage|connectNative)\b/g)) calls.add(rel(file) + ':' + m[1]);
-  // The service worker, and the popup and preferences pages (extension pages, which name themselves the extension: a GitHub tab cannot reach them).
-  assert.deepEqual([...calls].sort(), ['lib/provider.js:connectNative', 'options/options.js:sendNativeMessage', 'popup/popup.js:sendNativeMessage', 'sw.js:sendNativeMessage']);
+  // The service worker, and the side panel and preferences pages (extension pages, which name themselves the extension: a GitHub tab cannot reach them).
+  assert.deepEqual([...calls].sort(), ['lib/provider.js:connectNative', 'options/options.js:sendNativeMessage', 'panel/controls.js:sendNativeMessage', 'sw.js:sendNativeMessage']);
   assert.match(code(path.join(EXT, 'options', 'options.js')), /\{ caller: 'extension' \}/);
 });
 

@@ -1,11 +1,11 @@
 // One of the extension's own pages, loaded from its own files in a frame, with a made-up chrome in front of it.
 type Stored = Record<string, unknown>;
 export interface Ai { said?: { state: string; [more: string]: unknown }; name?: string; press?: boolean; refused?: boolean; hold?: boolean }
-interface PageOptions { width: string; height: number; theme: string; helper?: string; stored?: Stored; host?: Record<string, unknown>; ai?: Ai | null; panelFails?: boolean }
+interface PageOptions { width: string; height: number; theme: string; helper?: string; stored?: Stored; host?: Record<string, unknown>; ai?: Ai | null }
 type Done = ((value?: unknown) => void) | undefined;
 type Message = { op?: string; type?: string };
 
-function chromeStub(helper: string, version: number, stored: Stored, host: Record<string, unknown>, ai: Ai | null, panelFails: boolean) {
+function chromeStub(helper: string, version: number, stored: Stored, host: Record<string, unknown>, ai: Ai | null) {
   stored = Object.assign({ 'prr.consent': { version: 1 }, 'prr.consent.ai': { version: 1 } }, stored);
   const answer = (message: Message) => {
     if (helper === 'missing') return undefined;
@@ -35,10 +35,14 @@ function chromeStub(helper: string, version: number, stored: Stored, host: Recor
     permissions: { request: () => Promise.resolve(!(ai && ai.refused)) },
     runtime: Object.assign(runtime, {
       id: 'abcdefghijklmnopabcdefghijklmnop',
-      sendMessage: (message: Message, done: (value: unknown) => void) => {
+      sendMessage: (message: Message, done?: (value: unknown) => void) => {
+        // the side panel asks for the inbox and waits on the promise
+        if (!done) return Promise.resolve({ v: version, ok: true, inbox: { state: 'ok', sections: [{ rows: [] }, { rows: [] }, { rows: [] }] } });
         if (ai && ai.hold && message.type === 'ai.connect') return;
         setTimeout(() => done({ v: version, ok: true, ai: said }));
       },
+      connect: () => ({ onDisconnect: { addListener: () => {} } }),
+      getURL: (file: string) => '/ext/' + file,
       getManifest: () => ({ version: '0' }),
       sendNativeMessage: (name: string, message: Message, done: (value: unknown) => void) => setTimeout(() => {
         runtime.lastError = helper === 'missing' ? { message: 'Specified native messaging host not found.' } : undefined;
@@ -55,22 +59,22 @@ function chromeStub(helper: string, version: number, stored: Stored, host: Recor
       },
       onChanged: { addListener: () => {} }
     },
-    action: { getBadgeText: (which: unknown, done: (text: unknown) => void) => done(stored.badge || '') },
-    sidePanel: { open: () => (panelFails ? Promise.reject(new Error('no')) : Promise.resolve()) },
-    tabs: { query: (which: unknown, done?: (tabs: { id: number }[]) => void) => { if (done) done([{ id: 1 }]); } }
+    commands: { getAll: (done: (all: { name: string; shortcut: string }[]) => void) => done([{ name: 'open-side-panel', shortcut: 'Alt+Shift+R' }]) },
+    windows: { getCurrent: () => Promise.resolve({ id: 1 }) },
+    tabs: { query: () => Promise.resolve([{ id: 1 }]) }
   };
   // an export says it worked without saving a file on this computer
   const click = HTMLAnchorElement.prototype.click;
   HTMLAnchorElement.prototype.click = function () { if (!this.download) click.call(this); };
 }
 
-export function extensionPage(path: string, { width, height, theme, helper = 'ok', stored = {}, host = {}, ai = null, panelFails = false }: PageOptions) {
+export function extensionPage(path: string, { width, height, theme, helper = 'ok', stored = {}, host = {}, ai = null }: PageOptions) {
   const frame = document.createElement('iframe');
   frame.title = path;
   frame.style.cssText = 'display:block;border:0;width:' + width + ';height:' + height + 'px;color-scheme:' + theme;
   const folder = '/ext/' + path.slice(0, path.lastIndexOf('/') + 1);
   fetch('/ext/' + path).then((reply) => reply.text()).then((html) => {
-    const args = [helper, self.PRR_CONTRACT!.version, stored, host, ai, panelFails].map((value) => JSON.stringify(value)).join(',');
+    const args = [helper, self.PRR_CONTRACT!.version, stored, host, ai].map((value) => JSON.stringify(value)).join(',');
     const stub = '<base href="' + folder + '"><script>(' + chromeStub + ')(' + args + ')</' + 'script>';
     // the page's own files are named in full: Chrome looks ahead for them before it reads <base>
     const placed = html.replace(/ (src|href)="(?![a-z]+:|\/|#)/g, ' $1="' + folder);

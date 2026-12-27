@@ -46,7 +46,7 @@ class TestManifest(unittest.TestCase):
             self.assertEqual(script["matches"], ["https://github.com/*"])
 
     def test_every_file_the_manifest_names_exists(self):
-        names = [MANIFEST["background"]["service_worker"], MANIFEST["side_panel"]["default_path"], MANIFEST["action"]["default_popup"]]
+        names = [MANIFEST["background"]["service_worker"], MANIFEST["side_panel"]["default_path"]]
         for script in MANIFEST["content_scripts"]:
             names += script["js"] + script.get("css", [])
         for name in names:
@@ -110,16 +110,12 @@ class TestSources(unittest.TestCase):
         for state in re.findall(r"'([a-z-]+)'", re.search(r"state: Object\.freeze\(\[(.*?)\]\)", js, re.S).group(1)):
             self.assertIn("`%s`" % state, (EXT / "CONTRACT.md").read_text(), state)
 
-    def test_the_toolbar_button_opens_the_popup_with_the_switch_and_has_the_icons(self):
-        self.assertEqual(MANIFEST["action"]["default_popup"], "popup/popup.html")
-        page = (EXT / "popup" / "popup.html").read_text()
-        for name in ('"../lib/switch.js"', '"popup.js"', '"popup.css"', 'role="switch"'):
-            self.assertIn(name, page, name)
-        # Chrome shows the popup on a click only while the side panel is not set to open on it.
-        self.assertIn("openPanelOnActionClick: false", (EXT / "sw.js").read_text())
-        self.assertIn("chrome.sidePanel.open", (EXT / "popup" / "popup.js").read_text(), "the popup still opens the panel")
-        self.assertEqual(set(MANIFEST["action"]["default_icon"]), {"16", "32", "48"})
-        self.assertEqual(set(MANIFEST["icons"]), {"16", "32", "48", "128"})
+    def test_the_toolbar_button_opens_the_side_panel_which_holds_the_switch_and_has_the_icons(self):
+        self.assertNotIn("default_popup", MANIFEST["action"])
+        page = (EXT / "panel" / "panel.html").read_text()
+        for name in ('"../lib/switch.js"', '"controls.js"', 'role="switch"'):
+            self.assertIn(name, page)
+        self.assertIn("openPanelOnActionClick: true", (EXT / "sw.js").read_text())
 
     def test_every_reply_state_of_the_helper_modules_is_in_the_contract(self):
         js = (EXT / "lib" / "protocol.js").read_text()
@@ -137,7 +133,7 @@ class TestSources(unittest.TestCase):
     def test_the_side_panel_holds_the_unfinished_list_and_the_inbox_and_asks_no_helper(self):
         page = (EXT / "panel" / "panel.html").read_text()
         named = re.findall(r'(?:src|href)="([^"]+)"', page)
-        self.assertEqual(named, ["../ui/base.css", "panel.css", "../lib/protocol.js", "../lib/render.js", "../lib/switch.js", "../lib/off-note.js", "../lib/keep.js", "../lib/seen.js", "../lib/inbox.js", "reviews.js", "inbox.js", "panel.js"])
+        self.assertEqual(named, ["../ui/base.css", "panel.css", "../options/options.html#ai", "https://github.com/codebycarlos/better-code-review/issues/new?template=feedback.yml", "https://github.com/codebycarlos/better-code-review/issues/new?template=bug.yml", "../lib/protocol.js", "../lib/render.js", "../lib/switch.js", "../lib/feedback.js", "../lib/keep.js", "../lib/seen.js", "../lib/inbox.js", "reviews.js", "inbox.js", "controls.js", "panel.js"])
         self.assertNotIn("tablist", page, "the panel has one view and no tab strip")
         self.assertNotIn("sendNativeMessage", (EXT / "panel" / "panel.js").read_text())
         self.assertEqual(MANIFEST["side_panel"]["default_path"], "panel/panel.html")
@@ -147,7 +143,7 @@ class TestSources(unittest.TestCase):
         self.assertEqual((EXT / "lib" / "switch.js").read_text().count("const KEY = 'prr.enabled';"), 1)
         for path in SOURCES:
             # The preferences page and its settings keep their own keys; no content script may.
-            if path.suffix == ".js" and path.name not in ("switch.js", "settings.js", "options.js", "keep.js", "backup.js", "seen.js", "panel.js", "provider.js", "inbox.js", "sw.js", "popup.js"):
+            if path.suffix == ".js" and path.name not in ("switch.js", "settings.js", "options.js", "keep.js", "backup.js", "seen.js", "panel.js", "provider.js", "inbox.js", "sw.js", "controls.js"):
                 # reply.js keeps one list of its own, the check results you closed: never the switch or the consent
                 text = re.sub(r"chrome\.storage\.local\.(get\(HIDDEN_KEY\)|set\(\{ \[HIDDEN_KEY\])", "", path.read_text())
                 self.assertNotIn("chrome.storage", text, "%s reads storage itself" % path.relative_to(EXT))

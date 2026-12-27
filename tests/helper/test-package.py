@@ -21,7 +21,7 @@ class Package(unittest.TestCase):
         self.assertNotIn("key", manifest)
         self.assertFalse(names & {"CONTRACT.md", "package.json", "preview.js", "icons/icon.svg"})
         scripts = [name for entry in manifest["content_scripts"] for name in entry["js"] + entry.get("css", [])]
-        for name in scripts + list(manifest["icons"].values()) + ["sw.js", "consent/consent.html", "popup/popup.html", "options/options.html", "panel/panel.html"]:
+        for name in scripts + list(manifest["icons"].values()) + ["sw.js", "consent/consent.html", "options/options.html", "panel/panel.html"]:
             self.assertIn(name, names)
 
 

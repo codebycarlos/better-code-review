@@ -69,7 +69,7 @@ with AI, the walkthrough and the AI review use it.
 
 ## Feedback
 
-Found a bug or have an idea? [Open an issue](https://github.com/codebycarlos/better-code-review/issues/new/choose), or use the links in the toolbar popup.
+Found a bug or have an idea? [Open an issue](https://github.com/codebycarlos/better-code-review/issues/new/choose), or use the links at the foot of the side panel.
 
 ## Development
 

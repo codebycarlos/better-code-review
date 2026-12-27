@@ -1,10 +1,10 @@
 # Settings
 
-Select the extension's icon in Chrome.
+Select the extension's icon in Chrome to open the side panel.
 
-<img src="../images/popup.png" width="320" alt="The popup with a switch, Open side panel and Preferences.">
+<img src="../images/panel.png" width="360" alt="The side panel with the name, the Preferences button, the switch and the reviews not yet submitted.">
 
-The switch turns the extension off, and GitHub goes back to normal. Everything else is in **Preferences**.
+The switch turns the extension off, and GitHub goes back to normal. Everything else is in **Preferences**, the gear button beside it.
 
 ![The Preferences page.](../images/preferences.png)
 

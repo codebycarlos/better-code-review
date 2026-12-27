@@ -63,7 +63,7 @@ interface PrrUi { reason(text: string): HTMLElement; reviews: { mount(host: HTML
     let cards: PrrSeenCard[] | null = null, failed = false, current = '', asked = 0, all = false;
 
     const inbox = ctx.inbox;
-    const heading = el('h2', 'prrv-h1', 'Your unfinished reviews');
+    const heading = el('h2', 'prrv-h1', 'Not submitted yet');
     const count = el('span', 'prrv-count');
     heading.tabIndex = -1;
     const said = el('p', 'prrv-said');
@@ -166,7 +166,7 @@ interface PrrUi { reason(text: string): HTMLElement; reviews: { mount(host: HTML
       } else if (cards && cards.length) {
         const list = el('ul', 'prrv-list');
         (all ? cards : cards.slice(0, SHOWN)).forEach((c) => list.appendChild(card(c)));
-        parts.push(el('p', 'prrv-hint', 'Not yet sent, from pull requests opened in this browser.'), list);
+        parts.push(el('p', 'prrv-hint', 'From pull requests opened in this browser.'), list);
         if (!all && cards.length > SHOWN) {
           const more = el('button', 'prrui-btn', 'Show all ' + cards.length);
           more.type = 'button';

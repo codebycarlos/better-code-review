@@ -13,7 +13,7 @@ reply with `unavailable` set (the row then says nothing about the state), never 
 
 Who may call it (the CALLERS table): a GitHub tab (`caller` "github") and the extension's own pages (`caller` "extension").
 
-github_signed_in, for the toolbar popup only, says whether gh holds a sign-in at all.
+github_signed_in, for the side panel only, says whether gh holds a sign-in at all.
 """
 import json
 import os

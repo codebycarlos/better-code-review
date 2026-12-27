@@ -1,5 +1,5 @@
 // Storybook is complete: whatever the extension draws has a story. The lists are read from the source, so something new
-// in extension/ui, in the popup or Preferences, or in a list of states fails here until a story shows it.
+// in extension/ui, in the side panel or Preferences, or in a list of states fails here until a story shows it.
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
@@ -43,8 +43,8 @@ test('every part in extension/ui that draws something has a story', async () => 
   assert.deepStrictEqual(missing(parts, await listed('ui')), []);
 });
 
-test('every section of the popup has a story', async () => {
-  const main = (/<main[^>]*>([\s\S]*)<\/main>/ as any).exec(read('extension/popup/popup.html'))[1];
+test('every section of the side panel has a story', async () => {
+  const main = (/<main[^>]*>([\s\S]*)<\/main>/ as any).exec(read('extension/panel/panel.html'))[1];
   // the main element's own children, by their indent
   const parts = [...main.matchAll(/^ {4}<\w+([^>]*)>/gm)].map(([, attrs]) => ((/\bid="([^"]+)"/.exec(attrs) || /\bclass="([^" ]+)/.exec(attrs)) as any)[1]);
   assert.ok(parts.length > 3);

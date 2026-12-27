@@ -12,11 +12,11 @@ test('before Agree the switch is off, and Agree turns it on', { skip: H.skip }, 
   const ctx = await H.launch('light', 'none');
   try {
     await forget(ctx, ['prr.consent']);
-    const popup = await ctx.newPage();
-    await popup.goto(BASE + '/popup/popup.html');
-    await popup.locator('#consent').waitFor();
-    assert.equal(await popup.locator('#switch').isHidden(), true);
-    assert.equal(await popup.evaluate(() => self.PRR_SWITCH.read()), false);
+    const panel = await ctx.newPage();
+    await panel.goto(BASE + '/panel/panel.html');
+    await panel.locator('#consent').waitFor();
+    assert.equal(await panel.locator('#switch').isHidden(), true);
+    assert.equal(await panel.evaluate(() => self.PRR_SWITCH.read()), false);
 
     const page = await ctx.newPage();
     await page.goto(BASE + '/consent/consent.html');
@@ -24,8 +24,8 @@ test('before Agree the switch is off, and Agree turns it on', { skip: H.skip }, 
     await page.locator('#done').waitFor();
     await page.locator('h1', { hasText: 'Better Code Review is on' }).waitFor();
     assert.equal((await stored(ctx, 'prr.consent')).version, 1);
-    await popup.locator('#switch').waitFor();
-    assert.equal(await popup.locator('#consent').isHidden(), true);
+    await panel.locator('#switch').waitFor();
+    assert.equal(await panel.locator('#consent').isHidden(), true);
   } finally { await ctx.close(); }
 });
 
