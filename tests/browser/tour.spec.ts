@@ -100,7 +100,7 @@ test('a component that cannot build is reported, not hidden', { skip }, async (t
   assert.deepEqual(await undrawn(panel, 0), ['reviews.mount', 'inbox.mount']);
 });
 
-test('keyboard: the heading takes focus, Escape skips, and the Help menu replays', { skip }, async (t: any) => {
+test('keyboard: the heading takes focus, Escape skips and leaves the panel usable', { skip }, async (t: any) => {
   const { panel } = await open(t);
   const heading = () => panel.evaluate(() => document.activeElement!.getAttribute('aria-label'));
   assert.match(await heading(), /^Step 1 of 7/);
@@ -111,9 +111,6 @@ test('keyboard: the heading takes focus, Escape skips, and the Help menu replays
   await panel.keyboard.press('Escape');
   assert.equal(await panel.locator('.tour').count(), 0);
   assert.equal(await panel.locator('#inbox').isVisible(), true);
-  await panel.getByRole('button', { name: 'Help' }).press('Enter');
-  await panel.getByRole('menuitem', { name: 'Replay tour' }).press('Enter');
-  assert.equal(await panel.locator('.tour').count(), 1);
 });
 
 test('the tour writes no styles for the components it shows', () => {

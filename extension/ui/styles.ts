@@ -185,7 +185,6 @@ a.prr-button:focus-visible { outline: 2px solid var(--focus-outlineColor, #0969d
 .prr-strip { display: flex; align-items: center; gap: var(--base-size-8, 8px); box-sizing: border-box; min-height: 40px; padding: 5px var(--base-size-8, 8px); border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: var(--borderRadius-medium, 6px); background: var(--bgColor-muted, #f6f8fa); pointer-events: auto; }
 /* stuck under GitHub's bar: paint only, so nothing moves when it sticks */
 :host([data-prr-stuck]) .prr-strip { border-color: transparent transparent var(--borderColor-default, #d1d9e0); border-radius: 0; background: var(--bgColor-default, #fff); box-shadow: var(--shadow-resting-small, 0 1px 3px #1f23281f); }
-:host([data-prr-stuck][data-prr-close]) .prr-strip { padding-top: 0; padding-bottom: 10px; }
 .prr-strip > * { flex: none; white-space: nowrap; }
 .prr-strip > [hidden], .prr-strip-end > [hidden], .prr-strip .prr-over:not(.prr-strip-count) { display: none; }
 .prr-strip > .prr-strip-count.prr-over { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }

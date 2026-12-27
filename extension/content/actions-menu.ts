@@ -668,7 +668,6 @@ interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): v
     const host = strip.host;
     host.style.position = sticky ? '' : 'static';
     tighten(sticky);
-    host.toggleAttribute('data-prr-close', !!tight);
     if (!sticky) return 0;
     // the room level() added above the row is see-through and goes behind the bar
     const pad = parseFloat(host.style.paddingTop) || 0;
