@@ -42,6 +42,8 @@ interface PrrUi { walkthrough: PrrWalkthrough }
     'h2,h3,h4,p,ul{margin:0;padding:0;font-size:14px}ul{list-style:none}',
     '.head,.sub,.foot{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;justify-content:space-between;padding:8px 16px}',
     '.head{justify-content:flex-start;flex-wrap:nowrap;box-sizing:border-box;min-height:44px}.head>span{min-width:0}.head>.fold,.head>.ai{flex:none}.head>.from{margin-right:auto;font-size:12px}.head+.foot,.rest{border-top:1px solid var(--w-line)}.rest[hidden]{display:none}',
+    // A phone-width header: the title and buttons keep their words whole, and the note takes its own line.
+    '@media (max-width:480px){.head{flex-wrap:wrap}.head>h2,.head>button{flex:none;white-space:nowrap}.head>.ai{margin-right:auto}.head>.from{order:1;flex-basis:100%}}',
     '.fold{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;color:var(--w-muted)}.fold svg,.status svg,.prr-notice-box>svg{flex:none;fill:currentColor}',
     '.ai{padding:0 7px;border:1px solid var(--w-line);border-radius:2em;font-size:12px;font-weight:500;line-height:18px;color:var(--w-muted)}',
     'button.go{font-size:inherit;font-weight:400;line-height:inherit;color:var(--w-link);background:none;border:0;border-radius:6px;padding:0}button.go:hover{text-decoration:underline}',

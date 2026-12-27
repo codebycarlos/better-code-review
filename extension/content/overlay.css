@@ -14,3 +14,10 @@
 /* "AI review" beside the author of a comment; everything under the comment is in its own shadow root (ui/styles.js) */
 .prr-label-ai { display: inline-flex; align-items: center; gap: 4px; padding: 0 7px; border: 1px solid var(--borderColor-success-emphasis, #1f883d); border-radius: 2em; font-size: 12px; font-weight: 500; line-height: 18px; color: var(--fgColor-success, #1a7f37); white-space: nowrap; }
 .prr-label-ai svg { width: 12px; height: 12px; fill: currentColor; }
+
+/* classic Files changed in a narrow window: GitHub floats its review tools on one line, which pushes our buttons off the page */
+@media (max-width: 480px) {
+  .pr-review-tools:has(.prr-page-actions) { display: flex; flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; gap: 8px; min-width: 0; max-width: 100%; }
+  .pr-review-tools:has(.prr-page-actions) > * { margin: 0; }
+  .pr-review-tools .prr-page-actions { justify-content: flex-end; max-width: 100%; }
+}
