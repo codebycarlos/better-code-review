@@ -164,7 +164,7 @@ interface Prr { submit: { check(): Promise<void> } }
   let improveHost: Element | null = null, improveWords: string | null = '';
   function improveLine(dialog: Element) {
     const data = PRR.block ? PRR.block.state().data : null;
-    const statuses = data ? data.comments.filter((r) => r.pending && r.mine).map((r) => (data.data[r.node_id] || {}).status) : [];
+    const statuses = data ? data.comments.filter((r) => r.pending && r.mine).map((r) => PRR.block.statusOf(data, r)) : [];
     const count = (status: string) => statuses.filter((s) => s === status).length;
     const made = self.PRRUI.submitCheck.build({ pending: statuses.length, ready: count('ready'), improve: count('improve') });
     const words = made ? made.root.textContent : '';

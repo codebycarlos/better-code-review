@@ -38,7 +38,7 @@ elif "reviewThreads" in query:
     page = 1 if fields.get("after") else 0
     mine = state["comments"][page:page + 1] if state.get("paged") else state["comments"]
     more = bool(state.get("paged")) and page == 0
-    nodes = [{"id": "T" + c["node"], "isResolved": c.get("resolved", False), "isOutdated": c.get("outdated", False), "path": "a.py", "line": 4, "originalLine": 4, "diffSide": "RIGHT",
+    nodes = [{"id": "T" + c["node"], "isResolved": c.get("resolved", False), "isOutdated": c.get("outdated", False), "path": "a.py", "line": None if c.get("moved") else 4, "originalLine": 4, "diffSide": "RIGHT",
               "subjectType": "LINE", "comments": {"nodes": [node(c)]}} for c in mine]
     print(json.dumps({"data": {"viewer": {"login": "ada"}, "repository": {"pullRequest": {"state": "OPEN", "author": {"login": "bo"},
           "reviewThreads": {"pageInfo": {"hasNextPage": more, "endCursor": "c1"}, "nodes": nodes}}}}}))
@@ -101,6 +101,11 @@ class Reading(Base):
         first = found["comments"][0]
         self.assertEqual((first["body"], first["ai"], first["finding"], first["pending"], first["mine"]), ("one", True, "f1", True, True))
         self.assertEqual((found["viewer"], found["author"], found["state"]), ("ada", "bo", "open"))
+
+    def test_a_line_from_an_earlier_commit_says_so(self):
+        self.world([dict(comment(1, "one"), moved=True), comment(2, "two")])
+        found = self.ask("pr_comments")["comments"]
+        self.assertEqual([(c["line"], c["earlier"]) for c in found[:2]], [(4, True), (4, False)])
 
     def test_a_thread_says_whether_it_is_outdated(self):
         self.world([dict(comment(1, "one"), outdated=True), comment(2, "two")])

@@ -202,3 +202,9 @@ test('both prompts for my pending comments name the pull request, list each comm
   }
   assert.match(build('mine-words', list), /Do not change any code/);
 });
+
+test('a prompt about your reply names who started the thread, marks yours and says a line is from an earlier commit', () => {
+  const got = build('mine', [comment(2, { about: true, earlier: true, author: 'sam-k', replies: [{ author: 'me', body: 'Agreed.', about: true, pending: true }] })]);
+  assert.match(got, /1\. \[2\] src\/cart\/total\.ts:2 \(line from an earlier commit\), thread started by sam-k\n/);
+  assert.match(got, /Reply by me \(my pending comment, the one with the id above\):\n/);
+});

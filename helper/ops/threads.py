@@ -80,7 +80,7 @@ def read_all(slug, pr):
         for thread in threads:
             whole = thread.get("subjectType") == "FILE"
             extra = {"thread": thread.get("id") or "", "resolved": bool(thread.get("isResolved")), "path": thread.get("path") or "",
-                     "line": None if whole else (thread.get("line") or thread.get("originalLine")), "old": thread.get("diffSide") == "LEFT", "outdated": bool(thread.get("isOutdated"))}
+                     "line": None if whole else (thread.get("line") or thread.get("originalLine")), "earlier": not whole and not thread.get("line") and bool(thread.get("originalLine")), "old": thread.get("diffSide") == "LEFT", "outdated": bool(thread.get("isOutdated"))}
             out.extend(row(node, viewer, extra) for node in (thread.get("comments") or {}).get("nodes") or [])
     for _, _, nodes in pages(ISSUE, slug, pr, "comments"):
         out.extend(row(node, viewer, {"thread": "", "resolved": False, "path": "", "line": None, "old": False, "outdated": False}) for node in nodes)

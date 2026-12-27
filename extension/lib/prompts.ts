@@ -1,8 +1,8 @@
 // The texts Copy prompt puts on the clipboard.
 // build(kind, { repo: 'owner/repo', pr, own, comments: [{ id, path, line, old, author, body, mine, chat, replies: [{ author, body }], convention, note }] })
 // kind is 'address', 'reply', 'improve', or 'mine' and 'mine-words' (all your pending comments not marked Ready). own: you wrote the pull request (null when unknown). The words are fixed: change them only with the plan's Copy prompt texts.
-interface PrrSaid { author?: string; body?: string }
-interface PrrPromptComment { id?: string | number; path?: string; line?: number | null; old?: boolean; author?: string; body?: string; mine?: boolean; chat?: unknown; replies?: PrrSaid[]; convention?: string; note?: string }
+interface PrrSaid { author?: string; body?: string; about?: boolean; pending?: boolean }
+interface PrrPromptComment { id?: string | number; path?: string; line?: number | null; old?: boolean; earlier?: boolean; about?: boolean; author?: string; body?: string; mine?: boolean; chat?: unknown; replies?: PrrSaid[]; convention?: string; note?: string }
 interface PrrPromptData { repo: string; pr: number | string; own?: boolean | null; comments: PrrPromptComment[] }
 interface PrrAskInput { question?: unknown; path?: string; line?: number | null; start_line?: number | null; body?: unknown; author?: string; replies?: PrrSaid[]; convention?: string; diff_hunk?: unknown }
 interface PrrCommit { sha: string; merge?: boolean; touches?: string; path?: string; message?: string; diff?: string; start?: number; end?: number }
@@ -90,11 +90,11 @@ declare var PRR_PROMPTS: {
   function where(c: PrrPromptComment) {
     if (!c.path) return 'no file';
     if (!c.line) return one(c.path) + ', whole file';
-    return one(c.path) + ':' + c.line + (c.old ? ' (old version of the file)' : '');
+    return one(c.path) + ':' + c.line + (c.old ? ' (old version of the file)' : '') + (c.earlier ? ' (line from an earlier commit)' : '');
   }
   function entry(c: PrrPromptComment, at: number, drafts: string | null) {
-    const out = [(at + 1) + '. ' + (c.id ? '[' + c.id + '] ' : '') + where(c) + ', by ' + (one(c.author) || 'unknown'), indent(c.body)];
-    (c.replies || []).forEach((r) => out.push('   Reply by ' + (one(r.author) || 'unknown') + ':', indent(r.body)));
+    const out = [(at + 1) + '. ' + (c.id ? '[' + c.id + '] ' : '') + where(c) + (c.about ? ', thread started by ' : ', by ') + (one(c.author) || 'unknown'), indent(c.body)];
+    (c.replies || []).forEach((r) => out.push('   Reply by ' + (one(r.author) || 'unknown') + (r.about ? (r.pending ? ' (my pending comment, the one with the id above)' : ' (the comment with the id above)') : '') + ':', indent(r.body)));
     if ([c.body].concat((c.replies || []).map((r) => r.body)).some((text) => shown(text).hidden)) out.push('   Hidden text was removed from this comment.');
     if (drafts && drafts !== 'none') {
       if (c.mine) out.push('   This one is mine, so it needs no reply.');

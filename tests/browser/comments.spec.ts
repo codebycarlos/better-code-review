@@ -532,6 +532,18 @@ test('Address takes the AI review comments of your own pull request, one a threa
   });
 });
 
+test('a pending reply in a thread marked Ready is Ready, and a prompt about it tells the thread in order', { skip: S.skip }, async () => {
+  await onFiles(async (page: import('playwright').Page) => {
+    const got = await page.evaluate(() => {
+      const row = (node_id: any, more?: any) => Object.assign({ node_id, id: node_id, thread: 'T', author: 'sam', body: node_id, path: 'a.ts', line: 1, mine: false, pending: false }, more);
+      const data: any = { comments: [row('lead'), row('mine', { author: 'me', mine: true, pending: true })], data: { lead: { status: 'ready' } } };
+      const told = (self.PRR.block as any).entry(data, data.comments[1], false);
+      return [self.PRR.block.statusOf(data, data.comments[1]), told.id, told.author, told.replies.map((r: any) => [r.body, r.about])];
+    });
+    assert.deepStrictEqual(got, ['ready', 'mine', 'sam', [['mine', true]]]);
+  });
+});
+
 test('a menu row is named by its label and described by its hint, and the editor tabs own a panel', { skip: S.skip }, async () => {
   await onFiles(async (page: import('playwright').Page) => {
     await page.locator('.prr-page-actions button[aria-haspopup]', { hasText: 'Review tools' }).click();

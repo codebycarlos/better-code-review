@@ -6,7 +6,7 @@ type PrrPageComment = ReturnType<Prr['anchors']['comments']['all']>[number];
 type PrrKind = 'pending' | 'waiting' | 'posted' | 'quiet' | 'earlier';
 interface PrrBlockRow {
   id: number | string; node_id: string; author: string; mine: boolean; pending: boolean; body: string; ai: unknown; thread: string; resolved: boolean;
-  path: string; line: number | null; old?: boolean; hunk?: string; review?: string; finding?: string;
+  path: string; line: number | null; old?: boolean; earlier?: boolean; hunk?: string; review?: string; finding?: string;
 }
 interface PrrBlockData {
   viewer: string | null; author: string | null; state: string; comments: PrrBlockRow[]; data: Record<string, PrrKeptShown>; commands?: string;
@@ -33,6 +33,7 @@ interface Prr {
     entry(data: PrrBlockData, row: PrrBlockRow, whole: boolean): { body: string; convention: string };
     toAddress(data: PrrBlockData): PrrBlockRow[];
     waiting(data: PrrBlockData): PrrBlockRow[];
+    statusOf(data: { comments: { node_id: string; thread?: string }[]; data: Record<string, PrrKeptShown> }, row: { node_id: string; thread?: string }): PrrStatusName | null;
     save(ctx: PrrPageCtx, row: { node_id: string }, fields: object): Promise<boolean>;
     redraw(): void;
     redrawBar(): void;
@@ -252,19 +253,25 @@ interface Prr {
 
   // ---- Copy prompt --------------------------------------------------------------------------------------------------------------
 
+  // A thread's status is saved on its first comment, so every reader of a comment's status asks here
+  const threadOf = <R extends { thread?: string }>(data: { comments: R[] }, row: R) => (row.thread ? data.comments.filter((r) => r.thread === row.thread) : [row]);
+  B.statusOf = (data, row) => threadOf(data, row).map((r) => (data.data[r.node_id] || {}).status).find(Boolean) as PrrStatusName | undefined || null;
+
   function entry(data: PrrBlockData, row: PrrBlockRow, whole: boolean) {
-    const thread = row.thread ? data.comments.filter((r) => r.thread === row.thread) : [row];
-    const first = whole ? thread[0]! : row;
+    const thread = threadOf(data, row);
+    // the thread is told in its own order; `at` is the comment the prompt is about when that is a reply
+    const first = thread[0]!;
     const rest = thread.filter((r) => r !== first && !(r.pending && !r.mine));
+    const reply = !whole && row !== first;
     const note = (data.data[row.node_id] || {}).note || (data.data[first.node_id] || {}).note;
     const convention = conventionOf(first);
-    return { id: first.id, mine: !!first.mine, path: first.path, line: first.line, old: first.old, author: first.author, body: first.body || '',
-      replies: rest.map((r) => ({ author: r.author, body: r.body || '' })), note, convention: convention ? convention.title : '' };
+    return { id: reply ? row.id : first.id, mine: !!first.mine, path: first.path, line: first.line, old: first.old, earlier: first.earlier, author: first.author, body: first.body || '',
+      replies: rest.map((r) => ({ author: r.author, body: r.body || '', about: reply && r === row, pending: r.pending })), about: reply, note, convention: convention ? convention.title : '' };
   }
   function promptText(ctx: PrrPageCtx, data: PrrBlockData, kind: string, rows: PrrBlockRow[]) {
     if (!rows.length) throw new Error('nothing to copy');
     const whole = kind === 'address' || kind === 'reply';
-    // your pending comments are read with gh by whoever takes the prompt, so only your notes go in it
+    // whether you wrote the pull request changes what the prompt asks for
     const yours = data.viewer && data.author ? own(data) : null;
     return self.PRR_PROMPTS.build(kind, { repo: ctx.owner + '/' + ctx.repo, pr: ctx.pr, own: yours, comments: rows.map((r) => entry(data, r, whole)) });
   }
@@ -345,8 +352,7 @@ interface Prr {
 
   // what the buttons for a comment are drawn from
   function viewOf(data: PrrBlockData, row: PrrBlockRow, kind: PrrKind) {
-    const saved = data.data[row.node_id] || {};
-    const view: PrrCommentData = { kind: kind === 'earlier' ? 'quiet' : kind, aiReview: !!row.ai, convention: conventionOf(row), status: saved.status || null,
+    const view: PrrCommentData = { kind: kind === 'earlier' ? 'quiet' : kind, aiReview: !!row.ai, convention: conventionOf(row), status: B.statusOf(data, row),
       ownPullRequest: own(data), file: !!row.path, place: row.path ? row.path + ((row.line as number) > 0 ? ' line ' + row.line : '') : '', editor: editor || 'editor', conventionClosed: foldedShut };
     if (kind === 'earlier') view.aiReview = false;
     if (PRR.reply) Object.assign(view, PRR.reply.footer(row));
@@ -384,7 +390,7 @@ interface Prr {
     const saved = data.data[row.node_id] || {};
     const view = viewOf(data, row, kind);
     const said = el('div', {});
-    const handlers = handlersFor(ctx, data, row, said, [row], () => (drawn.get(row.node_id) || {}).root);
+    const handlers = handlersFor(ctx, data, row, said, threadOf(data, row), () => (drawn.get(row.node_id) || {}).root);
     const footer = threaded ? null : UI.commentBlock.footer(view, handlers);
     // one order at every width: the buttons, the convention, then the panels
     const parts: (HTMLElement | null | undefined)[] = [footer && footer.root, UI.commentBlock.convention(view, handlers), said];
@@ -678,7 +684,6 @@ interface Prr {
     view.check = !!checked;
     const shut = (footers.find(([, f]) => f.shut) || [])[0];
     view.shut = !!shut;
-    view.status = rows.map((r) => (data.data[r.node_id] || {}).status).find(Boolean) || null;
     view.improve = canImprove(row);
     const signature = JSON.stringify([row.node_id, kind, row.ai, view.place, view.improve, view.status, view.posted, checked && checked.node_id, shut && shut.node_id, own(data), editor, PRR.reply && PRR.reply.sig(row)]);
     let bar = bars.get(card);

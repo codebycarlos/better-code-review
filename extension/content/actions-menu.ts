@@ -228,7 +228,7 @@ interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): v
       return (a.r.line || 0) - (b.r.line || 0);
     }).map((x) => x.r);
   }
-  const statusOf = (data: PrrPageData, row: PrrPageRow) => (data.data[row.node_id] || {}).status || null;
+  const statusOf = (data: PrrPageData, row: PrrPageRow) => PRR.block.statusOf(data, row);
   // what the strip and the row draw
   function progress(data: PrrPageData) {
     const now = view(data), list = ordered(now.rows);
@@ -465,7 +465,7 @@ interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): v
     unsay();
   }
 
-  const notReadyRows = (data: PrrPageData) => pendingRows(data).filter((r) => (data.data[r.node_id] || {}).status !== 'ready');
+  const notReadyRows = (data: PrrPageData) => pendingRows(data).filter((r) => statusOf(data, r) !== 'ready');
   // what the two Copy prompt dropdowns offer
   const copyOffer = (data: PrrPageData) => {
     const own = data.viewer === data.author && data.state === 'open';
