@@ -37,11 +37,11 @@ A strip in **Files changed** counts your pending comments and shows how many you
 
 ![The progress strip with Previous comment and Next comment buttons.](../images/progress.png)
 
-**Previous comment** and **Next comment** move through them in page order, opening closed files on the way. When you scroll down, a thin row under GitHub's bar at the top says which pending comment you're on, with the same two buttons.
+**Previous comment** and **Next comment** move through them in page order, opening closed files on the way. When you scroll down, the row with these buttons stays under GitHub's bar at the top and says which pending comment you're on. In a narrow window, its menu holds what does not fit.
 
-With two or more unresolved conversations, the same buttons move through those too. A two-part switch then appears: **Pending comments** or **Unresolved conversations**, each with its count. In the row that stays at the top, the same choice is a menu. Nothing scrolls until you press **Next comment**. **Go to first comment**, then **Go to comment**, takes you to where you are.
+With two or more unresolved conversations, the same buttons move through those too. A menu in the row then offers **Pending comments** or **Unresolved conversations**, each with its count. Nothing scrolls until you press **Next comment**. **Go to first comment**, then **Go to comment**, takes you to where you are.
 
-Outdated conversations are skipped. The strip says how many there are, and **See the outdated conversation** opens it on **Conversation**, with a numbered link for each when there are several. Unresolved conversations need the helper. They are not offered on a merged or closed pull request, or while GitHub shows only some commits.
+Outdated conversations are skipped. The row's menu says how many there are, and **See outdated conversation** opens each on **Conversation**.
 
 ## Comments you haven't submitted
 

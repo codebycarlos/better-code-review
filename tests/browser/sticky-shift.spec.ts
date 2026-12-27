@@ -1,4 +1,4 @@
-// Scrolling the strip under GitHub's sticky bar moves nothing but the page itself: no part jumps when the thin row comes or goes.
+// Scrolling the strip into its place under GitHub's sticky bar moves nothing but the page itself: it only changes its paint.
 // Headless only, on the saved Files changed pages. PRR_SHIFT_LOG=1 prints every step,
 // PRR_EXT_DIR loads another copy of the extension.
 'use strict';
@@ -43,7 +43,7 @@ let browser: any;
 test.after(async () => { if (browser) await browser.close(); });
 
 const ROWS = [1, 2, 3].map((n) => ({ id: n, node_id: 'PRRC_' + n, author: 'me', mine: true, pending: true, body: 'Comment ' + n, ai: false, thread: 'T' + n, resolved: false, path: 'src/app.ts', line: n, old: false, outdated: false }));
-interface Step { y: number; strip: number; row: number | null; rowHeight: number; bar: number; barHeight: number; head: number; headTop: string; headHeight: number; file: number; doc: number; shifts: { value: number; parts: string[] }[] }
+interface Step { y: number; strip: number; height: number; width: number; stuck: boolean; bar: number; head: number; file: number; shifts: { value: number; parts: string[] }[] }
 
 async function on(name: string, run: (tab: any) => Promise<any>, { rows = ROWS, slow = false, add = '' } = {}): Promise<any> {
   const spec = PAGES[name]!;
@@ -78,13 +78,12 @@ const steps = (name: string): Promise<{ down: Step[]; up: Step[] }> => on(name, 
       const read = async (y: number) => {
         scrollTo(0, y);
         await frame();
-        const row = document.querySelector('.prr-nav-host')!, h = rect(head), on = !row.hasAttribute('data-prr-off');
-        seen.push({ y: scrollY, strip: rect('.prr-strip-host').bottom, row: on ? row.getBoundingClientRect().bottom : null, rowHeight: row.getBoundingClientRect().height,
-          bar: bar.getBoundingClientRect().bottom, barHeight: bar.offsetHeight, head: h.top, headTop: getComputedStyle(document.querySelector(head)!).top, headHeight: h.height,
-          file: document.querySelector(head)!.parentElement!.getBoundingClientRect().top, doc: document.documentElement.scrollHeight,
+        const host = document.querySelector('.prr-strip-host')!, row = host.shadowRoot!.querySelector('.prr-strip')!.getBoundingClientRect();
+        seen.push({ y: scrollY, strip: row.bottom, height: row.height, width: row.width, stuck: host.hasAttribute('data-prr-stuck'),
+          bar: bar.getBoundingClientRect().bottom, head: rect(head).top, file: document.querySelector(head)!.parentElement!.getBoundingClientRect().top,
           shifts: found.splice(0).concat(watch.takeRecords()).map((e: any) => ({ value: e.value, parts: e.sources.map((s: any) => label(s.node) + ' ' + Math.round(s.previousRect.top) + '>' + Math.round(s.currentRect.top)) })) });
       };
-      const at = Math.floor(rect('.prr-strip-host').bottom + scrollY - bar.offsetHeight), from = Math.max(0, at - 40), to = at + 60;
+      const at = Math.floor(rect('.prr-strip-host').top + scrollY - bar.offsetHeight), from = Math.max(0, at - 40), to = at + 100;
       for (let y = from; y <= to; y += step) await read(y);
       const down = seen.splice(0);
       for (let y = to; y >= from; y -= step) await read(y);
@@ -99,31 +98,33 @@ function jumps(list: Step[]) {
     return jumped > 1 ? ['scroll ' + was.y + ' to ' + now.y + ': the file header went from ' + was.head.toFixed(1) + ' to ' + now.head.toFixed(1)] : [];
   });
 }
-const covered = (list: Step[]) => list.filter((s) => s.row !== null && s.file < s.row && s.head < s.row - 1).map((s) => s.y);
+const covered = (list: Step[]) => list.filter((s) => s.stuck && s.file < s.strip && s.head < s.strip - 1).map((s) => s.y);
 
 for (const name of Object.keys(PAGES)) {
-  test(name + ': the file header does not jump as the strip gives way to the row', { skip: S.skip, timeout: 60000 }, async () => {
-    const { down, up } = await steps(name);
-    if (process.env.PRR_SHIFT_LOG) for (const s of [...down, ...up]) console.log(JSON.stringify(s));
-    assert.ok(down.some((s) => s.row === null) && down.some((s) => s.row !== null), 'the steps cross the threshold');
+  test(name + ': the strip sticks under GitHub\u2019s bar without moving or resizing anything', { skip: S.skip, timeout: 60000 }, async () => {
+    const { down, up } = await steps(name), all = [...down, ...up];
+    if (process.env.PRR_SHIFT_LOG) for (const s of all) console.log(JSON.stringify(s));
+    assert.ok(down.some((s) => !s.stuck) && down.some((s) => s.stuck), 'the steps cross the threshold');
     assert.deepEqual({ down: jumps(down), up: jumps(up) }, { down: [], up: [] });
-    assert.deepEqual(covered(down), [], 'the row covers no file header');
-    assert.deepEqual([...down, ...up].flatMap((s) => s.shifts), [], 'the browser reports no layout shift');
+    assert.deepEqual(covered(down), [], 'the strip covers no file header');
+    assert.equal(new Set(all.map((s) => s.height + 'x' + s.width)).size, 1, 'stuck or not, it is the same size');
+    for (const s of all.filter((s) => s.stuck)) assert.ok(Math.abs(s.strip - s.height - s.bar) < 0.6, 'stuck at the foot of the bar, at scroll ' + s.y);
+    assert.deepEqual(all.flatMap((s) => s.shifts), [], 'the browser reports no layout shift');
   });
 }
 
 for (const name of Object.keys(PAGES)) {
-  test(name + ': when GitHub\u2019s bar grows, the row and the file header follow it in the same frame', { skip: S.skip, timeout: 60000 }, async () => {
+  test(name + ': when GitHub\u2019s bar grows, the strip and the file header follow it in the same frame', { skip: S.skip, timeout: 60000 }, async () => {
     const seen = await on(name, (tab) => tab.evaluate(async (head: string) => {
       const bar = self.PRR.anchors.header.stickyBar()!, frame = () => new Promise((done) => requestAnimationFrame(done));
-      const row = document.querySelector('.prr-nav-host')!;
+      const row = document.querySelector('.prr-strip-host')!.shadowRoot!.querySelector('.prr-strip')!;
       const look = (when: string) => {
-        const buttons = Array.from(bar.querySelectorAll('button'), (b) => b.getBoundingClientRect()).filter((b) => b.width > 1 && b.bottom <= bar.getBoundingClientRect().bottom), at = row.getBoundingClientRect();
-        return { when, shown: !row.hasAttribute('data-prr-off'), over: Math.max(...buttons.map((b) => b.bottom)) - at.top, header: document.querySelector(head)!.getBoundingClientRect().top - at.bottom };
+        const at = row.getBoundingClientRect();
+        return { when, gap: at.top - bar.getBoundingClientRect().bottom, header: document.querySelector(head)!.getBoundingClientRect().top - at.bottom };
       };
       // a resize observer added last sees the page as it is about to be painted
       const seen: any[] = [];
-      scrollTo(0, 400);
+      scrollTo(0, 500);
       await frame(); await frame();
       seen.push(look('before'));
       let when = '';
@@ -140,9 +141,8 @@ for (const name of Object.keys(PAGES)) {
     }, PAGES[name]!.head));
     assert.equal(seen.length, 7);
     for (const s of seen) {
-      assert.equal(s.shown, true, s.when);
-      assert.ok(s.over < 0.6, s.when + ': the row covers ' + s.over + 'px of the buttons');
-      assert.ok(Math.abs(s.header) < 0.6, s.when + ': the header is ' + s.header + 'px from the row');
+      assert.ok(Math.abs(s.gap) < 0.6, s.when + ': the strip is ' + s.gap + 'px from the bar');
+      assert.ok(Math.abs(s.header) < 0.6, s.when + ': the header is ' + s.header + 'px from the strip');
     }
   });
 }

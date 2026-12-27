@@ -9,7 +9,7 @@ const at = (statuses: NonNullable<TopOptions['more']>, tall?: boolean) => () => 
 const scrolled = async ({ canvasElement }: { canvasElement: HTMLElement }) => {
   await seen(canvasElement, '.prr-strip');
   window.scrollTo(0, document.body.scrollHeight);
-  await seen(canvasElement, '.prr-nav');
+  await seen(canvasElement, '.prr-strip-host[data-prr-stuck]');
 };
 
 export const NoStatusYet = { render: at(list(0, 0, 12)) };
@@ -31,7 +31,7 @@ const unresolved = (pending: number, open: number, outdated: number, tall?: bool
 
 export const Unresolved = { render: unresolved(0, 12, 0) };
 export const PendingAndUnresolved = { render: unresolved(5, 12, 0) };
-export const SwappedToUnresolved = { render: unresolved(5, 12, 0), play: press('.prr-strip-swap[data-set="unresolved"]') };
+export const SwappedToUnresolved = { render: unresolved(5, 12, 0), play: press('.prr-strip-swap', '.prr-strip-more [role="menuitemradio"][aria-checked="false"]') };
 export const UnresolvedWithOutdated = { render: unresolved(0, 8, 4) };
 export const UnresolvedWithOneOutdated = { render: unresolved(0, 8, 1) };
 export const OnlyOutdated = { render: () => screen('progress', top({ sticky: true, own: false, more: posted(4, { outdated: true }) }), file('src/cart/total.ts')) };
@@ -39,4 +39,4 @@ export const StickyBarUnresolved = { render: unresolved(0, 12, 0, true), play: a
   ((await seen(story.canvasElement, '.prr-strip-next')) as HTMLElement).click();
   await scrolled(story);
 } };
-export const StickyBarNarrow = { render: () => el('div', { style: 'width: 360px' }, unresolved(5, 12, 0, true)()), play: scrolled };
+export const StickyBarNarrow = { render: () => el('div', { style: 'width: 320px' }, unresolved(5, 12, 0, true)()), play: scrolled };
