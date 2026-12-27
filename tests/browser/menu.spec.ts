@@ -37,7 +37,7 @@ test('React page: the comment in the diff gets the label and the block, matched 
   try {
     const page = await openReact(ctx);
     // the block waits for the helper's answer, so it can come after the label and the "decorated" state
-    await page.locator('.prr-block:not(.prr-thread)').waitFor({ state: 'attached' });
+    await page.locator('.prr-block:not(.prr-thread)').first().waitFor({ state: 'attached' });
     const s = await state(page);
     assert.match(s.s, /^decorated 1 of 1/, JSON.stringify(s));
     assert.deepEqual(await labels(page, DIFF), ['From AI review']);
@@ -191,7 +191,7 @@ test('Conversation tab: the review-thread card gets the AI review label, matched
   try {
     const page = await openCard(ctx);
     // the block waits for the helper's answer, which a busy machine gives late
-    await page.locator('.prr-block:not(.prr-thread)').waitFor({ state: 'attached' });
+    await page.locator('.prr-block:not(.prr-thread)').first().waitFor({ state: 'attached' });
     const s = await state(page);
     assert.match(s.s, /^decorated 1 of 1/, JSON.stringify(s));
     assert.deepEqual(await labels(page, CONV), ['From AI review']);
