@@ -71,12 +71,19 @@ const rows = (extra = []) => PLAN.map((c) => ({ id: c.n, node_id: 'PRRC_' + c.n,
 let browser: any;
 test.after(async () => { if (browser) await browser.close(); });
 
+// moves the page's clock on in steps, with a real frame after each: scrolling and IntersectionObserver need one
+const pass = async (tab: any, ms: number) => {
+  const steps = Math.max(2, Math.ceil(ms / 400));
+  for (let i = 0; i < steps; i++) { await tab.clock.runFor(Math.ceil(ms / steps)); await tab.waitForTimeout(20); }
+};
+
 async function on(options: any, run: any) {
   browser = browser || await S.playwright.chromium.launch({ executablePath: S.chromePath, headless: true });
   const ctx = await browser.newContext({ viewport: { width: options.width || 1469, height: 800 }, colorScheme: options.scheme || 'light' });
   try {
     const url = 'https://github.com/acme/widgets/pull/42/' + (options.suffix || 'changes');
     const tab = await ctx.newPage();
+    if (!options.realTime) await tab.clock.install();
     const errors: any[] = [];
     tab.on('pageerror', (e: any) => errors.push(String(e)));
     await tab.route('**/*', (route: any) => (route.request().url() === url ? route.fulfill({ contentType: 'text/html', body: options.html || page(options) }) : route.abort()));
@@ -86,7 +93,7 @@ async function on(options: any, run: any) {
     for (const file of entry.css) await tab.addStyleTag({ content: fs.readFileSync(path.join(OPEN, file), 'utf8') });
     await tab.evaluate(() => { self.PRR.block.reset(); self.PRR.loop.schedule(); });
     await tab.locator('.prr-strip').waitFor({ timeout: 8000 });
-    await tab.waitForTimeout(400);
+    await pass(tab, 400);
     await run(tab);
     assert.deepStrictEqual(errors, []);
   } finally { await ctx.close(); }
@@ -94,7 +101,7 @@ async function on(options: any, run: any) {
 
 const shot = async (tab: any, name: string) => { if (SHOTS) await tab.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 const nav = (tab: any) => tab.locator('.prr-nav');
-const press = async (tab: any, at: any) => { await tab.mouse.click(at.x, at.y); await tab.waitForTimeout(500); };
+const press = async (tab: any, at: any) => { await tab.mouse.click(at.x, at.y); await pass(tab, 500); };
 const centre = async (part: any) => { const b = await part.boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
 // where the comment's thread landed, and the file it is in
 const landed = (tab: any, n: any) => tab.evaluate((id: any) => {
@@ -133,7 +140,7 @@ const alone = async (tab: any, when: any) => {
 };
 
 test('the strip and the row are never on screen together, by mouse or keyboard', { skip: S.skip }, async () => {
-  await on({}, async (tab: any) => {
+  await on({ realTime: true }, async (tab: any) => {
     const top = () => tab.evaluate(() => window.scrollTo(0, 0));
     const next = () => nav(tab).getByRole('button', { name: 'Next comment' });
     const down = async () => { await tab.evaluate(() => window.scrollTo(0, 700)); await nav(tab).waitFor(); };
@@ -193,7 +200,7 @@ test('21 presses of Next without moving the pointer put every comment in view, a
 test('a closed file is opened by Expand file, and Expand all lines is never pressed', { skip: S.skip }, async () => {
   await on({ closed: FILES[1] }, async (tab: any) => {
     const next = tab.locator('.prr-strip').getByRole('button', { name: 'Next comment' });
-    for (let i = 0; i < 8; i++) { await (i ? nav(tab).getByRole('button', { name: 'Next comment' }) : next).click(); await tab.waitForTimeout(600); }
+    for (let i = 0; i < 8; i++) { await (i ? nav(tab).getByRole('button', { name: 'Next comment' }) : next).click(); await pass(tab, 600); }
     assert.strictEqual(await count(tab), '8 of 20');
     assert.deepStrictEqual(await tab.evaluate(() => (window as any).pressed), ['toggle']);
     assert.ok(Math.abs(await landed(tab, 8) - UNDER) <= 2);
@@ -224,7 +231,7 @@ test('the row sits under the bar, moves the file headers down without moving the
     assert.deepStrictEqual(await sticking(tab), Object.assign({}, before, { head: (60 + await tab.evaluate(() => document.querySelector('.prr-nav-host')!.getBoundingClientRect().bottom - document.querySelector('section')!.getBoundingClientRect().bottom)) + 'px', styles: 1 }));
     assert.strictEqual(Math.round(row.height), ROW);
     await tab.evaluate(() => window.scrollTo(0, 0));
-    await tab.waitForTimeout(300);
+    await pass(tab, 300);
     assert.deepStrictEqual(await sticking(tab), before);
     await scrollDown(tab);
     await tab.evaluate(() => self.PRR.pageActions.remove());
@@ -272,13 +279,13 @@ test('a status change keeps the focus, and Previous back to the top keeps it too
     assert.strictEqual(await focusName(tab), 'Next comment');
     await nav(tab).getByRole('button', { name: 'Previous comment' }).focus();
     await tab.evaluate(() => window.scrollTo(0, 0));
-    await tab.waitForTimeout(400);
+    await pass(tab, 400);
     assert.strictEqual(await focusName(tab), 'Previous comment');
     assert.strictEqual(await nav(tab).isVisible(), false);
     const strip = tab.locator('.prr-strip').getByRole('button', { name: 'Previous comment' });
     await strip.focus();
     await tab.evaluate(() => window.scrollTo(0, 900));
-    await tab.waitForTimeout(400);
+    await pass(tab, 400);
     assert.strictEqual(await focusName(tab), 'Previous comment');
     assert.strictEqual(await nav(tab).isVisible(), true);
   });
@@ -311,7 +318,7 @@ test('the menu stays open when the bar is drawn again, and the delete dialog spe
     await offer(tab, { state: 'done' });
     assert.strictEqual(await open.count(), 1);
     await tab.keyboard.press('Escape');
-    await tab.waitForTimeout(200);
+    await pass(tab, 200);
     assert.strictEqual(await (await menu(tab)).getByText('Go to walkthrough').count(), 1);
     await tab.locator('.prr-menu:popover-open').getByText('Delete all AI comments').click();
     const said = tab.locator('[data-prr-dialog]');
@@ -330,7 +337,7 @@ test('pageActions.focus() puts the focus on the Actions button', { skip: S.skip 
 const many = (n: any) => rows((Array.from({ length: n - 20 }, (_, i) => Object.assign(rows()[0], { id: 100 + i, node_id: 'far' + i, thread: 'far' + i, path: 'src/menu/list.ts', line: 200 + i })) as any));
 const widths = (part: any) => part.locator('.prr-fill').evaluateAll((l: any) => l.map((n: any) => n.getBoundingClientRect().width));
 const strip = (tab: any) => tab.locator('.prr-strip');
-const scrollDown = async (tab: any) => { await tab.evaluate(() => window.scrollTo(0, 700)); await nav(tab).waitFor(); await tab.waitForTimeout(300); };
+const scrollDown = async (tab: any) => { await tab.evaluate(() => window.scrollTo(0, 700)); await nav(tab).waitFor(); await pass(tab, 300); };
 
 test('over 24 comments the tracker is one line filled by share, above the files', { skip: S.skip }, async () => {
   await on({ rows: many(40) }, async (tab: any) => {
@@ -340,7 +347,7 @@ test('over 24 comments the tracker is one line filled by share, above the files'
     assert.ok(Math.abs(improve / all - 1 / 40) < 0.02 && Math.abs(ready / all - 10 / 40) < 0.02, [improve, ready, rest].join());
     await scrollDown(tab);
     await nav(tab).getByRole('button', { name: 'Next comment' }).click();
-    await tab.waitForTimeout(500);
+    await pass(tab, 500);
     assert.match(await count(tab), /^\d+ of 40$/);
   });
 });
@@ -349,7 +356,7 @@ test('a comment in a folded thread is landed on by its card, with no notice', { 
   await on({}, async (tab: any) => {
     await tab.evaluate(() => { (document.querySelector('#r1') as any)!.hidden = true; document.querySelector('#r1')!.before('Resolved'); });
     await strip(tab).getByRole('button', { name: 'Next comment' }).click();
-    await tab.waitForTimeout(1500);
+    await pass(tab, 1500);
     assert.ok(Math.abs(await landed(tab, 1) - UNDER) <= 2, String(await landed(tab, 1)));
     assert.strictEqual((await tab.locator('.prr-page-said').allTextContents()).join(''), '');
   });
@@ -370,7 +377,7 @@ test('a file with no tree link is scrolled to until GitHub draws it', { skip: S.
   await on({ rows: rows().slice(14) }, async (tab: any) => {
     await lazy(tab);
     await strip(tab).getByRole('button', { name: 'Next comment' }).click();
-    await tab.waitForTimeout(4000);
+    await pass(tab, 4000);
     assert.ok(Math.abs(await landed(tab, 15) - UNDER) <= 2);
     assert.strictEqual((await tab.locator('.prr-page-said').allTextContents()).join(''), '');
   });
@@ -381,12 +388,12 @@ test('looking for a file stops as soon as the reader presses something', { skip:
   await on({ rows: [far] }, async (tab: any) => {
     await tab.evaluate(() => { document.body.lastElementChild!.before(Object.assign(document.createElement('div'), { style: 'height:40000px' })); });
     await strip(tab).getByRole('button', { name: 'Next comment' }).click();
-    await tab.waitForTimeout(400);
+    await pass(tab, 400);
     assert.ok(await tab.evaluate(() => window.scrollY) > 500, 'it is looking');
     await tab.keyboard.press('Shift');
-    await tab.waitForTimeout(300);
+    await pass(tab, 300);
     const at = await tab.evaluate(() => window.scrollY);
-    await tab.waitForTimeout(1000);
+    await pass(tab, 1000);
     assert.strictEqual(await tab.evaluate(() => window.scrollY), at);
     assert.strictEqual((await tab.locator('.prr-page-said').allTextContents()).join(''), '');
   });
@@ -397,15 +404,15 @@ test('a comment deleted on GitHub leaves the count at once, and an unloaded file
     await tab.evaluate(() => { (window as any).reads = 0; const send = chrome.runtime.sendMessage; chrome.runtime.sendMessage = (m, cb) => { if ((m as any)!.op === 'pr_comments') (window as any).reads++; return (send as any)(m, cb); }; });
     await scrollDown(tab);
     await tab.evaluate(() => document.querySelectorAll('.diffEntry__a')[2].remove());
-    await tab.waitForTimeout(1000);
+    await pass(tab, 1000);
     assert.strictEqual(await tab.evaluate(() => (window as any).reads), 0);
     await tab.evaluate(() => { window.fake.rows = window.fake.rows.filter((r: any) => r.id !== 2); document.getElementById('r2')!.closest('tr')!.remove(); });
-    await tab.waitForTimeout(1500);
+    await pass(tab, 1500);
     assert.strictEqual(await count(tab), '19');
     assert.strictEqual(await tab.evaluate(() => (window as any).reads), 1);
     // gone from the page but still on GitHub: read once, not for ever
     await tab.evaluate(() => document.getElementById('r3')!.closest('tr')!.remove());
-    await tab.waitForTimeout(2500);
+    await pass(tab, 2500);
     assert.strictEqual(await tab.evaluate(() => (window as any).reads), 2);
   });
 });
@@ -414,12 +421,12 @@ test('after a scroll by hand Next and Previous start from the screen, and our ow
   await on({}, async (tab: any) => {
     await tab.addStyleTag({ content: 'html { scroll-behavior: smooth; }' });
     await scrollDown(tab);
-    const press1 = async (name: string) => { await nav(tab).getByRole('button', { name }).click(); await tab.waitForTimeout(600); };
+    const press1 = async (name: string) => { await nav(tab).getByRole('button', { name }).click(); await pass(tab, 600); };
     await press1('Next comment');
     const first = Number((await count(tab)).split(' ')[0]);
     // the page shifts as it loads: something tall arrives above, and no scrolling by the reader
     await tab.evaluate(() => document.querySelector('header')!.append(Object.assign(document.createElement('div'), { style: 'height:900px' })));
-    await tab.waitForTimeout(300);
+    await pass(tab, 300);
     await press1('Next comment');
     assert.strictEqual(await count(tab), (first + 1) + ' of 20');
     await press1('Next comment');
@@ -428,11 +435,11 @@ test('after a scroll by hand Next and Previous start from the screen, and our ow
     await tab.mouse.move(700, 400);
     await tab.mouse.wheel(0, 10);
     await toward(12);
-    await tab.waitForTimeout(400);
+    await pass(tab, 400);
     await press1('Next comment');
     assert.strictEqual(await count(tab), '12 of 20');
     await toward(17);
-    await tab.waitForTimeout(400);
+    await pass(tab, 400);
     await press1('Previous comment');
     const n = Number((await count(tab)).split(' ')[0]);
     assert.ok(n >= 17 && n <= 20, 'the last one on the screen, not 11: ' + n);
@@ -450,7 +457,7 @@ test('a first review that ends with no new comments makes the header menu say Ru
     assert.ok((await (await menu(tab)).textContent()).includes('Run AI review') && !(await tab.locator('.prr-menu:popover-open').textContent()).includes('again'));
     await tab.keyboard.press('Escape');
     await tab.evaluate(() => { (window as any).done = true; return self.PRR.block.reviewEnded(); });
-    await tab.waitForTimeout(300);
+    await pass(tab, 300);
     assert.ok((await (await menu(tab)).textContent()).includes('Run AI review again'));
   });
 });
@@ -475,7 +482,7 @@ test('unresolved: swap from pending, one stop a thread in file order, round and 
     await swap.focus();
     const at = await tab.evaluate(() => window.scrollY);
     await tab.keyboard.press('Enter');
-    await tab.waitForTimeout(300);
+    await pass(tab, 300);
     assert.strictEqual(await swap.getAttribute('aria-current'), 'true');
     assert.strictEqual(await focusName(tab), 'Unresolved conversations13');
     assert.strictEqual(await tab.evaluate(() => window.scrollY), at, 'swapping does not move the page');
@@ -487,7 +494,7 @@ test('unresolved: swap from pending, one stop a thread in file order, round and 
     const seen = [];
     for (let i = 0; i < 13; i++) {
       if (i) await next.click();
-      await tab.waitForTimeout(500);
+      await pass(tab, 500);
       seen.push(Number((await words(nav(tab).locator('.prr-nav-count'))).split(' ')[0]));
       assert.ok(Math.abs(await landed(tab, 5 + seen[i]) - await under(tab)) <= 2, 'stop ' + seen[i]);
     }
@@ -502,12 +509,12 @@ test('unresolved: resolving lowers the count without moving, and submitting turn
     await tab.locator('.prr-strip .prr-strip-swap:not([aria-current])').click();
     const at = await tab.evaluate(() => window.scrollY);
     await tab.evaluate(async () => { window.fake.rows.forEach((r: any) => { if (r.thread === 'T6') r.resolved = true; }); await self.PRR.block.refresh(); });
-    await tab.waitForTimeout(300);
+    await pass(tab, 300);
     assert.strictEqual(await tab.locator('.prr-strip .prr-strip-swap[data-set="unresolved"]').textContent(), 'Unresolved conversations12');
     assert.ok((await tab.locator('.prr-strip').textContent()).includes('11'));
     assert.strictEqual(await tab.evaluate(() => window.scrollY), at);
     await tab.evaluate(async () => { window.fake.rows.forEach((r: any) => { r.pending = false; }); await self.PRR.block.refresh(); });
-    await tab.waitForTimeout(300);
+    await pass(tab, 300);
     assert.strictEqual(await tab.locator('.prr-strip .prr-strip-swap:visible').count(), 0);
     assert.ok((await tab.locator('.prr-strip').textContent()).includes('16'));
   });
@@ -519,7 +526,7 @@ test('only outdated comments: words and a link, no buttons and no row', { skip: 
     assert.strictEqual(await tab.locator('.prr-strip-first').count(), 1);
     assert.strictEqual(await tab.locator('.prr-strip button:visible').count(), 0);
     await tab.evaluate(() => window.scrollTo(0, 900));
-    await tab.waitForTimeout(400);
+    await pass(tab, 400);
     assert.strictEqual(await tab.locator('.prr-nav-host').count() ? await nav(tab).isVisible() : false, false);
     await shot(tab, 'only-outdated');
   });
@@ -588,7 +595,7 @@ test('a narrow row still says what it counts and switches sets, and the switch i
     const other = nav(tab).locator('[role="menuitemradio"][aria-checked="false"]');
     assert.ok((await other.textContent()).includes('Unresolved conversations'));
     await other.click();
-    await tab.waitForTimeout(300);
+    await pass(tab, 300);
     assert.strictEqual((await counted.innerText()).trim(), '2 unresolved conversations');
     assert.strictEqual(await focusName(tab), 'Unresolved 2: unresolved conversations');
     assert.strictEqual((await tab.locator('.prr-announce').textContent()), 'Showing 2 unresolved conversations.');
@@ -604,18 +611,18 @@ test('exactly one of the strip and the row shows at every scroll position, even 
       const edge = await tab.evaluate(() => { window.scrollTo(0, 0); return document.querySelector('.prr-strip-host')!.getBoundingClientRect().bottom - document.querySelector('section')!.getBoundingClientRect().height; });
       for (const y of [0, edge - 20, edge - 1, edge + 1, edge + 20, 700, edge + 1, edge - 1, edge - 20, 0]) {
         await tab.evaluate((to: any) => window.scrollTo(0, to), y);
-        await tab.waitForTimeout(150);
+        await pass(tab, 150);
         const gone = await tab.evaluate(() => document.querySelector('.prr-strip-host')!.getBoundingClientRect().bottom <= document.querySelector('section')!.getBoundingClientRect().bottom);
         const row = await tab.locator('.prr-nav-host').count() && await nav(tab).isVisible();
         assert.strictEqual(!!row, gone, (tall ? 'tall bar ' : '') + 'at ' + y);
       }
     }
     await tab.evaluate(() => window.scrollTo(0, 700));
-    await tab.waitForTimeout(200);
+    await pass(tab, 200);
     await nav(tab).getByRole('button', { name: 'Next comment' }).focus();
     await nav(tab).hover();
     await tab.evaluate(() => window.scrollTo(0, 0));
-    await tab.waitForTimeout(200);
+    await pass(tab, 200);
     assert.strictEqual(await nav(tab).isVisible(), false);
     assert.strictEqual(await focusName(tab), 'Next comment');
   });
@@ -635,7 +642,7 @@ test('the row stays on one line at every width, on a comment', { skip: S.skip },
     await on({ width, rows: mixed() }, async (tab: any) => {
       await scrollDown(tab);
       await nav(tab).getByRole('button', { name: 'Next comment' }).click();
-      await tab.waitForTimeout(400);
+      await pass(tab, 400);
       assert.strictEqual(Math.round((await tab.locator('.prr-nav-host').boundingBox()).height), ROW, 'at ' + width);
     });
   }

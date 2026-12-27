@@ -77,10 +77,14 @@ Found a bug or have an idea? [Open an issue](https://github.com/codebycarlos/bet
 npm install
 npm run build                    # writes the .js Chrome loads beside each .ts
 npm run typecheck
-node --test tests/unit/*.cts
+npx playwright install chromium
+git config core.hooksPath .githooks   # run all the tests before a push
+node tests/browser/run-all.ts
 node scripts/docs-pictures.ts   # retakes the pictures in the docs
 npm run storybook                # shows each part of the design
 ```
+
+The browser tests don't run in CI on each push. The pre-push hook runs the full suite when a push changes the extension, the helper, what the helper loads, the tests or `package.json`. Skip it once with `git push --no-verify`.
 
 A design change updates its story in the same commit, and the tests check for missing stories.
 
