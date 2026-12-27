@@ -181,7 +181,7 @@
     if (!menu || !details.open || loaded.has(details)) return;
     loaded.add(details);
     menu.appendChild(document.createElement('include-fragment'));
-    setTimeout(() => {
+    const land = () => {
       menu.querySelector('include-fragment').replaceWith(document.getElementById('fixture-menu-loaded').content.cloneNode(true));
       const form = details.closest('[id^="discussion_r"]').querySelector('form.js-comment-update');
       const box = document.createElement('textarea');
@@ -190,7 +190,9 @@
       box.value = window.__fixtureRaw || '';
       form.appendChild(box);
       window.__fixture.loads++;
-    }, 120);
+    };
+    // a test that has to see the menu before the fetch lands holds it, and lands it itself
+    if (window.__fixtureHold) window.__fixtureLand = land; else setTimeout(land, 120);
   }, true);
   document.addEventListener('click', (e) => {
     const item = e.target.closest('details-menu [role="menuitem"]');

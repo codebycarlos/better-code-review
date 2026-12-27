@@ -122,7 +122,7 @@ const MINE = { mine: true, pending: true, author: 'me', body: BODY };
 // the first comment is read from the helper, then the drawing has had time to finish; a slow machine takes over a second for the first
 const settled = async (page: Page) => {
   await page.waitForFunction(() => { const first = self.PRR.block.onPage()[0]; return !first || self.PRR.block.hit(first.container) !== null; }, null, { timeout: 15000 });
-  await page.waitForTimeout(900);
+  await page.clock.runFor(900);
 };
 
 // setup: {settings, command, mine: how many of the page's comments are your pending ones, data: status and so on by place}
@@ -131,6 +131,7 @@ async function withPage(browser: Browser, setup: Record<string, any>, run: (page
   try {
     const url = 'https://github.com/acme/widgets/pull/42' + suffix;
     const page = await ctx.newPage();
+    await page.clock.install();
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String(e)));
     await page.route('**/*', (route: import('playwright').Route) => (route.request().url() === url ? route.fulfill({ contentType: 'text/html', body: extra + S.fixture(fixture) }) : route.abort()));

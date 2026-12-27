@@ -80,7 +80,7 @@ function judge(out: string, status: number) {
     line: passed + ' passed, ' + failed + ' failed, ' + skipped + ' skipped' + (unexpected > 0 ? ': ' + unexpected + ' did not run' + (why ? ' (' + why[0] + ')' : '') : '') };
 }
 function nodeTests(name: string, files: string[], env: NodeJS.ProcessEnv) {
-  const ran = step(name, process.execPath, ['--test', '--test-reporter=spec', '--test-concurrency=2'].concat(files), { cwd: EXT, env });
+  const ran = step(name, process.execPath, ['--test', '--test-reporter=spec', '--test-concurrency=' + (process.env.CI ? 2 : 6)].concat(files), { cwd: EXT, env });
   const verdict = judge(ran.out, ran.ok ? 0 : 1);
   console.log(name + ': ' + verdict.line);
   return { ...ran, ok: verdict.ok };
