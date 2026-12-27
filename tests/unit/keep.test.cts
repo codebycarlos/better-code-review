@@ -204,3 +204,19 @@ test('a note edit does not let an older status in a file replace a newer one her
   assert.equal(held.status, 'improve');
   assert.equal(held.note, 'edited later');
 });
+
+test('a note or a draft started from older words does not replace what another tab saved', async () => {
+  const { PRR_KEEP: keep } = fresh();
+  await keep.save(at('PRRC_a', { note: 'first tab', was: '' }));
+  assert.deepEqual(plain(await keep.save(at('PRRC_a', { note: 'second tab', was: '' }))), { node_id: 'PRRC_a', status: null, note: 'first tab', conflict: true });
+  assert.equal((await keep.shown(PR)).PRRC_a.note, 'first tab');
+  await keep.save(at('PRRC_a', { note: 'both', was: 'first tab' }));
+  assert.equal((await keep.shown(PR)).PRRC_a.note, 'both');
+
+  await keep.saveDraft(at('PRRC_a', { text: 'first draft', was: '' }));
+  for (const text of ['second draft', '']) {
+    assert.deepEqual(plain(await keep.saveDraft(at('PRRC_a', { text, was: '' }))), { node_id: 'PRRC_a', saved: false, conflict: 'first draft' });
+  }
+  assert.equal((await keep.drafts(PR)).drafts.PRRC_a.text, 'first draft');
+  assert.equal((await keep.saveDraft(at('PRRC_a', { text: 'next', was: 'first draft\n' }))).saved, true);
+});

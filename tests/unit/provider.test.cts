@@ -324,3 +324,15 @@ test('a failed check is asked again after two seconds, not after a minute', asyn
   w.local['prr.ai.hello'].at -= 3000;
   assert.equal((await w.send({ type: 'ai.hello' })).ai.state, 'ready');
 });
+
+test('an answer no tab has read is kept, however many jobs finish after it', async () => {
+  const w = load({ behave: (request: any, port: any) => port.ok(request.job === 'hello' ? helloOf()
+    : { results: request.input.comments.map((c: any) => ({ key: c.key, text: 'Why ' + c.key + '?' })) }) });
+  const jobs: string[] = [];
+  for (let i = 0; i < 14; i++) { jobs.push((await w.send(AI('improve', asked(comment('k' + i, 'Why k' + i + '?'))))).job); await settle(); }
+  for (const job of jobs) assert.equal((await w.send({ type: 'ai.job', job })).state, 'done', job);
+  // once read, only the newest ten stay
+  await w.send(AI('improve', asked(comment('last', 'Why last?'))));
+  await settle();
+  assert.equal((await w.send({ type: 'ai.job', job: jobs[0] })).state, 'lost');
+});

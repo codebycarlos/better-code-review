@@ -40,6 +40,7 @@ interface PrrReplyDraft extends Omit<PrrDraftState, 'deleted' | 'undo' | 'proble
   problem: (PrrReplyProblem & { unsaved?: boolean }) | null; request: { id: string; text: string } | null; last: { id: number | string; body: string | null } | null;
   wrote: string | null; token: number; timer: ReturnType<typeof setTimeout> | 0; hidden: boolean; action?: string; bulk?: boolean;
   deleted: { text: string; ai: PrrReplyAi | null | undefined; wrote: string | null } | null;
+  stored: string; saving: Promise<void>;   // what this tab last knew to be kept, and its writes in order
 }
 interface PrrReplyCheck extends PrrCheckState { job: string | null; jobState: string | null; token: number }
 interface PrrReplyHeld {
@@ -231,16 +232,75 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
   // ---- the draft ------------------------------------------------------------------------------------------------------------------
 
   // `drawn` is the text the box was last built with: typing changes `text` alone, so nothing is rebuilt under the cursor
-  const blank = (): PrrReplyDraft => ({ text: '', drawn: '', ai: null, running: false, improving: false, undo: null, ran: false, job: null, problem: null, edited: false, sending: false, sent: null, request: null, last: null, wrote: null, token: 0, timer: 0, hidden: false, deleted: null });
+  const blank = (): PrrReplyDraft => ({ text: '', drawn: '', ai: null, running: false, improving: false, undo: null, ran: false, job: null, problem: null, edited: false, sending: false, sent: null, request: null, last: null, wrote: null, token: 0, timer: 0, hidden: false, deleted: null, stored: '', saving: Promise.resolve() });
   const setText = (state: PrrReplyDraft, text: string) => { state.text = text; state.drawn = text; };
   const lastOf = (row: PrrReplyRow) => { const last = lastPosted(row); return { id: last.id, body: typeof last.body === 'string' ? last.body : null }; };
   const current = (node: string, state: PrrReplyDraft, token: number) => held.has(node) && held.get(node)!.draft === state && state.token === token;
 
-  async function keep(node: string, state: PrrReplyDraft) {
+  // two versions of one reply: neither is dropped. With the text both started from, only what each changed is taken,
+  // a paragraph at a time, so that an earlier merge is not added again.
+  const paragraphs = (text: string) => text.split(/\n{2,}/).filter(Boolean);
+  const union = (a: string[], b: string[]) => a.concat(b.filter((p) => !a.includes(p)));
+  // what one version did to each paragraph of the base: what it added before it, and what it put in its place
+  function changes(base: string[], next: string[]) {
+    const same = Array.from({ length: base.length + 1 }, () => new Array<number>(next.length + 1).fill(0));
+    for (let i = base.length - 1; i >= 0; i--) for (let j = next.length - 1; j >= 0; j--) same[i][j] = base[i] === next[j] ? same[i + 1][j + 1] + 1 : Math.max(same[i + 1][j], same[i][j + 1]);
+    const added: string[][] = [], put: (string[] | null)[] = base.map(() => null);
+    for (let i = 0, j = 0; i < base.length || j < next.length;) {
+      if (i < base.length && base[i] === next[j]) { i++; j++; continue; }
+      const from = i, start = j;
+      while ((i < base.length || j < next.length) && !(i < base.length && base[i] === next[j])) {
+        if (j >= next.length || (i < base.length && same[i + 1][j] >= same[i][j + 1])) i++; else j++;
+      }
+      const words = next.slice(start, j);
+      if (i === from) added[from] = words;
+      else for (let k = from; k < i; k++) put[k] = k === i - 1 ? words.slice(k - from) : words.slice(k - from, k - from + 1);
+    }
+    return { added, put };
+  }
+  function both(mine: string, theirs: string, was: string) {
+    if (!mine && !was) return theirs;
+    const base = paragraphs(was);
+    if (!base.length) return ('\n\n' + mine + '\n\n').includes('\n\n' + theirs + '\n\n') ? mine : mine + '\n\n' + theirs;
+    const a = changes(base, paragraphs(mine)), b = changes(base, paragraphs(theirs));
+    const out: string[] = [];
+    for (let i = 0; i <= base.length; i++) {
+      out.push(...union(a.added[i] || [], b.added[i] || []));
+      if (i === base.length) break;
+      const x = a.put[i], y = b.put[i];
+      out.push(...(x && y ? union(x, y) : x || y || [base[i]]));
+    }
+    return out.join('\n\n');
+  }
+
+  // One write at a time for each draft, so that a write is never refused because of the one before it.
+  function keep(node: string, state: PrrReplyDraft) {
     clearTimeout(state.timer);
     state.timer = 0;
-    const reply = await PRR.block.ask(op().REPLY_DRAFT_SAVE, place({ node_id: node, text: state.text }));
-    if (!held.has(node) || held.get(node)!.draft !== state || state.sent) return;
+    const at = place({ node_id: node });   // read now: the page may be left before the write runs
+    return (state.saving = state.saving.then(() => write(node, state, at)).catch(() => {}));
+  }
+
+  async function write(node: string, state: PrrReplyDraft, at: object) {
+    const text = state.text;
+    const reply = await PRR.block.ask(op().REPLY_DRAFT_SAVE, Object.assign({ text, was: state.stored }, at));
+    const shown = () => held.has(node) && held.get(node)!.draft === state;
+    if (reply.ok && typeof reply.conflict === 'string') {
+      // another tab wrote first: its words join yours, and the two are saved together
+      const theirs: string = reply.conflict;
+      const was = state.stored;
+      state.stored = theirs;
+      if (state.sent) return;
+      if (theirs) {
+        setText(state, both(state.text, theirs, was));
+        Object.assign(state, { deleted: null, undo: null, edited: true, problem: { tone: 'warning', text: 'This draft changed in another tab. Both versions are here. Check them before you send.' } });
+        if (shown()) draw(node);
+      }
+      await write(node, state, at);
+      return;
+    }
+    if (reply.ok) state.stored = text;
+    if (!shown() || state.sent) return;
     if (reply.ok) {
       if (!state.problem || !state.problem.unsaved) return;
       state.problem = null;
@@ -404,6 +464,7 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
       clearTimeout(state.timer);
       state.sent = { message: reply.message, url: /^https:\/\/github\.com\//.test(reply.url!) ? reply.url! : '' };
       setText(state, '');
+      keep(node, state);   // removes the kept copy, unless another tab has changed it since
       say(node, reply.message || 'Reply sent.');
       draw(node);
       if (mine) focusOn(node, 'close');
@@ -762,8 +823,8 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
   }
 
   async function move(from: string, to: string, text: string) {
-    const saved = await PRR.block.ask(op().REPLY_DRAFT_SAVE, place({ node_id: to, text }));
-    if (saved.ok) await PRR.block.ask(op().REPLY_DRAFT_SAVE, place({ node_id: from, text: '' }));
+    const saved = await PRR.block.ask(op().REPLY_DRAFT_SAVE, place({ node_id: to, text, was: '' }));
+    if (saved.ok && saved.conflict === undefined) await PRR.block.ask(op().REPLY_DRAFT_SAVE, place({ node_id: from, text: '', was: text }));
   }
 
   // ---- reading ----------------------------------------------------------------------------------------------------------------------
@@ -791,8 +852,11 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
         if (!row || row.pending || row.mine || !row.thread || row.resolved) return;
         const at = entry(node);
         const state = at.draft || (at.draft = blank());
-        if (state.running || state.sending || state.sent || state.edited || state.text === drafts.drafts![from].text) return;
-        if (state.text && state.ran) return;
+        if (state.running || state.sending || state.sent || state.edited) return;
+        if (state.text === drafts.drafts![from].text) { state.stored = state.text; return; }
+        // the AI's words stay in the box; the kept draft is still noted, so that saving over it is not read as another tab
+        if (state.text && state.ran) { state.stored ||= String(drafts.drafts![from].text); return; }
+        state.stored = String(drafts.drafts![from].text);
         setText(state, String(drafts.drafts![from].text));
         state.last = lastOf(row);
       });

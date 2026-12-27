@@ -7,7 +7,8 @@ interface PrrAiCheck { answer: string; why: string; sha: string }
 interface PrrDraft { text: string; at: string }
 interface PrrKeptShown { status?: string | null; note?: string; suggestion?: string | null; asked?: PrrAsked | null; ai?: PrrAiCheck | null }
 interface PrrKeptEntry extends PrrKeptShown { status_at?: string; draft?: PrrDraft; updated_at?: string }
-interface PrrSaveFields extends PrrKeptShown { owner?: unknown; repo?: unknown; pr?: unknown; node_id?: unknown }
+// `was` is what the writer believes is kept: a write made from older words is refused, and the reply carries the newer ones.
+interface PrrSaveFields extends PrrKeptShown { owner?: unknown; repo?: unknown; pr?: unknown; node_id?: unknown; was?: unknown }
 declare var PRR_KEEP: {
   PREFIX: string;
   CLEARED: string;
@@ -18,9 +19,9 @@ declare var PRR_KEEP: {
   locked<T>(work: () => T | Promise<T>): Promise<T>;
   put(items: Record<string, unknown>, limit?: number): Promise<void>;
   shown(where: PrrWhere): Promise<Record<string, PrrKeptShown>>;
-  save(fields: PrrSaveFields): Promise<PrrKeptShown & { node_id: string; status: string | null; note: string }>;
+  save(fields: PrrSaveFields): Promise<PrrKeptShown & { node_id: string; status: string | null; note: string; conflict?: boolean }>;
   drafts(where: PrrWhere): Promise<{ drafts: Record<string, PrrDraft> }>;
-  saveDraft(fields: PrrWhere & { text?: unknown }): Promise<{ node_id: string; saved: boolean }>;
+  saveDraft(fields: PrrWhere & { text?: unknown; was?: unknown }): Promise<{ node_id: string; saved: boolean; conflict?: string }>;
   used(): Promise<number>;
 };
 (function (root: typeof globalThis) {
@@ -160,15 +161,18 @@ declare var PRR_KEEP: {
     const names = SHOWN.filter((name) => fields && fields[name as keyof PrrSaveFields] !== undefined);
     if (!names.length) refuse('status, note, suggestion, asked or ai is needed');
     names.forEach((name) => { if (!VALID[name](fields[name as keyof PrrSaveFields])) refuse(name + ' is not usable'); });
+    let conflict = false;
     const entry = await change(fields, (held) => names.forEach((name) => {
+      if (name === 'note' && typeof fields.was === 'string' && (held.note || '') !== fields.was && (held.note || '') !== fields.note) { conflict = true; return; }
       if (name === 'status' && (held.status || null) !== fields.status) held.status_at = now();
       const value = name === 'ai' && fields.ai ? { answer: fields.ai.answer, why: fields.ai.why, sha: fields.ai.sha } : fields[name as keyof PrrSaveFields];
       if (value) (held as Record<string, unknown>)[name] = value; else delete (held as Record<string, unknown>)[name];
     }));
-    const out: PrrKeptShown & { node_id: string; status: string | null; note: string } = { node_id: fields.node_id as string, status: entry.status || null, note: entry.note || '' };
+    const out: PrrKeptShown & { node_id: string; status: string | null; note: string; conflict?: boolean } = { node_id: fields.node_id as string, status: entry.status || null, note: entry.note || '' };
     if (entry.suggestion) out.suggestion = entry.suggestion;
     if (entry.asked) out.asked = entry.asked;
     if (entry.ai) out.ai = entry.ai;
+    if (conflict) out.conflict = true;
     return out;
   }
 
@@ -179,11 +183,18 @@ declare var PRR_KEEP: {
   }
 
   // An empty text removes the draft. The hidden mark of an AI comment is never part of a reply.
-  async function saveDraft(fields: PrrWhere & { text?: unknown }) {
+  async function saveDraft(fields: PrrWhere & { text?: unknown; was?: unknown }) {
     if (!fields || typeof fields.text !== 'string') refuse('text is needed');
-    const text = fields.text.replace(/\r\n/g, '\n').replace(/<!--\s*ai-pr-review\b[\s\S]*?-->/g, '').trim();
+    const clean = (words: string) => words.replace(/\r\n/g, '\n').replace(/<!--\s*ai-pr-review\b[\s\S]*?-->/g, '').trim();
+    const text = clean(fields.text);
     if (text.length > DRAFT_MAX) refuse('text must be up to ' + DRAFT_MAX + ' characters');
-    await change(fields, (held) => { if (text) held.draft = { text, at: now() }; else delete held.draft; });
+    let conflict: string | null = null;
+    await change(fields, (held) => {
+      const kept = held.draft ? held.draft.text : '';
+      if (typeof fields.was === 'string' && kept !== clean(fields.was) && kept !== text) { conflict = kept; return; }
+      if (text) held.draft = { text, at: now() }; else delete held.draft;
+    });
+    if (conflict !== null) return { node_id: fields.node_id as string, saved: false, conflict: conflict as string };
     return { node_id: fields.node_id as string, saved: !!text };
   }
 
