@@ -446,7 +446,7 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
       if (id === 'since') return startReview(opener, true);
       if (id === 'copy') return copyDetails();
       if (id === 'answer') { state.answerOpen = !state.answerOpen; return render(); }
-      if (id === 'prompt' || id === 'preferences') return chrome.runtime.sendMessage({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS });
+      if (id === 'prompt' || id === 'preferences') return self.PRR_SWITCH.send({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS });
       return startReview(opener);
     }
 

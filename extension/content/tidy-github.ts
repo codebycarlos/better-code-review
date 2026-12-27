@@ -13,6 +13,7 @@ declare var PRR_TIDY: { codespace(): HTMLElement | null; ready: Promise<void> };
   // controls with no telling attribute: the whole of their words must be one of these
   const WORDS = /^(ask copilot|(add|attach) (to|file to) copilot( chat)?|(explain|fix|review|summari[sz]e|generate|open|chat)( this)?( code| error)? with copilot|copilot review|copilot summary|request( a)? copilot review)$/i;
   let hide = true, inCodespaceMenu = true, seen: MutationObserver | null = null;
+  self.PRR_SWITCH.onGone(() => { if (seen) seen.disconnect(); });
 
   // React's icon buttons are named by a tooltip beside them (aria-labelledby, or <tool-tip for>), which CSS cannot follow
   const NAMED = /^((ask|open|close|toggle|show|hide|start|chat with|attach|add|request|explain|fix|review|summari[sz]e|generate)\b.*\bcopilot\b|copilot (panel|chat|review|summary)\b)/i;

@@ -67,7 +67,7 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
   const POLL_MS = 500;
   async function message(type: string, fields: object): Promise<PrrReplyJob> {
     try {
-      return (await chrome.runtime.sendMessage(Object.assign({ v: PRR.contract.version, type: 'ai.' + type }, fields))) || { ok: false };
+      return (await self.PRR_SWITCH.send(Object.assign({ v: PRR.contract.version, type: 'ai.' + type }, fields))) || { ok: false };
     } catch (e) { return { ok: false }; }
   }
   const client = () => ({
@@ -541,7 +541,7 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     else if (closedChecks[closedName(node)]) delete closedChecks[closedName(node)];
     else return;
     closedChecks = Object.fromEntries(Object.entries(closedChecks).slice(-500));
-    chrome.storage.local.set({ [HIDDEN_KEY]: closedChecks });
+    if (!self.PRR_SWITCH.gone()) chrome.storage.local.set({ [HIDDEN_KEY]: closedChecks });
   }
   function dismissCheck(node: string) {
     const a = savedAnswer(node);

@@ -33,6 +33,7 @@ interface PrrWtReply { ok?: boolean; state?: string; ai?: string; answer_command
   const stamp = (state: string) => { html.dataset.prrWalkthroughState = state; };
 
   function send(op: unknown, fields: object): Promise<PrrWtReply> {
+    if (self.PRR_SWITCH.gone()) return self.PRR_SWITCH.never<PrrWtReply>();
     return new Promise((resolve) => {
       const answered = (reply: PrrWtReply | undefined) => {
         const failed = chrome.runtime.lastError;
@@ -237,7 +238,7 @@ interface PrrWtReply { ok?: boolean; state?: string; ai?: string; answer_command
       repoUrl: '/' + page.owner + '/' + page.repo, showPicture: state.settings!.picture !== false, folded: state.folded,
       create: got.ai === 'none' || state.unloaded ? null : () => create(page, state),
       remove: state.unloaded ? null : () => remove_(page, state),
-      preferences: state.unloaded ? null : () => chrome.runtime.sendMessage({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS }), cancel: () => cancel(page, state), fold: (folded: boolean) => fold(state, folded)
+      preferences: state.unloaded ? null : () => self.PRR_SWITCH.send({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS }), cancel: () => cancel(page, state), fold: (folded: boolean) => fold(state, folded)
     };
   }
 

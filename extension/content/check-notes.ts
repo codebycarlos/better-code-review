@@ -33,7 +33,7 @@ interface PrrCheckNotesReply { ok: boolean; state?: string; unavailable?: string
   async function op(name: string, fields: object): Promise<PrrCheckNotesReply> {
     const failure = { ok: false, state: 'host-error' };
     try {
-      const reply = await chrome.runtime.sendMessage({ v: PRR.contract.version, type: PRR.contract.message.ROW_OP, op: name, fields });
+      const reply = await self.PRR_SWITCH.send({ v: PRR.contract.version, type: PRR.contract.message.ROW_OP, op: name, fields });
       return reply ? reply : failure;
     } catch (e) { return failure; }
   }

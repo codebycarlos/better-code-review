@@ -724,3 +724,32 @@ test('the top Copy prompt is one menu: address them, or improve the wording', { 
     await page.waitForFunction(async () => (await navigator.clipboard.readText()).includes('Do not change any code.'));
   }, TOOLBAR);
 });
+
+test('a copy left behind by a reload of the extension goes quiet, and using it says to refresh', { skip: S.skip }, async () => {
+  await withPage(await launch(), 'classic-files-pending.html', '/files', async (page: import('playwright').Page) => {
+    // what Chrome does to an orphaned content script: every call throws or rejects
+    await page.evaluate(() => {
+      const dead = () => { throw new Error('Extension context invalidated.'); };
+      const chrome = window.chrome as any;
+      Object.assign(chrome.runtime, { getManifest: dead, sendMessage: async () => dead() });
+      Object.assign(chrome.storage.local, { get: dead, set: dead });
+      (window as any).calls = 0;
+      // the things that would have made it read again
+      window.dispatchEvent(new Event('focus'));
+      document.dispatchEvent(new Event('visibilitychange'));
+      window.dispatchEvent(new PopStateEvent('popstate'));
+      document.body.appendChild(document.createElement('p')).textContent = 'GitHub drew more';
+    });
+    await page.evaluate(() => Promise.race([self.PRR_SETTINGS.read(), new Promise((done) => setTimeout(done, 100))]));
+    await page.waitForTimeout(900);
+    const blocks = await page.locator('[data-prr-block]').count();
+    assert.ok(blocks, 'what was drawn stays');
+    assert.strictEqual(await page.locator('[data-prr-gone]').count(), 0, 'nothing is said until it is used');
+    await page.locator('[data-prr-block] button', { hasText: 'Copy prompt' }).first().click();
+    assert.match(await page.locator('[data-prr-gone]').innerText(), /Refresh this page/);
+    assert.strictEqual(await page.locator('.prr-menu:popover-open').count(), 0);
+    await page.locator('.prr-page-actions button[aria-haspopup]', { hasText: 'Review tools' }).click();
+    assert.strictEqual(await page.locator('[data-prr-gone]').count(), 1);
+    await page.waitForTimeout(300);
+  }, TOOLBAR);
+});

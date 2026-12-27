@@ -150,7 +150,7 @@ interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): v
     });
     if (!done) return;
     if (!done.started) {
-      const open = () => chrome.runtime.sendMessage({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS });
+      const open = () => self.PRR_SWITCH.send({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS });
       say('danger', done.words, done.reason === 'no-clone' ? { label: 'Open Preferences', onSelect: open } : null);
       return;
     }
@@ -509,7 +509,7 @@ interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): v
     const reviewNew = () => runReview(ctx, { since_review: true }, newCommits!.forced ? UI.prActions.FORCED : '');
     const actions = aiPending || canRun || improve != null || notReady || codespace || drafts || checks || offered ? UI.prActions.build({ codespace, notReady, aiPending, reviewed, running: review.running, state: data.state, improve, drafts, checks, newCommits, canRun, walkthrough: offered as PrrWalkthroughOffer | null, unsent },
       { deleteAll: () => deleteAll(ctx), runReview: () => runReview(ctx), improve: improveAll, draftAll: () => PRR.reply.draftAll(), checkAll, reviewNew, finish: () => location.assign(H.filesLink(ctx)), walkthrough: () => PRR.walkthrough.press(),
-        codespace: () => { const theirs = self.PRR_TIDY.codespace(); if (theirs) theirs.click(); }, preferences: () => chrome.runtime.sendMessage({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS }) }) : null;
+        codespace: () => { const theirs = self.PRR_TIDY.codespace(); if (theirs) theirs.click(); }, preferences: () => self.PRR_SWITCH.send({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS }) }) : null;
     // one more button beside Review tools: the first that fits
     const open = data.state === 'open', own = data.viewer === data.author;
     let next: [string, () => unknown, string] | null = null, finish: HTMLAnchorElement | null = null;

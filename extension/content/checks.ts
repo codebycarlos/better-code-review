@@ -91,7 +91,7 @@ interface PrrRunReply { ok: boolean; running?: boolean; last?: { state: string; 
 
   async function load(ctx: PrrPageRef): Promise<PrrLoadedReview> {
     try {
-      const reply = await chrome.runtime.sendMessage({ v: PRR.contract.version, type: PRR.contract.message.LOAD, owner: ctx.owner, repo: ctx.repo, pr: ctx.pr, head: K.head() });
+      const reply = await self.PRR_SWITCH.send({ v: PRR.contract.version, type: PRR.contract.message.LOAD, owner: ctx.owner, repo: ctx.repo, pr: ctx.pr, head: K.head() });
       return reply || { ok: false, state: 'host-error' } as PrrLoadedReview;
     } catch (e) { return { ok: false, state: 'host-error' } as PrrLoadedReview; }
   }
@@ -107,7 +107,7 @@ interface PrrRunReply { ok: boolean; running?: boolean; last?: { state: string; 
     let first: PrrPartReply | null = null, offset = 0;
     for (let pages = 0; pages < MAX_PAGES; pages++) {
       let reply: PrrPartReply | null = null;
-      try { reply = await chrome.runtime.sendMessage({ v: PRR.contract.version, type: PART_MESSAGE, ...context(), review_id: reviewId, part: name, offset }); } catch (e) { return null; }
+      try { reply = await self.PRR_SWITCH.send({ v: PRR.contract.version, type: PART_MESSAGE, ...context(), review_id: reviewId, part: name, offset }); } catch (e) { return null; }
       if (!answered(reply)) return null;
       if (!first) first = reply;
       else if (reply.rows_key) { if (addsRows(first, reply)) (first.data[reply.rows_key] as unknown[]).push(...(reply.data[reply.rows_key] as unknown[])); }

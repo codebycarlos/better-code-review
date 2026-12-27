@@ -14,7 +14,25 @@ interface Prr {
   const S = self.PRR_SWITCH, A = PRR.anchors;
   const flag = (PRR.flag = { on: S.value });          // on: null until the flag is read, then true or false
   const gate = (PRR.gate = { closed: false, layout: 'none', state: '', detail: '' });
-  PRR.isOff = () => (flag.on !== true ? true : gate.closed);
+  PRR.isOff = () => (flag.on !== true || S.gone() ? true : gate.closed);
+
+  // What an older copy of the extension left on the page looks usable and is not: using it says to refresh.
+  const OURS = '[class^="prr-"], [class*=" prr-"], [id^="prr-"], [data-prr-ui], [data-prr-confirm], [data-prr-chip], [data-prr-checks]';
+  let said: HTMLElement | null = null;
+  function stale(event: Event) {
+    if (event.type === 'keydown' && !['Enter', ' '].includes((event as KeyboardEvent).key)) return;
+    if (!event.composedPath().some((node) => node instanceof Element && node.matches(OURS)) || !S.gone()) return;
+    if (event.type !== 'input') { event.preventDefault(); event.stopImmediatePropagation(); }
+    if (said && said.isConnected) return;
+    said = document.createElement('div');
+    said.setAttribute('role', 'alert');
+    said.setAttribute('data-prr-gone', '');
+    said.textContent = 'Better Code Review was updated. Refresh this page to keep using it.';
+    said.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:2147483647;max-width:360px;padding:12px 16px;border-radius:6px;'
+      + 'border:1px solid var(--borderColor-attention-emphasis,#9a6700);background:var(--bgColor-default,#fff);color:var(--fgColor-default,#1f2328);font-size:14px';
+    document.body.appendChild(said);
+  }
+  ['click', 'keydown', 'input'].forEach((type) => window.addEventListener(type, stale, true));
 
   const pageContext = A.pageContext;
   A.pageContext = () => (PRR.isOff() ? null : pageContext());

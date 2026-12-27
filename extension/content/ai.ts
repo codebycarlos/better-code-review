@@ -135,14 +135,14 @@ interface Prr {
   const SET_UP = ['permission', 'missing', 'version', 'off', 'setup', 'unsupported'];
   const failure = (reply: PrrAiJobReply, late?: string): PrrAiProblem => (reply.state === 'timeout' ? { tone: 'error', text: late || WORDS.timeout, button: 'retry' }
     : { tone: 'error', text: reply.detail || UI.errors.words(reply), button: SET_UP.includes(reply.state!) ? 'prefs' : 'retry' });
-  const openPreferences = () => chrome.runtime.sendMessage({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS });
+  const openPreferences = () => self.PRR_SWITCH.send({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS });
 
   // ---- the provider's jobs ------------------------------------------------------------------------------------------------------
 
   const POLL_MS = 500;
   const send = async (type: string, fields?: object): Promise<PrrAiJobReply> => {
     try {
-      return (await chrome.runtime.sendMessage(Object.assign({ v: PRR.contract.version, type: 'ai.' + type }, fields))) || { ok: false, state: 'host-error' };
+      return (await self.PRR_SWITCH.send(Object.assign({ v: PRR.contract.version, type: 'ai.' + type }, fields))) || { ok: false, state: 'host-error' };
     } catch (e) { return { ok: false, state: 'host-error' }; }
   };
   const pull = () => {

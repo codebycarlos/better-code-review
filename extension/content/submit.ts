@@ -32,7 +32,7 @@ interface Prr { submit: { check(): Promise<void> } }
     if (fresh) return cache.reply;
     let reply = null;
     try {
-      reply = await chrome.runtime.sendMessage({ v: PRR.contract.version, type: PRR.contract.message.LOAD, owner: ctx.owner, repo: ctx.repo, pr: ctx.pr, head: A.head() });
+      reply = await self.PRR_SWITCH.send({ v: PRR.contract.version, type: PRR.contract.message.LOAD, owner: ctx.owner, repo: ctx.repo, pr: ctx.pr, head: A.head() });
     } catch (e) { reply = null; }
     const good = reply ? reply.ok === true : false;
     cache = { key, at: Date.now(), reply: good ? reply : null };
@@ -56,7 +56,7 @@ interface Prr { submit: { check(): Promise<void> } }
     if (owned.has(key)) return owned.get(key);
     let reply = null;
     try {
-      reply = await chrome.runtime.sendMessage({ v: PRR.contract.version, type: PRR.contract.message.ROW_OP ?? 'row.op', op: PRR.contract.op.GITHUB_INFO, fields: { owner: ctx.owner, repo: ctx.repo, pr: ctx.pr } });
+      reply = await self.PRR_SWITCH.send({ v: PRR.contract.version, type: PRR.contract.message.ROW_OP ?? 'row.op', op: PRR.contract.op.GITHUB_INFO, fields: { owner: ctx.owner, repo: ctx.repo, pr: ctx.pr } });
     } catch (e) { reply = null; }
     if (!reply || reply.ok !== true) return false;
     owned.set(key, reply.own === true);

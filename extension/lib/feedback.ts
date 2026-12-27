@@ -5,7 +5,9 @@ declare var PRR_FEEDBACK: { idea(): string; bug(failed?: string[]): string };
   if (self.PRR_FEEDBACK) return;
   const NEW = 'https://github.com/codebycarlos/better-code-review/issues/new?template=';
   function details(failed?: string[]) {
-    const m = chrome.runtime.getManifest();
+    // a tab left behind by a reload of the extension can no longer ask
+    let m: { version?: string; version_name?: string } = {};
+    try { m = chrome.runtime.getManifest(); } catch (e) { /* reported without the version */ }
     const agent = navigator.userAgent;
     const chromeVersion = (/Chrome\/(\d+)/.exec(agent) || [])[1] || 'unknown';
     const system = /Mac/.test(agent) ? 'macOS' : /Windows/.test(agent) ? 'Windows' : /CrOS/.test(agent) ? 'ChromeOS' : 'Linux';

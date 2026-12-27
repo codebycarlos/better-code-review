@@ -73,7 +73,7 @@ interface Prr {
   const keyOf = (ctx: PrrPageCtx) => ctx.owner + '/' + ctx.repo + '#' + ctx.pr;
   B.ask = async function (op: string, fields: object): Promise<PrrBlockReply> {
     try {
-      const reply = await chrome.runtime.sendMessage({ v: PRR.contract.version, type: PRR.contract.message.ROW_OP, op, fields });
+      const reply = await self.PRR_SWITCH.send({ v: PRR.contract.version, type: PRR.contract.message.ROW_OP, op, fields });
       return reply || { ok: false, state: 'host-error' };
     } catch (e) { return { ok: false, state: 'host-error', detail: /context invalidated/i.test(String(e)) ? 'The extension was reloaded.' : '' }; }
   };
@@ -198,7 +198,7 @@ interface Prr {
     if (wanted === reviewKey) return;
     let reply: PrrReviewSet | null = null;
     try {
-      reply = await chrome.runtime.sendMessage({ v: PRR.contract.version, type: PRR.contract.message.LOAD, owner: ctx.owner, repo: ctx.repo, pr: ctx.pr, head: A.head(), keys });
+      reply = await self.PRR_SWITCH.send({ v: PRR.contract.version, type: PRR.contract.message.LOAD, owner: ctx.owner, repo: ctx.repo, pr: ctx.pr, head: A.head(), keys });
     } catch (e) { reply = null; }
     // a load that failed keeps what was shown and is asked again with the next read
     if (!reply || (!reply.ok && reply.state !== 'no-review')) return;

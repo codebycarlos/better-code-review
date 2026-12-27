@@ -15,6 +15,10 @@ interface PrrSwitch {
   write(on: boolean): Promise<void>;
   watch(fn: (on: boolean) => void): void;
   ready: Promise<boolean>;
+  gone(): boolean;
+  onGone(fn: () => void): void;
+  never<T>(): Promise<T>;
+  send(message: object): Promise<any>;
 }
 declare var PRR_SWITCH: PrrSwitch;
 (function (root: typeof globalThis) {
@@ -28,8 +32,31 @@ declare var PRR_SWITCH: PrrSwitch;
   const HELPER_CONSENT = 'prr.consent.helperAi';
   const S = (root.PRR_SWITCH = { KEY, value: null } as PrrSwitch);
 
+  // An extension that is reloaded or reinstalled leaves this copy running in open tabs, with every chrome.* call failing.
+  // gone() tells, and runs what onGone() was given once, so the old copy can go quiet.
+  const hadId = !!(root.chrome && chrome.runtime && chrome.runtime.id);
+  const leaving: (() => void)[] = [];
+  let left = false;
+  S.gone = () => {
+    if (left) return true;
+    try {
+      if (hadId && !chrome.runtime.id) left = true;
+      else if (chrome.runtime.getManifest) chrome.runtime.getManifest();
+    } catch (e) { left = true; }
+    if (left) leaving.splice(0).forEach((fn) => fn());
+    return left;
+  };
+  S.onGone = (fn: () => void) => { leaving.push(fn); };
+  // for a call this copy can no longer make: whoever waits for it stops there, with nothing to catch
+  S.never = <T>() => new Promise<T>(() => {});
+  S.send = async (message: object) => {
+    if (S.gone()) return S.never();
+    try { return await chrome.runtime.sendMessage(message); } catch (e) { if (S.gone()) return S.never(); throw e; }
+  };
+
   const get = (key: string) => new Promise<PrrConsent | boolean | undefined>((resolve) => {
     try {
+      if (S.gone()) return resolve(undefined);
       chrome.storage.local.get(key, (got) => resolve(chrome.runtime.lastError ? undefined : ((got || {}) as Record<string, PrrConsent | boolean | undefined>)[key]));
     } catch (e) { resolve(undefined); }
   });
@@ -50,6 +77,7 @@ declare var PRR_SWITCH: PrrSwitch;
 
   // fn(on) runs each time the flag or the consent changes, in every tab, page and worker of the extension
   S.watch = function (fn: (on: boolean) => void) {
+    if (S.gone()) return;
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area === 'local' && (KEY in changes || CONSENT in changes)) S.read().then(fn);
     });

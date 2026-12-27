@@ -52,6 +52,7 @@ declare var PRR_AI: PrrAiJobs & {
 
   function viaWorker(op: string, fields: Record<string, unknown>) {
     const contract = root.PRR_CONTRACT;
+    if (root.PRR_SWITCH && root.PRR_SWITCH.gone && root.PRR_SWITCH.gone()) return root.PRR_SWITCH.never<PrrAiReply>();
     return new Promise<PrrAiReply>((resolve) => {
       const fail = (detail: unknown) => resolve({ ok: false, state: 'host-error', detail: String(detail).slice(0, 200) });
       try {

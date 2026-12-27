@@ -24,7 +24,7 @@ interface Prr { reviewers: { row(): PrrRow | null } }
   async function call(op: string, fields?: unknown) {
     const failure = { v: PRR.contract.version, ok: false, state: 'host-error', detail: 'The extension was reloaded. Reload this page.' };
     try {
-      return (await chrome.runtime.sendMessage({ v: PRR.contract.version, type: ROW_OP, op, fields })) ?? failure;
+      return (await self.PRR_SWITCH.send({ v: PRR.contract.version, type: ROW_OP, op, fields })) ?? failure;
     } catch (e) { return failure; }
   }
 

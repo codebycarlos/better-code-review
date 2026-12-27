@@ -52,7 +52,11 @@ declare var PRR_SETTINGS: {
   // 'owner/repo' in lower case -> the folder of your copy of it
   const folders = (held: unknown) => Object.fromEntries(Object.entries(held && typeof held === 'object' ? held : {}).filter(([, value]) => typeof value === 'string')) as Record<string, string>;
 
+  // true in a copy left behind by a reload: nothing is read or written, and nothing waiting on it goes on
+  const gone = () => !!(root.PRR_SWITCH && root.PRR_SWITCH.gone && root.PRR_SWITCH.gone());
+
   function read() {
+    if (gone()) return root.PRR_SWITCH.never<PrrSettingsValues>();
     return new Promise<PrrSettingsValues>((resolve) => {
       chrome.storage.local.get(KEY, (got) => {
         const held = ((got && got[KEY]) || {}) as Record<string, unknown>;
@@ -68,6 +72,7 @@ declare var PRR_SETTINGS: {
 
   // Only what was chosen is held, so an import can tell a preference that was set from a default.
   function write(changes: Partial<PrrSettingsValues>) {
+    if (gone()) return root.PRR_SWITCH.never<void>();
     return new Promise<void>((resolve, reject) => {
       chrome.storage.local.get(KEY, (got) => {
         const held = Object.assign({}, got && got[KEY], changes);
@@ -81,16 +86,19 @@ declare var PRR_SETTINGS: {
 
   // fn() runs each time the settings change, in every tab
   function watch(fn: () => void) {
+    if (gone()) return;
     chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && KEY in changes) fn(); });
   }
 
   // The pull requests whose walkthrough is folded, newest last
   const FOLDED = 'prr.walkthrough.folded';
   async function foldedWalkthroughs(): Promise<string[]> {
+    if (gone()) return [];
     try { const got = await chrome.storage.local.get(FOLDED); return Array.isArray(got[FOLDED]) ? got[FOLDED] as string[] : []; } catch (e) { return []; }
   }
 
   async function foldWalkthrough(key: string, folded: boolean) {
+    if (gone()) return ;
     const rest = (await foldedWalkthroughs()).filter((held) => held !== key);
     try { await chrome.storage.local.set({ [FOLDED]: (folded ? rest.concat(key) : rest).slice(-200) }); } catch (e) { /* kept for this page only */ }
   }
@@ -98,9 +106,11 @@ declare var PRR_SETTINGS: {
   // Whether you last shut a convention box under a comment: the next ones are drawn the same way
   const SHUT = 'prr.convention.shut';
   async function conventionShut() {
+    if (gone()) return false;
     try { return (await chrome.storage.local.get(SHUT))[SHUT] === true; } catch (e) { return false; }
   }
   async function foldConvention(shut: unknown) {
+    if (gone()) return ;
     try { await chrome.storage.local.set({ [SHUT]: !!shut }); } catch (e) { /* kept for this page only */ }
   }
 

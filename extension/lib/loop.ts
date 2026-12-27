@@ -82,6 +82,7 @@ interface Prr { loop: PrrLoop }
   }
 
   loop.now = async function () {
+    if (self.PRR_SWITCH.gone()) return;
     clearTimeout(timer);
     timer = 0;
     since = 0;
@@ -96,6 +97,7 @@ interface Prr { loop: PrrLoop }
   };
   // the debounce never puts a change off for more than a second, so a page that keeps changing is still drawn
   loop.schedule = function () {
+    if (self.PRR_SWITCH.gone()) return;
     clearTimeout(timer);
     since = since || Date.now();
     timer = setTimeout(loop.now, Math.max(0, Math.min(PRR.config.debounceMs, since + 1000 - Date.now())));
@@ -104,10 +106,20 @@ interface Prr { loop: PrrLoop }
   loop.start = function () {
     if (started) return;
     started = true;
-    new MutationObserver((muts) => {
+    const page = new MutationObserver((muts) => {
+      if (self.PRR_SWITCH.gone()) return;
       watchers.forEach((fn) => { try { fn(muts); } catch (e) { PRR.setState('pass-failed', 'watcher: ' + String(e).slice(0, 200)); } });
       if (!muts.every(loop.own)) loop.schedule();
-    }).observe(document.body, { childList: true, subtree: true });
+    });
+    page.observe(document.body, { childList: true, subtree: true });
+    // left behind by a reload of the extension: what is drawn stays, and nothing more is drawn or read
+    self.PRR_SWITCH.onGone(() => {
+      page.disconnect();
+      clearTimeout(timer);
+      clearTimeout(waiting);
+      EVENTS.forEach((name) => document.removeEventListener(name, loop.schedule, true));
+      ['hashchange', 'popstate'].forEach((name) => window.removeEventListener(name, loop.schedule));
+    });
     EVENTS.forEach((name) => document.addEventListener(name, loop.schedule, true));
     ['hashchange', 'popstate'].forEach((name) => window.addEventListener(name, loop.schedule));
     loop.now();
