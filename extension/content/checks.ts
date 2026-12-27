@@ -37,14 +37,14 @@ interface PrrRunReply { ok: boolean; running?: boolean; last?: { state: string; 
     + '--c-attn:var(--fgColor-attention,#9a6700);--c-attnbg:var(--bgColor-attention-muted,#fff8c5);--c-attnline:var(--borderColor-attention-muted,#d4a72c66);--c-link:var(--fgColor-accent,#0969da);--c-ok:var(--fgColor-success,#1a7f37);--c-bad:var(--fgColor-danger,#d1242f);--c-subtle:#f6f8fa';
   const DARK = '--c-fg:var(--fgColor-default,#f0f6fc);--c-muted:var(--fgColor-muted,#9198a1);--c-bg:var(--bgColor-default,#0d1117);--c-line:var(--borderColor-default,#3d444d);'
     + '--c-attn:var(--fgColor-attention,#d29922);--c-attnbg:var(--bgColor-attention-muted,#bb800926);--c-attnline:var(--borderColor-attention-muted,#bb800966);--c-link:var(--fgColor-accent,#4493f8);--c-ok:var(--fgColor-success,#3fb950);--c-bad:var(--fgColor-danger,#f85149);--c-subtle:#151b23';
-  const PANE_CSS = ':host{display:block}.wrap{' + LIGHT + ';color:var(--c-fg);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif;overflow-wrap:break-word;padding:16px}'
+  const PANE_CSS = ':host{display:block}.wrap{' + LIGHT + ';color:var(--c-fg);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif;overflow-wrap:break-word;padding:var(--base-size-16, 16px)}'
     + '@media (prefers-color-scheme:dark){.wrap{' + DARK + '}}:host-context([data-color-mode=dark]) .wrap{' + DARK + '}:host-context([data-color-mode=light]) .wrap{' + LIGHT + '}'
-    + '.wrap *{box-sizing:border-box}h1{margin:0;font-size:16px;font-weight:600;line-height:1.5}.status{margin:2px 0 0;font-size:12px;color:var(--c-muted)}'
-    + '.newer{margin:8px 0 0;font-size:12px;color:var(--c-muted)}.newer:empty{margin:0}.newer .prr-again{display:block}.failed{margin:16px 0 0}'
-    + 'code{font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--bgColor-neutral-muted,#818b981f);padding:.2em .4em;border-radius:6px}'
-    + '.warn{display:flex;gap:8px;align-items:flex-start;margin:16px 0 0;padding:8px 16px;color:var(--c-fg);background:var(--c-attnbg);border:1px solid var(--c-attnline);border-radius:6px}.warn svg{flex:none;margin-top:3px;fill:var(--c-attn)}.warn .prr-again{display:block}'
+    + '.wrap *{box-sizing:border-box}h1{margin:0;font-size:16px;font-weight:600;line-height:1.5}.status{margin:var(--base-size-2, 2px) 0 0;font-size:12px;color:var(--c-muted)}'
+    + '.newer{margin:var(--base-size-8, 8px) 0 0;font-size:12px;color:var(--c-muted)}.newer:empty{margin:0}.newer .prr-again{display:block}.failed{margin:var(--base-size-16, 16px) 0 0}'
+    + 'code{font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--bgColor-neutral-muted,#818b981f);padding:.2em .4em;border-radius:var(--borderRadius-medium, 6px)}'
+    + '.warn{display:flex;gap:var(--base-size-8, 8px);align-items:flex-start;margin:var(--base-size-16, 16px) 0 0;padding:var(--base-size-8, 8px) var(--base-size-16, 16px);color:var(--c-fg);background:var(--c-attnbg);border:1px solid var(--c-attnline);border-radius:var(--borderRadius-medium, 6px)}.warn svg{flex:none;margin-top:3px;fill:var(--c-attn)}.warn .prr-again{display:block}'
     + '.warn.danger{background:var(--bgColor-danger-muted,#f851491a);border-color:var(--borderColor-danger-muted,#f8514966)}.warn.danger svg{fill:var(--c-bad)}'
-    + '.muted{color:var(--c-muted)}.more{margin:16px 0 0}.more a{color:var(--c-link)}a:focus-visible,input:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--focus-outlineColor,#0969da);outline-offset:2px}';
+    + '.muted{color:var(--c-muted)}.more{margin:var(--base-size-16, 16px) 0 0}.more a{color:var(--c-link)}a:focus-visible,input:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--focus-outlineColor,#0969da);outline-offset:2px}';
 
   const POLL_MS = 10000;
   let shownPane: PrrPaneView | null = null, polling: number | ReturnType<typeof setTimeout> = 0, refreshing = false;

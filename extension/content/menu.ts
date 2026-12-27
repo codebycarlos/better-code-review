@@ -156,7 +156,7 @@ interface Prr { menu: PrrPageMenu }
     node.setAttribute('role', 'menuitem');
     node.setAttribute('aria-disabled', 'true');
     node.setAttribute('tabindex', '-1');
-    node.style.cssText = 'display:block;padding:6px 16px;font-size:14px;line-height:20px;color:var(--fgColor-muted,#59636e);cursor:default;list-style:none';
+    node.style.cssText = 'display:block;padding:var(--base-size-6, 6px) var(--base-size-16, 16px);font-size:14px;line-height:20px;color:var(--fgColor-muted,#59636e);cursor:default;list-style:none';
     return node;
   }
 
@@ -190,7 +190,7 @@ interface Prr { menu: PrrPageMenu }
       divider = PRR.el('li');
       divider.setAttribute('role', 'separator');
       divider.setAttribute('aria-hidden', 'true');
-      divider.style.cssText = 'display:block;height:1px;margin:8px 0;padding:0;list-style:none;background:var(--borderColor-muted,#d1d9e0b3)';
+      divider.style.cssText = 'display:block;height:1px;margin:var(--base-size-8, 8px) 0;padding:0;list-style:none;background:var(--borderColor-muted,#d1d9e0b3)';
     }
     divider.classList.add(DIVIDER);
     const made = items.map((item) => reactItem(template, item, menu, button));

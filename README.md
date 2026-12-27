@@ -82,11 +82,13 @@ git config core.hooksPath .githooks   # run all the tests before a push
 node tests/browser/run-all.ts
 node scripts/docs-pictures.ts   # retakes the pictures in the docs
 npm run storybook                # shows each part of the design
+npm run layout                   # the layout rules only, while editing
+npm run compare                  # before and after pictures of the stories that changed, against main
 ```
 
 The browser tests don't run in CI on each push. The pre-push hook runs the full suite when a push changes the extension, the helper, what the helper loads, the tests or `package.json`. Skip it once with `git push --no-verify`.
 
-A design change updates its story in the same commit, and the tests check for missing stories.
+A design change updates its story in the same commit, and the tests check for missing stories. See [CONTRIBUTING-UI.md](CONTRIBUTING-UI.md).
 
 ## Licence
 

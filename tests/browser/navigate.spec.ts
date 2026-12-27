@@ -112,9 +112,9 @@ const focusName = (tab: any) => tab.evaluate(() => { let at = document.activeEle
 // "3 of 20 pending comments" reads here as "3 of 20"
 const count = async (tab: any) => (await nav(tab).locator('.prr-nav-count').textContent()).replace(/ pending comments$/, '');
 // bar, our row, file header, air
-const ROW = 39;
+const ROW = 45;
 // the row starts where the bar's buttons end, so only part of it reaches under the bar
-const BELOW = 25;
+const BELOW = 31;
 const UNDER = 60 + BELOW + 40 + 16;
 // a message said under the bar pushes the landing down by its own height, so it covers nothing
 const under = (tab: any) => tab.evaluate(() => { const said = document.querySelector('.prr-said-host'); return said ? (said as any).offsetHeight : 0; }).then((h: any) => UNDER + h);

@@ -6,12 +6,15 @@
   "scripts": {
     "storybook": "npm run build && storybook dev -p 6006 --no-open",
     "build-storybook": "npm run build && storybook build",
+    "layout": "node scripts/build.mjs && node --test tests/browser/layout-walk.spec.ts tests/unit/one-component.test.cts tests/unit/story-matrix.test.cts tests/unit/vocabulary.test.cts",
+    "compare": "node scripts/compare-stories.cts",
     "test:words": "npm run build && node --test tests/browser/words.spec.ts",
     "build": "node scripts/build.mjs",
     "typecheck": "node scripts/typecheck.mjs",
     "test": "node tests/browser/run-all.ts"
   },
   "devDependencies": {
+    "@primer/css": "22.3.5",
     "@primer/primitives": "11.10.1",
     "@storybook/addon-a11y": "11.1.0",
     "@storybook/html-vite": "11.1.0",

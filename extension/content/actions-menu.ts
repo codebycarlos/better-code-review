@@ -18,7 +18,7 @@ interface PrrPageShown { container: HTMLElement; folded?: boolean }
 interface PrrPageHand { moved: boolean; stop?: () => void }
 interface PrrPageBar {
   host: HTMLElement; root: ShadowRoot; parts: HTMLElement[]; extra: HTMLElement | null;
-  copy: HTMLElement | null; copyMenu: PrrCopyMenu | null; menu: PrrMenuHandle | null;
+  copy: HTMLElement | null; menu: PrrMenuHandle | null;
 }
 interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): void }; host: HTMLElement }
 (function (PRR: Prr) {

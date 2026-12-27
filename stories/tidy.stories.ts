@@ -5,7 +5,7 @@ import '../extension/content/tidy-github.css';
 export default { title: '5a/8 GitHub buttons', parameters: { ui: ['pr-actions', 'menu'] } };
 const UI = self.PRRUI;
 
-const theirs = (label: string, more: Record<string, string> = {}) => el('button', { type: 'button', class: 'gh-btn gh-btn-small', ...more }, label);
+const theirs = (label: string, more: Record<string, string> = {}) => el('button', { type: 'button', class: 'btn btn-sm gh-btn gh-btn-small', ...more }, label);
 const toolbar = (show: boolean) => () => {
   document.documentElement.toggleAttribute('data-prr-show-copilot', show);
   return screen('tidy', el('div', { class: 'gh-toolbar' }, theirs('Ask Copilot', { 'aria-label': 'Ask Copilot' }), theirs('Review changes')));

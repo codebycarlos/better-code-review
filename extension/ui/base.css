@@ -83,7 +83,7 @@ code, pre { font-family: var(--prr-mono); }
 :focus-visible { outline: 2px solid var(--prr-focus); outline-offset: 2px; }
 
 .prrui-btn {
-  appearance: none; display: inline-flex; align-items: center; justify-content: center; min-height: 28px; padding: 3px 12px;
+  appearance: none; display: inline-flex; align-items: center; justify-content: center; min-height: 28px; padding: 3px var(--base-size-12, 12px);
   font: inherit; font-size: 12px; font-weight: 500; line-height: 20px; white-space: nowrap; cursor: pointer;
   color: var(--fgColor-default, var(--prr-fg)); background: var(--button-default-bgColor-rest, var(--prr-btn-bg)); border: 1px solid var(--button-default-borderColor-rest, var(--prr-border)); border-radius: var(--prr-radius);
 }
@@ -103,7 +103,7 @@ code, pre { font-family: var(--prr-mono); }
    The button is 24px tall so it stays an easy target; the track drawn inside it is 16px. */
 .prrui-switch {
   appearance: none; display: inline-flex; align-items: center; flex: none; width: 32px; height: 24px; margin: 0; padding: 0;
-  background: none; border: 0; border-radius: 12px; cursor: pointer;
+  background: none; border: 0; border-radius: var(--borderRadius-large, 12px); cursor: pointer;
 }
 .prrui-switch-track {
   position: relative; display: block; width: 32px; height: 16px; border-radius: 8px;
@@ -123,7 +123,7 @@ code, pre { font-family: var(--prr-mono); }
 .prrui-switch[disabled] { opacity: .6; cursor: default; }
 
 .prrui-pill {
-  display: inline-block; padding: 0 8px; font-size: 12px; font-weight: 500; line-height: 18px; white-space: nowrap;
+  display: inline-block; padding: 0 var(--base-size-8, 8px); font-size: 12px; font-weight: 500; line-height: 18px; white-space: nowrap;
   color: var(--prr-fg-muted); border: 1px solid var(--prr-border); border-radius: 2em;
 }
 .prrui-pill[data-tone="success"] { color: var(--prr-success); border-color: var(--prr-success); background: var(--prr-success-bg); }
@@ -135,7 +135,7 @@ code, pre { font-family: var(--prr-mono); }
 .prrui-box > :first-child { border-top-left-radius: inherit; border-top-right-radius: inherit; }
 .prrui-muted { color: var(--prr-fg-muted); }
 .prrui-notice {
-  margin: 0; padding: 8px 12px; font-size: 12px; color: var(--prr-fg); background: var(--prr-attention-bg);
+  margin: 0; padding: var(--base-size-8, 8px) var(--base-size-12, 12px); font-size: 12px; color: var(--prr-fg); background: var(--prr-attention-bg);
   border: 1px solid var(--prr-attention); border-radius: var(--prr-radius); overflow-wrap: anywhere;
 }
 .prrui-notice[data-tone="danger"] { background: var(--prr-danger-bg); border-color: var(--prr-danger); }

@@ -6,7 +6,8 @@ export default {
   staticDirs: [
     { from: '../extension', to: '/ext' },
     { from: '../tests/browser/fixtures', to: '/saved' },
-    { from: '../stories/pages', to: '/pages' }
+    { from: '../stories/pages', to: '/pages' },
+    { from: '../node_modules/@primer', to: '/primer' }
   ],
   core: { disableTelemetry: true }
 };

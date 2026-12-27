@@ -22,6 +22,7 @@ import '@primer/primitives/dist/css/functional/themes/dark.css';
 import '@primer/primitives/dist/css/functional/themes/dark-dimmed.css';
 import '@primer/primitives/dist/css/functional/themes/light-high-contrast.css';
 import '@primer/primitives/dist/css/functional/themes/dark-high-contrast.css';
+import '@primer/css/dist/buttons.css';
 import '../stories/github.css';
 
 // stories draw the parts straight into the page, so they can be looked at and checked

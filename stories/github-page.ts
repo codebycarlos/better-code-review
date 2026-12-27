@@ -43,7 +43,7 @@ function head(layout: Layout) {
   const title = '<h1>' + TITLE + ' <span class="prr-muted">#42</span></h1>';
   const meta = '<div class="gh-meta"><span class="gh-state">Open</span> sam-k wants to merge 3 commits into <code>main</code> from <code>cart-total</code></div>';
   const repo = '<div class="gh-repo"><strong>acme / widgets</strong><span>Code</span><span>Issues</span><strong>Pull requests</strong><span>Actions</span></div>';
-  const button = (label: string, cls?: string) => '<button type="button" class="gh-btn ' + (layout === 'overview' ? '' : 'gh-btn-small ') + (cls || '') + '">' + label + '</button>';
+  const button = (label: string, cls?: string) => '<button type="button" class="btn gh-btn ' + (layout === 'overview' ? '' : 'btn-sm gh-btn-small ') + (cls || '') + '">' + label + '</button>';
   if (layout === 'overview') {
     return repo + '<header class="prc-PageLayout-Header-story"><div class="constrainedHeader__story gh-head-row">' + title + '<div data-component="PH_Actions" class="gh-actions">' + button('Code') + '</div></div>' + meta +
       '<nav class="prc-UnderlineNav-UnderlineWrapper-story gh-tabs" aria-label="Pull request">' + tabs + '</nav></header>';
@@ -53,8 +53,8 @@ function head(layout: Layout) {
 }
 
 const bar = (layout: Layout) => (layout === 'classic'
-  ? '<div class="pr-toolbar gh-bar"><span class="gh-grow">Changes from all commits</span><div class="pr-review-tools"><div class="diffbar-item js-reviews-container"><button type="button" class="gh-btn gh-btn-small js-reviews-toggle">Review changes</button></div></div></div>'
-  : '<section class="stickyHeader__story gh-bar"><span class="gh-grow">All commits</span><span>0 / 2 viewed</span><button type="button" class="gh-btn gh-btn-small ReviewMenuButton__story">Submit review</button></section>');
+  ? '<div class="pr-toolbar gh-bar"><span class="gh-grow">Changes from all commits</span><div class="pr-review-tools"><div class="diffbar-item js-reviews-container"><button type="button" class="btn btn-sm gh-btn gh-btn-small js-reviews-toggle">Review changes</button></div></div></div>'
+  : '<section class="stickyHeader__story gh-bar"><span class="gh-grow">All commits</span><span>0 / 2 viewed</span><button type="button" class="btn btn-sm gh-btn gh-btn-small ReviewMenuButton__story">Submit review</button></section>');
 
 const line = (layout: Layout, n: number, text: string) => {
   const cell = layout === 'new' ? { 'data-diff-cell': '' } : {};

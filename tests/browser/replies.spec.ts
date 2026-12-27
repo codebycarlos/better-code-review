@@ -50,7 +50,8 @@ it('the points inside a bot summary are listed under it, closed, with Copy promp
   assert.strictEqual(await list.getAttribute('open'), null);
   await summary.click();
   assert.strictEqual(await list.getByRole('button', { name: /Draft reply/ }).count(), 0);
-  await list.getByRole('button', { name: 'Copy prompt for src/cart/total.ts:12' }).click();
+  await list.getByRole('button', { name: 'Copy prompt, src/cart/total.ts:12' }).click();
+  await list.getByRole('menuitem', { name: /Prompt to address this point/ }).click();
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   assert.match(copied, /Check the item exists\./);
   assert.doesNotMatch(copied, /reply save/);
@@ -67,7 +68,7 @@ it('on your own pull request the header says drafting, then how many drafts wait
   await page.waitForFunction(() => Object.keys(window.fake.jobs).length === 1);
   const ids = await page.evaluate(() => window.fake.jobs.job1.input.comments.map((f: any) => f.id));
   await finish(page, 'job1', { replies: Object.fromEntries(ids.map((id: any) => [String(id), { view: 'disagrees', state: 'answered', reply: 'No change needed.', proof: [], note: '' }])) });
-  await page.getByText('3 draft replies to check. None are sent until you press Reply.').waitFor();
+  await page.getByRole('paragraph').filter({ hasText: '3 draft replies to check. None are sent until you press Reply.' }).waitFor();
   assert.strictEqual(await page.getByText('Drafting 3 replies', { exact: true }).count(), 0);
   assert.strictEqual(await page.evaluate(() => window.fake.sends.length), 0);
 });

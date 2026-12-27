@@ -1,7 +1,7 @@
 import { screen, el, button } from './page.ts';
 
 // GitHub's own buttons, drawn as the placeholder
-const theirs = (label: string) => el('button', { type: 'button', class: 'gh-btn gh-btn-small' }, label);
+const theirs = (label: string) => el('button', { type: 'button', class: 'btn btn-sm gh-btn gh-btn-small' }, label);
 
 export default { title: '5a/5 Submit review', parameters: { ui: ['submit-check'] } };
 const UI = self.PRRUI;

@@ -1,8 +1,8 @@
 /* The toolbar popup. Tokens, the buttons, the switch and the focus ring come from ../ui/base.css; light and dark follow the browser. */
 html { background: var(--prr-bg); }
 body { width: 300px; }
-.pop-main { display: flex; flex-direction: column; gap: 16px; padding: var(--prr-gutter); }
-.pop-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 24px; }
+.pop-main { display: flex; flex-direction: column; gap: var(--base-size-16, 16px); padding: var(--prr-gutter); }
+.pop-row { display: flex; align-items: center; justify-content: space-between; gap: var(--base-size-12, 12px); min-height: 24px; }
 .pop-label { flex: 1; margin: 0; font-size: 16px; font-weight: 600; }
 .pop-main p { margin: 0; }
 .pop-status { font-size: 12px; color: var(--prr-fg-muted); }
@@ -11,23 +11,23 @@ body { width: 300px; }
 .pop-status:empty { position: absolute; }
 #unsent { margin-top: 0; }
 .pop-main .prrui-btn[data-kind="primary"] { min-height: 32px; font-size: 14px; }
-.pop-offer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 4px 4px 8px; font-size: 12px; background: var(--prr-bg-subtle); border-radius: var(--prr-radius); }
+.pop-offer { display: flex; align-items: center; justify-content: space-between; gap: var(--base-size-8, 8px); padding: var(--base-size-4, 4px) var(--base-size-4, 4px) var(--base-size-4, 4px) var(--base-size-8, 8px); font-size: 12px; background: var(--prr-bg-subtle); border-radius: var(--prr-radius); }
 .pop-offer[hidden] { display: none; }
 .pop-offer a { color: var(--prr-accent); }
 .pop-dismiss { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 24px; height: 24px; padding: 0; color: var(--prr-fg-muted); background: none; border: 0; border-radius: var(--prr-radius); cursor: pointer; }
 .pop-dismiss:hover { color: var(--prr-fg); background: var(--prr-btn-hover); }
 /* the live region is in the page from the start, taking no room until there is something to say */
 .pop-problem:has(> [hidden]) { position: absolute; }
-.pop-flash { display: flex; align-items: flex-start; gap: 8px; }
+.pop-flash { display: flex; align-items: flex-start; gap: var(--base-size-8, 8px); }
 .pop-flash svg { flex: none; margin-top: 1px; color: var(--prr-attention); }
 .pop-actions[hidden] { display: none; }
-.pop-problem code { padding: 1px 4px; font: 12px var(--prr-mono); background: var(--prr-bg-inset); border-radius: var(--prr-radius); }
+.pop-problem code { padding: 1px var(--base-size-4, 4px); font: 12px var(--prr-mono); background: var(--prr-bg-inset); border-radius: var(--prr-radius); }
 .pop-problem a { color: var(--prr-accent); }
-.pop-actions { display: flex; align-items: center; gap: 8px; }
-.pop-feedback { display: flex; gap: 16px; font-size: 12px; }
+.pop-actions { display: flex; align-items: center; gap: var(--base-size-8, 8px); }
+.pop-feedback { display: flex; gap: var(--base-size-16, 16px); font-size: 12px; }
 .pop-feedback a { color: var(--prr-accent); }
 .pop-main [hidden] { display: none; }
 
 .pop-state { font-size: 12px; color: var(--prr-fg-muted); }
-.pop-link { padding: 4px 0; min-height: 24px; font: inherit; font-size: 12px; color: var(--prr-accent); text-decoration: underline; background: none; border: 0; cursor: pointer; }
-#shortcut { margin-left: 4px; font: 11px var(--prr-mono); color: var(--prr-fg-muted); }
+.pop-link { padding: var(--base-size-4, 4px) 0; min-height: 24px; font: inherit; font-size: 12px; color: var(--prr-accent); text-decoration: underline; background: none; border: 0; cursor: pointer; }
+#shortcut { margin-left: var(--base-size-4, 4px); font: 11px var(--prr-mono); color: var(--prr-fg-muted); }

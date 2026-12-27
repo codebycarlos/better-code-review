@@ -1,16 +1,16 @@
 .prr-under { display: block; }
 /* `code` in a line of text this extension draws on the page itself (the reviewer row) */
-.prr-code { padding: .2em .4em; font: 85% ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; background: var(--bgColor-neutral-muted, #818b981f); border-radius: 6px; }
+.prr-code { padding: .2em .4em; font: 85% ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; background: var(--bgColor-neutral-muted, #818b981f); border-radius: var(--borderRadius-medium, 6px); }
 
 .prr-notice {
-  display: flex; align-items: flex-start; gap: 8px; margin: 8px 0 16px; padding: 8px 16px; border: 1px solid var(--borderColor-attention-emphasis, #9a6700); border-radius: 6px;
+  display: flex; align-items: flex-start; gap: var(--base-size-8, 8px); margin: var(--base-size-8, 8px) 0 var(--base-size-16, 16px); padding: var(--base-size-8, 8px) var(--base-size-16, 16px); border: 1px solid var(--borderColor-attention-emphasis, #9a6700); border-radius: var(--borderRadius-medium, 6px);
   background: var(--bgColor-attention-muted, #fff8c5); color: var(--fgColor-default, #1f2328); font: 14px/1.5 var(--fontStack-sansSerif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif);
 }
 .prr-notice svg { flex: none; margin-top: 3px; color: var(--fgColor-attention, #9a6700); }
 .prr-notice span { flex: 1; min-width: 0; }
-.prr-notice button { flex: none; min-height: 24px; padding: 0 8px; border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: 6px; background: var(--bgColor-default, #fff); color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
+.prr-notice button { flex: none; min-height: 24px; padding: 0 var(--base-size-8, 8px); border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: var(--borderRadius-medium, 6px); background: var(--bgColor-default, #fff); color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
 .prr-notice a { color: var(--fgColor-accent, #0969da); text-decoration: underline; }
 
 /* "AI review" beside the author of a comment; everything under the comment is in its own shadow root (ui/styles.js) */
-.prr-label-ai { display: inline-flex; align-items: center; gap: 4px; padding: 0 7px; border: 1px solid var(--borderColor-success-emphasis, #1f883d); border-radius: 2em; font-size: 12px; font-weight: 500; line-height: 18px; color: var(--fgColor-success, #1a7f37); white-space: nowrap; }
+.prr-label-ai { display: inline-flex; align-items: center; gap: var(--base-size-4, 4px); padding: 0 7px; border: 1px solid var(--borderColor-success-emphasis, #1f883d); border-radius: 2em; font-size: 12px; font-weight: 500; line-height: 18px; color: var(--fgColor-success, #1a7f37); white-space: nowrap; }
 .prr-label-ai svg { width: 12px; height: 12px; fill: currentColor; }

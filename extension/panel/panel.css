@@ -4,31 +4,31 @@ body { min-width: 0; overflow-x: hidden; }
 .prr-main { padding: var(--prr-gutter); }
 /* The line that says the switch is off: the look of a notice under a class of its own, since the ui/ modules own .prrui-notice. */
 .prr-off-note {
-  margin: 0 0 12px; padding: 8px 12px; font-size: 12px; color: var(--prr-fg); background: var(--prr-attention-bg);
+  margin: 0 0 var(--base-size-12, 12px); padding: var(--base-size-8, 8px) var(--base-size-12, 12px); font-size: 12px; color: var(--prr-fg); background: var(--prr-attention-bg);
   border: 1px solid var(--prr-attention); border-radius: var(--prr-radius); overflow-wrap: anywhere;
 }
 
-.prrv-h1 { margin: 0 0 4px; font-size: 16px; font-weight: 600; }
+.prrv-h1 { margin: 0 0 var(--base-size-4, 4px); font-size: 16px; font-weight: 600; }
 .prrv-said { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.prr-off-note .prrui-btn { display: flex; margin-top: 8px; }
-.prrv-undo { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 8px; font-size: 12px; overflow-wrap: anywhere; }
+.prr-off-note .prrui-btn { display: flex; margin-top: var(--base-size-8, 8px); }
+.prrv-undo { display: flex; align-items: center; justify-content: space-between; gap: var(--base-size-8, 8px); margin: 0 0 var(--base-size-8, 8px); font-size: 12px; overflow-wrap: anywhere; }
 .prrv-undo[hidden] { display: none; }
-.prrv-failed { margin: 0 0 8px; font-size: 12px; color: var(--prr-danger); }
-.prrv-hint { margin: 0 0 12px; font-size: 12px; color: var(--prr-fg-muted); }
-.prrv-empty { margin: 24px 0; color: var(--prr-fg-muted); }
-.prrv-note { margin: 12px 0 0; font-size: 12px; color: var(--prr-fg-muted); }
+.prrv-failed { margin: 0 0 var(--base-size-8, 8px); font-size: 12px; color: var(--prr-danger); }
+.prrv-hint { margin: 0 0 var(--base-size-12, 12px); font-size: 12px; color: var(--prr-fg-muted); }
+.prrv-empty { margin: var(--base-size-24, 24px) 0; color: var(--prr-fg-muted); }
+.prrv-note { margin: var(--base-size-12, 12px) 0 0; font-size: 12px; color: var(--prr-fg-muted); }
 .prrv-note.prrui-notice { color: var(--prr-fg); }
 .prrv-note:empty { margin: 0; }
-#reviews:has(.prrv-row) + #inbox { margin-top: 24px; }
-.prrv-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#reviews:has(.prrv-row) + #inbox { margin-top: var(--base-size-24, 24px); }
+.prrv-top { display: flex; align-items: center; justify-content: space-between; gap: var(--base-size-8, 8px); }
 .prrv-top .prrv-h1 { margin: 0; }
-.prrv-short { margin: 8px 0 0; }
-.prrv-h2 { display: flex; align-items: center; gap: 8px; margin: 24px 0 8px; font-size: 14px; font-weight: 600; }
+.prrv-short { margin: var(--base-size-8, 8px) 0 0; }
+.prrv-h2 { display: flex; align-items: center; gap: var(--base-size-8, 8px); margin: var(--base-size-24, 24px) 0 var(--base-size-8, 8px); font-size: 14px; font-weight: 600; }
 /* Primer's CounterLabel */
-.prrv-count { padding: 0 6px; font-size: 12px; font-weight: 500; line-height: 18px; background: var(--prr-press); border-radius: 2em; }
-.prrv-body > .prrui-btn { margin-top: 8px; }
-.prrv-error { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-.prrv-foot { margin: 16px 0 0; font-size: 12px; }
+.prrv-count { padding: 0 var(--base-size-6, 6px); font-size: 12px; font-weight: 500; line-height: 18px; background: var(--prr-press); border-radius: 2em; }
+.prrv-body > .prrui-btn { margin-top: var(--base-size-8, 8px); }
+.prrv-error { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--base-size-8, 8px); }
+.prrv-foot { margin: var(--base-size-16, 16px) 0 0; font-size: 12px; }
 
 .prrv-list { margin: 0; padding: 0; list-style: none; border: 1px solid var(--prr-border); border-radius: var(--prr-radius); }
 .prrv-row { position: relative; overflow-wrap: anywhere; }
@@ -38,9 +38,9 @@ body { min-width: 0; overflow-x: hidden; }
 .prrv-row:first-child { border-top-left-radius: inherit; border-top-right-radius: inherit; }
 .prrv-row:last-child { border-bottom-left-radius: inherit; border-bottom-right-radius: inherit; }
 /* the link is the whole row, so all of it can be clicked; Remove sits above it, beside the first line only */
-.prrv-link { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 12px; color: var(--prr-fg); border-radius: inherit; }
+.prrv-link { display: flex; flex-direction: column; gap: var(--base-size-4, 4px); min-width: 0; padding: var(--base-size-12, 12px); color: var(--prr-fg); border-radius: inherit; }
 .prrv-link:focus-visible { outline-offset: -2px; }
-#reviews .prrv-where { padding-right: 32px; }
+#reviews .prrv-where { padding-right: var(--base-size-32, 32px); }
 .prrv-pair { display: inline-block; }
 .prrv-listed { align-self: flex-start; }
 .prrv-link:hover { text-decoration: none; }
@@ -53,6 +53,6 @@ body { min-width: 0; overflow-x: hidden; }
 .prrv-remove:hover { color: var(--prr-fg); background: var(--prr-border); }
 .prrv-where, .prrv-what { font-size: 12px; color: var(--prr-fg-muted); }
 .prrv-title { font-weight: 500; }
-.prrv-reason { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--prr-fg); }
+.prrv-reason { display: flex; align-items: center; gap: var(--base-size-4, 4px); font-size: 12px; color: var(--prr-fg); }
 .prrv-reason svg { flex: none; color: var(--prr-attention); }
 .prrv-h1 .prrv-count { vertical-align: 2px; }
