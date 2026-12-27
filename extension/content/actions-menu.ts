@@ -534,7 +534,7 @@ interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): v
     parts.forEach((part) => part.addEventListener('toggle', (e) => { if ((e as ToggleEvent).newState === 'closed') setTimeout(() => PRR.block.redrawBar()); }, true));
     const drawn = UI.shadow('div', 'prr-page-actions', loading, copy && copy.root, copy && copy.failed, all, actions && actions.root);
     drawn.host.toggleAttribute('data-prr-codespace', codespace && !!actions);
-    bar = { host: drawn.host, root: drawn.root, parts, extra: all, copy: copy && copy.root, copyMenu: copy && copy.menu, menu: actions && actions.menu };
+    bar = { host: drawn.host, root: drawn.root, parts, extra: all, copy: copy && copy.root, menu: actions && actions.menu };
     slot.parent.insertBefore(bar.host, slot.before);
     matchGithub(slot, [copy && copy.root, all, actions && actions.root].filter(Boolean) as HTMLElement[], bar.host);
     fit();
@@ -715,11 +715,11 @@ interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): v
     offset = { height, style, tree: at ? tree : null };
   }
 
-  // Where ours would widen GitHub's sticky bar or make it taller: the extra button goes, then Copy prompt, then Review tools is an icon
+  // Where ours would widen GitHub's sticky bar or make it taller: the extra button goes, then Review tools is an icon. Copy prompt stays written out
   function fit() {
     const sticky = bar && H.stickyBar();
     if (!sticky) return;
-    const { extra, copy, copyMenu, menu } = bar!;
+    const { extra, copy, menu } = bar!;
     [bar!.host, extra, copy].forEach((node) => { if (node) node.style.display = ''; });
     if (menu) { menu.face('Review tools'); menu.button.removeAttribute('aria-label'); menu.button.removeAttribute('title'); }
     bar!.host.style.display = 'none';
@@ -732,11 +732,11 @@ interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): v
       if (over()) extra.firstChild!.textContent = 'Finish';
     }
     if (extra && menu && over()) extra.style.display = 'none';
-    // Copy prompt is nowhere else up here, so it shrinks and is never taken away
-    if (copyMenu) { copyMenu.compact = false; copyMenu.face('Copy prompt', 'copy'); copyMenu.button.removeAttribute('aria-label'); }
-    if (copy && over()) { copyMenu!.compact = true; copyMenu!.face('', 'copy'); copyMenu!.button.setAttribute('aria-label', 'Copy prompt'); }
     if (menu && over()) { menu.face('', 'kebab'); menu.button.setAttribute('aria-label', 'Review tools'); menu.button.title = 'Review tools'; }
     if (!menu && over()) bar!.host.style.display = 'none';
+    // one Finish your review on screen: the menu's item stands in only while the button is away
+    const item = extra && extra.matches('.prr-finish-review') && menu && Array.from(menu.root.querySelectorAll<HTMLElement>('[role^="menuitem"]')).find((n) => n.textContent!.startsWith('Finish your review'));
+    if (item) item.hidden = extra!.style.display !== 'none';
   }
   // a new width means fitting again, and GitHub may have moved its own sticky parts
   function resized() {

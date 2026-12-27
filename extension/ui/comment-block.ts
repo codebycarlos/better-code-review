@@ -113,18 +113,11 @@ interface PrrUi { commentBlock: PrrCommentBlock }
       data.improve ? ask('Improve with AI', 'improve-comment', on.improve) : null,
       data.check ? ask('Check changes with AI', 'check', on.check) : null,
       data.shut ? ask('Show AI check', 'check-show', on.showCheck) : null, status ? status.root : null);
-    // Set status is the main task, so Copy prompt has no border
-    if (copy) copy.root.querySelector('button')!.classList.add('prr-button-quiet');
     // every comment has the same buttons, so each name ends with its comment's place
     if (data.place) row.querySelectorAll('button:not([role^="menuitem"])').forEach((button) => {
       button.setAttribute('aria-label', (button.getAttribute('aria-label') || button.textContent || 'Copy prompt') + ', ' + data.place);
     });
     const foot = el('div', { class: 'prr-footer' }, copy && copy.failed, row);
-    if (copy && window.ResizeObserver) {
-      // by the block's own width: in a narrow block Copy prompt is its icon, so the buttons fit one row
-      const tight = data.improve ? 440 : 280;
-      new ResizeObserver(() => requestAnimationFrame(() => { if (foot.clientWidth) foot.classList.toggle('prr-tight', foot.clientWidth < tight); })).observe(foot);
-    }
     return { root: foot, copy, status };
   }
 

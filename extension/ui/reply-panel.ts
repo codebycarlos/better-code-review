@@ -159,19 +159,13 @@ interface PrrUi { replyPanel: PrrReplyPanel }
   function points<P extends PrrPoint>(list: P[], on: { copy(point: P): boolean | Promise<boolean> }) {
     const failed = el('div', {});
     const items = list.map((point) => {
-      const copy = button('Copy prompt', 'copy', null, null, { 'aria-label': 'Copy prompt for ' + point.where });
-      copy.addEventListener('click', async () => {
-        failed.replaceChildren();
-        if (!(await on.copy(point))) { failed.append(UI.notice.build({ text: UI.notice.WORDS.copy }).root); return; }
-        copy.textContent = 'Copied';
-        copy.setAttribute('aria-label', 'Copied prompt for ' + point.where);
-        said.say('Copied');
-        setTimeout(() => { copy.textContent = 'Copy prompt'; copy.setAttribute('aria-label', 'Copy prompt for ' + point.where); }, 1500);
-      });
-      return el('li', { class: 'prr-point' }, el('div', { class: 'prr-point-words' }, el('code', {}, point.where), el('span', {}, point.title)), copy);
+      const copy = UI.copyPrompt.forPoint({ copy: () => on.copy(point), failed: () => failed.replaceChildren(UI.notice.build({ text: UI.notice.WORDS.copy }).root) });
+      copy.menu.button.classList.add('prr-button-small');
+      copy.menu.button.setAttribute('aria-label', 'Copy prompt, ' + point.where);
+      copy.menu.button.addEventListener('click', () => failed.replaceChildren());
+      return el('li', { class: 'prr-point' }, el('div', { class: 'prr-point-words' }, el('code', {}, point.where), el('span', {}, point.title)), copy.root);
     });
-    const said = UI.kit.announcer();
-    return el('details', { class: 'prr-points' }, el('summary', {}, UI.kit.icon('closed'), plural(list.length, 'more point', 'more points') + ' folded inside this summary'), el('ul', {}, ...items), failed, said.node);
+    return el('details', { class: 'prr-points' }, el('summary', {}, UI.kit.icon('closed'), plural(list.length, 'more point', 'more points') + ' folded inside this summary'), el('ul', {}, ...items), failed);
   }
 
   UI.replyPanel = { draft, check, points };

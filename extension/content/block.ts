@@ -575,7 +575,8 @@ interface Prr {
       return { after: row, row, resolve };
     }
     const reply = card.querySelector('.inline-comment-form-container');
-    if (reply) return { after: reply };
+    // after the whole reply row, never beside the avatar inside it
+    if (reply) return { after: reply.closest('.review-thread-reply') || reply };
     // a card that is the comment itself takes the row inside it
     let after = card === p.container ? Array.from(card.children).filter((n) => !n.matches('.prr-thread')).pop()! : p.container;
     while (after.nextElementSibling && after.nextElementSibling.matches('[data-prr-block]:not(.prr-thread), [data-prr-points]')) after = after.nextElementSibling;
@@ -621,8 +622,11 @@ interface Prr {
   function fitBar(node: HTMLElement, root: ShadowRoot, at: PrrBarSpot, card: Element) {
     const actions = root.querySelector<HTMLElement>('.prr-actions');
     node.classList.remove('prr-joined');
-    node.style.marginTop = node.style.marginBottom = node.style.paddingRight = node.style.background = node.style.position = node.style.zIndex = '';
+    node.style.borderTop = node.style.marginTop = node.style.marginBottom = node.style.paddingRight = node.style.background = node.style.position = node.style.zIndex = '';
     node.classList.toggle('prr-own', !at.row);
+    // no second line under one of GitHub's
+    const above = node.previousElementSibling;
+    if (!at.row && above && parseFloat(getComputedStyle(above).borderBottomWidth)) node.style.borderTop = '0';
     if (!at.row || !actions) { surface(node, card, at.row); return; }
     const row = at.row.getBoundingClientRect();
     const theirs = Array.from(at.row.querySelectorAll('button, input, textarea, select, summary, a[href]')).map((n) => n.getBoundingClientRect()).filter((r) => r.width && r.height);
@@ -639,8 +643,10 @@ interface Prr {
     node.classList.add('prr-joined');
     const mine = actions.getBoundingClientRect();
     node.style.marginTop = (button.top + button.height / 2 - (mine.top + mine.height / 2)) + 'px';
-    // pulled up, ours must still not end the card above the foot of GitHub's row
-    node.style.marginBottom = Math.max(0, at.row.getBoundingClientRect().bottom - node.getBoundingClientRect().bottom) + 'px';
+    // pulled up, ours must still not end the card above the foot of GitHub's row, nor on the edge of GitHub's button
+    const theirRow = at.row.getBoundingClientRect(), theirButton = at.resolve!.getBoundingClientRect();
+    const gap = Math.max(8, Math.min(16, theirButton.top - theirRow.top));
+    node.style.marginBottom = Math.max(0, Math.max(theirRow.bottom, theirButton.bottom + gap) - node.getBoundingClientRect().bottom) + 'px';
   }
 
   function placeBar(bar: PrrBar, p: PrrOnPage) {

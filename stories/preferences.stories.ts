@@ -31,7 +31,7 @@ export const SwitchedOff = preferences({ stored: { 'prr.enabled': false } }, { p
 export const NoReviewer = preferences({ helper: 'no-reviewer' }, { parameters: { sections: ['setup'] } });
 export const BrokenCommandsFile = preferences({ host: { commands: 'broken' } }, { parameters: { sections: ['setup-broken'] } });
 
-export const YourAi = preferences({ ai: { said: { state: 'ready' } } }, { parameters: { sections: ['h-ai'] } });
+export const YourAi = preferences({ ai: { said: { state: 'ready', name: 'Claude', version: '1.0.0', jobs: ['review'] } } }, { parameters: { sections: ['h-ai'] } });
 export const Prompt = row('prompt');
 export const Conventions = row('conventions', { host: { repos: [{ repo: 'acme/widgets', state: 'used', count: 12, created_at: new Date(Date.now() - 2 * 86400000).toISOString() }, { repo: 'acme/gadgets', state: 'none' }] } });
 export const Sounds = row('sounds');

@@ -122,10 +122,12 @@ export const file = (path: string, ...comments: HTMLElement[]) => el('section', 
   path ? el('div', { class: 'gh-file' }, path) : null, ...(path ? comments.map((c) => (c.classList.contains('gh-thread') ? c : thread([c]))) : comments));
 
 // A review thread as GitHub cards it: its comments, the Reply button and, for who may resolve it, the Resolve conversation row
-export function thread(comments: HTMLElement[], { resolve }: { resolve?: boolean } = {}) {
+export function thread(comments: HTMLElement[], { resolve, reply }: { resolve?: boolean; reply?: boolean } = {}) {
   comments.forEach((c) => { if (c.story) c.story.thread = 't' + comments[0].story.id; });
   return el('div', { class: 'gh-thread js-resolvable-timeline-thread-container' }, ...comments,
-    resolve ? el('div', { class: 'gh-resolve' }, el('button', { type: 'button', class: 'gh-btn gh-btn-small' }, 'Resolve conversation')) : null);
+    reply ? el('div', { class: 'review-thread-reply gh-reply' }, el('span', { class: 'gh-avatar', 'aria-hidden': 'true' }),
+      el('div', { class: 'inline-comment-form-container' }, el('button', { type: 'button', class: 'gh-btn gh-reply-button' }, 'Reply\u2026'))) : null,
+    resolve ? el('div', { class: 'gh-resolve' }, el('div', { class: 'gh-resolve-form' }, el('button', { type: 'button', class: 'gh-btn gh-btn-small' }, 'Resolve conversation'))) : null);
 }
 
 // The top of the pull request as GitHub draws it, for content/actions-menu.js to add to. sticky: the Files changed bar.
@@ -165,7 +167,7 @@ async function draw(root: HTMLElement) {
   })).concat(more);
   const marks = Object.fromEntries(list.map((c) => ['c' + c.id, c.status]).concat(more.map((r) => [r.node_id, r.status]))
     .filter(([, status]) => status).map(([id, status]) => [id, { status }]));
-  (self as { PRR_SETTINGS: unknown }).PRR_SETTINGS = { read: async () => ({ editor: 'zed', link: '', folders: { 'acme/widgets': '/home/you/code/widgets' } }) };
+  (self as { PRR_SETTINGS: unknown }).PRR_SETTINGS = { conventionShut: async () => false, read: async () => ({ editor: 'zed', link: '', folders: { 'acme/widgets': '/home/you/code/widgets' } }) };
   (self.chrome.runtime as { sendMessage: unknown }).sendMessage = async (message: { type?: string; op?: string; fields: { status?: string; note?: string } }) => {
     if (message.type === PRR.contract.message.LOAD) {
       if (at.reviewed === false) return { ok: false };
@@ -190,7 +192,7 @@ async function draw(root: HTMLElement) {
     sig: () => '', draft: nothing, check: nothing, refresh: nothing, reset: nothing, remove: nothing
   } as unknown as Prr['reply'];
   const flags = () => ({ improve: list.some((c) => c.ai && c.ai.improve), ask: list.some((c) => c.ai && c.ai.ask) });
-  PRR.ai = { box: () => null, flags: () => (at.improve != null ? { improve: true } : flags()), marked: () => at.improve, improveAll: nothing, open: nothing, openImprove: nothing, openAsk: nothing, refresh: nothing, reset: nothing } as unknown as Prr['ai'];
+  PRR.ai = { box: () => null, flags: () => (at.improve != null ? { improve: true } : flags()), marked: () => at.improve, notReady: () => '', improveAll: nothing, open: nothing, openImprove: nothing, openAsk: nothing, refresh: nothing, reset: nothing } as unknown as Prr['ai'];
   // at.preview: the Overview preview. A story's address is not a pull request's, so the product cannot tell the layout itself
   PRR.anchors.layout = (at.preview ? { kind: () => 'preview' } : undefined) as Prr['anchors']['layout'];
   // at.unsent: the Conversation tab, with that many comments not submitted
