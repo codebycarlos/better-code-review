@@ -49,7 +49,7 @@ async function arrange(page, shape, opts = {}, count = 0) {
     self.PRR.block.reset();
     self.PRR.loop.schedule();
   }, [shape, count]);
-  await page.waitForTimeout(1200);
+  await page.clock.runFor(1200);
 }
 
 module.exports = Object.assign({}, A, { SHA, arrange });

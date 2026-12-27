@@ -88,6 +88,11 @@ let browser;
 before(async () => { if (!S.skip) browser = await S.playwright.chromium.launch({ executablePath: S.chromePath, args: ['--headless=new'] }); });
 after(async () => { if (browser) await browser.close(); });
 
+// moves the page's clock on in steps, with a real frame after each: scrolling needs one
+const pass = async (page, ms) => {
+  const steps = Math.max(2, Math.ceil(ms / 400));
+  for (let i = 0; i < steps; i++) { await page.clock.runFor(Math.ceil(ms / steps)); await page.waitForTimeout(20); }
+};
 const host = '.prr-wt-host';
 const stamp = (page) => page.evaluate(() => document.documentElement.dataset.prrWalkthroughState);
 const calls = (page, op) => page.evaluate((name) => window.fake.calls.filter((c) => c.op === name), op);
@@ -97,6 +102,7 @@ async function withPage(setup, run, { html, url = URL, from = OPEN, width = 1280
   try {
     const page = await ctx.newPage();
     page.setDefaultTimeout(8000);
+    await page.clock.install();
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e)));
     const body = html ?? S.fixture('walkthrough-conversation.html').replace('data-color-mode="dark"', 'data-color-mode="' + scheme + '"');
@@ -110,7 +116,7 @@ async function withPage(setup, run, { html, url = URL, from = OPEN, width = 1280
     for (const file of entry().css) await page.addStyleTag({ content: fs.readFileSync(path.join(from, file), 'utf8') });
     // Actions is another part's: here only the calls that reach it are counted
     await page.evaluate(() => { window.bar = []; self.PRR.block = Object.assign(self.PRR.block || {}, { redrawBar: () => window.bar.push(self.PRR.walkthrough.offer()) }); self.PRR.pageActions = Object.assign(self.PRR.pageActions || {}, { focus: () => { window.actionsFocused = true; } }); self.PRR.loop.schedule(); });
-    await page.waitForTimeout(800);
+    await pass(page, 800);
     await run(page);
     assert.deepEqual(errors, []);
   } finally { await ctx.close(); }
@@ -231,7 +237,7 @@ t('a box opens by keyboard to before and after, the code, and links to Files cha
   await box.locator('details summary').click();
   assert.equal(await box.locator('a:text-is("aaaaaaa")').getAttribute('href'), '/acme/widgets/pull/42/commits/' + 'a'.repeat(40));
   await page.evaluate(() => document.dispatchEvent(new Event('turbo:load')));
-  await page.waitForTimeout(400);
+  await pass(page, 400);
   assert.equal(await box.evaluate((d) => d.open), true, 'a redraw keeps the box open');
   assert.equal(await page.locator(host).count(), 1);
 }));
@@ -280,7 +286,7 @@ t('after a push the old one stays, says how many commits came since, and Update 
 
 t('one failed read keeps the box, and three say it could not be read', () => withPage({ run: { state: 'running' } }, async (page) => {
   await page.evaluate(() => { window.fake.fail = 1; });
-  await page.waitForTimeout(1600);
+  await pass(page, 1600);
   assert.equal(await shown(page, 'AI is writing the walkthrough…').count(), 1);
   assert.equal(await wt(page, '[role=alert]').count(), 0);
   await page.evaluate(() => { window.fake.fail = 3; });
@@ -318,14 +324,14 @@ t('a wide picture is a named stop for the Tab key, and a narrow frame gets one c
   });
   await withPage(DONE({}, wide), async (page) => {
     await page.addStyleTag({ content: pageStyle('light') });
-    await page.waitForTimeout(200);
+    await pass(page, 200);
     const got = await wt(page, '.picture').evaluate((p) => ({ inside: p.scrollWidth <= p.clientWidth, lefts: new Set([...p.querySelectorAll('rect:not(.back)')].map((r) => r.getAttribute('x'))).size, scale: p.querySelector('svg').getBoundingClientRect().width / Number(p.querySelector('svg').getAttribute('width')) }));
     assert.deepEqual(got, { inside: true, lefts: 1, scale: 1 });
     assert.equal(await wt(page, '.picture').getAttribute('tabindex'), null);
   }, { width: 360 });
   await withPage(DONE(), async (page) => {
     await page.addStyleTag({ content: pageStyle('light') });
-    await page.waitForTimeout(200);
+    await pass(page, 200);
     await wt(page, 'svg.pic').waitFor({ state: 'attached' });
     if (SHOTS) await wt(page, '.picture').screenshot({ path: path.join(SHOTS, 'picture-360.png') });
     assert.equal(await wt(page, '.picture').evaluate((p) => p.scrollWidth <= p.clientWidth), true);
@@ -440,7 +446,7 @@ t('every state fits at 1280 and 400 wide, light and dark', async () => {
             await wt(page, 'details[data-id=box0] > summary').click();
             await wt(page, 'details[data-id=box0c] > summary').click();
           }
-          await page.waitForTimeout(100);
+          await pass(page, 100);
           const fits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
           assert.ok(fits, name + ' scrolls sideways at ' + width);
           if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '-' + scheme + '-' + width + '.png'), fullPage: true });
@@ -460,7 +466,7 @@ t('Cancel while it is still starting cancels once the start answers', () => with
   });
   await press(page);
   await wt(page, 'button:text-is("Cancel")').click();
-  await page.waitForTimeout(2500);
+  await pass(page, 2500);
   assert.equal(await page.evaluate(() => window.fake.run), null);
   assert.equal(await page.locator(host).count(), 0);
 }));

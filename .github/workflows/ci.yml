@@ -1,5 +1,5 @@
 name: CI
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
@@ -24,11 +24,25 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Unit and Python tests
+        run: node tests/browser/run-all.js --unit-and-python
+  # The browser specs run in the pre-push hook. Start this from the Actions tab for a clean-machine check.
+  browser:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Browser for the specs
         working-directory: extension
         run: |
           npm install
           npm install --no-save playwright axe-core
           npx playwright install --with-deps chromium
-      - name: Tests
-        run: node tests/browser/run-all.js
+      - name: Browser specs
+        run: node tests/browser/run-all.js --specs-only

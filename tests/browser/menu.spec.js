@@ -196,9 +196,11 @@ test('Conversation tab: the menu GitHub fetches on first open has our items at o
     const page = await openCard(ctx);
     await page.bringToFront();
     assert.equal(await page.locator(CONV + ' details-menu > *').count(), 0, 'the menu is empty until it is opened, as on the live page');
+    await page.evaluate(() => { window.__fixtureHold = true; });
     await page.locator(CONV + ' summary.timeline-comment-action').click();
     await page.waitForSelector(S.ITEMS);
     assert.deepEqual(await page.evaluate((sel) => [window.__fixture.loads, Array.from(document.querySelectorAll(sel)).map((n) => n.textContent)], S.ITEMS), [0, OWN], 'before GitHub\'s own items are there');
+    await page.evaluate(() => window.__fixtureLand());
     await page.waitForFunction(() => window.__fixture.loads === 1);
     await page.waitForTimeout(150);
     const menu = await page.locator(CONV + ' details-menu > *').evaluateAll((list) => list.map((n) => [n.textContent.trim(), n.className]));

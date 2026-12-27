@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Runs every test, one run at a time on this machine: the browser specs, the unit tests, then the Python tests. CI runs this too.
-// Usage: node tests/browser/run-all.js [--specs-only | --python-only]
+// Runs every test, one run at a time on this machine: the browser specs, the unit tests, then the Python tests.
+// Usage: node tests/browser/run-all.js [--specs-only | --python-only | --unit-and-python]
 'use strict';
 const fs = require('node:fs');
 const os = require('node:os');
@@ -79,7 +79,7 @@ function judge(out, status) {
     line: passed + ' passed, ' + failed + ' failed, ' + skipped + ' skipped' + (unexpected > 0 ? ': ' + unexpected + ' did not run' + (why ? ' (' + why[0] + ')' : '') : '') };
 }
 function nodeTests(name, files, env) {
-  const ran = step(name, process.execPath, ['--test', '--test-reporter=spec', '--test-concurrency=2'].concat(files), { cwd: EXT, env });
+  const ran = step(name, process.execPath, ['--test', '--test-reporter=spec', '--test-timeout=600000', '--test-force-exit', '--test-concurrency=' + (process.env.CI ? 2 : 6)].concat(files), { cwd: EXT, env });
   const verdict = judge(ran.out, ran.ok ? 0 : 1);
   console.log(name + ': ' + verdict.line);
   return { ...ran, ok: verdict.ok };
@@ -106,7 +106,7 @@ function main(argv) {
   console.log('Playwright: ' + (env.PRR_PLAYWRIGHT ? env.PRR_PLAYWRIGHT : 'not found, set PRR_PLAYWRIGHT') + '\nChromium: ' + (env.PRR_CHROME ? env.PRR_CHROME : 'not found, set PRR_CHROME'));
   const files = suites(), only = (name) => argv.includes('--' + name + '-only');
   const ran = [];
-  if (!only('python')) ran.push(nodeTests('browser specs', files.specs, env));
+  if (!only('python') && !argv.includes('--unit-and-python')) ran.push(nodeTests('browser specs', files.specs, env));
   if (!only('python') && !only('specs')) ran.push(nodeTests('unit tests', files.unit, env));
   if (!only('specs')) ran.push(...python(env));
   const failed = ran.filter((r) => !r.ok).map((r) => r.name);
