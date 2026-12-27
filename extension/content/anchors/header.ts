@@ -25,7 +25,7 @@ interface PrrAnchorsHeader {
   const one = (selector: string) => document.querySelector<HTMLElement>(selector);
 
   // { parent, before }: before may be null, for the end of parent.
-  H.actions = function () {
+  H.actions = PRR.anchors.kept(function () {
     // Overview keeps a second Submit review in a bar that shows only on scroll: ours go in the header that is always there
     const overview = !!one('[class*="constrainedHeader"]') && !H.firstFile();
     const react = overview ? null : one('button[class*="ReviewMenuButton"]');
@@ -43,7 +43,7 @@ interface PrrAnchorsHeader {
     let code: Node | null = Array.from(group.querySelectorAll('button')).find((b) => (b.textContent || '').trim() === 'Code') || null;
     while (code && code.parentNode !== group) code = code.parentNode;
     return { parent: group, before: code };
-  };
+  });
 
   // the bar GitHub keeps at the top of Files changed, or null
   H.stickyBar = () => {

@@ -82,15 +82,16 @@ interface PrrAnchorsComments {
 
   // One entry for each review comment on the page, outermost element first: {id, nodeId, flavour, container, bodyEl, insertAfter}.
   const isBox = (n: Element) => (ID.test(n.id) || n.hasAttribute('data-marker-navigation-comment-id')) && !n.hasAttribute('data-marker-navigation-thread-reply');
-  C.all = function () {
+  const everyComment = PRR.anchors.kept(() => {
     const found: HTMLElement[] = [];
     document.querySelectorAll<HTMLElement>('[id^="r"], [id^="discussion_r"], [id^="paneldiscussion_r"], [data-marker-navigation-comment-id]').forEach((n) => {
       // in page order, so only the last box found can hold this one
       if (!isBox(n) || (found.length && found[found.length - 1]!.contains(n))) return;
       found.push(n);
     });
-    return found.map(C.describe);
-  };
+    return found.map((n) => C.describe(n));
+  });
+  C.all = () => everyComment().slice();
   // The comment an element sits in (its outermost container), or null: a three-dot button or a menu names its comment this way.
   C.boxOf = function (el) {
     let box: HTMLElement | null = null;
@@ -135,8 +136,9 @@ interface PrrAnchorsComments {
   // compares this with the pending comments: labels on the page and no pending comment means these selectors no longer fit.
   const LABELS = '[data-testid="pending-badge"], [class*="Label"], [data-testid="comment-header"] :is(span, strong, b, small), .timeline-comment-header :is(span, strong, b, small)';
   const LABEL_AREA = 'table, .file, [data-testid="review-thread"]';
-  C.pendingLabels = () => Array.from(document.querySelectorAll<HTMLElement>(LABELS)).filter((n) => text(n) === 'Pending' &&
-    !Array.from(n.children).some((k) => text(k) === 'Pending') && n.closest(LABEL_AREA) && !n.closest(NOT_A_LABEL));
+  const labels = PRR.anchors.kept(() => Array.from(document.querySelectorAll<HTMLElement>(LABELS)).filter((n) => text(n) === 'Pending' &&
+    !Array.from(n.children).some((k) => text(k) === 'Pending') && n.closest(LABEL_AREA) && !n.closest(NOT_A_LABEL)));
+  C.pendingLabels = () => labels().slice();
   // The heading of a card in the Comments side panel: a link with the file path (wrapped in left-to-right marks) and "Line 37".
   const panelHeading = (c: PrrComment) => { const card = c.container.closest('article'); return card ? card.querySelector('h2') : null; };
   C.pathOf = function (c) {

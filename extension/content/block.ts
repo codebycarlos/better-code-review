@@ -565,11 +565,19 @@ interface Prr {
       }
     });
   }
-  let due = false;
-  const watcher = new MutationObserver(() => {
+  // only the blocks a change reaches: one hidden inside what changed, or one whose own content changed
+  const moved = new Set<Node>();
+  const watcher = new MutationObserver((changes) => {
+    const due = moved.size > 0;
+    changes.forEach((change) => moved.add(change.target));
     if (due) return;
-    due = true;
-    requestAnimationFrame(() => { due = false; [...drawn.values(), ...bars.values()].forEach((had) => follow(had.node, had.root)); });
+    requestAnimationFrame(() => {
+      const targets = [...moved];
+      moved.clear();
+      [...drawn.values(), ...bars.values()].forEach((had) => {
+        if (targets.some((t) => t.contains(had.node) || had.root === t || had.root.contains(t))) follow(had.node, had.root);
+      });
+    });
   });
 
   // ---- one row of buttons a thread ----------------------------------------------------------------------------------------------

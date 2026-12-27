@@ -14,6 +14,7 @@ interface PrrAnchors {
   pageKind(): PrrPageKind;
   head(): string;
   restartClock(): void;
+  kept<T>(look: () => T): () => T;
   waiting(): boolean;
   comments: PrrAnchorsComments;
   header: PrrAnchorsHeader;
@@ -33,6 +34,24 @@ interface Prr { anchors: PrrAnchors }
   'use strict';
   const A = (PRR.anchors = { ANCHORS_VERSION: '3' } as PrrAnchors);
   document.documentElement.dataset.prrAnchors = A.ANCHORS_VERSION;
+
+  // A look over the whole page, answered from the last one while the page is as it was. Every attribute a kept look reads is listed.
+  let version = 0, seen: MutationObserver | null = null;
+  const moved = () => { version++; };
+  A.kept = <T>(look: () => T) => {
+    let at = -1, value: T;
+    return () => {
+      if (!seen) {
+        seen = new MutationObserver(moved);
+        seen.observe(document, { subtree: true, childList: true, characterData: true, attributes: true,
+          attributeFilter: ['id', 'class', 'role', 'data-testid', 'data-component', 'data-tagsearch-path', 'data-marker-navigation-comment-id', 'data-marker-navigation-thread-reply'] });
+      }
+      // changes not yet handed to the observer count too
+      if (seen.takeRecords().length) moved();
+      if (at !== version) { value = look(); at = version; }
+      return value;
+    };
+  };
 
   A.REACT = { verified: true, detect: 'td[data-diff-cell], [data-testid="review-thread"], [data-marker-navigation-comment-id], [data-diff-type], [class*="diffLineRow"]' };
 

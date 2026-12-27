@@ -17,7 +17,7 @@ interface PrrAnchorsReviewers extends PrrScanner {
   const all = (sel: string) => () => document.querySelectorAll<HTMLElement>(sel);
 
   const HEADING = 'h1, h2, h3, h4, summary, [class*="Heading"], .discussion-sidebar-heading, button';
-  const headings = () => Array.from(document.querySelectorAll<HTMLElement>(HEADING)).filter((n) => /^Reviewers$/.test((n.textContent || '').replace(/\s+/g, ' ').trim()));
+  const headings = PRR.anchors.kept(() => Array.from(document.querySelectorAll<HTMLElement>(HEADING)).filter((n) => /^Reviewers$/.test((n.textContent || '').replace(/\s+/g, ' ').trim())));
   const block = (h: Element) => h.closest<HTMLElement>('.discussion-sidebar-item, [data-testid="sidebar-section"], form, section') || h.parentElement;
 
   R.heading = () => headings()[0] || null;

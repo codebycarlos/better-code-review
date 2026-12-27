@@ -142,11 +142,21 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
   const factsOfRow = (row: PrrReplyRow) => (since ? since.comments[String(row.id)] : null);
   const isNewer = (row: PrrReplyRow) => { const f = factsOfRow(row); return !!f && (f.newer_commits > 0 || f.newer_reply === true); };
 
+  // Which rows wait for a reply and which are yours to check, worked out once for one drawing, not once a row
+  let sorted: { mine: Set<string>; waits: Set<string> } | null = null;
+  function sort() {
+    if (!sorted) {
+      sorted = { mine: new Set(submitted().map((r) => r.node_id)), waits: new Set(waiting().map((r) => r.node_id)) };
+      queueMicrotask(() => { sorted = null; });
+    }
+    return sorted;
+  }
+
   R.footer = function (row: PrrReplyRow) {
     const flags = R.flags(), at = held.get(row.node_id);
-    const mine = submitted().some((r) => r.node_id === row.node_id);
+    const mine = sort().mine.has(row.node_id);
     return {
-      draft: flags.draft && !(at && at.draft && !at.draft.hidden) && waiting().some((r) => r.node_id === row.node_id),
+      draft: flags.draft && !(at && at.draft && !at.draft.hidden) && sort().waits.has(row.node_id),
       saved: !!(at && at.draft && at.draft.hidden),
       posted: mine, check: mine && flags.check && isNewer(row) && !(at && at.check && at.check.running),
       // a check you closed: it can be read again without another run
