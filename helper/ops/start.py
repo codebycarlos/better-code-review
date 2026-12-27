@@ -75,7 +75,15 @@ def record_path(stem):
 
 
 def read_record(stem):
-    data = read_json(record_path(stem))
+    path, before = record_path(stem), record_path(stem.replace("+", "-"))
+    if path != before and not os.path.exists(path):
+        data = read_json(before)    # saved under the earlier name
+        if not isinstance(data, dict):
+            return None
+        if not alive(data):    # a running review's runner still writes the earlier name
+            shutil.copy2(before, path)    # copied, as another pull may use that name
+        return data
+    data = read_json(path)
     return data if isinstance(data, dict) else None
 
 

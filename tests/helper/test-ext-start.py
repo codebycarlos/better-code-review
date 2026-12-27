@@ -63,6 +63,23 @@ class TestStart(Base):
         self.assertNotEqual(start.stem_of("a-b", "c", 7), start.stem_of("a", "b-c", 7))
         self.assertEqual(start.stem_of("acme", "my-widgets", 7), "acme-my-widgets-7")
 
+    def test_a_record_saved_under_the_earlier_name_is_still_read(self):
+        os.makedirs(start.folder())
+        stem = start.stem_of("a-b", "widgets", 7)
+        earlier = Path(start.record_path("a-b-widgets-7"))
+        earlier.write_text(json.dumps({"state": "done"}))
+        self.assertEqual(start.read_record(stem), {"state": "done"})
+        self.assertTrue(Path(start.record_path(stem)).exists())
+        self.assertTrue(earlier.exists())
+
+    def test_a_running_record_under_the_earlier_name_is_not_copied(self):
+        os.makedirs(start.folder())
+        stem = start.stem_of("a-b", "widgets", 7)
+        Path(start.record_path("a-b-widgets-7")).write_text(json.dumps({"state": "running", "pid": os.getpid()}))
+        with mock.patch.object(runner, "living", return_value=True):
+            self.assertEqual(start.read_record(stem)["state"], "running")
+        self.assertFalse(Path(start.record_path(stem)).exists())
+
     def test_why_a_review_does_not_start(self):
         start.start_review(self.msg())
         self.assertEqual(start.start_review(self.msg())["reason"], "busy-pr")
