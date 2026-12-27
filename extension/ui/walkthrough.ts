@@ -46,7 +46,7 @@ interface PrrUi { walkthrough: PrrWalkthrough }
     '@media (max-width:480px){.head{flex-wrap:wrap}.head>h2,.head>button{flex:none;white-space:nowrap}.head>.ai{margin-right:auto}.head>.from{order:1;flex-basis:100%}}',
     '.fold{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;color:var(--w-muted)}.fold svg,.status svg,.prr-notice-box>svg{flex:none;fill:currentColor}',
     '.ai{padding:0 7px;border:1px solid var(--w-line);border-radius:2em;font-size:12px;font-weight:500;line-height:18px;color:var(--w-muted)}',
-    'button.go{font-size:inherit;font-weight:400;line-height:inherit;color:var(--w-link);background:none;border:0;border-radius:6px;padding:0}button.go:hover{text-decoration:underline}',
+    'button.go{font-size:inherit;font-weight:400;line-height:inherit;color:var(--w-link);background:none;border:0;border-radius:6px;padding:0;min-height:24px}button.go:hover{text-decoration:underline}',
     '.head,.sub{font-weight:600}.head{background:var(--w-head)}.sub{border-top:1px solid var(--w-line);padding-bottom:0}.sub+.body{padding-top:8px}',
     '.act{justify-content:flex-start}.attn{box-shadow:inset 4px 0 0 var(--w-attn);font-weight:600}',
     '.change{margin:0;border:0;border-top:1px solid var(--w-line);border-radius:0}',

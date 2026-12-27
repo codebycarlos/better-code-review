@@ -55,9 +55,12 @@ button:focus-visible, .prr-textarea:focus-visible, .prr-input:focus-visible, .pr
 .prr-button-primary:focus-visible { outline-offset: 2px; }
 
 .prr-anchor { position: relative; display: inline-block; }
+/* GitHub's muted text is under 4.5:1 on a menu in Dark dimmed, so menus lean it towards the text colour */
+.prr-menu { --prr-menu-muted: color-mix(in srgb, var(--fgColor-muted, #59636e) 80%, var(--fgColor-default, #1f2328)); }
+.prr-menu .prr-muted { color: var(--prr-menu-muted); }
 .prr-menu { position: fixed; inset: auto; margin: 0; overflow: auto; max-height: calc(100vh - 16px); color: var(--fgColor-default, #1f2328); font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; box-sizing: border-box; width: max-content; min-width: 192px; max-width: min(320px, calc(100vw - 16px)); padding: 8px; border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: 12px; background: var(--overlay-bgColor, #fff); box-shadow: var(--shadow-floating-small, 0 6px 12px -3px #25292e14, 0 6px 18px 0 #25292e1f); text-align: left; white-space: normal; }
-.prr-menu-header, .prr-menu-title { padding: 4px 8px 8px; font-size: 12px; font-weight: 600; color: var(--fgColor-muted, #59636e); }
-.prr-menu-footer { padding-left: 8px; padding-right: 8px; font-size: 12px; color: var(--fgColor-muted, #59636e); }
+.prr-menu-header, .prr-menu-title { padding: 4px 8px 8px; font-size: 12px; font-weight: 600; color: var(--prr-menu-muted); }
+.prr-menu-footer { padding-left: 8px; padding-right: 8px; font-size: 12px; color: var(--prr-menu-muted); }
 .prr-menu-divided { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--borderColor-muted, #d1d9e0b3); }
 .prr-menu-item { display: flex; flex-direction: column; align-items: flex-start; width: 100%; padding: 8px; border: 0; border-radius: 6px; background: transparent; color: var(--fgColor-default, #1f2328); font: inherit; text-align: left; cursor: pointer; }
 .prr-menu-group { display: flex; flex-direction: column; gap: 4px; }
@@ -65,7 +68,7 @@ button:focus-visible, .prr-textarea:focus-visible, .prr-input:focus-visible, .pr
 .prr-menu-item:where(:not([aria-disabled="true"])):focus { background: var(--control-transparent-bgColor-hover, #818b981a); }
 .prr-menu-item[aria-disabled="true"]:focus-visible { outline: 2px solid var(--focus-outlineColor, #0969da); outline-offset: -2px; }
 .prr-menu-label { display: flex; align-items: center; gap: 8px; }
-.prr-menu-hint { font-size: 12px; color: var(--fgColor-muted, #59636e); }
+.prr-menu-hint { font-size: 12px; color: var(--prr-menu-muted); }
 .prr-count { padding: 0 6px; border-radius: 2em; background: var(--bgColor-neutral-muted, #818b981f); font-size: 12px; font-weight: 500; }
 
 .prr-dot { width: 8px; height: 8px; border-radius: 50%; }
@@ -238,6 +241,7 @@ a.prr-button:focus-visible { outline: 2px solid var(--focus-outlineColor, #0969d
 .prr-answer a { overflow-wrap: anywhere; }
 .prr-ai-box > div > div + div { margin-top: 12px; }
 .prr-points summary { display: flex; align-items: center; gap: 4px; list-style: none; cursor: pointer; font-weight: 500; }
+.prr-points summary, .prr-note-head summary, .prr-qa-old summary { min-height: 24px; }
 .prr-points summary::-webkit-details-marker { display: none; }
 .prr-points[open] summary .prr-icon { transform: rotate(90deg); }
 .prr-points ul { list-style: none; margin: 8px 0 0; padding: 0; border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: 6px; }

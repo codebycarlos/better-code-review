@@ -35,7 +35,7 @@ html { background: var(--prr-bg); }
 #ai-status[data-tone="danger"] { margin: 0; }
 .opt-panel p.opt-muted, .opt-panel p.opt-small { font-size: 12px; }
 .opt-hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.opt-more summary { cursor: pointer; font-size: 12px; }
+.opt-more summary { cursor: pointer; font-size: 12px; line-height: 24px; }
 .opt-more p { margin-top: 8px; }
 .opt-main p a { color: var(--prr-accent); text-decoration: underline; }
 .opt-set { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; border: 0; }
@@ -48,7 +48,7 @@ html { background: var(--prr-bg); }
 .opt-panel > .prrui-btn[hidden], .opt-field[hidden] { display: none; }
 .opt-advanced { display: block; margin-top: 16px; }
 .opt-advanced[hidden] { display: none; }
-.opt-advanced summary { cursor: pointer; font-weight: 600; }
+.opt-advanced summary { cursor: pointer; font-weight: 600; line-height: 24px; }
 .opt-advanced > :not(summary) { margin-top: 12px; }
 #commands-json { white-space: pre-wrap; overflow-wrap: break-word; }
 .opt-panel > .prrui-btn { align-self: flex-end; }
