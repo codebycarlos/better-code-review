@@ -4,9 +4,6 @@ import panel from '../extension/panel/panel.css?inline';
 import tour from '../extension/panel/tour.css?inline';
 import dagre from '../extension/vendor/dagre/dagre.min.js?raw';
 
-const UI_FILES = ['kit', 'markdown', 'styles', 'menu', 'notice', 'textbox', 'copy-prompt', 'set-status', 'comment-block', 'private-note', 'progress-strip', 'submit-check', 'confirm', 'errors',
-  'reviewer-state', 'reviewer-row', 'walkthrough-picture', 'walkthrough'];
-
 const load = async () => {
   self.chrome = self.chrome || {};
   self.chrome.runtime = self.chrome.runtime || {};
@@ -16,7 +13,25 @@ const load = async () => {
   await import('../extension/lib/inbox.js' as string);
   // The library declares a script-level var, which a module import would keep to itself
   (self as unknown as { dagre: unknown }).dagre = new Function(dagre + '\nreturn dagre;')();
-  for (const name of UI_FILES) await import(/* @vite-ignore */ '../extension/ui/' + name + '.js');
+  // one literal path each: the built Storybook only holds the files it can see named
+  await import('../extension/ui/kit.js' as string);
+  await import('../extension/ui/markdown.js' as string);
+  await import('../extension/ui/styles.js' as string);
+  await import('../extension/ui/menu.js' as string);
+  await import('../extension/ui/notice.js' as string);
+  await import('../extension/ui/textbox.js' as string);
+  await import('../extension/ui/copy-prompt.js' as string);
+  await import('../extension/ui/set-status.js' as string);
+  await import('../extension/ui/comment-block.js' as string);
+  await import('../extension/ui/private-note.js' as string);
+  await import('../extension/ui/progress-strip.js' as string);
+  await import('../extension/ui/submit-check.js' as string);
+  await import('../extension/ui/confirm.js' as string);
+  await import('../extension/ui/errors.js' as string);
+  await import('../extension/ui/reviewer-state.js' as string);
+  await import('../extension/ui/reviewer-row.js' as string);
+  await import('../extension/ui/walkthrough-picture.js' as string);
+  await import('../extension/ui/walkthrough.js' as string);
   await import('../extension/panel/reviews.js' as string);
   await import('../extension/panel/inbox.js' as string);
   await import('../extension/panel/tour.js' as string);
@@ -39,6 +54,8 @@ const step = (start: number) => () => {
   box.id = 'tour';
   main.append(box);
   root.append(style, main);
+  // in the page while it mounts: the first frame copies the tour's style sheet from the document. Storybook then moves it.
+  document.body.append(root);
   shown = self.PRRUI.tour.mount(box, { end: () => {}, start });
   return root;
 };

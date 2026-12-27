@@ -51,7 +51,7 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
   const shadowed = (className: string, ...children: Node[]) => {
     const host = el('div', { class: className });
     const root = host.attachShadow({ mode: 'open' });
-    root.append(el('style', {}, UI.styles), ...children);
+    root.append(el('style', {}, UI.styles + ':host > :not(style) ~ :not(style) { margin-top: var(--base-size-8, 8px); }'), ...children);
     return host;
   };
 
@@ -129,7 +129,7 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
     const radio = (name: string, on: boolean) => el('label', { class: 'tour-radio' }, el('input', { type: 'radio', name: 'tour-verdict', checked: on ? '' : null }), name);
     const box = el('textarea', { class: 'tour-text', rows: '4', 'aria-label': 'Review summary' });
     box.value = inserted ? 'The total can be wrong when an item leaves the cart. Three comments, all on the cart.' : '';
-    page(scene, 'Files changed', el('div', { class: 'tour-dialog' }, el('p', { class: 'tour-heading' }, 'Finish your review'), shadowed('tour-block', help.root), box,
+    page(scene, 'Files changed', el('div', { class: 'tour-dialog' }, el('p', { class: 'tour-heading' }, 'Finish your review'), shadowed('tour-block tour-help-row', help.root), box,
       radio('Comment', false), radio('Approve', false), radio('Request changes', true),
       el('div', { class: 'tour-actions' }, el('span', { class: 'tour-muted' }, '3 pending comments'), el('span', { class: 'tour-button' }, 'Cancel'), el('span', { class: 'tour-button tour-button-main' }, 'Submit review'))));
   }

@@ -46,9 +46,10 @@
 .tour-line code { white-space: pre-wrap; min-width: 0; }
 .tour-comment, .tour-dialog { margin-top: var(--base-size-8, 8px); padding: var(--base-size-8, 8px); border: 1px solid var(--prr-border); border-radius: var(--borderRadius-medium, 6px); }
 .tour-block { display: block; }
+.tour-help-row { margin-bottom: var(--base-size-8, 8px); }
 .tour-menu.tour-menu { position: static; display: block; max-width: 100%; }
 .tour-text { box-sizing: border-box; width: 100%; margin: var(--base-size-8, 8px) 0; font: inherit; color: var(--prr-fg); background: var(--prr-bg); border: 1px solid var(--prr-border); border-radius: var(--borderRadius-medium, 6px); }
-.tour-radio { display: flex; gap: var(--base-size-8, 8px); }
+.tour-radio { display: flex; align-items: center; min-height: 24px; gap: var(--base-size-8, 8px); }
 .tour-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--base-size-8, 8px); margin-top: var(--base-size-8, 8px); }
 .tour-button { padding: var(--base-size-4, 4px) var(--base-size-12, 12px); border: 1px solid var(--prr-border); border-radius: var(--borderRadius-medium, 6px); }
 .tour-button-main { background: var(--prr-success-solid); border-color: transparent; color: var(--prr-on-solid); }

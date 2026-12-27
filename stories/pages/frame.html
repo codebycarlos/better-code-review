@@ -13,14 +13,15 @@
       id: 'story', lastError: undefined,
       getManifest: () => ({ version: '1.0.0' }),
       getURL: (p) => new URL('../ext/' + p, base).href,
-      onMessage: { addListener: (fn) => listeners.push(fn) }, onInstalled: event, onStartup: event,
+      onMessage: { addListener: (fn) => listeners.push(fn) }, onInstalled: event, onStartup: event, onConnect: event,
       sendNativeMessage: (host, message, done) => setTimeout(() => done(message.op === 'pr_comments' ? { v: message.v, ok: true, viewer: 'you', author: 'sam-k', state: 'open', comments: [], data: {}, commands: 'ok' } : { v: message.v, ok: false, state: 'no-review' }), 0),
       sendMessage: (message, done) => new Promise((resolve) => {
         const reply = (value) => { if (done) done(value); resolve(value); };
         listeners.some((fn) => fn(message, { id: 'story', url: location.href }, reply) === true);
       })
     },
-    storage: { local: store, sync: store, onChanged: event }
+    storage: { local: store, sync: store, onChanged: event },
+    commands: { onCommand: event }, tabs: { onCreated: event, onUpdated: event }
   };
   window.importScripts = () => {};
   const base = location.href;
