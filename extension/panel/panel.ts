@@ -4,6 +4,16 @@
   const UI = self.PRRUI;
   const pinned = parseInt(new URLSearchParams(location.search).get('tab') || '', 10) || 0;
 
+  // Tells the service worker this panel is open, so the shortcut can close it. A restarted worker is told again.
+  async function announce() {
+    try {
+      const name = 'prr-panel:' + (pinned ? 'tab:' + pinned : 'window:' + (await chrome.windows.getCurrent()).id);
+      const port = chrome.runtime.connect({ name });
+      port.onDisconnect.addListener(() => { void chrome.runtime.lastError; setTimeout(announce, 250); });
+    } catch (e) { /* the extension was reloaded */ }
+  }
+  announce();
+
   // The tab this panel belongs to: the one the service worker named when it opened the panel, else the window's active tab
   async function currentTab() {
     try {

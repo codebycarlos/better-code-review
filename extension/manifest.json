@@ -43,7 +43,7 @@
   "commands": {
     "open-side-panel": {
       "suggested_key": { "default": "Alt+Shift+R" },
-      "description": "Open the review side panel"
+      "description": "Open or close the review side panel"
     }
   },
   "background": {

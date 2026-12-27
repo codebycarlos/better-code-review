@@ -2,7 +2,7 @@
 
 Shows two lists: your unfinished work, then your GitHub inbox. It needs no helper.
 
-Open it from the popup, or press Alt+Shift+R.
+Open it from the popup, or press Alt+Shift+R. On Chrome 141 or later, press Alt+Shift+R again to close it.
 
 ## Your unfinished reviews
 

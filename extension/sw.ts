@@ -357,9 +357,25 @@ if (chrome.tabs && chrome.tabs.onUpdated) {
   chrome.tabs.onUpdated.addListener((id, change, tab) => { if (change.status === 'loading' || change.url) panelForTab(tab); });
   chrome.tabs.onCreated.addListener(panelForTab);
 }
+// Which panels are open, so the shortcut can close one. Each panel holds a port named for its tab, or its window when it has no tab.
+const openPanels = new Map<string, chrome.runtime.Port>();
+chrome.runtime.onConnect.addListener((port) => {
+  const sender = port.sender;
+  if (!port.name.startsWith('prr-panel:') || !sender || sender.id !== chrome.runtime.id || !String(sender.url).startsWith(chrome.runtime.getURL(PANEL_PAGE))) return;
+  openPanels.set(port.name, port);
+  port.onDisconnect.addListener(() => { if (openPanels.get(port.name) === port) openPanels.delete(port.name); });
+});
+// Nothing may be awaited before sidePanel.open: Chrome allows it only while the key press is being handled.
+// Closing needs sidePanel.close (Chrome 141); before that a second press leaves the panel open.
+function panelShortcut(tab: chrome.tabs.Tab) {
+  if (tab.id == null || !chrome.sidePanel) return;
+  const tabKey = 'prr-panel:tab:' + tab.id, windowKey = 'prr-panel:window:' + tab.windowId;
+  const key = openPanels.has(tabKey) ? tabKey : windowKey;
+  const panels = chrome.sidePanel as typeof chrome.sidePanel & { close?: (options: { tabId?: number; windowId?: number }) => Promise<void> };
+  if (!panels.close || !openPanels.has(key)) { chrome.sidePanel.open({ tabId: tab.id }).catch(() => {}); return; }
+  openPanels.delete(key);
+  panels.close(key === tabKey ? { tabId: tab.id } : { windowId: tab.windowId }).catch(() => {});
+}
 if (chrome.commands && chrome.commands.onCommand) {
-  chrome.commands.onCommand.addListener((name, tab) => {
-    if (name !== 'open-side-panel' || !tab || tab.id == null || !chrome.sidePanel) return;
-    chrome.sidePanel.open({ tabId: tab.id }).catch(() => {});
-  });
+  chrome.commands.onCommand.addListener((name, tab) => { if (name === 'open-side-panel' && tab) panelShortcut(tab); });
 }

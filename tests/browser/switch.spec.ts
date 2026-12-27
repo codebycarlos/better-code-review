@@ -317,6 +317,35 @@ for (const scheme of ['light', 'dark']) {
   });
 }
 
+test('the shortcut opens the side panel, and closes one that is open', { skip }, async () => {
+  const s = await session();
+  try {
+    const press = (tab: number, withClose: boolean) => s.worker.evaluate(({ id, close }: { id: number; close: boolean }) => {
+      const got: unknown[] = [];
+      const panels = chrome.sidePanel as any;
+      panels.open = (o: unknown) => { got.push(['open', o]); return Promise.resolve(); };
+      panels.close = close ? (o: unknown) => { got.push(['close', o]); return Promise.resolve(); } : undefined;
+      (self as any).panelShortcut({ id, windowId: 1 });
+      return got;
+    }, { id: tab, close: withClose });
+    const panel = async (tab: number) => {
+      const page = await s.ctx.newPage();
+      await page.goto('chrome-extension://' + ID + '/panel/panel.html?tab=' + tab);
+      await page.waitForTimeout(300);
+      return page;
+    };
+    assert.deepEqual(await press(71, true), [['open', { tabId: 71 }]]);
+    await panel(71);
+    assert.deepEqual(await press(71, true), [['close', { tabId: 71 }]]);
+    await panel(72);
+    assert.deepEqual(await press(72, false), [['open', { tabId: 72 }]], 'a Chrome with no sidePanel.close leaves it open');
+    // closed by hand: the next press opens it again
+    await (await panel(73)).close();
+    await s.worker.evaluate(() => new Promise((done) => setTimeout(done, 100)));
+    assert.deepEqual(await press(73, true), [['open', { tabId: 73 }]]);
+  } finally { await s.ctx.close(); }
+});
+
 test('the popup has a Preferences button that opens the preferences page, and opens the side panel of its tab', { skip }, async () => {
   const s = await session();
   try {
