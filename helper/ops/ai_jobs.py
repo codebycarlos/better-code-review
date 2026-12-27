@@ -260,7 +260,7 @@ def ai_start(msg):
         return refused("no-command", "No AI command is set up. See Preferences.")
     # the prompt holds other people's words, so claude must not be able to act on them
     if tools_open(argv):
-        return refused("no-command", 'The AI command runs claude with its tools on. Add --tools "" to it in commands.json.')
+        return refused("no-command", 'The AI command runs with its tools on. Add --tools "" to it in commands.json.')
     make_folder()
     expire()
     digest = job_hash(kind, comment, prompt, code)

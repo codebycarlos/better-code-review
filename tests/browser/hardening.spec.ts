@@ -56,8 +56,9 @@ test('the extension pages hold no inline script, no inline handler and no remote
 
 test('every link the extension draws goes to github.com or the same page, or is an https link in written text', () => {
   // options.js links to the file it has just made, to download your data, and to the troubleshooting guide.
+  // The strip's outdated items use location.assign, on an address actions-menu.js builds from owner, repo and numbers.
   // The places that set an href. A new one fails here so someone reads where its address comes from.
-  const KNOWN = { 'content/checks.js': 2, 'content/main.js': 1, 'content/since-review.js': 2, 'lib/feedback.js': 1, 'options/options.js': 2, 'panel/inbox.js': 1, 'panel/reviews.js': 1, 'ui/markdown.js': 1, 'ui/progress-strip.js': 1, 'ui/reviewer-row.js': 1, 'ui/walkthrough.js': 1 };
+  const KNOWN = { 'content/checks.js': 2, 'content/main.js': 1, 'content/since-review.js': 2, 'lib/feedback.js': 1, 'options/options.js': 2, 'panel/inbox.js': 1, 'panel/reviews.js': 1, 'ui/markdown.js': 1, 'ui/reviewer-row.js': 1, 'ui/walkthrough.js': 1 };
   const seen: any = {};
   for (const file of SCRIPTS) {
     const text = code(file);

@@ -133,7 +133,7 @@ class TestSources(unittest.TestCase):
     def test_the_side_panel_holds_the_unfinished_list_and_the_inbox_and_asks_no_helper(self):
         page = (EXT / "panel" / "panel.html").read_text()
         named = re.findall(r'(?:src|href)="([^"]+)"', page)
-        self.assertEqual(named, ["../ui/base.css", "panel.css", "../options/options.html#ai", "https://github.com/codebycarlos/better-code-review/issues/new?template=feedback.yml", "https://github.com/codebycarlos/better-code-review/issues/new?template=bug.yml", "../lib/protocol.js", "../lib/render.js", "../lib/switch.js", "../lib/feedback.js", "../lib/keep.js", "../lib/seen.js", "../lib/inbox.js", "reviews.js", "inbox.js", "controls.js", "panel.js"])
+        self.assertEqual(named, ["../ui/base.css", "panel.css", "tour.css", "../options/options.html#ai", "https://github.com/codebycarlos/better-code-review/issues/new?template=feedback.yml", "https://github.com/codebycarlos/better-code-review/issues/new?template=bug.yml", "../lib/protocol.js", "../lib/render.js", "../lib/switch.js", "../lib/feedback.js", "../lib/keep.js", "../lib/seen.js", "../lib/inbox.js", "../ui/kit.js", "../ui/markdown.js", "../ui/styles.js", "../ui/menu.js", "../ui/notice.js", "../ui/textbox.js", "../ui/copy-prompt.js", "../ui/set-status.js", "../ui/comment-block.js", "../ui/private-note.js", "../ui/progress-strip.js", "../ui/submit-check.js", "../ui/confirm.js", "../ui/errors.js", "../ui/reviewer-state.js", "../ui/reviewer-row.js", "../vendor/dagre/dagre.min.js", "../ui/walkthrough-picture.js", "../ui/walkthrough.js", "reviews.js", "inbox.js", "controls.js", "tour.js", "panel.js"])
         self.assertNotIn("tablist", page, "the panel has one view and no tab strip")
         self.assertNotIn("sendNativeMessage", (EXT / "panel" / "panel.js").read_text())
         self.assertEqual(MANIFEST["side_panel"]["default_path"], "panel/panel.html")
@@ -142,8 +142,8 @@ class TestSources(unittest.TestCase):
     def test_the_switch_is_one_stored_flag_and_every_loop_tests_it(self):
         self.assertEqual((EXT / "lib" / "switch.js").read_text().count("const KEY = 'prr.enabled';"), 1)
         for path in SOURCES:
-            # The preferences page and its settings keep their own keys; no content script may.
-            if path.suffix == ".js" and path.name not in ("switch.js", "settings.js", "options.js", "keep.js", "backup.js", "seen.js", "panel.js", "provider.js", "inbox.js", "sw.js", "controls.js"):
+            # The preferences and consent pages keep their own keys; no content script may.
+            if path.suffix == ".js" and path.name not in ("switch.js", "settings.js", "options.js", "keep.js", "backup.js", "seen.js", "panel.js", "provider.js", "inbox.js", "sw.js", "controls.js", "consent.js"):
                 # reply.js keeps one list of its own, the check results you closed: never the switch or the consent
                 text = re.sub(r"chrome\.storage\.local\.(get\(HIDDEN_KEY\)|set\(\{ \[HIDDEN_KEY\])", "", path.read_text())
                 self.assertNotIn("chrome.storage", text, "%s reads storage itself" % path.relative_to(EXT))
