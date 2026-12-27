@@ -36,6 +36,8 @@ test('React page: the comment in the diff gets the label and the block, matched 
   const ctx = await launch({ pending: BY_ID });
   try {
     const page = await openReact(ctx);
+    // the block waits for the helper's answer, so it can come after the label and the "decorated" state
+    await page.locator('.prr-block:not(.prr-thread)').waitFor({ state: 'attached' });
     const s = await state(page);
     assert.match(s.s, /^decorated 1 of 1/, JSON.stringify(s));
     assert.deepEqual(await labels(page, DIFF), ['From AI review']);
