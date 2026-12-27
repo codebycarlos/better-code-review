@@ -59,6 +59,10 @@ class TestStart(Base):
         self.assertEqual(record["command"], [str(self.reviewer), "https://github.com/acme/widgets/pull/7"])
         self.assertEqual(record["state"], "running")
 
+    def test_names_that_join_the_same_way_have_their_own_files(self):
+        self.assertNotEqual(start.stem_of("a-b", "c", 7), start.stem_of("a", "b-c", 7))
+        self.assertEqual(start.stem_of("acme", "my-widgets", 7), "acme-my-widgets-7")
+
     def test_why_a_review_does_not_start(self):
         start.start_review(self.msg())
         self.assertEqual(start.start_review(self.msg())["reason"], "busy-pr")
@@ -105,6 +109,15 @@ class TestCancel(Base):
         pid = int(path.read_text().split()[0])
         self.addCleanup(runner.send, [pid], 9)
         return pid
+
+    def test_a_normal_end_leaves_nothing_running(self):
+        self.script("sleep 77 > /dev/null 2>&1 & echo $! > '%s/orphan'" % self.home)
+        start.start_review(self.msg())
+        pid = self.left_behind("orphan")
+        end = time.monotonic() + 15
+        while time.monotonic() < end and runner.living(pid):
+            time.sleep(0.05)
+        self.assertFalse(runner.living(pid))
 
     def test_no_second_review_while_the_first_is_stopping(self):
         self.script("trap '' TERM\necho $$ > '%s/trapped'\nsleep 30" % self.home)

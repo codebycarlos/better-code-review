@@ -71,6 +71,16 @@ class TestJobs(Base):
                               (["/x/claude", "-p", "--tools", ""], False), (["/x/claude", "--tools=", "-p"], False), (["/x/codex", "exec"], False)):
             self.assertEqual(ai_jobs.tools_open(argv), is_open, argv)
 
+    def test_claude_with_its_tools_on_is_never_run(self):
+        claude = self.home / "claude"
+        claude.write_text("#!/bin/sh\ntouch \"$HOME/ran\"\n")
+        claude.chmod(0o755)
+        self.commands({"answer": [str(claude), "-p"]})
+        reply = ai_jobs.ai_start(self.msg())
+        self.assertEqual((reply["started"], reply["reason"]), (False, "no-command"))
+        time.sleep(0.2)
+        self.assertFalse((self.home / "ran").exists())
+
     def test_an_answer_in_private_files_and_an_empty_folder(self):
         job = ai_jobs.ai_start(self.msg(about="x"))["job"]
         reply = self.until(job)

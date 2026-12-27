@@ -93,6 +93,81 @@ class CommandTest(unittest.TestCase):
         self.assertIn("left alone", self.run_quietly(self.installer.uninstall))
         self.assertEqual(self.command.read_text(), "mine\n")
 
+    def extension(self, folder, version, text):
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "manifest.json").write_text(json.dumps({"version": version}))
+        (folder / "a.js").write_text(text)
+        (folder / self.installer.MARKER).write_text("")
+
+    def installed(self, version, text):
+        self.extension(self.installer.extension_dir(), version, text)
+        helper = self.installer.share() / "helper" / version
+        helper.mkdir(parents=True, exist_ok=True)
+        (helper / "launcher").write_text(text)
+
+    def source(self, version, text):
+        self.installer.ROOT = self.home / "checkout"
+        self.extension(self.installer.ROOT / "extension", version, text)
+
+    def test_rollback_brings_back_the_extension_and_its_helper(self):
+        os.environ.pop("AI_PR_REVIEW_EXTENSION_DIR", None)
+        self.installed("1.0", "old")
+        self.source("1.0", "new")
+        self.installer.keep_previous()
+        self.installed("1.0", "new")
+        self.installer.keep_previous()      # a retry keeps the first pair
+        register = mock.Mock()
+        with mock.patch.multiple(self.installer, register=register, review_running=mock.Mock(return_value=False)):
+            self.run_quietly(self.installer.rollback)
+        helper = self.installer.share() / "helper" / "1.0" / "launcher"
+        self.assertEqual((self.installer.extension_dir() / "a.js").read_text(), "old")
+        self.assertEqual(helper.read_text(), "old")
+        register.assert_called_once_with(helper)
+
+    def test_the_same_extension_ignores_the_version_name_and_build(self):
+        one, two = self.home / "one", self.home / "two"
+        self.extension(one, "1.0", "x")
+        self.extension(two, "1.0", "x")
+        (two / "manifest.json").write_text(json.dumps({"version": "1.0", "version_name": "1.0 (abc)"}))
+        (two / "build.json").write_text("{}")
+        self.assertTrue(self.installer.same_extension(one, two))
+        (two / "a.js").write_text("y")
+        self.assertFalse(self.installer.same_extension(one, two))
+
+    def test_someone_elses_folder_is_refused(self):
+        other = self.home / "mine"
+        other.mkdir()
+        (other / "keep").write_text("x")
+        link = self.home / "link"
+        link.symlink_to(other)
+        for target in (other, link):
+            with self.assertRaises(self.installer.Stop):
+                self.installer.check_copy(target)
+
+    def test_an_interrupted_swap_leaves_the_old_folder_whole(self):
+        old, new = self.home / "old", self.home / "new"
+        self.extension(old, "1.0", "old")
+        self.extension(new, "2.0", "new")
+        rename = Path.rename
+
+        def stop_at_the_new_one(path, target):
+            if path.name.endswith(".installing"):
+                raise KeyboardInterrupt
+            return rename(path, target)
+
+        for patch in (mock.patch.object(Path, "rename", stop_at_the_new_one),
+                      mock.patch.object(self.installer.shutil, "copytree", side_effect=OSError("full"))):
+            with patch, self.assertRaises((KeyboardInterrupt, OSError)):
+                self.installer.replace_folder(new, old)
+            self.assertEqual((old / "a.js").read_text(), "old")
+            self.installer.check_copy(old)
+
+    def test_another_extension_folder_is_remembered(self):
+        with mock.patch.dict(os.environ, {"AI_PR_REVIEW_EXTENSION_DIR": str(self.home / "elsewhere")}):
+            self.installer.remember_dir()
+        os.environ.pop("AI_PR_REVIEW_EXTENSION_DIR", None)
+        self.assertEqual(self.installer.extension_dir(), self.home / "elsewhere")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -114,6 +114,7 @@ def main(record_path, prompt_path):
             limit = float(os.environ.get("REVIEW_EXT_LIMIT_SECONDS") or LIMIT_SECONDS)
             try:
                 code = proc.wait(timeout=limit)
+                stop(os.getpid(), spare=os.getpid())   # what it left running
             except subprocess.TimeoutExpired:
                 ended = "timeout"
                 stop(os.getpid(), spare=os.getpid())

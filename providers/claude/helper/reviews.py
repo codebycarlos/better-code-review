@@ -136,22 +136,29 @@ def new(given, head):
     return review_id
 
 
+def claim(given, head):
+    """(id, new): the review running for this pull request, or a new one. One lock, so there is only ever one."""
+    DATA.mkdir(parents=True, exist_ok=True)
+    with open(DATA / "start.lock", "w") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        running = [r for r in every(given["pr"]["url"]) if r["state"] == "running"]
+        if running:
+            return running[0]["id"], False
+        return new(given, head), True
+
+
 def start(given):
     url = given["pr"]["url"]
     head = given["pr"].get("head_sha") or pulls.view(url)["headRefOid"]
     if not (ROOT / "skills" / "review" / "SKILL.md").is_file():
         raise Failure("The review skill file is missing.")
-    DATA.mkdir(parents=True, exist_ok=True)
-    with open(DATA / "start.lock", "w") as handle:
-        fcntl.flock(handle, fcntl.LOCK_EX)
-        running = [r for r in every(url) if r["state"] == "running"]
-        if running:
-            return {"id": running[0]["id"]}
-        review_id = new(given, head)
-        with open(paths(review_id)[3], "w") as log:
-            child = subprocess.Popen([sys.executable, str(ROOT / "helper" / "runner.py"), review_id], cwd=str(DATA),
-                                     stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True)
-        remember(review_id, child.pid)
+    review_id, fresh = claim(given, head)
+    if not fresh:
+        return {"id": review_id}
+    with open(paths(review_id)[3], "w") as log:
+        child = subprocess.Popen([sys.executable, str(ROOT / "helper" / "runner.py"), review_id], cwd=str(DATA),
+                                 stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True)
+    remember(review_id, child.pid)
     return {"id": review_id}
 
 

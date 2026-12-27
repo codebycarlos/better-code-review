@@ -393,7 +393,7 @@ def board(fresh):
             pass
     cards = []
     for key, owner, repo, number, rows in pulls:
-        stem = "%s-%s-%d" % (owner, repo, number)
+        stem = start.stem_of(owner, repo, number)
         record = start.read_record(stem)
         running, last = status.run_state(stem, rows) if record or (rows and rows[0]["state"] != "done") else (None, None)
         facts = (have.get(key) or {}).get("facts")

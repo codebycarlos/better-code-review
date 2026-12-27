@@ -58,7 +58,12 @@ def target(msg):
     owner, repo, pr = (str(msg.get(k, "")) for k in ("owner", "repo", "pr"))
     if not NAME.fullmatch(owner) or not REPO.fullmatch(repo) or not (pr.isascii() and pr.isdigit() and 0 < len(pr) <= 9 and int(pr)):
         raise HostError("bad-message", "owner, repo and pr are needed")
-    return owner, repo, int(pr), "%s-%s-%d" % (owner, repo, int(pr))
+    return owner, repo, int(pr), stem_of(owner, repo, int(pr))
+
+
+def stem_of(owner, repo, pr):
+    """The name of a pull request's files. a-b/c and a/b-c differ: no owner or repo name holds "+"."""
+    return "%s%s%s-%d" % (owner, "+" if "-" in owner else "-", repo, pr)
 
 
 def folder():
@@ -137,7 +142,7 @@ def launch(msg, owner, repo, pr, stem, prompt, command, since):
         return refused("no-clone", "Set the folder of %s/%s in Preferences, under Repository folders." % (owner, repo))
     reviews = str(review_store().reviews_folder())
     make_private(reviews)
-    name = "%s-%s" % (stem, time.strftime("%Y%m%d-%H%M%S", time.gmtime()))
+    name = "%s-%s" % (stem.replace("+", "--"), time.strftime("%Y%m%d-%H%M%S", time.gmtime()))
     name = name[-120:].lstrip(".-")
     env = {"AI_PR_REVIEW_PR": "https://github.com/%s/%s/pull/%d" % (owner, repo, pr),
            "AI_PR_REVIEW_FILE": os.path.join(reviews, name + ".json"),

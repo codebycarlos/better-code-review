@@ -245,6 +245,15 @@ class Reviews(Base):
         self.assertIn("time limit", self.review()[1]["message"])
 
 
+    def test_identical_lines_each_keep_their_finding(self):
+        sys.path[:0] = [str(PLUGIN / "scripts"), str(PLUGIN / "helper")]
+        import review
+        files = [{"path": "a.py", "lines": [("RIGHT", 1, "+", "x = 1"), ("RIGHT", 5, "+", "x = 1")]}]
+        raw = {"findings": [{"path": "a.py", "side": "RIGHT", "line": n, "body": "why"} for n in (1, 5)]}
+        found = review.findings_of(raw, files, [])
+        self.assertEqual(len({match for _, match in found}), 2, found)
+
+
 class SessionStart(Base):
     def test_the_hook_is_quiet_and_changes_nothing_before_setup(self):
         hooks = json.loads((PLUGIN / "hooks/hooks.json").read_text())["hooks"]["SessionStart"]
