@@ -107,6 +107,23 @@ test('rows open in the same tab, an unfinished one gets a line, and a new list k
   } finally { await s.ctx.close(); }
 });
 
+test('a change that alters nothing shown leaves the rows in place', { skip }, async () => {
+  const s = await setup();
+  try {
+    const panel = await s.open();
+    await says(panel, 'Ready to merge');
+    await says(panel, '5 pending comments');
+    await panel.evaluate(() => { (window as any).__rows = [...document.querySelectorAll('.prrv-row')]; });
+    await s.worker.evaluate(() => chrome.storage.local.set({ 'other.key': 1 }));
+    await panel.waitForTimeout(300);
+    assert.equal(await panel.evaluate(() => [...document.querySelectorAll('.prrv-row')].every((row, i) => row === (window as any).__rows[i])), true);
+    // and one that does change a card is still drawn
+    await s.worker.evaluate(() => self.PRR_SEEN.update({ login: 'ada', owner: 'acme', repo: 'widgets', pr: '42', title: 'Keep the cart total right', total: 6, drawn: [], visit: true }));
+    await says(panel, '6 pending comments');
+    assert.deepEqual(s.errors, []);
+  } finally { await s.ctx.close(); }
+});
+
 const signedOut = { status: 404, body: '{"error":"Couldn\'t authenticate you"}' };
 const STATES = [
   ['listed', {}, 'Ready to merge'],

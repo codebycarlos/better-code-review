@@ -135,7 +135,7 @@ interface PrrUi { reason(text: string): HTMLElement; reviews: { mount(host: HTML
       remove.title = 'Remove from this list. Notes and replies are kept.';
       remove.setAttribute('aria-label', 'Remove ' + name + ' from this list');
       remove.addEventListener('click', async () => {
-        const at = cards!.indexOf(c);
+        const at = cards!.findIndex((one) => keyOf(one.owner, one.repo, one.pr) === key);
         try { await ctx.remove(c); } catch (e) { tell('Could not remove it. Try again.', true); return; }
         await load();
         tell('Removed ' + name + ' from the list.');
@@ -188,7 +188,8 @@ interface PrrUi { reason(text: string): HTMLElement; reviews: { mount(host: HTML
       count.textContent = cards && cards.length ? String(cards.length) : '';
       count.hidden = !count.textContent;
       if (count.parentNode !== heading) heading.append(' ', count);
-      body.replaceChildren(...parts);
+      // the same cards are left in place: nothing to lay out again, and hover and focus stay
+      if (parts.length !== body.children.length || !parts.every((part, i) => part.isEqualNode(body.children[i]))) body.replaceChildren(...parts);
       if (focused) {
         const again = body.querySelector<HTMLElement>('[data-key="' + CSS.escape(focused) + '"]');
         const rows = body.querySelectorAll('.prrv-row');
