@@ -29,6 +29,7 @@ it('a question goes with the comment as one job, the answer is drawn as text, an
   assert.strictEqual(input.comments.length, 1);
   assert.strictEqual(input.comments[0].thread.at(-1).body, BODY);
   assert.strictEqual(input.comments[0].path, 'src/a.ts');
+  assert.strictEqual(input.comments[0].side, 'RIGHT');
   await finish(page, 'job1', { answer: 'Yes <b>bold</b>, see src/a.ts:12.' });
   await panel(page).locator('.prr-answer').waitFor();
   assert.strictEqual(await panel(page).locator('.prr-answer b').count(), 0);

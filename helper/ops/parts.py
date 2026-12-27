@@ -74,10 +74,14 @@ def conventions_part(report):
 
 def ticket_of(shared):
     ticket = mapping(shared.get("ticket"))
-    if ticket.get("state") != "read":
+    state = ticket.get("state")
+    if state not in ("read", "not_read"):
         return None
-    return {"points": [{"text": text(p.get("text"), 500), "state": text(p.get("state"), 10), "note": text(p.get("note"), 300)}
-                       for p in dicts(ticket.get("points"))][:LISTS]}
+    url = text(ticket.get("url"), 2000)
+    points = dicts(ticket.get("points")) if state == "read" else []
+    return {"state": state, "title": text(ticket.get("title"), 300), "url": url if url.startswith("https://") else "",
+            "points": [{"text": text(p.get("text"), 500), "state": text(p.get("state"), 10), "note": text(p.get("note"), 300)}
+                       for p in points][:LISTS]}
 
 
 def tab_part(report):

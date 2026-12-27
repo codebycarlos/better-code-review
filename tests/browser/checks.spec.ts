@@ -294,6 +294,18 @@ test('typing in the pane triggers no GitHub shortcut, and review text is never m
   } finally { await ctx.close(); }
 });
 
+test('a ticket that could not be read says so, with its link', { skip }, async () => {
+  const unread = (report: any) => { report.ticket = { state: 'not_read', title: 'Empty the basket', url: 'https://example.com/tickets/7' }; };
+  const ctx = await launch('light', (unread as any));
+  try {
+    const page = await open(ctx, URL + '#ai-review', pageFor('light', REVIEWED));
+    await filled(page);
+    const said = page.locator('#prr-checks-pane .prr-checked li', { hasText: 'The ticket could not be read, so it was not checked.' });
+    assert.equal(await said.count(), 1);
+    assert.equal(await said.getByRole('link', { name: 'Empty the basket' }).getAttribute('href'), 'https://example.com/tickets/7');
+  } finally { await ctx.close(); }
+});
+
 // Every other test here loads a copy with open shadow roots, to read them. This one loads the extension as it ships.
 test('as shipped, the pane\'s shadow root is closed: a script of the page cannot read the review text', { skip }, async () => {
   const ctx = await launch('light', null, { asShipped: true, granted: true });

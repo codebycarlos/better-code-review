@@ -52,7 +52,7 @@ declare var PRR_INBOX: {
   function listIn(body: any) {
     const route = body && body.payload && body.payload.pullsInboxSurfaceContentRoute;
     const total = route && route.pageInfo && route.pageInfo.totalCount;
-    return route && !route.error && Array.isArray(route.results) && Number.isInteger(total) && total >= 0 ? { results: route.results as any[], total } as { results: any[]; total: number } : null;
+    return route && !route.error && Array.isArray(route.results) && Number.isInteger(total) && total >= 0 ? { results: route.results as any[], total } : null;
   }
 
   // One row checked and cut down to what the panel draws, or null. `titleHtml` is never read.

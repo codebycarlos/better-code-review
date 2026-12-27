@@ -129,3 +129,11 @@ test('reading and starting reviews tells the side panel\'s list', async () => {
   const done = { id: 'r1', state: 'done', findings: 1 };
   assert.deepEqual(told, [[done, true], [done, false], [{ id: 'r2', state: 'running', findings: 0 }, true]]);
 });
+
+test('the checks tab keeps a ticket that could not be read, with its link', async () => {
+  reset([Object.assign({}, review, { ticket: { state: 'not_read', title: 'Total', url: 'https://tickets.example/7' } })]);
+  const tab = await REVIEWS.getPart(Object.assign({ part: 'tab', review_id: 'r1' }, who), none);
+  assert.deepEqual(tab.data.ticket, { state: 'not_read', title: 'Total', url: 'https://tickets.example/7', points: [] });
+  reset([Object.assign({}, review, { ticket: { state: 'none' } })]);
+  assert.equal((await REVIEWS.getPart(Object.assign({ part: 'tab', review_id: 'r1' }, who), none)).data.ticket, null);
+});

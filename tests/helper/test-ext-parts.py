@@ -90,7 +90,11 @@ class TestTab(Base):
 
     def test_a_ticket_that_was_read_gives_its_points(self):
         self.edit(lambda r: r.update(ticket={"state": "read", "points": [{"text": "Empties", "state": "missing", "note": "No"}]}))
-        self.assertEqual(whole_part("tab")[0]["ticket"], {"points": [{"text": "Empties", "state": "missing", "note": "No"}]})
+        self.assertEqual(whole_part("tab")[0]["ticket"], {"state": "read", "title": "", "url": "", "points": [{"text": "Empties", "state": "missing", "note": "No"}]})
+
+    def test_a_ticket_that_could_not_be_read_keeps_its_state_and_link(self):
+        self.edit(lambda r: r.update(ticket={"state": "not_read", "title": "Total", "url": "https://tickets.example/7"}))
+        self.assertEqual(whole_part("tab")[0]["ticket"], {"state": "not_read", "title": "Total", "url": "https://tickets.example/7", "points": []})
 
 
 class TestConventions(Base):

@@ -27,6 +27,12 @@ function worker(host: any, stored?: any) {
     },
     storage: { local: { get: (key: any, done: any) => done(key === 'prr.consent' ? { 'prr.consent': { version: 1 } } : stored ? { 'prr.settings': stored } : {}), set() {} }, onChanged: event() },
   };
+  const session: Record<string, unknown> = {};
+  (chrome.storage as any).session = {
+    get: async (key: string) => (key in session ? { [key]: session[key] } : {}),
+    set: async (items: object) => { Object.assign(session, JSON.parse(JSON.stringify(items))); },
+    remove: async (keys: string[]) => { keys.forEach((k) => delete session[k]); },
+  };
   const context = { chrome, console, setTimeout };
   (context as any).self = context;
   (context as any).importScripts = (...files: any[]) => files.forEach((f) => vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), context, { filename: f }));
@@ -38,7 +44,7 @@ function worker(host: any, stored?: any) {
     listeners[0](Object.assign({ v: 2 }, msg), sender, resolve);
   });
   const from = (url: string, msg: any) => new Promise((resolve) => listeners[0](Object.assign({ v: 2 }, msg), { id: ID, url, tab: { url } }, resolve));
-  return { send, asked, from };
+  return { send, asked, from, session };
 }
 
 const row = (id: any, extra?: any) => Object.assign({ id, owner: 'acme', repo: 'widgets', pr: '42', head_sha: HEAD, created_at: '2026-12-20T01:00:00Z', findings: 1, parts: [], restored: false }, extra);
@@ -223,4 +229,11 @@ test('a page may only ask about the pull request its tab shows', async () => {
   const reply = await sw.from('https://github.com/acme/other/pull/1', { type: 'row.op', op: 'review_status', fields: { owner: 'acme', repo: 'widgets', pr: '42' } });
   assert.equal((reply as any).ok, false);
   assert.equal(sw.asked.length, 0);
+});
+
+test('only the last ten pull requests read are kept for a revisit', async () => {
+  const sw = worker(helper((msg) => (msg.op === 'pr_comments' ? { comments: [] } : null)));
+  for (let pr = 1; pr <= 12; pr += 1) await sw.send({ type: 'row.op', op: 'pr_comments', fields: { owner: 'acme', repo: 'widgets', pr: String(pr) } }, false);
+  const kept = Object.keys(sw.session).filter((k) => k.startsWith('prr.last.'));
+  assert.deepEqual(kept.map((k) => Number(k.split('#')[1])).sort((a, b) => a - b), [3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
 });

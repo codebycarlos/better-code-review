@@ -43,7 +43,8 @@ interface PrrUi { commentBlock: PrrCommentBlock }
   const label = (data: PrrCommentData) => (data.aiReview && data.kind !== 'quiet' ? el('span', { class: 'prr-label-ai' }, icon('hubot'), 'From AI review') : null);
 
   // two texts that differ only in backticks, case or the closing full stop say the same thing
-  const same = (a: string, b: string) => [a, b].map((words) => words.replace(/[`*]/g, '').trim().replace(/[.:;]+$/, '').toLowerCase()).reduce(((x: string, y: string) => x === y) as unknown as (x: string, y: string) => string);
+  const bare = (words: string) => words.replace(/[`*]/g, '').trim().replace(/[.:;]+$/, '').toLowerCase();
+  const same = (a: string, b: string) => bare(a) === bare(b);
 
   // the explanation without a first line that only repeats the title
   function explanation(held: { title: string; text?: string | null }) {

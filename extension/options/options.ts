@@ -534,7 +534,6 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     $('import').addEventListener('click', () => $('import-file').click());
     $('import-file').addEventListener('change', importData);
     $('sounds_like').addEventListener('input', countSounds);
-    document.querySelectorAll('.opt-head').forEach((head) => head.addEventListener('click', () => open(head as unknown as string, (head.getAttribute('aria-expanded') !== 'true') as unknown as string)));
     let beforeReset = '';
     $('prompt').addEventListener('input', () => { $('reset-undo').hidden = true; say('prompt-saved', ''); drawPrompt(); });
     $('discard').addEventListener('click', discard);

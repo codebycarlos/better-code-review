@@ -15,11 +15,12 @@ interface PrrConvention { title: string; state: string; section?: string | null;
 interface PrrConventions { state?: string; note?: string | null; count?: number | null; list?: PrrConvention[] | null }
 interface PrrUnreadFiles { total?: number; not_read_count?: number; not_read?: { path: string; why?: string }[] | null }
 interface PrrPoint { state: string; text: string; note?: string | null }
+interface PrrTicket { state?: string; title?: string; url?: string; points?: PrrPoint[] | null }
 interface PrrChecksData {
   checks?: PrrCheck[] | null;
   conventions?: PrrConventions | null;
   files?: PrrUnreadFiles | null;
-  ticket?: { points?: PrrPoint[] | null } | null;
+  ticket?: PrrTicket | null;
   base?: string | null;
 }
 interface PrrChecksHandlers { textOf?(id: string): string | null | undefined | Promise<string | null | undefined>; tryAgain(): void }
@@ -309,14 +310,22 @@ interface PrrUi { checksList: PrrChecksList }
   }
 
   // unmet first
-  function ticketRow(view: PrrCheckView, check: PrrCheck | null, points: PrrPoint[]) {
+  const ticketLink = (ticket?: PrrTicket | null) => (ticket && ticket.url ? el('p', { class: 'note' }, el('a', { href: ticket.url }, ticket.title || 'Ticket')) : null);
+
+  function unreadTicketRow(check: PrrCheck | null, ticket: PrrTicket) {
+    const item = row(check ? check.name : 'Ticket', 'Not checked', ['The ticket could not be read, so it was not checked.', check && check.note]);
+    item.append(...[ticketLink(ticket)].filter((n) => n !== null));
+    return marked(item, 'unchecked');
+  }
+
+  function ticketRow(view: PrrCheckView, check: PrrCheck | null, points: PrrPoint[], ticket?: PrrTicket | null) {
     const order = Object.keys(POINTS);
     const rank = (p: PrrPoint) => (order.includes(p.state) ? order.indexOf(p.state) : order.indexOf('unsure'));
     const sorted = points.slice().sort((a, b) => rank(a) - rank(b));
     const side = !check || check.state === 'ran' ? (check ? sideOf(view, check) : el('span', { class: 'side' })) : el('span', { class: 'side' }, 'Not checked');
     const result = check && check.state !== 'ran' ? 'unchecked' : totalOf(check) || points.some((p) => p.state !== 'met') ? 'found' : 'clean';
     return marked(openRow('prr-open-row', check ? check.name : 'Ticket', side, [pointsSummary(points), check && check.note],
-      findingTitles(view, findingsOf(check)), () => el('div', { class: 'prr-conv-body' }, el('ul', { class: 'prr-items' }, ...sorted.map(pointItem)))), result);
+      findingTitles(view, findingsOf(check)), () => el('div', { class: 'prr-conv-body' }, ...[ticketLink(ticket)].filter((n) => n !== null), el('ul', { class: 'prr-items' }, ...sorted.map(pointItem)))), result);
   }
 
   function filesRow(files: PrrUnreadFiles) {
@@ -338,7 +347,7 @@ interface PrrUi { checksList: PrrChecksList }
   }
 
   // data: {checks: [{name, state, note, findings: [{id, title}], ids, found_count}], conventions: {state, note, count, list} | null,
-  //        files: {total, not_read_count, not_read: [{path, why}]}, ticket: {points} | null}, base: the Files changed address.
+  //        files: {total, not_read_count, not_read: [{path, why}]}, ticket: {state, title, url, points} | null}, base: the Files changed address.
   // conventions.list: [{title, state, section, text, findings}]. The element has setComments(map), see countWords.
   function build(data: PrrChecksData, handlers: PrrChecksHandlers) {
     const view: PrrCheckView = { map: null, base: data.base || '', redraws: [], opened: new Set<string>(), textOf: handlers && handlers.textOf };
@@ -355,6 +364,7 @@ interface PrrUi { checksList: PrrChecksList }
     const listed = (conventions.list || []).length;
     const points = (data.ticket && data.ticket.points) || [];
     const failed: PrrCheckRow[] = [], ran: PrrCheckRow[] = [], last: PrrCheckRow[] = [], notNeeded: PrrCheck[] = [];
+    const unreadTicket = data.ticket && data.ticket.state === 'not_read' ? data.ticket : null;
     let hasConventions = false, hasTicket = false;
     (data.checks || []).forEach((c) => {
       const name = called(c);
@@ -364,17 +374,19 @@ interface PrrUi { checksList: PrrChecksList }
         return;
       }
       const isConventions = used && name === 'conventions';
+      if (name === 'ticket' && unreadTicket) { hasTicket = true; ran.push(unreadTicketRow(c, unreadTicket)); return; }
       const idle = c.state === 'skipped' || (c.state === 'ran' && NOTHING_TO_READ.test(String(c.note || '').trim()) && !totalOf(c));
       if (idle && !(isConventions && (listed || c.state === 'skipped'))) { notNeeded.push(c); return; }
       const into = c.state === 'failed' ? failed : name === 'lint' || name === 'other comments' ? last : ran;
       if (isConventions) { hasConventions = true; into.push(conventionsRow(view, c, conventions)); return; }
-      if (name === 'ticket' && points.length) { hasTicket = true; into.push(ticketRow(view, c, points)); return; }
+      if (name === 'ticket' && points.length) { hasTicket = true; into.push(ticketRow(view, c, points, data.ticket)); return; }
       const side = c.state === 'ran' ? sideOf(view, c) : 'Not checked';
       into.push(marked(row(c.name, side, [c.note], findingTitles(view, findingsOf(c))), resultOf(c)));
     });
     const held = listed || typeof conventions.count === 'number';
     if (used && held && !hasConventions && !(data.checks || []).some((c) => called(c) === 'conventions')) ran.unshift(conventionsRow(view, null, conventions));
-    if (points.length && !hasTicket) ran.push(ticketRow(view, null, points));
+    if (points.length && !hasTicket) ran.push(ticketRow(view, null, points, data.ticket));
+    if (unreadTicket && !hasTicket) ran.push(unreadTicketRow(null, unreadTicket));
     const files = filesRow(data.files || {});
     const rows = [...failed, ...ran, ...last, files, notNeeded.length ? notNeededRow(notNeeded) : null].filter(Boolean).sort((a, b) => a!.prrRank! - b!.prrRank!);
     if (rows.length) wrap.append(el('ul', { class: 'prr-checked' }, ...rows));
