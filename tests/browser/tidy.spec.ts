@@ -12,7 +12,7 @@ const PAGE = '<!doctype html><title>t</title><header><a id="nav-link" href="/cop
   + '<button id="ask" aria-label="Ask Copilot about this diff">A</button><button id="attach" aria-label="Attach to Copilot Chat">+</button>'
   + '<react-partial id="partial" partial-name="copilot-code-chat" style="display:block">chat</react-partial>'
   + '<ul role="menu"><li id="menu" role="menuitem" aria-label="Explain with Copilot">Explain</li></ul>'
-  + '<button id="request" data-testid="copilot-review-button">Request</button><ul id="late"></ul>'
+  + '<button id="request" data-testid="copilot-review-button">Request</button><ul id="late" role="menu"></ul>'
   + '<div class="markdown-body"><p id="prose">Ask Copilot</p><a id="user" href="/copilot-fan">copilot-fan</a></div>'
   + '<table><tr><td class="blob-code"><button id="code">Ask Copilot</button></td></tr></table>'
   + '<div class="comment-body"><a id="mine" href="/copilot">Copilot</a></div><a id="plain" href="/apps/copilot-pull-request-reviewer">Copilot</a>';
@@ -35,6 +35,27 @@ test('Copilot controls are hidden, late menus too, and what people wrote is left
     await page.waitForFunction(() => document.documentElement.hasAttribute('data-prr-show-copilot'));
     assert.deepEqual(await shown(page, HIDDEN), HIDDEN);
     assert.equal(await page.locator('[data-prr-copilot]').count(), 0);
+  } finally { await ctx.close(); }
+});
+
+const ROWS = '<!doctype html><title>t</title>'
+  + '<ul role="menu"><li id="sub" role="menuitem">' + '<svg class="octicon octicon-copilot"></svg> More</li></ul>'
+  + '<button id="explain">Explain error</button><button id="about">Ask about this diff</button><button id="about2">Ask Copilot about this diff</button>'
+  + '<div id="copilot-code-review-limits-banner">limit</div>'
+  + '<ul><li id="commit"><a aria-label="Fix Copilot crash">Fix Copilot crash</a> <button id="branch" aria-label="Switch to copilot-tools branch">b</button></li>'
+  + '<li id="row"><button id="inrow">Ask Copilot</button> a.ts</li></ul>'
+  + '<a id="file" aria-label="Open file with Copilot helpers.ts">file</a><button id="title" aria-label="Add docs to Copilot setup">t</button>'
+  + '<ul role="menu"><li id="named" role="menuitem" aria-label="Go to commit: fix Copilot crash">c</li></ul>'
+  + '<div class="commit-desc"><button id="desc">Ask Copilot</button></div><h1 class="markdown-title"><a id="heading" href="/copilot">Copilot</a></h1>';
+
+test('labels holding commit titles or file names stay, and the newer Copilot controls go', { skip: H.skip }, async () => {
+  const ctx = await H.launch();
+  try {
+    const page = await H.open(ctx, URL_FILES, ROWS);
+    await page.locator('#inrow').waitFor({ state: 'hidden' });
+    assert.deepEqual(await shown(page, ['sub', 'explain', 'about', 'about2', 'copilot-code-review-limits-banner', 'inrow']), []);
+    const kept = ['commit', 'branch', 'row', 'file', 'title', 'named', 'desc', 'heading'];
+    assert.deepEqual(await shown(page, kept), kept);
   } finally { await ctx.close(); }
 });
 

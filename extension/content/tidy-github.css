@@ -2,13 +2,32 @@
 html:not([data-prr-show-copilot]) :is(
   a[href="/copilot"], a[href^="/copilot?"], a[href^="/copilot/"],
   button[data-testid*="copilot" i], a[data-testid*="copilot" i],
-  button[aria-label^="Ask Copilot" i], button[aria-label^="Open Copilot" i], button[aria-label*="to Copilot" i], button[aria-label*="with Copilot" i],
-  button[aria-label*="Copilot chat" i], button[aria-label*="Copilot review" i], button[aria-label*="review from Copilot" i], a[aria-label*="with Copilot" i],
-  [role^="menuitem"][aria-label*="Copilot" i],
+  /* labels are matched whole or from the start: one can hold a commit title, file name or branch name */
+  :is(button, a, [role^="menuitem"]):is(
+    [aria-label^="Ask Copilot" i],
+    [aria-label^="Open Copilot" i],
+    [aria-label^="Add to Copilot" i],
+    [aria-label^="Add file to Copilot" i],
+    [aria-label^="Attach to Copilot" i],
+    [aria-label^="Attach file to Copilot" i],
+    [aria-label^="Chat with Copilot" i],
+    [aria-label="Explain with Copilot" i],
+    [aria-label="Fix with Copilot" i],
+    [aria-label="Review with Copilot" i],
+    [aria-label="Summarize with Copilot" i],
+    [aria-label="Generate with Copilot" i],
+    [aria-label="Request Copilot review" i],
+    [aria-label="Request a Copilot review" i],
+    [aria-label="Request review from Copilot" i],
+    [aria-label="Copilot chat" i],
+    [aria-label="Copilot review" i]
+  ),
+  [role^="menuitem"]:has(.octicon-copilot),
+  #copilot-code-review-limits-banner,
   react-partial[partial-name^="copilot"],
   p:has(> button[name="suggested_reviewer_id"][aria-label*="Copilot" i]),
   [data-prr-copilot]
-):not(:is(.markdown-body, .comment-body, [data-testid="markdown-body"], .blob-code, .diff-text-cell) *) { display: none !important; }
+):not(:is(.markdown-body, .markdown-title, .comment-body, .commit-desc, [data-testid="markdown-body"], .blob-code, .diff-text-cell) *) { display: none !important; }
 
 /* GitHub's codespace button goes only while Review tools holds it */
 html:has([data-prr-codespace]) .js-reviews-container:has(> a[aria-label*="codespace" i]),
