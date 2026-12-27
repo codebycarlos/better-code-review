@@ -153,7 +153,8 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
       shut: mine && flags.check && dismissed(row.node_id) && !(at && at.check)
     };
   };
-  R.sig = (row: PrrReplyRow) => JSON.stringify([R.footer(row), !!R.box(row.node_id), since && since.head]);
+  // not the head itself: it lands after the first draw, and a block drawn again closes its open menu
+  R.sig = (row: PrrReplyRow) => JSON.stringify([R.footer(row), !!R.box(row.node_id), !!savedAnswer(row.node_id)?.old]);
 
   // the part that goes under the comment, the same element from one drawing of the block to the next
   R.box = function (node: string) {
