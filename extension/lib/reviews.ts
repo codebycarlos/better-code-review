@@ -12,6 +12,8 @@ declare var PRR_REVIEWS: {
   start(fields: PrrReviewFields, sinceReview: unknown, host: PrrWalkHost): Promise<any>;
   cancel(fields: PrrReviewFields, host: PrrWalkHost): Promise<any>;
   bodies(fields: PrrReviewFields): Promise<Record<string, Record<string, string>>>;
+  ticket(fields: PrrReviewFields, host: PrrWalkHost): Promise<any>;
+  follow(fields: PrrReviewFields, watched: boolean): Promise<void>;
 };
 (function (root: typeof globalThis) {
   'use strict';
@@ -44,6 +46,26 @@ declare var PRR_REVIEWS: {
   const pick = (reviews: any[], head: string) => done(reviews).find((r) => r.head_sha === head) || done(reviews)[0] || null;
   const rowOf = (r: any) => ({ id: r.id, head_sha: r.head_sha, created_at: r.created_at, findings: r.findings.length, state: r.state });
   const unreadOf = (own: { unread: string[] }) => own.unread.map((reason) => ({ file: 'Review', reason }));
+
+  // tells the side panel's list about the newest run
+  async function note(fields: PrrReviewFields, own: { reviews: any[]; failed?: PrrJobResult }, watched: boolean) {
+    if (!root.PRR_SEEN || !named(fields) || own.failed) return;
+    const r = own.reviews[0];
+    await root.PRR_SEEN.review(fields as PrrWhere, r ? { id: r.id, state: r.state, findings: r.findings.length } : null, watched).catch(() => {});
+  }
+  const follow = async (fields: PrrReviewFields, watched: boolean) => note(fields, await made(fields), watched);
+
+  // the ticket of the connected AI's review, for the walkthrough; null when it has none or a command saved a newer review
+  async function ticket(fields: PrrReviewFields, host: PrrWalkHost): Promise<any> {
+    const picked = pick((await made(fields)).reviews, String(fields.head || ''));
+    const found = picked && picked.ticket;
+    if (!found) return null;
+    const saved = await host('list_reviews');
+    const theirs = saved.ok && (saved.reviews || []).find((r: any) => r && r.id === saved.pick);
+    if (theirs && Date.parse(theirs.created_at) > Date.parse(picked.created_at)) return null;
+    return { state: found.state, title: found.title || '', url: found.url || '', answer: found.answer || '',
+      points: (found.points || []).map((p: any) => ({ text: p.text || '', state: p.state || '', note: p.note || '' })) };
+  }
 
   // the newer of the two: the AI's reviews, or the ones a reviewer command saved
   async function list(fields: PrrReviewFields, host: PrrWalkHost): Promise<any> {
@@ -149,6 +171,7 @@ declare var PRR_REVIEWS: {
     const commanded = !!(saved.ok && saved.commands && saved.commands !== 'missing');
     if (saved.ok && (saved.running || (commanded && (saved.review || saved.last)))) return saved;
     const own = await made(fields);
+    await note(fields, own, true);
     const head = String(fields.head || '');
     const running = own.reviews.find((r) => r.state === 'running');
     const picked = pick(own.reviews, head);
@@ -179,7 +202,10 @@ declare var PRR_REVIEWS: {
       given.since_sha = last.head_sha;
     }
     const got = await root.PRR_PROVIDER.begin('review', given);
-    if (got.ok) return { ok: true, started: true, id: got.output.id };
+    if (got.ok) {
+      if (root.PRR_SEEN) await root.PRR_SEEN.review(fields as PrrWhere, { id: got.output.id, state: 'running', findings: 0 }, true).catch(() => {});
+      return { ok: true, started: true, id: got.output.id };
+    }
     return refused(got.state, got.state === 'off' ? 'AI review is switched off in Preferences.' : got.detail);
   }
 
@@ -199,5 +225,5 @@ declare var PRR_REVIEWS: {
     return out;
   }
 
-  root.PRR_REVIEWS = { hasCommand, command, list, get, getPart, status, start, cancel, bodies };
+  root.PRR_REVIEWS = { hasCommand, command, list, get, getPart, status, start, cancel, bodies, ticket, follow };
 })(typeof self === 'undefined' ? globalThis : self);

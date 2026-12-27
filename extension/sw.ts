@@ -294,6 +294,13 @@ function answer(msg: any, caller: string, sendResponse: (reply?: unknown) => voi
     self.PRR_INBOX.read({ force: msg.force === true }).then((inbox) => sendResponse({ v: C.version, ok: true, inbox }), (e) => sendResponse(bad('storage', e)));
     return true;
   }
+  if (msg.type === C.message.AI_RUNNING) {
+    // the side panel asks while a card says an AI review is running: the answers land in the list it reads
+    if (caller !== 'extension') { sendResponse(bad('not-allowed', 'Only the side panel may ask for this.')); return false; }
+    self.PRR_SEEN.running().then((cards) => Promise.all(cards.map((card) => self.PRR_REVIEWS.follow(card, false))))
+      .then(() => sendResponse({ v: C.version, ok: true }), (e) => sendResponse(bad('storage', e)));
+    return true;
+  }
   sendResponse(bad('bad-message', 'Unknown type ' + String(msg.type).slice(0, 40)));
   return false;
 }

@@ -61,6 +61,14 @@
     restore: (card: PrrSeenCard) => SEEN.restore(card),
     watch: (changed: () => void) => chrome.storage.onChanged.addListener((_changes, area) => { if (area === 'local') changed(); })
   });
+  // a card that says an AI review is running is brought up to date while the panel is on screen
+  const follow = async () => {
+    if (document.visibilityState !== 'visible') return;
+    if (SEEN.list(await chrome.storage.local.get(null)).some((c) => c.ai && c.ai.state === 'running')) await chrome.runtime.sendMessage({ v: C.version, type: C.message.AI_RUNNING });
+  };
+  document.addEventListener('visibilitychange', follow);
+  setInterval(follow, 5000);
+  follow();
   // GitHub is asked only while the panel is on screen: when it opens and when you come back to it
   const look = () => { if (document.visibilityState === 'visible') inbox.load(false); };
   document.addEventListener('visibilitychange', look);

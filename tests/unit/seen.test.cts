@@ -159,3 +159,23 @@ test('waiting counts your listed pull requests with comments not submitted', asy
   await w.read({ login: 'grace', pr: '10', total: 0, visit: true });
   assert.equal(waiting(), 0, 'another account');
 });
+
+test('an AI review has a card while it runs, and after it ends until the pull request is opened', async () => {
+  const w: any = world();
+  await w.read({ visit: true, total: 0 });
+  const where = { owner: 'Acme', repo: 'parcels', pr: '7' };
+  await w.seen.review(where, { id: 'r1', state: 'running', findings: 0 }, true);
+  await w.read({ visit: true, total: 0 });
+  assert.deepEqual(one(w).ai, { id: 'r1', state: 'running', findings: 0, unseen: false });
+  await w.seen.review(where, { id: 'r1', state: 'done', findings: 2 }, false);
+  assert.deepEqual(one(w).ai, { id: 'r1', state: 'done', findings: 2, unseen: true });
+  await w.read({ visit: true, total: 0 });
+  assert.deepEqual(w.cards(), []);
+});
+
+test('an AI review read for the first time once it has ended makes no card', async () => {
+  const w: any = world();
+  await w.read({ visit: true, total: 0 });
+  await w.seen.review({ owner: 'Acme', repo: 'parcels', pr: '7' }, { id: 'r1', state: 'done', findings: 2 }, false);
+  assert.deepEqual(w.cards(), []);
+});

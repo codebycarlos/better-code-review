@@ -195,8 +195,15 @@ interface PrrAnchorsComments {
     const label = C.pendingLabel(c);
     return c.container.querySelector<HTMLElement>('[data-testid="comment-header"], .timeline-comment-header') || (label ? label.parentElement : null);
   };
-  // Our label goes among GitHub's own, left of the three dots. False when there is no such place.
+  // Our label goes right after the author's name, where GitHub labels its own AI reviewer; without a name, among GitHub's own
+  // labels, left of the three dots. False when there is no such place.
   C.placeLabel = function (c, label) {
+    const author = c.container.querySelector(c.flavour === 'react' ? 'a[data-testid="avatar-link"]' : '.timeline-comment-header a.author, h3 a.author');
+    if (author) {
+      (author.parentElement!.tagName === 'STRONG' ? author.parentElement! : author).after(label);
+      label.style.margin = '0 4px';
+      return true;
+    }
     const pending = c.flavour === 'react' ? c.container.querySelector('[data-testid="pending-badge"]') : C.pendingLabel(c);
     let margin = '0 4px';
     if (pending) {

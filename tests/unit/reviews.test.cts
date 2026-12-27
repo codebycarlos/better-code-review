@@ -83,3 +83,24 @@ test('with no command, a saved review keeps its decision and last run', async ()
   const got = await REVIEWS.status(who, async () => ({ ok: true, commands: 'missing', running: null, review: old, last: { state: 'failed' }, comments: null, unreadable: [] }));
   assert.deepEqual([got.review, got.last.state, got.commands], [old, 'failed', 'ok']);
 });
+
+test('the walkthrough gets the ticket of the connected review, unless a command saved a newer one', async () => {
+  reset([Object.assign({}, review, { ticket: { state: 'read', title: 'Total', points: [{ text: 'Keep it', state: 'met' }] } })]);
+  assert.deepEqual(await REVIEWS.ticket(who, none), { state: 'read', title: 'Total', url: '', answer: '', points: [{ text: 'Keep it', state: 'met', note: '' }] });
+  const newer = async () => ({ ok: true, pick: 'mine', reviews: [{ id: 'mine', created_at: '2026-12-21T01:00:00Z' }] });
+  assert.equal(await REVIEWS.ticket(who, newer), null);
+  reset([review]);
+  assert.equal(await REVIEWS.ticket(who, none), null);
+});
+
+test('reading and starting reviews tells the side panel\'s list', async () => {
+  const told: any[] = [];
+  (globalThis as any).PRR_SEEN = { review: async (_where: any, run: any, watched: boolean) => { told.push([run, watched]); } };
+  reset([review]);
+  await REVIEWS.status(who, none);
+  await REVIEWS.follow(who, false);
+  await REVIEWS.start(who, false, none);
+  delete (globalThis as any).PRR_SEEN;
+  const done = { id: 'r1', state: 'done', findings: 1 };
+  assert.deepEqual(told, [[done, true], [done, false], [{ id: 'r2', state: 'running', findings: 0 }, true]]);
+});

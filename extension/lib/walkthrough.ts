@@ -121,13 +121,15 @@ declare var PRR_WALK: {
     return ai.state === 'ready' && !ai.jobs.includes('walkthrough') ? 'missing' : 'ok';
   }
 
+  const connectedTicket = async (fields: PrrWalkFields, host: PrrWalkHost) => (root.PRR_REVIEWS ? root.PRR_REVIEWS.ticket(fields, host) : null);
+
   async function start(fields: PrrWalkFields, host: PrrWalkHost) {
     const ai = await root.PRR_PROVIDER.hello(false);
     const refused = (message?: string) => ({ started: false, reason: 'no-command', message });
     if (ai.state !== 'ready') return refused(ai.detail);
     if (!ai.jobs.includes('walkthrough')) return refused('The connected AI does not do this.');
     const got = await host('walkthrough_get', { ticket: true });
-    const ticket = (got.ok && got.ticket) || null;
+    const ticket = (await connectedTicket(fields, host)) || (got.ok && got.ticket) || null;
     const head = SHA.test(String(fields.head)) ? fields.head : '';
     const given: { pr: object; ticket?: unknown } = { pr: Object.assign({ url: urlOf(fields) }, head ? { head_sha: head } : {}) };
     const sent = ticketInput(ticket);
@@ -168,7 +170,8 @@ declare var PRR_WALK: {
       if (!before.ok && !record.run) return before;
       if (before.ok && (before.walkthrough || before.run)) Object.assign(out, { run: out.run || before.run, walkthrough: before.walkthrough, stale: before.stale, since: before.since });
     } else if (entry) {
-      out.walkthrough = entry;
+      // a review finished after the walkthrough was made still shows its ticket
+      out.walkthrough = entry.ticket ? entry : Object.assign({}, entry, { ticket: await connectedTicket(fields, host) });
       if (head !== entry.head) {
         const count = await host('walkthrough_get', { made: { head: entry.head, commits: entry.commits!.map((c) => c.sha) } });
         Object.assign(out, count.ok && count.counted ? { stale: count.stale, since: count.since } : { stale: !!head });
