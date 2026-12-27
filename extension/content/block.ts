@@ -15,6 +15,7 @@ interface PrrBlockData {
 interface PrrBlockReply extends Partial<PrrBlockData>, PrrKeptShown {
   ok: boolean; detail?: string; unavailable?: unknown; last?: PrrBlockData | null; pending?: number; facts?: PrrFacts; message?: string; head?: string; sent?: boolean; url?: string;
 }
+type PrrFit = Generator<void, void, void>;
 interface PrrOnPage { id: string; nodeId: string; issue: boolean; container: HTMLElement; bodyEl: HTMLElement | null; comment: PrrPageComment }
 interface PrrBlockFinding { id: string; convention?: string; convention_text?: string }
 interface PrrReviewSet { ok?: boolean; state?: string; stale?: boolean; review?: { key?: string; matches_head?: boolean } | null; findings?: PrrBlockFinding[]; older?: PrrReviewSet[] }
@@ -349,7 +350,7 @@ interface Prr {
     if (opening) { open.set(node, drafts.get(node) || null); drafts.delete(node); }
     paint();
     const had = drawn.get(node);
-    if (had && !had.node.isConnected) { const p = pageOf(node); if (p) place(p, had.node, had.root); }
+    if (had && !had.node.isConnected) { const p = pageOf(node); if (p) together([place(p, had.node, had.root)]); }
     const field = had && had.root.querySelector<HTMLElement>('.prr-note:not(.prr-ai) textarea');
     if (field) field.focus();
     if (opening) B.refresh();
@@ -469,7 +470,8 @@ interface Prr {
     return ref;
   }
   const inPlace = (at: Element, node: Element) => node.previousElementSibling === at;
-  function place(p: PrrOnPage, node: HTMLElement, root: ShadowRoot) {
+  // Puts the block in the page and gives back its fit, for together() to run.
+  function place(p: PrrOnPage, node: HTMLElement, root: ShadowRoot): PrrFit {
     spot(p).after(node);
     // where GitHub pads the text's own box, and not a box around it, the block takes the same space at each side
     if (p.comment.flavour === 'classic' && !p.issue) {
@@ -485,7 +487,7 @@ interface Prr {
     fitting.set(node, { comment: p.container, footer, row: null });
     sizes.observe(p.container);
     if (footer) sizes.observe(footer);
-    fit(node, root);
+    return fit(node, root);
   }
 
   // Our buttons share the line of GitHub's reaction buttons when there is room. Nothing of GitHub's is touched and the block stays
@@ -500,20 +502,29 @@ interface Prr {
     if (had) [had.comment, had.footer, had.row].forEach((n) => { if (n) sizes.unobserve(n); });
   }
   function refit() {
-    drawn.forEach((had) => { if (had.node.isConnected) fit(had.node, had.root); });
-    bars.forEach((bar) => { if (bar.node.isConnected) fitBar(bar.node, bar.root, barSpot(bar.card, bar.p!), bar.card); });
+    together([...drawn.values()].filter((had) => had.node.isConnected).map((had) => fit(had.node, had.root)));
+    together([...bars.values()].filter((bar) => bar.node.isConnected).map(function* (bar): PrrFit {
+      const at = barSpot(bar.card, bar.p!);
+      yield;
+      yield* fitBar(bar.node, bar.root, at, bar.card);
+    }));
+  }
+  // A fit reads the layout and writes styles, with a yield between the two. Run side by side, every block reads before any block
+  // writes, so the page is laid out once a step and not once a block.
+  function together(fits: PrrFit[]) {
+    for (let left = fits; left.length;) left = left.filter((one) => !one.next().done);
   }
   function lastLine(comment: Element) {
     const row = Array.from(comment.querySelectorAll(REACTIONS)).find((n) => n.getClientRects().length);
     if (!row) return null;
     const all = Array.from(row.querySelectorAll('button, summary')).filter((n) => !n.closest('[popover], details-menu'))
-      .map((n) => n.getBoundingClientRect()).filter((r) => r.width && r.height);
+      .map((n) => Object.assign(n.getBoundingClientRect(), { from: n })).filter((r) => r.width && r.height);
     if (!all.length) return null;
     const top = Math.max(...all.map((r) => r.top));
     const line = all.filter((r) => r.top > top - r.height / 2);
-    return { row, top, above: all.filter((r) => !line.includes(r)), bottom: Math.max(...line.map((r) => r.bottom)), right: Math.max(...line.map((r) => r.right)) };
+    return { row, top, at: line.find((r) => r.top === top)!.from, above: all.filter((r) => !line.includes(r)), bottom: Math.max(...line.map((r) => r.bottom)), right: Math.max(...line.map((r) => r.right)) };
   }
-  function fit(node: HTMLElement, root: ShadowRoot) {
+  function* fit(node: HTMLElement, root: ShadowRoot): PrrFit {
     const held = fitting.get(node), footer = root.querySelector<HTMLElement>('.prr-footer');
     if (!held || !footer) return;
     const actions = footer.querySelector(':scope > .prr-actions');
@@ -533,6 +544,7 @@ interface Prr {
         // an earlier line of wrapped reactions must not end up right over the buttons
         line.above.every((r) => line.top - r.bottom >= 8 || box!.right - need - r.right >= 8) && !(Array.from(footer.children) as HTMLElement[]).some((n) => n !== actions && n.offsetHeight);
     }
+    yield;
     if (!room) {
       if (!node.classList.contains('prr-beside')) return;
       node.classList.remove('prr-beside');
@@ -545,8 +557,13 @@ interface Prr {
     }
     const left = Math.max(0, line!.right + 8 - box!.left) + 'px';
     if (footer.style.marginLeft !== left) footer.style.marginLeft = left;
-    const off = line!.top - actions!.getBoundingClientRect().top;
-    if (Math.abs(off) > 0.5) node.style.marginTop = (parseFloat(getComputedStyle(node).marginTop) + off) + 'px';
+    yield;
+    // the reactions are measured again: blocks above may have moved them since the first read
+    const off = line!.at.getBoundingClientRect().top - actions!.getBoundingClientRect().top;
+    if (Math.abs(off) <= 0.5) return;
+    const margin = (parseFloat(getComputedStyle(node).marginTop) + off) + 'px';
+    yield;
+    node.style.marginTop = margin;
   }
 
   // GitHub marks a thread aria-hidden until it is entered, and its own buttons are no Tab stop until then. Ours do the same.
@@ -615,7 +632,7 @@ interface Prr {
     for (let n = row.parentElement; n && !n.contains(ours); n = n.parentElement) if (opaque(n)) return n;
     return null;
   }
-  function surface(node: HTMLElement, card: Element, row?: Element) {
+  function* surface(node: HTMLElement, card: Element, row?: Element): PrrFit {
     let below: Element | null = null;
     for (let n: Element | null = node; n && n !== card && !below; n = n.parentElement) {
       below = n.nextElementSibling;
@@ -625,9 +642,10 @@ interface Prr {
     const beside = below && (below.matches('button, textarea, input') || below.querySelector('button, textarea, input')) ? below : row;
     const theirs = beside ? painter(beside, node) : null;
     if (!theirs || opaque(theirs) === behind(node.parentElement)) return;
-    node.style.background = opaque(theirs);
-    if (beside !== below) return;
-    const line = parseFloat(getComputedStyle(theirs).borderTopWidth) || 0;
+    const colour = opaque(theirs);
+    const line = beside === below ? parseFloat(getComputedStyle(theirs).borderTopWidth) || 0 : 0;
+    yield;
+    node.style.background = colour;
     if (!line) return;
     node.style.position = 'relative';
     node.style.zIndex = '1';
@@ -637,33 +655,47 @@ interface Prr {
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => PRR.loop.schedule());
 
   // Our buttons end where the row's own content ends, on the line of GitHub's buttons when there is room for them
-  function fitBar(node: HTMLElement, root: ShadowRoot, at: PrrBarSpot, card: Element) {
+  function* fitBar(node: HTMLElement, root: ShadowRoot, at: PrrBarSpot, card: Element): PrrFit {
     const actions = root.querySelector<HTMLElement>('.prr-actions');
     node.classList.remove('prr-joined');
     node.style.marginTop = node.style.marginBottom = node.style.paddingRight = node.style.background = node.style.position = node.style.zIndex = '';
     node.classList.toggle('prr-own', !at.row);
-    if (!at.row || !actions) { surface(node, card, at.row); return; }
+    yield;
+    if (!at.row || !actions) return yield* surface(node, card, at.row);
     const row = at.row.getBoundingClientRect();
     const theirs = Array.from(at.row.querySelectorAll('button, input, textarea, select, summary, a[href]')).map((n) => n.getBoundingClientRect()).filter((r) => r.width && r.height);
-    if (!theirs.length) { surface(node, card, at.row); return; }
+    if (!theirs.length) return yield* surface(node, card, at.row);
     // the row is padded the same at both sides, or has a control that ends at its right edge
     const edge = Math.max(row.right - (Math.min(...theirs.map((r) => r.left)) - row.left), ...theirs.map((r) => r.right));
-    node.style.paddingRight = Math.max(0, node.getBoundingClientRect().right - edge) + 'px';
+    const padding = Math.max(0, node.getBoundingClientRect().right - edge) + 'px';
+    yield;
+    node.style.paddingRight = padding;
+    yield;
     const buttons = (Array.from(actions.children) as HTMLElement[]).filter((n) => n.offsetWidth);
     const need = buttons.reduce((sum, n) => sum + Math.ceil(n.getBoundingClientRect().width), 8 * (buttons.length - 1));
     const button = at.resolve!.getBoundingClientRect();
     const used = Math.max(...theirs.filter((r) => r.top < button.bottom && r.bottom > button.top).map((r) => r.right));
     const said = (Array.from(root.querySelector('.prr-footer')!.children) as HTMLElement[]).some((n) => n !== actions && n.offsetHeight) || (Array.from(root.children) as HTMLElement[]).some((n) => n.localName === 'div' && !n.classList.contains('prr-footer') && n.offsetHeight);
-    if (said || edge - used - 8 < need) { surface(node, card, at.row); return; }
+    if (said || edge - used - 8 < need) return yield* surface(node, card, at.row);
+    yield;
     node.classList.add('prr-joined');
+    yield;
     const mine = actions.getBoundingClientRect();
-    node.style.marginTop = (button.top + button.height / 2 - (mine.top + mine.height / 2)) + 'px';
+    // GitHub's button is measured again, for the same reason as the reactions in fit()
+    const theirButton = at.resolve!.getBoundingClientRect();
+    const up = (theirButton.top + theirButton.height / 2 - (mine.top + mine.height / 2)) + 'px';
+    yield;
+    node.style.marginTop = up;
+    yield;
     // pulled up, ours must still not end the card above the foot of GitHub's row
-    node.style.marginBottom = Math.max(0, at.row.getBoundingClientRect().bottom - node.getBoundingClientRect().bottom) + 'px';
+    const foot = Math.max(0, at.row.getBoundingClientRect().bottom - node.getBoundingClientRect().bottom) + 'px';
+    yield;
+    node.style.marginBottom = foot;
   }
 
-  function placeBar(bar: PrrBar, p: PrrOnPage) {
+  function* placeBar(bar: PrrBar, p: PrrOnPage, placed?: () => void): PrrFit {
     const at = barSpot(bar.card, p);
+    yield;
     if (bar.node.previousElementSibling !== at.after) {
       const active = bar.root.activeElement as HTMLElement | null;
       at.after.after(bar.node);
@@ -674,7 +706,8 @@ interface Prr {
     watcher.observe(bar.root, { subtree: true, childList: true });
     sizes.observe(bar.card);
     follow(bar.node, bar.root);
-    fitBar(bar.node, bar.root, at, bar.card);
+    if (placed) placed();
+    yield* fitBar(bar.node, bar.root, at, bar.card);
   }
 
   function dropBar(card: Element) {
@@ -688,7 +721,7 @@ interface Prr {
 
   // The buttons are the last comment's, the status is the thread's. A posted comment of yours anywhere in the thread gives it
   // Set status, and Check with AI checks that comment
-  function paintBar(ctx: PrrPageCtx, data: PrrBlockData, card: Element, p: PrrOnPage, row: PrrBlockRow, kind: PrrKind) {
+  function paintBar(ctx: PrrPageCtx, data: PrrBlockData, card: Element, p: PrrOnPage, row: PrrBlockRow, kind: PrrKind): PrrFit | null {
     const view = viewOf(data, row, kind);
     const rows = row.thread ? data.comments.filter((r) => r.thread === row.thread) : [row];
     const footers = PRR.reply ? rows.map((r) => [r, PRR.reply.footer(r)] as const) : [];
@@ -710,7 +743,7 @@ interface Prr {
       if (checked) handlers.check = handlersFor(ctx, data, checked, said, rows, drawnRoot).check;
       if (shut) handlers.showCheck = handlersFor(ctx, data, shut, said, rows, drawnRoot).showCheck;
       const footer = UI.commentBlock.footer(view, handlers);
-      if (!footer) return;
+      if (!footer) return null;
       const { host: node, root } = UI.shadow('div', 'prr-block', footer.root, said);
       node.classList.add('prr-thread');
       node.dataset.prrBlock = String(row.node_id);
@@ -720,22 +753,25 @@ interface Prr {
       const drawnFooter = root.querySelector('.prr-footer');
       fitting.set(node, { comment: null, footer: drawnFooter, row: null });
       sizes.observe(drawnFooter!);
-      placeBar(bar, p);
-      if (active) { const again = Array.from(root.querySelectorAll('button')).find((b) => b.textContent === active); if (again) again.focus({ preventScroll: true }); }
-      return;
+      return placeBar(bar, p, () => {
+        if (active) { const again = Array.from(root.querySelectorAll('button')).find((b) => b.textContent === active); if (again) again.focus({ preventScroll: true }); }
+      });
     }
-    placeBar(bar, p);
+    return placeBar(bar, p);
   }
 
   // what GitHub drew again around an unchanged block: the label put back, the block moved back under its comment
-  function tend(p: PrrOnPage, had: PrrDrawn) {
+  function tend(p: PrrOnPage, had: PrrDrawn): PrrFit | null {
     if (had.label && !had.label.isConnected) C.placeLabel(p.comment, had.label);
-    if (had.empty) return;
+    if (had.empty) return null;
     if (!inPlace(spot(p), had.node)) {
       const active = had.root.activeElement as HTMLElement | null;
-      place(p, had.node, had.root);
+      const fitted = place(p, had.node, had.root);
       if (active) active.focus({ preventScroll: true });
-    } else { follow(had.node, had.root); fit(had.node, had.root); }
+      return fitted;
+    }
+    follow(had.node, had.root);
+    return fit(had.node, had.root);
   }
 
   let last: { ctx: PrrPageCtx | null; data: PrrBlockData | null } = { ctx: null, data: null }, away = false;     // away: the blocks are off the page until the next apply
@@ -746,6 +782,7 @@ interface Prr {
     const pages = B.onPage();
     const seen = new Set<string>();
     const threads = new Map<Element, { p: PrrOnPage; row: PrrBlockRow; kind: PrrKind }>();     // card -> its last comment on the page
+    const fits: PrrFit[] = [];
     pages.forEach((p) => {
       const row = match(data!, p);
       if (!row) return;
@@ -755,7 +792,7 @@ interface Prr {
       const signature = JSON.stringify([kind, row.ai, conventionOf(row), data!.data[key] || null, open.has(key), !!card, drafts.has(key), own(data!), editor, !!(PRR.ai && PRR.ai.box(key)), PRR.reply && PRR.reply.sig(row)]);
       const had = drawn.get(key);
       seen.add(key);
-      if (had && (had.node.isConnected || had.empty) && had.signature === signature) { tend(p, had); return; }
+      if (had && (had.node.isConnected || had.empty) && had.signature === signature) { const fitted = tend(p, had); if (fitted) fits.push(fitted); return; }
       const active = had && had.root.activeElement as HTMLElement | null;     // an AI box moves into the new block and keeps the focus
       const act = active && active.getAttribute('data-act');
       const shown = !!had && !!had.root.querySelector('.prr-more[aria-expanded="true"]');
@@ -763,7 +800,7 @@ interface Prr {
       p.container.querySelectorAll('[data-prr-block]:not(.prr-thread), .prr-label-ai').forEach((n) => n.remove());
       const made = build(ctx, data!, p, row, kind, !!card);
       // with no convention, footer or note there is nothing to put under the comment
-      if (!made.empty) place(p, made.node, made.root);
+      if (!made.empty) fits.push(place(p, made.node, made.root));
       if (made.label) C.placeLabel(p.comment, made.label);
       if (shown) { const more = made.root.querySelector<HTMLElement>('.prr-more'); if (more) more.click(); }
       drawn.set(key, { node: made.node, root: made.root, label: made.label, said: made.said, empty: made.empty, signature });
@@ -771,8 +808,11 @@ interface Prr {
       else if (act) { const again = made.root.querySelector<HTMLElement>('[data-act="' + act + '"]'); if (again) again.focus({ preventScroll: true }); }
     });
     drawn.forEach((had, key) => { if (!seen.has(key)) { release(had.node); had.node.remove(); if (had.label) had.label.remove(); drawn.delete(key); gone(data!, key); } });
-    threads.forEach((last, card) => paintBar(ctx, data!, card, last.p, last.row, last.kind));
+    together(fits);
+    const barFits: PrrFit[] = [];
+    threads.forEach((last, card) => { const fitted = paintBar(ctx, data!, card, last.p, last.row, last.kind); if (fitted) barFits.push(fitted); });
     bars.forEach((bar, card) => { if (!threads.has(card)) dropBar(card); });
+    together(barFits);
     // a draft box brings its own buttons, so the thread's row steps aside as the comment's own footer does
     bars.forEach((bar, card) => {
       const drafting = [...drawn.values()].some((d) => card.contains(d.node) && d.root.querySelector('.prr-reply:not(.prr-reply-sent)'));
@@ -806,7 +846,7 @@ interface Prr {
     const had = drawn.get(id);
     if (!had) return;
     const p = had.node.isConnected ? null : pageOf(id);
-    if (p) place(p, had.node, had.root);
+    if (p) together([place(p, had.node, had.root)]);
     const said = UI.kit.announcer();
     had.said.replaceChildren(said.node);
     said.say(words);
@@ -916,7 +956,7 @@ interface Prr {
       openInEditor(ctx!, row, document.activeElement as HTMLElement | null, (said, link) => {
         const had = drawn.get(row.node_id);
         if (!had) return;
-        if (!had.node.isConnected) { const p = pageOf(row.node_id); if (p) place(p, had.node, had.root); }
+        if (!had.node.isConnected) { const p = pageOf(row.node_id); if (p) together([place(p, had.node, had.root)]); }
         const dismiss = said.tone === 'success' ? { label: 'Dismiss', onSelect: () => note.remove() } : null;
         const note = UI.notice.build(Object.assign({ action: dismiss }, said)).root;
         if (link) note.querySelector('p')!.append(' ', link);
