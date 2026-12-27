@@ -159,3 +159,30 @@ test('waiting counts your listed pull requests with comments not submitted', asy
   await w.read({ login: 'grace', pr: '10', total: 0, visit: true });
   assert.equal(waiting(), 0, 'another account');
 });
+
+test('a full reading keeps no more ids than there are comments, so a deleted one drops out', async () => {
+  const w: any = world();
+  await w.read({ total: 2, drawn: ['1', '2'], visit: true });
+  await w.read({ total: 1, drawn: [] });
+  assert.equal(w.data['prr.seen.ada acme/parcels#7'].ids.length, 1);
+});
+
+test('importing a backup does not bring back a note deleted here', async () => {
+  const w: any = world();
+  w.self.PRR_SETTINGS = { read: async () => ({}), DEFAULTS: { prompt: 'usual' } };
+  await w.note('1', { status: 'ready', note: 'gone soon' });
+  const file = await w.self.PRR_BACKUP.exportData();
+  await new Promise((done) => setTimeout(done, 5));
+  await w.note('1', { note: '' });
+  await w.self.PRR_BACKUP.importData(JSON.stringify(file));
+  assert.ok(!w.data['prr.comments.acme/parcels#7'].comments['1'].note);
+});
+
+test('an AI review prompt in a backup is offered first, and can be left out', async () => {
+  const w: any = world();
+  w.self.PRR_SETTINGS = { read: async () => ({}), DEFAULTS: { prompt: 'usual' } };
+  const file = JSON.stringify({ better_code_review: (await w.self.PRR_BACKUP.exportData()).better_code_review, comments: {}, settings: { prompt: 'theirs' } });
+  assert.equal(await w.self.PRR_BACKUP.newPrompt(file), 'theirs');
+  await w.self.PRR_BACKUP.importData(file, true);
+  assert.equal((w.data['prr.settings'] || {}).prompt, undefined);
+});

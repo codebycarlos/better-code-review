@@ -1,12 +1,28 @@
 #!/bin/sh
 # Runs all the tests before a push that could affect the browser specs.
 needed=
+pushed=
 while read -r _ local_sha _ remote_sha; do
   case $local_sha in *[!0]*) ;; *) continue ;; esac
+  pushed="$pushed $local_sha"
   changed=$(git diff --name-only "$remote_sha" "$local_sha" 2>/dev/null) || needed=1
-  printf '%s\n' "$changed" | grep -qE '^((extension|tests|helper|providers|format|interface)/|package(-lock)?\.json$)' && needed=1
+  printf '%s\n' "$changed" | grep -qE '^((extension|tests|helper|providers|format|interface|scripts)/|package(-lock)?\.json$)' && needed=1
 done
 [ -n "$needed" ] || exit 0
 cd "$(git rev-parse --show-toplevel)" || exit 1
 unset $(git rev-parse --local-env-vars)
-exec node tests/browser/run-all.ts
+# what is tested is what is pushed: a commit that is not the clean checkout is tested in a checkout of its own
+top=$(pwd)
+for sha in $pushed; do
+  if [ "$(git rev-parse "$sha^{commit}")" = "$(git rev-parse HEAD)" ] && [ -z "$(git status --porcelain --untracked-files=no)" ]; then
+    node tests/browser/run-all.ts || exit 1
+  else
+    copy=$(mktemp -d) || exit 1
+    git worktree add -q --detach "$copy" "$sha" || exit 1
+    [ -d node_modules ] && ln -s "$top/node_modules" "$copy/node_modules"
+    (cd "$copy" && node scripts/build.mjs && node tests/browser/run-all.ts)
+    failed=$?
+    git worktree remove --force "$copy"
+    [ "$failed" -eq 0 ] || exit "$failed"
+  fi
+done

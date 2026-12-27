@@ -17,7 +17,7 @@ function worker(host: any, stored?: any) {
   const event = () => ({ addListener() {} });
   const chrome = {
     runtime: {
-      id: ID, lastError: undefined, onInstalled: event(), onStartup: event(),
+      id: ID, lastError: undefined, onInstalled: event(), onStartup: event(), onConnect: event(),
       onMessage: { addListener: (fn: any) => listeners.push(fn) },
       sendNativeMessage(name: string, msg: any, done: any) {
         asked.push(msg);
@@ -37,7 +37,8 @@ function worker(host: any, stored?: any) {
     const sender = { id: ID, url: fromPage ? 'https://github.com/acme/widgets/pull/42' : 'chrome-extension://' + ID + '/panel/panel.html' };
     listeners[0](Object.assign({ v: 2 }, msg), sender, resolve);
   });
-  return { send, asked };
+  const from = (url: string, msg: any) => new Promise((resolve) => listeners[0](Object.assign({ v: 2 }, msg), { id: ID, url, tab: { url } }, resolve));
+  return { send, asked, from };
 }
 
 const row = (id: any, extra?: any) => Object.assign({ id, owner: 'acme', repo: 'widgets', pr: '42', head_sha: HEAD, created_at: '2026-12-20T01:00:00Z', findings: 1, parts: [], restored: false }, extra);
@@ -215,4 +216,11 @@ test('the inbox is answered to the side panel and refused to a GitHub tab', asyn
   const { send } = worker(helper());
   const reply = await send({ type: 'inbox.read' }, true);
   assert.deepEqual(plain([(reply as any).ok, (reply as any).state]), [false, 'not-allowed']);
+});
+
+test('a page may only ask about the pull request its tab shows', async () => {
+  const sw = worker(helper());
+  const reply = await sw.from('https://github.com/acme/other/pull/1', { type: 'row.op', op: 'review_status', fields: { owner: 'acme', repo: 'widgets', pr: '42' } });
+  assert.equal((reply as any).ok, false);
+  assert.equal(sw.asked.length, 0);
 });

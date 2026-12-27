@@ -273,7 +273,10 @@ interface Prr {
     const whole = kind === 'address' || kind === 'reply';
     // whether you wrote the pull request changes what the prompt asks for
     const yours = data.viewer && data.author ? own(data) : null;
-    return self.PRR_PROMPTS.build(kind, { repo: ctx.owner + '/' + ctx.repo, pr: ctx.pr, own: yours, comments: rows.map((r) => entry(data, r, whole)) });
+    return self.PRR_PROMPTS.build(kind, { repo: ctx.owner + '/' + ctx.repo, pr: ctx.pr, own: yours, comments: rows.map((r) => {
+      const c = entry(data, r, whole);
+      return c.body ? c : Object.assign(c, { body: '(The text of this comment was not loaded.)' });
+    }) });
   }
   // `pick` names the rows from a fresh read. The write starts inside the click, so the text may still be on its way.
   B.copy = async function (ctx: PrrPageCtx, kind: string, pick: (data: PrrBlockData) => PrrBlockRow[]) {
@@ -326,7 +329,9 @@ interface Prr {
         const chosen = await UI.editorSetup.ask({ repo: ctx.owner + '/' + ctx.repo, editor: settings.editor, link: settings.link, folder, opener });
         if (!chosen) return;
         folder = chosen.folder;
-        await self.PRR_SETTINGS.write({ editor: chosen.editor, link: chosen.link, folders: Object.assign({}, settings.folders, { [repoOf(ctx)]: folder }) });
+        // read again: another tab may have saved a folder while the dialog was open
+        const latest = await self.PRR_SETTINGS.read();
+        await self.PRR_SETTINGS.write({ editor: chosen.editor, link: chosen.link, folders: Object.assign({}, latest.folders, { [repoOf(ctx)]: folder }) });
         settings = await self.PRR_SETTINGS.read();
         editor = EDITOR.nameOf(settings.editor);
         B.redraw();

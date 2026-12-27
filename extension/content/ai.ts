@@ -15,7 +15,7 @@ interface PrrAsk {
 }
 interface PrrAiHeld { improve: PrrImprove | null; ask: PrrAsk | null; node: HTMLElement | null; said: { node: HTMLElement; say(words: string): void } | null; body?: HTMLElement; fresh?: boolean }
 interface PrrAiTaken { node: string; state: PrrImprove; stale: () => boolean; based?: string }
-interface PrrAiOut { key: string; thread: { author: string; mine: boolean; body: string }[]; id?: number; path?: string; line?: number; diff_hunk?: string; convention?: string }
+interface PrrAiOut { key: string; thread: { author: string; mine: boolean; body: string }[]; id?: number; path?: string; line?: number; side?: string; diff_hunk?: string; convention?: string }
 interface PrrAiResult { ok: boolean; state?: string; detail?: string; output?: { results: { key: string; text?: string; error?: string }[] } }
 interface PrrAiJobReply extends PrrAiResult { job?: string; result?: PrrAiResult; ai?: { state: string; jobs: string[] } }
 interface Prr {
@@ -201,7 +201,8 @@ interface Prr {
     return row && row.pending && row.mine ? row : null;
   };
   const thread = (now: PrrBlockData, row: PrrBlockRow, body: string) => (row.thread ? now.comments.filter((r) => r.thread === row.thread) : [row])
-    .slice(0, -1).filter((r) => r.node_id !== row.node_id && !(r.pending && !r.mine))
+    // every other reply is kept, and the comment the job is about goes last, as the interface has it
+    .filter((r) => r.node_id !== row.node_id && !(r.pending && !r.mine))
     .map((r) => ({ author: r.author, mine: !!r.mine, body: r.body || '' }))
     .concat({ author: row.author, mine: !!row.mine, body });
 
@@ -251,6 +252,7 @@ interface Prr {
       if (Number.isInteger(Number(row.id)) && Number(row.id) > 0) out.id = Number(row.id);
       if (row.path) out.path = row.path;
       if (row.line! > 0) out.line = row.line!;
+      if (row.path) out.side = row.old ? 'LEFT' : 'RIGHT';
       comments.push(out);
       asked.push(one);
     }
@@ -466,7 +468,8 @@ interface Prr {
       // closing keeps the job: its answer is found again when the box is opened
       close: () => {
         state.token++;
-        asks.set(node, { question: state.question, answers: state.answers });
+        // a question still on its way is not lost
+        asks.set(node, { question: state.question || (state.running ? state.asked : ''), answers: state.answers });
         held.get(node)!.ask = null;
         draw(node);
         back(node, 'ask');
@@ -514,6 +517,7 @@ interface Prr {
     if (Number.isInteger(Number(row.id)) && Number(row.id) > 0) out.id = Number(row.id);
     if (row.path) out.path = row.path;
     if (row.line! > 0) out.line = row.line!;
+    if (row.path) out.side = row.old ? 'LEFT' : 'RIGHT';
     if (row.hunk) out.diff_hunk = row.hunk;
     if (said.convention) out.convention = said.convention;
     const reply = await send('ask', { input: { pr: pull(), comments: [out], request: words } });

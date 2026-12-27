@@ -139,8 +139,8 @@ declare var PRR_REVIEWS: {
     if (!results.length) return null;
     const count = (name: string) => results.filter((c: any) => c.result === name).length;
     const added = count('added'), failed = count('not_added');
-    const why = results.find((c: any) => c.result === 'not_added' && c.reason);
-    return { state: failed ? 'partial' : 'done', reason: why ? why.reason : '', added, skipped: count('already_there'), failed, total: added + failed };
+    const why = results.find((c: any) => c.result === 'not_added' && c.why);
+    return { state: failed ? 'partial' : 'done', reason: why ? why.why : '', added, skipped: count('already_there'), failed, total: added + failed };
   }
 
   async function status(fields: PrrReviewFields, host: PrrWalkHost): Promise<any> {

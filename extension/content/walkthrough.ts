@@ -50,7 +50,9 @@ interface PrrWtReply { ok?: boolean; state?: string; ai?: string; answer_command
   function pageHead() {
     const own = A.head();
     if (own) return own;
-    const links = Array.from(document.querySelectorAll('a[href*="/commits/"], a[href*="/commit/"]'));
+    // a link someone wrote in a comment or a commit message says nothing about the head
+    const links = Array.from(document.querySelectorAll('a[href*="/commits/"], a[href*="/commit/"]'))
+      .filter((a) => !a.closest('.markdown-body, .comment-body, .commit-desc, .markdown-title'));
     const shas = links.map((a) => a.getAttribute('href')!.match(/\/commits?\/([0-9a-f]{40})/)).filter(Boolean).map((m) => m![1]!);
     return shas.length ? shas[shas.length - 1]! : '';
   }
@@ -94,6 +96,11 @@ interface PrrWtReply { ok?: boolean; state?: string; ai?: string; answer_command
 
   const fields = (page: PrrWtPage) => ({ owner: page.owner, repo: page.repo, pr: Number(page.pr) });
 
+  // a hidden tab asks nothing until it is looked at again
+  function poll(page: PrrWtPage, state: PrrWtHeld) {
+    state.timer = setTimeout(() => (document.hidden ? poll(page, state) : read(page, state)), POLL_MS);
+  }
+
   async function read(page: PrrWtPage, state: PrrWtHeld): Promise<void> {
     state.head = pageHead();
     const got = await send(OP.get, Object.assign(fields(page), { head: state.head }));
@@ -108,14 +115,14 @@ interface PrrWtReply { ok?: boolean; state?: string; ai?: string; answer_command
     const keep = ['waiting', 'running'].includes(run) && !got.walkthrough && state.got && state.got.walkthrough;
     state.got = keep ? Object.assign({}, got, { walkthrough: state.got!.walkthrough, stale: state.got!.stale, since: state.got!.since }) : got;
     schedule();
-    if (['waiting', 'running'].includes(run)) state.timer = setTimeout(() => read(page, state), POLL_MS);
+    if (['waiting', 'running'].includes(run)) poll(page, state);
   }
 
   // one poll can fail while the job goes on, so the last good reply stays
   function missed(page: PrrWtPage, state: PrrWtHeld, reply: PrrWtReply) {
     state.misses += 1;
     if (state.misses < 3) {
-      state.timer = setTimeout(() => read(page, state), POLL_MS);
+      poll(page, state);
     } else if (state.got) {
       state.problem = 'Could not load the walkthrough.';
       state.lost = true;

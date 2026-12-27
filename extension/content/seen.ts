@@ -39,7 +39,10 @@ interface Prr { seen: { read(ctx: PrrPageCtx): void; pending(): number } }
     const title = U.title(ctx);
     // a tab not yet named for this pull request may still show the one before
     if (!login || title === null || U.stale()) return;
-    const drawn = PRR.block.onPage().filter((p) => !p.issue && A.comments.isPending(p.comment)).map((p) => String(p.nodeId || p.id));
+    // marks are kept under node ids, which a classic comment does not carry on the page: the read of the pull request has them
+    const data = PRR.block.state().data as { comments?: { id?: unknown; node_id?: string }[] } | null;
+    const nodes = new Map(((data && data.comments) || []).map((c) => [String(c.id), c.node_id]));
+    const drawn = PRR.block.onPage().filter((p) => !p.issue && A.comments.isPending(p.comment)).map((p) => String(p.nodeId || nodes.get(String(p.id)) || p.id));
     let total = U.total();
     if (total) counted = location.pathname;
     // certain zero with no number on the page: the whole timeline without a pending review, or a count that was here and has gone

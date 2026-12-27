@@ -51,7 +51,7 @@ interface PrrUi { walkthrough: PrrWalkthrough }
     '.body{padding:12px 16px;display:flex;flex-direction:column;gap:8px}',
     '.answer{display:flex;flex-direction:column;gap:4px;margin-top:8px}.body>:last-child,.body li:last-child{margin-bottom:0;padding-bottom:0}',
     '.muted{color:var(--w-muted);font-weight:400}.strong{font-weight:600}',
-    'a{color:var(--w-link);text-decoration:none}a:hover{text-decoration:underline}',
+    'a{color:var(--w-link);text-decoration:underline}',
     'button{font-family:inherit;font-size:12px;font-weight:500;line-height:20px;color:var(--w-fg);background:var(--w-btn);border:1px solid var(--w-line);border-radius:6px;padding:3px 12px;cursor:pointer}',
     ':is(button,a,summary,h2,.picture,.code):focus-visible{outline:2px solid var(--w-focus);outline-offset:-2px}',
     '.row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}',

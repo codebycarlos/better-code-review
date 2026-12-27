@@ -183,6 +183,7 @@ async function walkthrough(op: string, fields: any, caller: string) {
 
 // The last read of each pull request, so a revisit draws at once. storage.session is memory only, closed to pages, and emptied
 // when the extension reloads or the browser shuts.
+const LASTS = 10;
 const lastKey = (fields: any) => 'prr.last.' + (fields.owner + '/' + fields.repo).toLowerCase() + '#' + fields.pr;
 async function lastRead(fields: any) {
   let last = null, data = {};
@@ -192,7 +193,23 @@ async function lastRead(fields: any) {
 }
 async function keepRead(fields: any, reply: any) {
   if (!reply.ok || reply.unavailable) return;
-  try { await chrome.storage.session.set({ [lastKey(fields)]: reply }); } catch (e) { /* too big: the next visit reads it again */ }
+  // only the latest few are kept: session storage is small, and AI answers need room in it
+  try {
+    const key = lastKey(fields), order = 'prr.lasts';
+    const held: string[] = (await chrome.storage.session.get(order))[order] as string[] || [];
+    const keep = held.filter((k) => k !== key).concat(key);
+    const old = keep.splice(0, keep.length - LASTS);
+    if (old.length) await chrome.storage.session.remove(old);
+    await chrome.storage.session.set({ [key]: reply, [order]: keep });
+  } catch (e) { /* too big: the next visit reads it again */ }
+}
+
+// A page may only ask about the pull request its own tab shows.
+function otherPage(fields: any, sender: chrome.runtime.MessageSender) {
+  const url = sender.tab && sender.tab.url;
+  if (!url || !fields || fields.pr === undefined) return false;
+  const at = /^https:\/\/github\.com\/([^/?#]+)\/([^/?#]+)\/pull\/(\d+)/.exec(url);
+  return !at || (at[1] + '/' + at[2] + '#' + at[3]).toLowerCase() !== (fields.owner + '/' + fields.repo + '#' + fields.pr).toLowerCase();
 }
 
 // A page never supplies a prompt, a path or a setting: those come from this browser's storage. An AI review is started with
@@ -212,9 +229,16 @@ async function sendOp(op: string, given: unknown, caller: string): Promise<any> 
     return callHost(op, made, caller);
   }
   if (WALK_OPS.has(op)) return walkthrough(op, fields, caller);
+  // with no reviewer command, whether a review can start is the connected AI's to say
+  const orMine = async (reply: any) => {
+    if (!reply.ok || (reply.commands || 'missing') !== 'missing') return;
+    const mine = await self.PRR_REVIEWS.command();
+    if (mine !== 'none') reply.commands = mine;
+  };
   if (op === C.op.PR_COMMENTS) {
     if (fields.cached === true) return lastRead(fields);
     const reply = await callHost(op, fields, caller);
+    await orMine(reply);
     await keepRead(fields, reply);
     if (reply.ok && !reply.unavailable) { try { await KEEP.adopt(fields, reply.comments); } catch (e) { /* it stays under the old id, and moves next time */ } }
     return withKept(op, fields, reply);
@@ -236,11 +260,6 @@ async function sendOp(op: string, given: unknown, caller: string): Promise<any> 
   // a comment the connected AI added is unchanged while it holds the words of its review
   if (op === C.op.DELETE_AI) fields.saved = await self.PRR_REVIEWS.bodies(fields);
   const reply = await callHost(op, fields, caller);
-  // with no reviewer command, whether a review can start is the connected AI's to say
-  if (op === C.op.PR_COMMENTS && reply.ok && (reply.commands || 'missing') === 'missing') {
-    const mine = await self.PRR_REVIEWS.command();
-    if (mine !== 'none') reply.commands = mine;
-  }
   if (op === C.op.CHANGES_CHECK && reply.ok && !(await self.PRR_REVIEWS.hasCommand(hostFor(fields, caller)))) {
     const ai = await self.PRR_PROVIDER.hello(false);
     if (ai.state === 'ready') reply.since_command = ai.jobs.includes('review_since');
@@ -279,6 +298,8 @@ function answer(msg: any, caller: string, sendResponse: (reply?: unknown) => voi
   }
   if (msg.type === C.message.ROW_OP) {
     if (ROW_OPS.indexOf(msg.op) < 0) { sendResponse(bad('bad-op', 'A page may not ask for ' + String(msg.op).slice(0, 40))); return false; }
+    // a tab that moves on still saves the words typed on the pull request it left: those stay in this browser
+    if (caller === 'github' && msg.op !== C.op.COMMENT_SAVE && msg.op !== C.op.REPLY_DRAFT_SAVE && otherPage(msg.fields, sender)) { sendResponse(bad('refused', 'This tab shows another pull request.')); return false; }
     sendOp(msg.op, msg.fields, caller).then((reply) => (caller === 'github' ? withAi(msg.op, reply) : reply))
       .then(sendResponse, (e) => sendResponse(bad('host-error', e)));
     return true;
