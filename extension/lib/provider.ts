@@ -2,7 +2,7 @@
 // port for each job. Needs lib/provider-schema.js, lib/provider-rules.js and lib/settings.js.
 interface PrrAiView { state: string; id: string; name: string; version: string; jobs: string[]; problem: string; detail: string }
 interface PrrJobResult { ok: boolean; state?: string; detail?: string; output?: any; job?: string }
-interface PrrJobRecord { job: string; name: string; ai?: string; pr: string; keys: string[]; state: 'waiting' | 'running' | 'done'; at: number; input?: any; signature?: string; result?: PrrJobResult; cancel?: () => void }
+interface PrrJobRecord { job: string; name: string; ai?: string; pr: string; keys: string[]; state: 'waiting' | 'running' | 'done'; at: number; input?: any; signature?: string; result?: PrrJobResult; cancel?: () => void; read?: boolean }
 declare var PRR_PROVIDER: {
   handle(msg: any, sender: chrome.runtime.MessageSender): Promise<any>;
   hello(fresh?: boolean): Promise<PrrAiView>;
@@ -173,26 +173,29 @@ declare var PRR_PROVIDER: {
 
   const stored = async (): Promise<Record<string, PrrJobRecord>> => (chrome.storage.session ? (await get(chrome.storage.session, JOBS)) || {} : {});
   function save(record: PrrJobRecord) {
+    let written = false;
     writing = writing.then(async () => {
       if (!chrome.storage.session) return;
       const all = await stored();
       const { cancel, input, signature, ...kept } = record;
       all[record.job] = kept as PrrJobRecord;
-      const done = Object.values(all).filter((one) => one.state === 'done').sort((a, b) => b.at - a.at);
+      const done = Object.values(all).filter((one) => one.state === 'done' && one.read).sort((a, b) => b.at - a.at);
       for (const old of done.slice(KEPT)) delete all[old.job];
       await set(chrome.storage.session, JOBS, all);
+      written = !chrome.runtime.lastError;
     }).catch(() => {});
-    return writing;
+    return writing.then(() => written);
   }
 
   async function finish(record: PrrJobRecord, result: PrrJobResult) {
     record.state = 'done';
     record.result = result;
     record.at = Date.now();
-    await save(record);
+    const written = await save(record);
     // kept for good, so a closed tab or many later jobs lose nothing
-    if (record.name === 'walkthrough' && root.PRR_WALK) await root.PRR_WALK.done(record.job, record.pr, result).catch(() => {});
-    if (chrome.storage.session) live.delete(record.job);
+    if (record.name === 'walkthrough' && root.PRR_WALK) await root.PRR_WALK.done(record.job, record.pr, result).then(() => { record.read = true; return save(record); }).catch(() => {});
+    // an answer that could not be written stays in memory
+    if (chrome.storage.session && written) live.delete(record.job);
   }
 
   function next() {
@@ -324,6 +327,8 @@ declare var PRR_PROVIDER: {
       if (!one) return no('lost');
       if (!from.own && prOf(one.pr) !== from.pr) return no('not-allowed');
       if (type === 'cancel') { if (one.state !== 'done') cancel(one); return { ok: true }; }
+      // only an answer a tab has been given may make way for newer ones
+      if (one.state === 'done' && !one.read) { one.read = true; save(one); }
       return Object.assign({ ok: true, job: one.job, name: one.name, state: one.state }, one.state === 'done' ? { result: one.result } : {});
     }
     if (type === 'jobs') {

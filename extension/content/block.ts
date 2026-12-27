@@ -13,7 +13,7 @@ interface PrrBlockData {
   partial?: boolean; unread?: boolean; loading?: boolean;
 }
 interface PrrBlockReply extends Partial<PrrBlockData>, PrrKeptShown {
-  ok: boolean; detail?: string; unavailable?: unknown; last?: PrrBlockData | null; pending?: number; facts?: PrrFacts; message?: string; head?: string; sent?: boolean; url?: string;
+  ok: boolean; detail?: string; unavailable?: unknown; last?: PrrBlockData | null; pending?: number; facts?: PrrFacts; message?: string; head?: string; sent?: boolean; url?: string; conflict?: unknown;
 }
 interface PrrOnPage { id: string; nodeId: string; issue: boolean; container: HTMLElement; bodyEl: HTMLElement | null; comment: PrrPageComment }
 interface PrrBlockFinding { id: string; convention?: string; convention_text?: string }
@@ -405,8 +405,25 @@ interface Prr {
       let box = open.get(row.node_id);
       if (!box) open.set(row.node_id, box = UI.privateNote.build({ text: saved.note || '', copy: copies }, {
         save: async (text: string) => {
-          const reply = await save(ctx, row, { note: text });
-          if (reply.ok) { shut(); announce(row.node_id, 'Note saved'); B.focusBack(row.node_id, 'note'); return true; }
+          const typed = open.get(row.node_id)!.querySelector('textarea')!;
+          const reply = await save(ctx, row, { note: text, was: typed.defaultValue });
+          if (reply.ok && reply.conflict) {
+            // saved elsewhere since this box opened: both stay, and nothing is written until you save again
+            const theirs = reply.note || '';
+            typed.defaultValue = theirs;
+            typed.value = ('\n\n' + text + '\n\n').includes('\n\n' + theirs + '\n\n') || !theirs ? typed.value : typed.value + '\n\n' + theirs;
+            return 'This note changed in another tab. Both versions are here. Edit them, then save.';
+          }
+          if (reply.ok) {
+            // words typed while it was saving stay in the box
+            const more = typed.value !== text, value = typed.value;
+            typed.defaultValue = text;
+            typed.value = value;
+            if (!more) { drafts.delete(row.node_id); shut(); }
+            announce(row.node_id, 'Note saved');
+            if (!more) B.focusBack(row.node_id, 'note');
+            return true;
+          }
           const why = reply.state === 'storage-full' || /extension was reloaded/i.test(reply.detail!);
           return why ? 'Could not save the note. Copy your text. ' + UI.errors.words(reply) : false;
         },

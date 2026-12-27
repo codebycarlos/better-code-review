@@ -166,7 +166,7 @@ async function withKept(op: string, fields: any, reply: any) {
     if (op === C.op.PR_COMMENTS) return Object.assign({}, reply, { data: await KEEP.shown(fields) });
     if (op === C.op.COMMENT_UPDATE && reply.ok && reply.updated) await KEEP.save(Object.assign({}, fields, { status: 'ready', suggestion: null, note: undefined, ai: undefined }));
     if (op === C.op.REPLY_SEND && reply.ok && Array.isArray(reply.thread_nodes)) {
-      for (const node_id of reply.thread_nodes) await KEEP.saveDraft(Object.assign({}, fields, { node_id, text: '' }));
+      for (const node_id of reply.thread_nodes) await KEEP.saveDraft(Object.assign({}, fields, { node_id, text: '', was: fields.text }));   // a newer draft stays
     }
   } catch (e) { /* GitHub has the change; what is kept here stays as it was */ }
   return reply;
