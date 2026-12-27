@@ -210,7 +210,8 @@ function faults(card: any) {
       // one row wherever the buttons fit the width the block has
       const parts = Array.from(mine[0].closest('.prr-actions')!.children).filter((n) => box(n).width);
       const need = parts.reduce((sum, n) => sum + box(n).width, 8 * (parts.length - 1));
-      if (need <= box(host).width && new Set(parts.map((n) => Math.round(box(n).top))).size > 1) wrong.push('two rows where one fits: ' + need + ' in ' + box(host).width);
+      const room = box(parts[0]!.parentElement!).width;
+      if (need <= room && new Set(parts.map((n) => Math.round(box(n).top))).size > 1) wrong.push('two rows where one fits: ' + need + ' in ' + room);
     }
     // the convention box, the note and the AI boxes keep the block's width and stand clear of the buttons
     Array.from(root!.querySelectorAll('.prr-convention, .prr-note')).filter((n) => shown(n) && !(n.parentElement && n.parentElement.closest('.prr-note'))).forEach((n) => {

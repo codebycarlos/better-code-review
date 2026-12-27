@@ -5,6 +5,7 @@ type PrrAttrs = Record<string, string | number | boolean | null | undefined>;
 interface PrrKit {
   el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs?: PrrAttrs | null, ...children: PrrChild[]): HTMLElementTagNameMap[K];
   icon(name: string): SVGSVGElement;
+  button(label: PrrChild, attrs?: PrrAttrs | null, ...variants: ('small' | 'primary' | 'quiet' | 'icon' | 'danger')[]): HTMLButtonElement;
   announcer(): { node: HTMLSpanElement; say(words: string): void };
   id(stem: string): string;
   plural(n: number, one: string, many: string): string;
@@ -46,6 +47,11 @@ interface PrrUi { kit: PrrKit }
     return svg;
   }
 
+  // every button of ours: the one place the classes are put together
+  function button(label: PrrChild, attrs?: PrrAttrs | null, ...variants: string[]) {
+    return el('button', { type: 'button', ...attrs, class: ['prr-button', ...variants.map((v) => 'prr-button-' + v), attrs?.class].filter(Boolean).join(' ') }, label);
+  }
+
   // A status region that is empty when it is added, then filled, which is what makes a screen reader say it.
   function announcer() {
     const node = el('span', { class: 'prr-sr', role: 'status' });
@@ -56,5 +62,5 @@ interface PrrUi { kit: PrrKit }
   const id = (stem: string) => stem + '-' + (ids += 1);
   const plural = (n: number, one: string, many: string) => n + ' ' + (n === 1 ? one : many);
 
-  UI.kit = { el, icon, announcer, id, plural };
+  UI.kit = { el, icon, button, announcer, id, plural };
 })(self);

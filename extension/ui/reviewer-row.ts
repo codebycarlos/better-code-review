@@ -68,9 +68,9 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
     ':root[data-color-mode="dark"]{' + DARK + '}',
     '@media (prefers-color-scheme:dark){:root[data-color-mode="auto"],:root:not([data-color-mode]){' + DARK + '}}',
     '.prr-rr[hidden]{display:none}',
-    '.prr-rr{box-sizing:border-box;margin:8px 0 0;font:12px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif;color:var(--fgColor-default,var(--prr-rr-fg))}',
+    '.prr-rr{box-sizing:border-box;margin:var(--base-size-8, 8px) 0 0;font:12px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif;color:var(--fgColor-default,var(--prr-rr-fg))}',
     '.prr-rr *{box-sizing:border-box}',
-    '.prr-rr-main{display:grid;grid-template-columns:20px minmax(0,1fr) auto;column-gap:8px;align-items:start}',
+    '.prr-rr-main{display:grid;grid-template-columns:20px minmax(0,1fr) auto;column-gap:var(--base-size-8, 8px);align-items:start}',
     '.prr-rr-avatar{grid-column:1;grid-row:1;width:20px;height:20px;border-radius:50%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:var(--bgColor-success-emphasis,#1f883d);color:var(--fgColor-onEmphasis,#fff)}',
     '.prr-rr-avatar svg{width:14px;height:14px;fill:currentColor}',
     // the buttons sit level with the name, so the words below have the whole width
@@ -82,27 +82,27 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
     '.prr-rr[data-prr-state="partial"] .prr-rr-state{color:var(--fgColor-severe,var(--prr-rr-warn))}',
     '.prr-rr-pill{display:inline-block;padding:0 7px;border:1px solid var(--borderColor-default,var(--prr-rr-border));border-radius:2em;font-weight:500;line-height:18px;white-space:nowrap}',
     '.prr-rr-pill[data-tone="neutral"]{background:var(--bgColor-neutral-muted,var(--prr-rr-neutral-bg));border-color:transparent}',
-    '.prr-rr-controls{grid-column:3;grid-row:1;display:flex;gap:8px;margin:-4px 0 0}.prr-rr-controls:empty{display:none}',
+    '.prr-rr-controls{grid-column:3;grid-row:1;display:flex;gap:var(--base-size-8, 8px);margin:-4px 0 0}.prr-rr-controls:empty{display:none}',
     // a verdict pill is a box under the buttons, so it keeps the 8px between boxes
-    '.prr-rr-main:has(.prr-rr-pill)>.prr-rr-controls{margin-bottom:8px}',
-    '.prr-rr-btn{appearance:none;min-height:28px;padding:0 12px;border:1px solid var(--button-default-borderColor-rest,var(--prr-rr-border));border-radius:6px;background:var(--button-default-bgColor-rest,var(--prr-rr-btn));color:var(--fgColor-default,var(--prr-rr-fg));font:inherit;font-weight:500;cursor:pointer;white-space:nowrap}',
+    '.prr-rr-main:has(.prr-rr-pill)>.prr-rr-controls{margin-bottom:var(--base-size-8, 8px)}',
+    '.prr-rr-btn{appearance:none;min-height:28px;padding:0 var(--base-size-12, 12px);border:1px solid var(--button-default-borderColor-rest,var(--prr-rr-border));border-radius:var(--borderRadius-medium, 6px);background:var(--button-default-bgColor-rest,var(--prr-rr-btn));color:var(--fgColor-default,var(--prr-rr-fg));font:inherit;font-weight:500;cursor:pointer;white-space:nowrap}',
     '.prr-rr-btn:where(:not(:disabled)):hover{background:var(--button-default-bgColor-hover,var(--prr-rr-btn-hover))}',
     '.prr-rr-btn:where(:not(:disabled)):active{background:var(--button-default-bgColor-active,var(--prr-rr-btn-active))}',
     '.prr-rr-btn[disabled]{opacity:.6;cursor:default}',
     '.prr-rr-btn:focus-visible,.prr-rr-link:focus-visible{outline:2px solid var(--focus-outlineColor,var(--prr-rr-focus));outline-offset:1px}',
-    '.prr-rr-controls>.prr-rr-btn{padding-inline:8px}',
-    '.prr-rr-extra>:first-child{margin-top:8px}',
-    '.prr-rr-links{display:flex;flex-wrap:wrap;gap:4px 12px;margin:4px 0 0 28px;padding:0;list-style:none}',
-    '.prr-rr-link{display:inline-block;padding:4px 0;color:var(--fgColor-accent,var(--prr-rr-link));text-decoration:none}.prr-rr-link:hover{text-decoration:underline}.prr-rr-link:active{color:var(--fgColor-default,var(--prr-rr-fg))}',
-    '.prr-rr-line{margin:4px 0 0 28px;color:var(--fgColor-muted,var(--prr-rr-muted));overflow-wrap:anywhere}',
-    '.prr-rr-text .prr-rr-line{margin:2px 0 0}',
+    '.prr-rr-controls>.prr-rr-btn{padding-inline:var(--base-size-8, 8px)}',
+    '.prr-rr-extra>:first-child{margin-top:var(--base-size-8, 8px)}',
+    '.prr-rr-links{display:flex;flex-wrap:wrap;gap:var(--base-size-4, 4px) var(--base-size-12, 12px);margin:var(--base-size-4, 4px) 0 0 var(--base-size-28, 28px);padding:0;list-style:none}',
+    '.prr-rr-link{display:inline-block;padding:var(--base-size-4, 4px) 0;color:var(--fgColor-accent,var(--prr-rr-link));text-decoration:none}.prr-rr-link:hover{text-decoration:underline}.prr-rr-link:active{color:var(--fgColor-default,var(--prr-rr-fg))}',
+    '.prr-rr-line{margin:var(--base-size-4, 4px) 0 0 var(--base-size-28, 28px);color:var(--fgColor-muted,var(--prr-rr-muted));overflow-wrap:anywhere}',
+    '.prr-rr-text .prr-rr-line{margin:var(--base-size-2, 2px) 0 0}',
     '.prr-rr-line.prr-rr-error{color:var(--fgColor-danger,var(--prr-rr-danger))}',
-    '.prr-rr code{padding:.2em .4em;font:11px ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;background:var(--bgColor-neutral-muted,var(--prr-rr-neutral-bg));border-radius:6px}',
+    '.prr-rr code{padding:.2em .4em;font:11px ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;background:var(--bgColor-neutral-muted,var(--prr-rr-neutral-bg));border-radius:var(--borderRadius-medium, 6px)}',
     '.prr-rr-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}'
   ].join('');
 
   // The answer is drawn in a closed root, so a script of the page cannot read it. Colours and fonts are inherited.
-  const BOX_CSS = '.prr-rr-answer{margin:4px 0 0 28px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto;font-family:inherit;color:var(--fgColor-muted,var(--prr-rr-muted))}.prr-rr-answer:focus-visible{outline:2px solid var(--focus-outlineColor,var(--prr-rr-focus));outline-offset:1px}';
+  const BOX_CSS = '.prr-rr-answer{margin:var(--base-size-4, 4px) 0 0 var(--base-size-28, 28px);white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto;font-family:inherit;color:var(--fgColor-muted,var(--prr-rr-muted))}.prr-rr-answer:focus-visible{outline:2px solid var(--focus-outlineColor,var(--prr-rr-focus));outline-offset:1px}';
   function boxed(node: Node) {
     const made = UI.shadow('div', 'prr-rr-box');
     const style = document.createElement('style');

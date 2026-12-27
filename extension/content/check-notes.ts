@@ -14,7 +14,7 @@ interface PrrCheckNotesReply { ok: boolean; state?: string; unavailable?: string
   const OURS = 'data-prr-check-note';
   const STYLE = 'prr-check-note-style';
   const CSS = '.prr-check-note-line{display:block;font-size:12px;font-weight:400;line-height:1.5;color:var(--fgColor-muted,#59636e)}'
-    + '.prr-check-note{margin-left:8px;font-size:12px;font-weight:400;color:var(--fgColor-muted,#59636e)}';
+    + '.prr-check-note{margin-left:var(--base-size-8, 8px);font-size:12px;font-weight:400;color:var(--fgColor-muted,#59636e)}';
   const REFRESH_MS = 60000;   // the helper keeps its answer this long, so asking sooner tells nothing new
   const LABEL = { yes: 'Also failing on the base branch', no: 'Passes on the base branch' };
   const html = document.documentElement;

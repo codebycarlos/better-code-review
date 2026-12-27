@@ -128,8 +128,8 @@ export function thread(comments: HTMLElement[], { resolve, reply }: { resolve?: 
   comments.forEach((c) => { if (c.story) c.story.thread = 't' + comments[0].story.id; });
   return el('div', { class: 'gh-thread js-resolvable-timeline-thread-container' }, ...comments,
     reply ? el('div', { class: 'review-thread-reply gh-reply' }, el('span', { class: 'gh-avatar', 'aria-hidden': 'true' }),
-      el('div', { class: 'inline-comment-form-container' }, el('button', { type: 'button', class: 'gh-btn gh-reply-button' }, 'Reply\u2026'))) : null,
-    resolve ? el('div', { class: 'gh-resolve' }, el('div', { class: 'gh-resolve-form' }, el('button', { type: 'button', class: 'gh-btn gh-btn-small' }, 'Resolve conversation'))) : null);
+      el('div', { class: 'inline-comment-form-container' }, el('button', { type: 'button', class: 'btn gh-btn gh-reply-button' }, 'Reply\u2026'))) : null,
+    resolve ? el('div', { class: 'gh-resolve' }, el('div', { class: 'gh-resolve-form' }, el('button', { type: 'button', class: 'btn btn-sm gh-btn gh-btn-small' }, 'Resolve conversation'))) : null);
 }
 
 // The top of the pull request as GitHub draws it, for content/actions-menu.js to add to. sticky: the Files changed bar.
@@ -137,8 +137,8 @@ export function thread(comments: HTMLElement[], { resolve, reply }: { resolve?: 
 export function top(options: TopOptions = {}) {
   const title = el('h1', {}, 'Send the event only after the guard passes #42');
   const node = options.sticky
-    ? el('div', { class: 'pr-toolbar gh-toolbar gh-sticky' }, title, el('div', { class: 'diffbar-item' }, el('button', { type: 'button', class: 'gh-btn gh-btn-small js-reviews-toggle' }, 'Submit review')))
-    : el('div', { class: 'gh-header-show' }, el('div', { class: 'gh-toolbar' }, title, el('div', { class: 'gh-header-actions gh-toolbar' }, el('button', { type: 'button', class: 'gh-btn gh-btn-small' }, 'Code'))));
+    ? el('div', { class: 'pr-toolbar gh-toolbar gh-sticky' }, title, el('div', { class: 'diffbar-item' }, el('button', { type: 'button', class: 'btn btn-sm gh-btn gh-btn-small js-reviews-toggle' }, 'Submit review')))
+    : el('div', { class: 'gh-header-show' }, el('div', { class: 'gh-toolbar' }, title, el('div', { class: 'gh-header-actions gh-toolbar' }, el('button', { type: 'button', class: 'btn btn-sm gh-btn gh-btn-small' }, 'Code'))));
   node.dataset.storyTop = '';
   node.story = options;
   return node;

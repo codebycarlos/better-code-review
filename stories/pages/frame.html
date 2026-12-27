@@ -34,12 +34,8 @@
   const colours = document.createElement('style');
   colours.textContent = '@media (prefers-color-scheme: dark) { :root { --fgColor-default: #f0f6fc; --fgColor-muted: #9198a1; --bgColor-default: #0d1117; --bgColor-muted: #151b23; --borderColor-default: #3d444d; --overlay-bgColor: #151b23; --button-default-bgColor-rest: #212830; --button-default-bgColor-hover: #262c36; --button-default-borderColor-rest: #3d444d; --button-default-fgColor-rest: #f0f6fc; } }';
   document.head.append(colours);
-  // the saved page's own controls, in the placeholder look stories/github.css gives GitHub's (this frame has no share of that file)
-  const theirs = document.createElement('style');
-  theirs.textContent = 'body :is(button, nav a):not([class*="prr"]) { min-height: 28px; min-width: 28px; border: 1px dashed #8b949e; border-radius: 6px; background: none; color: var(--fgColor-muted, #59636e); text-decoration: none; pointer-events: none; }'
-    + 'body::after { content: "Dashed = GitHub\\2019s"; display: block; padding: 8px 16px; text-align: right; color: var(--fgColor-muted, #59636e); font: 12px -apple-system, sans-serif; }'
-    + 'nav a { display: inline-block; margin-right: 8px; padding: 0 8px; line-height: 26px; } button + button { margin-left: 8px; } button > span + span { margin-left: 8px; }';
-  document.head.append(theirs);
+  // the saved page's own buttons, in Primer's look
+  ['primitives/dist/css/functional/themes/light.css', 'primitives/dist/css/functional/size/size.css', 'css/dist/buttons.css'].forEach((p) => { const link = document.createElement('link'); link.rel = 'stylesheet'; link.href = new URL('../primer/' + p, base).href; document.head.append(link); });
   document.body.replaceChildren(...saved.body.childNodes);
   const content = manifest.content_scripts.find((entry) => entry.css);
   content.css.forEach((p) => { const link = document.createElement('link'); link.rel = 'stylesheet'; link.href = new URL('../ext/' + p, base).href; document.head.append(link); });

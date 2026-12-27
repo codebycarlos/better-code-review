@@ -50,7 +50,8 @@ it('the points inside a bot summary are listed under it, closed, with Copy promp
   assert.strictEqual(await list.getAttribute('open'), null);
   await summary.click();
   assert.strictEqual(await list.getByRole('button', { name: /Draft reply/ }).count(), 0);
-  await list.getByRole('button', { name: 'Copy prompt for src/cart/total.ts:12' }).click();
+  await list.getByRole('button', { name: 'Copy prompt, src/cart/total.ts:12' }).click();
+  await list.getByRole('menuitem', { name: /Prompt to address this point/ }).click();
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   assert.match(copied, /Check the item exists\./);
   assert.doesNotMatch(copied, /reply save/);

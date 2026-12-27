@@ -1,7 +1,7 @@
 // What is wrong with the layout of our controls on the page as it stands: run inside the page by layout-walk.spec.ts.
 'use strict';
 
-// saved: a saved page has none of GitHub's CSS, so neighbours are judged only between our controls, and against Resolve conversation
+// saved: for a page without GitHub's CSS, where neighbours are judged only between our controls, and against Resolve conversation
 function faults(saved?: boolean): string[] {
   const GAP = 4;
   const CONTROL = 'button, a[href], input:not([type="hidden"]), select, textarea, summary';

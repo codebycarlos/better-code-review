@@ -1,13 +1,13 @@
 /* The consent page. Tokens and buttons come from ../ui/base.css. */
 html { background: var(--prr-bg); }
-.con-main { max-width: 560px; margin: 48px auto; padding: 0 var(--prr-gutter); line-height: 20px; }
-.con-main h1 { margin: 0 0 16px; font-size: 24px; line-height: 32px; }
-.con-main p, .con-main ol { margin: 0 0 16px; }
-.con-main h2 { margin: 0 0 4px; font-size: 14px; }
+.con-main { max-width: 560px; margin: var(--base-size-48, 48px) auto; padding: 0 var(--prr-gutter); line-height: 20px; }
+.con-main h1 { margin: 0 0 var(--base-size-16, 16px); font-size: 24px; line-height: 32px; }
+.con-main p, .con-main ol { margin: 0 0 var(--base-size-16, 16px); }
+.con-main h2 { margin: 0 0 var(--base-size-4, 4px); font-size: 14px; }
 .con-main .prrui-btn { min-height: 32px; font-size: 14px; }
-.con-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+.con-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: var(--base-size-8, 8px); margin-top: var(--base-size-24, 24px); }
 .con-actions[hidden] { display: none; }
 .con-actions a { margin-right: auto; color: var(--prr-accent); }
 /* too narrow for one row: the buttons stay together and the link goes under them */
 @media (max-width: 420px) { .con-actions a { order: 1; flex-basis: 100%; } }
-.con-main .con-note { margin-top: 24px; font-size: 12px; color: var(--prr-fg-muted); }
+.con-main .con-note { margin-top: var(--base-size-24, 24px); font-size: 12px; color: var(--prr-fg-muted); }

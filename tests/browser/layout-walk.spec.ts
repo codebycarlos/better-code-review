@@ -1,7 +1,7 @@
 // Every Storybook story and every saved page: our controls keep a gap from edges and each other, nothing overlaps or leaves
 // the page, no line stops half way, Copy prompt is the one component, and nothing throws.
 'use strict';
-const { test } = require('node:test');
+const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const http = require('node:http');
@@ -17,6 +17,7 @@ const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javas
 // the list of stories to approve is a page of links, not a part of the product
 const SKIPPED = /^to-approve/;
 const WIDTHS = [1000, 400];
+const PRIMER = ['primitives/dist/css/functional/themes/light.css', 'primitives/dist/css/functional/size/size.css', 'css/dist/buttons.css'];
 
 async function built() {
   const out = tmp.mk('prr-storybook-');
@@ -32,6 +33,7 @@ async function built() {
   return { server, origin: 'http://127.0.0.1:' + server.address().port, ids: entries.filter((e) => e.type === 'story' && !SKIPPED.test(e.id)).map((e) => e.id) };
 }
 
+describe('layout', { concurrency: true }, () => {
 test('every story keeps the layout rules and throws nothing', { skip: H.skip, timeout: 600000 }, async (t: import('node:test').TestContext) => {
   const { server, origin, ids } = await built();
   const browser = await H.playwright.chromium.launch({ executablePath: H.chromePath, headless: true });
@@ -39,7 +41,7 @@ test('every story keeps the layout rules and throws nothing', { skip: H.skip, ti
   assert.ok(ids.length > 50, ids.length + ' stories');
   const found: string[] = [];
   const queue = ids.flatMap((id) => WIDTHS.map((width) => ({ id, width })));
-  await Promise.all(Array.from({ length: 4 }, async () => {
+  await Promise.all(Array.from({ length: 8 }, async () => {
     const page = await browser.newPage();
     let errors: string[] = [];
     page.on('pageerror', (e: Error) => errors.push(e.message));
@@ -56,7 +58,7 @@ test('every story keeps the layout rules and throws nothing', { skip: H.skip, ti
       } catch { errors.push('never drawn'); }
       await page.waitForTimeout(500);
       if (await page.evaluate(() => /sb-show-errordisplay/.test(document.body.className))) errors.push(await page.locator('.sb-errordisplay').innerText());
-      errors.concat(await page.evaluate(faults, true)).forEach((f: string) => found.push(id + ' @' + width + ': ' + f.slice(0, 300)));
+      errors.concat(await page.evaluate(faults, false)).forEach((f: string) => found.push(id + ' @' + width + ': ' + f.slice(0, 300)));
     }
     await page.close();
   }));
@@ -75,9 +77,12 @@ test('every saved page keeps the layout rules', { skip: H.skip, timeout: 600000 
       await page.route('**/*', (route: any) => (route.request().url() === url ? route.fulfill({ contentType: 'text/html', body: H.fixture(row.file) }) : route.abort()));
       await page.goto(url, { waitUntil: 'domcontentloaded' });
       await page.waitForTimeout(1200);
+      // a saved page has none of GitHub's CSS: give its buttons Primer's, so ours are judged beside them
+      for (const sheet of PRIMER) await page.addStyleTag({ path: path.join(ROOT, 'node_modules', '@primer', sheet) });
       (await page.evaluate(faults, true)).forEach((f: string) => found.push(row.file + ' @' + width + ': ' + f));
       await page.close();
     }
   }
   assert.equal(found.length, 0, found.sort().join('\n'));
+});
 });

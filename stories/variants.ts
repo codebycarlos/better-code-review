@@ -1,14 +1,15 @@
 // The four places of GitHub's own controls that the extension sits beside, with sizes measured on 25 Dec 2026.
 // Classic and new Files changed and the Conversation tab have 28px buttons; the Overview preview's header has 32px ones.
 // Written by hand: shared by the stories and tests/browser/variants.spec.ts.
-const gh = (label: string, cls = '', small = true) => '<button type="button" class="gh-btn ' + (small ? 'gh-btn-small ' : '') + cls + '">' + label + '</button>';
+const gh = (label: string, cls = '', small = true) => '<button type="button" class="btn gh-btn ' + (small ? 'btn-sm gh-btn-small ' : '') + cls + '">' + label + '</button>';
 
 export const VARIANT_CSS = `
 html[data-color-mode="dark"] { --bgColor-default: #0d1117; --bgColor-muted: #151b23; --fgColor-default: #f0f6fc; --fgColor-muted: #9198a1; --borderColor-default: #3d444d; --button-default-bgColor-rest: #212830; --button-default-borderColor-rest: #3d444d; --button-default-fgColor-rest: #f0f6fc; }
 .gh-btn { box-sizing: border-box; display: inline-flex; align-items: center; height: 32px; margin: 0; padding: 0 12px; border: 1px solid #8884; border-radius: 6px; background: #8881; color: inherit; font: 500 14px/20px -apple-system, sans-serif; white-space: nowrap; }
 .gh-btn-small { height: 28px; padding: 0 8px; font-size: 12px; }
-.gh-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; position: sticky; top: 0; padding: 8px 16px; background: var(--bgColor-default, Canvas); z-index: 1; }
+.gh-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; position: sticky; top: 0; padding: 8px 16px; background: var(--bgColor-default, Canvas); z-index: 1; }
 .gh-bar > .gh-grow { margin-right: auto; }
+@media (max-width: 500px) { .gh-bar .pr-review-tools { display: flex; flex-wrap: wrap; gap: 8px; max-width: 100%; } }
 /* GitHub floats what stands in the classic review tools */
 .pr-review-tools { flex: none; }
 .pr-review-tools .diffbar-item { float: left; }
