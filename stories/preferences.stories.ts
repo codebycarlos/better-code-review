@@ -40,6 +40,7 @@ export const GitHubButtons = row('github');
 export const Editor = row('editor');
 export const Folders = row('folder', { stored: { 'prr.settings': { folders: { 'acme/widgets': '/home/you/code/widgets' } } } });
 export const Helper = row('helper');
+export const Tour = row('tour');
 
 const type = (page: Document, view: any, id: string, value: string) => { const field = page.getElementById(id) as HTMLInputElement; field.value = value; field.dispatchEvent(new view.Event('input', { bubbles: true })); };
 export const EditorLinkRefused = row('editor', {}, (page: Document, view: any) => {

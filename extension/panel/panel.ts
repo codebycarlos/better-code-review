@@ -85,6 +85,38 @@
   // GitHub is asked only while the panel is on screen: when it opens and when you come back to it
   const look = () => { if (document.visibilityState === 'visible') inbox.load(false); };
   document.addEventListener('visibilitychange', look);
+  // The tour takes the panel's place. It is due after the first agreement and when asked for in Preferences.
+  const TOUR = 'prr.tour';
+  const box = document.getElementById('tour')!;
+  const main = box.parentElement!;
+  let tour: PrrTourMounted | null = null;
+  function endTour() {
+    if (!tour) return;
+    tour.destroy();
+    tour = null;
+    box.hidden = true;
+    main.classList.remove('tour-on');
+    help.button.focus();
+    look();
+  }
+  function startTour(step = 0) {
+    if (chrome.storage.local.remove) chrome.storage.local.remove(TOUR);
+    if (tour) return tour.go(step);
+    main.classList.add('tour-on');
+    box.hidden = false;
+    tour = UI.tour.mount(box, { end: endTour, start: step });
+  }
+  const help = UI.menu.build({
+    label: '?', name: 'Help and tour', menuName: 'Help and tour',
+    groups: [{ items: [{ label: 'Replay tour', onSelect: () => startTour() }] }, { title: 'Go to a step', items: UI.tour.STEPS.map((step, i) => ({ label: step.title, onSelect: () => startTour(i) })) }]
+  });
+  const helpHost = document.createElement('span');
+  helpHost.className = 'tour-help tour-github';
+  helpHost.attachShadow({ mode: 'open' }).append(UI.kit.el('style', {}, UI.styles), help.root);
+  document.querySelector('.prr-head #preferences')!.before(helpHost);
+  const due = () => Promise.resolve(chrome.storage.local.get(TOUR)).then((stored) => { if (stored && stored[TOUR] === 'due') startTour(); });
+  chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && changes[TOUR] && changes[TOUR].newValue === 'due') startTour(); });
+  due();
   // signing in happens in another tab while the panel stays on screen
   if (chrome.tabs && chrome.tabs.onActivated) chrome.tabs.onActivated.addListener(() => { if (inbox.signedOut()) look(); });
   look();

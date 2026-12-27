@@ -32,11 +32,11 @@ const row = (pr: string | number, title: string, more?: object) => ({ owner: 'ac
 type Row = ReturnType<typeof row>;
 const answer = (review: Row[] = [], action: Row[] = [], ready: Row[] = [], more: object = {}): { state: string; sections: { rows: Row[]; failed?: boolean }[] | null } => ({ state: 'ok', sections: [review, action, ready].map((rows) => ({ rows })), ...more });
 const waiting = answer(
-  [row(51, 'Add a discount for large orders', { author: 'sam' }), row(48, 'Show prices with two decimals', { author: 'alex' })],
+  [row(51, 'Add a discount for large orders', { author: 'sam-k' }), row(48, 'Show prices with two decimals', { author: 'alex-r' })],
   [row(39, 'Round the delivery cost', { reason: 'Merge conflicts' })],
   [row(37, 'Fix the empty basket message')]
 );
-const failed = answer([row(51, 'Add a discount for large orders', { author: 'sam' })]);
+const failed = answer([row(51, 'Add a discount for large orders', { author: 'sam-k' })]);
 failed.sections![1]!.failed = true;
 
 // `cards` null is a list that is still being read, and so is an `inbox` of null. `off` shows the line for the switch.
@@ -82,11 +82,11 @@ const first = several.slice(0, 1);
 export const Listed = { render: show(first) };
 export const Removed = { render: show(several), play: async (story: { canvasElement: HTMLElement }) => { ((await seen(story.canvasElement, '.prrv-remove')) as HTMLElement).click(); } };
 export const Several = { render: show(several) };
-export const InBothLists = { render: show(first, answer([row(42, 'Keep the cart total right', { author: 'sam' }), row(51, 'Add a discount for large orders', { author: 'sam' })])) };
+export const InBothLists = { render: show(first, answer([row(42, 'Keep the cart total right', { author: 'sam-k' }), row(51, 'Add a discount for large orders', { author: 'sam-k' })])) };
 export const NoUnfinishedWork = { render: show([]) };
 export const NothingNeedsYou = { render: show([], answer()) };
-export const EverythingIsUnfinished = { render: show(first, answer([row(42, 'Keep the cart total right', { author: 'sam' })])) };
-export const LongTitles = { render: show(long, answer([row(1290, long[0].title, { author: 'sam' })])) };
+export const EverythingIsUnfinished = { render: show(first, answer([row(42, 'Keep the cart total right', { author: 'sam-k' })])) };
+export const LongTitles = { render: show(long, answer([row(1290, long[0].title, { author: 'sam-k' })])) };
 const forty = Array.from({ length: 40 }, (unused, i) => card(String(100 + i), 'Unfinished change ' + (i + 1), { pending: 1 + (i % 3) }));
 export const FortyUnfinished = { render: show(forty) };
 export const Loading = { render: show(null, null) };

@@ -522,6 +522,12 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     });
     ['improve', 'ask', 'draft_reply', 'check_ai', 'walkthrough', 'picture', 'hide_copilot', 'codespace_menu'].forEach((id) => $(id).addEventListener('change', saveFeature));
     $('editor').addEventListener('change', chooseEditor);
+    // an open panel starts it at once; otherwise it is due when the panel is next opened
+    $('replay-tour').addEventListener('click', async () => {
+      await chrome.storage.local.set({ 'prr.tour': 'due' });
+      say('tour-said', 'The tour is in the side panel. Open it from the toolbar button.');
+      try { await chrome.sidePanel.open({ windowId: (await chrome.windows.getCurrent()).id! }); } catch (e) { /* the sentence above says how */ }
+    });
     $('export').addEventListener('click', exportData);
     $('delete-data').addEventListener('click', deleteData);
     $('import').addEventListener('click', () => $('import-file').click());
