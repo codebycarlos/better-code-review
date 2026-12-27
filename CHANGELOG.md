@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: on Files changed, file headers no longer jump when the Previous comment and Next comment row appears, and the row follows GitHub's toolbar when it grows. A control reached by keyboard is never left behind them.
 - The toolbar icon now opens the side panel, which holds the on/off switch, **Preferences**, warnings and everything else the popup did. The popup is gone.
 - Fixed: a menu under a comment no longer closes by itself just after the page loads.
 - Fixed: controls show at once on a pull request instead of after the helper has answered, with **Loading comments** until it does. A revisit starts from the last read.

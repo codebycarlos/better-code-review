@@ -216,7 +216,7 @@ a.prr-finish-review:hover { text-decoration: none; }
 @container (max-width: 400px) { .prr-strip .prr-switch-parts { flex-direction: column; align-items: stretch; width: max-content; max-width: 100%; } .prr-strip .prr-switch-parts > li + li { margin: -1px 0 0; } }
 @container (max-width: 560px) { .prr-strip .prr-step-noun { display: none; } .prr-strip .prr-segments { flex-basis: 100%; max-width: none; } }
 :host(.prr-nav-host) { container-type: inline-size; display: block; position: absolute; top: 100%; left: 0; right: 0; white-space: normal; background: var(--bgColor-default, #fff); border-bottom: 1px solid var(--borderColor-default, #d1d9e0); }
-:host(.prr-nav-host[data-prr-off]) { visibility: hidden; }
+:host(.prr-nav-host[data-prr-off]), :host([data-prr-waiting]) :is(.prr-strip, .prr-nav) { visibility: hidden; }
 :host(.prr-said-host) { display: block; position: sticky; z-index: 9; }
 :host(.prr-said-host) .prr-page-said { padding: 8px 16px; }
 .prr-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; padding: 5px 16px; }
