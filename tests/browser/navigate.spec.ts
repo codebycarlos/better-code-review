@@ -222,13 +222,14 @@ test('a file GitHub has not loaded is not called old, and an outdated comment is
 const sticking = (tab: any) => tab.evaluate(() => ({ head: getComputedStyle((document.querySelector('[class*="diffHeaderWrapper__"]') as any)).top, styles: document.querySelectorAll('style[data-prr-offset]').length,
   page: document.documentElement.scrollHeight, strip: Math.round(document.querySelector('.prr-strip-host')!.getBoundingClientRect().top + window.scrollY) }));
 
-test('the row sits under the bar, moves the file headers down without moving the page, and leaves nothing behind', { skip: S.skip }, async () => {
+test('the file headers leave room for the row from the start, nothing moves when it shows, and it leaves nothing behind', { skip: S.skip }, async () => {
   await on({}, async (tab: any) => {
     const before = await sticking(tab);
-    assert.deepStrictEqual([before.head, before.styles], ['60px', 0]);
+    assert.deepStrictEqual([before.head, before.styles], [60 + BELOW - 0.5 + 'px', 1]);
     await scrollDown(tab);
     const row = await tab.locator('.prr-nav-host').boundingBox();
-    assert.deepStrictEqual(await sticking(tab), Object.assign({}, before, { head: (60 + await tab.evaluate(() => document.querySelector('.prr-nav-host')!.getBoundingClientRect().bottom - document.querySelector('section')!.getBoundingClientRect().bottom)) + 'px', styles: 1 }));
+    assert.deepStrictEqual(await sticking(tab), before);
+    assert.strictEqual(row.y + row.height + 'px', before.head, 'the headers stick at the foot of the row');
     assert.strictEqual(Math.round(row.height), ROW);
     await tab.evaluate(() => window.scrollTo(0, 0));
     await pass(tab, 300);
@@ -236,6 +237,25 @@ test('the row sits under the bar, moves the file headers down without moving the
     await scrollDown(tab);
     await tab.evaluate(() => self.PRR.pageActions.remove());
     assert.strictEqual(await tab.locator('.prr-nav-host, style[data-prr-offset], [data-prr-under]').count(), 0);
+    assert.strictEqual(await tab.evaluate(() => getComputedStyle(document.querySelector('[class*="diffHeaderWrapper__"]')!).top), '60px');
+  });
+});
+
+test('a control reached by keyboard is not left behind the bar, the row or the file header', { skip: S.skip }, async () => {
+  await on({ realTime: true }, async (tab: any) => {
+    await tab.evaluate(() => {
+      const cells = document.querySelectorAll('.diffEntry__a')[0]!.querySelectorAll('td[style]');
+      [cells[2], cells[3]].forEach((cell, i) => cell!.prepend(Object.assign(document.createElement('button'), { id: 'key' + i, textContent: 'key' })));
+    });
+    await scrollDown(tab);
+    // the first one sits behind the row and the header, the second is in the open
+    await tab.evaluate(() => { window.scrollBy(0, document.getElementById('key0')!.getBoundingClientRect().top - 80); document.getElementById('key1')!.focus({ preventScroll: true }); });
+    await tab.waitForTimeout(100);
+    for (let i = 0; i < 20 && await tab.evaluate(() => document.activeElement!.id) !== 'key0'; i++) await tab.keyboard.press('Shift+Tab');
+    await tab.waitForTimeout(200);
+    const got = await tab.evaluate(() => ({ id: document.activeElement!.id, top: document.activeElement!.getBoundingClientRect().top, head: document.querySelector('[class*="diffHeaderWrapper__"]')!.getBoundingClientRect().bottom }));
+    assert.strictEqual(got.id, 'key0');
+    assert.ok(got.top >= got.head, 'the control is at ' + got.top + ', the header ends at ' + got.head);
   });
 });
 

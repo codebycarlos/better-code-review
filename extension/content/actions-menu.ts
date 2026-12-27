@@ -586,19 +586,23 @@ interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): v
     if (Math.abs(off) >= 1 && Math.abs(off) <= 16) host.style[off > 0 ? 'paddingTop' : 'marginTop'] = off + 'px';
   }
 
-  function drawStrip(ctx: PrrPageCtx, now: PrrStripData) {
+  // Before the helper has answered, a page that shows two comments or more may still get a strip: its room is kept, so the files do not move.
+  const waiting = (ctx: PrrPageCtx, data: PrrPageData, now: PrrStripData) => ctx.onFiles && !!data.loading && !!data.partial && !now.statuses.length && !now.outdated && PRR.block.onPage().length > 1;
+
+  function drawStrip(ctx: PrrPageCtx, now: PrrStripData, empty: boolean) {
     const place = ctx.onFiles ? H.stripPlace() : null;
     if (!place || (!now.statuses.length && !now.outdated)) { if (strip) strip.host.remove(); strip = null; return; }
-    if (strip && strip.host.isConnected) { strip.made.update(now); return; }
+    if (strip && strip.host.isConnected) { strip.made.update(now); strip.host.toggleAttribute('data-prr-waiting', empty); return; }
     if (strip) strip.host.remove();
     const made = UI.progressStrip.build(now, { move, swap, go: goTo })!;
     strip = { made, host: UI.shadow('div', 'prr-strip-host', made.root).host };
+    strip.host.toggleAttribute('data-prr-waiting', empty);
     place.parent.insertBefore(strip.host, place.before);
     level(strip.host);
   }
 
   // the row is laid over the page under GitHub's sticky bar, so nothing moves when it comes and goes
-  function drawNav(ctx: PrrPageCtx, now: ReturnType<typeof progress>) {
+  function drawNav(ctx: PrrPageCtx, now: ReturnType<typeof progress>, empty: boolean) {
     const sticky = H.stickyBar();
     // with every conversation outdated the row stays for its switch, the way back to your comments
     if (!strip || !sticky || (!now.statuses.length && !(now.counts.pending && now.counts.unresolved))) {
@@ -610,6 +614,7 @@ interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): v
         nav = { made, host: UI.shadow('div', 'prr-nav-host', made.root).host };
         nav.host.setAttribute('data-prr-off', '');
       } else nav.made.update(now);
+      nav.host.toggleAttribute('data-prr-waiting', empty);
       if (nav.host.parentNode !== sticky) sticky.append(nav.host);
       // only where GitHub's bar does not already hold the Copy prompt above
       nav.host.toggleAttribute('data-prr-no-copy', !!bar && !!bar.copy && sticky.contains(bar.host));
@@ -631,8 +636,20 @@ interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): v
     const sizes = new ResizeObserver(measure);
     [key, sticky!].forEach((node) => sizes.observe(node));
     addEventListener('scroll', measure, { capture: true, passive: true });
-    watched = { strip: key, bar: sticky!, stop: () => { sizes.disconnect(); removeEventListener('scroll', measure, { capture: true }); } };
+    document.addEventListener('focusin', uncover);
+    watched = { strip: key, bar: sticky!, stop: () => { sizes.disconnect(); removeEventListener('scroll', measure, { capture: true }); document.removeEventListener('focusin', uncover); } };
     measure();
+  }
+  // The browser counts a control behind the bar, the row or a file's header as in view: one reached by keyboard is brought out
+  function uncover(e: FocusEvent) {
+    const node = e.target as Element, inner = e.composedPath()[0] as Element;
+    if (!H.inFile(node) || !inner.matches(':focus-visible')) return;
+    requestAnimationFrame(() => {
+      const head = H.fileHeader(node), box = inner.getBoundingClientRect(), line = under(node);
+      if (!node.matches(':focus, :focus-within') || (head && head.contains(node)) || !box.height || box.height > window.innerHeight - line) return;
+      // 16px of the line is air
+      if (box.top < line - 16) window.scrollBy({ top: box.top - line, behavior: 'instant' });
+    });
   }
   function measure() {
     if (!watched || !nav || !strip) return;
@@ -641,7 +658,7 @@ interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): v
     const host = gone ? strip.host : nav.host, made = gone ? strip.made : nav.made;
     const held = host.matches(':focus-within') ? (made.root.getRootNode() as ShadowRoot).activeElement as HTMLElement | null : null;
     away = gone;
-    show();
+    reseat();
     if (!held) return;
     // focus goes to the same control in the one now showing
     const to = gone ? nav.made.root : strip.made.root, prefix = gone ? '.prr-nav-' : '.prr-strip-';
@@ -656,10 +673,17 @@ interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): v
     if (nav) nav.host.toggleAttribute('data-prr-off', !on);
     const sticky = nav && H.stickyBar();
     if (sticky) seat(sticky);
-    rowHeight = on ? below(sticky) : 0;
+    // the headers leave room for the row before it shows, so none of them moves when it does
+    rowHeight = below(sticky);
     placeSaid();
     // GitHub's file headers stick under the message too, so it covers none of them
     lower(rowHeight + messageHeight());
+  }
+
+  // GitHub's own places for what sticks are read again, then ours are set from them, all before the next paint
+  function reseat() {
+    lower(0);
+    show();
   }
 
   // GitHub's bar has spare room round its buttons: the row starts where they end, not under the bar, and ends level with the review button
@@ -687,7 +711,7 @@ interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): v
     return nav && sticky ? Math.max(0, nav.host.getBoundingClientRect().bottom - sticky.getBoundingClientRect().bottom) : 0;
   }
 
-  // While the row shows, GitHub's sticky file headers and file tree stick that much lower. Only a stuck one moves.
+  // For as long as there is a row, shown or not, GitHub's sticky file headers and file tree stick that much lower.
   const TREE = '.diff-sidebar, [data-target="diff-layout.sidebarContainer"], [role="tree"]';
   function stuck(node: Element | null) {
     while (node && node !== document.body && getComputedStyle(node).position !== 'sticky') node = node.parentElement;
@@ -698,16 +722,18 @@ interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): v
     if (offset) { offset.style.remove(); if (offset.tree) offset.tree.removeAttribute('data-prr-under'); }
     offset = null;
     if (!height) return;
-    const style = document.createElement('style'), rules: string[] = [];
+    const style = document.createElement('style'), rules: string[] = [], sticky = H.stickyBar();
+    // GitHub may move its headers only some time after its bar grows: never above the bar's foot, so they do not drop later
+    const foot = (top: number) => Math.max(top, sticky ? sticky.offsetHeight : 0) + height;
     const head = stuck(document.querySelector(H.fileHeads));
     const top = head && parseFloat(getComputedStyle(head).top);
-    if (head && !Number.isNaN(top)) rules.push(H.fileHeads + ' { top: ' + (top! + height) + 'px !important; }');
+    if (head && !Number.isNaN(top)) rules.push(H.fileHeads + ' { top: ' + foot(top!) + 'px !important; }');
     const tree = stuck(document.querySelector(TREE));
     const at = tree ? getComputedStyle(tree) : null;
     if (at && !Number.isNaN(parseFloat(at.top))) {
       tree!.setAttribute('data-prr-under', '');
-      const most = parseFloat(at.maxHeight);
-      rules.push('[data-prr-under] { top: ' + (parseFloat(at.top) + height) + 'px !important;' + (most ? ' max-height: ' + (most - height) + 'px !important;' : '') + ' }');
+      const most = parseFloat(at.maxHeight), top = parseFloat(at.top), to = foot(top);
+      rules.push('[data-prr-under] { top: ' + to + 'px !important;' + (most ? ' max-height: ' + (most - (to - top)) + 'px !important;' : '') + ' }');
     }
     style.setAttribute('data-prr-offset', '');
     style.textContent = rules.join('\n');
@@ -738,20 +764,23 @@ interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): v
     if (menu && over()) { menu.face('', 'kebab'); menu.button.setAttribute('aria-label', 'Review tools'); menu.button.title = 'Review tools'; }
     if (!menu && over()) bar!.host.style.display = 'none';
   }
-  // a new width means fitting again, and GitHub may have moved its own sticky parts
+  // A new width means fitting again. A new height moves the buttons the row sits under, as when GitHub adds the title once the
+  // bar sticks; GitHub may move its own sticky parts a frame later.
   function resized() {
     const sticky = H.stickyBar();
     if (sized && sized.bar === sticky) return;
     if (sized) sized.seen.disconnect();
     sized = null;
     if (!sticky) return;
-    let width = sticky.clientWidth;
+    let width = sticky.clientWidth, height = sticky.offsetHeight;
     const seen = new ResizeObserver(() => {
-      if (sticky.clientWidth === width) return;
+      const wider = sticky.clientWidth !== width;
+      if (!wider && sticky.offsetHeight === height) return;
       width = sticky.clientWidth;
-      fit();
-      lower(0);
-      show();
+      if (wider) fit();
+      height = sticky.offsetHeight;
+      reseat();
+      requestAnimationFrame(() => { if (sized && sized.seen === seen) reseat(); });
     });
     seen.observe(sticky);
     sized = { bar: sticky, seen };
@@ -792,8 +821,9 @@ interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): v
     if (drawnSet && rows.name !== drawnSet) forget();
     drawnSet = rows.name;
     const now = progress(data);
-    drawStrip(ctx, now);
-    drawNav(ctx, now);
+    const empty = waiting(ctx, data, now), drawn = empty ? Object.assign({}, now, { set: 'pending', statuses: [null, null] }) : now;
+    drawStrip(ctx, drawn, empty);
+    drawNav(ctx, drawn, empty);
     warnUnread(data);
     resized();
     const unknown = ctx.onFiles ? rows.rows.filter((r) => r.path && !hashes.has(r.path)) : [];
