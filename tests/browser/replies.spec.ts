@@ -63,7 +63,7 @@ it('the points inside a bot summary are listed under it, closed, with Copy promp
 it('on your own pull request the header says drafting, then how many drafts wait, and nothing is sent', {}, async (page: import('playwright').Page) => {
   await A.arrange(page, 'waiting', {}, 3);
   await page.getByRole('button', { name: 'Draft 3 replies with AI' }).click();
-  await page.getByText('Drafting 3 replies', { exact: true }).waitFor();
+  await page.getByRole('paragraph').filter({ hasText: 'Drafting 3 replies' }).waitFor();
   await page.waitForFunction(() => Object.keys(window.fake.jobs).length === 1);
   const ids = await page.evaluate(() => window.fake.jobs.job1.input.comments.map((f: any) => f.id));
   await finish(page, 'job1', { replies: Object.fromEntries(ids.map((id: any) => [String(id), { view: 'disagrees', state: 'answered', reply: 'No change needed.', proof: [], note: '' }])) });

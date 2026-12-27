@@ -82,7 +82,7 @@ interface Prr { loop: PrrLoop }
   }
 
   loop.now = async function () {
-    if (self.PRR_SWITCH.gone()) return;
+    if (self.PRR_SWITCH?.gone()) return;
     clearTimeout(timer);
     timer = 0;
     since = 0;
@@ -97,7 +97,7 @@ interface Prr { loop: PrrLoop }
   };
   // the debounce never puts a change off for more than a second, so a page that keeps changing is still drawn
   loop.schedule = function () {
-    if (self.PRR_SWITCH.gone()) return;
+    if (self.PRR_SWITCH?.gone()) return;
     clearTimeout(timer);
     since = since || Date.now();
     timer = setTimeout(loop.now, Math.max(0, Math.min(PRR.config.debounceMs, since + 1000 - Date.now())));
@@ -107,13 +107,13 @@ interface Prr { loop: PrrLoop }
     if (started) return;
     started = true;
     const page = new MutationObserver((muts) => {
-      if (self.PRR_SWITCH.gone()) return;
+      if (self.PRR_SWITCH?.gone()) return;
       watchers.forEach((fn) => { try { fn(muts); } catch (e) { PRR.setState('pass-failed', 'watcher: ' + String(e).slice(0, 200)); } });
       if (!muts.every(loop.own)) loop.schedule();
     });
     page.observe(document.body, { childList: true, subtree: true });
     // left behind by a reload of the extension: what is drawn stays, and nothing more is drawn or read
-    self.PRR_SWITCH.onGone(() => {
+    self.PRR_SWITCH?.onGone(() => {
       page.disconnect();
       clearTimeout(timer);
       clearTimeout(waiting);

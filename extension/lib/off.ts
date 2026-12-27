@@ -28,8 +28,8 @@ interface Prr {
     said.setAttribute('role', 'alert');
     said.setAttribute('data-prr-gone', '');
     said.textContent = 'Better Code Review was updated. Refresh this page to keep using it.';
-    said.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:2147483647;max-width:360px;padding:12px 16px;border-radius:6px;'
-      + 'border:1px solid var(--borderColor-attention-emphasis,#9a6700);background:var(--bgColor-default,#fff);color:var(--fgColor-default,#1f2328);font-size:14px';
+    Object.assign(said.style, { position: 'fixed', left: '16px', bottom: '16px', zIndex: '2147483647', maxWidth: '360px', padding: '12px 16px', borderRadius: '6px',
+      border: '1px solid var(--borderColor-attention-emphasis,#9a6700)', background: 'var(--bgColor-default,#fff)', color: 'var(--fgColor-default,#1f2328)', fontSize: '14px' });
     document.body.appendChild(said);
   }
   ['click', 'keydown', 'input'].forEach((type) => window.addEventListener(type, stale, true));
