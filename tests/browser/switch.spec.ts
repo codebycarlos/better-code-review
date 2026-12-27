@@ -168,8 +168,6 @@ test('the panel holds one switch with a name and a state, pressed with Space and
     assert.equal(await stored(s), undefined, 'nothing is stored until the switch is used');
 
     await (panel as any).keyboard.press('Tab');
-    assert.equal(await (panel as any).evaluate(() => document.activeElement!.className), 'tour-help tour-github', 'Help is the first stop');
-    await (panel as any).keyboard.press('Tab');
     assert.equal(await (panel as any).evaluate(() => document.activeElement!.id), 'preferences', 'then Preferences');
     await (panel as any).keyboard.press('Tab');
     assert.equal(await (panel as any).evaluate(() => document.activeElement!.id), 'switch', 'the switch is next');

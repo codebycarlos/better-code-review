@@ -1,5 +1,4 @@
 /* The tour's own frame and the stand-in for GitHub's page. The components inside bring their own styles: none are written here. */
-.tour-help { margin-left: auto; }
 .tour { display: flex; flex-direction: column; gap: var(--base-size-8, 8px); min-width: 0; }
 .tour p, .tour h2 { margin: 0; }
 .tour-top, .tour-foot, .tour-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--base-size-8, 8px); }

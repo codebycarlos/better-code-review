@@ -52,7 +52,9 @@ interface PrrAnchorsHeader {
   };
   // where the progress strip goes: before the list of files, so that the list's own spacing is not part of it
   H.stripPlace = () => {
-    const before = one('[data-testid="progressive-diffs-list"]') || H.firstFile();
+    let before = one('[data-testid="progressive-diffs-list"]') || H.firstFile();
+    // the strip stays stuck only as far as its parent reaches, so never inside classic GitHub's box for a file or a batch
+    while (before && before.parentElement!.matches('copilot-diff-entry, .js-diff-progressive-container')) before = before.parentElement;
     return before ? { parent: before.parentNode!, before } : null;
   };
 

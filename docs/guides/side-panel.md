@@ -14,7 +14,7 @@ At the foot are **Give feedback**, **Report a bug** and the keyboard shortcut.
 
 ## Tour
 
-A tour of seven steps, with made-up data, starts when you first turn the extension on. To see it again, or to jump to a step, press **?** (Help and tour).
+A tour with made-up data starts when you first turn the extension on. It shows what the extension adds to a pull request and how to use it. To see it again, open Preferences and press **Replay tour**.
 
 <img src="../images/tour.png" width="360" alt="A step of the tour in the side panel, showing an example comment.">
 

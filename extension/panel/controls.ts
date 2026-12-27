@@ -72,6 +72,8 @@ interface PanelReply { v?: number; ok?: boolean; tools?: { gh?: boolean }; signe
   if (chrome.commands) chrome.commands.getAll((all) => {
     const set = (all || []).find((one) => one.name === 'open-side-panel');
     if (set && set.shortcut) { $('shortcut').textContent = set.shortcut; $('shortcut-line').hidden = false; }
+    // Chrome before 141 cannot close a side panel, so there the shortcut only opens it
+    if ('close' in (chrome.sidePanel || {})) $('shortcut-does').textContent = 'opens and closes this panel';
   });
   // the offer to set up an AI goes for good once dismissed: Preferences is still the way in
   const DISMISSED = 'prr.ai.setupDismissed';

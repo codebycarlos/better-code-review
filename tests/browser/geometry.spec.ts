@@ -593,6 +593,29 @@ check('scrolled down, the strip stays under the bar with its count, Previous and
   }
 });
 
+// classic GitHub loads files in batches, each file in a box of its own
+check('on classic Files changed, the strip stays under the toolbar past the first file and the first batch', async () => {
+  const bar = '<div class="pr-toolbar"><div class="diffbar"><div class="pr-review-tools"><button type="button" class="js-reviews-toggle">Submit review</button></div></div></div>';
+  const page = await load(S.fixture('classic-files-pending.html').replace('<div id="files"', () => bar + '<div id="files"'), '/files', 'light');
+  await page.addStyleTag({ content: '.pr-toolbar { position: sticky; top: 0; z-index: 10; box-sizing: border-box; min-height: 60px; padding: 8px; display: flex; align-items: center; overflow: visible; background: #fff; }' });
+  await page.evaluate(() => {
+    const next = document.createElement('div');
+    next.style.height = '4000px';
+    document.querySelector('.js-diff-container')!.append(next);
+  });
+  await fill(page);
+  await page.locator('.prr-strip').first().waitFor();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight - window.innerHeight - 200));
+  await page.locator('.prr-strip-host[data-prr-stuck]').waitFor({ state: 'attached' });
+  await L.staysInView(page, page.locator('.prr-strip'), 'strip', 1100);
+  const under = (await page.locator('.pr-toolbar').boundingBox())!;
+  const strip = (await page.locator('.prr-strip').boundingBox())!;
+  assert.ok(Math.abs(strip.y - under.y - under.height) <= 1, 'the strip is under the toolbar: ' + JSON.stringify([under, strip]));
+  const toggle = (await page.locator('.js-reviews-toggle').boundingBox())!;
+  const first = (await page.locator('.prr-strip button').last().boundingBox())!;
+  assert.ok(first.y - toggle.y - toggle.height <= 9, 'the two rows are as close as the buttons in them: ' + JSON.stringify([toggle, first]));
+});
+
 // a general comment on classic Files changed has its text in a table cell
 const SUMMARY = '<div class="timeline-comment" id="issuecomment-99"><a class="author">coderabbitai</a><table><tbody><tr><td class="d-block comment-body markdown-body js-comment-body">' +
   '<p>Summary.</p><details><summary>Nitpick comments (1)</summary><details><summary>src/a.ts (1)</summary><p><code>12</code> <strong>Name the unit</strong></p></details></details></td></tr></tbody></table></div>';

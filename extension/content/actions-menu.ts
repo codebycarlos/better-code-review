@@ -602,6 +602,7 @@ interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): v
     if (!place || (!data.statuses.length && !data.outdated)) {
       if (strip) strip.host.remove();
       strip = null;
+      tighten(null);
     } else {
       const now = forStrip(data);
       if (strip && strip.host.isConnected) strip.made.update(now);
@@ -666,12 +667,22 @@ interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): v
     if (!strip) return 0;
     const host = strip.host;
     host.style.position = sticky ? '' : 'static';
+    tighten(sticky);
+    host.toggleAttribute('data-prr-close', !!tight);
     if (!sticky) return 0;
     // the room level() added above the row is see-through and goes behind the bar
     const pad = parseFloat(host.style.paddingTop) || 0;
     const top = sticky.offsetHeight - pad + 'px';
     if (host.style.top !== top) host.style.top = top;
     return strip.made.root.offsetHeight;
+  }
+  // Classic GitHub's toolbar has spare room under its buttons, which would set our row further from them than they are apart
+  let tight: HTMLElement | null = null;
+  function tighten(sticky: HTMLElement | null) {
+    const next = sticky && sticky.matches('.pr-toolbar') ? sticky : null;
+    if (tight && tight !== next) tight.style.paddingBottom = tight.style.minHeight = '';
+    tight = next;
+    if (tight) tight.style.paddingBottom = tight.style.minHeight = '0px';
   }
   // how much of the page the stuck message takes
   const messageHeight = () => (saidHost && saidHost.isConnected && said.childElementCount && H.stickyBar() ? saidHost.offsetHeight : 0);

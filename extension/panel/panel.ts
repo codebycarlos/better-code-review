@@ -96,24 +96,15 @@
     tour = null;
     box.hidden = true;
     main.classList.remove('tour-on');
-    help.button.focus();
     look();
   }
-  function startTour(step = 0) {
+  function startTour() {
     if (chrome.storage.local.remove) chrome.storage.local.remove(TOUR);
-    if (tour) return tour.go(step);
+    if (tour) return tour.go(0);
     main.classList.add('tour-on');
     box.hidden = false;
-    tour = UI.tour.mount(box, { end: endTour, start: step });
+    tour = UI.tour.mount(box, { end: endTour });
   }
-  const help = UI.menu.build({
-    label: '?', name: 'Help and tour', menuName: 'Help and tour',
-    groups: [{ items: [{ label: 'Replay tour', onSelect: () => startTour() }] }, { title: 'Go to a step', items: UI.tour.STEPS.map((step, i) => ({ label: step.title, onSelect: () => startTour(i) })) }]
-  });
-  const helpHost = document.createElement('span');
-  helpHost.className = 'tour-help tour-github';
-  helpHost.attachShadow({ mode: 'open' }).append(UI.kit.el('style', {}, UI.styles), help.root);
-  document.querySelector('.prr-head #preferences')!.before(helpHost);
   const due = () => Promise.resolve(chrome.storage.local.get(TOUR)).then((stored) => { if (stored && stored[TOUR] === 'due') startTour(); });
   chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && changes[TOUR] && changes[TOUR].newValue === 'due') startTour(); });
   due();

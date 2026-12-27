@@ -199,7 +199,7 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
       ]
     },
     {
-      title: 'Submit when you are ready', body: 'Submit your review on GitHub, and the pull request leaves your list.', note: 'To start, open a pull request on GitHub. Replay this from ? at any time.',
+      title: 'Submit when you are ready', body: 'Submit your review on GitHub, and the pull request leaves your list.', note: 'To start, open a pull request on GitHub. Replay this from Preferences at any time.',
       description: 'Example: a summary is inserted, you submit, and pull request 42 leaves the side panel.', uses: ['submitCheck.help', 'reviews.mount', 'inbox.mount'],
       frames: [
         { where: 'On GitHub, Submit review', target: '.prr-submit-press', draw: (s) => submit(s, false) },
