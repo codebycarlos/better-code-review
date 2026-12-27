@@ -63,11 +63,13 @@ it('the points inside a bot summary are listed under it, closed, with Copy promp
 it('on your own pull request the header says drafting, then how many drafts wait, and nothing is sent', {}, async (page: import('playwright').Page) => {
   await A.arrange(page, 'waiting', {}, 3);
   await page.getByRole('button', { name: 'Draft 3 replies with AI' }).click();
-  await page.getByText('Drafting 3 replies', { exact: true }).waitFor();
+  // the paragraph, not the text alone: the screen reader announcer repeats the same words a moment later
+  const header = (words: string) => page.locator('p', { hasText: new RegExp('^' + words.replace(/\./g, '\\.') + '$') });
+  await header('Drafting 3 replies').waitFor();
   await page.waitForFunction(() => Object.keys(window.fake.jobs).length === 1);
   const ids = await page.evaluate(() => window.fake.jobs.job1.input.comments.map((f: any) => f.id));
   await finish(page, 'job1', { replies: Object.fromEntries(ids.map((id: any) => [String(id), { view: 'disagrees', state: 'answered', reply: 'No change needed.', proof: [], note: '' }])) });
-  await page.getByText('3 draft replies to check. None are sent until you press Reply.').waitFor();
-  assert.strictEqual(await page.getByText('Drafting 3 replies', { exact: true }).count(), 0);
+  await header('3 draft replies to check. None are sent until you press Reply.').waitFor();
+  assert.strictEqual(await header('Drafting 3 replies').count(), 0);
   assert.strictEqual(await page.evaluate(() => window.fake.sends.length), 0);
 });
