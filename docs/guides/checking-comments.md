@@ -2,15 +2,15 @@
 
 For when you have pending comments and want to check them before you submit.
 
-![A pending comment with the AI review label, a convention, Copy prompt and Set status.](../images/comment.png)
+![A pending comment with the From AI review label, Copy prompt and Status: Ready.](../images/comment.png)
 
-**AI review** marks a comment that an AI review added. The **Convention** box shows the [team convention](conventions.md) behind it.
+**From AI review** marks a comment that an AI review added. The **Convention** box shows the [team convention](conventions.md) behind it.
 
 ## Copy prompt
 
-To work on all your pending comments not marked Ready, use the **Copy prompt** beside **Review tools** or in the row that stays at the top. It offers **Prompt to address these comments**, where your coding tool changes the code or says why it is not an issue, and **Prompt to improve the wording**, where it suggests better wording. Both prompts list each comment and include your private notes.
+**Copy prompt** copies a prompt to paste into your AI coding tool. With one choice, the button copies at once.
 
-Copies a prompt to paste into your AI coding tool. With one choice, the button copies at once.
+On a comment:
 
 | Choice | What it asks for |
 |---|---|
@@ -19,6 +19,8 @@ Copies a prompt to paste into your AI coding tool. With one choice, the button c
 | Prompt to improve the wording | Better wording for your own pending comment, checked against the code |
 
 The prompt includes the comment, its thread, its convention and your private note.
+
+For many comments at once, use the **Copy prompt** beside **Review tools** or in the row that stays at the top. It covers your pending comments not marked Ready, and comments waiting for you.
 
 ## Set status
 
@@ -38,6 +40,8 @@ A strip in **Files changed** goes through your pending comments. Once you mark o
 ![The progress strip with Previous comment and Next comment buttons.](../images/progress.png)
 
 **Previous comment** and **Next comment** move through them in page order, opening closed files on the way. When you scroll down, the row with these buttons stays under GitHub's bar at the top and says which pending comment you're on. In a narrow window, its menu holds what does not fit.
+
+![The row stuck under GitHub's bar, with the counts, Previous comment and Next comment.](../images/sticky-bar.png)
 
 With two or more unresolved conversations, the same buttons move through those too. A menu in the row then offers **Pending comments** or **Unresolved conversations**, each with its count. Nothing scrolls until you press **Next comment**. **Go to first comment**, then **Go to comment**, takes you to where you are.
 
@@ -68,11 +72,11 @@ This and **Ask AI** need an AI connected under **Your AI** in Preferences, such 
 1. Select the three dots, then **Improve with AI**.
 2. Say what to change, for example "friendlier", or leave it empty.
 3. Read the suggestion, and edit it if you want.
-4. Press **Update comment**.
+4. Press **Put in comment box**, then **Update comment** or **Save** under GitHub's box.
 
-![An AI suggestion under a comment, with Update comment.](../images/improve.png)
+![An AI suggestion under a comment, with Put in comment box.](../images/improve.png)
 
-Your comment on GitHub changes only at step 4, and it stays pending. **Undo** puts the old words back.
+Your comment on GitHub changes only when you save it, and it stays pending. **Undo** puts the old words back.
 
 To improve several at once, mark each one **Needs work**. Then open **Review tools** and choose **Improve N comments with AI**.
 

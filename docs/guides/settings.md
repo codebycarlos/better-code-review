@@ -18,6 +18,19 @@ A listed editor saves as you choose it. For any other editor, write a link patte
 
 Where each repository is on your computer, such as `/home/you/code/widgets`. The extension asks the first time it needs one. **Remove** takes a folder off the list and does not touch your files.
 
+## GitHub buttons
+
+Both are on unless you switch them off.
+
+- **Hide GitHub Copilot** hides Copilot's buttons, menu items, chat panel, review limit banner, suggestion as a reviewer and links to github.com/copilot. Comments, code and names stay.
+- **Move “Review in codespace” into Review tools** hides GitHub's button and adds the same action to the menu.
+
+The Copilot controls are matched by their labels and links, so a control that GitHub renames can show again.
+
+## Tour
+
+**Replay tour** shows the [tour](side-panel.md#tour) again in the side panel.
+
 ## Your AI
 
 Connect an AI program on this computer. It is optional. Choose **Claude Code** or **Other**, follow the steps shown, then press **Connect**. Once connected, the section shows its name and version, with **Change** and **Disconnect**. Connecting works only after you have turned Better Code Review on.
@@ -47,7 +60,7 @@ Statuses, private notes and unsent drafts are kept in this browser. Removing the
 
 ## Helper
 
-Says if the helper works. It also says if GitHub is signed out, with the command to run. A problem shows a warning at the top of the page.
+Says if the helper works. **Allow the helper** asks Chrome for permission to use it. It also says if GitHub is signed out, with the command to run. A problem shows a warning at the top of the page.
 
 ## Advanced
 
@@ -60,12 +73,3 @@ What your reviewer is asked to do. See [Write your review prompt](ai-review.md#w
 ### Conventions
 
 How many conventions the last AI review checked. See [Conventions](conventions.md).
-
-## GitHub buttons
-
-Both are on unless you switch them off.
-
-- **Hide GitHub Copilot** hides Copilot's buttons, menu items, chat panel, review limit banner, suggestion as a reviewer and links to github.com/copilot. Comments, code and names stay.
-- **Move “Review in codespace” into Review tools** hides GitHub's button and adds the same action to the menu.
-
-The Copilot controls are matched by their labels and links, so a control that GitHub renames can show again.

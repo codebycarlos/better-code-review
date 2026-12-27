@@ -2,13 +2,20 @@
 
 An AI review reads a pull request and adds comments to your **pending** review. Nobody else sees them until you submit.
 
-The extension does not review code itself. It starts your AI reviewer and shows what the reviewer saved. First, [connect a reviewer](connect-your-own-reviewer.md). AI reviews do not use **Your AI** yet, but Chrome must have allowed the helper: see step 5 of [Getting started](getting-started.md). Until then, the **AI review** row is not drawn. A pull request with a saved AI review still shows it.
+The extension does not review code itself. It starts your AI reviewer and shows what the reviewer saved. The reviewer is one of:
+
+- your own `review` command, if you have [set one up](connect-your-own-reviewer.md)
+- otherwise the AI you connect under **Your AI** in Preferences
+
+Chrome must also have allowed the helper: see step 5 of [Getting started](getting-started.md). Without a reviewer and the helper, the **AI review** row is not drawn. A pull request with a saved AI review still shows it.
 
 ## Start a review
 
 Under **Reviewers** on the pull request, press **Run AI review**. It is also in **Review tools**.
 
 ![The Review tools menu with Delete all AI comments and Run AI review again.](../images/actions-menu.png)
+
+After the author pushes again, you can [review only the new commits](coming-back.md#review-only-the-new-commits).
 
 You can run three reviews at once, one for each pull request. A review stops after 45 minutes.
 
@@ -49,7 +56,7 @@ Keep `{{pr_url}}`, which becomes the link to the pull request. Add your own word
 | The row says | What to do |
 |---|---|
 | The review failed, or The AI review failed | Read the line under it. It comes from your reviewer or the helper. Then press **Try again** |
-| Reviewed, but not every check ran | Read the Checks tab. Run the review again if you need the missing check |
+| Reviewed, but not every check ran, or Reviewed, but a check did not run | Read the Checks tab. Run the review again if you need the missing check |
 | 1 of 2 comments were added | Read the reason under it, then choose **Copy comments not added** |
 | The AI review finished, but saved no review | Press **Read the answer** to see what the reviewer printed. Press **Edit prompt** if the prompt did not ask for a review |
 | Stopped, or Review cancelled | Press **Try again** |

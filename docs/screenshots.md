@@ -146,6 +146,12 @@ Turn the extension off or open Preferences from the side panel.
 
 <img src="images/panel.png" width="360" alt="On/off switch and Preferences: turn the extension off or open Preferences from the side panel.">
 
+## Tour
+
+A short tour in the side panel.
+
+<img src="images/tour.png" width="360" alt="Tour: a short tour in the side panel.">
+
 ## Preferences
 
 Choose what the extension shows and which AI it uses.

@@ -311,7 +311,7 @@ The last three are environment variables, for reviewers that prefer them to plac
 
 ### Other AI buttons
 
-The walkthrough is not part of this contract. It and Improve with AI, Ask AI, Draft reply and Check with AI use Your AI, under [the provider interface](../interface/INTERFACE.md). The current extension sends nothing to an `answer` command.
+The walkthrough is not part of this contract. It and Improve with AI, Ask AI, Draft reply and Check changes with AI use Your AI, under [the provider interface](../interface/INTERFACE.md). The current extension sends nothing to an `answer` command.
 
 ## Versions
 

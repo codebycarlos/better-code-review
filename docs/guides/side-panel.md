@@ -4,6 +4,20 @@ Shows two lists: your unfinished work, then your GitHub inbox. It needs no helpe
 
 Select the extension icon in the toolbar, or press Alt+Shift+R. Select the icon again to close it. On Chrome 141 or later, press Alt+Shift+R again to close it.
 
+## Top and foot of the panel
+
+The switch turns the extension off, and GitHub goes back to normal. The panel still works. The gear button beside it opens [Preferences](settings.md).
+
+A warning appears when something needs putting right: the helper is a different version, or GitHub is signed out on this computer. **Connect your AI (optional)** shows until you connect one or dismiss it.
+
+At the foot are **Give feedback**, **Report a bug** and the keyboard shortcut.
+
+## Tour
+
+A tour of seven steps, with made-up data, starts when you first turn the extension on. To see it again, or to jump to a step, press **?** (Help and tour).
+
+<img src="../images/tour.png" width="360" alt="A step of the tour in the side panel, showing an example comment.">
+
 ## Not submitted yet
 
 The pull requests you have something unfinished on, newest first:

@@ -50,8 +50,6 @@ Leave out anything your formatter or linter already checks.
 
 A comment that comes from a convention shows it in a box.
 
-![A pending comment with the AI review label and a Convention box.](../images/comment.png)
-
 The **Checks** tab lists every convention, broken ones first.
 
 If it says the conventions could not be read, open the file named in the note, check that your clone is up to date, and run the review again.

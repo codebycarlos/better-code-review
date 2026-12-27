@@ -2,7 +2,7 @@
 
 Better Code Review is a Chrome extension for managing code review on GitHub. It has no AI inside. When you press a button such as **Run AI review** or **Improve with AI**, the extension asks a **provider** to do the work.
 
-For now, **Improve with AI**, **Ask AI**, **Draft reply with AI**, **Check with AI** and **Create walkthrough with AI** and **Run AI review** ask a provider.
+For now, **Improve with AI**, **Ask AI**, **Draft reply with AI**, **Check changes with AI** and **Create walkthrough with AI** and **Run AI review** ask a provider.
 
 **Using Claude? You probably do not need this page.** Change the skills in the Claude sample instead: see [SKILLS.md](../providers/claude/SKILLS.md). This page is for a different AI, or none.
 
@@ -23,7 +23,7 @@ This is interface 1. If this page and the extension disagree, that is a bug in t
 | [`improve`](#improve-a-comment-improve) | Improve with AI |
 | [`ask`](#answer-a-question-ask) | Ask AI about this comment |
 | [`reply`](#draft-a-reply-reply) | Draft reply with AI |
-| [`check`](#check-what-was-addressed-check) | Check with AI |
+| [`check`](#check-what-was-addressed-check) | Check changes with AI |
 | [`walkthrough`](#explain-the-pull-request-walkthrough) | Create walkthrough with AI |
 
 ## A whole provider
@@ -514,9 +514,9 @@ The extension refuses a text that drops or changes code, adds a link or an `@` m
 
 ### Check what was addressed: `check`
 
-**What the person sees.** **Check with AI** on a comment they posted. Under it: Looks addressed, Partly addressed, Not addressed or Not sure, with your reason. It does not resolve the thread.
+**What the person sees.** **Check changes with AI** on a comment they posted. Under it: Looks addressed, Partly addressed, Not addressed or Not sure, with your reason. It does not resolve the thread.
 
-**When.** After a press. Check with AI what was addressed sends them together.
+**When.** After a press. The button at the top of the pull request sends them together.
 
 **Output.** `answer`, and `text`: the reason in one sentence, up to 300 characters, with no links. `addressed` and `partly` need a `proof` with a `quote`. Without one the extension shows Not sure.
 

@@ -24,16 +24,14 @@ To check every comment, open **Review tools** and choose **Check changes with AI
 
 ## Mark a comment as addressed
 
-Press **Set status**, then **Addressed**. **Clear status** removes it.
+On a comment you posted, press **Mark addressed**. The button then reads **Addressed**: press it again to clear it.
 
 ## Review only the new commits
 
-Open **Review tools** and choose **Review new commits with AI**. It asks first, then reviews what changed since the last review you submitted.
+When there are commits since your last submitted review, open **Review tools** and choose **Review new commits with AI**. It asks first, then reviews what changed since that review.
 
-![The Review tools menu after new commits, with Run AI review again and Review new commits with AI.](../images/coming-back.png)
+![The Review tools menu after new commits, with Check changes with AI, Run AI review and Review new commits with AI.](../images/coming-back.png)
 
-If there is no submitted review, or the branch was force-pushed, it reviews the whole pull request.
+After a force push, it reviews the whole pull request again.
 
-For this to appear, your review command has to accept `{since}`, or your [connected AI](../../interface/INTERFACE.md) has to offer `review_since`. See [the reviewer contract](../reviewer-contract.md).
-
-After a force push, the whole pull request is reviewed again.
+For the item to appear, your own review command has to accept `{since}`. If you have no command, your [connected AI](../../interface/INTERFACE.md) has to offer `review_since`. See [the reviewer contract](../reviewer-contract.md).
