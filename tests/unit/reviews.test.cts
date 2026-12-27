@@ -65,9 +65,18 @@ test('a review of new commits starts after your last submitted review, or covers
     await REVIEWS.start(who, true, checked(more));
     assert.deepEqual(begun.at(-1), ['review', given]);
   }
-  reset([review], jobs);
+  reset([], jobs);
   assert.equal((await REVIEWS.start(who, true, checked({ ok: false }))).reason, 'github');
-  assert.equal(begun.length, 0);
+  assert.deepEqual(begun.map((b: any) => b[0]), ['reviews']);
+});
+
+test('when GitHub cannot be read, a review of new commits starts from the AI\'s own last review', async () => {
+  const jobs = ['review', 'review_since', 'reviews', 'stop'];
+  for (const host of [none, async (op: any) => (op === 'since_check' ? { ok: false, message: 'gh failed' } : { ok: false })]) {
+    reset([review], jobs);
+    assert.equal((await REVIEWS.start(who, true, host)).started, true);
+    assert.deepEqual(begun.at(-1), ['review', { pr: { url: 'https://github.com/acme/widgets/pull/42' }, since_sha: HEAD }]);
+  }
 });
 
 test('cancel stops the running review', async () => {
