@@ -84,8 +84,8 @@ test('the manifest asks for exactly what the code uses', () => {
   }
   const used = new Set();
   for (const file of SCRIPTS) for (const m of code(file).matchAll(/\bchrome\.([a-zA-Z]+)\b/g)) used.add(m[1]);
-  // runtime, commands, action, windows and tabs (with the github.com host permission) need no permission of their own; sidePanel and storage do.
-  assert.deepEqual([...used].sort(), ['action', 'commands', 'permissions', 'runtime', 'sidePanel', 'storage', 'tabs', 'windows']);
+  // runtime, commands, windows and tabs (with the github.com host permission) need no permission of their own; sidePanel and storage do.
+  assert.deepEqual([...used].sort(), ['commands', 'permissions', 'runtime', 'sidePanel', 'storage', 'tabs', 'windows']);
   const calls = new Set();
   for (const file of SCRIPTS) for (const m of code(file).matchAll(/\bchrome\.runtime\.(sendNativeMessage|connectNative)\b/g)) calls.add(rel(file) + ':' + m[1]);
   // The service worker, and the side panel and preferences pages (extension pages, which name themselves the extension: a GitHub tab cannot reach them).

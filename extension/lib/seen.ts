@@ -8,9 +8,6 @@ declare var PRR_SEEN: {
   PREFIX: string; LOGIN: string; CAP: number;
   update(reading: PrrSeenReading): Promise<{ pending: number }>;
   list(all: Record<string, any>): PrrSeenCard[];
-  waiting(all: Record<string, any>): number;
-  stored(): Promise<number>;
-  watch(changed: () => void): void;
   review(where: PrrWhere, run: { id: string; state: string; findings: number } | null, watched: boolean): Promise<void>;
   running(): Promise<PrrSeenCard[]>;
   remove(card: PrrSeenCard): Promise<void>;
@@ -143,17 +140,6 @@ declare var PRR_SEEN: {
     return cards.sort((a, b) => b.seen - a.seen);
   }
 
-  // how many pull requests have comments you have not submitted, among the cards the panel lists
-  const waiting = (all: Record<string, unknown>) => list(all).filter((card) => card.pending > 0).length;
-
-  // for the worker, which draws the count and leaves the storage to this file
-  const stored = async () => waiting(await chrome.storage.local.get(null));
-  function watch(changed: () => void) {
-    chrome.storage.onChanged.addListener((changes, area) => {
-      if (area === 'local' && Object.keys(changes).some((k) => k.startsWith(PREFIX) || k === LOGIN)) changed();
-    });
-  }
-
   // Removed by hand. Notes and drafts stay: only the card goes, until the pull request is opened again.
   function remove(card: PrrSeenCard) {
     const at = whereOf(card);
@@ -178,5 +164,5 @@ declare var PRR_SEEN: {
     });
   }
 
-  root.PRR_SEEN = { PREFIX, LOGIN, CAP, update, list, waiting, stored, watch, review, running, remove, restore };
+  root.PRR_SEEN = { PREFIX, LOGIN, CAP, update, list, review, running, remove, restore };
 })(self);

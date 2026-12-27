@@ -146,9 +146,9 @@ test('every reading answers with the count kept, for Finish your review', async 
   assert.equal((await w.read({ total: 0 })).pending, 0, 'removed');
 });
 
-test('waiting counts your listed pull requests with comments not submitted', async () => {
+test('the list holds your pull requests with comments not submitted', async () => {
   const w = world();
-  const waiting = () => w.seen.waiting(JSON.parse(JSON.stringify(w.data)));
+  const waiting = () => w.seen.list(JSON.parse(JSON.stringify(w.data))).filter((card: any) => card.pending > 0).length;
   await w.read({ total: 2, visit: true });
   await w.read({ pr: '8', total: 1, visit: true });
   await w.note('1', { note: 'notes alone' });

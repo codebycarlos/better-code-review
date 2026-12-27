@@ -241,23 +241,23 @@ test('a review started from Actions shows on the Reviewers row at once', { skip:
   await shows(main, /Reading the diff/);
 });
 
-test('after the extension reloads, the marks stay and the words say to reload the page', { skip: H.skip }, async (t: import('node:test').TestContext) => {
+test('after the extension reloads, the marks and typed words stay and using them says to refresh the page', { skip: H.skip }, async (t: import('node:test').TestContext) => {
   const s = await start(t, { rows: [row(1), row(2)], data: { N9001: { status: 'improve' } } });
   const page = await s.open();
   await shows(page.block(1), /Status: Needs work/);
   await page.menu(2, 'private note');
   await page.block(2).locator('textarea').fill('kept words');
   await s.F(() => { setTimeout(() => chrome.runtime.reload(), 50); }).catch(() => {});
+  const asked = page.locator('[data-prr-gone]');
   await until(async () => {
-    await setStatus(page, 2, 'Ready');
-    return /Status not saved\. .*Reload this page to finish the update\./.test(await text(page.block(2)));
-  }, 'the status failure says to reload');
+    await press(page.block(1), 'Status:');
+    if (await asked.count()) return true;
+    await page.keyboard.press('Escape');
+    return false;
+  }, 'using a mark says to refresh');
+  assert.match(await asked.innerText(), /Refresh this page/);
   await press(page.block(2), 'Save note');
-  await shows(page.block(2), /Copy your text\. Reload this page/);
-  // past the minute a read is kept for
-  await page.evaluate(() => { const real = Date.now.bind(Date); Date.now = () => real() + 120000; });
-  await page.touch();
-  await press(page.block(1), 'Status:');
+  assert.strictEqual(await page.block(2).locator('textarea').inputValue(), 'kept words');
   assert.match(await text(page.block(1)), /Status: Needs work/);
 });
 

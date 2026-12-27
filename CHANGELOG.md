@@ -3,6 +3,9 @@
 ## Unreleased
 
 - Fixed: on Files changed, the comment row above the files now sticks under GitHub's toolbar, so nothing appears late or jumps as you scroll. It stays one line down to 320px, with what does not fit in its menu.
+- The toolbar icon no longer carries a badge, neither the count of pull requests nor **OFF**.
+- The sticky bar no longer says how many comments have a status. The bar of segments and the count stay.
+- **Needs work** is now yellow rather than blue, both the dot and its striped segment.
 - The toolbar icon now opens the side panel, which holds the on/off switch, **Preferences**, warnings and everything else the popup did. The popup is gone.
 - Fixed: a menu under a comment no longer closes by itself just after the page loads.
 - Fixed: controls show at once on a pull request instead of after the helper has answered, with **Loading comments** until it does. A revisit starts from the last read.
@@ -18,7 +21,7 @@
 - On Files changed, the Previous comment and Next comment row sits directly under GitHub's toolbar buttons, level with the right edge of the review button.
 - **Your AI** in Preferences says what connecting is and how to do it, and the toolbar's **Set up Your AI** can be dismissed.
 - The walkthrough uses the AI you connect in Preferences. An `answer` command no longer makes walkthroughs. Ones saved before still show.
-- Finish your review on the Conversation tab, and a toolbar number for pull requests with comments you haven't submitted.
+- Finish your review on the Conversation tab.
 - Previous comment and Next comment also move through unresolved comments.
 - Pending counts clear after you submit a review.
 - **View changes since my review** on the Conversation tab opens the commits added after your newest review. **View changes since this comment**, in the menu of your own comment, does the same from that comment's review, at its file.

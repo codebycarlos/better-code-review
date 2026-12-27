@@ -72,7 +72,8 @@ button:focus-visible, .prr-textarea:focus-visible, .prr-input:focus-visible, .pr
 .prr-count { padding: 0 6px; border-radius: 2em; background: var(--bgColor-neutral-muted, #818b981f); font-size: 12px; font-weight: 500; }
 
 .prr-dot { width: 8px; height: 8px; border-radius: 50%; }
-.prr-dot-improve { background: var(--borderColor-accent-emphasis, #0969da); }
+.prr-dot-improve { background: var(--borderColor-attention-emphasis, #9a6700); }
+@media (prefers-color-scheme: dark) { .prr-dot-improve { background: var(--borderColor-attention-emphasis, #9e6a03); } }
 .prr-dot-addressed { background: var(--borderColor-done-emphasis, #8250df); }
 .prr-dot-ready { background: var(--borderColor-success-emphasis, #1f883d); }
 
@@ -196,6 +197,8 @@ a.prr-button:focus-visible { outline: 2px solid var(--focus-outlineColor, #0969d
 .prr-strip > .prr-strip-bar.prr-over, .prr-strip > .prr-strip-bar[hidden] { display: none; }
 .prr-notice-box > .prr-dismiss { align-self: center; width: 28px; padding: 0; }
 .prr-notice-box > .prr-button ~ .prr-dismiss { margin-left: 0; }
+a.prr-finish-review { text-decoration: none; }
+a.prr-finish-review:hover { text-decoration: none; }
 .prr-count { min-width: 20px; padding: 0 6px; border-radius: 2em; background: var(--bgColor-neutral-muted, #818b981f); font-size: 12px; line-height: 20px; text-align: center; box-sizing: border-box; }
 .prr-segments { display: flex; flex: 1 1 80px; gap: 2px; height: 8px; min-width: 0; max-width: 320px; border-radius: 6px; overflow: hidden; }
 .prr-segments-line { position: relative; gap: 0; }
@@ -203,7 +206,8 @@ a.prr-button:focus-visible { outline: 2px solid var(--focus-outlineColor, #0969d
 .prr-fill { flex: 0 1 0; min-width: 0; background: var(--borderColor-default, #d1d9e0); }
 /* unmarked is hollow and Needs work is striped, so no state rests on colour alone */
 .prr-segment, .prr-fill { box-shadow: inset 0 0 0 1px var(--borderColor-emphasis, #818b98); }
-.prr-segment-improve { background: repeating-linear-gradient(135deg, var(--borderColor-accent-emphasis, #0969da) 0 3px, var(--borderColor-accent-muted, #54aeff66) 3px 5px); box-shadow: none; }
+.prr-segment-improve { background: repeating-linear-gradient(135deg, var(--borderColor-attention-emphasis, #9a6700) 0 3px, var(--borderColor-attention-muted, #d4a72c66) 3px 5px); box-shadow: none; }
+@media (prefers-color-scheme: dark) { .prr-segment-improve { background: repeating-linear-gradient(135deg, var(--borderColor-attention-emphasis, #9e6a03) 0 3px, var(--borderColor-attention-muted, #bb800966) 3px 5px); box-shadow: none; } }
 .prr-segment-ready { background: var(--borderColor-success-emphasis, #1f883d); box-shadow: none; }
 .prr-segment-at { box-shadow: inset 0 0 0 2px var(--fgColor-default, #1f2328); }
 .prr-segment-mark { position: absolute; top: 0; bottom: 0; width: 4px; background: var(--fgColor-default, #1f2328); }
