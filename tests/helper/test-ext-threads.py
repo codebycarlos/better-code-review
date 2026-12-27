@@ -124,6 +124,24 @@ class Reading(Base):
         self.assertNotIn("data", found)
 
 
+class Sizes(Base):
+    def test_hunks_do_not_push_bodies_out_and_a_cut_is_said(self):
+        rows = [{"body": "b" * 100, "hunk": "h" * threads.BODIES_MAX_BYTES} for _ in range(2)]
+        self.assertEqual(threads.fit(rows), 0)
+        self.assertEqual([("body" in r, "hunk" in r) for r in rows], [(True, False), (True, False)])
+        rows = [{"body": "b" * threads.BODIES_MAX_BYTES}, {"body": "c"}]
+        self.assertEqual(threads.fit(rows), 1)
+        self.assertTrue(rows[1]["body_cut"])
+
+    def test_the_reviewers_own_review_key_is_the_one_matched(self):
+        store.reviews_folder().mkdir(parents=True)
+        (store.reviews_folder() / "acme-widgets-7-20260101.json").write_text(json.dumps({
+            "format": 1, "id": "plugin:key-1", "pr": "https://github.com/acme/widgets/pull/7", "head_sha": "a" * 40,
+            "created_at": "2026-01-01T00:00:00Z", "state": "done", "findings": [{"id": "f1", "body": "words"}]}))
+        self.world([comment(1, "words\n\n<!-- pr-review:1 review=plugin:key-1 finding=f1 match=k -->")])
+        self.assertEqual(self.ask("delete_ai"), {"ids": ["PRRC_1"], "kept": 0})
+
+
 class DeleteAll(Base):
     def setUp(self):
         Base.setUp(self)

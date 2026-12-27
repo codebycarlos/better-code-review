@@ -88,16 +88,24 @@ def read_all(slug, pr):
 
 
 def fit(rows):
-    """Bodies are left out once the reply would grow past what Chrome accepts; no row is dropped."""
-    used = 0
+    """Leaves out what would take the reply past what Chrome accepts; no row is dropped. Bodies come first and hunks
+    get what is left. A row whose body was left out says so with `body_cut`. Returns how many there are."""
+    used, cut = 0, 0
     for one in rows:
-        used += len(one.get("body", "").encode("utf-8", "surrogatepass"))
-        if used > BODIES_MAX_BYTES:
+        size = len(one.get("body", "").encode("utf-8", "surrogatepass"))
+        if used + size > BODIES_MAX_BYTES:
             one.pop("body", None)
-        used += len(one.get("hunk", "").encode("utf-8", "surrogatepass"))
-        if used > BODIES_MAX_BYTES:
+            one["body_cut"] = True
+            cut += 1
+        else:
+            used += size
+    for one in rows:
+        size = len(one.get("hunk", "").encode("utf-8", "surrogatepass"))
+        if used + size > BODIES_MAX_BYTES:
             one.pop("hunk", None)
-    return rows
+        else:
+            used += size
+    return cut
 
 
 def pr_comments(msg):
@@ -107,7 +115,9 @@ def pr_comments(msg):
         found = read_all(slug, pr)
     except Exception as err:   # no gh, not signed in, offline: the page's own comments are used
         return {"unavailable": ("%s: %s" % (type(err).__name__, err))[:200], "commands": ai_jobs.command()[0]}
-    fit(found["comments"])
+    cut = fit(found["comments"])
+    if cut:
+        found["truncated"] = cut
     return dict(found, commands=ai_jobs.command()[0])
 
 

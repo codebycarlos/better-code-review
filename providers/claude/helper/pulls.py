@@ -124,13 +124,14 @@ def as_text(files):
 
 
 def commits(url, limit=20):
-    """The newest commits of the pull request, oldest first, each with its parsed diff."""
+    """(the newest commits, oldest first, each with its parsed diff; how many older ones are left out)."""
     slug, _ = target(url)
-    found = titles(url, limit)
+    every = titles(url, 250)    # GitHub lists no more than 250
+    found = every[-limit:]
     for one in found:
         one["files"] = parse(gh(["api", "repos/%s/commits/%s" % (slug, one["sha"]),
                                  "-H", "Accept: application/vnd.github.diff"]))
-    return found
+    return found, len(every) - len(found)
 
 
 def locate(files, path, quote):

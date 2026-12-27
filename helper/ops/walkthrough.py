@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import secrets
 import time
 
@@ -45,7 +46,10 @@ def folder():
 
 
 def record_path(stem):
-    return str(folder() / (stem.lower() + ".json"))
+    path, before = (folder() / (name.lower() + ".json") for name in (stem, stem.replace("+", "-")))
+    if path != before and before.is_file() and not path.exists():
+        shutil.copy2(str(before), str(path))    # saved under the earlier name; copied, as another pull may use that name
+    return str(path)
 
 
 def load(stem):

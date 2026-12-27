@@ -100,7 +100,11 @@ def findings_of(raw, files, listed):
         if where not in lines or where in used or not body:
             continue
         used.add(where)
-        match = hashlib.sha256("\0".join((where[0], where[1], lines[where].strip())).encode()).hexdigest()[:16]
+        text = lines[where].strip()
+        # which of the lines with these words it is, so that each gets its own key and an edit elsewhere keeps it
+        before = sum(1 for (path, side, n), other in lines.items() if (path, side) == where[:2] and n < where[2] and other.strip() == text)
+        key = (where[0], where[1], text) + ((str(before),) if before else ())
+        match = hashlib.sha256("\0".join(key).encode()).hexdigest()[:16]
         finding = {"id": "f%d" % (len(out) + 1), "body": body, "path": where[0], "side": where[1], "line": where[2]}
         title = plain(one.get("title", ""), 200)
         if title:
@@ -243,7 +247,10 @@ def main(argument):
         given = read_json(reviews.paths(review_id)[1])
     elif argument.startswith("https://"):
         given = {"pr": {"url": argument.rstrip("/")}}
-        review_id = reviews.new(given, pulls.view(given["pr"]["url"])["headRefOid"])
+        review_id, fresh = reviews.claim(given, pulls.view(given["pr"]["url"])["headRefOid"])
+        if not fresh:
+            print("A review of this pull request is already running.")
+            return
     else:
         print("Give the address of a pull request, such as https://github.com/OWNER/REPO/pull/12")
         return

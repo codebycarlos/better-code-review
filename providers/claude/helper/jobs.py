@@ -81,7 +81,9 @@ def comments(job, given):
         sent["files_left_out"] = left_out
     commits = []
     if job in ("reply", "check"):
-        commits = pulls.commits(url)
+        commits, older = pulls.commits(url)
+        if older:
+            sent["older_commits_not_shown"] = older
         room, listed = pulls.DIFF_LIMIT, []
         for one in reversed(commits):
             body = pulls.as_text(one["files"])

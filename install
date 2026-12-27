@@ -6,6 +6,7 @@
     ./install --uninstall  remove the helper and the `ai-pr-review` command; your reviews and comments are kept
 
 Everything is written under the home folder. AI_PR_REVIEW_EXTENSION_DIR names another folder for the copy Chrome loads.
+It is remembered for later installs and rollbacks.
 """
 import base64
 import filecmp
@@ -54,9 +55,21 @@ def state():
     return home() / ".local" / "state" / "ai-pr-review"
 
 
+def saved_dir():
+    return share() / "extension-dir"
+
+
 def extension_dir():
     named = os.environ.get("AI_PR_REVIEW_EXTENSION_DIR")
-    return Path(os.path.expanduser(named)) if named else home() / "Downloads" / "pr-review-extension"
+    if not named and saved_dir().is_file():
+        named = saved_dir().read_text(encoding="utf-8").strip()
+    return Path(os.path.abspath(os.path.expanduser(named))) if named else home() / "Downloads" / "pr-review-extension"
+
+
+def remember_dir():
+    target = extension_dir()
+    saved_dir().parent.mkdir(parents=True, exist_ok=True)
+    saved_dir().write_text(str(target) + "\n", encoding="utf-8")
 
 
 def review_running():
@@ -179,6 +192,7 @@ def uninstall():
     for root, _ in native_folders():
         (root / "NativeMessagingHosts" / (HOST_NAME + ".json")).unlink(missing_ok=True)
     shutil.rmtree(share() / "helper", ignore_errors=True)
+    shutil.rmtree(share() / "helper-previous", ignore_errors=True)
     print("The helper is removed. Your reviews and comments are kept in %s. Remove the extension on chrome://extensions." % share())
 
 
@@ -209,15 +223,41 @@ def same_extension(source, copy):
     return True
 
 
-def replace_contents(source, target):
-    """Replaces the files inside target and keeps the folder itself, which Chrome loads by path."""
-    target.mkdir(parents=True, exist_ok=True)
-    for old in target.iterdir():
-        if old.is_dir() and not old.is_symlink():
-            shutil.rmtree(old)
-        else:
-            old.unlink()
-    shutil.copytree(source, target, dirs_exist_ok=True)
+def replace_folder(source, target):
+    """Puts a copy of source at target. The copy is made beside it and renamed in, so target is never half written."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    new, old = (target.parent / (".%s.%s" % (target.name, end)) for end in ("installing", "replaced"))
+    for left in (new, old):
+        shutil.rmtree(left, ignore_errors=True)
+    shutil.copytree(source, new)
+    if target.exists():
+        target.rename(old)
+    try:
+        new.rename(target)
+    except BaseException:
+        if old.exists():
+            old.rename(target)
+        raise
+    shutil.rmtree(old, ignore_errors=True)
+
+
+def version_of(extension):
+    return str(json.loads((extension / "manifest.json").read_text(encoding="utf-8"))["version"])
+
+
+def keep_previous():
+    """Keeps the installed extension and its helper, as a pair, for --rollback. Runs before either is replaced."""
+    target, previous, helper = extension_dir(), share() / "extension-previous", share() / "helper-previous"
+    if not (target / "manifest.json").is_file() or same_extension(ROOT / "extension", target):
+        return
+    # A retry after a failed install finds the pair already kept, and the helper may already be the new one.
+    if (previous / "manifest.json").is_file() and same_extension(previous, target):
+        return
+    installed = share() / "helper" / version_of(target)
+    shutil.rmtree(helper, ignore_errors=True)
+    if (installed / "launcher").is_file():
+        replace_folder(installed, helper)
+    replace_folder(target, previous)
 
 
 def commit():
@@ -239,7 +279,7 @@ def build():
 
 
 def install_extension():
-    target, previous, source = extension_dir(), share() / "extension-previous", ROOT / "extension"
+    target, source = extension_dir(), ROOT / "extension"
     fresh = share() / (".extension-%d" % os.getpid())
     shutil.rmtree(fresh, ignore_errors=True)
     shutil.copytree(source, fresh, ignore=SKIP)
@@ -251,11 +291,7 @@ def install_extension():
     (fresh / "build.json").write_text(json.dumps({"version": manifest["version"], "sha": sha, "build": build,
                                                   "installed": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}) + "\n", encoding="utf-8")
     (fresh / MARKER).write_text("Made by ./install. It is replaced on the next install.\n", encoding="utf-8")
-    # Installing the same files twice must not overwrite the one kept for --rollback.
-    if (target / "manifest.json").is_file() and not same_extension(source, target):
-        shutil.rmtree(previous, ignore_errors=True)
-        shutil.copytree(target, previous)
-    replace_contents(fresh, target)
+    replace_folder(fresh, target)
     shutil.rmtree(fresh)
 
 
@@ -265,6 +301,8 @@ def install():
     check_copy(extension_dir())
     build()
     backup()
+    remember_dir()
+    keep_previous()
     launcher = install_helper()
     register(launcher)
     first = not (extension_dir() / "manifest.json").is_file()
@@ -279,7 +317,15 @@ def rollback():
     if not (previous / "manifest.json").is_file():
         raise Stop("There is no earlier extension to go back to.")
     check_copy(target)
-    replace_contents(previous, target)
+    # the helper first: the two must speak the same protocol
+    helper = share() / "helper" / version_of(previous)
+    if (share() / "helper-previous" / "launcher").is_file():
+        replace_folder(share() / "helper-previous", helper)
+    if (helper / "launcher").is_file():
+        register(helper / "launcher")
+    else:
+        print("The earlier helper was not kept, so the helper is unchanged.")
+    replace_folder(previous, target)
     print("The earlier extension is back in %s. %s" % (target, UPDATE))
 
 
