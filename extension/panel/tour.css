@@ -1,25 +1,27 @@
 /* The tour's own frame and the stand-in for GitHub's page. The components inside bring their own styles: none are written here. */
 .tour { display: flex; flex-direction: column; gap: var(--base-size-8, 8px); min-width: 0; }
 .tour p, .tour h2 { margin: 0; }
-.tour-top, .tour-foot, .tour-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--base-size-8, 8px); }
+.tour-top, .tour-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--base-size-8, 8px); }
 .tour-top { justify-content: space-between; }
 .tour-foot { justify-content: space-between; }
 .tour-main { margin-left: auto; }
+.tour-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--base-size-8, 8px); }
+.tour-bar span { min-width: 0; }
+.tour-bar button { flex: none; }
 .tour-title { font-size: 20px; line-height: 24px; }
 .tour-lead { font-size: 14px; line-height: 21px; }
+.tour-try { font-size: 13px; font-weight: 600; }
+.tour-said { font-size: 12px; color: var(--prr-fg-muted); }
+.tour-said:empty { display: none; }
 .tour-muted { color: var(--prr-fg-muted); font-size: 12px; }
-.tour-box { position: relative; border: 1px solid var(--prr-border); border-radius: var(--borderRadius-medium, 6px); }
+.tour-box { border: 1px solid var(--prr-border); border-radius: var(--borderRadius-medium, 6px); }
 .tour-stage { padding: var(--base-size-12, 12px); min-height: 240px; min-width: 0; }
 .tour-scene { display: block; min-width: 0; }
-.tour-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .tour-control { min-height: 32px; padding: 0 var(--base-size-12, 12px); border: 1px solid var(--prr-border); border-radius: var(--borderRadius-medium, 6px); background: var(--prr-bg-subtle); color: var(--prr-fg); font: inherit; cursor: pointer; }
 .tour-control[hidden] { display: none; }
-.tour-control[aria-pressed="true"] { border-color: var(--prr-accent); box-shadow: inset 0 0 0 1px var(--prr-accent); }
 .tour-control.tour-main { background: var(--prr-success-solid); border-color: transparent; color: var(--prr-on-solid); }
 .tour-control.tour-link { border-color: transparent; background: none; color: var(--prr-accent); }
 .tour-control:focus-visible { outline: 2px solid var(--prr-focus); outline-offset: 2px; }
-.tour-pointer { position: absolute; width: 16px; height: 20px; background: var(--prr-fg); clip-path: polygon(0 0, 100% 62%, 58% 66%, 80% 100%, 55% 100%, 36% 72%, 0 100%); pointer-events: none; }
-.tour-pointer[hidden] { display: none; }
 .tour-panel { padding: 0; }
 /* the tour takes the panel's place: its lists keep drawing underneath, and set their own hidden */
 .prr-main.tour-on > :not(.prr-head, #tour) { display: none !important; }
@@ -29,7 +31,7 @@
   --fgColor-default: var(--prr-fg); --fgColor-muted: var(--prr-fg-muted); --fgColor-accent: var(--prr-accent); --fgColor-attention: var(--prr-attention); --fgColor-danger: var(--prr-danger); --fgColor-success: var(--prr-success);
   --borderColor-default: var(--prr-border); --borderColor-muted: var(--prr-border-muted); --borderColor-accent-emphasis: var(--prr-accent); --borderColor-accent-muted: var(--prr-accent-bg);
   --borderColor-attention-emphasis: var(--prr-attention); --borderColor-attention-muted: var(--prr-attention-bg); --borderColor-success-emphasis: var(--prr-success-solid);
-  --button-default-bgColor-rest: var(--prr-bg-subtle); --button-default-fgColor-rest: var(--prr-fg); --button-default-borderColor-rest: var(--prr-border);
+  --button-default-bgColor-rest: var(--prr-bg-subtle); --button-default-fgColor-rest: var(--prr-fg); --button-default-borderColor-rest: var(--prr-border); --button-default-bgColor-hover: var(--prr-bg-inset); --button-default-bgColor-active: var(--prr-bg-inset);
   --overlay-bgColor: var(--prr-bg); --focus-outlineColor: var(--prr-focus);
   color: var(--prr-fg); font: 14px/1.5 var(--prr-font);
 }
@@ -46,9 +48,6 @@
 .tour-comment, .tour-dialog { margin-top: var(--base-size-8, 8px); padding: var(--base-size-8, 8px); border: 1px solid var(--prr-border); border-radius: var(--borderRadius-medium, 6px); }
 .tour-block { display: block; }
 .tour-help-row { margin-bottom: var(--base-size-8, 8px); }
-.tour-menu.tour-menu { position: static; display: block; max-width: 100%; }
 .tour-text { box-sizing: border-box; width: 100%; margin: var(--base-size-8, 8px) 0; font: inherit; color: var(--prr-fg); background: var(--prr-bg); border: 1px solid var(--prr-border); border-radius: var(--borderRadius-medium, 6px); }
 .tour-radio { display: flex; align-items: center; min-height: 24px; gap: var(--base-size-8, 8px); }
 .tour-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--base-size-8, 8px); margin-top: var(--base-size-8, 8px); }
-.tour-button { padding: var(--base-size-4, 4px) var(--base-size-12, 12px); border: 1px solid var(--prr-border); border-radius: var(--borderRadius-medium, 6px); }
-.tour-button-main { background: var(--prr-success-solid); border-color: transparent; color: var(--prr-on-solid); }

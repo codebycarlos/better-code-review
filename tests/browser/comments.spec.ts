@@ -742,7 +742,7 @@ test('the top Copy prompt is one menu: address them, or improve the wording', { 
     const top = page.locator('.prr-page-actions').getByRole('button', { name: 'Copy prompt' });
     assert.equal(await top.count(), 1);
     await top.click();
-    const menu = page.getByRole('menu').filter({ hasText: 'Copies text to paste into your AI coding tool' });
+    const menu = page.getByRole('menu').filter({ hasText: 'Prompt to address' });
     assert.match((await menu.innerText()), /not marked Ready/);
     await menu.getByRole('menuitem', { name: /Prompt to address/ }).first().click();
     await page.waitForFunction(async () => (await navigator.clipboard.readText()).length > 0);

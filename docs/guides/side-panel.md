@@ -14,7 +14,7 @@ At the foot are **Give feedback**, **Report a bug** and the keyboard shortcut.
 
 ## Tour
 
-A tour with made-up data starts when you first turn the extension on. It shows what the extension adds to a pull request and how to use it. To see it again, open Preferences and press **Replay tour**.
+A tour with made-up data starts when you first turn the extension on. It shows what the extension adds to a pull request and how to use it. Each step holds a working example with made-up data that you can try, and **Reset** puts it back. Nothing is saved or sent, though **Copy prompt** puts an example prompt on your clipboard. To see it again, open Preferences and press **Replay tour**.
 
 <img src="../images/tour.png" width="360" alt="A step of the tour in the side panel, showing an example comment.">
 

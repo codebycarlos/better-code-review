@@ -260,8 +260,11 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
     }
 
     // What has the focus, so a redraw gives it back to the same thing and never to another.
+    // the row may sit inside a shadow root, where the document's focused element is only the host
+    const holder = () => (root.getRootNode() as Document | ShadowRoot).activeElement;
+
     function focused() {
-      const at = document.activeElement as HTMLElement;
+      const at = holder() as HTMLElement;
       if (!root.contains(at)) return '';
       if (at.dataset.prrAction) return '[data-prr-action="' + at.dataset.prrAction + '"]';
       if (at.matches('a.prr-rr-link')) return 'a.prr-rr-link[href="' + window.CSS.escape(at.getAttribute('href')!) + '"]';
@@ -274,7 +277,7 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
       if (signature === state.signature) return;
       state.signature = signature;
       // a button greyed while it works cannot hold the focus, so what had it is remembered until something can
-      const had = focused() || (document.activeElement === document.body && state.had) || '';
+      const had = focused() || ((!holder() || holder() === document.body) && state.had) || '';
       root.dataset.prrState = v.key;
       // nothing is drawn before the first answer: with no AI connected there may be nothing to draw at all
       root.hidden = !state.status || Boolean(v.hidden);
@@ -282,9 +285,9 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
       details(v);
       actions(v);
       // a pressed button that is gone hands the focus to the button that took its place
-      const back = had && !root.contains(document.activeElement) ? root.querySelector<HTMLElement>(had) || root.querySelector<HTMLElement>('[data-prr-action], .prr-rr-menu') : null;
+      const back = had && !root.contains(holder()) ? root.querySelector<HTMLElement>(had) || root.querySelector<HTMLElement>('[data-prr-action], .prr-rr-menu') : null;
       if (back) { if (back.matches('.prr-rr-menu')) menu!.button.focus(); else back.focus(); }
-      state.had = had && !root.contains(document.activeElement) ? had : '';
+      state.had = had && !root.contains(holder()) ? had : '';
       const said = [v.text, v.reason].concat(v.written).filter(Boolean).join('. ');
       if (said !== state.said) { state.said = said; live.textContent = said; }
     }

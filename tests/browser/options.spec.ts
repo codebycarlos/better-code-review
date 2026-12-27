@@ -388,6 +388,22 @@ test('the helper’s AI buttons are shown by agreeing and hidden again by the sa
   }
 });
 
+test('Replay tour asks for the side panel within the press itself, or Chrome refuses', { skip }, async () => {
+  const ctx = await H.launch('light');
+  try {
+    const page = await openOptions(ctx, sandbox());
+    const asked = await (page as any).evaluate(async () => {
+      const calls: unknown[] = [];
+      (chrome as any).sidePanel.open = (how: unknown) => { calls.push(how); return Promise.resolve(); };
+      await chrome.windows.getCurrent();
+      (document.getElementById('replay-tour') as HTMLButtonElement).click();
+      return calls.length;
+    });
+    assert.equal(asked, 1);
+    await (page as any).waitForFunction(async () => (await chrome.storage.local.get('prr.tour'))['prr.tour'] === 'due');
+  } finally { await ctx.close(); }
+});
+
 test('Replay tour is a Primer button, and the Remove sentence shows only with folders to remove', { skip }, async () => {
   const ctx = await H.launch('light');
   try {

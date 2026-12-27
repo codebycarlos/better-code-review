@@ -18,7 +18,6 @@ interface PrrUi { copyPrompt: PrrCopyPrompt }
   const UI = (root.PRRUI = root.PRRUI || {});
   if (UI.copyPrompt) return;
   const { el, announcer, plural } = UI.kit;
-  const HEADER = 'Copies text to paste into your AI coding tool';
 
   function dropdown(groups: PrrCopyGroup[], on: PrrCopyOn, label = 'Copy prompt') {
     const items = groups.flatMap((group) => group.items);
@@ -27,7 +26,7 @@ interface PrrUi { copyPrompt: PrrCopyPrompt }
     let timer: number | ReturnType<typeof setTimeout> = 0;
     // one component everywhere: the written-out button and its dropdown, also with one choice
     const menu: PrrCopyMenu = UI.menu.build({
-      label, icon: 'copy', header: HEADER,
+      label, icon: 'copy',
       groups: groups.map((group) => ({ title: group.title, items: group.items.map(([kind, label, hint]) => ({ label, hint, onSelect: () => run(kind) })) }))
     });
     const rest = () => menu.face(label, 'copy');

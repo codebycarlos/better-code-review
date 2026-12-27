@@ -523,11 +523,14 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     });
     ['improve', 'ask', 'draft_reply', 'check_ai', 'walkthrough', 'picture', 'hide_copilot', 'codespace_menu'].forEach((id) => $(id).addEventListener('change', saveFeature));
     $('editor').addEventListener('change', chooseEditor);
-    // an open panel starts it at once; otherwise it is due when the panel is next opened
-    $('replay-tour').addEventListener('click', async () => {
-      await chrome.storage.local.set({ 'prr.tour': 'due' });
+    // Chrome opens the panel only while the press is being handled, so nothing is awaited before open and the window is known already
+    let windowId: number | undefined;
+    chrome.windows.getCurrent().then((here) => { windowId = here.id; }).catch(() => { /* the sentence below says how */ });
+    // an open panel starts the tour at once; otherwise it is due when the panel is next opened
+    $('replay-tour').addEventListener('click', () => {
+      if (windowId !== undefined) chrome.sidePanel.open({ windowId }).catch(() => { /* the sentence below says how */ });
+      chrome.storage.local.set({ 'prr.tour': 'due' });
       say('tour-said', 'The tour is in the side panel. Open it from the toolbar button.');
-      try { await chrome.sidePanel.open({ windowId: (await chrome.windows.getCurrent()).id! }); } catch (e) { /* the sentence above says how */ }
     });
     $('export').addEventListener('click', exportData);
     $('delete-data').addEventListener('click', deleteData);
