@@ -67,3 +67,46 @@ it('typing a reply does not replace a draft saved in another tab, and shows both
   assert.equal(await field.inputValue(), 'mine\n\ntheirs');
   assert.equal((await stored(page, 'drafts')).text, 'mine\n\ntheirs');
 });
+
+it('a draft merged in another tab is not added again as you keep typing', async (page: import('playwright').Page) => {
+  await page.getByRole('button', { name: 'Draft reply with AI' }).first().click();
+  const field = page.locator('.prr-reply textarea').first();
+  await tick(page);
+  await field.fill('hello');
+  await tick(page);
+  await page.evaluate(() => { const w = window as any; w.fake.drafts[w.fake.rows[0].node_id] = { text: 'x\n\nhello' }; });
+  await field.fill('hello!');
+  await tick(page);
+  assert.equal(await field.inputValue(), 'x\n\nhello!');
+  await page.evaluate(() => { const w = window as any; w.fake.drafts[w.fake.rows[0].node_id] = { text: 'x\n\nhello!?' }; });
+  await field.fill('y\n\nhello!');
+  await tick(page);
+  assert.equal(await field.inputValue(), 'y\n\nhello!?');
+  assert.equal((await stored(page, 'drafts')).text, 'y\n\nhello!?');
+});
+
+it('a kept draft found beside the AI words is saved over without a conflict', async (page: import('playwright').Page) => {
+  // the save of the AI's draft fails, so this tab has not yet learnt what is kept
+  await page.evaluate(() => {
+    const w = window as any, send = w.chrome.runtime.sendMessage;
+    let failed = false;
+    w.chrome.runtime.sendMessage = async (m: any) => {
+      if (m.op !== 'reply_draft_save' || failed) return send(m);
+      failed = true;
+      w.fake.drafts[m.fields.node_id] = { text: 'old' };
+      return { ok: false, state: 'storage' };
+    };
+  });
+  await page.getByRole('button', { name: 'Draft reply with AI' }).first().click();
+  await page.locator('.prr-reply').first().getByRole('button', { name: 'Draft with AI' }).click();
+  await A.started(page);
+  await A.finish(page, 'job1', { view: 'agrees', state: 'answered', reply: 'The guard is in.', proof: [], note: '' });
+  await page.locator('.prr-reply').first().getByText('Your draft was not saved').waitFor();
+  const field = page.locator('.prr-reply textarea').first();
+  await page.evaluate(async () => { await self.PRR.block.refresh(); self.PRR.loop.schedule(); });
+  await tick(page);
+  await field.fill('new');
+  await tick(page);
+  assert.equal(await field.inputValue(), 'new');
+  assert.equal((await stored(page, 'drafts')).text, 'new');
+});
