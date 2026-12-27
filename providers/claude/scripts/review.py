@@ -209,11 +209,23 @@ def review(review_id, given):
         raise Failure("New commits arrived while the change was read. Run it again.")
     reviews.save(review_id, head_sha=head)
     since = given.get("since_sha")
+    anchors, newer = None, None
+    if since:
+        slug, number = pulls.target(url)
+        newer = pulls.since_diff(slug, number, since, head)
+    if newer is not None:
+        # only lines the pull request's own diff holds can take a comment: a merge from the base brings others
+        anchors = {(f["path"], n) for f in everything for side, n, _, _ in f["lines"] if side == "RIGHT"}
+        touched = {f["path"] for f in everything}
+        everything = [f for f in pulls.parse(newer) if f["path"] in touched]
     files, left_out = pulls.within(everything)
     listed, broken = conventions()
     reviews.progress(review_id, "Claude is reading the change")
-    raw = ask(given, seen, files, listed)
-    found = findings_of(raw, files, listed)
+    raw = ask(given, seen, files, listed) if files or anchors is None else {"summary": "", "findings": []}
+    allowed = files
+    if anchors is not None:
+        allowed = [dict(f, lines=[x for x in f["lines"] if x[0] == "RIGHT" and (f["path"], x[1]) in anchors]) for f in files]
+    found = findings_of(raw, allowed, listed)
     add_comments(review_id, url, head, found)
     findings = [f for f, _ in found]
     unused = {str(t).strip().lower() for t in raw.get("not_applicable", [])}
@@ -231,8 +243,13 @@ def review(review_id, given):
     summary = plain(raw.get("summary", ""), 4000)
     if summary:
         done["summary"] = summary
-    if since:
-        done["message"] = "The whole pull request was reviewed, not only the new commits."
+    if newer is not None:
+        done["since_sha"] = since
+        dropped = len(findings_of(raw, files, listed)) - len(found)
+        done["message"] = "Only the changes after %s were reviewed." % since[:7] + (
+            " Findings left out because GitHub cannot take a comment on their line: %d." % dropped if dropped else "")
+    elif since:
+        done["message"] = "The commit to start after is not on this branch or could not be read, so the whole pull request was reviewed."
     reviews.save(review_id, **done)
 
 

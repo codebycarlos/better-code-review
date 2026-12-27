@@ -124,6 +124,14 @@ class TestBoard(unittest.TestCase):
     def test_an_ai_review_nothing_sent_from(self):
         self.assertEqual(self.one(pull()), ("turn", "AI review ready", "Nothing sent by you yet"))
 
+    def test_a_partial_review_is_not_called_ready(self):
+        self.save()
+        for path in ext_fixtures.reviews_folder(self.home).glob("*.json"):
+            path.write_text(json.dumps(dict(json.loads(path.read_text()), checks=[{"name": "Tests", "state": "failed"}])))
+        self.github(pull())
+        card = self.ask()["cards"][0]
+        self.assertEqual((card["headline"], card["detail"]), ("Reviewed, but not every check ran", "Tests"))
+
     def record(self, **kw):
         os.makedirs(start.folder(), exist_ok=True)
         record = dict({"owner": "acme", "repo": "widgets", "pr": 7, "name": "acme-widgets-7-20261221-100000", "state": "ended",

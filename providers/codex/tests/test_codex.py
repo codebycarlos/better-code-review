@@ -84,7 +84,7 @@ class Codex(unittest.TestCase):
 
     def test_hello_offers_review_only(self):
         out = self.output("hello")
-        self.assertEqual(["review", "reviews", "stop"], out["jobs"])
+        self.assertEqual(["review", "review_since", "reviews", "stop"], out["jobs"])
         self.assertNotIn("problem", out)
         for job in ("improve", "ask", "reply", "check", "walkthrough"):
             self.assertEqual("unsupported", self.ask(job)["error"]["code"])
@@ -110,6 +110,18 @@ class Codex(unittest.TestCase):
         self.assertFalse(call["schema"]["additionalProperties"])
         for args in (self.home / "gh.jsonl").read_text().splitlines():
             self.assertIn(json.loads(args)[:2], (["pr", "view"], ["pr", "diff"], ["auth", "token"]))
+
+    def test_new_commits_only_or_everything_when_the_commit_is_gone(self):
+        self.fake(answer={"summary": "", "findings": [FINDING]})
+        for since, words, whole in (("abc1234" * 2, "Only the changes after abc1234 were reviewed.", False),
+                                    ("dead" * 10, "so the whole pull request was reviewed", True)):
+            self.output("review", {"pr": {"url": URL}, "since_sha": since})
+            review = self.ended()
+            self.assertEqual("done", review["state"], review)
+            self.assertIn(words, review["message"])
+            sent = json.dumps(self.call())
+            self.assertEqual(whole, "let total = 0" in sent)
+            self.assertNotIn("from-base", sent)
 
     def test_bad_answers_fail_the_review(self):
         good = {"summary": "Fine.", "findings": [FINDING]}

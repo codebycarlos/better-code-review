@@ -238,7 +238,7 @@ def facts_of(pull, viewer):
             continue
         if own or login_of(first[0]) == viewer:
             waiting.append((login_of(last[0]), str(last[0].get("createdAt") or "")))
-    return {"title": str(pull.get("title") or "")[:300], "state": str(pull.get("state") or ""), "own": own,
+    return {"head": head, "title": str(pull.get("title") or "")[:300], "state": str(pull.get("state") or ""), "own": own,
             "draft": pull.get("isDraft") is True, "merged_at": pull.get("mergedAt") or "", "closed_at": pull.get("closedAt") or "",
             "updated_at": pull.get("updatedAt") or "", "decision": pull.get("reviewDecision") or "",
             "pending": sum(((r.get("comments") or {}).get("totalCount") or 0) for r in mine if r.get("state") == "PENDING"),
@@ -329,7 +329,7 @@ def read_json_file(path):
     return data if isinstance(data, dict) else {}
 
 
-def card_of(facts, running, last, findings):
+def card_of(facts, running, last, findings, skipped=()):
     """(group, headline, detail, at): facts from GitHub and about the run, never words an AI wrote."""
     state = (facts or {}).get("state")
     if state == "MERGED":
@@ -363,6 +363,8 @@ def card_of(facts, running, last, findings):
             return "done", "You approved", "Approved", facts["reviewed_at"]
         did = "You requested changes" if facts["verdict"] == "CHANGES_REQUESTED" else "You commented"
         return "waiting", "Waiting for the author", did, facts["reviewed_at"]
+    if skipped:
+        return "turn", "Reviewed, but not every check ran", ", ".join(skipped), ""
     return "turn", "AI review ready", "Nothing sent by you yet", ""
 
 
@@ -400,7 +402,11 @@ def board(fresh):
         done = [r for r in rows if r["state"] == "done"]
         if not done and not running and not (last and last["state"] == "failed"):
             continue                              # a cancelled run alone: there is nothing to come back to
-        group, headline, detail, at = card_of(facts, running, last, done[0]["findings"] if done else 0)
+        skipped = []
+        if done:
+            row = store.pick_review(done, (facts or {}).get("head") or "")[0]
+            skipped = [str(c.get("name") or "") for c in status.load(row).get("checks") or [] if c.get("state") == "failed"]
+        group, headline, detail, at = card_of(facts, running, last, done[0]["findings"] if done else 0, skipped)
         cards.append({"owner": owner, "repo": repo, "pr": number, "title": facts["title"] if facts else "",
                       "own": bool(facts and facts["own"]), "group": group, "headline": headline, "detail": detail[:200], "at": at,
                       "sort": (facts or {}).get("updated_at") or (rows[0]["created_at"] if rows else "")})

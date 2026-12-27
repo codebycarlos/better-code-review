@@ -29,6 +29,21 @@ elif args[:2] == ["pr", "view"]:
     print(json.dumps({"headRefOid": HEAD, "title": "Sum the basket", "body": "", "state": "OPEN", "id": "PR_1"}))
 elif args[:2] == ["pr", "diff"]:
     sys.stdout.write(DIFF)
+elif args[:1] == ["api"] and "/compare/" in args[1]:
+    if args[1].split("/compare/")[1].startswith("dead"):
+        sys.exit("HTTP 404: Not Found")
+    print("ahead") if "--jq" in args else print("""diff --git a/src/basket.ts b/src/basket.ts
+--- a/src/basket.ts
++++ b/src/basket.ts
+@@ -2 +2 @@
+-for (const item of items) total += item.price
++for (const item of items) total = item.price
+diff --git a/from-base.ts b/from-base.ts
+--- a/from-base.ts
++++ b/from-base.ts
+@@ -1 +1 @@
+-a
++b""")
 elif "/commits" in text and "--paginate" in args:
     print(json.dumps({"sha": HEAD, "title": "Sum the basket"}))
 elif "/commits/" in text:

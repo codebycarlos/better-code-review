@@ -74,7 +74,7 @@ class Base(unittest.TestCase):
 class ShortJobs(Base):
     def test_hello(self):
         out = self.output("hello")
-        self.assertEqual(8, len(out["jobs"]))
+        self.assertEqual(9, len(out["jobs"]))
         self.assertNotIn("problem", out)
         self.assertEqual([], self.calls())
 
@@ -217,6 +217,18 @@ class Reviews(Base):
         self.assertEqual(2, subprocess.run(hook["hooks"][0]["command"], shell=True, capture_output=True).returncode)
         self.assertEqual("", inner["args"][inner["args"].index("--tools") + 1])
         self.assertEqual([], inner["cwd_files"])
+
+    def test_new_commits_only_or_everything_when_the_commit_is_gone(self):
+        self.fake(answer={"summary": "", "findings": []})
+        _, done = self.review({"pr": {"url": URL}, "since_sha": "abc1234" * 2})
+        self.assertEqual(("abc1234" * 2, "Only the changes after abc1234 were reviewed."), (done["since_sha"], done["message"]))
+        self.assertEqual(1, done["files"]["total"])
+        self.assertNotIn("from-base", json.dumps(self.calls()[-1]))
+        self.assertNotIn("let total = 0", json.dumps(self.calls()[-1]))
+        _, done = self.review({"pr": {"url": URL}, "since_sha": "dead" * 10})
+        self.assertIn("so the whole pull request was reviewed", done["message"])
+        self.assertNotIn("since_sha", done)
+        self.assertIn("let total = 0", json.dumps(self.calls()[-1]))
 
     def test_no_folder_and_empty_folder(self):
         self.assertEqual({"state": "none"}, self.review()[1]["conventions"])

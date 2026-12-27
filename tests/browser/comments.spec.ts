@@ -432,6 +432,21 @@ test('Run AI review asks first, and Cancel starts nothing', { skip: S.skip }, as
   });
 });
 
+test('a review that ends partial says so on Files changed, never that it finished', { skip: S.skip }, async () => {
+  await onFiles(async (page: import('playwright').Page) => {
+    await page.evaluate(() => {
+      const before = window.chrome.runtime.sendMessage;
+      let polls = 0;
+      (self.PRR.config as any).rowPollMs = 100;
+      window.chrome.runtime.sendMessage = async (m: any) => (m!.op === 'start_review' ? { ok: true, started: true }
+        : m!.op === 'review_status' ? { ok: true, commands: 'ok', running: polls++ ? null : { stage: 'Reading' }, last: polls > 1 ? { state: 'partial' } : null } : before(m));
+    });
+    await choose(page, 'Run AI review');
+    await confirmIt(page);
+    await said(page).getByText('Reviewed, but not every check ran.').waitFor();
+  });
+});
+
 test('Run AI review from Actions warns on a merged pull request and shows the helper message', { skip: S.skip }, async () => {
   await onFiles(async (page: import('playwright').Page) => {
     await hear(page, { ok: true, started: false, reason: 'github', message: 'GitHub could not be read. Try again.' });

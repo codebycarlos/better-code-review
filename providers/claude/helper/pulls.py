@@ -31,6 +31,19 @@ def diff(url):
     return gh(["pr", "diff", str(number), "--repo", slug])
 
 
+def since_diff(slug, number, since, head):
+    """The diff of the commits after `since`, or None when that commit is no longer behind the head."""
+    if not re.fullmatch(r"[0-9a-f]{7,40}", since):
+        return None
+    path = "repos/%s/compare/%s...%s" % (slug, since, head)
+    try:
+        if gh(["api", path, "--jq", ".status"]).strip() not in ("ahead", "identical"):
+            return None
+        return gh(["api", path, "-H", "Accept: application/vnd.github.diff"])
+    except Failure:
+        return None
+
+
 def parse(text):
     """One entry per file: path, status, hunks (as GitHub wrote them) and lines as (side, number, mark, text)."""
     files, one, old, new, left, right = [], None, 0, 0, 0, 0
