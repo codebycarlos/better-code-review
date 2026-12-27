@@ -202,3 +202,19 @@ test('Finish your review passes axe in light and dark, and fits at 400px', { ski
     } finally { await s.ctx.close(); }
   }
 });
+
+test('a card says an AI review is running, then how many findings it saved', { skip }, async () => {
+  const s = await setup();
+  try {
+    await s.visit({ pr: 42, count: 0 });
+    const worker = s.ctx.serviceWorkers()[0]!;
+    const run = (state: string, findings: number) => worker.evaluate(([state, findings]: any[]) => self.PRR_SEEN.review({ owner: 'acme', repo: 'widgets', pr: '42' }, { id: 'r1', state, findings }, false), [state, findings]);
+    await run('running', 0);
+    await s.until(1);
+    assert.match((await s.rows())[0]!, /AI review: running/);
+    await run('done', 2);
+    await s.panel.waitForFunction(() => document.querySelector<HTMLElement>('.prrv-row')!.innerText.includes('AI review: 2 findings'));
+    assert.deepEqual(await axe(s.panel), []);
+    assert.deepEqual(s.errors, []);
+  } finally { await s.ctx.close(); }
+});

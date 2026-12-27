@@ -44,6 +44,9 @@ interface PrrUi { reason(text: string): HTMLElement; reviews: { mount(host: HTML
     return line;
   };
 
+  const aiLine = (ai: PrrSeenReview) => 'AI review: ' + (ai.state === 'running' ? 'running' : ai.state === 'failed' ? 'failed' : ai.state === 'stopped' ? 'stopped'
+    : ai.findings ? many(ai.findings, 'finding', 'findings') : 'no findings');
+
   // Each line is a list of parts, and a part (a count with its label) never wraps in the middle
   function unfinished(c: PrrSeenCard) {
     const lines: (string | false | 0 | undefined)[][] = [];
@@ -53,6 +56,7 @@ interface PrrUi { reason(text: string): HTMLElement; reviews: { mount(host: HTML
     }
     const kept = [c.notes && many(c.notes, 'private note', 'private notes'), c.drafts && many(c.drafts, 'unsent reply', 'unsent replies')].filter(Boolean);
     if (kept.length) lines.push(kept);
+    if (c.ai) lines.push([aiLine(c.ai)]);
     return lines;
   }
 

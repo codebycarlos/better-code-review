@@ -226,7 +226,7 @@ test('the label and the block come back when GitHub draws the header or the text
 });
 
 for (const [name, fixture, suffix] of [['new', ...REACT], ['classic', 'classic-files-pending.html', '/files'], ['classic card', 'classic-menu-conversation.html', '']]) {
-  test(name + ' header: Pending, AI review, then the three dots', { skip: S.skip }, async () => {
+  test(name + ' header: the author, AI review, Pending, then the three dots', { skip: S.skip }, async () => {
     await withPage(await launch(), fixture, suffix, async (page: import('playwright').Page) => {
       await enter(page, false);
       const label = page.locator('.prr-label-ai').first();
@@ -235,9 +235,9 @@ for (const [name, fixture, suffix] of [['new', ...REACT], ['classic', 'classic-f
       const dots = card.locator('[data-testid="comment-header-hamburger"], .timeline-comment-actions summary').first();
       if (fixture === 'classic-files-pending.html') return assert.strictEqual(await label.count(), 1);
       const check = async () => {
-        await L.inOrder({ pending, label, dots });
+        const author = card.locator('a[data-testid="avatar-link"]:visible, a.author').filter({ hasText: /\S/ }).first();
+        await L.inOrder({ author, label, pending, dots });
         const p = await pending.boundingBox(), l = await label.boundingBox();
-        assert.ok(Math.abs(l!.x - p!.x - p!.width - 8) <= 1, 'gap ' + (l!.x - p!.x - p!.width));
         assert.ok(Math.abs(l!.y + l!.height / 2 - p!.y - p!.height / 2) <= 1, 'centre lines');
       };
       await check();

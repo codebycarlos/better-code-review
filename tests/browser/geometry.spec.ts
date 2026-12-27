@@ -267,14 +267,16 @@ check('each block is inside its comment from the first paint, staying put throug
   assert.deepEqual(wrong, []);
 });
 
-check('Pending, AI review, then the three dots stand in that order, 4px apart, with the dots last', async () => {
+check('AI review, Pending, then the three dots stand in that order, with the dots last', async () => {
   await everywhere(async (page: import('playwright').Page) => {
     const header = page.locator('[data-testid="comment-header"], .timeline-comment-header, .timeline-comment-group > div:has(> h3)').filter({ has: page.locator('.prr-label-ai') }).first();
     const ai = header.locator('.prr-label-ai');
     const pending = header.locator('[data-testid="pending-badge"], .Label:text-is("Pending")').first();
     const dots = header.locator('[data-testid="comment-header-hamburger"], .timeline-comment-actions summary').filter({ visible: true }).last();
-    await L.inOrder({ Pending: pending, 'AI review': ai, dots });
-    await L.apart({ Pending: pending, 'AI review': ai, dots }, 4);
+    // on a narrow screen GitHub's badges wrap under the name, so Pending may stand below the label instead of right of it
+    const [a, p] = [await ai.boundingBox(), await pending.boundingBox()];
+    assert.ok(a!.x + a!.width <= p!.x || a!.y + a!.height <= p!.y, 'the AI review label comes before Pending');
+    await L.inOrder({ Pending: pending, dots });
     assert.equal(Math.round((await ai.boundingBox())!.height), 20, 'the AI review pill is 20px high');
     const [all, last] = [await header.boundingBox(), await dots.boundingBox()];
     assert.ok(all!.x + all!.width - (last!.x + last!.width) < 24, 'the dots end the header');

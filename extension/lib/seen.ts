@@ -1,7 +1,8 @@
 // The side panel's list: one record per pull request and GitHub login in chrome.storage.local, holding what this browser last
 // saw unfinished. Not exported with a backup: visiting a pull request makes its record again.
-interface PrrSeenRecord { schema: number; login: unknown; owner: string; repo: string; pr: string; title: string; pending: number; ids: string[]; kept: number; hidden?: boolean; seen?: number }
-interface PrrSeenCard { owner: string; repo: string; pr: string; title: string; pending: number; improve: number; ready: number; notes: number; drafts: number; seen: number }
+interface PrrSeenRecord { schema: number; login: unknown; owner: string; repo: string; pr: string; title: string; pending: number; ids: string[]; kept: number; ai?: PrrSeenReview; hidden?: boolean; seen?: number }
+interface PrrSeenReview { id: string; state: string; findings: number; unseen: boolean }
+interface PrrSeenCard { owner: string; repo: string; pr: string; title: string; pending: number; improve: number; ready: number; notes: number; drafts: number; ai?: PrrSeenReview; seen: number }
 interface PrrSeenReading { login?: unknown; owner?: unknown; repo?: unknown; pr?: unknown; title?: unknown; total?: number | null; drawn?: unknown; closed?: unknown; visit?: unknown }
 declare var PRR_SEEN: {
   PREFIX: string; LOGIN: string; CAP: number;
@@ -10,6 +11,8 @@ declare var PRR_SEEN: {
   waiting(all: Record<string, any>): number;
   stored(): Promise<number>;
   watch(changed: () => void): void;
+  review(where: PrrWhere, run: { id: string; state: string; findings: number } | null, watched: boolean): Promise<void>;
+  running(): Promise<PrrSeenCard[]>;
   remove(card: PrrSeenCard): Promise<void>;
   restore(card: PrrSeenCard): Promise<void>;
 };
@@ -52,7 +55,10 @@ declare var PRR_SEEN: {
       // never more ids than comments, so that a deleted one drops out: what is drawn now stays, then the latest seen
       if (certain) ids = r.total ? ids.slice(-r.total) : [];
       if (certain && drawn.length >= r.total!) ids = r.total ? drawn : [];
-      if (!pending && !kept) {
+      // a visit reads a finished AI review; one still running keeps the card
+      const ai = prev && prev.ai && Object.assign({}, prev.ai, r.visit ? { unseen: false } : {});
+      const running = !!ai && ai.state === 'running';
+      if (!pending && !kept && !running && !(ai && ai.unseen)) {
         if (prev) await chrome.storage.local.remove(key);
         return;
       }
@@ -60,7 +66,8 @@ declare var PRR_SEEN: {
       const stays = !!(prev && prev.hidden) && !r.visit && pending <= before && kept <= (prev.kept || 0);
       const record: PrrSeenRecord = { schema: 1, login: r.login, owner: String(r.owner), repo: String(r.repo), pr: String(r.pr),
         title: (typeof r.title === 'string' && r.title.slice(0, TITLE)) || (prev && prev.title) || '', pending, ids, kept };
-      if (stays || (r.closed && !pending)) record.hidden = true;
+      if (ai) record.ai = ai;
+      if (stays || (r.closed && !pending && !running)) record.hidden = true;
       const same = prev && JSON.stringify(Object.assign({}, prev, { seen: 0 })) === JSON.stringify(Object.assign({}, record, { seen: 0 }));
       if (same && !r.visit) return;
       record.seen = Date.now();
@@ -69,6 +76,38 @@ declare var PRR_SEEN: {
     });
     return { pending: count };
   }
+
+  // The connected AI's newest review of a pull request. `watched`: a page of the pull request asked, so the person can see it.
+  // null: the AI no longer has one.
+  function review(where: PrrWhere, run: { id: string; state: string; findings: number } | null, watched: boolean) {
+    const at = whereOf(where);
+    return KEEP.locked(async () => {
+      const login = (await chrome.storage.local.get(LOGIN))[LOGIN];
+      if (!login) return;
+      const key = keyOf(login, at);
+      const got: Record<string, any> = await chrome.storage.local.get([key, KEEP.PREFIX + at]);
+      const prev: PrrSeenRecord | undefined = got[key];
+      const running = !!run && run.state === 'running';
+      if (!prev && !running) return;
+      const before = prev && prev.ai;
+      const ai = run && { id: run.id, state: run.state, findings: run.findings,
+        unseen: !running && !watched && !!before && (before.state === 'running' || before.id !== run.id || before.unseen) };
+      const record: PrrSeenRecord = Object.assign({ schema: 1, login, owner: String(where.owner), repo: String(where.repo), pr: String(where.pr),
+        title: '', pending: 0, ids: [], kept: keptIn(got[KEEP.PREFIX + at]).total }, prev);
+      if (ai) record.ai = ai; else delete record.ai;
+      // a new run brings back a card that was removed by hand
+      if (running && !(before && before.id === run!.id)) delete record.hidden;
+      if (!record.pending && !record.kept && !running && !(ai && ai.unseen)) {
+        await chrome.storage.local.remove(key);
+        return;
+      }
+      if (prev && JSON.stringify(prev.ai) === JSON.stringify(record.ai) && prev.hidden === record.hidden) return;
+      record.seen = Date.now();
+      await KEEP.put({ [key]: record });
+      if (!prev) await prune(key);
+    });
+  }
+  const running = async () => list(await chrome.storage.local.get(null)).filter((card) => card.ai && card.ai.state === 'running');
 
   async function prune(newest: string) {
     const all: Record<string, any> = await chrome.storage.local.get(null);
@@ -90,9 +129,9 @@ declare var PRR_SEEN: {
       if (r.hidden || String(r.login).toLowerCase() !== login) return;
       const held = all[KEEP.PREFIX + at], kept = keptIn(held);
       const marked = (status: string) => Math.min(r.pending, r.ids.filter((id) => held && held.comments[id] && held.comments[id].status === status).length);
-      if (r.pending || kept.total) {
+      if (r.pending || kept.total || (r.ai && (r.ai.state === 'running' || r.ai.unseen))) {
         cards.push({ owner: r.owner, repo: r.repo, pr: r.pr, title: r.title, pending: r.pending, improve: marked('improve'), ready: marked('ready'),
-          notes: kept.notes, drafts: kept.drafts, seen: r.seen! });
+          notes: kept.notes, drafts: kept.drafts, ai: r.ai, seen: r.seen! });
       }
     });
     Object.entries(all).forEach(([key, held]) => {
@@ -139,5 +178,5 @@ declare var PRR_SEEN: {
     });
   }
 
-  root.PRR_SEEN = { PREFIX, LOGIN, CAP, update, list, waiting, stored, watch, remove, restore };
+  root.PRR_SEEN = { PREFIX, LOGIN, CAP, update, list, waiting, stored, watch, review, running, remove, restore };
 })(self);
