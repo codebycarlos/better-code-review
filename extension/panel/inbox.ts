@@ -130,6 +130,7 @@ interface PrrUi { inbox: { mount(host: HTMLElement, ctx: PanelInboxCtx): PanelIn
         if (cut) {
           const more = el('button', 'prrui-btn', 'Show all ' + rows.length);
           more.type = 'button';
+          more.dataset.next = INBOX.keyOf(rows[10]);   // so a new eleventh row replaces the button that focuses it
           more.setAttribute('aria-label', 'Show all ' + rows.length + ' in ' + INBOX.SECTIONS[i].name);
           more.addEventListener('click', () => {
             opened.add(key);
@@ -159,7 +160,9 @@ interface PrrUi { inbox: { mount(host: HTMLElement, ctx: PanelInboxCtx): PanelIn
       const away = link('', signedOut ? SIGN_IN : INBOX.PAGE, signedOut ? 'Sign in to GitHub' : 'Open GitHub\'s inbox');
       away.dataset.key = 'away';
       foot.appendChild(away);
-      body.replaceChildren(...parts, foot);
+      parts.push(foot);
+      // the same list is left in place: nothing to lay out again, and hover and focus stay
+      if (parts.length !== body.children.length || !parts.every((part, i) => part.isEqualNode(body.children[i]))) body.replaceChildren(...parts);
       if (focused) {
         const again = body.querySelector<HTMLElement>('[data-key="' + CSS.escape(focused) + '"]');
         if (again) again.focus({ preventScroll: true });
