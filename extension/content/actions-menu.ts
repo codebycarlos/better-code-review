@@ -684,7 +684,7 @@ interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): v
     if (!tight) return;
     tight.style.minHeight = '0px';
     // a toolbar that draws a line under itself keeps the buttons off that line
-    tight.style.paddingBottom = parseFloat(getComputedStyle(tight).borderBottomWidth) ? '4px' : '0px';
+    tight.style.paddingBottom = parseFloat(getComputedStyle(tight).borderBottomWidth) ? 'var(--base-size-4, 4px)' : '0px';
   }
   // how much of the page the stuck message takes
   const messageHeight = () => (saidHost && saidHost.isConnected && said.childElementCount && H.stickyBar() ? saidHost.offsetHeight : 0);

@@ -159,6 +159,7 @@ test('the panel holds one switch with a name and a state, pressed with Space and
   try {
     const panel = await openPanel(s);
     const control = (panel as any).getByRole('switch', { name: 'Better Code Review', exact: true });
+    await control.waitFor();
     assert.equal(await (panel as any).getByRole('switch').count(), 1, 'one switch');
     assert.equal(await control.count(), 1, 'named by its visible label');
     assert.equal(await (panel as any).locator('#switch-label').isVisible(), true);
