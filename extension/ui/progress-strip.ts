@@ -19,7 +19,6 @@ interface PrrStripData {
 interface PrrStripOn { move(step: number): void; swap(): void; go(): void; copy?(kind: PrrCopyKind): unknown; copyFailed?(): void }
 interface PrrProgressStrip {
   build(data: PrrStripData, on: PrrStripOn): { root: HTMLElement; update(now: PrrStripData): void } | null;
-  words(statuses: (string | null)[]): string;
 }
 interface PrrUi { progressStrip: PrrProgressStrip }
 
@@ -28,14 +27,6 @@ interface PrrUi { progressStrip: PrrProgressStrip }
   const UI = (root.PRRUI = root.PRRUI || {});
   if (UI.progressStrip) return;
   const { el, id, plural } = UI.kit;
-
-  function words(statuses: (string | null)[]) {
-    const total = statuses.length;
-    const improve = statuses.filter((s) => s === 'improve').length;
-    const ready = statuses.filter((s) => s === 'ready').length;
-    if (!improve && !ready) return plural(total, 'pending comment', 'pending comments');
-    return (improve + ready) + ' of ' + total + ' pending comments have a status. ' + improve + (improve === 1 ? ' needs work, ' : ' need work, ') + ready + ' ready.';
-  }
 
   // too many comments for segments to be seen: one line filled by share
   const MANY = 24;
@@ -197,11 +188,12 @@ interface PrrUi { progressStrip: PrrProgressStrip }
       const at = place(now);
       if (!unresolved) {
         segments(bar, now, false);
-        const all = words(now.statuses);
         const marked = now.statuses.some((s) => s === 'improve' || s === 'ready');
-        said.textContent = !at ? all : marked ? 'Comment ' + at + '. ' + all : at + ' pending ' + noun(set, total);
+        // the segments show the statuses, so the words only say the place, or the count while there is nothing to show
+        said.textContent = at ? (marked ? 'Comment ' + at : at + ' pending ' + noun(set, total)) : marked ? '' : total + ' pending ' + noun(set, total);
       } else if (!total) said.textContent = plural(outdated, 'unresolved conversation', 'unresolved conversations') + ', all outdated.';
       else said.textContent = (at || total) + ' unresolved ' + noun(set, total);
+      said.hidden = !said.textContent;
       older.hidden = !(outdated && total);
       older.textContent = older.hidden ? '' : plural(outdated, 'outdated conversation', 'outdated conversations') + ' too.';
       links.hidden = !outdated;
@@ -225,5 +217,5 @@ interface PrrUi { progressStrip: PrrProgressStrip }
     return { root: made, update };
   }
 
-  UI.progressStrip = { build, words };
+  UI.progressStrip = { build };
 })(self);

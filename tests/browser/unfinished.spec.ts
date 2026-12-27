@@ -105,7 +105,8 @@ test('a card opens by keyboard and is removed by hand', { skip }, async () => {
     await s.until(2);
     const { panel } = s;
     await panel.bringToFront();
-    await panel.keyboard.press('Tab');
+    // the header's Preferences button and switch come before the cards
+    for (let i = 0; i < 4 && !(await panel.evaluate(() => (document.activeElement as HTMLElement)!.dataset.key)); i++) await panel.keyboard.press('Tab');
     assert.equal(await panel.evaluate(() => (document.activeElement as HTMLElement)!.dataset.key), 'acme/widgets#43');
     await panel.keyboard.press('Enter');
     await panel.waitForFunction(() => window.__opened.length === 1);

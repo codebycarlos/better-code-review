@@ -17,7 +17,7 @@ function worker(host: any, stored?: any) {
   const event = () => ({ addListener() {} });
   const chrome = {
     runtime: {
-      id: ID, lastError: undefined, onInstalled: event(), onStartup: event(),
+      id: ID, lastError: undefined, onInstalled: event(), onStartup: event(), onConnect: event(),
       onMessage: { addListener: (fn: any) => listeners.push(fn) },
       sendNativeMessage(name: string, msg: any, done: any) {
         asked.push(msg);

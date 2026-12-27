@@ -1,4 +1,4 @@
-// Retakes docs/images from the stories, headless: node scripts/docs-pictures.ts [name ...]
+// Retakes docs/images from the stories on their made-up data, dark theme, headless: node scripts/docs-pictures.ts [name ...]
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -19,10 +19,16 @@ const card: ShotOptions = { from: 'section.file' };
 const SHOTS: [name: string, title: string, story: string, opts?: ShotOptions][] = [
   ['actions-menu', '5a/2 Top of the pull request', 'ActionsWithAiComments'],
   ['ask-ai', '5b/1 Improve and Ask AI', 'AskAnswer', card],
+  ['changes-since', 'New features/Changes since my review', 'OverviewOff'],
   ['checks-list', '8b/11 Checks tab', 'WithConventions'],
+  ['codespace', '5a/8 GitHub buttons', 'CodespaceInReviewTools'],
+  ['finish-warning', 'New features/Unsubmitted comments warning', 'OverviewOff'],
+  ['hide-copilot', 'Preferences', 'GitHubButtons', { height: 136 }],
+  ['status-menu', '5a/1 Comment blocks', 'SetStatusMenu', card],
+  ['sticky-bar', '5a/4 Progress strip', 'StickyBar'],
   ['coming-back', '6 and 7/Replies and coming back', 'ActionsComingBack'],
   ['comment-menu', '5b/1 Improve and Ask AI', 'ThreeDotsWithAi', card],
-  ['comment', '5a/1 Comment blocks', 'YourPendingAiComment', card],
+  ['comment', '5a/1 Comment blocks', 'StatusReady', card],
   ['copy-prompt', '5a/2 Top of the pull request', 'CopyPromptForAllComments', { press: '.prr-page-actions .prr-copy > .prr-anchor > button' }],
   ['delete-ai-comments', '5a/6 Delete all AI comments', 'ConfirmWithEditedOnesKept', { height: 480 }],
   ['improve', '5b/1 Improve and Ask AI', 'Suggestion', card],
@@ -35,7 +41,7 @@ const SHOTS: [name: string, title: string, story: string, opts?: ShotOptions][] 
   ['review-row', 'Reviewers row', 'Reviewed', { width: 340 }],
   ['review-running', 'Reviewers row', 'Reviewing', { width: 340 }],
   ['side-panel', 'Side panel', 'Listed', { width: 360 }],
-  ['submit-check', '5a/5 Submit review', 'StillMarkedImprove'],
+  ['submit-check', '5a/5 Submit review', 'NotAllReady'],
   ['summary-points', '6 and 7/Replies and coming back', 'HiddenPoints'],
   ['walkthrough', '10/Walkthrough', 'Finished']
 ];
@@ -73,7 +79,7 @@ async function main() {
       const entry = stories.find((s) => s.title === title && s.exportName === story);
       const id = entry ? entry.id : stories.find((s) => s.title === title && s.name.replace(/ /g, '').toLowerCase() === story.toLowerCase())!.id;
       const width = opts.width || 800;
-      const context = await browser.newContext({ viewport: { width, height: opts.height || 1400 }, deviceScaleFactor: 2, colorScheme: 'light', reducedMotion: 'reduce' });
+      const context = await browser.newContext({ viewport: { width, height: opts.height || 1400 }, deviceScaleFactor: 2, colorScheme: 'dark', reducedMotion: 'reduce' });
       await context.route('**/*', (route: import('playwright-core').Route) => {
         const url = new URL(route.request().url());
         const file = path.join(site, decodeURIComponent(url.pathname));
@@ -81,7 +87,9 @@ async function main() {
         return route.fulfill({ path: file, contentType: TYPES[path.extname(file)] });
       });
       const page = await context.newPage();
-      await page.goto(SITE + 'iframe.html?viewMode=story&globals=theme:light&id=' + id);
+      const errors: string[] = [];
+      page.on('pageerror', (error: Error) => errors.push(error.message));
+      await page.goto(SITE + 'iframe.html?viewMode=story&globals=theme:dark&id=' + id);
       await page.waitForFunction(() => ['completed', 'finished'].includes((window as Window & { __STORYBOOK_PREVIEW__?: { currentRender?: { phase: string } } }).__STORYBOOK_PREVIEW__?.currentRender?.phase!));
       await page.waitForTimeout(1200);
       if (name === 'panel') await page.evaluate(() => { document.querySelector('iframe')!.style.width = '100%'; });
@@ -94,6 +102,8 @@ async function main() {
       }
       await page.screenshot({ path: path.join(OUT, name + '.png'), clip, animations: 'disabled' });
       await context.close();
+      // a story that threw is half drawn, and its picture would look like a real one
+      if (errors.length) throw new Error(name + ': ' + errors.join('; '));
       console.log(name);
     }
   } finally { await browser.close(); }

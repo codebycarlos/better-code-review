@@ -35,6 +35,8 @@ export function product() {
     await import('../extension/lib/protocol.js' as string);
     await import('../extension/lib/render.js' as string);
     const PRR = self.PRR;
+    // content scripts send through the switch, which here hands on to whatever chrome.runtime.sendMessage the story set up
+    (self as { PRR_SWITCH?: unknown }).PRR_SWITCH = self.PRR_SWITCH || { send: (message: object) => self.chrome.runtime.sendMessage(message), gone: () => false, onGone() {}, watch() {}, read: async () => true, ready: Promise.resolve(true), agreed: async () => true };
     PRR.contract = self.PRR_CONTRACT;
     PRR.config.shadowMode = 'open';
     PRR.isOff = () => false;
@@ -190,7 +192,7 @@ async function draw(root: HTMLElement) {
     sig: () => '', draft: nothing, check: nothing, refresh: nothing, reset: nothing, remove: nothing
   } as unknown as Prr['reply'];
   const flags = () => ({ improve: list.some((c) => c.ai && c.ai.improve), ask: list.some((c) => c.ai && c.ai.ask) });
-  PRR.ai = { box: () => null, flags: () => (at.improve != null ? { improve: true } : flags()), marked: () => at.improve, improveAll: nothing, open: nothing, openImprove: nothing, openAsk: nothing, refresh: nothing, reset: nothing } as unknown as Prr['ai'];
+  PRR.ai = { box: () => null, notReady: () => '', flags: () => (at.improve != null ? { improve: true } : flags()), marked: () => at.improve, improveAll: nothing, open: nothing, openImprove: nothing, openAsk: nothing, refresh: nothing, reset: nothing } as unknown as Prr['ai'];
   // at.preview: the Overview preview. A story's address is not a pull request's, so the product cannot tell the layout itself
   PRR.anchors.layout = (at.preview ? { kind: () => 'preview' } : undefined) as Prr['anchors']['layout'];
   // at.unsent: the Conversation tab, with that many comments not submitted

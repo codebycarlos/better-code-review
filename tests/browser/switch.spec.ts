@@ -1,4 +1,4 @@
-// The on/off switch: the side panel's switch, the badge, and every surface on a GitHub page leaving and coming back with no reload.
+// The on/off switch: the side panel's switch and every surface on a GitHub page leaving and coming back with no reload.
 // Chrome loads the extension folder itself here, so the page under test is panel/panel.html as it ships, and a stand-in answers for the helper.
 'use strict';
 const { test } = require('node:test');
@@ -74,7 +74,6 @@ async function session(scheme = 'light') {
 const setSwitch = (s: any, on: boolean) => s.worker.evaluate((value: any) => chrome.storage.local.set({ 'prr.enabled': value }), on);
 const stored = (s: any) => s.worker.evaluate(async () => (await chrome.storage.local.get('prr.enabled'))['prr.enabled']);
 const badge = (s: any) => s.worker.evaluate(() => chrome.action.getBadgeText({}));
-const badgeIs = (s: any, text: string) => s.worker.evaluate(async (want: string) => { while ((await chrome.action.getBadgeText({})) !== want) await new Promise((r) => setTimeout(r, 20)); }, text);
 const asked = (s: any) => s.worker.evaluate(() => ({ seen: self.__seen, helper: self.__calls.filter((c: any) => c.caller === 'github').length }));
 const until = (page: import('playwright').Page, fn: any, arg?: any) => page.waitForFunction(fn, arg, { timeout: 10000 });
 const pageState = (page: import('playwright').Page) => page.evaluate(() => document.documentElement.dataset.prrState);
@@ -155,7 +154,7 @@ const colours = (panel: import('playwright').Page) => panel.evaluate(() => {
 const drawn = (want: any) => Object.entries(want.states).every(([name, value]) => document.documentElement.dataset[name] === value)
   ? Object.entries(want.counts).every(([selector, n]) => document.querySelectorAll(selector).length === n) : false;
 
-test('the panel holds one switch with a name and a state, pressed with Space and Enter, and the badge follows it', { skip }, async () => {
+test('the panel holds one switch with a name and a state, pressed with Space and Enter', { skip }, async () => {
   const s = await session();
   try {
     const panel = await openPanel(s);
@@ -167,7 +166,6 @@ test('the panel holds one switch with a name and a state, pressed with Space and
     assert.equal(await (panel as any).locator('#status').innerText(), '', 'on needs no words');
     assert.equal(await (panel as any).getByText(/Build /).count(), 0);
     assert.equal(await stored(s), undefined, 'nothing is stored until the switch is used');
-    assert.equal(await badge(s), '');
 
     await (panel as any).keyboard.press('Tab');
     assert.equal(await (panel as any).evaluate(() => document.activeElement!.id), 'preferences', 'Preferences is the first stop');
@@ -180,18 +178,15 @@ test('the panel holds one switch with a name and a state, pressed with Space and
     assert.equal(await control.getAttribute('aria-checked'), 'false');
     assert.equal(await (panel as any).locator('#status').innerText(), OFF_WORDS);
     assert.equal(await (panel as any).locator('#status').getAttribute('role'), 'status');
-    await badgeIs(s, 'OFF');
     assert.deepEqual(Object.keys(await s.worker.evaluate(() => chrome.storage.local.get(null))).filter((k) => !k.startsWith('prr.ai') && !k.startsWith('prr.consent')), ['prr.enabled'], 'one key');
 
     await (panel as any).keyboard.press('Enter');
     assert.equal(await control.getAttribute('aria-checked'), 'true');
     assert.equal(await (panel as any).locator('#status').innerText(), '');
-    await badgeIs(s, '');
     assert.equal(await stored(s), true);
 
     await control.click();
     assert.equal(await control.getAttribute('aria-checked'), 'false', 'a click moves it too');
-    await badgeIs(s, 'OFF');
     await setSwitch(s, true);
     await until(panel, () => document.getElementById('switch')!.getAttribute('aria-checked') === 'true');
     assert.equal(await (panel as any).locator('#status').innerText(), '', 'a change made elsewhere shows in an open panel');
@@ -273,7 +268,6 @@ test('the panel opens already off when the switch was left off', { skip }, async
     const panel = await openPanel(s);
     await until(panel, () => document.getElementById('switch')!.getAttribute('aria-checked') === 'false');
     assert.equal(await (panel as any).locator('#status').innerText(), OFF_WORDS);
-    assert.equal(await badge(s), 'OFF');
   } finally { await s.ctx.close(); }
 });
 
@@ -394,13 +388,11 @@ test('switching off in the panel clears the labels, the menu items and the panel
     await page.locator('summary.timeline-comment-action').press('Enter');
     await page.waitForTimeout(300);
     assert.deepEqual(await page.evaluate(ours), [], 'opening the menu again adds nothing while the switch is off');
-    assert.equal(await badge(s), 'OFF');
 
     await (panel as any).getByRole('switch', { name: 'Better Code Review' }).click();
     await until(page, () => document.documentElement.dataset.prrState === 'decorated 1 of 1');
     assert.equal(await page.locator('.prr-label-ai').count(), 1);
     assert.equal(await page.evaluate(() => window.__sameDocument), true, 'the page was not reloaded');
-    assert.equal(await badge(s), '');
   } finally { await ctx.close(); }
 });
 
@@ -488,22 +480,16 @@ test('the side panel plus the preferences page say the switch is off, both keep 
   } finally { await s.ctx.close(); }
 });
 
-test('the toolbar number counts pull requests with comments not submitted, and OFF wins', { skip }, async () => {
+test('the toolbar icon carries no badge, with comments not submitted or switched off', { skip }, async () => {
   const s = await session();
   try {
-    const keep = (items: any) => s.worker.evaluate((value: any) => chrome.storage.local.set(value), items);
-    const record = (pr: any, pending: number) => ({ schema: 1, login: 'ada', owner: 'acme', repo: 'widgets', pr, title: '', pending, ids: [], kept: 0, seen: 1 });
-    await badgeIs(s, '');
-    await keep({ 'prr.login': 'ada', 'prr.seen.ada acme/widgets#1': record('1', 3), 'prr.seen.ada acme/widgets#2': record('2', 1) });
-    await badgeIs(s, '2');
-    assert.equal(await s.worker.evaluate(() => chrome.action.getTitle({})), 'Better Code Review: 2 pull requests have comments you have not submitted');
+    const record = { schema: 1, login: 'ada', owner: 'acme', repo: 'widgets', pr: '1', title: '', pending: 3, ids: [], kept: 0, seen: 1 };
+    await s.worker.evaluate((value: any) => chrome.storage.local.set(value), { 'prr.login': 'ada', 'prr.seen.ada acme/widgets#1': record });
+    const panel = await openPanel(s);
+    await until(panel, () => !!document.querySelector('#switch[aria-checked="true"]'));
+    assert.equal(await badge(s), '');
     await setSwitch(s, false);
-    await badgeIs(s, 'OFF');
-    await setSwitch(s, true);
-    await badgeIs(s, '2');
-    await keep({ 'prr.seen.ada acme/widgets#2': record('2', 0) });
-    await badgeIs(s, '1');
-    await s.worker.evaluate(() => chrome.storage.local.remove('prr.seen.ada acme/widgets#1'));
-    await badgeIs(s, '');
+    await until(panel, () => !!document.querySelector('#switch[aria-checked="false"]'));
+    assert.equal(await badge(s), '');
   } finally { await s.ctx.close(); }
 });

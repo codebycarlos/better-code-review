@@ -20,8 +20,6 @@ A count goes down or away when a page shows it for certain: GitHub's own number 
 
 Select a card to open the pull request, on **Files changed** when it has pending comments. The list shows five cards, then **Show all**. The **×** icon takes a card off the list and keeps your notes and replies. Select **Undo** to put it back. It comes back when you open the pull request again.
 
-The number on the toolbar icon counts the cards with pending comments. It can be out of date until you open the pull request again, and **×** takes a card out of the count.
-
 ## Inbox
 
 The pull requests GitHub says need you:

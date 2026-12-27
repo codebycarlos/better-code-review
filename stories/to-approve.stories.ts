@@ -12,7 +12,7 @@ const ROWS = [
   ["5a-1-comment-blocks--copied", "Copied", "Is the button label changing enough of a confirmation?"],
   ["5a-1-comment-blocks--copy-failed", "Copy failed", "Is this the right place for the failure message?"],
   ["5a-1-comment-blocks--set-status-menu", "Set status menu", "Are Needs work and Ready the right choices?"],
-  ["5a-1-comment-blocks--status-improve", "Status: Needs work", "Is a blue dot a clear mark for Needs work?"],
+  ["5a-1-comment-blocks--status-improve", "Status: Needs work", "Is a yellow dot a clear mark for Needs work?"],
   ["5a-1-comment-blocks--status-ready", "Status: Ready", "Is a green dot a clear mark for Ready?"],
   ["5a-1-comment-blocks--set-status-menu-with-clear", "Clear status", "Is Clear status in the right place?"],
   ["5a-1-comment-blocks--three-dots", "Three dots", "Are the private items clearly separate from GitHub's?"],

@@ -33,7 +33,7 @@ Statuses are optional and are not shown on GitHub.
 
 ## Move between your comments
 
-A strip in **Files changed** counts your pending comments and shows how many you have marked.
+A strip in **Files changed** goes through your pending comments. Once you mark one, a bar shows a segment for each comment: green for Ready, yellow stripes for Needs work.
 
 ![The progress strip with Previous comment and Next comment buttons.](../images/progress.png)
 
@@ -47,7 +47,7 @@ Outdated conversations are skipped. The strip says how many there are, and **See
 
 While you have pending comments, **Finish your review** stands beside **Review tools** on **Conversation** and takes you to **Files changed**. It submits nothing. Pending comments are not posted until you submit them.
 
-The toolbar icon shows how many pull requests have comments you haven't submitted. The number comes from what this browser last saw, so it can be out of date. Open the pull request to bring it up to date, or select **x** on its card in the side panel.
+The side panel lists the pull requests with comments you haven't submitted. The list comes from what this browser last saw, so it can be out of date. Open the pull request to bring it up to date, or select **x** on its card.
 
 ## Private notes
 

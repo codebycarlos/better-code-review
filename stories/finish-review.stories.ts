@@ -6,7 +6,7 @@ export default { title: 'New features/Unsubmitted comments warning', parameters:
 
 const page = (unsent: number) => (args: unknown, { globals }: { globals: Record<string, string> }) => {
   const layout = tabLayout(globals);
-  const note = layout === 'overview' ? [el('p', { class: 'gh-note' }, 'With the Overview preview on, nothing is added here. The toolbar number and the side panel still count these comments.')] : [];
+  const note = layout === 'overview' ? [el('p', { class: 'gh-note' }, 'With the Overview preview on, nothing is added here. The side panel still counts these comments.')] : [];
   return screen('finish-review', github(layout, { unsent, more: Array(unsent - 1).fill(null) },
     ...note, el('div', { class: 'gh-timeline' }, comment({ react: layout === 'overview' }))));
 };

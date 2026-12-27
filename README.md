@@ -1,8 +1,9 @@
 # Better Code Review
 
 A Chrome extension that helps you work through code review comments on GitHub.
+[See what each feature looks like](docs/screenshots.md).
 
-![A pull request with a strip that says 4 of 12 marked, Previous comment and Next comment buttons, and a comment with Copy prompt and Status: Ready.](docs/images/progress.png)
+![A pull request with a bar of segments showing each comment's status, Previous comment and Next comment buttons, and a comment with Copy prompt and Status: Ready.](docs/images/progress.png)
 
 ## Features
 
@@ -20,7 +21,7 @@ There is no Chrome Web Store listing yet. To use it without the installer, get t
 open `chrome://extensions`, turn on **Developer mode**, press **Load unpacked** and choose its `extension` folder. That gives you statuses, private notes,
 Copy prompt, and, once you [connect Claude](providers/claude/README.md), Improve with AI and Ask AI.
 
-The rest (AI reviews, replies, Check with AI, walkthroughs, the side panel) still needs the installer. For it you need macOS or Linux,
+The rest (AI reviews, replies, Check with AI, walkthroughs) still needs the installer. For it you need macOS or Linux,
 Google Chrome, Python 3 and the [GitHub command line tool](https://cli.github.com), plus Node 22.13 or newer to build the extension.
 
 1. Sign in to GitHub with `gh auth login`.
