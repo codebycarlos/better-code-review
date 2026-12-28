@@ -352,15 +352,14 @@ test('Delete all says why each kept comment stays', { skip: H.skip }, async (t: 
 
 const bar = (page: import('playwright').Page) => page.locator('.js-resolvable-timeline-thread-container > .prr-block, .js-inline-comments-container .prr-block.prr-thread');
 const labels = (page: import('playwright').Page) => page.locator('.prr-thread').getByRole('button').allTextContents();
+// GitHub's button is covered by the status dropdown, so ours is the thread's last row
 const edges = (page: import('playwright').Page) => page.evaluate(() => {
-  const row = document.querySelector('.resolve-row')!.getBoundingClientRect();
-  const theirs = document.querySelector('.resolve-row button')!.getBoundingClientRect();
-  const host = document.querySelector('.prr-thread')!.getBoundingClientRect();
-  const pad = parseFloat((document.querySelector('.prr-thread') as HTMLElement)!.style.paddingRight);
-  return { gap: Math.abs(row.right - 16 - (host.right - pad)), top: host.top, bottom: host.bottom, mid: theirs.top + theirs.height / 2 };
+  const card = document.querySelector('.js-resolvable-timeline-thread-container')!.getBoundingClientRect(), theirs = document.querySelector('.resolve-row button')!;
+  const actions = document.querySelector('.prr-thread')!.shadowRoot!.querySelector('.prr-actions')!.lastElementChild!.getBoundingClientRect();
+  return { right: card.right - actions.right, foot: card.bottom - actions.bottom, covered: !theirs.getClientRects().length };
 });
 
-test('a thread has one row of buttons, at the right end of the Resolve conversation row', async (t: import('node:test').TestContext) => {
+test('a thread has one row of buttons, which stands in for GitHub\'s Resolve conversation', async (t: import('node:test').TestContext) => {
   const first = row(1, { pending: false, resolve: true });
   first.replies = [row(2, { pending: false, thread: 'T1', reply: true })];
   const gh = await start(t, { rows: [first, first.replies[0]], data: { N9002: { status: 'addressed' } } });
@@ -371,10 +370,10 @@ test('a thread has one row of buttons, at the right end of the Resolve conversat
   assert.strictEqual(await page.locator('.js-comments-holder').getByRole('button', { name: /Status|addressed|Copy prompt/i }).count(), 0, 'none under a comment');
   for (const width of [1200, 420]) {
     await page.setViewportSize({ width, height: 800 });
-    await until(async () => (await edges(page)).gap <= 1, 'right edges aligned at ' + width);
+    await until(async () => { const e = await edges(page); return e.covered && e.right >= 7 && e.right <= 18; }, 'at the right of the thread at ' + width);
   }
   await page.setViewportSize({ width: 1200, height: 800 });
-  await until(async () => { const e = await edges(page); return e.top < e.mid && e.bottom > e.mid; }, "on the line of GitHub's button");
+  await until(async () => { const e = await edges(page); return e.foot >= 7 && e.foot <= 18; }, 'at its foot');
   if (process.env.SHOTS) {
     for (const scheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: scheme });
@@ -386,7 +385,7 @@ test('a thread has one row of buttons, at the right end of the Resolve conversat
     }
   }
   await page.evaluate(() => { document.querySelector('.inline-comment-form-container')!.innerHTML = '<textarea rows="5"></textarea><button>Comment</button>'; });
-  await until(async () => { const e = await edges(page); return e.top < e.mid && e.bottom > e.mid; }, 'still there with the reply box open');
+  await until(async () => { const e = await edges(page); return e.covered && e.foot >= 7 && e.foot <= 18; }, 'still there with the reply box open');
   assert.strictEqual(await page.locator('.prr-thread').count(), 1);
 });
 

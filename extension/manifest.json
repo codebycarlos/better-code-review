@@ -95,6 +95,7 @@
         "content/anchors/checks.js",
         "content/anchors/files.js",
         "content/anchors/hunks.js",
+        "content/anchors/resolve.js",
         "content/anchors/description.js",
         "content/anchors/tabs.js",
         "content/anchors/layout.js",

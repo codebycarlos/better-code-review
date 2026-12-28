@@ -23,6 +23,7 @@ interface PrrAnchors {
   checks: PrrAnchorsChecks;
   files: PrrAnchorsFiles;
   hunks: PrrScanner;
+  resolve: PrrAnchorsResolve;
   description: PrrScanner;
   tabs: PrrAnchorsTabs;
   layout: PrrAnchorsLayout;

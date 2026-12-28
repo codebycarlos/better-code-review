@@ -33,3 +33,6 @@
 /* GitHub's reply box on a thread, with our buttons in it (block.ts): the input on a full line, then one row of buttons */
 [data-prr-foot] { flex-wrap: wrap; justify-content: flex-end; gap: var(--base-size-8, 8px); }
 [data-prr-foot] > [class*="CompactCommentInputContainer__"] { flex: 1 0 100%; }
+
+/* GitHub's Resolve button, only while our status dropdown on that thread offers it (content/anchors/resolve.ts) */
+[data-prr-covered] { display: none !important; }

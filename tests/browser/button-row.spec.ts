@@ -398,7 +398,7 @@ const STATES = [
 const WANTED = {
   pending: () => /^Copy prompt \+ (Improve with AI \+ )?(Set status|Status: [\w ]+)$/,
   posted: (s: any) => (s.ai && !s.theirs ? /^Copy prompt \+ .*Status: (Open|Addressed)$/ : /^Status: (Open|Addressed)$/),
-  other: (s: any) => (s.draft ? /^$/ : /^Copy prompt( \+ Draft reply with AI)?$/)
+  other: (s: any) => (s.draft ? /^$/ : /^Copy prompt( \+ Draft reply with AI)?( \+ Status: Open)?$/)
 };
 
 for (const state of STATES) {
