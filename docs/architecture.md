@@ -1,45 +1,45 @@
 # Architecture
 
-This page describes the design with one helper and agent tools. Some of it is still being built.
+Better Code Review is a Chrome extension with an optional helper program. This page shows how they work together. We are still building parts of it, including the tools for your agent.
 
-![How the pieces fit](images/architecture.svg)
+![The extension talks to the helper on your computer, and the helper talks to GitHub and to Claude or Codex](images/architecture.svg)
 
-## The pieces
+## The parts
 
-- **Extension.** Adds review tools to GitHub pages. It runs no AI and works on its own.
-- **Helper.** One optional program. Chrome starts it when the extension asks. Your AI tool starts it as `mcp`. It runs no background service and opens no network port.
-- **Adapters.** The part of the helper that talks to Claude or Codex. You pick one at setup. Codex has not been tried yet. Another AI can be added with your own adapter.
-- **Copy prompt.** Still there. It works with any AI and needs no helper.
+- **Extension.** Adds the buttons, statuses, notes and drafts you see on GitHub pages. It has no AI in it, and you can use it without the helper.
+- **Helper.** A program on your computer that talks to GitHub and to your AI. Chrome starts it when the extension needs it. Your AI agent can start it too, with the `mcp` command. It doesn't stay running in the background or open a network port.
+- **Adapter.** The small piece of the helper that lets it talk to one AI. The helper comes with one for Claude and one for Codex, and you choose between them in setup. Nobody has tried the Codex one with the real Codex yet. If you use a different AI, ask your AI agent to write an adapter for it.
+- **Copy prompt.** Copies a prompt for you to paste into any AI. You don't need the helper for this.
 
 ## Statuses, notes and drafts
 
-![How your agent and the extension stay in step](images/sync.svg)
+![The extension and your agent both use a file of statuses, notes and drafts that the helper keeps](images/sync.svg)
 
-Without the helper they stay in Chrome. With it, a second copy lives on your computer so your agent can use it.
+The extension saves these in Chrome. If you install the helper, it keeps a second copy in a file on your computer, because your agent can't see what Chrome has saved.
 
 ## What leaves your computer
 
-| Goes to | What | When |
+| Goes to | What is sent | When |
 |---|---|---|
-| GitHub | Requests for the pull request, resolving a thread, and anything you send yourself | When you or your agent ask |
-| Your AI provider | The comments and code involved, and your private notes | When you press an AI button, paste a prompt or ask your agent |
+| GitHub | Requests to load the pull request, threads you resolve, and comments you send | When you use the page, or ask your agent to |
+| Your AI provider | The comments, the code they are about, and your private notes | When you press an AI button, paste a prompt or ask your agent |
 
-Private notes are never posted to GitHub. They are meant for your AI to read.
+Your private notes are never posted to GitHub, but your AI does read them.
 
 ## Who can do what
 
 | Action | You | Extension | Agent |
 |---|---|---|---|
-| Set a status, including resolve | Yes | When you choose it | Yes |
+| Set a status, or resolve a thread | Yes | When you choose it | Yes |
 | Write a note or draft | Yes | Yes | Yes |
 | Send a comment or submit a review | Yes | No | No |
 
-The agent row covers the helper's tools. Your AI tool may have other ways to reach GitHub, such as running commands. Its own permission settings control those.
+The last column is about the tools the helper gives your agent. The agent may be able to reach GitHub in other ways, such as by running commands. You control that in the agent's own permission settings.
 
 ## Setup
 
-![Setting it up](images/setup.svg)
+![Install the extension, allow the helper, run the helper, and your agent gets its tools](images/setup.svg)
 
 ## Versions
 
-The extension and the helper each say which message version they speak. An older helper keeps working for everything it understands. You are asked to update only when it is too old for what you need.
+You can update the extension and the helper separately. An older helper still does everything it already could. The extension asks you to update it only when you use something it's too old for.
