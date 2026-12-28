@@ -12,6 +12,12 @@ interface PrrCommentData {
   file?: unknown;
   editor?: unknown;
   posted?: boolean;
+  /** the thread has a status: Open, Addressed or Resolved, whoever wrote it */
+  submitted?: boolean;
+  resolved?: boolean;
+  canResolve?: boolean;
+  newReply?: boolean;
+  busy?: boolean;
   draft?: unknown;
   saved?: unknown;
   improve?: unknown;
@@ -25,6 +31,8 @@ interface PrrCommentOn extends PrrCopyOn {
   check(): unknown;
   showCheck(): unknown;
   set(status: PrrStatusName | null): void;
+  resolve?: PrrStatusOn['resolve'];
+  unresolve?: PrrStatusOn['unresolve'];
   conventionToggled?: ((closed: boolean) => void) | null;
 }
 interface PrrCommentBlock {
@@ -99,18 +107,21 @@ interface PrrUi { commentBlock: PrrCommentBlock }
   }
 
   // The buttons under the comment: Copy prompt then Set status on your pending one, Copy prompt then Draft reply with AI on a
-  // waiting one, and Check changes with AI then Set status on one you posted.
+  // waiting one, and Check changes with AI then the status on one you posted. A thread with a status always ends with it.
   function footer(data: PrrCommentData, on: PrrCommentOn) {
     const pending = data.kind === 'pending', waiting = data.kind === 'waiting';
-    if (!pending && !waiting && !data.posted) return null;
+    const tracked = !pending && !!(data.posted || data.submitted);
+    if (!pending && !waiting && !tracked) return null;
+    // a resolved thread keeps only its status
+    if (tracked && data.resolved) data = { ...data, improve: null, check: null, shut: null, draft: null };
     const mine = !!data.posted && data.ownPullRequest && data.aiReview;
-    const copy = pending || waiting || mine ? UI.copyPrompt.forComment({ yours: pending || mine, ownPullRequest: data.ownPullRequest, ai: data.aiReview, posted: mine }, on) : null;
+    const copy = (pending || waiting || mine) && !(tracked && data.resolved) ? UI.copyPrompt.forComment({ yours: pending || mine, ownPullRequest: data.ownPullRequest, ai: data.aiReview, posted: mine }, on) : null;
     const ask = (label: string, name: string, run: () => unknown) => {
       const button = el('button', { type: 'button', class: 'prr-button prr-button-small', 'data-act': name }, label);
       button.addEventListener('click', run);
       return button;
     };
-    const status = pending || data.posted ? UI.setStatus.build(data, on) : null;
+    const status = pending || tracked ? UI.setStatus.build(pending ? { status: data.status } : data, on) : null;
     // the Overview footer draws these two as their icons alone (styles.ts), so each says its name on hover too
     const improve = data.improve ? ask('', 'improve-comment', on.improve) : null;
     if (improve) {
@@ -122,7 +133,7 @@ interface PrrUi { commentBlock: PrrCommentBlock }
     const row = el('div', { class: 'prr-actions' }, copy && copy.root, waiting && data.draft ? ask(data.saved ? 'Show reply draft' : 'Draft reply with AI', 'draft', on.draft) : null,
       improve,
       data.check ? ask('Check changes with AI', 'check', on.check) : null,
-      data.shut ? ask('Show AI check', 'check-show', on.showCheck) : null, status ? status.root : null);
+      data.shut ? ask('Show AI check', 'check-show', on.showCheck) : null, status && status.tag, status && status.root);
     // every comment has the same buttons, so each name ends with its comment's place
     if (data.place) row.querySelectorAll('button:not([role^="menuitem"])').forEach((button) => {
       button.setAttribute('aria-label', (button.getAttribute('aria-label') || button.textContent || 'Copy prompt') + ', ' + data.place);

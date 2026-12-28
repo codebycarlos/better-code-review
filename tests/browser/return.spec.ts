@@ -44,12 +44,14 @@ it('nothing near the comment changed: the AI is not asked', {}, async (page: imp
   assert.strictEqual(await calls(page, 'ai.check'), 0);
 });
 
-it('a posted comment has one button that marks it addressed and clears it, with AI switched off too', { settings: { check_ai: false } }, async (page: import('playwright').Page) => {
+it('a posted comment is marked addressed and opened again from its status, with AI switched off too', { settings: { check_ai: false } }, async (page: import('playwright').Page) => {
   await A.arrange(page, 'posted');
   assert.strictEqual(await check(page).count(), 0);
-  await page.getByRole('button', { name: /^Mark addressed/ }).first().click();
-  await page.getByRole('button', { name: /^Addressed\. Press to clear/ }).first().click();
-  await page.getByRole('button', { name: /^Mark addressed/ }).first().waitFor();
+  await page.getByRole('button', { name: /^Status: Open/ }).first().click();
+  await page.getByRole('menuitemradio', { name: 'Addressed' }).click();
+  await page.getByRole('button', { name: /^Status: Addressed/ }).first().click();
+  await page.getByRole('menuitemradio', { name: 'Open' }).click();
+  await page.getByRole('button', { name: /^Status: Open/ }).first().waitFor();
 });
 
 it('Actions checks every posted comment, and Review new commits sends only a flag', {}, async (page: import('playwright').Page) => {

@@ -143,8 +143,8 @@ for (const width of [700, 400]) {
 test('a private note and the status menu say where they are kept', { skip: H.skip }, () => drawn(700, async (page: import('playwright').Page) => {
   const said = await page.evaluate(() => {
     const note = (copy: any) => self.PRRUI.privateNote.build({ text: '', copy }, (({}) as any)).root.querySelector('.prr-help')!.textContent;
-    return [note(true), note(false), self.PRRUI.setStatus.build({ status: null }, (({}) as any)).root.querySelector('.prr-menu-header')!.textContent];
+    return [note(true), note(false), self.PRRUI.setStatus.build({ submitted: true }, (({}) as any)).root.querySelector('.prr-menu-hint')!.textContent];
   });
   assert.deepEqual(said, ['Saved in this browser, never posted to GitHub. To show an AI agent, use Copy prompt on this comment and paste it in.',
-    'Saved in this browser, never posted to GitHub.', 'Not shown on GitHub.']);
+    'Saved in this browser, never posted to GitHub.', 'Private to you']);
 }));
