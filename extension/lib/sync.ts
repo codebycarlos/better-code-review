@@ -1,0 +1,78 @@
+// Keeps what you hold here (lib/keep.ts) level with the helper's shared copy, which an AI agent reads and writes.
+// Only what changed since the last sync is pushed, then the agent's changes are pulled in. Words typed here while a sync runs
+// are never written over: that field waits for the next run.
+interface PrrSyncField { v: string | null; at?: string; was?: string | null; by?: string }
+type PrrSyncEntries = Record<string, { updated_at?: string; fields: Record<string, PrrSyncField> }>;
+type PrrSyncSend = (op: 'sync.push' | 'sync.pull', fields: Record<string, unknown>) => Promise<{ ok: boolean; entries?: PrrSyncEntries }>;
+declare var PRR_SYNC: {
+  // `agent` names the fields an agent changed in this run, as "<node id> <field>"
+  run(where: PrrWhere, send: PrrSyncSend): Promise<{ changed: boolean; agent: string[] }>;
+};
+(function (root: typeof globalThis) {
+  'use strict';
+  const NAMES = ['status', 'seen_id', 'note', 'draft'];
+  const empty = (name: string) => (name === 'note' || name === 'draft' ? '' : null);
+  type Values = Record<string, Record<string, string | null>>;
+
+  async function local(where: PrrWhere) {
+    const key = root.PRR_KEEP.keyOf(where);
+    const held = (await chrome.storage.local.get(key))[key] as { comments?: Record<string, PrrKeptEntry> } | undefined;
+    const out: Record<string, { at?: string; values: Record<string, string | null> }> = {};
+    Object.entries((held && held.comments) || {}).forEach(([node, e]) => {
+      out[node] = { at: e.updated_at, values: { status: e.status || null, seen_id: e.seen_id || null, note: e.note || '', draft: e.draft ? e.draft.text : '' } };
+    });
+    return out;
+  }
+
+  async function run(where: PrrWhere, send: PrrSyncSend) {
+    const baseKey = 'prr.sync.' + root.PRR_KEEP.keyOf(where).slice(root.PRR_KEEP.PREFIX.length);
+    const base = ((await chrome.storage.local.get(baseKey))[baseKey] || {}) as Values;
+    const before = await local(where);
+    const was = (node: string, name: string) => (base[node] && base[node][name] !== undefined ? base[node][name] : empty(name));
+    const mine = (from: typeof before, node: string, name: string) => (from[node] ? from[node].values[name] : empty(name));
+    const entries: PrrSyncEntries = {};
+    new Set(Object.keys(before).concat(Object.keys(base))).forEach((node) => {
+      NAMES.forEach((name) => {
+        const v = mine(before, node, name);
+        if (v === was(node, name)) return;
+        const at = (before[node] && before[node].at) || new Date().toISOString();
+        (entries[node] = entries[node] || { updated_at: at, fields: {} }).fields[name] = { v, at, was: was(node, name) };
+      });
+    });
+    const ids = { owner: where.owner, repo: where.repo, pr: where.pr };
+    if (Object.keys(entries).length && !(await send('sync.push', Object.assign({ entries }, ids))).ok) return { changed: false, agent: [] };
+    for (const [node, entry] of Object.entries(entries)) {   // the helper has these now
+      for (const [name, field] of Object.entries(entry.fields)) (base[node] = base[node] || {})[name] = field.v;
+    }
+    const pulled = await send('sync.pull', ids);
+    if (!pulled.ok) return { changed: false, agent: [] };
+
+    let changed = false;
+    const agent: string[] = [];
+    for (const [node, entry] of Object.entries(pulled.entries || {})) {
+      const current = await local(where);
+      for (const name of NAMES) {
+        const theirs = entry.fields[name];
+        if (!theirs) continue;
+        const here = mine(current, node, name);
+        if (here !== theirs.v) {
+          if (here !== mine(before, node, name)) continue;   // typed during this run
+          const at = Object.assign({ node_id: node }, ids);
+          try {
+            if (name === 'draft') await root.PRR_KEEP.saveDraft(Object.assign(at, { text: theirs.v || '', was: here || '' }));
+            else if (name === 'note') await root.PRR_KEEP.save(Object.assign(at, { note: theirs.v || '', was: here || '' }));
+            else if (name === 'status') await root.PRR_KEEP.save(Object.assign(at, { status: theirs.v }));
+            else if (mine(await local(where), node, 'status') === 'addressed') await root.PRR_KEEP.save(Object.assign(at, { status: 'addressed', seen_id: theirs.v }));
+          } catch (e) { continue; }
+          changed = true;
+          if (theirs.by === 'agent') agent.push(node + ' ' + name);
+        }
+        (base[node] = base[node] || {})[name] = theirs.v;
+      }
+    }
+    await root.PRR_KEEP.put({ [baseKey]: base });
+    return { changed, agent };
+  }
+
+  root.PRR_SYNC = { run };
+})(self);

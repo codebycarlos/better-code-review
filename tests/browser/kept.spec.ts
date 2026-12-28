@@ -51,7 +51,9 @@ function install(init: any) {
     pending_comments: () => ({ key: 'k', comments: [], total: 0 }),
     pr_checks: () => ({}),
     start_review: () => { s.status.running = { stage: 'Reading the diff', stage_key: '', done: null, of: null, started_at: '2026-12-20T10:00:00Z', elapsed_seconds: 0, quiet_seconds: 0, can_stop: true }; return { started: true }; },
-    cancel_review: () => (s.stops ? { cancelled: true } : { cancelled: false, reason: 'not-running' })
+    cancel_review: () => (s.stops ? { cancelled: true } : { cancelled: false, reason: 'not-running' }),
+    'sync.push': () => ({}),
+    'sync.pull': () => ({ entries: c(s.shared ?? {}), more: false })
   };
   self.PRR_PROVIDER.handle = async (m) => {
     const type = m.type.slice(3);
@@ -149,6 +151,13 @@ test('a status saved after Copy prompt shows', { skip: H.skip }, async (t: impor
   await until(async () => (await s.calls('pr_comments')).length > 1, 'Copy prompt read the comments');
   await setStatus(page, 1, 'Needs work');
   await shows(page.block(1), /Status: Needs work/);
+});
+
+test('a status an agent set shows, labelled Changed by agent', { skip: H.skip }, async (t: import('node:test').TestContext) => {
+  const s = await start(t, { rows: [row(1)], shared: { N9001: { fields: { status: { v: 'ready', by: 'agent' } } } } });
+  const page = await s.open();
+  await shows(page.block(1), /Changed by agent/);
+  await shows(page.block(1), /Status: Ready/);
 });
 
 test('Ask AI reads the comment again before it asks', { skip: H.skip }, async (t: import('node:test').TestContext) => {

@@ -186,6 +186,9 @@ def send(stream, obj):
 
 def main():
     os.umask(0o077)
+    if sys.argv[1:2] == ["mcp"]:      # Chrome passes the extension's address here instead
+        import mcp
+        return mcp.serve()
     stdin, stdout = sys.stdin.buffer, sys.stdout.buffer
     while True:
         msg = read_message(stdin)
