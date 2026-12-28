@@ -49,16 +49,18 @@ The [feature matrix](docs/feature-matrix.md) has every feature and its limits.
 
 Better Code Review is in beta. You need Google Chrome.
 
-The first release is still a draft, so the download links here don't work yet. Until it is published, [install from the code](docs/guides/getting-started.md).
+1. Install Better Code Review from the [Chrome Web Store][store].
+2. On the page that opens, press **Agree and turn on**.
+3. Open a pull request on github.com.
 
-1. Download [better-code-review.zip](https://github.com/codebycarlos/better-code-review/releases/latest/download/better-code-review.zip) and unzip it. Keep the folder: Chrome loads the extension from it.
-2. Open `chrome://extensions`, turn on **Developer mode**, press **Load unpacked** and choose the folder.
-3. On the page that opens, press **Agree and turn on**.
-4. Open a pull request on github.com.
+<!-- TODO: replace with the Chrome Web Store listing URL. This is the only place it goes. -->
+[store]: https://CHROME-WEB-STORE-LISTING-URL
 
 ### Add the helper
 
 You also need macOS or Linux, Python 3 and the [GitHub command line tool](https://cli.github.com), signed in with `gh auth login`.
+
+The first release of the helper is still a draft, so it has no download yet. Until it is published, [install it from the code](docs/guides/getting-started.md#install-the-helper).
 
 1. In Preferences, under **Helper**, press **Allow the helper** and allow what Chrome asks.
 2. Say which AI you want to use, then press **Download the helper**.
@@ -70,10 +72,10 @@ Paste this into Claude Code or Codex. For Codex, change `--ai claude` to `--ai c
 
 ```text
 Set up Better Code Review on this computer.
-1. Download https://github.com/codebycarlos/better-code-review/releases/latest/download/better-code-review.zip and unzip it to ~/better-code-review-extension.
+1. Ask me to install Better Code Review from the Chrome Web Store, and wait until I have.
 2. Download https://github.com/codebycarlos/better-code-review/releases/latest/download/better-code-review-helper.sh and run it with: sh better-code-review-helper.sh --ai claude
 3. Check that gh auth status succeeds.
-Then tell me how to load that folder in chrome://extensions, allow the helper in Preferences and connect my AI there.
+Then tell me how to allow the helper in Preferences and connect my AI there.
 ```
 
 ## Choose your AI
@@ -99,6 +101,10 @@ To write an adapter by hand, copy the [example](interface/example/README.md) and
 - [Connect your own reviewer](docs/guides/connect-your-own-reviewer.md)
 - [Privacy](docs/guides/privacy.md)
 - [Troubleshooting](docs/guides/troubleshooting.md)
+
+## Install by hand
+
+If you can't use the Chrome Web Store, download [better-code-review.zip](https://github.com/codebycarlos/better-code-review/releases/latest/download/better-code-review.zip), unzip it, turn on **Developer mode** on `chrome://extensions` and press **Load unpacked**. This copy does not update itself. The download works once the first release is published.
 
 ## Feedback
 

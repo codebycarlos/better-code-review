@@ -19,36 +19,16 @@ Until you connect an AI, GitHub's pages show nothing about AI, apart from **AI i
 
 ## Install
 
-There is no Chrome Web Store listing yet, so for now you install from the code. This installs the helper too. You need macOS or Linux, Python 3, [Node](https://nodejs.org) 22.13 or newer, and the [GitHub command line tool](https://cli.github.com) signed in with `gh auth login`.
-
-1. Get the code and run the installer:
-
-   ```sh
-   git clone https://github.com/codebycarlos/better-code-review.git
-   cd better-code-review
-   ./install
-   ```
-
-2. Open `chrome://extensions` and turn on **Developer mode**.
-3. Press **Load unpacked** and choose `~/Downloads/pr-review-extension`.
-4. On the page that opens, read what the extension reads and press **Agree and turn on**. Until then it does nothing on GitHub. If you closed the page, press **Read and turn on** in the side panel.
-5. Open Preferences. Under **Helper**, press **Allow the helper** and allow what Chrome asks.
-
-To use another folder, set `AI_PR_REVIEW_EXTENSION_DIR` before you install. To go without the helper, or on Windows, see the [Quick start](../../README.md#without-the-helper).
+1. Install Better Code Review from the [Chrome Web Store](../../README.md#quick-start).
+2. On the page that opens, read what the extension reads and press **Agree and turn on**. Until then it does nothing on GitHub. If you closed the page, press **Read and turn on** in the side panel.
 
 ## Install the helper
 
 The Better Code Review Helper is a small program on your computer. It reads GitHub for the extension, and passes AI requests to the AI you choose.
 
-**The first release is still a draft, so there is no download yet.** Until it is published, Preferences shows one command that installs from the code with Git instead, with your extension's ID filled in:
+The helper is optional. It needs macOS or Linux, Python 3 and the [GitHub command line tool](https://cli.github.com), signed in with `gh auth login`.
 
-```sh
-git clone https://github.com/codebycarlos/better-code-review.git
-cd better-code-review
-./install --extension-id YOUR_EXTENSION_ID
-```
-
-Once it is published, you need macOS or Linux, Python 3 and the GitHub command line tool, signed in. Chrome does not let an extension install programs, so you run one command yourself:
+Chrome does not let an extension install programs, so you run one command yourself:
 
 1. Open Preferences. Under **Helper**, press **Allow the helper** and allow what Chrome asks.
 2. Choose your AI: Claude Code, Codex, another AI or none. Then press **Download the helper**.
@@ -63,6 +43,14 @@ Once it is published, you need macOS or Linux, Python 3 and the GitHub command l
 4. If you chose an AI, press the link Preferences then shows, and connect it under **Your AI**.
 
 The script checks the files it downloads against the SHA-256 written in it. Preferences notices when the helper answers.
+
+The first release is still a draft, which means there is no download yet. Until it is published, Preferences shows one command that installs from the code with Git instead, with your extension's ID filled in. It also needs [Node](https://nodejs.org) 22.13 or newer:
+
+```sh
+git clone https://github.com/codebycarlos/better-code-review.git
+cd better-code-review
+./install --extension-id YOUR_EXTENSION_ID
+```
 
 ## Try it
 
@@ -88,19 +76,13 @@ For AI reviews alone, you can use [your own reviewer command](connect-your-own-r
 
 ## Update
 
-1. Get the new version and install it:
+The Chrome Web Store updates the extension by itself. Preferences says under **Helper** when the helper needs to catch up. To catch up, delete the old download, press **Download the helper** and run the command again.
 
-   ```sh
-   git pull
-   ./install
-   ```
+The command does not ask about your AI again.
 
-2. On `chrome://extensions`, press **Reload** on Better Code Review. Do not press Remove: that deletes your notes and statuses.
-3. Reload any GitHub pages you have open.
+If you installed the helper from a clone, run `git pull`, then the command Preferences shows.
 
-If you used the download, Preferences says under **Helper** when the helper needs to catch up. Delete the old download, press **Download the helper** and run the command again. It does not ask about your AI again.
-
-To go back to the version before, run `./install --rollback` and press **Reload** again.
+To go back to the helper you had before, run `./install --rollback` in a clone.
 
 ## Uninstall
 
