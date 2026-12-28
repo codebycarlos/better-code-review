@@ -229,9 +229,10 @@ interface Prr {
       say(node, 'AI is writing a suggestion');
     });
     if (!taken.length) return;
+    const pr = pull();     // read now: another pull request may be open by the time the comments are read
     const now = await PRR.block.refresh();
     const stop = (one: PrrAiTaken, problem: PrrAiProblem) => { one.state.running = false; one.state.problem = problem; draw(one.node); };
-    const comments: PrrAiOut[] = [], asked: PrrAiTaken[] = [];
+    const ready: { one: PrrAiTaken; out: PrrAiOut }[] = [];
     for (const one of taken) {
       if (one.stale()) continue;
       const row = pendingMine(now, one.node), comment = row && onPage(one.node);
@@ -251,11 +252,13 @@ interface Prr {
       if (row.path) out.path = row.path;
       if (row.line! > 0) out.line = row.line!;
       if (row.path) out.side = row.old ? 'LEFT' : 'RIGHT';
-      comments.push(out);
-      asked.push(one);
+      ready.push({ one, out });
     }
-    if (!comments.length) return;
-    const input: { pr: object; comments: PrrAiOut[]; request?: string } = { pr: pull(), comments };
+    // cancelled, or the page was left, while the others were read
+    const wanted = ready.filter(({ one }) => !one.stale());
+    if (!wanted.length) return;
+    const asked = wanted.map(({ one }) => one);
+    const input: { pr: object; comments: PrrAiOut[]; request?: string } = { pr, comments: wanted.map(({ out }) => out) };
     const wish = nodes.length === 1 ? asked[0]!.state.instruction.trim() : '';
     if (wish) input.request = wish;
     const reply = await send('improve', { input });

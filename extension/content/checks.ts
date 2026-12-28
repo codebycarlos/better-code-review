@@ -291,6 +291,8 @@ interface PrrRunReply { ok: boolean; running?: boolean; last?: { state: string; 
     const opener = (box.getRootNode() as ShadowRoot).activeElement;
     const target = { owner: ctx.owner, repo: ctx.repo, pr: ctx.pr };
     const info = await PRR.block.ask(PRR.contract.op.GITHUB_INFO, target);
+    const now = context();
+    if (!now || now.owner !== ctx.owner || now.repo !== ctx.repo || now.pr !== ctx.pr) { starting = false; return; }
     const done = await self.PRRUI.startReview({ call: () => PRR.block.ask(PRR.contract.op.START_REVIEW, since ? Object.assign({ since_review: true }, target) : target), info, opener });
     starting = false;
     if (!done) return;

@@ -47,6 +47,7 @@ interface PrrReplyHeld {
   draft: PrrReplyDraft | null; check: PrrReplyCheck | null; node: HTMLDivElement | null;
   body?: HTMLDivElement; said?: ReturnType<PrrKit['announcer']>; want?: string;
 }
+type PrrReplyReady = PrrReplyItem & { facts: PrrReplyFacts };
 type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; facts?: PrrReplyFacts };
 (function (PRR: Prr) {
   'use strict';
@@ -295,10 +296,10 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
   }
 
   // One write at a time for each draft, so that a write is never refused because of the one before it.
-  function keep(node: string, state: PrrReplyDraft) {
+  // `at` is read when this is called: the page may be left before the write runs.
+  function keep(node: string, state: PrrReplyDraft, at: object = place({ node_id: node })) {
     clearTimeout(state.timer);
     state.timer = 0;
-    const at = place({ node_id: node });   // read now: the page may be left before the write runs
     return (state.saving = state.saving.then(() => write(node, state, at)).catch(() => {}));
   }
 
@@ -415,7 +416,7 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     if (state.running || state.sending || !before.trim()) return;
     const token = ++state.token;
     const stale = () => !current(node, state, token);
-    Object.assign(state, { action: 'improve', running: true, improving: true, job: null, problem: null, undo: null, drawn: before });
+    Object.assign(state, { action: 'improve', running: true, improving: true, job: null, jobState: null, problem: null, undo: null, drawn: before });
     draw(node);
     focusOn(node, 'cancel');
     say(node, 'AI is writing a suggestion');
@@ -436,7 +437,8 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     if (sent.ok) {
       if (stale()) { client().cancel(sent.job!); return; }
       state.job = sent.job!;
-      got = await client().wait(sent.job, { stopped: stale });
+      state.jobState = sent.state;
+      got = await client().wait(sent.job, { stopped: stale, onState: (now: string) => { state.jobState = now; } });
     }
     if (!got || stale()) return;
     Object.assign(state, { running: false, improving: false });
@@ -481,6 +483,8 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     draw(node);
     const fields: Record<string, unknown> = place({ comment_id: row.id, last_id: last.id, text, request_id: state.request.id });
     if (last.body !== null) fields.last_body = last.body;
+    // another pull request may be open by the time GitHub answers
+    const kept = place({ node_id: node }), page = '/' + ctx!.owner + '/' + ctx!.repo + '/pull/' + ctx!.pr;
     const reply = await PRR.block.ask(op().REPLY_SEND, fields);
     state.sending = false;
     const mine = inside(node);
@@ -488,7 +492,7 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
       clearTimeout(state.timer);
       state.sent = { message: reply.message, url: /^https:\/\/github\.com\//.test(reply.url!) ? reply.url! : '' };
       setText(state, '');
-      keep(node, state);   // removes the kept copy, unless another tab has changed it since
+      keep(node, state, kept);   // removes the kept copy, unless another tab has changed it since
       say(node, reply.message || 'Reply sent.');
       draw(node);
       if (mine) focusOn(node, 'close');
@@ -501,7 +505,7 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     state.problem = { tone: ['changed', 'pending-review'].includes(reply.reason!) ? 'warning' : 'error', text: words, changed: reply.reason === 'changed' };
     // it may be on GitHub already: the next press sends the same id, so the helper looks first
     if (reply.reason === 'unknown' || reply.state === 'host-error') {
-      Object.assign(state.problem!, { unconfirmed: true, url: location.pathname.replace(/\/(files|changes|commits)(\/.*)?$/, '') + '#discussion_r' + row.id });
+      Object.assign(state.problem!, { unconfirmed: true, url: page + '#discussion_r' + row.id });
     }
     if (reply.reason === 'changed') {
       await PRR.block.refresh();
@@ -527,7 +531,7 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
   function begin(node: string) {
     const at = entry(node);
     const state = at.draft && !at.draft.sent ? at.draft : (at.draft = blank());
-    Object.assign(state, { action: 'draft', running: true, improving: false, ran: true, job: null, problem: null, hidden: false, deleted: null, token: state.token + 1 });
+    Object.assign(state, { action: 'draft', running: true, improving: false, ran: true, job: null, jobState: null, problem: null, hidden: false, deleted: null, token: state.token + 1 });
     draw(node);
     drawnThen(() => say(node, 'AI is drafting a reply'));
     return state;
@@ -566,11 +570,47 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     return self.PRR_REPLIES.reply(JSON.stringify(value), facts as unknown as PrrFacts, { repo: ctx!.owner + '/' + ctx!.repo });
   }
 
+  const stale = (x: PrrReplyItem) => !current(x.row.node_id, x.state, x.token);
+  const following = new Map<string, PrrReplyReady[]>();     // job id -> the drafts that wait for it
+  // pull request -> its jobs that were running when you left it. Their answers are put in the boxes when you come back.
+  const left = new Map<string, Map<string, PrrReplyReady[]>>();
+  const pageKey = () => ctx!.owner + '/' + ctx!.repo + '#' + ctx!.pr;
+
+  async function follow(job: string, ready: PrrReplyReady[]) {
+    following.set(job, ready);
+    const answer = await client().wait(job, { stopped: () => ready.every(stale), onState: (now: string) => ready.forEach((x) => { if (!stale(x)) x.state.jobState = now; }) });
+    if (following.get(job) === ready) following.delete(job);
+    if (answer) hand(ready, answer);
+  }
+  function hand(ready: PrrReplyReady[], answer: PrrReplyOutcome) {
+    atOnce(() => ready.filter((x) => !stale(x)).forEach((x) => {
+      if (answer.problem) fail(x.row.node_id, x.state, answer.problem);
+      else land(x.row.node_id, x.state, drafted(only(answer.results!, x.row.node_id), x.facts), x.facts);
+    }));
+  }
+  function pickUp() {
+    const jobs = isOpen() && left.get(pageKey());
+    if (!jobs) return;
+    left.delete(pageKey());
+    const rows = waiting();
+    jobs.forEach((list, job) => {
+      const ready: PrrReplyReady[] = [];
+      atOnce(() => list.forEach(({ row: was, state, facts }) => {
+        const row = rows.find((r) => r.node_id === was.node_id);
+        // a draft begun since you came back is not replaced
+        if (!row || held.get(row.node_id)?.draft) return;
+        entry(row.node_id).draft = state;
+        ready.push({ row, state, facts, token: ++state.token });
+        draw(row.node_id);
+      }));
+      if (ready.length) follow(job, ready);
+    });
+  }
+
   // one job of at most ten comments
   async function run(list: PrrReplyItem[]) {
-    const stale = (x: PrrReplyItem) => !current(x.row.node_id, x.state, x.token);
     const got = await PRR.block.ask(op().REPLY_FACTS, place({ comment_ids: list.map((x) => x.row.id) }));
-    const ready: (PrrReplyItem & { facts: PrrReplyFacts })[] = [];
+    const ready: PrrReplyReady[] = [];
     atOnce(() => list.filter((x) => !stale(x)).forEach((x) => {
       if (!got.ok) { fail(x.row.node_id, x.state, { tone: 'error', text: got!.message || UI.errors.words(got!) }); return; }
       const f = (got as unknown as PrrReplyFactsReply).facts[String(x.row.id)];
@@ -582,19 +622,11 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     const only1 = list.length === 1 ? ready[0].state : null;
     const notes = only1 && only1.text.trim() && only1.text !== only1.wrote ? only1.text.trim() : '';
     if (notes) ready[0].facts.notes = notes;
-    const gone = () => ready.every(stale);
     const sent = await client().start('reply', ready.map((x) => commentFrom(x.row.node_id, x.facts, got.viewer)), got.head!, notes);
-    let answer: PrrReplyOutcome | null = sent.ok ? null : { problem: failure(sent) };
-    if (sent.ok) {
-      if (gone()) { client().cancel(sent.job!); return; }
-      ready.forEach((x) => { if (!stale(x)) Object.assign(x.state, { job: sent.job, jobState: sent.state }); });
-      answer = await client().wait(sent.job, { stopped: gone, onState: (now: string) => ready.forEach((x) => { x.state.jobState = now; }) });
-    }
-    if (!answer) return;
-    atOnce(() => ready.filter((x) => !stale(x)).forEach((x) => {
-      if (answer!.problem) fail(x.row.node_id, x.state, answer!.problem);
-      else land(x.row.node_id, x.state, drafted(only(answer!.results!, x.row.node_id), x.facts), x.facts);
-    }));
+    if (!sent.ok) { hand(ready, { problem: failure(sent) }); return; }
+    if (ready.every(stale)) { client().cancel(sent.job!); return; }
+    ready.forEach((x) => { if (!stale(x)) Object.assign(x.state, { job: sent.job, jobState: sent.state }); });
+    await follow(sent.job!, ready);
   }
 
   // opens the box, so that notes can be written first
@@ -739,7 +771,7 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     }
     const here = ctx;
     const ended = await Promise.all(atOnce(() => rows.map((row) => R.check(row.node_id, { facts: groups.get(row.node_id), queue: self.PRR_AI.bulk }))));
-    if (ctx && here && ctx!.pr === here.pr && ctx!.repo === here.repo) tellElsewhere(rows, ended);
+    if (here && PRR.block.on(here)) tellElsewhere(rows, ended);
   };
 
   // answers on comments GitHub has not drawn here would otherwise show nowhere
@@ -850,8 +882,10 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
   }
 
   async function move(from: string, to: string, text: string) {
-    const saved = await PRR.block.ask(op().REPLY_DRAFT_SAVE, place({ node_id: to, text, was: '' }));
-    if (saved.ok && saved.conflict === undefined) await PRR.block.ask(op().REPLY_DRAFT_SAVE, place({ node_id: from, text: '', was: text }));
+    // both read now: another pull request may be open by the second write
+    const put = place({ node_id: to, text, was: '' }), clear = place({ node_id: from, text: '', was: text });
+    const saved = await PRR.block.ask(op().REPLY_DRAFT_SAVE, put);
+    if (saved.ok && saved.conflict === undefined) await PRR.block.ask(op().REPLY_DRAFT_SAVE, clear);
   }
 
   // ---- reading ----------------------------------------------------------------------------------------------------------------------
@@ -922,6 +956,7 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     tellDrafts();
     if (before !== JSON.stringify([on, available])) { loadedFor = ''; PRR.block.redraw(); }
     if (!helper()) return;
+    pickUp();
     const about = aboutNow(data()!);
     if (loadedFor === about && (Date.now() < loadAt || document.hidden)) return;
     loadedFor = about;
@@ -933,14 +968,21 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     R.remove();
     const off = PRR.flag && PRR.flag.on === false;
     const drop = new Set<string | null>();
+    const running = new Map<string, PrrReplyReady[]>();
+    following.forEach((list, job) => {
+      const kept = list.filter((x) => !stale(x) && x.state.jobState !== 'waiting');
+      if (kept.length) running.set(job, kept);
+    });
+    if (ctx && !off && running.size) left.set(pageKey(), running);
     held.forEach((at, node) => {
       if (at.draft) {
         if (at.draft.timer && !at.draft.sent) keep(node, at.draft);
         at.draft.token++;
         clearTimeout(at.draft.timer);
-        if (off && at.draft.running && at.draft.jobState === 'waiting') drop.add(at.draft.job);
+        // nobody would see a draft that still waits its turn, and it would be paid for
+        if (at.draft.running && at.draft.job && at.draft.jobState === 'waiting') drop.add(at.draft.job);
       }
-      // a waiting check is paid for and then seen by nobody, so leaving the page drops it too
+      // nor a waiting check
       const check = at.check;
       if (check && check.running) { check.token++; if (check.jobState === 'waiting') drop.add(check.job); }
     });
