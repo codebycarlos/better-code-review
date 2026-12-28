@@ -6,6 +6,8 @@ interface PrrBlockReply { files?: PrrTrackerFile[] }
 interface PrrTrackFiles {
   side(ctx: PrrPageCtx): PrrTrackerData['files'];
   go(index: number, how: PrrTrackerHow): Promise<void>;
+  /** The paths in the order the page shows them, for the comments in `rows`. Empty while it is not known */
+  order(ctx: PrrPageCtx, rows: { path: string; outdated?: boolean }[]): string[];
   /** Files changed is left: the page is no longer followed, and the list is read again on the way back */
   rest(): void;
   remove(): void;
@@ -121,10 +123,25 @@ interface Prr { trackFiles: PrrTrackFiles }
       // the page does not say that a file has changed since; a file just unticked has not
       return { ...file, state: on ? 'viewed' : file.state === 'changed' && !tick ? 'changed' : 'unviewed' };
     });
-    // the page's order is the file tree's, where the tree holds every file
-    const places = new Map(Array.from(F.treeLinks().keys(), (hash, i) => [hash, i]));
-    const place = (file: PrrTrackerFile) => places.get(hashBy.get(file.path) || '');
-    return list.every((file) => place(file) !== undefined) ? list.sort((a, b) => place(a)! - place(b)!) : list;
+    return placed(list, Array.from(F.treeLinks().keys())) || list;
+  }
+
+  // the files in the order of these hashes, or null when one of them is missing there
+  function placed<T extends { path: string }>(list: T[], hashes: string[]): T[] | null {
+    const places = new Map(hashes.map((hash, i) => [hash, i]));
+    const place = (file: T) => places.get(hashBy.get(file.path) || '');
+    return list.every((file) => place(file) !== undefined) ? list.slice().sort((a, b) => place(a)! - place(b)!) : null;
+  }
+
+  // The page's order is the file tree's, where the tree holds every file. With no whole list, the tree or the files drawn so
+  // far do when every comment's file is there. An outdated comment's file may have left the pull request.
+  function order(ctx: PrrPageCtx, rows: { path: string; outdated?: boolean }[]): string[] {
+    const tree = Array.from(F.treeLinks().keys());
+    if (files && keyOf(ctx) === key) return (placed(files, tree) || files).map((file) => file.path);
+    const paths = Array.from(new Set(rows.filter((row) => row.path && !row.outdated).map((row) => row.path)));
+    learn(paths);
+    const list = paths.map((path) => ({ path }));
+    return (placed(list, tree) || placed(list, H.files().map((file) => file.id.replace(/^diff-/, ''))) || []).map((file) => file.path);
   }
 
   // ---- the file you are on
@@ -287,6 +304,6 @@ interface Prr { trackFiles: PrrTrackFiles }
     if (mine === latest && touched === takenAt && found.isConnected) land(found);
   }
 
-  PRR.trackFiles = { side, go, rest, remove() { if (stop) stop(); forget(); if (ear) ear.remove(); } };
+  PRR.trackFiles = { side, go, order, rest, remove() { if (stop) stop(); forget(); if (ear) ear.remove(); } };
   self.PRR_SWITCH?.onGone(() => { if (stop) stop(); forget(); });
 })(self.PRR);

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: the comments in the progress bar and the arrows follow the page, by file and then by line, instead of the order they were written in.
 - Fixed: leaving a pull request drops the AI drafts still waiting to start, and **Improve all** sends nothing after you leave.
 - Fixed: two quick changes in **Preferences** are both kept.
 - The AI review row and Checks page no longer give the AI's verdict, and the side panel switch has no On or Off beside it.

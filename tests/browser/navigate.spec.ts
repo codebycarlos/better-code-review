@@ -165,7 +165,7 @@ const mixed = () => {
 // your own pull request: every conversation others started, resolved and outdated ones too
 const own = (list: any[]) => ({ rows: list, author: 'me' });
 
-test('your own pull request: the arrows go through the conversations oldest first, round and back, and a reply is not a stop', { skip: S.skip }, async () => {
+test('your own pull request: the arrows go through the conversations in page order, round and back, and a reply is not a stop', { skip: S.skip }, async () => {
   const list = rows().slice(0, 6).map((c) => posted(c));
   // written in another order than the page shows them, with a reply to the last
   [40, 10, 60, 20, 50, 30].forEach((id, i) => { list[i].id = id; });
@@ -178,11 +178,11 @@ test('your own pull request: the arrows go through the conversations oldest firs
       await next.click();
       await pass(tab, 500);
       assert.strictEqual(await count(tab), (i % 6 + 1) + ' of 6');
-      const n = [2, 4, 6, 1, 5, 3][i % 6];
+      const n = i % 6 + 1;
       seen.push(Math.abs(await landed(tab, n) - await under(tab)) <= 2);
     }
     assert.ok(seen.every(Boolean), seen.join());
-    assert.match(await tab.locator('.prr-announce').textContent(), /^Back to the first comment\. Comment 1 of 6\. src\/cart\/total\.ts, line 19\. Open\.$/);
+    assert.match(await tab.locator('.prr-announce').textContent(), /^Back to the first comment\. Comment 1 of 6\. src\/cart\/total\.ts, line 10\. Open\.$/);
     assert.match((await tab.locator('.prr-page-said').allTextContents()).join(''), /Back to the first comment\./);
     await nav(tab).getByRole('button', { name: 'Previous comment' }).click();
     await pass(tab, 500);
