@@ -30,6 +30,7 @@ const goTo77 = async (page: Page) => {
   await page.clock.runFor(1500);
 };
 const sentTo77 = (page: Page) => page.evaluate(() => (window as any).sent.filter(([, pr]: string[]) => pr === '77').map(([op]: string[]) => op));
+const tools = async (page: Page, name: string | RegExp) => { await page.getByRole('button', { name: 'Review tools' }).click(); await page.getByRole('menuitem', { name }).click(); };
 const held = (page: Page) => page.waitForFunction(() => (window as any).waiting.length > 0);
 
 it('drafting every reply stops when another pull request is open by the time the comments are read', {}, async (page) => {
@@ -51,6 +52,111 @@ it('improving every marked comment stops too', { data: [{ status: 'improve' }] }
   await goTo77(page);
   await letGo(page);
   assert.deepStrictEqual((await page.evaluate(() => (window as any).sent)).filter(([op]: string[]) => ['ai.improve', 'comment_save'].includes(op!)), []);
+});
+
+for (const [what, answer] of [['the count', { ok: true, ids: ['N1'], kept: 0 }], ['an error', { ok: false, state: 'github' }]] as const) {
+  it('Delete AI comments: ' + what + ' that comes back on another pull request says nothing there', {}, async (page) => {
+    await page.evaluate(() => { (window as any).fake.rows.forEach((r: any) => { r.ai = true; }); });
+    await A.reload(page);
+    await hold(page, 'delete_ai', answer);
+    await tools(page, /Delete .*AI comments/);
+    await held(page);
+    await goTo77(page);
+    await letGo(page);
+    assert.strictEqual(await page.locator('[data-prr-confirm]').count(), 0);
+    assert.strictEqual(await page.evaluate(() => document.querySelector('.prr-said-host')?.shadowRoot!.textContent || ''), '');
+  });
+}
+
+// ---- paid jobs of the pull request you left
+
+const jobStates = (page: Page) => page.evaluate(() => Object.values((window as any).fake.jobs).map((j: any) => j.reply.result?.state || j.reply.state));
+const boxes = (page: Page) => page.evaluate(() => Array.from(document.querySelectorAll('[data-prr-block]'), (n) => Array.from(n.shadowRoot!.querySelectorAll('textarea'), (t) => t.value)).flat());
+
+it('leaving drops the drafts that wait their turn, and a running one is there when you come back', {}, async (page, rows) => {
+  await A.arrange(page, 'waiting', {}, 11);
+  await page.evaluate(() => {
+    const w = window as any, real = w.chrome.runtime.sendMessage;
+    w.chrome.runtime.sendMessage = async (m: any) => {
+      const out = await real(m);
+      if (m.type === 'ai.reply' && out.job === 'job2') { out.state = 'waiting'; w.fake.jobs.job2.reply.state = 'waiting'; }
+      return out;
+    };
+    self.PRR.reply.draftAll();
+  });
+  await A.started(page, 2);
+  await page.clock.runFor(1000);
+  await goTo77(page);
+  assert.deepStrictEqual(await jobStates(page), ['running', 'cancelled']);
+  await A.finish(page, 'job1', { reply: 'Written while you were away.' });
+  await page.clock.runFor(1500);
+  assert.ok(!(await boxes(page)).includes('Written while you were away.'), 'not shown on the other pull request');
+  await page.evaluate(() => { history.pushState({}, '', '/acme/widgets/pull/42/files'); document.dispatchEvent(new Event('turbo:load')); });
+  await page.clock.runFor(3000);
+  assert.ok((await boxes(page)).includes('Written while you were away.'));
+  assert.strictEqual((await jobStates(page)).length, 2, 'nothing is asked again');
+  assert.ok(await page.evaluate((node: string) => (window as any).fake.drafts[node], rows[0].node_id));
+});
+
+it('Improve all sends nothing when you leave while a later comment is read', {}, async (page) => {
+  await page.evaluate(() => {
+    const w = window as any, rows = w.fake.rows, first = document.getElementById('r' + rows[0].id)!;
+    const second = first.cloneNode(true) as HTMLElement;
+    second.id = 'r7000000';
+    first.after(second);
+    // GitHub's page is read for a comment with no text
+    rows.push(Object.assign({}, rows[0], { id: 7000000, node_id: 'N7000000', thread: 'TX', body: '' }));
+    w.fake.data = Object.fromEntries(rows.filter((r: any) => r.mine).map((r: any) => [r.node_id, { status: 'improve' }]));
+    self.PRR.block.reset();
+    self.PRR.loop.schedule();
+  });
+  await page.waitForFunction(() => self.PRR.block.state().data && self.PRR.ai.marked() === 2 && self.PRR.ai.flags().improve);
+  await page.evaluate(() => {
+    const w = window as any;
+    w.waiting = [];
+    self.PRR.githubBox.raw = () => new Promise((done) => w.waiting.push(() => done({ ok: true, text: 'Second' })));
+    self.PRR.ai.improveAll();
+  });
+  await held(page);
+  await goTo77(page);
+  await letGo(page);
+  assert.deepStrictEqual(await jobStates(page), []);
+});
+
+test('the worker lets the tab that started a job cancel it from another page, and no other tab', async () => {
+  const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
+  const event = () => { const on: any[] = []; return { on, addListener: (f: any) => on.push(f) }; };
+  const area = (held: any) => ({ get: (key: any, done?: any) => { const out = typeof key === 'string' ? { [key]: held[key] } : held; if (done) done(out); return Promise.resolve(out); }, set: (more: any, done?: any) => { Object.assign(held, more); if (done) done(); return Promise.resolve(); } });
+  const asked: string[] = [];
+  const connectNative = () => {
+    const port = { onMessage: event(), onDisconnect: event(), disconnect() {}, postMessage(q: any) {
+      if (q.job !== 'hello') { asked.push(q.input.comments[0].key); return; }
+      setImmediate(() => port.onMessage.on.forEach((f) => f({ interface: 1, ok: true, output: { name: 'Fake', version: '1', jobs: ['reply'] } })));
+    } };
+    return port;
+  };
+  const context: any = vm.createContext({ TextEncoder, URL, console, setTimeout: () => 0, clearTimeout() {}, chrome: { runtime: { id: 'ext', connectNative }, storage: { local: area({ 'prr.ai': { id: 'fake' } }), session: area({}), sync: area({}), onChanged: event() } } });
+  context.self = context;
+  for (const file of ['prompts', 'settings', 'ai-answers', 'provider-schema', 'provider-rules', 'provider']) vm.runInContext(fs.readFileSync(path.join(S.EXT, 'lib', file + '.js'), 'utf8'), context);
+  const from = (tab: number, where: string) => ({ id: 'ext', url: 'https://github.com/', tab: { id: tab, url: 'https://github.com/' + where } });
+  const A42 = 'acme/widgets/pull/42', B77 = 'acme/widgets/pull/77';
+  const send = (msg: any, sender: any) => context.PRR_PROVIDER.handle(msg, sender);
+  const start = (key: string, tab = 1) => send({ type: 'ai.reply', input: { pr: { url: 'https://github.com/' + A42 }, comments: [{ key, thread: [{ author: 'sam', mine: false, body: key }] }] } }, from(tab, A42));
+  const jobs = [];
+  for (const key of ['a', 'b', 'c', 'd', 'e', 'f']) jobs.push(await start(key));
+  assert.deepStrictEqual(jobs.map((j) => j.state), ['running', 'running', 'running', 'waiting', 'waiting', 'waiting']);
+  const [, , , d, e, f] = jobs.map((j) => j.job);
+  const state = async (job: string) => { const r = await send({ type: 'ai.job', job }, from(3, A42)); return r.result?.state || r.state; };
+  assert.strictEqual((await send({ type: 'ai.cancel', job: d }, from(2, B77))).state, 'not-allowed');
+  assert.strictEqual((await send({ type: 'ai.cancel', job: d }, { ...from(1, ''), tab: { id: 1, url: 'https://evil.example/' } })).state, 'not-allowed');
+  assert.strictEqual(await state(d), 'waiting');
+  await send({ type: 'ai.cancel', job: d }, from(1, B77));
+  await send({ type: 'ai.cancel', job: e }, from(1, 'pulls'));
+  assert.deepStrictEqual([await state(d), await state(e)], ['cancelled', 'cancelled']);
+  assert.strictEqual((await start('f', 2)).job, f, 'the same request is one job');
+  await send({ type: 'ai.cancel', job: f }, from(1, B77));
+  assert.strictEqual(await state(f), 'waiting', 'the other tab still waits for it');
+  assert.deepStrictEqual(asked, ['a', 'b', 'c']);
 });
 
 // ---- a tab nobody looks at

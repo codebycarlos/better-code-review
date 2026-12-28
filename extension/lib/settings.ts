@@ -41,8 +41,15 @@ declare var PRR_SETTINGS: {
   }
 
   // Only what was chosen is held, so an import can tell a preference that was set from a default.
+  // one write at a time: two quick ticks would otherwise each save over the other
+  let writing: Promise<void> = Promise.resolve();
   function write(changes: Partial<PrrSettingsValues>) {
     if (gone()) return root.PRR_SWITCH.never<void>();
+    const done = writing.then(() => save(changes));
+    writing = done.catch(() => {});
+    return done;
+  }
+  function save(changes: Partial<PrrSettingsValues>) {
     return new Promise<void>((resolve, reject) => {
       chrome.storage.local.get(KEY, (got) => {
         const held = Object.assign({}, got && got[KEY], changes);

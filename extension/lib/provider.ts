@@ -2,7 +2,7 @@
 // port for each job. Needs lib/provider-schema.js, lib/provider-rules.js and lib/settings.js.
 interface PrrAiView { state: string; id: string; name: string; version: string; jobs: string[]; problem: string; detail: string }
 interface PrrJobResult { ok: boolean; state?: string; detail?: string; output?: any; job?: string }
-interface PrrJobRecord { job: string; name: string; ai?: string; pr: string; keys: string[]; state: 'waiting' | 'running' | 'done'; at: number; input?: any; signature?: string; result?: PrrJobResult; cancel?: () => void; read?: boolean }
+interface PrrJobRecord { job: string; name: string; ai?: string; pr: string; keys: string[]; state: 'waiting' | 'running' | 'done'; at: number; input?: any; signature?: string; result?: PrrJobResult; cancel?: () => void; read?: boolean; tabs?: number[] }
 declare var PRR_PROVIDER: {
   handle(msg: any, sender: chrome.runtime.MessageSender): Promise<any>;
   hello(fresh?: boolean): Promise<PrrAiView>;
@@ -217,11 +217,14 @@ declare var PRR_PROVIDER: {
     });
   }
 
-  function enqueue(ai: string, name: string, input: any) {
+  function enqueue(ai: string, name: string, input: any, tab?: number) {
     const signature = JSON.stringify([ai, name, input]);
     const same = Array.from(live.values()).find((one) => one.state !== 'done' && one.signature === signature);
-    if (same) return same;
-    const record: PrrJobRecord = { job: Date.now().toString(36) + '-' + (++count), name, ai, pr: input.pr.url, keys: (input.comments || []).map((c: any) => c.key), state: 'waiting', at: Date.now(), input, signature };
+    if (same) {
+      if (tab !== undefined && !same.tabs!.includes(tab)) same.tabs!.push(tab);
+      return same;
+    }
+    const record: PrrJobRecord = { job: Date.now().toString(36) + '-' + (++count), name, ai, pr: input.pr.url, keys: (input.comments || []).map((c: any) => c.key), state: 'waiting', at: Date.now(), input, signature, tabs: tab === undefined ? [] : [tab] };
     live.set(record.job, record);
     save(record);
     if (!LIMITED.includes(name)) start(record);
@@ -291,17 +294,19 @@ declare var PRR_PROVIDER: {
   const PAGE = /^https:\/\/github\.com\/([A-Za-z0-9-]+\/[A-Za-z0-9._-]+\/pull\/[0-9]+)(?:[/?#]|$)/;
   const prOf = (url: unknown) => { const hit = PAGE.exec(String(url || '')); return hit ? hit[1].toLowerCase() : ''; };
 
-  // {own: true} for a page of this extension, {pr} for a content script on a pull request page, null for anything else.
-  function senderOf(sender: chrome.runtime.MessageSender): { own?: boolean; pr?: string } | null {
+  interface PrrJobSender { own?: boolean; pr?: string; tab?: number }
+  // {own: true} for a page of this extension, {pr, tab} for a content script on GitHub, null for anything else. `pr` is '' when
+  // the tab shows no pull request: it may then only ask about the jobs it started.
+  function senderOf(sender: chrome.runtime.MessageSender): PrrJobSender | null {
     if (!sender || sender.id !== chrome.runtime.id) return null;
     if (String(sender.url).startsWith('chrome-extension://' + chrome.runtime.id + '/')) return { own: true };
     if (!sender.tab) return null;
     // sender.url keeps the address the script started on; GitHub changes pages without loading again, and tab.url follows
-    const pr = prOf(sender.tab.url || sender.url);
-    return pr ? { pr } : null;
+    const url = String(sender.tab.url || sender.url);
+    return url.startsWith('https://github.com/') ? { pr: prOf(url), tab: sender.tab.id } : null;
   }
 
-  async function run(job: string, given: any, from: { own?: boolean; pr?: string }): Promise<PrrJobResult> {
+  async function run(job: string, given: any, from: PrrJobSender): Promise<PrrJobResult> {
     if (!from.own && prOf(given && given.pr && given.pr.url) !== from.pr) return no('not-allowed');
     const ai = await hello(false);
     if (ai.state !== 'ready') return no(ai.state, ai.detail);
@@ -309,7 +314,7 @@ declare var PRR_PROVIDER: {
     const made = await inputFor(job, given);
     if (made.refused) return made.refused;
     if (LONG.includes(job)) {
-      const record = enqueue(ai.id, job, made.input);
+      const record = enqueue(ai.id, job, made.input, from.tab);
       return { ok: true, job: record.job, state: record.state };
     }
     const got = await exchange(ai.id, job, made.input);
@@ -319,8 +324,8 @@ declare var PRR_PROVIDER: {
 
   async function answer(msg: any, sender: chrome.runtime.MessageSender) {
     const from = senderOf(sender);
-    if (!from) return no('not-allowed');
     const type = msg.type.slice(3);
+    if (!from || (!from.own && !from.pr && type !== 'job' && type !== 'cancel')) return no('not-allowed');
     if (type === 'hello') return { ok: true, ai: await hello(from.own && msg.fresh === true) };
     if (type === 'connect' || type === 'disconnect') {
       if (!from.own) return no('not-allowed');
@@ -330,8 +335,15 @@ declare var PRR_PROVIDER: {
       const all = await records();
       const one = Object.prototype.hasOwnProperty.call(all, msg.job) ? all[msg.job] : null;
       if (!one) return no('lost');
-      if (!from.own && prOf(one.pr) !== from.pr) return no('not-allowed');
-      if (type === 'cancel') { if (one.state !== 'done') cancel(one); return { ok: true }; }
+      // the tab that started a job may still ask about it, and cancel it, once it shows another page
+      const tabs = one.tabs || [], started = from.tab !== undefined && tabs.includes(from.tab);
+      if (!from.own && !started && (!from.pr || prOf(one.pr) !== from.pr)) return no('not-allowed');
+      if (type === 'cancel') {
+        if (started) one.tabs = tabs.filter((tab) => tab !== from.tab);
+        // another tab that asked for the same job still waits for it
+        if (one.state !== 'done' && !(started && one.tabs!.length)) cancel(one);
+        return { ok: true };
+      }
       // only an answer a tab has been given may make way for newer ones
       if (one.state === 'done' && !one.read) { one.read = true; save(one); }
       return Object.assign({ ok: true, job: one.job, name: one.name, state: one.state }, one.state === 'done' ? { result: one.result } : {});
