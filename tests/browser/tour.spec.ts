@@ -144,6 +144,170 @@ test('every example can be used, and none of them stores or opens anything', { s
   assert.deepEqual(errors, []);
 });
 
+test('Refresh gives a real time, and the inbox link opens GitHub with the demo still open', { skip }, async (t: any) => {
+  const { panel, errors } = await open(t);
+  const link = panel.getByRole('link', { name: 'Open GitHub\'s inbox' });
+  assert.equal(await link.getAttribute('href'), 'https://github.com/pulls/inbox');
+  // github.com resolves nowhere here, so the new tab is checked for its opening, and a plain click for the address it asks for
+  await panel.evaluate(() => {
+    const w = window as any, real = w.open.bind(w);
+    w.__opened = [];
+    w.open = (...args: any[]) => { w.__opened.push(args); return real(...args); };
+  });
+  for (const options of [{}, { button: 'middle' as const }]) {
+    const opened = panel.context().waitForEvent('page');
+    await link.click(options);
+    await (await opened).close();
+  }
+  assert.deepEqual(await panel.evaluate(() => (window as any).__opened), [['https://github.com/pulls/inbox', '_blank', 'noopener']]);
+  assert.match(await said(panel), /opened in a new tab/);
+  assert.equal(await panel.locator('.tour').count(), 1);
+
+  await panel.getByRole('link', { name: /Keep the cart total right/ }).click();
+  assert.match(await said(panel), /opens pull request #42/);
+  assert.deepEqual(errors, []);
+});
+
+test('the reviewer row links and Go to comment answer', { skip }, async (t: any) => {
+  const { panel, errors } = await open(t, { width: 600 });
+  await to(panel, 2);
+  await button(panel, /^Run AI review/).click();
+  await panel.locator('[data-prr-confirm]').waitFor({ state: 'attached' });
+  await panel.keyboard.press('Tab');
+  await panel.keyboard.press('Enter');
+  await panel.getByRole('link', { name: /^Checked 12 conventions/ }).click({ timeout: 15000 });
+  assert.match(await said(panel), /the Checks tab/);
+
+  await next(panel);
+  await next(panel);
+  await next(panel);
+  await button(panel, /^Go to/).click();
+  assert.match(await said(panel), /scrolls to the comment/);
+  assert.deepEqual(errors, []);
+});
+
+// buttons that share a row are one height
+const uneven = (panel: any) => panel.evaluate(() => {
+  const found: string[] = [];
+  const buttons: { name: string; box: DOMRect }[] = [];
+  const look = (root: ParentNode) => root.querySelectorAll('*').forEach((node: any) => {
+    const box = node.getBoundingClientRect();
+    if (node.tagName === 'BUTTON' && box.height > 1 && !node.closest('[role="menu"]')) buttons.push({ name: node.textContent || node.getAttribute('aria-label'), box });
+    if (node.shadowRoot) look(node.shadowRoot);
+  });
+  look(document.querySelector('.tour')!);
+  buttons.forEach((a, i) => buttons.slice(i + 1).forEach((b) => {
+    const sameRow = Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top) > 8;
+    const beside = Math.max(a.box.left, b.box.left) - Math.min(a.box.right, b.box.right) <= 16;
+    if (sameRow && beside && Math.abs(a.box.height - b.box.height) > 0.5) found.push(a.name + ' ' + a.box.height + ', ' + b.name + ' ' + b.box.height);
+  }));
+  return found;
+});
+
+for (const width of [320, 600]) {
+  test('buttons in a row are one height at ' + width, { skip }, async (t: any) => {
+    const { panel } = await open(t, { width });
+    for (let step = 1; step <= 7; step++) {
+      await panel.waitForTimeout(350);
+      assert.deepEqual(await uneven(panel), [], 'step ' + step);
+      if (step === 3) {
+        const [copy, status] = await Promise.all([button(panel, /^Copy prompt/), panel.locator('[data-act="status"]')].map((one: any) => one.boundingBox()));
+        assert.equal(copy.height, status.height);
+      }
+      if (step === 4) {
+        await button(panel, 'Comment options').click();
+        await panel.getByRole('menuitem', { name: 'Add private note' }).click();
+        assert.deepEqual(await uneven(panel), [], 'the note editor');
+      }
+      if (step < 7) await next(panel);
+    }
+  });
+}
+
+// each piece of a diff line against what is behind it, translucent backgrounds laid over one another
+const faint = (panel: any) => panel.evaluate(() => {
+  const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+  const paint = (colour: string) => { canvas.fillStyle = colour; canvas.fillRect(0, 0, 1, 1); };
+  const pixel = () => Array.from(canvas.getImageData(0, 0, 1, 1).data.slice(0, 3));
+  const light = (rgb: number[]) => rgb.map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i]!, 0);
+  const found: string[] = [];
+  let looked = 0;
+  document.querySelectorAll('.tour-scene').forEach((scene) => scene.shadowRoot!.querySelectorAll('.tour-num, .tour-mark, .tour-line code, .tour-line code span').forEach((node) => {
+    const behind: string[] = [];
+    for (let at: Node | null = node; at; at = at.parentNode || (at as ShadowRoot).host) if (at instanceof Element) behind.unshift(getComputedStyle(at).backgroundColor);
+    canvas.clearRect(0, 0, 1, 1);
+    paint('#fff');
+    behind.forEach(paint);
+    const back = light(pixel());
+    paint(getComputedStyle(node).color);
+    const [low, high] = [back, light(pixel())].sort((a, b) => a - b);
+    const ratio = (high! + 0.05) / (low! + 0.05);
+    looked++;
+    if (ratio < 4.5) found.push(node.textContent + ' ' + ratio.toFixed(2));
+  }));
+  return looked ? found : ['no diff lines'];
+});
+
+for (const scheme of ['light', 'dark'] as const) {
+  for (const contrast of ['no-preference', 'more'] as const) {
+    test('the diff lines are coloured and readable, ' + scheme + ', contrast ' + contrast, { skip }, async (t: any) => {
+      const { panel } = await open(t, { scheme });
+      await panel.emulateMedia({ colorScheme: scheme, contrast });
+      await to(panel, 3);
+      assert.deepEqual(await panel.locator('.tour-line .kw').allInnerTexts(), ['const', 'return']);
+      assert.equal(await panel.locator('.tour-added').count(), 1);
+      assert.deepEqual(await faint(panel), []);
+      await next(panel);
+      await next(panel);
+      for (let i = 0; i < 3; i++) {
+        assert.deepEqual(await faint(panel), []);
+        await button(panel, /^Next comment/).click();
+      }
+    });
+  }
+}
+
+for (const scheme of ['light', 'dark'] as const) {
+  test('the data line and Reset sit above a divider, over the example, ' + scheme, { skip }, async (t: any) => {
+    const { panel } = await open(t, { scheme, width: 360 });
+    const box = (css: string) => panel.locator(css).boundingBox();
+    const [where, bar, divider, demo] = await Promise.all(['.tour-where', '.tour-bar', '.tour-divider', '.tour-box'].map(box));
+    assert.ok(where!.y + where!.height <= bar!.y, 'under the step text');
+    assert.ok(bar!.y + bar!.height <= divider!.y, 'above the divider');
+    assert.ok(divider!.y + divider!.height <= demo!.y, 'the example is below');
+    assert.equal(divider!.width, demo!.width);
+    const line = await panel.locator('.tour-divider').evaluate((node: any) => {
+      const style = getComputedStyle(node);
+      const probe = node.appendChild(document.createElement('span'));
+      probe.style.color = 'var(--prr-border)';
+      const wanted = getComputedStyle(probe).color;
+      probe.remove();
+      return [style.borderTopStyle, style.borderTopWidth, style.borderTopColor === wanted];
+    });
+    assert.deepEqual(line, ['solid', '1px', true]);
+    if (SHOTS) await panel.screenshot({ path: path.join(SHOTS, 'top-' + scheme + '.png'), fullPage: true });
+  });
+}
+
+test('neutral fills stay translucent in dark, not the inset near-black', { skip }, async (t: any) => {
+  const { panel } = await open(t, { scheme: 'dark' });
+  await to(panel, 2);
+  const surface = panel.locator('.tour-github').first();
+  const fill = () => surface.evaluate((node: any) => {
+    const probe = node.appendChild(document.createElement('span'));
+    probe.style.background = 'var(--bgColor-neutral-muted)';
+    const colour = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return colour;
+  });
+  // the surface's stylesheet is a link, so wait until it has applied
+  await surface.evaluate(async (node: any) => {
+    while (!getComputedStyle(node).getPropertyValue('--bgColor-neutral-muted')) await new Promise(requestAnimationFrame);
+  });
+  assert.equal(await fill(), 'rgba(101, 108, 118, 0.2)');
+  if (SHOTS) await panel.screenshot({ path: path.join(SHOTS, 'neutral-dark.png'), fullPage: true });
+});
+
 test('Escape closes a menu in an example without ending the tour', { skip }, async (t: any) => {
   const { panel } = await open(t);
   await to(panel, 4);

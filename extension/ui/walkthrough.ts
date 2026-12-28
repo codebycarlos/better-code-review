@@ -21,7 +21,7 @@ interface PrrWtState {
   stale?: unknown;
 }
 interface PrrWtMounted { element: HTMLElement; update(state: PrrWtState): void; show(block?: ScrollLogicalPosition): void; destroy(): void }
-interface PrrWalkthrough { styles: string; mount(parent: ShadowRoot): PrrWtMounted }
+interface PrrWalkthrough { styles: string; colours(text: string): (Node | string)[]; mount(parent: ShadowRoot): PrrWtMounted }
 interface PrrUi { walkthrough: PrrWalkthrough }
 
 (function (root: typeof globalThis) {
@@ -326,6 +326,7 @@ interface PrrUi { walkthrough: PrrWalkthrough }
 
   UI.walkthrough = {
     styles: STYLES,
+    colours,   // the tour colours its diff lines the same way
     mount(parent: ShadowRoot) {
       const style = el('style', {}, STYLES);
       const element = el('div', { class: 'w' });
