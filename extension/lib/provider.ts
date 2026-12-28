@@ -60,7 +60,12 @@ declare var PRR_PROVIDER: {
   // What one answer means: {ok: true, output}, or a failure in the extension's words or the provider's one sentence.
   function read(job: string, input: unknown, reply: any) {
     if (!reply || typeof reply !== 'object' || new TextEncoder().encode(JSON.stringify(reply)).length > SCHEMA.max_answer_bytes) return no('form');
-    if (reply.interface !== SCHEMA.interface) return no(Number.isInteger(reply.interface) ? 'version' : 'form');
+    const theirs = reply.interface;
+    if (theirs !== SCHEMA.interface) {
+      if (!Number.isInteger(theirs)) return job === 'hello' && typeof reply.ok === 'boolean' ? no('version', 'This provider did not say which interface version it supports. Update the provider.') : no('form');
+      return no('version', 'This provider uses interface version ' + theirs + '. The extension ' + (theirs < SCHEMA.interface
+        ? 'needs ' + SCHEMA.interface + ' or later. Update the provider.' : 'supports up to ' + SCHEMA.interface + '. Update the extension.'));
+    }
     if (reply.ok === true) {
       const output = RULES.output(job, reply.output, input);
       return output ? { ok: true, output } : no('form');
@@ -143,23 +148,24 @@ declare var PRR_PROVIDER: {
     return state === 'ready' ? 'on' : state === 'none' ? 'none' : 'silent';
   }
 
+  let turn = 0;                                 // a Disconnect or another Connect while one is being checked wins
   async function connect(name: unknown) {
     const id = idOf(name);
     if (!id) return no('bad-message', 'A connection name has only letters, digits and _.');
     if (!(await allowed())) return { ok: true, ai: view('permission', { id }) };
-    cancelAll();
-    const before = await get(chrome.storage.local, CONNECTION);
-    await set(chrome.storage.local, CONNECTION, { id });
-    const ai = await hello(true);
+    const mine = ++turn;
+    // the new one is asked first: a mistyped name must not cancel what is running
+    const ai = await ask(id);
     // nothing is registered under this name, so it is not kept: GitHub would say the AI is not answering
-    if (ai.state === 'missing') {
-      await set(chrome.storage.local, CONNECTION, before || null);
-      await set(chrome.storage.local, HELLO, null);
-    }
+    if (mine !== turn || ai.state === 'missing') return { ok: true, ai };
+    cancelAll();
+    await set(chrome.storage.local, CONNECTION, { id });
+    await set(chrome.storage.local, HELLO, Object.assign({ at: Date.now() }, ai));
     return { ok: true, ai };
   }
 
   async function disconnect() {
+    turn++;
     cancelAll();
     await set(chrome.storage.local, CONNECTION, null);
     await set(chrome.storage.local, HELLO, null);

@@ -1,11 +1,11 @@
 // What is added to one review comment: the AI review label, the convention box, the buttons under it and the
 // items behind GitHub's three dots. GitHub's own comment is left as it is.
-// data: { kind: 'pending' | 'waiting' | 'posted' | 'quiet', aiReview, convention: { title, text }, conventionClosed, status,
+// data: { kind: 'pending' | 'waiting' | 'posted' | 'quiet', aiReview, convention: { title, text, url, source }, conventionClosed, status,
 //         ownPullRequest, file, editor }. 'quiet' is a resolved comment, one you spoke last on, or a status bot's.
 interface PrrCommentData {
   kind: 'pending' | 'waiting' | 'posted' | 'quiet';
   aiReview?: unknown;
-  convention?: { title: string; text?: string | null } | null;
+  convention?: { title: string; url?: string; source?: string; text?: string | null } | null;
   conventionClosed?: unknown;
   status?: string | null;
   ownPullRequest?: unknown;
@@ -80,7 +80,8 @@ interface PrrUi { commentBlock: PrrCommentBlock }
     if (!held) return null;
     const words = [el('span', { class: 'prr-muted' }, 'Convention'), UI.markdown.inline(el('strong'), held.title)];
     const text = explanation(held);
-    if (!text) return el('div', { class: 'prr-convention' }, el('div', { class: 'prr-convention-head' }, ...words));
+    const from = UI.kit.from(held.url, held.source);
+    if (!text) return el('div', { class: 'prr-convention' }, el('div', { class: 'prr-convention-head' }, ...words), from);
     const closed = !!data.conventionClosed;
     const bodyId = id('prr-convention');
     const head = el('button', { type: 'button', class: 'prr-convention-head', 'aria-expanded': String(!closed), 'aria-controls': bodyId },
@@ -94,7 +95,7 @@ interface PrrUi { commentBlock: PrrCommentBlock }
       head.firstChild!.replaceWith(icon(body.hidden ? 'closed' : 'open'));
       if (on && on.conventionToggled) on.conventionToggled(body.hidden);
     });
-    return el('div', { class: 'prr-convention' }, head, body);
+    return el('div', { class: 'prr-convention' }, head, body, from);
   }
 
   // The buttons under the comment: Copy prompt then Set status on your pending one, Copy prompt then Draft reply with AI on a

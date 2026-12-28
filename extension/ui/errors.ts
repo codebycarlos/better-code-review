@@ -2,6 +2,7 @@
 interface PrrReply { state?: unknown; detail?: unknown }
 interface PrrErrors {
   words(reply?: PrrReply | null): string;
+  inPreferences(state?: unknown): boolean;
   link(root: Element, text: string): void;
 }
 interface PrrUi { errors: PrrErrors }
@@ -31,6 +32,11 @@ interface PrrUi { errors: PrrErrors }
     'bad-message': UNKNOWN,
     'bad-op': UNKNOWN
   };
+  // what only Preferences can put right
+  const IN_PREFERENCES = ['none', 'no-clone', 'no-command', 'permission', 'missing', 'version', 'off', 'setup', 'unsupported'];
+  const inPreferences = (state?: unknown) => IN_PREFERENCES.includes(String(state));
+  // a connected AI's failure comes with its own sentence
+  const PROVIDERS = ['none', 'permission', 'missing', 'version', 'off', 'setup', 'unsupported', 'failed', 'timeout', 'crash', 'form'];
   const shared = self.PRR || {};
   const plain = (text: unknown, max: number) => String(text == null ? '' : text).slice(0, max).trim();
   const clean = shared.clean || plain;
@@ -43,6 +49,7 @@ interface PrrUi { errors: PrrErrors }
       const contract = shared.contract || {};
       return contract.protocolWords ? (contract.protocolWords as (given: unknown) => string)(given) : VERSIONS;
     }
+    if (detail && PROVIDERS.includes(state)) return detail;
     if (state === 'not-allowed') return /switched off/i.test(detail) ? SWITCHED_OFF : UNKNOWN;
     const reloaded = state === 'host-error' && /extension was reloaded/i.test(detail);
     if (reloaded) return RELOADED;
@@ -63,5 +70,5 @@ interface PrrUi { errors: PrrErrors }
     if (at) at.append(' ', UI.kit.el('a', { href: GUIDE, target: '_blank', rel: 'noopener noreferrer' }, 'Open the setup guide'));
   }
 
-  UI.errors = { words, link };
+  UI.errors = { words, inPreferences, link };
 })();

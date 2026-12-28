@@ -10,6 +10,7 @@ interface PrrKit {
   id(stem: string): string;
   returnFocus(target: HTMLElement): void;
   plural(n: number, one: string, many: string): string;
+  from(url?: string | null, source?: string | null): HTMLElement | null;
 }
 interface PrrUi { kit: PrrKit }
 
@@ -83,5 +84,12 @@ interface PrrUi { kit: PrrKit }
     target.focus({ preventScroll: true });
   }
 
-  UI.kit = { el, icon, button, announcer, id, plural, returnFocus };
+  // Where a convention comes from, as the provider reported it: "From AGENTS.md", linked when there is an address.
+  function from(url?: string | null, source?: string | null) {
+    const link = url && /^https:\/\//.test(url) ? el('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, source || 'Read the convention') : null;
+    if (!link && !source) return null;
+    return el('p', { class: 'prr-from' }, source ? 'From ' : null, link || source);
+  }
+
+  UI.kit = { el, icon, button, announcer, id, plural, returnFocus, from };
 })(self);

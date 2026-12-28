@@ -198,7 +198,7 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     const active = where.activeElement as HTMLElement | null;
     const focused = active && at.body!.contains(active) ? [active.closest<HTMLElement>('[data-kind]')!.dataset.kind, active.dataset.at] : null;
     const parts: HTMLDivElement[] = [];
-    if (check) parts.push(el('div', { 'data-kind': 'check' }, UI.replyPanel.check(check, { cancel: () => cancelCheck(node), dismiss: () => dismissCheck(node), again: () => R.check(node) })));
+    if (check) parts.push(el('div', { 'data-kind': 'check' }, UI.replyPanel.check(check, { cancel: () => cancelCheck(node), dismiss: () => dismissCheck(node), prefs: openPreferences, again: () => R.check(node) })));
     if (show.draft) parts.push(el('div', { 'data-kind': 'draft' }, UI.replyPanel.draft(Object.assign({ canDraft: R.flags().draft, canImprove: R.flags().improve }, at.draft) as unknown as PrrDraftState, draftHandlers(node))));
     const fresh = parts.find((part) => part.dataset.kind === 'draft');
     if (fresh) UI.aiPanel.keep(at.body!, fresh, at.draft, (was, now) => was.prrBuilt !== now.value);
@@ -325,6 +325,7 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
       restore: () => restore(node),
       improve: () => improve(node),
       undo: () => undo(node),
+      prefs: openPreferences,
       cancel: () => cancelDraft(node),
       dismiss: () => dismiss(node),
       send: (event: MouseEvent, button: HTMLButtonElement) => send(event, button, node, state)
@@ -492,10 +493,12 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     if (mine) focusOn(node, 'send');
   }
 
+  const openPreferences = () => self.PRR_SWITCH.send({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS });
+
   function failure(reply: PrrReplyJob): PrrReplyProblem {
     if (reply.state === 'timeout') return { tone: 'error', text: 'The AI took too long. Try again.' };
     const detail = String(reply.detail || '');
-    return { tone: 'error', text: detail || UI.errors.words(reply) };
+    return { tone: 'error', text: detail || UI.errors.words(reply), prefs: UI.errors.inPreferences(reply.state) };
   }
 
   function begin(node: string) {

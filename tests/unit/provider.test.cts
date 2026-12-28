@@ -74,7 +74,7 @@ const AI = (job: any, input?: any) => ({ type: 'ai.' + job, input: input || aske
 test('the copy of the schema in the extension is the interface one', () => {
   // without the words for readers
   const theirs = JSON.parse(fs.readFileSync(path.join(REPO, 'interface', 'schema.json'), 'utf8'),
-    (key, value) => (['$schema', '$comment', 'title', 'description'].includes(key) && typeof value === 'string' ? undefined : value));
+    (key, value) => (['$schema', '$comment', '$id', 'title', 'description'].includes(key) && typeof value === 'string' ? undefined : value));
   assert.deepEqual(plain((load().context as any).PRR_SCHEMA), theirs);
 });
 
@@ -335,4 +335,40 @@ test('an answer no tab has read is kept, however many jobs finish after it', asy
   await w.send(AI('improve', asked(comment('last', 'Why last?'))));
   await settle();
   assert.equal((await w.send({ type: 'ai.job', job: jobs[0] })).state, 'lost');
+});
+
+test('a version mismatch says which side to update', async () => {
+  for (const [theirs, words] of [[0, 'This provider uses interface version 0. The extension needs 1 or later. Update the provider.'],
+    [3, 'This provider uses interface version 3. The extension supports up to 1. Update the extension.'],
+    [undefined, 'This provider did not say which interface version it supports. Update the provider.']] as const) {
+    const w = load({ behave: (request: any, port: any) => port.reply({ interface: theirs, ok: true, output: {} }) });
+    const got = await w.send({ type: 'ai.connect', id: 'your_tool' }, w.own);
+    assert.equal(got.ai && got.ai.detail, words, JSON.stringify(got));
+  }
+});
+
+test('a file name holding a joiner keeps its finding', () => {
+  const one = { id: 'f1', path: 'src/a\u200Bb.ts', title: 'T', body: 'B', comment: { result: 'not_added', why: 'No.' } };
+  const got = R.output('reviews', { reviews: [{ format: 1, pr: PR, id: 'r1', state: 'done', head_sha: 'a'.repeat(40), created_at: '2026-12-20T01:00:00Z', verdict: 'comment', findings: [one], checks: [] }] }, { pr: { url: PR } });
+  assert.equal(got.reviews[0]?.findings.length, 1, JSON.stringify(got));
+});
+
+test('a mistyped connection name cancels nothing and keeps the connection', async () => {
+  const w = load({ behave: (request: any, port: any) => {
+    if (port.name.endsWith('typo')) return port.drop('Specified native messaging host not found.');
+    if (request.job === 'hello') port.ok(helloOf());
+  } });
+  const running = w.send(AI('improve', asked(comment('a', 'Fix it'))));
+  await settle();
+  const got = await w.send({ type: 'ai.connect', id: 'typo' }, w.own);
+  assert.equal(got.ai.state, 'missing');
+  assert.equal(w.local['prr.ai'].id, 'fake');
+  assert.ok(w.jobPorts()[0].open);
+  await w.send({ type: 'ai.disconnect' }, w.own);
+  await running;
+});
+
+test("a walkthrough's own list of commits is kept", () => {
+  const schema = (load().context as any).PRR_SCHEMA.definitions.walkthrough_output.properties;
+  assert.ok(schema.commits, 'the reply is trimmed to the fields the schema names');
 });

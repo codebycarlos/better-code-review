@@ -89,6 +89,10 @@ def hidden(text):
     return Counter(INVISIBLE.findall(FLAGS.sub("", text)))
 
 
+# A file name is GitHub's own text, like a diff: the joiners a real one may hold are not counted.
+JOINERS = re.compile("[\u200b-\u200d\u2060\ufeff]")
+
+
 def invisible(value, at, own=None):
     """Invisible characters anywhere in an answer. A walkthrough's copied diff and quotes are left alone."""
     if isinstance(value, str):
@@ -100,6 +104,8 @@ def invisible(value, at, own=None):
         for name, one in value.items():
             if name not in ("diff", "quote"):
                 yield from invisible(name, at + " has a field name that")
+                if name == "path" and isinstance(one, str):
+                    one = JOINERS.sub("", one)
                 yield from invisible(one, "%s.%s" % (at, name), own)
     elif isinstance(value, list):
         for n, one in enumerate(value):

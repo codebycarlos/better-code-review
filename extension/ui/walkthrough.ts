@@ -10,6 +10,7 @@ interface PrrWtState {
   since?: number | null;
   create?: (() => void) | null;
   preferences?: (() => void) | null;
+  needsPreferences?: boolean;
   retry?: (() => void) | null;
   dismiss?: (() => void) | null;
   remove?: (() => void) | null;
@@ -243,7 +244,7 @@ interface PrrUi { walkthrough: PrrWalkthrough }
   // with nothing to write one with, the row says why and where to change that
   const noAi = (state: PrrWtState) => (state.create || !state.preferences ? [] : [el('span', { class: 'muted' }, 'No connected AI can write one.'), button('Open Preferences', state.preferences)]);
   const failure = (state: PrrWtState) => {
-    const row = line(el('span', { role: 'alert' }, state.message), 'Try again', state.retry || state.create, state.dismiss && button('Dismiss', state.dismiss), ...(state.retry ? [] : noAi(state)));
+    const row = line(el('span', { role: 'alert' }, state.message), 'Try again', state.retry || state.create, state.dismiss && button('Dismiss', state.dismiss), ...(state.retry ? [] : state.needsPreferences && state.preferences ? [button('Open Preferences', state.preferences)] : noAi(state)));
     row.classList.add('prr-notice-box', 'prr-error');
     row.prepend(icon('partly'));
     return row;
