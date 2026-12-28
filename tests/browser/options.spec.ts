@@ -71,9 +71,9 @@ test('the AI review prompt: each message, the preview, save, reset and the saved
   try {
     const page = await openOptions(ctx, sb);
     assert.equal(await (page as any).locator('#more').getAttribute('open'), null, 'only Advanced is folded');
-    await (page as any).locator('#more > summary').press('Enter');
-    const box = (page as any).locator('#prompt');
-    const error = (page as any).locator('#prompt-error');
+    await (page as any).locator('#h-prompt-review').click();
+    const box = (page as any).locator('#prompt-review');
+    const error = (page as any).locator('#prompt-review-error');
     assert.equal(await box.inputValue(), 'Please do a PR review of {{pr_url}}');
     const says = async (text: string, words: string) => { await box.fill(text); assert.equal(await error.innerText(), words); };
     await says('  ', 'The prompt is empty. Write one, or select Reset to default.');
@@ -86,29 +86,29 @@ test('the AI review prompt: each message, the preview, save, reset and the saved
     await says('{{pr_url}}' + 'a'.repeat(3993), 'The prompt is too long by 3 characters. Shorten it, then save.');
     await says('/review {{pr_url}}', 'The prompt cannot start with /. Start with a word.');
     await says('{{pr_url}} \u0007', 'The prompt has a hidden character that cannot be sent. Retype that part.');
-    await (page as any).click('#prompt-save');
+    await (page as any).click('#prompt-review-save');
     assert.equal(await (page as any).locator('.prrui-toast[data-open]').count(), 0, 'a prompt with a problem is not saved');
 
     await box.fill('Review {{pr_url}} then {{ pr_url }} \\{{title}} { "a": 1 } ${{ a.b }}');
     const url = 'https://github.com/owner/repo/pull/123';
     assert.equal(await (page as any).locator('#preview').innerText(), 'Review ' + url + ' then ' + url + ' {{title}} { "a": 1 } ${{ a.b }}');
-    await (page as any).click('#prompt-save');
+    await (page as any).click('#prompt-review-save');
     await toasted(page, 'Saved.');
-    await (page as any).click('#reset');
+    await (page as any).click('#prompt-review-reset');
     await toasted(page, 'Default text restored. Select Save to use it.');
     const stored = () => (page as any).evaluate(() => new Promise((r) => chrome.storage.local.get('prr.settings', (got) => r(got['prr.settings']))));
-    assert.match((await stored()).prompt, /^Review /, 'Reset does not save');
+    assert.match((await stored()).prompts.review, /^Review /, 'Reset does not save');
     await box.fill('');
-    await (page as any).click('#insert');
+    await (page as any).click('#prompt-review-insert-pr_url');
     assert.equal(await box.inputValue(), '{{pr_url}}');
-    assert.equal(await (page as any).locator('#count').innerText(), '10 / 4,000');
+    assert.equal(await (page as any).locator('#prompt-review-count').innerText(), '10 / 4,000');
 
     const real = sb.host;
     sb.host = (msg) => (msg.op === 'conventions' ? Object.assign(real(msg), { running: 1 }) : real(msg));
     const second = await openOptions(ctx, sb);
-    await toggle(second, 'prompt');
-    await (second as any).fill('#prompt', 'Look at {{pr_url}}');
-    await (second as any).click('#prompt-save');
+    await toggle(second, 'prompt-review');
+    await (second as any).fill('#prompt-review', 'Look at {{pr_url}}');
+    await (second as any).click('#prompt-review-save');
     await toasted(second, 'Saved. An AI review is running and keeps the old prompt. The next one uses this.');
 
     await toggle(second, 'editor');
@@ -122,7 +122,7 @@ test('the AI review prompt: each message, the preview, save, reset and the saved
     await (second as any).click('#folder-save');
     await (second as any).waitForFunction(() => document.getElementById('value-folder')!.textContent === '1 folder set');
     const folders = { 'acme/widgets': '/home/you/code/widgets' };
-    assert.deepEqual(await stored(), { prompt: 'Look at {{pr_url}}', editor: 'vscode', link: '', folders });
+    assert.deepEqual(await stored(), { prompts: { review: 'Look at {{pr_url}}' }, editor: 'vscode', link: '', folders });
 
     // no program is registered for the test's AI, and the row says what that means for the features
     await (second as any).waitForFunction(() => document.getElementById('value-ai')!.textContent === 'Not found');
@@ -146,7 +146,7 @@ test('the AI review prompt: each message, the preview, save, reset and the saved
     await (second as any).uncheck('#check_ai');
     await (second as any).check('#check_ai');
     await toasted(second, 'Saved.');
-    assert.deepEqual(await stored(), { prompt: 'Look at {{pr_url}}', editor: 'vscode', link: '', folders, sounds_like: 'Short and friendly.', improve: false, check_ai: true });
+    assert.deepEqual(await stored(), { prompts: { review: 'Look at {{pr_url}}' }, editor: 'vscode', link: '', folders, sounds_like: 'Short and friendly.', improve: false, check_ai: true });
     // one switch for all of them: off unless every one is on
     const each = () => Promise.all(['improve', 'ask', 'draft_reply', 'check_ai'].map((id) => (second as any).isChecked('#' + id)));
     assert.equal(await (second as any).isChecked('#all_ai'), false);
@@ -238,15 +238,15 @@ test('the rows are in order, one column, evenly spaced, and fit 400px', { skip }
     try {
       const page = await openOptions(ctx, sb);
       await (page as any).evaluate(() => { (document.getElementById('more')! as HTMLDetailsElement).open = true; });
-      assert.deepEqual(await (page as any).locator('.opt-name').allInnerTexts(), ['Editor', 'Repository folders', 'GitHub buttons', 'Tour', 'Your AI', 'AI features', 'How your comments should sound', 'Your data', 'Settings file', 'Helper', 'AI review prompt', 'Conventions']);
+      assert.deepEqual(await (page as any).locator('.opt-name').allInnerTexts(), ['Editor', 'Repository folders', 'GitHub buttons', 'Tour', 'Your AI', 'AI features', 'How your comments should sound', 'Your data', 'Settings file', 'Helper', 'Conventions']);
       for (const width of [900, 400]) {
         await (page as any).setViewportSize({ width, height: 900 });
-        for (const key of ['ai', 'prompt', 'conventions', 'sounds', 'features', 'editor', 'folder', 'data', 'helper']) {
+        for (const key of ['ai', 'prompt-review', 'conventions', 'sounds', 'features', 'editor', 'folder', 'data', 'helper']) {
           await toggle(page, key);
         }
         const found = await (page as any).evaluate(() => [...document.querySelectorAll('.opt-panel')].map((panel) => {
           const box = panel.getBoundingClientRect();
-          const title = panel.closest('.opt-item')!.querySelector('.opt-name')!.getBoundingClientRect();
+          const title = panel.closest('.opt-item')!.querySelector('.opt-name, summary [id^="h-prompt-"]')!.getBoundingClientRect();
           const inside = [...panel.querySelectorAll('input, textarea, button, p, ul, label')].map((n) => n.getBoundingClientRect()).filter((r) => r.width > 1);
           const lefts = [...panel.querySelectorAll('input, textarea, p, ul, label')].map((n) => n.getBoundingClientRect()).filter((r) => r.width > 1).map((r) => r.left);
           return { indent: lefts.length ? Math.min(...lefts) - title.left : 0, right: box.right - Math.max(...inside.map((r) => r.right)) };
@@ -272,8 +272,8 @@ test('preferences pass axe in light and dark', { skip }, async () => {
       await toggle(page, 'conventions');
       await axe(page);
       await shot(page, 'conventions-open-' + scheme);
-      await toggle(page, 'prompt');
-      await (page as any).fill('#prompt', 'Review {pr_url}');
+      await toggle(page, 'prompt-review');
+      await (page as any).fill('#prompt-review', 'Review {pr_url}');
       await axe(page);
       const panel = await ctx.newPage();
       await panel.goto('chrome-extension://' + H.extensionId() + '/panel/panel.html');
@@ -310,9 +310,9 @@ test('the rows: a wrong link pattern is tied to its field, a long note stays one
     assert.equal(await (page as any).getByText('How your comments should sound', { exact: true }).count(), 1);
     assert.equal(await (page as any).locator('.opt-lead, #helper-facts').count(), 0);
     assert.equal(await (page as any).locator('#helper-status').isHidden(), true);
-    await toggle(page, 'prompt');
-    const [save, reset] = [await (page as any).locator('#prompt-save').boundingBox(), await (page as any).locator('#reset').boundingBox()];
-    const field = await (page as any).locator('#prompt').boundingBox();
+    await toggle(page, 'prompt-review');
+    const [save, reset] = [await (page as any).locator('#prompt-review-save').boundingBox(), await (page as any).locator('#prompt-review-reset').boundingBox()];
+    const field = await (page as any).locator('#prompt-review').boundingBox();
     assert.ok(Math.abs(save.x + save.width - field.x - field.width) < 1, 'Save ends where the field ends');
     assert.equal(Math.round(save.x - reset.x - reset.width), 8);
   } finally { await ctx.close(); }
@@ -567,6 +567,36 @@ test('a success toast goes by itself and waits while held; an error stays until 
   }
 });
 
+test('Prompts: every prompt is listed, a Copy prompt text is saved and reset, in light and dark', { skip }, async () => {
+  for (const scheme of ['light', 'dark']) {
+    const ctx = await H.launch(scheme);
+    try {
+      const page = await openOptions(ctx, sandbox()) as import('playwright').Page;
+      const stored = () => page.evaluate(async () => ((await chrome.storage.local.get('prr.settings'))['prr.settings'] as { prompts?: object } | undefined)?.prompts);
+      assert.equal(await page.locator('#prompts details').count(), await page.evaluate(() => PRR_PROMPTS.list.length));
+      assert.equal(await page.locator('#prompts details[open]').count(), 0);
+      await toggle(page, 'prompt-address-many');
+      const box = page.locator('#prompt-address-many');
+      await box.fill('Address these.');
+      await page.click('#prompt-address-many-save');
+      assert.equal(await page.locator('#prompt-address-many-error').isVisible(), true);
+      await box.fill('Address these {{count}}:\n{{comments}}');
+      await page.click('#prompt-address-many-save');
+      await toasted(page, 'Saved.');
+      assert.deepEqual(await stored(), { 'address-many': 'Address these {{count}}:\n{{comments}}' });
+      assert.equal(await page.locator('#prompt-address-many-changed').isVisible(), true);
+      await axe(page);
+      await shot(page, 'prompts-' + scheme, '[aria-labelledby="g-prompts"]');
+      await page.setViewportSize({ width: 400, height: 700 });
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+      await page.click('#prompt-address-many-reset');
+      await page.click('#prompt-address-many-save');
+      await page.locator('#prompt-address-many-changed').waitFor({ state: 'hidden' });
+      assert.deepEqual(await stored() ?? {}, {});
+    } finally { await ctx.close(); }
+  }
+});
+
 test('the settings file: written from Preferences, read back, a new prompt asked about, a bad file left alone', { skip }, async () => {
   const sb = sandbox();
   sb.commands('{"review": ["true"], "answer": ["true"]}');
@@ -584,19 +614,19 @@ test('the settings file: written from Preferences, read back, a new prompt asked
     assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).ask, false);
 
     const held = JSON.parse(fs.readFileSync(file, 'utf8'));
-    fs.writeFileSync(file, JSON.stringify({ ...held, ask: true, folders: { 'acme/widgets': '/home/you/code/widgets' }, prompt: 'Check {{pr_url}} closely' }));
+    fs.writeFileSync(file, JSON.stringify({ ...held, ask: true, folders: { 'acme/widgets': '/home/you/code/widgets' }, prompts: { review: 'Check {{pr_url}} closely' } }));
     await focus();
     await says('Waiting for your answer');
     assert.equal(await page.locator('#ask').isChecked(), true);
     assert.equal(await page.locator('#folders input').inputValue(), '/home/you/code/widgets');
-    assert.equal(await page.locator('#prompt').inputValue(), 'Please do a PR review of {{pr_url}}');
+    assert.equal(await page.locator('#prompt-review').inputValue(), 'Please do a PR review of {{pr_url}}');
     await shot(page, 'settings-file-waiting', '[aria-labelledby="h-file"]');
     // the dialog's shadow root is closed: open the ones made from here on, to read its buttons
     await page.evaluate(() => { const real = Element.prototype.attachShadow; Element.prototype.attachShadow = function (o) { return real.call(this, Object.assign({}, o, { mode: 'open' })); }; });
     await page.getByRole('button', { name: 'Review the new AI review prompt from the settings file' }).click();
     await page.getByRole('button', { name: 'Use this prompt' }).click();
     await says('In step');
-    assert.equal(await page.locator('#prompt').inputValue(), 'Check {{pr_url}} closely');
+    assert.equal(await page.locator('#prompt-review').inputValue(), 'Check {{pr_url}} closely');
 
     fs.writeFileSync(file, '{ "ask": false,');
     await focus();

@@ -16,10 +16,10 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
   const SETTINGS = self.PRR_SETTINGS;
   const EDITOR = self.PRR_EDITOR;
   const BACKUP = self.PRR_BACKUP;
+  const PROMPT_LIST = self.PRR_PROMPT_LIST;
   const el = PRR.el;
   const $ = <T extends HTMLElement = HTMLInputElement>(id: string) => document.getElementById(id) as T;
   const TROUBLE = 'https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/troubleshooting.md';
-  const EXAMPLE = 'https://github.com/owner/repo/pull/123';
   const SOUNDS_LIMIT = 3000;
   const AI_FEATURES = ['improve', 'ask', 'draft_reply', 'check_ai'] as const;
   const SWITCHES: OptFeature[] = [...AI_FEATURES, 'hide_copilot', 'codespace_menu'];
@@ -334,35 +334,16 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
     say('value-conventions', !rows.length ? 'No AI review yet' : (rows.length > 1 ? rows[0].repo + ': ' : '') + conventionLine(rows[0]));
   }
 
-  // ---- the AI review prompt
-  function drawPrompt() {
-    const text = $('prompt').value;
-    const problem = SETTINGS.error(text);
-    say('count', text.length.toLocaleString('en-GB') + ' / ' + SETTINGS.LIMIT.toLocaleString('en-GB'));
-    say('prompt-error', problem);
-    $('prompt').setAttribute('aria-invalid', String(Boolean(problem)));
-    say('preview', problem ? '' : SETTINGS.render(text, EXAMPLE));
-    ($('preview').parentNode as HTMLElement).hidden = Boolean(problem);
-  }
-
   function countSounds() {
     const length = $('sounds_like').value.length;
     say('sounds-count', length.toLocaleString('en-GB') + ' of ' + SOUNDS_LIMIT.toLocaleString('en-GB'));
   }
 
-  const unsaved = () => Boolean(saved) && ($('prompt').value !== saved.prompt || $('editor').value !== chosen(saved.editor) || $('link').value.trim() !== saved.link || foldersTyped() || $('sounds_like').value.trim() !== saved.sounds_like);
+  const unsaved = () => Boolean(saved) && (PROMPT_LIST.unsaved() || $('editor').value !== chosen(saved.editor) || $('link').value.trim() !== saved.link || foldersTyped() || $('sounds_like').value.trim() !== saved.sounds_like);
 
   async function running() {
     const reply = await callHost('conventions', {});
     return Boolean(reply.ok && reply.running! > 0);
-  }
-
-  async function savePrompt() {
-    const text = $('prompt').value;
-    if (SETTINGS.error(text)) { drawPrompt(); $('prompt').focus(); return; }
-    await SETTINGS.write({ prompt: text });
-    saved.prompt = text;
-    toast((await running()) ? 'Saved. An AI review is running and keeps the old prompt. The next one uses this.' : 'Saved.');
   }
 
   const chosen = (editor: string) => (EDITOR.EDITORS[editor as PrrEditorKey] ? editor : '');
@@ -509,8 +490,11 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
     try {
       if (file.size > 20 * 1024 * 1024) throw new Error('This file is too large to be a Better Code Review export.');
       const text = await file.text();
-      const prompt = await BACKUP.newPrompt(text);
-      const use = !prompt || await self.PRRUI.confirm.ask({ title: 'Use the AI review prompt in this file?', lines: ['It tells your AI what to do in an AI review. Cancel keeps your prompt and imports the rest.', prompt], confirmLabel: 'Use this prompt', opener: $('import') });
+      const theirs = Object.entries(await BACKUP.newPrompts(text));
+      const one = theirs.length === 1;
+      const use = !theirs.length || await self.PRRUI.confirm.ask({ title: one ? 'Use the ' + PROMPT_LIST.label(theirs[0]![0]) + ' in this file?' : 'Use the prompts in this file?',
+        lines: ['Prompts tell your AI what to do. Cancel keeps yours and imports the rest.', ...theirs.flatMap(([id, words]) => (one ? [words] : [PROMPT_LIST.label(id), words]))],
+        confirmLabel: one ? 'Use this prompt' : 'Use these prompts', opener: $('import') });
       const done = await BACKUP.importData(text, !use);
       saved = await SETTINGS.read();
       fill();
@@ -526,7 +510,8 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
     ['new-repo', 'new-folder', 'link'].forEach((id) => $(id).removeAttribute('aria-invalid'));
     ['editor-error', 'folder-error'].forEach((id) => say(id, ''));
     fill();
-    $('discard').hidden = $('reset-undo').hidden = true;
+    $('discard').hidden = true;
+    document.querySelectorAll<HTMLElement>('#prompts [id$="-undo"]').forEach((undo) => { undo.hidden = true; });
     say('data-saved', '');
     toast('Changes discarded.');
     $('import').focus();
@@ -534,12 +519,12 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
 
   // the fields as the saved settings have them
   function fill() {
-    ['prompt', 'sounds_like', 'link'].forEach((id) => { $(id).value = saved[id as 'prompt' | 'sounds_like' | 'link']; });
+    ['sounds_like', 'link'].forEach((id) => { $(id).value = saved[id as 'sounds_like' | 'link']; });
     $('editor').value = chosen(saved.editor);
     SWITCHES.forEach((id) => { $(id).checked = saved[id]; });
     linkRow();
     drawFolders();
-    drawPrompt();
+    PROMPT_LIST.fill(saved.prompts);
     countSounds();
     values();
   }
@@ -585,13 +570,13 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
     invalid: ['Not used', 'The file has a mistake, so it is not used and not changed. Correct it, then come back to this page.'],
     failed: ['Not working', 'The helper could not read or write the file. Your preferences are kept in this browser.']
   };
-  const HELD = { prompt: 'AI review prompt', link: 'editor link' } as const;
+  const heldName = (key: string) => (key === 'link' ? 'editor link' : PROMPT_LIST.label(key.slice(8)));
 
   function showFile(state: PrrFileState) {
-    const pending = Object.entries(state.pending || {}) as ['prompt' | 'link', string][];
+    const pending = Object.entries(state.pending || {}) as [string, string][];
     const [value, sentence] = FILE_SAYS[state.status];
     say('value-file', pending.length ? 'Waiting for your answer' : value);
-    say('file-status', sentence || (state.declined && state.declined.length ? 'Not used from the file: ' + state.declined.map((key) => HELD[key as 'prompt' | 'link']).join(', ') + '. Change it in the file to be asked again.' : ''),
+    say('file-status', sentence || (state.declined && state.declined.length ? 'Not used from the file: ' + state.declined.map(heldName).join(', ') + '. Change it in the file to be asked again.' : ''),
       state.status === 'invalid' ? 'danger' : undefined);
     if (state.shown) $('file-path').textContent = state.shown;
     $('file-open').hidden = state.status !== 'ok' && state.status !== 'invalid';
@@ -600,15 +585,15 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
     $('file-pending').replaceChildren(...pending.map(([key, text]) => {
       const box = el('div', 'opt-step'), look = el('button', 'prrui-btn', 'Review');
       look.type = 'button';
-      look.setAttribute('aria-label', 'Review the new ' + HELD[key] + ' from the settings file');
+      look.setAttribute('aria-label', 'Review the new ' + heldName(key) + ' from the settings file');
       look.addEventListener('click', async () => {
-        const yes = await self.PRRUI.confirm.ask(key === 'prompt'
-          ? { title: 'Use the AI review prompt in the settings file?', lines: ['It tells your AI what to do in an AI review. Cancel keeps your prompt.', text], confirmLabel: 'Use this prompt', opener: look }
+        const yes = await self.PRRUI.confirm.ask(key !== 'link'
+          ? { title: 'Use the ' + heldName(key) + ' in the settings file?', lines: [key === 'prompts.review' ? 'It tells your AI what to do in an AI review. Cancel keeps your prompt.' : 'Prompts tell your AI what to do. Cancel keeps your prompt.', text], confirmLabel: 'Use this prompt', opener: look }
           : { title: 'Use the editor link in the settings file?', lines: ['Open in editor opens this link on your computer. Cancel keeps what you have.', text], confirmLabel: 'Use this link', opener: look });
         showFile(await self.PRR_SETTINGS_FILE.answer(askHost, key, text, Boolean(yes)));
         await refresh();
       });
-      box.append(el('span', '', 'The file has a new ' + HELD[key] + '.'), look);
+      box.append(el('span', '', 'The file has a new ' + heldName(key) + '.'), look);
       return box;
     }));
   }
@@ -624,7 +609,8 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
   async function refresh() {
     const now = await SETTINGS.read();
     SWITCHES.forEach((id) => { saved[id] = now[id]; $(id).checked = now[id]; });
-    if ($('prompt').value === saved.prompt && now.prompt !== saved.prompt) { saved.prompt = $('prompt').value = now.prompt; drawPrompt(); }
+    PROMPT_LIST.follow(now.prompts);
+    saved.prompts = now.prompts;
     if ($('sounds_like').value.trim() === saved.sounds_like && now.sounds_like !== saved.sounds_like) { saved.sounds_like = $('sounds_like').value = now.sounds_like; countSounds(); }
     if ($('editor').value === chosen(saved.editor) && $('link').value.trim() === saved.link) {
       Object.assign(saved, { editor: now.editor, link: now.link });
@@ -668,6 +654,7 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
 
   async function start() {
     $('replay-tour').addEventListener('click', replayTour);
+    PROMPT_LIST.draw($('prompts'), running);
     saved = await SETTINGS.read();
     platform = chrome.runtime.getPlatformInfo ? (await chrome.runtime.getPlatformInfo()).os : '';
     fill();
@@ -703,29 +690,7 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
     $('import').addEventListener('click', () => $('import-file').click());
     $('import-file').addEventListener('change', importData);
     $('sounds_like').addEventListener('input', countSounds);
-    let beforeReset = '';
-    $('prompt').addEventListener('input', () => { $('reset-undo').hidden = true; drawPrompt(); });
     $('discard').addEventListener('click', discard);
-    $('reset-undo').addEventListener('click', () => {
-      $('prompt').value = beforeReset;
-      drawPrompt();
-      $('reset-undo').hidden = true;
-      toast('Your prompt is back.');
-      $('prompt').focus();
-    });
-    $('insert').addEventListener('click', () => {
-      const box = $('prompt');
-      box.setRangeText('{{pr_url}}', box.selectionStart!, box.selectionEnd!, 'end');
-      box.focus();
-      box.dispatchEvent(new Event('input'));
-    });
-    $('reset').addEventListener('click', () => {
-      if ($('prompt').value !== SETTINGS.PROMPT) { beforeReset = $('prompt').value; $('reset-undo').hidden = false; }
-      $('prompt').value = SETTINGS.PROMPT;
-      drawPrompt();
-      toast('Default text restored. Select Save to use it.');
-    });
-    $('prompt-save').addEventListener('click', () => { $('reset-undo').hidden = true; savePrompt(); });
     const savers: Record<string, (event: Event) => unknown> = { editor: saveEditor, folder: saveFolder, sounds: saveSounds };
     Object.keys(savers).forEach((key) => $(key + '-form').addEventListener('submit', savers[key]));
     $('sounds-form').addEventListener('input', () => say('sounds-saved', ''));

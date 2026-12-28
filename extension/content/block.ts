@@ -275,7 +275,7 @@ interface Prr {
     return { id: reply ? row.id : first.id, mine: !!first.mine, path: first.path, line: first.line, old: first.old, earlier: first.earlier, author: first.author, body: first.body || '',
       replies: rest.map((r) => ({ author: r.author, body: r.body || '', about: reply && r === row, pending: r.pending })), about: reply, note, convention: convention ? convention.title : '' };
   }
-  function promptText(ctx: PrrPageCtx, data: PrrBlockData, kind: string, rows: PrrBlockRow[]) {
+  function promptText(ctx: PrrPageCtx, data: PrrBlockData, kind: string, rows: PrrBlockRow[], prompts?: Record<string, string>) {
     if (!rows.length) throw new Error('nothing to copy');
     const whole = kind === 'address' || kind === 'reply';
     // whether you wrote the pull request changes what the prompt asks for
@@ -283,11 +283,11 @@ interface Prr {
     return self.PRR_PROMPTS.build(kind, { repo: ctx.owner + '/' + ctx.repo, pr: ctx.pr, own: yours, comments: rows.map((r) => {
       const c = entry(data, r, whole);
       return c.body ? c : Object.assign(c, { body: '(The text of this comment was not loaded.)' });
-    }) });
+    }) }, prompts);
   }
   // `pick` names the rows from a fresh read. The write starts inside the click, so the text may still be on its way.
   B.copy = async function (ctx: PrrPageCtx, kind: string, pick: (data: PrrBlockData) => PrrBlockRow[]) {
-    const text = read(ctx, true).then((data) => promptText(ctx, data, kind, pick(data)));
+    const text = Promise.all([read(ctx, true), self.PRR_SETTINGS.read()]).then(([data, held]) => promptText(ctx, data, kind, pick(data), held.prompts));
     const plain = async () => navigator.clipboard.writeText(await text);
     try {
       if (window.ClipboardItem && navigator.clipboard.write) {

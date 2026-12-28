@@ -807,9 +807,9 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
   }
   function copyPoint(point: ReturnType<typeof pointsIn>[number], author: string) {
     const { viewer, author: opener } = data()!;
-    const text = self.PRR_PROMPTS.build('address', { repo: ctx!.owner + '/' + ctx!.repo, pr: ctx!.pr, own: viewer && opener ? viewer === opener : null,
-      comments: [{ path: point.path, line: point.line, author, mine: false, body: [point.title, point.more].filter(Boolean).join('\n\n'), replies: [] }] });
-    return navigator.clipboard.writeText(text).then(() => true, () => false);
+    const about = { repo: ctx!.owner + '/' + ctx!.repo, pr: ctx!.pr, own: viewer && opener ? viewer === opener : null,
+      comments: [{ path: point.path, line: point.line, author, mine: false, body: [point.title, point.more].filter(Boolean).join('\n\n'), replies: [] }] };
+    return self.PRR_SETTINGS.read().then((held) => navigator.clipboard.writeText(self.PRR_PROMPTS.build('address', about, held.prompts))).then(() => true, () => false);
   }
   function drawPoints() {
     document.querySelectorAll('.js-comment-body').forEach((body) => {

@@ -3,8 +3,8 @@
 interface PrrExport { better_code_review: number; made_at: string; settings: unknown; track?: string; comments: Record<string, unknown> }
 declare var PRR_BACKUP: {
   exportData(): Promise<PrrExport>;
-  newPrompt(text: string): Promise<string>;
-  importData(text: string, keepPrompt?: boolean): Promise<{ comments: number; preferences: number; kept: number }>;
+  newPrompts(text: string): Promise<Record<string, string>>;
+  importData(text: string, keepPrompts?: boolean): Promise<{ comments: number; preferences: number; kept: number }>;
   deleteAll(): Promise<void>;
 };
 (function (root: typeof globalThis) {
@@ -75,13 +75,15 @@ declare var PRR_BACKUP: {
     return out;
   }
 
-  const TEXTS: Record<string, number> = { prompt: 4000, editor: 40, link: 500, sounds_like: 4000 };
+  const TEXTS: Record<string, number> = { editor: 40, link: 500, sounds_like: 4000 };
   const SWITCHES = ['improve', 'ask', 'draft_reply', 'check_ai', 'hide_copilot', 'codespace_menu'];
   // The settings of a file that are usable; anything else in it is left out.
   function cleanSettings(settings: Record<string, any>) {
     const out: Record<string, any> & { folders?: any } = {};
     Object.keys(TEXTS).forEach((name) => { if (typeof settings[name] === 'string' && settings[name].length <= TEXTS[name]) out[name] = settings[name]; });
     SWITCHES.forEach((name) => { if (typeof settings[name] === 'boolean') out[name] = settings[name]; });
+    const prompts = Object.entries(isObject(settings.prompts) ? settings.prompts : {}).filter(([id, text]) => typeof text === 'string' && !root.PRR_PROMPTS.error(id, text));
+    if (prompts.length) out.prompts = Object.fromEntries(prompts);
     out.folders = Object.fromEntries(Object.entries(isObject(settings.folders) ? settings.folders : {})
       .filter(([repo, folder]) => /^[a-z0-9._-]{1,100}\/[a-z0-9._-]{1,100}$/.test(repo) && typeof folder === 'string' && folder.length <= 1000)) as Record<string, string>;
     return out;
@@ -96,17 +98,15 @@ declare var PRR_BACKUP: {
     return file;
   }
 
-  // The AI review prompt an import of this file would set, or '': it tells the AI what to do, so it is shown first.
-  async function newPrompt(text: string): Promise<string> {
+  // The prompts an import of this file would set, by id: they tell the AI what to do, so they are shown first.
+  async function newPrompts(text: string): Promise<Record<string, string>> {
     const file = parse(text);
-    const theirs: string | undefined = isObject(file.settings) ? cleanSettings(file.settings).prompt : undefined;
-    const mine = ((await chrome.storage.local.get(SETTINGS))[SETTINGS] || {}) as Record<string, any>;
-    const usual = root.PRR_SETTINGS && root.PRR_SETTINGS.DEFAULTS && root.PRR_SETTINGS.DEFAULTS.prompt;
-    const set = 'prompt' in mine && mine.prompt !== usual;
-    return theirs !== undefined && !set && theirs !== usual && theirs !== mine.prompt ? theirs : '';
+    const theirs: Record<string, string> = isObject(file.settings) ? cleanSettings(file.settings).prompts || {} : {};
+    const mine = (((await chrome.storage.local.get(SETTINGS))[SETTINGS] || {}) as Record<string, any>).prompts || {};
+    return Object.fromEntries(Object.entries(theirs).filter(([id, value]) => !(id in mine) && value !== root.PRR_PROMPTS.defaults[id]));
   }
 
-  function importData(text: string, keepPrompt?: boolean) {
+  function importData(text: string, keepPrompts?: boolean) {
     const file = parse(text);
     return KEEP.locked(async () => {
       const held = await chrome.storage.local.get(null);
@@ -137,11 +137,11 @@ declare var PRR_BACKUP: {
       if (isObject(file.settings)) {
         const mine = (held[SETTINGS] || {}) as Record<string, any>;
         const theirs = cleanSettings(file.settings);
-        if (keepPrompt) delete theirs.prompt;
+        if (keepPrompts) delete theirs.prompts;
         const defaults = ((root.PRR_SETTINGS && root.PRR_SETTINGS.DEFAULTS) || {}) as Record<string, unknown>;
         const made: Record<string, any> = Object.assign({}, mine);
         Object.keys(theirs).forEach((name) => {
-          if (name === 'folders') return;
+          if (name === 'folders' || name === 'prompts') return;
           const now = name in mine ? mine[name] : defaults[name];
           if (theirs[name] === now) return;
           if (name in mine && mine[name] !== defaults[name]) { kept++; return; }
@@ -154,6 +154,12 @@ declare var PRR_BACKUP: {
           const now = mine.folders && mine.folders[repo];
           if (!now) preferences++; else if (now !== theirs.folders[repo]) kept++;
         });
+        const prompts: Record<string, string> = theirs.prompts || {};
+        Object.keys(prompts).forEach((id) => {
+          const now = mine.prompts && mine.prompts[id];
+          if (now === undefined) { if (prompts[id] !== root.PRR_PROMPTS.defaults[id]) preferences++; } else if (now !== prompts[id]) kept++;
+        });
+        if (theirs.prompts) made.prompts = Object.assign({}, prompts, mine.prompts);
         items[SETTINGS] = made;
       }
       if (TRACKS.includes(file.track) && file.track !== held[TRACK]) {
@@ -183,5 +189,5 @@ declare var PRR_BACKUP: {
     });
   }
 
-  root.PRR_BACKUP = { exportData, importData, newPrompt, deleteAll };
+  root.PRR_BACKUP = { exportData, importData, newPrompts, deleteAll };
 })(self);

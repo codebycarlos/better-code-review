@@ -29,7 +29,7 @@ const strings = (text: string, pattern: any) => Array.from(text.matchAll(pattern
 const isCode = (s: any) => /^(\\\\b|\^?\(\?:)/.test(s) || /^[a-z0-9_.\-:/]*$/.test(s) || /^[.#[]/.test(s);
 
 // the prompts sent to the AI are not on screen; the Copy prompt texts above them are pasted and read, so they stay checked
-const AI_PROMPTS = /\/\/ Improve and Ask AI\.[\s\S]*/;
+const AI_PROMPTS = /\/\/ ---- sent to the AI[\s\S]*?\/\/ ---- checking and filling|\/\/ Improve and Ask AI\.[\s\S]*/g;
 
 function shown(file: any) {
   let text = fs.readFileSync(file, 'utf8');

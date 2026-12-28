@@ -55,7 +55,7 @@ function load(opts: any = {}) {
   const context: any = { chrome, console, TextEncoder, setTimeout: (fn: any, ms: any) => { timers.push({ fn, ms, live: true }); return timers.length - 1; }, clearTimeout: (n: any) => { if (timers[n]) timers[n].live = false; } };
   context.self = context;
   vm.createContext(context);
-  for (const file of ['settings.js', 'ai-answers.js', 'provider-schema.js', 'provider-rules.js', 'provider.js']) {
+  for (const file of ['prompts.js', 'settings.js', 'ai-answers.js', 'provider-schema.js', 'provider-rules.js', 'provider.js']) {
     vm.runInContext(fs.readFileSync(path.join(REPO, 'extension', 'lib', file), 'utf8'), context, { filename: file });
   }
   const own = { id: ID, url: 'chrome-extension://' + ID + '/panel/panel.html' };

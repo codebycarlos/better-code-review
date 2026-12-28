@@ -268,9 +268,10 @@ declare var PRR_PROVIDER: {
     if (folder) pr.folder = folder;
     const input: Record<string, any> = { pr };
     if (job === 'review') {
-      const problem = root.PRR_SETTINGS.error(held.prompt);
+      const request = held.prompts.review ?? root.PRR_PROMPTS.defaults.review;
+      const problem = root.PRR_PROMPTS.error('review', request);
       if (problem) return { refused: no('setup', problem) };
-      input.instructions = root.PRR_SETTINGS.render(held.prompt, pr.url);
+      input.instructions = root.PRR_PROMPTS.fill(request, { pr_url: pr.url });
       Object.assign(input, pick(given, ['since_sha']));
     }
     if (job === 'stop') Object.assign(input, pick(given, ['id']));

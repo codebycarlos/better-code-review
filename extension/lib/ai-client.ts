@@ -19,7 +19,7 @@ interface PrrAiJobs {
   find(kind: string, comment: unknown): Promise<PrrAiReply | null>;
 }
 declare var PRR_AI: PrrAiJobs & {
-  request(input: PrrAiInput, soundsLike?: string): PrrAiFields;
+  request(input: PrrAiInput, soundsLike?: string, prompts?: Record<string, string>): PrrAiFields;
   client(send: (op: string, fields: Record<string, unknown>) => Promise<PrrAiReply>, pause?: (ms: number) => unknown): PrrAiJobs;
   limit(max: number): <T>(task: () => T | PromiseLike<T>) => Promise<T>;
   bulk<T>(task: () => T | PromiseLike<T>): Promise<T>;
@@ -30,18 +30,18 @@ declare var PRR_AI: PrrAiJobs & {
   const ENDED = ['done', 'failed', 'cancelled', 'gone'];
 
   // input: {kind: 'improve' | 'ask' | 'reply' | 'replies' | 'addressed', comment, owner, repo, pr, again, ...what the prompt of that kind takes}
-  function request(input: PrrAiInput, soundsLike?: string) {
+  function request(input: PrrAiInput, soundsLike?: string, prompts?: Record<string, string>) {
     const kind = input.kind;
     if (!['improve', 'ask', 'reply', 'replies', 'addressed'].includes(kind)) throw new Error('Unknown AI action.');
     const fields: PrrAiFields = { kind, comment: String(input.comment), owner: input.owner, repo: input.repo, pr: input.pr, again: input.again === true };
     if (kind === 'improve') {
-      fields.prompt = root.PRR_PROMPTS.improve({ body: input.body, instruction: input.instruction, sounds_like: soundsLike, facts: input.facts });
+      fields.prompt = root.PRR_PROMPTS.improve({ body: input.body, instruction: input.instruction, sounds_like: soundsLike, facts: input.facts }, prompts);
       fields.about = JSON.stringify({ body: String(input.body || ''), instruction: String(input.instruction || '') });
-    } else if (kind === 'reply') fields.prompt = root.PRR_PROMPTS.reply(input.facts, { sounds_like: soundsLike });
-    else if (kind === 'replies') fields.prompt = root.PRR_PROMPTS.replies(input.list, { sounds_like: soundsLike });
-    else if (kind === 'addressed') fields.prompt = root.PRR_PROMPTS.addressed(input.facts);
+    } else if (kind === 'reply') fields.prompt = root.PRR_PROMPTS.reply(input.facts, { sounds_like: soundsLike, prompts });
+    else if (kind === 'replies') fields.prompt = root.PRR_PROMPTS.replies(input.list, { sounds_like: soundsLike, prompts });
+    else if (kind === 'addressed') fields.prompt = root.PRR_PROMPTS.addressed(input.facts, prompts);
     else {
-      fields.prompt = root.PRR_PROMPTS.ask(input);
+      fields.prompt = root.PRR_PROMPTS.ask(input, prompts);
       // with no commit to read there is no code to add, and the answer may then name no line
       const head = /^[0-9a-f]{40}$/.test(input.head!) ? input.head! : '';
       if (head) fields.code = { head, path: input.path || '', line: input.line || input.start_line || null, diff_hunk: String(input.diff_hunk || '').slice(0, 20000) };
