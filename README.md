@@ -80,7 +80,7 @@ In Preferences, open **AI (optional)**, then **Your AI**, and follow the steps f
 A provider is a program on your computer that connects your AI to the extension.
 
 - [Claude](providers/claude/README.md): Improve with AI, Ask AI, Draft reply, Check changes with AI and AI review. [SKILLS.md](providers/claude/SKILLS.md) says how to change them.
-- [Codex](providers/codex/README.md): AI review only. Not tried with the real program.
+- [Codex](providers/codex/README.md): the same jobs. Untried with the real program.
 - [Example](providers/example/README.md): made-up answers and no AI. Copy it to write your own, following [the interface](interface/INTERFACE.md).
 
 For any other AI, choose **Other** under **Your AI** and press **Copy prompt**. Paste it into your AI coding tool, and it writes the provider.

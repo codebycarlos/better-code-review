@@ -54,6 +54,6 @@ Leave out anything your formatter or linter already checks.
 
 A comment that comes from a convention shows it in a box.
 
-The **Checks** tab shows how many conventions were checked. Open that row to see those the reviewer listed, broken ones first. The Claude sample lists each one it can vouch for, and the Codex sample lists only broken ones.
+The **Checks** tab shows how many conventions were checked. Open that row to see those the reviewer listed, broken ones first. The Claude and Codex samples list each one they can vouch for.
 
 A note on the row names anything that could not be read, or was only partly read. Fix the file it names and run the review again.

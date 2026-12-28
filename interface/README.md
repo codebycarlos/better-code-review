@@ -13,7 +13,7 @@ flowchart LR
 ## Examples
 
 - [`providers/claude`](../providers/claude/README.md) does every AI job.
-- [`providers/codex`](../providers/codex/README.md) does reviews only, and has not been tried.
+- [`providers/codex`](../providers/codex/README.md) does every AI job, and is untried with the real program.
 - [`providers/example`](../providers/example/README.md) has no AI. It is there to copy.
 - A provider of your own could use your company's own model.
 

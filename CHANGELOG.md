@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The side panel tour has a step on responding to a review, and says which steps need the helper or an AI.
+- Fixed in the tour: an open convention no longer closes when you set a status.
+- The Codex sample does every AI job, and its reviews add pending comments. It is still untried with the real program. If you use it, run its setup again.
 - Preferences: **Your AI** has **Copy prompt** under **Other**, for your own AI tool to write the program that connects it.
 - Preferences: a switch for a feature your AI does not offer says so, cannot be changed, and keeps your setting.
 - Preferences: **Conventions** is one status line. The switches say what has to be set up for them.

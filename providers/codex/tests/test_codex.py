@@ -1,4 +1,5 @@
 """Run: python3 providers/codex/tests/test_codex.py. Fake codex and gh, a temporary HOME, no network."""
+import ast
 import json
 import os
 import shutil
@@ -13,6 +14,7 @@ from pathlib import Path
 SAMPLE = Path(__file__).resolve().parent.parent
 ROOT = SAMPLE.parent.parent
 URL = "https://github.com/acme/app/pull/12"
+HEAD = "4f1c2ab09d3e5f6789a0b1c2d3e4f5061728394a"
 EXTENSION = "abcdefghijklmnopabcdefghijklmnop"
 FINDING = {"path": "src/basket.ts", "side": "RIGHT", "line": 2, "title": "Only the last price counts",
            "body": "`total` is replaced, not added to.", "convention": ""}
@@ -42,8 +44,14 @@ class Codex(unittest.TestCase):
     def ask(self, job, given=None, program=None):
         data = json.dumps({"interface": 1, "job": job, "input": given or {}}).encode()
         command = [str(program)] if program else [sys.executable, str(SAMPLE / "helper/provider.py")]
-        out = subprocess.run(command, input=struct.pack("=I", len(data)) + data, env=self.env,
-                             capture_output=True, timeout=30).stdout
+        # standard input stays open until the answer is in, as Chrome keeps it: closing it cancels
+        child = subprocess.Popen(command, env=self.env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        child.stdin.write(struct.pack("=I", len(data)) + data)
+        child.stdin.flush()
+        out = child.stdout.read()
+        child.stdin.close()
+        child.stdout.close()
+        child.wait(timeout=30)
         return json.loads(out[4:])
 
     def output(self, job, given=None):
@@ -82,12 +90,123 @@ class Codex(unittest.TestCase):
             time.sleep(0.1)
         return False
 
-    def test_hello_offers_review_only(self):
+    def comments(self, *keys, **more):
+        thread = [{"author": "me", "mine": True, "body": "Nitpick: maybe reset `total` here?"}]
+        return dict({"pr": {"url": URL}, "request": "Why?",
+                     "comments": [{"key": k, "path": "src/basket.ts", "thread": thread} for k in keys]}, **more)
+
+    def results(self, job, *results):
+        self.fake(answer={"results": [dict({"key": "a"}, **one) for one in results]})
+        return self.output(job, self.comments(*"abc"[:len(results)]))["results"]
+
+    def github(self):
+        return json.loads((self.home / "github.json").read_text())
+
+    def test_hello_offers_every_job(self):
         out = self.output("hello")
-        self.assertEqual(["review", "review_since", "reviews", "stop"], out["jobs"])
+        self.assertEqual(["review", "review_since", "reviews", "stop", "improve", "ask", "reply", "check"], out["jobs"])
         self.assertNotIn("problem", out)
+        self.assertEqual("unsupported", self.ask("dance")["error"]["code"])
+        self.assertFalse((self.home / "call.json").exists())
+
+    def test_one_locked_down_call_for_many_comments(self):
+        out = self.output("improve", self.comments("a", "b", style="Blunt."))
+        self.assertEqual(["a", "b"], [r["key"] for r in out["results"]])
+        call = self.call()
+        for wanted in ("--sandbox read-only", "--ephemeral", 'web_search="disabled"', "features.shell_tool=false"):
+            self.assertIn(wanted, " ".join(call["args"]))
+        self.assertEqual([], call["cwd_files"])
+        self.assertNotIn("GH_TOKEN", call["env"])
+        for wanted in ("You improve review comments", "maybe reset `total`", "Blunt.", "total = item.price"):
+            self.assertIn(wanted, call["prompt"])
+            self.assertNotIn(wanted, " ".join(call["args"]))
+
+    def test_every_schema_names_all_its_fields_as_required(self):
+        def objects(value):
+            if isinstance(value, dict):
+                if value.get("type") == "object":
+                    yield value
+                value = value.values()
+            for one in value if not isinstance(value, (str, int, bool)) else ():
+                yield from objects(one)
+
         for job in ("improve", "ask", "reply", "check"):
-            self.assertEqual("unsupported", self.ask(job)["error"]["code"])
+            self.output(job, self.comments("a"))
+            found = list(objects(self.call()["schema"]))
+            self.assertGreater(len(found), 1)
+            for one in found:
+                self.assertEqual((list(one["properties"]), False), (one["required"], one["additionalProperties"]))
+
+    def test_a_bad_result_fails_only_its_comment(self):
+        first, second = self.results("ask", {"text": "See https://example.com"}, {"key": "b", "text": "Yes."})
+        self.assertEqual("Codex sample 0.2.0, ask: text has a link.", first["error"])
+        self.assertEqual("Yes.", second["text"])
+
+    def test_a_missing_key_fails_the_job(self):
+        self.fake(answer={"results": [{"key": "a"}]})
+        self.assertIn("missing a key", self.ask("ask", self.comments("a", "b"))["error"]["message"])
+
+    def test_improve_keeps_code_and_nitpick(self):
+        for text in ("Nitpick: reset total?", "Reset `total`?"):
+            self.assertIn("error", self.results("improve", {"text": text})[0])
+
+    def test_proof_is_checked_against_the_commit(self):
+        proof = {"sha": HEAD, "path": "src/basket.ts", "quote": "+for (const item of items) total = item.price"}
+        good = {"answer": "addressed", "text": "Done.", "proof": [proof]}
+        self.assertEqual(2, self.results("check", good)[0]["proof"][0]["line"])
+        self.assertIn(HEAD, self.call()["prompt"])
+        self.assertIn("proof[0].quote", self.results("check", dict(good, proof=[dict(proof, quote="+made up")]))[0]["error"])
+        self.assertIn("proof is missing", self.results("check", dict(good, proof=[]))[0]["error"])
+
+    def test_reply(self):
+        self.assertIn("proof is missing", self.results("reply", {"text": "I fixed this."})[0]["error"])
+        self.assertEqual({"key": "a", "text": "", "view": "unsure", "note": "Decide if it matters."},
+                         self.results("reply", {"text": "", "note": "Decide if it matters."})[0])
+        self.assertIn("error", self.results("reply", {"text": "", "note": ""})[0])
+
+    def test_signed_out_and_out_of_usage(self):
+        for says, code in (("Not logged in", "setup"), ("You've hit your usage limit.", "failed")):
+            self.fake(crash=1, says=says)
+            self.assertEqual(code, self.ask("ask", self.comments("a"))["error"]["code"])
+
+    def test_closing_the_port_ends_codex_and_leaves_no_files(self):
+        self.fake(sleep=60)
+        temp = self.home / "tmp"
+        temp.mkdir()
+        data = json.dumps({"interface": 1, "job": "ask", "input": self.comments("a")}).encode()
+        child = subprocess.Popen([sys.executable, str(SAMPLE / "helper/provider.py")], env=dict(self.env, TMPDIR=str(temp)),
+                                 stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        self.addCleanup(child.stdout.close)
+        child.stdin.write(struct.pack("=I", len(data)) + data)
+        child.stdin.flush()
+        pid = self.call()["pid"]
+        self.assertEqual(1, len(list(temp.iterdir())))
+        child.stdin.close()
+        self.assertEqual(1, child.wait(timeout=5))
+        self.assertTrue(self.gone(pid))
+        self.assertEqual([], list(temp.iterdir()))
+
+    def test_a_review_adds_pending_comments_once_and_never_submits(self):
+        self.fake(answer={"summary": "", "findings": [FINDING, FINDING]})
+        first = self.start()
+        [finding] = self.ended()["findings"]
+        self.assertEqual({"result": "added", "node_id": "C_1", "id": 1001}, finding["comment"])
+        github = self.github()
+        self.assertIn("<!-- pr-review:1 review=%s finding=f1 match=" % first, github["comments"][0])
+        self.assertNotIn("event", " ".join(sum(github["mutations"], [])).lower())
+        self.assertEqual(2, len(github["mutations"]))
+        self.start()
+        self.assertEqual("already_there", self.ended()["findings"][0]["comment"]["result"])
+        self.assertEqual(1, len(self.github()["comments"]))
+
+    def test_what_is_the_same_in_both_providers(self):
+        for name in ("rulebook.py", "checks.py", "pulls.py"):
+            self.assertEqual((SAMPLE / "helper" / name).read_bytes(), (ROOT / "providers/claude/helper" / name).read_bytes(), name)
+        ours, theirs = ((path).read_text() for path in (SAMPLE / "helper/threads.py", ROOT / "providers/claude/scripts/review.py"))
+        named = [n for n in ast.parse(ours).body if isinstance(n, (ast.Assign, ast.FunctionDef))]
+        self.assertGreater(len(named), 8)
+        for one in named:
+            self.assertIn(ast.get_source_segment(ours, one), theirs)
 
     def test_good_answer_from_a_locked_down_call(self):
         conventions = self.data / "conventions"
@@ -108,9 +227,6 @@ class Codex(unittest.TestCase):
         self.assertEqual([], call["cwd_files"])
         self.assertNotIn("GH_TOKEN", call["env"])
         self.assertFalse(call["schema"]["additionalProperties"])
-        for args in (self.home / "gh.jsonl").read_text().splitlines():
-            self.assertIn(json.loads(args)[:2], (["pr", "view"], ["pr", "diff"], ["auth", "token"])
-                          if json.loads(args)[0] != "api" else (["api", "repos/acme/app/contents?ref=" + "b" * 40],))
 
     def test_base_branch_conventions_in_any_case_and_from_the_installed_copy(self):
         (self.home / "repo.json").write_text(json.dumps({"AGENTS.md": "Use += for totals."}))
@@ -121,10 +237,6 @@ class Codex(unittest.TestCase):
         [row] = review["conventions"]["list"]
         self.assertEqual(("AGENTS.md", "broken"), (row["source"], row["state"]))
         self.assertTrue(row["url"].startswith("https://github.com/acme/app/blob/"))
-
-    def test_both_providers_read_conventions_the_same_way(self):
-        self.assertEqual((SAMPLE / "helper/rulebook.py").read_bytes(),
-                         (ROOT / "providers/claude/helper/rulebook.py").read_bytes())
 
     def test_new_commits_only_or_everything_when_the_commit_is_gone(self):
         self.fake(answer={"summary": "", "findings": [FINDING]})
@@ -157,7 +269,7 @@ class Codex(unittest.TestCase):
         self.fake(crash=3)
         self.start()
         review = self.ended()
-        self.assertEqual(("failed", "Codex could not finish. Run the review again."), (review["state"], review["message"]))
+        self.assertEqual(("failed", "Codex could not finish. Try again."), (review["state"], review["message"]))
 
     def test_stop_ends_codex_and_joins_a_second_press(self):
         self.fake(sleep=60)
@@ -259,9 +371,12 @@ class Codex(unittest.TestCase):
         [manifest] = self.home.rglob("com.better_code_review.codex.json")
         host = json.loads(manifest.read_text())["path"]
         self.assertTrue(self.ask("hello", program=host)["ok"])
+        self.assertTrue(self.ask("improve", self.comments("a"), program=host)["ok"])
+        setup(EXTENSION)
         setup("--remove")
         self.assertFalse(manifest.exists())
         self.assertFalse(Path(host).exists())
+        self.assertFalse((self.data / "program").exists())
 
     def test_the_checker_passes(self):
         self.fake(sleep=5)

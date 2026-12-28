@@ -9,12 +9,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "helper"))
 
-import provider  # noqa: E402
+import common  # noqa: E402
 
 NAME = "com.better_code_review.codex"
-LAUNCHER = provider.DATA / "host"
-COPY = provider.DATA / "provider.py"
-RULEBOOK = provider.DATA / "rulebook.py"
+LAUNCHER = common.DATA / "host"
+HERE = Path(__file__).resolve().parent
+PROGRAM = common.DATA / "program"
+COPY = PROGRAM / "helper" / "provider.py"
+BEFORE = (common.DATA / "provider.py", common.DATA / "rulebook.py")  # where version 0.1.0 put its files
 
 
 def manifest():
@@ -22,28 +24,37 @@ def manifest():
     return Path.home() / base / "NativeMessagingHosts" / (NAME + ".json")
 
 
+def remove_program():
+    shutil.rmtree(PROGRAM, ignore_errors=True)
+    for path in BEFORE:
+        if path.exists():
+            path.unlink()
+
+
 def install(extension_id):
-    provider.DATA.mkdir(parents=True, exist_ok=True)
-    (provider.DATA / "conventions").mkdir(exist_ok=True)
-    shutil.copy(provider.__file__, COPY)
-    shutil.copy(provider.rulebook.__file__, RULEBOOK)
-    lines = ["#!/bin/sh", "PATH=%s; export PATH" % shlex.quote(provider.search_path())]
+    common.DATA.mkdir(parents=True, exist_ok=True)
+    (common.DATA / "conventions").mkdir(exist_ok=True)
+    remove_program()
+    for folder in ("helper", "prompts"):
+        shutil.copytree(HERE / folder, PROGRAM / folder, ignore=shutil.ignore_patterns("__pycache__"))
+    lines = ["#!/bin/sh", "PATH=%s; export PATH" % shlex.quote(common.search_path())]
     if os.environ.get("CODEX_HOME"):
         lines.append("CODEX_HOME=%s; export CODEX_HOME" % shlex.quote(os.environ["CODEX_HOME"]))
     lines.append('exec %s %s "$@"' % (shlex.quote(sys.executable), shlex.quote(str(COPY))))
     LAUNCHER.write_text("\n".join(lines) + "\n", encoding="utf-8")
     LAUNCHER.chmod(0o755)
-    provider.write_json(manifest(), {"name": NAME, "description": "Codex sample for Better Code Review",
-                                     "path": str(LAUNCHER), "type": "stdio",
-                                     "allowed_origins": ["chrome-extension://%s/" % extension_id]})
-    print("Connected as codex. Your conventions: %s" % (provider.DATA / "conventions"))
+    common.write_json(manifest(), {"name": NAME, "description": "Codex sample for Better Code Review",
+                                   "path": str(LAUNCHER), "type": "stdio",
+                                   "allowed_origins": ["chrome-extension://%s/" % extension_id]})
+    print("Connected as codex. Your conventions: %s" % (common.DATA / "conventions"))
 
 
 def remove():
-    for path in (manifest(), LAUNCHER, COPY, RULEBOOK):
+    for path in (manifest(), LAUNCHER):
         if path.exists():
             path.unlink()
-    print("Disconnected. Your conventions and reviews are still in %s" % provider.DATA)
+    remove_program()
+    print("Disconnected. Your conventions and reviews are still in %s" % common.DATA)
 
 
 if __name__ == "__main__":

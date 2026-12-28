@@ -24,6 +24,17 @@ if fake.get("stubborn"):
     open(os.path.join(home, "stubborn"), "w").close()
 time.sleep(fake.get("sleep", 0))
 if fake.get("crash"):
+    print(fake.get("says", ""), file=sys.stderr)
     sys.exit(fake["crash"])
+fields = schema["properties"]
+if "results" in fields:
+    # a full answer, as the real program must give: every field the schema names
+    row = fields["results"]["items"]["properties"]
+    blank = {"text": "Nitpick: please reset `total`.", "answer": "unsure", "view": "unsure", "note": "", "proof": []}
+    answer = fake.get("answer") or {"results": [{"key": key} for key in row["key"]["enum"]]}
+    answer["results"] = [dict({k: v for k, v in blank.items() if k in row}, **one) for one in answer["results"]]
+else:
+    answer = fake.get("answer", {"summary": "Sums the basket.", "findings": []})
+    answer.setdefault("not_applicable", [])
 with open(after("--output-last-message"), "w") as handle:
-    handle.write(fake.get("raw") or json.dumps(fake.get("answer", {"summary": "Sums the basket.", "findings": []})))
+    handle.write(fake.get("raw") or json.dumps(answer))

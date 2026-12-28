@@ -75,7 +75,7 @@ Next, read [Checking comments](checking-comments.md). If the pull request is you
 Open Preferences, then **Your AI**.
 
 - **Claude Code:** choose it, follow the steps shown and press **Connect**. See the [Claude sample](../../providers/claude/README.md).
-- **Codex:** follow the [Codex sample](../../providers/codex/README.md), choose **Other**, type its connection name and press **Connect**. It only does AI reviews, and nobody has tried it with real Codex yet.
+- **Codex:** follow the [Codex sample](../../providers/codex/README.md), choose **Other**, type its connection name and press **Connect**. Nobody has tried it with real Codex yet.
 - **Any other AI:** choose **Other** and press **Copy prompt**. Paste it into your AI coding tool, which writes the connection, tests it and tells you the name to type. The code runs on your computer, so read it first.
 
 For AI reviews alone, you can use [your own reviewer command](connect-your-own-reviewer.md) instead.
