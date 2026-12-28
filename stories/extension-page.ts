@@ -44,7 +44,8 @@ function chromeStub(helper: string, version: number, stored: Stored, host: Recor
       connect: () => ({ onDisconnect: { addListener: () => {} } }),
       getURL: (file: string) => '/ext/' + file,
       getManifest: () => ({ version: '0' }),
-      sendNativeMessage: (name: string, message: Message, done: (value: unknown) => void) => setTimeout(() => {
+      // 'silent' never answers, which shows what is drawn while the helper is being asked
+      sendNativeMessage: (name: string, message: Message, done: (value: unknown) => void) => helper !== 'silent' && setTimeout(() => {
         runtime.lastError = helper === 'missing' ? { message: 'Specified native messaging host not found.' } : undefined;
         done(answer(message));
         runtime.lastError = undefined;

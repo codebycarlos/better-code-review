@@ -94,6 +94,8 @@ code, pre { font-family: var(--prr-mono); }
 .prrui-btn[data-kind="primary"]:where(:not(:disabled, [aria-disabled="true"])):hover { background: var(--button-primary-bgColor-hover, var(--prr-success-hover)); }
 .prrui-btn[data-kind="primary"]:where(:not(:disabled, [aria-disabled="true"])):active { background: var(--button-primary-bgColor-active, var(--prr-success-active)); }
 .prrui-btn[data-kind="danger"] { color: var(--fgColor-danger, var(--prr-danger)); }
+/* the plain red is too faint on a dark button: Primer’s own dark danger button text is lighter */
+@media (prefers-color-scheme: dark) and (prefers-contrast: no-preference) { .prrui-btn[data-kind="danger"] { color: var(--button-danger-fgColor-rest, #ff7b72); } }
 .prrui-btn[data-kind="danger-solid"] { color: var(--prr-on-solid); background: var(--bgColor-danger-emphasis, var(--prr-danger-solid)); border-color: transparent; }
 .prrui-btn[data-kind="danger-solid"]:where(:not(:disabled, [aria-disabled="true"])):hover { background: var(--button-danger-bgColor-hover, var(--prr-danger-hover)); }
 .prrui-btn[data-kind="danger-solid"]:where(:not(:disabled, [aria-disabled="true"])):active { background: var(--button-danger-bgColor-active, var(--prr-danger-active)); }
@@ -140,12 +142,34 @@ code, pre { font-family: var(--prr-mono); }
 }
 .prrui-notice[data-tone="danger"] { background: var(--prr-danger-bg); border-color: var(--prr-danger); }
 .prrui-notice[data-tone="success"] { background: var(--prr-success-bg); border-color: var(--prr-success); }
+/* ui/toast.ts. A closed toast stays in the page, out of sight, so that its words are heard when they arrive. */
+.prrui-toasts { position: fixed; z-index: 100; left: var(--base-size-16, 16px); right: var(--base-size-16, 16px); bottom: var(--base-size-16, 16px); display: flex; flex-direction: column; align-items: flex-start; gap: var(--base-size-8, 8px); pointer-events: none; }
+.prrui-toast:not([data-open]) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.prrui-toast:not([data-open]) .prrui-toast-close.prrui-toast-close { display: none; }
+.prrui-toast[data-open] {
+  display: flex; align-items: flex-start; gap: var(--base-size-8, 8px); max-width: min(360px, 100%); padding: var(--base-size-8, 8px);
+  padding-left: var(--base-size-12, 12px); pointer-events: auto; background: var(--overlay-bgColor, var(--prr-bg)); border: 1px solid var(--prr-border);
+  border-radius: var(--borderRadius-medium, 6px); box-shadow: 0 8px 24px #1f232833; animation: prrui-toast-in .18s ease-out;
+}
+@keyframes prrui-toast-in { from { opacity: 0; transform: translateY(8px); } }
+.prrui-toast-icon { display: flex; flex: none; padding-top: var(--base-size-4, 4px); fill: currentColor; color: var(--prr-success); }
+.prrui-toast[data-tone="error"] .prrui-toast-icon { color: var(--prr-danger); }
+.prrui-toast-text { margin: 0; min-width: 0; padding: 0; font-size: 12px; line-height: 24px; overflow-wrap: anywhere; }
+.prrui-toast .prrui-toast-close { appearance: none; display: inline-flex; flex: none; align-items: center; justify-content: center; width: 24px; height: 24px; margin: 0; padding: 0; color: var(--prr-fg-muted); fill: currentColor; background: none; border: 0; border-radius: var(--borderRadius-medium, 6px); cursor: pointer; }
+.prrui-toast .prrui-toast-close:hover { background: var(--prr-btn-hover); color: var(--prr-fg); }
+
+/* The state of something, beside its heading: an icon or a dot, and always the word. */
+.prrui-state { display: inline-flex; align-items: center; gap: var(--base-size-4, 4px); }
+.prrui-state svg { width: 12px; height: 12px; fill: currentColor; }
+.prrui-state-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+
 .prrui-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
 
 /* Forced colours drop background colour, which is all that tells on from off. */
 @media (forced-colors: active) {
+  .prrui-state-dot { background: CanvasText; }
   .prrui-switch-knob { background: ButtonText; }
   .prrui-switch[aria-checked="true"] .prrui-switch-track { background: Highlight; }
   .prrui-switch-track, .prrui-switch-knob { forced-color-adjust: none; }

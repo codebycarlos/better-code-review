@@ -44,6 +44,9 @@ async function openOptions(ctx: any, sb: any) {
 }
 
 // opens the folded part a section is in, if it is in one
+// the confirmation of something just done
+const toasted = (page: any, words: string) => page.locator('.prrui-toast[data-open] .prrui-toast-text').getByText(words, { exact: true }).waitFor();
+
 const toggle = (page: import('playwright').Page, key: string) => page.evaluate((id: string) => { const fold = document.getElementById(id)!.closest('details'); if (fold) fold.open = true; }, 'panel-' + key);
 const advanced = (page: import('playwright').Page) => page.evaluate(() => { (document.getElementById('advanced')! as HTMLDetailsElement).open = true; });
 
@@ -71,7 +74,6 @@ test('the AI review prompt: each message, the preview, save, reset and the saved
     await (page as any).locator('#more > summary').press('Enter');
     const box = (page as any).locator('#prompt');
     const error = (page as any).locator('#prompt-error');
-    const saved = (page as any).locator('#prompt-saved');
     assert.equal(await box.inputValue(), 'Please do a PR review of {{pr_url}}');
     const says = async (text: string, words: string) => { await box.fill(text); assert.equal(await error.innerText(), words); };
     await says('  ', 'The prompt is empty. Write one, or select Reset to default.');
@@ -85,15 +87,15 @@ test('the AI review prompt: each message, the preview, save, reset and the saved
     await says('/review {{pr_url}}', 'The prompt cannot start with /. Start with a word.');
     await says('{{pr_url}} \u0007', 'The prompt has a hidden character that cannot be sent. Retype that part.');
     await (page as any).click('#prompt-save');
-    assert.equal(await saved.innerText(), '', 'a prompt with a problem is not saved');
+    assert.equal(await (page as any).locator('.prrui-toast[data-open]').count(), 0, 'a prompt with a problem is not saved');
 
     await box.fill('Review {{pr_url}} then {{ pr_url }} \\{{title}} { "a": 1 } ${{ a.b }}');
     const url = 'https://github.com/owner/repo/pull/123';
     assert.equal(await (page as any).locator('#preview').innerText(), 'Review ' + url + ' then ' + url + ' {{title}} { "a": 1 } ${{ a.b }}');
     await (page as any).click('#prompt-save');
-    await (page as any).waitForFunction(() => document.getElementById('prompt-saved')!.textContent === 'Saved.');
+    await toasted(page, 'Saved.');
     await (page as any).click('#reset');
-    assert.equal(await saved.innerText(), 'Default text restored. Select Save to use it.');
+    await toasted(page, 'Default text restored. Select Save to use it.');
     const stored = () => (page as any).evaluate(() => new Promise((r) => chrome.storage.local.get('prr.settings', (got) => r(got['prr.settings']))));
     assert.match((await stored()).prompt, /^Review /, 'Reset does not save');
     await box.fill('');
@@ -107,7 +109,7 @@ test('the AI review prompt: each message, the preview, save, reset and the saved
     await toggle(second, 'prompt');
     await (second as any).fill('#prompt', 'Look at {{pr_url}}');
     await (second as any).click('#prompt-save');
-    await (second as any).waitForFunction(() => document.getElementById('prompt-saved')!.textContent === 'Saved. An AI review is running and keeps the old prompt. The next one uses this.');
+    await toasted(second, 'Saved. An AI review is running and keeps the old prompt. The next one uses this.');
 
     await toggle(second, 'editor');
     await (second as any).selectOption('#editor', 'cursor');
@@ -157,7 +159,8 @@ test('Conventions: each state, newest first, five at most; setup help for a miss
   const ctx = await H.launch('light');
   try {
     let page = await openOptions(ctx, sb);
-    assert.match(await (page as any).locator('#value-helper').innerText(), /^(Working|Needs attention), version /);
+    assert.match(await (page as any).locator('#helper-label .opt-state-word').innerText(), /^(Connected|Needs attention)$/);
+    assert.match(await (page as any).locator('#value-helper').innerText(), /^Version /);
     await toggle(page, 'conventions');
     assert.equal(await (page as any).locator('#value-conventions').textContent(), 'No AI review yet');
     assert.equal((await (page as any).locator('#conventions li').innerText()).replace(/\n+/g, ' | '), 'No AI review yet | Run an AI review to see if your reviewer finds any');
@@ -269,7 +272,7 @@ test('the rows: a wrong link pattern is tied to its field, a long note stays one
     await toggle(page, 'sounds');
     await (page as any).fill('#sounds_like', 'Short and friendly. '.repeat(120));
     await (page as any).click('#sounds-save');
-    await (page as any).waitForFunction(() => document.getElementById('sounds-saved')!.textContent === 'Saved.');
+    await toasted(page, 'Saved.');
     assert.ok((await (page as any).locator('#value-sounds').boundingBox()).height < 24);
     assert.equal(await (page as any).evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
     assert.equal(await (page as any).getByText('How your comments should sound', { exact: true }).count(), 1);
@@ -318,7 +321,7 @@ test('with no helper the row says it is optional, and nothing asks for ./install
     const page = await ctx.newPage();
     await page.addInitScript(() => { chrome.runtime.sendNativeMessage = (((name: any, msg: any, cb: any) => cb({ v: 2, ok: false, state: 'host-missing' }) as any) as any); });
     await page.goto(URL);
-    await page.waitForFunction(() => document.getElementById('value-helper')!.textContent === 'Not installed, optional');
+    await page.locator('#helper-label', { hasText: 'Not installed' }).waitFor();
     await toggle(page, 'helper');
     await shot(page, 'no-helper', 'main');
     assert.match(await page.locator('#panel-helper').innerText(), /it is optional\. How to install it/);
@@ -342,7 +345,7 @@ test('Delete all data asks first, offers an export, then empties the browser sto
     assert.ok(Object.keys(await (page as any).evaluate(() => chrome.storage.local.get(null))).length, 'Cancel keeps the data');
     await (page as any).click('#delete-data');
     await dialog.getByRole('button', { name: 'Delete all data' }).click();
-    await (page as any).getByText('All data deleted.').waitFor();
+    await toasted(page, 'All data deleted.');
     assert.equal(await (page as any).evaluate(async () => (await chrome.storage.local.get('prr.comments.acme/widgets#1'))['prr.comments.acme/widgets#1']), undefined);
   } finally { await ctx.close(); }
 });
@@ -415,4 +418,56 @@ test('Replay tour is a Primer button, and the Remove sentence shows only with fo
     await (page as any).locator('#folder-save').click();
     await (page as any).locator('#folders-note').waitFor({ state: 'visible' });
   } finally { await ctx.close(); }
+});
+
+test('a success toast goes by itself and waits while held; an error stays until closed; neither moves the page', { skip }, async () => {
+  for (const scheme of ['light', 'dark']) {
+    const ctx = await H.launch(scheme);
+    try {
+      const page: any = await openOptions(ctx, sandbox());
+      await toggle(page, 'data');
+      await page.locator('#export').scrollIntoViewIfNeeded();
+      const before = await page.locator('#export').boundingBox();
+      const download = page.waitForEvent('download');
+      await page.click('#export');
+      await download;
+      await toasted(page, 'Exported.');
+      assert.deepEqual(await page.locator('#export').boundingBox(), before, 'no layout shift');
+      assert.equal(await page.getByRole('status').filter({ hasText: 'Exported.' }).count(), 1);
+      await page.waitForTimeout(300);   // it slides in
+      const box = await page.locator('.prrui-toast[data-open]').boundingBox();
+      assert.ok(box.x === 16 && Math.round(page.viewportSize().height - box.y - box.height) === 16, 'bottom left ' + JSON.stringify([box, page.viewportSize()]));
+      const shut = await page.getByRole('button', { name: 'Dismiss' }).boundingBox();
+      assert.ok(shut.width >= 24 && shut.height >= 24);
+      await axe(page);
+      await shot(page, 'your-data-exported-' + scheme, '#panel-data');
+      if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'toast-success-' + scheme + '.png') });
+      await page.hover('.prrui-toast[data-open]');
+      await page.waitForTimeout(5600);
+      assert.equal(await page.locator('.prrui-toast[data-open]').count(), 1, 'the pointer holds it');
+      await page.mouse.move(600, 10);
+      await page.getByRole('button', { name: 'Dismiss' }).focus();
+      await page.waitForTimeout(5600);
+      assert.equal(await page.locator('.prrui-toast[data-open]').count(), 1, 'focus holds it');
+      await page.keyboard.press('Escape');
+      assert.equal(await page.locator('.prrui-toast[data-open]').count(), 0);
+      await page.click('#export');
+      await page.locator('.prrui-toast[data-open]').waitFor({ state: 'detached', timeout: 7000 });
+
+      await page.locator('#import-file').setInputFiles({ name: 'export.json', mimeType: 'application/json', buffer: Buffer.from('"no"') });
+      await toasted(page, 'This file is not a Better Code Review export.');
+      assert.equal(await page.getByRole('alert').filter({ hasText: 'not a Better Code Review export' }).count(), 1);
+      await page.waitForTimeout(5600);
+      assert.equal(await page.locator('.prrui-toast[data-open]').count(), 1, 'an error stays');
+      await axe(page);
+      if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'toast-error-' + scheme + '.png') });
+      await page.setViewportSize({ width: 320, height: 700 });
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+      await page.getByRole('button', { name: 'Dismiss' }).click();
+      assert.equal(await page.locator('.prrui-toast[data-open]').count(), 0);
+      await toggle(page, 'helper');
+      await axe(page);
+      await shot(page, 'helper-connected-' + scheme, 'section[aria-labelledby="h-helper"]');
+    } finally { await ctx.close(); }
+  }
 });

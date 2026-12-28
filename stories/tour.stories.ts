@@ -32,6 +32,8 @@ const load = async () => {
   await import('../extension/ui/reviewer-row.js' as string);
   await import('../extension/ui/walkthrough-picture.js' as string);
   await import('../extension/ui/walkthrough.js' as string);
+  await import('../extension/ui/kit.js' as string);
+  await import('../extension/ui/toast.js' as string);
   await import('../extension/panel/reviews.js' as string);
   await import('../extension/panel/inbox.js' as string);
   await import('../extension/panel/tour.js' as string);

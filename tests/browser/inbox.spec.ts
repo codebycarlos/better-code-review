@@ -207,7 +207,7 @@ test('a failed remove says so on screen', { skip }, async () => {
     const panel = await s.open();
     await panel.evaluate(() => { self.PRR_SEEN.remove = async () => { throw new Error('no'); }; });
     await panel.locator('.prrv-remove').click();
-    await panel.locator('.prrv-failed', { hasText: 'Could not remove it.' }).waitFor();
+    await panel.getByRole('alert').filter({ hasText: 'Could not remove it.' }).waitFor();
   } finally { await s.ctx.close(); }
 });
 

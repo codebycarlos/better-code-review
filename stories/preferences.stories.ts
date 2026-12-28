@@ -40,6 +40,8 @@ export const GitHubButtons = row('github');
 export const Editor = row('editor');
 export const Folders = row('folder', { stored: { 'prr.settings': { folders: { 'acme/widgets': '/home/you/code/widgets' } } } });
 export const Helper = row('helper');
+export const HelperChecking = preferences({ helper: 'silent' }, { parameters: { sections: ['h-helper'] } });
+export const HelperCheckedAgain = row('helper', {}, (page: Document) => page.getElementById('recheck')!.click());
 export const Tour = row('tour');
 
 const type = (page: Document, view: any, id: string, value: string) => { const field = page.getElementById(id) as HTMLInputElement; field.value = value; field.dispatchEvent(new view.Event('input', { bubbles: true })); };
@@ -57,7 +59,15 @@ export const FolderRefused = row('folder', {}, (page: Document, view: any) => {
 });
 
 export const YourData = row('data');
-export const Exported = row('data', {}, (page: Document) => page.getElementById('export')!.click());
+export const Exported = { ...row('data', {}, (page: Document) => page.getElementById('export')!.click()), parameters: { sections: ['h-data'], ui: ['toast'] } };
+export const ImportWithUnsavedWords = row('folder', {}, (page: Document, view: any) => {
+  type(page, view, 'new-repo', 'acme/widgets');
+  const input = page.getElementById('import-file') as HTMLInputElement;
+  const data = new view.DataTransfer();
+  data.items.add(new view.File(['{}'], 'export.json'));
+  input.files = data.files;
+  input.dispatchEvent(new view.Event('change'));
+});
 
 const bring = (name: string, says: string, file: (view: any) => File) => ({
   ...row('data', {}, async (page: Document, view: any) => {
@@ -66,7 +76,7 @@ const bring = (name: string, says: string, file: (view: any) => File) => ({
     data.items.add(file(view));
     input.files = data.files;
     input.dispatchEvent(new view.Event('change'));
-    while (!page.getElementById('data-saved')!.textContent) await new Promise((next) => setTimeout(next, 50));
+    while (!page.querySelector('.prrui-toast[data-open]')) await new Promise((next) => setTimeout(next, 50));
   }),
   name,
   parameters: { sections: ['h-data'], says }

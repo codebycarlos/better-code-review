@@ -127,7 +127,7 @@ test('as shipped, without the permission: Preferences asks nothing of this compu
     const manifest = await page.evaluate(() => chrome.runtime.getManifest());
     if (!manifest.optional_permissions) return;    // only once the permission is optional
     assert.equal(await value(page), 'Not connected');
-    assert.equal(await page.locator('#value-helper').innerText(), 'Not allowed yet');
+    assert.equal(await page.locator('#helper-label .opt-state-word').innerText(), 'Not allowed yet');
   } finally { await ctx.close(); }
 });
 

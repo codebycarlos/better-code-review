@@ -68,6 +68,28 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     say('value-features', on.length && !connected ? 'Needs an AI' : on.length === 6 ? 'All on' : on.length ? 'On: ' + on.join(', ') : 'All off');
   }
 
+  // what has just been done. A problem that stays is written where it is instead
+  const toast = (words: string, tone?: PrrToastTone) => self.PRRUI.toast.show(words, tone);
+  async function copyText(text: string) {
+    try { await navigator.clipboard.writeText(text); toast('Copied.'); }
+    catch (e) { toast('Could not copy. Select the text instead.', 'error'); }
+  }
+
+  // the helper's state beside its heading: a colour, a mark and always the word
+  const STATES = {
+    checking: ['Checking', '', ''], connected: ['Connected', 'success', 'check'], attention: ['Needs attention', 'attention', 'alert'],
+    absent: ['Not installed', '', ''], unasked: ['Not allowed yet', '', ''], version: ['Wrong version', 'attention', 'alert'], failed: ['Not answering', 'danger', 'x']
+  };
+  function label(state: keyof typeof STATES, version = '') {
+    const [word, tone, mark] = STATES[state];
+    const node = $('helper-label');
+    node.dataset.tone = tone;
+    // read out with what it is about, since the heading is not read with it
+    node.replaceChildren(mark ? self.PRRUI.kit.icon(mark) : el('span', 'prrui-state-dot'), el('span', 'prrui-sr', 'Helper: '), el('span', 'opt-state-word', word));
+    node.querySelector('.prrui-state-dot')?.setAttribute('aria-hidden', 'true');
+    say('value-helper', version);
+  }
+
   // ---- helper state and what to do when something is missing (each command is exact)
   function help(parent: HTMLElement, lines: OptLine[]) {
     lines.forEach((line) => {
@@ -75,13 +97,8 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
         const row = el('div', 'opt-step'), copy = el('button', 'prrui-btn', 'Copy');
         copy.type = 'button';
         copy.setAttribute('aria-label', 'Copy ' + line.cmd);
-        const said = el('span', 'opt-said');
-        said.setAttribute('role', 'status');
-        copy.addEventListener('click', async () => {
-          try { await navigator.clipboard.writeText(line.cmd!); said.textContent = 'Copied.'; }
-          catch (e) { said.textContent = 'Could not copy. Select the text instead.'; }
-        });
-        row.append(el('code', 'opt-cmd', line.cmd), copy, said);
+        copy.addEventListener('click', () => copyText(line.cmd!));
+        row.append(el('code', 'opt-cmd', line.cmd), copy);
         parent.appendChild(row);
       }
       else if (line.link) {
@@ -145,28 +162,26 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     await lookForHelper();
     if (!checked) return;
     const status = $('helper-status');
-    const found = $('value-helper').textContent!;
-    say('helper-status', status.hidden || !status.textContent ? 'Checked: ' + found.charAt(0).toLowerCase() + found.slice(1) + '.' : 'Checked. ' + status.textContent);
-    status.hidden = false;
+    if (status.hidden) toast('Checked again.');
+    else say('helper-status', 'Checked. ' + status.textContent);
   }
 
   async function lookForHelper() {
     // not allowed yet: nothing to ask, and nothing to nag about
     $('helper-allow').hidden = Boolean(chrome.runtime.sendNativeMessage);
     if (!chrome.runtime.sendNativeMessage) {
-      say('value-helper', 'Not allowed yet');
+      label('unasked');
       $('helper-status').hidden = false;
       say('helper-status', 'Chrome has not been asked to let the extension talk to this computer.');
       return;
     }
-    say('helper-status', 'Looking for the helper.');
-    say('value-helper', 'Looking for the helper');
+    say('helper-status', '');
+    $('helper-status').hidden = true;
+    label('checking');
     const hello = await callHost('hello', {});
     if (hello.state === 'host-missing') {
       // no helper is a normal way to use the extension
-      say('value-helper', 'Not installed, optional');
-      say('helper-status', '');
-      $('helper-status').hidden = true;
+      label('absent');
       $('helper-help').hidden = true;
       $('advanced').hidden = true;
       $('setup-broken').hidden = true;
@@ -186,8 +201,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     box.replaceChildren();
     help(box, lines);
     box.hidden = !box.firstChild;
-    const version = 'version ' + String(hello.host_version || 'unknown');
-    say('value-helper', !hello.ok ? (hello.state === 'protocol' ? 'Wrong version' : 'Not answering') : (box.hidden ? 'Working, ' : 'Needs attention, ') + version);
+    label(!hello.ok ? (hello.state === 'protocol' ? 'version' : 'failed') : box.hidden ? 'connected' : 'attention', hello.ok ? 'Version ' + String(hello.host_version || 'unknown') : '');
     $('helper-warn').hidden = hello.ok! && box.hidden;
     setup(hello);
     await offerHelperAi(hello.ok! && hello.commands === 'ok');
@@ -208,7 +222,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     // Chrome may give an open page the new permission only once it is loaded again
     if (!chrome.runtime.sendNativeMessage) { say('helper-status', 'Allowed. Reload this page to see the helper.'); $('helper-status').hidden = false; return; }
     await helper(true);
-    if ($('helper-allow').hidden) $('helper-status').focus();
+    if ($('helper-allow').hidden) $($('helper-status').hidden ? 'h-helper' : 'helper-status').focus();
     await conventions();
   }
 
@@ -274,7 +288,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     if (SETTINGS.error(text)) { drawPrompt(); $('prompt').focus(); return; }
     await SETTINGS.write({ prompt: text });
     saved.prompt = text;
-    say('prompt-saved', (await running()) ? 'Saved. An AI review is running and keeps the old prompt. The next one uses this.' : 'Saved.');
+    toast((await running()) ? 'Saved. An AI review is running and keeps the old prompt. The next one uses this.' : 'Saved.');
   }
 
   const chosen = (editor: string) => (EDITOR.EDITORS[editor as PrrEditorKey] ? editor : '');
@@ -313,14 +327,13 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     drawFolders();
     folderInputs().forEach((input) => { const held = typed.find(([name]) => name === input.dataset.repo); if (held) input.value = held[1]!; });
     values();
-    say('folder-saved', 'Removed ' + repo + '.');
+    toast('Removed ' + repo + '.');
     $('new-repo').focus();
   }
 
   // a listed editor saves as it is chosen; a custom link is text, so it waits for Save
   async function chooseEditor() {
     linkRow();
-    say('editor-saved', '');
     say('editor-error', '');
     if ($('editor').value !== 'custom') await saveEditor();
   }
@@ -335,7 +348,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     await SETTINGS.write({ editor, link });
     Object.assign(saved, { editor, link });
     values();
-    say('editor-saved', 'Saved.');
+    toast('Saved.');
   }
 
   async function saveFolder(event: Event) {
@@ -373,7 +386,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     $('new-repo').value = $('new-folder').value = '';
     drawFolders();
     values();
-    say('folder-saved', 'Saved.');
+    toast('Saved.');
   }
 
   // ---- your data, out as one file and back
@@ -407,7 +420,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     link.download = 'better-code-review-' + data.made_at.slice(0, 10) + '.json';
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    say('data-saved', 'Exported.');
+    toast('Exported.');
   }
 
   async function importData() {
@@ -415,8 +428,9 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     $('import-file').value = '';
     if (!file) return;
     // import redraws every field, which would lose what is typed and not saved
-    if (unsaved()) { say('data-saved', 'You have unsaved changes above. Save them, or select Discard changes, then import.', 'danger'); $('discard').hidden = false; return; }
+    if (unsaved()) { say('data-saved', 'You have unsaved changes above. Save them, or select Discard changes, then import.'); $('discard').hidden = false; return; }
     $('discard').hidden = true;
+    say('data-saved', '');
     try {
       if (file.size > 20 * 1024 * 1024) throw new Error('This file is too large to be a Better Code Review export.');
       const text = await file.text();
@@ -426,10 +440,10 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
       saved = await SETTINGS.read();
       fill();
       const some = (n: number, one: string) => n + ' ' + one + (n === 1 ? '' : 's');
-      say('data-saved', (done.comments ? 'Imported ' + some(done.comments, 'comment') + '.' : 'Imported. Nothing on comments was new.') +
+      toast((done.comments ? 'Imported ' + some(done.comments, 'comment') + '.' : 'Imported. Nothing on comments was new.') +
         (done.preferences ? ' Imported ' + some(done.preferences, 'preference') + '.' : '') +
         (done.kept ? ' Kept your own ' + some(done.kept, 'preference') + ' where the file differs.' : ''));
-    } catch (e) { say('data-saved', (e as Error).message, 'danger'); }
+    } catch (e) { toast((e as Error).message, 'error'); }
   }
 
   function discard() {
@@ -438,7 +452,8 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     ['editor-error', 'folder-error'].forEach((id) => say(id, ''));
     fill();
     $('discard').hidden = $('reset-undo').hidden = true;
-    say('data-saved', 'Changes discarded.');
+    say('data-saved', '');
+    toast('Changes discarded.');
     $('import').focus();
   }
 
@@ -459,11 +474,12 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     event.preventDefault();
     const text = $('sounds_like').value.trim();
     // text saved under the older, longer limit can be over it
-    if (text.length > SOUNDS_LIMIT) { say('sounds-saved', 'Too long to save. Shorten it first.', 'danger'); return; }
+    if (text.length > SOUNDS_LIMIT) { say('sounds-saved', 'Too long to save. Shorten it first.'); return; }
     await SETTINGS.write({ sounds_like: text });
     saved.sounds_like = text;
     values();
-    say('sounds-saved', 'Saved.');
+    say('sounds-saved', '');
+    toast('Saved.');
   }
 
   async function saveFeature(event: Event) {
@@ -472,7 +488,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     (saved as unknown as Record<string, unknown>)[id] = checked;
     $('picture').disabled = !saved.walkthrough;
     values();
-    say(id === 'hide_copilot' || id === 'codespace_menu' ? 'github-saved' : 'features-saved', 'Saved.');
+    toast('Saved.');
   }
 
   // saved somewhere else while this page is open: fields nobody has typed in follow
@@ -517,10 +533,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
       const yes = await self.PRRUI.confirm.ask({ title: 'Use the helper’s AI?', lines: HELPER_AI, confirmLabel: 'Agree', opener: $('helper-ai'), run: () => self.PRR_SWITCH.agreeHelperAi() });
       if (yes) await offerHelperAi(true);
     });
-    $('commands-copy').addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText($('commands-json').textContent + '\n'); say('commands-copied', 'Copied.'); }
-      catch (e) { say('commands-copied', 'Could not copy. Select the text instead.', 'danger'); }
-    });
+    $('commands-copy').addEventListener('click', () => copyText($('commands-json').textContent + '\n'));
     ['improve', 'ask', 'draft_reply', 'check_ai', 'walkthrough', 'picture', 'hide_copilot', 'codespace_menu'].forEach((id) => $(id).addEventListener('change', saveFeature));
     $('editor').addEventListener('change', chooseEditor);
     // Chrome opens the panel only while the press is being handled, so nothing is awaited before open and the window is known already
@@ -530,7 +543,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     $('replay-tour').addEventListener('click', () => {
       if (windowId !== undefined) chrome.sidePanel.open({ windowId }).catch(() => { /* the sentence below says how */ });
       chrome.storage.local.set({ 'prr.tour': 'due' });
-      say('tour-said', 'The tour is in the side panel. Open it from the toolbar button.');
+      toast('The tour is in the side panel. Open it from the toolbar button.');
     });
     $('export').addEventListener('click', exportData);
     $('delete-data').addEventListener('click', deleteData);
@@ -538,13 +551,13 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     $('import-file').addEventListener('change', importData);
     $('sounds_like').addEventListener('input', countSounds);
     let beforeReset = '';
-    $('prompt').addEventListener('input', () => { $('reset-undo').hidden = true; say('prompt-saved', ''); drawPrompt(); });
+    $('prompt').addEventListener('input', () => { $('reset-undo').hidden = true; drawPrompt(); });
     $('discard').addEventListener('click', discard);
     $('reset-undo').addEventListener('click', () => {
       $('prompt').value = beforeReset;
       drawPrompt();
       $('reset-undo').hidden = true;
-      say('prompt-saved', 'Your prompt is back.');
+      toast('Your prompt is back.');
       $('prompt').focus();
     });
     $('insert').addEventListener('click', () => {
@@ -557,14 +570,12 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
       if ($('prompt').value !== SETTINGS.PROMPT) { beforeReset = $('prompt').value; $('reset-undo').hidden = false; }
       $('prompt').value = SETTINGS.PROMPT;
       drawPrompt();
-      say('prompt-saved', 'Default text restored. Select Save to use it.');
+      toast('Default text restored. Select Save to use it.');
     });
     $('prompt-save').addEventListener('click', () => { $('reset-undo').hidden = true; savePrompt(); });
     const savers: Record<string, (event: Event) => unknown> = { editor: saveEditor, folder: saveFolder, sounds: saveSounds };
-    Object.keys(savers).forEach((key) => {
-      $(key + '-form').addEventListener('submit', savers[key]);
-      $(key + '-form').addEventListener('input', () => say(key + '-saved', ''));
-    });
+    Object.keys(savers).forEach((key) => $(key + '-form').addEventListener('submit', savers[key]));
+    $('sounds-form').addEventListener('input', () => say('sounds-saved', ''));
     $('recheck').addEventListener('click', () => { helper(true); conventions(); });
     window.addEventListener('beforeunload', (event) => { if (!wiping && unsaved()) event.preventDefault(); });
     document.documentElement.dataset.ready = 'true';
@@ -573,7 +584,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     if (sessionStorage.getItem(DELETED)) {
       sessionStorage.removeItem(DELETED);
       show('h-data');
-      say('data-saved', 'All data deleted.');
+      toast('All data deleted.');
     }
   }
 
