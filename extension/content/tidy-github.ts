@@ -2,9 +2,23 @@
 // The rules are in tidy-github.css and apply from the first paint: data-prr-show-copilot on <html> lifts them.
 // Loaded at document_start on every github.com page. The selectors are guesses about GitHub's page, and the only one read from a saved page
 // is the codespace link and the copilot-code-chat partial.
-// What the bar and the comment row took at the last draw of a Files changed page, in pixels. codespace: its button was taken over.
-interface PrrBoot { view: number; height: number; gap: number; width: number; above: number; strip: number; rows: boolean; codespace: boolean }
-declare var PRR_TIDY: { codespace(): HTMLElement | null; holding(): boolean; settle(measure: () => PrrBoot): void; ready: Promise<void> };
+// It also lays GitHub's Files changed bar out as one 52px row (the second half of tidy-github.css). fit() writes what has given way for want
+// of room in data-prr-bar on <html>, and a reload writes the same words before the first paint, so nothing in the bar moves.
+interface PrrBarParts {
+  // the progress tracker's size, and Review tools as an icon
+  size(name: PrrTrackerSize): void;
+  tools(icon: boolean): void;
+  // the tracker shows the viewed files, so GitHub's own count goes
+  files: boolean;
+}
+declare var PRR_TIDY: {
+  codespace(): HTMLElement | null;
+  fit(bar: HTMLElement, parts: PrrBarParts): void;
+  unfit(): void;
+  holding(): boolean;
+  settle(): void;
+  ready: Promise<void>;
+};
 (function (root: typeof globalThis) {
   'use strict';
   if (root.PRR_TIDY) return;
@@ -127,7 +141,8 @@ declare var PRR_TIDY: { codespace(): HTMLElement | null; holding(): boolean; set
     const [on, settings] = await Promise.all([root.PRR_SWITCH.read(), root.PRR_SETTINGS.read()]);
     hide = on && settings.hide_copilot;
     inCodespaceMenu = on && settings.codespace_menu;
-    if (!on) release(); else if (!inCodespaceMenu && boot) hold(false);
+    if (!on) unfit();
+    if (!inCodespaceMenu) page.removeAttribute(BOOT);
     apply();
     if (root.PRR && root.PRR.block) root.PRR.block.redraw();
   }
@@ -141,77 +156,163 @@ declare var PRR_TIDY: { codespace(): HTMLElement | null; holding(): boolean; set
     return theirs || null;
   }
 
-  // Until the first full draw of Files changed, GitHub's codespace button stays unseen and the room ours took last time is kept,
-  // so nothing appears and then goes, and the diff does not jump. All of it is one style element: it goes with the draw, after
-  // HOLD_MS whatever happened, or at once when the extension is off. With no script, nothing is hidden.
-  const FILES = /^\/[^/]+\/[^/]+\/pull\/\d+\/(files|changes)(\/|$)/, HOLD_MS = 4000;
-  const stored = () => 'prr.boot:' + location.pathname.replace(/\/(files|changes)(\/.*)?$/, '');
-  let boot: HTMLStyleElement | null = null, bootTimer: ReturnType<typeof setTimeout> | undefined, keeping = false;
+  // ---- GitHub's bar as one row
 
-  function remembered(): PrrBoot | null {
+  const page = document.documentElement, BAR = 'data-prr-bar', BOOT = 'data-prr-boot', KEPT = 'prr.bar', HOLD_MS = 4000;
+  // What gives way, in order, until the row fits. gear: GitHub's view controls go into one menu. A name of the tracker's is its next size.
+  // wrap: narrower than any one row, so the last parts go below. Below 504px the review button also reads "Review", which the stylesheet does.
+  const STEPS = ['close', 'gear', 'snug', 'tools', 'count', 'mid', 'small', 'slim', 'tight', 'mini', 'wrap'];
+  const SIZES = ['close', 'mid', 'small', 'tight', 'mini'];
+  // GitHub's view controls: on the classic page, and the first group of the newer page's bar where it has one
+  const VIEW = '.pr-toolbar .diffbar > .flex-auto > .d-flex, section[class*="stickyHeader__"] > :first-child:not(:has(button[class*="ReviewMenuButton"]))';
+  const REVIEW = 'button.js-reviews-toggle, button[class*="ReviewMenuButton"]';
+  let level = 0, fitted = false;
+
+  function fit(bar: HTMLElement, parts: PrrBarParts) {
+    const review = bar.querySelector(REVIEW);
+    if (!review) return;
+    const row = bar.querySelector(':scope > .diffbar') || bar;
+    const apply = (to: number) => {
+      level = to;
+      const gone = STEPS.slice(0, level);
+      page.setAttribute(BAR, (parts.files ? ['files', ...gone] : gone).join(' '));
+      parts.size((SIZES.filter((name) => gone.includes(name)).pop() || 'full') as PrrTrackerSize);
+      parts.tools(gone.includes('tools'));
+      drawGear();
+      if (gear) gear.button.querySelector<SVGElement>('svg:last-child')!.style.display = gone.includes('mini') ? 'none' : '';
+    };
+    // the review button is last, and nothing in the row shrinks or wraps
+    const over = () => review.getBoundingClientRect().right > row.getBoundingClientRect().right - parseFloat(getComputedStyle(row).paddingRight) + 0.5;
+    const focused = document.activeElement, wasGear = !!gear && focused === gear.host;
+    fitted = true;
+    apply(level);
+    if (over()) while (level < STEPS.length && over()) apply(level + 1);
+    else while (level) { apply(level - 1); if (over()) { apply(level + 1); break; } }
+    // the control with the focus has gone into the gear, or come out of it
+    const view = document.querySelector(VIEW);
+    if (wasGear && view && !inGear()) controls(view)[0]?.focus({ preventScroll: true });
+    else if (!wasGear && view && gear && inGear() && view.contains(focused)) gear.button.focus({ preventScroll: true });
+  }
+
+  const inGear = () => page.matches('[' + BAR + '~="gear"]');
+  // the controls GitHub shows at this width; those in the gear are unseen but still laid out
+  const controls = (view: Element) => Array.from(view.querySelectorAll<HTMLElement>('summary, button, a, [role="button"]'))
+    .filter((n) => !n.closest('.prr-view-gear, details > :not(summary), [popover]') && n.checkVisibility() && nameOf(n));
+  const nameOf = (n: Element) => n.getAttribute('aria-label') || tips(n).map(text).join(' ') || text(n) || n.querySelector('svg[aria-label]')?.getAttribute('aria-label') || '';
+
+  let gear: { host: HTMLElement; button: HTMLButtonElement; names: string } | null = null;
+  function drawGear() {
+    const view = document.querySelector(VIEW), UI = self.PRRUI;
+    if (!view || !inGear()) return;
+    byFor = null;
+    const list = controls(view), names = list.map(nameOf).join('\n');
+    if (gear && gear.host.parentNode === view && gear.names === names) return;
+    const held = !!gear && document.activeElement === gear.host;
+    if (gear) gear.host.remove();
+    gear = null;
+    if (!list.length) return;
+    const menu = UI.menu.build({ icon: 'gear', name: 'View options', groups: [{ items: list.map((control) => ({ label: nameOf(control), onSelect: () => openTheirs(control) })) }] });
+    menu.button.classList.add('prr-button-small', 'prr-button-quiet');
+    const tip = UI.kit.el('span', { class: 'prr-tip', 'aria-hidden': 'true', style: 'left: 0; translate: none' }, 'View options');
+    const anchor = UI.kit.el('span', { class: 'prr-tip-anchor prr-tip-below' }, menu.root, tip);
+    // as wide as GitHub's own gear
+    menu.button.style.cssText = 'gap: var(--base-size-4, 4px); padding: 0 var(--base-size-4, 4px)';
+    anchor.addEventListener('toggle', (e) => anchor.toggleAttribute('data-prr-hushed', (e as ToggleEvent).newState === 'open'), true);
+    gear = { host: UI.shadow('span', 'prr-view-gear', anchor).host, button: menu.button, names };
+    // GitHub may have renamed a control since: "Show file tree" is then "Hide file tree"
+    gear.host.addEventListener('pointerenter', drawGear);
+    view.prepend(gear.host);
+    if (held) menu.button.focus({ preventScroll: true });
+  }
+
+  // Opens GitHub's own menu, which the stylesheet puts under the gear. Its button is unseen and cannot take the focus back, so the gear does.
+  function openTheirs(control: HTMLElement) {
+    const details = control.matches('summary') ? control.parentElement as HTMLDetailsElement : null;
+    const isOpen = () => (details ? details.open : control.getAttribute('aria-expanded') === 'true');
+    const escape = (e: KeyboardEvent) => { if (e.key === 'Escape' && details!.open) details!.open = false; };
+    let opened = false;
+    const changed = () => {
+      if (isOpen()) { opened = true; return; }
+      if (!opened) return;
+      stop();
+      requestAnimationFrame(() => {
+        const at = document.activeElement;
+        drawGear();
+        if (gear && inGear() && (!at || at === document.body || at === control || (details && details.contains(at)))) self.PRRUI.kit.returnFocus(gear.button);
+      });
+    };
+    const seenOpen = new MutationObserver(changed);
+    const stop = () => { seenOpen.disconnect(); if (details) details.removeEventListener('keydown', escape); };
+    seenOpen.observe(details || control, { attributeFilter: ['open', 'aria-expanded'] });
+    if (details) details.addEventListener('keydown', escape);
+    control.click();
+    changed();
+    requestAnimationFrame(() => {
+      // a control with no menu, such as the file tree's
+      if (!opened) { stop(); drawGear(); return; }
+      const box = details && details.open && details.querySelector<HTMLElement>(':scope > :not(summary)');
+      if (!box || box.contains(document.activeElement)) return;
+      if (!box.hasAttribute('tabindex')) box.tabIndex = -1;
+      box.focus({ preventScroll: true });
+    });
+  }
+
+  // GitHub's bar as GitHub has it
+  function unfit() {
+    release();
+    fitted = false;
+    level = 0;
+    page.removeAttribute(BAR);
+    if (gear) gear.host.remove();
+    gear = null;
+  }
+
+  // Until the first full draw of Files changed, the bar is laid out as it was last time and GitHub's codespace button stays unseen,
+  // so nothing appears and then goes. It ends with that draw, after HOLD_MS whatever happened, or at once when the extension is off.
+  const FILES = /^\/[^/]+\/[^/]+\/pull\/\d+\/(files|changes)(\/|$)/;
+  let bootTimer: ReturnType<typeof setTimeout> | undefined, keeping = false;
+
+  function remembered(): string[] | null {
     try {
-      const got = JSON.parse(sessionStorage.getItem(stored()) || 'null') as PrrBoot | null;
+      const got = JSON.parse(sessionStorage.getItem(KEPT) || 'null');
       // another width of window lays the bar out another way
-      return got && got.view === innerWidth && [got.height, got.gap, got.width, got.above, got.strip].every((n) => Number.isFinite(n)) ? got : null;
+      return got && got.view === innerWidth && Array.isArray(got.gone) ? got.gone.filter((name: unknown) => name === 'files' || STEPS.includes(name as string)) : null;
     } catch (e) { return null; }
   }
 
   function release() {
     clearTimeout(bootTimer);
-    if (boot) boot.remove();
-    boot = null;
+    page.removeAttribute(BOOT);
     keeping = false;
   }
 
-  const REVIEW = ':is(.diffbar-item:has(> button.js-reviews-toggle), button[class*="ReviewMenuButton"]):not(.prr-page-actions + *)';
-
-  // The room of a layout with more than one row: the bar's height, a line of ours above GitHub's review button, the comment
-  // row. All measured; in a one-row layout they equal GitHub's own or are 0.
-  function rowRoom(last: PrrBoot): string[] {
-    const rules = [':is(.pr-toolbar, section[class*="stickyHeader__"]) { box-sizing: border-box; min-height: ' + last.height + 'px !important; }',
-      '.pr-toolbar { align-items: flex-start !important; margin-bottom: ' + last.gap + 'px !important; }'];
-    // as overlay.css does once the comment row has joined the bar
-    if (last.rows) rules.push('.pr-toolbar > .diffbar .show-if-stuck { display: none !important; }');
-    if (last.above) rules.push(REVIEW + ' { margin-top: ' + last.above + 'px !important; }');
-    if (last.strip) rules.push(':not(.prr-strip-host) + [data-testid="progressive-diffs-list"]::before { content: ""; display: block; height: ' + last.strip + 'px; }');
-    return rules;
-  }
-
-  function hold(codespaceWanted = true) {
-    release();
+  function hold() {
+    unfit();
     if (!FILES.test(location.pathname)) return;
-    const last = remembered(), rules: string[] = [];
-    if (codespaceWanted && (!last || last.codespace)) {
-      // with its room known, ours takes it; else it keeps its place unseen
-      rules.push(':is(.js-reviews-container:has(> a[aria-label*="codespace" i]), a[aria-label="Review this pull request in a codespace"]) { '
-        + (last ? 'display: none' : 'visibility: hidden') + ' !important; }');
-    }
-    if (last) {
-      keeping = true;
-      if (last.width) rules.push(REVIEW + ' { margin-left: ' + last.width + 'px !important; }');
-      rules.push(...rowRoom(last));
-    }
-    if (!rules.length) return;
-    boot = document.createElement('style');
-    boot.setAttribute('data-prr-boot', '');
-    boot.textContent = rules.join('\n');
-    document.documentElement.append(boot);
-    bootTimer = setTimeout(() => { release(); if (root.PRR && root.PRR.block) root.PRR.block.redraw(); }, HOLD_MS);
+    const last = remembered();
+    if (last) level = last.filter((name) => name !== 'files').length;
+    keeping = !!last;
+    page.setAttribute(BAR, (last || []).join(' '));
+    page.toggleAttribute(BOOT, inCodespaceMenu);
+    bootTimer = setTimeout(() => {
+      if (fitted) release(); else unfit();
+      if (root.PRR && root.PRR.block) root.PRR.block.redraw();
+    }, HOLD_MS);
   }
 
-  // released first, so that what is measured is the page's own
-  function settle(measure: () => PrrBoot) {
+  function settle() {
+    if (!fitted) { unfit(); return; }
     release();
-    try { sessionStorage.setItem(stored(), JSON.stringify(measure())); } catch (e) { /* kept for this page only */ }
+    try { sessionStorage.setItem(KEPT, JSON.stringify({ view: innerWidth, gone: page.getAttribute(BAR)!.split(' ').filter(Boolean) })); } catch (e) { /* kept for this page only */ }
   }
 
   hold();
   // Turbo has the new address by the time it draws the new page
-  document.addEventListener('turbo:before-render', () => { if (root.PRR_SWITCH.value !== false) hold(inCodespaceMenu); });
-  self.PRR_SWITCH.onGone(release);
+  document.addEventListener('turbo:before-render', () => { if (root.PRR_SWITCH.value !== false) hold(); });
+  self.PRR_SWITCH.onGone(unfit);
 
   apply();
-  root.PRR_TIDY = { codespace, holding: () => keeping, settle, ready: read() };
+  root.PRR_TIDY = { codespace, fit, unfit, holding: () => keeping, settle, ready: read() };
   root.PRR_SWITCH.watch(() => { read(); });
   root.PRR_SETTINGS.watch(() => { read(); });
 })(self);

@@ -70,8 +70,8 @@ for (const [width, rows] of [[1470, ROWS], [900, ROWS], [1470, []]] as const) {
     const { first, last } = await load(true);
     assert.deepEqual(first, last);
     assert.equal(last.codespace, false);
-    assert.equal(await tab.locator('style[data-prr-boot]').count(), 0);
-    assert.equal(await tab.locator('.prr-strip').count(), rows.length ? 1 : 0);
+    assert.equal(await tab.locator('html[data-prr-boot]').count(), 0);
+    assert.equal(await tab.locator('.prr-tracker-host:not([hidden])').count(), rows.length ? 1 : 0);
   }, { width, rows: rows as unknown[] }));
 }
 
@@ -90,7 +90,7 @@ test('an in-page move to Files changed hides the button before the new page is d
   await load();
   const seen = await tab.evaluate(() => {
     document.dispatchEvent(new Event('turbo:before-render'));
-    return !!document.querySelector('style[data-prr-boot]');
+    return document.documentElement.hasAttribute('data-prr-boot');
   });
   assert.ok(seen);
 }));

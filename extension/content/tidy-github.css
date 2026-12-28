@@ -34,3 +34,66 @@ html:not([data-prr-show-copilot]) :is(
 html:has([data-prr-codespace]) .js-reviews-container:has(> a[data-prr-theirs-codespace]),
 html:has([data-prr-codespace]) a[aria-label="Review this pull request in a codespace"],
 html:has([data-prr-codespace]) a[data-prr-theirs-codespace] { display: none !important; }
+html[data-prr-boot] .js-reviews-container:has(> a[aria-label*="codespace" i]),
+html[data-prr-boot] a[aria-label="Review this pull request in a codespace"] { display: none !important; }
+
+/* GitHub's Files changed bar as one row. data-prr-bar lists what has given way for want of room (STEPS in tidy-github.ts); it is
+   on <html> before the first paint, so these rules name only what GitHub draws. GitHub's utility classes are !important. */
+html[data-prr-bar] :is(.pr-toolbar.pr-toolbar.pr-toolbar, section[class*="stickyHeader__"]) {
+  display: flex; flex-wrap: nowrap; align-items: center; box-sizing: border-box; height: 52px; min-height: 0; padding-block: 0;
+}
+/* the line overlay.css draws under it, from the first paint */
+html[data-prr-bar] .pr-toolbar { border-bottom: 1px solid var(--borderColor-default, #d1d9e0); }
+html[data-prr-bar] .pr-toolbar > .diffbar { display: flex; flex: 1 1 0; align-items: center; min-width: 0; flex-wrap: nowrap !important; gap: var(--base-size-16, 16px) !important; }
+html[data-prr-bar] section[class*="stickyHeader__"] > * { flex-wrap: nowrap; flex-shrink: 0; }
+html[data-prr-bar] .pr-toolbar .show-if-stuck { display: none !important; }
+html[data-prr-bar] .pr-toolbar .diffbar > .flex-auto { flex: 1 0 auto !important; min-width: max-content !important; }
+html[data-prr-bar] .pr-toolbar .diffbar > .flex-auto > .d-flex { position: relative; display: flex; align-items: center; flex-wrap: nowrap !important; white-space: nowrap; }
+html[data-prr-bar] .pr-toolbar .pr-review-tools { display: flex; align-items: center; gap: var(--base-size-8, 8px); white-space: nowrap; }
+html[data-prr-bar] .pr-toolbar .pr-review-tools > .diffbar-item { display: flex; align-items: center; margin: 0 !important; }
+/* the wrapper of the Copilot button is empty once that is hidden, and would still take a gap */
+html[data-prr-bar]:not([data-prr-show-copilot]) .pr-toolbar .pr-review-tools > :has(> react-partial[partial-name^="copilot"]),
+html[data-prr-bar] .pr-toolbar .pr-review-tools > [hidden] { display: none !important; }
+
+/* our tracker shows the viewed files */
+html[data-prr-bar~="files"] .pr-toolbar .pr-review-tools > .diffbar-item:has(> progress-bar),
+html[data-prr-bar~="files"] section[class*="stickyHeader__"] :is([class*="hide-viewed-progress"], [class*="file-controls-divider__"]) { display: none !important; }
+
+/* the review button's words, whatever GitHub's own width for shortening them */
+html[data-prr-bar] .js-reviews-toggle .js-review-changes > .hide-sm { display: inline !important; }
+html[data-prr-bar] [class*="ReviewMenuButton"] [class*="submitTextFull__"] { display: inline; }
+html[data-prr-bar] [class*="ReviewMenuButton"] [class*="submitTextShort__"] { display: none; }
+@media (width < 504px) {
+  html[data-prr-bar] .js-reviews-toggle .js-review-changes > .hide-sm { display: none !important; }
+  html[data-prr-bar] [class*="ReviewMenuButton"] [class*="submitTextFull__"] { display: none; }
+  html[data-prr-bar] [class*="ReviewMenuButton"] [class*="submitTextShort__"] { display: inline; }
+}
+
+/* less room */
+html[data-prr-bar~="snug"] .pr-toolbar > .diffbar { gap: var(--base-size-8, 8px) !important; }
+html[data-prr-bar~="slim"] :is(.pr-toolbar.pr-toolbar.pr-toolbar, section[class*="stickyHeader__"]) { padding-inline: var(--base-size-8, 8px); }
+html[data-prr-bar~="tight"] :is(.pr-toolbar > .diffbar, .pr-toolbar .pr-review-tools, section[class*="stickyHeader__"]) { gap: var(--base-size-4, 4px) !important; }
+html[data-prr-bar~="tight"] :is(.js-reviews-toggle, [class*="ReviewMenuButton"]) { padding-inline: var(--base-size-8, 8px); }
+html[data-prr-bar~="mini"] :is(.js-reviews-toggle, [class*="ReviewMenuButton"]) { padding-inline: var(--base-size-4, 4px); gap: var(--base-size-4, 4px); }
+/* narrower than one row can be, as at a high zoom: GitHub's review button goes below rather than out of reach */
+html[data-prr-bar~="wrap"] :is(.pr-toolbar.pr-toolbar.pr-toolbar, section[class*="stickyHeader__"]) { height: auto; min-height: 52px; padding-block: var(--base-size-4, 4px); }
+html[data-prr-bar~="wrap"] .pr-toolbar .diffbar > .flex-auto { flex-grow: 0 !important; }
+html[data-prr-bar~="wrap"] .pr-toolbar .pr-review-tools { flex: 1 1 0 !important; flex-wrap: wrap; justify-content: flex-end; }
+html[data-prr-bar~="wrap"] section[class*="stickyHeader__"], html[data-prr-bar~="wrap"] section[class*="stickyHeader__"] > * { flex-wrap: wrap; }
+/* the count is still read out: GitHub keeps a second copy for screen readers */
+html[data-prr-bar~="count"] .js-reviews-toggle .Button-trailingVisual { position: absolute; }
+html[data-prr-bar~="count"] .js-reviews-toggle .Button-trailingVisual > [aria-hidden="true"],
+html[data-prr-bar~="count"] [class*="ReviewMenuButton"] [data-component="ButtonCounter"] { display: none !important; }
+
+/* GitHub's view controls in the gear: unseen, with no size, at its foot, so the menu each one opens is under the gear */
+.prr-view-gear { display: none; }
+html[data-prr-bar~="gear"] .prr-view-gear { display: inline-flex; }
+html[data-prr-bar~="gear"] :is(.pr-toolbar .diffbar > .flex-auto > .d-flex, section[class*="stickyHeader__"] > :first-child:not(:has(button[class*="ReviewMenuButton"]))) {
+  position: relative;
+  & > :not(.prr-view-gear) { position: absolute !important; inset: calc(100% + var(--base-size-4, 4px)) auto auto 0 !important; width: 0; height: 0; margin: 0 !important; visibility: hidden; }
+  & summary { position: absolute; }
+  & details[open] > :not(summary) { visibility: visible; text-align: start; white-space: normal; }
+  /* the sheet behind an open menu, which closes it when pressed */
+  & details[open] > summary::before { visibility: visible; }
+  & .Popover.position-absolute { right: auto !important; width: max-content; margin-top: 0 !important; }
+}
