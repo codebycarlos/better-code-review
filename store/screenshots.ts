@@ -32,6 +32,7 @@ tr.inline-comments>td{padding:8px 16px;white-space:normal;font:14px/1.5 -apple-s
 .timeline-comment-header{display:flex;align-items:center;justify-content:space-between;padding:8px 16px 0} .timeline-comment-header h3{font-size:14px;margin:0;font-weight:600}
 .Label{margin-left:8px;padding:0 8px;border:1px solid var(--borderColor-attention-emphasis);border-radius:2em;font-size:12px;font-weight:500;color:var(--fgColor-attention)}
 .comment-body{padding:8px 16px} .comment-body p{margin:0} code{font:12px ui-monospace,Menlo,monospace;background:var(--bgColor-neutral-muted);padding:2px 5px;border-radius:6px}
+.Counter{margin-left:4px;padding:0 6px;border-radius:2em;background:rgb(255 255 255/.2);font-size:12px}
 form.js-comment-update,summary{display:none}`;
 
 const line = (n: number, code: string, add = true) => `<tr${add ? ' class="add"' : ''}><td class="blob-num" data-line-number="${n}">${n}</td><td class="blob-code">${code}</td></tr>`;
@@ -45,7 +46,7 @@ const HTML = `<!doctype html><html lang="en" data-color-mode="light" data-light-
 <div class="top">acme / parcels</div><div class="page">
 <div class="gh-header-show"><h1><bdi class="js-issue-title">${TITLE}</bdi> <span>#128</span></h1><div class="gh-header-actions"></div></div>
 <nav class="tabnav-tabs" aria-label="Pull request tabs"><a class="tabnav-tab" href="/acme/parcels/pull/128">Conversation</a><a class="tabnav-tab" href="/acme/parcels/pull/128/commits">Commits</a><a class="tabnav-tab selected" href="/acme/parcels/pull/128/files">Files changed</a></nav>
-<div class="pr-toolbar"><div class="diffbar"><div class="diffbar-item"><button type="button" class="js-reviews-toggle">Review changes</button></div></div></div>
+<div class="pr-toolbar"><div class="diffbar"><div class="diffbar-item"><button type="button" class="js-reviews-toggle">Review changes <span class="Counter js-pending-review-comment-count">2</span></button></div></div></div>
 <div id="files" class="diff-view js-diff-container">
 ${file('src/pricing/bands.ts', line(11, 'export function priceFor(weight: number) {', false) + line(12, '  const band = BANDS.find((b) =&gt; weight &lt;= b.upTo);') + line(13, '  return band.pence;') +
   comment(5000001, '<p><code>find</code> returns nothing when the parcel is over the top band. Could this say so instead of throwing?</p>', '`find` returns nothing when the parcel is over the top band. Could this say so instead of throwing?') + line(14, '}', false))}

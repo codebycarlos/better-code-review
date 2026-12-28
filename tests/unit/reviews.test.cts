@@ -30,10 +30,17 @@ test('the connected AI\'s review is listed and read in the shape the pages draw'
   assert.deepEqual([got.verdict.decision, got.findings[0].headline, got.findings[0].not_added], ['Request changes', 'Total is kept', true]);
   const tab = await REVIEWS.getPart(Object.assign({ part: 'tab', review_id: 'r1' }, who), none);
   assert.deepEqual(tab.data.checks.map((c: any) => [c.name, c.found_count]), [['Bugs', 1]]);
+  assert.equal('since_sha' in tab.data, false);
   assert.deepEqual(await REVIEWS.bodies(who), { r1: { f1: finding.body } });
   const status = await REVIEWS.status(who, none);
   assert.deepEqual([status.running, status.review.id, status.comments.state], [null, 'r1', 'partial']);
   assert.equal(status.comments.reason, 'No pending review.');
+});
+
+test('a review of new commits says which commit it started after', async () => {
+  const since = 'b'.repeat(40);
+  reset([Object.assign({}, review, { since_sha: since })]);
+  assert.equal((await REVIEWS.getPart(Object.assign({ part: 'tab', review_id: 'r1' }, who), none)).data.since_sha, since);
 });
 
 test('with no review of its own the helper\'s saved ones are asked for', async () => {

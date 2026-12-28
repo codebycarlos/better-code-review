@@ -125,7 +125,8 @@ declare var PRR_REVIEWS: {
     const ticket = r.ticket && ['read', 'not_read'].includes(r.ticket.state)
       ? { state: r.ticket.state, title: r.ticket.title || '', url: url.startsWith('https://') ? url : '',
         points: r.ticket.state === 'read' ? (r.ticket.points || []).map((p: any) => ({ text: p.text || '', state: p.state || '', note: p.note || '' })) : [] } : null;
-    return { rows_key: 'checks', total: checks.length, data: { checks, ticket, created_at: r.created_at,
+    // a review of new commits only says where it started, as the helper's get_part does
+    return { rows_key: 'checks', total: checks.length, data: { checks, ticket, created_at: r.created_at, ...(r.since_sha ? { since_sha: r.since_sha } : {}),
       conventions: conventions ? { state: conventions.state, note: conventions.note || '', count: Number.isInteger(conventions.count) ? conventions.count : null } : null,
       files: { total: Number.isInteger(files.total) ? files.total : null, not_read_count: notRead(r).length, not_read: notRead(r).slice(0, 60).map((f) => ({ path: f.path, why: f.why || '' })) } } };
   }

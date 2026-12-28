@@ -10,7 +10,7 @@ The dashboard wording can change. Match by meaning.
 | Category | Tick | Why |
 |---|---|---|
 | Personally identifiable information | Yes | GitHub usernames: the user's own and those on pull requests |
-| Website content | Yes | Review comments, code and pull request titles |
+| Website content | Yes | Review comments, which conversations are resolved, code, pull request titles, and the names of changed files with the user's own Viewed marks |
 | Web history | Yes | Addresses and titles of pull requests the user opened are saved for the unfinished list |
 | Personal communications | Yes | Review comments and replies are messages between people. Ticking it is the cautious answer |
 | Health information | No | |
@@ -41,5 +41,15 @@ https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/privacy
 | The clipboard is written, not read | `writeText` and `write` calls only |
 | No analytics, remote scripts or `eval` | No such calls; `content_security_policy` in the manifest |
 
-The helper asks GitHub for data with the user's `gh` sign-in. An AI program the user connects gets the comment or pull
-request when the user presses an AI button, and may send it to its own service.
+## What the helper and an AI get
+
+If the user installs the helper, it reads GitHub with their `gh` sign-in each time they open a pull request, without a press:
+
+| Read | Kept |
+|---|---|
+| Comments, who started each conversation and spoke last, and whether it is resolved (`helper/ops/threads.py`) | In Chrome's memory, until Chrome closes |
+| Every changed file with the user's own Viewed mark (`helper/ops/files.py`) | Not kept |
+
+An AI program the user connects gets the comment or pull request when the user presses an AI button, and may send it to
+its own service. If it makes reviews, it is also asked for its saved ones when a pull request opens. That request holds
+the pull request's address and the folder of the user's clone, if they set one.

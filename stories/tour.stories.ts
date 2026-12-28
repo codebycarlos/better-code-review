@@ -63,3 +63,4 @@ export const CheckEachComment = { render: step(2) };
 export const KeepAPrivateNote = { render: step(3) };
 export const WorkThroughTheRest = { render: step(4) };
 export const SubmitWhenYouAreReady = { render: step(5) };
+export const RespondToAReview = { render: step(6) };

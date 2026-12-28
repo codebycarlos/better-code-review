@@ -114,6 +114,7 @@ test('every example can be used, and none of them stores or opens anything', { s
   await panel.locator('[data-act="status"]').click();
   await panel.getByRole('menuitemradio', { name: /^Ready/ }).or(panel.getByRole('menuitem', { name: /^Ready/ })).first().click();
   assert.match(await panel.locator('[data-act="status"]').innerText(), /Ready/);
+  assert.equal(await panel.getByText('A lookup that can find nothing').isVisible(), true, 'the convention stays open when a status is set');
   await next(panel);
 
   await button(panel, 'Comment options').click();
@@ -134,6 +135,18 @@ test('every example can be used, and none of them stores or opens anything', { s
   await button(panel, 'Submit review').click();
   assert.match(await said(panel), /in this example only/);
   await panel.getByRole('link', { name: /Show prices with two decimals/ }).waitFor();
+  await next(panel);
+
+  const status = panel.locator('[data-act="status"]');
+  const choose = async (name: RegExp) => { await status.click(); await panel.getByRole('menuitemradio', { name }).or(panel.getByRole('menuitem', { name })).first().click(); };
+  assert.match(await status.innerText(), /Open/);
+  await choose(/^Resolved/);
+  assert.match(await status.innerText(), /Resolved/);
+  assert.match(await said(panel), /resolves the conversation for everyone/);
+  await choose(/^Addressed/);
+  assert.match(await status.innerText(), /Addressed/);
+  await button(panel, /^Comment 3 of 3/).click();
+  await panel.getByText('Delivery is added here').waitFor();
 
   assert.equal(await stored(panel), before);
   assert.equal(panel.context().pages().length, pages);
@@ -203,7 +216,7 @@ const uneven = (panel: any) => panel.evaluate(() => {
 for (const width of [320, 600]) {
   test('buttons in a row are one height at ' + width, { skip }, async (t: any) => {
     const { panel } = await open(t, { width });
-    for (let step = 1; step <= 6; step++) {
+    for (let step = 1; step <= 7; step++) {
       await panel.waitForTimeout(350);
       assert.deepEqual(await uneven(panel), [], 'step ' + step);
       if (step === 3) {
@@ -215,7 +228,7 @@ for (const width of [320, 600]) {
         await panel.getByRole('menuitem', { name: 'Add private note' }).click();
         assert.deepEqual(await uneven(panel), [], 'the note editor');
       }
-      if (step < 6) await next(panel);
+      if (step < 7) await next(panel);
     }
   });
 }
@@ -322,11 +335,11 @@ test('a component that cannot build is reported, not hidden', { skip }, async (t
 test('keyboard: the heading takes focus, and Escape skips', { skip }, async (t: any) => {
   const { panel } = await open(t);
   const heading = () => panel.evaluate(() => document.activeElement!.getAttribute('aria-label'));
-  assert.match(await heading(), /^Step 1 of 6/);
+  assert.match(await heading(), /^Step 1 of 7/);
   await button(panel, 'Next').press('Enter');
-  assert.match(await heading(), /^Step 2 of 6/);
+  assert.match(await heading(), /^Step 2 of 7/);
   await button(panel, 'Back').press('Enter');
-  assert.match(await heading(), /^Step 1 of 6/);
+  assert.match(await heading(), /^Step 1 of 7/);
   await panel.keyboard.press('Escape');
   assert.equal(await panel.locator('.tour').count(), 0);
   assert.equal(await panel.locator('#inbox').isVisible(), true);

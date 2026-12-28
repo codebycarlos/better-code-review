@@ -54,9 +54,10 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
   }
 
   // A stand-in for the parts of GitHub's page around our controls; the styles are all the tour's own
-  function page(scene: PrrTourScene, tab: 'Conversation' | 'Files changed', ...children: Node[]) {
+  const page = (scene: PrrTourScene, tab: 'Conversation' | 'Files changed', ...children: Node[]) => pageBy(scene, 'sam-k wants', tab, ...children);
+  function pageBy(scene: PrrTourScene, who: string, tab: 'Conversation' | 'Files changed', ...children: Node[]) {
     const tabs = ['Conversation 1', 'Files changed 2'].map((name) => el('span', { class: 'tour-tab' + (name.startsWith(tab) ? ' tour-tab-on' : '') }, name));
-    scene.github().append(el('p', { class: 'tour-pr' }, TITLE + ' #42'), el('p', { class: 'tour-muted' }, 'sam-k wants to merge 2 commits into main'),
+    scene.github().append(el('p', { class: 'tour-pr' }, TITLE + ' #42'), el('p', { class: 'tour-muted' }, who + ' to merge 2 commits into main'),
       el('div', { class: 'tour-tabs' }, ...tabs), ...children);
   }
 
@@ -99,14 +100,16 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
   // what the step on screen has to stop before the next one is drawn
   const drawn: (() => void)[] = [];
 
-  // one pending comment with its own buttons; choosing a status or a note redraws it from what is held here
-  function comment(scene: PrrTourScene, state: { status: string | null; open: boolean; note: string; writing: boolean }, body = BODY, place = '', changed: () => void = none) {
+  // one comment with its own buttons, pending or (submitted) on your own pull request; choosing a status or a note redraws it from what is held here
+  function comment(scene: PrrTourScene, state: { status: string | null; open: boolean; note: string; writing: boolean }, body = BODY, place = '', changed: () => void = none, submitted = false) {
     const slot = el('div', {});
     const copy = (kind: string) => navigator.clipboard.writeText('Example prompt (' + kind + '): ' + body).then(() => { scene.say('An example prompt is on your clipboard.'); return true; });
     function draw(focus = '') {
-      const data = { kind: 'pending', aiReview: true, convention: CONVENTION, conventionClosed: !state.open, status: state.status, ownPullRequest: false, place } as unknown as PrrCommentData;
-      const on = { copy, set: (value: string | null) => { state.status = value; draw('[data-act="status"]'); changed(); } } as unknown as PrrCommentOn;
-      const convention = UI.commentBlock.convention(data, { conventionToggled: (open: boolean) => { state.open = open; } } as unknown as PrrCommentOn);
+      const data = (submitted ? { kind: 'waiting', submitted, canResolve: true, resolved: state.status === 'resolved', status: state.status, ownPullRequest: true, place }
+        : { kind: 'pending', aiReview: true, convention: CONVENTION, conventionClosed: !state.open, status: state.status, ownPullRequest: false, place }) as unknown as PrrCommentData;
+      const set = (value: string | null) => { state.status = value; draw('[data-act="status"]'); changed(); };
+      const on = { copy, set, unresolve: set, resolve: () => { set('resolved'); scene.say('On GitHub this resolves the conversation for everyone.'); } } as unknown as PrrCommentOn;
+      const convention = submitted ? null : UI.commentBlock.convention(data, { conventionToggled: (closed) => { state.open = !closed; } });
       const foot = UI.commentBlock.footer(data, on)!;
       const parts: (Node | null)[] = [convention as Node | null, foot.root];
       if (state.writing) {
@@ -160,12 +163,13 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
     scene.stop(() => mounted.destroy());
   }
 
-  function strip(scene: PrrTourScene) {
+  // the tracker over its comments: your pending ones, or (respond) the ones to address on your own pull request
+  function strip(scene: PrrTourScene, respond = false) {
     const states = [fresh(), fresh(), fresh()];
-    states[0].status = 'ready';
+    states[0].status = respond ? 'addressed' : 'ready';
     let at = 1;
-    const data = (): PrrTrackerData => ({ mode: 'comments', files: null, size: 'small', comments: { set: 'pending', at,
-      items: states.map((one, i) => ({ author: 'you', text: WORDS[i], path: 'src/cart/total.ts', line: LINES[i][0], status: one.status as PrrTrackStatus | null })) } });
+    const data = (): PrrTrackerData => ({ mode: 'comments', files: null, size: 'small', comments: { set: respond ? 'address' : 'pending', at,
+      items: states.map((one, i) => ({ author: respond ? 'jo-lee' : 'you', text: WORDS[i], path: 'src/cart/total.ts', line: LINES[i][0], status: (one.status || (respond ? 'open' : null)) as PrrTrackStatus | null })) } });
     const holder = el('div', {});
     const built = UI.tracker.build(data(), {
       go: (index, { from }) => {
@@ -181,10 +185,10 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
     });
     function draw() {
       built.update(data());
-      const shown = comment(scene, states[at], WORDS[at], NAMES[at], () => built.update(data()));
+      const shown = comment(scene, states[at], WORDS[at], NAMES[at], () => built.update(data()), respond);
       holder.replaceChildren(el('p', { class: 'tour-file' }, 'src/cart/total.ts'), diffLine(...LINES[at], true), shown);
     }
-    page(scene, 'Files changed', shadowed('tour-tracker', built.root), holder);
+    pageBy(scene, respond ? 'You want' : 'sam-k wants', 'Files changed', shadowed('tour-tracker', built.root), holder);
     draw();
   }
 
@@ -214,17 +218,17 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
 
   const STEPS: PrrTourStep[] = [
     {
-      title: 'Find your next review', body: 'The side panel lists your unfinished reviews, then the pull requests that need you, so you can pick up where you left off.', note: 'A short tour of the tools added to GitHub pull requests.',
+      title: 'Find your next review', body: 'The side panel lists your unfinished reviews, then the pull requests that need you, so you can pick up where you left off.', note: 'A short tour of the tools added to GitHub pull requests. They need no helper unless a step says so.',
       try: 'Open a pull request, or remove one from your unfinished reviews and undo it.', where: 'This side panel', uses: ['reviews.mount', 'inbox.mount'],
       draw: (s) => lists(s, UNFINISHED, [[row(42, TITLE, 'sam-k'), ...OTHERS], CONFLICT, []])
     },
     {
-      title: 'Run an AI review', body: 'AI review reads a pull request and adds comments to your pending review, which only you can see until you submit.', note: 'Optional. Needs a connected AI program and the helper.',
+      title: 'Run an AI review', body: 'When you review, an AI review can read the pull request and add comments to your pending review. They stay pending until you submit.', note: 'Optional. Needs an AI program you connect in Preferences.',
       try: 'Press Run AI review and confirm. It can be stopped while it runs.', where: 'On GitHub, Conversation, under Reviewers', uses: ['reviewerRow.mount'],
       draw: reviewer
     },
     {
-      title: 'Check each comment', body: 'Each comment shows the convention behind it, a prompt to address it, and a status to track your own progress.',
+      title: 'Check each comment', body: 'Copy a prompt to address a comment, and mark it Needs work or Ready. A comment from an AI review also shows the convention behind it.',
       try: 'Open the convention, copy a prompt, then set a status.', where: FILES, uses: ['commentBlock.convention', 'commentBlock.footer'],
       draw: oneComment
     },
@@ -234,14 +238,20 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
       draw: oneComment
     },
     {
-      title: 'Work through the rest', body: 'The progress bar takes you from comment to comment and fills as you mark them.',
+      title: 'Work through the rest', body: 'The progress bar fills as you mark comments Ready, and its arrows take you from one to the next.',
       try: 'Move between the comments and set their statuses.', where: FILES, uses: ['tracker.build', 'commentBlock.footer'],
-      draw: strip
+      draw: (s) => strip(s)
     },
     {
-      title: 'Submit when you are ready', body: 'The AI summary saves writing one when you submit. After you submit, the pull request leaves your list.', note: 'To start, open a pull request on GitHub. Replay this from Preferences at any time.',
+      title: 'Submit when you are ready', body: 'After an AI review, you can insert its summary when you submit. After you submit, the pull request leaves your list.',
       try: 'Insert the summary, then submit this example review.', where: 'On GitHub, Submit review', uses: ['submitCheck.help'],
       draw: submit
+    },
+    {
+      title: 'Respond to a review', body: 'On your own pull request, mark each comment Addressed, which is private to you, or Resolved, which everyone sees on GitHub.',
+      note: 'Here the progress bar needs the helper. To start, open a pull request on GitHub. Replay this from Preferences at any time.',
+      try: 'Copy a prompt, then set a status.', where: FILES, uses: ['tracker.build', 'commentBlock.footer'],
+      draw: (s) => strip(s, true)
     }
   ];
 

@@ -28,7 +28,7 @@ Optional. Lets the extension talk to programs the user installs on their own com
 The same match covers both content scripts.
 
 ```text
-The extension adds review tools to GitHub pull request pages, so it reads and changes those pages. It also reads the signed-in user's pull request inbox from github.com for the side panel. It runs on no other site.
+The extension adds review tools to GitHub pull request pages, so it reads and changes those pages. It presses GitHub's Resolve and Unresolve buttons only when the user chooses that status. It also reads the signed-in user's pull request inbox from github.com for the side panel. It runs on no other site.
 ```
 
 ## Remote code
