@@ -23,7 +23,7 @@ interface PrrChecksData {
   ticket?: PrrTicket | null;
   base?: string | null;
 }
-interface PrrChecksHandlers { textOf?(id: string): string | null | undefined | Promise<string | null | undefined>; tryAgain(): void }
+interface PrrChecksHandlers { textOf?(id: string): string | null | undefined | Promise<string | null | undefined> }
 interface PrrCheckView { map: Map<string, unknown> | null; base: string; redraws: (() => void)[]; opened: Set<string>; textOf: PrrChecksHandlers['textOf'] }
 type PrrChecksElement = HTMLDivElement & { setComments(map: Map<string, unknown> | null): void };
 type PrrCheckRow = HTMLLIElement & { prrRank?: number };
@@ -359,10 +359,7 @@ interface PrrUi { checksList: PrrChecksList }
     const conventions = data.conventions || {};
     const wrap = el('div', { class: 'prr-checks-list' }) as PrrChecksElement;
     if (conventions.state === 'not_loaded') {
-      // only another run loads them, so the button says it runs one
-      const again = el('button', { type: 'button', class: 'prr-again' }, 'Run AI review again');
-      again.addEventListener('click', () => handlers.tryAgain());
-      wrap.append(el('p', { class: 'prr-none' }, 'The conventions could not be loaded' + (conventions.note ? ': ' + conventions.note : '.')), again);
+      wrap.append(el('p', { class: 'prr-none' }, 'The conventions could not be loaded' + (conventions.note ? ': ' + conventions.note : '.') + ' Run the AI review again from Reviewers on the Conversation tab.'));
     }
     const used = conventions.state === 'used';
     const called = (c: PrrCheck) => String(c.name).trim().toLowerCase();

@@ -3,7 +3,7 @@
 // draws them; the extension adds only its text, its icon and a focus ring.
 // List or a suite to copy not found: nothing is added and data-prr-checks-state is no-anchor.
 interface PrrPageRef { owner: string; repo: string; pr: string }
-interface PrrPaneView { node: HTMLElement; title: HTMLElement; status: HTMLElement; newer: HTMLElement; warn: HTMLElement; slot: HTMLElement; list: PrrChecksElement | null; tab: PrrTabData | null | undefined; map: Map<string, unknown> | null; again?: (since: boolean) => unknown; said_newer?: string; polled?: boolean }
+interface PrrPaneView { node: HTMLElement; title: HTMLElement; status: HTMLElement; newer: HTMLElement; warn: HTMLElement; slot: HTMLElement; list: PrrChecksElement | null; tab: PrrTabData | null | undefined; map: Map<string, unknown> | null; said_newer?: string; polled?: boolean }
 interface PrrUnmarked { n: Element; attr?: string; value?: string; cls?: string }
 interface Prr { checks: { selected(): boolean } }
 interface PrrPaneData { failed?: boolean; stale?: boolean; review?: { id: string; head_sha: string; created_at?: string }; verdict?: { decision: string } | null }
@@ -229,17 +229,11 @@ interface PrrRunReply { ok: boolean; running?: boolean; last?: { state: string; 
     if (!data.stale) reviewedAt(status, headOf(data), createdOf(data, tab));
   }
   function sayWarning(view: PrrPaneView, data: PrrPaneData) {
-    const strip = data.stale ? warning(headOf(data), createdOf(data, view.tab), view.again) : null;
+    const strip = data.stale ? warning(headOf(data), createdOf(data, view.tab)) : null;
     // drawn again only when it says something else, so its button keeps the focus
     if ((strip ? strip.textContent : '') === view.warn.textContent) return;
     view.warn.textContent = '';
     if (strip) view.warn.appendChild(strip);
-  }
-  function againButton(label: string, run: () => unknown) {
-    const button = PRR.el('button', 'prr-again', label);
-    button.type = 'button';
-    button.addEventListener('click', run);
-    return button;
   }
 
   function buildPane(ctx: PrrPageRef, data: PrrPaneData) {
@@ -268,7 +262,7 @@ interface PrrRunReply { ok: boolean; running?: boolean; last?: { state: string; 
     return view;
   }
 
-  function warning(head: string, created: string, start?: (since: boolean) => unknown) {
+  function warning(head: string, created: string) {
     const now = K.head();
     const strip = PRR.el('div', 'warn');
     strip.setAttribute('role', 'status');
@@ -278,27 +272,11 @@ interface PrrRunReply { ok: boolean; running?: boolean; last?: { state: string; 
     reviewedAt(text, head, created);
     text.appendChild(document.createTextNode('. There are new commits since this review' + (now ? ', now at ' : '.')));
     if (now) { text.appendChild(PRR.el('code', '', short(now))); text.appendChild(document.createTextNode('.')); }
-    text.appendChild(document.createTextNode(' The findings may no longer match the code.'));
+    text.appendChild(document.createTextNode(' The findings may no longer match the code. To review the new commits, go to Reviewers on the Conversation tab.'));
     strip.appendChild(text);
-    if (start) text.appendChild(againButton('Review new commits with AI', () => start(true)));
     return strip;
   }
 
-  let starting = false;
-  async function tryAgain(ctx: PrrPageRef, box: HTMLElement, since: boolean) {
-    if (starting) return;
-    starting = true;
-    const opener = (box.getRootNode() as ShadowRoot).activeElement;
-    const target = { owner: ctx.owner, repo: ctx.repo, pr: ctx.pr };
-    const info = await PRR.block.ask(PRR.contract.op.GITHUB_INFO, target);
-    const now = context();
-    if (!now || now.owner !== ctx.owner || now.repo !== ctx.repo || now.pr !== ctx.pr) { starting = false; return; }
-    const done = await self.PRRUI.startReview({ call: () => PRR.block.ask(PRR.contract.op.START_REVIEW, since ? Object.assign({ since_review: true }, target) : target), info, opener });
-    starting = false;
-    if (!done) return;
-    box.textContent = done.started ? 'AI review started.' : done.words;
-    if (!done.started) self.PRRUI.errors.link(box, done.words);
-  }
   // GitHub's comments now: finding id -> comment id, or null when GitHub could not be read
   async function commentsNow(ctx: PrrPageRef) {
     let reply: PrrCommentsReply | null = null;
@@ -348,7 +326,7 @@ interface PrrRunReply { ok: boolean; running?: boolean; last?: { state: string; 
     if (view.said_newer !== words) {
       view.said_newer = words;
       view.newer.textContent = words;
-      if (newer && !run.running) view.newer.appendChild(againButton('Run AI review again', () => view.again!(false)));
+      if (newer && !run.running) view.newer.textContent += ' Run it again from Reviewers on the Conversation tab.';
     }
   }
 
@@ -394,11 +372,8 @@ interface PrrRunReply { ok: boolean; running?: boolean; last?: { state: string; 
     }
     if (tab.conventions) tab.conventions.list = listed.conventions as unknown as PrrConvention[];
     view.tab = tab;
-    const said = PRR.el('p', 'muted');
-    said.setAttribute('role', 'status');
-    view.again = (since: boolean) => tryAgain(ctx, said, since);
-    view.list = self.PRRUI.checksList.build(Object.assign({ base: filesUrl(ctx) }, tab), { tryAgain: () => view.again!(false), textOf: (id: string) => textOf(ctx, data.review.id, id) });
-    view.slot.append(view.list, said);
+    view.list = self.PRRUI.checksList.build(Object.assign({ base: filesUrl(ctx) }, tab), { textOf: (id: string) => textOf(ctx, data.review.id, id) });
+    view.slot.append(view.list);
     sayStatus(view, data);
     sayWarning(view, data);
     update(ctx, view, data);

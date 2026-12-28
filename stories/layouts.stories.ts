@@ -2,7 +2,7 @@
 import { screen, comment } from './page.ts';
 import { VARIANTS, VARIANT_CSS, variantName } from './variants.ts';
 
-export default { title: 'GitHub layouts', parameters: { ui: ['pr-actions', 'menu'] } };
+export default { title: 'GitHub layouts', parameters: { ui: ['menu'] } };
 
 const layout = (tab: string) => (args: unknown, { globals }: { globals: Record<string, string> }) => {
   const style = document.createElement('style');

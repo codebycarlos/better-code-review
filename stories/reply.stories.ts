@@ -47,16 +47,11 @@ export const PostedAddressed = { render: posted('addressed') };
 export const PostedStatusMenu = { render: posted('addressed'), play: press('.prr-actions > .prr-anchor:last-child button') };
 
 const onTop = (options: TopOptions) => () => screen('top', top(options), file('src/cart/total.ts', comment({ kind: 'quiet', convention: null })));
-const openActions = async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-  const host = await seen(canvasElement, '.prr-page-actions');
-  [...host.shadowRoot!.querySelectorAll<HTMLElement>('button[aria-haspopup]')].find((b) => b.textContent!.trim() === 'Review tools')!.click();
-};
+const openActions = press('.prr-page-actions .prr-copy button');
 const drafts = { own: true, offers: { drafts: 3, pushedSinceComments: true } };
 const back = { own: false, offers: { checks: 2, moved: true, newCommits: { count: 3 } } };
-export const DraftAllBesideActions = { render: onTop(drafts) };
 export const ActionsWithDrafts = { render: onTop(drafts), play: openActions };
 export const ActionsComingBack = { render: onTop(back), play: openActions };
-export const ActionsAfterForcePush = { render: onTop({ own: false, offers: { newCommits: { count: 0, forced: true } } }), play: openActions };
 
 export const HiddenPoints = { render: () => screen('ai', el('div', { class: 'prr-ai-box' }, UI.replyPanel.points([
   { where: 'src/cart/total.ts:12', title: 'Check the item exists before reading its price.' },

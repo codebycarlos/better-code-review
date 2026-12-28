@@ -8,7 +8,7 @@ interface PrrCopyMenu { root: HTMLElement; button: HTMLButtonElement; face(label
 interface PrrCopyDropdown { root: HTMLSpanElement; failed: HTMLDivElement; menu: PrrCopyMenu; groups: PrrCopyGroup[]; run(kind: PrrCopyKind): Promise<void> }
 interface PrrCopyPrompt {
   forComment(data: { yours?: unknown; posted?: unknown; ownPullRequest?: unknown; ai?: unknown }, on: PrrCopyOn): PrrCopyDropdown;
-  forAll(data: { waiting?: number; address?: number | null; general?: number; mine?: number; partial?: boolean }, on: PrrCopyOn): PrrCopyDropdown | null;
+  forAll(data: { waiting?: number; address?: number | null; general?: number; mine?: number; partial?: boolean; ai?: PrrMenuItem[] }, on: PrrCopyOn): PrrCopyDropdown | null;
   forPoint(on: PrrCopyOn): PrrCopyDropdown;
 }
 interface PrrUi { copyPrompt: PrrCopyPrompt }
@@ -19,7 +19,7 @@ interface PrrUi { copyPrompt: PrrCopyPrompt }
   if (UI.copyPrompt) return;
   const { el, announcer, plural } = UI.kit;
 
-  function dropdown(groups: PrrCopyGroup[], on: PrrCopyOn, label = 'Copy prompt') {
+  function dropdown(groups: PrrCopyGroup[], on: PrrCopyOn, label = 'Copy prompt', more: PrrMenuItem[] = []) {
     const items = groups.flatMap((group) => group.items);
     const said = announcer();
     const failed = el('div', {});
@@ -27,7 +27,7 @@ interface PrrUi { copyPrompt: PrrCopyPrompt }
     // one component everywhere: the written-out button and its dropdown, also with one choice
     const menu: PrrCopyMenu = UI.menu.build({
       label, icon: 'copy',
-      groups: groups.map((group) => ({ title: group.title, items: group.items.map(([kind, label, hint]) => ({ label, hint, onSelect: () => run(kind) })) }))
+      groups: [...groups.map((group) => ({ title: group.title, items: group.items.map(([kind, label, hint]) => ({ label, hint, onSelect: () => run(kind) })) })), { title: 'All at once', items: more }]
     });
     const rest = () => menu.face(label, 'copy');
     async function run(kind: PrrCopyKind) {
@@ -66,7 +66,7 @@ interface PrrUi { copyPrompt: PrrCopyPrompt }
   // the comments still to address (`address`), or waiting for your reply (`waiting`).
   // `general`: how many of those to address are on no line, which the bar leaves out.
   // `partial`: only the comments on the page are known, so no number is given
-  function forAll(data: { waiting?: number; address?: number | null; general?: number; mine?: number; partial?: boolean }, on: PrrCopyOn) {
+  function forAll(data: { waiting?: number; address?: number | null; general?: number; mine?: number; partial?: boolean; ai?: PrrMenuItem[] }, on: PrrCopyOn) {
     const n = data.waiting, open = data.address == null ? n : data.address, mine = data.mine || 0;
     const items: PrrCopyItem[] = [];
     if (open) items.push(['address', 'Prompt to address ' + (data.partial ? 'the comments on this page' : open === 1 ? 'this comment' : plural(open!, 'comment', 'comments')), (!data.general || data.partial ? '' : open === 1 ? 'This is a general comment. ' : 'Includes ' + plural(data.general, 'general comment', 'general comments') + '. ') + (open === 1 ? HINT : 'Copies text to paste into your AI coding tool, to fix the code')]);
@@ -76,7 +76,7 @@ interface PrrUi { copyPrompt: PrrCopyPrompt }
       ['mine', mine === 1 ? 'Prompt to address this comment' : 'Prompt to address these comments', HINT],
       ['mine-words', mine === 1 ? 'Prompt to reword this comment' : 'Prompt to reword these comments', REWORD + (mine === 1 ? ' for the comment' : ' for each comment')]] });
     if (items.length) groups.push({ title: open ? 'Comments to address' : 'Comments waiting for you', items });
-    return groups.length ? dropdown(groups, on) : null;
+    return groups.length || data.ai?.length ? dropdown(groups, on, 'Copy prompt', data.ai) : null;
   }
 
   // a point folded inside a bot's summary

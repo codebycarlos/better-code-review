@@ -1,10 +1,10 @@
-// GitHub's own bar on both Files changed pages, over real code: one row with the tracker, Copy prompt and Review tools in it.
-// Narrow the window to see what gives way: GitHub's view controls go into the gear, then Review tools is an icon.
-import { screen, seen } from './page.ts';
+// GitHub's own bar on both Files changed pages, over real code: one row with the tracker and Copy prompt in it.
+// Narrow the window to see what gives way: GitHub's view controls go into the gear, then ours gets smaller.
+import { screen, seen, press } from './page.ts';
 import { filesChanged, filesLayout } from './github-page.ts';
 import type { CommentOptions, TopOptions } from './page.ts';
 
-export default { title: 'New features/Next and previous comment', parameters: { ui: ['tracker', 'pr-actions'] } };
+export default { title: 'New features/Next and previous comment', parameters: { ui: ['tracker', ] } };
 
 const FILES: PrrTrackerFile[] = (['viewed', 'viewed', 'changed', 'unviewed', 'unviewed'] as const).map((state, i) => ({ path: ['src/cart/total.ts', 'src/basket.ts', 'src/delivery.ts', 'src/voucher.ts', 'README.md'][i]!, state }));
 const PENDING: CommentOptions[] = [{ status: 'ready' }, { status: 'improve' }, {}];
@@ -28,13 +28,9 @@ export const ClassicPendingDark = { render: page(PENDING), globals: { files: 'cl
 export const ClassicPendingNarrow = { render: page(PENDING), globals: { files: 'classic', ...narrow } };
 export const ClassicToAddress = { render: page(TO_ADDRESS, { own: true }), ...classic };
 export const ClassicToLookAt = { render: page(TO_LOOK), ...classic };
-// your own, with pending comments too: Review tools has the choice
-const tools = async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-  await seen(canvasElement, '.prr-track-cell');
-  const buttons = [...(await seen(canvasElement, '.prr-page-actions')).shadowRoot!.querySelectorAll<HTMLElement>('button[aria-haspopup]')];
-  buttons[buttons.length - 1]!.click();
-};
-export const ClassicCommentsToTrack = { render: page([...TO_ADDRESS, { status: 'ready' }], { own: true }), play: tools, ...classic };
+// your own, with pending comments too: the arrow by the counter has the choice
+const sets = press('.prr-track-sets button');
+export const ClassicCommentsToTrack = { render: page([...TO_ADDRESS, { status: 'ready' }], { own: true }), play: sets, ...classic };
 export const ClassicFiles = { render: page(PENDING, { track: 'files' }), ...classic };
 export const ClassicFilesNotKnown = { render: page(PENDING, { files: undefined }), ...classic };
 export const ClassicNothingKnown = { render: page([said], { files: undefined, unread: true }), ...classic };

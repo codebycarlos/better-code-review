@@ -3,7 +3,7 @@
 // Text from the helper or a review reaches the page only through textContent.
 'use strict';
 type OptSettings = Awaited<ReturnType<typeof PRR_SETTINGS.read>>
-type OptFeature = 'improve' | 'ask' | 'draft_reply' | 'check_ai' | 'hide_copilot' | 'codespace_menu'
+type OptFeature = 'improve' | 'ask' | 'draft_reply' | 'check_ai' | 'hide_copilot'
 interface OptHello {
   v?: number; ok?: boolean; state?: string; detail?: string; host_version?: string; helper?: number; commands?: string; signed_in?: boolean; running?: number
   tools?: { gh?: boolean; python3?: boolean }
@@ -23,7 +23,7 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
   const TROUBLE = 'https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/troubleshooting.md';
   const SOUNDS_LIMIT = 3000;
   const AI_FEATURES = ['improve', 'ask', 'draft_reply', 'check_ai'] as const;
-  const SWITCHES: OptFeature[] = [...AI_FEATURES, 'hide_copilot', 'codespace_menu'];
+  const SWITCHES: OptFeature[] = [...AI_FEATURES, 'hide_copilot'];
   const FEATURES = {
     improve: ['improve', 'Improve with AI'], ask: ['ask', 'Ask AI'],
     draft_reply: ['reply', 'Draft reply with AI'], check_ai: ['check', 'Check changes with AI']
@@ -112,7 +112,7 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
     const count = Object.keys(saved.folders).length;
     say('value-folder', count === 1 ? '1 folder set' : count ? count + ' folders set' : 'None set. Open in editor asks for one');
     say('value-sounds', saved.sounds_like || 'For Improve with AI and Draft reply');
-    say('value-github', saved.hide_copilot && saved.codespace_menu ? 'Copilot hidden. Codespace in Review tools' : saved.hide_copilot ? 'Copilot hidden' : saved.codespace_menu ? 'Codespace in Review tools' : 'As GitHub shows them');
+    say('value-github', saved.hide_copilot ? 'Copilot hidden' : 'As GitHub shows them');
     features();
   }
 

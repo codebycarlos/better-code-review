@@ -30,15 +30,13 @@ function ours() {
   w.PRR = { config: { shadowMode: 'open' } };
   const items = Array.from({ length: 20 }, (_, i) => ({ author: 'you', text: 'Comment ' + (i + 1), path: 'src/a.ts', line: i + 1, status: (i < 2 ? 'ready' : null) as any }));
   const tracker = PRRUI.tracker.build({ mode: 'comments', files: { items: [{ path: 'src/a.ts', state: 'viewed' }], at: 0 }, comments: { set: 'pending', items, at: 0 } }, { go() {}, mode() {} });
-  const copy = button(icon('copy'), { 'aria-label': 'Copy prompt' }, 'small'), tools = button('Review tools', { 'aria-label': 'Review tools' }, 'small');
-  const row = el('div', { style: 'display: flex; align-items: center; gap: 8px' }, tracker.root, copy, tools);
+  const copy = button(icon('copy'), { 'aria-label': 'Copy prompt' }, 'small');
+  const row = el('div', { style: 'display: flex; align-items: center; gap: 8px' }, tracker.root, copy);
   const slot = document.querySelector('.pr-review-tools')!;
   const host = PRRUI.shadow('div', 'prr-page-actions', row).host;
-  PRR_TIDY.codespace();
-  host.setAttribute('data-prr-codespace', '');
   slot.insertBefore(host, document.querySelector('.js-reviews-toggle')!.closest('.diffbar-item'));
   const bar = document.querySelector<HTMLElement>('.pr-toolbar')!;
-  w.fit = () => PRR_TIDY.fit(bar, { size: (name) => { w.size = name; tracker.size(name); const small = name === 'tight' || name === 'mini'; row.style.gap = small ? '4px' : '8px'; for (const b of [copy, tools]) b.style.padding = name === 'mini' ? '0 9px' : small ? '0 12px' : ''; }, tools: (small) => { w.small = small; tools.replaceChildren(small ? icon('comment') : 'Review tools'); }, files: true });
+  w.fit = () => PRR_TIDY.fit(bar, { size: (name) => { w.size = name; tracker.size(name); const small = name === 'tight' || name === 'mini'; row.style.gap = small ? '4px' : '8px'; for (const b of [copy]) b.style.padding = name === 'mini' ? '0 9px' : small ? '0 12px' : ''; }, files: true });
   w.fit();
 }
 

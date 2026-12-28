@@ -7,15 +7,13 @@ The extension does not review code itself. It starts your AI reviewer and shows 
 - your own `review` command, if you have [set one up](connect-your-own-reviewer.md)
 - otherwise the AI you connect under **Your AI** in Preferences
 
-Your connected AI can review without the [helper](getting-started.md#install-the-helper). The helper adds the **From AI review** label, conventions, the items in **Review tools** and reviewing only new commits. Your own `review` command always needs it.
+Your connected AI can review without the [helper](getting-started.md#install-the-helper). The helper adds the **From AI review** label, conventions, the items in the **Copy prompt** menu and reviewing only new commits. Your own `review` command always needs it.
 
 Without a reviewer, the **AI review** row is not drawn, unless the pull request has a saved AI review.
 
 ## Start a review
 
-Under **Reviewers** on the pull request, press **Run AI review**. With the helper, it is also in **Review tools**.
-
-![The Review tools menu with Run AI review.](../images/actions-menu.png)
+Under **Reviewers** on the pull request, press **Run AI review**.
 
 After the author pushes again, you can [review only the new commits](coming-back.md#review-only-the-new-commits).
 

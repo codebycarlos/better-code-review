@@ -2,7 +2,7 @@
 import { screen, comment, el } from './page.ts';
 import { github, tabLayout } from './github-page.ts';
 
-export default { title: 'New features/Unsubmitted comments warning', parameters: { ui: ['pr-actions'] } };
+export default { title: 'New features/Unsubmitted comments warning', parameters: { ui: [] } };
 
 const page = (unsent: number) => (args: unknown, { globals }: { globals: Record<string, string> }) => {
   const layout = tabLayout(globals);

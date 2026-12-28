@@ -13,7 +13,7 @@ const it = (name: any, setup: any, run: any) => test(name, { skip: S.skip, timeo
 
 // the row of Files changed has no room for a button of its own
 const draftAll = async (page: import('playwright').Page, n: number) => {
-  await page.getByRole('button', { name: 'Review tools' }).click();
+  await page.locator('.prr-page-actions').getByRole('button', { name: 'Copy prompt' }).click();
   await page.getByRole('menuitem', { name: new RegExp('^Draft replies with AI\\s*' + n + '\\b') }).click();
 };
 

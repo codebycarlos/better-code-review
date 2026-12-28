@@ -114,7 +114,7 @@ async function start(t: import('node:test').TestContext, init: any) {
         else await page.locator('[data-prr-block]').first().waitFor({ state: 'attached' });
       };
       page.touch = () => page.evaluate(() => document.body.append(document.createElement('i')));
-      await page.locator('.prr-page-actions').waitFor();
+      await page.locator('[data-prr-block]').first().waitFor({ state: 'attached' });
       return page;
     }
   };
@@ -169,20 +169,6 @@ test('Ask AI reads the comment again before it asks', { skip: H.skip }, async (t
   await page.keyboard.press('Enter');
   await started(s);
   assert.match((await s.calls('ai.ask'))[0].input.comments[0].thread.at(-1).body, /EDITED ON GITHUB/);
-});
-
-test('a review started from Actions shows on the Reviewers row at once', { skip: H.skip }, async (t: import('node:test').TestContext) => {
-  const s = await start(t, { rows: [row(1)] });
-  const page = await s.open();
-  const main = page.locator('.prr-rr-main');
-  await shows(main, /Not reviewed/);
-  await press(page.locator('.prr-page-actions'), 'Review tools');
-  await page.locator('.prr-menu:popover-open [role=menuitem]', { hasText: 'Run AI review' }).click();
-  // the dialog's root is closed: it opens on Cancel
-  await page.locator('[data-prr-confirm]').waitFor({ state: 'attached' });
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('Enter');
-  await shows(main, /Reading the diff/);
 });
 
 async function cancels(s: any, page: import('playwright').Page, n: number) {

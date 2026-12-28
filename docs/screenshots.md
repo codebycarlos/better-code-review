@@ -58,18 +58,6 @@ You are reminded of comments you have not submitted.
 
 <img src="images/finish-warning.png" width="700" alt="Unfinished review warning: you are reminded of comments you have not submitted.">
 
-### Review tools
-
-The tools for the whole pull request are in one menu. The AI ones shown here need the helper and your own AI.
-
-<img src="images/actions-menu.png" width="700" alt="Review tools: the tools for the whole pull request are in one menu.">
-
-### Review in codespace
-
-GitHub's codespace button moves into Review tools.
-
-<img src="images/codespace.png" width="700" alt="Review in codespace: GitHub's codespace button moves into Review tools.">
-
 ### Hide GitHub Copilot
 
 One setting keeps Copilot's buttons out of the way.

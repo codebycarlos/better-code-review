@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The **Review tools** button and menu are gone. Comments to track opens from the arrow by the counter; Improve comments, Draft replies and Check changes are in the **Copy prompt** menu; Run AI review and Review new commits are under **Reviewers** only; GitHub's codespace button stays where GitHub puts it.
 - Preferences, then **Helper**, shows a checklist: connected to Chrome, GitHub signed in and your AI, with what to do for each. `./install` prints the same list.
 - For an AI other than Claude Code or Codex, **Copy prompt** now names your adapter's folder, one readme and the command that checks it. The helper puts the readme and the check beside your adapters.
 - An AI agent you connect to the helper can read and set your statuses, notes and drafts. A comment it changed says **Changed by agent**.

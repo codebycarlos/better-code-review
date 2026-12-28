@@ -44,10 +44,6 @@ export const AskFailed = { render: ask({ question: 'Is this right?', answers: []
 export const ThreeDotsWithAi = { render: () => screen('ai', file('src/cart/total.ts', comment({ ai: { improve: true, ask: true } }))), play: press('[aria-label="Comment actions"]') };
 
 const onTop = (improve: any) => () => screen('top', top({ own: false, improve, more: ['ai', 'ai'] }), file('src/cart/total.ts', comment({ aiReview: false, convention: null })));
-const openActions = async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-  const host = await seen(canvasElement, '.prr-page-actions');
-  [...host.shadowRoot!.querySelectorAll<HTMLElement>('button[aria-haspopup]')].find((b) => b.textContent!.trim() === 'Review tools')!.click();
-};
-export const ImproveAllBesideActions = { render: onTop(3) };
+const openActions = press('.prr-page-actions .prr-copy button');
 export const ActionsWithImprove = { render: onTop(3), play: openActions };
 export const ActionsNothingMarked = { render: onTop(0), play: openActions };

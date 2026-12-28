@@ -1,18 +1,16 @@
-// Hides GitHub's Copilot controls, and finds GitHub's "Review in codespace" button for the Review tools menu.
+// Hides GitHub's Copilot controls.
 // The rules are in tidy-github.css and apply from the first paint: data-prr-show-copilot on <html> lifts them.
 // Loaded at document_start on every github.com page. The selectors are guesses about GitHub's page, and the only one read from a saved page
-// is the codespace link and the copilot-code-chat partial.
+// is the copilot-code-chat partial.
 // It also lays GitHub's Files changed bar out as one 52px row (the second half of tidy-github.css). fit() writes what has given way for want
 // of room in data-prr-bar on <html>, and a reload writes the same words before the first paint, so nothing in the bar moves.
 interface PrrBarParts {
-  // the progress tracker's size, and Review tools as an icon
+  // the progress tracker's size
   size(name: PrrTrackerSize): void;
-  tools(icon: boolean): void;
   // the tracker shows the viewed files, so GitHub's own count goes
   files: boolean;
 }
 declare var PRR_TIDY: {
-  codespace(): HTMLElement | null;
   fit(bar: HTMLElement, parts: PrrBarParts): void;
   unfit(): void;
   holding(): boolean;
@@ -30,7 +28,7 @@ declare var PRR_TIDY: {
   const CONTROLS = 'button, a, [role^="menuitem"], [role="button"], summary';
   // controls with no telling attribute: the whole of their words must be one of these
   const WORDS = /^(ask copilot|explain error|ask( copilot)? about this diff|(add|attach) (to|file to) copilot( chat)?|(explain|fix|review|summari[sz]e|generate|open|chat)( this)?( code| error)? with copilot|copilot review|copilot summary|request( a)? copilot review)$/i;
-  let hide = true, inCodespaceMenu = true, seen: MutationObserver | null = null;
+  let hide = true, seen: MutationObserver | null = null;
   self.PRR_SWITCH.onGone(() => { if (seen) seen.disconnect(); });
 
   // React's icon buttons are named by a tooltip beside them (aria-labelledby, or <tool-tip for>), which CSS cannot follow
@@ -143,28 +141,17 @@ declare var PRR_TIDY: {
   async function read() {
     const [on, settings] = await Promise.all([root.PRR_SWITCH.read(), root.PRR_SETTINGS.read()]);
     hide = on && settings.hide_copilot;
-    inCodespaceMenu = on && settings.codespace_menu;
     if (!on) unfit();
-    if (!inCodespaceMenu) page.removeAttribute(BOOT);
     apply();
     if (root.PRR && root.PRR.block) root.PRR.block.redraw();
   }
 
-  const named = () => Array.from(document.querySelectorAll<HTMLElement>('a[aria-labelledby]')).find((a) => /^Review this pull request in a codespace/i.test(tips(a).map(text).join(' ')));
-  function codespace() {
-    byFor = null;
-    if (!inCodespaceMenu) return null;
-    const theirs = document.querySelector<HTMLElement>('.js-reviews-container a[aria-label*="codespace" i], a[aria-label="Review this pull request in a codespace"]') || named();
-    if (theirs) theirs.setAttribute('data-prr-theirs-codespace', '');
-    return theirs || null;
-  }
-
   // ---- GitHub's bar as one row
 
-  const page = document.documentElement, BAR = 'data-prr-bar', BOOT = 'data-prr-boot', KEPT = 'prr.bar', HOLD_MS = 4000;
+  const page = document.documentElement, BAR = 'data-prr-bar', KEPT = 'prr.bar', HOLD_MS = 4000;
   // What gives way, in order, until the row fits. gear: GitHub's view controls go into one menu. A name of the tracker's is its next size.
   // bare: the count goes over the cells in place of the word, and the toggle is its icons. wrap: narrower than any one row, so the last parts go below. Below 504px the review button also reads "Review", which the stylesheet does.
-  const STEPS = ['close', 'gear', 'snug', 'tools', 'count', 'mid', 'small', 'slim', 'tight', 'mini', 'bare', 'wrap'];
+  const STEPS = ['close', 'gear', 'snug', 'count', 'mid', 'small', 'slim', 'tight', 'mini', 'bare', 'wrap'];
   const SIZES = ['close', 'mid', 'small', 'tight', 'mini', 'bare'];
   // GitHub's view controls: on the classic page, and the first group of the newer page's bar where it has one
   const VIEW = '.pr-toolbar .diffbar > .flex-auto > .d-flex, section[class*="stickyHeader__"] > :first-child:not(:has(button[class*="ReviewMenuButton"]))';
@@ -211,7 +198,6 @@ declare var PRR_TIDY: {
       const words = (parts.files ? ['files', ...gone] : gone).join(' ');
       if (page.getAttribute(BAR) !== words) page.setAttribute(BAR, words);
       parts.size((SIZES.filter((name) => gone.includes(name)).pop() || 'full') as PrrTrackerSize);
-      parts.tools(gone.includes('tools'));
       drawGear();
       if (gear) gear.button.querySelector<SVGElement>('svg:last-child')!.style.display = gone.includes('mini') ? 'none' : '';
     };
@@ -313,7 +299,7 @@ declare var PRR_TIDY: {
     gear = null;
   }
 
-  // Until the first full draw of Files changed, the bar is laid out as it was last time and GitHub's codespace button stays unseen,
+  // Until the first full draw of Files changed, the bar is laid out as it was last time,
   // so nothing appears and then goes. It ends with that draw, after HOLD_MS whatever happened, or at once when the extension is off.
   const FILES = /^\/[^/]+\/[^/]+\/pull\/\d+\/(files|changes)(\/|$)/;
   let bootTimer: ReturnType<typeof setTimeout> | undefined, keeping = false;
@@ -328,7 +314,6 @@ declare var PRR_TIDY: {
 
   function release() {
     clearTimeout(bootTimer);
-    page.removeAttribute(BOOT);
     keeping = false;
   }
 
@@ -340,7 +325,6 @@ declare var PRR_TIDY: {
     keeping = !!last;
     page.setAttribute(BAR, (last || []).join(' '));
     followView();
-    page.toggleAttribute(BOOT, inCodespaceMenu);
     bootTimer = setTimeout(() => {
       if (fitted) release(); else unfit();
       if (root.PRR && root.PRR.block) root.PRR.block.redraw();
@@ -359,7 +343,7 @@ declare var PRR_TIDY: {
   self.PRR_SWITCH.onGone(unfit);
 
   apply();
-  root.PRR_TIDY = { codespace, fit, unfit, holding: () => keeping, settle, ready: read() };
+  root.PRR_TIDY = { fit, unfit, holding: () => keeping, settle, ready: read() };
   root.PRR_SWITCH.watch(() => { read(); });
   root.PRR_SETTINGS.watch(() => { read(); });
 })(self);

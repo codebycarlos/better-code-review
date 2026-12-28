@@ -127,16 +127,11 @@ const focused = () => { let at = document.activeElement; while (at!.shadowRoot &
 
 test('by keyboard: menus are popovers and focus returns', { skip: S.skip }, async () => {
   await withPage(await launch(), 'classic-files-pending.html', '/files', async (page: import('playwright').Page) => {
-    const actions = page.locator('.prr-page-actions button[aria-haspopup]', { hasText: 'Review tools' });
+    const actions = page.locator('.prr-page-actions').getByRole('button', { name: 'Copy prompt' });
     await actions.focus();
     await page.keyboard.press('ArrowDown');
     assert.strictEqual(await page.locator('.prr-menu:popover-open').count(), 1);
     assert.strictEqual(await actions.getAttribute('aria-expanded'), 'true');
-    assert.match(await page.evaluate(focused), /Run AI review/);
-    await page.keyboard.press('End');
-    assert.match(await page.evaluate(focused), /Preferences/);
-    // each section is a group named by its heading
-    assert.strictEqual(await page.locator('.prr-menu:popover-open').getByRole('group', { name: 'Better Code Review' }).count(), 1);
     // the pointer takes the lit row with it, so one row is highlighted at a time
     const rows = page.locator('.prr-menu:popover-open [role="menuitem"]');
     await rows.first().hover();
@@ -145,7 +140,7 @@ test('by keyboard: menus are popovers and focus returns', { skip: S.skip }, asyn
     await page.keyboard.press('Escape');
     assert.strictEqual(await page.locator('.prr-menu:popover-open').count(), 0);
     assert.strictEqual(await actions.getAttribute('aria-expanded'), 'false');
-    assert.strictEqual(await page.evaluate(focused), 'Review tools');
+    assert.strictEqual(await actions.evaluate((b) => b === (b.getRootNode() as ShadowRoot).activeElement), true);
   }, TOOLBAR);
 });
 
@@ -173,65 +168,6 @@ const secrets = async (list: any) => {
   const comment = self.PRR.block.onPage()[0].container;
   self.PRR.actions.items(self.PRR.block.hit(comment)!).find((item) => item.key === 'note')!.run();
 };
-
-const FILES = ['classic-files-pending.html', '/files'];
-const onFiles = async (run: any) => (withPage as any)(await launch(), ...FILES, run, TOOLBAR);
-// the fake helper with one more answer: what start_review says, and each thing asked of the worker
-const hear = (page: import('playwright').Page, started: any) => page.evaluate((reply: any) => {
-  const before = window.chrome.runtime.sendMessage;
-  window.asked = [];
-  window.chrome.runtime.sendMessage = async (m: any) => { window.asked.push(m!.fields && m!.fields.cached ? 'cached read' : m!.op || m!.type); return m!.op === 'start_review' ? reply : before(m); };
-}, started);
-const choose = async (page: import('playwright').Page, name: string) => {
-  await page.locator('.prr-page-actions button[aria-haspopup]', { hasText: 'Review tools' }).click();
-  await page.locator('.prr-menu:popover-open [role="menuitem"]', { hasText: name }).click();
-};
-const said = (page: import('playwright').Page) => page.locator('.prr-page-said');
-// the dialog is in a closed root: Cancel has the focus, and its action is one Tab away
-const confirmIt = async (page: import('playwright').Page) => { await page.locator('[data-prr-confirm]').waitFor({ state: 'attached' }); await page.keyboard.press('Tab'); await page.keyboard.press('Enter'); };
-
-test('Run AI review asks first, and Cancel starts nothing', { skip: S.skip }, async () => {
-  await onFiles(async (page: import('playwright').Page) => {
-    await hear(page, { ok: true, started: true });
-    await choose(page, 'Run AI review');
-    const host = page.locator('[data-prr-confirm]');
-    await host.waitFor({ state: 'attached' });
-    await page.keyboard.press('Enter');
-    await host.waitFor({ state: 'detached' });
-    assert.ok(!(await page.evaluate(() => window.asked)).includes('start_review'));
-    await choose(page, 'Run AI review');
-    await confirmIt(page);
-    await page.waitForFunction(() => window.asked.includes('start_review'));
-    assert.match(await said(page).textContent(), /AI review running\./);
-  });
-});
-
-test('Run AI review from Actions warns on a merged pull request and shows the helper message', { skip: S.skip }, async () => {
-  await onFiles(async (page: import('playwright').Page) => {
-    await hear(page, { ok: true, started: false, reason: 'github', message: 'GitHub could not be read. Try again.' });
-    await page.evaluate(() => {
-      const before = window.chrome.runtime.sendMessage;
-      window.chrome.runtime.sendMessage = async (m: any) => (m!.op === 'pr_comments' ? { ok: true, viewer: 'me', author: 'me', state: 'merged', comments: [], data: {}, commands: 'ok' } : before(m));
-    });
-    await page.evaluate(() => self.PRR.block.refresh());
-    await choose(page, 'Run AI review');
-    const host = page.locator('[data-prr-confirm]');
-    await host.waitFor({ state: 'attached' });
-    assert.match(await host.getAttribute('data-prr-dialog'), /^Run an AI review of this pull request\? \|.*This pull request is merged\./);
-    await confirmIt(page);
-    await said(page).getByText('GitHub could not be read. Try again.').waitFor();
-  });
-});
-
-test('a review that did not start says why in words, never the reason code', { skip: S.skip }, async () => {
-  await onFiles(async (page: import('playwright').Page) => {
-    await hear(page, { ok: true, started: false, reason: 'some-code' });
-    await choose(page, 'Run AI review');
-    await confirmIt(page);
-    await said(page).getByText('The AI review did not start.').waitFor();
-    assert.doesNotMatch(await said(page).textContent(), /some-code/);
-  });
-});
 
 const slowRead = (page: import('playwright').Page, ms: number) => page.evaluate((wait: any) => {
   const f = chrome.runtime.sendMessage;

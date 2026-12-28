@@ -29,14 +29,6 @@ html:not([data-prr-show-copilot]) :is(
   [data-prr-copilot]
 ):not(:is(header[class*="GlobalNav"], header.AppHeader, .markdown-body, .markdown-title, .comment-body, .commit-desc, [data-testid="markdown-body"], .blob-code, .diff-text-cell) *) { display: none !important; }
 
-/* GitHub's codespace button goes only while Review tools holds it.
-   The container is matched on our own mark: a :has() on aria-label here costs milliseconds on every change to a large diff. */
-html:has([data-prr-codespace]) .js-reviews-container:has(> a[data-prr-theirs-codespace]),
-html:has([data-prr-codespace]) a[aria-label="Review this pull request in a codespace"],
-html:has([data-prr-codespace]) a[data-prr-theirs-codespace] { display: none !important; }
-html[data-prr-boot] .js-reviews-container:has(> a[aria-label*="codespace" i]),
-html[data-prr-boot] a[aria-label="Review this pull request in a codespace"] { display: none !important; }
-
 /* GitHub's Files changed bar as one row. data-prr-bar lists what has given way for want of room (STEPS in tidy-github.ts); it is
    on <html> before the first paint, so these rules name only what GitHub draws. GitHub's utility classes are !important.
    Every selector here ends in a class, a tag or an attribute: one that ends in *, :not() or :has() has Chrome style the whole page

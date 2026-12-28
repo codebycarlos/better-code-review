@@ -1,4 +1,4 @@
-// Coming back to a review: is it addressed, Set status on a posted comment, Review new commits. Stand-in helper, headless only.
+// Coming back to a review: is it addressed, Set status on a posted comment; Check all. Stand-in helper, headless only.
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
@@ -12,7 +12,7 @@ const BAR = { extra: '<div class="diffbar"><div class="diffbar-item"><button typ
 const it = (name: any, setup: any, run: any) => test(name, { skip: S.skip, timeout: 60000 }, async () => A.withPage(await launch(), setup, run, BAR));
 
 const check = (page: import('playwright').Page) => page.getByRole('button', { name: /^Check changes with AI(,|$)/ }).first();
-const actions = async (page: import('playwright').Page) => { await page.getByRole('button', { name: 'Review tools' }).click(); };
+const actions = async (page: import('playwright').Page) => { await page.locator('.prr-page-actions').getByRole('button', { name: 'Copy prompt' }).click(); };
 
 it('the AI\u2019s opinion is one line that changes no status and goes out of date after a push', {}, async (page: import('playwright').Page) => {
   await A.arrange(page, 'posted');
@@ -53,32 +53,6 @@ it('a posted comment is marked addressed and opened again from its status, with 
   await page.getByRole('button', { name: /^Status: Addressed/ }).first().click();
   await page.getByRole('menuitemradio', { name: 'Open' }).click();
   await page.getByRole('button', { name: /^Status: Open/ }).first().waitFor();
-});
-
-it('Actions checks every posted comment, and Review new commits sends only a flag', {}, async (page: import('playwright').Page) => {
-  await A.arrange(page, 'posted');
-  await actions(page);
-  await page.getByRole('menuitem', { name: /Check changes with AI/ }).waitFor();
-  await page.getByRole('menuitem', { name: /Review new commits/ }).click();
-  await page.locator('[data-prr-confirm]').waitFor({ state: 'attached' });
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('Enter');
-  await page.waitForFunction(() => window.fake.started.length === 1);
-  const sent = await page.evaluate(() => window.fake.started[0]);
-  assert.strictEqual(sent.since_review, true);
-  assert.ok(!('prompt' in sent) && !('since' in sent));
-});
-
-it('after a force push it says the whole pull request is reviewed', {}, async (page: import('playwright').Page) => {
-  await A.arrange(page, 'posted', { since: { forced: true, commits: 0 } });
-  await actions(page);
-  await page.getByText('The history changed, so this reviews the whole pull request.').waitFor();
-});
-
-it('a review command with no {since} hides Review new commits', {}, async (page: import('playwright').Page) => {
-  await A.arrange(page, 'posted', { since: { command: false } });
-  await actions(page);
-  assert.strictEqual(await page.getByRole('menuitem', { name: /Review new commits/ }).count(), 0);
 });
 
 it('check all leaves out a comment marked Addressed, and one already answered for these commits', {}, async (page: import('playwright').Page) => {

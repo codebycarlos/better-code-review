@@ -30,7 +30,6 @@ const goTo77 = async (page: Page) => {
   await page.clock.runFor(1500);
 };
 const sentTo77 = (page: Page) => page.evaluate(() => (window as any).sent.filter(([, pr]: string[]) => pr === '77').map(([op]: string[]) => op));
-const tools = async (page: Page, name: string | RegExp) => { await page.getByRole('button', { name: 'Review tools' }).click(); await page.getByRole('menuitem', { name }).click(); };
 const held = (page: Page) => page.waitForFunction(() => (window as any).waiting.length > 0);
 
 it('drafting every reply stops when another pull request is open by the time the comments are read', {}, async (page) => {

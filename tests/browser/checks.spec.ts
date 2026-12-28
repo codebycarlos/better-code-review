@@ -153,33 +153,6 @@ test('the shipped setting is closed, and no block opens a root by name', { skip:
   }
 });
 
-test('Try again asks first, warns on a merged pull request, and shows the helper message', { skip }, async () => {
-  const ctx = await launch('light', (((report: any) => { report.conventions = { state: 'not_loaded', note: 'tests.md could not be read.' }; }) as any));
-  try {
-    const worker = ctx.serviceWorkers()[0];
-    await worker.evaluate(() => {
-      (self as any).__starts = 0;
-      const real = chrome.runtime.sendNativeMessage.bind(chrome.runtime);
-      chrome.runtime.sendNativeMessage = (((name: string, msg: any, cb: any) => {
-        if ((msg as any).op === 'hello') cb({ v: 2, ok: true, commands: 'ok' });
-        else if ((msg as any).op === 'github_info') cb({ v: 2, ok: true, state: 'MERGED', unavailable: '' });
-        else if ((msg as any).op === 'start_review') { (self as any).__starts += 1; cb({ v: 2, ok: true, started: false, reason: 'github', message: 'GitHub could not be read. Try again.' }); }
-        else real(name, msg, cb);
-      }) as any);
-    });
-    const page = await open(ctx, URL + '#ai-review', pageFor('light', REVIEWED));
-    await filled(page);
-    await page.evaluate(() => (document.getElementById('prr-checks-pane')!.shadowRoot!.querySelector('.prr-again') as any)!.click());
-    const dialog = page.locator('[data-prr-confirm]');
-    await dialog.waitFor({ state: 'attached' });
-    assert.match(await dialog.getAttribute('data-prr-dialog'), /This pull request is merged\./);
-    assert.equal(await worker.evaluate(() => (self as any).__starts), 0, 'nothing starts before the answer');
-    await page.keyboard.press('Tab');
-    await page.keyboard.press('Enter');
-    await page.waitForFunction(() => document.getElementById('prr-checks-pane')!.shadowRoot!.querySelector('[data-part="tab"] > p[role="status"]')!.textContent === 'GitHub could not be read. Try again.', null, { timeout: 10000 });
-  } finally { await ctx.close(); }
-});
-
 test('#ai-review says why the review could not be read, with Try again, in place of GitHub\'s pane', { skip }, async () => {
   const ctx = await launch();
   try {

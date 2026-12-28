@@ -2,7 +2,7 @@
 interface PrrSettingsValues {
   prompts: Record<string, string>; editor: string; link: string; folders: Record<string, string>; sounds_like: string;
   improve: boolean; ask: boolean; draft_reply: boolean; check_ai: boolean;
-  hide_copilot: boolean; codespace_menu: boolean;
+  hide_copilot: boolean;
 }
 type PrrTrack = 'files' | 'comments';
 declare var PRR_SETTINGS: {
@@ -35,7 +35,7 @@ declare var PRR_SETTINGS: {
         resolve({ prompts: strings(held.prompts), editor: str(held.editor, ''), link: str(held.link, ''), folders: strings(held.folders),
           sounds_like: str(held.sounds_like, ''), improve: held.improve !== false, ask: held.ask !== false,
           draft_reply: held.draft_reply !== false, check_ai: held.check_ai !== false,
-          hide_copilot: held.hide_copilot !== false, codespace_menu: held.codespace_menu !== false });
+          hide_copilot: held.hide_copilot !== false });
       });
     });
   }
@@ -92,7 +92,7 @@ declare var PRR_SETTINGS: {
     try { await chrome.storage.local.set({ [TRACK]: track }); } catch (e) { /* kept for this page only */ }
   }
 
-  const DEFAULTS = { editor: '', link: '', sounds_like: '', improve: true, ask: true, draft_reply: true, check_ai: true, hide_copilot: true, codespace_menu: true };
+  const DEFAULTS = { editor: '', link: '', sounds_like: '', improve: true, ask: true, draft_reply: true, check_ai: true, hide_copilot: true };
 
   root.PRR_SETTINGS = { KEY, DEFAULTS, read, write, watch, conventionShut, foldConvention, track, setTrack };
 })(self);
