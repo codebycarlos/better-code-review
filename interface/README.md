@@ -2,7 +2,7 @@
 
 Better Code Review works on its own, with no AI. If you want the AI features, an adapter is the small program that connects your AI to it. Claude and Codex come with the helper, so you only need this page to use another AI. When you press a button such as **Improve with AI**, the extension asks the helper, which runs the adapter for your AI.
 
-![The extension works on GitHub pages by itself. An optional helper adds more counts and passes requests to your AI.](../docs/images/how-it-works.svg)
+![The extension works on GitHub pages by itself. An optional helper adds more counts and passes requests to your AI. Its MCP server gives your agent tools.](../docs/images/how-it-works.svg)
 
 This is what happens when you press **Improve with AI**:
 

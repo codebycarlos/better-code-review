@@ -1,4 +1,4 @@
-import { screen, el } from './page.ts';
+import { screen, el, extensionAlone } from './page.ts';
 
 // GitHub's own buttons, drawn as the placeholder
 const theirs = (label: string) => el('button', { type: 'button', class: 'btn btn-sm gh-btn gh-btn-small' }, label);
@@ -11,7 +11,7 @@ const at = ({ improve = 0, ready = 0, pending = 20, own = false }) => () => {
   const check = UI.submitCheck.build({ pending, ready, improve });
   const box = el('section', { class: 'gh-dialog gh-box', 'aria-label': 'Finish your review' }, ...[
     el('h2', {}, 'Finish your review'),
-    UI.submitCheck.help({ own }).root,
+    !extensionAlone() && UI.submitCheck.help({ own }).root,
     el('textarea', { class: 'prr-textarea', 'aria-label': 'Review summary', placeholder: 'Leave a comment' }),
     check && check.root,
     el('p', { class: 'prr-muted' }, pending + ' pending comments'),

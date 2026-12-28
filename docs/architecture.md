@@ -4,7 +4,7 @@ Better Code Review is a Chrome extension that works on its own. You can add a he
 
 This picture shows everything added.
 
-![The extension works with GitHub on its own. An optional helper talks to GitHub and to an optional AI.](images/architecture.svg)
+![The extension works with GitHub on its own. An optional helper talks to GitHub and to an optional AI, and has an MCP server for your agent.](images/architecture.svg)
 
 ## The parts
 

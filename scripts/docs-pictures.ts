@@ -14,30 +14,33 @@ const SITE = 'https://stories.test/';
 const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 
 // file name, story title, story, then: width, fixed height, the element the picture starts at, a button to press
-interface ShotOptions { from?: string; press?: string; height?: number; width?: number; whole?: boolean }
+interface ShotOptions { from?: string; press?: string; height?: number; width?: number; whole?: boolean; alone?: boolean; above?: number }
 const card: ShotOptions = { from: 'section.file' };
+// no helper and no AI: the pictures under "Only the extension"
+const only: ShotOptions = { alone: true };
+const onlyCard: ShotOptions = { ...card, ...only };
 const SHOTS: [name: string, title: string, story: string, opts?: ShotOptions][] = [
   ['ask-ai', '5b/1 Improve and Ask AI', 'AskAnswer', card],
-  ['changes-since', 'New features/Changes since my review', 'OverviewOff'],
+  ['changes-since', 'New features/Changes since my review', 'OverviewOff', only],
   ['checks-list', '8b/11 Checks tab', 'WithConventions'],
-  ['finish-warning', 'New features/Unsubmitted comments warning', 'OverviewOff'],
-  ['hide-copilot', 'Preferences', 'GitHubButtons', { height: 136 }],
-  ['status-menu', '5a/1 Comment blocks', 'SetStatusMenu', card],
+  ['finish-warning', 'New features/Unsubmitted comments warning', 'OverviewOff', only],
+  ['hide-copilot', 'Preferences', 'GitHubButtons', { height: 152, above: 16 }],
+  ['status-menu', '5a/1 Comment blocks', 'SetStatusMenu', onlyCard],
   ['coming-back', '6 and 7/Replies and coming back', 'ActionsComingBack', { press: '.prr-page-actions .prr-copy > .prr-anchor > button' }],
   ['comment-menu', '5b/1 Improve and Ask AI', 'ThreeDotsWithAi', card],
-  ['comment', '5a/1 Comment blocks', 'StatusReady', card],
-  ['copy-prompt', '5a/2 Top of the pull request', 'CopyPromptForAllComments', { press: '.prr-page-actions .prr-copy > .prr-anchor > button' }],
+  ['comment', '5a/1 Comment blocks', 'StatusReady', onlyCard],
+  ['copy-prompt', '5a/2 Top of the pull request', 'CopyPromptForCommentsOnThisPage', { alone: true, press: '.gh-header-actions .prr-copy > .prr-anchor > button' }],
   ['improve', '5b/1 Improve and Ask AI', 'Suggestion', card],
   ['looks-addressed', '6 and 7/Replies and coming back', 'LooksAddressed'],
-  ['panel', 'Side panel page', 'NotSubmitted', { width: 360, height: 520 }],
-  ['preferences', 'Preferences', 'Ready', { whole: true }],
-  ['private-note', '5a/3 Private note', 'Filled', card],
-  ['progress', 'New features/Next and previous comment', 'NewPendingScrolled', { height: 336 }],
+  ['panel', 'Side panel page', 'NotSubmittedNoHelper', { width: 360, height: 520 }],
+  ['preferences', 'Preferences', 'NoHelper', { whole: true }],
+  ['private-note', '5a/3 Private note', 'Filled', onlyCard],
+  ['progress', 'New features/Next and previous comment', 'NewPendingScrolled', { height: 336, alone: true }],
   ['reply-draft', '6 and 7/Replies and coming back', 'Draft'],
   ['review-row', 'Reviewers row', 'Reviewed', { width: 340 }],
   ['review-running', 'Reviewers row', 'Reviewing', { width: 340 }],
   ['side-panel', 'Side panel', 'Listed', { width: 360 }],
-  ['submit-check', '5a/5 Submit review', 'NotAllReady'],
+  ['submit-check', '5a/5 Submit review', 'NotAllReady', only],
   ['summary-points', '6 and 7/Replies and coming back', 'HiddenPoints'],
   ['tour', 'Side panel/Tour', 'CheckEachComment', { width: 360 }]
 ];
@@ -85,11 +88,13 @@ async function main() {
       const page = await context.newPage();
       const errors: string[] = [];
       page.on('pageerror', (error: Error) => errors.push(error.message));
-      await page.goto(SITE + 'iframe.html?viewMode=story&globals=theme:dark&id=' + id);
+      await page.goto(SITE + 'iframe.html?viewMode=story&globals=theme:dark&id=' + id + (opts.alone ? '&alone=1' : ''));
       await page.waitForFunction(() => ['completed', 'finished'].includes((window as Window & { __STORYBOOK_PREVIEW__?: { currentRender?: { phase: string } } }).__STORYBOOK_PREVIEW__?.currentRender?.phase!));
       await page.waitForTimeout(1200);
       if (name === 'panel') await page.evaluate(() => { document.querySelector('iframe')!.style.width = '100%'; });
       if (opts.press) await page.locator(opts.press).click();
+      // room above a section the story scrolled to, so its heading is not against the edge
+      if (opts.above) await page.evaluate((by: number) => document.querySelector('iframe')!.contentWindow!.scrollBy(0, -by), opts.above);
       // the whole page in its frame: the frame and the window grow to it, so no card is cut off
       if (opts.whole) {
         const height = await page.evaluate(() => {

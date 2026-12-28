@@ -88,6 +88,8 @@ export interface TopOptions {
   more?: (string | null | { posted: true; outdated?: boolean; resolved?: boolean })[];
 }
 
+export const extensionAlone = () => new URLSearchParams(location.search).has('alone');
+
 // a row as the helper answers it for the pull request's comments
 interface Row {
   id: number; node_id: string; author: string; mine: boolean; pending: boolean; body: string; ai?: boolean; finding?: string; review?: string;
@@ -158,6 +160,9 @@ async function draw(root: HTMLElement) {
   const PRR = self.PRR;
   const list = [...root.querySelectorAll<HTMLElement>('.gh-comment')].map((node): Drawn => node.story);
   const byNode = new Map(list.map((c) => ['c' + c.id, c]));
+  // ?alone: the extension with no helper and no AI, for the pictures of what it does by itself
+  const alone = extensionAlone();
+  if (alone) list.forEach((c) => { c.aiReview = false; c.convention = null; c.draft = false; c.check = undefined; });
   const head = root.querySelector<HTMLElement>('[data-story-top]');
   const at: TopOptions = (head && head.story) || {};
   const own = at.own !== undefined ? at.own : list.some((c) => c.ownPullRequest);
@@ -189,7 +194,7 @@ async function draw(root: HTMLElement) {
     if (message.op === PRR.contract.op.PR_COMMENTS && at.unread) return { ok: false, state: 'host-error' };
     if (message.op === PRR.contract.op.PR_COMMENTS) return { ok: true, viewer: 'you', author: own ? 'you' : 'sam-k', state: at.state || 'open', comments: rows, data: marks, commands: 'ok' };
     // at.files: every changed file, as only the helper knows them
-    if (message.op === PRR.contract.op.PR_FILES && at.files) return { ok: true, files: at.files };
+    if (message.op === PRR.contract.op.PR_FILES && at.files && !alone) return { ok: true, files: at.files };
     if (message.op === PRR.contract.op.COMMENT_SAVE) return { ok: true, status: message.fields.status || undefined, note: message.fields.note };
     return { ok: true };
   };
@@ -202,7 +207,7 @@ async function draw(root: HTMLElement) {
   const boxes = new Map();
   const box = extra('under');
   PRR.reply = {
-    offers: () => at.offers || {}, footer: (row: { node_id: string }) => { const c: Partial<Drawn> = byNode.get(row.node_id) || {}; return { posted: c.kind === 'posted', draft: c.draft !== undefined ? c.draft : c.kind === 'waiting' && !c.under, check: !!c.check }; },
+    offers: () => at.offers || {}, footer: (row: { node_id: string }) => { const c: Partial<Drawn> = byNode.get(row.node_id) || {}; return { posted: c.kind === 'posted', draft: c.draft !== undefined ? c.draft : !alone && c.kind === 'waiting' && !c.under, check: !!c.check }; },
     box: (id: string) => { if (!boxes.has(id)) boxes.set(id, box(id)); return boxes.get(id); },
     sig: () => '', draft: nothing, check: nothing, refresh: nothing, reset: nothing, remove: nothing
   } as unknown as Prr['reply'];

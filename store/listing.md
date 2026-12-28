@@ -81,7 +81,7 @@ Helps people do code review on GitHub pull requests: keep track of their review 
 | Dashboard field | File in `images/` |
 |---|---|
 | Store icon | `icon-128.png` |
-| Screenshots, in this order | `screenshot-1-progress.png`, `screenshot-3-copy-prompt.png`, `screenshot-4-side-panel.png`, `screenshot-5-what-you-need.png`, `screenshot-2-how-it-works.png` |
+| Screenshots, in this order | `screenshot-1-progress.png`, `screenshot-4-side-panel.png`, `screenshot-3-copy-prompt.png`, `screenshot-5-what-you-need.png`, `screenshot-2-how-it-works.png` |
 | Small promo tile | `promo-tile-440x280.png` |
 
 `npm run store:images` retakes the screenshots and the tile from the built extension, headless, on made-up pull requests.

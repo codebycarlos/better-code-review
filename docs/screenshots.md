@@ -84,9 +84,9 @@ A short tour in the side panel.
 
 ### Preferences
 
-Choose what the extension shows and which AI it uses.
+Set your editor and copy prompts, hide Copilot, and export or delete your data.
 
-<img src="images/preferences.png" width="700" alt="Preferences: choose what the extension shows and which AI it uses.">
+<img src="images/preferences.png" width="700" alt="Preferences: set your editor and copy prompts, hide Copilot, and export or delete your data.">
 
 ## With the helper and your own AI
 

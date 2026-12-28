@@ -65,7 +65,7 @@ You need macOS or Linux, Python 3 and the [GitHub command line tool](https://cli
 
 In Preferences, under **Helper**, press **Allow the helper** and follow the steps there. [More about the helper](docs/guides/getting-started.md#install-the-helper).
 
-![The extension works on GitHub pages by itself. An optional helper adds more counts and passes requests to your AI.](docs/images/how-it-works.svg)
+![The extension works on GitHub pages by itself. An optional helper adds more counts and passes requests to your AI. Its MCP server gives your agent tools.](docs/images/how-it-works.svg)
 
 ## Optional: add your AI
 

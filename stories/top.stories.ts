@@ -13,6 +13,9 @@ const actions = press('.prr-page-actions .prr-copy button');
 
 export const YourPullRequestThreeWaiting = { render: at({ waiting: 3 }) };
 export const CopyPromptForAllComments = { render: at({ waiting: 3 }), play: press(COPY) };
+// without the helper, "all" is the comments on the open page
+export const CopyPromptForCommentsOnThisPage = { render: () => screen('top', top({ own: true }),
+  file('src/cart/total.ts', ...[1, 2, 3].map(() => comment({ kind: 'waiting', author: 'sam-k', when: '2 hours ago' })))), play: press(COPY) };
 export const CopyPromptForOneComment = { render: at({ waiting: 1 }), play: press(COPY) };
 export const CopyPromptForMyPendingComments = { render: review({ unsent: 2, more: many(2, null as unknown as string) }), play: press('.prr-page-actions .prr-copy button') };
 export const NothingWaiting = { render: at({ waiting: 0 }) };

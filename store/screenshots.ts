@@ -6,7 +6,6 @@ import path from 'node:path';
 
 const require = createRequire(import.meta.url);
 const H = require('../tests/browser/harness.ts');
-const standIn = require('../tests/browser/helper-stand-in.ts');
 import type { Page } from 'playwright';
 
 const OUT = path.join(import.meta.dirname, 'images');
@@ -55,10 +54,6 @@ ${file('src/pricing/label.ts', line(4, "import { priceFor } from './bands';", fa
 ${file('src/pricing/bands.test.ts', line(1, "import { priceFor } from './bands';"))}
 </div></div></body></html>`;
 
-const row = (id: number, path: string, line: number, body: string) => ({ id, node_id: 'N' + id, author: LOGIN, mine: true, pending: true, created_at: '', body, ai: false, thread: 'T' + id, resolved: false, path, line, old: false, outdated: false });
-const COMMENTS = [row(5000001, 'src/pricing/bands.ts', 13, '`find` returns nothing when the parcel is over the top band. Could this say so instead of throwing?'), row(5000002, 'src/pricing/label.ts', 5, 'Keep money in whole pence until it is shown.')];
-const FILES = [{ path: 'src/pricing/bands.ts', state: 'unviewed', additions: 2, deletions: 0 }, { path: 'src/pricing/label.ts', state: 'unviewed', additions: 1, deletions: 0 }, { path: 'src/pricing/bands.test.ts', state: 'viewed', additions: 1, deletions: 0 }];
-
 // status is set with the extension's own menu, as a person would
 async function mark(p: Page, nth: number, status: string) {
   const block = p.locator('.prr-block').nth(nth);
@@ -84,18 +79,10 @@ async function seed(login: string) {
 
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
-  const ctx = await H.launch('light');
+  // no helper and no AI: nothing answers the extension's native messages, as on a computer with only the extension
+  const ctx = await H.launch('light', 'none');
   try {
     const worker = ctx.serviceWorkers()[0];
-    await worker.evaluate(standIn.install, { head: 'a'.repeat(40), info: { login: LOGIN } });
-    // the same two comments and three files as the page, as the helper would read them from GitHub
-    await worker.evaluate(({ login, comments, files }) => {
-      const send = (chrome.runtime as any).sendNativeMessage;
-      (chrome.runtime as any).sendNativeMessage = (name: string, msg: any, cb: (reply: unknown) => void) =>
-        msg.op === 'pr_comments' ? cb({ v: 2, ok: true, viewer: login, author: 'sample-author', own: false, state: 'open', commands: 'ok', comments,
-          threads: comments.map((c) => ({ id: c.thread, resolved: false, outdated: false, pending: true, started_mine: true, authors: [], last_id: null, last_mine: false, last_other_id: null })) })
-          : msg.op === 'pr_files' ? cb({ v: 2, ok: true, head: 'a'.repeat(40), files }) : send(name, msg, cb);
-    }, { login: LOGIN, comments: COMMENTS, files: FILES });
     const p: Page = await H.open(ctx, URL_ + '/files', HTML);
     await p.setViewportSize({ width: 1280, height: 800 });
     await p.waitForTimeout(1500);
