@@ -37,7 +37,7 @@ The comments are in **Files changed**, where the arrows at the top [move between
 
 If GitHub refused some comments, the row says how many. **Copy comments not added** is in the row's **Actions**.
 
-On a merged or closed pull request, no comments are added. The findings are on the **Checks** tab.
+You can review a merged or closed pull request like an open one.
 
 ## See what was checked
 

@@ -77,9 +77,9 @@ For AI reviews alone, you can use [your own reviewer command](connect-your-own-r
 
 ## Tools for your AI agent
 
-The helper gives Claude Code and Codex these tools. Your agent can read your comments, statuses, private notes and drafts, set a status, write a note or draft, and resolve or reopen a conversation. It can't submit a review or send a comment.
+Adding the helper also connects Claude Code and Codex, if they're installed. If you install one later, run the helper's install command again. Your agent can read your comments, statuses, private notes and drafts, set a status, write a note or draft, and resolve or reopen a conversation. It can't submit a review or send a comment.
 
-For another agent, add an MCP server that runs `~/.local/share/ai-pr-review/helper/<version>/launcher` with the argument `mcp`.
+For another agent, add a local (stdio) MCP server whose command is the full path to `.local/share/ai-pr-review/helper/<version>/launcher` in your home folder (not `~`) and whose argument is `mcp`. Use the version folder you find there, and update the path after each helper update.
 
 ## Update
 

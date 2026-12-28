@@ -1,10 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.1.0
 
 - Preferences, then **Helper**, shows a checklist: connected to Chrome, GitHub signed in and your AI, with what to do for each. `./install` prints the same list.
 - For an AI other than Claude Code or Codex, **Copy prompt** now names your adapter's folder, one readme and the command that checks it. The helper puts the readme and the check beside your adapters.
-- An AI agent you connect to the helper can read and set your statuses, notes and drafts. A comment it changed says **Changed by agent**.
+- The AI review now adds comments on closed and merged pull requests too.
+- The helper has an MCP server, so an AI agent you connect to it can read your comments, set statuses, write notes and drafts, and resolve or reopen a conversation. It can't submit a review or send a comment. A comment it changed says **Changed by agent**.
 - Resolved stays available after GitHub fails to resolve a thread, so you can try again.
 
 - On the **Overview** preview, Copy prompt and Review tools sit on GitHub's top bar from the start, before its Submit review, instead of in the title row.
