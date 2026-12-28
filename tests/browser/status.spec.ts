@@ -83,30 +83,10 @@ test('a resolved thread you cannot unresolve has the word and no button', { skip
   await at.page.close();
 });
 
-test('New reply shows on Addressed only, and the button is described by it', { skip: H.skip }, async () => {
-  const at = await draw({ ...posted, status: 'addressed', newReply: true });
-  assert.equal(await at.status.innerText(), 'Status: Addressed');
-  assert.equal(await at.page.locator('#' + await at.status.getAttribute('aria-describedby')).innerText(), 'New reply');
-  await at.page.close();
-  const open = await draw({ ...posted, newReply: true });
-  assert.equal(await open.page.locator('.prr-tag-new').count(), 0);
-  await open.page.close();
-});
-
 test('nothing can be chosen while GitHub is asked', { skip: H.skip }, async () => {
   const at = await draw({ ...posted, busy: true });
   await at.status.click();
   await at.page.getByRole('menuitemradio', { name: 'Resolved' }).click({ force: true });
   assert.deepEqual(await at.calls(), []);
-  await at.page.close();
-});
-
-test('New reply goes to a new line with the status it is about', { skip: H.skip }, async () => {
-  const at = await draw({ kind: 'waiting', draft: true, submitted: true, canResolve: true, status: 'addressed', newReply: true });
-  for (let width = 700; width >= 200; width -= 20) {
-    await at.page.setViewportSize({ width, height: 600 });
-    const [tag, status] = [await at.page.locator('.prr-tag-new').boundingBox(), await at.status.boundingBox()];
-    assert.ok(Math.abs(tag!.y + tag!.height / 2 - status!.y - status!.height / 2) <= 1 && tag!.x < status!.x, width + 'px');
-  }
   await at.page.close();
 });

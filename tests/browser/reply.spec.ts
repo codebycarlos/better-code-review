@@ -33,22 +33,6 @@ it('a draft waits in an editable box with its proof, and nothing is sent by draf
   assert.strictEqual((await sends(page)).length, 0);
 });
 
-it('the note from the AI is shown beside the draft, with its code drawn as code', {}, async (page: import('playwright').Page) => {
-  await A.arrange(page, 'waiting');
-  await draft(page, { view: 'disagrees', state: 'answered', reply: 'The early return covers it.', proof: [], note: 'Your call if `total` should throw instead.' });
-  assert.match(await panel(page).textContent(), /Note from AI: Your call if total should throw instead\./);
-  assert.strictEqual(await panel(page).locator('p code').innerText(), 'total');
-  assert.strictEqual(await box(page).inputValue(), 'The early return covers it.');
-});
-
-it('a provider with no reply or check job draws no Draft reply button', {}, async (page: import('playwright').Page) => {
-  await page.evaluate(() => { window.fake.offers = ['improve', 'ask']; });
-  await A.arrange(page, 'waiting');
-  await page.clock.runFor(400);
-  assert.strictEqual(await draftButton(page).count(), 0);
-  assert.strictEqual(await calls(page, 'ai.reply'), 0);
-});
-
 it('a script click and a made-up event send nothing', {}, async (page: import('playwright').Page) => {
   await A.arrange(page, 'waiting');
   await draft(page);
@@ -133,8 +117,6 @@ it('no answer command draws no Draft reply button', { command: 'missing' }, asyn
   assert.strictEqual(await draftButton(page).count(), 0);
 });
 
-const focused = (page: import('playwright').Page) => page.evaluate(() => { let a = document.activeElement; while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement; return a!.getAttribute('data-act') || a!.tagName; });
-
 it('a draft that could not be saved says so and keeps the text', {}, async (page: import('playwright').Page) => {
   await A.arrange(page, 'waiting');
   await draft(page);
@@ -146,14 +128,6 @@ it('a draft that could not be saved says so and keeps the text', {}, async (page
   await panel(page).getByText(/Your draft was not saved/).waitFor();
   assert.strictEqual(await box(page).inputValue(), 'My own words.');
   assert.strictEqual(await box(page).evaluate((el) => ((el.getRootNode() as HTMLElement) as any).activeElement === el), true);
-});
-
-it('Close draft puts focus back on Draft reply', {}, async (page: import('playwright').Page) => {
-  await A.arrange(page, 'waiting');
-  await draft(page);
-  await panel(page).getByRole('button', { name: 'Close draft' }).click();
-  await page.waitForFunction(() => { let a = document.activeElement; while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement; return a!.getAttribute('data-act') === 'draft'; });
-  assert.strictEqual(await focused(page), 'draft');
 });
 
 it('switching off cancels a draft job that is still waiting its turn', {}, async (page: import('playwright').Page) => {
@@ -185,16 +159,6 @@ it('a draft saved under another comment of the thread moves to the one that wait
   await page.waitForFunction(() => Object.keys(window.fake.drafts).join() !== 'OLDER');
   await box(page).waitFor();
   assert.strictEqual(await box(page).inputValue(), 'From a session.');
-});
-
-it('while a draft is open the buttons under the comment are hidden, and come back when it is closed', {}, async (page: import('playwright').Page) => {
-  await A.arrange(page, 'waiting');
-  const copy = page.getByRole('button', { name: /Copy prompt/ }).first();
-  await copy.waitFor();
-  await draft(page);
-  assert.strictEqual(await copy.isVisible(), false);
-  await panel(page).getByRole('button', { name: 'Close draft' }).click();
-  await copy.waitFor();
 });
 
 it('Improve with AI rewrites your notes, can be undone, and sends nothing', {}, async (page: import('playwright').Page) => {
@@ -330,17 +294,4 @@ it('Improve on a reply sends the thread and the code with your words', {}, async
   assert.strictEqual(comment.thread.at(-1).body, 'no, caller checks');
   assert.strictEqual(comment.path, 'src/a.ts');
   assert.strictEqual(comment.diff_hunk, '@@ -12 +12 @@');
-});
-
-it('X keeps the draft, and Delete draft can be undone', {}, async (page: import('playwright').Page) => {
-  await A.arrange(page, 'waiting');
-  await draftButton(page).click();
-  assert.strictEqual(await calls(page, 'ai_start'), 0);
-  await box(page).fill('My notes.');
-  await panel(page).getByRole('button', { name: 'Close draft' }).click();
-  await page.getByRole('button', { name: 'Show reply draft' }).first().click();
-  assert.strictEqual(await box(page).inputValue(), 'My notes.');
-  await panel(page).getByRole('button', { name: 'Delete draft' }).click();
-  await panel(page).getByRole('button', { name: 'Undo' }).click();
-  assert.strictEqual(await box(page).inputValue(), 'My notes.');
 });

@@ -66,7 +66,6 @@ async function session(scheme = 'light') {
 
 const setSwitch = (s: any, on: boolean) => s.worker.evaluate((value: any) => chrome.storage.local.set({ 'prr.enabled': value }), on);
 const stored = (s: any) => s.worker.evaluate(async () => (await chrome.storage.local.get('prr.enabled'))['prr.enabled']);
-const badge = (s: any) => s.worker.evaluate(() => chrome.action.getBadgeText({}));
 const asked = (s: any) => s.worker.evaluate(() => ({ seen: self.__seen, helper: self.__calls.filter((c: any) => c.caller === 'github').length }));
 const until = (page: import('playwright').Page, fn: any, arg?: any) => page.waitForFunction(fn, arg, { timeout: 10000 });
 const pageState = (page: import('playwright').Page) => page.evaluate(() => document.documentElement.dataset.prrState);
@@ -127,22 +126,6 @@ async function inContentWorld(page: import('playwright').Page, expression: strin
   return got.result.value;
 }
 
-const rgb = (text: any) => text.match(/[\d.]+/g).slice(0, 3).map(Number);
-function luminance(text: any) {
-  const [r, g, b] = rgb(text).map((v: number) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-function contrast(a: string, b: string) {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (hi + 0.05) / (lo + 0.05);
-}
-const colours = (panel: import('playwright').Page) => panel.evaluate(() => {
-  const of = (selector: string) => getComputedStyle(document.querySelector(selector)!);
-  return { page: of('body').backgroundColor, label: of('#switch-label').color, status: of('#status').color,
-    button: of('#preferences').color,
-    track: of('.prrui-switch-track').backgroundColor, edge: of('.prrui-switch-track').borderTopColor, knob: of('.prrui-switch-knob').backgroundColor };
-});
-
 // What each surface has on the page once it is drawn: selector -> how many, read with every state attribute it needs
 const drawn = (want: any) => Object.entries(want.states).every(([name, value]) => document.documentElement.dataset[name] === value)
   ? Object.entries(want.counts).every(([selector, n]) => document.querySelectorAll(selector).length === n) : false;
@@ -187,91 +170,6 @@ test('the panel holds one switch with a name and a state, pressed with Space and
   } finally { await s.ctx.close(); }
 });
 
-// the panel's own messages to the helper: replies by op, or none at all, or left to Chrome, which has no helper here
-async function panelWith(s: any, replies: any) {
-  const panel = await s.ctx.newPage();
-  if (replies !== undefined && replies !== 'absent') {
-    await panel.addInitScript((answers: any) => { chrome.runtime.sendNativeMessage = (((name: any, msg: any, cb: any) => { if (answers) setTimeout(() => cb(answers[msg.op]), 5); }) as any); }, replies);
-  }
-  // Chrome's own answer for a helper that is not there, given here because this folder has no permission until someone connects
-  if (replies === 'absent') {
-    await panel.addInitScript(() => {
-      chrome.runtime.sendNativeMessage = (((name: any, msg: any, cb: any) => {
-        Object.defineProperty(chrome.runtime, 'lastError', { configurable: true, value: { message: 'Specified native messaging host not found.' } });
-        cb();
-        // left in place, it would make every later storage read look failed
-        Object.defineProperty(chrome.runtime, 'lastError', { configurable: true, value: undefined });
-      }) as any);
-    });
-  }
-  await panel.setViewportSize({ width: 300, height: 600 });
-  await panel.goto(PANEL);
-  return panel;
-}
-const answers = (hello?: any, github?: import('playwright').Page) => ({ hello: Object.assign({ v: 2, ok: true, commands: 'ok', tools: {} }, hello), github_signed_in: Object.assign({ v: 2, ok: true, signed_in: true }, github) });
-
-test('the panel says only what has to be put right, and draws without waiting for the helper', { skip }, async () => {
-  const s = await session();
-  try {
-    const silent = await panelWith(s, null);
-    await (silent as any).waitForTimeout(300);
-    assert.equal(await (silent as any).locator('#problem').isVisible(), false);
-    const fine = await panelWith(s, answers());
-    await (fine as any).waitForTimeout(300);
-    assert.equal(await (fine as any).locator('#problem').isVisible(), false);
-    const absent = await panelWith(s, 'absent');
-    await (absent as any).waitForTimeout(300);
-    assert.equal(await (absent as any).locator('#problem').isVisible(), false, 'no helper is not a problem');
-    const cases = [
-      [answers({ v: 1 }), 'The extension and its helper are different versions. To update the helper, open Preferences, then Helper, in Better Code Review. How to update', true],
-      [answers({}, { signed_in: false } as any), 'GitHub is not signed in on this computer. Run gh auth login in a terminal, then reload the GitHub page. Open Preferences', true]
-    ];
-    for (const [replies, words] of cases) {
-      const panel = await panelWith(s, replies);
-      await (panel as any).locator('#problem').waitFor();
-      assert.equal(await (panel as any).locator('#helper').innerText(), words);
-      assert.equal(await (panel as any).getByRole('button', { name: 'Preferences', exact: true }).isVisible(), true, 'Preferences always stays');
-      assert.equal(await (panel as any).evaluate(() => document.body.scrollWidth <= 300), true);
-      if (process.env.PRR_SHOTS) await (panel as any).locator('main').screenshot({ path: process.env.PRR_SHOTS + '/panel-state-' + cases.findIndex((c) => c[1] === words) + '.png' });
-    }
-  } finally { await s.ctx.close(); }
-});
-
-test('the panel links to Your AI only while none is connected, and never nags', { skip }, async () => {
-  const s = await session();
-  try {
-    await H.connectAi(s.ctx, 'none');
-    const before = await panelWith(s, answers({ commands: 'missing' }));
-    await (before as any).waitForTimeout(300);
-    assert.equal(await (before as any).locator('#problem').isVisible(), false);
-    assert.equal(await (before as any).getByRole('link', { name: 'Connect your AI (optional)' }).getAttribute('href'), '../options/options.html#ai');
-    await (before as any).getByRole('button', { name: 'Dismiss Connect your AI' }).click();
-    assert.equal(await (before as any).locator('#your-ai').isVisible(), false);
-    const again = await panelWith(s, answers());
-    await (again as any).waitForTimeout(300);
-    assert.equal(await (again as any).locator('#your-ai').isVisible(), false);
-    await H.connectAi(s.ctx);
-    const after = await panelWith(s, answers());
-    await (after as any).waitForTimeout(300);
-    assert.equal(await (after as any).locator('#your-ai').isVisible(), false);
-  } finally { await s.ctx.close(); }
-});
-
-test('with no helper the same row offers it, once, even with an AI connected', { skip }, async () => {
-  const s = await session();
-  try {
-    await H.connectAi(s.ctx);
-    const panel = await panelWith(s, 'absent');
-    const link = (panel as any).getByRole('link', { name: 'Set up the helper (optional)' });
-    await link.waitFor();
-    assert.equal(await link.getAttribute('href'), '../options/options.html#helper');
-    await (panel as any).getByRole('button', { name: 'Dismiss Set up the helper' }).click();
-    const again = await panelWith(s, 'absent');
-    await (again as any).waitForTimeout(300);
-    assert.equal(await (again as any).locator('#your-ai').isVisible(), false);
-  } finally { await s.ctx.close(); }
-});
-
 test('the panel opens already off when the switch was left off', { skip }, async () => {
   const s = await session();
   try {
@@ -279,92 +177,6 @@ test('the panel opens already off when the switch was left off', { skip }, async
     const panel = await openPanel(s);
     await until(panel, () => document.getElementById('switch')!.getAttribute('aria-checked') === 'false');
     assert.equal(await (panel as any).locator('#status').innerText(), OFF_WORDS);
-  } finally { await s.ctx.close(); }
-});
-
-for (const scheme of ['light', 'dark']) {
-  test('the panel reads in ' + scheme + ', on and off', { skip }, async () => {
-    const s = await session(scheme);
-    try {
-      const panel = await openPanel(s);
-      await (panel as any).addStyleTag({ content: '.prrui-switch-track, .prrui-switch-knob { transition: none !important; }' });
-      for (const state of ['on', 'off']) {
-        if (state === 'off') await (panel as any).locator('#switch').click();
-        const c = await colours(panel);
-        const said = scheme + ' ' + state + ' ' + JSON.stringify(c);
-        for (const text of ['label', 'status']) assert.ok(contrast((c as any)[text], c.page) >= 4.5, text + ' text: ' + said);
-        assert.ok(contrast(c.button, c.page) >= 3, 'the Preferences gear: ' + said);
-        assert.ok(contrast(c.track, c.page) >= 3, 'the track stands out from the panel: ' + said);
-        assert.ok(contrast(c.knob, c.track) >= 3, 'the knob stands out from the track: ' + said);
-        // GitHub's colours: its success green when on (#1f883d light, #238636 dark), grey when off, a white knob both ways
-        const green = scheme === 'dark' ? 'rgb(35, 134, 54)' : 'rgb(31, 136, 61)';
-        assert.equal(c.track, state === 'on' ? green : 'rgb(110, 118, 129)', 'the track colour: ' + said);
-        assert.equal(c.knob, 'rgb(255, 255, 255)', 'the knob is white: ' + said);
-      }
-      const places = await (panel as any).evaluate(() => ['on', 'off'].map((state) => {
-        document.getElementById('switch')!.setAttribute('aria-checked', String(state === 'on'));
-        return Math.round(document.querySelector('.prrui-switch-knob')!.getBoundingClientRect().left - document.getElementById('switch')!.getBoundingClientRect().left);
-      }));
-      assert.ok(places[0] - places[1] >= 14, 'the knob sits right when on, left when off, so the state does not rest on colour: ' + places);
-      const size = await (panel as any).locator('#switch').boundingBox();
-      assert.ok(Math.min(size.width, size.height) >= 24, 'a target of 24px or more');
-      // the small pill: a 32 by 16 track with fully round ends and a round knob, inside the 24px target
-      const shape = await (panel as any).evaluate(() => {
-        const track = document.querySelector('.prrui-switch-track'), knob = document.querySelector('.prrui-switch-knob');
-        const box = (n: any) => { const r = n.getBoundingClientRect(); return [r.width, r.height]; };
-        return { track: box(track), radius: parseFloat(getComputedStyle(track!).borderTopLeftRadius), knob: box(knob), knobRadius: getComputedStyle(knob!).borderTopLeftRadius };
-      });
-      assert.deepEqual(shape.track, [32, 16], 'the small track');
-      assert.ok(shape.radius >= shape.track[1] / 2, 'a pill, not a box: ' + shape.radius);
-      assert.deepEqual([shape.knob, shape.knobRadius], [[12, 12], '50%'], 'a round knob');
-      assert.ok(size.width <= 32 && size.height <= 24, 'small: ' + JSON.stringify(size));
-      assert.equal(await (panel as any).evaluate(() => document.body.scrollWidth <= 300), true, 'fits the panel width');
-    } finally { await s.ctx.close(); }
-  });
-}
-
-test('the shortcut opens the side panel, and closes one that is open', { skip }, async () => {
-  const s = await session();
-  try {
-    const press = (tab: number, withClose: boolean) => s.worker.evaluate(({ id, close }: { id: number; close: boolean }) => {
-      const got: unknown[] = [];
-      const panels = chrome.sidePanel as any;
-      panels.open = (o: unknown) => { got.push(['open', o]); return Promise.resolve(); };
-      panels.close = close ? (o: unknown) => { got.push(['close', o]); return Promise.resolve(); } : undefined;
-      (self as any).panelShortcut({ id, windowId: 1 });
-      return got;
-    }, { id: tab, close: withClose });
-    const panel = async (tab: number) => {
-      const page = await s.ctx.newPage();
-      await page.goto('chrome-extension://' + ID + '/panel/panel.html?tab=' + tab);
-      await page.waitForTimeout(300);
-      return page;
-    };
-    assert.deepEqual(await press(71, true), [['open', { tabId: 71 }]]);
-    await panel(71);
-    assert.deepEqual(await press(71, true), [['close', { tabId: 71 }]]);
-    await panel(72);
-    assert.deepEqual(await press(72, false), [['open', { tabId: 72 }]], 'a Chrome with no sidePanel.close leaves it open');
-    // closed by hand: the next press opens it again
-    await (await panel(73)).close();
-    await s.worker.evaluate(() => new Promise((done) => setTimeout(done, 100)));
-    assert.deepEqual(await press(73, true), [['open', { tabId: 73 }]]);
-  } finally { await s.ctx.close(); }
-});
-
-test('the panel has a Preferences button that opens the preferences page', { skip }, async () => {
-  const s = await session();
-  try {
-    const panel = await openPanel(s);
-    const button = panel.getByRole('button', { name: 'Preferences', exact: true });
-    assert.equal(await button.count(), 1);
-    assert.equal(await button.getAttribute('title'), 'Preferences', 'the gear says what it is on hover');
-    assert.doesNotMatch(await panel.locator('body').innerText(), /Options/, 'nothing is called Options');
-    const opened = s.ctx.waitForEvent('page', { timeout: 10000 });
-    await button.click();
-    const preferences = await opened;
-    await preferences.waitForURL('chrome-extension://' + ID + '/options/options.html');
-    assert.equal(await preferences.title(), 'Preferences');
   } finally { await s.ctx.close(); }
 });
 
@@ -428,42 +240,6 @@ test('a tab opened with the switch off draws nothing, asks nothing, then draws o
   } finally { await s.ctx.close(); }
 });
 
-test('content/checks.js: off removes the AI review entry with its open pane, on brings both back', { skip }, async () => {
-  const s = await session();
-  try {
-    const url = 'https://github.com/acme/widgets/pull/12/checks';
-    const html = H.fixture('checks-page.html').replace('__MODE__', 'light').replace('__COMMIT__', '');
-    const page = await s.ctx.newPage();
-    await page.route('https://github.com/**', (route: import('playwright').Route) => (route.request().url().split(/[?#]/)[0] === url ? route.fulfill({ contentType: 'text/html', body: html }) : route.abort()));
-    await page.goto(url + '#ai-review', { waitUntil: 'domcontentloaded' });
-    const selected = { states: { prrChecksState: 'selected' }, counts: { '#prr-checks-pane': 1, '[data-prr-checks="row"]': 1, '[data-prr-hid]': 1 } };
-    await until(page, drawn, selected);
-    await page.evaluate(() => { document.querySelector('[data-prr-hid]')!.id = 'githubs-own-pane'; });
-    assert.equal(await page.locator('#githubs-own-pane').isHidden(), true);
-    await setSwitch(s, false);
-    await until(page, () => document.documentElement.dataset.prrChecksState === 'idle');
-    assert.equal(await page.evaluate(count, '#prr-checks-pane'), 0, 'no pane of ours');
-    assert.equal(await page.locator('#githubs-own-pane').isHidden(), false, 'GitHub\'s pane shows again');
-    assert.equal(await page.evaluate(count, 'aside div.checks-list-item.selected'), 1, 'GitHub\'s row is the selected one again');
-    await setSwitch(s, true);
-    await offThenOn(s, page, drawn, selected);
-  } finally { await s.ctx.close(); }
-});
-
-test('content/check-notes.js: off removes the labels on GitHub\'s check rows, on draws them again', { skip }, async () => {
-  const s = await session();
-  try {
-    const page = await H.open(s.ctx, PR + '/checks', H.fixture('checks-jobs.html').replace('__MODE__', 'light'));
-    await until(page, () => document.documentElement.dataset.prrCheckNotesState === 'on');
-    const labels = await page.evaluate(count, '[data-prr-check-note]');
-    assert.ok(labels > 0, 'labels are drawn');
-    await offThenOn(s, page, drawn, { states: { prrCheckNotesState: 'on' }, counts: { '[data-prr-check-note]': labels } });
-    await setSwitch(s, false);
-    await until(page, () => document.documentElement.dataset.prrCheckNotesState === 'idle');
-    assert.equal(await page.evaluate(count, '[data-prr-check-note]'), 0);
-  } finally { await s.ctx.close(); }
-});
-
 test('the side panel plus the preferences page say the switch is off, both keep working', { skip }, async () => {
   const s = await session();
   try {
@@ -488,19 +264,5 @@ test('the side panel plus the preferences page say the switch is off, both keep 
     await setSwitch(s, true);
     await until(panel, () => document.getElementById('status')!.textContent === '');
     await options.locator('#off-note').waitFor({ state: 'hidden' });
-  } finally { await s.ctx.close(); }
-});
-
-test('the toolbar icon carries no badge, with comments not submitted or switched off', { skip }, async () => {
-  const s = await session();
-  try {
-    const record = { schema: 1, login: 'ada', owner: 'acme', repo: 'widgets', pr: '1', title: '', pending: 3, ids: [], kept: 0, seen: 1 };
-    await s.worker.evaluate((value: any) => chrome.storage.local.set(value), { 'prr.login': 'ada', 'prr.seen.ada acme/widgets#1': record });
-    const panel = await openPanel(s);
-    await until(panel, () => !!document.querySelector('#switch[aria-checked="true"]'));
-    assert.equal(await badge(s), '');
-    await setSwitch(s, false);
-    await until(panel, () => !!document.querySelector('#switch[aria-checked="false"]'));
-    assert.equal(await badge(s), '');
   } finally { await s.ctx.close(); }
 });

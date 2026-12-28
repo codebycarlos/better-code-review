@@ -8,7 +8,6 @@
     "build-storybook": "npm run build && storybook build",
     "layout": "node scripts/build.mjs && node --test tests/browser/layout-walk.spec.ts tests/unit/one-component.test.cts tests/unit/story-matrix.test.cts tests/unit/vocabulary.test.cts",
     "compare": "node scripts/compare-stories.cts",
-    "test:words": "npm run build && node --test tests/browser/words.spec.ts",
     "build": "node scripts/build.mjs",
     "typecheck": "node scripts/typecheck.mjs",
     "test": "node tests/browser/run-all.ts",

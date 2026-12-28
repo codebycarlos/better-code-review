@@ -1,6 +1,6 @@
 // The four places of GitHub's own controls that the extension sits beside, with sizes measured on 25 Dec 2026.
 // Classic and new Files changed and the Conversation tab have 28px buttons; the Overview preview's header has 32px ones.
-// Written by hand: shared by the stories and tests/browser/variants.spec.ts.
+// Written by hand: for the stories.
 const gh = (label: string, cls = '', small = true) => '<button type="button" class="btn gh-btn ' + (small ? 'btn-sm gh-btn-small ' : '') + cls + '">' + label + '</button>';
 
 export const VARIANT_CSS = `

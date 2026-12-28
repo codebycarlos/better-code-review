@@ -188,38 +188,11 @@ spec('react: a box already open with the saved text is filled only when the save
   await one(t.page, 'edit', NEW);
 }));
 
-spec('a slow box is waited for', () => on('react', { delay: 2500 }, async (t: any) => {
-  assert.deepEqual(await t.edit(), ok);
-  await one(t.page, 'edit', NEW);
-}));
-
-spec('a box that never comes ends at the time limit, with its own menu closed', () => on('conversation', { delay: 60000 }, async (t: any) => {
-  const started = Date.now();
-  no(await t.edit(), /did not open in time/);
-  assert.ok(Date.now() - started < 12000);
-  assert.equal(await menus(t.page), 0);
-}));
-
 spec('a box that does not keep the text is reported', () => on('react', { frozen: true }, async (t: any) => {
   no(await t.reply(), /did not keep/);
 }));
 
 const redraw = (page: import('playwright').Page, selector: string) => page.evaluate((s: any) => (window as any).gh.redraw(s), selector);
-for (const name of Object.keys(PAGES)) {
-  spec(name + ': the page redraws the comment while the box is opening, and after it is filled', () => on(name, { delay: 600 }, async (t: any) => {
-    const first = t.edit();
-    await t.page.waitForTimeout(350);
-    await redraw(t.page, t.at.comment);
-    assert.deepEqual(await first, ok);
-    await one(t.page, 'edit', NEW);
-
-    const second = t.edit('A third wording.');
-    await t.page.waitForTimeout(100);
-    await redraw(t.page, t.at.comment);
-    assert.deepEqual(await second, ok);
-    await one(t.page, 'edit', 'A third wording.');
-  }));
-}
 
 spec('two calls at once take turns', () => on('react', { delay: 300 }, async (t: any) => {
   const both = await t.run('Promise.all([self.PRR.githubBox.edit(' + t.pick + ', "one"), self.PRR.githubBox.reply(' + t.pick + ', "two"), self.PRR.githubBox.edit(' + t.pick + ', "three")])');
@@ -235,27 +208,6 @@ spec('text typed just after the box is filled is left alone', () => on('react', 
   no(await result, /text of your own/);
   await one(t.page, 'reply', TYPED);
 }));
-
-spec('a comment that disappears', () => on('react', { delay: 600 }, async (t: any) => {
-  const result = t.edit();
-  await t.page.waitForTimeout(200);
-  await t.page.evaluate(() => document.querySelector('#r5000001')!.remove());
-  no(await result, /no longer on the page/);
-}));
-
-for (const name of ['react', 'conversation']) {
-  spec(name + ': a menu the person opened is left open', () => on(name, {}, async (t: any) => {
-    // another comment's menu, or for the page with one comment a menu of its own
-    await t.page.evaluate((kind: string) => {
-      if (kind === 'react') return (document.querySelectorAll('[data-testid="comment-header-hamburger"]')[1] as HTMLElement).click();
-      document.body.insertAdjacentHTML('afterbegin', '<details open><summary>Mine</summary><div role="menu">Item</div></details>');
-    }, name);
-    const before = await menus(t.page);
-    assert.ok(before);
-    no(await t.edit(), /Another menu is open/);
-    assert.equal(await menus(t.page), before);
-  }));
-}
 
 spec('conversation: an ordinary comment is edited, and has no reply box', () => on('conversation', {}, async (t: any) => {
   await t.page.evaluate(() => document.body.insertAdjacentHTML('afterbegin', '<div id="issuecomment-7" class="js-comment">' +

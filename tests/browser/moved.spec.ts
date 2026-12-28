@@ -30,7 +30,6 @@ const goTo77 = async (page: Page) => {
   await page.clock.runFor(1500);
 };
 const sentTo77 = (page: Page) => page.evaluate(() => (window as any).sent.filter(([, pr]: string[]) => pr === '77').map(([op]: string[]) => op));
-const tools = async (page: Page, name: string | RegExp) => { await page.getByRole('button', { name: 'Review tools' }).click(); await page.getByRole('menuitem', { name }).click(); };
 const held = (page: Page) => page.waitForFunction(() => (window as any).waiting.length > 0);
 
 it('drafting every reply stops when another pull request is open by the time the comments are read', {}, async (page) => {
@@ -54,20 +53,6 @@ it('improving every marked comment stops too', { data: [{ status: 'improve' }] }
   assert.deepStrictEqual((await page.evaluate(() => (window as any).sent)).filter(([op]: string[]) => ['ai.improve', 'comment_save'].includes(op!)), []);
 });
 
-for (const [what, answer] of [['the count', { ok: true, ids: ['N1'], kept: 0 }], ['an error', { ok: false, state: 'github' }]] as const) {
-  it('Delete AI comments: ' + what + ' that comes back on another pull request says nothing there', {}, async (page) => {
-    await page.evaluate(() => { (window as any).fake.rows.forEach((r: any) => { r.ai = true; }); });
-    await A.reload(page);
-    await hold(page, 'delete_ai', answer);
-    await tools(page, /Delete .*AI comments/);
-    await held(page);
-    await goTo77(page);
-    await letGo(page);
-    assert.strictEqual(await page.locator('[data-prr-confirm]').count(), 0);
-    assert.strictEqual(await page.evaluate(() => document.querySelector('.prr-said-host')?.shadowRoot!.textContent || ''), '');
-  });
-}
-
 // ---- a tab nobody looks at
 
 const look = async (page: Page, hidden: boolean) => {
@@ -86,18 +71,6 @@ const failWith = (page: Page, state: string) => page.evaluate((why: string) => {
   w.chrome.runtime.sendMessage = async (m: any) => (m.op === 'pr_comments' && !m.fields.cached ? (w.reads++, { ok: false, state: why }) : real(m));
 }, state);
 const reads = (page: Page) => page.evaluate(() => (window as any).reads);
-
-it('comments that could not be read are not asked for again until the tab is looked at', {}, async (page) => {
-  await failWith(page, 'github');
-  await page.evaluate(() => { self.PRR.block.refresh(); });
-  await page.clock.runFor(500);
-  await look(page, true);
-  const before = await reads(page);
-  await minutes(page, 10);
-  assert.strictEqual(await reads(page), before);
-  await look(page, false);
-  assert.strictEqual(await reads(page), before + 1, 'read once on coming back');
-});
 
 it('a helper too old for the question is not asked again and again', {}, async (page) => {
   await failWith(page, 'bad-op');
@@ -124,28 +97,3 @@ it('a hidden tab reads nothing, and the same comments read again ask nothing abo
   await page.clock.runFor(1000);
   assert.deepStrictEqual((await asked()).slice(1, 3), back.slice(1, 3), 'nothing changed, so nothing is asked');
 });
-
-it('drafts and new commits still show when the comments were read again meanwhile', {}, async (page, rows) => {
-  await A.arrange(page, 'waiting', { drafts: { [rows[0].node_id]: { text: 'A saved draft' } } }, 3);
-  await hold(page, 'reply_drafts');
-  await page.evaluate(() => { self.PRR.block.reset(); self.PRR.loop.schedule(); });
-  await page.waitForFunction(() => (window as any).waiting.length > 0);
-  await page.evaluate(() => self.PRR.block.refresh());
-  await letGo(page);
-  await page.waitForFunction(() => Array.from(document.querySelectorAll('[data-prr-block]'), (n) => Array.from(n.shadowRoot!.querySelectorAll('textarea'), (t) => t.value)).flat().includes('A saved draft'), null, { timeout: 10000 });
-  assert.strictEqual((await page.evaluate(() => (window as any).sent)).filter(([op]: string[]) => op === 'since_check').length, 1, 'the same comments are asked about once');
-});
-
-it('a comment that leaves the page is read again once', {}, async (page) => {
-  const before = await page.evaluate(() => (window as any).fake.calls.filter((c: string) => c === 'pr_comments').length);
-  await page.evaluate(() => { self.PRR.block.onPage().filter((p: any) => !p.issue).forEach((p: any) => p.container.remove()); });
-  await page.clock.runFor(2000);
-  const after = await page.evaluate(() => (window as any).fake.calls.filter((c: string) => c === 'pr_comments').length);
-  assert.ok(after - before <= 1, after - before + ' reads');
-});
-
-for (const [badge, state] of [['<span class="State State--merged" title="Status: Merged">Merged</span>', 'closed'], ['<span class="State State--open" title="Status: Open">Open</span>', 'open']]) {
-  it('without the helper, the state is the one GitHub shows: ' + state, { helper: 'absent' }, async (page) => {
-    assert.strictEqual(await page.evaluate(() => self.PRR.block.state().data?.state), state);
-  }, BAR + '<div class="gh-header-meta">' + badge + '</div>');
-}

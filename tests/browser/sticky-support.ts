@@ -1,4 +1,4 @@
-// Draws the saved Files changed pages with things that stick, for sticky-shift.spec.ts and sticky-solid.spec.ts.
+// Draws the saved Files changed pages with things that stick, for bar-widths.spec.ts.
 // Headless only. PRR_EXT_DIR loads another copy of the extension.
 'use strict';
 const fs = require('node:fs');

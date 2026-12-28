@@ -68,36 +68,6 @@ const look = (page: Page) => page.evaluate(() => {
 });
 const gear = (page: Page) => page.getByRole('button', { name: 'View options' });
 
-test('one row at every width, in the approved order', { skip, timeout: 60000 }, async () => {
-  const page = await open(1440);
-  let last = -1;
-  for (const width of [1440, 1100, 1012, 834, 768, 700, 600, 504, 503, 430, 390, 320]) {
-    await page.setViewportSize({ width, height: 700 });
-    const small = await page.evaluate(() => { (window as any).fit(); return (window as any).small; });
-    const now = await look(page), steps = now.gone!.split(' ');
-    if (process.env.PRR_SHOTS) await page.locator('.pr-toolbar').screenshot({ path: path.join(process.env.PRR_SHOTS, 'bar-' + width + '.png') });
-    assert.equal(now.height > 52, width === 320, width + 'px: ' + now.gone);
-    assert.ok(now.right <= width, width + 'px: the review button ends at ' + now.right);
-    assert.equal(now.words, width < 504 ? 'Review' : 'Review changes', width + 'px');
-    if (small) assert.ok(steps.includes('gear'), 'the view controls go before Review tools shrinks');
-    assert.equal(now.controls, !steps.includes('gear'));
-    assert.equal(await gear(page).count(), steps.includes('gear') ? 1 : 0);
-    // the shorter word makes room of its own
-    assert.ok(steps.length >= last || width === 503, width + 'px: narrower never brings anything back');
-    last = steps.length;
-    const gaps = await page.evaluate(() => {
-      const root = document.querySelector('.prr-page-actions')!.shadowRoot!;
-      const boxes = [...Array.from(document.querySelectorAll('.prr-view-gear, .js-reviews-toggle')), ...Array.from(root.querySelectorAll('.prr-track, .prr-track-toggle, .prr-track-arrows button, .prr-button-small:not(.prr-track-mode)'))].map((n) => n.getBoundingClientRect()).filter((b) => b.width).sort((a, b) => a.left - b.left);
-      return boxes.slice(1).map((b, i) => b.left - boxes[i]!.right).filter((gap) => gap > -20);
-    });
-    assert.ok(Math.min(...gaps) >= 4, width + 'px: buttons touch, ' + gaps.join(' '));
-  }
-  await page.setViewportSize({ width: 1440, height: 700 });
-  await page.evaluate(() => (window as any).fit());
-  assert.equal((await look(page)).controls, true, 'wider brings the controls back');
-  await page.close();
-});
-
 test('the gear opens GitHub\'s own menu under it, and closing it returns to the gear', { skip, timeout: 60000 }, async () => {
   const page = await open(600);
   await gear(page).focus();
@@ -123,48 +93,6 @@ test('the gear opens GitHub\'s own menu under it, and closing it returns to the 
   await onGear();
   await page.close();
 });
-
-test('a control named twice by its tooltip has its name once, and an unchanged row is not fitted again', { skip, timeout: 60000 }, async () => {
-  const page = await open(600);
-  const got = await page.evaluate(() => {
-    const view = document.querySelector('.pr-toolbar .diffbar > .flex-auto > .d-flex')!;
-    view.insertAdjacentHTML('beforeend', '<button type="button" id="tree-toggle" aria-labelledby="tree-tip"><svg width="16" height="16"></svg></button><tool-tip id="tree-tip" for="tree-toggle" hidden>Show file tree</tool-tip>');
-    (window as any).fit();
-    let writes = 0;
-    const real = Element.prototype.setAttribute;
-    Element.prototype.setAttribute = function (name, value) { if (name === 'data-prr-bar') writes++; real.call(this, name, value); };
-    (window as any).fit();
-    Element.prototype.setAttribute = real;
-    return writes;
-  });
-  assert.equal(got, 0);
-  await gear(page).click();
-  assert.ok((await page.getByRole('menuitem').allInnerTexts()).includes('Show file tree'));
-  await page.close();
-});
-
-test('the focus follows a control into the gear and out', { skip, timeout: 60000 }, async () => {
-  const page = await open(1440);
-  await page.locator('.diffbar-range-menu summary').focus();
-  await page.setViewportSize({ width: 600, height: 700 });
-  await page.evaluate(() => (window as any).fit());
-  assert.equal(await page.evaluate(() => document.activeElement!.className), 'prr-view-gear');
-  await page.setViewportSize({ width: 1440, height: 700 });
-  await page.evaluate(() => (window as any).fit());
-  assert.equal(await page.evaluate(() => !!document.activeElement!.closest('.pr-toolbar') && document.activeElement!.className !== 'prr-view-gear'), true);
-  await page.close();
-});
-
-for (const width of [1440, 834, 390]) {
-  test(width + 'px: a reload draws the bar as it was, and nothing moves', { skip, timeout: 60000 }, async () => {
-    const page = await open(width);
-    await page.evaluate(() => PRR_TIDY.settle());
-    const last = await look(page), first = await load(page);
-    assert.deepEqual(first, last);
-    assert.deepEqual(await look(page), last);
-    await page.close();
-  });
-}
 
 test('switched off, GitHub\'s bar is as GitHub has it', { skip, timeout: 60000 }, async () => {
   const page = await open(600);

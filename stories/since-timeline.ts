@@ -1,4 +1,4 @@
-// An invented Conversation timeline in the shape of GitHub's classic page. The stories and since-review.spec.ts both draw it.
+// An invented Conversation timeline in the shape of GitHub's classic page. The stories draw it.
 export const HEAD = 'a'.repeat(40);
 export const OLD = 'b'.repeat(40);
 export const PR = '/acme/widgets/pull/42';

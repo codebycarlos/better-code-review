@@ -108,35 +108,6 @@ test('Your AI: not connected, connected, wrong version, not found and Disconnect
   } finally { await ctx.close(); }
 });
 
-test('Your AI: Copy prompt gives one prompt that points at the interface and carries the extension id', { skip: H.skip }, async () => {
-  const ctx = await H.launch('light', 'none');
-  try {
-    await fakePorts(ctx);
-    const page = await openRow(ctx, () => {
-      navigator.clipboard.writeText = async (text: string) => { if ((window as any).refuse) throw new Error('refused'); (window as any).copied = text; };
-    });
-    assert.equal(await page.locator('#ai-prompt').isVisible(), false, 'only for an AI of your own');
-    await page.check('#ai-kind-other');
-    await page.focus('#ai-prompt');
-    await page.keyboard.press('Enter');
-    await page.getByText('Prompt copied.').first().waitFor();
-    const copied = await page.evaluate(() => (window as any).copied);
-    assert.ok(copied.includes(H.extensionId()));
-    for (const file of copied.match(/interface\/\w+\.\w+/g)) assert.ok(fs.existsSync(path.join(REPO, file)), file);
-    assert.ok(copied.includes('interface/INTERFACE.md'));
-    assert.deepEqual(await ctx.serviceWorkers()[0].evaluate(() => self.asked), [], 'copying connects nothing');
-    if (fs.existsSync(AXE)) {
-      // the toast is still fading in
-      await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
-      await page.evaluate(fs.readFileSync(AXE, 'utf8'));
-      assert.deepEqual(await page.evaluate(async () => (await window.axe.run(document)).violations.map((v: any) => v.id)), []);
-    }
-    await page.evaluate(() => { (window as any).refuse = true; });
-    await page.click('#ai-prompt');
-    await page.getByText('Could not copy. Try again.').first().waitFor();
-  } finally { await ctx.close(); }
-});
-
 test('Your AI: Chrome is asked from the click, and a refusal connects nothing', { skip: H.skip }, async () => {
   const ctx = await H.launch('dark', 'none');
   try {

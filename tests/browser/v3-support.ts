@@ -1,4 +1,4 @@
-// Shared setup of since.spec.ts and switch.spec.ts: the loaded extension with the stand-in helper and a GitHub page
+// Setup of switch.spec.ts: the loaded extension with the stand-in helper and a GitHub page
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');

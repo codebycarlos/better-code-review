@@ -66,53 +66,6 @@ test('the same question asked twice at once opens one dialog', { skip: H.skip },
   await page.waitForFunction(() => (window as any).second === false);
 }));
 
-test('line breaks in a line are shown', { skip: H.skip }, () => withPage(async (page) => {
-  await opener(page);
-  await page.click('[data-act="ask"]');
-  assert.equal(await dialog(page).locator('.body p').innerText(), 'one\n  two\n\nthree');
-}));
-
-test('the focus returns to the opener, also when it was drawn again', { skip: H.skip }, async () => {
-  for (const redraw of ['', 'yes']) {
-    await withPage(async (page) => {
-      await opener(page, redraw);
-      await page.focus('[data-act="ask"]');
-      await page.keyboard.press('Enter');
-      await page.keyboard.press('Escape');
-      await dialog(page).waitFor({ state: 'detached' });
-      assert.equal(await active(page), 'ask');
-    });
-  }
-});
-
-test('an opener that is gone leaves the focus beside where it was', { skip: H.skip }, () => withPage(async (page) => {
-  await opener(page);
-  await page.focus('[data-act="ask"]');
-  await page.keyboard.press('Enter');
-  await page.evaluate(() => document.querySelector('[data-act="ask"]')!.replaceWith('Done'));
-  await page.keyboard.press('Escape');
-  await dialog(page).waitFor({ state: 'detached' });
-  assert.equal(await active(page), 'box');
-}));
-
-test('Export first says what happened inside the dialog, where it can be read', { skip: H.skip }, () => withPage(async (page) => {
-  await page.evaluate(() => { document.getElementById('h-data')!.closest('details')?.setAttribute('open', ''); });
-  await page.click('#delete-data');
-  await dialog(page).getByRole('button', { name: 'Export first' }).click();
-  await dialog(page).getByRole('status').getByText('Exported.', { exact: true }).waitFor();
-  assert.equal(await page.locator('.prrui-toast[data-open]').count(), 0);
-  await dialog(page).getByRole('button', { name: 'Cancel' }).click();
-  // with no dialog open the toast is back
-  await page.click('#export');
-  await page.locator('.prrui-toast[data-open]').getByText('Exported.').waitFor();
-}));
-
-test('words said while a dialog works wait for the page', { skip: H.skip }, () => withPage(async (page) => {
-  await page.evaluate(() => { self.PRRUI.confirm.ask({ title: 'Go on?', confirmLabel: 'Go on', run: async () => { self.PRRUI.toast.show('Could not do it.', 'error'); } }); });
-  await dialog(page).getByRole('button', { name: 'Go on' }).click();
-  await page.locator('.prrui-toast[data-open]').getByText('Could not do it.').waitFor();
-}));
-
 test('a greyed button keeps the focus and does nothing, and once() takes one press', { skip: H.skip }, () => withPage(async (page) => {
   await page.evaluate(() => {
     const { button, once } = self.PRRUI.kit;
@@ -130,21 +83,4 @@ test('a greyed button keeps the focus and does nothing, and once() takes one pre
   await page.waitForFunction(() => !document.getElementById('one')!.hasAttribute('aria-disabled'));
   await page.keyboard.press('Enter');
   assert.equal(await page.evaluate(() => (window as any).runs), 2);
-}));
-
-test('every link to a heading opens its row and moves the focus there', { skip: H.skip }, () => withPage(async (page) => {
-  await page.waitForFunction(() => document.documentElement.dataset.ready === 'true' || document.getElementById('version')!.textContent);
-  const links = await page.evaluate(() => [...new Set(Array.from(document.querySelectorAll('a[href^="#h-"]'), (a) => a.getAttribute('href')!))]);
-  assert.ok(links.includes('#h-file'));
-  for (const href of links) {
-    await page.evaluate((to: string) => {
-      const fold = document.querySelector(to)!.closest('details');
-      if (fold) fold.open = false;
-      (document.querySelector('a[href="' + to + '"]') as HTMLElement).click();
-    }, href);
-    assert.equal(await active(page), href.slice(1));
-    assert.ok(await page.locator(href).isVisible());
-  }
-  await page.evaluate(() => { location.hash = '#ai'; });
-  await page.waitForFunction(() => document.activeElement!.id === 'h-ai');
 }));

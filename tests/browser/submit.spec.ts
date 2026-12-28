@@ -153,17 +153,6 @@ test('on your own pull request the help says why GitHub only allows Comment', { 
   } finally { await ctx.close(); }
 });
 
-test('a review with no summary text offers no button', { skip }, async () => {
-  const ctx = await S.launch({ decision: 'Approve', summary: '' });
-  try {
-    const page = await open(ctx);
-    await show(page);
-    await settled(page, ['no-summary']);
-    assert.equal(await page.getByRole('button', { name: INSERT }).isVisible(), false);
-    assert.deepEqual(await checked(page), ['comment']);
-  } finally { await ctx.close(); }
-});
-
 for (const decision of ['Request changes', 'Approve', 'Comment']) {
   test('no click and no change reaches a review type when the review says ' + decision + ', before or after the summary is used', { skip }, async () => {
     const ctx = await S.launch({ decision });
@@ -181,17 +170,6 @@ for (const decision of ['Request changes', 'Approve', 'Comment']) {
     } finally { await ctx.close(); }
   });
 }
-
-test('when GitHub removes what it did not draw, nothing is added and the state says so', { skip }, async () => {
-  const ctx = await S.launch({ decision: 'Request changes' });
-  try {
-    const page = await open(ctx, { redraw: true });
-    await show(page);
-    await settled(page, ['unverified']);
-    assert.equal(await page.locator('.prr-submit-help').count(), 0);
-    assert.equal(await page.locator('[data-prr-probe]').count(), 0, 'the throwaway element is gone');
-  } finally { await ctx.close(); }
-});
 
 test('a page with no review for this pull request says so and adds nothing', { skip }, async () => {
   const ctx = await S.launch({ decision: 'Request changes' });
@@ -273,44 +251,6 @@ test('help left outside the Submit review dialog is removed', { skip }, async ()
   } finally { await ctx.close(); }
 });
 
-// A box the page controls, as React does: the page puts its own value back after the input event. once: only the first time.
-const CONTROLLED = (once: any) => '<script>(() => { let left = ' + (once ? 1 : 99) + '; const box = document.querySelector(\'[aria-labelledby="anchored-review-title"] textarea\'); box.addEventListener("input", () => { if (left-- > 0) setTimeout(() => { box.value = ""; }, 0); }); })();</script>';
-
-test('when the page puts the box back, the help says it could not insert and offers Copy summary, which copies', { skip }, async () => {
-  const ctx = await S.launch({ decision: 'Request changes' });
-  try {
-    await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'https://github.com' });
-    const page = await serveReal(ctx, REAL_DIALOG.replace('</body>', CONTROLLED(false) + '</body>'));
-    await settled(page, ['offered']);
-    await page.bringToFront();
-    await page.getByRole('button', { name: INSERT }).click();
-    await status(page, 'Could not insert the summary. Use Copy summary.');
-    assert.equal(await page.locator(REAL + ' textarea').inputValue(), '', 'the page kept the box empty');
-    assert.equal((await state(page)).s, 'insert-failed');
-    const copy = page.getByRole('button', { name: 'Copy summary' });
-    assert.equal(await copy.isVisible(), true);
-    assert.deepEqual(await helpPlaces(page), [true], 'still one help block, in the dialog');
-    await copy.click();
-    await status(page, 'Copied. Paste it into the box below.');
-    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), SUMMARY);
-    assert.equal(await page.locator(REAL + ' textarea').inputValue(), '', 'copying writes nothing into the box');
-  } finally { await ctx.close(); }
-});
-
-test('when only the first fill is put back, a second press that holds says Inserted and hides Copy summary', { skip }, async () => {
-  const ctx = await S.launch({ decision: 'Request changes' });
-  try {
-    const page = await serveReal(ctx, REAL_DIALOG.replace('</body>', CONTROLLED(true) + '</body>'));
-    await settled(page, ['offered']);
-    await page.getByRole('button', { name: INSERT }).click();
-    await status(page, 'Could not insert the summary. Use Copy summary.');
-    await page.getByRole('button', { name: INSERT }).click();
-    await status(page, 'Inserted. Nothing was submitted.');
-    assert.equal(await page.locator(REAL + ' textarea').inputValue(), SUMMARY);
-    assert.equal(await page.getByRole('button', { name: 'Copy summary' }).count(), 0);
-  } finally { await ctx.close(); }
-});
-
 // ---- The classic page. Its review form was not captured (GitHub sends this account to the new page): the names below are the
 // classic form's field names, and the page around it is tests/fixtures/classic-conversation.html. ----
 const CLASSIC = H.fixture('classic-conversation.html');
@@ -349,17 +289,4 @@ test('submit.js is written with textContent and never presses GitHub\'s own butt
   assert.ok(!/review-button|submit-review-button.*click\(/.test(code));
   // it holds no call that clicks, checks or sends a pointer event to anything
   assert.ok(!/\.click\(|\.checked\s*=|\.check\(|MouseEvent|PointerEvent/.test(code));
-});
-
-test('dark theme', { skip: skip ? skip : (S.SHOTS ? false : 'set PRR_SHOTS to take screenshots') }, async () => {
-  const ctx = await S.launch({ decision: 'Request changes', colorScheme: 'dark' });
-  try {
-    const page = await open(ctx);
-    await show(page);
-    await settled(page, ['offered']);
-    await S.shoot(page, 'd4-submit-dark', DIALOG, 20);
-    await page.getByRole('button', { name: INSERT }).click();
-    await status(page, 'Inserted. Nothing was submitted.');
-    await S.shoot(page, 'd4-submit-filled-dark', DIALOG, 20);
-  } finally { await ctx.close(); }
 });

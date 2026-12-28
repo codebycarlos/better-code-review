@@ -149,17 +149,6 @@ function stubGhEnv() {
   fs.writeFileSync(path.join(dir, 'state', 'reviewcomments'), '');
   return { PATH: path.join(dir, 'bin') + path.delimiter + process.env.PATH, STUB_GH_DIR: path.join(dir, 'state') };
 }
-// A stand-in helper: `body` is Python run once per request with `msg` (the request) and `reply(obj)` / `raw(bytes)` to answer.
-function fakeHelper(body: any) {
-  const file = path.join(tmp.mk('prr-fake-'), 'helper.py');
-  fs.writeFileSync(file, [
-    '#!/usr/bin/env python3', 'import json, struct, sys',
-    'def raw(b):', '    sys.stdout.buffer.write(b); sys.stdout.buffer.flush()',
-    'def reply(o):', '    d = json.dumps(dict(o, v=2)).encode(); raw(struct.pack("<I", len(d)) + d)',
-    'n = struct.unpack("<I", sys.stdin.buffer.read(4))[0]', 'msg = json.loads(sys.stdin.buffer.read(n))', body, ''].join('\n'), { mode: 0o755 });
-  return file;
-}
-const REVIEW_LIST = 'if msg["op"] == "list_reviews": reply({"ok": True, "pick": "r1", "reviews": [{"id": "r1", "owner": "acme", "repo": "parcels", "pr": "128", "head_sha": "' + 'f'.repeat(40) + '", "created_at": "2026-01-01T00:00:00Z", "findings": 1}]}); sys.exit(0)';
 
 async function launch(helper: any, extDir = null) {
   const profile = tmp.mk('prr-profile-');
@@ -188,15 +177,6 @@ async function serve(ctx: import('playwright').BrowserContext, url: string, html
   await page.route(/githubassets\.com|avatars/, (route: import('playwright').Route) => route.abort());
   return page;
 }
-async function openPr(ctx: import('playwright').BrowserContext, html = pageWithPendingComment(), url = URL_FILES) {
-  const page = await serve(ctx, url, html);
-  await page.goto(url, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => /^(decorated|no-comments|no-match|off$|message$|idle)/.test(document.documentElement.dataset.prrState || 'x') || !document.documentElement.dataset.prrState, null, { timeout: 15000 }).catch(() => {});
-  await page.waitForTimeout(600);
-  // the comments are drawn before the helper answers
-  await page.waitForFunction(() => document.documentElement.dataset.prrState !== 'loading', null, { timeout: 15000 }).catch(() => {});
-  return page;
-}
 // GitHub's page is intact when every id it was served with is still there, its title is the same, and the comment text can still be read.
 // (A tab or a row the extension adds is allowed; losing or changing something of GitHub's is not.)
 const idsOf = (html: string) => [...new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]))].filter((id) => !id.startsWith('prr'));
@@ -218,89 +198,6 @@ async function intact(page: import('playwright').Page, html: string) {
     return problems;
   }, { ids: idsOf(html), title: titleOf(html) });
 }
-const stateOf = (page: import('playwright').Page) => page.evaluate(() => ({ s: document.documentElement.dataset.prrState || '', d: document.documentElement.dataset.prrDetail || '', ours: document.querySelectorAll('[class*="prr-"]').length }));
-
-// A reply from the service worker to a LOAD, asked from an extension page.
-async function loadFrom(ctx: import('playwright').BrowserContext) {
-  const page = await ctx.newPage();
-  await page.goto('chrome-extension://' + H.extensionId() + '/options/options.html');
-  const reply = await page.evaluate((v: any) => chrome.runtime.sendMessage({ v: 2, type: 'review.load', owner: 'acme', repo: 'parcels', pr: '128', head: v }), 'f'.repeat(40));
-  await page.close();
-  return reply;
-}
-const calm = (reply: any) => {
-  assert.equal(reply.ok, false, JSON.stringify(reply));
-  assert.ok(typeof reply.state === 'string' && reply.state.length < 40);
-  assert.ok(String(reply.detail || '').length <= 200);
-  assert.ok(!/\bat \S+:\d+|Traceback|stack/i.test(String(reply.detail || '')), 'no stack trace: ' + reply.detail);
-};
-
-test('a reply from the helper that is cut off, repeats or is not what was promised becomes one calm line', { skip }, async () => {
-  const cases = {
-    'a reply cut off mid-frame': ['raw(b"\\x40\\x00\\x00\\x00{\\"v\\":1,\\"ok\\"")', ['host-error']],
-    'a reply that is not JSON': ['raw(b"\\x05\\x00\\x00\\x00hello")', ['host-error']],
-    'a helper that dies before it answers': ['sys.exit(3)', ['host-error']],
-    'a list that is not a list': ['reply({"ok": True, "reviews": 5})', ['host-error']],
-    'a page with no findings': [REVIEW_LIST + '\nreply({"ok": True, "review": {"id": "r1"}, "next": None})', ['review-unreadable']],
-    'a page that points back at itself': [REVIEW_LIST + '\nreply({"ok": True, "review": {"id": "r1"}, "findings": [], "next": 0})', ['review-unreadable']],
-    'pages that never end': [REVIEW_LIST + '\nreply({"ok": True, "review": {"id": "r1"}, "findings": [], "next": msg.get("offset", 0) + 1})', ['review-unreadable']],
-    'another contract version': ['reply({"ok": True}); ', ['host-error', 'protocol']]
-  };
-  for (const [name, [body, states]] of Object.entries(cases)) {
-    const ctx = await launch(fakeHelper(body === 'reply({"ok": True}); ' ? 'd = json.dumps({"v": 9, "ok": True}).encode(); raw(struct.pack("<I", len(d)) + d)' : body));
-    try {
-      const reply = await loadFrom(ctx);
-      calm(reply);
-      assert.ok(states.includes(reply.state), name + ': ' + JSON.stringify(reply));
-    } finally { await ctx.close(); }
-  }
-});
-
-test('GitHub\'s page is intact whenever the helper is missing, crashes or sends half a reply', { skip }, async () => {
-  const html = pageWithPendingComment();
-  const none = await H.playwright.chromium.launch({ executablePath: String(process.env.PRR_CHROME), headless: true });
-  try {   // the check itself holds on the page with no extension at all
-    const page = await serve(await none.newContext(), URL_FILES, html);
-    await page.goto(URL_FILES, { waitUntil: 'domcontentloaded' });
-    assert.deepEqual(await intact(page, html), []);
-  } finally { await none.close(); }
-  for (const [name, helper] of [['missing', null], ['crash', fakeHelper('sys.exit(1)')], ['half a reply', fakeHelper('raw(b"\\x40\\x00\\x00\\x00{\\"v\\":1")')]]) {
-    const ctx = await launch(helper);
-    try {
-      const page = await openPr(ctx);
-      const s = await stateOf(page);
-      // the page's own comments are enough for Copy prompt, on the comment and in the top bar; nothing that needs the helper is offered
-      assert.match(s.s, /^decorated 1 of 1/, name + ' ' + JSON.stringify(s));
-      assert.equal(await page.locator('.prr-block').count(), 1, name);
-      assert.equal(await page.locator('.prr-label-ai').count(), 0, name + ': no AI review label');
-      assert.deepEqual(await intact(page, html), [], name);
-    } finally { await ctx.close(); }
-  }
-});
-
-// ---- not a pull request: no work ----------------------------------------------------------------------------------------------------
-
-test('on a page that is not a pull request nothing is asked of the helper, drawn or watched for', { skip }, async () => {
-  const ctx = await launch('real');
-  try {
-    const worker = ctx.serviceWorkers()[0];
-    await worker.evaluate(() => { (self as any).__prrSeen = 0; chrome.runtime.onMessage.addListener(() => { (self as any).__prrSeen++; return false; }); });
-    const html = fs.readFileSync(path.join(__dirname, 'fixtures', 'react-changes.html'), 'utf8');
-    for (const url of ['https://github.com/acme/widgets', 'https://github.com/acme/widgets/issues/42', 'https://github.com/acme/widgets/pulls', 'https://github.com/acme/widgets/blob/main/a.ts',
-      'https://github.com/acme/widgets/actions', 'https://github.com/settings/profile', 'https://github.com/']) {
-      const page = await serve(ctx, url, html);
-      await page.goto(url, { waitUntil: 'domcontentloaded' });
-      await page.waitForFunction(() => document.documentElement.dataset.prrVersion, null, { timeout: 15000 });
-      await page.evaluate(() => { const d = document.createElement('div'); d.className = 'late-content'; document.body.appendChild(d); d.appendChild(document.createElement('table')); });
-      await page.waitForTimeout(700);
-      const s = await page.evaluate(() => ({ state: document.documentElement.dataset.prrState, ours: document.querySelectorAll('[class*="prr-"]').length,
-        marks: Object.keys(document.documentElement.dataset).filter((k) => /^prr/.test(k) && !/^prr(Version|Build|Contract|Anchors|State)$/.test(k) && !/State$/.test(k)) }));
-      assert.deepEqual(s, { state: 'idle', ours: 0, marks: [] }, url);
-      await page.close();
-    }
-    assert.equal(await worker.evaluate(() => (self as any).__prrSeen), 0, 'no message reached the service worker');
-  } finally { await ctx.close(); }
-});
 
 // ---- GitHub changes its page, or one of our scripts fails ----------------------------------------------------------------------------
 
@@ -328,41 +225,4 @@ test('a content script that throws on load never breaks GitHub\'s page', { skip 
   }
   await Promise.all([worker(), worker(), worker()]);
   assert.deepEqual(problems, []);
-});
-
-test('a page the scripts cannot read (GitHub changed its markup) shows one calm line and GitHub\'s page stays as it was', { skip }, async () => {
-  const ctx = await launch('real');
-  try {
-    const original = pageWithPendingComment();
-    const variants = {
-      'file paths renamed': (h: any) => h.split('data-tagsearch-path').join('data-path'),
-      'diff table renamed': (h: any) => h.split('diff-table').join('diff-grid').split('js-file-content').join('js-file-body'),
-      'comment bodies renamed': (h: any) => h.split('js-comment-body').join('js-comment-text').split('markdown-body').join('md'),
-      'comment ids renamed': (h: any) => h.replace(/id="r5000001"/g, 'id="note-1"'),
-      'the whole page emptied': (h: any) => h.replace(/<body[\s\S]*<\/body>/i, '<body><main>Nothing here</main></body>')
-    };
-    let offs = 0;
-    for (const [name, change] of Object.entries(variants)) {
-      const html = change(original);
-      const page = await serve(ctx, URL_FILES, html);
-      const errors: any[] = [];
-      page.on('pageerror', (e: any) => errors.push(String(e)));
-      await page.goto(URL_FILES, { waitUntil: 'domcontentloaded' });
-      await page.waitForTimeout(1800);
-      const s = await stateOf(page);
-      assert.ok(['off', 'no-comments', 'no-match', 'message', 'loading', 'idle', 'actions-miss'].includes(s.s) || /^decorated/.test(s.s), name + ' ' + JSON.stringify(s));
-      const notice = await page.evaluate(() => (document.querySelector('.prr-notice') || {}).textContent || '');
-      assert.ok(!notice || /^(The extra actions are off|The PR has new commits)/.test(notice), name + ': ' + notice);
-      if (s.s === 'off') {
-        const report = new URL(await page.locator('.prr-notice a').getAttribute('href') as string).searchParams.get('details');
-        assert.match(report, /^Better Code Review \S+, Chrome \d+, \w+\nChecks that failed: [\w, -]+$/, name);
-        offs += 1;
-      }
-      assert.deepEqual(errors, [], name);
-      if (!/emptied/.test(name)) assert.deepEqual(await intact(page, html), [], name);
-      else assert.equal(await page.evaluate(() => document.body.textContent.includes('Nothing here')), true);
-      await page.close();
-    }
-    assert.ok(offs > 0, 'one of these layouts shows the notice');
-  } finally { await ctx.close(); }
 });

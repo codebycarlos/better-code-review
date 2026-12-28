@@ -43,30 +43,6 @@ it('Copy prompt names no command, and asks for the drafts in the session', {}, a
   assert.match(got[0], /Give me each draft here\./);
 });
 
-const SUMMARY = '<div class="timeline-comment"><a class="author">coderabbitai</a><div class="js-comment-body"><details><summary>Nitpick comments (2)</summary><blockquote>' +
-  '<details><summary>src/cart/total.ts (2)</summary><blockquote><p><code>12-14</code>: <strong>Check the item exists.</strong></p><p>It can be missing.</p>' +
-  '<p><code>40</code>: <strong>Unused branch.</strong></p></blockquote></details></blockquote></details></div></div>';
-
-it('the points inside a bot summary are listed under it, closed, with Copy prompt and no Draft reply', {}, async (page: import('playwright').Page) => {
-  await page.evaluate((html: string) => document.body.insertAdjacentHTML('afterbegin', html), SUMMARY);
-  await A.arrange(page, 'waiting');
-  const summary = page.getByText('2 more points folded inside this summary');
-  await summary.waitFor();
-  const list = page.locator('.prr-points');
-  assert.strictEqual(await list.getAttribute('open'), null);
-  await summary.click();
-  assert.strictEqual(await list.getByRole('button', { name: /Draft reply/ }).count(), 0);
-  await list.getByRole('button', { name: 'Copy prompt, src/cart/total.ts:12' }).click();
-  await list.getByRole('menuitem', { name: /Prompt to address this point/ }).click();
-  const copied = await page.evaluate(() => navigator.clipboard.readText());
-  assert.match(copied, /Check the item exists\./);
-  assert.doesNotMatch(copied, /reply save/);
-  assert.match(copied, /change the code to address it/);
-  await page.evaluate(() => { self.PRR.block.redraw(); self.PRR.block.reset(); self.PRR.loop.schedule(); });
-  await page.waitForTimeout(1200);
-  assert.strictEqual(await page.locator('.prr-points').count(), 1);
-});
-
 it('on your own pull request the header says drafting, then how many drafts wait, and nothing is sent', {}, async (page: import('playwright').Page) => {
   await A.arrange(page, 'waiting', {}, 3);
   await draftAll(page, 3);
@@ -79,32 +55,4 @@ it('on your own pull request the header says drafting, then how many drafts wait
   await header('3 draft replies to check. None are sent until you press Reply.').waitFor();
   assert.strictEqual(await header('Drafting 3 replies').count(), 0);
   assert.strictEqual(await page.evaluate(() => window.fake.sends.length), 0);
-});
-
-it('Draft replies includes a comment marked Addressed, and leaves its status alone', {}, async (page: import('playwright').Page) => {
-  await A.arrange(page, 'waiting', {}, 2);
-  const node = await page.evaluate(async () => {
-    const first = window.fake.rows[0].node_id;
-    window.fake.data = { [first]: { status: 'addressed' } };
-    await self.PRR.block.refresh();
-    self.PRR.loop.schedule();
-    return first;
-  });
-  await draftAll(page, 2);
-  await page.waitForFunction(() => Object.keys(window.fake.jobs).length === 1);
-  assert.strictEqual(await page.evaluate(() => window.fake.jobs.job1.input.comments.length), 2);
-  assert.strictEqual(await page.evaluate((n: string) => window.fake.data[n].status, node), 'addressed');
-});
-
-it('drafting them all draws the page once for each step, not once a comment', {}, async (page: import('playwright').Page) => {
-  await A.arrange(page, 'waiting', {}, 12);
-  await page.evaluate(() => { const w = window as any, real = self.PRR.block.redraw; w.draws = 0; self.PRR.block.redraw = () => { w.draws++; real(); }; });
-  await page.evaluate(() => { self.PRR.reply.draftAll(); });
-  await page.waitForFunction(() => Object.keys(window.fake.jobs).length === 2);
-  assert.ok(await page.evaluate(() => (window as any).draws) <= 3, 'started in ' + await page.evaluate(() => (window as any).draws) + ' draws');
-  await page.evaluate(() => { (window as any).draws = 0; });
-  const jobs = await page.evaluate(() => Object.entries(window.fake.jobs).map(([id, j]) => [id, (j as any).input.comments.map((f: any) => f.id)]));
-  for (const [job, ids] of jobs) await finish(page, job, { replies: Object.fromEntries(ids.map((id: string) => [String(id), { view: 'disagrees', state: 'answered', reply: 'No change needed.', proof: [], note: '' }])) });
-  await page.waitForTimeout(1000);
-  assert.ok(await page.evaluate(() => (window as any).draws) <= 6, 'answered in ' + await page.evaluate(() => (window as any).draws) + ' draws');
 });

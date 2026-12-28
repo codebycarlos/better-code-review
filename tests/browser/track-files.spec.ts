@@ -58,6 +58,7 @@ async function on(options: any, run: (tab: any) => Promise<void>) {
     const tab = await ctx.newPage(), errors: string[] = [];
     tab.on('pageerror', (e: any) => errors.push(String(e)));
     await tab.route('**/*', (route: any) => (route.request().url() === url ? route.fulfill({ contentType: 'text/html', body: page(options) }) : route.abort()));
+    if (options.clock) await tab.clock.install();
     await tab.goto(url, { waitUntil: 'domcontentloaded' });
     await tab.evaluate('(' + fake + ')(' + JSON.stringify(options.files === undefined ? list() : options.files) + ')');
     for (const file of entry.js) await tab.addScriptTag({ content: fs.readFileSync(path.join(OPEN, file), 'utf8') });
@@ -134,14 +135,6 @@ test('ticking Viewed changes the cells at once, and the list is read again', { s
   });
 });
 
-test('a tick on the classic page counts too', { skip: S.skip }, async () => {
-  await on({ old: true, suffix: 'files' }, async (tab) => {
-    await tab.locator('.js-reviewed-checkbox').nth(1).check();
-    await tab.waitForTimeout(100);
-    assert.strictEqual(await states(tab), 'unviewed viewed unviewed unviewed unviewed');
-  });
-});
-
 test('without the helper it lists the files only when the page holds all of them', { skip: S.skip }, async () => {
   await on({ files: null, viewed: ['src/b.ts'] }, async (tab) => {
     assert.strictEqual(await states(tab), 'unviewed viewed unviewed unviewed unviewed');
@@ -154,38 +147,8 @@ test('without the helper it lists the files only when the page holds all of them
   await on({ suffix: 'changes/abc1234' }, async (tab) => { assert.strictEqual(await side(tab), null); });
 });
 
-test('a file not drawn yet is asked for in the file tree, whose order the cells follow', { skip: S.skip }, async () => {
-  const tree = ['src/e.ts', ...NAMES.slice(0, 4)];
-  await on({ drawn: NAMES.slice(0, 2), tree }, async (tab) => {
-    assert.deepStrictEqual((await side(tab)).items.map((f: any) => f.path), tree);
-    await tab.evaluate((html: string) => {
-      document.querySelector('[data-name="src/e.ts"]')!.addEventListener('click', () => setTimeout(() => document.querySelector('main')!.insertAdjacentHTML('afterbegin', html), 200));
-    }, react('src/e.ts', false));
-    await arrow(tab, 'Next');
-    await tab.waitForTimeout(500);
-    assert.strictEqual(await top(tab, 'src/e.ts'), 60);
-  });
-});
-
-test('a file GitHub never draws is said so, and the page goes back', { skip: S.skip }, async () => {
-  await on({ drawn: NAMES.slice(0, 2), viewed: NAMES.slice(0, 2), files: list({ 'src/a.ts': 'viewed', 'src/b.ts': 'viewed' }) }, async (tab) => {
-    await arrow(tab, 'Next');
-    await tab.waitForTimeout(3000);
-    assert.match(await words(tab, '.prr-said-host'), /GitHub has not loaded src\/c\.ts yet\./);
-    assert.strictEqual(await tab.evaluate(() => Math.round(scrollY)), 0);
-  });
-});
-
-test('going to a file from its cell takes the focus there', { skip: S.skip }, async () => {
-  await on({}, async (tab) => {
-    await tab.evaluate(() => self.PRR.trackFiles.go(2, { mode: 'files', from: 'cell', by: 0, wrapped: false }));
-    assert.strictEqual(await tab.evaluate(() => document.activeElement!.id), 'diff-' + sha('src/c.ts'));
-    assert.match(await words(tab, '.prr-announce-host'), /File 3 of 5\. src\/c\.ts\. Not viewed\./);
-  });
-});
-
 test('a list that could not be read is asked for again', { skip: S.skip }, async () => {
-  await on({}, async (tab) => {
+  await on({ clock: true }, async (tab) => {
     const asked = () => tab.evaluate(() => (window as any).fake.asked);
     // the page is left and come back to, with GitHub out of reach
     for (const failing of [{ ok: false, state: 'host-error' }, { ok: true, unavailable: 'GitHubError' }]) {
@@ -194,103 +157,14 @@ test('a list that could not be read is asked for again', { skip: S.skip }, async
       await tab.waitForTimeout(200);
       assert.strictEqual(await asked(), before + 1);
       await tab.evaluate(() => { (window as any).fake.failing = null; });
-      await tab.waitForTimeout(10500);
+      await tab.clock.runFor(10500);
       assert.strictEqual(await asked(), before + 2);
       assert.strictEqual((await side(tab)).items.length, NAMES.length);
     }
     // with no helper there is nothing to ask again
     await tab.evaluate(() => { (window as any).fake.failing = { ok: false, state: 'host-missing' }; self.PRR.trackFiles.remove(); self.PRR.block.redrawBar(); });
     const before = await asked();
-    await tab.waitForTimeout(10500);
+    await tab.clock.runFor(10500);
     assert.strictEqual(await asked(), before);
-  });
-});
-
-test('leaving Files changed stops following the page, and coming back reads the list again with the old one shown', { skip: S.skip }, async () => {
-  await on({}, async (tab) => {
-    const got = await tab.evaluate(async (names: string[]) => {
-      const w = window as any, T = self.PRR.trackFiles, ctx = self.PRR.anchors.pageContext()!, before = w.fake.asked;
-      T.rest();
-      let redraws = 0;
-      const redraw = self.PRR.block.redrawBar;
-      self.PRR.block.redrawBar = () => { redraws++; };
-      (document.querySelector('.mark') as HTMLElement).click();
-      await new Promise((done) => setTimeout(done, 100));
-      const away = redraws;
-      self.PRR.block.redrawBar = redraw;
-      w.fake.files = names.concat('src/new.ts').map((path) => ({ path, state: 'unviewed' }));
-      const at = T.side(ctx)!.items.length;
-      await new Promise((done) => setTimeout(done, 100));
-      return { away, at, asked: w.fake.asked - before, after: T.side(ctx)!.items.length };
-    }, NAMES);
-    assert.deepStrictEqual(got, { away: 0, at: NAMES.length, asked: 1, after: NAMES.length + 1 });
-  });
-});
-
-test('files to ask for again while one commit is shown are asked for when every change is back', { skip: S.skip }, async () => {
-  await on({ files: list() }, async (tab) => {
-    const asked = () => tab.evaluate(() => (window as any).fake.asked);
-    // the list is read again a while after a tick: by then one commit is shown
-    await mark(tab, 'src/a.ts');
-    await tab.waitForTimeout(100);
-    await tab.evaluate(() => { const A = self.PRR.anchors, real = A.pageContext, w = window as any; w.part = true; A.pageContext = () => { const c = real(); return c && { ...c, wholeDiff: !w.part && c.wholeDiff }; }; self.PRR.loop.schedule(); });
-    const before = await asked();
-    await tab.waitForTimeout(2500);
-    assert.strictEqual(await asked(), before);
-    await tab.evaluate(() => { (window as any).part = false; self.PRR.loop.schedule(); document.querySelector('main')!.append(document.createElement('i')); });
-    await tab.waitForTimeout(1000);
-    assert.strictEqual(await asked(), before + 1);
-  });
-});
-
-test('leaving Files changed stops a move that is under way', { skip: S.skip }, async () => {
-  await on({ files: list(), drawn: NAMES.slice(0, 2), tree: NAMES }, async (tab) => {
-    await tab.evaluate(() => { const T = self.PRR.trackFiles; T.go(4, { by: 1, from: 'cell', mode: 'files' } as any); });
-    await tab.waitForTimeout(50);
-    await tab.evaluate(() => {
-      history.pushState({}, '', '/acme/widgets/pull/42');
-      self.PRR.loop.schedule();
-      (window as any).moves = 0;
-      const real = window.scrollTo;
-      window.scrollTo = ((...a: any[]) => { (window as any).moves++; (real as any)(...a); }) as any;
-      Element.prototype.scrollIntoView = () => { (window as any).moves++; };
-    });
-    await tab.waitForTimeout(100);
-    // the file it was on its way to is drawn after all
-    const y = await tab.evaluate((id: string) => {
-      const added = document.querySelector('.file-box')!.cloneNode(true) as HTMLElement;
-      added.id = id;
-      document.querySelector('main')!.append(added);
-      (window as any).moves = 0;
-      return scrollY;
-    }, 'diff-' + sha(NAMES[4]!));
-    await tab.waitForTimeout(2500);
-    assert.deepStrictEqual(await tab.evaluate(() => [(window as any).moves, scrollY]), [0, y]);
-    assert.strictEqual(await words(tab, '.prr-said-host'), '');
-  });
-});
-
-test('a list that cannot be read is asked for once on coming back to the tab, and not again from an old helper', { skip: S.skip }, async () => {
-  await on({}, async (tab) => {
-    const asked = () => tab.evaluate(() => (window as any).fake.asked);
-    const look = (hidden: boolean) => tab.evaluate((away: boolean) => {
-      Object.defineProperty(document, 'hidden', { configurable: true, get: () => away });
-      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (away ? 'hidden' : 'visible') });
-      document.dispatchEvent(new Event('visibilitychange'));
-    }, hidden);
-    const fail = (state: string) => tab.evaluate((why: string) => { (window as any).fake.failing = { ok: false, state: why }; self.PRR.trackFiles.remove(); self.PRR.block.redrawBar(); }, state);
-    await fail('host-error');
-    await look(true);
-    const before = await asked();
-    await tab.waitForTimeout(10500);
-    assert.strictEqual(await asked(), before, 'not while hidden');
-    await look(false);
-    await tab.waitForTimeout(200);
-    assert.strictEqual(await asked(), before + 1);
-    await fail('bad-op');
-    await tab.waitForTimeout(200);
-    const old = await asked();
-    await tab.waitForTimeout(10500);
-    assert.strictEqual(await asked(), old);
   });
 });

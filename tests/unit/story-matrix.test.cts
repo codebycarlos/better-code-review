@@ -1,4 +1,4 @@
-// The states a comment has to be looked at in. A state with no story fails here; layout-walk.spec.ts then measures each one.
+// The states a comment has to be looked at in. A state with no story fails here.
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');

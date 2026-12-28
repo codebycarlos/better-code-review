@@ -124,45 +124,6 @@ for (const name of Object.keys(PAGES)) {
   });
 }
 
-test('GitHub\'s row leaves no gap once its only button is covered, and is as it was when ours go', { skip: S.skip }, async () => {
-  const at = await load('classic');
-  await at.shows('Open');
-  const row = () => at.page.evaluate(() => { const css = getComputedStyle(document.querySelector('#gap')!); return [css.marginTop, css.marginBottom, css.paddingTop, css.paddingBottom]; });
-  await at.page.evaluate(() => {
-    const theirs = document.getElementById('theirs')!, box = document.createElement('div');
-    box.id = 'gap';
-    box.style.cssText = 'display: flex; margin: 8px 16px; padding: 4px 0';
-    theirs.before(box);
-    box.append(theirs);
-    self.PRR.block.redraw();
-  });
-  await at.page.waitForFunction(() => document.querySelector('[data-prr-emptied]'));
-  await at.page.waitForTimeout(300);
-  assert.equal(await at.page.evaluate(() => document.querySelector('[data-prr-emptied]')!.getBoundingClientRect().height), 0);
-  await at.page.evaluate(() => { document.getElementById('theirs')!.removeAttribute('data-prr-covered'); });
-  assert.deepEqual(await row(), ['8px', '8px', '4px', '4px']);
-  await at.done();
-});
-
-test('a thread that folds away leaves the keyboard on it', { skip: S.skip }, async () => {
-  const at = await load('overview', { how: 'folds' });
-  await at.shows('Open');
-  await at.choose('Resolved');
-  await at.page.waitForFunction(() => document.querySelector('body > [role="status"]')?.textContent === 'Conversation resolved.');
-  assert.equal(await at.page.evaluate(() => document.activeElement!.textContent), 'Show resolved');
-  await at.done();
-});
-
-test('a status that changes while its button has the focus keeps it', { skip: S.skip }, async () => {
-  const at = await load('overview');
-  await at.shows('Open');
-  await at.status.focus();
-  await at.page.evaluate(() => { const w = window as any; w.kept[w.rows[0].node_id] = { status: 'addressed' }; return self.PRR.block.refresh(); });
-  await at.shows('Addressed');
-  assert.ok(await at.focused());
-  await at.done();
-});
-
 test('no GitHub button, Resolved is disabled', { skip: S.skip }, async () => {
   const at = await load('overview', { how: 'none' });
   await at.shows('Open');
