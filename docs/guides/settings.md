@@ -32,7 +32,7 @@ The text each **Copy prompt** button copies. See [Prompts](#prompts).
 
 ## Your data
 
-Your statuses and unsent drafts are kept in this browser, and removing the extension deletes them. Press **Export data** first to keep a copy. **Import data** adds a copy back. Where both have the same item, the newer one is kept.
+Your statuses and unsent drafts are kept in this browser, and removing the extension deletes them.
 
 **Delete all data** clears this browser, including your preferences. If you have a [settings file](#settings-file), your preferences come back from it, so delete that file first to reset them.
 

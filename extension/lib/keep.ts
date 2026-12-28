@@ -31,7 +31,7 @@ declare var PRR_KEEP: {
   const PREFIX = 'prr.comments.';
   const CLEARED = 'prr.cleared', CLEARED_MAX = 2000;   // "<pull request key> <node id>" -> when its last thing was removed
   const LIMIT = 8 * 1024 * 1024;          // Chrome allows 10 MB; the rest is left for settings
-  const FULL = 'Your drafts have used all the space the extension has. Export your data in Preferences, then remove some drafts.';
+  const FULL = 'Your drafts have used all the space the extension has. Remove some drafts, or delete your data in Preferences.';
   const STATUSES = ['improve', 'ready', 'addressed'];
   const AI_ANSWERS = ['addressed', 'partly', 'not_addressed', 'unsure'];
   const DRAFT_MAX = 65000, WHY_MAX = 300;

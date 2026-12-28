@@ -9,8 +9,6 @@
 |---|---|---|---|
 | Mark pending comments Needs work or Ready | Yes | Yes | No |
 | Step through your pending comments | When the page shows them all | Yes | No |
-| Step through conversations that need another look | No | Yes | No |
-| Choose what the bar tracks | No | Yes | No |
 | Step through files you haven't viewed | When the page holds every file | Yes | No |
 | Finish your review | Yes | Yes | No |
 | Warning if comments aren't Ready | Yes | Yes | No |
@@ -51,7 +49,7 @@ Your own `review` command follows [the reviewer contract](reviewer-contract.md).
 | Change the wording of prompts | Yes | Yes | No |
 | Hide GitHub Copilot | Yes | Yes | No |
 | Whether a failed check also fails on the base branch | No | Yes | No |
-| Export, import and delete your data | Yes | Yes | No |
+| Delete your data | Yes | Yes | No |
 | Settings file | No | Yes | No |
 | Tools for your AI agent | No | Yes | An agent |
 | **Changed by agent** label | No | Yes | An agent |

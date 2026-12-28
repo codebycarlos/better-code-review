@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-- Removed private notes. Notes you already saved stay in your browser and in your exports, but are no longer shown.
+- Removed private notes. Notes you already saved stay in your browser, but are no longer shown.
+- Removed **Comments to track**. The bar counts your pending comments and every submitted conversation together.
+- Removed export and import of your data. **Delete all data** stays.
 
 ## 0.1.0
 

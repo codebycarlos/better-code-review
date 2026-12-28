@@ -23,15 +23,14 @@ WHAT YOU GET WHEN YOU INSTALL IT
 • See what changed since your review or a comment, and spot new replies
 • Copy a prompt that asks your coding tool to address a comment, or those on the open page
 • Mark a conversation Addressed (private to you) or Resolved (on GitHub), where GitHub shows its button
-• Open files in your editor, and export or import your data
+• Open files in your editor
 • See your unfinished pull requests and GitHub inbox in the side panel
 • Hide GitHub Copilot buttons (on by default)
 
 IF YOU ADD THE HELPER
 • Step through the comments left to address
-• Find the conversations that need another look
 • Track every file you have viewed
-• Choose what the progress bar tracks, and keep settings in a file
+• Keep settings in a file
 • Give your AI agent tools for your comments and drafts
 The helper is a small free program that reads GitHub for the extension and keeps a copy of your statuses and drafts in a file. Add it from Preferences. It needs macOS or Linux, Python 3 and the GitHub command line tool (gh).
 

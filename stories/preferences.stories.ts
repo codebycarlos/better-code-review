@@ -90,38 +90,6 @@ export const FolderRefused = row('folder', {}, (page: Document, view: any) => {
 });
 
 export const YourData = row('data');
-export const Exported = { ...row('data', {}, (page: Document) => page.getElementById('export')!.click()), parameters: { sections: ['h-data'], ui: ['toast'] } };
-export const ImportWithUnsavedWords = row('folder', {}, (page: Document, view: any) => {
-  type(page, view, 'new-repo', 'acme/widgets');
-  const input = page.getElementById('import-file') as HTMLInputElement;
-  const data = new view.DataTransfer();
-  data.items.add(new view.File(['{}'], 'export.json'));
-  input.files = data.files;
-  input.dispatchEvent(new view.Event('change'));
-});
-
-const bring = (name: string, says: string, file: (view: any) => File) => ({
-  ...row('data', {}, async (page: Document, view: any) => {
-    const input = page.getElementById('import-file') as HTMLInputElement;
-    const data = new view.DataTransfer();
-    data.items.add(file(view));
-    input.files = data.files;
-    input.dispatchEvent(new view.Event('change'));
-    while (!page.querySelector('.prrui-toast[data-open]')) await new Promise((next) => setTimeout(next, 50));
-  }),
-  name,
-  parameters: { sections: ['h-data'], says }
-});
-const json = (value: unknown) => (view: any) => new view.File([typeof value === 'string' ? value : JSON.stringify(value)], 'export.json', { type: 'application/json' });
-const saved = (comments: object) => ({ better_code_review: 1, made_at: '2026-01-05T09:00:00.000Z', settings: {}, comments });
-
-export const Imported = bring('Imported', 'Imported 2 comments.',
-  json(saved({ 'acme/widgets#42': { c1: { note: 'Ask about this', updated_at: '2026-01-05T09:00:00.000Z' }, c2: { status: 'addressed', updated_at: '2026-01-05T09:00:00.000Z' } } })));
-export const ImportedNothingNew = bring('Imported, nothing new', 'Imported. Nothing on comments was new.', json(saved({})));
-export const ImportNotAnExport = bring('Import: not an export', 'This file is not a Better Code Review export.', json('not an export'));
-export const ImportTooLarge = bring('Import: too large', 'This file is too large to be a Better Code Review export.',
-  (view: any) => new view.File([new view.Uint8Array(20 * 1024 * 1024 + 1)], 'export.json'));
-
 // The "Your AI" row, open, in each of its states
 const yourAi = (ai: object) => preferences({ ai });
 const ready = { state: 'ready', id: 'claude', name: 'Claude', version: '1.0.0', jobs: ['review', 'reviews', 'stop', 'improve', 'ask', 'reply', 'check'] };

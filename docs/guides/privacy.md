@@ -14,7 +14,7 @@ On the github.com pull requests you open: comments, usernames, code and your own
 
 | What | Where | How long |
 |---|---|---|
-| Statuses, the number of the latest comment you had seen when you marked a thread **Addressed**, unsent drafts, whether the progress bar tracks files or comments, and settings, including the folders of your repositories | Chrome's storage for this extension | Until you remove it |
+| Statuses, the number of the latest comment you had seen when you marked a thread **Addressed**, unsent drafts, whether the progress bar shows files or comments, and settings, including the folders of your repositories | Chrome's storage for this extension | Until you remove it |
 | For each pull request with something unfinished: its repository, number, title, your pending comments' count and ids, and your GitHub login, for the [side panel](side-panel.md) | Chrome's storage for this extension | Until you remove it |
 | What you agreed to, and when | Chrome's storage for this extension | Until you remove it |
 | Your inbox: each pull request's repository, number, title, author and why it is listed | Chrome's memory for this extension | Until you close Chrome or reload the extension |
@@ -32,8 +32,6 @@ Only if you add the helper or an AI:
 | How to start your AI | `~/.config/ai-pr-review/commands.json` | Until you delete it |
 
 An AI suggestion older than 24 hours is deleted the next time an AI job starts or is read. If you stop using AI, old files stay until you delete them.
-
-**Export data** writes your statuses, drafts and settings, including folder paths, to a file that is not encrypted.
 
 ## What goes to GitHub
 

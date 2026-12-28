@@ -27,10 +27,9 @@ export const ClassicPendingScrolled = { render: page(PENDING), play: moved, ...c
 export const ClassicPendingDark = { render: page(PENDING), globals: { files: 'classic', ...dark } };
 export const ClassicPendingNarrow = { render: page(PENDING), globals: { files: 'classic', ...narrow } };
 export const ClassicToAddress = { render: page(TO_ADDRESS, { own: true }), ...classic };
-export const ClassicToLookAt = { render: page(TO_LOOK), ...classic };
-// your own, with pending comments too: the arrow by the counter has the choice
-const sets = press('.prr-track-sets button');
-export const ClassicCommentsToTrack = { render: page([...TO_ADDRESS, { status: 'ready' }], { own: true }), play: sets, ...classic };
+export const ClassicOthersConversations = { render: page(TO_LOOK), ...classic };
+// your own, with pending comments too: both are counted
+export const ClassicBothKinds = { render: page([...TO_ADDRESS, { status: 'ready' }], { own: true }), ...classic };
 export const ClassicFiles = { render: page(PENDING, { track: 'files' }), ...classic };
 export const ClassicFilesNotKnown = { render: page(PENDING, { files: undefined }), ...classic };
 export const ClassicNothingKnown = { render: page([said], { files: undefined, unread: true }), ...classic };

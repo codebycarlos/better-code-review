@@ -16,7 +16,7 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
   const C = self.PRR_CONTRACT;
   const SETTINGS = self.PRR_SETTINGS;
   const EDITOR = self.PRR_EDITOR;
-  const BACKUP = self.PRR_BACKUP;
+  const DATA = self.PRR_DATA;
   const PROMPT_LIST = self.PRR_PROMPT_LIST;
   const el = PRR.el;
   const $ = <T extends HTMLElement = HTMLInputElement>(id: string) => document.getElementById(id) as T;
@@ -568,77 +568,24 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
     toast('Saved.');
   }
 
-  // ---- your data, out as one file and back
+  // ---- your data
   // the page starts again from nothing, then says what happened
   const DELETED = 'prr.deleted';
   function deleteData() {
-    const { button, once } = self.PRRUI.kit;
-    const first = button('Export first');
-    first.addEventListener('click', () => once(first, exportData));
     self.PRRUI.confirm.ask({
       title: 'Delete all data?',
       lines: ['Deletes your statuses, drafts and preferences from this browser. You cannot undo it.',
         'Nothing on GitHub changes. You will be asked to agree again before anything is sent to an AI.',
         'The settings file on your computer is not deleted, and your preferences come back from it.'],
-      content: first, confirmLabel: 'Delete all data', danger: true, runningLabel: 'Deleting\u2026',
+      confirmLabel: 'Delete all data', danger: true, runningLabel: 'Deleting\u2026',
       opener: $('delete-data'),
       run: async () => {
-        try { await BACKUP.deleteAll(); } catch (e) { toast('Could not delete your data. Try again.', 'error'); return; }
+        try { await DATA.deleteAll(); } catch (e) { toast('Could not delete your data. Try again.', 'error'); return; }
         sessionStorage.setItem(DELETED, '1');
         wiping = true;
         location.reload();
       }
     });
-  }
-
-  async function exportData() {
-    let data: Awaited<ReturnType<typeof BACKUP.exportData>>;
-    try { data = await BACKUP.exportData(); } catch (e) { toast('Could not export your data. Try again.', 'error'); return; }
-    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2) + '\n'], { type: 'application/json' }));
-    const link = el('a');
-    link.href = url;
-    link.download = 'better-code-review-' + data.made_at.slice(0, 10) + '.json';
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    toast('Exported.');
-  }
-
-  async function importData() {
-    const file = $('import-file').files![0];
-    $('import-file').value = '';
-    if (!file) return;
-    // import redraws every field, which would lose what is typed and not saved
-    if (unsaved()) { say('data-saved', 'You have unsaved changes above. Save them, or select Discard changes, then import.'); $('discard').hidden = false; return; }
-    $('discard').hidden = true;
-    say('data-saved', '');
-    try {
-      if (file.size > 20 * 1024 * 1024) throw new Error('This file is too large to be a Better Code Review export.');
-      const text = await file.text();
-      const theirs = Object.entries(await BACKUP.newPrompts(text));
-      const one = theirs.length === 1;
-      const use = !theirs.length || await self.PRRUI.confirm.ask({ title: one ? 'Use the ' + PROMPT_LIST.label(theirs[0]![0]) + ' in this file?' : 'Use the prompts in this file?',
-        lines: ['Prompts tell your AI what to do. Cancel keeps yours and imports the rest.', ...theirs.flatMap(([id, words]) => (one ? [words] : [PROMPT_LIST.label(id), words]))],
-        confirmLabel: one ? 'Use this prompt' : 'Use these prompts', opener: $('import') });
-      const done = await BACKUP.importData(text, !use);
-      saved = await SETTINGS.read();
-      fill();
-      const some = (n: number, one: string) => n + ' ' + one + (n === 1 ? '' : 's');
-      toast((done.comments ? 'Imported ' + some(done.comments, 'comment') + '.' : 'Imported. Nothing on comments was new.') +
-        (done.preferences ? ' Imported ' + some(done.preferences, 'preference') + '.' : '') +
-        (done.kept ? ' Kept your own ' + some(done.kept, 'preference') + ' where the file differs.' : ''));
-    } catch (e) { toast((e as Error).message, 'error'); }
-  }
-
-  function discard() {
-    $('new-repo').value = $('new-folder').value = '';
-    ['new-repo', 'new-folder', 'link'].forEach((id) => $(id).removeAttribute('aria-invalid'));
-    ['editor-error', 'folder-error'].forEach((id) => say(id, ''));
-    fill();
-    $('discard').hidden = true;
-    document.querySelectorAll<HTMLElement>('#prompts [id$="-undo"]').forEach((undo) => { undo.hidden = true; });
-    say('data-saved', '');
-    toast('Changes discarded.');
-    $('import').focus();
   }
 
   // the fields as the saved settings have them
@@ -830,12 +777,8 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
     SWITCHES.forEach((id) => $(id).addEventListener('change', saveFeature));
     $('all_ai').addEventListener('change', saveAllAi);
     $('editor').addEventListener('change', chooseEditor);
-    $('export').addEventListener('click', exportData);
     $('delete-data').addEventListener('click', deleteData);
-    $('import').addEventListener('click', () => $('import-file').click());
-    $('import-file').addEventListener('change', importData);
     $('sounds_like').addEventListener('input', countSounds);
-    $('discard').addEventListener('click', discard);
     const savers: Record<string, (event: Event) => unknown> = { editor: saveEditor, folder: saveFolder, sounds: saveSounds };
     Object.keys(savers).forEach((key) => $(key + '-form').addEventListener('submit', savers[key]));
     $('sounds-form').addEventListener('input', () => say('sounds-saved', ''));

@@ -33,7 +33,7 @@ In beta. You need Google Chrome.
 ### If you add the helper
 
 - Track every file you have viewed
-- Step through the comments to address, and the conversations that need another look
+- Step through your pending comments and every submitted conversation
 - Give Claude Code or Codex [tools](docs/guides/getting-started.md#tools-for-your-ai-agent) for your comments and drafts
 
 ### If you also connect your AI

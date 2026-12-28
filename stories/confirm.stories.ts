@@ -26,12 +26,12 @@ export const Running = {
 const said = (words: string, tone: 'success' | 'error') => ({
   render: under,
   play: () => {
-    UI.confirm.ask({ ...ask(), content: UI.kit.button('Export first') });
+    UI.confirm.ask({ ...ask(), content: UI.kit.button('Copy first') });
     UI.confirm.say(words, tone);
   }
 });
-export const SaidInTheDialog = said('Exported.', 'success');
-export const FailedInTheDialog = said('Could not export your data. Try again.', 'error');
+export const SaidInTheDialog = said('Copied.', 'success');
+export const FailedInTheDialog = said('Could not save. Try again.', 'error');
 export const LineBreaksKept = {
   render: under,
   play: () => { UI.confirm.ask({ title: 'Use the AI review prompt in this file?', lines: ['Cancel keeps your prompt.', 'Review the change.\n\n1. Read the tests.\n2. Read the code.\n   Start with the largest file.'], confirmLabel: 'Use this prompt' }); }

@@ -20,22 +20,9 @@ On the **Conversation** tab, open the three-dot menu of a comment you posted and
 | Addressed | You are happy with it. Private to you |
 | Resolved | Resolved on GitHub, for everyone |
 
-If someone replies after you choose **Addressed**, a **New reply** tag appears and the conversation is back on the list below.
+If someone replies after you choose **Addressed**, a **New reply** tag appears and the bar counts the conversation as not done.
 
 To unresolve, choose **Open** or **Addressed**.
-
-## See which conversations need another look
-
-This needs the [helper](getting-started.md#install-the-helper).
-
-Once your review is submitted, the comment side of the bar in **Files changed** tracks the conversations you started where:
-
-- someone else spoke last, or
-- the code under your comment changed and nobody has replied
-
-A conversation leaves the list when you reply, or set it to **Addressed** or **Resolved**.
-
-The bar cannot see a fix made on a different line. **Check changes with AI** can look for one.
 
 ## Check if a comment was addressed
 

@@ -23,7 +23,7 @@ Next, read [Checking comments](checking-comments.md). If the pull request is you
 
 | Add | To get |
 |---|---|
-| The [helper](#install-the-helper) | Counts of comments to address, conversations that need another look and every file in the progress bar |
+| The [helper](#install-the-helper) | Counts of comments to address, submitted conversations and every file in the progress bar |
 | The helper and [an AI](#connect-an-ai) | AI reviews, better wording, answers about a comment, reply drafts and Check changes with AI |
 
 ## Install the helper
@@ -63,7 +63,7 @@ If you installed the extension from a clone too, `./install --rollback` puts bac
 
 ## Uninstall
 
-1. [Export your statuses and drafts](settings.md#your-data) if you want to keep them. They go when you remove the extension.
+1. Removing the extension [deletes your statuses and drafts](settings.md#your-data).
 2. If you have the helper, run `sh ~/Downloads/better-code-review-helper.sh --uninstall`, or `./install --uninstall` in a clone.
 3. Remove the extension on `chrome://extensions`.
 

@@ -1,5 +1,5 @@
 // The side panel's list: one record per pull request and GitHub login in chrome.storage.local, holding what this browser last
-// saw unfinished. Not exported with a backup: visiting a pull request makes its record again.
+// saw unfinished. Visiting a pull request makes its record again.
 interface PrrSeenRecord { schema: number; login: unknown; owner: string; repo: string; pr: string; title: string; pending: number; ids: string[]; kept: number; ai?: PrrSeenReview; hidden?: boolean; seen?: number }
 interface PrrSeenReview { id: string; state: string; findings: number; unseen: boolean }
 interface PrrSeenCard { owner: string; repo: string; pr: string; title: string; pending: number; improve: number; ready: number; drafts: number; ai?: PrrSeenReview; seen: number }

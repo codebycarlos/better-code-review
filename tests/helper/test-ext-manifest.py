@@ -142,7 +142,7 @@ class TestSources(unittest.TestCase):
         self.assertEqual((EXT / "lib" / "switch.js").read_text().count("const KEY = 'prr.enabled';"), 1)
         for path in SOURCES:
             # The preferences and consent pages keep their own keys; no content script may.
-            if path.suffix == ".js" and path.name not in ("switch.js", "settings.js", "options.js", "keep.js", "backup.js", "seen.js", "panel.js", "provider.js", "inbox.js", "sync.js", "sw.js", "controls.js", "consent.js", "settings-file.js"):
+            if path.suffix == ".js" and path.name not in ("switch.js", "settings.js", "options.js", "keep.js", "data.js", "seen.js", "panel.js", "provider.js", "inbox.js", "sync.js", "sw.js", "controls.js", "consent.js", "settings-file.js"):
                 # reply.js keeps one list of its own, the check results you closed: never the switch or the consent
                 text = re.sub(r"chrome\.storage\.local\.(get\(HIDDEN_KEY\)|set\(\{ \[HIDDEN_KEY\])", "", path.read_text())
                 self.assertNotIn("chrome.storage", text, "%s reads storage itself" % path.relative_to(EXT))

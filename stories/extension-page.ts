@@ -81,9 +81,6 @@ function chromeStub(helper: string, version: number, stored: Stored, host: Recor
     tabs: { query: () => Promise.resolve([{ id: 1 }]), getCurrent: () => Promise.resolve({ id: 1 }) }
   };
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.resolve() } });
-  // an export says it worked without saving a file on this computer
-  const click = HTMLAnchorElement.prototype.click;
-  HTMLAnchorElement.prototype.click = function () { if (!this.download) click.call(this); };
 }
 
 export function extensionPage(path: string, { width, height, theme, helper = 'ok', stored = {}, host = {}, ai = null, release = 'yes' }: PageOptions) {

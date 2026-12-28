@@ -45,7 +45,7 @@ export const EightyComments = story({ comments: { set: 'pending', items: comment
 export const EightyCommentsList = { ...EightyComments, play: press };
 export const CommentsToAddress = { ...story({ comments: { set: 'address', items: comments(8, ['resolved', 'addressed', 'open', 'open'], { author: 'sam-k' }), at: 2 } }) };
 export const AllAddressed = story({ comments: { set: 'address', items: comments(4, ['resolved', 'addressed', 'addressed', 'resolved'], { author: 'sam-k' }), at: 3 } });
-export const NewReply = { ...story({ comments: { set: 'look', items: comments(6, ['resolved', 'addressed', 'open'], { newReply: true }), at: 1 } }), play: focus(1) };
+export const NewReply = { ...story({ comments: { set: 'all', items: comments(6, ['resolved', 'addressed', 'open'], { newReply: true }), at: 1 } }), play: focus(1) };
 export const NoComments = story({ comments: { set: 'pending', items: [], at: -1 } });
 export const FilesNotKnown = story({ files: null });
 export const EverySize = { render: () => self.PRRUI.kit.el('div', {}, ...(innerWidth < 600 ? self.PRRUI.tracker.SIZES.slice(-3) : self.PRRUI.tracker.SIZES).map((size) => {

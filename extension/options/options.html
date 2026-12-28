@@ -110,15 +110,10 @@
       <section class="opt-item" aria-labelledby="h-data">
         <div class="opt-top"><h3 id="h-data" class="opt-name" tabindex="-1">Your data</h3><p id="value-data" class="opt-value">Statuses and drafts, kept in this browser</p></div>
         <div id="panel-data" class="opt-panel">
-      <p class="opt-muted opt-small">Export saves your statuses, unsent drafts and these preferences to one file. Import adds the contents of such a file to this browser. Where both have the same item, the newer one is kept.</p>
+      <p class="opt-muted opt-small">Deleting removes your statuses, unsent drafts and preferences from this browser.</p>
       <div class="opt-row opt-data">
-        <button type="button" id="export" class="prrui-btn">Export data</button>
-        <button type="button" id="import" class="prrui-btn">Import data</button>
-        <input id="import-file" aria-label="Data file to import" type="file" accept=".json,application/json" hidden>
         <button type="button" id="delete-data" class="prrui-btn" data-kind="danger">Delete all data</button>
       </div>
-      <p id="data-saved" class="opt-saved" role="status" aria-live="polite"></p>
-      <button type="button" id="discard" class="prrui-btn" hidden>Discard changes</button>
         </div>
       </section>
       </div>
@@ -133,7 +128,7 @@
         </div>
         <div id="panel-helper" class="opt-panel">
       <p id="helper-status" class="opt-muted" role="status" aria-live="polite" tabindex="-1" hidden></p>
-          <p id="helper-about" class="opt-muted opt-small">Optional. The extension works without it. This small program adds a count of comments left to address, the conversations that need another look, and every file in the progress bar. It also lets you connect an AI. <a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/getting-started.md#install-the-helper" target="_blank" rel="noopener">How to install it</a></p>
+          <p id="helper-about" class="opt-muted opt-small">Optional. The extension works without it. This small program adds a count of comments left to address, submitted conversations and every file in the progress bar. It also lets you connect an AI. <a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/getting-started.md#install-the-helper" target="_blank" rel="noopener">How to install it</a></p>
           <button type="button" id="helper-allow" class="prrui-btn" hidden>Allow the helper</button>
           <button type="button" id="helper-ai" class="prrui-btn" hidden>Show the helper’s AI buttons on GitHub</button>
           <ul id="helper-checks" class="opt-checklist" aria-label="Helper status" hidden></ul>
@@ -273,7 +268,7 @@
   <script src="../lib/prompts.js"></script>
   <script src="../lib/settings.js"></script>
   <script src="../lib/keep.js"></script>
-  <script src="../lib/backup.js"></script>
+  <script src="../lib/data.js"></script>
   <script src="../lib/editor-link.js"></script>
   <script src="../lib/settings-file.js"></script>
   <script src="../lib/off-note.js"></script>

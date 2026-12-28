@@ -35,16 +35,9 @@ Only you see these, except **Resolved**, which resolves the conversation on GitH
 
 - **The bar** has a cell for each comment: green for Ready, yellow for Needs work. Hover over a cell to see the comment, or press it to go there.
 - **The arrows** go to the previous and next comment.
-- **The file and comment switch** chooses what the bar tracks. With files chosen, the arrows go to the files you have not viewed, including any that changed since you viewed them.
+- **The file and comment switch** swaps the bar between comments and files. With files chosen, the arrows go to the files you have not viewed, including any that changed since you viewed them.
 
-With the [helper](getting-started.md#install-the-helper), the bar also tracks:
-
-| Pull request | Comments tracked |
-|---|---|
-| Yours | [Submitted conversations](replying.md#see-how-many-are-left), then your pending comments |
-| Someone else's, after you submit | [Conversations you started that need another look](coming-back.md#see-which-conversations-need-another-look) |
-
-To track others, choose them under **Comments to track**, the arrow by the counter.
+The comment side counts your pending comments. With the [helper](getting-started.md#install-the-helper), it also counts every [submitted conversation](replying.md#see-how-many-are-left), including the ones already addressed or resolved.
 
 ## Comments you haven't submitted
 

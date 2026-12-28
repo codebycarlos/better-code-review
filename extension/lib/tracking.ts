@@ -1,9 +1,7 @@
-// Which comments of a pull request you keep track of, and where each one stands. Pure: it reads the `pr_comments` answer
+// The comments of a pull request the bar counts, and where each one stands. Pure: it reads the `pr_comments` answer
 // (or what the page alone says, `partial`) and what you marked, and touches neither the page nor the storage.
-//   pending  your comments that are not submitted yet, on anyone's pull request
-//   address  every submitted conversation: what your own pull request opens on, and a choice on someone else's
-//   look     someone else's: the conversations you started that need another look
-type PrrTrackSet = 'pending' | 'address' | 'look';
+// Your pending comments and every submitted conversation. `set` says which of the two the list holds, or both.
+type PrrTrackSet = 'pending' | 'address' | 'all';
 type PrrTrackStatus = 'open' | 'addressed' | 'replied' | 'resolved' | 'improve' | 'ready';
 interface PrrTrackingRow {
   id: number | string; node_id: string; author: string; mine: boolean; pending: boolean; resolved: boolean; thread?: string;
@@ -15,11 +13,11 @@ interface PrrTrackingData<R extends PrrTrackingRow = PrrTrackingRow> {
   data: Record<string, { status?: string | null; seen_id?: string | null }>;
 }
 // `files`: the paths in the order the page shows them, as far as it is known
-interface PrrTrackingOptions { prefer?: PrrTrackSet | null; wholeDiff?: boolean; files?: string[] }
+interface PrrTrackingOptions { wholeDiff?: boolean; files?: string[] }
 interface PrrTrackingState { status: PrrTrackStatus | null; done: boolean; newReply: boolean }
 // `row` is the comment to go to: the pending comment itself, or the first submitted one of the conversation
 interface PrrTrackingItem<R extends PrrTrackingRow = PrrTrackingRow> extends PrrTrackingState { row: R; outdated: boolean }
-interface PrrTracking<R extends PrrTrackingRow = PrrTrackingRow> { set: PrrTrackSet | null; items: PrrTrackingItem<R>[]; done: number; counts: Record<PrrTrackSet, number> }
+interface PrrTracking<R extends PrrTrackingRow = PrrTrackingRow> { set: PrrTrackSet | null; items: PrrTrackingItem<R>[]; done: number }
 declare var PRR_TRACKING: {
   WORDS: Readonly<Record<PrrTrackStatus | 'newReply', string>>;
   isOwn(data: { viewer: string | null; author: string | null; own?: boolean }): boolean;
@@ -87,14 +85,6 @@ declare var PRR_TRACKING: {
   // On your own pull request, a note to yourself that nobody answered is nothing to address. An AI review's comment is.
   const isNote = (data: PrrTrackingData, thread: PrrTrackingRow[]) => isOwn(data) && !thread.some((r) => !r.pending && (!r.mine || r.ai));
 
-  // A conversation you started needs a look once someone else spoke last or the code under it changed, until you answer
-  // them, follow up on it yourself, or mark it. A reply that came after you marked it brings it back.
-  function needsLook(data: PrrTrackingData, thread: PrrTrackingRow[], one: PrrTrackingItem) {
-    if (one.done) return one.newReply;
-    const { lastMine, other } = talkOf(data, thread);
-    return !lastMine || (one.outdated && !other && thread.filter((r) => r.mine && !r.pending).length < 2);
-  }
-
   // A comment's line as the new file counts. One on a removed line has the old file's number: its hunk says which new line
   // comes next, and it stands just before that one. 0 is a comment on the whole file, above every line.
   function lineIn(row: PrrTrackingRow) {
@@ -121,31 +111,23 @@ declare var PRR_TRACKING: {
     });
   }
 
-  // `prefer` is the set the person chose, used while it holds anything. Otherwise what waits for you on your own pull request
-  // comes before your pending comments. `wholeDiff: false` is a page showing only some commits.
+  // `wholeDiff: false` is a page showing only some commits.
   function track<R extends PrrTrackingRow>(data: PrrTrackingData<R>, options: PrrTrackingOptions = {}): PrrTracking<R> {
-    const sets: Record<PrrTrackSet, PrrTrackingItem<R>[]> = { pending: [], address: [], look: [] };
+    const pending: PrrTrackingItem<R>[] = [], sent: PrrTrackingItem<R>[] = [];
     const threads = threadsOf(data.comments);
     const item = (row: R, thread: R[]) => ({ row, outdated: !!row.outdated, ...stateIn(data, row, thread) });
-    data.comments.forEach((r) => { if (r.pending && r.mine) sets.pending.push(item(r, r.thread ? threads.get(r.thread)! : [r])); });
+    data.comments.forEach((r) => { if (r.pending && r.mine) pending.push(item(r, r.thread ? threads.get(r.thread)! : [r])); });
     // the page alone does not say which conversations are resolved, or that it shows them all
     if (!data.partial && data.viewer && data.state === 'open' && options.wholeDiff !== false) {
-      const own = isOwn(data);
       threads.forEach((thread) => {
         const first = thread.find((r) => !r.pending);
         if (!first || thread.every((r) => r.pending || BOTS.test(r.author)) || isNote(data, thread)) return;
-        const one = item(first, thread);
-        sets.address.push(one);
-        if (!own && first.mine && needsLook(data, thread, one)) sets.look.push(one);
+        sent.push(item(first, thread));
       });
     }
-    const waits = sets.address.some((one) => !one.done || one.newReply);
-    // on someone else's, every conversation is tracked only when chosen
-    const order: PrrTrackSet[] = !isOwn(data) ? ['pending', 'look'] : waits ? ['address', 'pending'] : ['pending', 'address'];
-    const { prefer } = options;
-    const set = (prefer && sets[prefer].length ? prefer : order.find((name) => sets[name].length)) || null;
-    const items = set ? inOrder(data, sets[set], options.files) : [];
-    return { set, items, done: items.filter((one) => one.done).length, counts: { pending: sets.pending.length, address: sets.address.length, look: sets.look.length } };
+    const set: PrrTrackSet | null = pending.length && sent.length ? 'all' : pending.length ? 'pending' : sent.length ? 'address' : null;
+    const items = inOrder(data, pending.concat(sent), options.files);
+    return { set, items, done: items.filter((one) => one.done).length };
   }
 
   root.PRR_TRACKING = { WORDS, isOwn, isNote, threadOf, stateOf, track };
