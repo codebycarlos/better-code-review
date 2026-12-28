@@ -1,18 +1,14 @@
 # The adapter interface
 
-Better Code Review is a Chrome extension for code review on GitHub. It works without AI. An **adapter** is an optional program on your computer that adds the AI features. When you press a button, it starts the adapter, sends one request and reads one answer. An adapter can be:
+An **adapter** is an optional program on your computer that adds AI features to Better Code Review, a Chrome extension for code review on GitHub. For each request the extension starts the adapter, sends one message and reads one answer.
 
-- a script that passes a comment to an AI command line tool and returns a clearer wording
-- a program that sends the pull request to your company's own model and returns review findings
-- a script with no AI at all, like [the one below](#a-whole-adapter)
-
-This page is written for the AI tool you ask to build one. [What is an adapter?](README.md) is the introduction for people, and [`schema.json`](schema.json) lists the same fields and limits. If this page and the extension disagree, that is a bug. To change what the Claude adapter does, edit its [skills](../helper/adapters/claude/SKILLS.md).
+This page is for the AI tool you ask to build one. People can start with [What is an adapter?](README.md). [`schema.json`](schema.json) has every field and limit. To change what the Claude adapter does, edit its [skills](../helper/adapters/claude/SKILLS.md) instead.
 
 | Job | Where the person meets it |
 |---|---|
 | [`hello`](#hello) | Preferences, and which buttons show. Every adapter must have it |
 | [`review`](#review) | Run AI review |
-| [`review_since`](#review) | Review new commits with AI. Not a job of its own: a word you add to `jobs` |
+| [`review_since`](#review) | Review new commits with AI. Not a job: a word you add to `jobs` |
 | [`reviews`](#reviews) | The AI review row, the AI review page on the Checks tab, labels on comments |
 | [`stop`](#stop) | Stop |
 | [`improve`](#improve) | Improve with AI |
@@ -20,7 +16,7 @@ This page is written for the AI tool you ask to build one. [What is an adapter?]
 | [`reply`](#reply) | Draft reply with AI |
 | [`check`](#check) | Check changes with AI |
 
-Every job but `hello` is optional. A button for a job you do not list is not offered, and its switch in Preferences cannot be changed. Every job goes through the Better Code Review Helper, so it must be installed. It runs on macOS and Linux.
+Every job but `hello` is optional. A job you do not list gets no button, and its switch in Preferences cannot be changed. Every job goes through the Better Code Review Helper, which runs on macOS and Linux and must be installed.
 
 ## A whole adapter
 
@@ -98,8 +94,7 @@ Always send `"interface": 1`. This is [Chrome native messaging](https://develope
 
 - Print nothing else on standard output. Write logs to standard error.
 - Keep the whole answer under **900,000 bytes**.
-- On Windows, set standard input and output to binary mode.
-- Chrome may start you with a short `PATH`. Use full paths, or search the usual folders yourself.
+- Your `PATH` is the one the helper was installed with.
 - Time limits: `hello` and `reviews` 10 seconds, `review` and `stop` 30 seconds, the [comment jobs](#the-four-comment-jobs) 3 minutes for one comment and 10 for several.
 - To cancel, the helper closes your standard input. Stop the programs you started and exit: if you are still running a second later, the helper kills you and them. At most 3 comment jobs run at once.
 
@@ -135,7 +130,7 @@ A `comment` always has `key` (send it back) and `thread` (the comment, then its 
 
 ## hello
 
-Sent when Chrome starts, when Preferences or a pull request page opens, and after `unsupported`. Input is `{}`. Answer quickly and do not start an AI. Output: `name` (up to 60), `version` (yours, up to 30), `jobs` (`review` and `review_since` count only when `reviews` is listed too) and, if the person must fix something first, `problem` (up to 200).
+Sent when Chrome starts, when Preferences or a pull request page opens, and after `unsupported`. Input is `{}`. Do not start an AI. Output: `name` (up to 60), `version` (yours, up to 30), `jobs` (`review` and `review_since` count only when `reviews` is listed too) and, if the person must fix something first, `problem` (up to 200).
 
 <!-- example: output hello -->
 ```json
@@ -153,11 +148,11 @@ Sent after the person confirms Run AI review, unless they have a review command 
 {"interface": 1, "ok": true, "output": {"id": "acme-app-12-c"}}
 ```
 
-Answer at once, and do the review in a separate process that outlives yours. Save it as `running` first, so that `reviews` can return it. If a review of this pull request is already running, return its `id`. Mark one that runs too long as `failed`: the samples allow 45 minutes. Find the repository's written conventions (such as `AGENTS.md`) and apply them yourself. The extension only shows what you report.
+Answer at once, and do the review in a separate process that outlives yours. Save it as `running` first, so that `reviews` can return it. If a review of this pull request is already running, return its `id`. Mark one that runs too long as `failed`: the samples allow 45 minutes. Find the repository's written conventions (such as `AGENTS.md`) and apply them yourself.
 
 ## reviews
 
-Sent when a pull request page opens, after `review` and `stop`, and every 5 seconds while a review runs. Input: `pr`. Output: `reviews`, this pull request's reviews from what you saved. If they do not all fit, send the newest one and the newest `done` one, then older ones while there is room.
+Sent when a pull request page opens, after `review` and `stop`, and every 5 seconds while a review runs. Input: `pr`. Output: `reviews`, this pull request's saved reviews, newest first by `created_at`. If they do not all fit, always include the newest one and the newest `done` one.
 
 <!-- example: output reviews -->
 ```json
@@ -206,10 +201,10 @@ Each finding:
 
 Your review adds its own comments. You may also add none.
 
-1. Add them to the person's **pending** review, and never submit it.
+1. Add them to the person's **pending** review. Never submit it.
 2. First read every thread on the pull request. If that fails, add nothing.
 3. Skip a problem that already has a comment.
-4. Stop if the pending review is submitted or deleted while you work. Add nothing to a closed or merged pull request.
+4. Stop if the pending review is submitted or deleted while you work.
 5. Never go back to an old review to add what is missing: the person may have deleted it.
 
 End each comment with an empty line and this hidden mark. `match` is optional: a key that stays the same when a later review finds the same problem.
@@ -228,7 +223,7 @@ Input: `pr` and the review's `id`. Answer once the review and everything it star
 
 `improve`, `ask`, `reply` and `check` share one shape. Input: `pr`, `instructions`, `comments` (1 to 50), `request` (what the person typed: always there for `ask`) and `style` (how they like to sound, sometimes there for `improve` and `reply`). Output: `results`, one per comment.
 
-`instructions` is the person's prompt for this job, from **Prompts** in Preferences: their wording, or the default. Give it to your AI as what to do, and add your own lines only for the answer's format and your safety rules. It never holds the comments. For one you could not do, send its `key` and an `error`.
+`instructions` is the prompt for this job from **Prompts** in Preferences. Give it to your AI, and add your own lines only for the answer's format and your safety rules. It never holds the comments. For a comment you could not do, send its `key` and an `error`.
 
 | Field | Used by | Meaning |
 |---|---|---|
@@ -293,9 +288,7 @@ Pick a name of up to 40 lower-case letters, numbers and underscores, such as `my
 ~/.local/share/better-code-review/adapters/my_adapter/adapter
 ```
 
-In Preferences, under **Your AI**, choose **Other**, type the name and press **Connect**. The Better Code Review Helper must be installed: it runs your program once for each request. `claude` and `codex` are taken.
-
-The helper starts your program with the `PATH` it was installed with. The bytes on standard input and output are the ones described above, and the helper closing your standard input cancels the job.
+In Preferences, under **Your AI**, choose **Other**, type the name and press **Connect**. `claude` and `codex` are taken.
 
 ## Test it
 
@@ -305,4 +298,4 @@ python3 interface/check_adapter.py ~/.local/share/better-code-review/adapters/my
 
 It sends `hello`, each job you list with made-up input, and an unknown job. An adapter that uses an AI makes real calls, so ask the person first. It prints "This adapter follows the interface." when everything passed, or "Nothing wrong was found." when some things could not be checked. To use your own input, add a job and a file, such as `improve interface/examples/improve.input.json`.
 
-The number in `interface` goes up only when an old reader would get something wrong. New optional fields and jobs do not change it. Changes are listed in [CHANGELOG.md](../CHANGELOG.md).
+The number in `interface` goes up only when an old reader would get something wrong, not for new optional fields or jobs. Changes are listed in [CHANGELOG.md](../CHANGELOG.md).

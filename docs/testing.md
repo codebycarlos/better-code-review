@@ -1,8 +1,14 @@
 # Testing
 
-Only core flows have automated tests.
+```sh
+npm test
+```
+
+After `npm run setup`, a push that touches the code runs it too.
 
 ## The core flows
+
+Only these have automated tests:
 
 - The extension loads and draws on a pull request.
 - A comment's status is set and stays after a reload.
@@ -10,26 +16,13 @@ Only core flows have automated tests.
 - A reply is drafted.
 - The review summary goes into GitHub's Submit review box.
 - Preferences saves.
-- The helper installs, and the helper and extension agree on a version.
+- The helper installs, and agrees on a version with the extension.
 - An AI review starts and shows its results, using a stand-in.
-- The MCP tools and the AI adapters never submit or send.
+- Nothing submits or sends by itself: the extension, helper, MCP tools and AI adapters.
+- The release is packaged.
 
-There are also checks for safety (the extension and helper never press or call GitHub's send or submit by themselves) and for release packaging.
-
-## When to add a test
-
-Add a test only for a new core flow, or when the owner asks for one.
-
-Do not add a test for a small UI change or a one-off bug fix.
+Add a test only for a new core flow, or when the owner asks. Small UI changes and one-off bug fixes get none.
 
 ## Run every feature change for real
 
-Before a feature change is called done, run it once for real in Chrome. Passing tests are not enough.
-
-## Running the tests
-
-```sh
-npm test
-```
-
-The pre-push hook runs the same command when a push touches the code.
+Passing tests are not enough. Run each feature change once in Chrome before you call it done.

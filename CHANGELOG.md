@@ -2,120 +2,27 @@
 
 ## 0.1.0
 
-- The **Review tools** button and menu are gone. Comments to track opens from the arrow by the counter; Improve comments, Draft replies and Check changes are in the **Copy prompt** menu; Run AI review and Review new commits are under **Reviewers** only; GitHub's codespace button stays where GitHub puts it.
-- Preferences, then **Helper**, shows a checklist: connected to Chrome, GitHub signed in and your AI, with what to do for each. `./install` prints the same list.
-- For an AI other than Claude Code or Codex, **Copy prompt** now names your adapter's folder, one readme and the command that checks it. The helper puts the readme and the check beside your adapters.
-- The AI review now adds comments on closed and merged pull requests too.
-- The helper has an MCP server, so an AI agent you connect to it can read your comments, set statuses, write notes and drafts, and resolve or reopen a conversation. It can't submit a review or send a comment. A comment it changed says **Changed by agent**.
-- Resolved stays available after GitHub fails to resolve a thread, so you can try again.
+The first release, in beta.
 
-- On the **Overview** preview, Copy prompt sits on GitHub's top bar from the start, before its Submit review, instead of in the title row.
-- On a resolved conversation, **Open** and **Addressed** say that they unresolve it on GitHub.
-- On the **Conversation** tab, GitHub's own Resolve button is hidden where the status menu offers it, and the reply area has the same background as on **Files changed**.
-- **Comments to track** now reads **Your pending comments**, **Submitted conversations** and **Conversations that need another look**.
-- Files changed: the files and comments switch shows a hover state, and the left and right arrow keys move between the two. Nothing is shown for comments while they are loading.
-- **Delete all AI comments** is gone.
-- Copy prompt in a header or a bar is its icon and caret, with a tooltip.
-- **Re-run AI review** is a button beside the AI review row, like GitHub's own re-request button.
-- Icon buttons and crosses have tooltips, **Dismiss** is a cross, and the wording is the same everywhere: **Stop**, **Review new commits with AI**, **Open Preferences**, **Reload page**, **Edit private note** and **Copy command**.
-- Fixed: the comments in the progress bar and the arrows follow the page, by file and then by line, instead of the order they were written in.
-- New [terms of use](TERMS.md), linked at the foot of the side panel.
-- The README, guides and store listing say that the extension runs no AI itself and how you connect your own, with pictures.
-- Fixed in the docs: AI reviews need the helper, and the privacy page says when a connected AI program is contacted without a press.
-- When the extension and helper do not match, the message says which one to update, and one setting an older helper does not know no longer stops the rest being saved.
-- Fixed: leaving a pull request drops the AI drafts still waiting to start, and **Improve all** sends nothing after you leave.
-- Fixed: two quick changes in **Preferences** are both kept.
-- The AI review row and Checks page no longer give the AI's verdict, and the side panel switch has no On or Off beside it.
-- Files changed: everything is on one row, level with GitHub's own buttons. A progress bar and arrows follow either files viewed or comments, and a switch beside them chooses which. The choice is remembered. Pointing at a part of the bar shows what it is, and pressing it goes there. Comments to address, conversations to look at and the full file list need the helper. Without it, pending comments and viewed files are counted when GitHub's own number matches. The bar always shows its count, also when there is nothing to count or only one side is known.
-- Fixed: when a status cannot be saved, **Status not saved** stays until it is. A status chosen while the page is still loading is no longer lost, and without the helper a status no longer moves to another conversation when one is added above it.
-- Fixed: the list of files is read again after GitHub or the helper could not answer, also when you were looking at one commit by then.
-- Fixed: moving to another pull request no longer shows the AI review of the one before, or waits for its comments. Leaving **Files changed** stops a move to a file or comment that is under way.
-- Fixed: **Next** no longer skips a comment after others leave the list, and what you chose under **Comments to track** lasts until you leave the pull request.
-- Your pending reply on your own pull request no longer hides the conversation's status: one menu has both. A conversation with your reply in it is not offered another draft.
-- Faster: scrolling, a busy page, drafting or checking many comments and coming back to the tab ask for and draw much less.
-- Faster when the window changes width: threads near the screen are laid out first and the rest together.
-- Fixed: drafting or improving every comment, deleting AI comments and starting an AI review no longer go on, or say anything, on another pull request you moved to meanwhile.
-- Fixed: a saved draft or the offer to review new commits no longer goes missing when the comments were read again at the wrong moment.
-- Fixed: your own follow-up on a conversation whose code changed takes it off the list to look at.
-- Your pending reply on somebody else's pull request keeps the conversation's status too, in the same menu.
-- A suggestion you saved from **Improve with AI** marks every pending comment of yours in that thread as Ready, as the status menu does.
-- Files changed: the file and comment buttons of the bar say what they are when you point at them.
-- Less work in the background: a tab you are not looking at asks GitHub for nothing, a helper that is too old is not asked again and again, and the settings file is no longer read each time the extension wakes.
-- A conversation has one status: **Open**, **Addressed** or **Resolved**. Addressed is private to you, and shows **New reply** when somebody answers. Resolved presses GitHub's own button, so everyone sees it. It is always listed, and says why when you cannot choose it. GitHub's Cancel stays the leftmost button under a reply.
-- The side panel outlines the pull request you are on, instead of a blue edge on one side. The pictures in the guides and the store listing are retaken.
-- Files changed: **Comments to track** chooses which comments the bar tracks, including every conversation on someone else's pull request. On your own, the arrows skip comments already addressed, and Addressed is purple.
-- Files changed: the preview of a file shows the size of its change and its comments, and the preview of a comment shows its age. Both need the newest helper.
-- Preferences: Codex is a choice under **Your AI**, with its command. Before the helper is allowed, its row says what comes next, and **Settings file** says it needs the helper instead of that it is not working.
-- Fixed: after you agree, the first page no longer keeps showing **Not now** and **Agree and turn on**, and what to do next comes first.
-- Fixed: a status on a thread with several of your pending comments is saved on all of them, so each can be counted as Ready. A pending reply no longer shows a status left from a comment you already submitted.
-- Without the helper, Copy prompt says it covers the comments on this page instead of giving a number.
-- Faster on large pull requests: a page with hundreds of files and comments no longer stalls as it loads, and a change elsewhere on the page no longer lays out every thread's buttons again.
-- Installing the helper asks which AI to use, and sets up Claude Code or Codex in the same command. While a version has no download, Preferences gives a command that installs from the code. The side panel offers the helper too.
-- Fixed: in a confirmation box, holding Enter or double-clicking no longer closes it at once, line breaks are kept, and **Export first** says there whether it worked. The focus goes back to where you were.
-- Fixed in Preferences: every link to a section opens it and moves the focus there.
-- The side panel tour has a step on responding to a review, and says which steps need the helper or an AI.
-- Fixed in the tour: an open convention no longer closes when you set a status.
-- The Codex sample does every AI job, and its reviews add pending comments. It is still untried with the real program. If you use it, run its setup again.
-- Preferences: **Your AI** has **Copy prompt** under **Other**, for your own AI tool to write the program that connects it.
-- Preferences: a switch for a feature your AI does not offer says so, cannot be changed, and keeps your setting.
-- Preferences: **Prompts** lists every prompt and lets you change its wording, with placeholders and **Reset to default**. The AI review prompt has moved there. A review prompt you had changed, in the browser or the settings file, has to be saved again.
-- Preferences: **Prompts** lists every prompt and lets you change its wording, with placeholders and **Reset to default**. The AI review prompt has moved there. A connected AI is sent your prompts too. A review prompt you had changed, in the browser or the settings file, has to be saved again.
-- Preferences: a switch for a feature your AI does not offer cannot be changed, and keeps your setting.
-- Preferences: **Conventions** is one status line. The switches say what has to be set up for them.
-- Removed: the walkthrough, with its button, box, switch and tour step. Walkthroughs saved in the browser stay until you press **Delete all data** or remove the extension.
-- The sample reviewers read `AGENTS.md`, `CLAUDE.md` and `REVIEW.md` from the pull request's base branch with nothing to set up, and setup no longer adds sample conventions. A convention says where it is written.
-- Fixed in the sample reviewers: a convention is only called followed when it was checked, and one unreadable convention file no longer drops the rest.
-- Fixed: on classic Files changed, code no longer shows through or between the rows stuck at the top as you scroll. GitHub's toolbar now stays solid and one height, with or without the comment row, which is part of it, so GitHub's status badge and title no longer appear there.
-- With the helper, your preferences are also in a settings file, `~/.config/ai-pr-review/settings.json`, which you or your AI coding tool can edit. Preferences can open it and copy a prompt that fills in your repository folders.
-- Preferences: the title is **Preferences**, **All AI features** turns the AI switches on or off together, and the page says what AI features need and why repository folders are asked for.
-- The helper can be installed without cloning: Preferences, under **Helper**, has a download and one command for installing and updating it, on macOS and Linux. It checks again by itself.
-- A clone can install the helper for the Chrome Web Store extension with `./install --extension-id ID`.
-- A helper set up for another copy of the extension is no longer reported as not installed.
-- Uninstalling also removes the earlier copies kept for going back, and says what is kept.
-- Fixed in Preferences: **Replay tour** looks like a button, the folder-removing sentence shows only when there are folders, and **Your AI** no longer says AI reviews are set up separately.
-- The toolbar icon no longer carries a badge, neither the count of pull requests nor **OFF**.
-- **Needs work** is now solid yellow rather than blue.
-- The toolbar icon now opens the side panel, which holds the on/off switch, **Preferences**, warnings and everything else the popup did. The popup is gone.
-- Fixed: a menu under a comment no longer closes by itself just after the page loads.
-- Fixed: controls show at once on a pull request instead of after the helper has answered, with **Loading comments** until it does. A revisit starts from the last read.
-- AI review uses your own `review` command from `commands.json` when you have one. With none, it uses the AI you connect in Preferences. Its reviews show on the side panel's cards.
-- **Actions** menu and messages: messages can be dismissed and are read out, **Delete AI comments** is set apart, and the menu stays inside the window.
-- AI review: the page says when a review is running and finished, and **Run AI review** is unavailable while one runs.
-- High contrast, forced colours and narrow windows: the comment row, menus and switch stay readable.
-- Connecting an AI: choose **Claude Code** to copy its three setup commands with your extension ID filled in. A connection that is not found is no longer kept.
-- Preferences: **Allow the helper** has its own button, the AI settings are in one **AI (optional)** section, and setting up a reviewer by hand is under **Advanced**.
-- **Run AI review** shows when your own command can run it, with or without a connection.
-- Fixed: the toolbar popup always keeps **Preferences**, Import no longer discards unsaved typing, and folder errors name the repository.
-- **Your AI** in Preferences says what connecting is and how to do it, and the toolbar's **Set up Your AI** can be dismissed.
-- Finish your review on the Conversation tab.
-- Previous comment and Next comment also move through unresolved comments.
-- Pending counts clear after you submit a review.
-- **View changes since my review** on the Conversation tab opens the commits added after your newest review. **View changes since this comment**, in the menu of your own comment, does the same from that comment's review, at its file.
-- Fixed: **See what changed** on the AI review row showed unrelated changes after a force push. It now leaves out changes merged from the main branch, and is not shown when the reviewed commit was rewritten away.
-- Statuses, private notes and unsent drafts are now kept in the browser and need no helper. Data the helper saved is not moved over.
-- Open in editor is now a link. Choose your editor and each repository's folder.
-- You can export and import your data in Preferences.
-- Improve with AI uses the AI you connect in Preferences, and puts its suggestion in GitHub's comment box.
-- The helper no longer searches your disk for clones, and `ai-pr-review reply save` has been removed.
-- Nothing is read on GitHub until you agree on a page that opens after install. Connecting an AI asks first and says what is sent.
-- The privacy page matches what the extension does.
-- `python3 scripts/package.py` builds the zip for the Chrome Web Store.
-- The side panel has an Inbox: the pull requests that need your review, need action or are ready to merge. It asks GitHub with your browser's sign-in when you open the panel. Long sections are read page by page, up to 100, and say when the list is not whole.
-- Ask AI uses the AI you connect in Preferences too.
-- Draft reply with AI and Check with AI use it too. They no longer use the `answer` command.
-- Text sent to the AI loses HTML comments and hidden characters from diffs and commit messages, and the Claude sample keeps protocol-relative links out of pending comments.
-- Fixed: two AI reviews made in the same second could be listed in either order.
-- Fixed: what you type in a draft reply now reaches the AI as your notes when you draft again, and Improve with AI on a reply is given the thread and the code.
+**On its own**
 
-## Reviewer contract, format 1
+- Mark your pending comments **Needs work** or **Ready**, step through them and see how many are ready.
+- Mark conversations **Open**, **Addressed** (private to you) or **Resolved** (on GitHub).
+- See what changed since your review, or since one comment.
+- Copy a prompt that asks your coding tool to address one comment or all of them.
+- Keep private notes, and open files in your editor.
+- See your unfinished pull requests and GitHub inbox in a side panel.
 
-- First version.
-- The page shows the newest finished review made at its commit. A running or failed review never replaces it.
-- A broken review file is named on its pull request, with the reason. The check command explains the rest.
-- File names must start with a letter, a digit or `_`.
-- `message` shows in any `state`.
-- Comment counts come from `added` and `not_added`, with the first `why` shown as written.
-- Delete all AI comments finds a review by its `id` and keeps any comment whose words have changed.
-- The `answer` command gets only the environment variables it needs to run and sign in. Give it no tools.
-- The `answer` command gets `CLAUDE_CODE_DISABLE_ARTIFACT=1`, and the safe Claude line also turns off connected tools.
-- The old archive and note requests are gone. `get_part` now has two parts, `tab` and `conventions`.
+**With the helper** (macOS and Linux)
+
+- Track every viewed file, the comments left to address and the conversations that need another look.
+- Keep your settings in a file.
+- Give your AI agent tools for your comments and notes. It can't submit a review or send a comment.
+
+**With your own AI**
+
+- Run an AI review. Its comments stay pending until you submit them.
+- Improve a comment, ask about it, draft replies and check whether comments were addressed.
+- Use Claude Code, Codex (untried with the real program) or an adapter of your own.
+
+The adapter interface and the reviewer contract are both at their first version.

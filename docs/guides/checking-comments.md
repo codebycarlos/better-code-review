@@ -1,72 +1,60 @@
 # Checking comments
 
-For when you have pending comments and want to check them before you submit. Set a status, add a private note or copy a prompt on any pending comment. None of this needs the helper or an AI.
+Check your pending comments before you submit your review.
 
 ![A pending comment with the From AI review label, a Convention box, Copy prompt and Status: Ready.](../images/comment.png)
 
 ## Copy prompt
 
-**Copy prompt** copies a prompt to paste into your AI coding tool. With one choice, the button copies at once.
-
-On a comment:
+**Copy prompt** copies a prompt to paste into your AI coding tool. On a comment, the choices are:
 
 | Choice | What it asks for |
 |---|---|
 | Prompt to address this comment | Change the code if the comment is right. If not, say why |
 | Prompt to draft a reply | Draft a reply to someone else's comment |
-| Prompt to reword this comment | Clearer text for your own pending comment, checked against the code |
+| Prompt to reword this comment | Clearer text for your own pending comment |
 
-The prompt includes the comment, its thread, its convention and your private note. You can change the wording in Preferences, under [**Prompts**](settings.md#prompts).
+The prompt includes the thread, its convention and your private note. You can change the wording in Preferences, under [**Prompts**](settings.md#prompts).
 
-For many comments at once, use the **Copy prompt** at the top of the pull request. It covers your pending comments not marked Ready and, on your own open pull request, the comments still to address.
-
-On **Files changed** and under a comment, **Copy prompt** and **Improve with AI** are icons. Hover over one to see its name.
+The **Copy prompt** at the top of the pull request covers all your pending comments not marked Ready. On your own pull request, it also covers the comments still to address.
 
 ## Set status
 
-Each thread has one status, at the end of its bottom row.
+Each thread has an optional status, at the end of its bottom row.
 
 | Your comment is | Choose from |
 |---|---|
 | Pending | **Needs work**: you want better wording. **Ready**: you are happy to submit it |
-| Submitted | **Open**, **Addressed** or **Resolved** |
+| Submitted | [**Open**, **Addressed** or **Resolved**](replying.md#mark-what-you-have-addressed) |
 
-Statuses are optional. All are private except **Resolved**, which resolves the conversation on GitHub for everyone. See [Address the comments](replying.md#mark-what-you-have-addressed) and [Coming back to a review](coming-back.md).
+Only you see these, except **Resolved**, which resolves the conversation on GitHub for everyone.
 
 ## Move between your comments
 
-**Files changed** has a progress bar in GitHub's own row at the top. It stays there as you scroll.
+**Files changed** has a progress bar at the top.
 
-- **The bar** has a cell for each comment: green for Ready, yellow for Needs work. Hover over a cell, or move to it with the keyboard, to see the comment. Press it to go there. With many comments, one cell stands for several.
-- **The arrows** go to the previous and next comment, in the order the page shows them, opening closed files on the way.
-- **The file and comment switch** chooses what the bar tracks. With the keyboard, tab to it and use the left and right arrows. Your choice is remembered.
+- **The bar** has a cell for each comment: green for Ready, yellow for Needs work. Hover over a cell to see the comment, or press it to go there.
+- **The arrows** go to the previous and next comment.
+- **The file and comment switch** chooses what the bar tracks. With files chosen, the arrows go to the files you have not viewed, including any that changed since you viewed them.
 
-With files chosen, the bar shows how many you have viewed. The arrows go to files you have not viewed, or through all of them once you have. A file that changed since you viewed it counts as not viewed.
-
-On its own, the extension tracks your pending comments and the files you have viewed. It counts them when the page shows as many as GitHub counts.
-
-With the [helper](getting-started.md#install-the-helper), it also tracks:
+With the [helper](getting-started.md#install-the-helper), the bar also tracks:
 
 | Pull request | Comments tracked |
 |---|---|
-| Yours, with submitted conversations | [Submitted conversations](replying.md#mark-what-you-have-addressed), before any pending ones |
+| Yours | [Submitted conversations](replying.md#see-how-many-are-left), then your pending comments |
 | Someone else's, after you submit | [Conversations you started that need another look](coming-back.md#see-which-conversations-need-another-look) |
 
-To track others, such as every conversation on someone else's pull request, choose them under **Comments to track**, the arrow by the counter. This needs the helper, and lasts until you leave the pull request.
-
-If a comment is on an older version of the code, a message links to it on **Conversation**.
-
-In a narrow window, GitHub's view controls move into a gear.
+To track others, choose them under **Comments to track**, the arrow by the counter.
 
 ## Comments you haven't submitted
 
-While you have pending comments, **Finish your review** stands beside **Copy prompt** on **Conversation** and takes you to **Files changed**. It submits nothing. Pending comments are not posted until you submit them.
+On **Conversation**, **Finish your review** takes you to **Files changed** to submit your pending comments.
 
-The side panel lists the pull requests with comments you haven't submitted. The list comes from what this browser last saw, so it can be out of date. Open the pull request to bring it up to date, or select **x** on its card.
+The side panel lists the pull requests where you have pending comments. If a card is out of date, open the pull request to update it, or select **x** to remove it.
 
 ## Private notes
 
-Select the three dots on a comment, then **Add private note**. It is saved in your browser, not on GitHub.
+Select the three dots on a comment, then **Add private note**. Notes are saved in your browser, not on GitHub.
 
 ![A private note on a comment.](../images/private-note.png)
 
@@ -76,31 +64,27 @@ The same menu can open the file in your [editor](settings.md#editor).
 
 ## Submit your review
 
-Use GitHub's own **Submit review**. Once you have marked a comment, a line tells you if any pending comments aren't marked Ready. You can still submit.
+Use GitHub's own **Submit review**. If you use statuses, a line tells you how many pending comments aren't marked Ready.
 
-If an AI review was saved, **Insert AI summary** puts its summary in the box for you to edit. A comment that an AI review added says **From AI review**, and its **Convention** box shows the [team convention](conventions.md) behind it.
+After an [AI review](ai-review.md), **Insert AI summary** puts its summary in the box for you to edit.
 
 ![The Finish your review box with Insert AI summary.](../images/submit-check.png)
 
 ## Improve with AI
 
-Optional. This and **Ask AI** need the [helper](getting-started.md#install-the-helper) and an AI connected under **Your AI** in Preferences, such as [Claude Code](../../helper/adapters/claude/README.md). Every pending comment of yours then offers **Improve with AI**.
+This and **Ask AI** need the [helper](getting-started.md#install-the-helper) and an AI connected under **Your AI** in Preferences.
 
-1. Select the three dots, then **Improve with AI**.
+1. On a pending comment, select the three dots, then **Improve with AI**.
 2. Say what to change, for example "friendlier", or leave it empty.
 3. Read the suggestion, and edit it if you want.
 4. Press **Put in comment box**, then **Update comment** or **Save** under GitHub's box.
 
 ![An AI suggestion under a comment, with Put in comment box.](../images/improve.png)
 
-Your comment on GitHub changes only when you save it, and it stays pending. **Undo** puts the old words back.
-
-To improve several at once, mark each one **Needs work**. Then open the **Copy prompt** menu and choose **Improve comments with AI**.
+To improve several at once, mark each one **Needs work**. Then open the **Copy prompt** menu at the top and choose **Improve comments with AI**.
 
 ## Ask AI about a comment
 
-Select the three dots, then **Ask AI about this comment**. The AI also gets the code around it from your clone. The answer is not shown on GitHub.
+Select the three dots, then **Ask AI about this comment**. Only you see the answer. It can be wrong, so check the code.
 
 ![A question to the AI about a comment, with its answer.](../images/ask-ai.png)
-
-It can be wrong, so check the code.

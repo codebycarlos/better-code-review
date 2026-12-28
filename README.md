@@ -5,11 +5,9 @@ A Chrome extension that helps you work through code review comments on GitHub.
 
 ![Files changed with a progress bar of ready comments, arrows to move between them, and a comment marked Needs work.](docs/images/progress.png)
 
-Install it from the Chrome Web Store and it works straight away. No AI, no account with us and nothing else to install. You can add a helper and your own AI later.
-
 ## Quick start
 
-Better Code Review is in beta. You need Google Chrome.
+In beta. You need Google Chrome.
 
 1. Install Better Code Review from the [Chrome Web Store][store].
 2. On the page that opens, press **Agree and turn on**.
@@ -18,8 +16,6 @@ Better Code Review is in beta. You need Google Chrome.
 <!-- TODO: replace with the Chrome Web Store listing URL. This is the only place it goes. -->
 [store]: https://CHROME-WEB-STORE-LISTING-URL
 
-That's all you need. Everything below is optional.
-
 ## Features
 
 ### What you get when you install it
@@ -27,61 +23,49 @@ That's all you need. Everything below is optional.
 - [Mark each comment](docs/guides/checking-comments.md#set-status) Needs work or Ready before you submit
 - [Step through your pending comments](docs/guides/checking-comments.md#move-between-your-comments) and see how many are ready
 - [See what changed](docs/guides/coming-back.md) since your review, or since one comment
-- [Copy a prompt](docs/guides/replying.md#address-the-comments-first) that asks your coding tool to address one comment, or all of them, in wording you can [change](docs/guides/settings.md#prompts)
-- [Copy a prompt for a point](docs/guides/replying.md#points-inside-a-summary) folded inside a review bot's summary
-- Mark a conversation Open, Addressed (private to you) or Resolved (on GitHub, where it shows its button), and spot new replies
+- [Copy a prompt](docs/guides/replying.md#address-the-comments-first) that asks your coding tool to address one comment, all of them, or [a point in a bot's summary](docs/guides/replying.md#points-inside-a-summary)
+- Mark a conversation Open, Addressed (private to you) or Resolved (on GitHub), and spot new replies
 - [Keep private notes](docs/guides/checking-comments.md#private-notes)
 - [Open the file in your editor](docs/guides/settings.md#editor)
-- Finish your review, with a warning if comments aren't marked Ready
-- Hide Copilot, and export or import your data
+- Get a warning if you finish a review with comments not marked Ready
 - [See your unfinished pull requests](docs/guides/side-panel.md) and GitHub inbox in a side panel
+- Hide Copilot
 
 ### If you add the helper
 
-- Track every file you have viewed (without the helper, only when the page holds them all)
-- Step through the conversations you started that need another look
-- Step through the comments to address and see how many are done
-- Choose what the bar tracks, and keep your settings in a file
+- Track every file you have viewed
+- Step through the comments to address, and the conversations that need another look
 - Give Claude Code or Codex [tools](docs/guides/getting-started.md#tools-for-your-ai-agent) for your comments and notes
 
 ### If you also connect your AI
 
 - [Improve the wording](docs/guides/checking-comments.md#improve-with-ai) of a comment
-- [Run an AI review](docs/guides/ai-review.md). Its comments stay pending until you submit them
-- [Check if a comment was addressed](docs/guides/coming-back.md#check-if-a-comment-was-addressed)
-- [Draft replies](docs/guides/replying.md#draft-a-reply-with-ai) for you to check and send
-- Review only the new commits, see what was checked and insert the summary
 - [Ask AI about a comment](docs/guides/checking-comments.md#ask-ai-about-a-comment)
-
-Without the helper, stepping through comments works only when the page shows as many as GitHub counts, and "all" means those on the open page.
+- [Run an AI review](docs/guides/ai-review.md)
+- [Check if a comment was addressed](docs/guides/coming-back.md#check-if-a-comment-was-addressed)
+- [Draft replies](docs/guides/replying.md#draft-a-reply-with-ai)
 
 The [feature matrix](docs/feature-matrix.md) has every feature and its limits.
 
 ## Optional: add the helper
 
-The helper is a small program on your computer. It lets the extension count the comments left to address, find conversations that need another look, and track every file you have viewed. It changes something on GitHub only when you press a button, or when an AI agent you connected resolves or reopens a conversation.
+The helper is a small program on your computer. You need macOS or Linux, Python 3 and the [GitHub command line tool](https://cli.github.com), signed in with `gh auth login`.
 
-You need macOS or Linux, Python 3 and the [GitHub command line tool](https://cli.github.com), signed in with `gh auth login`.
-
-In Preferences, under **Helper**, press **Allow the helper** and follow the steps there. [More about the helper](docs/guides/getting-started.md#install-the-helper).
+In Preferences, under **Helper**, press **Allow the helper** and [follow the steps](docs/guides/getting-started.md#install-the-helper).
 
 ![The extension works on GitHub pages by itself. An optional helper adds more counts and passes requests to your AI. Its MCP server gives your agent tools.](docs/images/how-it-works.svg)
 
 ## Optional: add your AI
 
-This needs the helper. The AI runs on your own account, so its limits, prices and privacy terms apply. We never receive your code.
+This needs the helper. The AI runs on your own account, so its limits, prices and privacy terms apply.
 
-In Preferences, open **AI (optional)**, then **Your AI**, and press **Connect** on one:
+In Preferences, under **Your AI**, choose one and press **Connect**:
 
-- [Claude Code](helper/adapters/claude/README.md). To change how it does each job, see [its skills](helper/adapters/claude/SKILLS.md).
-- [Codex](helper/adapters/codex/README.md). Nobody has tried it with real Codex yet, and it may be able to read other files on your computer. Read its page first.
-- **Other.** Press **Copy prompt** and paste it into your AI coding tool. It writes a small adapter for your AI. The code runs on your computer, so read it first.
-
-To write an adapter by hand, copy the [example](interface/example/README.md) and follow [the interface](interface/INTERFACE.md).
+- [Claude Code](helper/adapters/claude/README.md)
+- [Codex](helper/adapters/codex/README.md). Untested with real Codex, and it may be able to read other files on your computer. Read its page first.
+- **Other.** [Get your AI coding tool to write an adapter](docs/guides/getting-started.md#connect-an-ai), or [write one yourself](interface/INTERFACE.md).
 
 ### Set up the helper and AI with your AI agent
-
-Only if you want the helper and an AI. The extension doesn't need this.
 
 Paste this into Claude Code or Codex. For Codex, change `--ai claude` to `--ai codex`.
 
@@ -96,20 +80,14 @@ Then tell me how to allow the helper in Preferences and connect my AI there.
 ## Docs
 
 - [Getting started](docs/guides/getting-started.md)
-- [Checking comments](docs/guides/checking-comments.md)
-- [Replying](docs/guides/replying.md)
-- [Coming back to a review](docs/guides/coming-back.md)
-- [Side panel](docs/guides/side-panel.md)
-- [AI review](docs/guides/ai-review.md)
 - [Conventions](docs/guides/conventions.md)
 - [Settings](docs/guides/settings.md)
 - [Connect your own reviewer](docs/guides/connect-your-own-reviewer.md)
-- [Privacy](docs/guides/privacy.md)
 - [Troubleshooting](docs/guides/troubleshooting.md)
 
 ## Install by hand
 
-If you can't use the Chrome Web Store, download [better-code-review.zip](https://github.com/codebycarlos/better-code-review/releases/latest/download/better-code-review.zip), unzip it, turn on **Developer mode** on `chrome://extensions` and press **Load unpacked**. This copy does not update itself.
+If you can't use the Chrome Web Store, download [better-code-review.zip](https://github.com/codebycarlos/better-code-review/releases/latest/download/better-code-review.zip), unzip it, turn on **Developer mode** on `chrome://extensions` and press **Load unpacked**. You have to update this copy yourself.
 
 ## Feedback
 
@@ -119,19 +97,19 @@ Found a bug or have an idea? [Open an issue](https://github.com/codebycarlos/bet
 
 ```sh
 npm install
-npm run setup       # once: the test browser, and all the tests before each push
-npm run build       # writes the .js Chrome loads beside each .ts
+npm run setup       # once: the test browser and the pre-push hook
+npm run build       # writes a .js beside each .ts
 npm run typecheck
 npm test
-npm run local       # installs the helper and the extension from this folder
-npm run storybook   # shows each part of the design
-npm run compare     # before and after pictures of the stories that changed, against main
-npm run pictures    # retakes the pictures in the docs
+npm run local       # installs the helper and extension from here
+npm run storybook
+npm run compare     # pictures of changed stories, against main
+npm run pictures    # retakes the docs pictures
 ```
 
-The browser tests don't run in CI on each push. The pre-push hook runs the full suite when a push changes the extension, the helper, what the helper loads, the tests or `package.json`. Skip it once with `git push --no-verify`.
+The pre-push hook runs the full test suite, including the browser tests that CI skips. Skip it once with `git push --no-verify`.
 
-Only core flows have automated tests: see [docs/testing.md](docs/testing.md). For a design change, see [CONTRIBUTING-UI.md](CONTRIBUTING-UI.md).
+See [docs/testing.md](docs/testing.md) for what to test, and [CONTRIBUTING-UI.md](CONTRIBUTING-UI.md) for design changes.
 
 ## Licence
 

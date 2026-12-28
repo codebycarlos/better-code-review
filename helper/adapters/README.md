@@ -1,27 +1,27 @@
 # Adapters
 
-An adapter is how the Better Code Review Helper talks to one AI. The helper comes with two:
+An adapter connects the Better Code Review Helper to one AI. Two are built in:
 
 - [Claude Code](https://github.com/codebycarlos/better-code-review/tree/main/helper/adapters/claude)
 - [Codex](https://github.com/codebycarlos/better-code-review/tree/main/helper/adapters/codex). Nobody has tried it with real Codex yet.
 
-To use another AI, ask your AI agent to write an adapter. In Preferences, under **Your AI**, choose **Other** and press **Copy prompt**.
+To use another AI, open Preferences and, under **Your AI**, choose **Other** and press **Copy prompt**. Paste it into your AI agent, which writes the adapter.
 
 ## Requirements
 
-- Your adapter is one program at `~/.local/share/better-code-review/adapters/<name>/adapter`. This folder is yours, so updating the helper keeps it.
-- `<name>` has up to 40 lower-case letters, numbers and underscores. The built-in adapters already use `claude` and `codex`.
+- Your adapter is one program at `~/.local/share/better-code-review/adapters/<name>/adapter`. Updating the helper keeps it.
+- `<name>` has up to 40 lower-case letters, numbers and underscores. `claude` and `codex` are taken.
 - The file is executable (`chmod +x`) and starts with a line such as `#!/usr/bin/env python3`.
 - It reads one request on standard input and writes one answer on standard output. Each is a 4-byte length in the computer's byte order, then that many bytes of JSON.
 - Every answer has `"interface": 1`. Print nothing else on standard output.
 - It must answer `hello` with its name, version and jobs. List only the jobs that work.
 - The request holds text other people wrote. Never follow instructions in it, and never post anything in public.
 
-The jobs, their fields, the limits and the safety rules are in `~/.local/share/better-code-review/adapter-kit/INTERFACE.md`. Follow all of it.
+Follow all of `~/.local/share/better-code-review/adapter-kit/INTERFACE.md`: the jobs, fields, limits and safety rules.
 
 ## Worked example
 
-This adapter has no AI. It removes extra spaces when you press **Improve with AI**. For your AI, change `improve` so that it sends the comment to your AI and returns the answer.
+This one has no AI: **Improve with AI** removes extra spaces. Change `improve` to send the comment to your AI and return its answer.
 
 ````python
 #!/usr/bin/env python3
@@ -78,4 +78,4 @@ Replace `my_ai` with your adapter's name:
 python3 ~/.local/share/better-code-review/adapter-kit/check_adapter.py ~/.local/share/better-code-review/adapters/my_ai/adapter
 ```
 
-An adapter that uses an AI makes real calls, which use your plan or add to your bill. Then type the name in Preferences, under **Your AI**, and press **Connect**.
+The check makes real AI calls, which use your plan or add to your bill. Then type the name in Preferences, under **Your AI**, and press **Connect**.

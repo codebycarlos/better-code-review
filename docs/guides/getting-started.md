@@ -1,11 +1,11 @@
 # Getting started
 
-Install the extension and it works straight away on github.com. You need Google Chrome. There is nothing else to set up. It does not work on GitHub Enterprise.
+You need Google Chrome. GitHub Enterprise is not supported.
 
 ## Install
 
 1. Install Better Code Review from the [Chrome Web Store](../../README.md#quick-start).
-2. On the page that opens, read what the extension reads and press **Agree and turn on**. Until then it does nothing on GitHub. If you closed the page, press **Read and turn on** in the side panel.
+2. On the page that opens, press **Agree and turn on**. If you closed the page, press **Read and turn on** in the side panel.
 
 ## Try it
 
@@ -17,82 +17,54 @@ Install the extension and it works straight away on github.com. You need Google 
 
 Next, read [Checking comments](checking-comments.md). If the pull request is yours, read [Replying](replying.md).
 
-That is all you need. The rest of this page is optional.
-
 ## Add more later (optional)
 
 ![What you get with the extension, then with the helper, then with the helper and your AI.](../images/what-you-need.svg)
 
 | Add | To get |
 |---|---|
-| Nothing | Statuses, private notes, prompts to copy, changes since your review, progress through your pending comments, and a side panel with your unfinished reviews and GitHub inbox |
-| The [helper](#install-the-helper) | Counts of comments to address, conversations that need another look, every file in the progress bar, and tools for your AI agent |
+| The [helper](#install-the-helper) | Counts of comments to address, conversations that need another look and every file in the progress bar |
 | The helper and [an AI](#connect-an-ai) | AI reviews, better wording, answers about a comment, reply drafts and Check changes with AI |
-
-The [feature matrix](../feature-matrix.md) has the full list.
 
 ## Install the helper
 
-The Better Code Review Helper is a small program on your computer. It reads GitHub for the extension, and passes AI requests to the AI you choose.
-
-The helper is optional. It needs macOS or Linux, Python 3 and the [GitHub command line tool](https://cli.github.com), signed in with `gh auth login`.
-
-Chrome does not let an extension install programs, so you run one command yourself:
+You need macOS or Linux, Python 3 and the [GitHub command line tool](https://cli.github.com), signed in with `gh auth login`.
 
 1. Open Preferences. Under **Helper**, press **Allow the helper** and allow what Chrome asks.
 2. Choose your AI: Claude Code, Codex, another AI or none. Then press **Download the helper**.
-3. Copy the command Preferences shows and run it in a terminal. It looks like this:
+3. Copy the command Preferences shows and run it in a terminal.
+4. If you chose an AI, [connect it](#connect-an-ai).
 
-   ```sh
-   sh ~/Downloads/better-code-review-helper.sh
-   ```
-
-   It installs the helper. Claude Code and Codex are both included.
-
-4. If you chose an AI, press the link Preferences then shows, and connect it under **Your AI**.
-
-The script checks the files it downloads against the SHA-256 written in it. Preferences notices when the helper answers.
+If there is no download for your version, Preferences shows a command that installs from the code.
 
 ## Connect an AI
 
-Open Preferences, then **Your AI**.
+In Preferences, under **Your AI**:
 
-If you chose Claude Code or Codex when you installed the helper, choose it here and press **Connect**. Otherwise:
-
-- **Claude Code:** choose it and press **Connect**. See [Claude Code](../../helper/adapters/claude/README.md).
-- **Codex:** choose it and press **Connect**. See [Codex](../../helper/adapters/codex/README.md). Nobody has tried it with real Codex yet.
-- **Any other AI:** choose **Other** and press **Copy prompt**. Paste it into your AI coding tool, which writes the connection, tests it and tells you the name to type. The code runs on your computer, so read it first.
+- **[Claude Code](../../helper/adapters/claude/README.md):** choose it and press **Connect**.
+- **[Codex](../../helper/adapters/codex/README.md):** read its page first, then choose it and press **Connect**. It is untested with real Codex.
+- **Any other AI:** choose **Other**, press **Copy prompt** and paste it into your AI coding tool. It writes an adapter and tells you the name to type. The code runs on your computer, so read it first.
 
 For AI reviews alone, you can use [your own reviewer command](connect-your-own-reviewer.md) instead.
 
 ## Tools for your AI agent
 
-Adding the helper also connects Claude Code and Codex, if they're installed. If you install one later, run the helper's install command again. Your agent can read your comments, statuses, private notes and drafts, set a status, write a note or draft, and resolve or reopen a conversation. It can't submit a review or send a comment.
+Installing the helper also connects Claude Code and Codex, if you have them. If you add one later, run the install command again. Your agent can then read your comments, statuses, private notes and drafts, set a status, write a note or draft, and resolve or reopen a conversation on GitHub.
 
-For another agent, add a local (stdio) MCP server whose command is the full path to `.local/share/ai-pr-review/helper/<version>/launcher` in your home folder (not `~`) and whose argument is `mcp`. Use the version folder you find there, and update the path after each helper update.
+For another agent, add a local (stdio) MCP server. Its command is the full path to `.local/share/ai-pr-review/helper/<version>/launcher` in your home folder (not `~`), and its argument is `mcp`. Change the path after each helper update.
 
 ## Update
 
-The Chrome Web Store updates the extension by itself. Preferences says under **Helper** when the helper needs to catch up. To catch up, delete the old download, press **Download the helper** and run the command again.
-
-The command does not ask about your AI again.
+Chrome updates the extension. When Preferences says the helper needs an update, delete the old download, press **Download the helper** and run the command again.
 
 If you installed the helper from a clone, run `git pull`, then the command Preferences shows.
 
-To go back to the helper you had before, run `./install --rollback` in a clone.
+If you installed the extension from a clone too, `./install --rollback` puts back the previous version of both.
 
 ## Uninstall
 
-If you installed with the download:
+1. [Export your notes and statuses](settings.md#your-data) if you want to keep them. They go when you remove the extension.
+2. If you have the helper, run `sh ~/Downloads/better-code-review-helper.sh --uninstall`, or `./install --uninstall` in a clone.
+3. Remove the extension on `chrome://extensions`.
 
-```sh
-sh ~/Downloads/better-code-review-helper.sh --uninstall
-```
-
-If you installed from a clone:
-
-```sh
-./install --uninstall
-```
-
-Both remove the helper and the earlier copies kept for going back. The download also removes the AI connection it set up. Your AI reviews, comments and backups stay in `~/.local/share/ai-pr-review`, and your reviewer command in `~/.config/ai-pr-review`. Then remove the extension on `chrome://extensions`. Your notes and statuses go with it, so [export them](settings.md#your-data) first if you want them.
+Your AI reviews, comments and backups stay in `~/.local/share/ai-pr-review`, and your reviewer command in `~/.config/ai-pr-review`.

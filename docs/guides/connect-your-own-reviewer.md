@@ -1,12 +1,8 @@
 # Connect your own reviewer
 
-This page is optional, and is for people who write scripts. The extension works without it. You need the [helper](getting-started.md#install-the-helper), and Python 3 and `gh` for the example.
+A reviewer is any program that reads a pull request and saves one JSON file. This guide builds a small one, without AI. The [reviewer contract](../reviewer-contract.md) has the full format.
 
-A reviewer is any program that reads a pull request and saves one JSON file. It can be a script, a coding agent or a CI job, in any language. The [reviewer contract](../reviewer-contract.md) is the full description. If this guide and the contract differ, the contract is right.
-
-To connect an AI for the other AI buttons, see [Connect an AI](getting-started.md#connect-an-ai) instead.
-
-This guide builds a very small reviewer. It has no AI, so you can see how the parts fit.
+You need the [helper](getting-started.md#install-the-helper), Python 3 and `gh`. To use an AI without writing a script, see [Connect an AI](getting-started.md#connect-an-ai).
 
 ## 1. Write the reviewer
 
@@ -90,13 +86,11 @@ save(review)
 print("Found %d new TODOs." % len(review["findings"]))
 ```
 
-It follows the contract in five ways:
+In your own reviewer, do the same:
 
-- It saves the file **twice**: `running` at the start, so the page shows progress, and `done` or `failed` at the end.
-- It reads the pull request's address and the file's path from the environment.
-- It leaves out what it does not know. With no `summary`, there is no Insert AI summary button.
-- When it fails, it gives a `message` that says what to do.
-- It prints a line at the end. If a reviewer saves no file, **Read the answer** shows what it printed.
+- Save the file **twice**: `running` at the start, so the page shows progress, and `done` or `failed` at the end.
+- On failure, give a `message` that says what to do.
+- Print something useful. If no file is saved, **Read the answer** shows what was printed.
 
 ## 2. Try it by hand
 
@@ -107,7 +101,7 @@ AI_PR_REVIEW_FILE="$PWD/review.json" \
 ./todo-reviewer.py
 ```
 
-Use the address of a real pull request that you can open. The file looks like this:
+Use a real pull request that you can open. The file looks like this:
 
 <!-- example: review.json -->
 ```json
@@ -153,7 +147,7 @@ A good file gives:
 /path/to/review.json: right
 ```
 
-A bad one says what is wrong, and where. The extension loads files with the same code. For example, without `head_sha`:
+A bad one says what is wrong:
 
 ```
 /path/to/review.json: wrong
@@ -169,13 +163,13 @@ mkdir -p ~/.local/share/ai-pr-review/reviews
 cp review.json ~/.local/share/ai-pr-review/reviews/my-first-review.json
 ```
 
-Open the pull request. The AI review row shows the review. The **Checks** tab names the finding.
+Open the pull request. The AI review row shows the review, and the **Checks** tab names the finding.
 
-With the helper installed, you need nothing more. A reviewer that you start yourself, or that runs on a timer, only has to save files in this folder.
+If you start your reviewer yourself or on a timer, stop here: it only has to save files in this folder.
 
 ## 5. Start it from Chrome
 
-To start a review from the page, say how to run your reviewer. Create `~/.config/ai-pr-review/commands.json`:
+Create `~/.config/ai-pr-review/commands.json`:
 
 ```json
 {
@@ -183,9 +177,9 @@ To start a review from the page, say how to run your reviewer. Create `~/.config
 }
 ```
 
-A command is a list: the full path, then each argument. There is no shell, so `~` and `$HOME` do not work here.
+List the full path, then each argument. Shell syntax such as `$HOME` does not work here.
 
-Now press **Run AI review** on the AI review row, then confirm. The helper starts your program in your clone of the repository, and gives it:
+Set the repository's folder under [Repository folders](settings.md#repository-folders), then press **Run AI review** on the pull request and confirm. Your program starts in that folder, and gets:
 
 | What | Where |
 |---|---|
@@ -194,20 +188,16 @@ Now press **Run AI review** on the AI review row, then confirm. The helper start
 | The file to save | `AI_PR_REVIEW_FILE`, or `{file}` in the command |
 | The commit to start after, for [new commits only](coming-back.md#review-only-the-new-commits) | `AI_PR_REVIEW_SINCE`, or `{since}` in the command |
 
-**Review new commits with AI** appears only if the command holds `{since}`, for example `"--since={since}"`.
+**Review new commits with AI** appears only if the command contains `{since}`, for example `"--since={since}"`.
 
-The clone can hold your unsaved work, so a reviewer must change nothing in it. This small example ignores the prompt. An AI reviewer would send it to its AI.
+The folder can hold your unsaved work, so your reviewer must not change anything in it.
 
-## 6. Turn on the other AI buttons
+## 6. Add comments to GitHub
 
-**Improve with AI**, **Ask AI about this comment**, **Draft reply with AI** and **Check changes with AI** do not use a command in this file: they use the AI you connect under **Your AI** in Preferences, through the helper. They are optional too. You can turn each one off in [Preferences](settings.md#ai-features).
-
-## 7. Add comments to GitHub
-
-This example adds nothing to GitHub, and that is allowed. If you want pending comments with the AI review label, your reviewer adds them, not the extension. Read [the contract](../reviewer-contract.md) first. It explains the hidden mark, and how to never add a comment twice.
+To get pending comments, your reviewer must add them itself. The contract explains [the hidden mark](../reviewer-contract.md#the-hidden-mark) that identifies them, and how to [never add one twice](../reviewer-contract.md#never-add-anything-twice).
 
 ## Next steps
 
-- Say what you checked, and what you did not, with `checks`.
-- Report [conventions](conventions.md) and the [ticket](../reviewer-contract.md#the-ticket), if you read them.
-- Copy the files in `format/examples/` into your own tests.
+- List what you checked, and what you did not, in `checks`.
+- Report [conventions](conventions.md) and the [ticket](../reviewer-contract.md#the-ticket).
+- Test against the files in `format/examples/`.
