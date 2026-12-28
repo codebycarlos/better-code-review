@@ -20,12 +20,13 @@ declare var PRR_AI_OFFERS: { name: string; jobs: string[] } | undefined;
   const PROVIDERS = 'https://github.com/codebycarlos/better-code-review/tree/main/helper/adapters';
 
   // for a person's own AI tool, which writes the adapter for it
+  const OWN = '~/.local/share/better-code-review/';
   const PROMPT = ['Write an adapter for Better Code Review, a Chrome extension for code review on GitHub. An adapter is a small program that the Better Code Review Helper runs to reach an AI.',
     '',
     '1. Ask me which AI to use.',
-    '2. Clone https://github.com/codebycarlos/better-code-review and read interface/INTERFACE.md. Follow all of it, including Safety. List only the jobs that work.',
-    '3. Save the program as ~/.local/share/better-code-review/adapters/my_ai/adapter and make it executable. Use another name than my_ai if that is taken.',
-    '4. Test it with: python3 interface/check_adapter.py ~/.local/share/better-code-review/adapters/my_ai/adapter',
+    '2. Read ' + OWN + 'adapters/README.md. It has the requirements and a worked example. Follow it. If the file is missing, ask me to install or update the helper.',
+    '3. Save the program as ' + OWN + 'adapters/my_ai/adapter and make it executable. Use another name than my_ai if that is taken. The helper loads it from there, and updates keep it.',
+    '4. Check it with: python3 ' + OWN + 'adapter-kit/check_adapter.py ' + OWN + 'adapters/my_ai/adapter',
     '   This makes real AI calls, so ask me first. Correct what it reports, and tell me what it could not check.',
     '5. Tell me who receives my code, and the name to type in Preferences, under Your AI.'].join('\n');
 
@@ -35,12 +36,12 @@ declare var PRR_AI_OFFERS: { name: string; jobs: string[] } | undefined;
       return 'Connected to ' + ai.name + ', version ' + ai.version + '. ' + (jobs.length ? 'It can: ' + jobs.join(', ') + '.' : 'It offers nothing the buttons on GitHub use yet.') + (ai.problem ? ' ' + ai.problem : '');
     }
     if (ai.state === 'none') return '';
-    if (ai.state === 'missing') return 'Not found. The helper has no connection to ' + shownName(ai.id) + '. Install the helper first, then press Connect again.';
+    if (ai.state === 'missing') return 'Not found. The helper has no adapter for ' + shownName(ai.id) + '. Install the helper first, then press Connect again.';
     if (ai.state === 'version') return 'Wrong version. ' + ai.detail;
     return ai.detail;
   }
 
-  // the AIs with a radio button of their own; any other is typed as a connection name
+  // the AIs with a radio button of their own; any other is typed as an adapter name
   const KINDS = ['claude', 'codex', 'other'];
   const chosen = () => KINDS.find((one) => $('ai-kind-' + one).checked)!;
   const other = () => chosen() === 'other';
@@ -134,7 +135,7 @@ declare var PRR_AI_OFFERS: { name: string; jobs: string[] } | undefined;
     if (busy || !on) return;
     const name = other() ? $('ai-name').value.trim() : chosen();
     $('ai-name').removeAttribute('aria-invalid');
-    if (!/^[A-Za-z0-9_]{1,40}$/.test(name)) { note('A connection name has only letters, digits and _.', true); $('ai-name').setAttribute('aria-invalid', 'true'); $('ai-name').focus(); return; }
+    if (!/^[A-Za-z0-9_]{1,40}$/.test(name)) { note('An adapter name has only letters, digits and _.', true); $('ai-name').setAttribute('aria-invalid', 'true'); $('ai-name').focus(); return; }
     // Chrome asks only while a person's own click still counts, so the request starts inside that click
     const request = () => chrome.permissions.request({ permissions: ['nativeMessaging'] });
     let granted = false;

@@ -95,7 +95,7 @@ test('Your AI: not connected, connected, wrong version, not found and Disconnect
     assert.equal(await value(page), 'Wrong version');
 
     await connect(page, 'my_provider');
-    await says(page, 'Not found. The helper has no connection to my_provider.');
+    await says(page, 'Not found. The helper has no adapter for my_provider.');
     assert.equal(await value(page), 'Wrong version', 'a name nothing answers to is not saved');
 
     await page.click('#ai-disconnect');

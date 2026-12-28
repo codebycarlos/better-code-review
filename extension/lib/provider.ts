@@ -149,7 +149,7 @@ declare var PRR_PROVIDER: {
   let turn = 0;                                 // a Disconnect or another Connect while one is being checked wins
   async function connect(name: unknown) {
     const id = idOf(name);
-    if (!id) return no('bad-message', 'A connection name has only letters, digits and _.');
+    if (!id) return no('bad-message', 'An adapter name has only letters, digits and _.');
     if (!(await allowed())) return { ok: true, ai: view('permission', { id }) };
     const mine = ++turn;
     // the new one is asked first: a mistyped name must not cancel what is running

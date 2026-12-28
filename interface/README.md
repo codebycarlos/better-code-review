@@ -19,7 +19,7 @@ This is what happens when you press **Improve with AI**:
 
 ## Make your own
 
-In Preferences, under **Your AI**, choose **Other** and press **Copy prompt**. Paste it into your AI coding tool. It writes the adapter, tests it and tells you the connection name to type.
+In Preferences, under **Your AI**, choose **Other** and press **Copy prompt**. Paste it into your AI coding tool. It writes the adapter, tests it and tells you the adapter name to type.
 
 The test makes real AI calls, which use your plan or add to your bill.
 

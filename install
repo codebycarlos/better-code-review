@@ -31,6 +31,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 HOST_NAME = "com.better_code_review.helper"
 BUILT_IN = ("claude", "codex")
+GUIDE = ("INTERFACE.md", "check_adapter.py", "rules.py", "schema.json")
 MARKER = ".pr-review-extension-copy"
 COMMAND_MARK = "# Written by the AI PR review ./install."
 SKIP = shutil.ignore_patterns("node_modules", "tests", "__pycache__", ".git", ".DS_Store", "*.ts")
@@ -257,6 +258,8 @@ def uninstall():
     for left in [share() / "helper-previous", share() / "extension-previous", *share().glob(".extension-*")]:
         shutil.rmtree(left, ignore_errors=True)
     saved_id().unlink(missing_ok=True)
+    for _, copy in adapter_guide():
+        copy.unlink(missing_ok=True)
     print("The helper is removed.\nKept: your reviews, comments and backups in %s, and your reviewer command in %s."
           % (share(), home() / ".config" / "ai-pr-review"))
     if (extension_dir() / MARKER).is_file():
@@ -363,6 +366,30 @@ def install_extension():
     shutil.rmtree(fresh)
 
 
+def adapter_guide():
+    """(source, copy) of the readme and check for a person's own adapter, kept beside their adapters and outside the helper."""
+    pairs = [(ROOT / "helper" / "adapters" / "README.md", ai_data() / "adapters" / "README.md")]
+    return pairs + [(ROOT / "interface" / name, ai_data() / "adapter-kit" / name) for name in GUIDE]
+
+
+def install_guide():
+    for source, copy in adapter_guide():
+        copy.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, copy)
+
+
+def helper_status():
+    sys.path.insert(0, str(ROOT / "helper"))
+    sys.dont_write_bytecode = True
+    from ops import checklist, github
+    try:
+        github.gh(["auth", "token", "--hostname", "github.com"])
+        signed = "ok"
+    except RuntimeError as err:
+        signed = "no-gh" if "not installed" in str(err) else "signed-out"
+    return "\n".join(checklist.lines(signed))
+
+
 def install_for_store(one):
     """The helper alone: Chrome has the extension from the store, so there is nothing to build or load."""
     backup()
@@ -370,7 +397,9 @@ def install_for_store(one):
     saved_id().write_text(one + "\n", encoding="utf-8")
     register(install_helper())
     remove_split_install()
+    install_guide()
     print(STORE % one)
+    print(helper_status())
 
 
 def install(given=""):
@@ -390,7 +419,9 @@ def install(given=""):
     remove_split_install()
     first = not (extension_dir() / "manifest.json").is_file()
     install_extension()
+    install_guide()
     print(FIRST % extension_dir().resolve() if first else UPDATE)
+    print(helper_status())
 
 
 def rollback():

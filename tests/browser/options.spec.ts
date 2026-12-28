@@ -259,6 +259,8 @@ test('with no helper the row offers the download and the command, then connects 
     await value(page, 'Connected', 'Version 99.0');
     assert.match(await page.locator('#helper-status').innerText(), /^The helper is connected\./);
     assert.equal(await page.locator('#helper-help').isHidden(), true);
+    assert.match(await page.locator('#helper-checks').innerText(), /Connected to Chrome[^]*GitHub/);
+    await axe(page);
   } finally { await ctx.close(); }
 });
 

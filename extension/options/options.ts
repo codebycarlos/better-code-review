@@ -7,6 +7,7 @@ type OptFeature = 'improve' | 'ask' | 'draft_reply' | 'check_ai' | 'hide_copilot
 interface OptHello {
   v?: number; ok?: boolean; state?: string; detail?: string; host_version?: string; helper?: number; commands?: string; signed_in?: boolean; running?: number
   tools?: { gh?: boolean; python3?: boolean }
+  ais?: string[]
   repos?: OptRepo[]
 }
 interface OptRepo { repo?: string; state?: string; count?: number; created_at?: string }
@@ -178,12 +179,37 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
       return lines;
     }
     const tools = hello.tools || {};
-    if (tools.gh === false) {
-      lines.push({ text: 'The GitHub command line tool (gh) is not installed. Reviews and comments need it. Install it, then sign in:' }, { cmd: 'brew install gh' }, { cmd: 'gh auth login' },
-        { link: 'Without Homebrew, get it from cli.github.com', href: 'https://cli.github.com' });
-    }
     if (tools.python3 === false) lines.push({ text: 'python3 was not found on the helper\'s PATH:' }, { cmd: 'brew install python' });
     return lines;
+  }
+
+  // the checklist after install: each item has a mark and words, and says what to do when it is not done
+  type Github = 'ok' | 'signed-out' | 'no-gh';
+  let status: { github: Github; ais?: string[] } | null = null;
+  function item(done: boolean, name: string, lines: OptLine[] = []) {
+    const row = el('li'), head = el('p', 'opt-check-head');
+    row.dataset.done = String(done);
+    head.append(self.PRRUI.kit.icon(done ? 'check' : 'alert'), el('span', 'prrui-sr', done ? 'Done: ' : 'To do: '), el('span', '', name));
+    row.appendChild(head);
+    help(row, lines);
+    return row;
+  }
+  function checklist() {
+    const list = $('helper-checks');
+    list.hidden = !status;
+    if (!status) { list.replaceChildren(); return; }
+    const { github, ais } = status;
+    const rows = [item(true, 'Connected to Chrome')];
+    if (github === 'ok') rows.push(item(true, 'GitHub signed in'));
+    else if (github === 'signed-out') rows.push(item(false, 'GitHub not signed in', [{ text: 'Run this in a terminal, then press Check again.' }, { cmd: 'gh auth login' }]));
+    else rows.push(item(false, 'GitHub command line tool (gh) not installed', [{ text: 'Reviews and comments need it. Install it, sign in, then press Check again.' }, { cmd: 'brew install gh' }, { cmd: 'gh auth login' },
+      { link: 'Without Homebrew, get it from cli.github.com', href: 'https://cli.github.com' }]));
+    const names = (ais || []).map((id) => (id === 'claude' || id === 'codex' ? AIS[id].name : id)).join(', ');
+    if (self.PRR_AI_OFFERS) rows.push(item(true, 'AI connected: ' + self.PRR_AI_OFFERS.name));
+    else if (names) rows.push(item(false, 'AI found, not connected: ' + names, [{ link: 'Connect it under Your AI', href: '#h-ai' }]));
+    // an older helper does not say which AIs it found
+    else if (ais) rows.push(item(false, 'No AI found (optional)', [{ text: 'Install Claude Code or Codex and sign in, then press Check again. For another AI, choose Other and ask your AI agent for an adapter.' }, { link: 'Go to Your AI', href: '#h-ai' }]));
+    list.replaceChildren(...rows);
   }
 
   // only a file that is there and wrong is worth a banner: one never written is a choice
@@ -304,6 +330,8 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
       $('helper-status').hidden = false;
       say('helper-status', platform === 'win' ? WINDOWS : 'First, let the extension talk to the helper. The steps to install it then show here.');
       $('recheck').hidden = true;
+      status = null;
+      checklist();
       return;
     }
     $('recheck').hidden = false;
@@ -327,15 +355,17 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
       $('setup-broken').hidden = true;
       $('helper-ai').hidden = true;
       $('helper-warn').hidden = !other;
+      status = null;
+      checklist();
       return;
     }
     const update = hello.state === 'protocol' && !newer(hello);
     waiting = update && platform !== 'win' ? answered(hello) : '';
     const lines = guidance(hello);
-    if (hello.ok && !(hello.tools && hello.tools.gh === false)) {
-      const github = await callHost('github_signed_in', {});
-      if (github.signed_in === false) lines.push({ text: 'GitHub is not signed in on this computer. Run this in a terminal, then press Check again.' }, { cmd: 'gh auth login' });
-    }
+    let github: Github = hello.tools && hello.tools.gh === false ? 'no-gh' : 'ok';
+    if (hello.ok && github === 'ok' && (await callHost('github_signed_in', {})).signed_in === false) github = 'signed-out';
+    status = hello.ok ? { github, ais: hello.ais } : null;
+    checklist();
     if (update) { await findRelease(); lines.push(...steps(true)); }
     // the first line is the status, so the box below does not say it again
     const connected = hello.ok && !update && was ? 'The helper is connected.' : '';
@@ -350,8 +380,9 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
       $('helper-status').append(' ', next);
     }
     const box = $('helper-help');
-    label(!hello.ok ? (hello.state === 'protocol' ? 'version' : 'failed') : update ? 'update' : box.hidden ? 'connected' : 'attention', hello.ok ? 'Version ' + String(hello.host_version || 'unknown') : '');
-    $('helper-warn').hidden = hello.ok! && box.hidden;
+    const fine = box.hidden && github === 'ok';
+    label(!hello.ok ? (hello.state === 'protocol' ? 'version' : 'failed') : update ? 'update' : fine ? 'connected' : 'attention', hello.ok ? 'Version ' + String(hello.host_version || 'unknown') : '');
+    $('helper-warn').hidden = hello.ok! && fine;
     setup(hello);
     await offerHelperAi(hello.ok! && hello.commands === 'ok');
   }
@@ -736,7 +767,7 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
       say('file-said', reply.ok ? 'Opened in your editor.' : reply.detail || 'The file could not be opened.', reply.ok ? undefined : 'danger');
     });
     // your-ai.js may have answered already
-    const heard = () => { connected = self.PRR_AI_STATE === 'ready'; values(); if (lastHello) setup(lastHello); };
+    const heard = () => { connected = self.PRR_AI_STATE === 'ready'; values(); checklist(); if (lastHello) setup(lastHello); };
     document.addEventListener('prr:ai', heard);
     document.addEventListener('prr:allowed', afterAllowed);
     heard();
