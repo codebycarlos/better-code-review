@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The sample reviewers read `AGENTS.md`, `CLAUDE.md` and `REVIEW.md` from the pull request's base branch with nothing to set up, and setup no longer adds sample conventions. A convention says where it is written.
+- Fixed in the sample reviewers: a convention is only called followed when it was checked, and one unreadable convention file no longer drops the rest.
 - Fixed: on classic Files changed, code no longer shows through or between the rows stuck at the top as you scroll. GitHub's toolbar now stays solid and one height, with or without the comment row, which is part of it, so GitHub's status badge and title no longer appear there.
 - Fixed in Preferences: **Replay tour** looks like a button, the folder-removing sentence shows only when there are folders, and **Your AI** no longer says AI reviews are set up separately.
 - Fixed: on Files changed, the comment row above the files now sticks under GitHub's toolbar, so nothing appears late or jumps as you scroll. It stays one line down to 320px, with what does not fit in its menu.

@@ -109,7 +109,22 @@ class Codex(unittest.TestCase):
         self.assertNotIn("GH_TOKEN", call["env"])
         self.assertFalse(call["schema"]["additionalProperties"])
         for args in (self.home / "gh.jsonl").read_text().splitlines():
-            self.assertIn(json.loads(args)[:2], (["pr", "view"], ["pr", "diff"], ["auth", "token"]))
+            self.assertIn(json.loads(args)[:2], (["pr", "view"], ["pr", "diff"], ["auth", "token"])
+                          if json.loads(args)[0] != "api" else (["api", "repos/acme/app/contents?ref=" + "b" * 40],))
+
+    def test_base_branch_conventions_in_any_case_and_from_the_installed_copy(self):
+        (self.home / "repo.json").write_text(json.dumps({"AGENTS.md": "Use += for totals."}))
+        self.fake(answer={"summary": "", "findings": [dict(FINDING, convention="agents.md")]})
+        self.start()
+        review = self.ended()
+        self.assertEqual("done", review["state"], review)
+        [row] = review["conventions"]["list"]
+        self.assertEqual(("AGENTS.md", "broken"), (row["source"], row["state"]))
+        self.assertTrue(row["url"].startswith("https://github.com/acme/app/blob/"))
+
+    def test_both_providers_read_conventions_the_same_way(self):
+        self.assertEqual((SAMPLE / "helper/rulebook.py").read_bytes(),
+                         (ROOT / "providers/claude/helper/rulebook.py").read_bytes())
 
     def test_new_commits_only_or_everything_when_the_commit_is_gone(self):
         self.fake(answer={"summary": "", "findings": [FINDING]})

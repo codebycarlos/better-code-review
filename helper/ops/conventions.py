@@ -1,16 +1,20 @@
 """The `conventions` request: what the newest reviews said about each repository's conventions.
 
 The extension never looks for conventions itself: it only repeats what a review file says. For the extension's own pages."""
+import re
+
 from ops import HostError, start, store
 
 MOST = 5
+# a sample provider's review ids may hold ":", which the helper's own never do
+ANY_NAME = re.compile(r"[^.].*")
 
 
 def conventions(msg):
     if msg.get("caller") not in CALLERS["conventions"]:
         raise HostError("not-allowed", "conventions is not open to this caller.")
     newest = {}
-    for path in store.files(store.reviews_folder()):
+    for path in [p for folder in store.review_folders() for p in store.files(folder, ANY_NAME)]:
         try:
             data = store.load(path)
         except store.ReviewError:

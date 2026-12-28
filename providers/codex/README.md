@@ -2,11 +2,7 @@
 
 **Not tried yet.** Nobody has run this against real Codex. It is tested only with a stand-in program.
 
-A sample provider with one job: an AI review by the Codex command line. Findings go to the AI review page, and
-nothing is added to GitHub.
-
-**Not tried with the real Codex program.** **Run AI review** asks a connected provider, and this
-sample offers no other job.
+A sample provider with one job: an AI review by the Codex command line. The provider adds nothing to GitHub.
 
 **Codex may be able to read other files on your computer during a review.** It runs in an empty folder with its
 command tool and web search turned off, but a read-only sandbox does not stop reading. A hostile pull request
@@ -34,16 +30,20 @@ python3 setup.py --remove
 
 Your conventions and reviews stay in `~/.local/share/better-code-review/codex`.
 
-## Add a convention
+## Conventions
 
-Put one `.md` file per convention in `~/.local/share/better-code-review/codex/conventions`.
-The first line is the title:
+A review reads `AGENTS.md`, `CLAUDE.md` and `REVIEW.md` from the top of the pull request's base branch. To add your
+own, put `.md` files in `~/.local/share/better-code-review/codex/conventions`, one per file. Subfolders count and
+`README.md` does not. The first line is the title:
 
 ```markdown
 # Dates carry a time zone
 
 Store and send times with their zone.
 ```
+
+A finding or summary that copies six words in a row from your own conventions is left out. That check does not
+catch rewording.
 
 ## Settings
 

@@ -36,12 +36,13 @@ Claude Code moves the review to the background and tells you when it ends, so ke
 
 Every AI job uses your Claude usage. A review adds comments to your pending review and never submits it.
 
-## Add a convention
+## Conventions
 
-Conventions live in `~/.local/share/better-code-review/claude/conventions`, one per file. The first setup puts
-five there. Updates never touch them, so edit or delete any you like.
+A review reads `AGENTS.md`, `CLAUDE.md` and `REVIEW.md` from the top of the pull request's base branch. There is
+nothing to set up.
 
-For example, `dates-carry-a-time-zone.md`:
+To add your own, put `.md` files in `~/.local/share/better-code-review/claude/conventions`, one convention per
+file. Subfolders count and `README.md` does not. For example, `dates-carry-a-time-zone.md`:
 
 ```markdown
 # Dates carry a time zone
@@ -49,7 +50,9 @@ For example, `dates-carry-a-time-zone.md`:
 Store and send times with their zone. A time without one means something different on each computer.
 ```
 
-The first line is the title. A review comment names the convention it rests on.
+The first line is the title. Claude is told never to quote these, and a finding or summary that copies six words
+in a row from one is left out. That check does not catch rewording, so read comments before you submit them.
+Sample conventions are in [conventions](conventions) if you want to copy any.
 
 ## Change a skill
 

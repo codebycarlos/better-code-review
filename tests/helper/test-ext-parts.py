@@ -108,6 +108,13 @@ class TestConventions(Base):
             {"title": "Names say the unit", "state": "broken", "section": "Naming", "text": "One.\n\n- two", "findings": [{"id": "f1", "title": "One"}]},
             {"title": "Imports are sorted", "state": "tool", "section": "", "text": "", "findings": []}])
 
+    def test_where_a_convention_is_written_and_the_commit_reviewed_after(self):
+        self.edit(lambda r: (r.update(since_sha=SHA1), r["conventions"].update(list=[
+            {"title": "A", "state": "followed", "source": "AGENTS.md", "url": "https://github.com/acme/app/blob/abc1234/AGENTS.md"}])))
+        [row] = whole_part("conventions")[0]["conventions"]
+        self.assertEqual(("AGENTS.md", "https://github.com/acme/app/blob/abc1234/AGENTS.md"), (row["source"], row["url"]))
+        self.assertEqual(SHA1, whole_part("tab")[0]["since_sha"])
+
     def test_no_list_gives_no_rows(self):
         self.assertEqual(whole_part("conventions")[0], {"conventions": []})
 

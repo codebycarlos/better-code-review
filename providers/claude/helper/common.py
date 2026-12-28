@@ -138,7 +138,7 @@ def run_claude(args, prompt, cwd, timeout, extra_env=None, group=True):
         child.communicate()
         raise Failure("Claude took too long. Try again with fewer comments.")
     init, result = {}, {}
-    for line in out.splitlines():
+    for line in out.split("\n"):
         try:
             event = json.loads(line)
         except ValueError:
