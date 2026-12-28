@@ -91,8 +91,7 @@ main() {
     python3 "$work/files/install" --extension-id "$id"
     case $ai in
       claude | codex)
-        command -v "$ai" >/dev/null 2>&1 || fail "The helper is installed, but your AI is not set up: the $ai command was not found. Install it, sign in and run this again."
-        echo "To finish, open Preferences, then Your AI, and press Connect." ;;
+        command -v "$ai" >/dev/null 2>&1 || echo "The helper is installed and works without an AI. The $ai command was not found. To use AI features, install it and sign in, then open Preferences, then Your AI." ;;
     esac
   fi
 }

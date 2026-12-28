@@ -211,7 +211,7 @@ class CommandTest(unittest.TestCase):
         for args in (("--extension-id", self.STORE_ID), ()):
             code, said, build = self.store_run(*args)
             self.assertEqual(code, 0, said)
-            self.assertIn("installed for extension " + self.STORE_ID, said)
+            self.assertIn("(Extension ID: %s)" % self.STORE_ID, said)
             build.assert_not_called()
             self.assertFalse(self.installer.extension_dir().exists())
             self.assertEqual(self.origins(), both)

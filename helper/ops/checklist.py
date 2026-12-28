@@ -23,10 +23,10 @@ def lines(github):
     """The list ./install prints. github is "ok", "signed-out" or "no-gh"."""
     found = ", ".join(NAMES.get(name, name) for name in ais())
     return ["Helper status:",
-            "- Connected to Chrome: not checked yet. Open Preferences, then Helper.",
-            {"ok": "- GitHub signed in: yes.",
-             "signed-out": "- GitHub signed in: no. Run: gh auth login",
-             "no-gh": "- GitHub signed in: no. Install gh from https://cli.github.com, then run: gh auth login"}[github],
-            "- AI found: %s. Connect it in Preferences, under Your AI." % found if found else
-            "- AI found: none. Install Claude Code or Codex and sign in, or ask your AI agent for an adapter: "
-            "in Preferences, under Your AI, choose Other."]
+            "- Chrome: open Preferences, then Helper, to see that it is connected.",
+            {"ok": "- GitHub: signed in.",
+             "signed-out": "- GitHub: not signed in. The helper needs this to read your pull requests. Run: gh auth login",
+             "no-gh": "- GitHub: not signed in. The helper needs this to read your pull requests. "
+                      "Install gh from https://cli.github.com, then run: gh auth login"}[github],
+            "- AI (optional): %s found. To use it, open Preferences, then Your AI, and press Connect." % found if found else
+            "- AI (optional): none found. Everything else works without it. To add one later, open Preferences, then Your AI."]
