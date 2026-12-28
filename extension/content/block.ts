@@ -836,7 +836,8 @@ interface Prr {
     const signature = JSON.stringify([view.newReply, view.submitted, view.resolved, view.canResolve, view.busy, row.node_id, kind, row.ai, view.place, view.improve, view.status, view.posted, checked && checked.node_id, shut && shut.node_id, own(data), editor, PRR.reply && PRR.reply.sig(row)]);
     let bar = bars.get(card);
     if (!bar || !bar.node.isConnected || bar.signature !== signature) {
-      const active = bar && bar.root.activeElement && bar.root.activeElement.textContent;
+      // by its action first: the words of the status button change with the status
+      const had = bar && bar.root.activeElement, act = had && had.getAttribute('data-act'), active = had && had.textContent;
       dropBar(card);
       card.querySelectorAll('.prr-thread').forEach((n) => n.remove());
       const said = el('div', {});
@@ -873,7 +874,7 @@ interface Prr {
       fitting.set(node, { comment: null, footer: drawnFooter, row: null });
       sizes.observe(drawnFooter!);
       return placeBar(bar, p, () => {
-        if (active) { const again = Array.from(root.querySelectorAll('button')).find((b) => b.textContent === active); if (again) again.focus({ preventScroll: true }); }
+        if (had) { const again = Array.from(root.querySelectorAll('button')).find((b) => (act ? b.getAttribute('data-act') === act : b.textContent === active)); if (again) again.focus({ preventScroll: true }); }
       });
     }
     return placeBar(bar, p);

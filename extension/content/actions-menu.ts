@@ -312,12 +312,14 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
       choosing = true;
       self.PRR_SETTINGS.track().then((mode) => { if (chosen === undefined) chosen = mode; choosing = false; PRR.block.redrawBar(); });
     }
-    const now = trackerData(ctx, data);
+    const now = trackerData(ctx, data), held = !!track && document.activeElement === track.host;
     if (!track) {
       const made = UI.tracker.build(now, { go: (index, how) => { if (how.mode === 'files') { latest++; PRR.trackFiles.go(index, how); } else goComment(index, how); }, mode: choose });
       track = { made, host: UI.shadow('div', 'prr-tracker-host', made.root).host, key: '' };
     } else track.made.update(now);
     track.host.hidden = track.made.root.hidden;
+    // nothing left in it to hold the focus
+    if (held && (track.host.hidden || document.activeElement !== track.host)) P.focus();
     const before = bar && bar.host.isConnected && bar.host.parentNode === slot.parent ? bar.host : slot.before;
     if (track.host.parentNode !== slot.parent || track.host.nextSibling !== before) (slot.parent as Element).insertBefore(track.host, before);
     // only what can change its width
@@ -500,8 +502,7 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     // from the button's own right edge: near the window's, a centred one would make the page scroll sideways
     const tip = el('span', { class: 'prr-tip', 'aria-hidden': 'true', style: 'left: auto; right: 0; translate: none' }, name), box = el('span', { class: 'prr-tip-anchor prr-tip-below' }, part, tip);
     box.addEventListener('toggle', (e) => box.toggleAttribute('data-prr-hushed', (e as ToggleEvent).newState === 'open'), true);
-    box.addEventListener('keydown', (e) => { if (e.key === 'Escape') box.setAttribute('data-prr-hushed', ''); });
-    ['pointerleave', 'focusout'].forEach((left) => box.addEventListener(left, () => { if (!part.querySelector('[aria-expanded="true"]')) box.removeAttribute('data-prr-hushed'); }));
+    UI.kit.hushTip(box, () => !!part.querySelector('[aria-expanded="true"]'));
     return { root: box, on(shown: boolean) { tip.style.display = shown ? '' : 'none'; } };
   }
 

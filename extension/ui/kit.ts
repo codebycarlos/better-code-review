@@ -9,6 +9,8 @@ interface PrrKit {
   announcer(): { node: HTMLSpanElement; say(words: string): void };
   id(stem: string): string;
   returnFocus(target: HTMLElement): void;
+  /** Escape puts the tooltip in this .prr-tip-anchor away, hovered or focused, until both have left; held() keeps it away for longer */
+  hushTip(anchor: HTMLElement, held?: () => boolean): void;
   plural(n: number, one: string, many: string): string;
   from(url?: string | null, source?: string | null): HTMLElement | null;
 }
@@ -91,6 +93,19 @@ interface PrrUi { kit: PrrKit }
     target.focus({ preventScroll: true });
   }
 
+  // On the document, because a tooltip can be hovered while the focus is somewhere else
+  function hushTip(anchor: HTMLElement, held: () => boolean = () => false) {
+    const escape = (event: KeyboardEvent) => {
+      if (!anchor.isConnected) document.removeEventListener('keydown', escape, true);
+      else if (event.key === 'Escape') anchor.setAttribute('data-prr-hushed', '');
+    };
+    ['pointerenter', 'focusin'].forEach((type) => anchor.addEventListener(type, () => document.addEventListener('keydown', escape, true)));
+    ([['pointerleave', ':focus-within'], ['focusout', ':hover']] as const).forEach(([type, still]) => anchor.addEventListener(type, () => {
+      if (!held()) anchor.removeAttribute('data-prr-hushed');
+      if (!anchor.matches(still)) document.removeEventListener('keydown', escape, true);
+    }));
+  }
+
   // Where a convention comes from, as the provider reported it: "From AGENTS.md", linked when there is an address.
   function from(url?: string | null, source?: string | null) {
     const link = url && /^https:\/\//.test(url) ? el('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, source || 'Read the convention') : null;
@@ -98,5 +113,5 @@ interface PrrUi { kit: PrrKit }
     return el('p', { class: 'prr-from' }, source ? 'From ' : null, link || source);
   }
 
-  UI.kit = { el, icon, button, announcer, id, plural, returnFocus, from };
+  UI.kit = { el, icon, button, announcer, id, plural, returnFocus, hushTip, from };
 })(self);

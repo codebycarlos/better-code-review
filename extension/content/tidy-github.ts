@@ -218,6 +218,7 @@ declare var PRR_TIDY: {
     // as wide as GitHub's own gear
     menu.button.style.cssText = 'gap: var(--base-size-4, 4px); padding: 0 var(--base-size-4, 4px)';
     anchor.addEventListener('toggle', (e) => anchor.toggleAttribute('data-prr-hushed', (e as ToggleEvent).newState === 'open'), true);
+    UI.kit.hushTip(anchor, () => menu.button.getAttribute('aria-expanded') === 'true');
     gear = { host: UI.shadow('span', 'prr-view-gear', anchor).host, button: menu.button, names };
     // GitHub may have renamed a control since: "Show file tree" is then "Hide file tree"
     gear.host.addEventListener('pointerenter', drawGear);

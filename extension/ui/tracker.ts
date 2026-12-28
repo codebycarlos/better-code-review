@@ -205,11 +205,7 @@ interface PrrUi { tracker: PrrTracker }
     pop.addEventListener('pointerenter', () => clearTimeout(timer));
     pop.addEventListener('pointerover', () => clearTimeout(timer));
     track.addEventListener('focusout', (event) => { if (opener && event.relatedTarget && !track.contains(event.relatedTarget as Node)) close(); });
-    // Escape puts an arrow's tooltip away until the pointer or focus has left it
-    arrows.forEach(({ anchor }) => {
-      anchor.addEventListener('keydown', (event) => { if (event.key === 'Escape') anchor.setAttribute('data-prr-hushed', ''); });
-      ['pointerleave', 'focusout'].forEach((left) => anchor.addEventListener(left, () => anchor.removeAttribute('data-prr-hushed')));
-    });
+    arrows.forEach(({ anchor }) => UI.kit.hushTip(anchor));
 
     // ---- drawing
 
@@ -220,6 +216,7 @@ interface PrrUi { tracker: PrrTracker }
       if (key === drawn) return;
       drawn = key;
       close();
+      const focused = active();
       const both = { files: side(now, 'files'), comments: side(now, 'comments') };
       shown = both[now.mode] || both.files || both.comments;
       const waiting = !shown && !!now.loading;
@@ -268,6 +265,13 @@ interface PrrUi { tracker: PrrTracker }
         made.setAttribute('aria-label', name);
         tip.textContent = name;
       });
+      // what had the focus has gone: to the toggle, then the cells. With neither, the caller finds it a place
+      if (focused && all.contains(focused) && focused.closest('[hidden]') || (held >= 0 && !want)) {
+        const to = all.hidden ? null : !toggle.hidden ? toggles.find(({ made }) => made.getAttribute('aria-pressed') === 'true')!.made : want ? cells.children[tab] as HTMLElement : null;
+        hushed = true;
+        if (to) to.focus({ preventScroll: true }); else focused?.blur();
+        hushed = false;
+      }
     }
     draw();
     return { root: all, update: (next) => { now = next; if (next.size) size = next.size; draw(); }, size: (name) => { size = name; draw(); }, close };

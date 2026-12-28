@@ -132,6 +132,16 @@ test('a thread that folds away leaves the keyboard on it', { skip: S.skip }, asy
   await at.done();
 });
 
+test('a status that changes while its button has the focus keeps it', { skip: S.skip }, async () => {
+  const at = await load('overview');
+  await at.shows('Open');
+  await at.status.focus();
+  await at.page.evaluate(() => { const w = window as any; w.kept[w.rows[0].node_id] = { status: 'addressed' }; return self.PRR.block.refresh(); });
+  await at.shows('Addressed');
+  assert.ok(await at.focused());
+  await at.done();
+});
+
 test('no GitHub button, no Resolved choice', { skip: S.skip }, async () => {
   const at = await load('overview', { how: 'none' });
   await at.shows('Open');
