@@ -66,16 +66,15 @@ function step(name: string, command: string, args: string[], options: import('no
 const testsIn = (folder: string, pattern: RegExp): string[] => fs.readdirSync(path.join(PLUGIN, 'tests', folder)).filter((f: string) => pattern.test(f)).sort().map((f: string) => path.join(PLUGIN, 'tests', folder, f));
 function suites() {
   return { specs: testsIn('browser', /\.spec\.ts$/), unit: testsIn('unit', /\.test\.cts$/),
-    python: testsIn('helper', /^test-.*\.py$/).concat(path.join(PLUGIN, 'tests', 'test_review_format.py'), testsIn('interface', /^test_.*\.py$/)) };
+    python: testsIn('helper', /^test-.*\.py$/).concat(path.join(PLUGIN, 'helper', 'adapters', 'claude', 'tests', 'test_plugin.py'), path.join(PLUGIN, 'helper', 'adapters', 'codex', 'tests', 'test_codex.py')) };
 }
 
-// the screenshot test is the one skip allowed: any other means a test did not run, and node still exits 0
-const ALLOWED_SKIP = /# set PRR_SHOTS to take screenshots$/gm;
+// a skip means a test did not run, and node still exits 0
 function judge(out: string, status: number) {
   const count = (word: string) => Number((new RegExp('^. ' + word + ' (\\d+)$', 'm').exec(out) ?? [0, 0])[1]);
   const passed = count('pass'), failed = count('fail'), skipped = count('skipped');
-  const unexpected = skipped - (out.match(ALLOWED_SKIP) ?? []).length;
-  const why = /Playwright is not installed|no Chromium found|axe[- ]core[^\n]*/.exec(out);
+  const unexpected = skipped;
+  const why = /Playwright is not installed|no Chromium found/.exec(out);
   return { ok: status === 0 && passed > 0 && unexpected <= 0,
     line: passed + ' passed, ' + failed + ' failed, ' + skipped + ' skipped' + (unexpected > 0 ? ': ' + unexpected + ' did not run' + (why ? ' (' + why[0] + ')' : '') : '') };
 }
@@ -118,4 +117,4 @@ function main(argv: string[]) {
 }
 
 if (require.main === module) process.exit(main(process.argv.slice(2)));
-module.exports = { LOCK_NAME, REFUSED, alive, lock, unlock, playwrightDir, chromePath, suites, judge };
+module.exports = { playwrightDir, chromePath };

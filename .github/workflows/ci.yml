@@ -50,7 +50,7 @@ jobs:
         working-directory: extension
         run: |
           npm install
-          npm install --no-save playwright axe-core
+          npm install --no-save playwright
           npx playwright install --with-deps chromium
       - name: Browser specs
         run: node tests/browser/run-all.ts --specs-only

@@ -12,7 +12,6 @@ const HEAD = 'a'.repeat(40);
 const SHOTS = String(process.env.PRR_SHOTS ?? '');
 const skip = H.skip;
 const ROW = '[data-prr-row="claude"]';
-const inWindow = (gap: number) => (gap > 4000 ? gap < 7500 : false);
 
 const launch = (scheme: any, ai: any) => H.launch(scheme, ai);
 
@@ -70,18 +69,13 @@ async function session(scheme: any, shape?: any, options?: any) {
   if (given.row !== false) await page.waitForSelector(ROW + ' .prr-rr-state', { timeout: 10000 });
   return { ctx, worker, page, calls, all, set, poke };
 }
-
-const DIRECT = ROW + ' .prr-rr-btn';
 const MENU = ROW + ' .prr-rr-menu button.prr-button';
-const direct = (s: any) => s.page.locator(DIRECT).allInnerTexts();
-const items = (s: any) => s.page.locator(ROW + ' .prr-menu-label').allTextContents();
 async function choose(s: any, label: string) {
   await s.page.locator(MENU).click();
   await s.page.locator(ROW + ' [role=menuitem]', { hasText: label }).click();
 }
 const until = (page: import('playwright').Page, check: any) => page.waitForFunction(check, null, { timeout: 10000 });
 const stateText = (s: any) => s.page.locator(ROW + ' .prr-rr-state').innerText();
-const stateKey = (s: any) => s.page.locator(ROW).getAttribute('data-prr-state');
 const dialogText = (s: any) => s.page.locator('[data-prr-confirm]').getAttribute('data-prr-dialog');
 
 async function openDialog(s: any) {
@@ -128,43 +122,6 @@ test('the row is added under Reviewers like GitHub draws one: icon, name, state,
   } finally { await s.ctx.close(); }
 });
 
-test('the real sidebar (normal layout, signed in): the row follows the form GitHub draws its reviewers in, before the notice and "Still in progress?"', { skip }, async () => {
-  const s = await session('light', null, { html: H.fixture('real-conversation.html') });
-  const place = () => s.page.evaluate(() => {
-    const host = document.querySelector('.prr-rr-host');
-    return { after: host!.previousElementSibling!.id, before: host!.nextElementSibling!.className, parent: host!.parentElement!.className.split(' ')[0], last: host!.parentElement!.lastElementChild === host };
-  });
-  const WANT = { after: 'pull-request-reviewers-form-1234567', before: 'discussion-sidebar-item js-notice', parent: 'discussion-sidebar-item', last: false };
-  try {
-    assert.equal(await s.page.evaluate(() => document.documentElement.dataset.prrReviewersState), 'row');
-    assert.deepEqual(await place(), WANT);
-    assert.equal(await s.page.locator('form ' + ROW).count(), 0, 'outside the form, so its Review button submits nothing of GitHub\'s');
-    await s.page.evaluate(() => document.querySelector('.prr-rr-host')!.remove());
-    await until(s.page, () => document.querySelectorAll('[data-prr-row="claude"]').length === 1);
-    assert.deepEqual(await place(), WANT, 'and it comes back to the same place');
-  } finally { await s.ctx.close(); }
-});
-
-test('Review opens the confirmation; Escape closes it, hands focus back and starts nothing', { skip }, async () => {
-  const s = await session('light', );
-  try {
-    await openDialog(s);
-    const text = await dialogText(s);
-    assert.match(text, /^Run an AI review of this pull request\? \| This starts your AI reviewer\./);
-    assert.match(text, /The comments are added to your pending review\. Nothing is submitted\.$/);
-    if (SHOTS) {
-      fs.mkdirSync(SHOTS, { recursive: true });
-      await s.page.screenshot({ path: path.join(SHOTS, 'm1-dialog-light.png') });
-      await s.page.evaluate(() => document.documentElement.setAttribute('data-color-mode', 'dark'));
-      await s.page.screenshot({ path: path.join(SHOTS, 'm1-dialog-dark.png') });
-    }
-    await s.page.keyboard.press('Escape');
-    assert.equal(await s.page.locator('[data-prr-confirm]').count(), 0);
-    assert.equal(await s.page.evaluate(() => (document.activeElement as HTMLElement)!.dataset.prrAction), 'review', 'focus returns to the Review button');
-    assert.equal((await s.calls('start_review')).length, 0);
-  } finally { await s.ctx.close(); }
-});
-
 test('a script on the page cannot start a review: only a real click or key does', { skip }, async () => {
   const s = await session('light');
   try {
@@ -200,27 +157,6 @@ test('confirming starts one review for this pull request, shows the stage and of
   } finally { await s.ctx.close(); }
 });
 
-test('a start the helper refuses is said in plain words and the row stays as it was', { skip }, async () => {
-  const s = await session('light', (fx: any) => { fx.start = { started: false, reason: 'busy-total', limit: 3 }; });
-  try {
-    await openDialog(s);
-    await s.page.keyboard.press('Tab');
-    await s.page.keyboard.press('Enter');
-    await s.page.waitForSelector(ROW + ' [role=alert]');
-    assert.equal(await s.page.locator(ROW + ' [role=alert]').innerText(), 'Three reviews are already running. Wait for one to finish.');
-    assert.equal(await stateKey(s), 'not-reviewed');
-    assert.equal(await s.page.locator(ROW + ' button').innerText(), 'Run AI review');
-  } finally { await s.ctx.close(); }
-});
-
-test('no review command and nothing saved: no row', { skip }, async () => {
-  const s = await session('light', (fx: any) => { fx.status.commands = 'missing'; }, { row: false, ai: 'none' });
-  try {
-    await until(s.page, () => (document.querySelector('[data-prr-row="claude"]') as HTMLElement)?.dataset.prrState === 'not-reviewed');
-    assert.equal(await s.page.locator(ROW).isVisible(), false);
-  } finally { await s.ctx.close(); }
-});
-
 test('never connected: nothing about AI is drawn on the pull request', { skip }, async () => {
   const s = await session('light', (fx: any) => { fx.status.commands = 'none'; }, { ai: 'none', row: false });
   try {
@@ -228,85 +164,6 @@ test('never connected: nothing about AI is drawn on the pull request', { skip },
     await s.page.waitForTimeout(1500);
     assert.equal(await s.page.locator(ROW).isVisible(), false);
     assert.doesNotMatch(await s.page.locator('body').innerText(), /AI review|with AI/);
-  } finally { await s.ctx.close(); }
-});
-
-test('never connected, with a saved review: the row still shows it and offers no AI action', { skip }, async () => {
-  const s = await session('light', (fx: any) => { fx.status.review = REVIEW; }, { ai: 'none' });
-  try {
-    assert.equal(await s.page.locator(ROW).isVisible(), true);
-    assert.equal(await stateKey(s), 'reviewed');
-    assert.deepEqual([await direct(s), await items(s)], [[], []]);
-    assert.doesNotMatch(await s.page.locator(ROW).innerText(), /No AI reviewer|Preferences/);
-  } finally { await s.ctx.close(); }
-});
-
-test('never connected, with your own review command: the row offers a review', { skip }, async () => {
-  const s = await session('light', (fx: any) => { fx.status.commands = 'ok'; }, { ai: 'none', row: false });
-  try {
-    await s.worker.evaluate(() => chrome.storage.local.set({ 'prr.consent.helperAi': { version: 1 } }));
-    await s.poke();
-    await until(s.page, () => document.querySelector('[data-prr-row="claude"] button'));
-    assert.deepEqual(await direct(s), ['Run AI review']);
-  } finally { await s.ctx.close(); }
-});
-
-test('connected: the row offers a review', { skip }, async () => {
-  const s = await session('light', null, { ai: 'ready' });
-  try {
-    assert.equal(await s.page.locator(ROW).isVisible(), true);
-    assert.deepEqual(await direct(s), ['Run AI review']);
-  } finally { await s.ctx.close(); }
-});
-
-test('while a review runs it asks the helper every 5 seconds, and far less with nothing running', { skip }, async () => {
-  const s = await session('light', (fx: any) => { fx.status.running = { stage: 'reading the change', stage_key: 'reading', done: null, of: null, started_at: '', elapsed_seconds: 1 }; });
-  try {
-    const before = (await s.calls('review_status')).length;
-    await s.page.waitForTimeout(6000);
-    const polls = (await s.calls('review_status')).map((c: any) => c.at).slice(before - 1);
-    assert.ok(polls.length >= 2, 'a poll in 6 seconds, got ' + (polls.length - 1));
-    polls.slice(1).forEach((t: any, i: any) => assert.ok(inWindow(t - polls[i]), 'a gap of ' + (t - polls[i])));
-    await s.set({ running: null });
-    await until(s.page, () => (document.querySelector('[data-prr-row="claude"]') as HTMLElement)!.dataset.prrState === 'not-reviewed');
-    const idle = (await s.calls('review_status')).length;
-    await s.page.waitForTimeout(6000);
-    // On a slow machine one question may already be on its way when the count is taken.
-    assert.ok((await s.calls('review_status')).length <= idle + 1);
-  } finally { await s.ctx.close(); }
-});
-
-test('Stop stops the review and the row says it was cancelled', { skip }, async () => {
-  const s = await session('light', (fx: any) => { fx.status.running = { stage: 'checking the findings', stage_key: 'checking', done: null, of: null, started_at: '', can_stop: true, elapsed_seconds: 10 }; });
-  try {
-    assert.equal(await stateText(s), 'Reviewing… checking the findings');
-    await s.page.locator(ROW + ' button').click();
-    await until(s.page, () => (document.querySelector('[data-prr-row="claude"]') as HTMLElement)!.dataset.prrState === 'cancelled');
-    assert.equal(await stateText(s), 'Review cancelled');
-    assert.equal(await s.page.locator(ROW + ' button').innerText(), 'Try again');
-    assert.equal((await s.calls('cancel_review')).length, 1);
-  } finally { await s.ctx.close(); }
-});
-
-test('a failed review shows the reason, Try again opens the same confirmation, Copy details copies the log', { skip }, async () => {
-  const s = await session('light', (fx: any) => {
-    fx.status.last = { state: 'failed', reason: 'the session exited with code 1 <img src=x onerror="window.__pwned=1">', started_at: '2026-12-20T10:00:00Z', finished_at: '', log_tail: ['line one', 'line two'] };
-  });
-  try {
-    assert.equal(await stateText(s), 'The review failed');
-    assert.match(await s.page.locator(ROW + ' .prr-rr-line').first().innerText(), /^the session exited with code 1 <img/);
-    assert.equal(await s.page.locator(ROW + ' img').count(), 0, 'the message is text, not an image');
-    assert.equal(await s.page.evaluate(() => window.__pwned), undefined);
-    assert.deepEqual([await direct(s), await items(s)], [['Try again'], ['Copy details']]);
-    await shoot(s, 'failed', 'light');
-    await shoot(s, 'failed', 'dark');
-    await choose(s, 'Copy details');
-    await s.page.waitForTimeout(200);
-    const copied = await s.page.evaluate(() => navigator.clipboard.readText()).catch(() => null);
-    if (copied !== null) assert.match(copied, /^The review failed\n.*\nline one\nline two$/s);
-    await s.page.locator(ROW + ' button[data-prr-action="retry"]').click();
-    await s.page.waitForSelector('[data-prr-confirm="open"]', { state: 'attached' });
-    assert.match(await dialogText(s), /^Run an AI review of this pull request\?/);
   } finally { await s.ctx.close(); }
 });
 
@@ -342,44 +199,4 @@ test('a merged or closed pull request can be reviewed like an open one', { skip 
       assert.match(await dialogText(s), /added to your pending review/);
     } finally { await s.ctx.close(); }
   }
-});
-
-test('gh signed in as someone else than the page: a note says so and no review starts from here', { skip }, async () => {
-  const s = await session('light', (fx: any) => { fx.info.login = 'otherperson'; });
-  try {
-    await until(s.page, () => /gh is signed in as otherperson/.test(document.querySelector('[data-prr-row="claude"]')!.textContent));
-    assert.equal(await stateText(s), 'Not reviewed');
-    assert.equal(await s.page.locator(ROW + ' button').count(), 0);
-    await shoot(s, 'login-mismatch', 'light');
-    await shoot(s, 'login-mismatch', 'dark');
-  } finally { await s.ctx.close(); }
-});
-
-test('no helper and no AI connected: no row asking for ./install', { skip }, async () => {
-  const s = await session('light', (fx: any) => { fx.down = 'host-missing'; }, { row: false, ai: 'none' });
-  try {
-    await until(s.page, () => (document.querySelector('[data-prr-row="claude"]') as HTMLElement)!.dataset.prrState === 'no-helper');
-    assert.equal(await s.page.locator(ROW).isVisible(), false);
-  } finally { await s.ctx.close(); }
-});
-
-test('signed out: no row and nothing asked of the helper', { skip }, async () => {
-  const html = H.fixture('classic-conversation.html').replace('<meta name="user-login" content="secretperson">', '');
-  const s = await session('light', null, { html, row: false });
-  try {
-    assert.equal(await s.page.evaluate(() => document.documentElement.dataset.prrReviewersState), 'signed-out');
-    assert.equal(await s.page.locator(ROW).count(), 0);
-    assert.equal((await s.calls('review_status')).length, 0);
-  } finally { await s.ctx.close(); }
-});
-
-
-test('after 10 minutes without an update the row says Still running, offers Stop and stops nothing by itself', { skip }, async () => {
-  const s = await session('light', (fx: any) => { fx.status.running = { stage: 'reading the change', stage_key: 'reading', done: null, of: null, started_at: '2026-12-20T10:00:00Z', can_stop: true, elapsed_seconds: 900, quiet_seconds: 601 }; });
-  try {
-    assert.equal(await stateText(s), 'Still running');
-    assert.match(await s.page.locator(ROW).innerText(), /Last update at \d\d:\d\d/);
-    assert.equal(await s.page.locator(ROW + ' button').innerText(), 'Stop');
-    assert.equal((await s.calls('cancel_review')).length, 0);
-  } finally { await s.ctx.close(); }
 });

@@ -11,7 +11,6 @@ declare global {
     __seen: any;
     actionsFocused: any;
     asked: any;
-    axe: any;
     bar: any;
     fake: any;
     prrHost: any;

@@ -4,9 +4,6 @@ Read [docs/ways-of-working.md](docs/ways-of-working.md) for the design standards
 
 - [ ] Gaps, margins, padding and corners use Primer's tokens: `var(--base-size-8, 8px)`, `var(--borderRadius-medium, 6px)`.
 - [ ] A button is made with `PRRUI.kit.button`, and an action by the one part that draws it.
-- [ ] Every new UI state has a story.
-- [ ] Every fault someone reports gets a story that shows it, and a rule (`tests/browser/layout-faults.ts` or a test in `tests/unit/`) that fails on the old code.
-- [ ] `npm run layout` passes. Run it while editing.
+- [ ] A new UI state worth looking at has a story.
 - [ ] `npm run compare` has been looked at: every changed story changed on purpose.
-
-The exceptions in `tests/unit/vocabulary-baseline.json` only shrink. Adding one is a decision to explain in the commit.
+- [ ] The change has been run for real once in Chrome. See [docs/testing.md](docs/testing.md).

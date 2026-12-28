@@ -6,8 +6,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(process.argv[2] ?? path.join(path.dirname(fileURLToPath(import.meta.url)), '..'));
-// canary, capture and live-check are pasted into pages by the specs, so they are built too
-const PAGE_TOOLS = ['canary.ts', 'capture.ts', 'live-check.ts'].map((name) => path.join(root, 'tests', 'browser', name));
 
 function sources(folder) {
   let entries;
@@ -30,8 +28,6 @@ function stale(folder) {
 if (existsSync(path.join(root, 'extension'))) stale(path.join(root, 'extension'));
 
 process.removeAllListeners('warning'); // stripTypeScriptTypes warns that it is experimental on some versions
-for (const file of sources(path.join(root, 'extension')).concat(PAGE_TOOLS)) {
-  let code;
-  try { code = readFileSync(file, 'utf8'); } catch { continue; }
-  writeFileSync(file.slice(0, -3) + '.js', stripTypeScriptTypes(code));
+for (const file of sources(path.join(root, 'extension'))) {
+  writeFileSync(file.slice(0, -3) + '.js', stripTypeScriptTypes(readFileSync(file, 'utf8')));
 }

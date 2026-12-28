@@ -19,7 +19,7 @@ In practice:
 - Nothing relies on colour alone, and buttons never touch.
 - Dialogs use the browser's own modal dialog.
 
-Before a UI change is done, check it in light, dark, dark high contrast and a narrow window, and update its stories.
+Before a UI change is done, check it in light, dark, dark high contrast and a narrow window.
 
 ## Wording
 

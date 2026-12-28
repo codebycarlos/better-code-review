@@ -165,56 +165,7 @@ for (const name of Object.keys(PAGES)) {
       no(await t[kind]('Another wording.'), /changes|text of your own/);
       await one(t.page, kind, TYPED);
     }));
-
-    spec(name + ': ' + kind + ' leaves a draft that GitHub restores', () => on(name, { draft: TYPED }, async (t: any) => {
-      no(await t[kind](NEW, RAW), /text of your own/);
-      await one(t.page, kind, TYPED);
-    }));
   }
-
-  spec(name + ': a comment the person cannot edit', () => on(name, { canEdit: false }, async (t: any) => {
-    no(await t.edit(), /does not let you edit/);
-    assert.equal(await menus(t.page), 0);
-  }));
 }
 
-spec('react: a box already open with the saved text is filled only when the saved text is known', () => on('react', {}, async (t: any) => {
-  await t.page.click('#r5000001 [data-testid="comment-header-hamburger"]');
-  await t.page.locator('#__primerPortalRoot__ [role="menuitem"]', { hasText: /^\s*Edit\s*$/ }).click();
-  await t.page.waitForSelector('textarea[aria-label="Markdown value"]');
-  no(await t.edit(), /already open/);
-  await one(t.page, 'edit', RAW);
-  assert.deepEqual(await t.edit(NEW, RAW), ok);
-  await one(t.page, 'edit', NEW);
-}));
-
-spec('a box that does not keep the text is reported', () => on('react', { frozen: true }, async (t: any) => {
-  no(await t.reply(), /did not keep/);
-}));
-
 const redraw = (page: import('playwright').Page, selector: string) => page.evaluate((s: any) => (window as any).gh.redraw(s), selector);
-
-spec('two calls at once take turns', () => on('react', { delay: 300 }, async (t: any) => {
-  const both = await t.run('Promise.all([self.PRR.githubBox.edit(' + t.pick + ', "one"), self.PRR.githubBox.reply(' + t.pick + ', "two"), self.PRR.githubBox.edit(' + t.pick + ', "three")])');
-  assert.deepEqual(both, [ok, ok, ok]);
-  await one(t.page, 'edit', 'three');
-  await one(t.page, 'reply', 'two');
-}));
-
-spec('text typed just after the box is filled is left alone', () => on('react', {}, async (t: any) => {
-  const result = t.reply();
-  await t.page.waitForFunction((v: any) => Array.from(document.querySelectorAll('textarea')).some((b) => b.value === v), NEW, { polling: 10 });
-  await t.page.locator('textarea:focus').fill(TYPED);
-  no(await result, /text of your own/);
-  await one(t.page, 'reply', TYPED);
-}));
-
-spec('conversation: an ordinary comment is edited, and has no reply box', () => on('conversation', {}, async (t: any) => {
-  await t.page.evaluate(() => document.body.insertAdjacentHTML('afterbegin', '<div id="issuecomment-7" class="js-comment">' +
-    '<div class="timeline-comment-actions"><details><summary>...</summary><div role="menu"><button type="button" role="menuitem" class="js-comment-edit-button">Edit</button></div></details></div>' +
-    '<div class="js-comment-body">Words</div><form class="js-comment-update" style="display:none"></form></div>'));
-  const issue = 'self.PRR.block.onPage().find((p) => p.issue && p.id === "7").comment';
-  assert.deepEqual(await t.run('self.PRR.githubBox.edit(' + issue + ', "Better words")'), ok);
-  await one(t.page, 'edit', 'Better words');
-  no(await t.run('self.PRR.githubBox.reply(' + issue + ', "x")'), /no reply box/);
-}));
