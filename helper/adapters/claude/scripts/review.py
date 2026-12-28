@@ -162,9 +162,7 @@ def add_comments(review_id, url, head, found):
         if not stopped:
             try:
                 current = read_threads(url) if pending else seen
-                if current["state"] != "OPEN":
-                    stopped = "The pull request is not open."
-                elif current["head"] != head:
+                if current["head"] != head:
                     stopped = "New commits arrived during the review."
                 elif pending and current["pending"] != pending:
                     stopped = "Your pending review was submitted or deleted."

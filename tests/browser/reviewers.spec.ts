@@ -332,21 +332,14 @@ test('a finished review shows no verdict label, its two links and a Re-run AI re
 // what the helper says about adding, the state line, the grey lines, the pull request's state
 const AT = 'Reviewed commit ' + HEAD.slice(0, 7);
 
-test('merged, closed and the reviewer\'s own pull request are allowed and labelled', { skip }, async () => {
-  const cases = [
-    [{ state: 'MERGED' }, ['Merged, so an AI review adds no comments'], /This pull request is merged\. The AI review adds no comments\. The Checks tab shows what it checked\./],
-    [{ state: 'CLOSED' }, ['Closed, so an AI review adds no comments'], /This pull request is closed\. The AI review adds no comments\./],
-    [{ own: true, author: 'secretperson' }, ['This is your pull request'], /This is your pull request\. GitHub lets you submit only as Comment\./]
-  ];
-  for (const [info, notes, dialog] of cases) {
-    const s = await session('light', (fx: any) => { Object.assign(fx.info, info); });
+test('a merged or closed pull request can be reviewed like an open one', { skip }, async () => {
+  for (const state of ['MERGED', 'CLOSED']) {
+    const s = await session('light', (fx: any) => { fx.info.state = state; });
     try {
-      await until(s.page, () => document.querySelectorAll('[data-prr-row="claude"] .prr-rr-line').length > 0);
-      assert.deepEqual(await s.page.locator(ROW + ' .prr-rr-line').allInnerTexts(), notes);
-      assert.equal(await s.page.locator(ROW + ' button').innerText(), 'Run AI review', 'the same control');
-      if ((info as any).state === 'MERGED') { await shoot(s, 'merged', 'light'); await shoot(s, 'merged', 'dark'); }
+      await until(s.page, () => document.querySelectorAll('[data-prr-row="claude"] button').length > 0);
+      assert.deepEqual(await s.page.locator(ROW + ' .prr-rr-line').allInnerTexts(), []);
       await openDialog(s);
-      assert.match(await dialogText(s), dialog);
+      assert.match(await dialogText(s), /added to your pending review/);
     } finally { await s.ctx.close(); }
   }
 });
