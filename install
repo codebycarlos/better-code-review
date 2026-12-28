@@ -407,7 +407,7 @@ def agent_tools(launcher=None):
         return
     added = tools["register"](launcher)
     if added:
-        print("Your AI agent can now read your comments, set statuses, write notes and drafts, and resolve conversations (added to %s)." % " and ".join(added))
+        print("Your AI agent can now read your comments, set statuses, write drafts, and resolve conversations (added to %s)." % " and ".join(added))
 
 
 def install_for_store(one):
