@@ -1012,10 +1012,11 @@ interface Prr {
       view.status = B.statusOf(data, asked);
       view.newReply = self.PRR_TRACKING.stateOf(data, asked).newReply;
     }
-    view.canResolve = !!theirs && !refused.has(thread);
+    view.canResolve = !!theirs;
+    view.failed = refused.has(thread);
     view.busy = resolving.has(thread);
     if (!ctx.onFiles) plainReply(card);
-    const signature = JSON.stringify([view.newReply, view.submitted, view.resolved, view.canResolve, view.busy, thread, row.node_id, kind, row.ai, view.place, view.improve, view.status, view.reply, view.posted, checked && checked.node_id, shut && shut.node_id, own(data), editor, PRR.reply && PRR.reply.sig(row)]);
+    const signature = JSON.stringify([view.newReply, view.submitted, view.resolved, view.canResolve, view.failed, view.busy, thread, row.node_id, kind, row.ai, view.place, view.improve, view.status, view.reply, view.posted, checked && checked.node_id, shut && shut.node_id, own(data), editor, PRR.reply && PRR.reply.sig(row)]);
     let bar = bars.get(card);
     if (!bar || !bar.node.isConnected || bar.signature !== signature) {
       // by its action first: the words of the status button change with the status
@@ -1053,7 +1054,7 @@ interface Prr {
       const { host: node, root } = UI.shadow('div', 'prr-block', footer.root, said);
       node.classList.add('prr-thread');
       node.dataset.prrBlock = String(row.node_id);
-      bar = { node, root, card, signature, id: row.node_id, offers: !!view.canResolve && !!root.querySelector('[data-act="status"]') };
+      bar = { node, root, card, signature, id: row.node_id, offers: !!view.canResolve && !view.failed && !!root.querySelector('[data-act="status"]') };
       // it may stand in GitHub's reply form, which saves on Cmd+Enter: what is typed in a box of ours is not for it
       ['keydown', 'keyup', 'keypress'].forEach((type) => node.addEventListener(type, (e) => { if ((e.composedPath()[0] as Element).matches('textarea, input')) e.stopPropagation(); }));
       bars.set(card, bar);

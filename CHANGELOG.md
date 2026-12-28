@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Resolved stays available after GitHub fails to resolve a thread, so you can try again.
+
 - On the **Overview** preview, Copy prompt and Review tools sit on GitHub's top bar from the start, before its Submit review, instead of in the title row.
 - On a resolved conversation, **Open** and **Addressed** say that they unresolve it on GitHub.
 - On the **Conversation** tab, GitHub's own Resolve button is hidden where the status menu offers it, and the reply area has the same background as on **Files changed**.
