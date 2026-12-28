@@ -446,12 +446,12 @@ test('a failed review shows the reason, Try again opens the same confirmation, C
   } finally { await s.ctx.close(); }
 });
 
-test('a finished review shows the verdict pill, its two links and Run AI review again in the menu', { skip }, async () => {
+test('a finished review shows no verdict label, its two links and Run AI review again in the menu', { skip }, async () => {
   const s = await session('light', (fx: any) => { fx.status.review = REVIEW; fx.total = 2; });
   try {
     await until(s.page, () => document.querySelector('[data-prr-row="claude"] a.prr-rr-link'));
-    assert.equal(await stateText(s), AT + ': 2 AI suggestions');
-    assert.equal(await s.page.locator(ROW + ' .prr-rr-pill').getAttribute('data-tone'), 'neutral');
+    assert.equal(await stateText(s), AT);
+    assert.equal(await s.page.locator(ROW + ' .prr-rr-pill:visible').count(), 0);
     const links = s.page.locator(ROW + ' a.prr-rr-link');
     assert.deepEqual(await links.allInnerTexts(), ['2 pending comments', 'Checked 41 conventions']);
     assert.equal(await links.first().getAttribute('href'), '/acme/widgets/pull/42/files');
@@ -464,13 +464,13 @@ test('a finished review shows the verdict pill, its two links and Run AI review 
   } finally { await s.ctx.close(); }
 });
 
-test('every verdict reads as the number of suggestions', { skip }, async () => {
-  for (const [decision, text, tone] of [['Approve', AT + ': 2 AI suggestions', 'neutral'], ['Comment', AT + ': 2 AI suggestions', 'neutral']]) {
+test('no verdict shows a label', { skip }, async () => {
+  for (const [decision] of [['Approve'], ['Comment']]) {
     const s = await session('light', (fx: any) => { fx.status.review = Object.assign({}, REVIEW, { decision }); });
     try {
       await until(s.page, REVIEWED);
-      assert.equal(await stateText(s), text);
-      assert.equal(await s.page.locator(ROW + ' .prr-rr-pill').getAttribute('data-tone'), tone);
+      assert.equal(await stateText(s), AT);
+      assert.equal(await s.page.locator(ROW + ' .prr-rr-pill:visible').count(), 0);
     } finally { await s.ctx.close(); }
   }
 });
@@ -479,7 +479,7 @@ test('new commits since the review: the links stay', { skip }, async () => {
   const s = await session('light', (fx: any) => { fx.status.review = Object.assign({}, REVIEW, { head_sha: OLD_HEAD, matches_head: false }); fx.total = 2; }, { html: H.fixture('classic-conversation.html').replace('<div class="js-discussion">', '<div class="js-discussion"><a href="/acme/widgets/pull/42/commits/' + OLD_HEAD + '">Add a total</a>') });
   try {
     await until(s.page, () => (document.querySelector('[data-prr-row="claude"]') as HTMLElement)!.dataset.prrState === 'new-commits');
-    assert.match(await stateText(s), /^2 AI suggestions at [0-9a-f]{7}$/);
+    assert.match(await stateText(s), /^Reviewed commit [0-9a-f]{7}$/);
     assert.deepEqual(await lines(s).then((all: any) => all.filter((t: string) => t === 'New commits since then')), ['New commits since then']);
     assert.deepEqual([await direct(s), await items(s)], [[], ['Run AI review again']]);
     assert.deepEqual(await s.page.locator(ROW + ' a.prr-rr-link').allInnerTexts(), ['See what changed', '2 pending comments', 'Checked 41 conventions']);
@@ -495,7 +495,7 @@ const lines = (s: any) => s.page.locator(ROW + ' .prr-rr-line').allInnerTexts();
 const AT = 'Reviewed commit ' + HEAD.slice(0, 7);
 const RESULTS = [
   ['refused', said('partial', 'GitHub refused these comments', 8, 0, 6, 14), '8 of 14 comments were added', 'GitHub refused these comments'],
-  ['all-there', said('done', null, 0, 9, 0, 0), AT + ': 2 AI suggestions', '']
+  ['all-there', said('done', null, 0, 9, 0, 0), AT, '']
 ];
 
 test('refused comments are counted, and their place and full text can be copied', { skip }, async () => {

@@ -81,8 +81,6 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
   const noun = (n: number, one: string, many: string) => n + ' ' + (n === 1 ? one : many);
   const same = (a: unknown, b: unknown) => str(a).toLowerCase() === str(b).toLowerCase();
 
-  const suggestions = (n: number | undefined) => (n ? noun(n, 'AI suggestion', 'AI suggestions') : '');
-
   const CONTROLS = {
     review: { id: 'review', label: 'Run AI review', aria: 'Run AI review of this pull request' },
     retry: { id: 'retry', label: 'Try again', aria: 'Try again: start an AI review of this pull request' },
@@ -208,17 +206,15 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
     const menu = [ITEMS.again];
     // Missing comments stay said after new commits.
     if (isStale(review, head)) {
-      const count = suggestions(review.findings);
-      const was = count && sha ? count + ' at ' + sha : at;
       const reason = comments && comments.failed > 0 ? told!.text! : input.newCommits && input.newCommits.forced ? FORCED : '';
-      return base('new-commits', was, { reason, direct: input.newCommits ? [ITEMS.since] : [], menu, links: changesLink(review, input), written });
+      return base('new-commits', at, { reason, direct: input.newCommits ? [ITEMS.since] : [], menu, links: changesLink(review, input), written });
     }
     const partial = partOf(status, review);
     if (partial && !(comments && comments.failed > 0)) {
       return base('partial', first(clean(partial.headline, 120), 'Reviewed, but not every check ran'), { reason: clean(partial.reason, 200), menu, direct: [CONTROLS.retry], written });
     }
     if (told) return base('result', told.text ?? at, { reason: told.reason, written, menu });
-    return base('reviewed', at, { pill: review.findings ? { text: suggestions(review.findings), tone: 'neutral' } : null, reason: review.findings === 0 ? 'No problems found' : '', menu, written });
+    return base('reviewed', at, { reason: review.findings === 0 ? 'No problems found' : '', menu, written });
   }
 
   function ended(status: PrrStatus, info: PrrInfo | null, input: PrrStateInput) {

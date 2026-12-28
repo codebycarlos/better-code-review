@@ -14,7 +14,6 @@ interface PanelReply { v?: number; ok?: boolean; tools?: { gh?: boolean }; signe
       // until the person agrees there is nothing to switch
       button.hidden = !agreed;
       $('consent').hidden = agreed;
-      $('switch-state').textContent = agreed ? (on ? 'On' : 'Off') : '';
       status.textContent = on && agreed ? '' : agreed ? OFF : 'Not turned on yet. Read what it uses, then turn it on.';
     });
   }
