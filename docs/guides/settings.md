@@ -74,7 +74,7 @@ With the helper installed, your preferences are also in one JSON file, so you or
 
 **Open settings file** opens it in your computer's default text editor, and **Copy path** copies where it is. Without the helper, preferences stay in the browser and there is no file.
 
-A change in Preferences is written to the file. A change in the file is read when Chrome starts the extension, before an AI review, and when you open or return to Preferences. If both changed, the file wins.
+A change in Preferences is written to the file. A change in the file is read before an AI review, when you open or return to Preferences, and within about five minutes while you use a pull request. If both changed, the file wins.
 
 | Key | Value |
 |---|---|

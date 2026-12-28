@@ -75,6 +75,28 @@ test('the tracker keeps to 24 cells and one preview, filled only while it is ope
   assert.ok(open.inside > 0);
 });
 
+// what Chrome styled again, one number for each time
+async function styledBy(run: () => Promise<unknown>): Promise<number[]> {
+  await browser.startTracing(page.tab, { categories: ['devtools.timeline'] });
+  await run();
+  const events = JSON.parse((await browser.stopTracing()).toString()).traceEvents;
+  return events.filter((e: any) => e.name === 'UpdateLayoutTree').map((e: any) => e.args.elementCount || 0);
+}
+
+test('each step the bar takes to fit a width styles the bar, not the page', { skip: S.skip }, async () => {
+  // at one width, so only the steps are counted: a new width styles whatever has a width rule of its own
+  const all = await page.tab.evaluate(() => document.querySelectorAll('*').length);
+  const steps = await styledBy(() => page.tab.evaluate(() => {
+    const html = document.documentElement, was = html.getAttribute('data-prr-bar')!;
+    for (const step of ['close', 'close gear', 'close gear snug', 'close gear snug tight', 'close gear snug tight mini wrap', was]) { html.setAttribute('data-prr-bar', step); document.body.getBoundingClientRect(); }
+  }));
+  assert.ok(steps.length >= 5 && Math.max(...steps) < 500, `of ${all} elements, styled at once: ${steps.join(', ')}`);
+  const resized = await styledBy(async () => { await page.tab.setViewportSize({ width: 700, height: 900 }); await page.tab.waitForTimeout(1500); });
+  assert.ok(resized.reduce((sum, n) => sum + n, 0) < all, `of ${all} elements, styled in all: ${resized.join(', ')}`);
+  await page.tab.setViewportSize({ width: 1280, height: 900 });
+  await page.tab.waitForTimeout(1500);
+});
+
 // a row left as it was must not be left where it no longer fits
 test("our buttons move when GitHub's in the same row change", { skip: S.skip }, async () => {
   const where = (width: string) => page.tab.evaluate(async (width: string) => {
@@ -111,10 +133,7 @@ test('with the gear in the bar, a change to the page styles only what changed', 
   await page.tab.setViewportSize({ width: 700, height: 900 });
   await page.tab.waitForTimeout(1500);
   assert.match(await page.tab.evaluate(() => document.documentElement.dataset.prrBar || ''), /gear/);
-  await browser.startTracing(page.tab, { categories: ['devtools.timeline'] });
-  await page.tab.evaluate(async () => { document.querySelector('main')!.append(document.createElement('i')); await new Promise((done) => setTimeout(done, 1000)); });
-  const events = JSON.parse((await browser.stopTracing()).toString()).traceEvents;
-  const styled = events.filter((e: any) => e.name === 'UpdateLayoutTree').map((e: any) => e.args.elementCount || 0);
+  const styled = await styledBy(() => page.tab.evaluate(async () => { document.querySelector('main')!.append(document.createElement('i')); await new Promise((done) => setTimeout(done, 1000)); }));
   assert.ok(styled.length && Math.max(...styled) < 1000, 'elements styled at once: ' + styled.join(', '));
 });
 
@@ -124,4 +143,18 @@ test('threads that wait for a reply are laid out together too', { skip: S.skip }
   assert.ok(await other.tab.evaluate(() => Array.from(document.querySelectorAll('.prr-thread'), (n) => n.shadowRoot!.textContent).filter((words) => /Draft reply/.test(words!)).length) > 90, 'the rows offer a draft');
   within(cost, { layouts: 60, longest: 800 });
   await other.tab.close();
+});
+
+test("the classic page with a note on every comment is laid out a few times, and comments that go together are read about once", { skip: S.skip }, async () => {
+  const old = await big(browser, false, true);
+  const cost = await old.cost(old.start, 4000);
+  const notes = await old.tab.evaluate(() => Array.from(document.querySelectorAll('[data-prr-block]'), (n) => n.shadowRoot!.textContent).filter((words) => /A private note/.test(words!)).length);
+  assert.equal(notes, COMMENTS);
+  within(cost, { layouts: 60 });
+  const before = await old.tab.evaluate(() => (window as any).reads);
+  await old.tab.evaluate(() => { Array.from(document.querySelectorAll('.inline-comments')).slice(0, 20).forEach((n) => n.remove()); });
+  await old.tab.waitForTimeout(2500);
+  assert.equal(await old.tab.evaluate(() => (window as any).reads) - before, 1);
+  assert.deepEqual(old.errors, []);
+  await old.tab.close();
 });

@@ -106,6 +106,7 @@ ${MD}
 
 .prr-footer { display: flex; flex-direction: column; gap: var(--base-size-8, 8px); }
 .prr-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--base-size-8, 8px); }
+.prr-status-new { display: inline-flex; align-items: center; gap: var(--base-size-8, 8px); }
 
 .prr-notice-box { display: flex; align-items: flex-start; flex-wrap: wrap; gap: var(--base-size-8, 8px); padding: var(--base-size-8, 8px) var(--base-size-12, 12px); border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: var(--borderRadius-medium, 6px); background: var(--bgColor-muted, #f6f8fa); }
 .prr-notice-box > .prr-icon { margin-top: var(--base-size-6, 6px); }

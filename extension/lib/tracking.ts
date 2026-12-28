@@ -79,11 +79,11 @@ declare var PRR_TRACKING: {
   const stateOf = (data: PrrTrackingData, row: PrrTrackingRow) => stateIn(data, row, threadOf(data.comments, row));
 
   // A conversation you started needs a look once someone else spoke last or the code under it changed, until you answer
-  // them or mark it. A reply that came after you marked it brings it back.
+  // them, follow up on it yourself, or mark it. A reply that came after you marked it brings it back.
   function needsLook(data: PrrTrackingData, thread: PrrTrackingRow[], one: PrrTrackingItem) {
     if (one.done) return one.newReply;
     const { lastMine, other } = talkOf(data, thread);
-    return !lastMine || (one.outdated && !other);
+    return !lastMine || (one.outdated && !other && thread.filter((r) => r.mine && !r.pending).length < 2);
   }
 
   // Oldest first: GitHub's numbers only grow. If one has no number, they stay in the order they were read.

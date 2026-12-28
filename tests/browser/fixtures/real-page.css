@@ -196,3 +196,6 @@ section[class*="stickyHeader__"] { position: sticky; top: 0; z-index: 10; min-he
 @media (max-width: 767px) { .prc-PageLayout-Content-xWL-A { display: block !important; padding: 16px !important; } }
 /* narrow: GitHub wraps the header (its class is narrowViewportWrapper). The width where it does so is a guess */
 @media (max-width: 767px) { [class*="ActivityHeaderGridLayout__"], [class*="narrowViewportWrapper__"] { flex-wrap: wrap; } }
+
+/* the newer Files changed bar: GitHub's Stack is a row there, so its review button is not under the viewed count */
+section[class*="stickyHeader__"] > [data-component="Stack"] { display: flex; align-items: center; gap: 8px; }

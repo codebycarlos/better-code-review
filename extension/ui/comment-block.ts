@@ -17,7 +17,7 @@ interface PrrCommentData {
   resolved?: boolean;
   canResolve?: boolean;
   newReply?: boolean;
-  /** your pending reply in a submitted conversation on your own pull request; `status` is then the conversation's */
+  /** your pending reply in a submitted conversation; `status` is then the conversation's */
   reply?: PrrStatusData['reply'];
   busy?: boolean;
   draft?: unknown;
@@ -137,7 +137,9 @@ interface PrrUi { commentBlock: PrrCommentBlock }
     const row = el('div', { class: 'prr-actions' }, copy && copy.root, waiting && data.draft ? ask(data.saved ? 'Show reply draft' : 'Draft reply with AI', 'draft', on.draft) : null,
       improve,
       data.check ? ask('Check changes with AI', 'check', on.check) : null,
-      data.shut ? ask('Show AI check', 'check-show', on.showCheck) : null, status && status.tag, status && status.root);
+      data.shut ? ask('Show AI check', 'check-show', on.showCheck) : null, 
+      // the tag says why the status is worth a look, so the two go to a new line together
+      status && status.tag ? el('span', { class: 'prr-status-new' }, status.tag, status.root) : status && status.root);
     // every comment has the same buttons, so each name ends with its comment's place
     if (data.place) row.querySelectorAll('button:not([role^="menuitem"])').forEach((button) => {
       button.setAttribute('aria-label', (button.getAttribute('aria-label') || button.textContent || 'Copy prompt') + ', ' + data.place);

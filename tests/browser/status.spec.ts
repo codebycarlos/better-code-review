@@ -93,3 +93,12 @@ test('nothing can be chosen while GitHub is asked', { skip: H.skip }, async () =
   await at.page.close();
 });
 
+test('New reply goes to a new line with the status it is about', { skip: H.skip }, async () => {
+  const at = await draw({ kind: 'waiting', draft: true, submitted: true, canResolve: true, status: 'addressed', newReply: true });
+  for (let width = 700; width >= 200; width -= 20) {
+    await at.page.setViewportSize({ width, height: 600 });
+    const [tag, status] = [await at.page.locator('.prr-tag-new').boundingBox(), await at.status.boundingBox()];
+    assert.ok(Math.abs(tag!.y + tag!.height / 2 - status!.y - status!.height / 2) <= 1 && tag!.x < status!.x, width + 'px');
+  }
+  await at.page.close();
+});

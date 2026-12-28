@@ -95,7 +95,7 @@ declare var PRR_SETTINGS_FILE: {
     const read = await ask(root.PRR_CONTRACT.op.SETTINGS_READ, {});
     if (!read || !read.ok) {
       const state = read && read.state;
-      return { status: state === 'host-missing' ? 'none' : state === 'bad-op' || state === 'protocol' ? 'old' : 'failed' };
+      return { status: state === 'host-missing' ? 'none' : PRR_CONTRACT.OUTDATED.includes(state!) ? 'old' : 'failed' };
     }
     const where = { path: String(read.path), shown: String(read.shown), exists: !!read.exists };
     const { values, problems } = check(read.data);

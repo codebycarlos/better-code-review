@@ -10,6 +10,13 @@
 - Your pending reply on your own pull request no longer hides the conversation's status: one menu has both. A conversation with your reply in it is not offered another draft.
 - Faster: scrolling, a busy page, drafting or checking many comments and coming back to the tab ask for and draw much less.
 - Faster when the window changes width: threads near the screen are laid out first and the rest together.
+- Fixed: drafting or improving every comment, deleting AI comments and starting an AI review no longer go on, or say anything, on another pull request you moved to meanwhile.
+- Fixed: a saved draft or the offer to review new commits no longer goes missing when the comments were read again at the wrong moment.
+- Fixed: your own follow-up on a conversation whose code changed takes it off the list to look at.
+- Your pending reply on somebody else's pull request keeps the conversation's status too, in the same menu.
+- A suggestion you saved from **Improve with AI** marks every pending comment of yours in that thread as Ready, as the status menu does.
+- Files changed: the file and comment buttons of the bar say what they are when you point at them.
+- Less work in the background: a tab you are not looking at asks GitHub for nothing, a helper that is too old is not asked again and again, and the settings file is no longer read each time the extension wakes.
 - A conversation has one status: **Open**, **Addressed** or **Resolved**. Addressed is private to you, and shows **New reply** when somebody answers. Resolved presses GitHub's own button, so everyone sees it.
 - The side panel outlines the pull request you are on, instead of a blue edge on one side. The pictures in the guides and the store listing are retaken.
 - Files changed: **Review tools** can choose which comments the bar tracks, including every conversation on someone else's pull request. On your own, the arrows skip comments already addressed, and Addressed is purple.

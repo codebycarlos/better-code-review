@@ -172,8 +172,16 @@ test('two pending comments in one thread share its status, so both can be made r
 test('a pending reply is not Ready because the comment it answers was', { skip: S.skip }, async () => {
   const rows = [said(1, 'me'), pending(2, { thread: 'T1', line: 1 })];
   await on({ rows, kept: { PRRC_1: { status: 'ready' } }, counter: 1 }, async (at) => {
-    assert.equal(await at.status('T1').innerText(), 'Set status');
+    await at.is('T1', 'Status: Open');
     assert.deepEqual(await at.count(), ['comments ready', 0, 1]);
+    // the conversation's status and the reply's are in one menu, as on your own pull request
+    await at.status('T1').click();
+    assert.deepEqual(await at.tab.locator('#T1 .prr-menu:popover-open .prr-menu-label').allInnerTexts(), ['Open', 'Addressed', 'Resolved', 'Needs work', 'Ready']);
+    assert.equal(await at.tab.getByRole('menuitemradio', { name: 'Ready', exact: true }).getAttribute('aria-checked'), 'false');
+    await at.tab.getByRole('menuitemradio', { name: 'Ready', exact: true }).click();
+    await at.tab.waitForFunction(() => (window as any).fake.kept.PRRC_2?.status === 'ready' || (window as any).fake.kept.PRRC_2 === 'ready');
+    await at.is('T1', 'Status: Open');
+    assert.deepEqual(await at.count(), ['comments ready', 1, 1]);
   });
 });
 

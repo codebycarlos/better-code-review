@@ -92,17 +92,18 @@ interface PrrUi { tracker: PrrTracker }
     const cells = el('div', { class: 'prr-track-cells', role: 'toolbar' });
     const pop = el('div', { class: 'prr-track-pop', popover: 'manual', role: 'dialog' });
     const track = el('div', { class: 'prr-track', role: 'group' }, label, cells, pop);
+    // from the button's own right edge: near the window's, a centred one would make the page scroll sideways
+    const underTip = () => el('span', { class: 'prr-tip', 'aria-hidden': 'true', style: 'left: auto; right: 0; translate: none' });
     const toggles = (['files', 'comments'] as const).map((mode) => {
       const count = el('span');
-      const made = button(icon(mode === 'files' ? 'file' : 'comment'), { class: 'prr-track-mode' }, 'small');
+      const made = button(icon(mode === 'files' ? 'file' : 'comment'), { class: 'prr-track-mode' }, 'small'), tip = underTip();
       made.append(count);
       made.addEventListener('click', () => { if (now.mode !== mode) { close(); on.mode(mode); } });
-      return { mode, made, count };
+      return { mode, made, count, tip, anchor: el('span', { class: 'prr-tip-anchor prr-tip-below' }, made, tip) };
     });
-    const toggle = el('div', { class: 'prr-track-toggle', role: 'group', 'aria-label': 'What to track' }, ...toggles.map((one) => one.made));
+    const toggle = el('div', { class: 'prr-track-toggle', role: 'group', 'aria-label': 'What to track' }, ...toggles.map((one) => one.anchor));
     const arrows = ([['Previous', -1, 'arrow-up'], ['Next', 1, 'arrow-down']] as const).map(([word, by, glyph]) => {
-      // from the button's own right edge: near the window's, a centred one would make the page scroll sideways
-      const made = button(icon(glyph), {}, 'small', 'icon'), tip = el('span', { class: 'prr-tip', 'aria-hidden': 'true', style: 'left: auto; right: 0; translate: none' });
+      const made = button(icon(glyph), {}, 'small', 'icon'), tip = underTip();
       made.addEventListener('click', () => step(by));
       return { word, made, tip, anchor: el('span', { class: 'prr-tip-anchor prr-tip-below' }, made, tip) };
     });
@@ -155,7 +156,11 @@ interface PrrUi { tracker: PrrTracker }
       const up = at.bottom + box.height > innerHeight && at.top >= box.height;
       pop.toggleAttribute('data-prr-up', up);
       pop.style.top = (up ? at.top - box.height : at.bottom) + 'px';
-      pop.style.left = Math.max(8, Math.min(at.left + (at.width - box.width) / 2, innerWidth - box.width - 8)) + 'px';
+      const middle = at.left + at.width / 2, left = Math.max(8, Math.min(middle - box.width / 2, innerWidth - box.width - 8));
+      pop.style.left = left + 'px';
+      // the card is kept inside the window; its name stays under the bar, as far as the card goes
+      const tip = pop.firstElementChild as HTMLElement | null, room = tip ? (box.width - tip.offsetWidth) / 2 : 0;
+      if (tip) tip.style.translate = Math.max(-room, Math.min(middle - left - box.width / 2, room)) + 'px';
     }
 
     const state = (item: Item) => (item.state ? el('span', { class: 'prr-track-state' }, el('span', { class: 'prr-dot prr-track-' + tone([item]), 'aria-hidden': 'true' }), STATES[item.state]![0]) : null);
@@ -234,7 +239,7 @@ interface PrrUi { tracker: PrrTracker }
     pop.addEventListener('pointerenter', () => clearTimeout(timer));
     pop.addEventListener('pointerover', () => clearTimeout(timer));
     track.addEventListener('focusout', (event) => { if (opener && event.relatedTarget && !track.contains(event.relatedTarget as Node)) close(); });
-    arrows.forEach(({ anchor }) => UI.kit.hushTip(anchor));
+    [...toggles, ...arrows].forEach(({ anchor }) => UI.kit.hushTip(anchor));
 
     // ---- drawing
 
@@ -257,7 +262,7 @@ interface PrrUi { tracker: PrrTracker }
       const count = shown ? Math.ceil(n / per) : max, words = shown ? shown.words : FILES;
       track.style.minWidth = Math.max(width, count * each) + 'px';
       const short = !['full', 'close', 'mid'].includes(size);
-      label.textContent = waiting ? (short ? 'Loading' : 'Loading comments') : size === 'bare' ? shown!.done + '/' + n : !n ? (short && words === SETS.pending ? 'none pending' : words.none) : short ? words.short : words.label;
+      label.textContent = waiting ? (short ? 'Loading' : 'Loading comments') : size === 'bare' && n ? (words === SETS.look ? String(n) : shown!.done + '/' + n) : !n ? (short && words === SETS.pending ? 'none pending' : words.none) : short ? words.short : words.label;
       track.setAttribute('aria-label', waiting ? 'Loading comments' : capital(n ? words.label : words.none));
       cells.setAttribute('aria-label', capital(words.many));
       cells.toggleAttribute('data-prr-empty', !n);
@@ -282,15 +287,16 @@ interface PrrUi { tracker: PrrTracker }
 
       // with one side known its button stays, for the count on it
       toggle.hidden = !shown;
-      toggles.forEach(({ mode, made, count }) => {
+      toggles.forEach(({ mode, made, count, tip, anchor }) => {
         const of = both[mode];
-        made.hidden = !of;
+        anchor.hidden = !of;
         if (!of) { made.setAttribute('aria-pressed', 'false'); return; }
         // these leave the list once looked at, so there is no share of them to show
         const looks = of.words === SETS.look, total = of.items.length;
         count.textContent = looks ? String(total) : of.done + '/' + total;
         made.setAttribute('aria-pressed', String(shown === of));
-        made.setAttribute('aria-label', capital(of.words.many) + ', ' + (looks ? total + ' ' + of.words.short : of.done + ' of ' + total + ' ' + of.words.done));
+        tip.textContent = capital(of.words.many) + ', ' + (looks ? total + ' ' + of.words.short : of.done + ' of ' + total + ' ' + of.words.done);
+        made.setAttribute('aria-label', tip.textContent);
       });
       nav.hidden = !n;
       arrows.forEach(({ word, made, tip }) => {

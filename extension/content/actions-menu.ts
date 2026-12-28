@@ -103,13 +103,14 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     const busy = say('muted', 'Counting the AI comments\u2026');
     const counted = await PRR.block.ask(PRR.contract.op.DELETE_AI, fields(ctx));
     P.unsay(busy);
+    if (!PRR.block.on(ctx)) return;
     if (!counted.ok) { say('danger', UI.errors.words(counted), { label: 'Try again', onSelect: () => deleteAll(ctx) }); return; }
     const n = counted.ids!.length;
     if (!n) { say('muted', 'There are no AI comments to delete.'); return; }
     const also = counted.kept ? ', including ' + counted.kept + ' AI ' + (counted.kept === 1 ? 'comment that was edited or whose review is no longer saved' : 'comments that were edited or whose review is no longer saved') : '';
     const gone = (n === 1 ? 'The 1 AI comment' : 'The ' + n + ' AI comments') + ' you have not edited will be deleted.';
     const pressed = await UI.confirm.ask({ title: 'Delete ' + n + ' AI ' + (n === 1 ? 'comment' : 'comments') + '?', lines: [gone, 'Comments you wrote or edited stay' + also + '.', 'You cannot undo this.'], confirmLabel: 'Delete ' + comments(n), danger: true, runningLabel: 'Deleting ' + comments(n) + '\u2026', run: () => remove(ctx, counted.ids!) });
-    if (pressed) focusAfter();
+    if (pressed && PRR.block.on(ctx)) focusAfter();
   }
   const UNFINISHED: Record<string, string> = { failed: 'The AI review did not finish.', stopped: 'The AI review stopped.', unreadable: 'The AI review could not be read.',
     no_review: 'The AI review finished, but saved no review.', cancelled: 'AI review cancelled.' };
@@ -159,8 +160,10 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     const busy = say('muted', 'Deleting ' + comments(ids.length) + '\u2026');
     const done = await PRR.block.ask(PRR.contract.op.DELETE_AI, fields(ctx, { ids }));
     P.unsay(busy);
+    if (!PRR.block.on(ctx)) return;
     if (!done.ok) { say('danger', UI.errors.words(done), { label: 'Try again', onSelect: () => remove(ctx, ids) }); return; }
     await PRR.block.refresh();
+    if (!PRR.block.on(ctx)) return;
     if (done.failed!.length) say('danger', done.deleted + ' deleted. ' + done.failed!.length + ' could not be deleted.', { label: 'Try again', onSelect: () => remove(ctx, done.failed!) });
     else say('success', done.deleted + ' deleted. Reload the page to see the change on GitHub.', { label: 'Reload', onSelect: () => location.reload() });
   }
@@ -172,7 +175,8 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
       view: { key: current && !(PRR.reply && PRR.reply.offers().moved) ? 'reviewed' : '', since: !!(more && more.since_review) },
       opener: actionsButton
     });
-    if (!done) return;
+    // the review goes on, and its own pull request says so when it is opened again
+    if (!done || !PRR.block.on(ctx)) return;
     if (!done.started) {
       const open = () => self.PRR_SWITCH.send({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS });
       say('danger', done.words, UI.errors.inPreferences(done.reason) ? { label: 'Open Preferences', onSelect: open } : null);

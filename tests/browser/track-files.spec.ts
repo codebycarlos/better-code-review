@@ -269,3 +269,28 @@ test('leaving Files changed stops a move that is under way', { skip: S.skip }, a
     assert.strictEqual(await words(tab, '.prr-said-host'), '');
   });
 });
+
+test('a list that cannot be read is asked for once on coming back to the tab, and not again from an old helper', { skip: S.skip }, async () => {
+  await on({}, async (tab) => {
+    const asked = () => tab.evaluate(() => (window as any).fake.asked);
+    const look = (hidden: boolean) => tab.evaluate((away: boolean) => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => away });
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (away ? 'hidden' : 'visible') });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, hidden);
+    const fail = (state: string) => tab.evaluate((why: string) => { (window as any).fake.failing = { ok: false, state: why }; self.PRR.trackFiles.remove(); self.PRR.block.redrawBar(); }, state);
+    await fail('host-error');
+    await look(true);
+    const before = await asked();
+    await tab.waitForTimeout(10500);
+    assert.strictEqual(await asked(), before, 'not while hidden');
+    await look(false);
+    await tab.waitForTimeout(200);
+    assert.strictEqual(await asked(), before + 1);
+    await fail('bad-op');
+    await tab.waitForTimeout(200);
+    const old = await asked();
+    await tab.waitForTimeout(10500);
+    assert.strictEqual(await asked(), old);
+  });
+});

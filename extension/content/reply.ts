@@ -59,7 +59,7 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
   const HIDDEN = /(nitpick|outside diff range|duplicate|additional) comments? \(\d+\)/i;
   const NO_PRESS = 'We could not confirm it was sent. Check the thread before you try again.';
 
-  let ctx: PrrPageCtx | null = null, on = { draft: false, check: false, improve: false }, available = { draft: false, check: false, improve: false }, askedAt = 0, loadedFor: PrrReplyData | null = null, since: PrrReplySince | null = null;
+  let ctx: PrrPageCtx | null = null, on = { draft: false, check: false, improve: false }, available = { draft: false, check: false, improve: false }, askedAt = 0, since: PrrReplySince | null = null;
   const held = new Map<string, PrrReplyHeld>();          // node id -> { draft, check, node, body, said }
 
   const op = () => PRR.contract.op;
@@ -321,6 +321,8 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
       return;
     }
     if (reply.ok) state.stored = text;
+    // what is kept is not known: read with the next look at the comments
+    else loadedFor = '';
     if (!shown() || state.sent) return;
     if (reply.ok) {
       if (!state.problem || !state.problem.unsaved) return;
@@ -619,7 +621,9 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
 
   const undrafted = () => (isOpen() ? PRR.block.toDraft(data()!) : []).filter((r) => { if (!r.thread) return false; const at = held.get(r.node_id); return !(at && at.draft && (at.draft.running || at.draft.text || at.draft.sent)); });
   R.draftAll = async function () {
+    const here = ctx;
     await PRR.block.refresh();
+    if (!here || !PRR.block.on(here)) return;
     const list = atOnce(() => undrafted().map((row) => { const state = begin(row.node_id); state.bulk = true; return { row, state, token: state.token }; }));
     for (let at = 0; at < list.length; at += BATCH) run(list.slice(at, at + BATCH));
   };
@@ -852,15 +856,27 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
 
   // ---- reading ----------------------------------------------------------------------------------------------------------------------
 
+  // What the answers are about: they are asked for again when this changes, and now and then for commits pushed since. The same
+  // comments read again change nothing. An answer that failed is asked for again sooner.
+  const LOAD_MS = 300000, LOAD_FAILED_MS = 60000;
+  let loadedFor = '', loadAt = 0, loads = 0, read: { data: PrrReplyData | null; about: string } = { data: null, about: '' };
+  // another tab or a session may have saved a draft while you were away
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) loadAt = Math.min(loadAt, Date.now()); });
+  function aboutNow(now: PrrReplyData) {
+    if (read.data !== now) read = { data: now, about: JSON.stringify([now.state, now.commands, now.comments]) };
+    return PRR.anchors.head() + read.about;
+  }
   async function load(now: PrrReplyData) {
-    const flags = R.flags();
+    const flags = R.flags(), mine = ++loads;
     if (now.state !== 'open' || !(on.draft || flags.check || now.commands === 'ok')) return;
     const ids = submitted().concat(waiting()).map((r) => r.id).slice(0, 100);
     const [drafts, found] = await Promise.all([
       on.draft ? PRR.block.ask(op().REPLY_DRAFTS, place()) : null,
       PRR.block.ask(op().CHANGES_CHECK, place({ comment_ids: ids }))
     ]);
-    if (data() !== now) return;
+    // asked again since, or another pull request is open by now
+    if (mine !== loads) return;
+    loadAt = Date.now() + (found.ok && (!drafts || drafts.ok) ? LOAD_MS : LOAD_FAILED_MS);
     since = found.ok ? found as unknown as PrrReplySince : null;
     if (drafts && drafts.ok) {
       Object.keys(drafts.drafts!).forEach((from: string) => {
@@ -896,7 +912,7 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     if (!saved || ctx !== next) return;
     const before = JSON.stringify([on, available]);
     on = { draft: saved.draft_reply, check: saved.check_ai, improve: saved.improve };
-    if (((on.draft && waiting().length) || (on.check && submitted().length)) && Date.now() - askedAt > ASK_AGAIN_MS) {
+    if (((on.draft && waiting().length) || (on.check && submitted().length)) && Date.now() - askedAt > ASK_AGAIN_MS && !(askedAt && document.hidden)) {
       askedAt = Date.now();
       available = await client().available();
     }
@@ -904,9 +920,13 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     if (PRR.isOff()) return;
     drawPoints();
     tellDrafts();
-    if (before !== JSON.stringify([on, available])) { loadedFor = null; PRR.block.redraw(); }
-    const now = data();
-    if (helper() && loadedFor !== now) { loadedFor = now; await load(now!); }
+    if (before !== JSON.stringify([on, available])) { loadedFor = ''; PRR.block.redraw(); }
+    if (!helper()) return;
+    const about = aboutNow(data()!);
+    if (loadedFor === about && (Date.now() < loadAt || document.hidden)) return;
+    loadedFor = about;
+    loadAt = Date.now() + LOAD_MS;
+    await load(data()!);
   };
   R.remove = () => (told = '', toldBox && PRR.pageActions && PRR.pageActions.unsay(toldBox), document.querySelectorAll('[data-prr-points], [data-prr-elsewhere]').forEach((n) => n.remove()));
   R.reset = function () {
@@ -927,6 +947,6 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     drop.forEach((job) => client().cancel(job));
     held.clear();
     checked.clear();
-    since = null; loadedFor = null; ctx = null; askedAt = 0;
+    since = null; loadedFor = ''; loads++; read = { data: null, about: '' }; ctx = null; askedAt = 0;
   };
 })(self.PRR);

@@ -55,7 +55,7 @@ This needs the [helper](getting-started.md#install-the-helper) and an AI connect
 
 ## Draft every reply
 
-After you push, choose **Draft N replies with AI** at the top of the page. Each draft waits under its own comment, for you to check and send. Comments marked **Addressed** are included, as the reviewer cannot see that mark.
+After you push, choose **Draft N replies with AI**. It is at the top of the **Conversation** tab, and inside **Review tools** on **Files changed**. Each draft waits under its own comment, for you to check and send. Comments marked **Addressed** are included, as the reviewer cannot see that mark.
 
 ## Points inside a summary
 

@@ -169,9 +169,13 @@ declare var PRR_TIDY: {
   const REVIEW = 'button.js-reviews-toggle, button[class*="ReviewMenuButton"]';
   let level = 0, fitted = false, measured = '';
 
-  // The stylesheet knows the view controls by this mark. GitHub draws its bar again now and then, and the mark has to be there
-  // before that is painted.
-  const VIEWED = 'data-prr-view';
+  // The stylesheet knows the view controls, and the parts of the bar, by these marks. GitHub draws its bar again now and then, and
+  // the marks have to be there before that is painted.
+  const VIEWED = 'data-prr-view', PART = 'data-prr-part', NAME = 'data-prr-name';
+  const NAMES: Record<string, string> = { review: '[class*="ReviewMenuButton"]', full: '[class*="submitTextFull__"]', short: '[class*="submitTextShort__"]',
+    viewed: '[class*="hide-viewed-progress"], [class*="file-controls-divider__"]' };
+  const BARS = 'section[class*="stickyHeader__"], .pr-toolbar .pr-review-tools';
+  let bars: Element[] = [];
   let view: Element | null = null;
   function markView() {
     if (view && view.isConnected && view.matches(VIEW)) return view;
@@ -180,8 +184,20 @@ declare var PRR_TIDY: {
     if (view) view.setAttribute(VIEWED, '');
     return view;
   }
-  const redrawn = new MutationObserver(markView);
-  function followView() { markView(); redrawn.observe(page, { childList: true, subtree: true }); }
+  function markParts() {
+    const view = markView();
+    if (!bars.length || bars.some((bar) => !bar.isConnected)) bars = Array.from(document.querySelectorAll(BARS));
+    const parts = [...bars.flatMap((bar) => Array.from(bar.children)),
+      ...(view ? [...Array.from(view.children).filter((n) => !n.matches('.prr-view-gear')), ...view.querySelectorAll('details > :not(summary)')] : [])];
+    parts.forEach((part) => { if (!part.hasAttribute(PART)) part.setAttribute(PART, ''); });
+    const name = (node: Element, as: string) => { if (node.getAttribute(NAME) !== as) node.setAttribute(NAME, as); };
+    bars.filter((bar) => bar.localName === 'section').forEach((bar) => {
+      name(bar, 'bar');
+      Object.entries(NAMES).forEach(([as, those]) => bar.querySelectorAll(those).forEach((node) => name(node, as)));
+    });
+  }
+  const redrawn = new MutationObserver(markParts);
+  function followView() { markParts(); redrawn.observe(page, { childList: true, subtree: true }); }
 
   function fit(bar: HTMLElement, parts: PrrBarParts) {
     const review = bar.querySelector(REVIEW);
@@ -289,6 +305,8 @@ declare var PRR_TIDY: {
     redrawn.disconnect();
     if (view) view.removeAttribute(VIEWED);
     view = null;
+    bars = [];
+    [PART, NAME].forEach((mark) => document.querySelectorAll('[' + mark + ']').forEach((n) => n.removeAttribute(mark)));
     if (gear) gear.host.remove();
     gear = null;
   }

@@ -211,12 +211,26 @@ async function keepRead(fields: any, reply: any) {
   } catch (e) { /* too big: the next visit reads it again */ }
 }
 
-// The settings file and this browser's settings are kept in step: when the worker starts, when a setting changes and before
-// an AI review. A failure leaves the settings as they are.
-function syncSettings() {
+// The settings file and this browser's settings are kept in step: when a setting changes, before an AI review, and at most every
+// SYNC_MS while pull requests are read. Preferences does its own. Not on every start of the worker: any tab of any site starts it.
+// Nothing is asked before you agree or while the switch is off. A failure leaves the settings as they are.
+const SYNC_MS = 300000, SYNCED = 'prr.settingsSynced';
+let syncedAt = 0;
+async function syncSettings() {
+  if (!(await SWITCH.read())) return null;
+  syncedAt = Date.now();
+  try { await chrome.storage.session.set({ [SYNCED]: syncedAt }); } catch (e) { /* this worker still remembers */ }
   return self.PRR_SETTINGS_FILE.sync((op, fields) => callHost(op, fields, 'extension')).catch(() => null);
 }
-syncSettings();
+async function syncIfOld() {
+  if (Date.now() - syncedAt < SYNC_MS) return;
+  const before = syncedAt;
+  syncedAt = Date.now();         // messages come in groups: the first one asks for them all
+  let kept = 0;
+  try { kept = Number((await chrome.storage.session.get(SYNCED))[SYNCED]) || 0; } catch (e) { /* none kept */ }
+  if (Date.now() - Math.max(before, kept) < SYNC_MS) syncedAt = Math.max(before, kept);
+  else await syncSettings();
+}
 if (chrome.storage.onChanged) chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && changes[SETTINGS.KEY]) syncSettings(); });
 
 // A page may only ask about the pull request its own tab shows.
@@ -349,7 +363,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (caller === 'extension') return answer(msg, caller, sendResponse, sender);
   // A GitHub tab is answered only while the switch is on: the content scripts ask nothing while it is off, and this holds if one does.
   SWITCH.read().then((on) => {
-    if (on) answer(msg, caller, sendResponse, sender);
+    if (on) { syncIfOld(); answer(msg, caller, sendResponse, sender); }
     else sendResponse(bad('not-allowed', SWITCHED_OFF));
   });
   return true;

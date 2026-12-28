@@ -71,7 +71,8 @@ for (const [width, rows] of [[1470, ROWS], [900, ROWS], [1470, []]] as const) {
     assert.deepEqual(first, last);
     assert.equal(last.codespace, false);
     assert.equal(await tab.locator('html[data-prr-boot]').count(), 0);
-    assert.equal(await tab.locator('.prr-tracker-host:not([hidden])').count(), rows.length ? 1 : 0);
+    // with no comments it shows the viewed files, which this page states in full
+    assert.equal(await tab.locator('.prr-tracker-host:not([hidden])').count(), 1);
   }, { width, rows: rows as unknown[] }));
 }
 
