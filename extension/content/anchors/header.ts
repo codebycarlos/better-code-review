@@ -14,6 +14,7 @@ interface PrrAnchorsHeader {
   loader(file: Element): HTMLButtonElement | null;
   fileHeader(node: Element): HTMLElement | null;
   inFile(node: Element): boolean;
+  fileOf(node: Element): HTMLElement | null;
   fileHeads: string;
   linesDrawn(file: Element): boolean;
   resolveButton(node: Element | null | undefined): HTMLButtonElement | null;
@@ -84,6 +85,7 @@ interface PrrAnchorsHeader {
     return file ? file.querySelector<HTMLElement>('[class*="diffHeaderWrapper__"], .file-header') : null;
   };
   H.inFile = (node) => !!node.closest(FILES);
+  H.fileOf = (node) => node.closest<HTMLElement>(FILES);
   // the sticky headers of the files, as one selector for a style rule
   H.fileHeads = ':is(.file-header, [class*="diffHeaderWrapper__"])';
 

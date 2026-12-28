@@ -6,6 +6,10 @@ interface PrrAnchorsFiles extends PrrScanner {
   pathOf(header: Element | null | undefined): string;
   shaOf(header: Element | null | undefined): string;
   chipHost(header: Element): { parent: Element; before: Node | null };
+  VIEWED: string;
+  viewed(): { file: HTMLElement; on: boolean }[];
+  viewedTotals(): { viewed: number; total: number } | null;
+  treeLinks(): Map<string, HTMLAnchorElement>;
 }
 (function (PRR: Prr) {
   'use strict';
@@ -57,5 +61,31 @@ interface PrrAnchorsFiles extends PrrScanner {
     const section = heading.parentElement;
     if (section && section !== header && header.contains(section)) return { parent: section, before: null };
     return { parent: header, before: heading.nextSibling };
+  };
+
+  // GitHub's own Viewed control: a toggle button on the React page, a checkbox on the classic one
+  F.VIEWED = 'button[aria-pressed][aria-label="Viewed" i], button[aria-pressed][aria-label="Not Viewed" i], input.js-reviewed-checkbox';
+  // every file on the page that has one, in page order
+  F.viewed = () => Array.from(document.querySelectorAll<HTMLElement>(F.VIEWED)).flatMap((node) => {
+    const file = PRR.anchors.header.fileOf(node);
+    return file ? [{ file, on: node.matches('input') ? (node as HTMLInputElement).checked : node.getAttribute('aria-pressed') === 'true' }] : [];
+  });
+  // GitHub's own "3 / 12 viewed" in its bar, or null
+  F.viewedTotals = () => {
+    const bar = PRR.anchors.header.stickyBar();
+    for (const node of bar ? bar.querySelectorAll('*') : []) {
+      const m = /^([\d,]+) ?\/ ?([\d,]+) (?:files )?viewed$/i.exec((node.textContent || '').replace(/\s+/g, ' ').trim());
+      if (m) return { viewed: Number(m[1]!.replace(/,/g, '')), total: Number(m[2]!.replace(/,/g, '')) };
+    }
+    return null;
+  };
+  // the file tree's links by the hash of the path they lead to, in the tree's order
+  F.treeLinks = () => {
+    const links = new Map<string, HTMLAnchorElement>();
+    document.querySelectorAll<HTMLAnchorElement>('a[href^="#diff-"]').forEach((a) => {
+      const m = /^#diff-([0-9a-f]{64})$/.exec(a.getAttribute('href')!);
+      if (m && !links.has(m[1]!) && !PRR.anchors.header.inFile(a)) links.set(m[1]!, a);
+    });
+    return links;
   };
 })(self.PRR);

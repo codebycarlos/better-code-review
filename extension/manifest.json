@@ -106,6 +106,7 @@
         "content/block.js",
         "content/seen.js",
         "content/since-review.js",
+        "content/track-files.js",
         "content/actions-menu.js",
         "content/menu.js",
         "content/checks.js",
