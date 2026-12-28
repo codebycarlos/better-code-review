@@ -187,6 +187,13 @@ declare var PRR_AI_OFFERS: { name: string; jobs: string[] } | undefined;
     self.PRRUI.toast.show(done ? 'Prompt copied.' : 'Could not copy. Try again.', done ? 'success' : 'error');
   });
   ['ai-kind-claude', 'ai-kind-other'].forEach((id) => $(id).addEventListener('change', () => kind(other())));
+  // the AI chosen while installing the helper, unless one is connected already
+  document.addEventListener('prr:pick-ai', (event) => {
+    if (connection && connection.state === 'ready') return;
+    const picked = (event as CustomEvent<string>).detail;
+    kind(picked !== 'claude');
+    if (picked === 'codex') $('ai-name').value = 'codex';
+  });
   $('ai-form').addEventListener('submit', connect);
   $('ai-disconnect').addEventListener('click', async () => {
     $('ai-name').value = '';

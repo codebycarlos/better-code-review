@@ -1,11 +1,13 @@
 #!/bin/sh
 # Installs, updates or removes the Better Code Review helper, version @VERSION@. macOS and Linux.
 #
-#   sh better-code-review-helper.sh                        install or update
+#   sh better-code-review-helper.sh                        install or update; the first time, it asks which AI to connect
+#   sh better-code-review-helper.sh --ai claude            connect Claude Code too, without asking (or codex, or none)
 #   sh better-code-review-helper.sh --extension-id ID      for a copy of the extension with another ID
-#   sh better-code-review-helper.sh --uninstall            remove the helper; your reviews and comments are kept
+#   sh better-code-review-helper.sh --uninstall            remove the helper and the AI it connected; your reviews and comments are kept
 #
-# It downloads the files of its own release, checks them against the SHA-256 below and runs their ./install.
+# It downloads the files of its own release, checks them against the SHA-256 below and runs their ./install,
+# then the set-up of the AI you chose. It calls no AI.
 set -eu
 
 VERSION='@VERSION@'
@@ -19,7 +21,7 @@ fail() {
 }
 
 usage() {
-  echo "Usage: sh better-code-review-helper.sh [--extension-id ID | --uninstall]"
+  echo "Usage: sh better-code-review-helper.sh [--ai claude|codex|none] [--extension-id ID] | --uninstall"
 }
 
 fetch() {
@@ -45,14 +47,59 @@ checksum() {
   fi
 }
 
+# where each connection keeps its files, with a mark in it when this script made the connection
+SHARE="$HOME/.local/share/better-code-review"
+MARK=set-up-by-helper-download
+
+setup_of() {
+  case $1 in
+    claude) echo "$work/files/providers/claude/scripts/setup.py" ;;
+    codex) echo "$work/files/providers/codex/setup.py" ;;
+  esac
+}
+
+ask_ai() {
+  echo "Which AI should Better Code Review use?" >&2
+  echo "  1  Claude Code" >&2
+  echo "  2  Codex (untried with the real program, and it may be able to read your other files)" >&2
+  echo "  3  Another AI, or none" >&2
+  while :; do
+    printf 'Type 1, 2 or 3: ' >&2
+    read -r answer || { echo none; return; }
+    case $answer in
+      1) echo claude; return ;;
+      2) echo codex; return ;;
+      3) echo none; return ;;
+    esac
+  done
+}
+
+connect() {
+  command -v "$1" >/dev/null 2>&1 || echo "The $1 command was not found. Install it and sign in, then run this again."
+  python3 "$(setup_of "$1")" "$id" || fail "The helper is installed, but connecting $1 failed. Run this again to retry."
+  # the Claude set-up says what went wrong and still ends well, so look for what it makes
+  [ -f "$SHARE/$1/host" ] || fail "The helper is installed, but $1 was not connected."
+  : > "$SHARE/$1/$MARK"
+}
+
+disconnect() {
+  python3 "$(setup_of "$1")" --remove
+  [ -f "$SHARE/$1/host" ] || rm -f "$SHARE/$1/$MARK"
+}
+
 main() {
   id=$EXTENSION_ID
+  ai=''
   remove=''
   while [ $# -gt 0 ]; do
     case $1 in
       --extension-id)
         [ $# -ge 2 ] || fail "$(usage)" 2
         id=$2
+        shift 2 ;;
+      --ai)
+        [ $# -ge 2 ] || fail "$(usage)" 2
+        case $2 in claude | codex | none) ai=$2 ;; *) fail "$(usage)" 2 ;; esac
         shift 2 ;;
       --uninstall)
         remove=yes
@@ -70,6 +117,10 @@ main() {
     *) fail "This system is not supported yet. The helper works on macOS and Linux." ;;
   esac
   command -v python3 >/dev/null 2>&1 || fail "The helper needs Python 3. Install it, then run this again."
+  # asked before the download, so nothing waits for an answer half way. An update asks nothing.
+  if [ -z "$remove$ai" ] && [ -t 0 ] && [ ! -d "$HOME/.local/share/ai-pr-review/helper" ]; then
+    ai=$(ask_ai)
+  fi
 
   work=$(mktemp -d "${TMPDIR:-/tmp}/better-code-review.XXXXXX")
   trap 'rm -rf "$work"' EXIT
@@ -81,8 +132,14 @@ main() {
   tar -xzf "$work/helper.tar.gz" -C "$work/files"
   if [ -n "$remove" ]; then
     python3 "$work/files/install" --uninstall
+    for one in claude codex; do
+      if [ -f "$SHARE/$one/$MARK" ]; then disconnect "$one"; fi
+    done
   else
     python3 "$work/files/install" --extension-id "$id"
+    for one in claude codex; do
+      if [ "$one" = "$ai" ] || [ -f "$SHARE/$one/$MARK" ]; then connect "$one"; fi
+    done
   fi
 }
 

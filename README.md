@@ -69,7 +69,7 @@ You also need macOS or Linux, Python 3 and the [GitHub command line tool](https:
 3. On the page that opens, press **Agree and turn on**.
 4. In Preferences, under **Helper**, press **Allow the helper** and allow what Chrome asks.
 
-**Download the helper** in Preferences will replace the clone once there is a release. Until then it has nothing to download.
+Once there is a release, **Download the helper** in Preferences will replace the clone. Until then, Preferences shows a command that installs it from the code.
 
 ### With an AI
 

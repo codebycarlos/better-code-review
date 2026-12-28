@@ -351,10 +351,12 @@ test('AI features say they need an AI until one can run', { skip }, async () => 
 const release = () => 'https://github.com/codebycarlos/better-code-review/releases/download/v' + JSON.parse(fs.readFileSync(path.join(H.EXT, 'manifest.json'), 'utf8')).version + '/better-code-review-helper.sh';
 
 // Preferences with a helper that is whatever window.prrHelper says at the time
-async function helperPage(ctx: any, how: { missing?: string; version?: string; id?: string; os?: string }) {
+async function helperPage(ctx: any, how: { release?: number; missing?: string; version?: string; id?: string; os?: string }) {
   const page = await ctx.newPage();
   await page.addInitScript((given: any) => {
     (window as any).prrHelper = given;
+    (window as any).prrFetched = [];
+    if (given.release) window.fetch = (async (url: string) => { (window as any).prrFetched.push(url); return new Response(null, { status: given.release }); }) as any;
     chrome.runtime.sendNativeMessage = (((name: any, msg: any, cb: any) => {
       const now = (window as any).prrHelper;
       Object.defineProperty(chrome.runtime, 'lastError', { configurable: true, value: now.missing ? { message: now.missing } : undefined });
@@ -388,12 +390,20 @@ for (const scheme of ['light', 'dark'] as const) {
       await shot(page, 'helper-step-' + scheme, '[aria-labelledby="h-helper"]');
       const link = page.getByRole('link', { name: 'Download the helper' });
       assert.equal(await link.getAttribute('href'), release());
-      assert.deepEqual(await page.locator('#helper-help code').allInnerTexts(), ['sh ~/Downloads/better-code-review-helper.sh']);
+      const command = () => page.locator('#helper-help code').allInnerTexts();
+      assert.deepEqual(await command(), ['sh ~/Downloads/better-code-review-helper.sh --ai claude']);
+      assert.equal(await page.getByRole('link', { name: 'If there is no download yet' }).count(), 1, 'GitHub could not be asked');
+      await page.getByRole('radio', { name: 'Another AI' }).check();
+      assert.deepEqual(await command(), ['sh ~/Downloads/better-code-review-helper.sh --ai none']);
+      assert.match(await page.locator('#helper-help').innerText(), /press Copy prompt/);
+      await page.getByRole('radio', { name: 'Codex' }).check();
+      assert.deepEqual(await command(), ['sh ~/Downloads/better-code-review-helper.sh --ai codex']);
+      assert.equal(await page.evaluate(() => document.activeElement!.id), 'helper-ai-codex');
       assert.doesNotMatch(await page.locator('body').innerText(), /\.\/install|git pull/);
       await axe(page);
       await page.evaluate(() => { (window as any).prrHelper = { version: '99.0' }; });
       await value(page, 'Connected', 'Version 99.0');
-      assert.equal(await page.locator('#helper-status').innerText(), 'The helper is connected.');
+      assert.match(await page.locator('#helper-status').innerText(), /^The helper is connected\./);
       assert.equal(await page.locator('#helper-help').isHidden(), true);
     } finally { await ctx.close(); }
   });
@@ -408,6 +418,32 @@ test('a copy with another ID gets it in the command, and an older helper is offe
     assert.deepEqual(await page.locator('#helper-help code').allInnerTexts(), ['sh ~/Downloads/better-code-review-helper.sh --extension-id ' + id]);
     assert.equal(await page.getByRole('link', { name: 'Download the helper' }).getAttribute('href'), release());
     await axe(page);
+  } finally { await ctx.close(); }
+});
+
+test('with no download for this version the row gives one command that installs from the code', { skip }, async () => {
+  const ctx = await H.launch('light', 'none');
+  try {
+    const asked: string[] = [];
+    const page = await helperPage(ctx, { missing: NOT_FOUND, release: 404 });
+    await value(page, 'Not installed');
+    asked.push(...await page.evaluate(() => (window as any).prrFetched));
+    assert.deepEqual(asked, [release()]);
+    assert.equal(await page.getByRole('link', { name: 'Download the helper' }).count(), 0);
+    assert.match(await page.locator('#helper-help').innerText(), /There is no download for this version yet\./);
+    const id = H.extensionId(), start = 'git clone https://github.com/codebycarlos/better-code-review.git && cd better-code-review && ./install --extension-id ' + id;
+    assert.deepEqual(await page.locator('#helper-help code').allInnerTexts(), [start + ' && python3 providers/claude/scripts/setup.py ' + id]);
+    await page.getByRole('radio', { name: 'No AI' }).check();
+    assert.deepEqual(await page.locator('#helper-help code').allInnerTexts(), [start]);
+    await page.getByRole('radio', { name: 'Codex' }).check();
+    for (const file of ['install', 'providers/claude/scripts/setup.py', 'providers/codex/setup.py']) assert.ok(fs.existsSync(path.join(H.EXT, '..', file)), file);
+    await axe(page);
+    await shot(page, 'helper-no-release', '[aria-labelledby="h-helper"]');
+    await page.evaluate(() => { (window as any).prrHelper = { version: '99.0' }; });
+    await value(page, 'Connected', 'Version 99.0');
+    await page.getByRole('link', { name: 'Next, connect Codex' }).click();
+    assert.equal(await page.evaluate(() => document.activeElement!.id), 'h-ai');
+    assert.equal(await page.inputValue('#ai-name'), 'codex');
   } finally { await ctx.close(); }
 });
 

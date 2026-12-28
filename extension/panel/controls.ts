@@ -47,14 +47,15 @@ interface PanelReply { v?: number; ok?: boolean; tools?: { gh?: boolean }; signe
       chrome.runtime.sendNativeMessage(C.hostName, { v: C.version, op, caller: 'extension' }, (reply: PanelReply | undefined) => {
         const failed = chrome.runtime.lastError;
         // no helper is a normal way to use the extension, so it is not a problem to report
-        if (failed) return;
+        if (failed) { absent(/not found/i.test(failed.message || '')); return; }
+        absent(false);
         if (reply && reply.v !== C.version) {
           say(C.protocolWords(), ' ', link('How to update', GUIDE + '#update'));
         } else if (reply) {
           then(reply);
         }
       });
-    } catch (e) { /* no native messaging here */ }
+    } catch (e) { absent(!chrome.runtime.sendNativeMessage); /* not allowed yet, so not set up */ }
   }
   function check() {
     $('flash').hidden = true;
@@ -77,10 +78,22 @@ interface PanelReply { v?: number; ok?: boolean; tools?: { gh?: boolean }; signe
   });
   // the offer to set up an AI goes for good once dismissed: Preferences is still the way in
   const DISMISSED = 'prr.ai.setupDismissed';
+  // One row, so there is never more than one offer: the helper first, as setting it up asks about an AI too. It does not run on Windows.
+  let helperOffer = false;
+  function absent(is: boolean) {
+    chrome.runtime.getPlatformInfo().then(({ os }) => {
+      if (helperOffer === (is && os !== 'win')) return;
+      helperOffer = !helperOffer;
+      const words = helperOffer ? 'Set up the helper' : 'Connect your AI';
+      Object.assign($<HTMLAnchorElement>('your-ai-link'), { textContent: words + ' (optional)', href: '../options/options.html#' + (helperOffer ? 'helper' : 'ai') });
+      $('your-ai-dismiss').setAttribute('aria-label', 'Dismiss ' + words);
+      offer();
+    });
+  }
   // Nothing is offered before the person has agreed, or while the extension is off.
   function offer() {
     if (chrome.runtime.sendMessage) Promise.all([S.agreed(), S.read(), new Promise<Record<string, unknown>>((done) => chrome.storage.local.get(DISMISSED, done as (got: { [key: string]: unknown }) => void))]).then(([agreed, on, got]) => {
-      if (agreed && on && !(got && got[DISMISSED])) chrome.runtime.sendMessage({ v: C.version, type: 'ai.hello' }, (reply) => { $('your-ai').hidden = !(reply && reply.ai && reply.ai.state === 'none'); });
+      if (agreed && on && !(got && got[DISMISSED])) chrome.runtime.sendMessage({ v: C.version, type: 'ai.hello' }, (reply) => { $('your-ai').hidden = !(reply && reply.ai && (helperOffer || reply.ai.state === 'none')); });
     });
   }
   offer();

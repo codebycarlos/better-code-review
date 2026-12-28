@@ -38,7 +38,7 @@ To use another folder, set `AI_PR_REVIEW_EXTENSION_DIR` before you install. To g
 
 The helper is a small program on your computer that talks to GitHub and runs your AI. `./install` already includes it, so this part is for an extension you got another way. It does not work on Windows yet.
 
-**The download needs a release, and there is none yet.** Until there is, **Download the helper** leads to a page that is not found. Use the code instead, with your extension's ID from `chrome://extensions`:
+**The download needs a release, and there is none yet.** Until there is, Preferences shows one command that installs from the code with Git instead, with your extension's ID and the AI you chose filled in. Without the AI, it is:
 
 ```sh
 git clone https://github.com/codebycarlos/better-code-review.git
@@ -49,14 +49,16 @@ cd better-code-review
 Once there is a release, you need macOS or Linux, Python 3 and the GitHub command line tool, signed in. Chrome does not let an extension install programs, so you run one command yourself:
 
 1. Open Preferences. Under **Helper**, press **Allow the helper** and allow what Chrome asks.
-2. Press **Download the helper**.
+2. Choose your AI: Claude Code, Codex, another AI or none. Then press **Download the helper**.
 3. Copy the command Preferences shows and run it in a terminal. It looks like this:
 
    ```sh
-   sh ~/Downloads/better-code-review-helper.sh
+   sh ~/Downloads/better-code-review-helper.sh --ai claude
    ```
 
-4. The first time, it asks which AI to use: Claude Code, Codex, or another or none. Your answer sets that AI up too.
+   It installs the helper and sets up that AI. Without `--ai`, it asks which one the first time.
+
+4. If you chose an AI, press the link Preferences then shows, and connect it under **Your AI**.
 
 The script checks the files it downloads against the SHA-256 written in it. Preferences notices when the helper answers.
 

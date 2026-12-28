@@ -28,13 +28,24 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
     draft_reply: ['reply', 'Draft reply with AI'], check_ai: ['check', 'Check changes with AI']
   } as const;
   const offered = (id: typeof AI_FEATURES[number]) => !self.PRR_AI_OFFERS || self.PRR_AI_OFFERS.jobs.includes(FEATURES[id][0]);
-  const RELEASES = 'https://github.com/codebycarlos/better-code-review/releases/download/v';
+  const REPO = 'https://github.com/codebycarlos/better-code-review';
+  const HELPER_GUIDE = REPO + '/blob/main/docs/guides/getting-started.md#install-the-helper';
+  // the AIs the download can connect as it installs, with what each still needs
+  const AIS = {
+    claude: { name: 'Claude Code', needs: 'You also need Claude Code, signed in.', setup: 'providers/claude/scripts/setup.py' },
+    codex: { name: 'Codex', needs: 'You also need the Codex command line, signed in. Nobody has tried it with real Codex yet, and it may be able to read other files on your computer.', setup: 'providers/codex/setup.py' },
+    other: { name: 'Another AI', needs: 'After you install the helper, choose Other under Your AI and press Copy prompt. Your AI coding tool then writes the connection.', setup: '' },
+    none: { name: 'No AI', needs: '', setup: '' }
+  };
+  type HelperAi = keyof typeof AIS;
   const WINDOWS = 'The helper doesn\u2019t work on Windows yet. Everything else does.';
   const OTHER_COPY = 'The helper is set up for a different copy of this extension.';
   const AGAIN_MS = 3000;
   let platform = '';
   let waiting = '';      // what the helper last answered while the steps to install or update it are shown
   let looking = false;
+  let chosenAi: HelperAi = 'claude';
+  let release: 'yes' | 'no' | 'unknown' = 'unknown';   // whether this version has a download
   let saved: OptSettings = null!;      // the settings as storage holds them
   let wiping = false;    // all data was just deleted: leave without asking about unsaved words
 
@@ -143,8 +154,8 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
       else if (line.link) {
         const p = el('p'), a = el('a', '', line.link);
         a.href = line.href!;
-        a.target = '_blank';
-        a.rel = 'noopener';
+        if (line.href!.startsWith('#')) a.addEventListener('click', (event) => { event.preventDefault(); show(line.href!.slice(1)); });
+        else { a.target = '_blank'; a.rel = 'noopener'; }
         p.appendChild(a);
         parent.appendChild(p);
       } else parent.appendChild(el('p', '', line.text));
@@ -205,16 +216,58 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
     else say('helper-status', 'Checked. ' + status.textContent);
   }
 
-  // the steps to install or update the helper from this version's release
+  const download = () => REPO + '/releases/download/v' + chrome.runtime.getManifest().version + '/better-code-review-helper.sh';
+
+  // GitHub sends a file that is there somewhere else, and answers 404 for one that is not. Nothing is asked before the person has agreed.
+  async function findRelease() {
+    if (release !== 'unknown' || !(await self.PRR_SWITCH.agreed())) return;
+    try {
+      const reply = await fetch(download(), { method: 'HEAD', redirect: 'manual', credentials: 'omit', cache: 'no-store' });
+      release = reply.ok || reply.type === 'opaqueredirect' ? 'yes' : reply.status === 404 ? 'no' : 'unknown';
+    } catch (e) { /* offline: the steps then name both ways */ }
+  }
+
+  // the steps to install or update the helper: from this version's release, or from the code while there is none
   function steps(update: boolean): OptLine[] {
     if (platform === 'win') return [{ text: WINDOWS }];
-    const version = chrome.runtime.getManifest().version;
-    const other = chrome.runtime.id === (C.storeId || C.keyId) ? '' : ' --extension-id ' + chrome.runtime.id;
-    return [{ text: update ? 'To update the helper, download it again and run it.' : 'To install it, you need macOS or Linux, Python 3 and the GitHub command line tool (gh), signed in.' },
-      { download: 'Download the helper', href: RELEASES + version + '/better-code-review-helper.sh' },
-      { text: 'Then run this in a terminal. If your browser added a number to the file\u2019s name, delete the older downloads and download it again.' },
-      { cmd: 'sh ~/Downloads/better-code-review-helper.sh' + other },
-      { text: 'This page checks again by itself.' }];
+    const id = chrome.runtime.id;
+    const watching = { text: 'This page notices when it is done.' };
+    if (release === 'no') {
+      const setup = update ? '' : AIS[chosenAi].setup;
+      return [{ text: update ? 'There is no download for this version yet. To update the helper, run this in your copy of the code:' : 'There is no download for this version yet. Until there is, this command gets the code with Git and installs the helper. Run it in a terminal:' },
+        { cmd: update ? 'git pull && ./install' : 'git clone ' + REPO + '.git && cd better-code-review && ./install --extension-id ' + id + (setup ? ' && python3 ' + setup + ' ' + id : '') },
+        watching];
+    }
+    const other = id === (C.storeId || C.keyId) ? '' : ' --extension-id ' + id;
+    const ai = update ? '' : ' --ai ' + (AIS[chosenAi].setup ? chosenAi : 'none');
+    const lines: OptLine[] = [{ download: 'Download the helper', href: download() },
+      { text: 'Chrome cannot install it for you, so run this in a terminal:' },
+      { cmd: 'sh ~/Downloads/better-code-review-helper.sh' + ai + other },
+      { text: 'If your browser added a number to the file\u2019s name, delete the older downloads and download it again.' },
+      watching];
+    if (update) lines.unshift({ text: 'To update the helper, download it again and run it.' });
+    if (release === 'unknown') lines.push({ link: 'If there is no download yet, install it from the code', href: HELPER_GUIDE });
+    return lines;
+  }
+
+  // which AI to connect, then the steps for it
+  function installer(parent: HTMLElement) {
+    const set = el('fieldset', 'opt-set'), after = el('div', 'opt-help-steps');
+    const draw = () => {
+      after.replaceChildren();
+      const { needs } = AIS[chosenAi];
+      help(after, [{ text: 'You need macOS or Linux, Python 3 and the GitHub command line tool (gh), signed in.' + (needs ? ' ' + needs : '') }, ...steps(false)]);
+    };
+    set.appendChild(el('legend', 'opt-label', 'Which AI do you want to use?'));
+    (Object.keys(AIS) as HelperAi[]).forEach((id) => {
+      const label = el('label', 'opt-check'), input = el('input');
+      Object.assign(input, { type: 'radio', name: 'helper-ai-kind', id: 'helper-ai-' + id, checked: id === chosenAi });
+      input.addEventListener('change', () => { chosenAi = id; draw(); });
+      label.append(input, ' ' + AIS[id].name);
+      set.appendChild(label);
+    });
+    draw();
+    parent.append(set, after);
   }
 
   const older = (one: string, than: string) => one.localeCompare(than, 'en', { numeric: true }) < 0;
@@ -231,11 +284,12 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
   }
 
   // the box under the status, keeping the keyboard's place when what it held goes
-  function fillHelp(lines: OptLine[]) {
+  function fillHelp(lines: OptLine[], choose = false) {
     const box = $('helper-help');
     const held = box.contains(document.activeElement);
     box.replaceChildren();
     help(box, lines);
+    if (choose) installer(box);
     box.hidden = !box.firstChild;
     if (held) $('h-helper').focus({ preventScroll: true });
   }
@@ -264,7 +318,8 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
       label(platform === 'win' ? 'windows' : other ? 'other' : 'absent');
       say('helper-status', other ? OTHER_COPY : '');
       $('helper-status').hidden = !other;
-      fillHelp(steps(false));
+      await findRelease();
+      if (platform === 'win') fillHelp(steps(false)); else fillHelp([], true);
       waiting = platform === 'win' ? '' : answered(hello);
       $('advanced').hidden = true;
       $('setup-broken').hidden = true;
@@ -279,12 +334,19 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
       const github = await callHost('github_signed_in', {});
       if (github.signed_in === false) lines.push({ text: 'GitHub is not signed in on this computer. Run this in a terminal, then press Check again.' }, { cmd: 'gh auth login' });
     }
-    if (update) lines.push(...steps(true));
+    if (update) { await findRelease(); lines.push(...steps(true)); }
     // the first line is the status, so the box below does not say it again
     const connected = hello.ok && !update && was ? 'The helper is connected.' : '';
     say('helper-status', hello.ok ? connected : lines.shift()!.text);
     $('helper-status').hidden = hello.ok! && !connected;
     fillHelp(lines);
+    if (connected && chosenAi !== 'none' && self.PRR_AI_STATE !== 'ready') {
+      document.dispatchEvent(new CustomEvent('prr:pick-ai', { detail: chosenAi }));
+      const next = el('a', '', chosenAi === 'other' ? 'Next, connect your AI' : 'Next, connect ' + AIS[chosenAi].name);
+      next.href = '#h-ai';
+      next.addEventListener('click', (event) => { event.preventDefault(); show('h-ai'); });
+      $('helper-status').append(' ', next);
+    }
     const box = $('helper-help');
     label(!hello.ok ? (hello.state === 'protocol' ? 'version' : 'failed') : update ? 'update' : box.hidden ? 'connected' : 'attention', hello.ok ? 'Version ' + String(hello.host_version || 'unknown') : '');
     $('helper-warn').hidden = hello.ok! && box.hidden;
@@ -582,7 +644,7 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
   const FILE_SAYS: Record<PrrFileState['status'], [string, string]> = {
     ok: ['In step', ''],
     none: ['Needs the helper', 'The file needs the helper. Until you install it, your preferences are kept in this browser only.'],
-    old: ['Needs a newer helper', 'Your helper is older than this extension and cannot use the file. Run ./install in the extension folder. Your preferences are kept in this browser.'],
+    old: ['Needs a newer helper', 'Your helper is older than this extension and cannot use the file. Update it under Helper. Your preferences are kept in this browser.'],
     invalid: ['Not used', 'The file has a mistake, so it is not used and not changed. Correct it, then come back to this page.'],
     failed: ['Not working', 'The helper could not read or write the file. Your preferences are kept in this browser.']
   };

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds the two files of a helper release: python3 scripts/helper-release.py [folder]
 
-better-code-review-helper.tar.gz holds what ./install --extension-id reads, and nothing else.
+better-code-review-helper.tar.gz holds what ./install --extension-id reads and the Claude and Codex connections, and nothing else.
 better-code-review-helper.sh is the file people download: it holds the archive's SHA-256."""
 import base64
 import gzip
@@ -29,6 +29,7 @@ FILES = (
     "helper/ops/checks.py",
     "helper/ops/comments.py",
     "helper/ops/conventions.py",
+    "helper/ops/files.py",
     "helper/ops/github.py",
     "helper/ops/github_comments.py",
     "helper/ops/parts.py",
@@ -42,6 +43,42 @@ FILES = (
     "helper/ops/store.py",
     "helper/ops/threads.py",
     "install",
+    "providers/claude/.claude-plugin/plugin.json",
+    "providers/claude/LICENSE",
+    "providers/claude/helper/checks.py",
+    "providers/claude/helper/common.py",
+    "providers/claude/helper/host.py",
+    "providers/claude/helper/jobs.py",
+    "providers/claude/helper/pulls.py",
+    "providers/claude/helper/reviews.py",
+    "providers/claude/helper/rulebook.py",
+    "providers/claude/helper/runner.py",
+    "providers/claude/hooks/hooks.json",
+    "providers/claude/scripts/review.py",
+    "providers/claude/scripts/setup.py",
+    "providers/claude/skills/ask/SKILL.md",
+    "providers/claude/skills/check/SKILL.md",
+    "providers/claude/skills/disconnect/SKILL.md",
+    "providers/claude/skills/improve/SKILL.md",
+    "providers/claude/skills/reply/SKILL.md",
+    "providers/claude/skills/review/SKILL.md",
+    "providers/claude/skills/review/review-prompt.md",
+    "providers/claude/skills/setup/SKILL.md",
+    "providers/codex/helper/checks.py",
+    "providers/codex/helper/common.py",
+    "providers/codex/helper/jobs.py",
+    "providers/codex/helper/provider.py",
+    "providers/codex/helper/pulls.py",
+    "providers/codex/helper/review.py",
+    "providers/codex/helper/reviews.py",
+    "providers/codex/helper/rulebook.py",
+    "providers/codex/helper/threads.py",
+    "providers/codex/prompts/ask.md",
+    "providers/codex/prompts/check.md",
+    "providers/codex/prompts/improve.md",
+    "providers/codex/prompts/reply.md",
+    "providers/codex/prompts/review.md",
+    "providers/codex/setup.py",
 )
 
 

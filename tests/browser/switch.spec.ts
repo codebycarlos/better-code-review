@@ -199,6 +199,8 @@ async function panelWith(s: any, replies: any) {
       chrome.runtime.sendNativeMessage = (((name: any, msg: any, cb: any) => {
         Object.defineProperty(chrome.runtime, 'lastError', { configurable: true, value: { message: 'Specified native messaging host not found.' } });
         cb();
+        // left in place, it would make every later storage read look failed
+        Object.defineProperty(chrome.runtime, 'lastError', { configurable: true, value: undefined });
       }) as any);
     });
   }
@@ -252,6 +254,21 @@ test('the panel links to Your AI only while none is connected, and never nags', 
     const after = await panelWith(s, answers());
     await (after as any).waitForTimeout(300);
     assert.equal(await (after as any).locator('#your-ai').isVisible(), false);
+  } finally { await s.ctx.close(); }
+});
+
+test('with no helper the same row offers it, once, even with an AI connected', { skip }, async () => {
+  const s = await session();
+  try {
+    await H.connectAi(s.ctx);
+    const panel = await panelWith(s, 'absent');
+    const link = (panel as any).getByRole('link', { name: 'Set up the helper (optional)' });
+    await link.waitFor();
+    assert.equal(await link.getAttribute('href'), '../options/options.html#helper');
+    await (panel as any).getByRole('button', { name: 'Dismiss Set up the helper' }).click();
+    const again = await panelWith(s, 'absent');
+    await (again as any).waitForTimeout(300);
+    assert.equal(await (again as any).locator('#your-ai').isVisible(), false);
   } finally { await s.ctx.close(); }
 });
 

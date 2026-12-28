@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Installing the helper asks which AI to use, and sets up Claude Code or Codex in the same command. While a version has no download, Preferences gives a command that installs from the code. The side panel offers the helper too.
 - The side panel tour has a step on responding to a review, and says which steps need the helper or an AI.
 - Fixed in the tour: an open convention no longer closes when you set a status.
 - The Codex sample does every AI job, and its reviews add pending comments. It is still untried with the real program. If you use it, run its setup again.
