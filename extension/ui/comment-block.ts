@@ -16,6 +16,7 @@ interface PrrCommentData {
   submitted?: boolean;
   resolved?: boolean;
   canResolve?: boolean;
+  failed?: boolean;
   newReply?: boolean;
   /** your pending reply in a submitted conversation; `status` is then the conversation's */
   reply?: PrrStatusData['reply'];
@@ -125,7 +126,7 @@ interface PrrUi { commentBlock: PrrCommentBlock }
       button.addEventListener('click', run);
       return button;
     };
-    const status = pending || tracked ? UI.setStatus.build(pending && !data.reply ? { status: data.status, resolved: data.resolved, canResolve: data.canResolve, busy: data.busy } : data, on) : null;
+    const status = pending || tracked ? UI.setStatus.build(pending && !data.reply ? { status: data.status, resolved: data.resolved, canResolve: data.canResolve, failed: data.failed, busy: data.busy } : data, on) : null;
     // the footer draws these two as their icons alone (styles.ts), so each says its name on hover too
     const improve = data.improve ? ask('', 'improve-comment', on.improve) : null;
     if (improve) {

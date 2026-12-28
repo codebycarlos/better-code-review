@@ -61,9 +61,9 @@ function head(layout: Layout) {
 const VIEW = ['Changes from all commits', 'File filter', 'Conversations'].map((name) => '<button type="button">' + name + '</button>').join('');
 const bar = (layout: Layout) => (layout === 'classic'
   ? '<div class="pr-toolbar gh-bar"><div class="diffbar"><div class="flex-auto"><div class="d-flex gh-view">' + VIEW + '</div></div><div class="pr-review-tools"><div class="diffbar-item js-reviews-container">' +
-    '<button type="button" class="btn btn-sm gh-btn gh-btn-small js-reviews-toggle"><span class="js-review-changes">Review<span class="hide-sm">&nbsp;changes</span></span></button></div></div></div></div>'
+    '<button type="button" class="btn btn-sm gh-btn gh-btn-small js-reviews-toggle" style="background:#238636;border-color:#238636;color:#fff;gap:6px"><span class="js-review-changes">Review<span class="hide-sm">&nbsp;changes</span></span><span style="padding:0 6px;border-radius:10px;background:#0003">2</span><span aria-hidden="true">▾</span></button></div></div></div></div>'
   : '<section class="stickyHeader__story gh-bar"><div class="gh-view">' + VIEW + '</div><span class="hide-viewed-progress__story">2 / 5 viewed</span>' +
-    '<button type="button" class="btn btn-sm gh-btn gh-btn-small ReviewMenuButton__story"><span class="submitTextFull__story">Submit review</span><span class="submitTextShort__story">Review</span></button></section>');
+    '<button type="button" class="btn btn-sm gh-btn gh-btn-small ReviewMenuButton__story" style="background:#238636;border-color:#238636;color:#fff;gap:6px"><span class="submitTextFull__story">Submit review</span><span class="submitTextShort__story">Review</span><span style="padding:0 6px;border-radius:10px;background:#0003">2</span><span aria-hidden="true">▾</span></button></section>');
 
 const line = (layout: Layout, n: number, text: string) => {
   const cell = layout === 'new' ? { 'data-diff-cell': '' } : {};

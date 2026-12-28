@@ -8,7 +8,7 @@
 // GitHub's Unresolve, then the status to keep: null for Open, or 'addressed'. Without on.resolve or canResolve Resolved is disabled.
 type PrrStatusName = 'improve' | 'ready' | 'addressed';
 type PrrThreadStatus = PrrStatusName | 'open' | 'resolved';
-interface PrrStatusData { status?: string | null; posted?: boolean; submitted?: boolean; resolved?: boolean; canResolve?: boolean; newReply?: boolean; busy?: boolean; reply?: { status?: string | null } }
+interface PrrStatusData { status?: string | null; posted?: boolean; submitted?: boolean; resolved?: boolean; canResolve?: boolean; failed?: boolean; newReply?: boolean; busy?: boolean; reply?: { status?: string | null } }
 interface PrrStatusOn { set(status: PrrStatusName | null): void; setReply?: ((status: PrrStatusName | null) => void) | null; resolve?: (() => void) | null; unresolve?: ((status: PrrStatusName | null) => void) | null }
 interface PrrSetStatus {
   WORDS: Record<PrrThreadStatus, string>;
@@ -52,6 +52,7 @@ interface PrrUi { setStatus: PrrSetStatus }
     // GitHub offers its button on some threads before you submit: ours stands in for it there too
     const blocked = submitted ? refusal : pressable ? null : 'Available after you submit your review';
     const why = (value: PrrThreadStatus) => (value === 'resolved' ? blocked : null);
+    const retry = 'GitHub didn’t resolve it. Try again';
 
     const choose = (to: PrrThreadStatus) => () => {
       if (!submitted) {
@@ -67,7 +68,7 @@ interface PrrUi { setStatus: PrrSetStatus }
     };
     // on a resolved thread either of the others presses GitHub's Unresolve, which everyone sees: the hint says so
     const hint = (value: PrrThreadStatus) => (status !== 'resolved' ? HINTS[value] : value === 'open' ? 'Unresolves this on GitHub' : value === 'addressed' ? 'Unresolves on GitHub. Private to you' : HINTS[value]);
-    const groups: PrrMenuGroup[] = fixed ? [] : [{ title: reply ? 'This conversation' : undefined, items: offered.map((value) => ({ label: WORDS[value], hint: why(value) || hint(value), selected: status === value, disabled: !!data.busy || !!why(value), onSelect: choose(value) })) }];
+    const groups: PrrMenuGroup[] = fixed ? [] : [{ title: reply ? 'This conversation' : undefined, items: offered.map((value) => ({ label: WORDS[value], hint: why(value) || (value === 'resolved' && data.failed && status !== 'resolved' ? retry : hint(value)), selected: status === value, disabled: !!data.busy || !!why(value), onSelect: choose(value) })) }];
     if (!submitted && status && status !== 'resolved') groups.push({ items: [{ label: 'Clear status', onSelect: () => on.set(null) }] });
     if (reply) {
       const drafted: PrrThreadStatus[] = ['improve', 'ready'], chosen = of({ status: reply.status });

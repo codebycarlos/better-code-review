@@ -233,7 +233,7 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
       }
       v.notes.forEach((note) => extra.appendChild(PRR.inline(el('p', 'prr-rr-line'), note)));
       if (v.key === 'no-helper' && UI.errors) {
-        const help = el('p', 'prr-rr-line', 'The helper is a small program that runs the AI on this computer.');
+        const help = el('p', 'prr-rr-line', 'The helper is a small program on this computer. It has no AI of its own.');
         UI.errors.link(help, 'setup guide');
         extra.appendChild(help);
       }

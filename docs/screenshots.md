@@ -148,8 +148,3 @@ See whether a new commit dealt with your comment.
 
 <img src="images/looks-addressed.png" width="700" alt="Check a change with AI: see whether a new commit dealt with your comment.">
 
-### Delete AI comments
-
-Remove the AI comments you have not edited, all at once.
-
-<img src="images/delete-ai-comments.png" width="700" alt="Delete AI comments: remove the AI comments you have not edited, all at once.">
