@@ -214,6 +214,7 @@ def uninstall():
         print("%s is not a file this installer wrote, so it was left alone." % path)
     for root, _ in native_folders():
         (root / "NativeMessagingHosts" / (HOST_NAME + ".json")).unlink(missing_ok=True)
+    agent_tools()
     shutil.rmtree(share() / "helper", ignore_errors=True)
     for left in [share() / "helper-previous", share() / "extension-previous", *share().glob(".extension-*")]:
         shutil.rmtree(left, ignore_errors=True)
@@ -324,12 +325,33 @@ def install_extension():
     shutil.rmtree(fresh)
 
 
+def own_home():
+    """A test or trial install with another HOME must not touch the AI tools' settings."""
+    import pwd
+    return os.path.realpath(os.path.expanduser("~")) == os.path.realpath(pwd.getpwuid(os.getuid()).pw_dir)
+
+
+def agent_tools(launcher=None):
+    """Adds the helper's mcp mode to Claude Code and Codex, or with no launcher takes it off."""
+    if not own_home():
+        return
+    tools = runpy.run_path(str(ROOT / "helper" / "mcp_register.py"))
+    if launcher is None:
+        tools["unregister"]()
+        return
+    added = tools["register"](launcher)
+    if added:
+        print("Your AI agent can now read and set your comment statuses, notes and drafts (added to %s)." % " and ".join(added))
+
+
 def install_for_store(one):
     """The helper alone: Chrome has the extension from the store, so there is nothing to build or load."""
     backup()
     saved_id().parent.mkdir(parents=True, exist_ok=True)
     saved_id().write_text(one + "\n", encoding="utf-8")
-    register(install_helper())
+    launcher = install_helper()
+    register(launcher)
+    agent_tools(launcher)
     print(STORE % one)
 
 
@@ -347,6 +369,7 @@ def install(given=""):
     keep_previous()
     launcher = install_helper()
     register(launcher)
+    agent_tools(launcher)
     first = not (extension_dir() / "manifest.json").is_file()
     install_extension()
     print(FIRST % extension_dir().resolve() if first else UPDATE)

@@ -233,6 +233,8 @@ Sent with `chrome.runtime.sendNativeMessage` as `{"v": 2, "op": "...", ...}`. Th
 | `reply_send` | `owner`, `repo`, `pr`, `comment_id`, `last_id`, `text`, `request_id`, optional `last_body` | Posts one reply on the first comment of the thread, the one public write, only from a button press. `sent: true` with `reply_id`, `node_id`, `url`, `thread`, `where` (`thread`, `pending`, `elsewhere`, `unchecked`), `reused`, `message`, or `sent: false` with `reason` (`used-id`, `unknown`, `not-found`, `changed`, `pending-review`, `github`, `rejected`) and `message`. Never sends again by itself |
 | `reply_facts` | `owner`, `repo`, `pr`, `comment_ids` (10 at most) | `head`, `viewer`, `repo`, `pr`, `facts` by comment id: the commits since the comment, which change its line or file, and the code near it, and `thread_nodes`. Reads GitHub only |
 | `since_check` | `owner`, `repo`, `pr`, `comment_ids` (100 at most) | `head`, `review` (`sha`, `submitted_at`, or `null`), `force_pushed`, `new_commits`, `comments` by id: `changed`, `history_changed`, `made_at`, `newer_commits`, `newer_reply`, and `since_command` (the `review` command takes `{since}`). `comment_ids` may be empty. No AI |
+| `sync.push` | `owner`, `repo`, `pr`, `entries` by comment node id: `{updated_at, fields}`, where `fields` holds `status`, `seen_id`, `note` or `draft` as `{v, at, was}` | Writes your changes to the shared copy the AI agent reads. The newest `at` wins for each field, and a draft written without seeing the kept one is joined to it |
+| `sync.pull` | `owner`, `repo`, `pr` | `entries` in the same shape, each field with `by` (`you` or `agent`), and `more` when not all of them fitted |
 
 ### Conversations
 

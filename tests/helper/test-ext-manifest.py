@@ -142,7 +142,7 @@ class TestSources(unittest.TestCase):
         self.assertEqual((EXT / "lib" / "switch.js").read_text().count("const KEY = 'prr.enabled';"), 1)
         for path in SOURCES:
             # The preferences and consent pages keep their own keys; no content script may.
-            if path.suffix == ".js" and path.name not in ("switch.js", "settings.js", "options.js", "keep.js", "backup.js", "seen.js", "panel.js", "provider.js", "inbox.js", "sw.js", "controls.js", "consent.js", "settings-file.js"):
+            if path.suffix == ".js" and path.name not in ("switch.js", "settings.js", "options.js", "keep.js", "backup.js", "seen.js", "panel.js", "provider.js", "inbox.js", "sync.js", "sw.js", "controls.js", "consent.js", "settings-file.js"):
                 # reply.js keeps one list of its own, the check results you closed: never the switch or the consent
                 text = re.sub(r"chrome\.storage\.local\.(get\(HIDDEN_KEY\)|set\(\{ \[HIDDEN_KEY\])", "", path.read_text())
                 self.assertNotIn("chrome.storage", text, "%s reads storage itself" % path.relative_to(EXT))
@@ -166,7 +166,7 @@ class TestSources(unittest.TestCase):
         modules = {p.stem for p in (PLUGIN / "helper" / "ops").glob("*.py") if p.stem != "__init__"}
         self.assertEqual(modules, {"checks", "comments", "conventions", "files", "github", "parts", "reviews", "start", "status", "threads", "ai_jobs",
                                    "store", "github_comments", "runner",
-                                   "replies", "since", "settings_file"})
+                                   "replies", "since", "settings_file", "shared"})
         for name in ("hello", "list_reviews", "get_review", "get_part", "pending_comments",
                      "conventions", "start_review", "cancel_review", "review_status", "github_info", "pr_checks", 
                      "pr_comments", "pr_files",
