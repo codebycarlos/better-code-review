@@ -627,6 +627,32 @@ check('the points list above a general comment is never put inside a table row',
   assert.equal(await page.evaluate(() => document.querySelector('[data-prr-points]')!.parentElement!.localName), 'div');
 });
 
+test('the modal dialog sits in the middle of the window, clear of every edge', { skip: S.skip, timeout: 60000 }, async () => {
+  if (!browser) browser = await S.playwright.chromium.launch({ executablePath: S.chromePath, headless: true });
+  const ctx = await browser.newContext();
+  held.push(ctx);
+  const page = await ctx.newPage();
+  await page.setContent('<!doctype html><body>');
+  // the dialog's shadow root is closed: opened here so that it can be measured
+  await page.evaluate(() => { const attach = Element.prototype.attachShadow; Element.prototype.attachShadow = function () { return attach.call(this, { mode: 'open' }); }; });
+  await page.addScriptTag({ path: path.join(FROM, 'ui', 'confirm.js') });
+  for (const [width, height, lines] of [[360, 700, 2], [360, 400, 30], [767, 700, 2], [1280, 900, 2]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate((n) => { (window as any).PRRUI.confirm.ask({ lines: Array(n).fill('It costs one run of your AI.') }); }, lines);
+    const box = await page.locator('dialog').evaluate((d) => {
+      const r = d.getBoundingClientRect(), body = d.querySelector('.body')!, foot = d.querySelector('.foot')!.getBoundingClientRect();
+      return { left: r.left, right: innerWidth - r.right, top: r.top, bottom: innerHeight - r.bottom, scrolls: body.scrollHeight > body.clientHeight, footBelow: foot.bottom - r.bottom };
+    });
+    const at = width + 'x' + height + ' ' + JSON.stringify(box);
+    for (const gap of [box.left, box.right, box.top, box.bottom]) assert.ok(gap >= 16, 'clear of the edges at ' + at);
+    assert.ok(Math.abs(box.left - box.right) <= 1 && Math.abs(box.top - box.bottom) <= 1, 'centred at ' + at);
+    assert.equal(box.scrolls, lines > 2, 'a tall one scrolls inside at ' + at);
+    assert.ok(box.footBelow <= 0, 'the buttons stay inside at ' + at);
+    await page.keyboard.press('Escape');
+    await page.locator('dialog').waitFor({ state: 'detached' });
+  }
+});
+
 test('pictures of the three pages', { skip: S.skip || (SHOTS ? false : 'set PRR_SHOTS to take screenshots'), timeout: 300000 }, async () => {
   fs.mkdirSync(SHOTS, { recursive: true });
   await everywhere(async (page: import('playwright').Page, at: any) => {

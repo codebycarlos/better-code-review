@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: in a narrow window or the side panel, a confirmation such as **Run an AI review of this pull request?** sits in the middle of the window, not against its bottom edge. A narrow touch screen still gets it as a bottom sheet.
 - Fixed in Preferences: **Replay tour** looks like a button, the folder-removing sentence shows only when there are folders, and **Your AI** no longer says AI reviews are set up separately.
 - Fixed: on Files changed, the comment row above the files now sticks under GitHub's toolbar, so nothing appears late or jumps as you scroll. It stays one line down to 320px, with what does not fit in its menu.
 - The toolbar icon no longer carries a badge, neither the count of pull requests nor **OFF**.

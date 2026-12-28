@@ -41,7 +41,7 @@ interface PrrUi { confirm: PrrConfirm }
     'dialog{box-sizing:border-box;width:480px;max-width:calc(100% - 32px);max-height:calc(100% - 32px);margin:auto;padding:0;overflow:hidden;border-radius:var(--borderRadius-large, 12px);background:var(--overlay-bgColor,var(--bgColor-default,var(--c-bg)));color:var(--fgColor-default,var(--c-fg));border:1px solid var(--borderColor-default,var(--c-border));box-shadow:var(--shadow-floating-large,0 24px 48px #1f23283d);font:14px/1.5 ' + FONT + '}',
     'dialog::backdrop{background:var(--overlay-backdrop-bgColor,var(--c-back,#1b1f2480))}',
     'dialog[open]{display:flex;flex-direction:column}',
-    '@media (max-width:767px){dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:var(--borderRadius-large, 12px) var(--borderRadius-large, 12px) 0 0}}',
+    '@media (max-width:767px) and (pointer:coarse){dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:var(--borderRadius-large, 12px) var(--borderRadius-large, 12px) 0 0}}',
     '.head{display:flex;align-items:flex-start;gap:var(--base-size-8, 8px);padding:var(--base-size-8, 8px) var(--base-size-8, 8px) var(--base-size-8, 8px) var(--base-size-16, 16px);border-bottom:1px solid var(--borderColor-muted,var(--c-border))}',
     'h2{flex:1;margin:0;padding:var(--base-size-8, 8px) 0;font-size:14px;font-weight:600;line-height:1.5;overflow-wrap:anywhere}',
     '.body{min-height:0;overflow:auto;padding:var(--base-size-16, 16px)}.body p{margin:0 0 var(--base-size-8, 8px);overflow-wrap:anywhere}.body p:last-child{margin-bottom:0}',
