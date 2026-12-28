@@ -111,8 +111,16 @@ interface PrrUi { commentBlock: PrrCommentBlock }
       return button;
     };
     const status = pending || data.posted ? UI.setStatus.build(data, on) : null;
+    // the Overview footer draws these two as their icons alone (styles.ts), so each says its name on hover too
+    const improve = data.improve ? ask('', 'improve-comment', on.improve) : null;
+    if (improve) {
+      improve.append(UI.kit.icon('sparkle'), el('span', {}, 'Improve with AI'));
+      improve.classList.add('prr-short');
+      improve.title = 'Improve with AI';
+    }
+    if (copy) copy.menu.button.title = copy.menu.button.textContent!.trim();
     const row = el('div', { class: 'prr-actions' }, copy && copy.root, waiting && data.draft ? ask(data.saved ? 'Show reply draft' : 'Draft reply with AI', 'draft', on.draft) : null,
-      data.improve ? ask('Improve with AI', 'improve-comment', on.improve) : null,
+      improve,
       data.check ? ask('Check changes with AI', 'check', on.check) : null,
       data.shut ? ask('Show AI check', 'check-show', on.showCheck) : null, status ? status.root : null);
     // every comment has the same buttons, so each name ends with its comment's place

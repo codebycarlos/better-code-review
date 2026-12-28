@@ -21,7 +21,7 @@ interface PrrBlockFinding { id: string; convention?: string; convention_text?: s
 interface PrrReviewSet { ok?: boolean; state?: string; stale?: boolean; review?: { key?: string; matches_head?: boolean } | null; findings?: PrrBlockFinding[]; older?: PrrReviewSet[] }
 interface PrrDrawn { node: HTMLElement; root: ShadowRoot; label: HTMLElement | null; said: HTMLElement; empty: boolean; signature: string }
 interface PrrBar { node: HTMLElement; root: ShadowRoot; card: Element; signature: string; id: string; p?: PrrOnPage }
-interface PrrBarSpot { after: Element; row?: Element; resolve?: Element }
+interface PrrBarSpot { after: Element; before?: Element; row?: Element; resolve?: Element }
 interface PrrHit { comment: PrrPageComment; row: PrrBlockRow; finding: { id: string } }
 interface PrrMenuAction { key: string; label: string; run(): void }
 interface Prr {
@@ -617,12 +617,35 @@ interface Prr {
   // ---- one row of buttons a thread ----------------------------------------------------------------------------------------------
   const LINES = '.js-inline-comments-container, .js-line-comments';
   // the whole card where there is one, so its Resolve conversation row is inside; else the comments on one line
-  const cardOf = (p: PrrOnPage) => (p.issue ? null : p.container.closest(CARD) || p.container.closest(LINES) || p.container.closest('[class*="ReviewThreadContainer__"]'));
+  const cardOf = (p: PrrOnPage) => (p.issue ? null : withComposer(p.container.closest(CARD)) || p.container.closest(LINES) || p.container.closest('[class*="ReviewThreadContainer__"]'));
+  // GitHub's React reply box with its Resolve button
+  const COMPOSER = '[class*="composer__"], #react-issue-comment-composer';
+  // On the Overview page that box is beside the thread, not in it: the card is then what holds both, and only this thread.
+  function withComposer(card: Element | null) {
+    if (!card || !card.matches('[data-testid="review-thread"]') || card.querySelector(COMPOSER)) return card;
+    for (let n = card.parentElement; n && n.querySelectorAll('[data-testid="review-thread"]').length === 1; n = n.parentElement) if (n.querySelector(COMPOSER)) return n;
+    return card;
+  }
+  // Where ours goes inside GitHub's reply box: the line holding Resolve, ahead of its first button. The reply input is a button
+  // too, and ours comes after it. Nothing of GitHub's moves in the page.
+  function inComposer(resolve: Element): PrrBarSpot | null {
+    const composer = resolve.closest(COMPOSER);
+    if (!composer) return null;
+    const theirs = (n: Element) => Array.from(n.querySelectorAll('button, textarea')).filter((c) => !c.closest('[data-prr-block]'));
+    let row = resolve.parentElement!;
+    while (row !== composer && theirs(row).length < 2) row = row.parentElement!;
+    const before = Array.from(row.children).find((n) => !n.matches('[data-prr-block], textarea, [class*="CompactCommentInputContainer__"]') && (n.matches('button') || n.querySelector('button')) && !n.querySelector('textarea'));
+    return before ? { after: before.previousElementSibling || row, before, row, resolve } : null;
+  }
 
   // GitHub's row with Resolve conversation, when this thread shows one; else the place a row of ours goes
   function barSpot(card: Element, p: PrrOnPage): PrrBarSpot {
-    const resolve = Array.from(card.querySelectorAll('button')).find((b) => PRR.anchors.header.resolveButton(b) === b && b.getClientRects().length);
+    const resolves = Array.from(card.querySelectorAll('button')).filter((b) => PRR.anchors.header.resolveButton(b) === b && b.getClientRects().length);
+    // the reply box's own Resolve comes before an icon button in the card's heading
+    const resolve = resolves.find((b) => b.closest(COMPOSER)) || resolves[0];
     if (resolve) {
+      const inside = inComposer(resolve);
+      if (inside) return inside;
       let row: Element = resolve;
       while (row.parentElement !== card && row.getBoundingClientRect().width < card.clientWidth - 40) row = row.parentElement!;
       return { after: row, row, resolve };
@@ -672,12 +695,23 @@ interface Prr {
   new MutationObserver(() => PRR.loop.schedule()).observe(document.documentElement, { attributeFilter: ['data-color-mode', 'data-light-theme', 'data-dark-theme'] });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => PRR.loop.schedule());
 
+  // the block holds more than its buttons
+  const said = (root: ShadowRoot, actions: Element | null) => (Array.from(root.querySelector('.prr-footer')?.children || []) as HTMLElement[]).some((n) => n !== actions && n.offsetHeight) ||
+    (Array.from(root.children) as HTMLElement[]).some((n) => n.localName === 'div' && !n.classList.contains('prr-footer') && n.offsetHeight);
+
   // Our buttons end where the row's own content ends, on the line of GitHub's buttons when there is room for them
   function* fitBar(node: HTMLElement, root: ShadowRoot, at: PrrBarSpot, card: Element): PrrFit {
     const actions = root.querySelector<HTMLElement>('.prr-actions');
-    node.classList.remove('prr-joined');
+    node.classList.remove('prr-joined', 'prr-inrow', 'prr-wide');
     node.style.borderTop = node.style.marginTop = node.style.marginBottom = node.style.paddingRight = node.style.background = node.style.position = node.style.zIndex = '';
     node.classList.toggle('prr-own', !at.row);
+    if (at.before) {
+      // one row at the foot of GitHub's reply box (overlay.css); anything we have to say takes a line of its own
+      at.row!.setAttribute('data-prr-foot', '');
+      node.classList.add('prr-inrow');
+      node.classList.toggle('prr-wide', said(root, actions));
+      return;
+    }
     yield;
     // no second line under one of GitHub's
     const above = node.previousElementSibling;
@@ -698,8 +732,8 @@ interface Prr {
     const need = buttons.reduce((sum, n) => sum + Math.ceil(n.getBoundingClientRect().width), 8 * (buttons.length - 1));
     const button = at.resolve!.getBoundingClientRect();
     const used = Math.max(...theirs.filter((r) => r.top < button.bottom && r.bottom > button.top).map((r) => r.right));
-    const said = (Array.from(root.querySelector('.prr-footer')!.children) as HTMLElement[]).some((n) => n !== actions && n.offsetHeight) || (Array.from(root.children) as HTMLElement[]).some((n) => n.localName === 'div' && !n.classList.contains('prr-footer') && n.offsetHeight);
-    if (said || edge - used - 8 < need) return yield* surface(node, card, at.row);
+    const telling = said(root, actions);
+    if (telling || edge - used - 8 < need) return yield* surface(node, card, at.row);
     yield;
     node.classList.add('prr-joined');
     yield;
@@ -721,9 +755,9 @@ interface Prr {
   function* placeBar(bar: PrrBar, p: PrrOnPage, placed?: () => void): PrrFit {
     const at = barSpot(bar.card, p);
     yield;
-    if (bar.node.previousElementSibling !== at.after) {
+    if (at.before ? bar.node.nextElementSibling !== at.before : bar.node.previousElementSibling !== at.after) {
       const active = bar.root.activeElement as HTMLElement | null;
-      at.after.after(bar.node);
+      if (at.before) at.before.before(bar.node); else at.after.after(bar.node);
       if (active) active.focus({ preventScroll: true });
     }
     bar.p = p;
@@ -740,6 +774,7 @@ interface Prr {
     if (!bar) return;
     release(bar.node);
     sizes.unobserve(card);
+    card.querySelectorAll('[data-prr-foot]').forEach((n) => n.removeAttribute('data-prr-foot'));
     bar.node.remove();
     bars.delete(card);
   }

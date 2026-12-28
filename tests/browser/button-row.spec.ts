@@ -18,7 +18,8 @@ const COMMENT = '[data-marker-navigation-comment-id^="PRRC_"], .review-comment';
 const PAGES = {
   react: { fixture: 'react-pending-real.html', suffix: '/changes', card: '[data-testid="review-thread"]' },
   classic: { fixture: 'classic-files-pending.html', suffix: '/files', card: '.review-thread-component' },
-  conversation: { fixture: 'real-conversation.html', suffix: '', card: '.review-thread-component' }
+  conversation: { fixture: 'real-conversation.html', suffix: '', card: '.review-thread-component' },
+  overview: { fixture: 'overview-thread.html', suffix: '', card: '.card' }
 };
 
 // Primer's own button styles, which the saved pages were cut without
@@ -461,6 +462,52 @@ for (const page of ['react', 'classic', 'conversation']) {
         const gap = await host.evaluate((n: HTMLElement) => document.getElementById('their-reply')!.getBoundingClientRect().top + 1 - n.getBoundingClientRect().bottom);
         assert.ok(gap <= 0.5, 'their border is covered: ' + gap);
       } finally { await shown.context().close(); }
+    });
+  }
+}
+
+// The Overview page: GitHub's reply box is beside the thread. The input takes a line, then Copy prompt, Set status and Resolve
+// share one row on GitHub's own darker background, and the same row when the box is open.
+const OPEN = '<textarea aria-label="Reply"></textarea><div class="d-flex gap-2 end"><button type="button" class="gh">Cancel</button><button type="button" class="gh">Resolve</button><button type="button" class="gh primary">Add review comment</button></div>';
+for (const scheme of ['light', 'dark']) {
+  for (const width of [800, 340]) {
+    test('the Overview footer is the input, then one row of buttons on GitHub\u2019s background: ' + scheme + ', ' + width, { skip: S.skip, timeout: 90000 }, async () => {
+      const shown = await load({ name: 'overview', page: 'overview', scheme, width });
+      try {
+        for (const state of ['shut', 'open']) {
+          if (state === 'open') await shown.evaluate((html: string) => { document.querySelector('.composer__x')!.innerHTML = html; self.PRR.loop.schedule(); }, OPEN);
+          await shown.waitForTimeout(700);
+          if (SHOTS) await shown.locator('.card').screenshot({ path: path.join(SHOTS, 'footer-' + state + '-' + scheme + '-' + width + '.png') });
+          const at = await shown.evaluate(() => {
+            const box = document.querySelector('.composer__x')!, host = box.querySelector('.prr-thread');
+            if (!host) return null;
+            const rect = (n: Element) => n.getBoundingClientRect();
+            const ours = Array.from(host.shadowRoot!.querySelectorAll('.prr-footer .prr-actions button')).filter((b) => !b.closest('[popover]') && rect(b).width);
+            const theirs = Array.from(box.querySelectorAll('button, textarea'));
+            const all = ours.concat(theirs).map(rect);
+            const gaps = all.flatMap((a, i) => all.slice(i + 1).map((b) => Math.max(b.left - a.right, a.left - b.right, b.top - a.bottom, a.top - b.bottom)));
+            const resolve = theirs.find((n) => n.textContent === 'Resolve')!;
+            const input = theirs.find((n) => n.textContent === 'Write a reply' || n.localName === 'textarea')!;
+            return { names: ours.map((b) => b.textContent!.trim()), colour: getComputedStyle(host).backgroundColor, closest: Math.min(...gaps),
+              heights: ours.concat(theirs.filter((n) => n.localName === 'button' && n !== input)).map((b) => rect(b).height),
+              words: ours.map((b) => Array.from(b.querySelectorAll(':scope > span')).some((n) => rect(n).width > 1)), tips: ours.map((b) => (b as HTMLElement).title),
+              green: theirs.filter((n) => n.textContent === 'Add review comment').map((n) => getComputedStyle(n).backgroundColor),
+              middles: ours.concat(resolve).map((b) => rect(b).top + rect(b).height / 2), inputFills: rect(box).width - rect(input).width,
+              below: Math.min(...ours.map((b) => rect(b).top)) - rect(input).bottom, right: rect(box).right - Math.max(...theirs.map((n) => rect(n).right)) };
+          });
+          assert.ok(at, state + ': our buttons are not in GitHub\u2019s reply box');
+          assert.deepEqual(at.names, ['Copy prompt', 'Improve with AI', 'Set status']);
+          assert.deepEqual(at.words, [false, false, true], 'Copy prompt and Improve with AI are icons alone');
+          assert.deepEqual(at.tips.slice(0, 2), ['Copy prompt', 'Improve with AI']);
+          assert.equal(new Set(at.heights).size, 1, 'one height: ' + at.heights);
+          if (state === 'open') assert.deepEqual(at.green, [scheme === 'dark' ? 'rgb(35, 134, 54)' : 'rgb(31, 136, 61)']);
+          assert.equal(at.colour, 'rgba(0, 0, 0, 0)', 'nothing of its own over GitHub\u2019s background');
+          assert.ok(at.closest >= 7.5, state + ': buttons ' + at.closest + 'px apart');
+          assert.ok(at.below >= 7.5 && at.inputFills <= 17 && at.right <= 9, state + ': ' + JSON.stringify(at));
+          if (width === 800) assert.ok(Math.max(...at.middles) - Math.min(...at.middles) <= 1, state + ': not one row ' + at.middles);
+        }
+        assert.deepEqual(shown.errors, []);
+      } finally { await shown.done(); }
     });
   }
 }
