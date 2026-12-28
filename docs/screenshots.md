@@ -4,15 +4,9 @@ What each feature looks like, using made-up pull requests.
 
 ## Move between comments
 
-See how many comments are left and jump to the next one.
+See how many comments are ready and jump to the next one. The bar stays with you as you scroll.
 
-<img src="images/progress.png" width="700" alt="Move between comments: see how many comments are left and jump to the next one.">
-
-## Sticky bar
-
-The counts stay with you as you scroll.
-
-<img src="images/sticky-bar.png" width="700" alt="Sticky bar: the counts stay with you as you scroll.">
+<img src="images/progress.png" width="700" alt="Move between comments: see how many comments are ready and jump to the next one.">
 
 ## Comment statuses
 

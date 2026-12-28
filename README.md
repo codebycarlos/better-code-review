@@ -3,7 +3,7 @@
 A Chrome extension that helps you work through code review comments on GitHub.
 [See what each feature looks like](docs/screenshots.md).
 
-![A pull request with a count of ready comments, Previous comment and Next comment buttons, and a comment with Copy prompt and Status: Ready.](docs/images/progress.png)
+![Files changed with a progress bar of ready comments, arrows to move between them, and a comment with Copy prompt and Status: Needs work.](docs/images/progress.png)
 
 ## Features
 
