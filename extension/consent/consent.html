@@ -12,11 +12,18 @@
     <h1 id="title" tabindex="-1">Before you start</h1>
     <p>Better Code Review adds progress, notes and review tools to GitHub pull requests.</p>
     <h2>What it reads</h2>
-    <p>On the pull requests you open on github.com: comments, usernames, code and your own username. In the side panel: your GitHub inbox, with your browser’s sign-in. It does not read passwords, tokens or cookies.</p>
+    <p>On the pull requests you open on github.com: comments, usernames, code and your own username. In the side panel: your GitHub inbox, with your browser’s sign-in. It does not read passwords, tokens or cookies. If you set up the helper, opening a pull request fetches its comments with your <code>gh</code> sign-in.</p>
     <h2>Where it is kept</h2>
     <p>Your statuses, notes, drafts and settings are saved in this browser. We do not receive them.</p>
     <h2>What AI adds</h2>
-    <p>AI help is off until you connect an AI program on this computer, such as Claude Code or Codex. When you then press an AI button, the text it needs goes to that program, which may send it to an AI company.</p>
+    <p>AI help is off until you connect an AI program on this computer, such as Claude Code or Codex. When you then press an AI button, that program gets what the button needs, and may send it to an AI company. This can include:</p>
+    <ul>
+      <li>the pull request’s address, title, description, commit messages and ticket points</li>
+      <li>comments, replies and usernames</li>
+      <li>related code and the folder of your clone</li>
+      <li>your questions, notes and style instructions</li>
+    </ul>
+    <p>Only your own review command runs in your clone and can read the code there. The Claude Code and Codex sample reviewers do not: they read the title, description and changed code with <code>gh</code>.</p>
     <div role="status">
     <div id="done" hidden>
       <div id="turn-on-row" hidden><button type="button" id="turn-on" class="prrui-btn" data-kind="primary">Turn on</button></div>

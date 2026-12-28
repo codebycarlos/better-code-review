@@ -1,6 +1,6 @@
 # Privacy
 
-Last updated 25 December 2026.
+Last updated 28 December 2026.
 
 Better Code Review has no server of its own, no analytics and no adverts. We do not receive your data.
 
@@ -43,10 +43,10 @@ Nothing, until you connect a program and press an AI button. The text then goes 
 
 | Button | What it sends |
 |---|---|
-| Run AI review | Your prompt and the pull request's address. The reviewer runs in your clone and can read the code there |
+| Run AI review | Your prompt, the pull request's address and the folder of your clone. Only your own review command runs in your clone and can read the code there. The Claude Code and Codex sample reviewers do not: they read the title, description and changed code with `gh` |
 | Ask AI | The comment and its replies with usernames, your question, the file path, the changes and code around the line as GitHub has them, and the comment's convention |
 | Improve with AI | The comment, what you type in the request box and [how your comments should sound](settings.md#how-your-comments-should-sound) |
-| Draft reply with AI, Check changes with AI | The thread with usernames and the pull request's address. The Claude sample then reads the changes and commits with `gh`. Draft reply also sends how your comments should sound |
+| Draft reply with AI, Check changes with AI | The thread with usernames and the pull request's address. The Claude sample then reads the changes and commits with `gh`. Draft reply also sends the notes you typed in the reply box and how your comments should sound. With the helper's AI command, both send the code and commit messages too |
 | Create walkthrough with AI | The pull request's address and ticket points. The Claude sample then reads the title, description, commit titles and changed code with `gh` |
 
 You can [turn off](settings.md#ai-features) every one except AI review, and disconnect your AI under **Your AI**.
@@ -63,7 +63,12 @@ GitHub, the program you connect and whatever AI company that program uses. Nobod
 
 ## Limited Use
 
-Better Code Review's use of information follows the [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), including the Limited Use requirements. We do not sell your data, use it for adverts or read it. It is used only for the review features described here.
+Better Code Review's use of information follows the [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), including the [Limited Use requirements](https://developer.chrome.com/docs/webstore/program-policies/limited-use).
+
+- Your data goes only to GitHub and the AI program you choose, which may send it to its AI company.
+- It is not sold or transferred to advertisers or data brokers.
+- It is not used for adverts, to decide creditworthiness or for lending.
+- It is used only for the review features described here. We do not read it.
 
 ## Contact
 

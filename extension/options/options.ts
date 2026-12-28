@@ -203,7 +203,10 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     await offerHelperAi(hello.ok! && hello.commands === 'ok');
   }
 
-  const HELPER_AI = ['AI reviews send the pull request, its comments and related code to the program in your commands file. That program may send them to an AI company, whose terms then apply.',
+  const HELPER_AI = ['When you press an AI button, the program in your commands file gets what that button needs. This can include the pull request’s address, commit messages, comments, replies, usernames, related code, and your questions, notes, review prompt and style instructions.',
+    'Only your own review command runs in your clone and can read the code there. The Claude Code and Codex sample reviewers do not: they read the title, description and changed code with gh.',
+    'The program may send all this to an AI company, whose terms then apply.',
+    'With the helper, opening a pull request fetches its comments with your gh sign-in.',
     'Other people wrote some of this text. Check that you are allowed to share it.'];
 
   async function allowHelper() {
