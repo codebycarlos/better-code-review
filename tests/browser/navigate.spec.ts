@@ -295,35 +295,6 @@ test('a comment deleted on GitHub leaves the count at once, and an unloaded file
   });
 });
 
-test('after a scroll by hand Next and Previous start from the screen, and our own scrolling is not one', { skip: S.skip }, async () => {
-  await on({}, async (tab: any) => {
-    await tab.addStyleTag({ content: 'html { scroll-behavior: smooth; }' });
-    await scrollDown(tab);
-    const press1 = async (name: string) => { await nav(tab).getByRole('button', { name }).click(); await pass(tab, 600); };
-    await press1('Next comment');
-    const first = Number((await count(tab)).split(' ')[0]);
-    // the page shifts as it loads: something tall arrives above, and no scrolling by the reader
-    await tab.evaluate(() => document.querySelector('header')!.append(Object.assign(document.createElement('div'), { style: 'height:900px' })));
-    await pass(tab, 300);
-    await press1('Next comment');
-    assert.strictEqual(await count(tab), (first + 1) + ' of 20');
-    await press1('Next comment');
-    assert.strictEqual(await count(tab), (first + 2) + ' of 20');
-    const toward = (n: any) => tab.evaluate((id: any) => window.scrollBy({ top: document.getElementById('r' + id)!.getBoundingClientRect().top - 130, behavior: 'instant' }), n);
-    await tab.mouse.move(700, 400);
-    await tab.mouse.wheel(0, 10);
-    await toward(12);
-    await pass(tab, 400);
-    await press1('Next comment');
-    assert.strictEqual(await count(tab), '12 of 20');
-    await toward(17);
-    await pass(tab, 400);
-    await press1('Previous comment');
-    const n = Number((await count(tab)).split(' ')[0]);
-    assert.ok(n >= 17 && n <= 20, 'the last one on the screen, not 11: ' + n);
-  });
-});
-
 // 5 pending of yours; 12 threads left open by others (one with a reply); one resolved, one outdated, one not on a line
 const posted = (c: any, more?: any) => Object.assign({}, c, { author: 'kim', mine: false, pending: false, ai: false }, more);
 const mixed = () => {

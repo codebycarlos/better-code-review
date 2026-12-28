@@ -124,6 +124,8 @@ test('Your AI: Copy prompt gives one prompt that points at the interface and car
     assert.ok(copied.includes('interface/INTERFACE.md'));
     assert.deepEqual(await ctx.serviceWorkers()[0].evaluate(() => self.asked), [], 'copying connects nothing');
     if (fs.existsSync(AXE)) {
+      // the toast is still fading in
+      await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
       await page.evaluate(fs.readFileSync(AXE, 'utf8'));
       assert.deepEqual(await page.evaluate(async () => (await window.axe.run(document)).violations.map((v: any) => v.id)), []);
     }

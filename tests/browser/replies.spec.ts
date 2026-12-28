@@ -12,14 +12,14 @@ const BAR = { extra: '<div class="diffbar"><div class="diffbar-item"><button typ
 const it = (name: any, setup: any, run: any) => test(name, { skip: S.skip, timeout: 60000 }, async () => A.withPage(await launch(), setup, run, BAR));
 
 // the row of Files changed has no room for a button of its own
-const draftAll = async (page: import('playwright').Page, name: string) => {
+const draftAll = async (page: import('playwright').Page, n: number) => {
   await page.getByRole('button', { name: 'Review tools' }).click();
-  await page.getByRole('menuitem', { name }).click();
+  await page.getByRole('menuitem', { name: new RegExp('^Draft replies with AI\\s*' + n + '\\b') }).click();
 };
 
 it('twelve comments give two AI calls and twelve drafts or reasons; no send all', {}, async (page: import('playwright').Page) => {
   await A.arrange(page, 'waiting', {}, 12);
-  await draftAll(page, 'Draft 12 replies with AI');
+  await draftAll(page, 12);
   await page.waitForFunction(() => Object.keys(window.fake.jobs).length === 2);
   const jobs = await page.evaluate(() => Object.entries(window.fake.jobs).map(([id, j]) => [id, (j as any).input.comments.map((f: any) => f.id)]));
   assert.deepStrictEqual(jobs.map(([, ids]) => ids.length).sort((a: number, b: number) => a - b), [2, 10]);
@@ -69,7 +69,7 @@ it('the points inside a bot summary are listed under it, closed, with Copy promp
 
 it('on your own pull request the header says drafting, then how many drafts wait, and nothing is sent', {}, async (page: import('playwright').Page) => {
   await A.arrange(page, 'waiting', {}, 3);
-  await draftAll(page, 'Draft 3 replies with AI');
+  await draftAll(page, 3);
   // the paragraph, not the text alone: the screen reader announcer repeats the same words a moment later
   const header = (words: string) => page.locator('p', { hasText: new RegExp('^' + words.replace(/\./g, '\\.') + '$') });
   await header('Drafting 3 replies').waitFor();
@@ -90,7 +90,7 @@ it('Draft replies includes a comment marked Addressed, and leaves its status alo
     self.PRR.loop.schedule();
     return first;
   });
-  await draftAll(page, 'Draft 2 replies with AI');
+  await draftAll(page, 2);
   await page.waitForFunction(() => Object.keys(window.fake.jobs).length === 1);
   assert.strictEqual(await page.evaluate(() => window.fake.jobs.job1.input.comments.length), 2);
   assert.strictEqual(await page.evaluate((n: string) => window.fake.data[n].status, node), 'addressed');

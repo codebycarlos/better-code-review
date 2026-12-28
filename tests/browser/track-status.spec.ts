@@ -314,7 +314,7 @@ test('a review of your own: each comment is in one prompt only', { skip: S.skip 
 test('Review tools is there with nothing in it but the preferences', { skip: S.skip }, async () => {
   await on({ rows: [said(1, 'kim')], author: 'sam', helper: false }, async (at) => {
     await at.tab.locator('.prr-page-actions').getByRole('button', { name: 'Review tools' }).click();
-    assert.match((await at.tab.locator('.prr-page-actions .prr-menu:popover-open .prr-menu-label').allInnerTexts()).join('|'), /Extension preferences/);
+    assert.match((await at.tab.locator('.prr-page-actions .prr-menu:popover-open .prr-menu-label').allInnerTexts()).join('|'), /Preferences/);
   });
 });
 
@@ -345,7 +345,7 @@ test('Review tools opened while the page loads fills in, still open', { skip: S.
     await at.tab.waitForFunction(() => !self.PRR.block.state().data?.loading);
     await at.tab.waitForTimeout(200);
     assert.notEqual(await items(), early);
-    assert.match(await items(), /Extension preferences/);
+    assert.match(await items(), /Preferences/);
   });
 });
 
