@@ -162,6 +162,53 @@ class CommandTest(unittest.TestCase):
             self.assertEqual((old / "a.js").read_text(), "old")
             self.installer.check_copy(old)
 
+    STORE_ID = "abcdefghijklmnop" * 2
+
+    def store_run(self, *args):
+        with mock.patch.multiple(self.installer, review_running=mock.Mock(return_value=False), build=mock.DEFAULT) as build:
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                code = self.installer.main(list(args))
+        return code, out.getvalue() + err.getvalue(), build["build"]
+
+    def origins(self):
+        root, _ = next(self.installer.native_folders())
+        return json.loads((root / "NativeMessagingHosts" / (self.installer.HOST_NAME + ".json")).read_text())["allowed_origins"]
+
+    def test_a_store_id_installs_the_helper_alone_and_is_remembered(self):
+        os.environ.pop("AI_PR_REVIEW_EXTENSION_DIR", None)
+        both = ["chrome-extension://%s/" % one for one in (self.installer.extension_id(), self.STORE_ID)]
+        for args in (("--extension-id", self.STORE_ID), ()):
+            code, said, build = self.store_run(*args)
+            self.assertEqual(code, 0, said)
+            self.assertIn("installed for extension " + self.STORE_ID, said)
+            build.assert_not_called()
+            self.assertFalse(self.installer.extension_dir().exists())
+            self.assertEqual(self.origins(), both)
+        self.run_quietly(self.installer.uninstall)
+        self.assertEqual(self.installer.store_id(), "")
+
+    def test_without_a_store_id_only_the_manifest_key_is_allowed(self):
+        self.installer.register(self.home / "launcher")
+        self.assertEqual(self.origins(), ["chrome-extension://%s/" % self.installer.extension_id()])
+
+    def test_a_copy_to_load_is_still_updated_after_a_store_id(self):
+        os.environ.pop("AI_PR_REVIEW_EXTENSION_DIR", None)
+        self.store_run("--extension-id", self.STORE_ID)
+        self.extension(self.installer.extension_dir(), "0.0.1", "old")
+        code, said, build = self.store_run()
+        self.assertEqual(code, 0, said)
+        build.assert_called_once()
+        self.assertIn("press Reload", said)
+        self.assertEqual(len(self.origins()), 2)
+
+    def test_a_wrong_extension_id_changes_nothing(self):
+        for wrong in ("", "abc", "z" * 32, self.STORE_ID + "/", self.STORE_ID.upper()):
+            code, said, _ = self.store_run("--extension-id", wrong)
+            self.assertEqual(code, 2, wrong)
+            self.assertIn("not an extension ID", said)
+        self.assertFalse(self.installer.share().exists())
+
     def test_another_extension_folder_is_remembered(self):
         with mock.patch.dict(os.environ, {"AI_PR_REVIEW_EXTENSION_DIR": str(self.home / "elsewhere")}):
             self.installer.remember_dir()

@@ -4,8 +4,8 @@
 
 | Message | What to do |
 |---|---|
-| The helper is not installed. | Run `./install` in the folder where you cloned this repo ([Getting started](getting-started.md#install)). Then restart Chrome |
-| The extension and its helper are different versions. | Run `./install`, then press **Reload** on `chrome://extensions` |
+| The helper is not installed. | Follow [Getting started](getting-started.md#install). From the Chrome Web Store, run `./install --extension-id` with your extension's ID. Unpacked, run `./install`. Then restart Chrome |
+| The extension and its helper are different versions. | Run `git pull` and `./install`. Unpacked, then press **Reload** on `chrome://extensions`. From the store, the extension may be the older one: update it on `chrome://extensions` |
 | Reload this page to finish the update. | Reload the page |
 | Better Code Review is switched off. | Switch it on from the toolbar icon |
 | Your AI is not answering. See Your AI in Preferences. | Open Preferences and connect it again under **Your AI** |

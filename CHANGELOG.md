@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The helper can be installed for the extension from the Chrome Web Store: `./install --extension-id ID`. Preferences, under **Helper**, shows the command.
 - Fixed in Preferences: **Replay tour** looks like a button, the folder-removing sentence shows only when there are folders, and **Your AI** no longer says AI reviews are set up separately.
 - Fixed: on Files changed, the comment row above the files now sticks under GitHub's toolbar, so nothing appears late or jumps as you scroll. It stays one line down to 320px, with what does not fit in its menu.
 - The toolbar icon no longer carries a badge, neither the count of pull requests nor **OFF**.
