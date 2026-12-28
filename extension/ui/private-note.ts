@@ -26,6 +26,7 @@ interface PrrUi { privateNote: PrrPrivateNote }
     const failed = el('div', {});
     const fail = (words?: string) => failed.replaceChildren(UI.notice.build({ text: words || UI.notice.WORDS.note }).root);
     const close = button(icon('x'), { 'aria-label': 'Close private note' }, 'small', 'icon', 'quiet');
+    const closeTip = UI.kit.tip(close, 'Close private note');
     const cancel = button('Cancel', null, 'small');
     const save = button('Save note', null, 'small', 'primary');
     close.addEventListener('click', () => on.close());
@@ -41,7 +42,7 @@ interface PrrUi { privateNote: PrrPrivateNote }
     if (data.error) fail();
 
     const box = el('section', { class: 'prr-note prr-private', 'aria-labelledby': titleId },
-      el('div', { class: 'prr-note-head prr-private-head' }, icon('lock'), el('strong', { id: titleId }, 'Private note'), close),
+      el('div', { class: 'prr-note-head prr-private-head' }, icon('lock'), el('strong', { id: titleId }, 'Private note'), closeTip),
       editor.root,
       el('p', { class: 'prr-muted prr-help', id: helpId }, 'Saved in this browser, never posted to GitHub.' + (data.copy ? ' To show an AI agent, use Copy prompt on this comment and paste it in.' : '')),
       failed, el('div', { class: 'prr-actions' }, cancel, save));
@@ -50,10 +51,10 @@ interface PrrUi { privateNote: PrrPrivateNote }
 
   function line(data: { unsaved?: boolean; text?: string | null }, on: { edit(): void }) {
     const titleId = id('prr-note');
-    const edit = button(icon('pencil'), { 'data-act': 'note', 'aria-label': 'Edit note' }, 'small', 'icon', 'quiet');
+    const edit = button(icon('pencil'), { 'data-act': 'note', 'aria-label': 'Edit private note' }, 'small', 'icon', 'quiet');
     edit.addEventListener('click', () => on.edit());
     // the tooltip says what the button's name already says, so it is hidden from screen readers
-    const anchor = el('span', { class: 'prr-tip-anchor' }, edit, el('span', { class: 'prr-tip', 'aria-hidden': 'true' }, 'Edit note'));
+    const anchor = el('span', { class: 'prr-tip-anchor' }, edit, el('span', { class: 'prr-tip', 'aria-hidden': 'true' }, 'Edit private note'));
     const hush = (on: boolean) => anchor.toggleAttribute('data-prr-hushed', on);
     anchor.addEventListener('keydown', (event) => { if (event.key === 'Escape') hush(true); });
     anchor.addEventListener('mouseleave', () => hush(false));

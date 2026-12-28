@@ -87,8 +87,8 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
     cancel: { id: 'cancel', label: 'Stop', aria: 'Stop the review' }
   };
   const ITEMS = {
-    again: { id: 'rereview', label: 'Run AI review again' },
-    since: { id: 'since', label: 'Review new commits', aria: 'Review new commits with AI' },
+    again: { id: 'rereview', label: 'Re-run AI review' },
+    since: { id: 'since', label: 'Review new commits with AI', aria: 'Review new commits with AI' },
     refused: { id: 'copy-refused', label: 'Copy comments not added' },
     copy: { id: 'copy', label: 'Copy details' },
     answer: { id: 'answer', label: 'Read the answer' },

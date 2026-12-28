@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- On the **Overview** preview, Copy prompt and Review tools sit on GitHub's top bar from the start, before its Submit review, instead of in the title row.
+- On a resolved conversation, **Open** and **Addressed** say that they unresolve it on GitHub.
+- On the **Conversation** tab, GitHub's own Resolve button is hidden where the status menu offers it, and the reply area has the same background as on **Files changed**.
+- **Comments to track** now reads **Your pending comments**, **Submitted conversations** and **Conversations that need another look**.
+- Files changed: the files and comments switch shows a hover state, and the left and right arrow keys move between the two. Nothing is shown for comments while they are loading.
+- **Delete all AI comments** is gone, and so is the note under Review tools about your AI plan. Review tools lists Better Code Review first, then Comments to track, then GitHub.
+- Copy prompt in a header or a bar is its icon and caret, with a tooltip.
+- **Re-run AI review** is a button beside the AI review row, like GitHub's own re-request button.
+- Icon buttons and crosses have tooltips, **Dismiss** is a cross, and the wording is the same everywhere: **Stop**, **Review new commits with AI**, **Open Preferences**, **Reload page**, **Edit private note** and **Copy command**.
 - Fixed: leaving a pull request drops the AI drafts still waiting to start, and **Improve all** sends nothing after you leave.
 - Fixed: two quick changes in **Preferences** are both kept.
 - The AI review row and Checks page no longer give the AI's verdict, and the side panel switch has no On or Off beside it.

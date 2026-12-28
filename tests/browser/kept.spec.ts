@@ -43,7 +43,6 @@ function install(init: any) {
       return m.kind ? { job: null } : { answer_command: 'ok' };
     },
     ai_cancel: () => ({ cancelled: true }),
-    delete_ai: () => ({ ids: s.rows.map((r: any) => r.node_id), kept: s.kept }),
     reply_facts: (m: any) => ({ facts: Object.fromEntries(m.comment_ids.map((id: string) => [String(id), { id, path: 'src/a.ts', line: 12, thread: [{ author: 'sam', body: 'x' }], commits: [{ touches: true }] }])) }),
     since_check: () => Object.assign({ head: 'c'.repeat(40), review: null, force_pushed: false, new_commits: 0, since_command: true, comments: {} }, s.since),
     review_status: () => Object.assign({ running: null, last: null, review: null, comments: null, unreadable: [], commands: 'ok', limits: { running: 0, max: 3 } }, c(s.status)),
@@ -179,8 +178,8 @@ test('a review started from Actions shows on the Reviewers row at once', { skip:
 
 async function cancels(s: any, page: import('playwright').Page, n: number) {
   await started(s);
-  await shows((page as any).block(n), /Cancel/);
-  await press((page as any).block(n), 'Cancel');
+  await shows((page as any).block(n), /Stop/);
+  await press((page as any).block(n), 'Stop');
   await until(async () => (await s.calls('ai_cancel')).concat(await s.calls('ai.cancel')).some((c: any) => c.job === 'job1'), 'the job was cancelled');
   await until(async () => !(await (page as any).block(n).locator('.prr-spinner').count()), 'nothing waits');
 }
@@ -224,16 +223,6 @@ test('Stop shows only for a run that can be stopped, and says when nothing was',
   const again = await s.open();
   await press(again.locator('.prr-rr-main'), 'Stop');
   await shows(again.locator('.prr-rr-host'), /Nothing was stopped\. The review has already ended or was not started from here\./);
-});
-
-test('Delete all says why each kept comment stays', { skip: H.skip }, async (t: import('node:test').TestContext) => {
-  const s = await start(t, { rows: [row(1)], kept: 2 });
-  const page = await s.open();
-  await press(page.locator('.prr-page-actions'), 'Review tools');
-  await page.locator('.prr-menu:popover-open [role=menuitem]', { hasText: 'Delete all AI comments' }).click();
-  const dialog = page.locator('[data-prr-confirm]');
-  await dialog.waitFor({ state: 'attached' });
-  assert.match(await dialog.getAttribute('data-prr-dialog'), /including 2 AI comments that were edited or whose review is no longer saved\./);
 });
 
 const bar = (page: import('playwright').Page) => page.locator('.js-resolvable-timeline-thread-container > .prr-block, .js-inline-comments-container .prr-block.prr-thread');

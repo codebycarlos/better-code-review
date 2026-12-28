@@ -1,5 +1,4 @@
 // The page-level parts: Review tools, Copy prompt for every waiting comment, and on Files changed the progress tracker in GitHub's bar and moving between comments.
-// The one write to GitHub here is Delete all AI comments, which the helper carries out on your own pending comments only.
 interface PrrPageActions {
   say(tone: string, text: string, action?: PrrNoticeData['action'], quiet?: boolean): HTMLDivElement;
   unsay(box: Node | null): void;
@@ -16,7 +15,7 @@ interface Prr { pageActions: PrrPageActions }
 type PrrPageRow = PrrBlockRow;
 type PrrPageData = PrrBlockData;
 interface PrrBlockRow { outdated?: boolean; created_at?: string }
-interface PrrBlockReply { ids?: string[]; kept?: number; running?: unknown; failed?: string[]; deleted?: number }
+interface PrrBlockReply { running?: unknown }
 type PrrPageItem = PrrTrackingItem<PrrBlockRow>;
 interface PrrPageDrawn { nodeId?: string; id?: string; container: HTMLElement }
 interface PrrPageShown { container: HTMLElement; folded?: boolean }
@@ -68,7 +67,7 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     if (calm) box.removeAttribute('role');
     const close = el('button', { type: 'button', class: 'prr-button prr-button-small prr-button-icon prr-button-quiet prr-dismiss', 'aria-label': 'Dismiss' }, UI.kit.icon('x'));
     close.addEventListener('click', () => { unsay(); P.focus(); });
-    box.append(close);
+    box.append(UI.kit.tip(close, 'Dismiss'));
     if ((UI as Partial<PrrUi>).errors) UI.errors.link(box, text);
     said.replaceChildren(box);
     show();
@@ -83,7 +82,8 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     const slot = H.actions();
     if (!slot || !said.childElementCount) { if (saidHost) saidHost.remove(); return; }
     const sticky = H.stickyBar();
-    const after = sticky || (slot.parent as Element).closest('.gh-header') || (slot.parent as Element).closest('[data-component="PageHeader"]') || slot.parent;
+    const after = sticky || (slot.parent as Element).closest('.gh-header') || (slot.parent as Element).closest('[data-component="PageHeader"]')
+      || (H.overviewBar(slot.parent as Element) && document.querySelector('[data-component="PageHeader"]')) || slot.parent;
     if (!saidHost) saidHost = UI.shadow('div', 'prr-said-host', said).host;
     if (saidHost.previousSibling !== after) (after as Element).after(saidHost);
     saidHost.toggleAttribute('data-prr-sticks', !!sticky);
@@ -99,19 +99,6 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
   const fields = (ctx: PrrPageCtx, more?: object) => Object.assign({ owner: ctx.owner, repo: ctx.repo, pr: ctx.pr }, more);
   const comments = (n: number) => UI.kit.plural(n, 'comment', 'comments');
 
-  async function deleteAll(ctx: PrrPageCtx): Promise<void> {
-    const busy = say('muted', 'Counting the AI comments\u2026');
-    const counted = await PRR.block.ask(PRR.contract.op.DELETE_AI, fields(ctx));
-    P.unsay(busy);
-    if (!PRR.block.on(ctx)) return;
-    if (!counted.ok) { say('danger', UI.errors.words(counted), { label: 'Try again', onSelect: () => deleteAll(ctx) }); return; }
-    const n = counted.ids!.length;
-    if (!n) { say('muted', 'There are no AI comments to delete.'); return; }
-    const also = counted.kept ? ', including ' + counted.kept + ' AI ' + (counted.kept === 1 ? 'comment that was edited or whose review is no longer saved' : 'comments that were edited or whose review is no longer saved') : '';
-    const gone = (n === 1 ? 'The 1 AI comment' : 'The ' + n + ' AI comments') + ' you have not edited will be deleted.';
-    const pressed = await UI.confirm.ask({ title: 'Delete ' + n + ' AI ' + (n === 1 ? 'comment' : 'comments') + '?', lines: [gone, 'Comments you wrote or edited stay' + also + '.', 'You cannot undo this.'], confirmLabel: 'Delete ' + comments(n), danger: true, runningLabel: 'Deleting ' + comments(n) + '\u2026', run: () => remove(ctx, counted.ids!) });
-    if (pressed && PRR.block.on(ctx)) focusAfter();
-  }
   const UNFINISHED: Record<string, string> = { failed: 'The AI review did not finish.', stopped: 'The AI review stopped.', unreadable: 'The AI review could not be read.',
     no_review: 'The AI review finished, but saved no review.', cancelled: 'AI review cancelled.' };
   async function watchReview(ctx: PrrPageCtx): Promise<void> {
@@ -137,8 +124,8 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     if (!ctx.onFiles) return;
     if (review.running) sayRunning(ctx);
     else if (reply.last && UNFINISHED[reply.last.state]) say(reply.last.state === 'cancelled' ? 'muted' : 'danger', UNFINISHED[reply.last.state] + ' See Reviewers on the Conversation tab.');
-    else if (reply.last && reply.last.state === 'partial') say('warning', 'Reviewed, but not every check ran.', { label: 'Reload', onSelect: () => location.reload() });
-    else say('success', 'AI review finished.', { label: 'Reload', onSelect: () => location.reload() });
+    else if (reply.last && reply.last.state === 'partial') say('warning', 'Reviewed, but not every check ran.', { label: 'Reload page', onSelect: () => location.reload() });
+    else say('success', 'AI review finished.', { label: 'Reload page', onSelect: () => location.reload() });
   }
   // Files changed has no Reviewers row, so the message leads to the one that can stop the review
   function sayRunning(ctx: PrrPageCtx, note?: string) {
@@ -150,23 +137,6 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     try { await job(); } finally { P.unsay(box); }
   }
   P.focus = () => { if (actionsButton && actionsButton.isConnected) actionsButton.focus(); };
-  // the dialog's opener was redrawn with the bar
-  function focusAfter() {
-    if (actionsButton && actionsButton.isConnected) { actionsButton.focus(); return; }
-    said.setAttribute('tabindex', '-1');
-    said.focus();
-  }
-  async function remove(ctx: PrrPageCtx, ids: unknown[]): Promise<void> {
-    const busy = say('muted', 'Deleting ' + comments(ids.length) + '\u2026');
-    const done = await PRR.block.ask(PRR.contract.op.DELETE_AI, fields(ctx, { ids }));
-    P.unsay(busy);
-    if (!PRR.block.on(ctx)) return;
-    if (!done.ok) { say('danger', UI.errors.words(done), { label: 'Try again', onSelect: () => remove(ctx, ids) }); return; }
-    await PRR.block.refresh();
-    if (!PRR.block.on(ctx)) return;
-    if (done.failed!.length) say('danger', done.deleted + ' deleted. ' + done.failed!.length + ' could not be deleted.', { label: 'Try again', onSelect: () => remove(ctx, done.failed!) });
-    else say('success', done.deleted + ' deleted. Reload the page to see the change on GitHub.', { label: 'Reload', onSelect: () => location.reload() });
-  }
   async function runReview(ctx: PrrPageCtx, more?: { since_review?: boolean }, note?: string) {
     const { data, current } = PRR.block.state();
     const done = await UI.startReview({
@@ -319,7 +289,7 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     const on = tracked.findIndex((one) => one.row.node_id === at);
     // its place as the list is now, for when it leaves the list
     if (on >= 0) atIndex = on;
-    return { set, at: on, everyone: set === 'address' && !self.PRR_TRACKING.isOwn(data),
+    return { set, at: on,
       items: tracked.map(({ row, status, newReply }) => ({ author: row.author, created: row.created_at, text: words(row.body), path: row.path, line: row.line, status, newReply })) };
   }
   // the first words of a comment, without its markup
@@ -328,7 +298,7 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
   function trackerData(ctx: PrrPageCtx, data: PrrPageData): PrrTrackerData {
     // asked for from the start, so the list is there as soon as the comments are
     const files = PRR.trackFiles.side(ctx), comments = commentsSide(ctx, data);
-    if (data.loading || chosen === undefined) return { mode: 'comments', files: null, comments: null, loading: true };
+    if (data.loading || chosen === undefined) return { mode: 'comments', files: null, comments: null };
     if (!opened) {
       const first = comments && comments.items.length && (comments.set !== 'address' || comments.items.some((one) => one.newReply || !['addressed', 'resolved'].includes(one.status!))) ? 'comments' : 'files';
       if (data.unread) return { mode: chosen || first, files, comments };
@@ -346,7 +316,7 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
   function setsFor(ctx: PrrPageCtx, data: PrrPageData) {
     if (!ctx.onFiles || data.loading || data.partial || data.unread) return [];
     const { set, counts } = self.PRR_TRACKING.track(data, { prefer, wholeDiff: ctx.wholeDiff }), own = self.PRR_TRACKING.isOwn(data);
-    const names: [PrrTrackSet, string][] = [['address', own ? 'Comments to address' : 'All conversations'], ['pending', 'Your pending comments'], ['look', 'Conversations to look at']];
+    const names: [PrrTrackSet, string][] = [['address', 'Submitted conversations'], ['pending', 'Your pending comments'], ['look', 'Conversations that need another look']];
     const sets = (own ? names : names.reverse()).filter(([name]) => counts[name]).map(([name, label]) => ({ set: name, label, count: counts[name], selected: name === set }));
     return sets.some((one) => !one.selected) ? sets : [];
   }
@@ -374,7 +344,7 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     const before = bar && bar.host.isConnected && bar.host.parentNode === slot.parent ? bar.host : slot.before;
     if (track.host.parentNode !== slot.parent || track.host.nextSibling !== before) (slot.parent as Element).insertBefore(track.host, before);
     // only what can change its width
-    const key = JSON.stringify([now.mode, now.loading, now.files && [now.files.items.length, now.files.items.filter((f) => f.state === 'viewed').length], now.comments && [now.comments.set, now.comments.items.length, now.comments.items.filter((c) => c.status && c.status !== 'improve' && c.status !== 'open').length]]);
+    const key = JSON.stringify([now.mode, now.files && [now.files.items.length, now.files.items.filter((f) => f.state === 'viewed').length], now.comments && [now.comments.set, now.comments.items.length, now.comments.items.filter((c) => c.status && c.status !== 'improve' && c.status !== 'open').length]]);
     const moved = key !== track.key;
     track.key = key;
     return moved;
@@ -464,7 +434,6 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     const slot = H.actions();
     if (!slot) { if (bar) bar.host.remove(); bar = null; P.problem = 'no place for the Review tools button'; return; }
     P.problem = '';
-    const aiPending = pendingRows(data).filter((r) => r.ai).length;
     const mine = self.PRR_TRACKING.isOwn(data) && data.state === 'open';
     const mineToAnswer = mine ? PRR.block.toDraft(data).length : 0;
     const addressRows = mine ? PRR.block.toAddress(data) : [], toAddress = addressRows.length, general = addressRows.filter((r) => !r.thread).length;
@@ -479,8 +448,10 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     const codespace = !!(self.PRR_TIDY && self.PRR_TIDY.codespace());
     const toWork = notReadyRows(data).length;
     const sets = setsFor(ctx, data);
-    const want = JSON.stringify([sets, general, ctx.onFiles, codespace, pending, toWork, notReady, aiPending, mineToAnswer, toAddress, review.running, data.state, data.commands, !!data.loading, !!(data.partial || data.unread), improve, colleague, offers, unsent]);
-    if (bar && bar.host.isConnected && bar.host.parentNode === slot.parent && (signature === want || (menuOpen() && !(bar.early && !data.loading)))) return;
+    const want = JSON.stringify([sets, general, ctx.onFiles, codespace, pending, toWork, notReady, mineToAnswer, toAddress, review.running, data.state, data.commands, !!data.loading, !!(data.partial || data.unread), improve, colleague, offers, unsent]);
+    // Overview's bar: GitHub fills it after ours are there, and ours stay before its Submit review
+    const astray = !!bar && !!slot.before && !!H.overviewBar(slot.parent as Element) && bar.host.nextSibling !== slot.before;
+    if (bar && bar.host.isConnected && bar.host.parentNode === slot.parent && !astray && (signature === want || (menuOpen() && !(bar.early && !data.loading)))) return;
     // Review tools opened while the page was loading holds only what was known then: it is drawn again, still open
     const opened = !!bar && !!bar.menu && bar.menu.button.getAttribute('aria-expanded') === 'true';
     // the focus goes back to the same button of the new bar, or to Review tools
@@ -493,17 +464,16 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     const checkAll = () => working('Checking ' + UI.kit.plural(checks!, 'change', 'changes') + ' with AI\u2026', () => PRR.reply.checkAll());
     const { drafts, checks, newCommits } = offers;
     const reviewNew = () => runReview(ctx, { since_review: true }, newCommits!.forced ? UI.prActions.FORCED : '');
-    // in the row of Files changed it is its icon alone, whatever it says elsewhere
-    const inRow = ctx.onFiles && !!H.stickyBar();
-    if (copy && inRow) {
+    // in a header or a bar it is its icon and caret alone
+    if (copy) {
       const face = copy.menu.face;
       copy.menu.face = (_label, lead) => face('', lead);
       copy.menu.face('', 'copy');
       copy.menu.button.setAttribute('aria-label', 'Copy prompt');
     }
     // always there: Extension preferences needs nothing else
-    const actions = UI.prActions.build({ sets, codespace, notReady, aiPending, running: review.running, state: data.state, improve, drafts, checks, newCommits, canRun, unsent },
-      { track: pick, deleteAll: () => deleteAll(ctx), runReview: () => runReview(ctx), improve: improveAll, draftAll: () => PRR.reply.draftAll(), checkAll, reviewNew, finish: () => location.assign(H.filesLink(ctx)), 
+    const actions = UI.prActions.build({ sets, codespace, notReady, running: review.running, state: data.state, improve, drafts, checks, newCommits, canRun, unsent },
+      { track: pick, runReview: () => runReview(ctx), improve: improveAll, draftAll: () => PRR.reply.draftAll(), checkAll, reviewNew, finish: () => location.assign(H.filesLink(ctx)), 
         codespace: () => { const theirs = self.PRR_TIDY.codespace(); if (theirs) theirs.click(); }, preferences: () => self.PRR_SWITCH.send({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS }) });
     // one more button beside Review tools: the first that fits. The row of Files changed has no room for it, and Review tools holds it too
     const open = data.state === 'open', own = self.PRR_TRACKING.isOwn(data);
@@ -523,15 +493,13 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     }
     signature = want;
     actionsButton = actions && actions.menu.button;
-    // the tracker says so in the row of Files changed
-    const loading = data.loading && !inRow ? loadingStatus() : null;
-    if (!copy && !actions && !all && !loading) { bar = null; return; }
-    const copyTip = copy && inRow ? tipped(copy.root, 'Copy prompt') : null, toolsTip = actions ? tipped(actions.root, 'Review tools') : null;
+    if (!copy && !actions && !all) { bar = null; return; }
+    const copyTip = copy ? tipped(copy.root, 'Copy prompt') : null, toolsTip = actions ? tipped(actions.root, 'Review tools') : null;
     const copyPart = copyTip ? copyTip.root : copy && copy.root;
     const parts = [copyPart, toolsTip && toolsTip.root].filter(Boolean) as HTMLElement[];
     // a menu that was open while the data changed is drawn again once it shuts
     parts.forEach((part) => part.addEventListener('toggle', (e) => { if ((e as ToggleEvent).newState === 'closed') setTimeout(() => PRR.block.redrawBar()); }, true));
-    const drawn = UI.shadow('div', 'prr-page-actions', loading, copyPart, copy && copy.failed, all, toolsTip && toolsTip.root);
+    const drawn = UI.shadow('div', 'prr-page-actions', copyPart, copy && copy.failed, all, toolsTip && toolsTip.root);
     drawn.host.toggleAttribute('data-prr-codespace', codespace && !!actions);
     function tools(icon: boolean) {
       if (!actions || !toolsTip) return;
@@ -570,13 +538,15 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     const near = !slot.before ? Array.from((slot.parent as Element).querySelectorAll('button, summary')).filter((node) => node.getClientRects().length).pop()
       : (slot.before as Element).matches('button') ? slot.before as Element : (slot.before as Element).querySelector('button, summary');
     const theirs = near && near.getBoundingClientRect();
-    if (!theirs || !theirs.height) return;
-    if (theirs.height < 30) {
+    // Overview's bar is empty before you scroll: ours are small there from the start
+    const empty = !near && !!H.overviewBar(slot.parent as Element);
+    if (!empty && (!theirs || !theirs.height)) return;
+    if (empty || theirs!.height < 30) {
       parts.flatMap((part) => [part, ...part.querySelectorAll('.prr-button')])
         .filter((node) => node.classList.contains('prr-button')).forEach((node) => node.classList.add('prr-button-small'));
     }
     // tidy-github.css spaces the row of classic Files changed
-    if (!slot.before || (self.PRR_TIDY && (slot.parent as Element).matches('.pr-review-tools'))) return;
+    if (!theirs || !slot.before || (self.PRR_TIDY && (slot.parent as Element).matches('.pr-review-tools'))) return;
     // classic GitHub floats its review tools: unfloated, ours would be laid out after Review changes
     if (getComputedStyle(slot.before as Element).float === 'left') host.style.float = 'left';
     // from the styles, not from where the boxes are: ours may not have its width yet
@@ -674,7 +644,7 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
   // Files changed: tidy-github.ts keeps GitHub's bar one row and says what gives way for it.
   // Elsewhere, where ours would widen GitHub's sticky bar or make it taller, the extra button goes, then Review tools is an icon
   function fit(ctx: PrrPageCtx | null = PRR.block.ctx()) {
-    const sticky = H.stickyBar();
+    const sticky = H.stickyBar() || (bar ? H.overviewBar(bar.host) : null);
     if (!sticky) return;
     if (ctx && ctx.onFiles && self.PRR_TIDY) {
       const files = !!track && !track.host.hidden && !!PRR.trackFiles.side(ctx);
@@ -723,13 +693,6 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     });
     seen.observe(sticky);
     sized = { bar: sticky, seen };
-  }
-
-  // the words go in a moment after the region, so a screen reader hears them
-  function loadingStatus() {
-    const words = el('span', {});
-    setTimeout(() => { words.textContent = 'Loading comments'; }, 50);
-    return el('div', { class: 'prr-working prr-loading', role: 'status' }, el('span', { class: 'prr-spinner', 'aria-hidden': 'true' }), words);
   }
 
   P.problem = '';

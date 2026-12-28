@@ -50,6 +50,8 @@ interface PrrUi { confirm: PrrConfirm }
     '.body{min-height:0;overflow:auto;padding:var(--base-size-16, 16px)}.body p{margin:0 0 var(--base-size-8, 8px);overflow-wrap:anywhere;white-space:pre-wrap}.body p:last-child{margin-bottom:0}',
     '.note{margin:0;padding:0 var(--base-size-16, 16px) var(--base-size-16, 16px);overflow-wrap:anywhere}.note:empty{display:none}.note[data-tone="error"]{color:var(--fgColor-danger,var(--c-danger))}',
     'svg{fill:currentColor}',
+    '.tip{position:relative;display:inline-flex;flex:none}.tip-words{position:absolute;right:100%;top:50%;translate:0 -50%;margin-right:var(--base-size-4, 4px);padding:var(--base-size-4, 4px) var(--base-size-8, 8px);border-radius:var(--borderRadius-medium, 6px);background:var(--bgColor-emphasis,#25292e);color:var(--fgColor-onEmphasis,#fff);font-size:12px;white-space:nowrap;visibility:hidden}',
+    '.tip:hover .tip-words,.tip:has(:focus-visible) .tip-words{visibility:visible}@media (forced-colors:active){.tip-words{border:1px solid CanvasText}}',
     '.foot{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:var(--base-size-12, 12px);padding:var(--base-size-16, 16px);border-top:1px solid var(--borderColor-muted,var(--c-border))}',
     '.fields{display:flex;flex-direction:column;gap:var(--base-size-16, 16px)}',
     '.field{display:flex;flex-direction:column;gap:var(--base-size-4, 4px)}.field[hidden]{display:none}',
@@ -111,7 +113,11 @@ interface PrrUi { confirm: PrrConfirm }
     notes.error.dataset.tone = 'error';
     const close = button(icon('x'), { class: 'x', 'aria-label': 'Close' });
     const head = node('div', 'head');
-    head.append(title, close);
+    const anchor = node('span', 'tip'), tip = node('span', 'tip-words');
+    tip.textContent = 'Close';
+    tip.setAttribute('aria-hidden', 'true');
+    anchor.append(close, tip);
+    head.append(title, anchor);
     dialog.append(head, body, notes.success, notes.error, foot, said);
     return { style, dialog, close, cancel, go, said, notes };
   }

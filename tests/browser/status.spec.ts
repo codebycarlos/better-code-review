@@ -31,7 +31,7 @@ async function draw(data: object, { handlers = ['resolve', 'unresolve'] } = {}) 
 const posted = { kind: 'posted', submitted: true, canResolve: true };
 
 test('a pending comment offers Needs work and Ready', { skip: H.skip }, async () => {
-  const at = await draw({ kind: 'pending', status: null, canResolve: true });
+  const at = await draw({ kind: 'pending', status: null, canResolve: false });
   assert.deepEqual(await at.choices(), ['Needs work', 'Ready', 'Resolved']);
   const last = at.page.getByRole('menuitemradio', { name: 'Resolved', exact: true });
   assert.equal(await last.getAttribute('aria-disabled'), 'true');
@@ -70,6 +70,9 @@ test('Open and Addressed on a resolved thread unresolve it', { skip: H.skip }, a
   const at = await draw({ ...posted, kind: 'waiting', resolved: true, status: 'addressed' });
   assert.equal(await at.status.innerText(), 'Status: Resolved');
   assert.equal(await at.page.locator('.prr-actions > *').count(), 1, 'only the status is left');
+  await at.status.click();
+  assert.deepEqual(await at.page.locator('.prr-menu-hint').allInnerTexts(), ['Unresolves this on GitHub', 'Unresolves on GitHub. Private to you', 'Everyone sees this on GitHub']);
+  await at.page.keyboard.press('Escape');
   await at.choose('Open');
   await at.choose('Addressed');
   assert.deepEqual(await at.calls(), [['unresolve', null], ['unresolve', 'addressed']]);

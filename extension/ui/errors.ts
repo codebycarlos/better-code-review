@@ -62,7 +62,7 @@ interface PrrUi { errors: PrrErrors }
   function link(root: Element, text: string) {
     const said = root.matches('p') ? root : root.querySelector('p');
     if (said && /\breload (the|this) page\b/i.test(text) && !root.querySelector('button:not(.prr-dismiss)')) {
-      const reload = UI.kit.button('Reload', null, 'small');
+      const reload = UI.kit.button('Reload page', null, 'small');
       reload.addEventListener('click', () => location.reload());
       if (said === root) said.append(' ', reload);
       else said.after(reload);

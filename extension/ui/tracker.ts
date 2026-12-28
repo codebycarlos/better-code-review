@@ -1,6 +1,6 @@
-// The progress tracker in GitHub's Files changed bar: a label over a bar of cells, the [files | comments] toggle and the two arrows.
+// The progress tracker in GitHub's Files changed bar: a label over a bar of cells, the [files | comments] switch (native radios) and the two arrows.
 // build({ mode, files, comments, size }, { go(index, how), mode(mode) }) -> { root, update(the same fields), size(name), close() }.
-// A side is null when its whole list is not known: nothing is guessed, so its button of the toggle, its cells and arrows are not drawn.
+// A side is null when its whole list is not known: nothing is guessed, so its option of the switch, its cells and arrows are not drawn.
 // Lists are in the order the arrows follow. The caller moves the page and remembers the mode, then calls update().
 // There are never more than 24 cells: past that a cell stands for several items. update() changes them in place and reads no layout.
 type PrrTrackerMode = 'files' | 'comments';
@@ -12,9 +12,8 @@ interface PrrTrackerComment { author?: string; when?: string; created?: string; 
 interface PrrTrackerData {
   mode: PrrTrackerMode;
   files: { items: PrrTrackerFile[]; at: number } | null;
-  // the sets and statuses are lib/tracking.ts's. `everyone`: 'address' on someone else's pull request is every conversation
-  comments: { set: PrrTrackSet; items: PrrTrackerComment[]; at: number; everyone?: boolean } | null;
-  loading?: boolean;
+  // the sets and statuses are lib/tracking.ts's
+  comments: { set: PrrTrackSet; items: PrrTrackerComment[]; at: number } | null;
   size?: PrrTrackerSize;
 }
 // `by` is the way the arrow goes, 0 for a cell
@@ -37,9 +36,8 @@ interface PrrUi { tracker: PrrTracker }
   const SIZES = Object.keys(PLANS) as PrrTrackerSize[];
   const SETS = {
     pending: { label: 'comments ready', short: 'ready', done: 'ready', none: 'no pending comments', one: 'comment', many: 'comments', step: 'pending comment' },
-    address: { label: 'comments addressed', short: 'addressed', done: 'addressed', none: 'no comments', one: 'comment', many: 'comments', step: 'comment to address' },
-    all: { label: 'conversations addressed', short: 'addressed', done: 'addressed', none: 'no conversations', one: 'conversation', many: 'conversations', step: 'open conversation' },
-    look: { label: 'conversations to look at', short: 'to look at', done: 'addressed', none: 'no conversations', one: 'conversation', many: 'conversations', step: 'conversation' }
+    address: { label: 'conversations addressed', short: 'addressed', done: 'addressed', none: 'no submitted conversations', one: 'conversation', many: 'conversations', step: 'conversation to address' },
+    look: { label: 'conversations that need another look', short: 'to look at', done: 'addressed', none: 'no conversations', one: 'conversation', many: 'conversations', step: 'conversation' }
   };
   const FILES = { label: 'files viewed', short: 'viewed', done: 'viewed', none: 'no files', one: 'file', many: 'files', step: 'unviewed file' };
   const STATES: Record<string, [word: string, sentence: string]> = {
@@ -58,12 +56,12 @@ interface PrrUi { tracker: PrrTracker }
     if (!from) return null;
     const items: Item[] = mode === 'files' ? data.files!.items.map((file) => ({ state: file.state, where: file.path, file }))
       : data.comments!.items.map((comment) => ({ state: comment.status || '', where: comment.path ? comment.path.split('/').pop() + (comment.line ? ', line ' + comment.line : '') : '', comment }));
-    return { mode, words: mode === 'files' ? FILES : SETS[data.comments!.everyone ? 'all' : data.comments!.set], items, at: from.at, done: items.filter((item) => DONE.includes(item.state)).length };
+    return { mode, words: mode === 'files' ? FILES : SETS[data.comments!.set], items, at: from.at, done: items.filter((item) => DONE.includes(item.state)).length };
   }
 
   const left = (item: Item) => !DONE.includes(item.state) || !!item.comment?.newReply;
   // files not viewed and comments still to address come first; the arrows go through all of them once none is left
-  const skips = (of: Side) => (of.mode === 'files' || of.words === SETS.address || of.words === SETS.all) && of.items.some(left);
+  const skips = (of: Side) => (of.mode === 'files' || of.words === SETS.address) && of.items.some(left);
 
   const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [['year', 31536000], ['month', 2592000], ['week', 604800], ['day', 86400], ['hour', 3600], ['minute', 60]];
   function age(created?: string) {
@@ -96,12 +94,13 @@ interface PrrUi { tracker: PrrTracker }
     const underTip = () => el('span', { class: 'prr-tip', 'aria-hidden': 'true', style: 'left: auto; right: 0; translate: none' });
     const toggles = (['files', 'comments'] as const).map((mode) => {
       const count = el('span');
-      const made = button(icon(mode === 'files' ? 'file' : 'comment'), { class: 'prr-track-mode' }, 'small'), tip = underTip();
-      made.append(count);
-      made.addEventListener('click', () => { if (now.mode !== mode) { close(); on.mode(mode); } });
-      return { mode, made, count, tip, anchor: el('span', { class: 'prr-tip-anchor prr-tip-below' }, made, tip) };
+      // a native radio, clear over its label: Tab reaches the chosen one and the arrow keys switch
+      const input = el('input', { type: 'radio', name: about + '-mode', class: 'prr-track-radio' });
+      const made = el('label', { class: 'prr-button prr-button-small prr-track-mode' }, input, icon(mode === 'files' ? 'file' : 'comment'), count), tip = underTip();
+      input.addEventListener('change', () => { if (now.mode !== mode) { close(); on.mode(mode); } });
+      return { mode, input, count, tip, anchor: el('span', { class: 'prr-tip-anchor prr-tip-below' }, made, tip) };
     });
-    const toggle = el('div', { class: 'prr-track-toggle', role: 'group', 'aria-label': 'What to track' }, ...toggles.map((one) => one.anchor));
+    const toggle = el('div', { class: 'prr-track-toggle', role: 'radiogroup', 'aria-label': 'What to track' }, ...toggles.map((one) => one.anchor));
     const arrows = ([['Previous', -1, 'arrow-up'], ['Next', 1, 'arrow-down']] as const).map(([word, by, glyph]) => {
       const made = button(icon(glyph), {}, 'small', 'icon'), tip = underTip();
       made.addEventListener('click', () => step(by));
@@ -253,17 +252,15 @@ interface PrrUi { tracker: PrrTracker }
       const focused = active();
       const both = { files: side(now, 'files'), comments: side(now, 'comments') };
       shown = both[now.mode] || both.files || both.comments;
-      const waiting = !shown && !!now.loading;
-      all.hidden = !shown && !waiting;
+      all.hidden = !shown;
       all.dataset.size = size;
-      all.toggleAttribute('data-prr-loading', waiting);
       const [max, width, each] = PLANS[size], n = shown ? shown.items.length : 0;
       per = Math.max(1, Math.ceil(n / max));
       const count = shown ? Math.ceil(n / per) : max, words = shown ? shown.words : FILES;
       track.style.minWidth = Math.max(width, count * each) + 'px';
       const short = !['full', 'close', 'mid'].includes(size);
-      label.textContent = waiting ? (short ? 'Loading' : 'Loading comments') : size === 'bare' && n ? (words === SETS.look ? String(n) : shown!.done + '/' + n) : !n ? (short && words === SETS.pending ? 'none pending' : words.none) : short ? words.short : words.label;
-      track.setAttribute('aria-label', waiting ? 'Loading comments' : capital(n ? words.label : words.none));
+      label.textContent = size === 'bare' && n ? (words === SETS.look ? String(n) : shown!.done + '/' + n) : !n ? (short && words === SETS.pending ? 'none pending' : words.none) : short ? words.short : words.label;
+      track.setAttribute('aria-label', capital(n ? words.label : words.none));
       cells.setAttribute('aria-label', capital(words.many));
       cells.toggleAttribute('data-prr-empty', !n);
 
@@ -287,26 +284,26 @@ interface PrrUi { tracker: PrrTracker }
 
       // with one side known its button stays, for the count on it
       toggle.hidden = !shown;
-      toggles.forEach(({ mode, made, count, tip, anchor }) => {
+      toggles.forEach(({ mode, input, count, tip, anchor }) => {
         const of = both[mode];
         anchor.hidden = !of;
-        if (!of) { made.setAttribute('aria-pressed', 'false'); return; }
+        if (!of) { input.checked = false; return; }
         // these leave the list once looked at, so there is no share of them to show
         const looks = of.words === SETS.look, total = of.items.length;
         count.textContent = looks ? String(total) : of.done + '/' + total;
-        made.setAttribute('aria-pressed', String(shown === of));
+        input.checked = shown === of;
         tip.textContent = capital(of.words.many) + ', ' + (looks ? total + ' ' + of.words.short : of.done + ' of ' + total + ' ' + of.words.done);
-        made.setAttribute('aria-label', tip.textContent);
+        input.setAttribute('aria-label', tip.textContent);
       });
       nav.hidden = !n;
       arrows.forEach(({ word, made, tip }) => {
-        const name = word + ' ' + (shown && !skips(shown) && (words === FILES || words === SETS.address || words === SETS.all) ? words.one : words.step);
+        const name = word + ' ' + (shown && !skips(shown) && (words === FILES || words === SETS.address) ? words.one : words.step);
         made.setAttribute('aria-label', name);
         tip.textContent = name;
       });
       // what had the focus has gone: to the toggle, then the cells. With neither, the caller finds it a place
       if (focused && all.contains(focused) && focused.closest('[hidden]') || (held >= 0 && !want)) {
-        const to = all.hidden ? null : !toggle.hidden ? toggles.find(({ made }) => made.getAttribute('aria-pressed') === 'true')!.made : want ? cells.children[tab] as HTMLElement : null;
+        const to = all.hidden ? null : !toggle.hidden ? toggles.find(({ input }) => input.checked)!.input : want ? cells.children[tab] as HTMLElement : null;
         hushed = true;
         if (to) to.focus({ preventScroll: true }); else focused?.blur();
         hushed = false;

@@ -14,7 +14,6 @@ declare var PRR_REVIEWS: {
   status(fields: PrrReviewFields, host: PrrHostCall): Promise<any>;
   start(fields: PrrReviewFields, sinceReview: unknown, host: PrrHostCall): Promise<any>;
   cancel(fields: PrrReviewFields, host: PrrHostCall): Promise<any>;
-  bodies(fields: PrrReviewFields): Promise<Record<string, Record<string, string>>>;
   follow(fields: PrrReviewFields, watched: boolean): Promise<void>;
 };
 (function (root: typeof globalThis) {
@@ -232,12 +231,5 @@ declare var PRR_REVIEWS: {
     return got.ok ? { ok: true, cancelled: true } : got;
   }
 
-  // the words each comment of the AI's reviews was added with: what "delete the AI's comments" compares with
-  async function bodies(fields: PrrReviewFields) {
-    const out: Record<string, Record<string, string>> = {};
-    for (const r of (await made(fields)).reviews) out[r.id] = Object.fromEntries(r.findings.map((f: any) => [f.id, f.body]));
-    return out;
-  }
-
-  root.PRR_REVIEWS = { hasCommand, command, list, get, getPart, status, start, cancel, bodies, follow };
+  root.PRR_REVIEWS = { hasCommand, command, list, get, getPart, status, start, cancel, follow };
 })(typeof self === 'undefined' ? globalThis : self);

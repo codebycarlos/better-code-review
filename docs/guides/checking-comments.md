@@ -41,7 +41,7 @@ Statuses are optional. All are private except **Resolved**, which resolves the c
 
 - **The bar** has a cell for each comment: green for Ready, yellow for Needs work. Hover over a cell, or move to it with the keyboard, to see the comment. Press it to go there. With many comments, one cell stands for several.
 - **The arrows** go to the previous and next comment, oldest first, opening closed files on the way.
-- **The file and comment buttons** choose what the bar tracks. Your choice is remembered.
+- **The file and comment switch** chooses what the bar tracks. With the keyboard, tab to it and use the left and right arrows. Your choice is remembered.
 
 With files chosen, the bar shows how many you have viewed. The arrows go to files you have not viewed, or through all of them once you have. A file that changed since you viewed it counts as not viewed.
 
@@ -50,7 +50,7 @@ What the comment side tracks depends on the pull request:
 | Pull request | Comments tracked |
 |---|---|
 | Any, while you have pending comments | Your pending comments |
-| Yours, with comments to address | [The comments to address](replying.md#mark-what-you-have-addressed), before any pending ones |
+| Yours, with submitted conversations | [Submitted conversations](replying.md#mark-what-you-have-addressed), before any pending ones |
 | Someone else's, after you submit | [Conversations you started that need another look](coming-back.md#see-which-conversations-need-another-look) |
 
 To track others, such as every conversation on someone else's pull request, choose them under **Review tools**, **Comments to track**. This needs the helper, and lasts until you leave the pull request.
@@ -103,14 +103,6 @@ Select the three dots, then **Ask AI about this comment**. The AI also gets the 
 ![A question to the AI about a comment, with its answer.](../images/ask-ai.png)
 
 It can be wrong, so check the code.
-
-## Delete AI comments
-
-Open **Review tools** and choose **Delete all AI comments**. You cannot undo this.
-
-![A box asking Delete 17 AI comments.](../images/delete-ai-comments.png)
-
-It deletes only pending comments that an AI review added. Comments you wrote or edited stay.
 
 ## Submit your review
 

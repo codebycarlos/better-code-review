@@ -17,7 +17,7 @@ let browser: any;
 test.after(async () => { await browser?.close(); });
 
 // how: 'works', 'ignored' (GitHub refuses), 'folds' (the thread folds away once resolved), 'none' (no button on the page)
-async function load(name: string, { how = 'works', resolved = false, helper = true } = {}) {
+async function load(name: string, { how = 'works', resolved = false, helper = true, pending = false } = {}) {
   browser ??= await S.playwright.chromium.launch({ executablePath: S.chromePath, headless: true });
   const spec = PAGES[name], url = 'https://github.com/acme/widgets/pull/42' + spec.suffix;
   const page = await (await browser.newContext({ viewport: { width: 1300, height: 900 } })).newPage();
@@ -25,9 +25,9 @@ async function load(name: string, { how = 'works', resolved = false, helper = tr
   const html = S.fixture(spec.fixture).replace(/<span data-testid="pending-badge">Pending<\/span>/, '');
   await page.route('**/*', (route: any) => (route.request().url() === url ? route.fulfill({ contentType: 'text/html', body: html }) : route.abort()));
   await page.goto(url, { waitUntil: 'domcontentloaded' });
-  await page.evaluate(({ how, resolved, helper, spec }: any) => {
+  await page.evaluate(({ how, resolved, helper, spec, pending }: any) => {
     const w = window as any, button = document.querySelector(spec.github) as HTMLButtonElement;
-    w.presses = 0; w.resolved = resolved; w.kept = {}; w.rows = [];
+    w.presses = 0; w.resolved = resolved; w.kept = {}; w.rows = []; w.pending = pending;
     button.id = 'theirs';
     button.textContent = spec.words[Number(resolved)];
     button.addEventListener('click', () => {
@@ -57,14 +57,14 @@ async function load(name: string, { how = 'works', resolved = false, helper = tr
       runtime: { id: 'fake', sendMessage: (m: any, done: any) => { const reply = answer(m); if (done) setTimeout(() => done(reply), 10); return Promise.resolve(reply); }, getManifest: () => ({}), onMessage: event, getURL: (p: any) => p },
       storage: { local: { get, set: async () => {} }, sync: { get, set: async () => {} }, onChanged: event }
     };
-  }, { how, resolved, helper, spec });
+  }, { how, resolved, helper, spec, pending });
   for (const file of entry.css) await page.addStyleTag({ content: fs.readFileSync(path.join(FROM, file), 'utf8') });
   for (const file of entry.js) {
     await page.addScriptTag({ content: fs.readFileSync(path.join(FROM, file), 'utf8') });
     // before the loop's first read
     if (file === 'content/block.js') await page.evaluate(() => {
       self.PRR.anchors.resolve.WAIT_MS = 1200;
-      (window as any).rows = self.PRR.block.onPage().filter((p) => !p.issue).map((p, at) => ({ id: Number(p.id) || 900 + at, node_id: p.nodeId || p.id, author: 'me', mine: true, pending: false, body: 'An invented comment.', ai: false, thread: 'T1', path: 'src/a.ts', line: 3 }));
+      (window as any).rows = self.PRR.block.onPage().filter((p) => !p.issue).map((p, at) => ({ id: Number(p.id) || 900 + at, node_id: p.nodeId || p.id, author: 'me', mine: true, pending: (window as any).pending, body: 'An invented comment.', ai: false, thread: 'T1', path: 'src/a.ts', line: 3 }));
     });
   }
   const status = page.locator('.prr-thread [data-act="status"]');
@@ -123,6 +123,17 @@ for (const name of Object.keys(PAGES)) {
     await at.done();
   });
 }
+
+test('a pending comment on the Conversation tab has one Resolve, ours, and an evened reply area', { skip: S.skip }, async () => {
+  const at = await load('overview', { pending: true });
+  await at.status.waitFor();
+  await at.github.waitFor({ state: 'hidden' });
+  assert.equal(await at.page.locator('.composer__x').evaluate((n: Element) => getComputedStyle(n).backgroundColor), 'rgb(255, 255, 255)');
+  await at.choose('Resolved');
+  await at.shows('Resolved');
+  assert.equal(await at.get('presses'), 1);
+  await at.done();
+});
 
 test('no GitHub button, Resolved is disabled', { skip: S.skip }, async () => {
   const at = await load('overview', { how: 'none' });

@@ -52,14 +52,14 @@ interface PrrUi { aiPanel: PrrAiPanel }
   };
 
   function head(title: string, titleId: string, note: string, on: PrrAiCommonOn) {
-    const close = UI.kit.button(icon('x'), { 'aria-label': 'Close', title: 'Close', 'data-at': 'close' }, 'small', 'icon', 'quiet');
+    const close = UI.kit.button(icon('x'), { 'aria-label': 'Close', 'data-at': 'close' }, 'small', 'icon', 'quiet');
     close.addEventListener('click', () => on.close());
     return el('div', { class: 'prr-note-head' }, el('span', { class: 'prr-head-words' }, el('strong', { id: titleId }, title), note ? el('span', { class: 'prr-muted prr-help' }, note) : null),
-      el('span', { class: 'prr-head-end' }, close));
+      el('span', { class: 'prr-head-end' }, UI.kit.tip(close, 'Close')));
   }
 
   function copyButton(name: string, text: () => string, on: PrrAiCommonOn) {
-    const button = UI.kit.button(icon('copy'), { 'aria-label': name, title: name, 'data-at': 'copy' }, 'small', 'icon', 'quiet');
+    const button = UI.kit.button(icon('copy'), { 'aria-label': name, 'data-at': 'copy' }, 'small', 'icon', 'quiet');
     button.addEventListener('click', async () => {
       const done = await on.copy(text());
       button.replaceChildren(icon(done ? 'check' : 'alert'));
@@ -82,7 +82,7 @@ interface PrrUi { aiPanel: PrrAiPanel }
   }
 
   const working = (words: string, on: PrrAiCommonOn) => el('div', { class: 'prr-working' }, el('span', { class: 'prr-spinner', 'aria-hidden': 'true' }),
-    el('span', {}, words), press('Cancel', 'cancel', on.cancel));
+    el('span', {}, words), press('Stop', 'cancel', on.cancel));
 
   function problem(held: PrrAiProblem, on: PrrAiCommonOn) {
     const labels: Record<string, string> = { retry: 'Try again', update: 'Try again', improve: 'Improve with AI', copy: 'Copy', prefs: 'Open Preferences' };

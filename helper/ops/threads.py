@@ -1,11 +1,10 @@
-"""Every comment of a pull request, Update comment and Delete all AI comments.
+"""Every comment of a pull request, and Update comment.
 
 comment_update writes the words of one of your own PENDING comments, only while GitHub still holds the text the author
 saw, and keeps its mark.
 
-pr_comments reads the threads and the comments with no line with one GraphQL query, a page at a time. delete_ai deletes the
-viewer's own PENDING comments that hold the hidden mark and whose words are still the words the review saved. It never
-submits. Statuses, private notes and drafts are the extension's own, in chrome.storage.
+pr_comments reads the threads and the comments with no line with one GraphQL query, a page at a time. Statuses, private notes
+and drafts are the extension's own, in chrome.storage.
 """
 import json
 
@@ -13,8 +12,7 @@ from ops import HostError, ai_jobs, github_comments as gc
 from ops import comments as pending_ops
 from ops import start, store
 
-CALLERS = {"pr_comments": ("github", "extension"), "delete_ai": ("github", "extension"),
-           "comment_update": ("github", "extension")}
+CALLERS = {"pr_comments": ("github", "extension"), "comment_update": ("github", "extension")}
 NODE_MAX = 120
 BODY_MAX = 65536
 HUNK_MAX = 6000
@@ -237,70 +235,4 @@ def comment_update(msg):
     return out
 
 
-def saved_bodies(slug, pr, review):
-    """{finding id: the words its comment was added with} from the saved reviews of this pull request with that id."""
-    out = {}
-    for row in store.list_reviews(slug, pr):
-        if row["key"] != review:
-            continue
-        try:
-            found = store.load(store.reviews_folder() / (row["id"] + ".json"))
-        except store.ReviewError:
-            continue
-        for f in found.get("findings") or []:
-            out.setdefault(f["id"], set()).add(words(f.get("body")))
-    return out
-
-
-def unedited(body, saved):
-    """Whether the words on GitHub are still words a review saved for the finding."""
-    return bool(words(body)) and words(body) in saved
-
-
-def delete_ai(msg):
-    """With `ids` (node ids), deletes those of them that still qualify on a fresh read. Without, only counts."""
-    allowed(msg, "delete_ai")
-    slug, pr = pending_ops.target(msg)
-    ids = msg.get("ids")
-    if ids is not None and (not isinstance(ids, list) or not all(isinstance(i, str) for i in ids)):
-        raise HostError("bad-message", "ids must be a list of comment ids")
-    try:
-        found = gc.read_pending(slug, pr)["comments"]
-    except gc.GitHubError as err:
-        raise HostError("github", "GitHub could not be read, so nothing was deleted. Try again. (%s)" % str(err)[:120])
-    cache, ours, kept = {}, [], 0
-    # the words of the reviews the connected AI keeps, which the helper has no file of
-    given = msg.get("saved") if isinstance(msg.get("saved"), dict) else {}
-    for one in found:
-        mark = one.get("marker")
-        if not mark:
-            continue
-        review = mark["review"]
-        if review not in cache:
-            cache[review] = saved_bodies(slug, pr, review)
-        saved = cache[review].get(mark["finding"], set())
-        ai = given.get(review)
-        if isinstance(ai, dict) and isinstance(ai.get(mark["finding"]), str):
-            saved = saved | {words(ai[mark["finding"]])}
-        if unedited(one["body"], saved):
-            ours.append((str(one.get("node_id") or ""), saved))
-        else:
-            kept += 1
-    if ids is None:
-        return {"ids": [node for node, _ in ours], "kept": kept}
-    deleted, failed = 0, []
-    for node, saved in ours:
-        if node not in ids:
-            continue
-        try:
-            # delete_comment reads once more: an edit made since the list was read keeps the comment
-            if gc.delete_comment(node, lambda body: unedited(body, saved)):
-                deleted += 1
-            else:
-                kept += 1
-        except Exception:
-            failed.append(node)
-    return {"deleted": deleted, "failed": failed, "kept": kept}
-
-
-OPS = {"pr_comments": pr_comments, "delete_ai": delete_ai, "comment_update": comment_update}
+OPS = {"pr_comments": pr_comments, "comment_update": comment_update}

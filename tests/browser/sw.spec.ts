@@ -201,7 +201,7 @@ test('a prompt, a path or instructions sent by a page never reach the helper', a
 
 test('the fields a tab sends cannot replace the request that was allowed', async () => {
   const sw = worker(helper((m: any) => (m.op === 'hello' ? { commands: 'ok' } : { opened: true })));
-  await sw.send({ type: 'row.op', op: 'start_review', fields: { op: 'delete_ai', v: 9, owner: 'acme', repo: 'widgets', pr: '42' } }, true);
+  await sw.send({ type: 'row.op', op: 'start_review', fields: { op: 'comment_update', v: 9, owner: 'acme', repo: 'widgets', pr: '42' } }, true);
   assert.deepEqual(sw.asked.filter((m) => m.op !== 'hello').map((m) => [m.op, m.v]), [['start_review', 2]]);
 });
 

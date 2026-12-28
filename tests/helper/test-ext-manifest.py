@@ -169,7 +169,7 @@ class TestSources(unittest.TestCase):
                                    "replies", "since", "settings_file"})
         for name in ("hello", "list_reviews", "get_review", "get_part", "pending_comments",
                      "conventions", "start_review", "cancel_review", "review_status", "github_info", "pr_checks", 
-                     "pr_comments", "pr_files", "delete_ai",
+                     "pr_comments", "pr_files",
                      "ai_start", "ai_result", "ai_cancel",
                      "reply_send", "reply_facts", "since_check"):
             self.assertIn(name, host.OPS)

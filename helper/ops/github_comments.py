@@ -1,7 +1,7 @@
-"""The viewer's own pending review comments, through gh: read them, edit one, delete one. Nothing here adds or submits.
+"""The viewer's own pending review comments, through gh: read them, edit one. Nothing here adds or submits.
 
 A comment the AI review added holds a hidden mark: <!-- pr-review:1 review=ID finding=ID match=KEY -->. The last one wins.
-An edit keeps it. A mark with another version is named, and its comment is never edited or deleted.
+An edit keeps it. A mark with another version is named, and its comment is never edited.
 """
 import json
 import re
@@ -14,7 +14,6 @@ REVIEWS = ".[] | {id: .id, node_id: .node_id, state: .state, user: .user.login}"
 COMMENTS = ".[] | {id: .id, node_id: .node_id, path: .path, line: .line, start_line: .start_line, side: .side, body: .body, user: .user.login}"
 ONE = """query($id:ID!){viewer{login} node(id:$id){... on PullRequestReviewComment{body author{login} pullRequestReview{state} pullRequest{number repository{nameWithOwner}}}}}"""
 EDIT = """mutation($id:ID!,$body:String!){updatePullRequestReviewComment(input:{pullRequestReviewCommentId:$id,body:$body}){clientMutationId}}"""
-DELETE = """mutation($id:ID!){deletePullRequestReviewComment(input:{id:$id}){clientMutationId}}"""
 
 
 class GitHubError(Exception):
@@ -131,12 +130,4 @@ def edit_comment(node_id, text, still=lambda body: True):
     marks = [hit.group(0) for hit in MARK.finditer(old)]
     body = closed(strip_marker(text)) + "\n\n" + marks[-1] if marks else strip_marker(text)
     graphql(EDIT, id=node_id, body=body)
-    return True
-
-
-def delete_comment(node_id, unchanged=lambda body: True):
-    """Deletes one comment, unless `unchanged` says the words read just now are not the ones to delete."""
-    if not unchanged(strip_marker(read_own(node_id))):
-        return False
-    graphql(DELETE, id=node_id)
     return True

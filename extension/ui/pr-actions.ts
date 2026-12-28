@@ -1,5 +1,5 @@
 // The Review tools button beside GitHub's top buttons, with the groups this release has. A group with no items is left out.
-// build({ aiPending, improve, drafts, checks, newCommits: { count, forced } }, { deleteAll(), runReview(), improve(),
+// build({ improve, drafts, checks, newCommits: { count, forced } }, { runReview(), improve(),
 //   draftAll(), checkAll(), reviewNew(), preferences() })
 // `improve` is how many comments are marked Needs work (stored as `improve`), or null to leave the row out.
 interface PrrActionsData {
@@ -7,7 +7,6 @@ interface PrrActionsData {
   improve?: number | null;
   notReady?: '' | 'off' | 'unconnected' | null;
   codespace?: boolean;
-  aiPending?: number | null;
   state?: string | null;
   running?: unknown;
   drafts?: number | null;
@@ -20,7 +19,6 @@ interface PrrActionsData {
 interface PrrActionsOn {
   finish(): void;
   improve(): void;
-  deleteAll(): void;
   runReview(): void;
   draftAll(): void;
   checkAll(): void;
@@ -52,7 +50,7 @@ interface PrrUi { prActions: PrrPrActions }
   const FORCED = 'The history changed, so this reviews the whole pull request.';
 
   function build(data: PrrActionsData, on: PrrActionsOn) {
-    // what GitHub does itself, then what this extension adds
+    // what this extension adds, the comments it tracks, then what GitHub does itself
     const github: PrrMenuItem[] = [];
     // also a button beside Review tools, which a narrow bar leaves out
     if (data.unsent) github.push({ label: 'Finish your review', count: data.unsent, hint: 'Opens Files changed. Submits nothing.', onSelect: () => on.finish() });
@@ -62,7 +60,7 @@ interface PrrUi { prActions: PrrPrActions }
     const run = (label: string, hint: string, onSelect: () => void): PrrMenuItem => (data.running ? { label, hint: 'An AI review is already running', disabled: true } : { label, hint: shut ? 'Checks the code. ' + shut : hint, onSelect });
     if (data.canRun !== false) {
       ours.push(run('Run AI review', 'Adds pending comments for you to check', () => on.runReview()));
-      if (data.newCommits) ours.push(run('Review new commits', data.newCommits.forced ? FORCED : UI.kit.plural(data.newCommits.count, 'commit', 'commits') + ' since your review. Adds pending comments.', () => on.reviewNew()));
+      if (data.newCommits) ours.push(run('Review new commits with AI', data.newCommits.forced ? FORCED : UI.kit.plural(data.newCommits.count, 'commit', 'commits') + ' since your review. Adds pending comments.', () => on.reviewNew()));
     }
     if (data.improve != null) {
       ours.push(data.improve
@@ -72,14 +70,11 @@ interface PrrUi { prActions: PrrPrActions }
     if (data.notReady && on.preferences) ours.push({ label: data.notReady === 'off' ? 'Improve with AI is off' : 'AI is not connected', hint: 'Set it up in Better Code Review preferences', onSelect: () => on.preferences!() });
     if (data.drafts) ours.push({ label: 'Draft replies with AI', count: data.drafts, hint: 'You check and send each one', onSelect: () => on.draftAll() });
     if (data.checks) ours.push({ label: CHECK, count: data.checks, hint: 'Reads the new commits. Posts nothing.', onSelect: () => on.checkAll() });
-    if (data.aiPending) ours.push({ label: 'Delete all AI comments', count: data.aiPending, hint: 'Keeps the ones you edited. Asks first.', danger: true, onSelect: () => on.deleteAll() });
-    if (on.preferences) ours.push({ label: 'Preferences', onSelect: () => on.preferences!() });
-    // said only where something in the menu calls the AI
-    const calls = !!(data.improve || data.drafts || data.checks || data.canRun !== false);
-    const menu = UI.menu.build({ label: 'Review tools', footer: calls ? 'Items that name AI use your AI plan.' : '', groups: [
+    if (on.preferences) ours.push({ label: 'Open Preferences', onSelect: () => on.preferences!() });
+    const menu = UI.menu.build({ label: 'Review tools', groups: [
+      { title: 'Better Code Review', items: ours },
       { title: 'Comments to track', items: (data.sets || []).map(({ set, label, count, selected }) => ({ label, count, selected, onSelect: () => on.track!(set) })) },
-      { title: 'GitHub', items: github },
-      { title: 'Better Code Review', items: ours }
+      { title: 'GitHub', items: github }
     ] });
     return { root: menu.root, menu };
   }

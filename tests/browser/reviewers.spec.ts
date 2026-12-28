@@ -310,7 +310,7 @@ test('a failed review shows the reason, Try again opens the same confirmation, C
   } finally { await s.ctx.close(); }
 });
 
-test('a finished review shows no verdict label, its two links and Run AI review again in the menu', { skip }, async () => {
+test('a finished review shows no verdict label, its two links and a Re-run AI review button', { skip }, async () => {
   const s = await session('light', (fx: any) => { fx.status.review = REVIEW; fx.total = 2; });
   try {
     await until(s.page, () => document.querySelector('[data-prr-row="claude"] a.prr-rr-link'));
@@ -322,7 +322,8 @@ test('a finished review shows no verdict label, its two links and Run AI review 
     assert.equal(await links.nth(1).getAttribute('href'), '/acme/widgets/pull/42/checks#ai-review');
     await shoot(s, 'reviewed', 'light');
     await shoot(s, 'reviewed', 'dark');
-    await choose(s, 'Run AI review again');
+    assert.equal(await s.page.locator(MENU).count(), 0, 'nothing else to put in a menu');
+    await s.page.getByRole('button', { name: 'Re-run AI review' }).click();
     await s.page.waitForSelector('[data-prr-confirm="open"]', { state: 'attached' });
     assert.match(await dialogText(s), /Nothing has changed since the last review\./);
   } finally { await s.ctx.close(); }

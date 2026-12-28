@@ -46,7 +46,7 @@ it('a question goes with the comment as one job, the answer is drawn as text, an
 it('Cancel stops the job and keeps the question', {}, async (page: import('playwright').Page) => {
   await open(page);
   await ask(page, 'Is this right?');
-  await panel(page).getByRole('button', { name: 'Cancel' }).click();
+  await panel(page).getByRole('button', { name: 'Stop' }).click();
   await page.waitForFunction(() => window.fake.calls.includes('ai.cancel'));
   assert.strictEqual(await field(page).inputValue(), 'Is this right?');
 });

@@ -7,8 +7,12 @@
   background: var(--bgColor-attention-muted, #fff8c5); color: var(--fgColor-default, #1f2328); font: 14px/1.5 var(--fontStack-sansSerif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif);
 }
 .prr-notice svg { flex: none; margin-top: 3px; color: var(--fgColor-attention, #9a6700); }
-.prr-notice span { flex: 1; min-width: 0; }
+.prr-notice > span:not(.prr-notice-anchor) { flex: 1; min-width: 0; }
 .prr-notice button { flex: none; min-height: 24px; padding: 0 var(--base-size-8, 8px); border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: var(--borderRadius-medium, 6px); background: var(--bgColor-default, #fff); color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
+.prr-notice .prr-notice-anchor { position: relative; flex: none; }
+.prr-notice .prr-notice-close { min-width: 24px; font-size: 16px; line-height: 1; }
+.prr-notice .prr-notice-tip { position: absolute; right: 100%; top: 50%; translate: 0 -50%; margin-right: var(--base-size-4, 4px); padding: var(--base-size-4, 4px) var(--base-size-8, 8px); border-radius: var(--borderRadius-medium, 6px); background: var(--bgColor-emphasis, #25292e); color: var(--fgColor-onEmphasis, #fff); font-size: 12px; white-space: nowrap; visibility: hidden; }
+.prr-notice .prr-notice-anchor:hover .prr-notice-tip, .prr-notice .prr-notice-anchor:has(:focus-visible) .prr-notice-tip { visibility: visible; }
 .prr-notice a { color: var(--fgColor-accent, #0969da); text-decoration: underline; }
 
 /* "AI review" beside the author of a comment; everything under the comment is in its own shadow root (ui/styles.js) */
@@ -35,9 +39,16 @@ html[data-prr-bar~="snug"] .prr-tracker-host::before, html[data-prr-bar~="snug"]
 html[data-prr-bar~="tight"] section[data-prr-name="bar"] > [data-prr-part]:has(> .prr-tracker-host) { gap: var(--base-size-4, 4px) !important; }
 html[data-prr-bar~="mini"] .js-reviews-toggle .Button-trailingAction { margin-inline: calc(var(--base-size-4, 4px) * -1); }
 
+/* Overview's bar, empty until you scroll: ours at its right-hand end, where they stay when GitHub fills it */
+[class*="StickyHeaderSlotBar"]:has(> .prr-page-actions) { display: flex; align-items: center; justify-content: flex-end; gap: var(--base-size-8, 8px); height: 100%; }
+[class*="StickyHeaderSlotBar"] > .prr-page-actions { flex: none; margin-left: auto; }
+
 /* GitHub's reply box on a thread, with our buttons in it (block.ts): the input on a full line, then one row of buttons */
 [data-prr-foot] { flex-wrap: wrap; justify-content: flex-end; gap: var(--base-size-8, 8px); }
 [data-prr-foot] > [class*="CompactCommentInputContainer__"] { flex: 1 0 100%; }
+
+/* a thread's reply area on the Conversation tab, in the colour it has on Files changed (block.ts) */
+[data-prr-plain] { background-color: var(--bgColor-default, #fff) !important; }
 
 /* GitHub's Resolve button, only while our status dropdown on that thread offers it (content/anchors/resolve.ts) */
 [data-prr-covered] { display: none !important; }

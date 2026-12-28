@@ -19,17 +19,12 @@ const PAGES = [
 ];
 
 function fake(rows: any) {
-  const state: any = { rows, saved: [], deletes: [], data: {} };
+  const state: any = { rows, saved: [], data: {} };
   const answer = (m: any) => {
     if (m.keys && state.review) return state.review;
     if (m.type !== 'row.op') return { ok: false, state: 'no-review' };
     if (m.op === 'pr_comments') return { ok: true, viewer: 'me', author: 'me', state: 'open', comments: state.rows, data: state.data, commands: 'ok' };
     if (m.op === 'comment_save') { state.saved.push(m.fields); state.data[m.fields.node_id] = Object.assign({}, state.data[m.fields.node_id], m.fields); return Object.assign({ ok: true }, state.data[m.fields.node_id]); }
-    if (m.op === 'delete_ai') {
-      if (!m.fields.ids) return { ok: true, ids: state.rows.filter((r: any) => r.pending && r.ai).map((r: any) => r.node_id), kept: 0 };
-      state.deletes.push(m.fields.ids);
-      return { ok: true, deleted: m.fields.ids.length, failed: [], kept: 0 };
-    }
     return { ok: false, state: 'bad-op' };
   };
   const event = { addListener() {}, removeListener() {} };
@@ -130,7 +125,7 @@ const BAR = '<div class="pr-toolbar"><div class="diffbar"><div class="pr-review-
 // the element with the focus, however many shadow roots it is inside
 const focused = () => { let at = document.activeElement; while (at!.shadowRoot && at!.shadowRoot.activeElement) at = at!.shadowRoot.activeElement; return at!.textContent.trim(); };
 
-test('by keyboard: menus are popovers, the delete dialog is modal, Cancel has focus and focus returns', { skip: S.skip }, async () => {
+test('by keyboard: menus are popovers and focus returns', { skip: S.skip }, async () => {
   await withPage(await launch(), 'classic-files-pending.html', '/files', async (page: import('playwright').Page) => {
     const actions = page.locator('.prr-page-actions button[aria-haspopup]', { hasText: 'Review tools' });
     await actions.focus();
@@ -140,9 +135,6 @@ test('by keyboard: menus are popovers, the delete dialog is modal, Cancel has fo
     assert.match(await page.evaluate(focused), /Run AI review/);
     await page.keyboard.press('End');
     assert.match(await page.evaluate(focused), /Preferences/);
-    await page.keyboard.press('ArrowUp');
-    assert.match(await page.evaluate(focused), /Delete all AI comments/);
-    await page.keyboard.press('End');
     // each section is a group named by its heading
     assert.strictEqual(await page.locator('.prr-menu:popover-open').getByRole('group', { name: 'Better Code Review' }).count(), 1);
     // the pointer takes the lit row with it, so one row is highlighted at a time
@@ -154,26 +146,6 @@ test('by keyboard: menus are popovers, the delete dialog is modal, Cancel has fo
     assert.strictEqual(await page.locator('.prr-menu:popover-open').count(), 0);
     assert.strictEqual(await actions.getAttribute('aria-expanded'), 'false');
     assert.strictEqual(await page.evaluate(focused), 'Review tools');
-
-    // the dialog is in a closed shadow root: its state shows on the host
-    const host = page.locator('[data-prr-confirm]');
-    const openDialog = async () => { await page.keyboard.press('Enter'); await page.keyboard.press('End'); await page.keyboard.press('ArrowUp'); await page.keyboard.press('Enter'); await host.waitFor({ state: 'attached' }); };
-    for (const close of ['Enter', 'Escape']) {
-      await openDialog();
-      await page.keyboard.press(close);                     // Enter presses Cancel, which has the first focus
-      await host.waitFor({ state: 'detached' });
-      assert.strictEqual(await page.evaluate(focused), 'Review tools');
-    }
-    await openDialog();
-    await page.mouse.click(10, 10);                         // the backdrop cancels
-    await host.waitFor({ state: 'detached' });
-    assert.deepStrictEqual(await page.evaluate(() => window.fake.deletes), []);
-    await actions.focus();
-    await openDialog();
-    await page.keyboard.press('Tab');
-    await page.keyboard.press('Enter');
-    await host.waitFor({ state: 'detached' });
-    assert.strictEqual(await page.evaluate(() => window.fake.deletes.length), 1);
   }, TOOLBAR);
 });
 
@@ -258,18 +230,6 @@ test('a review that did not start says why in words, never the reason code', { s
     await confirmIt(page);
     await said(page).getByText('The AI review did not start.').waitFor();
     assert.doesNotMatch(await said(page).textContent(), /some-code/);
-  });
-});
-
-test('delete: only the counted ids go, the result says to reload, and focus lands on Actions', { skip: S.skip }, async () => {
-  await onFiles(async (page: import('playwright').Page, rows: any) => {
-    const want = rows.filter((r: any, at: any) => at === 0).map((r: any) => r.node_id);
-    await choose(page, 'Delete all AI comments');
-    await confirmIt(page);
-    await said(page).getByText('1 deleted. Reload the page to see the change on GitHub.').waitFor();
-    assert.deepStrictEqual(await page.evaluate(() => window.fake.deletes), [want]);
-    await page.waitForFunction('(' + focused + ')() === "Review tools"');
-    assert.strictEqual(await page.evaluate(focused), 'Review tools');
   });
 });
 

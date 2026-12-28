@@ -31,7 +31,6 @@ test('the connected AI\'s review is listed and read in the shape the pages draw'
   const tab = await REVIEWS.getPart(Object.assign({ part: 'tab', review_id: 'r1' }, who), none);
   assert.deepEqual(tab.data.checks.map((c: any) => [c.name, c.found_count]), [['Bugs', 1]]);
   assert.equal('since_sha' in tab.data, false);
-  assert.deepEqual(await REVIEWS.bodies(who), { r1: { f1: finding.body } });
   const status = await REVIEWS.status(who, none);
   assert.deepEqual([status.running, status.review.id, status.comments.state], [null, 'r1', 'partial']);
   assert.equal(status.comments.reason, 'No pending review.');

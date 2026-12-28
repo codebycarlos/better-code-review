@@ -241,6 +241,7 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
     }
 
     let menu: PrrMenuHandle | null = null;
+    let rerun: HTMLButtonElement | null = null;
 
     // Drawn again only when its own content changes: a poll must not close an open menu.
     function actions(v: PrrView) {
@@ -249,9 +250,22 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
       state.drawn = drawn;
       if (menu) menu.close(false);
       menu = null;
+      rerun = null;
       controls.replaceChildren(...v.direct.filter((spec) => spec.id !== 'since').map((spec) => button(spec, (b) => act(spec.id, b))));
-      if (!v.menu.length) return;
-      const made: PrrMenuHandle = UI.menu.build({ kind: 'icon', icon: 'kebab', name: 'AI review options', groups: [{ items: v.menu.map((item) => ({ label: item.id === 'answer' && state.answerOpen ? 'Hide the answer' : item.label, hint: item.hint, onSelect: () => act(item.id, made.button) })) }] });
+      // running it again is a button of its own, like GitHub's re-request beside a human reviewer
+      const again = v.menu.find((item) => item.id === 'rereview'), rest = v.menu.filter((item) => item !== again);
+      if (again) {
+        const press = UI.kit.button(UI.kit.icon('sync'), { 'aria-label': 'Re-run AI review', 'data-act': 'rereview' }, 'small', 'icon', 'quiet');
+        press.style.width = '28px';
+        UI.kit.off(press, state.busy);
+        press.addEventListener('click', (event) => { if (event.isTrusted && press.getAttribute('aria-disabled') !== 'true') act('rereview', press); });
+        // the focus goes back to it after a redraw, as it does to the menu
+        const holds = UI.shadow('span', 'prr-rr-again', UI.kit.tip(press, 'Re-run AI review'));
+        controls.appendChild(holds.host);
+        rerun = press;
+      }
+      if (!rest.length) return;
+      const made: PrrMenuHandle = UI.menu.build({ kind: 'icon', icon: 'kebab', name: 'AI review options', groups: [{ items: rest.map((item) => ({ label: item.id === 'answer' && state.answerOpen ? 'Hide the answer' : item.label, hint: item.hint, onSelect: () => act(item.id, made.button) })) }] });
       made.button.classList.add('prr-button-small');
       made.button.style.width = '28px';
       UI.kit.off(made.button, state.busy);
@@ -268,7 +282,7 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
       if (!root.contains(at)) return '';
       if (at.dataset.prrAction) return '[data-prr-action="' + at.dataset.prrAction + '"]';
       if (at.matches('a.prr-rr-link')) return 'a.prr-rr-link[href="' + window.CSS.escape(at.getAttribute('href')!) + '"]';
-      return at.matches('.prr-rr-menu') ? '.prr-rr-menu' : '';
+      return at.matches('.prr-rr-menu, .prr-rr-again') ? '.' + at.className : '';
     }
 
     function render() {
@@ -285,8 +299,8 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
       details(v);
       actions(v);
       // a pressed button that is gone hands the focus to the button that took its place
-      const back = had && !root.contains(holder()) ? root.querySelector<HTMLElement>(had) || root.querySelector<HTMLElement>('[data-prr-action], .prr-rr-menu') : null;
-      if (back) { if (back.matches('.prr-rr-menu')) menu!.button.focus(); else back.focus(); }
+      const back = had && !root.contains(holder()) ? root.querySelector<HTMLElement>(had) || root.querySelector<HTMLElement>('[data-prr-action], .prr-rr-menu, .prr-rr-again') : null;
+      if (back) { if (back.matches('.prr-rr-menu')) menu!.button.focus(); else if (back.matches('.prr-rr-again')) rerun!.focus(); else back.focus(); }
       state.had = had && !root.contains(holder()) ? had : '';
       const said = [v.text, v.reason].concat(v.written).filter(Boolean).join('. ');
       if (said !== state.said) { state.said = said; live.textContent = said; }

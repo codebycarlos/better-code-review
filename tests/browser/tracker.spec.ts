@@ -61,14 +61,19 @@ test('the cells are one tab stop, the arrow keys move along them, and an update 
   await page.locator('.prr-track-pop').waitFor();
   await update(page, { ...DATA, comments: { ...DATA.comments, items: comments(20, ['ready', 'ready']) } });
   assert.equal(await cell(page, 3).evaluate((n) => n === document.activeElement), true);
-  assert.equal(await page.getByRole('button', { name: 'Comments, 2 of 20 ready' }).getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.getByRole('radio', { name: 'Comments, 2 of 20 ready' }).isChecked(), true);
   await page.close();
 });
 
 test('the arrows wrap through comments, and skip viewed files', { skip }, async () => {
   const page = await draw({ ...DATA, comments: { set: 'pending', items: comments(3), at: 2 } });
   await page.getByRole('button', { name: 'Next pending comment' }).click();
-  await page.getByRole('button', { name: /^Files, 1 of 4|^Files, 2 of 4/ }).click();
+  // one radio group: the arrow keys switch, both ways, and the focus stays on the chosen one
+  await page.getByRole('radio', { name: /^Comments, / }).focus();
+  await page.keyboard.press('ArrowLeft');
+  assert.equal(await page.getByRole('radio', { name: /^Files, / }).isChecked(), true);
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await page.getByRole('radio', { name: /^Comments, / }).isChecked(), true);
   await update(page, { ...DATA, mode: 'files' });
   await page.getByRole('button', { name: 'Next unviewed file' }).click();
   assert.deepEqual(await asked(page), [['go', 0, 'comments', 'arrow', true], ['mode', 'files'], ['go', 3, 'files', 'arrow', false]]);
@@ -79,9 +84,9 @@ test('the arrows skip addressed comments until none is left, but not one with a 
   const items = comments(5, ['open', 'addressed', 'resolved', 'addressed', 'open']);
   items[3] = { ...items[3]!, newReply: true } as any;
   const page = await draw({ ...DATA, comments: { set: 'address', items, at: 0 } });
-  await page.getByRole('button', { name: 'Next comment to address' }).click();
+  await page.getByRole('button', { name: 'Next conversation to address' }).click();
   await update(page, { ...DATA, comments: { set: 'address', items: comments(3, ['addressed', 'resolved', 'addressed']), at: 0 } });
-  await page.getByRole('button', { name: 'Next comment', exact: true }).click();
+  await page.getByRole('button', { name: 'Next conversation', exact: true }).click();
   assert.deepEqual(await asked(page), [['go', 3, 'comments', 'arrow', false], ['go', 1, 'comments', 'arrow', false]]);
   assert.deepEqual([await page.locator('.prr-track-cell.prr-track-done').count(), await page.locator('.prr-track-cell.prr-track-addressed').count()], [3, 2]);
   await page.close();

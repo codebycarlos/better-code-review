@@ -140,9 +140,9 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
   function help(parent: HTMLElement, lines: OptLine[]) {
     lines.forEach((line) => {
       if (line.cmd) {
-        const row = el('div', 'opt-step'), copy = el('button', 'prrui-btn', 'Copy');
+        const row = el('div', 'opt-step'), copy = el('button', 'prrui-btn', 'Copy command');
         copy.type = 'button';
-        copy.setAttribute('aria-label', 'Copy ' + line.cmd);
+        copy.setAttribute('aria-label', 'Copy command ' + line.cmd);
         copy.addEventListener('click', () => copyText(line.cmd!));
         row.append(el('code', 'opt-cmd', line.cmd), copy);
         parent.appendChild(row);

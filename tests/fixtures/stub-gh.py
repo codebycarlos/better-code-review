@@ -3,7 +3,7 @@
 $STUB_GH_DIR, records each call in calls.jsonl, and talks to no network.
 
 State files (all optional): merged (1 for a merged PR), ended (when it ended), author (the PR author, default someone), submitfail (the text gh prints when the submit call is refused), head (the PR head, default "a" * 40), prstate, viewer, reviews (JSON lines), newdiff (the PR's current
-diff, answered to a call with --header), compare (the JSON the compare route answers, already filtered the way the --jq asks), commentinfo (the JSON a pending-comment lookup answers, default a pending comment of the viewer on PR 7 of acme/widgets), deletefail (the text printed when a comment delete is refused), reviewcomments (JSON lines, the comments the REST route
+diff, answered to a call with --header), compare (the JSON the compare route answers, already filtered the way the --jq asks), commentinfo (the JSON a pending-comment lookup answers, default a pending comment of the viewer on PR 7 of acme/widgets), reviewcomments (JSON lines, the comments the REST route
 pulls/N/reviews/ID/comments answers, prcomments (JSON lines, the submitted comments pulls/N/comments answers), already filtered the way the --jq asks; adding a comment appends one and deleting one removes it).
 Creating a review appends it to `reviews`, so a second run finds the pending review. A PUT on a review sets its body in `reviews`. A comment body with REFUSE_LINE is refused as a line comment and taken as a file comment. $STUB_GH_DELAY seconds
 are slept before each comment is added, to make two posts overlap.
@@ -71,16 +71,6 @@ elif "--paginate" in args:
 elif "graphql" in args:
     time.sleep(float(os.environ.get("STUB_GH_DELAY", "0")))
     query = [a for a in args if a.startswith("query=")][0]
-    if "deletePullRequestReviewComment" in query:
-        if read("deletefail"):
-            sys.stderr.write(read("deletefail").strip() + "\n")
-            sys.exit(1)
-        gone = flags(["id"])["id"]
-        kept = [l for l in read("reviewcomments").splitlines() if l and json.loads(l).get("node_id") != gone]
-        with open(os.path.join(state, "reviewcomments"), "w") as f:
-            f.write("".join(l + "\n" for l in kept))
-        sys.stdout.write(json.dumps({"data": {"deletePullRequestReviewComment": {"pullRequestReview": {"id": "PRR_1"}}}}))
-        sys.exit(0)
     if "node(id" in query:
         info = json.loads(read("commentinfo", "null")) or {"state": "PENDING", "author": {"login": read("viewer", "reviewer").strip()},
                                                           "pullRequest": {"number": 7}, "repository": {"nameWithOwner": "acme/widgets"}}

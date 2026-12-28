@@ -97,6 +97,12 @@ test('the preview layout (Conversation is named Overview) is drawn on like any o
     const first = await state(page);
     assert.equal(first.layout, 'preview');
     assert.notEqual(first.state, 'preview-layout');
+    // ours are on GitHub's bar before anything scrolls, and stay one set, before its Submit review, when GitHub fills it
+    const SLOT = '[class*="StickyHeaderSlotBar"]';
+    await page.locator(SLOT + ' > .prr-page-actions').waitFor();
+    await page.locator(SLOT).evaluate((bar: Element) => bar.insertAdjacentHTML('beforeend', '<div class="gh-filled"><button class="x-ReviewMenuButton">Submit review</button></div>'));
+    await page.locator('.gh-filled > .prr-page-actions + button').waitFor();
+    assert.equal(await page.locator('.prr-page-actions').count(), 1);
   } finally { await page.close(); }
 });
 

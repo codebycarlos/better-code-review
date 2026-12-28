@@ -58,7 +58,6 @@ function fake(arg: any) {
     if (m.op === 'pr_comments') return { ok: true, viewer: 'me', author: state.author, state: 'open', comments: state.rows, data: state.data, commands: state.commands };
     if (m.op === 'comment_save') { (state.data as any)[m.fields.node_id] = { status: m.fields.status }; return Object.assign({ ok: true }, m.fields); }
     if (m.op === 'pr_files' && state.files) return { ok: true, files: state.files };
-    if (m.op === 'delete_ai') return { ok: true, ids: state.rows.filter((r: any) => r.ai).map((r: any) => r.node_id), kept: 2 };
     return { ok: false, state: 'bad-op' };
   };
   const event = { addListener() {}, removeListener() {} };
@@ -114,7 +113,7 @@ const focusName = (tab: any) => tab.evaluate(() => { let at = document.activeEle
 // "Comment 3 of 20, ready, total.ts, line 10" reads here as "3 of 20"
 const current = (tab: any) => nav(tab).locator('.prr-track-cell[aria-current]');
 const count = async (tab: any) => (await current(tab).getAttribute('aria-label')).match(/\d+ of \d+/)[0];
-const toggled = (tab: any) => nav(tab).locator('.prr-track-mode[aria-pressed="true"]').getAttribute('aria-label');
+const toggled = (tab: any) => nav(tab).locator('.prr-track-radio:checked').getAttribute('aria-label');
 const label = (tab: any) => nav(tab).locator('.prr-track-label').textContent();
 // bar, file header, air
 const UNDER = 52 + 40 + 16;
@@ -171,8 +170,8 @@ test('your own pull request: the arrows go through the conversations oldest firs
   [40, 10, 60, 20, 50, 30].forEach((id, i) => { list[i].id = id; });
   list.push(posted(list[2], { id: 90, node_id: 'PRRC_90' }));
   await on(own(list), async (tab: any) => {
-    assert.strictEqual(await label(tab), 'comments addressed');
-    const next = nav(tab).getByRole('button', { name: 'Next comment' });
+    assert.strictEqual(await label(tab), 'conversations addressed');
+    const next = nav(tab).getByRole('button', { name: 'Next conversation' });
     const seen = [];
     for (let i = 0; i < 7; i++) {
       await next.click();
@@ -184,7 +183,7 @@ test('your own pull request: the arrows go through the conversations oldest firs
     assert.ok(seen.every(Boolean), seen.join());
     assert.match(await tab.locator('.prr-announce').textContent(), /^Back to the first comment\. Comment 1 of 6\. src\/cart\/total\.ts, line 19\. Open\.$/);
     assert.match((await tab.locator('.prr-page-said').allTextContents()).join(''), /Back to the first comment\./);
-    await nav(tab).getByRole('button', { name: 'Previous comment' }).click();
+    await nav(tab).getByRole('button', { name: 'Previous conversation' }).click();
     await pass(tab, 500);
     assert.strictEqual(await count(tab), '6 of 6');
     assert.match(await tab.locator('.prr-announce').textContent(), /^Back to the last comment\./);
@@ -213,7 +212,7 @@ test('a status and a resolved conversation change the count without moving the p
   await on(own(rows().slice(0, 6).map((c) => posted(c))), async (tab: any) => {
     const at = await tab.evaluate(() => window.scrollY);
     await tab.evaluate(async () => { window.fake.rows[3].resolved = true; await self.PRR.block.refresh(); });
-    assert.strictEqual(await toggled(tab), 'Comments, 1 of 6 addressed');
+    assert.strictEqual(await toggled(tab), 'Conversations, 1 of 6 addressed');
     assert.strictEqual(await tab.evaluate(() => window.scrollY), at);
   });
 });
@@ -239,9 +238,9 @@ test('pressing GitHub\u2019s Resolve conversation reads the comments again, and 
       button.addEventListener('click', () => { window.fake.rows.forEach((r: any) => { if (r.thread === 'T6') r.resolved = true; }); });
       document.getElementById('r6')!.append(button);
     });
-    assert.strictEqual(await toggled(tab), 'Comments, 1 of 14 addressed');
+    assert.strictEqual(await toggled(tab), 'Conversations, 1 of 14 addressed');
     await tab.locator('#resolve').click();
-    await nav(tab).locator('[aria-label="Comments, 2 of 14 addressed"]').waitFor({ state: 'attached', timeout: 8000 });
+    await nav(tab).locator('[aria-label="Conversations, 2 of 14 addressed"]').waitFor({ state: 'attached', timeout: 8000 });
     assert.deepStrictEqual(await tab.evaluate(() => (window as any).pressed), ['toggle']);
   });
 });

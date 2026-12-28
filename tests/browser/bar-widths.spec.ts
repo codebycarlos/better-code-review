@@ -34,11 +34,11 @@ for (const width of WIDTHS) {
       assert.ok(card.x >= 0 && card.x + card.width <= width, 'the preview is inside the window');
       assert.match(await tracker.locator('.prr-track-pop').innerText(), /Comment 1\b/);
       await tab.keyboard.press('Escape');
-      await button(/^Files, 3 of 23 viewed/).click();
-      assert.equal(await button(/^Files, 3 of 23 viewed/).getAttribute('aria-pressed'), 'true');
+      await tracker.getByRole('radio', { name: /^Files, 3 of 23 viewed/ }).click();
+      assert.equal(await tracker.getByRole('radio', { name: /^Files, 3 of 23 viewed/ }).isChecked(), true);
       assert.equal(await button('Next unviewed file').count(), 1);
       assert.equal(await button('Next pending comment').count(), 0);
-      await button(/^Comments, 2 of 20 ready/).click();
+      await tracker.getByRole('radio', { name: /^Comments, 2 of 20 ready/ }).click();
       assert.equal(await next.count(), 1);
       assert.doesNotMatch(await tracker.innerText(), /need work|first comment/i);
     }, { width, scheme: 'light' });

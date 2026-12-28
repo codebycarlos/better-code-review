@@ -169,7 +169,7 @@ declare var PRR_AI_OFFERS: { name: string; jobs: string[] } | undefined;
   $('ai-extension').textContent = chrome.runtime.id;
   function commandRow(command: string, label: string, said: string) {
     const code = Object.assign(document.createElement('code'), { textContent: command });
-    const copy = Object.assign(document.createElement('button'), { type: 'button', className: 'prrui-btn', textContent: 'Copy' });
+    const copy = Object.assign(document.createElement('button'), { type: 'button', className: 'prrui-btn', textContent: 'Copy command' });
     copy.setAttribute('aria-label', label);
     copy.addEventListener('click', async () => {
       let done = true;
@@ -185,7 +185,7 @@ declare var PRR_AI_OFFERS: { name: string; jobs: string[] } | undefined;
     item.append(commandRow(command, 'Copy command ' + (at + 1), 'Command ' + (at + 1) + ' copied.'));
     $('ai-commands').append(item);
   });
-  $('ai-codex-command').append(commandRow('git clone https://github.com/codebycarlos/better-code-review.git && python3 better-code-review/providers/codex/setup.py ' + chrome.runtime.id, 'Copy the Codex command', 'Command copied.'));
+  $('ai-codex-command').append(commandRow('git clone https://github.com/codebycarlos/better-code-review.git && python3 better-code-review/providers/codex/setup.py ' + chrome.runtime.id, 'Copy command for Codex', 'Command copied.'));
   const copyPrompt = self.PRRUI.kit.button('Copy prompt', { id: 'ai-prompt', class: 'prrui-btn', 'aria-describedby': 'ai-prompt-help' });
   $('ai-prompt-row').append(copyPrompt);
   copyPrompt.addEventListener('click', async () => {
