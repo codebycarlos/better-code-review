@@ -58,7 +58,7 @@ interface PrrUi { prActions: PrrPrActions }
         ? { label: improveWords(data.improve), hint: 'Suggests wording for each one you marked Needs work', onSelect: () => on.improve() }
         : { label: 'Improve comments with AI', hint: 'Set a comment to Needs work first', disabled: true });
     }
-    if (data.notReady && on.preferences) mine.push({ label: data.notReady === 'off' ? 'Improve with AI is off' : 'AI is not connected', hint: 'Set it up in Preferences', onSelect: () => on.preferences!() });
+    if (data.notReady && on.preferences) mine.push({ label: data.notReady === 'off' ? 'Improve with AI is off' : 'AI is not connected', hint: 'Set it up in Better Code Review preferences', onSelect: () => on.preferences!() });
     const deletes = data.aiPending ? [{ label: 'Delete all AI comments', count: data.aiPending, hint: 'Keeps the ones you edited. Asks first.', danger: true, onSelect: () => on.deleteAll() }] : [];
     const shut = data.state && data.state !== 'open' ? 'Adds no comments, as the pull request is ' + String(data.state).toLowerCase() + '.' : '';
     const run = (label: string, hint: string, onSelect: () => void): PrrMenuItem => (data.running ? { label, hint: 'An AI review is already running', disabled: true } : { label, hint: shut ? 'Checks the code. ' + shut : hint, onSelect });
@@ -70,7 +70,8 @@ interface PrrUi { prActions: PrrPrActions }
       { title: 'Your submitted comments', items: data.checks ? [{ label: CHECK, count: data.checks, hint: 'Reads the new commits. Posts nothing.', onSelect: () => on.checkAll() }] : [] },
       { title: 'This pull request', items: (data.codespace ? [{ label: 'Review in codespace', hint: 'Opens GitHub\u2019s codespace for this pull request', onSelect: () => on.codespace!() }] as PrrMenuItem[] : []).concat(data.canRun === false ? [] : [run(data.reviewed ? 'Run AI review again' : 'Run AI review', 'Adds pending comments for you to check', () => on.runReview())].concat(data.newCommits
         ? [run('Review new commits with AI', data.newCommits.forced ? FORCED : UI.kit.plural(data.newCommits.count, 'commit', 'commits') + ' since your review. Adds pending comments.', () => on.reviewNew())] : [])) },
-      { items: deletes }
+      { items: deletes },
+      { title: 'Better Code Review', items: on.preferences && !data.notReady ? [{ label: 'Extension preferences', onSelect: () => on.preferences!() }] : [] }
     ] });
     return { root: menu.root, menu };
   }
