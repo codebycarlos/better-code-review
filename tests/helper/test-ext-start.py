@@ -163,9 +163,11 @@ class TestCancel(Base):
         self.assertFalse(runner.living(pid))
 
     def test_stop_ends_a_program_started_during_the_stop(self):
-        self.script("trap 'sleep 77 & echo $! > \"%s/late\"' TERM\nsleep 30\nsleep 30" % self.home)
+        self.script("trap 'sleep 77 & echo $! > \"%s/late\"' TERM\n: > \"%s/ready\"\nsleep 30\nsleep 30" % (self.home, self.home))
         start.start_review(self.msg())
-        time.sleep(0.5)
+        end = time.monotonic() + 20
+        while not os.path.exists("%s/ready" % self.home) and time.monotonic() < end:
+            time.sleep(0.05)
         with mock.patch.object(runner, "GRACE_SECONDS", 3):
             start.cancel_review(self.msg())
         self.assertFalse(runner.living(self.left_behind("late")))
