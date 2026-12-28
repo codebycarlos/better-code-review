@@ -69,10 +69,10 @@ class ReleaseTest(unittest.TestCase):
         self.assertFalse((self.home / ".local/share/ai-pr-review/helper").exists())
         self.assertEqual(list(self.tmp.glob("better-code-review.*")), [])
 
-    def test_asking_for_an_ai_that_is_not_here_fails_and_says_so(self):
+    def test_asking_for_an_ai_that_is_not_here_still_installs_and_says_so(self):
         done = self.run_script("--ai", "codex", path="/usr/bin:/bin")
-        self.assertEqual(done.returncode, 1)
-        self.assertIn("your AI is not set up", done.stderr)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("works without an AI. The codex command was not found.", done.stdout)
 
     def test_an_install_from_when_the_ai_was_connected_apart_is_upgraded(self):
         folder = self.home / (".config/google-chrome" if sys.platform != "darwin" else "Library/Application Support/Google/Chrome") / "NativeMessagingHosts"

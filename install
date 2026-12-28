@@ -37,12 +37,14 @@ COMMAND_MARK = "# Written by the AI PR review ./install."
 SKIP = shutil.ignore_patterns("node_modules", "tests", "__pycache__", ".git", ".DS_Store", "*.ts")
 RUNNING = "An AI review is running. Wait for it to finish, or stop it."
 HELP = "If the helper has a problem, open Preferences, then Helper."
-STORE = ("The helper is installed for extension %s.\n"
-         "In the extension's Preferences, under Helper, press Allow the helper, or Check again.\n" + HELP)
+STORE = ("The helper is installed. It adds to what the extension already does, such as tracking the files you have viewed.\n"
+         "Next: open Preferences, then Helper. If you see Allow the helper, press it.\n"
+         "(Extension ID: %s)\n" + HELP)
 FIRST = ("To load the extension:\n"
          "  1. Open chrome://extensions and turn on Developer mode.\n"
          "  2. Press Load unpacked and choose %s\n"
-         "  3. On the page that opens, press \"Agree and turn on\".\n" + HELP)
+         "  3. On the page that opens, press \"Agree and turn on\".\n"
+         "That is all you need. Open a pull request on GitHub to start. The helper is installed too, and AI is optional.\n" + HELP)
 UPDATE = "Open chrome://extensions and press Reload on Better Code Review. Do not press Remove.\n" + HELP
 # (macOS folder under ~/Library/Application Support, Linux folder under ~/.config, always written)
 BROWSERS = (("Google/Chrome", "google-chrome", True), ("Chromium", "chromium", False), ("Microsoft Edge", "microsoft-edge", False),

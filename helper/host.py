@@ -44,8 +44,8 @@ def extension_version():
 def mismatch_detail(sent):
     """What to do when the extension and this helper speak different contracts."""
     if type(sent) is int and sent < PROTOCOL:
-        return ("Your helper is newer than this extension. Open chrome://extensions, turn on Developer mode, "
-                "press Update, then reload this page.")
+        return ("Your helper is newer than this extension. Restart Chrome to update the extension, "
+                "then reload this page.")
     return "This needs a newer helper. To update it, open Preferences, then Helper."
 
 
@@ -114,9 +114,9 @@ def relay(msg, stdout):
     command = adapter(msg.get("ai"))
     if not command:
         name = msg.get("ai")
-        hint = (" Put its program at ~/.local/share/better-code-review/adapters/%s/adapter." % name
-                if isinstance(name, str) and re.fullmatch(r"[a-z0-9_]{1,40}", name) else "")
-        return send(stdout, failed("missing", "The helper has no adapter for that AI." + hint))
+        own = (" If you are adding your own, its program goes at ~/.local/share/better-code-review/adapters/%s/adapter." % name
+               if isinstance(name, str) and re.fullmatch(r"[a-z0-9_]{1,40}", name) else "")
+        return send(stdout, failed("missing", "That AI is not set up on this computer. Open Preferences, then Your AI, to choose another." + own))
     body = json.dumps({k: v for k, v in msg.items() if k != "ai"}, ensure_ascii=False).encode("utf-8", errors="replace")
     try:
         group = os.name == "posix"
@@ -153,7 +153,7 @@ def relay(msg, stdout):
         head = child.stdout.read(4)
         answer = json.loads(child.stdout.read(struct.unpack("=I", head)[0]))
     except (OSError, ValueError, struct.error):
-        answer = failed("failed", "The adapter did not answer. Try again.")
+        answer = failed("failed", "Your AI did not answer. Try again.")
     send(stdout, answer)
 
 
