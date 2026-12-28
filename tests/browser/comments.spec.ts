@@ -207,7 +207,7 @@ test('several comments on one line: each keeps its own block, in order', { skip:
     await enter(page, false);
     await page.locator('[data-prr-block] button', { hasText: 'Set status' }).first().click();
     await page.locator('.prr-menu:popover-open [role^="menuitem"]').first().click();
-    await page.waitForFunction(() => window.fake.saved.length === 1);
+    await page.waitForFunction(() => window.fake.saved.length === 3);     // one row of buttons, so one status for all three
     assert.deepStrictEqual(await ids(), before);
     assert.ok((await order()).every((o: any) => o === 'own'));
   });

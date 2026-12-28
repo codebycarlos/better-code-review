@@ -404,7 +404,12 @@ interface Prr {
       } else {
         held.get(node)!.improve = null;
         forget(node);
-        if (row && lines(row.body) === lines(sent)) await PRR.block.save(ctx!, { node_id: markedOn(now, row) }, { status: 'ready' });
+        if (row && lines(row.body) === lines(sent)) {
+          const on = markedOn(now, row);
+          await PRR.block.save(ctx!, { node_id: node }, { status: 'ready' });
+          // its Needs work was kept on another comment of the thread
+          if (on !== node) await PRR.block.save(ctx!, { node_id: on }, { status: null });
+        }
         draw(node);
       }
       PRR.block.redraw();

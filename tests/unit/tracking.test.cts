@@ -46,6 +46,14 @@ test('a pending reply does not take the status of the conversation it is in', ()
   assert.deepEqual([T.stateOf(data, a), T.stateOf(data, mine)], [state('addressed', true), state(null)]);
 });
 
+test('a pending reply takes a status kept on the comment it answers, but not one left on your own submitted comment', () => {
+  const a = row('a', 'bob'), mine = row('a', 'ada'), reply = row('a', 'ada', { pending: true });
+  const of = (marks: any) => T.stateOf(pr('bob', [a, mine, reply], marks), reply);
+  assert.deepEqual(of({ [a.node_id]: { status: 'improve' } }), state('improve'));
+  for (const status of ['improve', 'ready']) assert.deepEqual(of({ [mine.node_id]: { status } }), state(null));
+  assert.deepEqual(of({ [a.node_id]: { status: 'improve' }, [reply.node_id]: { status: 'ready' } }), state('ready', true));
+});
+
 test('a submitted comment is Open, Addressed or Resolved, and Ready from before it was submitted counts as Open', () => {
   const a = row('a', 'bob'), b = row('b', 'bob'), c = row('c', 'bob', { resolved: true }), d = row('d', 'ada');
   const data = pr('ada', [a, b, c, d], { [b.node_id]: { status: 'addressed' }, [c.node_id]: { status: 'addressed' }, [d.node_id]: { status: 'ready' } });

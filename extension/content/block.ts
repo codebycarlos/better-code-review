@@ -385,12 +385,15 @@ interface Prr {
     const shown = B.onPage().filter((p) => { const row = match(last.data!, p); return !!row && thread.some((r) => r.node_id === row.node_id); });
     return self.PRR_MARKS.latest(shown.map((p) => ({ id: p.id, pending: C.isPending(p.comment) }))) || self.PRR_MARKS.latest(thread);
   }
-  // A pending comment's status is saved on it, a submitted thread's on its first submitted comment. The same kind of status on
-  // another comment of the thread is cleared, or it would show in its place.
+  // A pending comment's status is saved on it and on your other pending comments of the thread, which has one row of buttons for
+  // them all; a submitted thread's on its first submitted comment. The same kind of status elsewhere in the thread is cleared, or
+  // it would show in its place.
   async function saveStatus(ctx: PrrPageCtx, row: PrrBlockRow, status: PrrStatusName | null) {
     const data = last.data!, thread = threadOf(data, row), on = row.pending ? row : thread.find((r) => !r.pending) || row;
     let reply = await save(ctx, on, status === 'addressed' ? { status, seen_id: seenIn(thread) } : { status });
     for (const other of thread) {
+      if (!reply.ok) break;
+      if (row.pending && other.pending && other.mine) { if (other.node_id !== on.node_id) reply = await save(ctx, other, { status }); continue; }
       const kept = (data.data[other.node_id] || {}).status;
       if (reply.ok && other.node_id !== on.node_id && kept && (kept !== 'addressed') === row.pending) reply = await save(ctx, other, { status: null });
     }

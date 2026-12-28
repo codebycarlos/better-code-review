@@ -48,9 +48,10 @@ declare var PRR_TRACKING: {
 
   // Where one comment stands. A pending comment has no status until you choose one. A submitted one shares its conversation's.
   function stateIn(data: PrrTrackingData, row: PrrTrackingRow, thread: PrrTrackingRow[]): PrrTrackingState {
-    const marks = (row.pending ? [row] : []).concat(thread).map((r) => data.data[r.node_id] || {});
+    const markOf = (r: PrrTrackingRow) => data.data[r.node_id] || {}, marks = thread.map(markOf);
     if (row.pending) {
-      const mark = marks.find((m) => m.status === 'improve' || m.status === 'ready');
+      // it may be kept on another comment of the thread. On a submitted one of yours it is left from before you submitted that one
+      const mark = [row].concat(thread.filter((r) => r.pending || !r.mine)).map(markOf).find((m) => m.status === 'improve' || m.status === 'ready');
       return mark ? { status: mark.status as PrrTrackStatus, done: mark.status === 'ready', newReply: false } : NONE;
     }
     if (row.resolved) return { status: 'resolved', done: true, newReply: false };

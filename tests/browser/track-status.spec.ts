@@ -1,0 +1,204 @@
+// A status chosen under a thread and the count in the bar, on a made-up Files changed page: your own pull request, someone else's,
+// your own review of your own, and no helper. Headless only. Every request but the page itself is refused.
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const S = require('./harness.ts');
+
+const OPEN = S.copyExtension();
+const entry = JSON.parse(fs.readFileSync(path.join(OPEN, 'manifest.json'), 'utf8')).content_scripts[0];
+
+let browser: any;
+test.after(async () => { if (browser) await browser.close(); });
+
+// a comment of the thread T<n>; `me` is the reader
+const said = (n: number, author: string, over: any = {}) => ({ id: n, node_id: 'PRRC_' + n, author, mine: author === 'me', pending: false, body: 'Comment ' + n, ai: false, thread: 'T' + n, resolved: false, path: 'src/a.ts', line: n, old: false, outdated: false, ...over });
+const pending = (n: number, over: any = {}) => said(n, 'me', { pending: true, ...over });
+
+function page(rows: any[], counter: number | null, buttons: boolean) {
+  const names = [...new Set(rows.map((r) => r.thread))];
+  const comment = (r: any) => `<div id="r${r.id}" data-marker-navigation-comment-id="${r.node_id}" class="ReviewThreadContainer__a"><div data-testid="comment-header" class="ActivityHeaderContainer__a"><a data-testid="avatar-link">${r.author}</a>
+    ${r.pending ? '<span data-testid="pending-badge">Pending</span>' : ''}</div><div class="BodyHTMLContainer__a"><div><div class="markdown-body"><p>${r.body}</p></div></div></div></div>`;
+  const thread = (name: string) => {
+    const all = rows.filter((r) => r.thread === name), sent = all.some((r) => !r.pending);
+    return `<tr class="diffLineRow__a"><td data-diff-cell="text" data-line-number="${all[0].line}"><div data-testid="review-thread" id="${name}">${all.map(comment).join('')}
+      ${sent && buttons ? `<div class="row"><button type="button" class="theirs">${all[0].resolved ? 'Unresolve' : 'Resolve'} conversation</button></div>` : ''}</div></td></tr>`;
+  };
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="user-login" content="me"><style>body { margin: 0; } section { position: sticky; top: 0; display: flex; gap: 8px; height: 52px; background: #fff; z-index: 9; }</style></head><body>
+<section class="stickyHeader__a"><span style="flex:1">A made-up pull request</span><button type="button" class="ReviewMenuButton__a">Submit review${counter === null ? '' : ` <span class="prc-CounterLabel-CounterLabel-a">${counter}</span>`}</button></section>
+<div data-testid="progressive-diffs-list"><div id="diff-a" role="region"><div class="diffHeaderWrapper__a"><h3><a href="#diff-a">src/a.ts</a></h3></div><table><tbody>${names.map(thread).join('')}</tbody></table></div></div><div style="height:900px"></div></body></html>`;
+}
+
+function fake(init: any) {
+  const w = window as any;
+  w.fake = { rows: init.rows, kept: init.kept, presses: 0 };
+  document.addEventListener('click', (e) => {
+    const button = (e.target as Element).closest('.theirs');
+    if (!button) return;
+    w.fake.presses++;
+    const on = button.textContent!.startsWith('Resolve');
+    w.fake.rows.forEach((r: any) => { if (r.thread === button.closest('[data-testid]')!.id) r.resolved = on; });
+    setTimeout(() => { button.textContent = (on ? 'Unresolve' : 'Resolve') + ' conversation'; }, 50);
+  });
+  const answer = (m: any) => {
+    if (m.type !== 'row.op') return { ok: false, state: 'no-review' };
+    if (m.op === 'comment_save') { const { status, seen_id } = m.fields; w.fake.kept[m.fields.node_id] = { status, seen_id }; return { ok: true, status, seen_id }; }
+    if (!init.helper) return { ok: false, state: 'host-missing', data: structuredClone(w.fake.kept) };
+    if (m.op === 'pr_comments') return structuredClone({ ok: true, viewer: 'me', author: init.author, state: 'open', comments: w.fake.rows, data: w.fake.kept, commands: 'ok' });
+    return { ok: false, state: 'bad-op' };
+  };
+  const event = { addListener() {}, removeListener() {} };
+  const get = (keys: any, done: any) => { const out = keys === 'prr.consent' ? { [keys]: { version: 1 } } : keys && !Array.isArray(keys) && typeof keys === 'object' ? { ...keys } : {}; if (done) done(out); return Promise.resolve(out); };
+  w.chrome = { runtime: { id: 'x', getURL: (p: any) => p, sendMessage: (m: any, done: any) => { const reply = answer(m); if (done) done(reply); return Promise.resolve(reply); }, onMessage: event, getManifest: () => ({ version: '0' }) },
+    storage: { local: { get, set: async () => {} }, sync: { get, set: async () => {} }, onChanged: event } };
+}
+
+async function on({ rows, author = 'sam', kept = {}, helper = true, counter = null, buttons = true }: any, run: (at: any) => Promise<void>) {
+  browser ??= await S.playwright.chromium.launch({ executablePath: S.chromePath, headless: true });
+  const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
+  try {
+    const url = 'https://github.com/acme/widgets/pull/42/changes', tab = await ctx.newPage(), errors: string[] = [];
+    tab.setDefaultTimeout(8000);
+    tab.on('pageerror', (e: any) => errors.push(String(e)));
+    await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'https://github.com' });
+    const html = page(rows, counter, buttons).replace('A made-up pull request', 'A made-up pull request <span data-testid="issue-pr-title-metadata"><a>' + author + '</a></span>');
+    await tab.route('**/*', (route: any) => (route.request().url() === url ? route.fulfill({ contentType: 'text/html', body: html }) : route.abort()));
+    await tab.goto(url, { waitUntil: 'domcontentloaded' });
+    await tab.evaluate('(' + fake + ')(' + JSON.stringify({ rows, author, kept, helper }) + ')');
+    for (const file of entry.css) await tab.addStyleTag({ content: fs.readFileSync(path.join(OPEN, file), 'utf8') });
+    for (const file of entry.js) await tab.addScriptTag({ content: fs.readFileSync(path.join(OPEN, file), 'utf8') });
+    await tab.waitForFunction(() => { const s = self.PRR.block.state(); return s.data && !s.data.loading; });
+    await tab.waitForTimeout(400);
+    const bar = tab.locator('.prr-tracker'), status = (thread: string) => tab.locator('#' + thread + ' [data-act="status"]');
+    await run({
+      tab, bar, status,
+      // what the comments half of the bar says, or null when it says nothing
+      count: async () => {
+        const label = await bar.locator('.prr-track-label').count() && await bar.isVisible() ? await bar.locator('.prr-track-label').textContent() : null;
+        const cells = await bar.locator('.prr-track-cell').count(), done = await bar.locator('.prr-track-cell.prr-track-done, .prr-track-cell .prr-track-done').count();
+        return label && [label, done, cells];
+      },
+      states: () => bar.locator('.prr-track-cell').evaluateAll((all: Element[]) => all.map((n) => n.getAttribute('aria-label'))),
+      choose: async (thread: string, words: string) => { await status(thread).click(); await tab.getByRole('menuitemradio', { name: words, exact: true }).click(); },
+      is: (thread: string, words: string) => tab.waitForFunction(([id, w]: string[]) => Array.from(document.querySelectorAll('#' + id + ' .prr-thread')).some((n) => n.shadowRoot!.querySelector('[data-act="status"]')?.textContent === w), [thread, words]),
+      add: (row: any) => tab.evaluate(async (r: any) => { (window as any).fake.rows.push(r); await self.PRR.block.refresh(); }, row),
+      presses: () => tab.evaluate(() => (window as any).fake.presses),
+      kept: () => tab.evaluate(() => Object.fromEntries(Object.entries((window as any).fake.kept).map(([k, v]: any) => [k, v.status]))),
+      prompts: async () => { await tab.locator('.prr-page-actions').getByRole('button', { name: 'Copy prompt' }).click(); return tab.locator('.prr-page-actions .prr-menu:popover-open .prr-menu-label').allInnerTexts(); }
+    });
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+}
+
+test('your own pull request: Addressed and Resolved count as done, Open takes it back, and a reply does not count', { skip: S.skip }, async () => {
+  const rows = [said(1, 'kim'), said(2, 'kim'), said(3, 'kim'), said(9, 'me', { thread: 'T3', line: 3 })];
+  await on({ rows, author: 'me' }, async (at) => {
+    assert.deepEqual(await at.count(), ['comments addressed', 0, 3], 'the one you answered is still open');
+    await at.choose('T1', 'Addressed');
+    await at.is('T1', 'Status: Addressed');
+    assert.deepEqual(await at.count(), ['comments addressed', 1, 3]);
+    assert.equal(await at.presses(), 0, 'Addressed is private');
+    await at.choose('T2', 'Resolved');
+    await at.is('T2', 'Status: Resolved');
+    await at.tab.waitForTimeout(300);
+    assert.deepEqual([await at.count(), await at.presses()], [['comments addressed', 2, 3], 1]);
+    await at.choose('T2', 'Open');
+    await at.is('T2', 'Status: Open');
+    await at.choose('T1', 'Open');
+    await at.is('T1', 'Status: Open');
+    await at.tab.waitForTimeout(300);
+    assert.deepEqual([await at.count(), await at.presses()], [['comments addressed', 0, 3], 2]);
+  });
+});
+
+test('a new reply on an Addressed conversation is tagged in the bar and under it, and still counts as done', { skip: S.skip }, async () => {
+  await on({ rows: [said(1, 'kim'), said(2, 'kim')], author: 'me' }, async (at) => {
+    await at.choose('T1', 'Addressed');
+    await at.is('T1', 'Status: Addressed');
+    await at.add(said(10, 'kim', { thread: 'T1', line: 1 }));
+    assert.deepEqual(await at.count(), ['comments addressed', 1, 2]);
+    assert.match((await at.states())[0], /addressed, new reply/);
+    assert.equal(await at.tab.locator('#T1 .prr-tag-new').count(), 1);
+    await at.add(said(11, 'me', { thread: 'T1', line: 1 }));
+    assert.doesNotMatch((await at.states())[0], /new reply/, 'answered');
+    assert.equal(await at.tab.locator('#T1 .prr-tag-new').count(), 0);
+  });
+});
+
+test('someone else\u2019s, after you submit: only the conversations you started that need a look', { skip: S.skip }, async () => {
+  const rows = [said(1, 'me'), said(2, 'me'), said(3, 'kim')];
+  await on({ rows }, async (at) => assert.equal(await at.count(), null, 'nothing has come back yet'));
+  await on({ rows: [...rows, said(10, 'sam', { thread: 'T1', line: 1 }), said(11, 'sam', { thread: 'T3', line: 3 })] }, async (at) => {
+    assert.deepEqual(await at.count(), ['conversations to look at', 0, 1]);
+    await at.choose('T1', 'Addressed');
+    await at.is('T1', 'Status: Addressed');
+    assert.equal(await at.count(), null, 'it has been looked at');
+    await at.add(said(12, 'sam', { thread: 'T1', line: 1 }));
+    assert.match((await at.states())[0], /addressed, new reply/);
+  });
+});
+
+test('your own review of your own: pending first, then the same comments to address, all in one prompt', { skip: S.skip }, async () => {
+  await on({ rows: [pending(1), pending(2)], author: 'me', counter: 2 }, async (at) => {
+    assert.deepEqual(await at.count(), ['comments ready', 0, 2]);
+    await at.choose('T1', 'Ready');
+    await at.is('T1', 'Status: Ready');
+    assert.deepEqual(await at.count(), ['comments ready', 1, 2]);
+    await at.tab.evaluate(async () => { (window as any).fake.rows.forEach((r: any) => { r.pending = false; }); await self.PRR.block.refresh(); });
+    assert.deepEqual(await at.count(), ['comments addressed', 0, 2], 'Ready was about submitting it');
+    assert.deepEqual(await at.prompts(), ['Prompt to address 2 comments']);
+    await at.tab.getByRole('menuitem', { name: 'Prompt to address 2 comments' }).click();
+    await at.tab.getByText('Copied').first().waitFor({ state: 'attached' });
+    const text = await at.tab.evaluate(() => navigator.clipboard.readText());
+    assert.ok(text.includes('Comment 1') && text.includes('Comment 2'));
+  });
+});
+
+test('two pending comments in one thread share its status, so both can be made ready', { skip: S.skip }, async () => {
+  await on({ rows: [pending(1), pending(2, { thread: 'T1', line: 1 })], counter: 2 }, async (at) => {
+    await at.choose('T1', 'Ready');
+    await at.is('T1', 'Status: Ready');
+    assert.deepEqual(await at.kept(), { PRRC_1: 'ready', PRRC_2: 'ready' });
+    assert.deepEqual(await at.count(), ['comments ready', 2, 2]);
+  });
+});
+
+test('a pending reply is not Ready because the comment it answers was', { skip: S.skip }, async () => {
+  const rows = [said(1, 'me'), pending(2, { thread: 'T1', line: 1 })];
+  await on({ rows, kept: { PRRC_1: { status: 'ready' } }, counter: 1 }, async (at) => {
+    assert.equal(await at.status('T1').innerText(), 'Set status');
+    assert.deepEqual(await at.count(), ['comments ready', 0, 1]);
+  });
+});
+
+test('no helper: pending comments count only when GitHub\u2019s number says all of them are here', { skip: S.skip }, async () => {
+  await on({ rows: [pending(1), pending(2)], helper: false, counter: 2 }, async (at) => {
+    await at.choose('T2', 'Needs work');
+    await at.is('T2', 'Status: Needs work');
+    assert.deepEqual(await at.count(), ['comments ready', 0, 2]);
+    assert.match((await at.states())[1], /needs work/);
+  });
+  for (const counter of [5, null]) await on({ rows: [pending(1), pending(2)], helper: false, counter }, async (at) => {
+    assert.equal(await at.count(), null, 'GitHub says ' + counter);
+    assert.equal(await at.bar.isVisible(), false, 'no arrows either');
+    assert.equal(await at.status('T1').innerText(), 'Set status', 'statuses still work');
+  });
+});
+
+test('no helper, your own pull request: no count, no number in the prompt, and a status only where GitHub\u2019s button is', { skip: S.skip }, async () => {
+  const rows = [said(1, 'kim'), said(2, 'kim', { resolved: true })];
+  await on({ rows, author: 'me', helper: false }, async (at) => {
+    assert.equal(await at.count(), null);
+    assert.deepEqual([await at.status('T1').innerText(), await at.status('T2').innerText()], ['Status: Open', 'Status: Resolved']);
+    assert.deepEqual(await at.prompts(), ['Prompt to address the comments on this page', 'Prompt to draft replies to the comments on this page']);
+    await at.tab.keyboard.press('Escape');
+    await at.choose('T1', 'Resolved');
+    await at.is('T1', 'Status: Resolved');
+    assert.equal(await at.presses(), 1);
+  });
+  await on({ rows, author: 'me', helper: false, buttons: false }, async (at) => {
+    assert.equal(await at.tab.locator('[data-act="status"]').count(), 0);
+  });
+});

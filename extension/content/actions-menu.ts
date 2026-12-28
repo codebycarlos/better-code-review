@@ -426,12 +426,12 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     const notReady = PRR.ai && pending ? PRR.ai.notReady() : '';
     const codespace = !!(self.PRR_TIDY && self.PRR_TIDY.codespace());
     const toWork = notReadyRows(data).length;
-    const want = JSON.stringify([ctx.onFiles, codespace, pending, toWork, notReady, aiPending, mineToAnswer, toAddress, reviewed, review.running, data.state, data.commands, !!data.loading, improve, colleague, offers, unsent]);
+    const want = JSON.stringify([ctx.onFiles, codespace, pending, toWork, notReady, aiPending, mineToAnswer, toAddress, reviewed, review.running, data.state, data.commands, !!data.loading, !!(data.partial || data.unread), improve, colleague, offers, unsent]);
     if (bar && bar.host.isConnected && bar.host.parentNode === slot.parent && (signature === want || menuOpen())) return;
     // the focus goes back to the same button of the new bar, or to Review tools
     const held = bar && bar.root.activeElement;
     if (bar) bar.host.remove();
-    const copy = UI.copyPrompt.forAll({ waiting: mineToAnswer, address: toAddress, mine: toWork }, { copy: (kind) => copyFor(ctx, kind),
+    const copy = UI.copyPrompt.forAll({ waiting: mineToAnswer, address: toAddress, mine: toWork, partial: !!(data.partial || data.unread) }, { copy: (kind) => copyFor(ctx, kind),
       failed: () => say('danger', UI.notice.WORDS.copy) })!;
     const canRun = data.commands === 'ok';
     const improveAll = () => working('Improving ' + comments(improve!) + ' with AI\u2026', () => PRR.ai.improveAll());
