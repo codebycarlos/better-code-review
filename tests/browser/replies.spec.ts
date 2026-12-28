@@ -74,3 +74,18 @@ it('on your own pull request the header says drafting, then how many drafts wait
   assert.strictEqual(await header('Drafting 3 replies').count(), 0);
   assert.strictEqual(await page.evaluate(() => window.fake.sends.length), 0);
 });
+
+it('Draft replies includes a comment marked Addressed, and leaves its status alone', {}, async (page: import('playwright').Page) => {
+  await A.arrange(page, 'waiting', {}, 2);
+  const node = await page.evaluate(async () => {
+    const first = window.fake.rows[0].node_id;
+    window.fake.data = { [first]: { status: 'addressed' } };
+    await self.PRR.block.refresh();
+    self.PRR.loop.schedule();
+    return first;
+  });
+  await page.getByRole('button', { name: 'Draft 2 replies with AI' }).click();
+  await page.waitForFunction(() => Object.keys(window.fake.jobs).length === 1);
+  assert.strictEqual(await page.evaluate(() => window.fake.jobs.job1.input.comments.length), 2);
+  assert.strictEqual(await page.evaluate((n: string) => window.fake.data[n].status, node), 'addressed');
+});

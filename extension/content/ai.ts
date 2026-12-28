@@ -336,7 +336,7 @@ interface Prr {
       if (savedOf(node).suggestion) forget(node);
     }
     draw(node);
-    back(node, 'improve');
+    back(node, 'improve-comment');
   }
 
   // Puts the suggestion in GitHub's own edit box. The person presses GitHub's button.
@@ -404,7 +404,7 @@ interface Prr {
       } else {
         held.get(node)!.improve = null;
         forget(node);
-        if (row && lines(row.body) === lines(sent)) await PRR.block.save(ctx!, { node_id: node }, { status: 'ready' });
+        if (row && lines(row.body) === lines(sent)) await PRR.block.save(ctx!, { node_id: markedOn(now, row) }, { status: 'ready' });
         draw(node);
       }
       PRR.block.redraw();
@@ -412,7 +412,12 @@ interface Prr {
     }
   }
 
-  const marked = () => (data() ? data()!.comments.filter((r) => r.pending && r.mine && savedOf(r.node_id).status === 'improve') : []);
+  // The comment that holds this one's Needs work or Ready: a pending reply's may be saved on the first comment of its thread
+  const markedOn = (now: PrrBlockData, row: PrrBlockRow) => {
+    const rows = [row].concat(row.thread ? now.comments.filter((r) => r.thread === row.thread) : []);
+    return (rows.find((r) => ['improve', 'ready'].includes((now.data[r.node_id] || {}).status || '')) || row).node_id;
+  };
+  const marked = () => (data() ? data()!.comments.filter((r) => r.pending && r.mine && self.PRR_TRACKING.stateOf(data()!, r).status === 'improve') : []);
   P.marked = () => marked().length;
   // one job for all of them, up to the most one request holds at a time
   P.improveAll = async function () {

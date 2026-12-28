@@ -356,3 +356,21 @@ it('a new suggestion is drawn as markdown, and Use this puts the text as written
   await press(page, 'Use this suggestion');
   assert.strictEqual(await suggestion(page).inputValue(), WRITTEN);
 });
+
+it('closing Improve puts the keyboard back on its button', {}, async (page: import('playwright').Page) => {
+  await page.locator('[data-act="improve-comment"]').first().click();
+  await press(page, 'Close');
+  await page.waitForFunction(() => Array.from(document.querySelectorAll('*')).some((n) => (n.shadowRoot?.activeElement as HTMLElement | null)?.dataset.act === 'improve-comment'));
+});
+
+it('a pending reply whose Needs work is kept on its thread counts for Improve all', {}, async (page: import('playwright').Page) => {
+  const count = await page.evaluate(async () => {
+    const [reply] = window.fake.rows;
+    const first = Object.assign({}, reply, { id: 1, node_id: 'FIRST', pending: false, mine: false, author: 'sam-k' });
+    window.fake.rows.unshift(first);
+    window.fake.data = { [first.node_id]: { status: 'improve' } };
+    await self.PRR.block.refresh();
+    return self.PRR.ai.marked();
+  });
+  assert.strictEqual(count, 1);
+});

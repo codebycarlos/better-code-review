@@ -131,7 +131,8 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
   // ---- which comments -------------------------------------------------------------------------------------------------------------
 
   const lastPosted = (row: PrrReplyRow) => data()!.comments.filter((r) => r.thread === row!.thread && !r.pending).pop() || row;
-  // a comment with no line has no thread to reply in
+  // Addressed ones too: the mark is private, so the reviewer still waits for an answer.
+  // A comment with no line has no thread to reply in.
   const waiting = () => (isOpen() ? PRR.block.waiting(data()!).filter((r) => r.thread) : []);
   // the comment that opened each unresolved thread, when it is yours
   function submitted(): PrrReplyRow[] {
@@ -140,6 +141,8 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     data()!.comments.forEach((r) => { if (r.thread && !first.has(r.thread)) first.set(r.thread, r); });
     return Array.from(first.values()).filter((r) => r.mine && !r.pending && !r.resolved);
   }
+  // marked Addressed or resolved, with no reply since
+  const doneWith = (row: PrrReplyRow) => { const at = self.PRR_TRACKING.stateOf(data()!, row); return at.done && !at.newReply; };
   const factsOfRow = (row: PrrReplyRow) => (since ? since.comments[String(row.id)] : null);
   const isNewer = (row: PrrReplyRow) => { const f = factsOfRow(row); return !!f && (f.newer_commits > 0 || f.newer_reply === true); };
 
@@ -189,7 +192,7 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     const at = held.get(node)!;
     const show = shows(at);
     const answer = show.check && !dismissed(node) ? (at.check && (at.check.running || at.check.unchanged) ? null : savedAnswer(node)) : null;
-    const folded = !!data() && (data()!.data[node] || {}).status === 'addressed';
+    const about = rowOf(node), folded = !!about && doneWith(about);
     const check = show.check && (at.check || answer) ? Object.assign({ running: false, problem: null }, at.check, { answer, folded }) : null;
     const want = JSON.stringify([show.draft && Object.assign({}, at.draft, { text: at.draft!.drawn }), check, R.flags().draft]);
     if (at.want === want) return;
@@ -623,7 +626,7 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     if (a) remember(node, a.sha);
     held.get(node)!.check = null;
     draw(node);
-    back(node, 'check');
+    back(node, a ? 'check-show' : 'check');
   }
 
   R.reopenCheck = function (node: string) {
@@ -693,10 +696,10 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     return ended;
   };
 
-  // nothing to pay for: marked Addressed, or already answered for these commits and these replies
+  // nothing to pay for: marked Addressed with no reply since, or already answered for these commits and these replies
   function settled(row: PrrReplyRow) {
     const saved = data()!.data[row.node_id] || {};
-    if (saved.status === 'addressed') return true;
+    if (doneWith(row)) return true;
     if (!saved.ai || !since || saved.ai.sha !== since.head) return false;
     return !factsOfRow(row)!.newer_reply || checked.get(row.node_id) === lastPosted(row).id;
   }
@@ -739,7 +742,7 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
   let told = '', toldBox: Node | null = null;
   function draftWords() {
     const now = data();
-    if (!now || !now.viewer || now.viewer !== now.author) return '';
+    if (!now || !self.PRR_TRACKING.isOwn(now)) return '';
     const drafts = waiting().map((r) => held.get(r.node_id)).filter((at) => at && at.draft && !at.draft.hidden && on.draft).map((at) => at!.draft!);
     const running = drafts.filter((d) => d.running && d.bulk).length;
     if (running) return 'Drafting ' + UI.kit.plural(running, 'reply', 'replies');
