@@ -126,7 +126,8 @@ def version():
 
 
 def say_hello(launcher):
-    body = json.dumps({"v": 2, "op": "hello"}).encode()
+    protocol = runpy.run_path(str(ROOT / "helper" / "ops" / "__init__.py"))["PROTOCOL"]
+    body = json.dumps({"v": protocol, "op": "hello"}).encode()
     try:
         done = subprocess.run([str(launcher)], input=struct.pack("<I", len(body)) + body, capture_output=True, timeout=30,
                               env={"HOME": str(home()), "PATH": "/usr/bin:/bin"})

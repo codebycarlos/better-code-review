@@ -136,6 +136,13 @@ test('a helper that answers in another contract is named as a mismatch', async (
   const reply = await sw.send(LOAD, true);
   assert.equal((reply as any).state, 'protocol');
   assert.equal((reply as any).detail, 'The helper speaks contract 3, this extension speaks 2.');
+  assert.equal((reply as any).helper, 3);
+});
+
+test('a helper that does not know a request is named as older', async () => {
+  const sw = worker(() => undefined);
+  const reply = await sw.send(LOAD, true) as any;
+  assert.deepEqual([reply.state, reply.helper], ['protocol', 2]);
 });
 
 // ---- Earlier reviews: a pending comment that an earlier review of the same pull request added names that review in its marker. ----

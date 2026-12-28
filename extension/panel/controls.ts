@@ -43,13 +43,13 @@ interface PanelReply { v?: number; ok?: boolean; tools?: { gh?: boolean }; signe
   // the switch works with no helper
   function ask(op: string, then: (reply: PanelReply) => void) {
     try {
-      chrome.runtime.sendNativeMessage(C.hostName, { v: C.version, op, caller: 'extension' }, (reply: PanelReply | undefined) => {
+      C.ask({ op, caller: 'extension' }, (reply: PanelReply | undefined) => {
         const failed = chrome.runtime.lastError;
         // no helper is a normal way to use the extension, so it is not a problem to report
         if (failed) { absent(/not found/i.test(failed.message || '')); return; }
         absent(false);
-        if (reply && reply.v !== C.version) {
-          say(C.protocolWords(), ' ', link('How to update', GUIDE + '#update'));
+        if (reply && !C.speaks(reply.v)) {
+          say(C.protocolWords({ helper: reply.v }), ' ', link('How to update', GUIDE + '#update'));
         } else if (reply) {
           then(reply);
         }

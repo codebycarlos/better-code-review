@@ -34,8 +34,10 @@ def extension_version():
 
 def mismatch_detail(sent):
     """What to do when the extension and this helper speak different contracts."""
-    return ("The extension and its helper are different versions (contract %s, helper %d). "
-            "Open Preferences, then Helper, in Better Code Review to update the helper." % (str(sent)[:10], PROTOCOL))
+    if type(sent) is int and sent < PROTOCOL:
+        return ("Your helper is newer than this extension. Open chrome://extensions, turn on Developer mode, "
+                "press Update, then reload this page.")
+    return "This needs a newer helper. To update it, open Preferences, then Helper."
 
 
 def hello(msg):

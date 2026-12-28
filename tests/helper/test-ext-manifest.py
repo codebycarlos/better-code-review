@@ -125,7 +125,7 @@ class TestSources(unittest.TestCase):
 
     def test_the_service_worker_sets_caller_on_every_message_to_the_helper(self):
         sw = (EXT / "sw.js").read_text()
-        self.assertEqual(sw.count("sendNativeMessage"), 1)
+        self.assertEqual((sw.count("sendNativeMessage"), sw.count("C.ask(")), (0, 1))
         self.assertRegex(sw, r"\{ caller: caller")
         self.assertNotIn("msg.caller", sw, "the sender never chooses its own caller")
 

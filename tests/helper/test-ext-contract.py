@@ -39,21 +39,22 @@ class TestContractVersion(unittest.TestCase):
         py = int(re.search(r"PROTOCOL\s*=\s*(\d+)", (PLUGIN / "helper" / "ops" / "__init__.py").read_text()).group(1))
         title = int(re.search(r"contract, version (\d+)", (PLUGIN / "extension" / "CONTRACT.md").read_text()).group(1))
         self.assertEqual((js, py), (title, title))
+        self.assertNotIn('"v": 2', (PLUGIN / "install").read_text())
 
     def test_a_newer_extension_is_told_to_run_the_installer(self):
         reply = talk({"v": 3, "op": "hello"})
         self.assertEqual((reply["ok"], reply["state"], reply["v"]), (False, "protocol", 2))
-        self.assertTrue(reply["detail"].endswith("Open Preferences, then Helper, in Better Code Review to update the helper."), reply["detail"])
+        self.assertEqual(reply["detail"], "This needs a newer helper. To update it, open Preferences, then Helper.")
 
-    def test_an_older_extension_is_told_to_install_and_then_reload(self):
+    def test_an_older_extension_is_told_to_update_itself(self):
         for sent in (1, 0):
             reply = talk({"v": sent, "op": "hello"})
             self.assertEqual(reply["state"], "protocol")
-            self.assertIn("Open Preferences, then Helper, in Better Code Review to update the helper.", reply["detail"])
+            self.assertIn("Your helper is newer than this extension.", reply["detail"])
 
     def test_a_missing_version_is_told_to_install_and_then_reload(self):
         for msg in ({"op": "hello"}, {"v": True, "op": "hello"}, {"v": "2", "op": "hello"}):
-            self.assertIn("Open Preferences, then Helper, in Better Code Review to update the helper.", talk(msg)["detail"], msg)
+            self.assertIn("This needs a newer helper.", talk(msg)["detail"], msg)
 
 class TestCutLists(unittest.TestCase):
     def test_a_long_text_past_a_list_limit_is_cut_with_the_list(self):

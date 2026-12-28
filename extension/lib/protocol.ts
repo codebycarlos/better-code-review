@@ -1,8 +1,11 @@
 // The message contract, version 2: one file for both sides. The service worker loads it with importScripts and the
 // content scripts list it first in manifest.json. CONTRACT.md is the prose; tests/helper/test-ext-manifest.py keeps them in step.
 declare var PRR_CONTRACT: Readonly<{
-  protocolWords(): string;
+  protocolWords(reply?: { helper?: unknown; detail?: unknown } | null): string;
+  speaks(v: unknown): boolean;
+  ask(message: object, done: (reply: any) => void): void;
   version: number;
+  oldest: number;
   message: Readonly<Record<'LOAD' | 'PART' | 'ROW_OP' | 'OPEN_OPTIONS' | 'INBOX' | 'AI_RUNNING', string>>;
   op: Readonly<Record<'HELLO' | 'LIST_REVIEWS' | 'GET_REVIEW' | 'GET_PART' | 'PR_SEEN' | 'PENDING_COMMENTS' | 'START_REVIEW' | 'CANCEL_REVIEW' | 'REVIEW_STATUS' | 'GITHUB_INFO' | 'PR_CHECKS' | 'PR_COMMENTS' | 'PR_FILES' | 'COMMENT_SAVE' | 'COMMENT_UPDATE' | 'AI_START' | 'AI_RESULT' | 'AI_CANCEL' | 'REPLY_SEND' | 'REPLY_DRAFTS' | 'REPLY_DRAFT_SAVE' | 'REPLY_FACTS' | 'CHANGES_CHECK' | 'SETTINGS_READ' | 'SETTINGS_WRITE' | 'SETTINGS_OPEN', string>>;
   state: readonly string[];
@@ -17,13 +20,33 @@ declare var PRR_CONTRACT: Readonly<{
   const STORE_ID = '';
   // the ID the manifest's key gives, used until then
   const KEY_ID = 'emgjgenhgagdpbfoekonofheaoefokoj';
-  // One sentence for a contract mismatch that says what to do.
-  function protocolWords() {
-    return 'The extension and its helper are different versions. To update the helper, open Preferences, then Helper, in Better Code Review.';
+  const speaks = (v: unknown) => typeof v === 'number' && v >= root.PRR_CONTRACT.oldest && v <= root.PRR_CONTRACT.version;
+  // Says which side to update. `helper` is the helper's contract number; without one, the helper is taken to be older.
+  function protocolWords(reply?: { helper?: unknown; detail?: unknown } | null) {
+    const said = /helper speaks contract (\d+)/.exec(String((reply && reply.detail) || ''));
+    const helper = Number((reply && reply.helper) || (said && said[1]) || 0);
+    return helper > root.PRR_CONTRACT.version
+      ? 'Your helper is newer than this extension. Open chrome://extensions, turn on Developer mode, press Update, then reload this page.'
+      : 'This needs a newer helper. To update it, open Preferences, then Helper.';
+  }
+  // Sends one message to the helper. A helper one contract behind refuses without doing anything and names its number,
+  // so the message is sent again in that number. `done` reads chrome.runtime.lastError itself.
+  function ask(message: object, done: (reply: any) => void) {
+    const send = (v: number, then: (reply: any) => void) => root.chrome.runtime.sendNativeMessage('com.ai_pr_review.helper', Object.assign({}, message, { v }), then);
+    const own = root.PRR_CONTRACT.version;
+    send(own, (reply: any) => {
+      if (!root.chrome.runtime.lastError && reply && reply.state === 'protocol' && reply.v !== own && speaks(reply.v)) send(reply.v, done);
+      else done(reply);
+    });
   }
   root.PRR_CONTRACT = Object.freeze({
     protocolWords,
+    speaks,
+    ask,
     version: 2,
+    // The oldest contract still spoken. The store updates the extension before the helper, so a release that raises
+    // `version` leaves this at the number before it (CONTRACT.md, Versions).
+    oldest: 2,
     // Content script -> service worker (chrome.runtime.sendMessage).
     message: Object.freeze({ LOAD: 'review.load', PART: 'review.part', ROW_OP: 'row.op', OPEN_OPTIONS: 'open.options', INBOX: 'inbox.read', AI_RUNNING: 'ai.running' }),
     // Service worker -> helper (chrome.runtime.sendNativeMessage).

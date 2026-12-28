@@ -85,16 +85,21 @@ def settings_read(msg):
 
 
 def settings_write(msg):
-    """Sets the keys in `values`, keeping every other key. Nothing is written when the file changed since `rev` or has a problem."""
+    """Sets the keys in `values`, keeping every other key. A key this helper does not know comes from a newer extension: it is
+    left out and named in `skipped`. Nothing is written when the file changed since `rev` or has a problem."""
     check_caller(msg, "settings_write")
     values = msg.get("values")
-    if not isinstance(values, dict) or not all(well_typed(key, value) for key, value in values.items()):
+    known = (*TEXTS, *SWITCHES, *MAPS)
+    if not isinstance(values, dict) or not all(well_typed(key, value) for key, value in values.items() if key in known):
         raise HostError("bad-message", "values must hold settings of the right types.")
     now = read()
     if now["problem"] or msg.get("rev") != now["rev"]:
         return dict(now, written=False)
-    put(dict(now["data"], **values))
-    return dict(read(), written=True)
+    skipped = sorted(str(key)[:100] for key in values if key not in known)[:20]
+    kept = {key: value for key, value in values.items() if key in known}
+    if kept or not skipped:
+        put(dict(now["data"], **kept))
+    return dict(read(), written=True, **({"skipped": skipped} if skipped else {}))
 
 
 def opener():
