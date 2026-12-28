@@ -19,19 +19,7 @@ flowchart LR
 
 ## Make your own
 
-Open this repository in an AI coding tool and paste this:
-
-```text
-Write a provider for Better Code Review that uses the AI I choose. Ask me which one first.
-
-1. Read interface/INTERFACE.md and follow it, including every point in its Safety section.
-2. Test it with: python3 interface/check_provider.py /full/path/to/provider
-   Fix what it reports until it prints "This provider follows the interface."
-   If some things cannot be checked, "Nothing wrong was found." is enough: tell me what was not checked.
-   The test makes real AI calls, so tell me before you run it.
-3. Tell me how to connect the provider to Chrome.
-4. Tell me who receives my code when I use it.
-```
+In Preferences, under **Your AI**, choose **Other** and press **Copy prompt**. Paste it into your AI coding tool. It writes the provider, tests it and tells you the connection name to type.
 
 The test makes real AI calls, which use your plan or add to your bill.
 

@@ -20,6 +20,17 @@ declare var PRR_AI_OFFERS: { name: string; jobs: string[] } | undefined;
   const PROVIDERS = 'https://github.com/codebycarlos/better-code-review/tree/main/providers';
   const COMMANDS = ['/plugin marketplace add codebycarlos/better-code-review', '/plugin install better-code-review@better-code-review', '/better-code-review:setup ' + chrome.runtime.id];
 
+  // for a person's own AI tool, which writes the program that connects it
+  const PROMPT = ['Write a provider for Better Code Review, a Chrome extension for code review on GitHub. A provider is a small program that connects an AI to it.',
+    '',
+    '1. Ask me which AI to use.',
+    '2. Clone https://github.com/codebycarlos/better-code-review and read interface/INTERFACE.md. Follow all of it, including Safety. List only the jobs that work.',
+    '3. Save the provider in a folder that will not move, outside the clone.',
+    '4. Test it with: python3 interface/check_provider.py /full/path/to/provider',
+    '   This makes real AI calls, so ask me first. Correct what it reports, and tell me what it could not check.',
+    '5. Register it with Chrome as my_ai, or another name if that is taken. My extension id is ' + chrome.runtime.id + '.',
+    '6. Tell me who receives my code, and the connection name to type in Preferences, under Your AI.'].join('\n');
+
   function words(ai: YourAi) {
     if (ai.state === 'ready') {
       const jobs = ai.jobs.map((job) => DOES[job]).filter(Boolean);
@@ -167,6 +178,13 @@ declare var PRR_AI_OFFERS: { name: string; jobs: string[] } | undefined;
     row.append(code, copy);
     item.append(row);
     $('ai-commands').append(item);
+  });
+  const copyPrompt = self.PRRUI.kit.button('Copy prompt', { id: 'ai-prompt', class: 'prrui-btn', 'aria-describedby': 'ai-prompt-help' });
+  $('ai-prompt-row').append(copyPrompt);
+  copyPrompt.addEventListener('click', async () => {
+    let done = true;
+    try { await navigator.clipboard.writeText(PROMPT); } catch (e) { done = false; }
+    self.PRRUI.toast.show(done ? 'Prompt copied.' : 'Could not copy. Try again.', done ? 'success' : 'error');
   });
   ['ai-kind-claude', 'ai-kind-other'].forEach((id) => $(id).addEventListener('change', () => kind(other())));
   $('ai-form').addEventListener('submit', connect);

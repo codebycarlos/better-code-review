@@ -68,6 +68,11 @@ html { background: var(--prr-bg); }
 .opt-label { display: block; font-weight: 600; }
 .opt-check { display: flex; align-items: center; gap: var(--base-size-8, 8px); min-height: 24px; }
 .opt-check input { margin: 0; }
+/* why a switch is unavailable, lined up with its name */
+.opt-why { margin: 0 0 var(--base-size-8, 8px); padding-left: var(--base-size-40, 40px); overflow-wrap: anywhere; }
+.opt-why[hidden] { display: none; }
+.opt-prompt-row { margin-bottom: var(--base-size-12, 12px); }
+.opt-prompt-row p { flex: 1 1 220px; margin: 0; }
 /* the side panel's switch, on a checkbox: these apply at once */
 .opt-check input.opt-switch {
   appearance: none; position: relative; flex: none; width: 32px; height: 16px; border-radius: 8px; cursor: pointer;

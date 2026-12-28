@@ -118,9 +118,12 @@ Only add entries. Do not remove or change existing entries or any other key. If 
               <p class="opt-muted opt-small">You also need Python 3 and <code>gh</code>, signed in. <a href="https://github.com/codebycarlos/better-code-review/tree/main/providers/claude" target="_blank" rel="noopener">Set-up guide</a></p>
             </div>
             <div id="ai-other" class="opt-field" hidden>
+              <div id="ai-prompt-row" class="opt-row opt-prompt-row">
+                <p id="ai-prompt-help">No connection yet? Paste this prompt into your AI coding tool, and it writes one.</p>
+              </div>
               <label class="opt-label" for="ai-name">Connection name</label>
               <input id="ai-name" class="opt-input" type="text" spellcheck="false" autocomplete="off" aria-describedby="ai-status">
-              <p class="opt-muted opt-small">The <a href="https://github.com/codebycarlos/better-code-review/tree/main/providers" target="_blank" rel="noopener">set-up guide</a> of your connection gives this name. It may ask for this extension id: <code id="ai-extension"></code></p>
+              <p class="opt-muted opt-small">Your AI tool, or the <a href="https://github.com/codebycarlos/better-code-review/tree/main/providers" target="_blank" rel="noopener">set-up guide</a>, gives this name. It may ask for this extension id: <code id="ai-extension"></code></p>
             </div>
             <div class="opt-actions">
               <button type="button" id="ai-disconnect" class="prrui-btn" hidden>Disconnect</button>
@@ -134,17 +137,20 @@ Only add entries. Do not remove or change existing entries or any other key. If 
         <div class="opt-top"><h3 id="h-features" class="opt-name" tabindex="-1">AI features</h3><p id="value-features" class="opt-value"></p></div>
         <div id="panel-features" class="opt-panel">
       <p class="opt-muted opt-small">Features you turn off are hidden and never run.</p>
-      <p id="features-off" class="opt-muted opt-small" hidden></p>
       <label class="opt-check"><input type="checkbox" class="opt-switch" role="switch" id="all_ai"> All AI features</label>
       <fieldset class="opt-set">
         <legend class="opt-label">Needs an AI program connected under Your AI</legend>
         <label class="opt-check"><input type="checkbox" class="opt-switch" role="switch" id="improve"> Improve with AI</label>
+        <p id="improve-why" class="opt-muted opt-small opt-why" hidden></p>
         <label class="opt-check"><input type="checkbox" class="opt-switch" role="switch" id="ask"> Ask AI</label>
+        <p id="ask-why" class="opt-muted opt-small opt-why" hidden></p>
       </fieldset>
       <fieldset class="opt-set">
         <legend class="opt-label">Needs that AI program and the helper installed</legend>
         <label class="opt-check"><input type="checkbox" class="opt-switch" role="switch" id="draft_reply"> Draft reply with AI</label>
+        <p id="draft_reply-why" class="opt-muted opt-small opt-why" hidden></p>
         <label class="opt-check"><input type="checkbox" class="opt-switch" role="switch" id="check_ai"> Check changes with AI</label>
+        <p id="check_ai-why" class="opt-muted opt-small opt-why" hidden></p>
       </fieldset>
         </div>
       </section>

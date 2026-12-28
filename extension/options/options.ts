@@ -78,10 +78,11 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
     const some = can.length < AI_FEATURES.length;
     AI_FEATURES.forEach((id) => {
       $(id).disabled = !offered(id);
-      if (offered(id)) $(id).removeAttribute('aria-describedby'); else $(id).setAttribute('aria-describedby', 'features-off');
+      const why = id + '-why';
+      if (offered(id)) $(id).removeAttribute('aria-describedby'); else $(id).setAttribute('aria-describedby', why);
+      $(why).textContent = offered(id) ? '' : self.PRR_AI_OFFERS!.name + ' doesn\u2019t offer this.';
+      $(why).hidden = offered(id);
     });
-    $('features-off').textContent = some ? 'Unavailable switches are for features ' + self.PRR_AI_OFFERS!.name + ' doesn\u2019t offer.' : '';
-    $('features-off').hidden = !some;
     $('all_ai').disabled = !can.length;
     $('all_ai').checked = can.length > 0 && can.every((id) => saved[id]);
     const on = can.filter((id) => saved[id]).map((id) => FEATURES[id][1]);

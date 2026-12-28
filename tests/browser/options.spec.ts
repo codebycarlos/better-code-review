@@ -180,15 +180,16 @@ test('AI features the AI does not offer are disabled and keep their setting; a f
     await hello({ name: 'Codex', jobs: ['improve'] });
     assert.deepEqual(await disabled(), [false, true, true, true, false]);
     assert.equal(await page.isChecked('#ask'), true, 'still shows what was saved');
-    assert.equal(await page.locator('#features-off').innerText(), 'Unavailable switches are for features Codex doesn’t offer.');
-    assert.equal(await page.getAttribute('#ask', 'aria-describedby'), 'features-off');
+    assert.deepEqual(await page.locator('.opt-why:visible').allInnerTexts(), Array(3).fill('Codex doesn’t offer this.'));
+    assert.equal(await page.getAttribute('#ask', 'aria-describedby'), 'ask-why');
+    assert.equal(await page.getAttribute('#improve', 'aria-describedby'), null);
     await page.uncheck('#all_ai');
     await toasted(page, 'Saved.');
     const held = await page.evaluate(async () => (await chrome.storage.local.get('prr.settings'))['prr.settings']);
     assert.deepEqual([held.improve, held.ask, held.draft_reply, held.check_ai], [false, undefined, undefined, undefined]);
     await hello();
     assert.deepEqual(await disabled(), Array(5).fill(false));
-    assert.equal(await page.locator('#features-off').isHidden(), true);
+    assert.equal(await page.locator('.opt-why:visible').count(), 0);
   } finally {
     await ctx.close();
   }
