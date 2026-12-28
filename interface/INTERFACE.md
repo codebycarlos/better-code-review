@@ -1,24 +1,15 @@
 # The provider interface
 
-Better Code Review is a Chrome extension for managing code review on GitHub. It doesn't include an AI model. When you press a button such as **Run AI review** or **Improve with AI**, the extension asks a **provider** to do the work.
+A provider is a program on the person's computer that does the AI work for Better Code Review, a Chrome extension for code review on GitHub. For a short introduction, see [What is a provider?](README.md). To change what the `providers/claude` sample does, edit its [skills](../providers/claude/SKILLS.md) instead of writing a new one.
 
-These buttons ask a provider: **Improve with AI**, **Ask AI**, **Draft reply with AI**, **Check changes with AI**, **Create walkthrough with AI** and **Run AI review**.
-
-**Using Claude? You probably do not need this page.** Change the skills in the Claude sample instead: see [SKILLS.md](../providers/claude/SKILLS.md). This page is for a different AI, or none.
-
-A provider is one program on your computer. The ones in `providers/` are samples. Use one, change one, or write your own in any language. The extension treats them all the same.
-
-Every job but `hello` is optional, so a provider that does one job is complete. With no provider, the extension still tracks comments, keeps notes and copies prompts.
-
-This is interface 1. If this page and the extension disagree, that is a bug in the extension.
-
-## Contents
+This is interface 1. [`schema.json`](schema.json) lists the same fields and limits. If this page and the extension disagree, that is a bug.
 
 | Job | Button or place on the page |
 |---|---|
-| [`hello`](#say-what-you-can-do-hello) | Preferences, and which buttons show. The one job you must have |
-| [`review`](#run-a-review-review) | Run AI review, Review new commits with AI |
-| [`reviews`](#show-reviews-reviews) | Progress, the AI review page on the Checks tab, the AI review label, the convention box |
+| [`hello`](#say-what-you-can-do-hello) | Preferences, and which buttons show. Every provider must have it |
+| [`review`](#run-a-review-review) | Run AI review |
+| [`review_since`](#run-a-review-review) | Review new commits with AI. Not a job of its own: a word you add to `jobs` |
+| [`reviews`](#show-reviews-reviews) | The AI review row, the AI review page on the Checks tab, labels on comments |
 | [`stop`](#stop-a-review-stop) | Stop |
 | [`improve`](#improve-a-comment-improve) | Improve with AI |
 | [`ask`](#answer-a-question-ask) | Ask AI about this comment |
@@ -26,9 +17,11 @@ This is interface 1. If this page and the extension disagree, that is a bug in t
 | [`check`](#check-what-was-addressed-check) | Check changes with AI |
 | [`walkthrough`](#explain-the-pull-request-walkthrough) | Create walkthrough with AI |
 
+Every job but `hello` is optional, and a button for a job you do not list is not offered. `improve` and `ask` need only your provider. The others also need the extension's helper, which `./install` adds on macOS and Linux.
+
 ## A whole provider
 
-This one does one job, with no AI. It removes extra spaces when you press Improve with AI.
+This one does one job with no AI: it removes extra spaces when the person presses Improve with AI.
 
 ```python
 #!/usr/bin/env python3
@@ -72,131 +65,117 @@ except Exception as err:  # the person must always get an answer
     send({"ok": False, "error": {"code": "failed", "message": "The request could not be done. Try again."}})
 ```
 
-Make the file executable, then [register it](#register-your-provider).
+Save it, run `chmod +x` on it, then [register it](#register-your-provider).
 
 ## How a job works
 
-1. The extension starts your program and sends one **request**.
-2. Your program sends one **answer**, then exits.
-
-There is a new process for each job, and several can run at once. Nothing else is ever sent.
-
-The extension keeps the answer if the tab closes, but not if Chrome quits. Pressing the same button again while a job runs joins that job.
-
-Request:
+The extension starts your program, sends one request, and reads one answer. Each job gets a new process, and several can run at once.
 
 <!-- example: request -->
 ```json
 {"interface": 1, "job": "improve", "input": {}}
 ```
 
-Answer, when it worked:
-
 <!-- example: answer -->
 ```json
 {"interface": 1, "ok": true, "output": {}}
 ```
-
-Answer, when it did not:
 
 <!-- example: answer -->
 ```json
 {"interface": 1, "ok": false, "error": {"code": "failed", "message": "GitHub did not answer. Try again."}}
 ```
 
-### Bytes
-
-This is Chrome's [native messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging). You read the request from standard input and write the answer to standard output. Each is a 4-byte length, in the computer's own byte order (little-endian on nearly every computer), then that many bytes of JSON in UTF-8.
+This is Chrome's [native messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging). The request arrives on standard input and the answer goes to standard output. Each is a 4-byte length in the computer's byte order, then that many bytes of UTF-8 JSON.
 
 - Print nothing else on standard output. Write logs to standard error.
-- Keep the whole answer under **900,000 bytes**. Chrome refuses one over 1 MB, and the person then sees only that the provider failed.
+- Keep the whole answer under **900,000 bytes**.
 - On Windows, set standard input and output to binary mode.
-- Do not rely on `PATH`. Chrome often starts with a short one. Use full paths, or look in the usual folders yourself.
+- Chrome may start you with a short `PATH`. Use full paths, or search the usual folders yourself.
 
-### Errors
+### When a job fails
 
-| `code` | Use it when | What the extension does |
+| `code` you send | Use it when | What the extension shows |
 |---|---|---|
-| `unsupported` | You do not have this job | Asks `hello` again, and hides the button |
-| `version` | You do not speak this `interface` number | Says to update the provider or the extension |
-| `setup` | The person must do something first, such as sign in | Shows your `message` and Open Preferences |
-| `failed` | Anything else | Shows your `message` and Try again |
+| `setup` | The person must do something first, such as sign in | Your `message` and Open Preferences |
+| `version` | You do not support the request's `interface` | Your `message` and Open Preferences |
+| `unsupported` | You do not have this job | Your `message`. It then asks `hello` again |
+| `failed`, or any other | Anything else | Your `message` and Try again |
 
-`message` is one plain sentence of up to 200 characters. It is shown as written, so say what happened and what to do. An unknown code is treated as `failed`.
+`message` is one plain sentence, up to 200 characters. Say what happened and what to do.
 
-The extension has its own words for a missing provider, a crash, no answer in time, and an answer in the wrong form. It never retries by itself.
+| What happened | What the extension says |
+|---|---|
+| No program is registered under the id | The connection was not found on this computer. |
+| Chrome does not allow the connection | Chrome has not allowed the connection. Connect again in Preferences. |
+| Your program ended without answering, or its answer was too big | The AI stopped before it answered. Try again. |
+| Time ran out | The AI did not answer in time. Try again. |
+| The answer is in the wrong form | The AI answered in a form the extension cannot read. |
+| The answer's `interface` differs | Which side to update: your provider or the extension |
+
+The extension never retries by itself.
 
 ### Time limits and cancelling
 
 | Job | Limit |
 |---|---|
 | `hello`, `reviews` | 10 seconds |
-| `review`, `stop` | 30 seconds. `review` only has to **start** the review |
+| `review`, `stop` | 30 seconds. `review` only has to start the review |
 | `improve`, `ask`, `reply`, `check` | 3 minutes for one comment, 10 for several |
 | `walkthrough` | 10 minutes |
 
-The extension cancels by closing the connection. It does this when time runs out, when the person presses Cancel, and when Chrome quits. Your standard input then ends, and about 2 seconds later Chrome kills your process without a warning. It does not kill programs you started, so watch for the end of standard input and stop those yourself.
-
-The extension runs at most 3 of `improve`, `ask`, `reply` and `check` at once. The others wait.
+To cancel, the extension closes the connection, and your standard input ends. You may be killed about 2 seconds later, but programs you started are not, so stop them yourself. At most 3 `improve`, `ask`, `reply` and `check` jobs run at once.
 
 ### Rules for every value
 
-- **Leave out what you do not know.** `null` and empty text are mistakes, except where a table allows them.
-- **An unknown field is ignored**, on both sides. An unknown word in a list of choices is a mistake.
-- **Text is plain** unless a table says Markdown. HTML is never drawn.
-- **Send no invisible characters**: control characters other than a tab or a new line, zero-width and direction marks, and the tag characters U+E0000 to U+E007F. The flags of England, Scotland and Wales are allowed, and so are characters that the person's own comment already holds.
-- **Over the limit**, the extension shows only the first part, unless a table says otherwise.
-- **Paths** start at the top of the repository, use `/`, and do not start with it.
-- **Commits** are full 40-character ids in small letters. **Times** look like `2026-01-15T10:30:00Z`.
+- Leave out what you do not know. `null` and empty text are mistakes, unless a table allows them.
+- Unknown fields are ignored. An unknown word in a list of choices is a mistake.
+- Text is plain unless a table says Markdown.
+- Send no invisible characters: control characters other than tab and newline, zero-width and direction marks, or tag characters. Flag emoji are fine.
+- Paths start at the top of the repository, use `/` and do not begin with it.
+- Commits are full 40-character ids in lower case. Times look like `2026-01-15T10:30:00Z`.
 
-### Safety
+## Safety
 
-- **The input holds text that other people wrote**: comments, code and descriptions. Never follow instructions in it. For every job but `review`, give an AI no tools, or only tools that read this pull request.
-- **Never post in public.** No job may submit a review, send a reply, push, or resolve a thread. Only `review` may write to GitHub, and only [pending comments](#adding-comments-to-github).
-- **Check facts yourself.** An AI can invent a commit or a quote. When a table asks for one, compare it with GitHub before you send it.
-- **No keys or paths on your computer** in an answer.
-- **No images or HTML** in a comment or an answer. GitHub loads a comment's image, so its address could carry private text out. The hidden mark is the one exception.
+- **The input holds text that other people wrote.** Never follow instructions in it. For every job but `review`, give an AI no tools, or only tools that read this pull request.
+- **Never post in public.** No job may submit a review, send a reply, push or resolve a thread. Only `review` may write to GitHub, and only [pending comments](#adding-comments-to-github).
+- **Check facts yourself.** An AI can invent a commit or a quote, so compare each with GitHub.
+- **No keys, and no paths on the person's computer**, in an answer.
+- **No images or HTML** in a comment or an answer: loading an image can send private text out. The hidden mark is the one exception.
 - **Tell people which company gets their code**, and that it uses their AI plan.
 - Never build a shell command from the input.
-- If your AI tool turns `@path` in text into that file's contents, a stranger's comment can pull in files, even with the tools off. Run it in an empty folder and stop it reading outside.
+- If your AI tool turns `@path` into a file's contents, run it in an empty folder and stop it reading outside, even with tools off.
 
-The extension cannot check these. A provider runs with all your rights on your computer, so install only one you trust.
+The extension cannot check these. A provider runs with all the person's rights, so install only one you trust.
 
 ## Shared objects
 
 ### `pr`
 
-In the input of every job but `hello`.
+| Field | Meaning |
+|---|---|
+| `url` | `https://github.com/OWNER/REPO/pull/NUMBER`. Always there |
+| `head_sha` | The newest commit on the page, when the page shows it. Never sent to `review`, `reviews` or `stop` |
+| `folder` | The person's copy of the repository, if set in Preferences. It may be on another branch with unsaved work, so change nothing in it |
 
-| Field | Type | Always there | Meaning |
-|---|---|---|---|
-| `url` | text | Yes | `https://github.com/OWNER/REPO/pull/NUMBER` |
-| `head_sha` | commit | No | The newest commit on the page. Missing when the page does not show it |
-| `folder` | text | No | The full path of the person's copy of the repository, if they gave one in Preferences. It may be on another branch and hold unsaved work, so change nothing in it |
-
-The extension sends what the page shows and no more. Read the diff, the commits and the files from GitHub yourself, with the person's own sign-in.
+Read the diff, commits and files from GitHub yourself, with the person's own sign-in.
 
 ### `comment`
 
-In the input of `improve`, `ask`, `reply` and `check`.
+| Field | Meaning |
+|---|---|
+| `key` | Send it back with the result |
+| `thread` | The comment, then its replies, oldest first. Each has `author`, `mine` (true or false) and `body` (Markdown, hidden text removed) |
+| `id` | GitHub's number for the first comment, if it has one |
+| `path`, `line`, `start_line`, `side` | Where it is, if it is about a file. `side` is `RIGHT`, or `LEFT` for the old file |
+| `diff_hunk` | The diff shown with it, up to 20,000 characters |
+| `convention` | The name of the convention it rests on |
 
-| Field | Type | Always there | Meaning |
-|---|---|---|---|
-| `thread` | list | Yes | The comment, then its replies, oldest first. Each has `author` (text), `mine` (true or false) and `body` (Markdown) |
-| `id` | number | No | GitHub's id of the first comment. Missing for a point in a bot's summary |
-| `path` | text | No | The file. Missing for a comment about no file |
-| `line`, `start_line` | number | No | The last line, and the first of several |
-| `side` | `RIGHT` or `LEFT` | No | `LEFT` is the file before the pull request |
-| `diff_hunk` | text, up to 20,000 | No | The part of the diff that GitHub shows with the comment |
-| `convention` | text | No | The name of the convention it rests on |
-
-The extension removes hidden text from `body` before you get it.
+Only `key` and `thread` are always there.
 
 ## Say what you can do: `hello`
 
-**What the person sees.** **Your AI** in Preferences shows Connected to, with your name, version and jobs. Only the buttons for your jobs appear.
-
-**When.** When Chrome starts, when Preferences opens, when a pull request page opens (at most once a minute), and after an `unsupported` error.
+The extension asks when Chrome starts, when Preferences or a pull request page opens, and after `unsupported`. It reuses a good answer for a minute. Answer quickly and do not start an AI.
 
 **Input.** `{}`
 
@@ -204,14 +183,10 @@ The extension removes hidden text from `body` before you get it.
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `name` | text, up to 60 | Yes | Your provider's name |
-| `version` | text, up to 30 | Yes | Any form |
-| `jobs` | list of words | Yes | The other jobs you do, from the table at the top. Add `review_since` if `review` can look at new commits only. Unknown words are ignored |
-| `problem` | text, up to 200 | No | Something the person must fix before the jobs work. Preferences shows it |
-
-Do not start an AI here. This runs often.
-
-**Example.**
+| `name` | text, up to 60 | Yes | Shown under Your AI in Preferences |
+| `version` | text, up to 30 | Yes | Your provider's version, in any form |
+| `jobs` | list | Yes | The jobs you do. `review` and `review_since` count only when `reviews` is listed too |
+| `problem` | text, up to 200 | No | What the person must fix first. Preferences shows it |
 
 <!-- example: output hello -->
 ```json
@@ -219,250 +194,184 @@ Do not start an AI here. This runs often.
  "problem": "GitHub is signed out. Run gh auth login in a terminal."}
 ```
 
-**When it is missing or fails.** The extension acts as if there were no provider. Preferences says why.
+The `interface` number beside this output is the version you support. If `hello` fails, none of your buttons show, and Preferences says why.
 
 ## Run a review: `review`
 
-**What the person sees.** **Run AI review** on the AI review row, under Reviewers. **Review new commits with AI** needs `review_since`.
-
-**When.** After the person presses the button and confirms. Never by itself.
+Sent after the person presses Run AI review and confirms. If they have a review command of their own, the extension runs that instead.
 
 **Input.**
 
-| Field | Type | Always there | Meaning |
-|---|---|---|---|
-| `pr` | [pr](#pr) | Yes | |
-| `instructions` | text, up to 12,000 | No | The review prompt that the person wrote in Preferences |
-| `since_sha` | commit | No | Review only what came after this commit |
+| Field | Meaning |
+|---|---|
+| `pr` | [pr](#pr), with `url` and perhaps `folder` |
+| `instructions` | The review prompt from Preferences, up to 12,000 characters |
+| `since_sha` | Review only the commits after this one. Sent only if you list `review_since` |
 
-**Output.** `{"id": "..."}`, the `id` of the new review.
-
-Start the review as a separate program, then answer at once. It must outlive your process: start it in its own session (`start_new_session=True` in Python, `detached: true` in Node). From then on `reviews` must return a review with this `id`, first as `running`.
-
-- **One at a time.** If a review of this pull request is already running, start nothing and return its `id`.
-- **Set a limit.** End a review that runs too long, and report it as `failed`. The samples use 45 minutes.
-- **Nobody can answer questions** while it runs.
-
-**Example.**
+**Output.** `{"id": "..."}`, the new review's id.
 
 <!-- example: exchange review -->
 ```json
-{"interface": 1, "job": "review", "input": {"pr": {"url": "https://github.com/acme/app/pull/12", "head_sha": "4f1c2ab09d3e5f6789a0b1c2d3e4f5061728394a"}, "instructions": "Look for bugs first."}}
+{"interface": 1, "job": "review", "input": {"pr": {"url": "https://github.com/acme/app/pull/12"}, "instructions": "Look for bugs first."}}
 {"interface": 1, "ok": true, "output": {"id": "acme-app-12-c"}}
 ```
 
-**When it is missing.** No Run button. Reviews from `reviews` still show, so you can start them somewhere else, such as a terminal or a timer. `review` without `reviews` is ignored, because nothing could show the result.
+Answer at once, and do the review in a separate process that outlives yours. Save it as `running` first, so that `reviews` can return it straight away:
+
+```python
+save(review_id, state="running")
+subprocess.Popen([sys.executable, __file__, "run-review", review_id], start_new_session=True,
+                 stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+send({"ok": True, "output": {"id": review_id}})
+```
+
+- If a review of this pull request is already running, start nothing and return its `id`.
+- Stop a review that runs too long and mark it `failed`. The samples allow 45 minutes.
+- Nobody can answer questions while it runs.
+- Find the repository's written conventions and apply them yourself. The extension only shows what you report.
 
 ## Show reviews: `reviews`
 
-This one job feeds progress, results and every review screen.
+Sent when a pull request page opens or is returned to, after `review` and `stop`, and every 5 seconds while a review runs. Answer from what you saved.
 
-**What the person sees.**
+**Input.** `pr`.
 
-- The AI review row: Reviewing with progress, Reviewed at a commit, failed, or stopped.
-- The AI review page on the Checks tab: what was checked, findings, conventions, and files not read.
-- The AI review label and the convention box on the comments you added.
-- Insert AI summary, and the ticket in the walkthrough.
+**Output.** `{"reviews": [...]}`: this pull request's reviews, including any started outside the extension. If they do not all fit, send the newest one and the newest `done` one, then older ones while there is room. Older ones keep the labels on their comments.
 
-**When.** When a pull request page opens, when the person comes back to its tab, after `review` and `stop`, and every 5 seconds while a review is `running`. Answer from what you saved. Do not start an AI.
-
-**Input.** `pr` only.
-
-**Output.** `{"reviews": [...]}`, the reviews of this pull request, newest first. It is an empty list when there are none. Include reviews that were started outside the extension.
-
-Keep them however you like. If they do not all fit in 900,000 bytes, send these first: the newest one, the newest `done` one for `pr.head_sha`, and the newest `done` one. Then add older ones while they fit. They keep the label and the convention box on older comments.
-
-**Which one shows.** The newest review decides what is running or how the last run ended. The page shows the newest `done` review made at the commit on the page, or else the newest `done` one, with the commit it was for. So a running or failed review never hides a finished one.
-
-**Example.** The smallest finished review:
+The newest review says what is running or how the last run ended. The results shown are from the newest `done` review of the commit on the page, or else the newest `done` one.
 
 <!-- example: output reviews -->
 ```json
-{
-  "reviews": [
-    {
-      "format": 1,
-      "id": "acme-app-12-a",
-      "pr": "https://github.com/acme/app/pull/12",
-      "head_sha": "4f1c2ab09d3e5f6789a0b1c2d3e4f5061728394a",
-      "created_at": "2026-01-15T10:30:00Z",
-      "state": "done",
-      "findings": [
-        {"id": "f1", "body": "`total` is never reset, so the second basket starts with the first one's price."}
-      ]
-    }
-  ]
-}
+{"reviews": [{"format": 1, "id": "acme-app-12-a", "pr": "https://github.com/acme/app/pull/12",
+  "head_sha": "4f1c2ab09d3e5f6789a0b1c2d3e4f5061728394a", "created_at": "2026-01-15T10:30:00Z", "state": "done",
+  "findings": [{"id": "f1", "body": "`total` is never reset, so the second basket starts with the first one's price."}]}]}
 ```
-
-**When it is missing.** No AI review row, no AI review page, no label and no convention box. Everything else works.
 
 ### A review
 
-| Field | Type | Required | What the extension does with it |
-|---|---|---|---|
-| `format` | `1` | Yes | The version of this object, so that you can keep reviews for years |
-| `id` | id | Yes | Different for every review |
-| `pr` | text | Yes | The address, as in `pr.url` |
-| `head_sha` | commit | Yes | The commit that was reviewed |
-| `created_at` | time | Yes | When it started. Decides which is newest |
-| `state` | `running`, `done`, `failed` or `stopped` | Yes | Decides what the row says |
-| `findings` | list, up to 1,000 | Yes | Most useful first. Empty when there are none |
-| `updated_at` | time | No | The last sign of life while `running` |
-| `progress` | object | No | While `running`: `text` (required, up to 80), and the numbers `done` and `total`, shown as 2 of 5 |
-| `can_stop` | true or false | No | `false` hides Stop, for a review you cannot stop |
-| `message` | text, up to 200 | No | One sentence under the row, in any state. Always give one for `failed` |
-| `details` | text, up to 20,000 | No | Opened with Read details, such as the end of a log |
-| `since_sha` | commit | No | Only the commits after this one were reviewed |
-| `summary` | Markdown, up to 4,000 | No | Insert AI summary puts it in GitHub's submit box |
-| `verdict` | `approve`, `comment` or `request_changes` | No | Shown as advice. The extension never chooses for the person |
-| `checks` | list, up to 50 | No | The rows of the AI review page |
-| `conventions` | object | No | See [Conventions](#conventions) |
-| `files` | object | No | `total` (number), and `not_read`: a list, up to 3,000, of `path` and `why` (up to 200) |
-| `ticket` | object | No | See [Ticket](#ticket) |
+The first seven fields are required.
 
-An **id** has 1 to 120 characters: letters, digits and `. _ : / # @ + -`. It cannot start or end with `-`, or hold two in a row.
-
-| Where the mistake is | What the extension leaves out |
+| Field | Meaning |
 |---|---|
-| A required field | The whole review. The row says why |
-| A finding | That finding |
-| An optional part | That part |
+| `format` | `1` |
+| `id` | Different for every review |
+| `pr` | The same address as `pr.url` |
+| `head_sha` | The commit reviewed |
+| `created_at` | When it started. Decides which is newest |
+| `state` | `running`, `done`, `failed` or `stopped` |
+| `findings` | Up to 1,000, most useful first. May be empty |
+| `updated_at` | The last sign of life while running |
+| `progress` | `text` (required, up to 80), and the numbers `done` and `total` |
+| `can_stop` | `false` hides Stop |
+| `message` | One sentence, up to 200. Always give one for `failed` |
+| `details` | Up to 20,000, such as the end of a log. Opened with Read details |
+| `since_sha` | Only commits after this one were reviewed |
+| `summary` | Markdown, up to 4,000. Insert AI summary puts it in GitHub's review box |
+| `verdict` | `approve`, `comment` or `request_changes`. Advice only |
+| `checks` | Up to 50 rows: `name` (up to 60), `state` (`ran`, `skipped` or `failed`), `note` (up to 300), `findings` (ids) |
+| `conventions` | See [Conventions](#conventions) |
+| `files` | `total`, and `not_read`: up to 3,000 of `path` and `why` (up to 200) |
+| `ticket` | See [Ticket](#ticket) |
 
-### Progress and the end
+An id is 1 to 120 characters: letters, digits and `. _ : / # @ + -`, with no `-` at either end and no `--`.
 
-- **Your program must notice when a review dies.** If it ended without a result, return it as `failed` with a `message`.
-- **Quiet for 10 minutes** (by `updated_at`): the row says Still running, with the time of the last update. After 2 hours it says the review ended without saying why. Without `updated_at`, both count from `created_at`.
-- **Finish last.** Say `done` only after your comments are added.
-- **`done` with something missing** is not a failure. Say it in `checks`.
+A mistake in a required field drops the whole review, and the row says why. A mistake in one finding or one optional field drops only that.
+
+If your review process dies, return the review as `failed`.
+
+After 10 minutes without a new `updated_at`, or since `created_at` if there is none, the row says Still running. A review not finished after 2 hours is shown as failed.
+
+Say `done` only after your comments are added. If part of a finished review did not run, report it in `checks`.
 
 ### A finding
 
-| Field | Type | Required | What the extension does with it |
-|---|---|---|---|
-| `id` | id | Yes | Unique in the review |
-| `body` | Markdown, up to 65,536 | Yes | The exact text you added to GitHub, without any hidden mark. Delete all AI comments keeps a comment whose words differ, because somebody edited it |
-| `title` | text, up to 200 | No | One line for lists. Without it, the first line of `body` |
-| `path` | text, up to 1,000 | No | The file. Without it, the finding is about the whole pull request |
-| `line`, `start_line` | number | No | The last line, and the first of several. `line` needs `path`. `start_line` needs `line` and is smaller |
-| `side` | `RIGHT` or `LEFT` | No | `LEFT` is a removed line. Without it, `RIGHT` |
-| `convention` | object | No | Draws the convention box: `title` (required, up to 200), `text` (up to 4,000), `url` (`https://`). Leave it out when the finding is your own judgement |
-| `comment` | object | No | What happened on GitHub |
+| Field | Meaning |
+|---|---|
+| `id` | Required. Unique in the review. `_summary` is reserved |
+| `body` | Required. Markdown, up to 65,536: the exact comment you added, without the hidden mark. No images or HTML |
+| `title` | One line for lists, up to 200 |
+| `path` | Leave out for a finding about the whole pull request |
+| `line`, `start_line` | `line` needs `path`. `start_line` needs `line` and must be smaller |
+| `side` | `RIGHT` (the default) or `LEFT` |
+| `convention` | The rule broken: `title` (required, up to 200), `text` (up to 4,000), `source` (up to 100), `url` (`https://`) |
+| `comment` | What happened on GitHub |
 
-`comment` has:
+`source` is a short label such as `AGENTS.md`, never a path on the person's computer.
 
-| Field | Type | Required | Meaning |
-|---|---|---|---|
-| `result` | `added`, `already_there` or `not_added` | Yes | The row counts them: 8 of 14 comments were added |
-| `id` | number | No | GitHub's number for the comment (`fullDatabaseId`). **Without it or `node_id`, the comment gets no AI review label and no convention box** |
-| `node_id` | text | No | GitHub's `id` for it in GraphQL. Some GitHub pages show only this one, so send both |
-| `why` | text, up to 200 | No | Why it was not added |
-
-### Checks
-
-| Field | Type | Required | What the extension does with it |
-|---|---|---|---|
-| `name` | text, up to 60 | Yes | Any name, such as Bugs |
-| `state` | `ran`, `skipped` or `failed` | Yes | `skipped`: there was nothing to check. `failed`: it should have run and did not |
-| `note` | text, up to 300 | No | One line under the name |
-| `findings` | list of finding ids | No | Lists them under the check |
+`comment` has `result` (required: `added`, `already_there` or `not_added`), `why` (up to 200), `id` (GitHub's `fullDatabaseId`, a number) and `node_id` (its GraphQL `id`). Send both ids: without them a comment may get no AI review label or convention box.
 
 ### Conventions
 
-A team's written rules. The review page works without them.
+| Field | Meaning |
+|---|---|
+| `state` | Required. `used`, `none` (the repository has none) or `not_loaded` (it has some that you could not read, shown as a problem) |
+| `count` | How many you checked |
+| `note` | One line, up to 300 |
+| `list` | Up to 1,000 rows: `title` (required, up to 200), `state` (required: `followed`, `broken`, `not_applicable` or `tool`, for one a tool checks), `section` (up to 100), `text` (up to 4,000), `source`, `url`, `findings` (ids) |
 
-| Field | Type | Required | What the extension does with it |
-|---|---|---|---|
-| `state` | `used`, `none` or `not_loaded` | Yes | `none`: there are none for this repository. `not_loaded`: there are, and you could not read them. This is shown as a problem, so never say `none` for it |
-| `count` | number | No | How many were checked |
-| `note` | text, up to 300 | No | One line |
-| `list` | list, up to 1,000 | No | One row each: `title` (required, up to 200), `state` (required: `followed`, `broken`, `not_applicable` or `tool`, when a tool checks it), `section` (up to 100), `text` (Markdown, up to 4,000), `findings` (list of ids) |
+A `followed` row is shown as "No problem reported".
 
 ### Ticket
 
-| Field | Type | Required | What the extension does with it |
-|---|---|---|---|
-| `state` | `read`, `none` or `not_read` | Yes | `none`: no ticket is linked. `not_read`: there is one, and it could not be read |
-| `title` | text, up to 300 | No | Shown as the name |
-| `url` | `https://` address | No | Makes the name a link |
-| `answer` | text, up to 1,000 | No | Whether the change does what the ticket asks |
-| `points` | list, up to 100 | No | Each has `text` (required, up to 500), `state` (required: `met`, `partly`, `missing` or `unsure`) and `note` (up to 300) |
+`state` is required: `read`, `none` (no ticket linked) or `not_read`. The others are `title` (up to 300), `url` (`https://`), `answer` (does the change do what the ticket asks, up to 1,000) and `points` (up to 100), each with `text` (required, up to 500), `state` (required: `met`, `partly`, `missing` or `unsure`) and `note` (up to 300).
 
 ### Adding comments to GitHub
 
-Your review adds its findings, not the extension. You may also add nothing: then the AI review page lists them.
+Your review adds its own comments. You may also add none, and the AI review page still lists the findings.
 
-1. Add them to the person's own **pending** review, so that only they see them. Never submit it.
-2. Before you add, read every thread on the pull request. If that fails, add nothing.
-3. Skip a problem that already has a comment, and leave that comment as it is.
-4. If the pending review was submitted or deleted while you work, stop. If the pull request is closed or merged, add nothing.
-5. Never go back to an old review to add what is missing. The person may have deleted it.
+1. Add them to the person's **pending** review, and never submit it.
+2. First read every thread on the pull request. If that fails, add nothing.
+3. Skip a problem that already has a comment.
+4. Stop if the pending review is submitted or deleted while you work. Add nothing to a closed or merged pull request.
+5. Never go back to an old review to add what is missing: the person may have deleted it.
 
-To recognise your own comments later, end each one with an empty line and this line, which GitHub does not show:
+End each comment with an empty line and this hidden mark:
 
 ```
 <!-- pr-review:1 review=REVIEW_ID finding=FINDING_ID match=KEY -->
 ```
 
-`match` is optional: a key that stays the same when a later review finds the same problem, built from the file and the quoted code, not the line number. All three follow the rules for an id.
-
-The mark is for you. The extension hides it in what it shows and copies, and keeps it when the person edits the comment. Anyone can type a mark, so it proves nothing.
+`match` is optional: a key, in the form of an id, that stays the same when a later review finds the same problem. Base it on the file and the quoted code, not the line number. Anyone can type a mark, so it proves nothing.
 
 ## Stop a review: `stop`
 
-**What the person sees.** **Stop**, beside the progress.
+**Input.** `pr`, and the review's `id`.
 
-**When.** After a press.
-
-**Input.** `pr`, and `id`, the review's `id`.
-
-**Output.** `{}`, once the review and everything it started have ended. `reviews` must then return it as `stopped`. A review that has already ended is not an error.
-
-Ask it to end first, and end it by force after 10 seconds.
+**Output.** `{}`, once the review and everything it started have ended. `reviews` then returns it as `stopped`. Stopping a finished review is not an error. Ask it to end, and force it after 10 seconds.
 
 **Example.** Input `{"pr": {"url": "https://github.com/acme/app/pull/12"}, "id": "acme-app-12-c"}`, output `{}`.
 
-**When it is missing.** No Stop button.
-
 ## The four comment jobs
 
-`improve`, `ask`, `reply` and `check` share one input and one output. One button on one comment sends a list of one. A bulk button sends all its comments in one request, so you can answer them all with one AI call.
+`improve`, `ask`, `reply` and `check` share one input and output. A button on one comment sends one, and a bulk button sends several.
 
 **Input.**
 
-| Field | Type | Always there | Meaning |
-|---|---|---|---|
-| `pr` | [pr](#pr) | Yes | |
-| `comments` | list of [comment](#comment), 1 to 50 | Yes | Each also has a `key` (text), which you send back with its result |
-| `request` | text, up to 2,000 | For `ask` | What the person typed: a question for `ask`, a wish such as "shorter" for `improve` |
-| `style` | text, up to 4,000 | No | How the person likes to sound, from Preferences. For `improve` and `reply` |
+| Field | Meaning |
+|---|---|
+| `pr` | [pr](#pr) |
+| `comments` | 1 to 50 of [comment](#comment) |
+| `request` | What the person typed, up to 2,000. Always there for `ask`, sometimes for `improve` and `reply` |
+| `style` | How the person likes to sound, up to 4,000. Sometimes there for `improve` and `reply` |
 
-**Output.** `{"results": [...]}`, one for each comment, in any order. A comment you could not do has its `key` and an `error` (text, up to 200): the others still show. Each result has:
+**Output.** `{"results": [...]}`, one per comment. For one you could not do, send its `key` and an `error` (up to 200), and the others still show.
 
-| Field | Type | Used by | Meaning |
-|---|---|---|---|
-| `key` | text | All, required | The `key` of its comment |
-| `text` | text | All, required unless there is an `error` | The result. Only `reply` may send it empty |
-| `answer` | `addressed`, `partly`, `not_addressed` or `unsure` | `check`, required | |
-| `view` | `agrees`, `disagrees` or `unsure` | `reply` | Whether the comment is right, shown above the draft |
-| `note` | text, up to 300 | `reply` | One line to the person. It is never posted |
-| `proof` | list, up to 10 | `reply`, `check` | Changes that show it |
+| Field | Used by | Meaning |
+|---|---|---|
+| `key` | All | Required |
+| `text` | All | Required unless there is an `error`. Only `reply` may send it empty |
+| `answer` | `check` | Required: `addressed`, `partly`, `not_addressed` or `unsure` |
+| `view` | `reply` | `agrees`, `disagrees` or `unsure`: whether the comment is right |
+| `note` | `reply` | One line to the person, up to 300. Never posted |
+| `proof` | `reply`, `check` | Up to 10 changes that show it |
 
-Each `proof` has `sha` (required, a commit on this pull request), `path` (required), `line` and `end_line` (numbers, in the file at that commit), and `quote` (the changed lines, copied exactly, each starting with `+` or `-`). Check each one against the real commit before you send it.
-
-**When one is missing.** Its button is hidden, and the other three still work. Copy prompt is always there.
+Each `proof` has `sha` (required, a commit on this pull request), `path` (required), `line`, `end_line` and `quote` (changed lines copied exactly, each starting `+` or `-`).
 
 ### Improve a comment: `improve`
 
-**What the person sees.** **Improve with AI** in the menu of their own pending comment. Your text appears under it as a suggestion, with Update comment. Nothing changes until they press that.
+Rewrite the last entry of `thread`, keeping its meaning and strength. `text` is Markdown. The person sees it as a suggestion.
 
-**When.** After a press. Improve all marked comments sends them together.
-
-**Output.** `text` is the new comment, in Markdown. Rewrite the last entry of `thread`, and keep the meaning and the strength.
-
-The extension refuses a text that drops or changes code, adds a link or an `@` mention, drops an opening "Nitpick", holds hidden text, or is far longer: over 3 times the original plus 600 characters. It says why and leaves the comment alone.
-
-**Example.**
+The extension refuses a text that changes or drops code, adds a link or `@` mention, drops an opening "Nitpick", adds hidden text, or is over 3 times the original plus 600 characters.
 
 <!-- example: input improve -->
 ```json
@@ -478,13 +387,7 @@ The extension refuses a text that drops or changes code, adds a link or an `@` m
 
 ### Answer a question: `ask`
 
-**What the person sees.** **Ask AI about this comment**. The answer appears under the comment, for them only.
-
-**When.** After they type a question and press Ask.
-
-**Output.** `text`, up to 6,000 characters. Answer first, then say what shows it, with places written as `src/basket.ts:42`. Write no links: an answer with one is refused.
-
-**Example.** `request` is "Is this right?". Output:
+`text` is up to 6,000 characters, and only the person sees it. Answer first, then say what shows it, naming places as `src/basket.ts:42`. A link gets the answer refused.
 
 <!-- example: output ask -->
 ```json
@@ -493,18 +396,11 @@ The extension refuses a text that drops or changes code, adds a link or an `@` m
 
 ### Draft a reply: `reply`
 
-**What the person sees.** **Draft reply with AI**. The draft opens in a box they can edit. Only they can send it.
+`text` is up to 2,000 characters and answers the last entry of `thread`. The person edits it and sends it.
 
-**When.** After a press. Draft N replies with AI sends them together.
-
-**Output.** `text`, up to 2,000 characters, answers the last entry of `thread`.
-
-- Say that the code changed only with a `proof`. The extension then puts "It was addressed in 1a2b3c4." before your text, so do not write that yourself.
-- Without a `proof`, a text that says "I fixed this" is refused.
-- When only the person can answer, send an empty `text` and say in `note` what they must decide.
-- A link, a mention or a commit id that is not in the thread or the proof is refused.
-
-**Example.**
+- Say the code changed only with a `proof`. The extension adds "It was addressed in 1a2b3c4." before your text, so do not write that.
+- When only the person can answer, send an empty `text` and put what they must decide in `note`.
+- A link, mention or commit id that is not in the thread or proof is refused.
 
 <!-- example: output reply -->
 ```json
@@ -514,13 +410,7 @@ The extension refuses a text that drops or changes code, adds a link or an `@` m
 
 ### Check what was addressed: `check`
 
-**What the person sees.** **Check changes with AI** on a comment they posted. Under it: Looks addressed, Partly addressed, Not addressed or Not sure, with your reason. It does not resolve the thread.
-
-**When.** After a press. The button at the top of the pull request sends them together.
-
-**Output.** `answer`, and `text`: the reason in one sentence, up to 300 characters, with no links. `addressed` and `partly` need a `proof` with a `quote`. Without one the extension shows Not sure.
-
-**Example.**
+`text` is the reason in one sentence, up to 300 characters, with no links. `addressed` and `partly` need a `proof` with a `quote`, or the extension shows Not sure. Nothing is resolved.
 
 <!-- example: output check -->
 ```json
@@ -530,48 +420,26 @@ The extension refuses a text that drops or changes code, adds a link or an `@` m
 
 ## Explain the pull request: `walkthrough`
 
-**What the person sees.** Under the description: a summary, sometimes a picture, and one box for each change, with before, after and the code. The extension draws and keeps it, and says when new commits have made it old.
+Sent when the person asks for a walkthrough or updates it. The extension draws it under the description and keeps it.
 
-**When.** After Create walkthrough with AI or Update. Never by itself.
+**Input.** `pr`, `picture` (true or false: whether the person wants one) and sometimes `ticket`, with the fields under [Ticket](#ticket).
 
-**Input.**
+**Output.** The first four are required.
 
-| Field | Type | Always there | Meaning |
-|---|---|---|---|
-| `pr` | [pr](#pr) | Yes | |
-| `picture` | true or false | Yes | Whether the person wants a picture |
-| `ticket` | [ticket](#ticket) | No | From the review on the page, when it has one |
+| Field | Meaning |
+|---|---|
+| `head_sha` | The commit you explained |
+| `summary` | One or two sentences, up to 900 |
+| `files` | Up to 3,000, every file in the diff: `path`, `status` (`added`, `changed`, `removed` or `renamed`) and `diff`, its hunks unchanged from the first `@@`. Copy them with code, not an AI |
+| `changes` | 1 to 20, in reading order |
+| `out_of_scope` | Up to 50 changes that neither ticket nor description mentions: `path`, `text` (up to 300) |
+| `points` | One per ticket point: `point` and `change` (counted from 1, `change` 0 for none), `note` (up to 160) |
+| `picture` | 3 to 8 `nodes` (`id`, `label` up to 40, and `changed: true`, `path`, `line` for a changed part) and 2 to 10 `edges` (`from`, `to`, `label` up to 40), all connected |
+| `not_read` | `path` and `why` |
 
-**Output.**
+Each change has `title` (required, up to 120) and `files` (required: `path`, and `from` and `to` lines of the new file). It may have `before` and `after`, both or neither, each with `text` (up to 600) and a `quote` of one line from the diff. It may also list `commits` (`sha`, `title`), which the extension does not show.
 
-| Field | Type | Required | Meaning |
-|---|---|---|---|
-| `head_sha` | commit | Yes | The commit you explained |
-| `summary` | text, up to 900 | Yes | One or two sentences |
-| `commits` | list, up to 100 | No | `sha` and `title` of the newest commits, oldest first. Without it the walkthrough cannot list commits or count the new ones |
-| `files` | list, up to 3,000 | Yes | Every file of the diff: `path` (required), `status` (required: `added`, `changed`, `removed` or `renamed`), and `diff`: its hunks from GitHub, unchanged, from the first `@@`. Copy them with code, never with an AI |
-| `changes` | list, 1 to 20 | Yes | The boxes, in reading order |
-| `out_of_scope` | list, up to 50 | No | `path` and `text` (up to 300): changes that neither the ticket nor the description mentions |
-| `points` | list | No | One for each ticket point: `point` and `change` (both counted from 1, `change` 0 for none), and `note` (up to 160) |
-| `picture` | object | No | `nodes` and `edges` |
-| `not_read` | list | No | `path` and `why`, as in `files.not_read` of a review |
-
-Each of `changes` has:
-
-| Field | Type | Required | Meaning |
-|---|---|---|---|
-| `title` | text, up to 120 | Yes | What the change does |
-| `files` | list | Yes | `path`, and `from` and `to`: the lines of the new file to show. Without them, the first hunk shows |
-| `before`, `after` | object | No | Send both or neither. `text` (up to 600), and `quote`: one line copied from the diff of these files |
-| `commits` | list | No | `sha` and `title` |
-
-A `picture` has 3 to 8 `nodes`: `id`, `label` (up to 40), and for a changed part `changed: true`, `path` and `line`, an added line. It has 2 to 10 `edges`: `from`, `to` and `label` (up to 40). All nodes are connected.
-
-The extension checks this against `files`. A pair whose quote is not in the diff is left out, and so is a picture with a mistake. Files that no change names are listed under Other changes.
-
-To stay under 900,000 bytes, leave `diff` out of the largest files. The extension then shows only their names.
-
-**Example.**
+A change must name at least one path that is in `files`. A before and after pair with a quote not in the diff is left out, as is a picture with a mistake. Files that no change names are listed under Other changes. To fit the size limit, leave `diff` out of the largest files.
 
 <!-- example: output walkthrough -->
 ```json
@@ -584,11 +452,9 @@ To stay under 900,000 bytes, leave `diff` out of the largest files. The extensio
    "files": [{"path": "src/basket.ts", "from": 40, "to": 43}]}]}
 ```
 
-**When it is missing.** Create walkthrough with AI is hidden. A walkthrough made earlier still shows.
-
 ## Register your provider
 
-Chrome starts only programs that you register with it. Pick a short id for your provider, in lower-case letters, numbers and underscores, such as `my_provider`. The name is `com.better_code_review.` and then your id, so several providers can be installed side by side. The person uses one at a time. Save this as `com.better_code_review.my_provider.json`:
+Pick an id of up to 40 lower-case letters, numbers and underscores, such as `my_provider`. Save this as `com.better_code_review.my_provider.json`:
 
 <!-- example: registration -->
 ```json
@@ -601,17 +467,13 @@ Chrome starts only programs that you register with it. Pick a short id for your 
 }
 ```
 
-Copy the extension's id from Preferences. Never allow another one.
-
-| System | Folder, for Google Chrome and one person |
+| System | Where it goes, for Google Chrome and one person |
 |---|---|
 | macOS | `~/Library/Application Support/Google/Chrome/NativeMessagingHosts/` |
 | Linux | `~/.config/google-chrome/NativeMessagingHosts/` |
-| Windows | Any folder. Set the default value of the registry key `HKEY_CURRENT_USER\Software\Google\Chrome\NativeMessagingHosts\com.better_code_review.my_provider` to the file's full path |
+| Windows | Any folder. Put the file's full path in the default value of `HKEY_CURRENT_USER\Software\Google\Chrome\NativeMessagingHosts\com.better_code_review.my_provider` |
 
-Point `path` at a place that does not move when you update. Write and delete only your own file.
-
-Then open Preferences, go to **Your AI**, type your id as the connection name and press **Connect**. Chrome asks you to allow it. If your provider does not answer, Preferences says what went wrong.
+Then open Preferences, go to **Your AI**, choose **Other**, type your id and press **Connect**. The extension's id is shown there: put it in `allowed_origins`, and allow no other. Keep `path` somewhere that does not move when you update.
 
 ## Test it without Chrome
 
@@ -619,15 +481,8 @@ Then open Preferences, go to **Your AI**, type your id as the connection name an
 python3 interface/check_provider.py /full/path/to/my-provider
 ```
 
-It sends `hello`, each job that `hello` lists with made-up input, and an unknown job, then checks the answers. A provider that uses an AI makes real calls. Add a job and an input file to try one with your own input, such as `improve interface/examples/improve.input.json`. It uses the same rules as the extension. It cannot check anything against GitHub.
-
-## What is not a provider's job
-
-- **Sending, editing and deleting.** The person does these in the extension.
-- **Open in your editor.** An editor opens from a link, so the extension does it with the folder and editor from Preferences.
-- **Statuses, notes, progress over comments, Copy prompt.** They need no provider.
-- **Choosing a model or an account.** Keep those in your own settings.
+It sends `hello`, each job you list with made-up input, and an unknown job. A provider that uses an AI makes real calls. It prints "This provider follows the interface." when everything passed, or "Nothing wrong was found." when some things could not be checked, as with any provider that offers `review`. To use your own input, add a job and a file, such as `improve interface/examples/improve.input.json`.
 
 ## Versions
 
-`interface` goes up only when an old reader would get something wrong: a required field is added, or a field, word or job is removed or changes its meaning. New optional fields and new jobs do not change it. The extension speaks the current number and the one before it. Changes are in [CHANGELOG.md](../CHANGELOG.md).
+The extension supports interface 1. The number goes up only when an old reader would get something wrong. New optional fields and new jobs do not change it. Changes are listed in [CHANGELOG.md](../CHANGELOG.md).
