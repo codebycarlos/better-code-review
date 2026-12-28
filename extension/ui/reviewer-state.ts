@@ -104,11 +104,6 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
 
   function notes(info: PrrInfo | null) {
     const out: string[] = [];
-    const state = info ? info.state : '';
-    const own = info ? info.own : false;
-    if (state === 'MERGED') out.push('Merged, so an AI review adds no comments');
-    if (state === 'CLOSED') out.push('Closed, so an AI review adds no comments');
-    if (own) out.push('This is your pull request');
     return out;
   }
 
@@ -300,14 +295,10 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
   function confirmLines(input: { info?: PrrInfo | null } = {}, view: Partial<PrrView> = {}) {
     const info = infoOf(input);
     const state = info ? str(info.state).toUpperCase() : '';
-    const own = info ? info.own : false;
     const lines = ['This starts your AI reviewer.'];
     if (view.since) lines.push('It reviews only the commits since the last review.');
-    const shut = state === 'MERGED' || state === 'CLOSED';
-    if (shut) lines.push('This pull request is ' + state.toLowerCase() + '. The AI review adds no comments. The Checks tab shows what it checked.');
-    if (own) lines.push('This is your pull request. GitHub lets you submit only as Comment.');
     if (view.key === 'reviewed') lines.push('Nothing has changed since the last review.');
-    if (!shut) lines.push('The comments are added to your pending review. Nothing is submitted.');
+    lines.push('The comments are added to your pending review. Nothing is submitted.');
     return lines;
   }
 
