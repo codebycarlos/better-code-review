@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: one press of **Replay tour** in Preferences starts the tour beside it, even when the side panel is open on another tab or in another window. If Chrome does not open the panel, Preferences says what to do.
 - Fixed in Preferences: **Replay tour** looks like a button, the folder-removing sentence shows only when there are folders, and **Your AI** no longer says AI reviews are set up separately.
 - Fixed: on Files changed, the comment row above the files now sticks under GitHub's toolbar, so nothing appears late or jumps as you scroll. It stays one line down to 320px, with what does not fit in its menu.
 - The toolbar icon no longer carries a badge, neither the count of pull requests nor **OFF**.

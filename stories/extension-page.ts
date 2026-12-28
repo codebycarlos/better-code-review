@@ -61,7 +61,7 @@ function chromeStub(helper: string, version: number, stored: Stored, host: Recor
     },
     commands: { getAll: (done: (all: { name: string; shortcut: string }[]) => void) => done([{ name: 'open-side-panel', shortcut: 'Alt+Shift+R' }]) },
     windows: { getCurrent: () => Promise.resolve({ id: 1 }) },
-    tabs: { query: () => Promise.resolve([{ id: 1 }]) }
+    tabs: { query: () => Promise.resolve([{ id: 1 }]), getCurrent: () => Promise.resolve({ id: 1 }) }
   };
   // an export says it worked without saving a file on this computer
   const click = HTMLAnchorElement.prototype.click;
