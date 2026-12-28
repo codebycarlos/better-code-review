@@ -94,7 +94,8 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
       more.button.classList.add('tour-more');
       const host = shadowed('tour-block', el('div', { style: 'display:flex;justify-content:space-between;align-items:center' }, el('strong', {}, 'jo-lee'), more.root), words(body), ...parts.filter(Boolean) as Node[]);
       slot.replaceChildren(host);
-      if (focus) (focus === '[data-act="status"]' ? foot.status!.menu!.button : host.shadowRoot!.querySelector<HTMLElement>(focus))?.focus();
+      const to = focus && (focus === '[data-act="status"]' ? foot.status!.menu!.button : host.shadowRoot!.querySelector<HTMLElement>(focus));
+      if (to) UI.kit.returnFocus(to);
     }
     const write = () => { state.writing = true; draw('textarea'); };
     draw();

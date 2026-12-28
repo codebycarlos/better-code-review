@@ -830,7 +830,7 @@ interface Prr {
       if (shown) { const more = made.root.querySelector<HTMLElement>('.prr-more'); if (more) more.click(); }
       drawn.set(key, { node: made.node, root: made.root, label: made.label, said: made.said, empty: made.empty, signature });
       if (active && active.isConnected && made.node.isConnected && made.root.contains(active)) active.focus({ preventScroll: true });
-      else if (act) { const again = made.root.querySelector<HTMLElement>('[data-act="' + act + '"]'); if (again) again.focus({ preventScroll: true }); }
+      else if (act) { const again = made.root.querySelector<HTMLElement>('[data-act="' + act + '"]'); if (again) { if (active!.hasAttribute('data-prr-quiet')) UI.kit.returnFocus(again); else again.focus({ preventScroll: true }); } }
     });
     drawn.forEach((had, key) => { if (!seen.has(key)) { release(had.node); had.node.remove(); if (had.label) had.label.remove(); drawn.delete(key); gone(data!, key); } });
     together(fits);
@@ -886,7 +886,7 @@ interface Prr {
       const menu = p && p.comment ? C.kebab(p.comment) : null;
       target = menu && menu.button;
     }
-    if (target) target.focus({ preventScroll: true });
+    if (target) UI.kit.returnFocus(target);
   };
 
   B.apply = async function (ctx: PrrPageCtx) {

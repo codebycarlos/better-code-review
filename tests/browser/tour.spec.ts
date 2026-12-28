@@ -120,7 +120,7 @@ test('every example can be used, and none of them stores or opens anything', { s
   await panel.getByRole('menuitem', { name: 'Add private note' }).click();
   await panel.getByRole('textbox').fill('Ask Sam about an empty cart.');
   await button(panel, /^Save/).click();
-  await button(panel, 'Edit private note').waitFor();
+  await button(panel, 'Edit note').waitFor();
   await panel.waitForTimeout(100);
   assert.deepEqual(await undrawn(panel, 3), []);
   await next(panel);

@@ -8,6 +8,7 @@ interface PrrKit {
   button(label: PrrChild, attrs?: PrrAttrs | null, ...variants: ('small' | 'primary' | 'quiet' | 'icon' | 'danger')[]): HTMLButtonElement;
   announcer(): { node: HTMLSpanElement; say(words: string): void };
   id(stem: string): string;
+  returnFocus(target: HTMLElement): void;
   plural(n: number, one: string, many: string): string;
 }
 interface PrrUi { kit: PrrKit }
@@ -26,6 +27,8 @@ interface PrrUi { kit: PrrKit }
     check: ['M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z'],
     kebab: ['M8 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM1.5 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm13 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z'],
     alert: ['M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z'],
+    lock: ['M4 4a4 4 0 0 1 8 0v2h.25c.966 0 1.75.784 1.75 1.75v5.5A1.75 1.75 0 0 1 12.25 15h-8.5A1.75 1.75 0 0 1 2 13.25v-5.5C2 6.784 2.784 6 3.75 6H4Zm8.25 3.5h-8.5a.25.25 0 0 0-.25.25v5.5c0 .138.112.25.25.25h8.5a.25.25 0 0 0 .25-.25v-5.5a.25.25 0 0 0-.25-.25ZM10.5 6V4a2.5 2.5 0 1 0-5 0v2Z'],
+    pencil: ['M11.013 1.427a1.75 1.75 0 0 1 2.474 0l1.086 1.086a1.75 1.75 0 0 1 0 2.474l-8.61 8.61c-.21.21-.47.364-.756.445l-3.251.93a.75.75 0 0 1-.927-.928l.929-3.25c.081-.286.235-.547.445-.758l8.61-8.61Zm.176 4.823L9.75 4.81l-6.286 6.287a.253.253 0 0 0-.064.108l-.558 1.953 1.953-.558a.253.253 0 0 0 .108-.064Zm1.238-3.763a.25.25 0 0 0-.354 0L10.811 3.75l1.439 1.44 1.263-1.263a.25.25 0 0 0 0-.354Z'],
     x: ['M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l3.22 3.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-3.22 3.22a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z']
   };
 
@@ -62,5 +65,23 @@ interface PrrUi { kit: PrrKit }
   const id = (stem: string) => stem + '-' + (ids += 1);
   const plural = (n: number, one: string, many: string) => n + ' ' + (n === 1 ? one : many);
 
-  UI.kit = { el, icon, button, announcer, id, plural };
+  // Focus we hand back after a box closes. The browser rings any focus a script moves, so after a click it is marked to
+  // stay quiet; a key press or leaving the button brings the ring back.
+  let byPointer = false;
+  // the unit tests load this with no page
+  if (typeof addEventListener === 'function') {
+    addEventListener('pointerdown', () => { byPointer = true; }, true);
+    addEventListener('keydown', () => { byPointer = false; }, true);
+  }
+  function returnFocus(target: HTMLElement) {
+    if (byPointer) {
+      target.setAttribute('data-prr-quiet', '');
+      const loud = () => { target.removeAttribute('data-prr-quiet'); target.removeEventListener('keydown', loud); target.removeEventListener('blur', loud); };
+      target.addEventListener('keydown', loud);
+      target.addEventListener('blur', loud);
+    }
+    target.focus({ preventScroll: true });
+  }
+
+  UI.kit = { el, icon, button, announcer, id, plural, returnFocus };
 })(self);
