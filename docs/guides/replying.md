@@ -7,15 +7,40 @@ For when other people, or a review bot, left comments on your pull request.
 1. Press **Copy prompt**, then **Prompt to address N comments**. Paste it into your coding tool.
 2. It checks each comment against the code. If the comment is right, it changes the code and runs the tests. If not, it tells you why.
 3. On your own pull request, it commits the changes and asks before it pushes.
-4. Reply to each comment yourself, use **Reply to all N comments**, or [draft replies with AI](#draft-a-reply-with-ai).
+4. [Set the status](#mark-what-you-have-addressed) of each comment you have dealt with.
+5. Reply to each comment yourself, use **Reply to all N comments**, or [draft replies with AI](#draft-a-reply-with-ai).
 
 ![The Copy prompt menu with Prompt to address 3 comments and Prompt to draft 3 replies.](../images/copy-prompt.png)
 
-For one thread, use the **Copy prompt** at the end of it. With replies, it is about the latest comment.
+The prompt leaves out comments marked **Addressed** or **Resolved**. For one thread, use the **Copy prompt** at the end of it. With replies, it is about the latest comment.
+
+## Mark what you have addressed
+
+At the end of each thread, choose a status:
+
+| Status | Meaning |
+|---|---|
+| Open | Still to do |
+| Addressed | You have dealt with it. Private to you |
+| Resolved | Resolved on GitHub, for everyone |
+
+**Resolved** presses GitHub's own **Resolve conversation** button, and shows only once GitHub confirms it. To unresolve, choose **Open** or **Addressed**. If GitHub does not offer you the button, there is no **Resolved** choice.
+
+Replying does not change the status, so "will do" does not count as done. If someone replies after you choose **Addressed**, it stays Addressed with a **New reply** tag.
+
+## See how many are left
+
+This needs the [helper](getting-started.md#install-the-helper).
+
+On your own pull request, the bar in **Files changed** shows how many comments are addressed. Addressed and Resolved both count. The arrows go through the comments, oldest first.
+
+Review summaries and general comments cannot be resolved, so the bar leaves them out. **Copy prompt** includes the general comments waiting for you, so its number can be higher.
+
+If you also have pending comments, the bar moves on to them once every other comment is addressed. See [Move between your comments](checking-comments.md#move-between-your-comments).
 
 ## Draft a reply with AI
 
-This needs an AI connected under **Your AI** in Preferences.
+This needs the [helper](getting-started.md#install-the-helper) and an AI connected under **Your AI** in Preferences.
 
 1. Press **Draft reply with AI** at the end of the thread. A box opens: write any notes for the AI in it.
 2. Press **Draft with AI**. With text in the box the button reads **(replaces text)**, and what you wrote goes to the AI as notes.
@@ -28,7 +53,7 @@ This needs an AI connected under **Your AI** in Preferences.
 
 ## Draft every reply
 
-After you push, choose **Draft N replies with AI** at the top of the page. Each draft waits under its own comment, for you to check and send.
+After you push, choose **Draft N replies with AI** at the top of the page. Each draft waits under its own comment, for you to check and send. Comments marked **Addressed** are included, as the reviewer cannot see that mark.
 
 ## Points inside a summary
 

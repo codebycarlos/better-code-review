@@ -20,32 +20,46 @@ On a comment:
 
 The prompt includes the comment, its thread, its convention and your private note.
 
-For many comments at once, use the **Copy prompt** beside **Review tools** or in the row that stays at the top. It covers your pending comments not marked Ready, and comments waiting for you.
+For many comments at once, use the **Copy prompt** beside **Review tools**. It covers your pending comments not marked Ready, and comments waiting for you.
+
+On **Files changed** and under a comment, **Copy prompt** and **Improve with AI** are icons. Hover over one to see its name.
 
 ## Set status
 
-| Status | Meaning |
+Each thread has one status, at the end of its bottom row.
+
+| Your comment is | Choose from |
 |---|---|
-| Needs work | You want better wording |
-| Ready | You are happy to submit your review with it |
+| Pending | **Needs work**: you want better wording. **Ready**: you are happy to submit it |
+| Submitted | **Open**, **Addressed** or **Resolved** |
 
-A thread has one status. **Copy prompt** and **Set status** stand at the right end of the thread, on the **Resolve conversation** line where GitHub shows one.
-
-Statuses are optional and are not shown on GitHub.
+Statuses are optional. All are private except **Resolved**, which resolves the conversation on GitHub for everyone. See [Address the comments](replying.md#mark-what-you-have-addressed) and [Coming back to a review](coming-back.md).
 
 ## Move between your comments
 
-A strip in **Files changed** goes through your pending comments. Once you mark one, a bar shows a segment for each comment: green for Ready, yellow stripes for Needs work.
+**Files changed** has a progress bar in GitHub's own row at the top. It stays there as you scroll.
 
-![The progress strip with Previous comment and Next comment buttons.](../images/progress.png)
+- **The bar** has a cell for each comment: green for Ready, yellow for Needs work. Hover over a cell, or move to it with the keyboard, to see the comment. Press it to go there. With many comments, one cell stands for several.
+- **The arrows** go to the previous and next comment, oldest first, opening closed files on the way.
+- **The file and comment buttons** choose what the bar tracks. Your choice is remembered.
 
-**Previous comment** and **Next comment** move through them in page order, opening closed files on the way. When you scroll down, the row with these buttons stays under GitHub's bar at the top and says which pending comment you're on. In a narrow window, its menu holds what does not fit.
+With files chosen, the bar shows how many you have viewed. The arrows go to files you have not viewed, or through all of them once you have. A file that changed since you viewed it counts as not viewed.
 
-![The row stuck under GitHub's bar, with the counts, Previous comment and Next comment.](../images/sticky-bar.png)
+What the comment side tracks depends on the pull request:
 
-With two or more unresolved conversations, the same buttons move through those too. A menu in the row then offers **Pending comments** or **Unresolved conversations**, each with its count. Nothing scrolls until you press **Next comment**. **Go to first comment**, then **Go to comment**, takes you to where you are.
+| Pull request | Comments tracked |
+|---|---|
+| Any, while you have pending comments | Your pending comments |
+| Yours, with comments to address | [The comments to address](replying.md#mark-what-you-have-addressed), before any pending ones |
+| Someone else's, after you submit | [Conversations you started that need another look](coming-back.md#see-which-conversations-need-another-look) |
 
-Outdated conversations are skipped. The row's menu says how many there are, and **See outdated conversation** opens each on **Conversation**.
+If a comment is on an older version of the code, a message links to it on **Conversation**.
+
+In a narrow window, GitHub's view controls move into a gear, and **Review tools** becomes an icon.
+
+### Without the helper
+
+The bar shows only what the page can prove. Pending comments and files are counted when GitHub's own number matches. Submitted conversations are not counted, because some may not be on the page.
 
 ## Comments you haven't submitted
 

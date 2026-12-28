@@ -18,6 +18,7 @@
 | Problem | What to do |
 |---|---|
 | "An AI review is running. Wait for it to finish, or stop it." | Press **Stop** on the AI review row, or wait. Then run `./install` again |
+| **Download the helper** leads to a page that is not found | Your version has no release yet. [Install the helper from the code](getting-started.md#install-the-helper) |
 | The new version does not work for you | Run `./install --rollback`, then press **Reload** on `chrome://extensions` |
 
 ## On a pull request
@@ -25,10 +26,14 @@
 | Problem | What to do |
 |---|---|
 | Could not read your comments from GitHub | Press **Try again**. Check `gh auth status` |
+| The progress bar shows no comments to address | Install the [helper](getting-started.md#install-the-helper), and look at all commits, not just some. Merged and closed pull requests have no count |
+| The file button is missing from the progress bar | The full list of files is not known. Install the [helper](getting-started.md#install-the-helper) |
+| There is no **Resolved** in the status menu | GitHub shows no **Resolve conversation** button there, often because you do not have permission |
+| You chose **Resolved** and the status did not change | GitHub did not confirm it. Use GitHub's own button, which is back on the thread |
 | Set the folder of this repository in Preferences | Add it under [Repository folders](settings.md#repository-folders) |
 | That file is not in your local clone. | Check out the pull request's branch and try again |
 | There is no **Improve with AI** or **Ask AI** | Connect an AI under **Your AI** in Preferences |
-| There is no **Draft reply with AI** or **Check changes with AI** | Connect an AI under **Your AI** in Preferences that offers it. The Claude sample does |
+| There is no **Draft reply with AI** or **Check changes with AI** | Install the [helper](getting-started.md#install-the-helper), and connect an AI that offers it under **Your AI**. The Claude sample does |
 | One AI button is missing | Its switch may be off. See [AI features](settings.md#ai-features) |
 | The AI reviewer has moved or was removed. Install it again. | `commands.json` names a program that is not there. Correct the path |
 | This review was saved by a newer version. | [Update](getting-started.md#update) the extension |

@@ -7,11 +7,13 @@ The extension does not review code itself. It starts your AI reviewer and shows 
 - your own `review` command, if you have [set one up](connect-your-own-reviewer.md)
 - otherwise the AI you connect under **Your AI** in Preferences
 
-Chrome must also have allowed the helper: see step 5 of [Getting started](getting-started.md). Without a reviewer and the helper, the **AI review** row is not drawn. A pull request with a saved AI review still shows it.
+Your connected AI can review without the [helper](getting-started.md#install-the-helper). The helper adds the **From AI review** label, conventions, the items in **Review tools** and reviewing only new commits. Your own `review` command always needs it.
+
+Without a reviewer, the **AI review** row is not drawn, unless the pull request has a saved AI review.
 
 ## Start a review
 
-Under **Reviewers** on the pull request, press **Run AI review**. It is also in **Review tools**.
+Under **Reviewers** on the pull request, press **Run AI review**. With the helper, it is also in **Review tools**.
 
 ![The Review tools menu with Delete all AI comments and Run AI review again.](../images/actions-menu.png)
 
@@ -29,7 +31,7 @@ You can run three reviews at once, one for each pull request. A review stops aft
 
 ![The AI review row after a review, with 2 pending comments and Checked 12 conventions.](../images/review-row.png)
 
-The comments are in **Files changed**. A new review does not repeat a comment that is already there.
+The comments are in **Files changed**, where the arrows at the top [move between them](checking-comments.md#move-between-your-comments). A new review does not repeat a comment that is already there.
 
 If GitHub refused some comments, the row says how many. **Copy comments not added** is in the row's **Actions**.
 

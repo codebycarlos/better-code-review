@@ -1,38 +1,23 @@
 # Getting started
 
-You need:
+You need Google Chrome. It works on github.com, not GitHub Enterprise.
 
-- macOS or Linux
-- Google Chrome
-- Python 3
-- the [GitHub command line tool](https://cli.github.com), signed in with `gh auth login`
+Two things are optional, and you can add them later:
 
-It works on github.com, not GitHub Enterprise.
+| Add | To get |
+|---|---|
+| Nothing | Statuses, private notes, Copy prompt, the side panel, and progress through your pending comments |
+| The [helper](#install-the-helper) | Counts of comments to address, conversations that need another look, and every file in the progress bar |
+| [An AI](#connect-an-ai) | Improve with AI, Ask AI and basic AI reviews |
+| The helper and an AI | Everything, including reply drafts and Check changes with AI |
 
-An AI is optional. You can add one later. Until you connect one under **Your AI** in Preferences, GitHub's pages show nothing about AI, apart from AI reviews already saved and the helper's own AI commands, if you set them up.
+The [feature matrix](../feature-matrix.md) has the full list.
+
+Until you connect an AI, GitHub's pages show nothing about AI, apart from AI reviews already saved and the helper's own AI commands, if you set them up.
 
 ## Install
 
-There are two routes. If you added the extension from the Chrome Web Store, take [the store route](#install-from-the-chrome-web-store). Otherwise take [the unpacked route](#install-unpacked).
-
-### Install from the Chrome Web Store
-
-The extension works without anything else for statuses, private notes and Copy prompt. AI reviews and replies also need the **helper**, a small program that talks to GitHub and runs your AI. It works on macOS and Linux, not yet on Windows.
-
-1. Agree and turn on, on the page that opens.
-2. Open Preferences. Under **Helper**, press **Allow the helper** and allow what Chrome asks.
-3. Press **Download the helper**. You get `better-code-review-helper.sh` from the release that matches your extension.
-4. Run the command Preferences shows, in a terminal:
-
-   ```sh
-   sh ~/Downloads/better-code-review-helper.sh
-   ```
-
-   For a copy of the extension with another ID, the command shown ends with `--extension-id` and that ID.
-
-The script downloads the helper's files from the same release, checks them against the SHA-256 written in it, installs the helper and removes what it downloaded. Preferences notices when the helper answers. There is nothing to load on `chrome://extensions`, and you do not need Git or Node.
-
-### Install unpacked
+There is no Chrome Web Store listing yet, so for now you install from the code. This installs the helper too. You need macOS or Linux, Python 3, [Node](https://nodejs.org) 22.13 or newer, and the [GitHub command line tool](https://cli.github.com) signed in with `gh auth login`.
 
 1. Get the code and run the installer:
 
@@ -47,32 +32,55 @@ The script downloads the helper's files from the same release, checks them again
 4. On the page that opens, read what the extension reads and press **Agree and turn on**. Until then it does nothing on GitHub. If you closed the page, press **Read and turn on** in the side panel.
 5. Open Preferences. Under **Helper**, press **Allow the helper** and allow what Chrome asks.
 
-The installer puts the extension in that folder. It also installs a small **helper** program, which talks to GitHub and runs your AI, and adds the `ai-pr-review` command to `~/.local/bin`.
+To use another folder, set `AI_PR_REVIEW_EXTENSION_DIR` before you install. To go without the helper, or on Windows, see the [Quick start](../../README.md#without-the-helper).
 
-To use another folder, set `AI_PR_REVIEW_EXTENSION_DIR` before you install.
+## Install the helper
+
+The helper is a small program on your computer that talks to GitHub and runs your AI. `./install` already includes it, so this part is for an extension you got another way. It does not work on Windows yet.
+
+**The download needs a release, and there is none yet.** Until there is, **Download the helper** leads to a page that is not found. Use the code instead, with your extension's ID from `chrome://extensions`:
+
+```sh
+git clone https://github.com/codebycarlos/better-code-review.git
+cd better-code-review
+./install --extension-id YOUR_EXTENSION_ID
+```
+
+Once there is a release, you need macOS or Linux, Python 3 and the GitHub command line tool, signed in. Chrome does not let an extension install programs, so you run one command yourself:
+
+1. Open Preferences. Under **Helper**, press **Allow the helper** and allow what Chrome asks.
+2. Press **Download the helper**.
+3. Copy the command Preferences shows and run it in a terminal. It looks like this:
+
+   ```sh
+   sh ~/Downloads/better-code-review-helper.sh
+   ```
+
+4. The first time, it asks which AI to use: Claude Code, Codex, or another or none. Your answer sets that AI up too.
+
+The script checks the files it downloads against the SHA-256 written in it. Preferences notices when the helper answers.
 
 ## Try it
 
 1. On a pull request, open **Files changed**.
 2. Write a comment and choose **Start a review**.
-3. At the end of the thread, beside **Resolve conversation**, find **Copy prompt** and **Set status**. Each thread has one set. The three dots have **Add private note**.
-4. Submit your review with GitHub's own button.
+3. At the end of the thread, find the **Copy prompt** icon and **Set status**. The three dots have **Add private note**.
+4. In the row at the top, use the arrows to move between your comments.
+5. Submit your review with GitHub's own button.
 
 Next, read [Checking comments](checking-comments.md). If the pull request is yours, read [Replying](replying.md).
 
-## Add an AI reviewer
+## Connect an AI
 
-For Improve with AI, Ask AI, reply drafts and Check changes with AI, connect an AI under **Your AI** in Preferences. For Claude, follow the
-[Claude sample](../../providers/claude/README.md).
+Open Preferences, then **Your AI**.
 
-Reply drafts and Check changes with AI also need the installer. AI reviews use the AI you connect in
-Preferences, or your own [reviewer command](connect-your-own-reviewer.md).
+- **Claude Code:** choose it, follow the steps shown and press **Connect**. See the [Claude sample](../../providers/claude/README.md).
+- **Codex:** follow the [Codex sample](../../providers/codex/README.md), choose **Other**, type its connection name and press **Connect**. It only does AI reviews, and nobody has tried it with real Codex yet.
+- **Any other AI:** choose **Other** and press **Copy prompt**. Paste it into your AI coding tool, which writes the connection, tests it and tells you the name to type. The code runs on your computer, so read it first.
+
+For AI reviews alone, you can use [your own reviewer command](connect-your-own-reviewer.md) instead.
 
 ## Update
-
-Chrome updates the extension from the store by itself. When the helper needs to catch up, Preferences says so under **Helper**. Delete the old download, press **Download the helper** and run the command again.
-
-For an unpacked extension:
 
 1. Get the new version and install it:
 
@@ -83,6 +91,8 @@ For an unpacked extension:
 
 2. On `chrome://extensions`, press **Reload** on Better Code Review. Do not press Remove: that deletes your notes and statuses.
 3. Reload any GitHub pages you have open.
+
+If you used the download, Preferences says under **Helper** when the helper needs to catch up. Delete the old download, press **Download the helper** and run the command again. It does not ask about your AI again.
 
 To go back to the version before, run `./install --rollback` and press **Reload** again.
 
@@ -100,4 +110,4 @@ If you installed from a clone:
 ./install --uninstall
 ```
 
-Both remove the helper and the earlier copies kept for going back. Your AI reviews, comments and backups stay in `~/.local/share/ai-pr-review`, and your reviewer command in `~/.config/ai-pr-review`. Then remove the extension on `chrome://extensions`. Your notes and statuses go with it, so [export them](settings.md#your-data) first if you want them.
+Both remove the helper and the earlier copies kept for going back. The download also removes the AI connection it set up. Your AI reviews, comments and backups stay in `~/.local/share/ai-pr-review`, and your reviewer command in `~/.config/ai-pr-review`. Then remove the extension on `chrome://extensions`. Your notes and statuses go with it, so [export them](settings.md#your-data) first if you want them.

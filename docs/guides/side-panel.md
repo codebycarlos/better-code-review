@@ -45,7 +45,7 @@ The pull requests GitHub says need you:
 | **Needs action** | Your own pull request is stuck, for example on merge conflicts |
 | **Ready to merge** | Your own pull request can be merged |
 
-It is the same list as [GitHub's inbox](https://github.com/pulls/inbox), read with the GitHub sign-in of this browser. It leaves out requests for your teams, drafts, and anything waiting on someone else. Like GitHub's page, it shows pull requests updated in the last month. A reply to your comment on someone else's pull request has no section here.
+It is the same list as [GitHub's inbox](https://github.com/pulls/inbox), read with the GitHub sign-in of this browser. It leaves out requests for your teams, drafts, and anything waiting on someone else. Like GitHub's page, it shows pull requests updated in the last month. A reply to your comment on someone else's pull request has no section here. To find those, see [Coming back to a review](coming-back.md#see-which-conversations-need-another-look).
 
 A section with more than 10 shows 10, then **Show all**. A long section is read up to 100 pull requests. When GitHub counts more than the Inbox could read, the section says so.
 

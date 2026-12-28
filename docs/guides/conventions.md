@@ -1,6 +1,6 @@
 # How to set up conventions
 
-A convention is a rule for code that your team has agreed on, such as "A name that holds a duration says its unit."
+A convention is something your team has agreed about its code, such as "A name that holds a duration says its unit."
 
 Conventions are optional. A good time to write one is when you make the same review comment for the third time.
 
@@ -8,13 +8,13 @@ Conventions are optional. A good time to write one is when you make the same rev
 
 Your AI reviewer reads them, so it decides where they live.
 
-The Claude and Codex samples read `AGENTS.md`, `CLAUDE.md` and `REVIEW.md` from the top of the pull request's base branch, with nothing to set up. Each file counts as one convention. Because they come from the base branch, a pull request cannot change the rules it is checked against. A very long file is only partly read, and the review says so.
+The Claude and Codex samples read `AGENTS.md`, `CLAUDE.md` and `REVIEW.md` from the top of the pull request's base branch, with nothing to set up. Each file counts as one convention. Because they come from the base branch, a pull request cannot change the conventions it is checked against. A very long file is only partly read, and the review says so.
 
-For rules you do not want in the repository, each sample also reads a folder on your computer. Its README says where.
+For conventions you do not want in the repository, each sample also reads a folder on your computer. Its README says where.
 
 ## Write one
 
-Give it a short name, the rule, the reason, and an example.
+Give it a short name, what to do, the reason, and an example.
 
 ````markdown
 # Names say the unit

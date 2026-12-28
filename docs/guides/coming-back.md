@@ -22,9 +22,30 @@ The answer is one of: looks addressed, partly addressed, not addressed yet, coul
 
 To check every comment, open **Review tools** and choose **Check changes with AI**.
 
-## Mark a comment as addressed
+## See which conversations need another look
 
-On a comment you posted, press **Mark addressed**. The button then reads **Addressed**: press it again to clear it.
+This needs the [helper](getting-started.md#install-the-helper).
+
+Once your review is submitted, the comment side of the bar in **Files changed** tracks the conversations you started where:
+
+- someone else spoke last, or
+- the code under your comment changed and nobody has replied
+
+The arrows go through them, oldest first. A conversation leaves the list when you reply, or set its status to **Addressed** or **Resolved**.
+
+An author can also address a comment by changing a different line. The bar cannot see that, but **Check changes with AI** can look for it.
+
+## Set the status
+
+| Status | Meaning |
+|---|---|
+| Open | Not dealt with yet |
+| Addressed | You are happy with it. Private to you |
+| Resolved | Resolved on GitHub, for everyone |
+
+Replying never changes the status. If someone replies after you choose **Addressed**, it stays Addressed with a **New reply** tag, and the conversation is back on the list.
+
+**Resolved** presses GitHub's own **Resolve conversation** button. If GitHub does not offer you that button, there is no such choice. To unresolve, choose **Open** or **Addressed**.
 
 ## Review only the new commits
 

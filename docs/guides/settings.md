@@ -35,7 +35,9 @@ The Copilot controls are matched by their labels and links, so a control that Gi
 
 ## Your AI
 
-Connect an AI program on this computer. It is optional. Choose **Claude Code** or **Other**, follow the steps shown, then press **Connect**. Once connected, the section shows its name and version, with **Change** and **Disconnect**. Connecting works only after you have turned Better Code Review on.
+Connect an AI program on this computer. It is optional. Choose your AI, follow the steps shown, then press **Connect**. For Codex or any other AI, see [Connect an AI](getting-started.md#connect-an-ai). Once connected, the section shows its name and version, with **Change** and **Disconnect**. Connecting works only after you have turned Better Code Review on.
+
+To use another AI, choose **Other** and press **Copy prompt**. Paste the prompt into your AI coding tool, and it writes the program that connects your AI.
 
 ## AI features
 
@@ -48,9 +50,9 @@ Each has a switch that saves at once. Features you turn off are hidden and never
 
 **All AI features** turns all of them on or off together.
 
-If the AI you connected doesn't offer a feature, you can't change its switch. Your setting is kept for an AI that does.
+If the AI you connected doesn't offer a feature, its switch says so and can't be changed. Your setting is kept for an AI that does.
 
-Improve with AI, Ask AI, Draft reply with AI and Check changes with AI need an AI connected under **Your AI**.
+All four need an AI connected under **Your AI**. Draft reply with AI and Check changes with AI also need the [helper](getting-started.md#install-the-helper).
 
 ## How your comments should sound
 
@@ -58,7 +60,7 @@ Describe your style, for example "Short and friendly. Say why it matters." **Imp
 
 ## Your data
 
-Statuses, private notes and unsent drafts are kept in this browser. Removing the extension deletes them, so press **Export data** first. **Import data** adds them back, and keeps whichever copy is newer.
+Statuses, private notes, unsent drafts and whether the progress bar tracks files or comments are kept in this browser. **Resolved** is not: that is on GitHub. Removing the extension deletes them, so press **Export data** first. **Import data** adds them back, and keeps whichever copy is newer.
 
 **Delete all data** removes everything the extension keeps in this browser, after you confirm. You can export from the same box first. Comments on GitHub and reviews saved by the helper are not touched. Nor is the [settings file](#settings-file): your preferences come back from it. To reset them too, delete the file first.
 
@@ -104,7 +106,7 @@ There is also a [JSON schema](../settings.schema.json) for editors that check as
 
 ## Helper
 
-Says if the helper works. **Allow the helper** asks Chrome for permission to use it. It also says if GitHub is signed out, with the command to run. A problem shows a warning at the top of the page.
+Says if the helper works, and how to [install it](getting-started.md#install-the-helper). **Allow the helper** asks Chrome for permission to use it. It also says if GitHub is signed out, with the command to run. A problem shows a warning at the top of the page.
 
 ## Advanced
 

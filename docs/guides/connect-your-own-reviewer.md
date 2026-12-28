@@ -2,6 +2,8 @@
 
 A reviewer is any program that reads a pull request and saves one JSON file. It can be a script, a coding agent or a CI job, in any language. The [reviewer contract](../reviewer-contract.md) is the full description. If this guide and the contract differ, the contract is right.
 
+To connect an AI for the other AI buttons, see [Connect an AI](getting-started.md#connect-an-ai) instead.
+
 This guide builds a very small reviewer. It has no AI, so you can see how the parts fit.
 
 ## 1. Write the reviewer

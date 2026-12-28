@@ -14,7 +14,7 @@ On the github.com pull requests you open, it reads comments, usernames, code and
 
 | What | Where | How long |
 |---|---|---|
-| Statuses, the number of the latest comment you had seen when you marked a thread **Addressed**, private notes, unsent drafts and settings, including the folders of your repositories | Chrome's storage for this extension | Until you remove it |
+| Statuses, the number of the latest comment you had seen when you marked a thread **Addressed**, private notes, unsent drafts, whether the progress bar tracks files or comments, and settings, including the folders of your repositories | Chrome's storage for this extension | Until you remove it |
 | The answer and reason from **Check changes with AI** | Chrome's storage for this extension | Until you remove it |
 | For each pull request with something unfinished: its repository, number, title, your pending comment count and your GitHub login, for the [side panel](side-panel.md) | Chrome's storage for this extension | Until you remove it |
 | What you agreed to, and when | Chrome's storage for this extension | Until you remove it |
@@ -31,9 +31,10 @@ An AI suggestion older than 24 hours is deleted the next time an AI job starts o
 
 ## What goes to GitHub
 
-- If you set up the helper: when you open a pull request, it asks GitHub for its comments and facts with your `gh` sign-in. This happens without a press. The side panel also asks `gh` whether you are signed in.
+- If you set up the helper: when you open a pull request, it asks GitHub for its comments, facts, and files with your Viewed marks, using your `gh` sign-in. This happens without a press. The side panel also asks `gh` whether you are signed in.
 - The inbox in the [side panel](side-panel.md) asks `github.com/pulls/inbox` for the pull requests that need you, with your browser's GitHub sign-in. It asks when you open the panel, when you come back to it after two minutes and when you press **Refresh**. The answer goes nowhere else.
 - A comment changes only when you press a button such as **Update comment**, **Reply** or **Delete**. An AI review adds comments to your pending review. Only you can submit it.
+- Choosing **Resolved** as a status presses GitHub's own **Resolve conversation** button, and everyone can see it. Choosing **Open** or **Addressed** on a resolved thread unresolves it. Other statuses never leave your browser.
 - Comments added by an AI review can end with a hidden mark that holds ids. GitHub does not show it, but it is in the comment's source.
 - **Report a bug** opens a GitHub form with the extension version, Chrome version, operating system and the names of failed checks already filled in. Nothing is posted until you submit it.
 
