@@ -8,6 +8,10 @@
 - With the helper, your preferences are also in a settings file, `~/.config/ai-pr-review/settings.json`, which you or your AI coding tool can edit. Preferences can open it and copy a prompt that fills in your repository folders.
 - Every walkthrough now draws its diagram. The **Diagram in the walkthrough** switch is gone, and a saved "off" is ignored.
 - Preferences: the title is **Preferences**, **All AI features** turns the AI switches on or off together, and the page says what AI features need and why repository folders are asked for.
+- The helper can be installed without cloning: Preferences, under **Helper**, has a download and one command for installing and updating it, on macOS and Linux. It checks again by itself.
+- A clone can install the helper for the Chrome Web Store extension with `./install --extension-id ID`.
+- A helper set up for another copy of the extension is no longer reported as not installed.
+- Uninstalling also removes the earlier copies kept for going back, and says what is kept.
 - Fixed in Preferences: **Replay tour** looks like a button, the folder-removing sentence shows only when there are folders, and **Your AI** no longer says AI reviews are set up separately.
 - Fixed: on Files changed, the comment row above the files now sticks under GitHub's toolbar, so nothing appears late or jumps as you scroll. It stays one line down to 320px, with what does not fit in its menu.
 - The toolbar icon no longer carries a badge, neither the count of pull requests nor **OFF**.

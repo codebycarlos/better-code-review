@@ -10,7 +10,7 @@ interface OptHello {
   repos?: OptRepo[]
 }
 interface OptRepo { repo?: string; state?: string; count?: number; created_at?: string; note?: string }
-interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
+interface OptLine { cmd?: string; link?: string; download?: string; href?: string; text?: string }
 (function () {
   const C = self.PRR_CONTRACT;
   const SETTINGS = self.PRR_SETTINGS;
@@ -23,6 +23,13 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
   const SOUNDS_LIMIT = 3000;
   const AI_FEATURES = ['improve', 'ask', 'draft_reply', 'check_ai', 'walkthrough'] as const;
   const SWITCHES: OptFeature[] = [...AI_FEATURES, 'hide_copilot', 'codespace_menu'];
+  const RELEASES = 'https://github.com/codebycarlos/better-code-review/releases/download/v';
+  const WINDOWS = 'The helper doesn\u2019t work on Windows yet. Everything else does.';
+  const OTHER_COPY = 'The helper is set up for a different copy of this extension.';
+  const AGAIN_MS = 3000;
+  let platform = '';
+  let waiting = '';      // what the helper last answered while the steps to install or update it are shown
+  let looking = false;
   let saved: OptSettings = null!;      // the settings as storage holds them
   let wiping = false;    // all data was just deleted: leave without asking about unsaved words
 
@@ -81,7 +88,8 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
   // the helper's state beside its heading: a colour, a mark and always the word
   const STATES = {
     checking: ['Checking', '', ''], connected: ['Connected', 'success', 'check'], attention: ['Needs attention', 'attention', 'alert'],
-    absent: ['Not installed', '', ''], unasked: ['Not allowed yet', '', ''], version: ['Wrong version', 'attention', 'alert'], failed: ['Not answering', 'danger', 'x']
+    absent: ['Not installed', '', ''], unasked: ['Not allowed yet', '', ''], version: ['Needs an update', 'attention', 'alert'], failed: ['Not answering', 'danger', 'x'],
+    update: ['Needs an update', 'attention', 'alert'], other: ['Set up for another copy', 'attention', 'alert'], windows: ['Not available on Windows', '', '']
   };
   function label(state: keyof typeof STATES, version = '') {
     const [word, tone, mark] = STATES[state];
@@ -104,6 +112,12 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
         row.append(el('code', 'opt-cmd', line.cmd), copy);
         parent.appendChild(row);
       }
+      else if (line.download) {
+        const a = el('a', 'prrui-btn opt-download', line.download);
+        a.href = line.href!;
+        a.dataset.kind = 'primary';
+        parent.appendChild(a);
+      }
       else if (line.link) {
         const p = el('p'), a = el('a', '', line.link);
         a.href = line.href!;
@@ -119,7 +133,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     const lines: OptLine[] = [];
     if (!hello.ok) {
       if (hello.state === 'protocol') {
-        lines.push({ text: (C.protocolWords as (hello: OptHello) => string)(hello) });
+        lines.push({ text: 'The extension and its helper are different versions.' });
       } else {
         lines.push({ text: 'The helper did not answer. Press Check again.' });
         lines.push({ link: 'What to check', href: TROUBLE });
@@ -169,52 +183,88 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     else say('helper-status', 'Checked. ' + status.textContent);
   }
 
-  // The store gives the extension its own ID, which the helper has to be told. Only a store install has an update_url.
-  function storeSteps(): OptLine[] {
-    if (!(chrome.runtime.getManifest() as { update_url?: string }).update_url) return [];
-    return [{ text: 'To install it, you need macOS or Linux, Python 3 and the GitHub command line tool (gh), signed in. Run these in a terminal, then press Check again.' },
-      { cmd: 'git clone https://github.com/codebycarlos/better-code-review.git' }, { cmd: 'cd better-code-review' }, { cmd: './install --extension-id ' + chrome.runtime.id }];
+  // the steps to install or update the helper from this version's release
+  function steps(update: boolean): OptLine[] {
+    if (platform === 'win') return [{ text: WINDOWS }];
+    const version = chrome.runtime.getManifest().version;
+    const other = chrome.runtime.id === (C.storeId || C.keyId) ? '' : ' --extension-id ' + chrome.runtime.id;
+    return [{ text: update ? 'To update the helper, download it again and run it.' : 'To install it, you need macOS or Linux, Python 3 and the GitHub command line tool (gh), signed in.' },
+      { download: 'Download the helper', href: RELEASES + version + '/better-code-review-helper.sh' },
+      { text: 'Then run this in a terminal. If your browser added a number to the file\u2019s name, delete the older downloads and download it again.' },
+      { cmd: 'sh ~/Downloads/better-code-review-helper.sh' + other },
+      { text: 'This page checks again by itself.' }];
   }
 
-  async function lookForHelper() {
+  const older = (one: string, than: string) => one.localeCompare(than, 'en', { numeric: true }) < 0;
+  const behind = (hello: OptHello) => Boolean(hello.ok && hello.host_version && older(hello.host_version, chrome.runtime.getManifest().version));
+  const answered = (hello: OptHello) => [hello.ok, hello.state, hello.detail, hello.host_version].join('|');
+
+  // while the steps are shown and the page is in view, see whether they have been followed
+  async function again() {
+    if (!waiting || looking || document.visibilityState !== 'visible') return;
+    looking = true;
+    try {
+      if (answered(await callHost('hello', {})) !== waiting) { await lookForHelper(true); await conventions(); }
+    } finally { looking = false; }
+  }
+
+  // the box under the status, keeping the keyboard's place when what it held goes
+  function fillHelp(lines: OptLine[]) {
+    const box = $('helper-help');
+    const held = box.contains(document.activeElement);
+    box.replaceChildren();
+    help(box, lines);
+    box.hidden = !box.firstChild;
+    if (held) $('h-helper').focus({ preventScroll: true });
+  }
+
+  // quiet: the page is looking again by itself, so nothing is said until the answer is in
+  async function lookForHelper(quiet?: boolean) {
     // not allowed yet: nothing to ask, and nothing to nag about
-    $('helper-allow').hidden = Boolean(chrome.runtime.sendNativeMessage);
+    $('helper-allow').hidden = Boolean(chrome.runtime.sendNativeMessage) || platform === 'win';
     if (!chrome.runtime.sendNativeMessage) {
-      label('unasked');
+      label(platform === 'win' ? 'windows' : 'unasked');
       $('helper-status').hidden = false;
-      say('helper-status', 'Chrome has not been asked to let the extension talk to this computer.');
+      say('helper-status', platform === 'win' ? WINDOWS : 'Chrome has not been asked to let the extension talk to this computer.');
+      $('recheck').hidden = platform === 'win';
       return;
     }
-    say('helper-status', '');
-    $('helper-status').hidden = true;
-    label('checking');
+    const was = waiting;
+    if (!quiet) {
+      say('helper-status', '');
+      $('helper-status').hidden = true;
+      label('checking');
+    }
     const hello = await callHost('hello', {});
     if (hello.state === 'host-missing') {
+      const other = /forbidden/i.test(hello.detail || '');
       // no helper is a normal way to use the extension
-      label('absent');
-      const steps = $('helper-help');
-      steps.replaceChildren();
-      help(steps, storeSteps());
-      steps.hidden = !steps.firstChild;
+      label(platform === 'win' ? 'windows' : other ? 'other' : 'absent');
+      say('helper-status', other ? OTHER_COPY : '');
+      $('helper-status').hidden = !other;
+      fillHelp(steps(false));
+      waiting = platform === 'win' ? '' : answered(hello);
       $('advanced').hidden = true;
       $('setup-broken').hidden = true;
       $('helper-ai').hidden = true;
-      $('helper-warn').hidden = true;
+      $('helper-warn').hidden = !other;
       return;
     }
+    const update = hello.state === 'protocol' || behind(hello);
+    waiting = update && platform !== 'win' ? answered(hello) : '';
     const lines = guidance(hello);
     if (hello.ok && !(hello.tools && hello.tools.gh === false)) {
       const github = await callHost('github_signed_in', {});
       if (github.signed_in === false) lines.push({ text: 'GitHub is not signed in on this computer. Run this in a terminal, then press Check again.' }, { cmd: 'gh auth login' });
     }
+    if (update) lines.push(...steps(true));
     // the first line is the status, so the box below does not say it again
-    say('helper-status', hello.ok ? '' : lines.shift()!.text);
-    $('helper-status').hidden = hello.ok!;
+    const connected = hello.ok && !update && was ? 'The helper is connected.' : '';
+    say('helper-status', hello.ok ? connected : lines.shift()!.text);
+    $('helper-status').hidden = hello.ok! && !connected;
+    fillHelp(lines);
     const box = $('helper-help');
-    box.replaceChildren();
-    help(box, lines);
-    box.hidden = !box.firstChild;
-    label(!hello.ok ? (hello.state === 'protocol' ? 'version' : 'failed') : box.hidden ? 'connected' : 'attention', hello.ok ? 'Version ' + String(hello.host_version || 'unknown') : '');
+    label(!hello.ok ? (hello.state === 'protocol' ? 'version' : 'failed') : update ? 'update' : box.hidden ? 'connected' : 'attention', hello.ok ? 'Version ' + String(hello.host_version || 'unknown') : '');
     $('helper-warn').hidden = hello.ok! && box.hidden;
     setup(hello);
     await offerHelperAi(hello.ok! && hello.commands === 'ok');
@@ -610,6 +660,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
   async function start() {
     $('replay-tour').addEventListener('click', replayTour);
     saved = await SETTINGS.read();
+    platform = chrome.runtime.getPlatformInfo ? (await chrome.runtime.getPlatformInfo()).os : '';
     fill();
     if (chrome.storage.onChanged) chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && changes[SETTINGS.KEY]) refresh().then(syncFile); });
     window.addEventListener('focus', syncFile);
@@ -675,6 +726,8 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     await helper();
     await conventions();
     await syncFile();
+    setInterval(again, AGAIN_MS);
+    document.addEventListener('visibilitychange', again);
     if (sessionStorage.getItem(DELETED)) {
       sessionStorage.removeItem(DELETED);
       show('h-data');

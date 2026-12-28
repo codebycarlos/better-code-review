@@ -15,9 +15,10 @@ interface PrrUi { errors: PrrErrors }
   const GUIDE = 'https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/getting-started.md';
   const RELOADED = 'Reload this page to finish the update.';
   const SWITCHED_OFF = 'Better Code Review is switched off. Switch it on from the toolbar icon.';
+  const OTHER_COPY = 'The helper is set up for a different copy of this extension. Preferences, under Helper, has the steps.';
   const VERSIONS = 'The extension and its helper are different versions. Update the helper, then reload the page.';
   const WORDS: Record<string, string> = {
-    'host-missing': 'The helper is not installed. The setup guide says how to set it up.',
+    'host-missing': 'The helper is not installed. Preferences, under Helper, says how to set it up.',
     'host-error': 'The helper did not answer. Reload the page and try again.',
     'no-review': 'No saved review was found for this pull request. Reload the page.',
     'review-missing': 'That review is no longer saved. Reload the page to load the newest one.',
@@ -51,6 +52,7 @@ interface PrrUi { errors: PrrErrors }
     }
     if (detail && PROVIDERS.includes(state)) return detail;
     if (state === 'not-allowed') return /switched off/i.test(detail) ? SWITCHED_OFF : UNKNOWN;
+    if (state === 'host-missing' && /forbidden/i.test(detail)) return OTHER_COPY;
     const reloaded = state === 'host-error' && /extension was reloaded/i.test(detail);
     if (reloaded) return RELOADED;
     return Object.prototype.hasOwnProperty.call(WORDS, state) ? WORDS[state] : UNKNOWN;

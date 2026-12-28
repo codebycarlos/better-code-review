@@ -328,37 +328,86 @@ test('AI features say they need an AI until one can run', { skip }, async () => 
   } finally { await ctx.close(); }
 });
 
-test('with no helper the row says it is optional, and nothing asks for ./install', { skip }, async () => {
+const release = () => 'https://github.com/codebycarlos/better-code-review/releases/download/v' + JSON.parse(fs.readFileSync(path.join(H.EXT, 'manifest.json'), 'utf8')).version + '/better-code-review-helper.sh';
+
+// Preferences with a helper that is whatever window.prrHelper says at the time
+async function helperPage(ctx: any, how: { missing?: string; version?: string; id?: string; os?: string }) {
+  const page = await ctx.newPage();
+  await page.addInitScript((given: any) => {
+    (window as any).prrHelper = given;
+    chrome.runtime.sendNativeMessage = (((name: any, msg: any, cb: any) => {
+      const now = (window as any).prrHelper;
+      Object.defineProperty(chrome.runtime, 'lastError', { configurable: true, value: now.missing ? { message: now.missing } : undefined });
+      cb(now.missing ? undefined : { v: 2, ok: true, host_version: now.version, commands: 'ok', signed_in: true, repos: [], tools: {} });
+      Object.defineProperty(chrome.runtime, 'lastError', { configurable: true, value: undefined });
+    }) as any);
+    if (given.os) chrome.runtime.getPlatformInfo = (() => Promise.resolve({ os: given.os })) as any;
+    if (given.id) {
+      // Chrome ignores a new value for runtime.id alone, so the whole of runtime is wrapped
+      const real: any = chrome.runtime;
+      Object.defineProperty(chrome, 'runtime', { configurable: true, value: new Proxy({}, { get: (_, k) => k === 'id' ? given.id : typeof real[k] === 'function' ? real[k].bind(real) : real[k] }) });
+    }
+  }, how);
+  await page.goto(URL);
+  await page.waitForFunction(() => document.documentElement.dataset.ready === 'true');
+  await toggle(page, 'helper');
+  return page;
+}
+const value = (page: any, word: string, version = '') => page.waitForFunction(([w, v]: string[]) => document.querySelector('#helper-label .opt-state-word')?.textContent === w
+  && document.getElementById('value-helper')!.textContent === v, [word, version]);
+const NOT_FOUND = 'Specified native messaging host not found.';
+
+for (const scheme of ['light', 'dark'] as const) {
+  test('with no helper the row offers the download and the command, then connects by itself: ' + scheme, { skip }, async () => {
+    const ctx = await H.launch(scheme);
+    try {
+      const page = await helperPage(ctx, { missing: NOT_FOUND });
+      await value(page, 'Not installed');
+      assert.match(await page.locator('#panel-helper').innerText(), /it is optional\. How to install it/);
+      assert.equal(await page.locator('#advanced').isHidden(), true);
+      await shot(page, 'helper-step-' + scheme, '[aria-labelledby="h-helper"]');
+      const link = page.getByRole('link', { name: 'Download the helper' });
+      assert.equal(await link.getAttribute('href'), release());
+      assert.deepEqual(await page.locator('#helper-help code').allInnerTexts(), ['sh ~/Downloads/better-code-review-helper.sh']);
+      assert.doesNotMatch(await page.locator('body').innerText(), /\.\/install|git pull/);
+      await axe(page);
+      await page.evaluate(() => { (window as any).prrHelper = { version: '99.0' }; });
+      await value(page, 'Connected', 'Version 99.0');
+      assert.equal(await page.locator('#helper-status').innerText(), 'The helper is connected.');
+      assert.equal(await page.locator('#helper-help').isHidden(), true);
+    } finally { await ctx.close(); }
+  });
+}
+
+test('a copy with another ID gets it in the command, and an older helper is offered the update', { skip }, async () => {
   const ctx = await H.launch('light');
   try {
-    const page = await ctx.newPage();
-    await page.addInitScript(() => { chrome.runtime.sendNativeMessage = (((name: any, msg: any, cb: any) => cb({ v: 2, ok: false, state: 'host-missing' }) as any) as any); });
-    await page.goto(URL);
-    await page.locator('#helper-label', { hasText: 'Not installed' }).waitFor();
-    await toggle(page, 'helper');
-    await shot(page, 'no-helper', 'main');
-    assert.match(await page.locator('#panel-helper').innerText(), /it is optional\. How to install it/);
-    assert.doesNotMatch(await page.locator('body').innerText(), /\.\/install|not answering/i);
-    assert.equal(await page.locator('#advanced').isHidden(), true);
+    const id = 'p'.repeat(32);
+    const page = await helperPage(ctx, { version: '0.1', id });
+    await value(page, 'Needs an update', 'Version 0.1');
+    assert.deepEqual(await page.locator('#helper-help code').allInnerTexts(), ['sh ~/Downloads/better-code-review-helper.sh --extension-id ' + id]);
+    assert.equal(await page.getByRole('link', { name: 'Download the helper' }).getAttribute('href'), release());
+    await axe(page);
   } finally { await ctx.close(); }
 });
 
-test('from the store with no helper, the row gives the install commands with this extension’s ID', { skip }, async () => {
+test('a helper set up for another copy is not called missing', { skip }, async () => {
   const ctx = await H.launch('light');
   try {
-    const page = await ctx.newPage();
-    await page.addInitScript(() => {
-      chrome.runtime.sendNativeMessage = (((name: any, msg: any, cb: any) => cb({ v: 2, ok: false, state: 'host-missing' }) as any) as any);
-      const manifest = chrome.runtime.getManifest();
-      chrome.runtime.getManifest = () => Object.assign({}, manifest, { update_url: 'https://clients2.google.com/service/update2/crx' });
-    });
-    await page.goto(URL);
-    await page.waitForFunction(() => document.querySelector('#helper-label .opt-state-word')?.textContent === 'Not installed');
-    await toggle(page, 'helper');
-    await shot(page, 'no-helper-store', 'main');
-    assert.deepEqual(await page.locator('#helper-help code').allInnerTexts(), ['git clone https://github.com/codebycarlos/better-code-review.git',
-      'cd better-code-review', './install --extension-id ' + H.extensionId()]);
-    await axe(page);
+    const page = await helperPage(ctx, { missing: 'Access to the specified native messaging host is forbidden.' });
+    await value(page, 'Set up for another copy');
+    assert.equal(await page.locator('#helper-status').innerText(), 'The helper is set up for a different copy of this extension.');
+    assert.equal(await page.getByRole('link', { name: 'Download the helper' }).count(), 1);
+  } finally { await ctx.close(); }
+});
+
+test('on Windows the row says the helper does not work there, and offers nothing to run', { skip }, async () => {
+  const ctx = await H.launch('light');
+  try {
+    const page = await helperPage(ctx, { missing: NOT_FOUND, os: 'win' });
+    await value(page, 'Not available on Windows');
+    assert.equal(await page.locator('#helper-help').innerText(), 'The helper doesn\u2019t work on Windows yet. Everything else does.');
+    assert.equal(await page.locator('#helper-help a, #helper-help code').count(), 0);
   } finally { await ctx.close(); }
 });
 

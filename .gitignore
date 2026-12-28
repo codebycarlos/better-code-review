@@ -7,3 +7,4 @@ extension/**/*.js
 !extension/vendor/**
 tests/browser/*.js
 store/dist/
+/release/
