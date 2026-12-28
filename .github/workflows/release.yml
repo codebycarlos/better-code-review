@@ -1,0 +1,72 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: The tag matches the version in the manifest
+        run: |
+          version=$(python3 -c 'import json; print(json.load(open("extension/manifest.json"))["version"])')
+          test "$GITHUB_REF_NAME" = "v$version" || { echo "Tag $GITHUB_REF_NAME does not match manifest version $version"; exit 1; }
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Types
+        run: |
+          npm ci
+          npm run typecheck
+      - name: Unit and Python tests
+        run: node tests/browser/run-all.ts --unit-and-python
+      - name: Archive and script
+        run: python3 scripts/helper-release.py release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: helper
+          path: release/
+          if-no-files-found: error
+  try:
+    needs: build
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: helper
+          path: release
+      - name: Install and uninstall in a temporary home
+        run: |
+          export HOME="$(mktemp -d)"
+          export BETTER_CODE_REVIEW_ARCHIVE="$PWD/release/better-code-review-helper.tar.gz"
+          sh release/better-code-review-helper.sh
+          test -n "$(ls "$HOME/.local/share/ai-pr-review/helper")"
+          sh release/better-code-review-helper.sh --uninstall
+          test ! -e "$HOME/.local/share/ai-pr-review/helper"
+  draft:
+    needs: try
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: helper
+          path: release
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: release/*
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" release/* --repo "$GITHUB_REPOSITORY" --draft --verify-tag --title "$GITHUB_REF_NAME" --generate-notes

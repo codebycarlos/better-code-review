@@ -63,6 +63,7 @@ html { background: var(--prr-bg); }
 .opt-error:empty { display: none; }
 .opt-help { display: flex; flex-direction: column; gap: var(--base-size-8, 8px); padding: var(--base-size-12, 12px); background: var(--prr-bg-subtle); border: 1px solid var(--prr-border); border-radius: var(--prr-radius); }
 .opt-help[hidden] { display: none; }
+.opt-help .opt-download { align-self: flex-start; text-decoration: none; }
 .opt-cmd { display: block; padding: var(--base-size-8, 8px) var(--base-size-12, 12px); overflow-x: auto; font: 12px/1.5 var(--prr-mono); color: var(--prr-fg); background: var(--prr-bg-inset); border-radius: var(--prr-radius); user-select: all; }
 .opt-label { display: block; font-weight: 600; }
 .opt-check { display: flex; align-items: center; gap: var(--base-size-8, 8px); min-height: 24px; }

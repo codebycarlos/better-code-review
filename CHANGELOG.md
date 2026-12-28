@@ -2,7 +2,10 @@
 
 ## Unreleased
 
-- The helper can be installed for the extension from the Chrome Web Store: `./install --extension-id ID`. Preferences, under **Helper**, shows the command.
+- The helper can be installed without cloning: Preferences, under **Helper**, has a download and one command for installing and updating it, on macOS and Linux. It checks again by itself.
+- A clone can install the helper for the Chrome Web Store extension with `./install --extension-id ID`.
+- A helper set up for another copy of the extension is no longer reported as not installed.
+- Uninstalling also removes the earlier copies kept for going back, and says what is kept.
 - Fixed in Preferences: **Replay tour** looks like a button, the folder-removing sentence shows only when there are folders, and **Your AI** no longer says AI reviews are set up separately.
 - Fixed: on Files changed, the comment row above the files now sticks under GitHub's toolbar, so nothing appears late or jumps as you scroll. It stays one line down to 320px, with what does not fit in its menu.
 - The toolbar icon no longer carries a badge, neither the count of pull requests nor **OFF**.

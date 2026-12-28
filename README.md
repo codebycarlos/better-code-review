@@ -19,7 +19,7 @@ A Chrome extension that helps you work through code review comments on GitHub.
 ## Quick start
 
 There is no Chrome Web Store listing yet. Once you have it from the store,
-[install the helper for it](docs/guides/getting-started.md#install-from-the-chrome-web-store). Until then, to use it without the installer, get the code, run `node scripts/build.mjs` in it (Node 22.13 or newer),
+[install the helper for it](docs/guides/getting-started.md#install-from-the-chrome-web-store): Preferences has a download, with no need to clone. Until then, to use it without the installer, get the code, run `node scripts/build.mjs` in it (Node 22.13 or newer),
 open `chrome://extensions`, turn on **Developer mode**, press **Load unpacked** and choose its `extension` folder. That gives you statuses, private notes,
 Copy prompt, and, once you [connect Claude](providers/claude/README.md), Improve with AI and Ask AI.
 

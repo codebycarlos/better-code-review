@@ -228,7 +228,7 @@ test('the panel says only what has to be put right, and draws without waiting fo
     await (absent as any).waitForTimeout(300);
     assert.equal(await (absent as any).locator('#problem').isVisible(), false, 'no helper is not a problem');
     const cases = [
-      [answers({ v: 1 }), 'The extension and its helper are different versions. To update, run git pull and ./install in the Better Code Review folder, then reload the GitHub page. How to update', true],
+      [answers({ v: 1 }), 'The extension and its helper are different versions. To update the helper, open Preferences, then Helper, in Better Code Review. How to update', true],
       [answers({}, { signed_in: false } as any), 'GitHub is not signed in on this computer. Run gh auth login in a terminal, then reload the GitHub page. Open Preferences', true]
     ];
     for (const [replies, words] of cases) {

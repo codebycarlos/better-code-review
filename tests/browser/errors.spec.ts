@@ -26,10 +26,10 @@ test('every state the helper can answer with has words that end in a full stop a
 
 test('the words for the failures a reviewer meets', () => {
   const words = (state: any, detail?: any) => E.words({ ok: false, state, detail });
-  assert.equal(words('host-missing'), 'The helper is not installed. The setup guide says how to set it up.');
+  assert.equal(words('host-missing'), 'The helper is not installed. Preferences, under Helper, says how to set it up.');
   assert.equal(words('not-allowed', 'Better Code Review is switched off.'), 'Better Code Review is switched off. Switch it on from the toolbar icon.');
   assert.equal(words('not-allowed', 'note is not open to this caller.'), UNKNOWN);
-  assert.equal(words('protocol', 'The helper speaks contract 1, this extension speaks 2.'), 'The extension and its helper are different versions. To update, run git pull and ./install in the Better Code Review folder, then reload the GitHub page.');
+  assert.equal(words('protocol', 'The helper speaks contract 1, this extension speaks 2.'), 'The extension and its helper are different versions. To update the helper, open Preferences, then Helper, in Better Code Review.');
   assert.equal(words('host-error', 'The extension was reloaded. Reload this page.'), 'Reload this page to finish the update.');
   assert.equal(words('host-error', 'Traceback (most recent call last)'), 'The helper did not answer. Reload the page and try again.');
   assert.equal(words('review-missing'), 'That review is no longer saved. Reload the page to load the newest one.');

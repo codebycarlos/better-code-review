@@ -6,3 +6,4 @@ storybook-static/
 extension/**/*.js
 !extension/vendor/**
 tests/browser/*.js
+/release/

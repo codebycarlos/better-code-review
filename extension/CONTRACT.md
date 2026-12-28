@@ -7,14 +7,14 @@ Statuses, private notes and unsent reply drafts need no helper: the service work
 - Helper name: `com.ai_pr_review.helper`
 - Launcher: `./install` copies the helper to `~/.local/share/ai-pr-review/helper/<version>/`, writes a launcher there, and writes the helper manifest `com.ai_pr_review.helper.json` pointing at that launcher
 - Extension ID, derived from the `key` in `manifest.json`: `emgjgenhgagdpbfoekonofheaoefokoj`. The manifest's `allowed_origins` is `["chrome-extension://emgjgenhgagdpbfoekonofheaoefokoj/"]`
-- The Chrome Web Store gives the extension another ID. `./install --extension-id <id>` installs the helper alone and adds that ID to `allowed_origins`; the ID is kept in `~/.local/share/ai-pr-review/extension-id`
+- The Chrome Web Store gives the extension another ID. `./install --extension-id <id>`, which the release's `better-code-review-helper.sh` runs, installs the helper alone and adds that ID to `allowed_origins`; the ID is kept in `~/.local/share/ai-pr-review/extension-id`
 
 The version lives in `lib/protocol.ts` (`version`), `helper/ops/__init__.py` (`PROTOCOL`) and the title above. `tests/helper/test-ext-manifest.py` keeps the three equal and checks that every `state` below is in `lib/protocol.ts`.
 
 - Every request and reply carries `"v": 2`. A change to a field is a new version.
 - Both sides check it. The helper answers `protocol` when a request carries another version, and the service worker answers `protocol` when the helper replies with another.
-- Either way the fix is `./install` in the extension folder, then Reload on chrome://extensions.
-- The extension's own screens say it with one function, `PRR_CONTRACT.protocolWords(reply)` in `lib/protocol.ts`: "The extension and its helper are different versions. Run ./install in the extension folder, then reload this extension on chrome://extensions."
+- Either way the fix is to update the helper from Preferences, under Helper (in a clone, `./install`, then Reload on chrome://extensions).
+- The extension's own screens say it with one function, `PRR_CONTRACT.protocolWords(reply)` in `lib/protocol.ts`: "The extension and its helper are different versions. To update the helper, open Preferences, then Helper, in Better Code Review."
 
 ## What version 2 changed
 
@@ -35,7 +35,7 @@ A failed reply has a `state` from this table and a `detail` of 200 characters or
 
 | `state` | Meaning |
 |---|---|
-| `host-missing` | Chrome has no helper manifest. Run `./install` |
+| `host-missing` | Chrome has no helper manifest, or one that allows another copy of the extension (the detail says `forbidden`). Preferences, under Helper, has the steps |
 | `host-error` | The helper did not start, exited, or hit a bug |
 | `no-review` | No saved review for this pull request |
 | `review-missing` | The review folder is gone, the id is not a plain folder name, or no review of the pull request holds the `review_key` |

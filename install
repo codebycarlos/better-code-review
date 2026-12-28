@@ -5,7 +5,8 @@
     ./install --extension-id ID
                            install or update the helper only, for the extension from the Chrome Web Store
     ./install --rollback   put the extension that was there before back
-    ./install --uninstall  remove the helper and the `ai-pr-review` command; your reviews and comments are kept
+    ./install --uninstall  remove the helper, the kept earlier copies and the `ai-pr-review` command;
+                           your reviews, comments and settings are kept
 
 Everything is written under the home folder. AI_PR_REVIEW_EXTENSION_DIR names another folder for the copy Chrome loads.
 It is remembered for later installs and rollbacks.
@@ -213,9 +214,14 @@ def uninstall():
     for root, _ in native_folders():
         (root / "NativeMessagingHosts" / (HOST_NAME + ".json")).unlink(missing_ok=True)
     shutil.rmtree(share() / "helper", ignore_errors=True)
-    shutil.rmtree(share() / "helper-previous", ignore_errors=True)
+    for left in [share() / "helper-previous", share() / "extension-previous", *share().glob(".extension-*")]:
+        shutil.rmtree(left, ignore_errors=True)
     saved_id().unlink(missing_ok=True)
-    print("The helper is removed. Your reviews and comments are kept in %s. Remove the extension on chrome://extensions." % share())
+    print("The helper is removed.\nKept: your reviews, comments and backups in %s, and your reviewer command in %s."
+          % (share(), home() / ".config" / "ai-pr-review"))
+    if (extension_dir() / MARKER).is_file():
+        print("The extension you loaded is still in %s. Delete that folder after you remove the extension." % extension_dir())
+    print("Your notes and statuses are in the browser: to keep them, export them in Preferences before you remove the extension on chrome://extensions.")
 
 
 def check_copy(target):

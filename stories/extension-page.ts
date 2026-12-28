@@ -8,9 +8,9 @@ type Message = { op?: string; type?: string };
 function chromeStub(helper: string, version: number, stored: Stored, host: Record<string, unknown>, ai: Ai | null) {
   stored = Object.assign({ 'prr.consent': { version: 1 }, 'prr.consent.ai': { version: 1 } }, stored);
   const answer = (message: Message) => {
-    if (helper === 'missing') return undefined;
+    if (helper === 'missing' || helper === 'windows' || helper === 'other-copy') return undefined;
     const v = helper === 'old' ? version - 1 : version;
-    if (message.op === 'hello') return { v, ok: true, host_version: '2.0', commands: helper === 'no-reviewer' ? 'missing' : 'ok', tools: {} };
+    if (message.op === 'hello') return { v, ok: true, host_version: helper === 'behind' ? '1.9' : '2.0', commands: helper === 'no-reviewer' ? 'missing' : 'ok', tools: {} };
     if (message.op === 'github_signed_in') return { v, ok: true, signed_in: helper !== 'signed-out' };
     return { v, ok: true, repos: [], running: 0, answer_command: 'ok', ...host };
   };
@@ -43,9 +43,11 @@ function chromeStub(helper: string, version: number, stored: Stored, host: Recor
       },
       connect: () => ({ onDisconnect: { addListener: () => {} } }),
       getURL: (file: string) => '/ext/' + file,
-      getManifest: () => ({ version: '0' }),
+      getManifest: () => ({ version: '2.0' }),
+      getPlatformInfo: () => Promise.resolve({ os: helper === 'windows' ? 'win' : 'mac' }),
       sendNativeMessage: (name: string, message: Message, done: (value: unknown) => void) => setTimeout(() => {
-        runtime.lastError = helper === 'missing' ? { message: 'Specified native messaging host not found.' } : undefined;
+        runtime.lastError = helper === 'missing' || helper === 'windows' ? { message: 'Specified native messaging host not found.' }
+          : helper === 'other-copy' ? { message: 'Access to the specified native messaging host is forbidden.' } : undefined;
         done(answer(message));
         runtime.lastError = undefined;
       }),

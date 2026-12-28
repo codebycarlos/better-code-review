@@ -7,12 +7,18 @@ declare var PRR_CONTRACT: Readonly<{
   op: Readonly<Record<'HELLO' | 'LIST_REVIEWS' | 'GET_REVIEW' | 'GET_PART' | 'PR_SEEN' | 'PENDING_COMMENTS' | 'START_REVIEW' | 'CANCEL_REVIEW' | 'REVIEW_STATUS' | 'GITHUB_INFO' | 'PR_CHECKS' | 'PR_COMMENTS' | 'COMMENT_SAVE' | 'DELETE_AI' | 'COMMENT_UPDATE' | 'AI_START' | 'AI_RESULT' | 'AI_CANCEL' | 'REPLY_SEND' | 'REPLY_DRAFTS' | 'REPLY_DRAFT_SAVE' | 'REPLY_FACTS' | 'CHANGES_CHECK' | 'WALKTHROUGH_START' | 'WALKTHROUGH_GET' | 'WALKTHROUGH_CANCEL', string>>;
   state: readonly string[];
   hostName: string;
+  storeId: string;
+  keyId: string;
 }>;
 (function (root: typeof globalThis) {
   'use strict';
+  // The Chrome Web Store ID. Set it here once the listing exists: Preferences and the helper download both read it.
+  const STORE_ID = '';
+  // the ID the manifest's key gives, used until then
+  const KEY_ID = 'emgjgenhgagdpbfoekonofheaoefokoj';
   // One sentence for a contract mismatch that says what to do.
   function protocolWords() {
-    return 'The extension and its helper are different versions. To update, run git pull and ./install in the Better Code Review folder, then reload the GitHub page.';
+    return 'The extension and its helper are different versions. To update the helper, open Preferences, then Helper, in Better Code Review.';
   }
   root.PRR_CONTRACT = Object.freeze({
     protocolWords,
@@ -30,6 +36,8 @@ declare var PRR_CONTRACT: Readonly<{
     // Every failed reply carries one of these in `state`.
     state: Object.freeze(['host-missing', 'host-error', 'no-review', 'review-missing', 'review-unreadable', 'bad-message', 'bad-op', 'protocol',
       'not-allowed', 'finding-missing', 'no-place', 'refused', 'head-moved', 'github', 'storage', 'storage-full']),
-    hostName: 'com.ai_pr_review.helper'
+    hostName: 'com.ai_pr_review.helper',
+    storeId: STORE_ID,
+    keyId: KEY_ID
   });
 })(self);

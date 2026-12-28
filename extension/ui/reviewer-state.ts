@@ -137,6 +137,7 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
 
   function failure(status: PrrStatus) {
     if (status.state === 'host-error' && /extension was reloaded/i.test(str(status.detail))) return base('unavailable', 'Reload this page to finish the update.', { reload: true });
+    if (status.state === 'host-missing' && /forbidden/i.test(str(status.detail))) return base('no-helper', 'The helper is set up for a different copy of this extension', { reload: true });
     if (status.state === 'host-missing') return base('no-helper', 'Set up the helper to run AI reviews', { reload: true });
     return base('unavailable', first(status.state === 'protocol' && root.PRR && root.PRR.contract ? (root.PRR.contract.protocolWords as (given: unknown) => string)(status) : '', FAILED_HELPER[status.state!], clean(status.detail, 200), 'Something went wrong. Try again.'), { reload: status.state !== 'not-allowed' });
   }

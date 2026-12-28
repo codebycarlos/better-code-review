@@ -17,21 +17,20 @@ There are two routes. If you added the extension from the Chrome Web Store, take
 
 ### Install from the Chrome Web Store
 
-The extension works without anything else for statuses, private notes and Copy prompt. AI reviews, replies and walkthroughs also need the **helper**, a small program that talks to GitHub and runs your AI.
+The extension works without anything else for statuses, private notes and Copy prompt. AI reviews, replies and walkthroughs also need the **helper**, a small program that talks to GitHub and runs your AI. It works on macOS and Linux, not yet on Windows.
 
 1. Agree and turn on, on the page that opens.
-2. Open Preferences. Under **Helper**, press **Allow the helper** and allow what Chrome asks. It then shows the commands below with your extension's ID filled in.
-3. Run them in a terminal:
+2. Open Preferences. Under **Helper**, press **Allow the helper** and allow what Chrome asks.
+3. Press **Download the helper**. You get `better-code-review-helper.sh` from the release that matches your extension.
+4. Run the command Preferences shows, in a terminal:
 
    ```sh
-   git clone https://github.com/codebycarlos/better-code-review.git
-   cd better-code-review
-   ./install --extension-id YOUR_EXTENSION_ID
+   sh ~/Downloads/better-code-review-helper.sh
    ```
 
-4. Press **Check again**.
+   For a copy of the extension with another ID, the command shown ends with `--extension-id` and that ID.
 
-This installs the helper only. There is nothing to load on `chrome://extensions`, and you do not need Node.
+The script downloads the helper's files from the same release, checks them against the SHA-256 written in it, installs the helper and removes what it downloaded. Preferences notices when the helper answers. There is nothing to load on `chrome://extensions`, and you do not need Git or Node.
 
 ### Install unpacked
 
@@ -71,7 +70,7 @@ Preferences, or your own [reviewer command](connect-your-own-reviewer.md).
 
 ## Update
 
-Chrome updates the extension from the store by itself. To update the helper, run `git pull` and `./install` in the folder you cloned. It remembers your extension's ID.
+Chrome updates the extension from the store by itself. When the helper needs to catch up, Preferences says so under **Helper**. Delete the old download, press **Download the helper** and run the command again.
 
 For an unpacked extension:
 
@@ -89,8 +88,16 @@ To go back to the version before, run `./install --rollback` and press **Reload*
 
 ## Uninstall
 
+If you installed with the download:
+
+```sh
+sh ~/Downloads/better-code-review-helper.sh --uninstall
+```
+
+If you installed from a clone:
+
 ```sh
 ./install --uninstall
 ```
 
-Then remove the extension on `chrome://extensions`. Your saved AI reviews are kept. Your notes and statuses go with the extension, so [export them](settings.md#your-data) first if you want them.
+Both remove the helper and the earlier copies kept for going back. Your AI reviews, comments and backups stay in `~/.local/share/ai-pr-review`, and your reviewer command in `~/.config/ai-pr-review`. Then remove the extension on `chrome://extensions`. Your notes and statuses go with it, so [export them](settings.md#your-data) first if you want them.

@@ -14,7 +14,7 @@ const words = CONTRACT.protocolWords;
 const seen = (helper: any, ext: any) => ({ state: 'protocol', detail: 'The helper speaks contract ' + helper + ', this extension speaks ' + ext + '.' });
 
 test('every mismatch says one thing: update the helper, then reload', () => {
-  for (const reply of [seen(3, 2), seen(1, 2), {}, null, { detail: 'anything' }]) assert.equal(words(reply), 'The extension and its helper are different versions. To update, run git pull and ./install in the Better Code Review folder, then reload the GitHub page.');
+  for (const reply of [seen(3, 2), seen(1, 2), {}, null, { detail: 'anything' }]) assert.equal(words(reply), 'The extension and its helper are different versions. To update the helper, open Preferences, then Helper, in Better Code Review.');
 });
 
 test('no surface still says Update both', () => {
