@@ -14,6 +14,8 @@ interface PrrAnchorsResolve {
   state(card: Element | null): { button: HTMLButtonElement; resolved: boolean } | null;
   /** hides GitHub's button while ours is there to use, and brings it back */
   cover(card: Element, covered: boolean): void;
+  /** the same for many threads: all are read before any is changed, so the page is laid out once */
+  coverAll(cards: [card: Element, covered: boolean][]): void;
   covered(button: Element): boolean;
   /** presses GitHub's button. True only once the page shows the change; on false GitHub's button is back */
   change(asked: PrrResolveChange): Promise<boolean>;
@@ -40,8 +42,8 @@ interface PrrAnchorsResolve {
     return button ? { button, resolved: /^unresolve/i.test(nameOf(button)) } : null;
   };
 
-  R.cover = (card, covered) => {
-    const at = covered ? R.state(card) : null;
+  R.cover = (card, covered) => R.coverAll([[card, covered]]);
+  R.coverAll = (cards) => cards.map(([card, covered]) => [card, covered ? R.state(card) : null] as const).forEach(([card, at]) => {
     let node: Element | null = at && at.button;
     // In the reply box a wrapper holding nothing else goes too, or it leaves a gap beside our buttons
     const composer = node && node.closest(COMPOSER);
@@ -50,7 +52,7 @@ interface PrrAnchorsResolve {
     if (at && at.button === document.activeElement) node = null;
     card.querySelectorAll('[' + COVERED + ']').forEach((n) => { if (n !== node) n.removeAttribute(COVERED); });
     if (node && !node.hasAttribute(COVERED)) node.setAttribute(COVERED, '');
-  };
+  });
 
   // The thread may fold away when it is resolved, taking our control with it, so what we say is on the page itself
   let said: { node: HTMLElement; say(words: string): void } | null = null;

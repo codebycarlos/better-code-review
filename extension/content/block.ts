@@ -26,7 +26,7 @@ interface PrrOnPage { id: string; nodeId: string; issue: boolean; container: HTM
 interface PrrBlockFinding { id: string; convention?: string; convention_text?: string; convention_url?: string; convention_source?: string }
 interface PrrReviewSet { ok?: boolean; state?: string; stale?: boolean; review?: { key?: string; matches_head?: boolean } | null; findings?: PrrBlockFinding[]; older?: PrrReviewSet[] }
 interface PrrDrawn { node: HTMLElement; root: ShadowRoot; label: HTMLElement | null; said: HTMLElement; empty: boolean; signature: string }
-interface PrrBar { node: HTMLElement; root: ShadowRoot; card: Element; signature: string; id: string; offers: boolean; p?: PrrOnPage }
+interface PrrBar { node: HTMLElement; root: ShadowRoot; card: Element; signature: string; id: string; offers: boolean; p?: PrrOnPage; fitted?: string }
 interface PrrBarSpot { after: Element; before?: Element; row?: Element; resolve?: Element }
 interface PrrHit { comment: PrrPageComment; row: PrrBlockRow; finding: { id: string } }
 interface PrrMenuAction { key: string; label: string; run(): void }
@@ -552,7 +552,7 @@ interface Prr {
     together([...bars.values()].filter((bar) => bar.node.isConnected).map(function* (bar): PrrFit {
       const at = barSpot(bar.card, bar.p!);
       yield;
-      yield* fitBar(bar.node, bar.root, at, bar.card);
+      yield* settleBar(bar, at);
     }));
   }
   // A fit reads the layout and writes styles, with a yield between the two. Run side by side, every block reads before any block
@@ -649,10 +649,14 @@ interface Prr {
   const cardOf = (p: PrrOnPage) => (p.issue ? null : withComposer(p.container.closest(CARD)) || p.container.closest(LINES) || p.container.closest('[class*="ReviewThreadContainer__"]'));
   // GitHub's React reply box with its Resolve button
   const COMPOSER = '[class*="composer__"], #react-issue-comment-composer';
+  const THREAD = '[data-testid="review-thread"]';
+  const threadCards = A.kept(() => Array.from(document.querySelectorAll(THREAD))), composers = A.kept(() => document.querySelectorAll(COMPOSER).length);
   // On the Overview page that box is beside the thread, not in it: the card is then what holds both, and only this thread.
   function withComposer(card: Element | null) {
-    if (!card || !card.matches('[data-testid="review-thread"]') || card.querySelector(COMPOSER)) return card;
-    for (let n = card.parentElement; n && n.querySelectorAll('[data-testid="review-thread"]').length === 1; n = n.parentElement) if (n.querySelector(COMPOSER)) return n;
+    if (!card || !card.matches(THREAD) || !composers() || card.querySelector(COMPOSER)) return card;
+    // in page order, so what holds another thread holds the one before or after
+    const all = threadCards(), at = all.indexOf(card), beside = [all[at - 1], all[at + 1]];
+    for (let n = card.parentElement; n && !beside.some((other) => other && n!.contains(other)); n = n.parentElement) if (n.querySelector(COMPOSER)) return n;
     return card;
   }
   // Where ours goes inside GitHub's reply box: the line holding Resolve, ahead of its first button. The reply input is a button
@@ -704,7 +708,7 @@ interface Prr {
     for (let n = row.parentElement; n && !n.contains(ours); n = n.parentElement) if (opaque(n)) return n;
     return null;
   }
-  function* surface(node: HTMLElement, card: Element, row?: Element): PrrFit {
+  function beneath(node: HTMLElement, card: Element, row?: Element) {
     let below: Element | null = null;
     for (let n: Element | null = node; n && n !== card && !below; n = n.parentElement) {
       below = n.nextElementSibling;
@@ -713,9 +717,13 @@ interface Prr {
     // only a row of controls: GitHub's reply box and Resolve, never the next thing in the page
     const beside = below && (below.matches('button, textarea, input') || below.querySelector('button, textarea, input')) ? below : row;
     const theirs = beside ? painter(beside, node) : null;
-    if (!theirs || opaque(theirs) === behind(node.parentElement)) return;
-    const colour = opaque(theirs);
-    const line = beside === below ? parseFloat(getComputedStyle(theirs).borderTopWidth) || 0 : 0;
+    if (!theirs || opaque(theirs) === behind(node.parentElement)) return null;
+    return { colour: opaque(theirs), line: beside === below ? parseFloat(getComputedStyle(theirs).borderTopWidth) || 0 : 0 };
+  }
+  function* surface(node: HTMLElement, card: Element, row?: Element): PrrFit {
+    const found = beneath(node, card, row);
+    if (!found) return;
+    const { colour, line } = found;
     yield;
     node.style.background = colour;
     if (!line) return;
@@ -729,6 +737,23 @@ interface Prr {
   // the block holds more than its buttons
   const said = (root: ShadowRoot, actions: Element | null) => (Array.from(root.querySelector('.prr-footer')?.children || []) as HTMLElement[]).some((n) => n !== actions && n.offsetHeight) ||
     (Array.from(root.children) as HTMLElement[]).some((n) => n.localName === 'div' && !n.classList.contains('prr-footer') && n.offsetHeight);
+
+  // Everything fitBar() reads, as it lies now. While it is as the last fit left it, there is nothing to fit: GitHub changes the page
+  // all the time, and a fit clears and writes the styles of every thread's row and has the page laid out six times over.
+  function laidOut(bar: PrrBar, at: PrrBarSpot) {
+    const { node, root, card } = bar, from = card.getBoundingClientRect(), above = node.previousElementSibling, actions = root.querySelector('.prr-actions');
+    const where = (n: Element) => { const r = n.getBoundingClientRect(); return [r.left - from.left, r.top - from.top, r.width, r.height].map((v) => Math.round(v * 10) / 10); };
+    const row = at.row ? [at.row, ...at.row.querySelectorAll('button, input, textarea, select, summary, a[href]')].map(where) : null;
+    return JSON.stringify([from.width, where(node), actions && [actions, ...actions.children].map(where), row, !!at.before, !!at.row && at.row.hasAttribute('data-prr-foot'), said(root, actions),
+      !!at.resolve && A.resolve.covered(at.resolve), above && getComputedStyle(above).borderBottomWidth, at.before ? null : beneath(node, card, at.row)]);
+  }
+  function* settleBar(bar: PrrBar, at: PrrBarSpot): PrrFit {
+    if (bar.fitted && bar.fitted === laidOut(bar, at)) return;
+    yield;
+    yield* fitBar(bar.node, bar.root, at, bar.card);
+    yield;
+    bar.fitted = laidOut(bar, at);
+  }
 
   // Our buttons end where the row's own content ends, on the line of GitHub's buttons when there is room for them
   function* fitBar(node: HTMLElement, root: ShadowRoot, at: PrrBarSpot, card: Element): PrrFit {
@@ -791,6 +816,7 @@ interface Prr {
     if (at.before ? bar.node.nextElementSibling !== at.before : bar.node.previousElementSibling !== at.after) {
       const active = bar.root.activeElement as HTMLElement | null;
       if (at.before) at.before.before(bar.node); else at.after.after(bar.node);
+      bar.fitted = '';
       if (active) active.focus({ preventScroll: true });
     }
     bar.p = p;
@@ -799,7 +825,8 @@ interface Prr {
     sizes.observe(bar.card);
     follow(bar.node, bar.root);
     if (placed) placed();
-    yield* fitBar(bar.node, bar.root, at, bar.card);
+    yield;
+    yield* settleBar(bar, at);
   }
 
   function dropBar(card: Element) {
@@ -906,11 +933,13 @@ interface Prr {
     const seen = new Set<string>();
     const threads = new Map<Element, { p: PrrOnPage; row: PrrBlockRow; kind: PrrKind }>();     // card -> its last comment on the page
     const fits: PrrFit[] = [];
-    pages.forEach((p) => {
+    // all found before anything is drawn: each look over the page holds until the page changes
+    const cards = pages.map(cardOf);
+    pages.forEach((p, at) => {
       const row = match(data!, p);
       if (!row) return;
       const key = row.node_id, kind = kinds.get(key)!;
-      const card = cardOf(p);
+      const card = cards[at];
       if (card) threads.set(card, { p, row, kind });
       const signature = JSON.stringify([kind, row.ai, conventionOf(row), data!.data[key] || null, open.has(key), !!card, drafts.has(key), own(data!), editor, !!(PRR.ai && PRR.ai.box(key)), PRR.reply && PRR.reply.sig(row)]);
       const had = drawn.get(key);
@@ -936,11 +965,12 @@ interface Prr {
     threads.forEach((last, card) => { const fitted = paintBar(ctx, data!, card, last.p, last.row, last.kind); if (fitted) barFits.push(fitted); });
     bars.forEach((bar, card) => { if (!threads.has(card)) dropBar(card); });
     // a draft box brings its own buttons, so the thread's row steps aside as the comment's own footer does
-    bars.forEach((bar, card) => {
-      const drafting = [...drawn.values()].some((d) => card.contains(d.node) && d.root.querySelector('.prr-reply:not(.prr-reply-sent)'));
-      bar.node.style.display = drafting ? 'none' : '';
-      A.resolve.cover(card, bar.offers && !drafting);
-    });
+    const writing = [...drawn.values()].filter((d) => d.root.querySelector('.prr-reply:not(.prr-reply-sent)'));
+    A.resolve.coverAll(Array.from(bars, ([card, bar]) => {
+      const drafting = writing.some((d) => card.contains(d.node)), display = drafting ? 'none' : '';
+      if (bar.node.style.display !== display) bar.node.style.display = display;
+      return [card, bar.offers && !drafting];
+    }));
     together(barFits);
     const shown = [...drawn.values(), ...bars.values()].filter((d) => d.node.isConnected);
     return { comments: pages.length, blocks: new Set(shown.map((d) => d.node.dataset.prrBlock)).size };

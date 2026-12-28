@@ -29,6 +29,9 @@ interface Prr { trackFiles: PrrTrackFiles }
 
   const pathBy = new Map<string, string>(), hashBy = new Map<string, string>(), hashing = new Set<string>();
   const redraw = () => PRR.block.redrawBar();
+  let learned = false;
+  // one redraw once every name asked for is known, not one a file: a page can hold hundreds
+  const known = () => { if (hashing.size || !learned) return; learned = false; redraw(); };
   function learn(paths: string[]) {
     const fresh = paths.filter((path) => path && !hashBy.has(path) && !hashing.has(path));
     if (!fresh.length) return;
@@ -39,7 +42,8 @@ interface Prr { trackFiles: PrrTrackFiles }
       hashBy.set(path, hash);
       pathBy.set(hash, path);
       hashing.delete(path);
-    })).then(redraw, () => fresh.forEach((path) => hashing.delete(path)));
+      learned = true;
+    })).catch(() => fresh.forEach((path) => hashing.delete(path))).then(known);
   }
   // '' while the hash of its name is not known, or is not the one on the page: a shortened name, or a renamed file's two
   function pathOf(file: HTMLElement) {

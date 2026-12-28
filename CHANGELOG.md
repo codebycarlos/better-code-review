@@ -4,6 +4,7 @@
 
 - Fixed: a status on a thread with several of your pending comments is saved on all of them, so each can be counted as Ready. A pending reply no longer shows a status left from a comment you already submitted.
 - Without the helper, Copy prompt says it covers the comments on this page instead of giving a number.
+- Faster on large pull requests: a page with hundreds of files and comments no longer stalls as it loads, and a change elsewhere on the page no longer lays out every thread's buttons again.
 - Installing the helper asks which AI to use, and sets up Claude Code or Codex in the same command. While a version has no download, Preferences gives a command that installs from the code. The side panel offers the helper too.
 - The side panel tour has a step on responding to a review, and says which steps need the helper or an AI.
 - Fixed in the tour: an open convention no longer closes when you set a status.
