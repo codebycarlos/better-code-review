@@ -527,7 +527,28 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     values();
   }
 
+  // Several panels can be open at once, some of them hidden, so the request names this tab and only this tab's panel takes it (panel.ts).
+  // Chrome opens the panel only for a press, so open is called before anything is awaited. The time makes every press a new value.
+  let ownTab: number | undefined;
+  const findTab = chrome.tabs.getCurrent().then((tab) => { ownTab = tab && tab.id; }).catch(() => { /* replayTour says how */ });
+  async function replayTour() {
+    try {
+      if (ownTab === undefined) await findTab;
+      // not awaited: names this tab's own panel before it loads, so the worker cannot swap it mid-tour
+      chrome.sidePanel.setOptions({ tabId: ownTab!, path: 'panel/panel.html?tab=' + ownTab, enabled: true });
+      const opened = chrome.sidePanel.open({ tabId: ownTab! });
+      chrome.storage.local.set({ 'prr.tour': { tab: ownTab, at: Date.now() } });
+      await opened;
+      say('tour-said', 'The tour is in the side panel.');
+    } catch (e) {
+      // any panel may take this one, as nobody knows which tab the user will open it in
+      chrome.storage.local.set({ 'prr.tour': 'due' });
+      say('tour-said', 'Chrome did not open the side panel. Select the Better Code Review icon in the browser toolbar to start the tour.', 'danger');
+    }
+  }
+
   async function start() {
+    $('replay-tour').addEventListener('click', replayTour);
     saved = await SETTINGS.read();
     fill();
     if (chrome.storage.onChanged) chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && changes[SETTINGS.KEY]) refresh(); });
@@ -549,15 +570,6 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     $('commands-copy').addEventListener('click', () => copyText($('commands-json').textContent + '\n'));
     ['improve', 'ask', 'draft_reply', 'check_ai', 'walkthrough', 'picture', 'hide_copilot', 'codespace_menu'].forEach((id) => $(id).addEventListener('change', saveFeature));
     $('editor').addEventListener('change', chooseEditor);
-    // Chrome opens the panel only while the press is being handled, so nothing is awaited before open and the window is known already
-    let windowId: number | undefined;
-    chrome.windows.getCurrent().then((here) => { windowId = here.id; }).catch(() => { /* the sentence below says how */ });
-    // an open panel starts the tour at once; otherwise it is due when the panel is next opened
-    $('replay-tour').addEventListener('click', () => {
-      if (windowId !== undefined) chrome.sidePanel.open({ windowId }).catch(() => { /* the sentence below says how */ });
-      chrome.storage.local.set({ 'prr.tour': 'due' });
-      toast('The tour is in the side panel. Open it from the toolbar button.');
-    });
     $('export').addEventListener('click', exportData);
     $('delete-data').addEventListener('click', deleteData);
     $('import').addEventListener('click', () => $('import-file').click());
