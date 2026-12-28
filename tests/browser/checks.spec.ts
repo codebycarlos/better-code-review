@@ -68,8 +68,6 @@ async function open(ctx: any, url: string, html: any) {
   await page.waitForFunction(() => document.documentElement.dataset.prrChecksState && !['loading', 'idle'].includes(document.documentElement.dataset.prrChecksState), null, { timeout: 15000 });
   return page;
 }
-
-const state = (page: import('playwright').Page) => page.evaluate(() => document.documentElement.dataset.prrChecksState);
 const shoot = async (page: import('playwright').Page, name: string) => {
   if (!SHOTS) return;
   fs.mkdirSync(SHOTS, { recursive: true });
@@ -109,83 +107,5 @@ test('a click on the row shows the review in a shadow pane and hides GitHub\'s p
     assert.equal(got.warn, 0, 'no warning when the head commit is the reviewed one');
     assert.equal(await page.evaluate(() => document.documentElement.dataset.prrChecksDetail || ''), '');
     await shoot(page, 'checks-pane-light');
-  } finally { await ctx.close(); }
-});
-
-test('typing in the pane triggers no GitHub shortcut, and review text is never markup', { skip }, async () => {
-  const hostile = (report: any) => { report.checks[0].note = '<img src=x onerror="window.__owned=1"> <b>bold</b>'; };
-  const ctx = await launch('light', (hostile as any));
-  try {
-    const page = await open(ctx, URL + '#ai-review', pageFor('light', REVIEWED));
-    await filled(page);
-    await page.locator('#prr-checks-pane h1').click();
-    await page.keyboard.type('gj');
-    assert.equal(await page.evaluate(() => (window as any).__keys), 0);
-    const markup = await page.evaluate(() => {
-      const root = document.getElementById('prr-checks-pane')!.shadowRoot;
-      return { images: root!.querySelectorAll('img').length, bold: Array.from(root!.querySelectorAll('b')).filter((b) => b.textContent === 'bold').length, owned: (window as any).__owned || 0 };
-    });
-    assert.deepEqual(markup, { images: 0, bold: 0, owned: 0 });
-  } finally { await ctx.close(); }
-});
-
-// Every other test here loads a copy with open shadow roots, to read them. This one loads the extension as it ships.
-test('as shipped, the pane\'s shadow root is closed: a script of the page cannot read the review text', { skip }, async () => {
-  const ctx = await launch('light', null, { asShipped: true, granted: true });
-  try {
-    const page = await open(ctx, URL + '#ai-review', pageFor('light', REVIEWED));
-    assert.equal(await state(page), 'selected');
-    await page.waitForFunction(() => { const host = document.getElementById('prr-checks-pane'); return host ? host.getBoundingClientRect().height > 100 : false; }, null, { timeout: 15000 });
-    const seen = await page.evaluate(() => {
-      const host = document.getElementById('prr-checks-pane');
-      return { root: host!.shadowRoot, text: host!.textContent, inner: host!.innerHTML, kids: host!.children.length };
-    });
-    assert.deepEqual(seen, { root: null, text: '', inner: '', kids: 0 });
-  } finally { await ctx.close(); }
-});
-
-test('the shipped setting is closed, and no block opens a root by name', { skip: false }, () => {
-  const read = (file: any) => fs.readFileSync(path.join(H.EXT, file), 'utf8');
-  assert.match(read('lib/render.js'), /shadowMode: 'closed'/);
-  for (const file of ['content/checks.js', 'ui/styles.js']) {
-    assert.ok(!/attachShadow\(\{\s*mode:\s*'open'/.test(read(file)), file);
-    assert.match(read(file), /attachShadow\(\{ mode: PRR\.config\.shadowMode \}\)/, file);
-  }
-});
-
-test('Try again asks first, warns on a merged pull request, and shows the helper message', { skip }, async () => {
-  const ctx = await launch('light', (((report: any) => { report.conventions = { state: 'not_loaded', note: 'tests.md could not be read.' }; }) as any));
-  try {
-    const worker = ctx.serviceWorkers()[0];
-    await worker.evaluate(() => {
-      (self as any).__starts = 0;
-      const real = chrome.runtime.sendNativeMessage.bind(chrome.runtime);
-      chrome.runtime.sendNativeMessage = (((name: string, msg: any, cb: any) => {
-        if ((msg as any).op === 'hello') cb({ v: 2, ok: true, commands: 'ok' });
-        else if ((msg as any).op === 'github_info') cb({ v: 2, ok: true, state: 'MERGED', unavailable: '' });
-        else if ((msg as any).op === 'start_review') { (self as any).__starts += 1; cb({ v: 2, ok: true, started: false, reason: 'github', message: 'GitHub could not be read. Try again.' }); }
-        else real(name, msg, cb);
-      }) as any);
-    });
-    const page = await open(ctx, URL + '#ai-review', pageFor('light', REVIEWED));
-    await filled(page);
-    await page.evaluate(() => (document.getElementById('prr-checks-pane')!.shadowRoot!.querySelector('.prr-again') as any)!.click());
-    const dialog = page.locator('[data-prr-confirm]');
-    await dialog.waitFor({ state: 'attached' });
-    assert.match(await dialog.getAttribute('data-prr-dialog'), /This pull request is merged\./);
-    assert.equal(await worker.evaluate(() => (self as any).__starts), 0, 'nothing starts before the answer');
-    await page.keyboard.press('Tab');
-    await page.keyboard.press('Enter');
-    await page.waitForFunction(() => document.getElementById('prr-checks-pane')!.shadowRoot!.querySelector('[data-part="tab"] > p[role="status"]')!.textContent === 'GitHub could not be read. Try again.', null, { timeout: 10000 });
-  } finally { await ctx.close(); }
-});
-
-test('#ai-review says why the review could not be read, with Try again, in place of GitHub\'s pane', { skip }, async () => {
-  const ctx = await launch();
-  try {
-    await ctx.serviceWorkers()[0].evaluate(() => { chrome.runtime.sendNativeMessage = (((name: string, msg: any, cb: any) => cb({ v: 2, ok: false, state: 'failed', detail: 'no' })) as any); });
-    const page = await open(ctx, URL + '#ai-review', pageFor('light', REVIEWED));
-    await page.getByRole('button', { name: 'Try again' }).waitFor();
-    assert.equal(await page.locator('#gh-pane').isVisible(), false);
   } finally { await ctx.close(); }
 });

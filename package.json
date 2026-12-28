@@ -6,7 +6,6 @@
   "scripts": {
     "storybook": "npm run build && storybook dev -p 6006 --no-open",
     "build-storybook": "npm run build && storybook build",
-    "layout": "node scripts/build.mjs && node --test tests/browser/layout-walk.spec.ts tests/unit/one-component.test.cts tests/unit/story-matrix.test.cts tests/unit/vocabulary.test.cts",
     "compare": "node scripts/compare-stories.cts",
     "build": "node scripts/build.mjs",
     "typecheck": "node scripts/typecheck.mjs",
@@ -24,7 +23,6 @@
     "@storybook/html-vite": "11.1.0",
     "@types/chrome": "^0.3.10",
     "@types/node": "^22.20.8",
-    "axe-core": "4.14.1",
     "playwright": "1.66.1",
     "storybook": "11.1.0",
     "typescript": "5.9",

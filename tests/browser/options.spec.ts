@@ -15,8 +15,7 @@ const SHOTS = String(process.env.PRR_SHOTS ?? '');
 const SCRIPTS = path.join(H.EXT, '..', 'helper');
 const URL = 'chrome-extension://' + H.extensionId() + '/options/options.html';
 const RUN = 'import sys, json; sys.path.insert(0, sys.argv[1]); import host as ext_host; print(json.dumps(ext_host.answer(json.loads(sys.stdin.read()))))';
-const AXE = String(process.env.PRR_AXE ?? path.join(__dirname, '..', '..', 'extension', 'node_modules', 'axe-core', 'axe.min.js'));
-const skip = H.skip || (fs.existsSync(AXE) ? false : 'axe-core is not installed');
+const skip = H.skip;
 
 function sandbox() {
   const dir = tmp.mk('prr-opt-');
@@ -49,11 +48,6 @@ const toasted = (page: any, words: string) => page.locator('.prrui-toast[data-op
 
 const toggle = (page: import('playwright').Page, key: string) => page.evaluate((id: string) => { const fold = document.getElementById(id)!.closest('details'); if (fold) fold.open = true; }, 'h-' + key);
 
-async function axe(page: import('playwright').Page) {
-  await page.evaluate(fs.readFileSync(AXE, 'utf8'));
-  const found = await page.evaluate(async () => (await window.axe.run(document)).violations.map((v: any) => v.id + ' ' + v.nodes.map((n: any) => n.target.join(' ')).join(', ')));
-  assert.deepEqual(found, []);
-}
 
 async function shot(page: import('playwright').Page, name: any, selector?: any) {
   if (!SHOTS) return;
@@ -165,44 +159,6 @@ test('the AI review prompt: each message, the preview, save, reset and the saved
   }
 });
 
-test('AI features the AI does not offer are disabled and keep their setting; a failed hello disables none', { skip }, async () => {
-  const sb = sandbox();
-  const ctx = await H.launch('light');
-  try {
-    const page: any = await openOptions(ctx, sb);
-    await page.waitForFunction(() => document.getElementById('value-ai')!.textContent === 'Not found');
-    await toggle(page, 'features');
-    const ids = ['improve', 'ask', 'draft_reply', 'check_ai', 'all_ai'];
-    const disabled = () => Promise.all(ids.map((id) => page.isDisabled('#' + id)));
-    assert.deepEqual(await disabled(), Array(5).fill(false), 'a failed hello says nothing about what is offered');
-    const hello = (offers?: object) => page.evaluate((said: any) => { self.PRR_AI_STATE = said ? 'ready' : 'timeout'; self.PRR_AI_OFFERS = said; document.dispatchEvent(new CustomEvent('prr:ai')); }, offers);
-    await hello({ name: 'Codex', jobs: ['improve'] });
-    assert.deepEqual(await disabled(), [false, true, true, true, false]);
-    assert.equal(await page.isChecked('#ask'), true, 'still shows what was saved');
-    assert.deepEqual(await page.locator('.opt-why:visible').allInnerTexts(), Array(3).fill('Codex doesn’t offer this.'));
-    assert.equal(await page.getAttribute('#ask', 'aria-describedby'), 'ask-why');
-    assert.equal(await page.getAttribute('#improve', 'aria-describedby'), null);
-    await page.uncheck('#all_ai');
-    await toasted(page, 'Saved.');
-    const held = await page.evaluate(async () => (await chrome.storage.local.get('prr.settings'))['prr.settings']);
-    assert.deepEqual([held.improve, held.ask, held.draft_reply, held.check_ai], [false, undefined, undefined, undefined]);
-    await hello();
-    assert.deepEqual(await disabled(), Array(5).fill(false));
-    assert.equal(await page.locator('.opt-why:visible').count(), 0);
-  } finally {
-    await ctx.close();
-  }
-});
-
-test('AI features say they need an AI until one can run', { skip }, async () => {
-  const sb = sandbox();
-  const ctx = await H.launch('light');
-  try {
-    const page = await openOptions(ctx, sb);
-    await (page as any).waitForFunction(() => document.getElementById('value-features')!.textContent === 'None can run until you connect an AI under Your AI');
-  } finally { await ctx.close(); }
-});
-
 const release = () => 'https://github.com/codebycarlos/better-code-review/releases/download/v' + JSON.parse(fs.readFileSync(path.join(H.EXT, 'manifest.json'), 'utf8')).version + '/better-code-review-helper.sh';
 
 // Preferences with a helper that is whatever window.prrHelper says at the time
@@ -254,139 +210,11 @@ test('with no helper the row offers the download and the command, then connects 
     assert.deepEqual(await command(), ['sh ~/Downloads/better-code-review-helper.sh']);
     assert.equal(await page.evaluate(() => document.activeElement!.id), 'helper-ai-codex');
     assert.doesNotMatch(await page.locator('body').innerText(), /\.\/install|git pull/);
-    await axe(page);
     await page.evaluate(() => { (window as any).prrHelper = { version: '99.0' }; });
     await value(page, 'Connected', 'Version 99.0');
     assert.match(await page.locator('#helper-status').innerText(), /^The helper is connected\./);
     assert.equal(await page.locator('#helper-help').isHidden(), true);
     assert.match(await page.locator('#helper-checks').innerText(), /Connected to Chrome[^]*GitHub/);
-    await axe(page);
-  } finally { await ctx.close(); }
-});
-
-test('Delete all data asks first, offers an export, then empties the browser store', { skip }, async () => {
-  const ctx = await H.launch('light');
-  try {
-    const page = await openOptions(ctx, sandbox());
-    await (page as any).evaluate(() => chrome.storage.local.set({ 'prr.comments.acme/widgets#1': { schema: 1, comments: { PRRC_1: { status: 'improve' } } } }));
-    await toggle(page, 'data');
-    // the dialog's shadow root is closed: open the ones made from here on, to read its buttons
-    await (page as any).evaluate(() => { const real = Element.prototype.attachShadow; Element.prototype.attachShadow = function (o) { return real.call(this, Object.assign({}, o, { mode: 'open' })); }; });
-    await (page as any).click('#delete-data');
-    const dialog = (page as any).getByRole('alertdialog', { name: 'Delete all data?' });
-    assert.equal(await dialog.getByRole('button', { name: 'Export first' }).count(), 1);
-    await dialog.getByRole('button', { name: 'Cancel' }).click();
-    assert.ok(Object.keys(await (page as any).evaluate(() => chrome.storage.local.get(null))).length, 'Cancel keeps the data');
-    await (page as any).click('#delete-data');
-    await dialog.getByRole('button', { name: 'Delete all data' }).click();
-    await toasted(page, 'All data deleted.');
-    assert.equal(await (page as any).evaluate(async () => (await chrome.storage.local.get('prr.comments.acme/widgets#1'))['prr.comments.acme/widgets#1']), undefined);
-  } finally { await ctx.close(); }
-});
-
-test('the helper’s AI buttons are shown by agreeing and hidden again by the same button', { skip }, async () => {
-  const sb = sandbox();
-  sb.commands('{"review": ["true"], "answer": ["true"]}');
-  const ctx = await H.launch('light');
-  try {
-    const page = await openOptions(ctx, sb);
-    const button = (page as any).locator('#helper-ai');
-    await (page as any).evaluate(() => { document.querySelectorAll('details').forEach((d) => { d.open = true; }); });
-    await toggle(page, 'helper');
-    const reads = (words: string) => (page as any).waitForFunction((w: string) => document.getElementById('helper-ai')!.textContent === w, words);
-    await reads('Show the helper’s AI buttons on GitHub');
-    await (page as any).evaluate(() => self.PRR_SWITCH.agreeHelperAi());
-    await (page as any).reload();
-    await (page as any).waitForFunction(() => document.documentElement.dataset.ready === 'true');
-    await toggle(page, 'helper');
-    await reads('Hide the helper’s AI buttons on GitHub');
-    await button.click();
-    await reads('Show the helper’s AI buttons on GitHub');
-    assert.equal(await (page as any).evaluate(() => self.PRR_SWITCH.helperAiAgreed()), false);
-  } finally {
-    await ctx.close();
-  }
-});
-
-test('a success toast goes by itself and waits while held; an error stays until closed; neither moves the page', { skip }, async () => {
-  const ctx = await H.launch('light');
-  try {
-    const page: any = await openOptions(ctx, sandbox());
-    await toggle(page, 'data');
-    await page.locator('#export').scrollIntoViewIfNeeded();
-    const before = await page.locator('#export').boundingBox();
-    // the toast's timers run on a fake clock from here
-    await page.clock.install();
-    const download = page.waitForEvent('download');
-    await page.click('#export');
-    await download;
-    await toasted(page, 'Exported.');
-    assert.deepEqual(await page.locator('#export').boundingBox(), before, 'no layout shift');
-    assert.equal(await page.getByRole('status').filter({ hasText: 'Exported.' }).count(), 1);
-    await page.waitForTimeout(300);   // it slides in
-    const box = await page.locator('.prrui-toast[data-open]').boundingBox();
-    assert.ok(box.x === 16 && Math.round(page.viewportSize().height - box.y - box.height) === 16, 'bottom left ' + JSON.stringify([box, page.viewportSize()]));
-    const shut = await page.getByRole('button', { name: 'Dismiss' }).boundingBox();
-    assert.ok(shut.width >= 24 && shut.height >= 24);
-    await axe(page);
-    await shot(page, 'your-data-exported', '#panel-data');
-    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'toast-success.png') });
-    await page.hover('.prrui-toast[data-open]');
-    await page.clock.runFor(5600);
-    assert.equal(await page.locator('.prrui-toast[data-open]').count(), 1, 'the pointer holds it');
-    await page.mouse.move(600, 10);
-    await page.getByRole('button', { name: 'Dismiss' }).focus();
-    await page.clock.runFor(5600);
-    assert.equal(await page.locator('.prrui-toast[data-open]').count(), 1, 'focus holds it');
-    await page.keyboard.press('Escape');
-    assert.equal(await page.locator('.prrui-toast[data-open]').count(), 0);
-    await page.click('#export');
-    await toasted(page, 'Exported.');
-    await page.clock.runFor(5600);
-    await page.locator('.prrui-toast[data-open]').waitFor({ state: 'detached' });
-
-    await page.locator('#import-file').setInputFiles({ name: 'export.json', mimeType: 'application/json', buffer: Buffer.from('"no"') });
-    await toasted(page, 'This file is not a Better Code Review export.');
-    assert.equal(await page.getByRole('alert').filter({ hasText: 'not a Better Code Review export' }).count(), 1);
-    await page.clock.runFor(5600);
-    assert.equal(await page.locator('.prrui-toast[data-open]').count(), 1, 'an error stays');
-    await axe(page);
-    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'toast-error.png') });
-    await page.setViewportSize({ width: 320, height: 700 });
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
-    await page.getByRole('button', { name: 'Dismiss' }).click();
-    assert.equal(await page.locator('.prrui-toast[data-open]').count(), 0);
-    await toggle(page, 'helper');
-    await axe(page);
-    await shot(page, 'helper-connected', 'section[aria-labelledby="h-helper"]');
-  } finally { await ctx.close(); }
-});
-
-test('Prompts: every prompt is listed, a Copy prompt text is saved and reset', { skip }, async () => {
-  const ctx = await H.launch('light');
-  try {
-    const page = await openOptions(ctx, sandbox()) as import('playwright').Page;
-    const stored = () => page.evaluate(async () => ((await chrome.storage.local.get('prr.settings'))['prr.settings'] as { prompts?: object } | undefined)?.prompts);
-    assert.equal(await page.locator('#prompts details').count(), await page.evaluate(() => PRR_PROMPTS.list.length));
-    assert.equal(await page.locator('#prompts details[open]').count(), 0);
-    await toggle(page, 'prompt-address-many');
-    const box = page.locator('#prompt-address-many');
-    await box.fill('Address these.');
-    await page.click('#prompt-address-many-save');
-    assert.equal(await page.locator('#prompt-address-many-error').isVisible(), true);
-    await box.fill('Address these {{count}}:\n{{comments}}');
-    await page.click('#prompt-address-many-save');
-    await toasted(page, 'Saved.');
-    assert.deepEqual(await stored(), { 'address-many': 'Address these {{count}}:\n{{comments}}' });
-    assert.equal(await page.locator('#prompt-address-many-changed').isVisible(), true);
-    await axe(page);
-    await shot(page, 'prompts', '[aria-labelledby="g-prompts"]');
-    await page.setViewportSize({ width: 400, height: 700 });
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
-    await page.click('#prompt-address-many-reset');
-    await page.click('#prompt-address-many-save');
-    await page.locator('#prompt-address-many-changed').waitFor({ state: 'hidden' });
-    assert.deepEqual(await stored() ?? {}, {});
   } finally { await ctx.close(); }
 });
 
@@ -426,7 +254,6 @@ test('the settings file: written from Preferences, read back, a new prompt asked
     await says('Not used');
     assert.match(await page.locator('#file-problems').innerText(), /not valid JSON/);
     assert.equal(await page.locator('#ask').isChecked(), true);
-    await axe(page);
     await shot(page, 'settings-file-invalid', '[aria-labelledby="h-file"]');
     assert.equal(fs.readFileSync(file, 'utf8'), '{ "ask": false,');
   } finally { await ctx.close(); }

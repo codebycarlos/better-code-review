@@ -126,14 +126,13 @@ npm run typecheck
 npm test
 npm run local       # installs the helper and the extension from this folder
 npm run storybook   # shows each part of the design
-npm run layout      # the layout rules only, while editing
 npm run compare     # before and after pictures of the stories that changed, against main
 npm run pictures    # retakes the pictures in the docs
 ```
 
 The browser tests don't run in CI on each push. The pre-push hook runs the full suite when a push changes the extension, the helper, what the helper loads, the tests or `package.json`. Skip it once with `git push --no-verify`.
 
-A design change updates its story in the same commit, and the tests check for missing stories. See [CONTRIBUTING-UI.md](CONTRIBUTING-UI.md).
+Only core flows have automated tests: see [docs/testing.md](docs/testing.md). For a design change, see [CONTRIBUTING-UI.md](CONTRIBUTING-UI.md).
 
 ## Licence
 

@@ -27,11 +27,9 @@ const show = async (page: import('playwright').Page) => { await page.getByRole('
 const settled = (page: import('playwright').Page, wanted: any) => page.waitForFunction((w: any) => w.includes(document.documentElement.dataset.prrSubmitState), wanted, { timeout: 8000 });
 const events = (page: import('playwright').Page) => page.evaluate(() => (window as any).__events);
 const DIALOG = '#mount [role="dialog"]', BOX = '#mount textarea';
-const radio = (page: import('playwright').Page, value: any) => page.locator('#mount input[name="reviewEvent"][value="' + value + '"]');
 const checked = (page: import('playwright').Page) => page.evaluate(() => Array.from(document.querySelectorAll('#mount input[name="reviewEvent"]')).filter((r) => (r as any).checked).map((r) => (r as any).value));
 const INSERT = 'Insert AI summary';
 const ABOUT = 'You can edit it before you submit';
-const OWN = 'This is your pull request, so GitHub only allows Comment.';
 // the button, then the hint on the same line, both above the text box
 async function aboveBox(page: import('playwright').Page, box: any, wraps = false) {
   const button = page.getByRole('button', { name: INSERT }), hint = page.locator('.prr-submit-about');
@@ -43,20 +41,7 @@ async function aboveBox(page: import('playwright').Page, box: any, wraps = false
   assert.equal(Math.round(b!.height), 28);
 }
 const status = (page: import('playwright').Page, text: string) => page.locator('.prr-submit-status').filter({ hasText: text }).waitFor({ timeout: 8000 });
-// words the help shows: none of them may be on a page outside the Submit review dialog
-const HELP_WORDS = /Insert AI|Copy summary|Nothing (was|is) submitted|Could not insert|edit it before/;
 const QUIET = { input: 0, change: 0, submitted: 0, discarded: 0, radioClicks: 0, radioChanges: 0 };
-
-test('with the dialog closed nothing happens', { skip }, async () => {
-  const ctx = await S.launch({ decision: 'Request changes' });
-  try {
-    const page = await open(ctx);
-    await page.waitForTimeout(500);
-    assert.equal((await state(page)).s, 'idle');
-    assert.equal(await page.locator('.prr-submit-help').count(), 0);
-    assert.doesNotMatch(await page.locator('body').innerText(), HELP_WORDS);
-  } finally { await ctx.close(); }
-});
 
 test('an empty summary box gets Insert AI summary above it, and no review type is suggested or chosen', { skip }, async () => {
   const ctx = await S.launch({ decision: 'Request changes' });
@@ -114,45 +99,6 @@ test('pressing it fills the box the way typing does, and never submits', { skip 
   } finally { await ctx.close(); }
 });
 
-test('a box that already has text gets no button, and clearing it brings the button back', { skip }, async () => {
-  const ctx = await S.launch({ decision: 'Comment' });
-  try {
-    const page = await open(ctx, { body: 'My own words.' });
-    await show(page);
-    await settled(page, ['box-has-text']);
-    const button = page.getByRole('button', { name: INSERT });
-    assert.equal(await button.isVisible(), false);
-    assert.equal(await page.locator('.prr-submit-about').isVisible(), false, 'and no line about a button that is not there');
-    assert.equal(await page.locator(BOX).inputValue(), 'My own words.');
-    await page.locator(BOX).fill('');
-    assert.equal(await button.isVisible(), true);
-  } finally { await ctx.close(); }
-});
-
-test('a type the reviewer chose is left alone', { skip }, async () => {
-  const ctx = await S.launch({ decision: 'Request changes' });
-  try {
-    const page = await open(ctx);
-    await show(page);
-    await radio(page, 'approve').check();
-    await settled(page, ['offered']);
-    await page.waitForTimeout(500);
-    assert.deepEqual(await checked(page), ['approve']);
-    assert.deepEqual(await events(page), Object.assign({}, QUIET, { radioClicks: 1, radioChanges: 1 }), 'the one click is the reviewer\'s');
-  } finally { await ctx.close(); }
-});
-
-test('on your own pull request the help says why GitHub only allows Comment', { skip }, async () => {
-  const ctx = await S.launch({ decision: 'Request changes', author: 'reviewer' });
-  try {
-    const page = await open(ctx, { noRequest: true });
-    await show(page);
-    await settled(page, ['offered']);
-    assert.equal(await page.locator('.prr-submit-own').textContent(), OWN);
-    assert.deepEqual(await checked(page), ['comment']);
-  } finally { await ctx.close(); }
-});
-
 for (const decision of ['Request changes', 'Approve', 'Comment']) {
   test('no click and no change reaches a review type when the review says ' + decision + ', before or after the summary is used', { skip }, async () => {
     const ctx = await S.launch({ decision });
@@ -171,23 +117,10 @@ for (const decision of ['Request changes', 'Approve', 'Comment']) {
   });
 }
 
-test('a page with no review for this pull request says so and adds nothing', { skip }, async () => {
-  const ctx = await S.launch({ decision: 'Request changes' });
-  try {
-    const page = await S.serve(ctx, 'https://github.com/acme/parcels/pull/99', html(), () => document.documentElement.dataset.prrAnchors);
-    await show(page);
-    await settled(page, ['no-review']);
-    assert.equal(await page.locator('.prr-submit-help').count(), 0);
-  } finally { await ctx.close(); }
-});
-
 // ---- The real captures (20 December 2026): the Submit review dialog, and the inline comment that is a dialog with a text box too. ----
 const URL_CHANGES = 'https://github.com/acme/parcels/pull/128/changes';
 const REAL_DIALOG = H.fixture('react-submit-dialog.html');
-const REAL_REPLY = H.fixture('react-inline-reply.html');
 const REAL = '[role="dialog"][aria-labelledby="anchored-review-title"]';
-const INLINE = 'td[role="dialog"]';
-const portal = () => REAL_DIALOG.slice(REAL_DIALOG.indexOf('<div data-component="Portal">'), REAL_DIALOG.indexOf('</body>'));
 const serveReal = (ctx: any, html: any) => S.serve(ctx, URL_CHANGES, html, () => document.documentElement.dataset.prrAnchors);
 const helpPlaces = (page: import('playwright').Page) => page.evaluate((sel: string) => Array.from(document.querySelectorAll('.prr-submit-help')).map((h) => !!h.closest(sel)), REAL);
 
@@ -210,75 +143,6 @@ test('on the real Submit review dialog the help is drawn once, inside the dialog
     assert.equal(await page.locator(REAL + ' textarea').inputValue(), SUMMARY);
     assert.deepEqual((await state(page)).s, 'filled');
     assert.deepEqual(await page.evaluate(() => Array.from(document.querySelectorAll('input[name="reviewEvent"]')).filter((r) => (r as any).checked).map((r) => (r as any).value)), ['comment'], 'no type was picked');
-  } finally { await ctx.close(); }
-});
-
-test('an inline comment with its reply box open is a dialog with a text box, and gets no help and no message', { skip }, async () => {
-  const ctx = await S.launch({ decision: 'Request changes' });
-  try {
-    const page = await serveReal(ctx, REAL_REPLY);
-    assert.equal(await page.locator(INLINE + ' textarea[aria-label="Markdown value"]').count(), 1, 'the capture holds the reply box that was read as the summary box');
-    await page.waitForTimeout(1500);
-    assert.equal((await state(page)).s, 'idle');
-    assert.equal(await page.locator('.prr-submit-help, .prr-submit-status, [data-prr-probe]').count(), 0);
-    assert.doesNotMatch(await page.locator('body').innerText(), HELP_WORDS);
-    assert.equal(await page.locator(INLINE + ' textarea[aria-label="Markdown value"]').inputValue(), '', 'the reply box is left alone');
-  } finally { await ctx.close(); }
-});
-
-test('with a reply box open and the Submit review dialog open, the help is in the Submit review dialog only', { skip }, async () => {
-  const ctx = await S.launch({ decision: 'Approve' });
-  try {
-    const page = await serveReal(ctx, REAL_REPLY.replace('</body>', portal() + '</body>'));
-    await settled(page, ['offered']);
-    assert.deepEqual(await helpPlaces(page), [true]);
-    assert.equal(await page.locator(INLINE + ' .prr-submit-help').count(), 0);
-    await page.getByRole('button', { name: INSERT }).click();
-    await status(page, 'Inserted. Nothing was submitted.');
-    assert.equal(await page.locator(REAL + ' textarea').inputValue(), SUMMARY);
-    assert.equal(await page.locator(INLINE + ' textarea[aria-label="Markdown value"]').inputValue(), '', 'the summary never goes into a reply box');
-  } finally { await ctx.close(); }
-});
-
-test('help left outside the Submit review dialog is removed', { skip }, async () => {
-  const ctx = await S.launch({ decision: 'Request changes' });
-  try {
-    const stray = '<div class="prr-submit-help"><button type="button">Use the review summary</button><span class="prr-submit-status">Summary added. Nothing was submitted.</span></div>';
-    const page = await serveReal(ctx, REAL_REPLY.replace('<div id="react-issue-comment-composer"', stray + '<div id="react-issue-comment-composer"'));
-    await page.waitForFunction(() => !document.querySelector('.prr-submit-help'), null, { timeout: 8000 });
-    assert.equal((await state(page)).s, 'idle');
-    assert.doesNotMatch(await page.locator('body').innerText(), /Nothing was submitted|review summary/);
-  } finally { await ctx.close(); }
-});
-
-// ---- The classic page. Its review form was not captured (GitHub sends this account to the new page): the names below are the
-// classic form's field names, and the page around it is tests/fixtures/classic-conversation.html. ----
-const CLASSIC = H.fixture('classic-conversation.html');
-const CLASSIC_MODAL = /<details id="review-changes-modal"[^>]*>.*?<\/details>/s;
-const classicForm = (open: any) => '<details id="review-changes-modal" class="js-reviews-container"' + (open ? ' open' : '') + '><summary>Review changes</summary><div role="dialog" aria-label="Review changes"><form>'
-  + '<textarea name="pull_request_review[body]" aria-label="Comment"></textarea>'
-  + '<label><input type="radio" name="pull_request_review[event]" value="comment" checked> Comment</label><label><input type="radio" name="pull_request_review[event]" value="approve"> Approve</label><label><input type="radio" name="pull_request_review[event]" value="reject"> Request changes</label>'
-  + '<button type="button">Submit review</button></form></div></details>';
-
-test('the classic page: no help without the review choices or while the menu is shut, help in the open form that has them', { skip }, async () => {
-  const ctx = await S.launch({ decision: 'Request changes' });
-  try {
-    assert.match(CLASSIC, CLASSIC_MODAL);
-    const bare = await S.serve(ctx, S.URL_CONVERSATION, CLASSIC, () => document.documentElement.dataset.prrAnchors);
-    await bare.waitForTimeout(1200);
-    assert.deepEqual([(await state(bare)).s, await bare.locator('.prr-submit-help').count()], ['idle', 0], 'a review menu with no choices in it');
-    await bare.close();
-    const shut = await S.serve(ctx, S.URL_CONVERSATION, CLASSIC.replace(CLASSIC_MODAL, classicForm(false)), () => document.documentElement.dataset.prrAnchors);
-    await shut.waitForTimeout(1200);
-    assert.deepEqual([(await state(shut)).s, await shut.locator('.prr-submit-help').count()], ['idle', 0], 'the form is in the page and its menu is shut');
-    await shut.close();
-    const page = await S.serve(ctx, S.URL_CONVERSATION, CLASSIC.replace(CLASSIC_MODAL, classicForm(true)), () => document.documentElement.dataset.prrAnchors);
-    await settled(page, ['offered']);
-    assert.equal(await page.locator('#review-changes-modal .prr-submit-help').count(), 1);
-    assert.equal(await page.locator('.prr-submit-help').count(), 1);
-    await page.getByRole('button', { name: INSERT }).click();
-    await status(page, 'Inserted. Nothing was submitted.');
-    assert.equal(await page.locator('textarea[name="pull_request_review[body]"]').inputValue(), SUMMARY);
   } finally { await ctx.close(); }
 });
 

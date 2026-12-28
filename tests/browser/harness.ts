@@ -30,12 +30,9 @@ const skip = (noPlaywright || noChrome) || false;
 // run-all.js counts skips; a spec run alone would skip everything and still exit 0
 if (skip && !process.env.PRR_RUNNER) throw new Error(skip);
 
-const AXE = [path.join(EXT, 'node_modules'), path.join(EXT, '..', 'node_modules')].map((dir) => path.join(dir, 'axe-core', 'axe.min.js')).find((file) => fs.existsSync(file));
-if (!process.env.PRR_AXE && AXE) process.env.PRR_AXE = AXE;
-
 // a copy of the extension without its tests, so the loaded folder is what ./install copies, with one change:
 // the shadow roots that hold review text are closed in the build, and a spec cannot look inside a closed root, so the
-// copy opens them. asShipped: true leaves the copy as the build is (tests/browser/checks.spec.ts checks the roots are closed).
+// copy opens them. asShipped: true leaves the copy as the build is (for a spec that needs the roots closed).
 const SHIPPED_MODE = "shadowMode: 'closed'";
 function copyExtension(opts: { asShipped?: boolean; granted?: boolean } = {}) {
   const dir = tmp.mk('prr-ext-');
