@@ -51,9 +51,6 @@
     },
     "hide_copilot": {
       "type": "boolean"
-    },
-    "codespace_menu": {
-      "type": "boolean"
     }
   }
 }

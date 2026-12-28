@@ -31,7 +31,7 @@ interface PrrAnchorsTimeline {
     for (const script of all('script[data-target="react-app.embeddedData"]')) {
       try {
         const pull = JSON.parse(script.textContent!).payload.pullRequestsLayoutRoute.pullRequest;
-        if (String(pull.number) === page.pr && /^[0-9a-f]{40}$/.test(pull.headSha)) return { head: pull.headSha, open: String(pull.state).toUpperCase() === 'OPEN' };
+        if (String(pull.number) === page.pr && /^[0-9a-f]{40}$/.test(pull.headSha)) return { head: pull.headSha, open: ['OPEN', 'DRAFT'].includes(String(pull.state).toUpperCase()) };
       } catch (e) { /* another app's data */ }
     }
     return null;

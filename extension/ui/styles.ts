@@ -171,12 +171,15 @@ ${MD}
 .prr-private > .prr-actions { margin-bottom: var(--base-size-8, 8px); }
 .prr-tip-anchor { position: relative; display: inline-flex; flex: none; }
 .prr-tip { position: absolute; right: 100%; top: 50%; translate: 0 -50%; z-index: 1; margin-right: var(--base-size-4, 4px); padding: var(--base-size-4, 4px) var(--base-size-8, 8px); border-radius: var(--borderRadius-medium, 6px); background: var(--bgColor-emphasis, #25292e); color: var(--fgColor-onEmphasis, #fff); font-size: 12px; white-space: nowrap; visibility: hidden; }
+/* A tooltip that only hides still widens the bar it hangs off, and fit() then drops the button */
+.prr-tip:not(:popover-open) { display: none; }
+.prr-tip:popover-open { border: 0; overflow: visible; width: max-content; height: max-content; }
 /* reaches over the gap, so the pointer can move onto the tooltip */
 .prr-tip::after { content: ""; position: absolute; top: 0; bottom: 0; left: 100%; width: var(--base-size-4, 4px); }
 .prr-tip-anchor:hover .prr-tip, .prr-tip-anchor:has(:focus-visible:not([data-prr-quiet])) .prr-tip { visibility: visible; }
 .prr-tip-anchor[data-prr-hushed] .prr-tip { visibility: hidden; }
 button[data-prr-quiet]:focus-visible { outline: none; }
-@media (forced-colors: active) { .prr-tip { border: 1px solid CanvasText; } }
+@media (forced-colors: active) { .prr-tip, .prr-tip:popover-open { border: 1px solid CanvasText; } }
 .prr-head-words { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--base-size-8, 8px); min-width: 0; }
 .prr-head-end { display: flex; gap: var(--base-size-8, 8px); margin-left: auto; }
 .prr-ai .prr-head-end .prr-button-icon { margin-left: 0; }
@@ -230,7 +233,7 @@ a.prr-finish-review:hover { text-decoration: none; }
 .prr-track-cell:first-child::before { border-start-start-radius: var(--borderRadius-full, 9999px); border-end-start-radius: var(--borderRadius-full, 9999px); }
 .prr-track-cell:last-child::before { right: 0; border-start-end-radius: var(--borderRadius-full, 9999px); border-end-end-radius: var(--borderRadius-full, 9999px); }
 .prr-track-cell.prr-track-done::before, .prr-dot.prr-track-done { background: var(--fgColor-success, #1a7f37); }
-.prr-track-cell.prr-track-addressed::before, .prr-dot.prr-track-addressed { background: var(--fgColor-done, #8250df); }
+.prr-track-cell.prr-track-addressed::before, .prr-dot.prr-track-addressed { background: repeating-linear-gradient(135deg, var(--fgColor-done, #8250df) 0 3px, color-mix(in srgb, var(--fgColor-done, #8250df) 45%, var(--bgColor-default, #fff)) 3px 5px); }
 .prr-track-cell.prr-track-work::before, .prr-dot.prr-track-work { background: var(--fgColor-attention, #9a6700); }
 .prr-dot.prr-track-none { background: color-mix(in srgb, var(--borderColor-emphasis, #818b98) 85%, var(--fgColor-default, #1f2328)); }
 .prr-track-cell[aria-current]::after { content: ""; position: absolute; inset: 15px 1px auto 0; height: 2px; background: var(--fgColor-default, #1f2328); }
@@ -301,6 +304,10 @@ a.prr-finish-review:hover { text-decoration: none; }
 .prr-menu-item:focus { outline: 2px solid Highlight; outline-offset: -2px; }
 .prr-dot { box-sizing: border-box; border: 2px solid CanvasText; }
 .prr-dot-ready, .prr-dot-addressed { background: CanvasText; }
+.prr-track-cell::before, .prr-dot.prr-track-none { forced-color-adjust: none; background: GrayText; }
+.prr-track-cell.prr-track-done::before, .prr-dot.prr-track-done { forced-color-adjust: none; background: CanvasText; }
+.prr-track-cell.prr-track-work::before, .prr-dot.prr-track-work { forced-color-adjust: none; background: Highlight; }
+.prr-track-cell.prr-track-addressed::before, .prr-dot.prr-track-addressed { forced-color-adjust: none; background: repeating-linear-gradient(135deg, CanvasText 0 3px, Canvas 3px 5px); }
 }
 
 /* on the page: the parts under a comment and beside GitHub's top buttons */
@@ -363,6 +370,40 @@ a.prr-finish-review:hover { text-decoration: none; }
 :host(.prr-page-actions:is([data-size="mini"], [data-size="bare"])) .prr-button > .prr-icon + .prr-icon { margin-inline: calc(var(--base-size-4, 4px) * -1); }
 .prr-page-said:empty { display: none; }
 `;
+  // Tooltips go in the top layer: GitHub's sticky bars cover or clip anything that is not
+  function liftTips(shadow: ShadowRoot) {
+    const tipOf = (event: Event) => {
+      const anchor = event.target instanceof Element ? event.target.closest<HTMLElement>('.prr-tip-anchor') : null;
+      const tip = anchor?.querySelector<HTMLElement>(':scope > .prr-tip');
+      return anchor && tip ? { anchor, tip } : null;
+    };
+    const place = (anchor: HTMLElement, tip: HTMLElement) => {
+      const at = anchor.getBoundingClientRect(), below = anchor.classList.contains('prr-tip-below');
+      const clamp = (n: number, size: number, max: number) => Math.max(4, Math.min(n, max - size - 4));
+      const left = below ? at.left + (at.width - tip.offsetWidth) / 2 : at.left - tip.offsetWidth - 4;
+      const top = below ? at.bottom + 4 : at.top + (at.height - tip.offsetHeight) / 2;
+      Object.assign(tip.style, { left: clamp(left, tip.offsetWidth, document.documentElement.clientWidth) + 'px', top: top + 'px' });
+    };
+    ['pointerover', 'focusin'].forEach((type) => shadow.addEventListener(type, (event) => {
+      const found = tipOf(event);
+      if (!found || !found.anchor.isConnected) return;
+      const { anchor, tip } = found;
+      if (!tip.matches(':popover-open')) {
+        tip.popover = 'manual';
+        Object.assign(tip.style, { position: 'fixed', right: 'auto', bottom: 'auto', margin: '0', translate: 'none' });
+        tip.showPopover();
+        const gone = () => { if (tip.matches(':popover-open')) tip.hidePopover(); };
+        window.addEventListener('scroll', gone, { capture: true, once: true, passive: true });
+      }
+      place(anchor, tip);
+    }));
+    ['pointerout', 'focusout'].forEach((type) => shadow.addEventListener(type, (event) => {
+      const found = tipOf(event), to = (event as MouseEvent).relatedTarget;
+      if (!found || (to instanceof Node && found.anchor.contains(to))) return;
+      const { anchor, tip } = found;
+      if (!anchor.matches(type === 'focusout' ? ':hover' : ':focus-within') && tip.matches(':popover-open')) tip.hidePopover();
+    }));
+  }
   UI.shadow = function (tag: string, className: string, ...children: (Node | string | null | false | undefined)[]) {
     const PRR = root.PRR;
     const host = document.createElement(tag);
@@ -371,6 +412,7 @@ a.prr-finish-review:hover { text-decoration: none; }
     const style = document.createElement('style');
     style.textContent = UI.styles;
     shadow.append(style, ...children.filter(Boolean) as (Node | string)[]);
+    liftTips(shadow);
     host.addEventListener('keydown', (event) => event.stopPropagation());     // GitHub's own shortcuts
     return { host, root: shadow };
   };

@@ -9,16 +9,17 @@ type PrrTrackerSize = 'full' | 'close' | 'mid' | 'small' | 'tight' | 'mini' | 'b
 interface PrrTrackerFile { path: string; state: 'viewed' | 'unviewed' | 'changed'; additions?: number; deletions?: number; comments?: number }
 // `created` is GitHub's time, shown as its age. `when` is words to show as they are
 interface PrrTrackerComment { author?: string; when?: string; created?: string; text: string; path?: string; line?: number | null; status?: PrrTrackStatus | null; newReply?: boolean }
+interface PrrTrackerSet { set: PrrTrackSet; label: string; count: number; selected: boolean }
 interface PrrTrackerData {
   mode: PrrTrackerMode;
   files: { items: PrrTrackerFile[]; at: number } | null;
   // the sets and statuses are lib/tracking.ts's
-  comments: { set: PrrTrackSet; items: PrrTrackerComment[]; at: number } | null;
+  comments: { set: PrrTrackSet; items: PrrTrackerComment[]; at: number; sets?: PrrTrackerSet[] } | null;
   size?: PrrTrackerSize;
 }
 // `by` is the way the arrow goes, 0 for a cell
 interface PrrTrackerHow { mode: PrrTrackerMode; from: 'arrow' | 'cell'; by: 1 | -1 | 0; wrapped: boolean }
-interface PrrTrackerOn { go(index: number, how: PrrTrackerHow): void; mode(mode: PrrTrackerMode): void }
+interface PrrTrackerOn { go(index: number, how: PrrTrackerHow): void; mode(mode: PrrTrackerMode): void; set?(set: PrrTrackSet): void }
 interface PrrTrackerHandle { root: HTMLElement; update(now: PrrTrackerData): void; size(name: PrrTrackerSize): void; close(): void }
 interface PrrTracker { SIZES: PrrTrackerSize[]; build(data: PrrTrackerData, on: PrrTrackerOn): PrrTrackerHandle }
 interface PrrUi { tracker: PrrTracker }
@@ -35,16 +36,16 @@ interface PrrUi { tracker: PrrTracker }
   };
   const SIZES = Object.keys(PLANS) as PrrTrackerSize[];
   const SETS = {
-    pending: { label: 'comments ready', short: 'ready', done: 'ready', none: 'no pending comments', one: 'comment', many: 'comments', step: 'pending comment' },
-    address: { label: 'conversations addressed', short: 'addressed', done: 'addressed', none: 'no submitted conversations', one: 'conversation', many: 'conversations', step: 'conversation to address' },
-    look: { label: 'conversations that need another look', short: 'to look at', done: 'addressed', none: 'no conversations', one: 'conversation', many: 'conversations', step: 'conversation' }
+    pending: { name: 'Pending comments', label: 'comments ready', short: 'ready', done: 'ready', none: 'no pending comments', one: 'comment', many: 'comments', step: 'pending comment' },
+    address: { name: 'Submitted conversations', label: 'conversations addressed', short: 'addressed', done: 'addressed', none: 'no submitted conversations', one: 'conversation', many: 'conversations', step: 'conversation to address' },
+    look: { name: 'Conversations that need another look', label: 'conversations that need another look', short: 'to look at', done: 'addressed', none: 'no conversations', one: 'conversation', many: 'conversations', step: 'conversation' }
   };
-  const FILES = { label: 'files viewed', short: 'viewed', done: 'viewed', none: 'no files', one: 'file', many: 'files', step: 'unviewed file' };
+  const FILES = { name: 'Files', label: 'files viewed', short: 'viewed', done: 'viewed', none: 'no files', one: 'file', many: 'files', step: 'unviewed file' };
   const STATES: Record<string, [word: string, sentence: string]> = {
-    improve: ['Needs work', 'needs work'], ready: ['Ready', 'is ready'], open: ['Open', 'is open'], addressed: ['Addressed', 'is addressed'], resolved: ['Resolved', 'is resolved'],
+    improve: ['Needs work', 'needs work'], ready: ['Ready', 'is ready'], open: ['Open', 'is open'], addressed: ['Addressed', 'is addressed'], resolved: ['Resolved', 'is resolved'], replied: ['Replied', 'has your reply'],
     viewed: ['Viewed', 'is viewed'], unviewed: ['Not viewed', 'is not viewed'], changed: ['Changed since you viewed it', 'has changed since you viewed it']
   };
-  const DONE = ['ready', 'addressed', 'resolved', 'viewed'];
+  const DONE = ['ready', 'addressed', 'replied', 'resolved', 'viewed'];
   const capital = (word: string) => word[0]!.toUpperCase() + word.slice(1);
 
   // one shape for a file and a comment
@@ -107,7 +108,27 @@ interface PrrUi { tracker: PrrTracker }
       return { word, made, tip, anchor: el('span', { class: 'prr-tip-anchor prr-tip-below' }, made, tip) };
     });
     const nav = el('div', { class: 'prr-track-arrows' }, ...arrows.map((one) => one.anchor));
-    const all = el('div', { class: 'prr-tracker' }, track, toggle, nav);
+    // the arrow beside the counter: which comments it counts
+    const pick = el('span', { class: 'prr-tip-anchor prr-tip-below prr-track-sets' });
+    let picks = '', pickMenu: PrrMenuHandle | null = null;
+    function drawSets() {
+      const sets = now.comments?.sets || [], key = JSON.stringify(sets);
+      if (key === picks || pickMenu?.button.getAttribute('aria-expanded') === 'true') return;
+      picks = key;
+      const held = !!pickMenu && active() === pickMenu.button;
+      pickMenu = sets.length ? UI.menu.build({ kind: 'icon', icon: 'down', menuName: 'Comments to track', groups: [{ title: 'Comments to track',
+        items: sets.map(({ set, label, count, selected }) => ({ label, count, selected, onSelect: () => on.set?.(set) })) }] }) : null;
+      pick.hidden = !pickMenu;
+      if (!pickMenu) return void pick.replaceChildren();
+      pickMenu.button.classList.add('prr-button-small');
+      pickMenu.button.setAttribute('aria-label', 'Comments to track');
+      const tip = underTip();
+      tip.textContent = 'Comments to track';
+      pick.replaceChildren(pickMenu.root, tip);
+      UI.kit.hushTip(pick, () => pickMenu?.button.getAttribute('aria-expanded') === 'true');
+      if (held) pickMenu.button.focus({ preventScroll: true });
+    }
+    const all = el('div', { class: 'prr-tracker' }, track, toggle, pick, nav);
 
     const go = (index: number, by: PrrTrackerHow['by'] = 0, wrapped = false) => { const mode = shown!.mode; close(); on.go(index, { mode, from: by ? 'arrow' : 'cell', by, wrapped }); };
 
@@ -292,7 +313,7 @@ interface PrrUi { tracker: PrrTracker }
         const looks = of.words === SETS.look, total = of.items.length;
         count.textContent = looks ? String(total) : of.done + '/' + total;
         input.checked = shown === of;
-        tip.textContent = capital(of.words.many) + ', ' + (looks ? total + ' ' + of.words.short : of.done + ' of ' + total + ' ' + of.words.done);
+        tip.textContent = of.words.name + ', ' + (looks ? total + ' ' + of.words.short : of.done + ' of ' + total + ' ' + of.words.done);
         input.setAttribute('aria-label', tip.textContent);
       });
       nav.hidden = !n;
@@ -310,7 +331,8 @@ interface PrrUi { tracker: PrrTracker }
       }
     }
     draw();
-    return { root: all, update: (next) => { now = next; if (next.size) size = next.size; draw(); }, size: (name) => { size = name; draw(); }, close };
+    drawSets();
+    return { root: all, update: (next) => { now = next; if (next.size) size = next.size; draw(); drawSets(); }, size: (name) => { size = name; draw(); }, close };
   }
 
   UI.tracker = { SIZES, build };

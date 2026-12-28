@@ -4,6 +4,7 @@ declare var PRR_CONTRACT: Readonly<{
   protocolWords(reply?: { helper?: unknown; detail?: unknown } | null): string;
   speaks(v: unknown): boolean;
   ask(message: object, done: (reply: any) => void): void;
+  allowed(): boolean;
   version: number;
   oldest: number;
   message: Readonly<Record<'LOAD' | 'PART' | 'ROW_OP' | 'OPEN_OPTIONS' | 'INBOX' | 'AI_RUNNING', string>>;
@@ -43,6 +44,7 @@ declare var PRR_CONTRACT: Readonly<{
     protocolWords,
     speaks,
     ask,
+    allowed: () => Boolean(root.chrome.runtime.sendNativeMessage),   // absent until the permission is given
     version: 2,
     // The oldest contract still spoken. The store updates the extension before the helper, so a release that raises
     // `version` leaves this at the number before it (CONTRACT.md, Versions).

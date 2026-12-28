@@ -4,10 +4,10 @@
 //   address  every submitted conversation: what your own pull request opens on, and a choice on someone else's
 //   look     someone else's: the conversations you started that need another look
 type PrrTrackSet = 'pending' | 'address' | 'look';
-type PrrTrackStatus = 'open' | 'addressed' | 'resolved' | 'improve' | 'ready';
+type PrrTrackStatus = 'open' | 'addressed' | 'replied' | 'resolved' | 'improve' | 'ready';
 interface PrrTrackingRow {
   id: number | string; node_id: string; author: string; mine: boolean; pending: boolean; resolved: boolean; thread?: string;
-  outdated?: boolean; path?: string; line?: number | null; old?: boolean; hunk?: string;
+  outdated?: boolean; ai?: unknown; path?: string; line?: number | null; old?: boolean; hunk?: string;
 }
 interface PrrTrackingData<R extends PrrTrackingRow = PrrTrackingRow> {
   viewer: string | null; author: string | null; state: string; comments: R[]; partial?: boolean; own?: boolean;
@@ -25,12 +25,13 @@ declare var PRR_TRACKING: {
   isOwn(data: { viewer: string | null; author: string | null; own?: boolean }): boolean;
   /** the comments of a row's thread, in the order they were read; a comment on no line is alone */
   threadOf<R extends { thread?: string }>(comments: R[], row: R): R[];
+  isNote(data: PrrTrackingData, thread: PrrTrackingRow[]): boolean;
   stateOf(data: PrrTrackingData, row: PrrTrackingRow): PrrTrackingState;
   track<R extends PrrTrackingRow>(data: PrrTrackingData<R>, options?: PrrTrackingOptions): PrrTracking<R>;
 };
 (function (root: typeof globalThis) {
   'use strict';
-  const WORDS = { open: 'Open', addressed: 'Addressed', resolved: 'Resolved', improve: 'Needs work', ready: 'Ready', newReply: 'New reply' };
+  const WORDS = { open: 'Open', addressed: 'Addressed', replied: 'Replied', resolved: 'Resolved', improve: 'Needs work', ready: 'Ready', newReply: 'New reply' };
   // these post reports, not review comments
   const BOTS = /^(github-actions|vercel|netlify|codecov|codecov-commenter|linear|sonarcloud|dependabot|renovate|changeset-bot)(\[bot\])?$/i;
   const NONE: PrrTrackingState = { status: null, done: false, newReply: false };
@@ -74,11 +75,17 @@ declare var PRR_TRACKING: {
     }
     if (row.resolved) return { status: 'resolved', done: true, newReply: false };
     const mark = marks.find((m) => m.status === 'addressed');
-    if (!mark) return { status: 'open', done: false, newReply: false };
     const { lastMine, other } = talkOf(data, thread);
-    return { status: 'addressed', done: true, newReply: !lastMine && root.PRR_MARKS.newReply(mark, [{ id: other }]) };
+    // a reply since you marked it puts it back with what is still to address
+    if (mark) {
+      return !lastMine && root.PRR_MARKS.newReply(mark, [{ id: other }]) ? { status: 'open', done: false, newReply: true } : { status: 'addressed', done: true, newReply: false };
+    }
+    return lastMine && other ? { status: 'replied', done: true, newReply: false } : { status: 'open', done: false, newReply: false };
   }
   const stateOf = (data: PrrTrackingData, row: PrrTrackingRow) => stateIn(data, row, threadOf(data.comments, row));
+
+  // On your own pull request, a note to yourself that nobody answered is nothing to address. An AI review's comment is.
+  const isNote = (data: PrrTrackingData, thread: PrrTrackingRow[]) => isOwn(data) && !thread.some((r) => !r.pending && (!r.mine || r.ai));
 
   // A conversation you started needs a look once someone else spoke last or the code under it changed, until you answer
   // them, follow up on it yourself, or mark it. A reply that came after you marked it brings it back.
@@ -126,7 +133,7 @@ declare var PRR_TRACKING: {
       const own = isOwn(data);
       threads.forEach((thread) => {
         const first = thread.find((r) => !r.pending);
-        if (!first || thread.every((r) => r.pending || BOTS.test(r.author))) return;
+        if (!first || thread.every((r) => r.pending || BOTS.test(r.author)) || isNote(data, thread)) return;
         const one = item(first, thread);
         sets.address.push(one);
         if (!own && first.mine && needsLook(data, thread, one)) sets.look.push(one);
@@ -141,5 +148,5 @@ declare var PRR_TRACKING: {
     return { set, items, done: items.filter((one) => one.done).length, counts: { pending: sets.pending.length, address: sets.address.length, look: sets.look.length } };
   }
 
-  root.PRR_TRACKING = { WORDS, isOwn, threadOf, stateOf, track };
+  root.PRR_TRACKING = { WORDS, isOwn, isNote, threadOf, stateOf, track };
 })(self);

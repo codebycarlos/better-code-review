@@ -2,7 +2,7 @@
 // Only a changed text is stored, under settings.prompts by id.
 'use strict';
 declare var PRR_PROMPT_LIST: {
-  draw(into: HTMLElement, running: () => Promise<boolean>): void;
+  draw(into: HTMLElement, ai: HTMLElement, running: () => Promise<boolean>): void;
   fill(prompts: PrrTexts): void;
   follow(now: PrrTexts): void;
   unsaved(): boolean;
@@ -150,11 +150,12 @@ declare var PRR_PROMPT_LIST: {
     return fold;
   }
 
-  function draw(into: HTMLElement, running: () => Promise<boolean>) {
+  function draw(into: HTMLElement, ai: HTMLElement, running: () => Promise<boolean>) {
     Array.from(new Set(PROMPTS.list.map((p) => p.group))).forEach((group) => {
       const list = el('div', 'opt-list opt-block');
       PROMPTS.list.filter((p) => p.group === group).forEach((info) => list.append(row(info, running)));
-      into.append(el('h3', 'opt-h3', group === 'Preferences' ? 'Copy prompt button in Preferences' : group), list);
+      const target = group === 'Sent to your AI' ? ai : into;
+      target.append(el('h3', 'opt-h3', group === 'Preferences' ? 'Copy prompt button in Preferences' : group), list);
     });
   }
 

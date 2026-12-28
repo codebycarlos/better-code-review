@@ -2,7 +2,7 @@
 import { screen, el } from './page.ts';
 import '../extension/content/tidy-github.css';
 
-export default { title: '5a/8 GitHub buttons', parameters: { ui: ['pr-actions', 'menu'] } };
+export default { title: '5a/8 GitHub buttons', parameters: { ui: ['menu'] } };
 const UI = self.PRRUI;
 
 const theirs = (label: string, more: Record<string, string> = {}) => el('button', { type: 'button', class: 'btn btn-sm gh-btn gh-btn-small', ...more }, label);
@@ -15,11 +15,6 @@ export const CopilotHidden = { render: toolbar(false) };
 export const CopilotShown = { render: toolbar(true) };
 
 const none = () => {};
-export const CodespaceInReviewTools = {
-  render: () => screen('tidy', UI.prActions.build({ codespace: true, unsent: 2 }, { codespace: none, runReview: none, preferences: none, improve: none, draftAll: none, checkAll: none, reviewNew: none, finish: none }).root),
-  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => { canvasElement.querySelector('button')?.click(); }
-};
-
 // GitHub's view controls once the bar is too narrow for them: each row opens GitHub's own menu
 export const ViewOptionsGear = {
   render: () => {

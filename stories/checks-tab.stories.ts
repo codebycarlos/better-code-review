@@ -13,7 +13,7 @@ const tab = (data: PrrChecksData) => () => {
   title.textContent = 'AI review';
   const box = document.createElement('div');
   box.className = 'prr-checks-story';
-  box.append(title, UI.checksList.build(data, { tryAgain: () => {} }));
+  box.append(title, UI.checksList.build(data, {}));
   return screen('checks-tab', style, box);
 };
 

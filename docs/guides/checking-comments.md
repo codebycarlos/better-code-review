@@ -18,7 +18,7 @@ On a comment:
 
 The prompt includes the comment, its thread, its convention and your private note. You can change the wording in Preferences, under [**Prompts**](settings.md#prompts).
 
-For many comments at once, use the **Copy prompt** beside **Review tools**. It covers your pending comments not marked Ready and, on your own open pull request, the comments still to address.
+For many comments at once, use the **Copy prompt** at the top of the pull request. It covers your pending comments not marked Ready and, on your own open pull request, the comments still to address.
 
 On **Files changed** and under a comment, **Copy prompt** and **Improve with AI** are icons. Hover over one to see its name.
 
@@ -52,15 +52,15 @@ With the [helper](getting-started.md#install-the-helper), it also tracks:
 | Yours, with submitted conversations | [Submitted conversations](replying.md#mark-what-you-have-addressed), before any pending ones |
 | Someone else's, after you submit | [Conversations you started that need another look](coming-back.md#see-which-conversations-need-another-look) |
 
-To track others, such as every conversation on someone else's pull request, choose them under **Review tools**, **Comments to track**. This lasts until you leave the pull request.
+To track others, such as every conversation on someone else's pull request, choose them under **Comments to track**, the arrow by the counter. This needs the helper, and lasts until you leave the pull request.
 
 If a comment is on an older version of the code, a message links to it on **Conversation**.
 
-In a narrow window, GitHub's view controls move into a gear, and **Review tools** becomes an icon.
+In a narrow window, GitHub's view controls move into a gear.
 
 ## Comments you haven't submitted
 
-While you have pending comments, **Finish your review** stands beside **Review tools** on **Conversation** and takes you to **Files changed**. It submits nothing. Pending comments are not posted until you submit them.
+While you have pending comments, **Finish your review** stands beside **Copy prompt** on **Conversation** and takes you to **Files changed**. It submits nothing. Pending comments are not posted until you submit them.
 
 The side panel lists the pull requests with comments you haven't submitted. The list comes from what this browser last saw, so it can be out of date. Open the pull request to bring it up to date, or select **x** on its card.
 
@@ -95,7 +95,7 @@ Optional. This and **Ask AI** need the [helper](getting-started.md#install-the-h
 
 Your comment on GitHub changes only when you save it, and it stays pending. **Undo** puts the old words back.
 
-To improve several at once, mark each one **Needs work**. Then open **Review tools** and choose **Improve comments with AI**.
+To improve several at once, mark each one **Needs work**. Then open the **Copy prompt** menu and choose **Improve comments with AI**.
 
 ## Ask AI about a comment
 

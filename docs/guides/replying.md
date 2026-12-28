@@ -44,7 +44,7 @@ On your own pull request, the bar in **Files changed** shows how many comments a
 
 Review summaries and general comments cannot be resolved, so the bar leaves them out. **Copy prompt** includes the general comments waiting for you, so its number can be higher. Its menu says how many.
 
-If you also have pending comments, the bar moves on to them once every other comment is addressed. To see them sooner, choose them under **Review tools**, **Comments to track**. See [Move between your comments](checking-comments.md#move-between-your-comments).
+If you also have pending comments, the bar moves on to them once every other comment is addressed. To see them sooner, choose them under **Comments to track**, the arrow by the counter. See [Move between your comments](checking-comments.md#move-between-your-comments).
 
 ## Draft a reply with AI
 
@@ -61,7 +61,7 @@ This needs the [helper](getting-started.md#install-the-helper) and an AI connect
 
 ## Draft every reply
 
-This also needs the helper and an AI. After you push, choose **Draft N replies with AI**. It is at the top of the **Conversation** tab, and inside **Review tools** on **Files changed**. Each draft waits under its own comment, for you to check and send. Comments marked **Addressed** are included, as the reviewer cannot see that mark.
+This also needs the helper and an AI. After you push, choose **Draft replies with AI**. It is in the **Copy prompt** menu. Each draft waits under its own comment, for you to check and send. Comments marked **Addressed** are included, as the reviewer cannot see that mark.
 
 ## Messages when you reply
 

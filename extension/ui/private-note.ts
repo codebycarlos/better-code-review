@@ -44,7 +44,7 @@ interface PrrUi { privateNote: PrrPrivateNote }
     const box = el('section', { class: 'prr-note prr-private', 'aria-labelledby': titleId },
       el('div', { class: 'prr-note-head prr-private-head' }, icon('lock'), el('strong', { id: titleId }, 'Private note'), closeTip),
       editor.root,
-      el('p', { class: 'prr-muted prr-help', id: helpId }, 'Saved in this browser, never posted to GitHub.' + (data.copy ? ' To show an AI agent, use Copy prompt on this comment and paste it in.' : '')),
+      el('p', { class: 'prr-muted prr-help', id: helpId }, 'Saved in this browser, never posted to GitHub.'),
       failed, el('div', { class: 'prr-actions' }, cancel, save));
     return { root: box, field };
   }

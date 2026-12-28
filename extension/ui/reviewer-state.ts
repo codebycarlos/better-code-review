@@ -114,7 +114,7 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
     const out: PrrViewLink[] = [];
     const count = input.pending ? input.pending.count : null;
     if (count! > 0) out.push({ text: noun(count!, 'pending comment', 'pending comments'), href: prefix + '/files' });
-    if (Number.isInteger(review.rules)) out.push({ text: 'Checked ' + noun(review.rules!, 'convention', 'conventions'), href: prefix + '/checks#ai-review' });
+    if (review.rules! > 0) out.push({ text: 'Checked ' + noun(review.rules!, 'convention', 'conventions'), href: prefix + '/checks#ai-review' });
     return out;
   }
 
@@ -302,7 +302,7 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
     return lines;
   }
 
-  // The one way the Reviewers row, the Actions menu and the Checks tab start an AI review. null when the answer is no.
+  // The one way the Reviewers row, the Copy prompt menu and the Checks tab start an AI review. null when the answer is no.
   async function start({ call, info, view, opener, ask = true, words, going }: PrrStartOptions): Promise<PrrStarted | null> {
     if (ask) {
       const lines = confirmLines({ info }, view);

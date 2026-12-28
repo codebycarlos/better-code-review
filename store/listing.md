@@ -27,7 +27,7 @@ WHAT YOU GET WHEN YOU INSTALL IT
 • Copy a prompt that asks your coding tool to address a comment, or those on the open page
 • Mark a conversation Addressed, which is private to you, or Resolved, which everyone sees on GitHub, where GitHub shows its button
 • Keep private notes in your browser (the helper also saves a copy in a file)
-• Open files in your editor, review in codespace, and export or import your data
+• Open files in your editor, and export or import your data
 • See your unfinished pull requests and your GitHub inbox in the side panel
 • Hide GitHub Copilot buttons (on by default, you can switch it off)
 

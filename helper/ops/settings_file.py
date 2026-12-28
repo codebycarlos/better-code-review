@@ -18,7 +18,7 @@ SHOWN = "~/.config/ai-pr-review/settings.json"
 LIMIT = 64 * 1024
 TEXTS = ("editor", "link", "sounds_like")
 MAPS = ("folders", "prompts")
-SWITCHES = ("improve", "ask", "draft_reply", "check_ai", "hide_copilot", "codespace_menu")
+SWITCHES = ("improve", "ask", "draft_reply", "check_ai", "hide_copilot")
 
 
 def path():

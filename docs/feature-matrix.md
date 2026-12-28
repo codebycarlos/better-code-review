@@ -12,7 +12,7 @@ What each feature needs, by what you are doing. Most features need nothing but t
 | Set status on a pending comment: Needs work, Ready, Clear status | Yes | Yes | No |
 | Track your pending comments, and step through them | Yes, when the page shows as many as GitHub counts | Yes | No |
 | Track the conversations you started that need another look | No | Yes | No |
-| Choose which comments the bar tracks, under Review tools | No | Yes | No |
+| Choose which comments the bar tracks, from the arrow by the counter | No | Yes | No |
 | Track the files you have viewed, and step through the rest | Only when the page holds every file | Yes, every file | No |
 | Finish your review, on Conversation | Yes | Yes | No |
 | Warning before you submit when comments aren't marked Ready | Yes | Yes | No |
@@ -21,8 +21,8 @@ What each feature needs, by what you are doing. Most features need nothing but t
 | Improve with AI, on one pending comment or all marked Needs work (Improve comments with AI) | No | Yes | Yes |
 | Check changes with AI, and Show AI check | No | Yes | Yes |
 | Run AI review, from the row under Reviewers | No | Yes | Yes, or your own `review` command, which needs the helper |
-| Run AI review, in Review tools, Re-run AI review beside the AI review row, and Run AI review again on the Checks page | No | Yes | Yes, or your own `review` command |
-| Review new commits with AI, in Review tools | No | Yes | Yes, one that offers `review_since`, or a command that accepts `{since}` |
+| Run AI review under Reviewers, and Re-run AI review beside the AI review row | No | Yes | Yes, or your own `review` command |
+| Review new commits with AI, under Reviewers | No | Yes | Yes, one that offers `review_since`, or a command that accepts `{since}` |
 | Findings and what was checked, on the Checks tab | No | Yes, also for reviews saved by your own command | A saved AI review |
 | Insert AI summary, when you submit | No | Yes, also for reviews saved by your own command | A saved AI review |
 | From AI review label and Convention box | No | Yes | A saved AI review |
@@ -51,8 +51,6 @@ Your own `review` command follows [the reviewer contract](reviewer-contract.md).
 | Add private note, Open in your editor | Yes | Yes | No |
 | Ask AI about this comment | No | Yes | Yes |
 | Side panel: unfinished pull requests, your GitHub inbox and the tour | Yes | Yes | No |
-| Review tools: Review in codespace, where GitHub offers it | Yes | Yes | No |
-| Review tools: Open Preferences | Yes | Yes | No |
 | Prompts in Preferences: change the wording of every prompt | Yes | Yes | No |
 | Hide GitHub Copilot | Yes | Yes | No |
 | Whether a failed check also fails on the base branch, on the Checks tab | No | Yes | No |

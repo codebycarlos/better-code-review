@@ -22,6 +22,7 @@ const NAMED_MAX = 8;                // most reviews loaded because a marker name
 function callHost(op: string, fields: object | undefined, caller?: string) {
   return new Promise<any>((resolve) => {
     const fail = (state: string, detail?: unknown, helper?: unknown) => resolve({ v: C.version, ok: false, state, detail: String(detail || '').slice(0, 200), ...(helper === undefined ? {} : { helper }) });
+    if (!C.allowed()) return fail('host-missing', 'The helper is not allowed yet.');
     try {
       C.ask(Object.assign({}, fields, { op }, { caller: caller || 'extension' }), (reply: any) => {
         const err = chrome.runtime.lastError;

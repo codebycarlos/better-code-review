@@ -292,7 +292,7 @@ interface Prr {
   const threadOf = <R extends { thread?: string }>(data: { comments: R[] }, row: R) => self.PRR_TRACKING.threadOf(data.comments, row);
   B.statusOf = (data, row) => {
     const { status } = self.PRR_TRACKING.stateOf(data as PrrTrackingData, row as PrrTrackingRow);
-    return status === 'open' || status === 'resolved' ? null : status;
+    return status === 'open' || status === 'replied' || status === 'resolved' ? null : status;
   };
 
   function entry(data: PrrBlockData, row: PrrBlockRow, whole: boolean) {
@@ -336,7 +336,8 @@ interface Prr {
     const people = new Set(data.comments.filter((r) => !r.pending && !BOTS.test(r.author)).map((r) => r.thread));     // not only a status bot's report
     return data.comments.filter((r) => {
       if (!r.thread) return kinds.get(r.node_id) === 'waiting';
-      if (r.pending || taken.has(r.thread) || data.state !== 'open' || !people.has(r.thread) || self.PRR_TRACKING.stateOf(data, r).done) return false;
+      if (r.pending || taken.has(r.thread) || data.state !== 'open' || !people.has(r.thread) || self.PRR_TRACKING.stateOf(data, r).done
+        || self.PRR_TRACKING.isNote(data as PrrTrackingData, self.PRR_TRACKING.threadOf(data.comments, r) as PrrTrackingRow[])) return false;
       taken.add(r.thread);
       return true;
     });
@@ -474,7 +475,7 @@ interface Prr {
       conventionToggled: (shut: boolean) => { foldedShut = shut; self.PRR_SETTINGS.foldConvention(shut); },
       set: async (status: PrrStatusName | null) => {
         const reply = await saveStatus(ctx, row, status), key = row.thread || row.node_id;
-        if (!reply.ok) { unsaved.set(key, 'Status not saved. ' + UI.errors.words(reply)); tellUnsaved(row, said); return; }
+        if (!reply.ok) { unsaved.set(key, reply.state === 'host-error' ? 'Status not saved. Reload the page and try again.' : 'Status not saved. ' + UI.errors.words(reply)); tellUnsaved(row, said); return; }
         if (unsaved.delete(key)) said.replaceChildren();
         B.redraw();
         const root = rootOf();

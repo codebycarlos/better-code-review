@@ -58,12 +58,6 @@ You are reminded of comments you have not submitted.
 
 <img src="images/finish-warning.png" width="700" alt="Unfinished review warning: you are reminded of comments you have not submitted.">
 
-### Review in codespace
-
-GitHub's codespace button moves into Review tools.
-
-<img src="images/codespace.png" width="700" alt="Review in codespace: GitHub's codespace button moves into Review tools.">
-
 ### Hide GitHub Copilot
 
 One setting keeps Copilot's buttons out of the way.
@@ -95,12 +89,6 @@ Choose what the extension shows and which AI it uses.
 <img src="images/preferences.png" width="700" alt="Preferences: choose what the extension shows and which AI it uses.">
 
 ## With the helper and your own AI
-
-### Review tools
-
-The tools for the whole pull request are in one menu. The AI ones shown here are optional.
-
-<img src="images/actions-menu.png" width="700" alt="Review tools: the tools for the whole pull request are in one menu.">
 
 ### Coming back to a review
 

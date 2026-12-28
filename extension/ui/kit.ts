@@ -129,7 +129,9 @@ interface PrrUi { kit: PrrKit }
   // An icon button with its name in the styled tooltip (.prr-tip), which is hushed while the menu it opens is up
   function tip(part: HTMLElement, name: string, below = false) {
     const box = el('span', { class: 'prr-tip-anchor' + (below ? ' prr-tip-below' : '') }, part, el('span', { class: 'prr-tip', 'aria-hidden': 'true' }, name));
-    box.addEventListener('toggle', (event) => box.toggleAttribute('data-prr-hushed', (event as ToggleEvent).newState === 'open'), true);
+    box.addEventListener('toggle', (event) => {
+      if (!(event.target as Element).classList.contains('prr-tip')) box.toggleAttribute('data-prr-hushed', (event as ToggleEvent).newState === 'open');
+    }, true);
     hushTip(box, () => !!box.querySelector('[aria-expanded="true"]'));
     return box;
   }

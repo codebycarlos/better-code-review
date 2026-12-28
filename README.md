@@ -33,7 +33,7 @@ That's all you need. Everything below is optional.
 - [Keep private notes](docs/guides/checking-comments.md#private-notes)
 - [Open the file in your editor](docs/guides/settings.md#editor)
 - Finish your review, with a warning if comments aren't marked Ready
-- Review in codespace, hide Copilot, and export or import your data
+- Hide Copilot, and export or import your data
 - [See your unfinished pull requests](docs/guides/side-panel.md) and GitHub inbox in a side panel
 
 ### If you add the helper

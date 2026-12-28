@@ -46,7 +46,7 @@ async function openOptions(ctx: any, sb: any) {
 // the confirmation of something just done
 const toasted = (page: any, words: string) => page.locator('.prrui-toast[data-open] .prrui-toast-text').getByText(words, { exact: true }).waitFor();
 
-const toggle = (page: import('playwright').Page, key: string) => page.evaluate((id: string) => { const fold = document.getElementById(id)!.closest('details'); if (fold) fold.open = true; }, 'h-' + key);
+const toggle = (page: import('playwright').Page, key: string) => page.evaluate((id: string) => { for (let fold = document.getElementById(id)!.closest('details'); fold; fold = fold.parentElement!.closest('details')) fold.open = true; }, 'h-' + key);
 
 
 async function shot(page: import('playwright').Page, name: any, selector?: any) {
@@ -119,7 +119,7 @@ test('the AI review prompt: each message, the preview, save, reset and the saved
 
     // no program is registered for the test's AI, and the row says what that means for the features
     await (second as any).waitForFunction(() => document.getElementById('value-ai')!.textContent === 'Not found');
-    assert.equal(await (second as any).locator('#value-features').textContent(), 'None can run until you connect an AI under Your AI');
+    assert.equal(await (second as any).locator('#value-features').textContent(), 'Needs an AI');
     // from here as if it answered
     await (second as any).evaluate(() => { self.PRR_AI_STATE = 'ready'; document.dispatchEvent(new CustomEvent('prr:ai')); });
     assert.equal(await (second as any).locator('#value-features').textContent(), 'All on');
@@ -195,7 +195,7 @@ test('with no helper the row offers the download and the command, then connects 
   try {
     const page = await helperPage(ctx, { missing: NOT_FOUND });
     await value(page, 'Not installed');
-    assert.match(await page.locator('#panel-helper').innerText(), /An optional small program[^]*How to install it/);
+    assert.match(await page.locator('#panel-helper').innerText(), /Optional\. The extension works without it\.[^]*How to install it/);
     assert.equal(await page.locator('#advanced').isHidden(), true);
     await shot(page, 'helper-step', '[aria-labelledby="h-helper"]');
     const link = page.getByRole('link', { name: 'Download the helper' });
@@ -229,6 +229,8 @@ test('the settings file: written from Preferences, read back, a new prompt asked
     await says('In step');
     const file = sb.settings;
     assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).ask, true);
+    // the AI switches show once an AI answers
+    await page.evaluate(() => { self.PRR_AI_STATE = 'ready'; document.dispatchEvent(new CustomEvent('prr:ai')); });
     await page.locator('#ask').click();
     await toasted(page, 'Saved.');
     await assert.doesNotReject(async () => { for (let i = 0; i < 50 && JSON.parse(fs.readFileSync(file, 'utf8')).ask !== false; i++) await page.waitForTimeout(100); });

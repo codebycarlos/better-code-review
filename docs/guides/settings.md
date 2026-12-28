@@ -25,7 +25,6 @@ Where each repository is on your computer, such as `/home/you/code/widgets`. Git
 Both are on unless you switch them off.
 
 - **Hide GitHub Copilot** hides Copilot's buttons, menu items, chat panel, review limit banner, suggestion as a reviewer and links to github.com/copilot. The button beside search in the top bar, comments, code and names stay.
-- **Move “Review in codespace” into Review tools** hides GitHub's button and adds the same action to the menu.
 
 The Copilot controls are matched by their labels and links, so a control that GitHub renames can show again.
 
@@ -96,7 +95,7 @@ A change in Preferences is written to the file. A change in the file is read bef
 | `folders` | `{ "owner/repo": "/full/path" }`, with `owner/repo` in lower case |
 | `sounds_like` | Text, up to 3000 characters |
 | `improve`, `ask`, `draft_reply`, `check_ai` | `true` or `false` |
-| `hide_copilot`, `codespace_menu` | `true` or `false` |
+| `hide_copilot` | `true` or `false` |
 
 For example:
 

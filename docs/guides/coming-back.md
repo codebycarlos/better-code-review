@@ -45,13 +45,11 @@ Press **Check changes with AI** at the end of a thread you started. The button a
 
 The answer is one of: looks addressed, partly addressed, not addressed yet, could not tell. Nothing is posted and the thread stays open.
 
-To check every comment, open **Review tools** and choose **Check changes with AI**.
+To check every comment, open the **Copy prompt** menu and choose **Check changes with AI**.
 
 ## Review only the new commits
 
-This needs the [helper](getting-started.md#install-the-helper) and an AI, or your own review command. When there are commits since your last submitted review, open **Review tools** and choose **Review new commits with AI**. It asks first, then reviews what changed since that review.
-
-![The Review tools menu after new commits, with Check changes with AI, Run AI review and Review new commits.](../images/coming-back.png)
+This needs the [helper](getting-started.md#install-the-helper) and an AI, or your own review command. When there are commits since your last submitted review, press **Review new commits with AI** under **Reviewers**. It asks first, then reviews what changed since that review.
 
 After a force push, it reviews the whole pull request again.
 

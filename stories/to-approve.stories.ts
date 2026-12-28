@@ -30,8 +30,7 @@ const ROWS = [
   ["5a-2-top-of-the-pull-request--copy-prompt-for-one-comment", "Copy prompt for one", "Is the singular wording right?"],
   ["5a-2-top-of-the-pull-request--nothing-waiting", "Nothing waiting", "Should the button disappear, as here?"],
   ["5a-2-top-of-the-pull-request--merged", "Merged", "Is removing the button right?"],
-  ["5a-2-top-of-the-pull-request--actions-with-ai-comments", "Review tools menu", "Are the two groups and their hints right?"],
-  ["5a-2-top-of-the-pull-request--actions-never-reviewed", "Review tools before any review", "Is hiding the empty group right?"],
+  ["5a-2-top-of-the-pull-request--actions-with-ai-comments", "Copy prompt menu with AI", "Are the groups and their hints right?"],
   ["5a-3-private-note--empty", "Private note", "Is the box close enough to GitHub's?"],
   ["5a-3-private-note--filled", "Private note filled", "Is the line about Copy prompt clear?"],
   ["5a-3-private-note--save-failed", "Private note not saved", "Is the message right?"],
@@ -46,7 +45,7 @@ const ROWS = [
   ["5a-7-empty-and-error-states--comment-gone", "Comment gone", "Is offering Copy right?"],
   ["5a-7-empty-and-error-states--review-submitted", "Review submitted meanwhile", "Is offering Copy right?"],
   ["5a-7-empty-and-error-states--newer-saved-review", "Newer saved review", "Is the next step clear?"],
-  ["5a-7-empty-and-error-states--no-comments-at-all", "No comments", "Is showing only Review tools right?"],
+  ["5a-7-empty-and-error-states--no-comments-at-all", "No comments", "Is showing no buttons of ours right?"],
   ["5a-8-the-extension-on-a-saved-page--files-changed", "Today's extension on a saved page", "Nothing to approve: it shows the real extension runs in Storybook."]
 ];
 

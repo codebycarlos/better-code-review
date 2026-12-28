@@ -17,15 +17,13 @@ const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javas
 interface ShotOptions { from?: string; press?: string; height?: number; width?: number; whole?: boolean }
 const card: ShotOptions = { from: 'section.file' };
 const SHOTS: [name: string, title: string, story: string, opts?: ShotOptions][] = [
-  ['actions-menu', '5a/2 Top of the pull request', 'ActionsWithAiComments'],
   ['ask-ai', '5b/1 Improve and Ask AI', 'AskAnswer', card],
   ['changes-since', 'New features/Changes since my review', 'OverviewOff'],
   ['checks-list', '8b/11 Checks tab', 'WithConventions'],
-  ['codespace', '5a/8 GitHub buttons', 'CodespaceInReviewTools'],
   ['finish-warning', 'New features/Unsubmitted comments warning', 'OverviewOff'],
   ['hide-copilot', 'Preferences', 'GitHubButtons', { height: 136 }],
   ['status-menu', '5a/1 Comment blocks', 'SetStatusMenu', card],
-  ['coming-back', '6 and 7/Replies and coming back', 'ActionsComingBack'],
+  ['coming-back', '6 and 7/Replies and coming back', 'ActionsComingBack', { press: '.prr-page-actions .prr-copy > .prr-anchor > button' }],
   ['comment-menu', '5b/1 Improve and Ask AI', 'ThreeDotsWithAi', card],
   ['comment', '5a/1 Comment blocks', 'StatusReady', card],
   ['copy-prompt', '5a/2 Top of the pull request', 'CopyPromptForAllComments', { press: '.prr-page-actions .prr-copy > .prr-anchor > button' }],

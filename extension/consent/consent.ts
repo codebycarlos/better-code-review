@@ -18,7 +18,6 @@
   $('agree').addEventListener('click', () => Promise.resolve(chrome.storage.local.set({ 'prr.tour': 'due' })).then(() => S.agree()).then(() => S.write(true)).then(() => done(true)));
   $('turn-on').addEventListener('click', () => Promise.resolve(S.write(true)).then(() => done(true)));
   if (/Mac/.test(navigator.platform)) $('shortcut').textContent = 'Option+Shift+R';
-  $('open-preferences').addEventListener('click', () => chrome.runtime.openOptionsPage());
   $('not-now').addEventListener('click', () => window.close());
   S.agreed().then((agreed: boolean) => { if (agreed) done(false); });
 })();

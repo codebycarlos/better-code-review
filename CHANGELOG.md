@@ -2,18 +2,19 @@
 
 ## 0.1.0
 
+- The **Review tools** button and menu are gone. Comments to track opens from the arrow by the counter; Improve comments, Draft replies and Check changes are in the **Copy prompt** menu; Run AI review and Review new commits are under **Reviewers** only; GitHub's codespace button stays where GitHub puts it.
 - Preferences, then **Helper**, shows a checklist: connected to Chrome, GitHub signed in and your AI, with what to do for each. `./install` prints the same list.
 - For an AI other than Claude Code or Codex, **Copy prompt** now names your adapter's folder, one readme and the command that checks it. The helper puts the readme and the check beside your adapters.
 - The AI review now adds comments on closed and merged pull requests too.
 - The helper has an MCP server, so an AI agent you connect to it can read your comments, set statuses, write notes and drafts, and resolve or reopen a conversation. It can't submit a review or send a comment. A comment it changed says **Changed by agent**.
 - Resolved stays available after GitHub fails to resolve a thread, so you can try again.
 
-- On the **Overview** preview, Copy prompt and Review tools sit on GitHub's top bar from the start, before its Submit review, instead of in the title row.
+- On the **Overview** preview, Copy prompt sits on GitHub's top bar from the start, before its Submit review, instead of in the title row.
 - On a resolved conversation, **Open** and **Addressed** say that they unresolve it on GitHub.
 - On the **Conversation** tab, GitHub's own Resolve button is hidden where the status menu offers it, and the reply area has the same background as on **Files changed**.
 - **Comments to track** now reads **Your pending comments**, **Submitted conversations** and **Conversations that need another look**.
 - Files changed: the files and comments switch shows a hover state, and the left and right arrow keys move between the two. Nothing is shown for comments while they are loading.
-- **Delete all AI comments** is gone, and so is the note under Review tools about your AI plan. Review tools lists Better Code Review first, then Comments to track, then GitHub.
+- **Delete all AI comments** is gone.
 - Copy prompt in a header or a bar is its icon and caret, with a tooltip.
 - **Re-run AI review** is a button beside the AI review row, like GitHub's own re-request button.
 - Icon buttons and crosses have tooltips, **Dismiss** is a cross, and the wording is the same everywhere: **Stop**, **Review new commits with AI**, **Open Preferences**, **Reload page**, **Edit private note** and **Copy command**.
@@ -42,7 +43,7 @@
 - Less work in the background: a tab you are not looking at asks GitHub for nothing, a helper that is too old is not asked again and again, and the settings file is no longer read each time the extension wakes.
 - A conversation has one status: **Open**, **Addressed** or **Resolved**. Addressed is private to you, and shows **New reply** when somebody answers. Resolved presses GitHub's own button, so everyone sees it. It is always listed, and says why when you cannot choose it. GitHub's Cancel stays the leftmost button under a reply.
 - The side panel outlines the pull request you are on, instead of a blue edge on one side. The pictures in the guides and the store listing are retaken.
-- Files changed: **Review tools** can choose which comments the bar tracks, including every conversation on someone else's pull request. On your own, the arrows skip comments already addressed, and Addressed is purple.
+- Files changed: **Comments to track** chooses which comments the bar tracks, including every conversation on someone else's pull request. On your own, the arrows skip comments already addressed, and Addressed is purple.
 - Files changed: the preview of a file shows the size of its change and its comments, and the preview of a comment shows its age. Both need the newest helper.
 - Preferences: Codex is a choice under **Your AI**, with its command. Before the helper is allowed, its row says what comes next, and **Settings file** says it needs the helper instead of that it is not working.
 - Fixed: after you agree, the first page no longer keeps showing **Not now** and **Agree and turn on**, and what to do next comes first.
@@ -57,7 +58,6 @@
 - The Codex sample does every AI job, and its reviews add pending comments. It is still untried with the real program. If you use it, run its setup again.
 - Preferences: **Your AI** has **Copy prompt** under **Other**, for your own AI tool to write the program that connects it.
 - Preferences: a switch for a feature your AI does not offer says so, cannot be changed, and keeps your setting.
-- **Review tools** has two sections, **GitHub** and **Better Code Review**, with shorter item names and a **Preferences** item.
 - Preferences: **Prompts** lists every prompt and lets you change its wording, with placeholders and **Reset to default**. The AI review prompt has moved there. A review prompt you had changed, in the browser or the settings file, has to be saved again.
 - Preferences: **Prompts** lists every prompt and lets you change its wording, with placeholders and **Reset to default**. The AI review prompt has moved there. A connected AI is sent your prompts too. A review prompt you had changed, in the browser or the settings file, has to be saved again.
 - Preferences: a switch for a feature your AI does not offer cannot be changed, and keeps your setting.
