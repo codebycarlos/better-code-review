@@ -1,9 +1,9 @@
-// The one status dropdown of a thread. Your pending comment: Needs work, Ready. A submitted one: Open, Addressed, Resolved.
-// The parts only draw: every choice goes to a handler, and Resolved is drawn only when the data says GitHub has it.
+// The one status dropdown of a thread. Your pending comment: Needs work, Ready. A submitted one: Open, Addressed. Resolved ends both.
+// The parts only draw: every choice goes to a handler, and Resolved is disabled, with why, when it cannot be chosen.
 // build(data, on) -> { root, tag, menu }. tag is the "New reply" label that stands before root, or null. menu is missing when nothing can be chosen.
 // data: { status, submitted (or posted), resolved, canResolve, newReply, busy }. Open is a submitted thread with no saved status (null).
 // on.set(status) saves a private status, null to clear it. on.resolve() asks for GitHub's Resolve. on.unresolve(status) asks for
-// GitHub's Unresolve, then the status to keep: null for Open, or 'addressed'. Without on.resolve or canResolve there is no Resolved choice.
+// GitHub's Unresolve, then the status to keep: null for Open, or 'addressed'. Without on.resolve or canResolve Resolved is disabled.
 type PrrStatusName = 'improve' | 'ready' | 'addressed';
 type PrrThreadStatus = PrrStatusName | 'open' | 'resolved';
 interface PrrStatusData { status?: string | null; posted?: boolean; submitted?: boolean; resolved?: boolean; canResolve?: boolean; newReply?: boolean; busy?: boolean }
@@ -42,7 +42,11 @@ interface PrrUi { setStatus: PrrSetStatus }
       return { root: el('span', { class: 'prr-state-done', 'data-status': status }, icon('check'), WORDS.resolved), tag };
     }
     const offered: PrrThreadStatus[] = submitted ? ['open', 'addressed'] : ['improve', 'ready'];
-    if (status === 'resolved' || (submitted && data.canResolve && on.resolve)) offered.push('resolved');
+    offered.push('resolved');
+    const pressable = !!data.canResolve && !!on.resolve;
+    const refusal = pressable ? null : 'GitHub doesn’t let you resolve this thread';
+    const blocked = submitted ? refusal : 'Available after you submit your review';
+    const why = (value: PrrThreadStatus) => (value === 'resolved' ? blocked : null);
 
     const choose = (to: PrrThreadStatus) => () => {
       if (!submitted) return on.set(to as PrrStatusName);
@@ -52,7 +56,7 @@ interface PrrUi { setStatus: PrrSetStatus }
       const kept = to === 'addressed' ? to : null;
       if (status === 'resolved') on.unresolve!(kept); else on.set(kept);
     };
-    const groups: PrrMenuGroup[] = [{ items: offered.map((value) => ({ label: WORDS[value], hint: HINTS[value], selected: status === value, disabled: !!data.busy, onSelect: choose(value) })) }];
+    const groups: PrrMenuGroup[] = [{ items: offered.map((value) => ({ label: WORDS[value], hint: why(value) || HINTS[value], selected: status === value, disabled: !!data.busy || !!why(value), onSelect: choose(value) })) }];
     if (!submitted && status) groups.push({ items: [{ label: 'Clear status', onSelect: () => on.set(null) }] });
     const done = status === 'resolved';
     const menu = UI.menu.build({ label: status ? 'Status: ' + WORDS[status] : 'Set status', icon: done ? 'check' : null, dot: done ? null : status,

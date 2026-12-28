@@ -561,6 +561,15 @@ for (const name of ['react', 'classic', 'conversation']) {
           // with no room, GitHub's own buttons are not split up by ours
           else if (line.length === now.theirs.length) assert.ok(now.ours.every((n: any) => line.every((t: any) => Math.abs(n.middle - t.middle) > 28)), told);
           if (width === 1100 && !(foot === 'open + resolve' && name !== 'react' && kind === 'pending')) assert.equal(line.length, now.theirs.length, told);
+          const before = await page.evaluate((card: string) => {
+            const root = document.querySelector(card)!;
+            const theirs = Array.from(root.querySelectorAll('button')).find((b) => (b.textContent || '').trim() === 'Cancel' && b.getBoundingClientRect().width > 0);
+            if (!theirs) return [];
+            const cancel = theirs.getBoundingClientRect();
+            return Array.from(root.querySelectorAll('.prr-thread')).map((n) => n.getBoundingClientRect())
+              .filter((r) => r.width > 0 && r.top < cancel.bottom && r.bottom > cancel.top && r.left < cancel.left).map((r) => r.left);
+          }, page.spec.card);
+          assert.deepEqual(before, [], 'Cancel is leftmost in its line, ' + told);
           assert.deepEqual(page.errors, [], when);
         } finally { await page.done(); }
       }

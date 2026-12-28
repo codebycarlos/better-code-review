@@ -189,7 +189,7 @@ test('no helper: pending comments count only when GitHub\u2019s number says all 
   });
 });
 
-test('no helper, your own pull request: no count, no number in the prompt, and a status only where GitHub\u2019s button is', { skip: S.skip }, async () => {
+test('no helper, your own pull request: no count, no number in the prompt, and Resolved only where GitHub\u2019s button is', { skip: S.skip }, async () => {
   const rows = [said(1, 'kim'), said(2, 'kim', { resolved: true })];
   await on({ rows, author: 'me', helper: false }, async (at) => {
     assert.equal(await at.count(), null);
@@ -201,7 +201,9 @@ test('no helper, your own pull request: no count, no number in the prompt, and a
     assert.equal(await at.presses(), 1);
   });
   await on({ rows, author: 'me', helper: false, buttons: false }, async (at) => {
-    assert.equal(await at.tab.locator('[data-act="status"]').count(), 0);
+    assert.equal(await at.tab.locator('[data-act="status"]').count(), 2);
+    await at.status('T1').click();
+    assert.equal(await at.tab.getByRole('menuitemradio', { name: 'Resolved', exact: true }).getAttribute('aria-disabled'), 'true');
   });
 });
 

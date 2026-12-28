@@ -335,6 +335,8 @@ a.prr-finish-review:hover { text-decoration: none; }
 :host(.prr-block.prr-thread) { margin: 0; padding: var(--base-size-8, 8px) var(--base-size-12, 12px); gap: var(--base-size-8, 8px); }
 :host(.prr-block.prr-thread) .prr-actions { justify-content: flex-end; margin-left: auto; }
 :host(.prr-block.prr-thread.prr-inrow) { padding: 0; margin-left: auto; }
+:host(.prr-block.prr-thread.prr-after-cancel) { margin-left: 0; }
+:host(.prr-block.prr-thread.prr-after-cancel.prr-wide) { order: -1; }
 :host(.prr-block.prr-thread.prr-under-input) { margin-top: var(--base-size-8, 8px); }
 :host(.prr-block.prr-thread.prr-inrow) .prr-actions .prr-button { height: 32px; }
 .prr-footer :is(.prr-short, .prr-copy .prr-button) { min-width: 32px; padding: 0 var(--base-size-8, 8px); }

@@ -6,7 +6,7 @@
 - Fixed: when a status cannot be saved, **Status not saved** stays until it is. A status chosen while the page is still loading is no longer lost, and without the helper a status no longer moves to another conversation when one is added above it.
 - Fixed: the list of files is read again after GitHub or the helper could not answer.
 - Faster when the window changes width: threads near the screen are laid out first and the rest together.
-- A conversation has one status: **Open**, **Addressed** or **Resolved**. Addressed is private to you, and shows **New reply** when somebody answers. Resolved presses GitHub's own button, so everyone sees it.
+- A conversation has one status: **Open**, **Addressed** or **Resolved**. Addressed is private to you, and shows **New reply** when somebody answers. Resolved presses GitHub's own button, so everyone sees it. It is always listed, and says why when you cannot choose it. GitHub's Cancel stays the leftmost button under a reply.
 - The side panel outlines the pull request you are on, instead of a blue edge on one side. The pictures in the guides and the store listing are retaken.
 - Files changed: **Review tools** can choose which comments the bar tracks, including every conversation on someone else's pull request. On your own, the arrows skip comments already addressed, and Addressed is purple.
 - Files changed: the preview of a file shows the size of its change and its comments, and the preview of a comment shows its age. Both need the newest helper.
