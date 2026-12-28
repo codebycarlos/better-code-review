@@ -86,6 +86,9 @@ interface Prr {
   let stuck = false;        // the helper cannot read comments at all until it is updated, so asking again soon is no use
   let owed = false;         // a read waits until somebody looks at the tab
   let seeking = false;       // the comments are being read again for one the last read did not know
+  const SYNC_MS = 15000;
+  const agentChanged = new Set<string>();   // node ids an AI agent changed since the page was opened or you changed them
+  let synced = '', syncTimer: ReturnType<typeof setTimeout> | number = 0;
   const vanished = new Map<string, number>();  // node id -> when its going from the page last had the comments read again
 
   const keyOf = (ctx: PrrPageCtx) => ctx.owner + '/' + ctx.repo + '#' + ctx.pr;
@@ -347,7 +350,31 @@ interface Prr {
 
   // ---- the block ----------------------------------------------------------------------------------------------------------------
 
+  // Keeps the helper's shared copy and this browser level while the pull request is open and looked at.
+  async function sync() {
+    clearTimeout(syncTimer);
+    const ctx = last.ctx, mine = turn;
+    if (!ctx) return;
+    if (!document.hidden && !away && !PRR.isOff() && held.data && !held.data.partial) {
+      const reply = await B.ask(PRR.contract.op.SYNC_PULL, { owner: ctx.owner, repo: ctx.repo, pr: ctx.pr }) as PrrBlockReply & { changed?: boolean; agent?: string[] };
+      if (mine !== turn) return;
+      if (reply.ok && reply.changed) {
+        const fields = (reply.agent || []).map((one) => one.split(' ') as [string, string]);
+        fields.forEach(([node]) => agentChanged.add(node));
+        if (PRR.reply) PRR.reply.synced(fields.filter(([, name]) => name === 'draft').map(([node]) => node));
+        await B.refresh();
+        if (mine !== turn) return;
+        PRR.loop.schedule();
+        new Set(fields.map(([node]) => node)).forEach((node) => announce(node, 'Changed by agent'));
+      }
+    }
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(sync, SYNC_MS);
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && synced) sync(); });
+
   async function save(ctx: PrrPageCtx, row: { node_id: string }, fields: object) {
+    agentChanged.delete(row.node_id);
     const reply = await B.ask(PRR.contract.op.COMMENT_SAVE, Object.assign({ owner: ctx.owner, repo: ctx.repo, pr: ctx.pr, node_id: row.node_id }, fields));
     if (reply.ok) {
       const value = { status: reply.status || undefined, seen_id: reply.seen_id || undefined, note: reply.note || undefined, suggestion: reply.suggestion || undefined, asked: reply.asked || undefined, ai: reply.ai || undefined };
@@ -518,6 +545,7 @@ interface Prr {
     } else if (saved.note || drafts.has(row.node_id)) {
       parts.push(UI.privateNote.line({ unsaved: drafts.has(row.node_id), text: drafts.has(row.node_id) ? drafts.get(row.node_id)!.querySelector('textarea')!.value : saved.note }, { edit: () => editNote(row.node_id) }));
     }
+    if (agentChanged.has(row.node_id)) parts.push(UI.commentBlock.agent());
     if (PRR.reply) parts.push(PRR.reply.box(row.node_id));
     if (PRR.ai) parts.push(PRR.ai.box(row.node_id));
     const { host: node, root: shadow } = UI.shadow('div', 'prr-block', ...parts);
@@ -1100,7 +1128,7 @@ interface Prr {
       const key = row.node_id, kind = kinds.get(key)!;
       const card = cards[at];
       if (card) threads.set(card, { p, row, kind });
-      const signature = JSON.stringify([kind, row.ai, conventionOf(row), data!.data[key] || null, open.has(key), !!card, drafts.has(key), own(data!), editor, !!(PRR.ai && PRR.ai.box(key)), PRR.reply && PRR.reply.sig(row)]);
+      const signature = JSON.stringify([kind, row.ai, conventionOf(row), data!.data[key] || null, open.has(key), !!card, drafts.has(key), agentChanged.has(key), own(data!), editor, !!(PRR.ai && PRR.ai.box(key)), PRR.reply && PRR.reply.sig(row)]);
       const had = drawn.get(key);
       seen.add(key);
       if (had && (had.node.isConnected || had.empty) && had.signature === signature) { const fitted = tend(p, had, spots[at]!); if (fitted) fits.push(fitted); return; }
@@ -1224,6 +1252,7 @@ interface Prr {
     }
     if (mine !== turn) return { comments: 0, blocks: 0 };
     last = { ctx, data };
+    if (synced !== key && !data.partial) { synced = key; sync(); }
     away = false;
     const done = paint();
     if (PRR.pageActions) PRR.pageActions.draw(ctx, data);
@@ -1257,7 +1286,7 @@ interface Prr {
     if (PRR.reply) PRR.reply.remove();
     if (PRR.pageActions) PRR.pageActions.remove();
   };
-  B.reset = function () { closeUntouched(); turn++; reading = null; seeking = false; early = { key: '', data: null }; B.remove(); held = { key: '', at: 0, data: null }; reviewKey = ''; findings = new Map(); reviewed = false; current = false; clearTimeout(retry); clearTimeout(leaving); leaving = 0; going.clear(); failures = 0; stuck = owed = false; saves.clear(); refused.clear(); unsaved.clear(); unmatched.clear(); vanished.clear(); last = { ctx: null, data: null }; if (PRR.ai) PRR.ai.reset(); if (PRR.reply) PRR.reply.reset(); };
+  B.reset = function () { clearTimeout(syncTimer); synced = ''; agentChanged.clear(); closeUntouched(); turn++; reading = null; seeking = false; early = { key: '', data: null }; B.remove(); held = { key: '', at: 0, data: null }; reviewKey = ''; findings = new Map(); reviewed = false; current = false; clearTimeout(retry); clearTimeout(leaving); leaving = 0; going.clear(); failures = 0; stuck = owed = false; saves.clear(); refused.clear(); unsaved.clear(); unmatched.clear(); vanished.clear(); last = { ctx: null, data: null }; if (PRR.ai) PRR.ai.reset(); if (PRR.reply) PRR.reply.reset(); };
 
   // A note box with unsaved words is kept. Comment ids are unique, so it shows on its own pull request only.
   function closeUntouched() {

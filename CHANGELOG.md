@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- An AI agent you connect to the helper can read and set your statuses, notes and drafts. A comment it changed says **Changed by agent**.
+
 - Resolved stays available after GitHub fails to resolve a thread, so you can try again.
 
 - On the **Overview** preview, Copy prompt and Review tools sit on GitHub's top bar from the start, before its Submit review, instead of in the title row.

@@ -29,7 +29,9 @@ function install(fx: any) {
       get_part: () => ok({ review: { id: 'rev-1', key: 'k', head_sha: head }, part: msg.part, data: (f.parts ?? {})[msg.part] ?? f.part ?? {}, rows_key: 'checks', next: null, total: 0 }),
       pending_comments: () => ok({ key: 'k', comments: f.pending ?? [], total: (f.pending ?? []).length }),
       pr_checks: () => ok(f.checks),
-      settings: () => ok({ features: f.features ?? [] })
+      settings: () => ok({ features: f.features ?? [] }),
+      'sync.push': () => ok(),
+      'sync.pull': () => ok({ entries: f.shared ?? {}, more: false })
     };
     const reply = f.down ? bad(f.down.state ?? 'down', f.down.detail ?? String(f.down)) : replies[msg.op] ? replies[msg.op]!() : bad('bad-op', msg.op);
     setTimeout(() => cb(reply), 5);

@@ -5,6 +5,8 @@ interface PrrReplyApi {
   flags(): PrrReplyFlags;
   footer(row: PrrBlockRow): { draft: boolean; saved: boolean; posted: boolean; check: boolean; shut: boolean };
   sig(row: PrrBlockRow): string;
+  /** The drafts an AI agent changed: a box with nothing unsaved is read again */
+  synced(nodes: string[]): void;
   box(node: string): HTMLDivElement | null;
   draft(node: string): void;
   draftAll(): Promise<void>;
@@ -962,6 +964,13 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     loadedFor = about;
     loadAt = Date.now() + LOAD_MS;
     await load(data()!);
+  };
+  R.synced = (nodes: string[]) => {
+    nodes.forEach((node) => {
+      const at = held.get(node), state = at && at.draft;
+      if (state && !state.running && !state.sending && !state.sent && !state.timer && state.text === state.stored) at!.draft = null;
+    });
+    loadedFor = '';
   };
   R.remove = () => (told = '', toldBox && PRR.pageActions && PRR.pageActions.unsay(toldBox), document.querySelectorAll('[data-prr-points], [data-prr-elsewhere]').forEach((n) => n.remove()));
   R.reset = function () {

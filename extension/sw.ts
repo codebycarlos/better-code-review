@@ -3,7 +3,7 @@ interface PrrPendingIds { comments: any[]; others: any[]; unavailable: string }
 interface PrrEarlier { review_id: string; review: any; findings: any[] }
 'use strict';
 declare function importScripts(...urls: string[]): void;
-importScripts('lib/protocol.js', 'lib/switch.js', 'lib/settings.js', 'lib/editor-link.js', 'lib/settings-file.js', 'lib/keep.js', 'lib/seen.js', 'lib/ai-answers.js', 'lib/prompts.js', 'lib/ai-client.js', 'lib/inbox.js',
+importScripts('lib/protocol.js', 'lib/switch.js', 'lib/settings.js', 'lib/editor-link.js', 'lib/settings-file.js', 'lib/keep.js', 'lib/sync.js', 'lib/seen.js', 'lib/ai-answers.js', 'lib/prompts.js', 'lib/ai-client.js', 'lib/inbox.js',
   'lib/provider-schema.js', 'lib/provider-rules.js', 'lib/provider.js', 'lib/reviews.js');
 const C = self.PRR_CONTRACT;
 const SWITCH = self.PRR_SWITCH;
@@ -164,7 +164,8 @@ function callerOf(sender: chrome.runtime.MessageSender) {
 // Some only read: facts from gh and git, or from the saved review.
 const ROW_OPS = [C.op.START_REVIEW, C.op.CANCEL_REVIEW, C.op.REVIEW_STATUS, C.op.GITHUB_INFO, C.op.GET_REVIEW,
   C.op.PR_CHECKS, C.op.PR_COMMENTS, C.op.PR_FILES, C.op.COMMENT_SAVE, C.op.PENDING_COMMENTS, C.op.COMMENT_UPDATE, C.op.AI_START, C.op.AI_RESULT, C.op.AI_CANCEL,
-  C.op.PR_SEEN, C.op.REPLY_SEND, C.op.REPLY_DRAFTS, C.op.REPLY_DRAFT_SAVE, C.op.REPLY_FACTS, C.op.CHANGES_CHECK];
+  C.op.PR_SEEN, C.op.REPLY_SEND, C.op.REPLY_DRAFTS, C.op.REPLY_DRAFT_SAVE, C.op.REPLY_FACTS, C.op.CHANGES_CHECK,
+  C.op.SYNC_PULL];
 
 const folderOf = (held: any, fields: any) => held.folders[(fields.owner + '/' + fields.repo).toLowerCase()] || '';
 
@@ -174,6 +175,21 @@ const KEPT: Record<string, (fields: any) => unknown> = { [C.op.COMMENT_SAVE]: (f
 async function kept(op: string, fields: any) {
   try {
     return Object.assign({ v: C.version, ok: true }, await KEPT[op](fields) as object);
+  } catch (e) { return bad((e as { state?: string }).state || 'storage', (e as Error).message); }
+}
+
+// The page asks for this with `sync.pull`: your changes are pushed, then the agent's are pulled into this browser. One run at a
+// time for each pull request, so two tabs do not write over each other.
+const syncing = new Map<string, Promise<object>>();
+async function sync(fields: any, caller: string) {
+  try {
+    const key = KEEP.keyOf(fields);
+    let run = syncing.get(key);
+    if (!run) {
+      run = self.PRR_SYNC.run(fields, (op, more) => callHost(op, more, caller)).finally(() => syncing.delete(key));
+      syncing.set(key, run);
+    }
+    return Object.assign({ v: C.version, ok: true }, await run);
   } catch (e) { return bad((e as { state?: string }).state || 'storage', (e as Error).message); }
 }
 
@@ -330,6 +346,7 @@ function answer(msg: any, caller: string, sendResponse: (reply?: unknown) => voi
     if (ROW_OPS.indexOf(msg.op) < 0) { sendResponse(bad('bad-op', 'A page may not ask for ' + String(msg.op).slice(0, 40))); return false; }
     // a tab that moves on still saves the words typed on the pull request it left: those stay in this browser
     if (caller === 'github' && msg.op !== C.op.COMMENT_SAVE && msg.op !== C.op.REPLY_DRAFT_SAVE && otherPage(msg.fields, sender)) { sendResponse(bad('refused', 'This tab shows another pull request.')); return false; }
+    if (msg.op === C.op.SYNC_PULL) { sync(msg.fields || {}, caller).then(sendResponse); return true; }
     sendOp(msg.op, msg.fields, caller).then((reply) => (caller === 'github' ? withAi(msg.op, reply) : reply))
       .then(sendResponse, (e) => sendResponse(bad('host-error', e)));
     return true;

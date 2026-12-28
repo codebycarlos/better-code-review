@@ -32,3 +32,9 @@ export const NewReplyNarrow = { ...narrow, render: foot({ kind: 'waiting', draft
 export const Resolved = { render: foot({ resolved: true }) };
 export const ResolvedMenu = { render: foot({ resolved: true }), play: press(STATUS) };
 export const ResolvedAndCannotUnresolve = { render: foot({ resolved: true, canResolve: false }) };
+
+// an AI agent you connected set the status, note or draft
+const byAgent = () => card(el('div', {}, UI.commentBlock.footer({ kind: 'posted', submitted: true, canResolve: true, status: 'addressed' }, on)!.root, UI.commentBlock.agent()));
+export const ChangedByAgent = { render: byAgent };
+export const ChangedByAgentDark = { ...dark, render: byAgent };
+export const ChangedByAgentNarrow = { ...narrow, render: byAgent };
