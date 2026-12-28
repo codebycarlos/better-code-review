@@ -5,8 +5,7 @@ interface Prr { started?: boolean }
   'use strict';
   if (PRR.started) return;
   PRR.started = true;
-  const buildFromInstall = String(chrome.runtime.getManifest().version_name ?? '');
-  document.documentElement.dataset.prrBuild = /^[\w.+-]{1,40}$/.test(buildFromInstall) ? buildFromInstall : 'dev';
+  document.documentElement.dataset.prrBuild = String(chrome.runtime.getManifest().version ?? 'dev');
   const A = PRR.anchors;
   const OFF = 'The extra actions are off on this page: GitHub changed its layout. Your comments are unaffected.';
   let key = '', running = false, again = false;

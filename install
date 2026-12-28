@@ -360,8 +360,6 @@ def install_extension():
     manifest = json.loads((fresh / "manifest.json").read_text(encoding="utf-8"))
     sha = commit()
     build = manifest["version"] + ("+" + sha if sha else "")
-    manifest["version_name"] = build
-    (fresh / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     (fresh / "build.json").write_text(json.dumps({"version": manifest["version"], "sha": sha, "build": build,
                                                   "installed": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}) + "\n", encoding="utf-8")
     (fresh / MARKER).write_text("Made by ./install. It is replaced on the next install.\n", encoding="utf-8")
