@@ -228,6 +228,25 @@ test('a page may only ask about the pull request its tab shows', async () => {
   assert.equal(sw.asked.length, 0);
 });
 
+test('a page gets the files of its own pull request as the helper sends them', async () => {
+  const files = [{ path: 'src/a.ts', state: 'viewed' }, { path: 'src/b.ts', state: 'changed' }];
+  const sw = worker(helper((m: any) => (m.op === 'pr_files' ? { head: 'a'.repeat(40), files } : null)));
+  const ask = (pr: string) => sw.from('https://github.com/acme/widgets/pull/42/files', { type: 'row.op', op: 'pr_files', fields: { owner: 'acme', repo: 'widgets', pr } });
+  assert.deepEqual(plain((await ask('42') as any).files), files);
+  assert.equal((await ask('43') as any).ok, false);
+  assert.equal(sw.asked.filter((m) => m.op === 'pr_files').length, 1);
+});
+
+test('the conversations of a pull request reach the page, and are kept for a revisit', async () => {
+  const threads = [{ id: 'T1', resolved: false, outdated: false, pending: false, started_mine: false, authors: ['sam'], last_id: 'N1', last_mine: false, last_other_id: 'N1' }];
+  const sw = worker(helper((msg: any) => (msg.op === 'pr_comments' ? { own: true, comments: [], threads } : null)));
+  const ask = (more?: any) => sw.send({ type: 'row.op', op: 'pr_comments', fields: Object.assign({ owner: 'acme', repo: 'widgets', pr: '42' }, more) }, false);
+  const reply: any = await ask();
+  assert.deepEqual(plain([reply.own, reply.threads]), [true, threads]);
+  const again: any = await ask({ cached: true });
+  assert.deepEqual(plain(again.last.threads), threads);
+});
+
 test('only the last ten pull requests read are kept for a revisit', async () => {
   const sw = worker(helper((msg: any) => (msg.op === 'pr_comments' ? { comments: [] } : null)));
   for (let pr = 1; pr <= 12; pr += 1) await sw.send({ type: 'row.op', op: 'pr_comments', fields: { owner: 'acme', repo: 'widgets', pr: String(pr) } }, false);

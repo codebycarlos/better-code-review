@@ -52,7 +52,7 @@ def pages(query, slug, pr, field):
         if not info.get("hasNextPage"):
             return
         after = info.get("endCursor")
-    raise gc.GitHubError("This pull request has too many comments to read.")
+    raise gc.GitHubError("This pull request is too big to read.")
 
 
 def row(node, viewer, extra):
