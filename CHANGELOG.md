@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: leaving a pull request drops the AI drafts still waiting to start, and **Improve all** sends nothing after you leave.
+- Fixed: two quick changes in **Preferences** are both kept.
 - The AI review row and Checks page no longer give the AI's verdict, and the side panel switch has no On or Off beside it.
 - Files changed: everything is on one row, level with GitHub's own buttons. A progress bar and arrows follow either files viewed or comments, and a switch beside them chooses which. The choice is remembered. Pointing at a part of the bar shows what it is, and pressing it goes there. Comments to address, conversations to look at and the full file list need the helper. Without it, pending comments and viewed files are counted when GitHub's own number matches. The bar always shows its count, also when there is nothing to count or only one side is known.
 - Fixed: when a status cannot be saved, **Status not saved** stays until it is. A status chosen while the page is still loading is no longer lost, and without the helper a status no longer moves to another conversation when one is added above it.
