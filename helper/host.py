@@ -5,14 +5,21 @@ The launcher that `./install` writes runs the installed copy of this file. Chrom
 JSON on stdin and reads length-prefixed JSON from stdout. The helper reads saved reviews (REVIEW_RUNS_DIR, else
 ~/.local/share/ai-pr-review/reviews) and never returns pr.diff. The requests are in
 extension/CONTRACT.md; each module of ops/ holds the requests of one job, and OPS below collects them.
+
+A request for your AI (interface/INTERFACE.md) is passed to an adapter program: one in adapters/ for Claude or Codex,
+or your own in ~/.local/share/better-code-review/adapters/<name>/adapter.
 """
 import importlib
 import json
 import os
 import pkgutil
+import re
 import shutil
+import signal
 import struct
+import subprocess
 import sys
+import threading
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -21,6 +28,8 @@ import ops  # noqa: E402
 from ops import start  # noqa: E402
 
 MAX_REPLY = 1000 * 1000                      # Chrome refuses a reply over 1 MB
+MAX_AI_REQUEST = 16 * 1000 * 1000            # what goes to an adapter may be far larger than the helper's own requests
+BUILT_IN = ("claude", "codex")
 TOOLS = ("gh", "python3")
 
 
@@ -85,19 +94,83 @@ BAD = object()          # a body that is not JSON (JSON null and the text "bad" 
 TOO_BIG = object()      # a header that claims more than MAX_REPLY bytes: the body is never read
 
 
+def adapter(name):
+    """The command for the adapter of this name, or None."""
+    if not isinstance(name, str) or not re.fullmatch(r"[a-z0-9_]{1,40}", name):
+        return None
+    if name in BUILT_IN:
+        return [sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "adapters", name, "helper", "adapter.py")]
+    own = os.path.expanduser(os.path.join("~", ".local", "share", "better-code-review", "adapters", name, "adapter"))
+    return [own] if os.path.isfile(own) and os.access(own, os.X_OK) else None
+
+
+def failed(code, message):
+    return {"ok": False, "error": {"code": code, "message": message}, "interface": 1}
+
+
+def relay(msg, stdout):
+    """Hands one AI request to its adapter and passes the answer back. Closing our input closes the adapter's, which cancels."""
+    command = adapter(msg.get("ai"))
+    if not command:
+        name = msg.get("ai")
+        hint = (" Put its program at ~/.local/share/better-code-review/adapters/%s/adapter." % name
+                if isinstance(name, str) and re.fullmatch(r"[a-z0-9_]{1,40}", name) else "")
+        return send(stdout, failed("missing", "The helper has no adapter for that AI." + hint))
+    body = json.dumps({k: v for k, v in msg.items() if k != "ai"}, ensure_ascii=False).encode("utf-8", errors="replace")
+    try:
+        group = os.name == "posix"
+        child = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, start_new_session=group)
+
+        def stop(how):
+            try:
+                os.killpg(child.pid, how) if group else child.kill()
+            except OSError:
+                pass
+
+        signal.signal(signal.SIGTERM, lambda *_: stop(signal.SIGTERM))
+        child.stdin.write(struct.pack("=I", len(body)) + body)
+        child.stdin.flush()
+
+        def watch():
+            while os.read(0, 4096):
+                pass
+            try:
+                child.stdin.close()
+            except OSError:
+                pass
+            # Chrome kills us about 2 seconds after closing our input, so an adapter that ignores it is stopped first
+            try:
+                child.wait(1)
+            except subprocess.TimeoutExpired:
+                stop(signal.SIGTERM)
+                try:
+                    child.wait(0.5)
+                except subprocess.TimeoutExpired:
+                    stop(getattr(signal, "SIGKILL", signal.SIGTERM))
+
+        threading.Thread(target=watch, daemon=True).start()
+        head = child.stdout.read(4)
+        answer = json.loads(child.stdout.read(struct.unpack("=I", head)[0]))
+    except (OSError, ValueError, struct.error):
+        answer = failed("failed", "The adapter did not answer. Try again.")
+    send(stdout, answer)
+
+
 def read_message(stream):
-    """The next request, END at the end of the input or when it is cut short, BAD for a body that is not JSON, TOO_BIG for a body over the limit."""
+    """The next request, END at the end of the input or when it is cut short, BAD for a body that is not JSON, TOO_BIG for a body over the limit.
+    Only a request for an adapter may be over MAX_REPLY."""
     head = stream.read(4)
     if len(head) < 4:
         return END
     size = struct.unpack("<I", head)[0]
-    if size > MAX_REPLY:
+    if size > MAX_AI_REQUEST:
         return TOO_BIG
     body = stream.read(size)
     if len(body) < size:
-        return END
+        return TOO_BIG if size > MAX_REPLY else END
     try:
-        return json.loads(body.decode("utf-8"))
+        msg = json.loads(body.decode("utf-8"))
+        return TOO_BIG if size > MAX_REPLY and not (isinstance(msg, dict) and "interface" in msg) else msg
     except (ValueError, RecursionError):      # a message nested 100 000 deep is bad, not a crash
         return BAD
 
@@ -123,6 +196,9 @@ def main():
         if msg is BAD:
             send(stdout, {"v": PROTOCOL, "ok": False, "state": "bad-message", "detail": "The message is not JSON."})
             continue
+        if isinstance(msg, dict) and "interface" in msg:
+            relay(msg, stdout)
+            return 0
         send(stdout, answer(msg))
 
 

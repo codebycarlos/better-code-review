@@ -1,16 +1,16 @@
-# The provider interface
+# The adapter interface
 
-A **provider** is a program on your computer that does the AI work for Better Code Review, a Chrome extension for code review on GitHub. The extension has no AI of its own. When you press a button, it starts the provider, sends one request and reads one answer. A provider can be:
+A **adapter** is a program on your computer that does the AI work for Better Code Review, a Chrome extension for code review on GitHub. The extension has no AI of its own. When you press a button, it starts the adapter, sends one request and reads one answer. An adapter can be:
 
 - a script that passes a comment to an AI command line tool and returns a clearer wording
 - a program that sends the pull request to your company's own model and returns review findings
-- a script with no AI at all, like [the one below](#a-whole-provider)
+- a script with no AI at all, like [the one below](#a-whole-adapter)
 
-This page is written for the AI tool you ask to build one. [What is a provider?](README.md) is the introduction for people, and [`schema.json`](schema.json) lists the same fields and limits. If this page and the extension disagree, that is a bug. To change what the `providers/claude` sample does, edit its [skills](../providers/claude/SKILLS.md).
+This page is written for the AI tool you ask to build one. [What is an adapter?](README.md) is the introduction for people, and [`schema.json`](schema.json) lists the same fields and limits. If this page and the extension disagree, that is a bug. To change what the Claude adapter does, edit its [skills](../helper/adapters/claude/SKILLS.md).
 
 | Job | Where the person meets it |
 |---|---|
-| [`hello`](#hello) | Preferences, and which buttons show. Every provider must have it |
+| [`hello`](#hello) | Preferences, and which buttons show. Every adapter must have it |
 | [`review`](#review) | Run AI review |
 | [`review_since`](#review) | Review new commits with AI. Not a job of its own: a word you add to `jobs` |
 | [`reviews`](#reviews) | The AI review row, the AI review page on the Checks tab, labels on comments |
@@ -20,15 +20,15 @@ This page is written for the AI tool you ask to build one. [What is a provider?]
 | [`reply`](#reply) | Draft reply with AI |
 | [`check`](#check) | Check changes with AI |
 
-Every job but `hello` is optional. A button for a job you do not list is not offered, and its switch in Preferences cannot be changed. `improve`, `ask`, `review`, `reviews` and `stop` need only your provider. The buttons for `reply`, `check` and `review_since` also need the extension's helper, which `./install` adds on macOS and Linux.
+Every job but `hello` is optional. A button for a job you do not list is not offered, and its switch in Preferences cannot be changed. Every job goes through the Better Code Review Helper, so it must be installed. It runs on macOS and Linux.
 
-## A whole provider
+## A whole adapter
 
 This one does one job with no AI: it removes extra spaces when the person presses Improve with AI.
 
 ````python
 #!/usr/bin/env python3
-"""A provider that can do one job: it tidies the spaces in a comment."""
+"""An adapter that can do one job: it tidies the spaces in a comment."""
 import json
 import re
 import struct
@@ -67,13 +67,13 @@ try:
     if job:
         send({"ok": True, "output": job(request["input"])})
     else:
-        send({"ok": False, "error": {"code": "unsupported", "message": "This provider cannot do that."}})
+        send({"ok": False, "error": {"code": "unsupported", "message": "This adapter cannot do that."}})
 except Exception as err:  # the person must always get an answer
     print(repr(err), file=sys.stderr)
     send({"ok": False, "error": {"code": "failed", "message": "The request could not be done. Try again."}})
 ````
 
-Save it, run `chmod +x` on it, then [register it](#register-your-provider).
+Save it, run `chmod +x` on it, then [install it](#install-your-adapter).
 
 ## How a job works
 
@@ -101,7 +101,7 @@ Always send `"interface": 1`. This is [Chrome native messaging](https://develope
 - On Windows, set standard input and output to binary mode.
 - Chrome may start you with a short `PATH`. Use full paths, or search the usual folders yourself.
 - Time limits: `hello` and `reviews` 10 seconds, `review` and `stop` 30 seconds, the [comment jobs](#the-four-comment-jobs) 3 minutes for one comment and 10 for several.
-- To cancel, the extension closes your standard input. You may be killed about 2 seconds later, so stop the programs you started. At most 3 comment jobs run at once.
+- To cancel, the helper closes your standard input. Stop the programs you started and exit: if you are still running a second later, the helper kills you and them. At most 3 comment jobs run at once.
 
 For a failure, `message` is one plain sentence, up to 200 characters, that says what happened and what to do. The `code` is `setup` (the person must do something first), `version` (you do not support the request's `interface`), `unsupported` (you do not have this job) or `failed`. The extension never retries by itself.
 
@@ -125,7 +125,7 @@ In every value:
 - Never build a shell command from the input.
 - If your AI tool turns `@path` into a file's contents, run it in an empty folder and stop it reading outside, even with tools off.
 
-The extension cannot check these. A provider runs with all the person's rights.
+The extension cannot check these. An adapter runs with all the person's rights.
 
 ## Shared objects
 
@@ -139,7 +139,7 @@ Sent when Chrome starts, when Preferences or a pull request page opens, and afte
 
 <!-- example: output hello -->
 ```json
-{"name": "My provider", "version": "1.0.0", "jobs": ["review", "review_since", "reviews", "stop", "improve"],
+{"name": "My adapter", "version": "1.0.0", "jobs": ["review", "review_since", "reviews", "stop", "improve"],
  "problem": "GitHub is signed out. Run gh auth login in a terminal."}
 ```
 
@@ -285,35 +285,24 @@ Rewrite the last entry of `thread`, keeping its meaning and strength. The extens
  "proof": [{"sha": "9c41d7e2b3a4958677685940312ab4c5d6e7f809", "path": "src/basket.ts", "line": 42, "quote": "+    this.total = 0"}]}]}
 ```
 
-## Register your provider
+## Install your adapter
 
-Pick an id of up to 40 lower-case letters, numbers and underscores, such as `my_provider`. Save this as `com.better_code_review.my_provider.json`:
+Pick a name of up to 40 lower-case letters, numbers and underscores, such as `my_adapter`. Save your program here and make it executable:
 
-<!-- example: registration -->
-```json
-{
-  "name": "com.better_code_review.my_provider",
-  "description": "My provider for Better Code Review",
-  "path": "/full/path/to/my-provider",
-  "type": "stdio",
-  "allowed_origins": ["chrome-extension://EXTENSION_ID/"]
-}
+```
+~/.local/share/better-code-review/adapters/my_adapter/adapter
 ```
 
-| System | Where it goes, for Google Chrome and one person |
-|---|---|
-| macOS | `~/Library/Application Support/Google/Chrome/NativeMessagingHosts/` |
-| Linux | `~/.config/google-chrome/NativeMessagingHosts/` |
-| Windows | Any folder. Put the file's full path in the default value of `HKEY_CURRENT_USER\Software\Google\Chrome\NativeMessagingHosts\com.better_code_review.my_provider` |
+In Preferences, under **Your AI**, choose **Other**, type the name and press **Connect**. The Better Code Review Helper must be installed: it runs your program once for each request. `claude` and `codex` are taken.
 
-In Preferences, go to **Your AI**, choose **Other**, type your id and press **Connect**. The extension's id is shown there: put it in `allowed_origins`, and allow no other.
+The helper starts your program with the `PATH` it was installed with. The bytes on standard input and output are the ones described above, and the helper closing your standard input cancels the job.
 
 ## Test it
 
 ```
-python3 interface/check_provider.py /full/path/to/my-provider
+python3 interface/check_adapter.py ~/.local/share/better-code-review/adapters/my_adapter/adapter
 ```
 
-It sends `hello`, each job you list with made-up input, and an unknown job. A provider that uses an AI makes real calls, so ask the person first. It prints "This provider follows the interface." when everything passed, or "Nothing wrong was found." when some things could not be checked. To use your own input, add a job and a file, such as `improve interface/examples/improve.input.json`.
+It sends `hello`, each job you list with made-up input, and an unknown job. An adapter that uses an AI makes real calls, so ask the person first. It prints "This adapter follows the interface." when everything passed, or "Nothing wrong was found." when some things could not be checked. To use your own input, add a job and a file, such as `improve interface/examples/improve.input.json`.
 
 The number in `interface` goes up only when an old reader would get something wrong. New optional fields and jobs do not change it. Changes are listed in [CHANGELOG.md](../CHANGELOG.md).

@@ -30,12 +30,12 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
   const offered = (id: typeof AI_FEATURES[number]) => !self.PRR_AI_OFFERS || self.PRR_AI_OFFERS.jobs.includes(FEATURES[id][0]);
   const REPO = 'https://github.com/codebycarlos/better-code-review';
   const HELPER_GUIDE = REPO + '/blob/main/docs/guides/getting-started.md#install-the-helper';
-  // the AIs the download can connect as it installs, with what each still needs
+  // the AIs the helper can run, with what each needs
   const AIS = {
-    claude: { name: 'Claude Code', needs: 'You also need Claude Code, signed in.', setup: 'providers/claude/scripts/setup.py' },
-    codex: { name: 'Codex', needs: 'You also need the Codex command line, signed in. Nobody has tried it with real Codex yet, and it may be able to read other files on your computer.', setup: 'providers/codex/setup.py' },
-    other: { name: 'Another AI', needs: 'After you install the helper, choose Other under Your AI and press Copy prompt. Your AI coding tool then writes the connection.', setup: '' },
-    none: { name: 'No AI', needs: '', setup: '' }
+    claude: { name: 'Claude Code', needs: 'You also need Claude Code, signed in.' },
+    codex: { name: 'Codex', needs: 'You also need the Codex command line, signed in. Nobody has tried it with real Codex yet, and it may be able to read other files on your computer.' },
+    other: { name: 'Another AI', needs: 'After you install the helper, choose Other under Your AI and press Copy prompt. Your AI coding tool then writes the adapter.' },
+    none: { name: 'No AI', needs: '' }
   };
   type HelperAi = keyof typeof AIS;
   const WINDOWS = 'The helper doesn\u2019t work on Windows yet. Everything else does.';
@@ -236,16 +236,14 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
     const id = chrome.runtime.id;
     const watching = { text: 'This page notices when it is done.' };
     if (release === 'no') {
-      const setup = update ? '' : AIS[chosenAi].setup;
       return [{ text: update ? 'The update is not ready yet. Try again later. Installed from the code? Run:' : 'There is no download for this version yet. Until there is, this command gets the code with Git and installs the helper. Run it in a terminal:' },
-        { cmd: update ? 'git pull && ./install' : 'git clone ' + REPO + '.git && cd better-code-review && ./install --extension-id ' + id + (setup ? ' && python3 ' + setup + ' ' + id : '') },
+        { cmd: update ? 'git pull && ./install' : 'git clone ' + REPO + '.git && cd better-code-review && ./install --extension-id ' + id },
         watching];
     }
     const other = id === (C.storeId || C.keyId) ? '' : ' --extension-id ' + id;
-    const ai = update ? '' : ' --ai ' + (AIS[chosenAi].setup ? chosenAi : 'none');
     const lines: OptLine[] = [{ download: 'Download the helper', href: download() },
       { text: 'Chrome cannot install it for you, so run this in a terminal:' },
-      { cmd: 'sh ~/Downloads/better-code-review-helper.sh' + ai + other },
+      { cmd: 'sh ~/Downloads/better-code-review-helper.sh' + other },
       { text: 'If your browser added a number to the file\u2019s name, delete the older downloads and download it again.' },
       watching];
     if (update) lines.unshift({ text: 'To update the helper, download it again and run it.' });
@@ -273,8 +271,6 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
     parent.append(set, after);
   }
 
-  const older = (one: string, than: string) => one.localeCompare(than, 'en', { numeric: true }) < 0;
-  const behind = (hello: OptHello) => Boolean(hello.ok && hello.host_version && older(hello.host_version, chrome.runtime.getManifest().version));
   // a newer helper is never offered the download, which would take it back
   const newer = (hello: OptHello) => hello.state === 'protocol' && Number(hello.helper) > C.version;
   const answered = (hello: OptHello) => [hello.ok, hello.state, hello.detail, hello.host_version].join('|');
@@ -333,7 +329,7 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
       $('helper-warn').hidden = !other;
       return;
     }
-    const update = !newer(hello) && (hello.state === 'protocol' || behind(hello));
+    const update = hello.state === 'protocol' && !newer(hello);
     waiting = update && platform !== 'win' ? answered(hello) : '';
     const lines = guidance(hello);
     if (hello.ok && !(hello.tools && hello.tools.gh === false)) {
@@ -361,7 +357,7 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
   }
 
   const HELPER_AI = ['When you press an AI button, the program in your commands file gets what that button needs. This can include the pull request’s address, commit messages, comments, replies, usernames, related code, and your questions, notes, review prompt and style instructions.',
-    'Only your own review command runs in your clone and can read the code there. The Claude Code and Codex sample reviewers do not: they read the title, description and changed code with gh.',
+    'Only your own review command runs in your clone and can read the code there. The built-in Claude Code and Codex reviewers do not: they read the title, description and changed code with gh.',
     'The program may send all this to an AI company, whose terms then apply.',
     'With the helper, opening a pull request fetches its comments with your gh sign-in.',
     'Other people wrote some of this text. Check that you are allowed to share it.'];

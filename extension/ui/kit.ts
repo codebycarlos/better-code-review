@@ -134,7 +134,7 @@ interface PrrUi { kit: PrrKit }
     return box;
   }
 
-  // Where a convention comes from, as the provider reported it: "From AGENTS.md", linked when there is an address.
+  // Where a convention comes from, as the adapter reported it: "From AGENTS.md", linked when there is an address.
   function from(url?: string | null, source?: string | null) {
     const link = url && /^https:\/\//.test(url) ? el('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, source || 'Read the convention') : null;
     if (!link && !source) return null;

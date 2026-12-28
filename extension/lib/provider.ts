@@ -8,7 +8,7 @@ declare var PRR_PROVIDER: {
   hello(fresh?: boolean): Promise<PrrAiView>;
   gate(): Promise<'on' | 'none' | 'silent'>;
   idOf(name: unknown): string;
-  hostName(id: string): string;
+  hostName: string;
   begin(job: string, given: unknown): Promise<PrrJobResult>;
 };
 (function (root: typeof globalThis) {
@@ -42,7 +42,7 @@ declare var PRR_PROVIDER: {
   const set = (area: chrome.storage.StorageArea, key: string, value: unknown) => new Promise<void>((resolve) => area.set({ [key]: value }, resolve));
 
   const idOf = (name: unknown) => { const id = String(name || '').trim().toLowerCase(); return /^[a-z0-9_]{1,40}$/.test(id) ? id : ''; };
-  const hostName = (id: string) => 'com.better_code_review.' + id;
+  const hostName = 'com.better_code_review.helper';
 
   async function allowed() {
     if (chrome.permissions) return chrome.permissions.contains({ permissions: ['nativeMessaging'] });
@@ -60,9 +60,9 @@ declare var PRR_PROVIDER: {
     if (!reply || typeof reply !== 'object' || new TextEncoder().encode(JSON.stringify(reply)).length > SCHEMA.max_answer_bytes) return no('form');
     const theirs = reply.interface;
     if (theirs !== SCHEMA.interface) {
-      if (!Number.isInteger(theirs)) return job === 'hello' && typeof reply.ok === 'boolean' ? no('version', 'This provider did not say which interface version it supports. Update the provider.') : no('form');
-      return no('version', 'This provider uses interface version ' + theirs + '. The extension ' + (theirs < SCHEMA.interface
-        ? 'needs ' + SCHEMA.interface + ' or later. Update the provider.' : 'supports up to ' + SCHEMA.interface + '. Update the extension.'));
+      if (!Number.isInteger(theirs)) return job === 'hello' && typeof reply.ok === 'boolean' ? no('version', 'This adapter did not say which interface version it supports. Update the helper or your adapter.') : no('form');
+      return no('version', 'This adapter uses interface version ' + theirs + '. The extension ' + (theirs < SCHEMA.interface
+        ? 'needs ' + SCHEMA.interface + ' or later. Update the helper or your adapter.' : 'supports up to ' + SCHEMA.interface + '. Update the extension.'));
     }
     if (reply.ok === true) {
       const output = RULES.output(job, reply.output, input);
@@ -70,7 +70,7 @@ declare var PRR_PROVIDER: {
     }
     const error = reply.error;
     if (reply.ok !== false || !error || typeof error.code !== 'string' || typeof error.message !== 'string' || !error.message) return no('form');
-    const state = ['unsupported', 'version', 'setup'].includes(error.code) ? error.code : 'failed';
+    const state = ['unsupported', 'version', 'setup', 'missing'].includes(error.code) ? error.code : 'failed';
     const said = RULES.invisible(error.message) ? '' : Array.from(error.message).slice(0, 200).join('');
     return no(state, said || WORDS[state] || 'The AI could not do this.');
   }
@@ -89,7 +89,7 @@ declare var PRR_PROVIDER: {
         resolve(reply);
       };
       try {
-        port = chrome.runtime.connectNative(hostName(id));
+        port = chrome.runtime.connectNative(hostName);
         port.onMessage.addListener((reply: unknown) => {
           let got;
           try { got = read(job, input, reply); } catch (e) { got = no('form'); }
@@ -98,7 +98,7 @@ declare var PRR_PROVIDER: {
         port.onDisconnect.addListener(() => finish(disconnected(String((chrome.runtime.lastError || (port as chrome.runtime.Port & { error?: { message?: string } }).error || {}).message || ''))));
         timer = setTimeout(() => finish(no('timeout')), seconds * 1000);
         if (held) held.cancel = () => finish(no('cancelled'));
-        port.postMessage({ interface: SCHEMA.interface, job, input });
+        port.postMessage({ ai: id, interface: SCHEMA.interface, job, input });
       } catch (e) { finish(no('crash')); }
     });
   }

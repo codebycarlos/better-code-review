@@ -38,9 +38,9 @@ To use another folder, set `AI_PR_REVIEW_EXTENSION_DIR` before you install. To g
 
 ## Install the helper
 
-The helper is a small program on your computer that reads GitHub for the extension. It has no AI of its own. Your AI connects separately, through a [provider](../../interface/README.md). `./install` already includes it, so this part is for an extension you got another way. It does not work on Windows yet.
+The Better Code Review Helper is a small program on your computer. It reads GitHub for the extension, and passes AI requests to the AI you choose.
 
-**The download needs a release, and there is none yet.** Until there is, Preferences shows one command that installs from the code with Git instead, with your extension's ID and the AI you chose filled in. Without the AI, it is:
+**The first release is still a draft, so there is no download yet.** Until it is published, Preferences shows one command that installs from the code with Git instead, with your extension's ID filled in:
 
 ```sh
 git clone https://github.com/codebycarlos/better-code-review.git
@@ -48,17 +48,17 @@ cd better-code-review
 ./install --extension-id YOUR_EXTENSION_ID
 ```
 
-Once there is a release, you need macOS or Linux, Python 3 and the GitHub command line tool, signed in. Chrome does not let an extension install programs, so you run one command yourself:
+Once it is published, you need macOS or Linux, Python 3 and the GitHub command line tool, signed in. Chrome does not let an extension install programs, so you run one command yourself:
 
 1. Open Preferences. Under **Helper**, press **Allow the helper** and allow what Chrome asks.
 2. Choose your AI: Claude Code, Codex, another AI or none. Then press **Download the helper**.
 3. Copy the command Preferences shows and run it in a terminal. It looks like this:
 
    ```sh
-   sh ~/Downloads/better-code-review-helper.sh --ai claude
+   sh ~/Downloads/better-code-review-helper.sh
    ```
 
-   It installs the helper and sets up that AI. Without `--ai`, it asks which one the first time.
+   It installs the helper. Claude Code and Codex are both included.
 
 4. If you chose an AI, press the link Preferences then shows, and connect it under **Your AI**.
 
@@ -80,8 +80,8 @@ Open Preferences, then **Your AI**.
 
 If you chose Claude Code or Codex when you installed the helper, choose it here and press **Connect**. Otherwise:
 
-- **Claude Code:** choose it, follow the steps shown and press **Connect**. See the [Claude sample](../../providers/claude/README.md).
-- **Codex:** choose it, follow the steps shown and press **Connect**. See the [Codex sample](../../providers/codex/README.md). Nobody has tried it with real Codex yet.
+- **Claude Code:** choose it and press **Connect**. See [Claude Code](../../helper/adapters/claude/README.md).
+- **Codex:** choose it and press **Connect**. See [Codex](../../helper/adapters/codex/README.md). Nobody has tried it with real Codex yet.
 - **Any other AI:** choose **Other** and press **Copy prompt**. Paste it into your AI coding tool, which writes the connection, tests it and tells you the name to type. The code runs on your computer, so read it first.
 
 For AI reviews alone, you can use [your own reviewer command](connect-your-own-reviewer.md) instead.

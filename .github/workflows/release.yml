@@ -49,14 +49,13 @@ jobs:
         run: |
           export HOME="$(mktemp -d)"
           export BETTER_CODE_REVIEW_ARCHIVE="$PWD/release/better-code-review-helper.tar.gz"
-          for ai in none claude codex; do
-            sh release/better-code-review-helper.sh --ai "$ai"
-            test -n "$(ls "$HOME/.local/share/ai-pr-review/helper")"
-            test "$ai" = none || test -x "$HOME/.local/share/better-code-review/$ai/host"
-            sh release/better-code-review-helper.sh --uninstall
-            test ! -e "$HOME/.local/share/ai-pr-review/helper"
-            test ! -e "$HOME/.local/share/better-code-review/$ai/host"
+          sh release/better-code-review-helper.sh
+          test -x "$(ls "$HOME"/.local/share/ai-pr-review/helper/*/launcher)"
+          for ai in claude codex; do
+            test -n "$(ls "$HOME"/.local/share/ai-pr-review/helper/*/helper/adapters/$ai/helper/adapter.py)"
           done
+          sh release/better-code-review-helper.sh --uninstall
+          test ! -e "$HOME/.local/share/ai-pr-review/helper"
   draft:
     needs: try
     runs-on: ubuntu-latest

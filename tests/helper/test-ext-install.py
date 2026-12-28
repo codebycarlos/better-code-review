@@ -5,6 +5,7 @@ import importlib.util
 import io
 import json
 import os
+import struct
 import subprocess
 import sys
 import tempfile
@@ -123,6 +124,35 @@ class CommandTest(unittest.TestCase):
         self.assertEqual((self.installer.extension_dir() / "a.js").read_text(), "old")
         self.assertEqual(helper.read_text(), "old")
         register.assert_called_once_with(helper)
+
+    def test_rollback_refuses_an_extension_from_before_the_helper_was_merged(self):
+        os.environ.pop("AI_PR_REVIEW_EXTENSION_DIR", None)
+        self.installed("1.0", "new")
+        self.extension(self.installer.share() / "extension-previous", "0.9", "'com.ai_pr_review.helper'")
+        with mock.patch.object(self.installer, "review_running", return_value=False):
+            with self.assertRaises(self.installer.Stop):
+                self.installer.rollback()
+        self.assertEqual((self.installer.extension_dir() / "a.js").read_text(), "new")
+
+    def test_the_launcher_keeps_the_account_folders(self):
+        with mock.patch.dict(os.environ, {"CODEX_HOME": "/x/codex", "CLAUDE_CONFIG_DIR": "/x/claude"}):
+            text = self.installer.install_helper().read_text()
+        self.assertIn("CODEX_HOME=/x/codex; export CODEX_HOME", text)
+        self.assertIn("CLAUDE_CONFIG_DIR=/x/claude; export CLAUDE_CONFIG_DIR", text)
+
+    def test_cancelling_stops_an_adapter_that_does_not_listen(self):
+        folder = self.home / ".local/share/better-code-review/adapters/deaf"
+        folder.mkdir(parents=True)
+        (folder / "adapter").write_text("#!/bin/sh\necho $$ > \"$HOME/pid\"\nexec sleep 30\n")
+        (folder / "adapter").chmod(0o755)
+        body = json.dumps({"ai": "deaf", "interface": 1, "job": "hello", "input": {}}).encode()
+        done = subprocess.run([sys.executable, "-B", str(Path(__file__).resolve().parents[2] / "helper" / "host.py")],
+                              input=struct.pack("<I", len(body)) + body, capture_output=True, timeout=10)
+        self.assertIn(b'"failed"', done.stdout)
+        pid = self.home / "pid"
+        if pid.exists():
+            with self.assertRaises(ProcessLookupError):
+                os.kill(int(pid.read_text()), 0)
 
     def test_the_same_extension_ignores_the_version_name_and_build(self):
         one, two = self.home / "one", self.home / "two"

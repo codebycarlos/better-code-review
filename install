@@ -29,7 +29,8 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-HOST_NAME = "com.ai_pr_review.helper"
+HOST_NAME = "com.better_code_review.helper"
+BUILT_IN = ("claude", "codex")
 MARKER = ".pr-review-extension-copy"
 COMMAND_MARK = "# Written by the AI PR review ./install."
 SKIP = shutil.ignore_patterns("node_modules", "tests", "__pycache__", ".git", ".DS_Store", "*.ts")
@@ -94,7 +95,40 @@ def store_id():
     return text if is_extension_id(text) else ""
 
 
+def ai_data():
+    return home() / ".local" / "share" / "better-code-review"
+
+
+def ai_review_running():
+    code = ("import sys; sys.path.insert(0, sys.argv[1]); import reviews; "
+            "sys.exit(3 if any(reviews.alive(p.stem) for p in reviews.FOLDER.glob('*.json')) else 0)")
+    return any(subprocess.run([sys.executable, "-B", "-c", code, str(ROOT / "helper" / "adapters" / ai / "helper")],
+                              capture_output=True, env={"HOME": str(home())}).returncode == 3
+               for ai in BUILT_IN if (ai_data() / ai / "reviews").is_dir())
+
+
+def remove_split_install():
+    """Takes away what an install made when the helper and each AI were connected apart. Conventions and reviews stay."""
+    def ours(manifest, under):
+        try:
+            return str(json.loads(manifest.read_text(encoding="utf-8"))["path"]).startswith(str(under) + os.sep)
+        except (OSError, ValueError, KeyError, TypeError):
+            return False
+
+    for root, _ in native_folders():
+        folder = root / "NativeMessagingHosts"
+        for name, under in [("com.ai_pr_review.helper", share())] + [("com.better_code_review." + ai, ai_data() / ai) for ai in BUILT_IN]:
+            if ours(folder / (name + ".json"), under):
+                (folder / (name + ".json")).unlink()
+    for ai in BUILT_IN:
+        (ai_data() / ai / "host").unlink(missing_ok=True)
+        for copy in ("app", "program"):
+            shutil.rmtree(ai_data() / ai / copy, ignore_errors=True)
+
+
 def review_running():
+    if ai_review_running():
+        return True
     living = runpy.run_path(str(ROOT / "helper" / "ops" / "runner.py"))["living"]
     for path in (state() / "runs").glob("*.json"):
         try:
@@ -150,8 +184,12 @@ def install_helper():
     shutil.copy2(ROOT / "extension" / "manifest.json", staged / "extension" / "manifest.json")
     path = os.pathsep.join(dict.fromkeys(os.environ.get("PATH", "/usr/bin:/bin").split(os.pathsep)))
     launcher = staged / "launcher"
-    launcher.write_text('#!/bin/sh\n# Chrome starts native hosts with a short PATH. This is the PATH ./install saw.\nPATH=%s\nexport PATH\n'
-                        'exec %s "$(dirname "$0")/helper/host.py" "$@"\n' % (shlex.quote(path), shlex.quote(sys.executable)), encoding="utf-8")
+    accounts = "".join("%s=%s; export %s\n" % (name, shlex.quote(os.environ[name]), name)
+                       for name in ("CLAUDE_CONFIG_DIR", "CODEX_HOME") if os.environ.get(name))
+    launcher.write_text('#!/bin/sh\n# Chrome starts native hosts with a short PATH. This is the PATH ./install saw.\nPATH=%s\nexport PATH\n%s'
+                        'exec %s "$(dirname "$0")/helper/host.py" "$@"\n'
+                        % (shlex.quote(path), accounts,
+                           shlex.quote(sys.executable)), encoding="utf-8")
     launcher.chmod(0o755)
     try:
         say_hello(launcher)
@@ -214,6 +252,7 @@ def uninstall():
         print("%s is not a file this installer wrote, so it was left alone." % path)
     for root, _ in native_folders():
         (root / "NativeMessagingHosts" / (HOST_NAME + ".json")).unlink(missing_ok=True)
+    remove_split_install()
     shutil.rmtree(share() / "helper", ignore_errors=True)
     for left in [share() / "helper-previous", share() / "extension-previous", *share().glob(".extension-*")]:
         shutil.rmtree(left, ignore_errors=True)
@@ -330,6 +369,7 @@ def install_for_store(one):
     saved_id().parent.mkdir(parents=True, exist_ok=True)
     saved_id().write_text(one + "\n", encoding="utf-8")
     register(install_helper())
+    remove_split_install()
     print(STORE % one)
 
 
@@ -347,6 +387,7 @@ def install(given=""):
     keep_previous()
     launcher = install_helper()
     register(launcher)
+    remove_split_install()
     first = not (extension_dir() / "manifest.json").is_file()
     install_extension()
     print(FIRST % extension_dir().resolve() if first else UPDATE)
@@ -359,6 +400,8 @@ def rollback():
     if not (previous / "manifest.json").is_file():
         raise Stop("There is no earlier extension to go back to.")
     check_copy(target)
+    if any("com.ai_pr_review.helper" in f.read_text(encoding="utf-8", errors="ignore") for f in previous.rglob("*.js")):
+        raise Stop("The earlier extension is from before the helper was merged and can't use this helper. Nothing was changed.")
     # the helper first: the two must speak the same protocol
     helper = share() / "helper" / version_of(previous)
     if (share() / "helper-previous" / "launcher").is_file():

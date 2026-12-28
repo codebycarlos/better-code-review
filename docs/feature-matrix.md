@@ -3,7 +3,7 @@
 What each feature needs, by what you are doing. Most features need nothing but the extension.
 
 - **Helper**: the program that reads GitHub for the extension. See [Getting started](guides/getting-started.md). Chrome also has to allow it: press **Allow the helper** in Preferences.
-- **AI**: a program you connect under **Your AI** in Preferences, such as the [Claude sample](../providers/claude/README.md). It has its own small program, so it does not need the helper unless the table says so.
+- **AI**: the one you connect under **Your AI** in Preferences, such as [Claude Code](../helper/adapters/claude/README.md). The extension reaches it through the helper, so every AI feature needs the helper.
 
 ## When you review
 
@@ -18,13 +18,13 @@ What each feature needs, by what you are doing. Most features need nothing but t
 | Warning before you submit when comments aren't marked Ready | Yes | Yes | No |
 | View changes since my review, View changes since this comment | Yes | Yes | No |
 | Copy prompt for your pending comments: Prompt to address these comments, Prompt to reword these comments | Yes, for comments on the open page | Yes, for all of them | No |
-| Improve with AI, on one pending comment or all marked Needs work (Improve comments with AI) | Yes | Yes | Yes |
+| Improve with AI, on one pending comment or all marked Needs work (Improve comments with AI) | No | Yes | Yes |
 | Check changes with AI, and Show AI check | No | Yes | Yes |
-| Run AI review, from the row under Reviewers | Yes | Yes | Yes, or your own `review` command, which needs the helper |
+| Run AI review, from the row under Reviewers | No | Yes | Yes, or your own `review` command, which needs the helper |
 | Run AI review, in Review tools, Re-run AI review beside the AI review row, and Run AI review again on the Checks page | No | Yes | Yes, or your own `review` command |
 | Review new commits (**Review new commits with AI** elsewhere), in Review tools | No | Yes | Yes, one that offers `review_since`, or a command that accepts `{since}` |
-| Findings and what was checked, on the Checks tab | Yes, for reviews by your connected AI | Yes, also for reviews saved by your own command | A saved AI review |
-| Insert AI summary, when you submit | Yes, for reviews by your connected AI | Yes, also for reviews saved by your own command | A saved AI review |
+| Findings and what was checked, on the Checks tab | No | Yes, also for reviews saved by your own command | A saved AI review |
+| Insert AI summary, when you submit | No | Yes, also for reviews saved by your own command | A saved AI review |
 | From AI review label and Convention box | No | Yes | A saved AI review |
 
 Your own `review` command follows [the reviewer contract](reviewer-contract.md).
@@ -47,7 +47,7 @@ Your own `review` command follows [the reviewer contract](reviewer-contract.md).
 | Set status to Resolved, which presses GitHub's own button | Where GitHub shows its Resolve button | Where GitHub shows its Resolve button | No |
 | New reply tag on an Addressed conversation | Yes, for replies on the open page | Yes | No |
 | Add private note, Open in your editor | Yes | Yes | No |
-| Ask AI about this comment | Yes | Yes | Yes |
+| Ask AI about this comment | No | Yes | Yes |
 | Side panel: unfinished pull requests, your GitHub inbox and the tour | Yes | Yes | No |
 | Review tools: Review in codespace, where GitHub offers it | Yes | Yes | No |
 | Review tools: Open Preferences | Yes | Yes | No |

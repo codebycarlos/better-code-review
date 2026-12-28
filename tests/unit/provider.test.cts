@@ -157,7 +157,7 @@ test('hello is asked once and cached, and says missing, crashed, the wrong versi
   assert.equal(w.ports.length, 1, 'a page cannot force another');
   await w.send({ type: 'ai.hello', fresh: true }, w.own);
   assert.equal(w.ports.length, 2);
-  assert.equal(w.ports[0].name, 'com.better_code_review.fake');
+  assert.equal(w.ports[0].name, 'com.better_code_review.helper');
 
   for (const [behave, state] of [
     [(q: any, p: any) => p.drop('Specified native messaging host not found.'), 'missing'],
@@ -342,9 +342,9 @@ test('an answer no tab has read is kept, however many jobs finish after it', asy
 });
 
 test('a version mismatch says which side to update', async () => {
-  for (const [theirs, words] of [[0, 'This provider uses interface version 0. The extension needs 1 or later. Update the provider.'],
-    [3, 'This provider uses interface version 3. The extension supports up to 1. Update the extension.'],
-    [undefined, 'This provider did not say which interface version it supports. Update the provider.']] as const) {
+  for (const [theirs, words] of [[0, 'This adapter uses interface version 0. The extension needs 1 or later. Update the helper or your adapter.'],
+    [3, 'This adapter uses interface version 3. The extension supports up to 1. Update the extension.'],
+    [undefined, 'This adapter did not say which interface version it supports. Update the helper or your adapter.']] as const) {
     const w = load({ behave: (request: any, port: any) => port.reply({ interface: theirs, ok: true, output: {} }) });
     const got = await w.send({ type: 'ai.connect', id: 'your_tool' }, w.own);
     assert.equal(got.ai && got.ai.detail, words, JSON.stringify(got));
@@ -359,7 +359,7 @@ test('a file name holding a joiner keeps its finding', () => {
 
 test('a mistyped connection name cancels nothing and keeps the connection', async () => {
   const w = load({ behave: (request: any, port: any) => {
-    if (port.name.endsWith('typo')) return port.drop('Specified native messaging host not found.');
+    if (request.ai === 'typo') return port.fail('missing', 'The helper has no adapter for that AI.');
     if (request.job === 'hello') port.ok(helloOf());
   } });
   const running = w.send(AI('improve', asked(comment('a', 'Fix it'))));

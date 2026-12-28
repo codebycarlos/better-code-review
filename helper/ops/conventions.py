@@ -6,7 +6,7 @@ import re
 from ops import HostError, start, store
 
 MOST = 5
-# a sample provider's review ids may hold ":", which the helper's own never do
+# a adapter's review ids may hold ":", which the helper's own never do
 ANY_NAME = re.compile(r"[^.].*")
 
 

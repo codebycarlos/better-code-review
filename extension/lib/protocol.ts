@@ -32,7 +32,7 @@ declare var PRR_CONTRACT: Readonly<{
   // Sends one message to the helper. A helper one contract behind refuses without doing anything and names its number,
   // so the message is sent again in that number. `done` reads chrome.runtime.lastError itself.
   function ask(message: object, done: (reply: any) => void) {
-    const send = (v: number, then: (reply: any) => void) => root.chrome.runtime.sendNativeMessage('com.ai_pr_review.helper', Object.assign({}, message, { v }), then);
+    const send = (v: number, then: (reply: any) => void) => root.chrome.runtime.sendNativeMessage('com.better_code_review.helper', Object.assign({}, message, { v }), then);
     const own = root.PRR_CONTRACT.version;
     send(own, (reply: any) => {
       if (!root.chrome.runtime.lastError && reply && reply.state === 'protocol' && reply.v !== own && speaks(reply.v)) send(reply.v, done);
@@ -62,7 +62,7 @@ declare var PRR_CONTRACT: Readonly<{
       'not-allowed', 'finding-missing', 'no-place', 'refused', 'head-moved', 'github', 'storage', 'storage-full']),
     // the helper is older than what was asked, so the same answer comes until it is updated
     OUTDATED: Object.freeze(['bad-op', 'protocol']),
-    hostName: 'com.ai_pr_review.helper',
+    hostName: 'com.better_code_review.helper',
     storeId: STORE_ID,
     keyId: KEY_ID
   });

@@ -1,5 +1,5 @@
 // The "Your AI" row in Preferences. Chrome is asked for native messaging from the Connect click, and nowhere else.
-// What a provider says reaches the page only through textContent.
+// What an adapter says reaches the page only through textContent.
 'use strict';
 interface YourAi { state: string; id: string; name: string; version: string; jobs: string[]; problem?: string; detail?: string }
 interface YourAiReply { ai?: YourAi; detail?: string }
@@ -17,19 +17,17 @@ declare var PRR_AI_OFFERS: { name: string; jobs: string[] } | undefined;
   });
   const NAMES: Record<string, string> = { claude: 'Claude Code', codex: 'Codex' };
   const shownName = (id: string) => NAMES[id] || id;
-  const PROVIDERS = 'https://github.com/codebycarlos/better-code-review/tree/main/providers';
-  const COMMANDS = ['/plugin marketplace add codebycarlos/better-code-review', '/plugin install better-code-review@better-code-review', '/better-code-review:setup ' + chrome.runtime.id];
+  const PROVIDERS = 'https://github.com/codebycarlos/better-code-review/tree/main/helper/adapters';
 
-  // for a person's own AI tool, which writes the program that connects it
-  const PROMPT = ['Write a provider for Better Code Review, a Chrome extension for code review on GitHub. A provider is a small program that connects an AI to it.',
+  // for a person's own AI tool, which writes the adapter for it
+  const PROMPT = ['Write an adapter for Better Code Review, a Chrome extension for code review on GitHub. An adapter is a small program that the Better Code Review Helper runs to reach an AI.',
     '',
     '1. Ask me which AI to use.',
     '2. Clone https://github.com/codebycarlos/better-code-review and read interface/INTERFACE.md. Follow all of it, including Safety. List only the jobs that work.',
-    '3. Save the provider in a folder that will not move, outside the clone.',
-    '4. Test it with: python3 interface/check_provider.py /full/path/to/provider',
+    '3. Save the program as ~/.local/share/better-code-review/adapters/my_ai/adapter and make it executable. Use another name than my_ai if that is taken.',
+    '4. Test it with: python3 interface/check_adapter.py ~/.local/share/better-code-review/adapters/my_ai/adapter',
     '   This makes real AI calls, so ask me first. Correct what it reports, and tell me what it could not check.',
-    '5. Register it with Chrome as my_ai, or another name if that is taken. My extension id is ' + chrome.runtime.id + '.',
-    '6. Tell me who receives my code, and the connection name to type in Preferences, under Your AI.'].join('\n');
+    '5. Tell me who receives my code, and the name to type in Preferences, under Your AI.'].join('\n');
 
   function words(ai: YourAi) {
     if (ai.state === 'ready') {
@@ -37,7 +35,7 @@ declare var PRR_AI_OFFERS: { name: string; jobs: string[] } | undefined;
       return 'Connected to ' + ai.name + ', version ' + ai.version + '. ' + (jobs.length ? 'It can: ' + jobs.join(', ') + '.' : 'It offers nothing the buttons on GitHub use yet.') + (ai.problem ? ' ' + ai.problem : '');
     }
     if (ai.state === 'none') return '';
-    if (ai.state === 'missing') return 'Not found. Nothing on this computer is registered for ' + shownName(ai.id) + '. Set it up first, then press Connect again.';
+    if (ai.state === 'missing') return 'Not found. The helper has no connection to ' + shownName(ai.id) + '. Install the helper first, then press Connect again.';
     if (ai.state === 'version') return 'Wrong version. ' + ai.detail;
     return ai.detail;
   }
@@ -115,7 +113,7 @@ declare var PRR_AI_OFFERS: { name: string; jobs: string[] } | undefined;
   }
 
   const SHARED = ['When you press an AI button, the program you choose gets what that button needs. This can include the pull request’s address, title, description, commit messages and ticket points; comments, replies and usernames; related code and the folder of your clone; and your questions, notes and style instructions.',
-    'Only your own review command runs in your clone and can read the code there. The Claude Code and Codex sample reviewers do not: they read the title, description and changed code with gh.',
+    'Only your own review command runs in your clone and can read the code there. The Claude Code and Codex adapters do not: they read the title, description and changed code with gh.',
     'The program may send all this to an AI company, whose terms then apply.',
     'If you set up the helper, opening a pull request fetches its comments with your gh sign-in.',
     'Other people wrote some of this text. Check that you are allowed to share it. You can disconnect at any time.'];
@@ -166,26 +164,6 @@ declare var PRR_AI_OFFERS: { name: string; jobs: string[] } | undefined;
     status(reply.ai);
   }
 
-  $('ai-extension').textContent = chrome.runtime.id;
-  function commandRow(command: string, label: string, said: string) {
-    const code = Object.assign(document.createElement('code'), { textContent: command });
-    const copy = Object.assign(document.createElement('button'), { type: 'button', className: 'prrui-btn', textContent: 'Copy command' });
-    copy.setAttribute('aria-label', label);
-    copy.addEventListener('click', async () => {
-      let done = true;
-      try { await navigator.clipboard.writeText(command); } catch (e) { done = false; }
-      self.PRRUI.toast.show(done ? said : 'Could not copy. Select the text instead.', done ? 'success' : 'error');
-    });
-    const row = Object.assign(document.createElement('div'), { className: 'opt-step' });
-    row.append(code, copy);
-    return row;
-  }
-  COMMANDS.forEach((command, at) => {
-    const item = document.createElement('li');
-    item.append(commandRow(command, 'Copy command ' + (at + 1), 'Command ' + (at + 1) + ' copied.'));
-    $('ai-commands').append(item);
-  });
-  $('ai-codex-command').append(commandRow('git clone https://github.com/codebycarlos/better-code-review.git && python3 better-code-review/providers/codex/setup.py ' + chrome.runtime.id, 'Copy command for Codex', 'Command copied.'));
   const copyPrompt = self.PRRUI.kit.button('Copy prompt', { id: 'ai-prompt', class: 'prrui-btn', 'aria-describedby': 'ai-prompt-help' });
   $('ai-prompt-row').append(copyPrompt);
   copyPrompt.addEventListener('click', async () => {

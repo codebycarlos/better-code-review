@@ -9,7 +9,7 @@ const fs = require('fs') as typeof import('node:fs');
 const os = require('os') as typeof import('node:os');
 const path = require('path') as typeof import('node:path');
 
-const HOST = 'com.ai_pr_review.helper';
+const HOST = 'com.better_code_review.helper';
 const HELPER = path.join(__dirname, '..', 'helper', 'host.py');
 const PROFILE = path.join(os.homedir(), '.local', 'state', 'ai-pr-review', 'preview-profile');
 

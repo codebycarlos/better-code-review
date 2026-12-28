@@ -21,7 +21,7 @@ It runs on macOS or Linux, with Python 3 and the GitHub command line tool. This 
 2. git clone https://github.com/codebycarlos/better-code-review && cd better-code-review && ./install
    Use the store copy of the extension. You do not need to load the copy that ./install writes.
 3. In the extension's Preferences, under "Helper", press "Allow the helper".
-No AI account is needed to test the AI buttons: providers/example/README.md connects a sample program that gives made-up answers.
+No AI account is needed to test the AI buttons: interface/example/README.md connects a sample adapter that gives made-up answers.
 ```
 
 Once a release has the helper download, replace the `git clone` step with **Download the helper** in Preferences and the

@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://github.com/codebycarlos/better-code-review/blob/main/interface/schema.json",
-  "title": "The provider interface",
+  "title": "The adapter interface",
   "interface": 1,
   "max_answer_bytes": 900000,
   "jobs": {
@@ -330,27 +330,6 @@
           "type": "object",
           "required": ["code", "message"],
           "properties": {"code": {"type": "string", "minLength": 1}, "message": {"type": "string", "minLength": 1, "maxLength": 200}}
-        }
-      }
-    },
-    "registration": {
-      "type": "object",
-      "required": ["name", "description", "path", "type", "allowed_origins"],
-      "properties": {
-        "name": {
-          "type": "string",
-          "minLength": 1,
-          "pattern": "^com\\.better_code_review\\.[a-z0-9_]+$",
-          "description": "Use com.better_code_review. and your id."
-        },
-        "description": {"type": "string", "minLength": 1},
-        "path": {"type": "string", "minLength": 1, "pattern": "^(/|[A-Za-z]:)", "description": "Give the full path."},
-        "type": {"const": "stdio"},
-        "allowed_origins": {
-          "type": "array",
-          "items": {"type": "string", "minLength": 1, "pattern": "^chrome-extension://[A-Za-z_]+/$", "description": "Write chrome-extension://ID/."},
-          "minItems": 1,
-          "maxItems": 1
         }
       }
     },

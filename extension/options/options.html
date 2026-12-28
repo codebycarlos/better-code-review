@@ -99,7 +99,7 @@
       <section class="opt-item" aria-labelledby="h-ai">
         <div class="opt-top"><h3 id="h-ai" class="opt-name" tabindex="-1">Your AI</h3><p id="value-ai" class="opt-value">Checking…</p></div>
         <div id="panel-ai" class="opt-panel">
-          <p class="opt-muted">Connect an AI program on this computer to use <b>Improve with AI</b> and <b>Ask AI</b>. It also runs AI reviews and, with the <a href="#h-helper">helper</a>, drafts replies and checks what was addressed, if it offers them. <a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/connect-your-own-reviewer.md" target="_blank" rel="noopener">Your own review command</a>, if you set one up, runs the reviews instead.</p>
+          <p class="opt-muted">Connect your AI to use <b>Improve with AI</b> and <b>Ask AI</b>. If it can, it also runs AI reviews, drafts replies and checks what was addressed. It all works through the <a href="#h-helper">helper</a>. <a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/connect-your-own-reviewer.md" target="_blank" rel="noopener">Your own review command</a>, if you set one up, runs the reviews instead.</p>
           <div id="ai-row" class="opt-row" hidden>
             <span><span id="ai-who"></span> <span class="prrui-pill">Connected</span></span>
             <button type="button" id="ai-change" class="prrui-btn">Change</button>
@@ -112,22 +112,20 @@
               <label class="opt-check"><input type="radio" name="ai-kind" id="ai-kind-other"> Other</label>
             </fieldset>
             <div id="ai-claude" class="opt-field">
-              <p>If you chose Claude Code when you installed the helper, press <b>Connect</b>. If not, first run these three commands in Claude Code, one at a time.</p>
-              <ol id="ai-commands" class="opt-steps"></ol>
-              <p class="opt-muted opt-small">You also need Python 3 and <code>gh</code>, signed in. <a href="https://github.com/codebycarlos/better-code-review/tree/main/providers/claude" target="_blank" rel="noopener">Set-up guide</a></p>
+              <p>Press <b>Connect</b>. The helper runs Claude Code on this computer.</p>
+              <p class="opt-muted opt-small">You need the <a href="#h-helper">helper</a> installed, with <code>gh</code> and Claude Code signed in. <a href="https://github.com/codebycarlos/better-code-review/tree/main/helper/adapters/claude" target="_blank" rel="noopener">More about it</a></p>
             </div>
             <div id="ai-codex" class="opt-field" hidden>
-              <p>If you chose Codex when you installed the helper, press <b>Connect</b>. If not, first run this in a terminal.</p>
-              <div id="ai-codex-command"></div>
-              <p class="opt-muted opt-small">You also need Git and Python 3, with <code>gh</code> and the Codex command line signed in. Nobody has tried this with real Codex yet, and Codex may be able to read other files on your computer. <a href="https://github.com/codebycarlos/better-code-review/tree/main/providers/codex" target="_blank" rel="noopener">Set-up guide</a></p>
+              <p>Press <b>Connect</b>. The helper runs Codex on this computer.</p>
+              <p class="opt-muted opt-small">You need the helper installed, with <code>gh</code> and the Codex command line signed in. Nobody has tried this with real Codex yet, and Codex may be able to read other files on your computer. <a href="https://github.com/codebycarlos/better-code-review/tree/main/helper/adapters/codex" target="_blank" rel="noopener">More about it</a></p>
             </div>
             <div id="ai-other" class="opt-field" hidden>
               <div id="ai-prompt-row" class="opt-row opt-prompt-row">
-                <p id="ai-prompt-help">No connection yet? Paste this prompt into your AI coding tool, and it writes one.</p>
+                <p id="ai-prompt-help">No adapter for your AI yet? Paste this prompt into your AI coding tool, and it writes one.</p>
               </div>
               <label class="opt-label" for="ai-name">Connection name</label>
               <input id="ai-name" class="opt-input" type="text" spellcheck="false" autocomplete="off" aria-describedby="ai-status">
-              <p class="opt-muted opt-small">Your AI tool, or the <a href="https://github.com/codebycarlos/better-code-review/tree/main/providers" target="_blank" rel="noopener">set-up guide</a>, gives this name. It may ask for this extension id: <code id="ai-extension"></code></p>
+              <p class="opt-muted opt-small">This is the name of your adapter’s folder. <a href="https://github.com/codebycarlos/better-code-review/tree/main/helper/adapters" target="_blank" rel="noopener">About adapters</a></p>
             </div>
             <div class="opt-actions">
               <button type="button" id="ai-disconnect" class="prrui-btn" hidden>Disconnect</button>
@@ -143,14 +141,11 @@
       <p class="opt-muted opt-small">Features you turn off are hidden and never run.</p>
       <label class="opt-check"><input type="checkbox" class="opt-switch" role="switch" id="all_ai"> All AI features</label>
       <fieldset class="opt-set">
-        <legend class="opt-label">Needs an AI program connected under Your AI</legend>
+        <legend class="opt-label">Needs the helper and your AI</legend>
         <label class="opt-check"><input type="checkbox" class="opt-switch" role="switch" id="improve"> Improve with AI</label>
         <p id="improve-why" class="opt-muted opt-small opt-why" hidden></p>
         <label class="opt-check"><input type="checkbox" class="opt-switch" role="switch" id="ask"> Ask AI</label>
         <p id="ask-why" class="opt-muted opt-small opt-why" hidden></p>
-      </fieldset>
-      <fieldset class="opt-set">
-        <legend class="opt-label">Needs that AI program and the helper installed</legend>
         <label class="opt-check"><input type="checkbox" class="opt-switch" role="switch" id="draft_reply"> Draft reply with AI</label>
         <p id="draft_reply-why" class="opt-muted opt-small opt-why" hidden></p>
         <label class="opt-check"><input type="checkbox" class="opt-switch" role="switch" id="check_ai"> Check changes with AI</label>
@@ -217,7 +212,7 @@
         </div>
         <div id="panel-helper" class="opt-panel">
       <p id="helper-status" class="opt-muted" role="status" aria-live="polite" tabindex="-1" hidden></p>
-          <p id="helper-about" class="opt-muted opt-small">An optional small program on this computer. It shows how many comments are left to address, which conversations need another look and every file in the progress bar. Reply drafts and Check changes with AI need it too. <a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/getting-started.md#install-the-helper" target="_blank" rel="noopener">How to install it</a></p>
+          <p id="helper-about" class="opt-muted opt-small">An optional small program on this computer. It shows how many comments are left to address, which conversations need another look and every file in the progress bar. The AI features need it too. <a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/getting-started.md#install-the-helper" target="_blank" rel="noopener">How to install it</a></p>
           <button type="button" id="helper-allow" class="prrui-btn" hidden>Allow the helper</button>
           <button type="button" id="helper-ai" class="prrui-btn" hidden>Show the helper’s AI buttons on GitHub</button>
       <div id="helper-help" class="opt-help" hidden></div>

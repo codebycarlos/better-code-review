@@ -156,7 +156,7 @@ async function launch(helper: any, extDir = null) {
   if (helper) {
     const hosts = path.join(profile, 'NativeMessagingHosts');
     fs.mkdirSync(hosts);
-    fs.writeFileSync(path.join(hosts, MANIFEST_HOST), JSON.stringify({ name: 'com.ai_pr_review.helper', description: 'test', path: helper === 'real' ? path.join(PLUGIN, 'helper', 'host.py') : helper, type: 'stdio', allowed_origins: ['chrome-extension://' + H.extensionId() + '/'] }));
+    fs.writeFileSync(path.join(hosts, MANIFEST_HOST), JSON.stringify({ name: 'com.better_code_review.helper', description: 'test', path: helper === 'real' ? path.join(PLUGIN, 'helper', 'host.py') : helper, type: 'stdio', allowed_origins: ['chrome-extension://' + H.extensionId() + '/'] }));
   }
   const ctx = await require(process.env.PRR_PLAYWRIGHT || 'playwright').chromium.launchPersistentContext(profile, {
     executablePath: String(process.env.PRR_CHROME), headless: false, viewport: { width: 1280, height: 900 },
@@ -169,7 +169,7 @@ async function launch(helper: any, extDir = null) {
   } catch (e) { await ctx.close(); throw e; } // a browser left open holds the whole file open
   return ctx;
 }
-const MANIFEST_HOST = 'com.ai_pr_review.helper.json';
+const MANIFEST_HOST = 'com.better_code_review.helper.json';
 
 async function serve(ctx: import('playwright').BrowserContext, url: string, html: string) {
   const page = await ctx.newPage();

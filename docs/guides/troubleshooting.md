@@ -34,7 +34,7 @@
 | Set the folder of this repository in Preferences | Add it under [Repository folders](settings.md#repository-folders) |
 | That file is not in your local clone. | Check out the pull request's branch and try again |
 | There is no **Improve with AI** or **Ask AI** | Connect an AI under **Your AI** in Preferences |
-| There is no **Draft reply with AI** or **Check changes with AI** | Install the [helper](getting-started.md#install-the-helper), and connect an AI that offers it under **Your AI**. The Claude sample does |
+| There is no **Draft reply with AI** or **Check changes with AI** | Install the [helper](getting-started.md#install-the-helper), and connect an AI that offers it under **Your AI**. Claude Code does |
 | One AI button is missing | Its switch may be off. See [AI features](settings.md#ai-features) |
 | The AI reviewer has moved or was removed. Install it again. | `commands.json` names a program that is not there. Correct the path |
 | This review was saved by a newer version. | [Update](getting-started.md#update) the extension |

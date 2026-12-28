@@ -83,7 +83,7 @@ The same menu can open the file in your [editor](settings.md#editor).
 
 With AI connected, every pending comment of yours offers **Improve with AI**. When AI is off or not connected, **Review tools** says so and links to Preferences.
 
-This and **Ask AI** need an AI connected under **Your AI** in Preferences, such as the [Claude sample](../../providers/claude/README.md).
+This and **Ask AI** need an AI connected under **Your AI** in Preferences, such as [Claude Code](../../helper/adapters/claude/README.md), and so the helper.
 
 1. Select the three dots, then **Improve with AI**.
 2. Say what to change, for example "friendlier", or leave it empty.

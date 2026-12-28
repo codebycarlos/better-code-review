@@ -34,14 +34,14 @@ IF YOU ADD THE HELPER
 • See how many comments are left to address, and step through them
 • Find the conversations that need another look
 • Track every file you have viewed
-The helper is a small free program that reads GitHub for the extension. It has no AI of its own. You install it with one command in a terminal. It needs macOS or Linux, Python 3 and the GitHub command line tool (gh).
+The helper is a small free program that reads GitHub for the extension. It runs no AI of its own. You install it with one command in a terminal. It needs macOS or Linux, Python 3 and the GitHub command line tool (gh).
 
 IF YOU CONNECT YOUR OWN AI
 • Improve the wording of a comment
 • Ask about a comment
 • Run an AI review, which adds pending comments for you to check
-• With the helper too: draft replies, and check if a comment was addressed
-Your AI connects through a small program on your computer, called a provider. It does not need the helper unless a line above says so. There are providers for Claude Code and Codex, which need macOS or Linux, Python 3 and gh. The Codex one has not been tried with real Codex yet. You can make one for another AI using our published interface.
+• Draft replies, and check if a comment was addressed
+The AI features go through the same helper, which passes your request to your AI. It comes with Claude Code and Codex. The Codex one has not been tried with real Codex yet. You can write an adapter for another AI using our published interface.
 
 WHO PAYS FOR THE AI
 You do, through your own subscription or API account. Your AI company's limits, prices and privacy terms apply. We take no payment.

@@ -45,14 +45,14 @@ No text from your comments or code, until you connect a program and press an AI 
 
 A program you connected is also contacted without a press. It is asked what it can do. If it makes AI reviews, it is asked for its saved ones when you open a pull request. That request holds the pull request's address, and the folder of your clone if you set one.
 
-![When you press Improve with AI, the extension sends your comment to your provider, which starts your AI on your account. The suggestion comes back and you decide whether to use it.](../images/improve-with-ai.svg)
+![When you press Improve with AI, the extension sends your comment to the helper, which starts your AI on your account. The suggestion comes back and you decide whether to use it.](../images/improve-with-ai.svg)
 
 | Button | What it sends |
 |---|---|
-| Run AI review | Your prompt, the pull request's address and the folder of your clone. Only your own review command runs in your clone and can read the code there. The Claude Code and Codex sample reviewers do not: they read the title, description and changed code with `gh` |
+| Run AI review | Your prompt, the pull request's address and the folder of your clone. Only your own review command runs in your clone and can read the code there. The Claude Code and Codex adapters do not: they read the title, description and changed code with `gh` |
 | Ask AI | The comment and its replies with usernames, your question, the file path, the changes and code around the line as GitHub has them, and the comment's convention |
 | Improve with AI | The comment, what you type in the request box and [how your comments should sound](settings.md#how-your-comments-should-sound) |
-| Draft reply with AI, Check changes with AI | The thread with usernames and the pull request's address. The Claude sample then reads the changes and commits with `gh`. Draft reply also sends the notes you typed in the reply box and how your comments should sound. With the helper's AI command, both send the code and commit messages too |
+| Draft reply with AI, Check changes with AI | The thread with usernames and the pull request's address. The Claude adapter then reads the changes and commits with `gh`. Draft reply also sends the notes you typed in the reply box and how your comments should sound. With the helper's AI command, both send the code and commit messages too |
 
 You can [turn off](settings.md#ai-features) every one except AI review, and disconnect your AI under **Your AI**.
 

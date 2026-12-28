@@ -41,7 +41,7 @@ def reviews_folder():
 
 
 def review_folders():
-    """Where reviews are saved: the helper's own folder, then each sample provider's."""
+    """Where reviews are saved: the helper's own folder, then each adapter's."""
     samples = Path(os.path.expanduser("~/.local/share/better-code-review"))
     try:
         return [reviews_folder()] + sorted(p / "reviews" for p in samples.iterdir())

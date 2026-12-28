@@ -314,7 +314,7 @@ The last three are environment variables, for reviewers that prefer them to plac
 
 ### Other AI buttons
 
-Improve with AI, Ask AI, Draft reply and Check changes with AI are not part of this contract. They use Your AI, under [the provider interface](../interface/INTERFACE.md). The current extension sends nothing to an `answer` command.
+Improve with AI, Ask AI, Draft reply and Check changes with AI are not part of this contract. They use Your AI, under [the adapter interface](../interface/INTERFACE.md). The current extension sends nothing to an `answer` command.
 
 ## Versions
 

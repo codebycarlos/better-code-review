@@ -43,8 +43,8 @@ function hostFor(profile: any, mutate: any) {
   fs.writeFileSync(launcher, '#!/bin/sh\nexec /usr/bin/env -i PATH=/var/empty HOME=' + JSON.stringify(home) + ' ' + JSON.stringify(python) + ' ' + JSON.stringify(path.join(PLUGIN, 'helper', 'host.py')) + '\n', { mode: 0o755 });
   const hosts = path.join(profile, 'NativeMessagingHosts');
   fs.mkdirSync(hosts);
-  fs.writeFileSync(path.join(hosts, 'com.ai_pr_review.helper.json'), JSON.stringify({
-    name: 'com.ai_pr_review.helper', description: 'test', path: launcher, type: 'stdio', allowed_origins: ['chrome-extension://' + H.extensionId() + '/']
+  fs.writeFileSync(path.join(hosts, 'com.better_code_review.helper.json'), JSON.stringify({
+    name: 'com.better_code_review.helper', description: 'test', path: launcher, type: 'stdio', allowed_origins: ['chrome-extension://' + H.extensionId() + '/']
   }));
 }
 

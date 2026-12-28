@@ -1,4 +1,4 @@
-"""INTERFACE.md, schema.json, the checker and the example provider agree. Run with: python3 -m unittest discover tests/interface"""
+"""INTERFACE.md, schema.json, the checker and the example adapter agree. Run with: python3 -m unittest discover tests/interface"""
 import json
 import re
 import subprocess
@@ -10,10 +10,10 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 INTERFACE = ROOT / "interface"
-EXAMPLE = ROOT / "providers" / "example"
-FAKE = Path(__file__).resolve().parent / "fake_provider.py"
+EXAMPLE = ROOT / "interface" / "example"
+FAKE = Path(__file__).resolve().parent / "fake_adapter.py"
 sys.path.insert(0, str(INTERFACE))
-import check_provider as p  # noqa: E402
+import check_adapter as p  # noqa: E402
 import rules  # noqa: E402
 
 TEXT = (INTERFACE / "INTERFACE.md").read_text(encoding="utf-8")
@@ -29,17 +29,17 @@ class Document(unittest.TestCase):
     def shown(self, name):
         return [json.loads(block) for label, block in BLOCKS if label == name]
 
-    def test_the_code_is_the_example_provider(self):
-        self.assertEqual(TEXT.split("````python\n")[1].split("````")[0], (EXAMPLE / "provider.py").read_text(encoding="utf-8"))
+    def test_the_code_is_the_example_adapter(self):
+        self.assertEqual(TEXT.split("````python\n")[1].split("````")[0], (EXAMPLE / "adapter.py").read_text(encoding="utf-8"))
 
     def test_the_example_answers_a_request_it_cannot_read(self):
         for raw in (b"", b"\x05\x00\x00\x00{nope", b"\x02\x00\x00\x00[]"):
-            out = subprocess.run([sys.executable, str(EXAMPLE / "provider.py")], input=raw, capture_output=True, timeout=30).stdout
+            out = subprocess.run([sys.executable, str(EXAMPLE / "adapter.py")], input=raw, capture_output=True, timeout=30).stdout
             self.assertEqual("failed", json.loads(out[4:])["error"]["code"], raw)
 
     def test_every_json_block_is_a_marked_example(self):
         self.assertEqual(TEXT.count("```json"), len(BLOCKS))
-        self.assertEqual(len(BLOCKS), 12)
+        self.assertEqual(len(BLOCKS), 11)
 
     def test_the_envelopes(self):
         for request in self.shown("request"):
@@ -66,13 +66,6 @@ class Document(unittest.TestCase):
         given, output = re.search(r"Input `(\{.*?\})`, output `(\{.*?\})`", TEXT).groups()
         self.assertEqual(rules.shape("stop_input", json.loads(given), "input"), [])
         self.assertEqual(rules.output_problems("stop", json.loads(output), json.loads(given)), [])
-
-    def test_the_registration_files(self):
-        shown = self.shown("registration")[0]
-        own = json.loads((EXAMPLE / "com.better_code_review.example.json").read_text(encoding="utf-8"))
-        for one in (shown, own):
-            self.assertEqual(rules.shape("registration", one, "file"), [])
-        self.assertEqual(own["name"], "com.better_code_review.example")
 
     def test_the_input_files_are_right(self):
         for name in (INTERFACE / "examples").glob("*.input.json"):
@@ -110,7 +103,7 @@ class Document(unittest.TestCase):
 
 class Tidy(unittest.TestCase):
     def test_the_example_keeps_the_spaces_inside_code(self):
-        source = (ROOT / "providers" / "example" / "provider.py").read_text(encoding="utf-8")
+        source = (ROOT / "interface" / "example" / "adapter.py").read_text(encoding="utf-8")
         scope = {}
         exec(source[:source.index("\ntry:\n")], scope)
         text = "Use  this:\n```\nif x:\n    y  =  1\n```\nand `a  b`   too.\n    c  =  2"
@@ -127,7 +120,7 @@ class Checker(unittest.TestCase):
         patch.start()
         self.addCleanup(patch.stop)
 
-    def provider(self, fault):
+    def adapter(self, fault):
         path = self.folder / (fault + ".py")
         path.write_text("#!%s\n%s" % (sys.executable, FAKE.read_text(encoding="utf-8")), encoding="utf-8")
         path.chmod(0o755)
@@ -135,7 +128,7 @@ class Checker(unittest.TestCase):
 
     def check(self, fault, **more):
         lines = []
-        wrong = p.check(self.provider(fault), say=lines.append, **more)
+        wrong = p.check(self.adapter(fault), say=lines.append, **more)
         return wrong, "\n".join(lines)
 
     def fails(self, fault, *words):
@@ -143,8 +136,8 @@ class Checker(unittest.TestCase):
         for word in words:
             self.assertTrue(any(word in line for line in wrong), (fault, word, wrong))
 
-    def test_good_providers_pass(self):
-        self.assertEqual(p.check(str(EXAMPLE / "provider.py"), say=quiet), [])
+    def test_good_adapters_pass(self):
+        self.assertEqual(p.check(str(EXAMPLE / "adapter.py"), say=quiet), [])
         for fault in ("good", "no_stop", "refuses", "comment_error"):
             wrong, said = self.check(fault)
             self.assertEqual(wrong, [], fault)
@@ -153,7 +146,7 @@ class Checker(unittest.TestCase):
     def test_the_input_file_form(self):
         given = p.read_input("improve", str(INTERFACE / "examples" / "improve.input.json"))
         self.assertEqual(self.check("good", job="improve", given=given)[0], [])
-        run = subprocess.run([sys.executable, str(INTERFACE / "check_provider.py"), self.provider("good"), "improve",
+        run = subprocess.run([sys.executable, str(INTERFACE / "check_adapter.py"), self.adapter("good"), "improve",
                               str(INTERFACE / "examples" / "improve.input.json")], capture_output=True, text=True)
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertIn("your account pays", run.stdout)
@@ -188,9 +181,9 @@ class Checker(unittest.TestCase):
                          [10, 10, 30, 30, 180])
         self.assertEqual(p.limit("ask", {"comments": [1, 2]}), 600)
         with mock.patch.object(p, "limit", lambda job, given: 1):
-            self.fails("hangs", "improve: The provider did not finish within 1 seconds")
+            self.fails("hangs", "improve: The adapter did not finish within 1 seconds")
             self.fails("child_holds_output", "still holds its standard output")
-            self.fails("reads_to_the_end", "hello: The provider did not finish")
+            self.fails("reads_to_the_end", "hello: The adapter did not finish")
 
     def test_reviews_progress_and_stop(self):
         self.fails("done_at_once", "as running first, not done")

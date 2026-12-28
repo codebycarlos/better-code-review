@@ -1,5 +1,5 @@
-// The "Your AI" row in Preferences with a fake native port in the service worker, then the whole way to providers/example,
-// registered inside a throwaway browser profile only. Nothing reaches GitHub or a model. PRR_SHOTS: a folder for screenshots.
+// The "Your AI" row in Preferences with a fake native port in the service worker, then the whole way to interface/example, through the
+// helper, registered inside a throwaway browser profile only. Nothing reaches GitHub or a model. PRR_SHOTS: a folder for screenshots.
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -24,8 +24,8 @@ async function fakePorts(ctx: any) {
         onDisconnect: { addListener: (fn: any) => { onDisconnect = fn; } },
         disconnect() {},
         postMessage(request: any) {
-          self.asked.push([name.split('.').pop(), request.job]);
-          const id = name.split('.').pop();
+          const id = request.ai;
+          self.asked.push([id, request.job]);
           const hello = { name: 'Fake <b>AI</b>', version: '2.1.0', jobs: ['improve', 'ask', 'telepathy'] };
           setTimeout(() => {
             if (id === 'claude') onMessage({ interface: 1, ok: true, output: hello });
@@ -65,7 +65,6 @@ test('Your AI: not connected, connected, wrong version, not found and Disconnect
     assert.equal(await value(page), 'Not connected');
     assert.equal(await page.locator('#ai-disconnect').isHidden(), true);
     assert.deepEqual(await ctx.serviceWorkers()[0].evaluate(() => self.asked), [], 'nothing is asked until a name is connected');
-    assert.equal(await page.locator('#ai-extension').textContent(), H.extensionId());
 
     await connect(page, 'not a name!');
     await says(page, 'only letters, digits and _');
@@ -87,18 +86,16 @@ test('Your AI: not connected, connected, wrong version, not found and Disconnect
     await page.reload();
     await page.waitForFunction(() => document.getElementById('value-ai')!.textContent.startsWith('Connected to'));
     assert.equal(await page.locator('#ai-kind-claude').isChecked(), true);
-    assert.equal(await page.locator('#ai-commands code').last().textContent(), '/better-code-review:setup ' + H.extensionId());
 
     await page.click('#ai-change');
     await page.check('#ai-kind-codex');
-    assert.match(await page.locator('#ai-codex code').first().innerText(), new RegExp('^git clone .*/providers/codex/setup\\.py ' + H.extensionId() + '$'));
     assert.equal(await page.locator('#ai-claude').isVisible(), false);
     await connect(page, 'Codex');
     await says(page, 'Wrong version.');
     assert.equal(await value(page), 'Wrong version');
 
     await connect(page, 'my_provider');
-    await says(page, 'Not found. Nothing on this computer is registered for my_provider.');
+    await says(page, 'Not found. The helper has no connection to my_provider.');
     assert.equal(await value(page), 'Wrong version', 'a name nothing answers to is not saved');
 
     await page.click('#ai-disconnect');
@@ -141,16 +138,21 @@ test('as shipped, without the permission: Preferences asks nothing of this compu
   } finally { await ctx.close(); }
 });
 
-test('end to end: the service worker, native messaging and providers/example', { skip: H.skip || (process.platform === 'win32' && 'a shell script starts the example') }, async () => {
+test('end to end: the service worker, native messaging and interface/example', { skip: H.skip || (process.platform === 'win32' && 'a shell script starts the example') }, async () => {
   const profile = tmp.mk('prr-profile-');
   const ext = H.copyExtension();
   const hosts = path.join(profile, 'NativeMessagingHosts');
   fs.mkdirSync(hosts);
-  const program = path.join(tmp.mk('prr-host-'), 'host.sh');
+  const home = tmp.mk('prr-home-');
   const python = require('node:child_process').execFileSync('python3', ['-c', 'import sys; print(sys.executable)']).toString().trim();
-  fs.writeFileSync(program, '#!/bin/sh\nexec "' + python + '" -I "' + path.join(REPO, 'providers', 'example', 'provider.py') + '"\n', { mode: 0o755 });
-  const registration = JSON.parse(fs.readFileSync(path.join(REPO, 'providers', 'example', 'com.better_code_review.example.json'), 'utf8'));
-  Object.assign(registration, { path: program, allowed_origins: ['chrome-extension://' + H.extensionId() + '/'] });
+  const script = (file: string, body: string) => fs.writeFileSync(file, '#!/bin/sh\n' + body + '\n', { mode: 0o755 });
+  const own = path.join(home, '.local', 'share', 'better-code-review', 'adapters', 'example');
+  fs.mkdirSync(own, { recursive: true });
+  script(path.join(own, 'adapter'), 'exec "' + python + '" -I "' + path.join(REPO, 'interface', 'example', 'adapter.py') + '"');
+  const program = path.join(home, 'host.sh');
+  script(program, 'HOME="' + home + '" exec "' + python + '" -I "' + path.join(REPO, 'helper', 'host.py') + '"');
+  const registration = { name: 'com.better_code_review.helper', description: 'Better Code Review helper', type: 'stdio', path: program,
+    allowed_origins: ['chrome-extension://' + H.extensionId() + '/'] };
   fs.writeFileSync(path.join(hosts, registration.name + '.json'), JSON.stringify(registration));
   const ctx = await H.playwright.chromium.launchPersistentContext(profile, { executablePath: H.chromePath, headless: false, args: ['--headless=new', '--disable-extensions-except=' + ext, '--load-extension=' + ext] });
   try {

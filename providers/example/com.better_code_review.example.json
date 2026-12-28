@@ -1,7 +1,0 @@
-{
-  "name": "com.better_code_review.example",
-  "description": "The example provider for Better Code Review",
-  "path": "/full/path/to/providers/example/provider.py",
-  "type": "stdio",
-  "allowed_origins": ["chrome-extension://EXTENSION_ID/"]
-}

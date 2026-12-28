@@ -245,13 +245,13 @@ test('with no helper the row offers the download and the command, then connects 
     const link = page.getByRole('link', { name: 'Download the helper' });
     assert.equal(await link.getAttribute('href'), release());
     const command = () => page.locator('#helper-help code').allInnerTexts();
-    assert.deepEqual(await command(), ['sh ~/Downloads/better-code-review-helper.sh --ai claude']);
+    assert.deepEqual(await command(), ['sh ~/Downloads/better-code-review-helper.sh']);
     assert.equal(await page.getByRole('link', { name: 'If there is no download yet' }).count(), 1, 'GitHub could not be asked');
     await page.getByRole('radio', { name: 'Another AI' }).check();
-    assert.deepEqual(await command(), ['sh ~/Downloads/better-code-review-helper.sh --ai none']);
+    assert.deepEqual(await command(), ['sh ~/Downloads/better-code-review-helper.sh']);
     assert.match(await page.locator('#helper-help').innerText(), /press Copy prompt/);
     await page.locator('#helper-ai-codex').check();
-    assert.deepEqual(await command(), ['sh ~/Downloads/better-code-review-helper.sh --ai codex']);
+    assert.deepEqual(await command(), ['sh ~/Downloads/better-code-review-helper.sh']);
     assert.equal(await page.evaluate(() => document.activeElement!.id), 'helper-ai-codex');
     assert.doesNotMatch(await page.locator('body').innerText(), /\.\/install|git pull/);
     await axe(page);

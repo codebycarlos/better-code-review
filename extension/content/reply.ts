@@ -98,7 +98,7 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     }
   });
   const only = (results: PrrReplyAnswer[], key: string): PrrReplyAnswer => results.find((r) => r.key === key) || { error: 'The AI gave no answer for this comment. Try again.' } as PrrReplyAnswer;
-  // a comment as the provider takes it, from what the helper read about its thread
+  // a comment as the adapter takes it, from what the helper read about its thread
   function commentFrom(key: string, facts: PrrReplyFacts, viewer?: string | null) {
     const out: { key: string; start_line?: number | null; [field: string]: unknown; thread: { author: string; mine: boolean; body: string }[] } = { key, id: facts.id, path: facts.path, line: facts.line, diff_hunk: facts.diff_hunk,
       thread: facts.thread.map((c) => ({ author: c.author || 'unknown', mine: !!viewer && c.author === viewer, body: c.body || '' })) };
@@ -561,11 +561,11 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     drawnThen(() => say(node, result.reply ? 'Draft reply ready' : result.why));
   }
 
-  // the provider's answer for one comment, held to the same checks as before: no claim of a change without a commit that shows it
+  // the adapter's answer for one comment, held to the same checks as before: no claim of a change without a commit that shows it
   function drafted(answer: PrrReplyAnswer, facts: PrrReplyFacts): PrrReplyResult {
     if (answer.error) return { ok: false, reason: answer.error };
     const proof = answer.proof || [];
-    // proof is only sent to show a change, and the provider leaves naming the commit to us
+    // proof is only sent to show a change, and the adapter leaves naming the commit to us
     const value = { view: answer.view || '', state: proof.length ? 'changed' : 'answered', reply: answer.text, proof, note: answer.note || '' };
     return self.PRR_REPLIES.reply(JSON.stringify(value), facts as unknown as PrrFacts, { repo: ctx!.owner + '/' + ctx!.repo });
   }

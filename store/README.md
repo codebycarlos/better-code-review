@@ -21,7 +21,6 @@ Build the zip with `npm run store:zip`. It writes `store/dist/better-code-review
    ID the helper allows from it.
    - This changes the ID of unpacked copies too, and Chrome then starts them with empty storage. Press **Export data** in
      Preferences first, and **Import data** after.
-   - Any provider you registered by hand needs the new ID in its file.
 6. Run `./install` again, then `npm run store:zip` again. If the package changed since step 4, upload the new zip with a
    higher `version` in the manifest.
 7. Fill in the listing and privacy tabs from the files above. Check that these open without signing in to GitHub, which

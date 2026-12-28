@@ -100,8 +100,8 @@ async function launch(opts: Record<string, any> = {}) {
   const profile = tmp.mk('prr-profile-');
   const hosts = path.join(profile, 'NativeMessagingHosts');
   fs.mkdirSync(hosts);
-  fs.writeFileSync(path.join(hosts, 'com.ai_pr_review.helper.json'), JSON.stringify({
-    name: 'com.ai_pr_review.helper', description: 'test', path: HELPER, type: 'stdio', allowed_origins: ['chrome-extension://' + extensionId() + '/']
+  fs.writeFileSync(path.join(hosts, 'com.better_code_review.helper.json'), JSON.stringify({
+    name: 'com.better_code_review.helper', description: 'test', path: HELPER, type: 'stdio', allowed_origins: ['chrome-extension://' + extensionId() + '/']
   }));
   const gh = stubGh(o.pending);
   const home = o.editor ? o.editor.home : tmp.mk('prr-home-');

@@ -135,7 +135,7 @@ interface Prr {
     : { tone: 'error', text: reply.detail || UI.errors.words(reply), button: UI.errors.inPreferences(reply.state) ? 'prefs' : 'retry' });
   const openPreferences = () => self.PRR_SWITCH.send({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS });
 
-  // ---- the provider's jobs ------------------------------------------------------------------------------------------------------
+  // ---- the adapter's jobs ------------------------------------------------------------------------------------------------------
 
   const POLL_MS = 500;
   const send = async (type: string, fields?: object): Promise<PrrAiJobReply> => {
