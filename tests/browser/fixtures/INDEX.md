@@ -43,6 +43,7 @@ None yet. Capture public pages only.
 | `walkthrough-conversation.html` | synthetic | 20 Dec 2026 | `/owner/repo/pull/1` | classic | tabs, submit button, description, reviewers, tab links, selected tab, conversation tab, submit counter, page layout |
 | `files-host.py` | synthetic | 20 Dec 2026 | - | - | - |
 | `real-page.css` | synthetic | 23 Dec 2026 | - | - | - |
+| `classic-sticky.css` | reduced | 28 Dec 2026 | - | - | - |
 
 ## Add a capture
 

@@ -1,0 +1,45 @@
+/* The rules GitHub's own public stylesheets have for what sticks on classic Files changed, read on 28 Dec 2026, and the few
+   utility classes the saved toolbar needs. Kept as GitHub has them, faults included: the toolbar has no background until it is
+   .is-stuck, that class also brings the title and a line, and a file's header never sticks higher than 60px.
+   tests/browser/sticky-support.ts adds what GitHub's scripts do. */
+:root { --base-size-4: 4px; --base-size-8: 8px; --base-size-16: 16px; --base-size-24: 24px; --base-size-32: 32px; --borderRadius-medium: 6px; --shadow-resting-medium: 0 1px 1px 0 #25292e1a, 0 3px 6px 0 #25292e1f; }
+body { margin: 0; overflow-wrap: break-word; }
+.pr-toolbar { top: var(--base-sticky-header-height, 0); position: sticky; z-index: 29; min-height: 60px; padding: 0 var(--base-size-16); margin: calc(var(--base-size-16)*-1) calc(var(--base-size-16)*-1) 0; }
+.pr-toolbar.js-toggle-stuck { max-width: 100vw; padding-block: var(--base-size-8); padding-inline: var(--base-size-16); margin: calc(var(--base-size-16)*-1) calc(var(--base-size-32)*-1) 0; inset-inline: 0; }
+@media (width >= 768px) { .pr-toolbar.js-toggle-stuck { padding-inline: var(--base-size-24); } }
+@media (width >= 1012px) { .pr-toolbar.js-toggle-stuck { padding-inline: var(--base-size-32); } }
+.pr-toolbar.is-stuck { background-color: var(--bgColor-default); }
+.pr-toolbar.js-toggle-stuck.is-stuck { background-color: var(--bgColor-default); border-bottom: 1px solid var(--borderColor-muted); box-shadow: var(--shadow-resting-medium); }
+.diffbar { background-color: var(--bgColor-default); }
+.diffbar .show-if-stuck { display: none; }
+.is-stuck .diffbar .show-if-stuck { display: block; }
+.is-stuck .diffbar .diffstat { display: none; }
+.diffbar-item { float: left; font-size: 12px; vertical-align: middle; }
+.file { position: relative; margin-bottom: 16px; border: 1px solid var(--borderColor-default); border-radius: var(--borderRadius-medium); }
+.file-header { z-index: 2; padding: var(--base-size-4) var(--base-size-8); background-color: var(--bgColor-muted); border-bottom: 1px solid var(--borderColor-default); border-top-left-radius: var(--borderRadius-medium); border-top-right-radius: var(--borderRadius-medium); }
+.file-header::before { content: ""; display: table; }
+.file-header::after { clear: both; content: ""; display: table; }
+.sticky-file-header { top: calc(max(var(--observed-header-height, 60px), 60px) + var(--base-sticky-header-height, 0px)); position: sticky; }
+
+/* utilities */
+*, ::before, ::after { box-sizing: border-box; }
+.d-flex { display: flex !important; } .d-none { display: none !important; } .d-inline-block { display: inline-block !important; }
+.flex-1 { flex: 1 !important; } .flex-auto { flex: auto !important; } .flex-wrap { flex-wrap: wrap !important; } .flex-items-center { align-items: center !important; }
+.flex-shrink-0 { flex-shrink: 0 !important; } .flex-grow-0 { flex-grow: 0 !important; } .flex-column { flex-direction: column !important; }
+.gap-2 { gap: 8px !important; } .width-full { width: 100% !important; } .min-width-0 { min-width: 0 !important; } .mr-2 { margin-right: 8px !important; } .ml-0 { margin-left: 0 !important; } .mr-3 { margin-right: 16px !important; }
+.text-bold { font-weight: 600; } .f5 { margin: 0; font-size: 14px !important; } .float-right { float: right !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (width >= 768px) { .flex-md-row { flex-direction: row !important; } .flex-md-items-center { align-items: center !important; } .d-md-inline-block { display: inline-block !important; } .d-md-none { display: none !important; } .mb-md-0 { margin-bottom: 0 !important; } }
+@media (width < 544px) { .hide-sm { display: none !important; } }
+@media (544px <= width < 768px) { .hide-md { display: none !important; } }
+.file-info button, .file-actions button, .file-actions summary { min-width: 16px; height: 24px !important; border: 0; background: none; vertical-align: middle; } .file-info, .file-actions { font-size: 12px; line-height: 32px; }
+.State { display: inline-flex; align-items: center; gap: 4px; padding: 5px 12px; border-radius: 2em; background: var(--bgColor-success-emphasis); color: #fff; font-weight: 500; line-height: 20px; }
+.btn-link, .select-menu-button { min-width: 0 !important; height: auto !important; color: var(--fgColor-muted); font-size: 12px; }
+.js-reviews-toggle { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; height: 28px; padding: 0 12px; border: 1px solid #0000; border-radius: 6px; background: var(--button-primary-bgColor-rest); color: #fff; font: 500 12px/20px inherit; }
+.js-reviews-toggle .Button-content { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+a { color: inherit; text-decoration: none; }
+
+/* the page around it */
+.fixture-top { height: 240px; padding: 24px 32px; font-size: 24px; }
+diff-layout { display: block; padding: 0 32px; }
+.Layout-sidebar { display: none; }
