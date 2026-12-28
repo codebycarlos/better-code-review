@@ -43,7 +43,7 @@ The **Checks** tab lists what the review checked, what it did not check, and why
 
 ## Write your review prompt
 
-In **Preferences**, open **AI review prompt**. The default is:
+In **Preferences**, under **Prompts**, open **AI review request**. The default is:
 
 ```
 Please do a PR review of {{pr_url}}
