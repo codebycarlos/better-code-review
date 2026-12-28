@@ -238,12 +238,9 @@ declare var PRR_TIDY: {
     if (!list.length) return;
     const menu = UI.menu.build({ icon: 'gear', name: 'View options', groups: [{ items: list.map((control) => ({ label: nameOf(control), onSelect: () => openTheirs(control) })) }] });
     menu.button.classList.add('prr-button-small', 'prr-button-quiet');
-    const tip = UI.kit.el('span', { class: 'prr-tip', 'aria-hidden': 'true', style: 'left: 0; translate: none' }, 'View options');
-    const anchor = UI.kit.el('span', { class: 'prr-tip-anchor prr-tip-below' }, menu.root, tip);
+    const anchor = UI.kit.tip(menu.root, 'View options', true);
     // as wide as GitHub's own gear
     menu.button.style.cssText = 'gap: var(--base-size-4, 4px); padding: 0 var(--base-size-4, 4px)';
-    anchor.addEventListener('toggle', (e) => anchor.toggleAttribute('data-prr-hushed', (e as ToggleEvent).newState === 'open'), true);
-    UI.kit.hushTip(anchor, () => menu.button.getAttribute('aria-expanded') === 'true');
     gear = { host: UI.shadow('span', 'prr-view-gear', anchor).host, button: menu.button, names };
     // GitHub may have renamed a control since: "Show file tree" is then "Hide file tree"
     gear.host.addEventListener('pointerenter', drawGear);

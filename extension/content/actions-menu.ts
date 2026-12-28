@@ -458,9 +458,9 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     signature = want;
     copyButton = copy && copy.menu.button;
     if (!copy && !finish) { bar = null; return; }
-    const copyTip = copy ? tipped(copy.root, 'Copy prompt') : null;
+    const copyTip = copy ? UI.kit.tip(copy.root, 'Copy prompt', true) : null;
     // a menu that was open while the data changed is drawn again once it shuts
-    copyTip?.addEventListener('toggle', (e) => { if ((e as ToggleEvent).newState === 'closed') setTimeout(() => PRR.block.redrawBar()); }, true);
+    copyTip?.addEventListener('toggle', (e) => { if ((e as ToggleEvent).newState === 'closed' && !(e.target as Element).classList.contains('prr-tip')) setTimeout(() => PRR.block.redrawBar()); }, true);
     const drawn = UI.shadow('div', 'prr-page-actions', copyTip, copy && copy.failed, finish);
     bar = { early: !!data.loading, host: drawn.host, root: drawn.root, parts: copyTip ? [copyTip] : [], extra: finish, copy: copy && copy.root };
     slot.parent.insertBefore(bar.host, slot.before);
@@ -472,15 +472,6 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
       if (to) (to as HTMLElement).focus({ preventScroll: true });
     }
     if (wasOpen && copy) copy.menu.button.click();
-  }
-
-  // names a button drawn as its icon alone, on hover and focus; not over its own open menu
-  function tipped(part: HTMLElement, name: string) {
-    // from the button's own right edge: near the window's, a centred one would make the page scroll sideways
-    const tip = el('span', { class: 'prr-tip', 'aria-hidden': 'true', style: 'left: auto; right: 0; translate: none' }, name), box = el('span', { class: 'prr-tip-anchor prr-tip-below' }, part, tip);
-    box.addEventListener('toggle', (e) => box.toggleAttribute('data-prr-hushed', (e as ToggleEvent).newState === 'open'), true);
-    UI.kit.hushTip(box, () => !!part.querySelector('[aria-expanded="true"]'));
-    return box;
   }
 
   // our buttons take the size of the GitHub button they stand beside, and never touch it
