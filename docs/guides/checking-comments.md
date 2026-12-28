@@ -16,7 +16,7 @@ On a comment:
 |---|---|
 | Prompt to address this comment | Change the code if the comment is right. If not, say why |
 | Prompt to draft a reply | Draft a reply to someone else's comment |
-| Prompt to improve the wording | Better wording for your own pending comment, checked against the code |
+| Prompt to reword this comment | Clearer text for your own pending comment, checked against the code |
 
 The prompt includes the comment, its thread, its convention and your private note.
 

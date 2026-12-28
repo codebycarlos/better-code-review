@@ -12,7 +12,7 @@
 .prr-notice a { color: var(--fgColor-accent, #0969da); text-decoration: underline; }
 
 /* "AI review" beside the author of a comment; everything under the comment is in its own shadow root (ui/styles.js) */
-.prr-label-ai { display: inline-flex; align-items: center; gap: var(--base-size-4, 4px); padding: 0 7px; border: 1px solid var(--borderColor-success-emphasis, #1f883d); border-radius: 2em; font-size: 12px; font-weight: 500; line-height: 18px; color: var(--fgColor-success, #1a7f37); white-space: nowrap; }
+.prr-label-ai { display: inline-flex; align-items: center; gap: var(--base-size-4, 4px); padding: 0 7px; border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: 2em; font-size: 12px; font-weight: 500; line-height: 18px; color: var(--fgColor-muted, #59636e); white-space: nowrap; }
 .prr-label-ai svg { width: 12px; height: 12px; fill: currentColor; }
 
 /* classic Files changed in a narrow window: GitHub floats its review tools on one line, which pushes our buttons off the page */

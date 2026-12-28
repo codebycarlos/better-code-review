@@ -737,7 +737,7 @@ for (const variant of ['submit-dialog', 'react-submit-dialog', 'classic-submit-d
   });
 }
 
-test('the top Copy prompt is one menu: address them, or improve the wording', { skip: S.skip }, async () => {
+test('the top Copy prompt is one menu: address them, or reword them', { skip: S.skip }, async () => {
   await withPage(await launch(), 'classic-files-pending.html', '/files', async (page: import('playwright').Page) => {
     const top = page.locator('.prr-page-actions').getByRole('button', { name: 'Copy prompt' });
     assert.equal(await top.count(), 1);
@@ -749,7 +749,7 @@ test('the top Copy prompt is one menu: address them, or improve the wording', { 
     const address = await page.evaluate(() => navigator.clipboard.readText());
     assert.match(address, /pull\/42[\s\S]*change the code to address it/);
     await top.click();
-    await menu.getByRole('menuitem', { name: /Prompt to improve the wording/ }).click();
+    await menu.getByRole('menuitem', { name: /Prompt to reword (this comment|these comments)/ }).click();
     await page.waitForFunction(async () => (await navigator.clipboard.readText()).includes('Do not change any code.'));
   }, TOOLBAR);
 });
