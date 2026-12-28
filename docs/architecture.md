@@ -9,14 +9,14 @@ A solid box is always there and a dashed box is optional. A solid arrow always h
 
 ## The parts
 
-- **Extension.** Adds the buttons, statuses, notes and drafts to GitHub pages.
+- **Extension.** Adds the buttons, statuses and drafts to GitHub pages.
 - **Helper.** A program on your computer that talks to GitHub and to your AI. Chrome starts it when needed, and your agent can start it with the `mcp` command. It opens no network port.
 - **Adapter.** The part of the helper that talks to one AI. It comes with Claude and Codex (untested with the real Codex). For another AI, ask your agent to write one.
 - **Copy prompt.** Copies a prompt to paste into any AI. Works without the helper.
 
-## Statuses, notes and drafts
+## Statuses and drafts
 
-![The extension and your agent both use a file of statuses, notes and drafts that the helper keeps](images/sync.svg)
+![The extension and your agent both use a file of statuses and drafts that the helper keeps](images/sync.svg)
 
 The extension saves these in Chrome. The helper keeps a second copy in a file, because your agent can't read Chrome's storage.
 
