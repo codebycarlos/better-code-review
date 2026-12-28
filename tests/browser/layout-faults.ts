@@ -21,7 +21,7 @@ function faults(saved?: boolean): string[] {
   const name = (n: Element) => (n.getAttribute('aria-label') || (n.textContent || '').trim() || n.getAttribute('placeholder') || n.localName).replace(/\s+/g, ' ').slice(0, 40);
   const controls = all.filter((n) => n.matches(CONTROL) && seen(n));
   // a menu, a segmented control and a tab list are one control made of parts
-  const set = (n: Element) => chain(n).find((a) => a.matches('[role="menu"], .prr-segments, .prr-switch-parts, [role="tablist"], nav'));
+  const set = (n: Element) => chain(n).find((a) => a.matches('[role="menu"], .prr-segments, .prr-switch-parts, .prr-track-cells, .prr-track-toggle, .prr-track-list, [role="tablist"], nav'));
   // text links sit in sentences
   const inline = (n: Element) => n.localName === 'a' && getComputedStyle(n).display === 'inline';
   const line = (a: Element, side: string) => { const c = getComputedStyle(a); return parseFloat(c.getPropertyValue('border-' + side + '-width')) > 0 && c.getPropertyValue('border-' + side + '-style') !== 'none' && !/, 0\)$|transparent/.test(c.getPropertyValue('border-' + side + '-color')); };

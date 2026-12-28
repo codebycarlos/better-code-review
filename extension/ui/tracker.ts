@@ -1,0 +1,277 @@
+// The progress tracker in GitHub's Files changed bar: a label over a bar of cells, the [files | comments] toggle and the two arrows.
+// build({ mode, files, comments, size }, { go(index, how), mode(mode) }) -> { root, update(the same fields), size(name), close() }.
+// A side is null when its whole list is not known: nothing is guessed, so its half of the toggle, its cells and arrows are not drawn.
+// Lists are in the order the arrows follow. The caller moves the page and remembers the mode, then calls update().
+// There are never more than 24 cells: past that a cell stands for several items. update() changes them in place and reads no layout.
+type PrrTrackerMode = 'files' | 'comments';
+type PrrTrackerSize = 'full' | 'close' | 'mid' | 'small' | 'tight' | 'mini';
+interface PrrTrackerFile { path: string; state: 'viewed' | 'unviewed' | 'changed' }
+interface PrrTrackerComment { author?: string; when?: string; text: string; path?: string; line?: number | null; status?: PrrTrackStatus | null; newReply?: boolean }
+interface PrrTrackerData {
+  mode: PrrTrackerMode;
+  files: { items: PrrTrackerFile[]; at: number } | null;
+  // the sets and statuses are lib/tracking.ts's
+  comments: { set: PrrTrackSet; items: PrrTrackerComment[]; at: number } | null;
+  loading?: boolean;
+  size?: PrrTrackerSize;
+}
+interface PrrTrackerHow { mode: PrrTrackerMode; from: 'arrow' | 'cell'; wrapped: boolean }
+interface PrrTrackerOn { go(index: number, how: PrrTrackerHow): void; mode(mode: PrrTrackerMode): void }
+interface PrrTrackerHandle { root: HTMLElement; update(now: PrrTrackerData): void; size(name: PrrTrackerSize): void; close(): void }
+interface PrrTracker { SIZES: PrrTrackerSize[]; build(data: PrrTrackerData, on: PrrTrackerOn): PrrTrackerHandle }
+interface PrrUi { tracker: PrrTracker }
+
+(function (root: typeof globalThis) {
+  'use strict';
+  const UI = (root.PRRUI = root.PRRUI || {});
+  if (UI.tracker) return;
+  const { el, icon, button } = UI.kit;
+
+  // widest first: the most cells, and the width they take together (0: 14px or 10px each)
+  const PLANS: Record<PrrTrackerSize, [cells: number, width: number, each: number]> = {
+    full: [24, 136, 14], close: [24, 136, 10], mid: [12, 136, 0], small: [8, 80, 0], tight: [5, 48, 0], mini: [5, 32, 0]
+  };
+  const SIZES = Object.keys(PLANS) as PrrTrackerSize[];
+  const SETS = {
+    pending: { label: 'comments ready', short: 'ready', done: 'ready', none: 'no comments', one: 'comment', many: 'comments', step: 'pending comment' },
+    address: { label: 'comments addressed', short: 'addressed', done: 'addressed', none: 'no comments', one: 'comment', many: 'comments', step: 'comment' },
+    look: { label: 'conversations to look at', short: 'to look at', done: 'addressed', none: 'no conversations', one: 'conversation', many: 'conversations', step: 'conversation' }
+  };
+  const FILES = { label: 'files viewed', short: 'viewed', done: 'viewed', none: 'no files', one: 'file', many: 'files', step: 'unviewed file' };
+  const STATES: Record<string, [word: string, sentence: string]> = {
+    improve: ['Needs work', 'needs work'], ready: ['Ready', 'is ready'], open: ['Open', 'is open'], addressed: ['Addressed', 'is addressed'], resolved: ['Resolved', 'is resolved'],
+    viewed: ['Viewed', 'is viewed'], unviewed: ['Not viewed', 'is not viewed'], changed: ['Changed since you viewed it', 'has changed since you viewed it']
+  };
+  const DONE = ['ready', 'addressed', 'resolved', 'viewed'];
+  const capital = (word: string) => word[0]!.toUpperCase() + word.slice(1);
+
+  // one shape for a file and a comment
+  interface Item { state: string; where: string; comment?: PrrTrackerComment }
+  interface Side { mode: PrrTrackerMode; words: typeof FILES; items: Item[]; at: number; done: number }
+
+  function side(data: PrrTrackerData, mode: PrrTrackerMode): Side | null {
+    const from = data[mode];
+    if (!from) return null;
+    const items: Item[] = mode === 'files' ? data.files!.items.map((file) => ({ state: file.state, where: file.path }))
+      : data.comments!.items.map((comment) => ({ state: comment.status || '', where: comment.path ? comment.path.split('/').pop() + (comment.line ? ', line ' + comment.line : '') : '', comment }));
+    return { mode, words: mode === 'files' ? FILES : SETS[data.comments!.set], items, at: from.at, done: items.filter((item) => DONE.includes(item.state)).length };
+  }
+
+  let ids = 0;
+
+  function build(data: PrrTrackerData, on: PrrTrackerOn): PrrTrackerHandle {
+    const about = 'prr-track-about-' + (ids += 1);
+    let now = data, size: PrrTrackerSize = data.size || 'full', shown: Side | null = null, per = 1, drawn = '';
+
+    const label = el('span', { class: 'prr-track-label', 'aria-hidden': 'true' });
+    const cells = el('div', { class: 'prr-track-cells', role: 'toolbar' });
+    const pop = el('div', { class: 'prr-track-pop', popover: 'manual', role: 'dialog' });
+    const track = el('div', { class: 'prr-track', role: 'group' }, label, cells, pop);
+    const toggles = (['files', 'comments'] as const).map((mode) => {
+      const count = el('span');
+      const made = button(icon(mode === 'files' ? 'file' : 'comment'), { class: 'prr-track-mode' }, 'small');
+      made.append(count);
+      made.addEventListener('click', () => { if (now.mode !== mode) { close(); on.mode(mode); } });
+      return { mode, made, count };
+    });
+    const toggle = el('div', { class: 'prr-track-toggle', role: 'group', 'aria-label': 'What to track' }, ...toggles.map((one) => one.made));
+    const arrows = ([['Previous', -1, 'arrow-up'], ['Next', 1, 'arrow-down']] as const).map(([word, by, glyph]) => {
+      const made = button(icon(glyph), {}, 'small', 'icon'), tip = el('span', { class: 'prr-tip', 'aria-hidden': 'true' });
+      made.addEventListener('click', () => step(by));
+      return { word, made, tip, anchor: el('span', { class: 'prr-tip-anchor prr-tip-below' }, made, tip) };
+    });
+    const nav = el('div', { class: 'prr-track-arrows' }, ...arrows.map((one) => one.anchor));
+    const all = el('div', { class: 'prr-tracker' }, track, toggle, nav);
+
+    const go = (index: number, from: PrrTrackerHow['from'], wrapped = false) => { const mode = shown!.mode; close(); on.go(index, { mode, from, wrapped }); };
+
+    // comments: each in turn. Files: the next one not viewed, or each in turn once all are
+    function step(by: number) {
+      if (!shown || !shown.items.length) return;
+      const { items, at, mode, done } = shown, n = items.length;
+      let to = at < 0 && by < 0 ? n : at;
+      for (let tries = 0; tries < n; tries += 1) {
+        to = (to + by + n) % n;
+        if (mode === 'comments' || done === n || !DONE.includes(items[to]!.state)) break;
+      }
+      go(to, 'arrow', at >= 0 && (by > 0 ? to <= at : to >= at));
+    }
+
+    // ---- the preview, drawn only when a cell is hovered or focused
+
+    let opener: HTMLElement | null = null, timer = 0, hushed = false;
+    const active = () => (all.getRootNode() as Document | ShadowRoot).activeElement as HTMLElement | null;
+    const range = (cell: Element) => { const from = Array.prototype.indexOf.call(cells.children, cell) * per; return [from, Math.min(from + per, shown!.items.length)] as const; };
+    const later = (ms: number, run: () => void) => { clearTimeout(timer); timer = window.setTimeout(run, ms); };
+
+    function close() {
+      clearTimeout(timer);
+      if (!opener) return;
+      const from = opener, inside = pop.contains(active());
+      opener = null;
+      if (inside) { hushed = true; UI.kit.returnFocus(from); hushed = false; }
+      pop.hidePopover();
+      pop.replaceChildren();
+      from.removeAttribute('aria-describedby');
+      from.removeAttribute('data-prr-on');
+      if (from.hasAttribute('aria-expanded')) from.setAttribute('aria-expanded', 'false');
+      removeEventListener('scroll', scrolled, true);
+      removeEventListener('resize', close);
+      document.removeEventListener('keydown', escape, true);
+      document.removeEventListener('pointerdown', outside, true);
+    }
+    const scrolled = (event: Event) => { if (!event.composedPath().includes(pop)) place(); };
+    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') { event.stopPropagation(); close(); } };
+    const outside = (event: Event) => { if (!event.composedPath().includes(track)) close(); };
+
+    function place() {
+      const at = track.getBoundingClientRect(), box = pop.getBoundingClientRect();
+      const up = at.bottom + box.height > innerHeight && at.top >= box.height;
+      pop.toggleAttribute('data-prr-up', up);
+      pop.style.top = (up ? at.top - box.height : at.bottom) + 'px';
+      pop.style.left = Math.max(8, Math.min(at.left + (at.width - box.width) / 2, innerWidth - box.width - 8)) + 'px';
+    }
+
+    const state = (item: Item) => (item.state ? el('span', { class: 'prr-track-state' }, el('span', { class: 'prr-dot prr-track-' + tone([item]), 'aria-hidden': 'true' }), STATES[item.state]![0]) : null);
+    const who = ({ comment }: Item) => (comment!.author || comment!.when || comment!.newReply ? el('span', { class: 'prr-track-who' }, comment!.author ? el('strong', {}, comment!.author) : null,
+      comment!.when ? el('span', { class: 'prr-muted' }, comment!.when) : null, comment!.newReply ? el('span', { class: 'prr-tag-new' }, 'New reply') : null) : null);
+
+    function row(item: Item, index: number) {
+      const made = button(null, { class: 'prr-track-row', 'aria-current': index === shown!.at ? 'true' : null }, 'quiet');
+      made.append(...[item.comment ? who(item) : null, item.comment ? el('span', { class: 'prr-track-text' }, item.comment.text) : null,
+        el('span', { class: 'prr-track-foot prr-muted' }, state(item), item.where ? el('span', { class: 'prr-track-where' }, item.where) : null)].filter((part) => part !== null));
+      made.addEventListener('click', () => go(index, 'cell'));
+      return made;
+    }
+
+    function show(cell: HTMLElement) {
+      clearTimeout(timer);
+      if (opener === cell || !cell.isConnected || !shown) return;
+      close();
+      const { items, words } = shown, [from, to] = range(cell), item = items[from]!;
+      const name = to - from > 1 ? capital(words.many) + ' ' + (from + 1) + ' to ' + to : capital(words.one) + ' ' + (from + 1) + ' of ' + items.length;
+      const card = el('div', { class: 'prr-track-card' });
+      if (to - from > 1) card.append(el('div', { class: 'prr-track-list' }, ...items.slice(from, to).map((one, i) => row(one, from + i))));
+      else {
+        const press = button('Go to ' + words.one, {}, 'small');
+        press.addEventListener('click', () => go(from, 'cell'));
+        card.append(el('div', { id: about }, item.comment ? who(item) : null, item.comment ? el('span', { class: 'prr-track-text' }, item.comment.text) : null,
+          item.comment ? null : el('strong', { class: 'prr-track-path' }, item.where)),
+        el('div', { class: 'prr-track-foot prr-muted' }, item.comment ? el('span', { class: 'prr-track-where' }, item.where) : state(item), press));
+        cell.setAttribute('aria-describedby', about);
+      }
+      pop.setAttribute('aria-label', name);
+      pop.replaceChildren(el('div', { class: 'prr-track-tip', 'aria-hidden': 'true' }, name + (to - from === 1 && item.state ? ' ' + STATES[item.state]![1] : '')), card);
+      opener = cell;
+      cell.setAttribute('data-prr-on', '');
+      if (cell.hasAttribute('aria-expanded')) cell.setAttribute('aria-expanded', 'true');
+      pop.showPopover();
+      place();
+      addEventListener('scroll', scrolled, { capture: true, passive: true });
+      addEventListener('resize', close);
+      document.addEventListener('keydown', escape, true);
+      document.addEventListener('pointerdown', outside, true);
+    }
+
+    // one set of listeners for every cell
+    const cellOf = (event: Event) => (event.target as Element).closest<HTMLElement>('.prr-track-cell');
+    cells.addEventListener('pointerover', (event) => { const cell = cellOf(event); if (cell && event.pointerType !== 'touch') later(150, () => show(cell)); });
+    cells.addEventListener('focusin', (event) => { const cell = cellOf(event); if (cell && !hushed && cell.matches(':focus-visible')) show(cell); });
+    cells.addEventListener('click', (event) => {
+      const cell = cellOf(event);
+      if (!cell) return;
+      const [from, to] = range(cell);
+      if (to - from === 1 && (event as PointerEvent).pointerType !== 'touch') return go(from, 'cell');
+      show(cell);
+      if (to - from > 1) (pop.querySelector<HTMLElement>('[aria-current]') || pop.querySelector<HTMLElement>('.prr-track-row'))!.focus({ preventScroll: true });
+    });
+    const KEYS: Record<string, (i: number, n: number) => number> = { ArrowRight: (i, n) => Math.min(i + 1, n - 1), ArrowLeft: (i) => Math.max(i - 1, 0), Home: () => 0, End: (_i, n) => n - 1 };
+    cells.addEventListener('keydown', (event) => {
+      const cell = cellOf(event), to = KEYS[event.key];
+      if (!cell || !to) return;
+      event.preventDefault();
+      const next = cells.children[to(Array.prototype.indexOf.call(cells.children, cell), cells.children.length)] as HTMLElement;
+      cell.tabIndex = -1;
+      next.tabIndex = 0;
+      next.focus({ preventScroll: true });
+    });
+    pop.addEventListener('keydown', (event) => {
+      const rows = Array.from(pop.querySelectorAll<HTMLElement>('.prr-track-row')), i = rows.indexOf(active()!), by = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
+      if (i < 0 || !by) return;
+      event.preventDefault();
+      rows[Math.max(0, Math.min(i + by, rows.length - 1))]!.focus();
+    });
+    track.addEventListener('pointerleave', () => later(300, () => { if (!pop.contains(active()) && !(opener && opener.matches(':focus-visible'))) close(); }));
+    pop.addEventListener('pointerenter', () => clearTimeout(timer));
+    pop.addEventListener('pointerover', () => clearTimeout(timer));
+    track.addEventListener('focusout', (event) => { if (opener && event.relatedTarget && !track.contains(event.relatedTarget as Node)) close(); });
+    // Escape puts an arrow's tooltip away until the pointer or focus has left it
+    arrows.forEach(({ anchor }) => {
+      anchor.addEventListener('keydown', (event) => { if (event.key === 'Escape') anchor.setAttribute('data-prr-hushed', ''); });
+      ['pointerleave', 'focusout'].forEach((left) => anchor.addEventListener(left, () => anchor.removeAttribute('data-prr-hushed')));
+    });
+
+    // ---- drawing
+
+    const tone = (items: Item[]) => (items.some((item) => item.state === 'improve') ? 'work' : items.every((item) => DONE.includes(item.state)) ? 'done' : 'none');
+
+    function draw() {
+      const key = JSON.stringify([now, size]);
+      if (key === drawn) return;
+      drawn = key;
+      close();
+      const both = { files: side(now, 'files'), comments: side(now, 'comments') };
+      shown = both[now.mode] || both.files || both.comments;
+      const waiting = !shown && !!now.loading;
+      all.hidden = !shown && !waiting;
+      all.dataset.size = size;
+      all.toggleAttribute('data-prr-loading', waiting);
+      const [max, width, each] = PLANS[size], n = shown ? shown.items.length : 0;
+      per = Math.max(1, Math.ceil(n / max));
+      const count = shown ? Math.ceil(n / per) : max, words = shown ? shown.words : FILES;
+      track.style.minWidth = Math.max(width, count * each) + 'px';
+      const short = !['full', 'close', 'mid'].includes(size);
+      label.textContent = waiting ? 'Loading' : !n ? words.none : short ? words.short : words.label;
+      track.setAttribute('aria-label', waiting ? 'Loading' : capital(n ? words.label : words.none));
+      cells.setAttribute('aria-label', capital(words.many));
+      cells.toggleAttribute('data-prr-empty', !n);
+
+      const want = n ? count : 0, at = shown ? shown.at : -1, tab = at < 0 ? 0 : Math.floor(at / per);
+      const held = Array.prototype.indexOf.call(cells.children, active());
+      while (cells.children.length > want) cells.lastChild!.remove();
+      while (cells.children.length < want) cells.append(button(null, { class: 'prr-track-cell' }, 'quiet'));
+      for (let i = 0; i < want; i += 1) {
+        const cell = cells.children[i] as HTMLElement, from = i * per, part = shown!.items.slice(from, from + per), one = part.length === 1, item = part[0]!;
+        cell.className = 'prr-button prr-button-quiet prr-track-cell prr-track-' + tone(part);
+        cell.tabIndex = i === tab ? 0 : -1;
+        cell.setAttribute('aria-label', one ? [capital(words.one) + ' ' + (from + 1) + ' of ' + n, item.state && STATES[item.state]![0].toLowerCase(), item.comment?.newReply && 'new reply', item.where].filter(Boolean).join(', ')
+          : capital(words.many) + ' ' + (from + 1) + ' to ' + (from + part.length));
+        if (one) { cell.removeAttribute('aria-haspopup'); cell.removeAttribute('aria-expanded'); } else { cell.setAttribute('aria-haspopup', 'dialog'); cell.setAttribute('aria-expanded', 'false'); }
+        if (at >= from && at < from + part.length) cell.setAttribute('aria-current', 'true'); else cell.removeAttribute('aria-current');
+      }
+      if (held >= 0 && want) {
+        const to = cells.children[Math.min(held, want - 1)] as HTMLElement;
+        if (active() !== to) { hushed = true; to.focus({ preventScroll: true }); hushed = false; }
+      }
+
+      toggle.hidden = !both.files || !both.comments;
+      toggles.forEach(({ mode, made, count }) => {
+        const of = both[mode];
+        if (!of) return;
+        count.textContent = of.done + '/' + of.items.length;
+        made.setAttribute('aria-pressed', String(shown === of));
+        made.setAttribute('aria-label', capital(of.words.many) + ', ' + of.done + ' of ' + of.items.length + ' ' + of.words.done);
+      });
+      nav.hidden = !n;
+      arrows.forEach(({ word, made, tip }) => {
+        const name = word + ' ' + (shown && shown.mode === 'files' && shown.done === n ? 'file' : words.step);
+        made.setAttribute('aria-label', name);
+        tip.textContent = name;
+      });
+    }
+    draw();
+    return { root: all, update: (next) => { now = next; if (next.size) size = next.size; draw(); }, size: (name) => { size = name; draw(); }, close };
+  }
+
+  UI.tracker = { SIZES, build };
+})(self);

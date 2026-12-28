@@ -10,6 +10,7 @@ import '../extension/ui/textbox.js';
 import '../extension/ui/private-note.js';
 import '../extension/ui/pr-actions.js';
 import '../extension/ui/progress-strip.js';
+import '../extension/ui/tracker.js';
 import '../extension/ui/submit-check.js';
 import '../extension/ui/confirm.js';
 import '../extension/ui/ai-panel.js';

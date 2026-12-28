@@ -21,7 +21,7 @@ const load = async () => {
   await import('../extension/ui/set-status.js' as string);
   await import('../extension/ui/comment-block.js' as string);
   await import('../extension/ui/private-note.js' as string);
-  await import('../extension/ui/progress-strip.js' as string);
+  await import('../extension/ui/tracker.js' as string);
   await import('../extension/ui/submit-check.js' as string);
   await import('../extension/ui/confirm.js' as string);
   await import('../extension/ui/errors.js' as string);

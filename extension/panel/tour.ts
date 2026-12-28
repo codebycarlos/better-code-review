@@ -164,24 +164,27 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
     const states = [fresh(), fresh(), fresh()];
     states[0].status = 'ready';
     let at = 1;
-    const data = () => ({ statuses: states.map((one) => one.status), at, set: 'pending', counts: { pending: 3, unresolved: 0 }, compact: false }) as unknown as Parameters<typeof UI.progressStrip.build>[0];
+    const data = (): PrrTrackerData => ({ mode: 'comments', files: null, size: 'small', comments: { set: 'pending', at,
+      items: states.map((one, i) => ({ author: 'you', text: WORDS[i], path: 'src/cart/total.ts', line: LINES[i][0], status: one.status as PrrTrackStatus | null })) } });
     const holder = el('div', {});
-    const built = UI.progressStrip.build(data(), {
-      move: (step: number) => { at = (at + step + states.length) % states.length; draw(); },
-      go: () => {
+    const built = UI.tracker.build(data(), {
+      go: (index, { from }) => {
+        at = index;
+        draw();
+        if (from === 'arrow') return;
         const found = holder.querySelector<HTMLElement>('.tour-comment')!;
         found.tabIndex = -1;
         found.focus({ preventScroll: true });
         found.scrollIntoView({ block: 'nearest' });
         scene.say('On GitHub this scrolls to the comment.');
-      }, swap: none
-    })!;
+      }, mode: none
+    });
     function draw() {
       built.update(data());
       const shown = comment(scene, states[at], WORDS[at], NAMES[at], () => built.update(data()));
       holder.replaceChildren(el('p', { class: 'tour-file' }, 'src/cart/total.ts'), diffLine(...LINES[at], true), shown);
     }
-    page(scene, 'Files changed', shadowed('prr-strip-host', built.root), holder);
+    page(scene, 'Files changed', shadowed('tour-tracker', built.root), holder);
     draw();
   }
 
@@ -232,7 +235,7 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
     },
     {
       title: 'Work through the rest', body: 'The progress bar takes you from comment to comment and fills as you mark them.',
-      try: 'Move between the comments and set their statuses.', where: FILES, uses: ['progressStrip.build', 'commentBlock.footer'],
+      try: 'Move between the comments and set their statuses.', where: FILES, uses: ['tracker.build', 'commentBlock.footer'],
       draw: strip
     },
     {

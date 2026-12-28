@@ -125,7 +125,7 @@ test('every example can be used, and none of them stores or opens anything', { s
   assert.deepEqual(await undrawn(panel, 3), []);
   await next(panel);
 
-  await button(panel, /^Next comment/).click();
+  await button(panel, /^Next pending comment/).click();
   await panel.getByText('Delivery is added here').waitFor();
   await next(panel);
 
@@ -164,7 +164,7 @@ test('Refresh gives a real time, and the inbox link opens GitHub with the demo s
   assert.deepEqual(errors, []);
 });
 
-test('the reviewer row links and Go to comment answer', { skip }, async (t: any) => {
+test('the reviewer row links and a cell of the tracker answer', { skip }, async (t: any) => {
   const { panel, errors } = await open(t, { width: 600 });
   await to(panel, 2);
   await button(panel, /^Run AI review/).click();
@@ -177,7 +177,7 @@ test('the reviewer row links and Go to comment answer', { skip }, async (t: any)
   await next(panel);
   await next(panel);
   await next(panel);
-  await button(panel, /^Go to/).click();
+  await button(panel, /^Comment 1 of 3/).click();
   assert.match(await said(panel), /scrolls to the comment/);
   assert.deepEqual(errors, []);
 });
@@ -188,7 +188,7 @@ const uneven = (panel: any) => panel.evaluate(() => {
   const buttons: { name: string; box: DOMRect }[] = [];
   const look = (root: ParentNode) => root.querySelectorAll('*').forEach((node: any) => {
     const box = node.getBoundingClientRect();
-    if (node.tagName === 'BUTTON' && box.height > 1 && !node.closest('[role="menu"]')) buttons.push({ name: node.textContent || node.getAttribute('aria-label'), box });
+    if (node.tagName === 'BUTTON' && box.height > 1 && !node.closest('[role="menu"], .prr-track-cells')) buttons.push({ name: node.textContent || node.getAttribute('aria-label'), box });
     if (node.shadowRoot) look(node.shadowRoot);
   });
   look(document.querySelector('.tour')!);
@@ -257,7 +257,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await next(panel);
       for (let i = 0; i < 3; i++) {
         assert.deepEqual(await faint(panel), []);
-        await button(panel, /^Next comment/).click();
+        await button(panel, /^Next pending comment/).click();
       }
     });
   }
