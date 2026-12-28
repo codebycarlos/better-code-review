@@ -549,7 +549,7 @@ interface PrrRunReply { ok: boolean; running?: boolean; last?: { state: string; 
           // with no helper installed there is nothing to list, so only the address shows why
           if (reply.state === 'host-missing') {
             cleanup();
-            if (location.hash === HASH) hold(pane, ctx, reply.message || 'The AI review could not be loaded.', () => { failedAt = 0; schedule(); });
+            if (location.hash === HASH) hold(pane, ctx, 'There is no AI review of this pull request.');
           } else {
             broken = reply.message || 'The AI review could not be loaded.';
             showBroken(tpl, pane, ctx);

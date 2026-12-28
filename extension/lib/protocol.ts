@@ -4,6 +4,7 @@ declare var PRR_CONTRACT: Readonly<{
   protocolWords(reply?: { helper?: unknown; detail?: unknown } | null): string;
   speaks(v: unknown): boolean;
   ask(message: object, done: (reply: any) => void): void;
+  allowed(): boolean;
   version: number;
   oldest: number;
   message: Readonly<Record<'LOAD' | 'PART' | 'ROW_OP' | 'OPEN_OPTIONS' | 'INBOX' | 'AI_RUNNING', string>>;
@@ -26,7 +27,7 @@ declare var PRR_CONTRACT: Readonly<{
     const said = /helper speaks contract (\d+)/.exec(String((reply && reply.detail) || ''));
     const helper = Number((reply && reply.helper) || (said && said[1]) || 0);
     return helper > root.PRR_CONTRACT.version
-      ? 'Your helper is newer than this extension. Open chrome://extensions, turn on Developer mode, press Update, then reload this page.'
+      ? 'Your helper is newer than this extension. Restart Chrome to update the extension, then reload this page.'
       : 'This needs a newer helper. To update it, open Preferences, then Helper.';
   }
   // Sends one message to the helper. A helper one contract behind refuses without doing anything and names its number,
@@ -43,6 +44,7 @@ declare var PRR_CONTRACT: Readonly<{
     protocolWords,
     speaks,
     ask,
+    allowed: () => Boolean(root.chrome.runtime.sendNativeMessage),   // absent until the permission is given
     version: 2,
     // The oldest contract still spoken. The store updates the extension before the helper, so a release that raises
     // `version` leaves this at the number before it (CONTRACT.md, Versions).

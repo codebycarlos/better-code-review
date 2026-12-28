@@ -44,6 +44,7 @@ async function openRow(ctx: any, init?: any) {
   if (init) await page.addInitScript(init);
   await page.goto(URL);
   await page.waitForFunction(() => document.documentElement.dataset.ready === 'true');
+  await page.evaluate(() => { document.querySelector<HTMLDetailsElement>('#extra')!.open = true; });
   return page;
 }
 
@@ -85,6 +86,7 @@ test('Your AI: not connected, connected, wrong version, not found and Disconnect
 
     await page.reload();
     await page.waitForFunction(() => document.getElementById('value-ai')!.textContent.startsWith('Connected to'));
+    await page.evaluate(() => { document.querySelector<HTMLDetailsElement>('#extra')!.open = true; });
     assert.equal(await page.locator('#ai-kind-claude').isChecked(), true);
 
     await page.click('#ai-change');
@@ -131,8 +133,8 @@ test('as shipped, without the permission: Preferences asks nothing of this compu
     const manifest = await page.evaluate(() => chrome.runtime.getManifest());
     if (!manifest.optional_permissions) return;    // only once the permission is optional
     assert.equal(await value(page), 'Not connected');
-    assert.equal(await page.locator('#helper-label .opt-state-word').innerText(), 'Not allowed yet');
-    assert.match(await page.locator('#helper-status').innerText(), /^First, let the extension talk to the helper\./);
+    assert.equal(await page.locator('#helper-label .opt-state-word').innerText(), 'Not added');
+    assert.match(await page.locator('#helper-status').innerText(), /^To add it, press Allow the helper\./);
     assert.equal(await page.locator('#recheck').isVisible(), false, 'there is nothing to check yet');
     await page.waitForFunction(() => document.getElementById('value-file')!.textContent === 'Needs the helper');
   } finally { await ctx.close(); }

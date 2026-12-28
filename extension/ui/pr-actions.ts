@@ -67,7 +67,6 @@ interface PrrUi { prActions: PrrPrActions }
         ? { label: 'Improve comments with AI', count: data.improve, hint: 'Suggests wording for each one you marked Needs work', onSelect: () => on.improve() }
         : { label: 'Improve comments with AI', hint: 'Set a comment to Needs work first', disabled: true });
     }
-    if (data.notReady && on.preferences) ours.push({ label: data.notReady === 'off' ? 'Improve with AI is off' : 'AI is not connected', hint: 'Set it up in Better Code Review preferences', onSelect: () => on.preferences!() });
     if (data.drafts) ours.push({ label: 'Draft replies with AI', count: data.drafts, hint: 'You check and send each one', onSelect: () => on.draftAll() });
     if (data.checks) ours.push({ label: CHECK, count: data.checks, hint: 'Reads the new commits. Posts nothing.', onSelect: () => on.checkAll() });
     if (on.preferences) ours.push({ label: 'Open Preferences', onSelect: () => on.preferences!() });

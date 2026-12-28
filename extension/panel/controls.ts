@@ -83,7 +83,7 @@ interface PanelReply { v?: number; ok?: boolean; tools?: { gh?: boolean }; signe
     chrome.runtime.getPlatformInfo().then(({ os }) => {
       if (helperOffer === (is && os !== 'win')) return;
       helperOffer = !helperOffer;
-      const words = helperOffer ? 'Set up the helper' : 'Connect your AI';
+      const words = helperOffer ? 'See more progress with the helper' : 'Connect your AI';
       Object.assign($<HTMLAnchorElement>('your-ai-link'), { textContent: words + ' (optional)', href: '../options/options.html#' + (helperOffer ? 'helper' : 'ai') });
       $('your-ai-dismiss').setAttribute('aria-label', 'Dismiss ' + words);
       offer();

@@ -106,12 +106,11 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
     const copy = (kind: string) => navigator.clipboard.writeText('Example prompt (' + kind + '): ' + body).then(() => { scene.say('An example prompt is on your clipboard.'); return true; });
     function draw(focus = '') {
       const data = (submitted ? { kind: 'waiting', submitted, canResolve: true, resolved: state.status === 'resolved', status: state.status, ownPullRequest: true, place }
-        : { kind: 'pending', aiReview: true, convention: CONVENTION, conventionClosed: !state.open, status: state.status, ownPullRequest: false, place }) as unknown as PrrCommentData;
+        : { kind: 'pending', status: state.status, ownPullRequest: false, place }) as unknown as PrrCommentData;
       const set = (value: string | null) => { state.status = value; draw('[data-act="status"]'); changed(); };
       const on = { copy, set, unresolve: set, resolve: () => { set('resolved'); scene.say('On GitHub this resolves the conversation for everyone.'); } } as unknown as PrrCommentOn;
-      const convention = submitted ? null : UI.commentBlock.convention(data, { conventionToggled: (closed) => { state.open = !closed; } });
       const foot = UI.commentBlock.footer(data, on)!;
-      const parts: (Node | null)[] = [convention as Node | null, foot.root];
+      const parts: (Node | null)[] = [foot.root];
       if (state.writing) {
         const box = UI.privateNote.build({ text: state.note } as PrrNoteData, {
           save: (text: string) => { state.note = text; state.writing = false; draw('[data-act="note"]'); return true; },
@@ -218,18 +217,13 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
 
   const STEPS: PrrTourStep[] = [
     {
-      title: 'Find your next review', body: 'The side panel lists your unfinished reviews, then the pull requests that need you, so you can pick up where you left off.', note: 'A short tour of the tools added to GitHub pull requests. They need no helper unless a step says so.',
+      title: 'Find your next review', body: 'The side panel lists your unfinished reviews, then the pull requests that need you, so you can pick up where you left off.', note: 'A short tour of the tools added to GitHub pull requests. They work straight away, with nothing else to install.',
       try: 'Open a pull request, or remove one from your unfinished reviews and undo it.', where: 'This side panel', uses: ['reviews.mount', 'inbox.mount'],
       draw: (s) => lists(s, UNFINISHED, [[row(42, TITLE, 'sam-k'), ...OTHERS], CONFLICT, []])
     },
     {
-      title: 'Run an AI review', body: 'When you review, an AI review can read the pull request and add comments to your pending review. They stay pending until you submit.', note: 'Optional. Needs an AI program you connect in Preferences.',
-      try: 'Press Run AI review and confirm. It can be stopped while it runs.', where: 'On GitHub, Conversation, under Reviewers', uses: ['reviewerRow.mount'],
-      draw: reviewer
-    },
-    {
-      title: 'Check each comment', body: 'Copy a prompt to address a comment, and mark it Needs work or Ready. A comment from an AI review also shows the convention behind it.',
-      try: 'Open the convention, copy a prompt, then set a status.', where: FILES, uses: ['commentBlock.convention', 'commentBlock.footer'],
+      title: 'Check each comment', body: 'Mark a comment Needs work or Ready, or copy a prompt to address it.',
+      try: 'Set a status, then copy a prompt.', where: FILES, uses: ['commentBlock.footer'],
       draw: oneComment
     },
     {
@@ -243,15 +237,20 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
       draw: (s) => strip(s)
     },
     {
-      title: 'Submit when you are ready', body: 'After an AI review, you can insert its summary when you submit. After you submit, the pull request leaves your list.',
-      try: 'Insert the summary, then submit this example review.', where: 'On GitHub, Submit review', uses: ['submitCheck.help'],
+      title: 'Submit when you are ready', body: 'Before you submit, you see how many comments are not marked Ready. After you submit, the pull request leaves your list.',
+      try: 'Submit this example review.', where: 'On GitHub, Submit review', uses: ['submitCheck.build'],
       draw: submit
     },
     {
       title: 'Respond to a review', body: 'On your own pull request, mark each comment Addressed, which is private to you, or Resolved, which everyone sees on GitHub.',
-      note: 'Here the progress bar needs the helper. To start, open a pull request on GitHub. Replay this from Preferences at any time.',
+      note: 'Here the progress bar needs the helper.',
       try: 'Copy a prompt, then set a status.', where: FILES, uses: ['tracker.build', 'commentBlock.footer'],
       draw: (s) => strip(s, true)
+    },
+    {
+      title: 'Optional: run an AI review', body: 'Everything so far works without AI. If you connect one, it can read the pull request and add pending comments for you to check.', note: 'Set it up in Preferences. To start without it, open a pull request on GitHub. Replay this from Preferences at any time. The progress bar on your own pull request is an extra that needs the optional helper.',
+      try: 'Press Run AI review and confirm. It can be stopped while it runs.', where: 'On GitHub, Conversation, under Reviewers', uses: ['reviewerRow.mount'],
+      draw: reviewer
     }
   ];
 

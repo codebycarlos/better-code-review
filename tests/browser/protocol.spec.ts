@@ -14,7 +14,7 @@ const words = CONTRACT.protocolWords;
 const seen = (helper: any, ext: any) => ({ state: 'protocol', detail: 'The helper speaks contract ' + helper + ', this extension speaks ' + ext + '.' });
 
 const OLDER = 'This needs a newer helper. To update it, open Preferences, then Helper.';
-const NEWER = 'Your helper is newer than this extension. Open chrome://extensions, turn on Developer mode, press Update, then reload this page.';
+const NEWER = 'Your helper is newer than this extension. Restart Chrome to update the extension, then reload this page.';
 
 test('a mismatch names the side to update', () => {
   for (const reply of [seen(1, 2), { helper: 1 }, {}, null, { detail: 'anything' }]) assert.equal(words(reply), OLDER);

@@ -474,7 +474,7 @@ interface Prr {
       conventionToggled: (shut: boolean) => { foldedShut = shut; self.PRR_SETTINGS.foldConvention(shut); },
       set: async (status: PrrStatusName | null) => {
         const reply = await saveStatus(ctx, row, status), key = row.thread || row.node_id;
-        if (!reply.ok) { unsaved.set(key, 'Status not saved. ' + UI.errors.words(reply)); tellUnsaved(row, said); return; }
+        if (!reply.ok) { unsaved.set(key, reply.state === 'host-error' ? 'Status not saved. Reload the page and try again.' : 'Status not saved. ' + UI.errors.words(reply)); tellUnsaved(row, said); return; }
         if (unsaved.delete(key)) said.replaceChildren();
         B.redraw();
         const root = rootOf();

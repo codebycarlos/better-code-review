@@ -38,6 +38,7 @@ test('Connect asks first: Cancel connects nothing, Agree and connect saves the a
     const page = await ctx.newPage();
     await page.goto(BASE + '/options/options.html');
     await page.waitForFunction(() => document.documentElement.dataset.ready === 'true');
+    await page.evaluate(() => { document.querySelector<HTMLDetailsElement>('#extra')!.open = true; });
     await page.check('#ai-kind-other');
     await page.fill('#ai-name', 'Nobody');
     const dialog = page.locator('[data-prr-confirm="open"]');

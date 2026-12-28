@@ -25,7 +25,7 @@
   "ui/styles.ts: padding: 3px 0"
  ],
  "buttons": {
-  "consent/consent.html": 4,
+  "consent/consent.html": 3,
   "content/actions-menu.ts": 2,
   "content/checks.ts": 3,
   "content/main.ts": 1,

@@ -96,7 +96,7 @@ interface PrrUi { inbox: { mount(host: HTMLElement, ctx: PanelInboxCtx): PanelIn
       const failed = failedIn();
       if (failed.length) return failed.map((name: string) => 'Could not read ' + name + '.').concat(limited || []).join(' ');
       if (shown || result.sections!.some((s) => s.total)) return '';
-      return result.sections!.some((s) => s.rows.length) ? 'Everything that needs you is listed above.' : 'Nothing needs you. Shows the last month, without team requests or drafts.';
+      return result.sections!.some((s) => s.rows.length) ? 'Everything that needs you is listed above.' : 'Nothing needs you right now. Open any pull request on GitHub to start.\nShows the last month, without team requests or drafts.';
     }
 
     function render() {

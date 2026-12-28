@@ -23,6 +23,12 @@
     <section class="opt-block" aria-labelledby="g-general">
       <h2 id="g-general" class="opt-group-title">General</h2>
       <div class="opt-list">
+      <section class="opt-item" aria-labelledby="h-tour">
+        <div class="opt-top"><h3 id="h-tour" class="opt-name" tabindex="-1">Tour</h3><p class="opt-value">See what the extension adds to a pull request</p></div>
+        <div class="opt-panel">
+          <button type="button" id="replay-tour" class="prrui-btn">Take the tour</button>
+        </div>
+      </section>
       <section class="opt-item" aria-labelledby="h-editor">
         <div class="opt-top"><h3 id="h-editor" class="opt-name" tabindex="-1">Editor</h3><p id="value-editor" class="opt-value"></p></div>
         <div id="panel-editor" class="opt-panel">
@@ -53,7 +59,7 @@
         <div class="opt-top"><h3 id="h-folder" class="opt-name" tabindex="-1">Repository folders</h3><p id="value-folder" class="opt-value"></p></div>
         <div id="panel-folder" class="opt-panel">
       <form id="folder-form" novalidate>
-        <p class="opt-muted opt-small">GitHub cannot say where your copy of a repository is. <b>Open in editor</b> needs the folder to open a file, and your own review command runs in it. A connected AI is told where it is. Give the full path.</p>
+        <p class="opt-muted opt-small"><b>Open in editor</b> needs to know where your copy of a repository is. Give the full path.</p>
         <div id="folders"></div>
         <p id="folders-note" class="opt-muted opt-small" hidden><b>Remove</b> takes a folder off this list. Your files are not touched.</p>
         <fieldset class="opt-set">
@@ -70,11 +76,13 @@
           <button type="submit" id="folder-save" class="prrui-btn" data-kind="primary">Save</button>
         </div>
       </form>
+      <div id="folder-prompt-block" hidden>
       <p id="folder-prompt-help" class="opt-muted opt-small">Or give this prompt to your AI coding tool, and it fills in the folders in the <a href="#h-file">settings file</a>. That needs the <a href="#h-helper">helper</a>.</p>
       <pre id="folder-prompt" class="opt-cmd opt-wrap" tabindex="0" aria-label="Prompt for your AI coding tool"></pre>
       <div class="opt-actions">
         <p id="folder-prompt-said" class="opt-saved" role="status" aria-live="polite"></p>
         <button type="button" id="folder-prompt-copy" class="prrui-btn">Copy prompt</button>
+      </div>
       </div>
         </div>
       </section>
@@ -88,21 +96,57 @@
       </fieldset>
         </div>
       </section>
-      <section class="opt-item" aria-labelledby="h-tour">
-        <div class="opt-top"><h3 id="h-tour" class="opt-name" tabindex="-1">Tour</h3><p class="opt-value">What the extension adds to a pull request, and how to use it</p></div>
-        <div class="opt-panel">
-          <button type="button" id="replay-tour" class="prrui-btn">Replay tour</button>
+      </div>
+    </section>
+    <details id="copy-prompts" class="opt-list opt-block opt-fold">
+      <summary class="opt-group-name"><svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg><span id="g-prompts">Copy prompts</span></summary>
+      <div class="opt-fold-body">
+        <p class="opt-muted opt-small opt-lede">The words each Copy prompt button copies. You can change them.</p>
+        <div id="prompts"></div>
+      </div>
+    </details>
+    <section class="opt-block" aria-labelledby="g-data">
+      <h2 id="g-data" class="opt-group-title">Data</h2>
+      <div class="opt-list">
+      <section class="opt-item" aria-labelledby="h-data">
+        <div class="opt-top"><h3 id="h-data" class="opt-name" tabindex="-1">Your data</h3><p id="value-data" class="opt-value">Statuses, notes and drafts, kept in this browser</p></div>
+        <div id="panel-data" class="opt-panel">
+      <p class="opt-muted opt-small">Export saves your statuses, private notes, unsent drafts and these preferences to one file. Import adds the contents of such a file to this browser. Where both have the same item, the newer one is kept.</p>
+      <div class="opt-row opt-data">
+        <button type="button" id="export" class="prrui-btn">Export data</button>
+        <button type="button" id="import" class="prrui-btn">Import data</button>
+        <input id="import-file" aria-label="Data file to import" type="file" accept=".json,application/json" hidden>
+        <button type="button" id="delete-data" class="prrui-btn" data-kind="danger">Delete all data</button>
+      </div>
+      <p id="data-saved" class="opt-saved" role="status" aria-live="polite"></p>
+      <button type="button" id="discard" class="prrui-btn" hidden>Discard changes</button>
         </div>
       </section>
       </div>
     </section>
-    <section class="opt-block" aria-labelledby="g-ai">
-      <h2 id="g-ai" class="opt-group-title">AI (optional)</h2>
-      <div class="opt-list">
+    <details id="extra" class="opt-list opt-block opt-fold">
+      <summary class="opt-group-name"><svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg><span>Add more (optional)</span></summary>
+      <p class="opt-muted opt-small opt-fold-lede">Everything above works on its own. The helper is a small program that adds more, and it lets you connect an AI.</p>
+      <section class="opt-item" aria-labelledby="h-helper">
+        <div class="opt-top">
+          <div class="opt-title"><h3 id="h-helper" class="opt-name" tabindex="-1">Helper</h3><span id="helper-label" class="prrui-pill prrui-state" role="status"></span></div>
+          <p id="value-helper" class="opt-value"></p>
+        </div>
+        <div id="panel-helper" class="opt-panel">
+      <p id="helper-status" class="opt-muted" role="status" aria-live="polite" tabindex="-1" hidden></p>
+          <p id="helper-about" class="opt-muted opt-small">Optional. The extension works without it. This small program adds a count of comments left to address, the conversations that need another look, and every file in the progress bar. It also lets you connect an AI. <a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/getting-started.md#install-the-helper" target="_blank" rel="noopener">How to install it</a></p>
+          <button type="button" id="helper-allow" class="prrui-btn" hidden>Allow the helper</button>
+          <button type="button" id="helper-ai" class="prrui-btn" hidden>Show the helper’s AI buttons on GitHub</button>
+          <ul id="helper-checks" class="opt-checklist" aria-label="Helper status" hidden></ul>
+      <div id="helper-help" class="opt-help" hidden></div>
+      <button type="button" id="recheck" class="prrui-btn">Check again</button>
+        </div>
+      </section>
       <section class="opt-item" aria-labelledby="h-ai">
         <div class="opt-top"><h3 id="h-ai" class="opt-name" tabindex="-1">Your AI</h3><p id="value-ai" class="opt-value">Checking…</p></div>
         <div id="panel-ai" class="opt-panel">
           <p class="opt-muted">Connect your AI to use <b>Improve with AI</b> and <b>Ask AI</b>. If it can, it also runs AI reviews, drafts replies and checks what was addressed. It all works through the <a href="#h-helper">helper</a>. <a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/connect-your-own-reviewer.md" target="_blank" rel="noopener">Your own review command</a>, if you set one up, runs the reviews instead.</p>
+          <p id="ai-needs-helper" hidden>To connect an AI, first <a href="#h-helper">add the helper</a>.</p>
           <div id="ai-row" class="opt-row" hidden>
             <span><span id="ai-who"></span> <span class="prrui-pill">Connected</span></span>
             <button type="button" id="ai-change" class="prrui-btn">Change</button>
@@ -141,6 +185,8 @@
       <section class="opt-item" aria-labelledby="h-features">
         <div class="opt-top"><h3 id="h-features" class="opt-name" tabindex="-1">AI features</h3><p id="value-features" class="opt-value"></p></div>
         <div id="panel-features" class="opt-panel">
+      <p id="features-later" class="opt-muted opt-small">You choose these after you connect an AI.</p>
+      <div id="features-form" hidden>
       <p class="opt-muted opt-small">Features you turn off are hidden and never run.</p>
       <label class="opt-check"><input type="checkbox" class="opt-switch" role="switch" id="all_ai"> All AI features</label>
       <fieldset class="opt-set">
@@ -154,6 +200,7 @@
         <label class="opt-check"><input type="checkbox" class="opt-switch" role="switch" id="check_ai"> Check changes with AI</label>
         <p id="check_ai-why" class="opt-muted opt-small opt-why" hidden></p>
       </fieldset>
+      </div>
         </div>
       </section>
       <section class="opt-item" aria-labelledby="h-sounds">
@@ -170,35 +217,16 @@
       </form>
         </div>
       </section>
+      <div class="opt-item opt-fold-body">
+        <h3 class="opt-name">AI prompts</h3>
+        <p class="opt-muted opt-small">Text in double braces is filled in when the prompt is used.</p>
+        <div id="ai-prompts"></div>
       </div>
-    </section>
-    <section class="opt-block" aria-labelledby="g-prompts">
-      <h2 id="g-prompts" class="opt-group-title">Prompts</h2>
-      <p class="opt-muted opt-small opt-lede">The words each button copies or sends to your AI. Text in double braces is filled in when the prompt is used.</p>
-      <div id="prompts"></div>
-    </section>
-    <section class="opt-block" aria-labelledby="g-data">
-      <h2 id="g-data" class="opt-group-title">Your data and helper</h2>
-      <div class="opt-list">
-      <section class="opt-item" aria-labelledby="h-data">
-        <div class="opt-top"><h3 id="h-data" class="opt-name" tabindex="-1">Your data</h3><p id="value-data" class="opt-value">Statuses, notes and drafts, kept in this browser</p></div>
-        <div id="panel-data" class="opt-panel">
-      <p class="opt-muted opt-small">Export saves your statuses, private notes, unsent drafts and these preferences to one file. Import adds the contents of such a file to this browser. Where both have the same item, the newer one is kept.</p>
-      <div class="opt-row opt-data">
-        <button type="button" id="export" class="prrui-btn">Export data</button>
-        <button type="button" id="import" class="prrui-btn">Import data</button>
-        <input id="import-file" aria-label="Data file to import" type="file" accept=".json,application/json" hidden>
-        <button type="button" id="delete-data" class="prrui-btn" data-kind="danger">Delete all data</button>
-      </div>
-      <p id="data-saved" class="opt-saved" role="status" aria-live="polite"></p>
-      <button type="button" id="discard" class="prrui-btn" hidden>Discard changes</button>
-        </div>
-      </section>
       <section class="opt-item" aria-labelledby="h-file">
         <div class="opt-top"><h3 id="h-file" class="opt-name" tabindex="-1">Settings file</h3><p id="value-file" class="opt-value">Looking for the helper</p></div>
         <div id="panel-file" class="opt-panel">
-      <p class="opt-muted opt-small">One JSON file holds these preferences, so you or your AI coding tool can edit them as code. A change in the file shows here, and a change here is written to the file. <a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/settings.md#settings-file" target="_blank" rel="noopener">The keys it can hold</a></p>
-      <div class="opt-step"><code id="file-path">~/.config/ai-pr-review/settings.json</code><button type="button" id="file-copy" class="prrui-btn" aria-label="Copy path of the settings file">Copy path</button></div>
+      <p class="opt-muted opt-small">Your preferences are saved in this browser. With the helper, you can also keep them in a file. <a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/settings.md#settings-file" target="_blank" rel="noopener">The keys it can hold</a></p>
+      <div id="file-row" class="opt-step" hidden><code id="file-path">~/.config/ai-pr-review/settings.json</code><button type="button" id="file-copy" class="prrui-btn" aria-label="Copy path of the settings file">Copy path</button></div>
       <p id="file-status" class="opt-muted opt-small" role="status"></p>
       <ul id="file-problems" class="opt-error" hidden></ul>
       <div id="file-pending"></div>
@@ -208,32 +236,15 @@
       </div>
         </div>
       </section>
-      <section class="opt-item" aria-labelledby="h-helper">
-        <div class="opt-top">
-          <div class="opt-title"><h3 id="h-helper" class="opt-name" tabindex="-1">Helper</h3><span id="helper-label" class="prrui-pill prrui-state" role="status"></span></div>
-          <p id="value-helper" class="opt-value"></p>
-        </div>
-        <div id="panel-helper" class="opt-panel">
-      <p id="helper-status" class="opt-muted" role="status" aria-live="polite" tabindex="-1" hidden></p>
-          <p id="helper-about" class="opt-muted opt-small">An optional small program on this computer. It shows how many comments are left to address, which conversations need another look and every file in the progress bar. The AI features need it too. <a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/getting-started.md#install-the-helper" target="_blank" rel="noopener">How to install it</a></p>
-          <button type="button" id="helper-allow" class="prrui-btn" hidden>Allow the helper</button>
-          <button type="button" id="helper-ai" class="prrui-btn" hidden>Show the helper’s AI buttons on GitHub</button>
-          <ul id="helper-checks" class="opt-checklist" aria-label="Helper status" hidden></ul>
-      <div id="helper-help" class="opt-help" hidden></div>
-      <button type="button" id="recheck" class="prrui-btn">Check again</button>
-        </div>
-      </section>
-      </div>
-    </section>
-    <details id="more" class="opt-list opt-block">
-      <summary class="opt-group-name"><svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg>Advanced</summary>
+    </details>
+    <details id="more" class="opt-list opt-block opt-fold" hidden>
+      <summary class="opt-group-name"><svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg><span>Advanced</span></summary>
       <section class="opt-item" aria-labelledby="h-conventions">
         <div class="opt-top"><h3 id="h-conventions" class="opt-name" tabindex="-1">Conventions</h3><p id="value-conventions" class="opt-value">Looking for the last reviews</p></div>
       </section>
-    </details>
-
-    <details id="advanced" class="opt-card opt-advanced" hidden>
-      <summary>Advanced: set up AI reviews</summary>
+      <section id="advanced" class="opt-item opt-advanced" hidden>
+      <h3 class="opt-name" tabindex="-1">Your own reviewer</h3>
+      <p class="opt-muted opt-small">Optional: use your own program for AI reviews.</p>
       <div id="setup">
         <p id="setup-why"></p>
       </div>
@@ -245,6 +256,7 @@
         <button type="button" id="commands-copy" class="prrui-btn">Copy commands</button>
       </div>
       <p class="opt-muted opt-small"><a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/connect-your-own-reviewer.md" target="_blank" rel="noopener">How to write a reviewer</a></p>
+    </section>
     </details>
     <p class="opt-feedback">
       <span id="version" class="opt-muted"></span>

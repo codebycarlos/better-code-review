@@ -18,7 +18,7 @@ interface PrrUi { errors: PrrErrors }
   const OTHER_COPY = 'The helper is set up for a different copy of this extension. Preferences, under Helper, has the steps.';
   const VERSIONS = 'This needs a newer helper. To update it, open Preferences, then Helper.';
   const WORDS: Record<string, string> = {
-    'host-missing': 'The helper is not installed. Preferences, under Helper, says how to set it up.',
+    'host-missing': 'This needs the helper, an optional extra. Preferences, under Helper, says how to set it up.',
     'host-error': 'The helper did not answer. Reload the page and try again.',
     'no-review': 'No saved review was found for this pull request. Reload the page.',
     'review-missing': 'That review is no longer saved. Reload the page to load the newest one.',

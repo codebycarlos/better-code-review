@@ -11,7 +11,7 @@ const plain = (value: any) => JSON.parse(JSON.stringify(value));
 const HEAD = 'a'.repeat(40);
 const ID = 'abcdefghijklmnopabcdefghijklmnop';
 
-function worker(host: any, stored?: any, agreed = true) {
+function worker(host: any, stored?: any, agreed = true, allowed = true) {
   const asked: any[] = [];
   const listeners: any[] = [];
   const event = () => ({ addListener() {} });
@@ -33,6 +33,7 @@ function worker(host: any, stored?: any, agreed = true) {
     set: async (items: object) => { Object.assign(session, JSON.parse(JSON.stringify(items))); },
     remove: async (keys: string[]) => { keys.forEach((k) => delete session[k]); },
   };
+  if (!allowed) delete (chrome.runtime as any).sendNativeMessage;
   const context = { chrome, console, setTimeout };
   (context as any).self = context;
   (context as any).importScripts = (...files: any[]) => files.forEach((f) => vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), context, { filename: f }));
@@ -137,6 +138,11 @@ test('a helper that answers in another contract is named as a mismatch', async (
   assert.equal((reply as any).state, 'protocol');
   assert.equal((reply as any).detail, 'The helper speaks contract 3, this extension speaks 2.');
   assert.equal((reply as any).helper, 3);
+});
+
+test('before the helper is allowed, a request says the helper is missing', async () => {
+  const sw = worker(helper(), undefined, true, false);
+  assert.equal(((await sw.send(LOAD, true)) as any).state, 'host-missing');
 });
 
 test('a helper that does not know a request is named as older', async () => {

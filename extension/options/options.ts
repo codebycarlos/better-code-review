@@ -45,7 +45,7 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
   let platform = '';
   let waiting = '';      // what the helper last answered while the steps to install or update it are shown
   let looking = false;
-  let chosenAi: HelperAi = 'claude';
+  let chosenAi: HelperAi = 'none';
   let release: 'yes' | 'no' | 'unknown' = 'unknown';   // whether this version has a download
   let saved: OptSettings = null!;      // the settings as storage holds them
   let wiping = false;    // all data was just deleted: leave without asking about unsaved words
@@ -78,8 +78,7 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
   // ---- a heading asked for by the address or a link takes the focus
   function show(id: string) {
     const heading = $(id);
-    const fold = heading.closest('details');
-    if (fold) fold.open = true;
+    for (let fold = heading.closest('details'); fold; fold = fold.parentElement!.closest('details')) fold.open = true;
     heading.scrollIntoView();
     heading.focus({ preventScroll: true });
   }
@@ -101,7 +100,9 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
     $('all_ai').disabled = !can.length;
     $('all_ai').checked = can.length > 0 && can.every((id) => saved[id]);
     const on = can.filter((id) => saved[id]).map((id) => FEATURES[id][1]);
-    say('value-features', !connected ? 'None can run until you connect an AI under Your AI'
+    $('features-form').hidden = !connected;
+    $('features-later').hidden = connected;
+    say('value-features', !connected ? 'Needs an AI'
       : !can.length ? self.PRR_AI_OFFERS!.name + ' offers none of them'
         : !some && on.length === can.length ? 'All on' : on.length ? 'On: ' + on.join(', ') : 'All off');
   }
@@ -125,7 +126,7 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
   // the helper's state beside its heading: a colour, a mark and always the word
   const STATES = {
     checking: ['Checking', '', ''], connected: ['Connected', 'success', 'check'], attention: ['Needs attention', 'attention', 'alert'],
-    absent: ['Not installed', '', ''], unasked: ['Not allowed yet', '', ''], version: ['Needs an update', 'attention', 'alert'], failed: ['Not answering', 'danger', 'x'],
+    absent: ['Not installed', '', ''], unasked: ['Not added', '', ''], version: ['Needs an update', 'attention', 'alert'], failed: ['Not answering', 'danger', 'x'],
     update: ['Needs an update', 'attention', 'alert'], other: ['Set up for another copy', 'attention', 'alert'], windows: ['Not available on Windows', '', '']
   };
   function label(state: keyof typeof STATES, version = '') {
@@ -194,6 +195,14 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
     help(row, lines);
     return row;
   }
+  // nothing to fix, so no alert mark
+  function optional(name: string) {
+    const row = el('li'), head = el('p', 'opt-check-head');
+    head.append(el('span', 'prrui-sr', 'Optional: '), el('span', '', name));
+    row.appendChild(head);
+    help(row, [{ link: 'Go to Your AI', href: '#h-ai' }]);
+    return row;
+  }
   function checklist() {
     const list = $('helper-checks');
     list.hidden = !status;
@@ -206,9 +215,9 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
       { link: 'Without Homebrew, get it from cli.github.com', href: 'https://cli.github.com' }]));
     const names = (ais || []).map((id) => (id === 'claude' || id === 'codex' ? AIS[id].name : id)).join(', ');
     if (self.PRR_AI_OFFERS) rows.push(item(true, 'AI connected: ' + self.PRR_AI_OFFERS.name));
-    else if (names) rows.push(item(false, 'AI found, not connected: ' + names, [{ link: 'Connect it under Your AI', href: '#h-ai' }]));
+    else if (names) rows.push(optional('AI: none connected (optional). Found: ' + names));
     // an older helper does not say which AIs it found
-    else if (ais) rows.push(item(false, 'No AI found (optional)', [{ text: 'Install Claude Code or Codex and sign in, then press Check again. For another AI, choose Other and ask your AI agent for an adapter.' }, { link: 'Go to Your AI', href: '#h-ai' }]));
+    else if (ais) rows.push(optional('AI: none connected (optional)'));
     list.replaceChildren(...rows);
   }
 
@@ -231,7 +240,7 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
     $('setup-broken').hidden = review !== 'broken';
     if (review === 'broken') {
       const link = Object.assign(document.createElement('a'), { textContent: 'Open Advanced', href: '#advanced' });
-      link.addEventListener('click', (event) => { event.preventDefault(); $<HTMLDetailsElement>('advanced').open = true; $('advanced').querySelector('summary')!.focus(); });
+      link.addEventListener('click', (event) => { event.preventDefault(); $<HTMLDetailsElement>('more').open = true; $('more').querySelector('summary')!.focus(); });
       $('setup-broken').append(' ', link);
     }
   }
@@ -292,7 +301,7 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
       const { needs } = AIS[chosenAi];
       help(after, [{ text: 'You need macOS or Linux, Python 3 and the GitHub command line tool (gh), signed in.' + (needs ? ' ' + needs : '') }, ...steps(false)]);
     };
-    set.appendChild(el('legend', 'opt-label', 'Which AI do you want to use?'));
+    set.appendChild(el('legend', 'opt-label', 'Do you also want to connect an AI? (optional)'));
     (Object.keys(AIS) as HelperAi[]).forEach((id) => {
       const label = el('label', 'opt-check'), input = el('input');
       Object.assign(input, { type: 'radio', name: 'helper-ai-kind', id: 'helper-ai-' + id, checked: id === chosenAi });
@@ -328,6 +337,16 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
     if (held) $('h-helper').focus({ preventScroll: true });
   }
 
+  let opened = false;
+  function helperThere(is: boolean) {
+    if (is && !opened) { $<HTMLDetailsElement>('extra').open = true; opened = true; }
+    $('more').hidden = !is;
+    $('folder-prompt-block').hidden = !is;
+    $('file-row').hidden = !is;
+    $('ai-needs-helper').hidden = Boolean(chrome.runtime.sendNativeMessage);
+    $('ai-form').hidden = !chrome.runtime.sendNativeMessage;
+  }
+
   // quiet: the page is looking again by itself, so nothing is said until the answer is in
   async function lookForHelper(quiet?: boolean) {
     // not allowed yet: nothing to ask, and nothing to nag about
@@ -335,10 +354,11 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
     if (!chrome.runtime.sendNativeMessage) {
       label(platform === 'win' ? 'windows' : 'unasked');
       $('helper-status').hidden = false;
-      say('helper-status', platform === 'win' ? WINDOWS : 'First, let the extension talk to the helper. The steps to install it then show here.');
+      say('helper-status', platform === 'win' ? WINDOWS : 'To add it, press Allow the helper. Chrome asks you to confirm, then the install steps show here.');
       $('recheck').hidden = true;
       status = null;
       checklist();
+      helperThere(false);
       return;
     }
     $('recheck').hidden = false;
@@ -349,6 +369,7 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
       label('checking');
     }
     const hello = await callHost('hello', {});
+    helperThere(hello.state !== 'host-missing');
     if (hello.state === 'host-missing') {
       const other = /forbidden/i.test(hello.detail || '');
       // no helper is a normal way to use the extension
@@ -768,7 +789,7 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
       $('h-editor').focus();
     });
     $('shared-note').append(close);
-    PROMPT_LIST.draw($('prompts'), running);
+    PROMPT_LIST.draw($('prompts'), $('ai-prompts'), running);
     saved = await SETTINGS.read();
     platform = chrome.runtime.getPlatformInfo ? (await chrome.runtime.getPlatformInfo()).os : '';
     fill();
