@@ -12,7 +12,10 @@
     "typecheck": "node scripts/typecheck.mjs",
     "test": "node tests/browser/run-all.ts",
     "store:zip": "python3 scripts/package.py store/dist/better-code-review.zip",
-    "store:images": "node scripts/build.mjs && node store/screenshots.ts"
+    "store:images": "node scripts/build.mjs && node store/screenshots.ts",
+    "setup": "npx playwright install chromium && git config core.hooksPath .githooks",
+    "pictures": "node scripts/build.mjs && node scripts/docs-pictures.ts",
+    "local": "./install"
   },
   "devDependencies": {
     "@primer/css": "22.3.5",

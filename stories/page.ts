@@ -146,7 +146,7 @@ export function thread(comments: HTMLElement[], { resolve, reply }: { resolve?: 
 export function top(options: TopOptions = {}) {
   const title = el('h1', {}, 'Send the event only after the guard passes #42');
   const node = options.sticky
-    ? el('div', { class: 'pr-toolbar gh-toolbar gh-sticky' }, title, el('div', { class: 'diffbar-item' }, el('button', { type: 'button', class: 'btn btn-sm gh-btn gh-btn-small js-reviews-toggle' }, 'Submit review')))
+    ? el('div', { class: 'pr-toolbar gh-toolbar gh-sticky' }, title, el('div', { class: 'diffbar-item' }, el('button', { type: 'button', class: 'btn btn-sm gh-btn gh-btn-small js-reviews-toggle', style: 'background:#238636;border-color:#238636;color:#fff;gap:6px' }, 'Submit review', el('span', { style: 'padding:0 6px;border-radius:10px;background:#0003' }, '2'), el('span', { 'aria-hidden': 'true' }, '▾'))))
     : el('div', { class: 'gh-header-show' }, el('div', { class: 'gh-toolbar' }, title, el('div', { class: 'gh-header-actions gh-toolbar' }, el('button', { type: 'button', class: 'btn btn-sm gh-btn gh-btn-small' }, 'Code'))));
   node.dataset.storyTop = '';
   node.story = options;

@@ -23,39 +23,31 @@ There are providers for [Claude Code and Codex](#connect-your-own-ai). For any o
 
 ## Features
 
-Most features need only the extension. The tables say when one needs the helper or your AI.
+### Extension only
 
-### When you review
+- [Mark each comment](docs/guides/checking-comments.md#set-status) Needs work or Ready before you submit
+- [Step through your pending comments](docs/guides/checking-comments.md#move-between-your-comments) and see how many are ready
+- [See what changed](docs/guides/coming-back.md) since your review, or since one comment
+- [Copy a prompt](docs/guides/replying.md#address-the-comments-first) that asks your coding tool to address one comment, or all of them, in wording you can [change](docs/guides/settings.md#prompts)
+- [Copy a prompt for a point](docs/guides/replying.md#points-inside-a-summary) folded inside a review bot's summary
+- Mark a conversation Open, Addressed (private to you) or Resolved (on GitHub)
+- [Keep private notes](docs/guides/checking-comments.md#private-notes)
+- [Open the file in your editor](docs/guides/settings.md#editor)
+- [See your unfinished pull requests](docs/guides/side-panel.md) and GitHub inbox in a side panel
 
-| Feature | Needs |
-|---|---|
-| [Mark each comment](docs/guides/checking-comments.md#set-status) Needs work or Ready before you submit | Nothing else |
-| [Step through your pending comments](docs/guides/checking-comments.md#move-between-your-comments) and see how many are ready | Nothing else |
-| [See what changed](docs/guides/coming-back.md) since your review, or since one comment | Nothing else |
-| Track the files you have viewed | Helper, on most pull requests |
-| Step through the conversations you started that need another look | Helper |
-| [Improve the wording](docs/guides/checking-comments.md#improve-with-ai) of a comment | AI |
-| [Run an AI review](docs/guides/ai-review.md). Its comments stay pending until you submit them | AI. With the helper, its comments are labelled |
-| [Check if a comment was addressed](docs/guides/coming-back.md#check-if-a-comment-was-addressed) | Helper and AI |
+### Needs the helper
 
-### When you respond to a review
+- Track the files you have viewed
+- Step through the conversations you started that need another look
+- Step through the comments to address and see how many are done
 
-| Feature | Needs |
-|---|---|
-| [Copy a prompt](docs/guides/replying.md#address-the-comments-first) that asks your coding tool to address one comment, or all of them, in wording you can [change](docs/guides/settings.md#prompts) | Nothing else. Without the helper, "all" means those on the open page |
-| [Copy a prompt for a point](docs/guides/replying.md#points-inside-a-summary) folded inside a review bot's summary | Nothing else |
-| Step through the comments to address and see how many are done | Helper |
-| [Draft replies](docs/guides/replying.md#draft-a-reply-with-ai) for you to check and send | Helper and AI |
+### Needs the helper and your AI
 
-### Both
-
-| Feature | Needs |
-|---|---|
-| Mark a conversation Open, Addressed (private to you) or Resolved (on GitHub) | Nothing else, where GitHub shows its Resolve button |
-| [Keep private notes](docs/guides/checking-comments.md#private-notes) | Nothing else |
-| [Open the file in your editor](docs/guides/settings.md#editor) | Nothing else |
-| [See your unfinished pull requests](docs/guides/side-panel.md) and GitHub inbox in a side panel | Nothing else |
-| [Ask AI about a comment](docs/guides/checking-comments.md#ask-ai-about-a-comment) | AI |
+- [Improve the wording](docs/guides/checking-comments.md#improve-with-ai) of a comment
+- [Run an AI review](docs/guides/ai-review.md). Its comments stay pending until you submit them
+- [Check if a comment was addressed](docs/guides/coming-back.md#check-if-a-comment-was-addressed)
+- [Draft replies](docs/guides/replying.md#draft-a-reply-with-ai) for you to check and send
+- [Ask AI about a comment](docs/guides/checking-comments.md#ask-ai-about-a-comment)
 
 The [feature matrix](docs/feature-matrix.md) has every feature and its limits.
 
@@ -118,15 +110,15 @@ Found a bug or have an idea? [Open an issue](https://github.com/codebycarlos/bet
 
 ```sh
 npm install
-npm run build                    # writes the .js Chrome loads beside each .ts
+npm run setup       # once: the test browser, and all the tests before each push
+npm run build       # writes the .js Chrome loads beside each .ts
 npm run typecheck
-npx playwright install chromium
-git config core.hooksPath .githooks   # run all the tests before a push
-node tests/browser/run-all.ts
-node scripts/docs-pictures.ts   # retakes the pictures in the docs
-npm run storybook                # shows each part of the design
-npm run layout                   # the layout rules only, while editing
-npm run compare                  # before and after pictures of the stories that changed, against main
+npm test
+npm run local       # installs the helper and the extension from this folder
+npm run storybook   # shows each part of the design
+npm run layout      # the layout rules only, while editing
+npm run compare     # before and after pictures of the stories that changed, against main
+npm run pictures    # retakes the pictures in the docs
 ```
 
 The browser tests don't run in CI on each push. The pre-push hook runs the full suite when a push changes the extension, the helper, what the helper loads, the tests or `package.json`. Skip it once with `git push --no-verify`.
