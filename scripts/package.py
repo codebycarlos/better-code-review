@@ -35,5 +35,6 @@ def build(out):
 
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "better-code-review.zip"
+    Path(out).parent.mkdir(parents=True, exist_ok=True)
     build(out)
     print(out)
