@@ -6,7 +6,8 @@
 |---|---|
 | The helper is not installed. | Open Preferences, then **Helper**, and follow the steps there. From a clone, run `./install`. Then restart Chrome |
 | The helper is set up for a different copy of this extension. | Open Preferences, then **Helper**, and run the command shown. It names this copy |
-| The extension and its helper are different versions. | Open Preferences, then **Helper**, and follow the steps there. From a clone, update the clone, run `./install` and press **Reload** on `chrome://extensions`. The extension may be the older one: update it on `chrome://extensions` |
+| This needs a newer helper. | Open Preferences, then **Helper**, and follow the steps there. From a clone, run `git pull && ./install` and press **Reload** on `chrome://extensions` |
+| Your helper is newer than this extension. | Open `chrome://extensions`, turn on Developer mode, press **Update**, then reload the page |
 | Reload this page to finish the update. | Reload the page |
 | Better Code Review is switched off. | Switch it on from the toolbar icon |
 | Your AI is not answering. See Your AI in Preferences. | Open Preferences and connect it again under **Your AI** |

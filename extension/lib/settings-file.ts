@@ -3,7 +3,8 @@
 // the file is held until you accept it in Preferences. An invalid file changes nothing and is not overwritten.
 type PrrFileValues = Record<string, any>;
 interface PrrFileState {
-  status: 'ok' | 'none' | 'old' | 'invalid' | 'failed';
+  status: 'ok' | 'none' | 'old' | 'newer' | 'invalid' | 'failed';
+  skipped?: string[];                          // settings the helper does not know, so did not write
   path?: string; shown?: string; exists?: boolean; problems?: string[];
   pending?: Partial<Record<string, string>>;   // 'link', and 'prompts.<id>' for each prompt
   declined?: string[];
@@ -122,6 +123,7 @@ declare var PRR_SETTINGS_FILE: {
     const read = await ask(root.PRR_CONTRACT.op.SETTINGS_READ, {});
     if (!read || !read.ok) {
       const state = read && read.state;
+      if (state === 'protocol' && Number(read && read.helper) > PRR_CONTRACT.version) return { status: 'newer' };
       return { status: state === 'host-missing' ? 'none' : PRR_CONTRACT.OUTDATED.includes(state!) ? 'old' : 'failed' };
     }
     const where = { path: String(read.path), shown: String(read.shown), exists: !!read.exists };
@@ -131,18 +133,20 @@ declare var PRR_SETTINGS_FILE: {
     const { base, declined } = await kept();
     const browser = (await root.PRR_SETTINGS.read()) as unknown as PrrFileValues;
     const made = plan(where.exists ? base : {}, browser, values, declined);
+    let skipped: string[] = [];
     if (Object.keys(made.toFile).length) {
       const wrote = await ask(root.PRR_CONTRACT.op.SETTINGS_WRITE, { values: made.toFile, rev: String(read.rev) });
       if (!wrote || !wrote.ok) return Object.assign({ status: 'failed' as const }, where);
       // the file changed between the read and the write: read it again
       if (!wrote.written) return again ? once(ask, false) : Object.assign({ status: 'failed' as const }, where);
       where.exists = true;
+      if (Array.isArray(wrote.skipped)) skipped = wrote.skipped.map(String);
     }
     if (Object.keys(made.toBrowser).length) await root.PRR_SETTINGS.write(made.toBrowser as Partial<PrrSettingsValues>);
     await chrome.storage.local.set({ [KEY]: { base: made.base, declined } });
     const at = (held: PrrFileValues, key: string) => (key.startsWith('prompts.') ? held.prompts?.[key.slice(8)] : held[key]);
     const refused = Object.keys(declined).filter((key) => at(values, key) !== undefined && same(declined[key]!.file, at(values, key)) && !same(at(values, key), at(browser, key)));
-    return Object.assign({ status: 'ok' as const, pending: made.pending, declined: refused }, where);
+    return Object.assign({ status: 'ok' as const, pending: made.pending, declined: refused }, skipped.length ? { skipped } : {}, where);
   }
 
   const sync = (ask: PrrAskHost) => locked(() => once(ask, true));

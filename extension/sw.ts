@@ -21,13 +21,15 @@ const NAMED_MAX = 8;                // most reviews loaded because a marker name
 // Asks the helper one thing. Every failure becomes {ok:false, state, detail}.
 function callHost(op: string, fields: object | undefined, caller?: string) {
   return new Promise<any>((resolve) => {
-    const fail = (state: string, detail?: unknown) => resolve({ v: C.version, ok: false, state, detail: String(detail || '').slice(0, 200) });
+    const fail = (state: string, detail?: unknown, helper?: unknown) => resolve({ v: C.version, ok: false, state, detail: String(detail || '').slice(0, 200), ...(helper === undefined ? {} : { helper }) });
     try {
-      chrome.runtime.sendNativeMessage(C.hostName, Object.assign({}, fields, { v: C.version, op }, { caller: caller || 'extension' }), (reply: any) => {
+      C.ask(Object.assign({}, fields, { op }, { caller: caller || 'extension' }), (reply: any) => {
         const err = chrome.runtime.lastError;
         if (err) return fail(/not found|forbidden/i.test(err.message!) ? 'host-missing' : 'host-error', err.message);
         if (!reply || typeof reply !== 'object') return fail('host-error', 'The helper sent no reply.');
-        if (reply.v !== C.version) return fail('protocol', 'The helper speaks contract ' + reply.v + ', this extension speaks ' + C.version + '.');
+        if (!C.speaks(reply.v)) return fail('protocol', 'The helper speaks contract ' + reply.v + ', this extension speaks ' + C.version + '.', reply.v);
+        // a helper that does not know a request is an older one
+        if (reply.state === 'bad-op') return fail('protocol', 'The helper does not know ' + op + '.', reply.v);
         resolve(reply);
       });
     } catch (e) { fail('host-error', e); }

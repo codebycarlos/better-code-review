@@ -16,7 +16,7 @@ interface PrrUi { errors: PrrErrors }
   const RELOADED = 'Reload this page to finish the update.';
   const SWITCHED_OFF = 'Better Code Review is switched off. Switch it on from the toolbar icon.';
   const OTHER_COPY = 'The helper is set up for a different copy of this extension. Preferences, under Helper, has the steps.';
-  const VERSIONS = 'The extension and its helper are different versions. Update the helper, then reload the page.';
+  const VERSIONS = 'This needs a newer helper. To update it, open Preferences, then Helper.';
   const WORDS: Record<string, string> = {
     'host-missing': 'The helper is not installed. Preferences, under Helper, says how to set it up.',
     'host-error': 'The helper did not answer. Reload the page and try again.',

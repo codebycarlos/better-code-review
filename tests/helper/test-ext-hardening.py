@@ -102,8 +102,8 @@ class TestEveryRequestIsAllowListed(Sandbox):
         sw = (PLUGIN / "extension" / "sw.js").read_text()
         self.assertNotIn("msg.caller", sw)
         self.assertNotIn("fields.caller", sw)
-        # fields are copied first and v, op and caller are set after, so a page's own `caller` field loses
-        self.assertRegex(sw, r"Object\.assign\(\{\}, fields, \{ v: C\.version, op \}, \{ caller: caller")
+        # fields are copied first and op and caller are set after (PRR_CONTRACT.ask sets v last), so a page's own `caller` field loses
+        self.assertRegex(sw, r"Object\.assign\(\{\}, fields, \{ op \}, \{ caller: caller")
 
 
 class TestBadInputIsRefusedCalmly(Sandbox):

@@ -58,9 +58,16 @@ class SettingsFile(unittest.TestCase):
         self.assertEqual(self.file.read_text(), '{"ask": false}')
 
     def test_only_known_keys_of_the_right_type_are_written(self):
-        for values in ({"command": "rm"}, {"ask": "no"}, {"folders": {"a/b": 1}}, {"prompts": {"review": 1}}, {"prompts": "x"}, {"prompt": "x"}, "x"):
+        for values in ({"ask": "no"}, {"folders": {"a/b": 1}}, {"prompts": {"review": 1}}, {"prompts": "x"}, "x"):
             self.assertEqual(self.ask("settings_write", values=values, rev="")["state"], "bad-message", values)
         self.assertFalse(self.file.exists())
+
+    def test_an_unknown_key_is_skipped_and_the_rest_saved(self):
+        self.assertEqual(self.ask("settings_write", values={"command": "rm"}, rev="")["skipped"], ["command"])
+        self.assertFalse(self.file.exists())
+        wrote = self.ask("settings_write", values={"command": "rm", "ask": False}, rev="")
+        self.assertEqual((wrote["written"], wrote["skipped"]), (True, ["command"]))
+        self.assertEqual(json.loads(self.file.read_text()), {"ask": False})
 
     def test_a_page_may_not_ask(self):
         for name in settings_file.OPS:

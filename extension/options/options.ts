@@ -5,7 +5,7 @@
 type OptSettings = Awaited<ReturnType<typeof PRR_SETTINGS.read>>
 type OptFeature = 'improve' | 'ask' | 'draft_reply' | 'check_ai' | 'hide_copilot' | 'codespace_menu'
 interface OptHello {
-  v?: number; ok?: boolean; state?: string; detail?: string; host_version?: string; commands?: string; signed_in?: boolean; running?: number
+  v?: number; ok?: boolean; state?: string; detail?: string; host_version?: string; helper?: number; commands?: string; signed_in?: boolean; running?: number
   tools?: { gh?: boolean; python3?: boolean }
   repos?: OptRepo[]
 }
@@ -54,13 +54,14 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
     // not allowed yet is the same as not installed
     if (!chrome.runtime.sendNativeMessage) return Promise.resolve({ ok: false, state: 'host-missing', detail: '' });
     return new Promise<OptHello>((resolve) => {
-      const fail = (state: string, detail: unknown) => resolve({ ok: false, state, detail: String(detail || '').slice(0, 300) });
+      const fail = (state: string, detail: unknown, helper?: number) => resolve({ ok: false, state, detail: String(detail || '').slice(0, 300), helper });
       try {
-        chrome.runtime.sendNativeMessage(C.hostName, Object.assign({ v: C.version, op }, fields || {}, { caller: 'extension' }), (reply: OptHello) => {
+        C.ask(Object.assign({ op }, fields || {}, { caller: 'extension' }), (reply: OptHello) => {
           const err = chrome.runtime.lastError;
           if (err) return fail(/not found|forbidden/i.test(err.message!) ? 'host-missing' : 'host-error', err.message);
           if (!reply || typeof reply !== 'object') return fail('host-error', 'The helper sent no reply.');
-          if (reply.v !== C.version) return fail('protocol', 'The helper speaks contract ' + reply.v + ', this extension speaks ' + C.version + '.');
+          if (!C.speaks(reply.v)) return fail('protocol', 'The helper speaks contract ' + reply.v + ', this extension speaks ' + C.version + '.', reply.v);
+          if (reply.state === 'bad-op') return fail('protocol', 'The helper does not know ' + op + '.', reply.v);
           resolve(reply);
         });
       } catch (e) { fail('host-error', e); }
@@ -168,7 +169,7 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
     const lines: OptLine[] = [];
     if (!hello.ok) {
       if (hello.state === 'protocol') {
-        lines.push({ text: 'The extension and its helper are different versions.' });
+        lines.push({ text: newer(hello) ? C.protocolWords(hello) : 'This needs a newer helper.' });
       } else {
         lines.push({ text: 'The helper did not answer. Press Check again.' });
         lines.push({ link: 'What to check', href: TROUBLE });
@@ -236,7 +237,7 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
     const watching = { text: 'This page notices when it is done.' };
     if (release === 'no') {
       const setup = update ? '' : AIS[chosenAi].setup;
-      return [{ text: update ? 'There is no download for this version yet. To update the helper, run this in your copy of the code:' : 'There is no download for this version yet. Until there is, this command gets the code with Git and installs the helper. Run it in a terminal:' },
+      return [{ text: update ? 'The update is not ready yet. Try again later. Installed from the code? Run:' : 'There is no download for this version yet. Until there is, this command gets the code with Git and installs the helper. Run it in a terminal:' },
         { cmd: update ? 'git pull && ./install' : 'git clone ' + REPO + '.git && cd better-code-review && ./install --extension-id ' + id + (setup ? ' && python3 ' + setup + ' ' + id : '') },
         watching];
     }
@@ -274,6 +275,8 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
 
   const older = (one: string, than: string) => one.localeCompare(than, 'en', { numeric: true }) < 0;
   const behind = (hello: OptHello) => Boolean(hello.ok && hello.host_version && older(hello.host_version, chrome.runtime.getManifest().version));
+  // a newer helper is never offered the download, which would take it back
+  const newer = (hello: OptHello) => hello.state === 'protocol' && Number(hello.helper) > C.version;
   const answered = (hello: OptHello) => [hello.ok, hello.state, hello.detail, hello.host_version].join('|');
 
   // while the steps are shown and the page is in view, see whether they have been followed
@@ -330,7 +333,7 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
       $('helper-warn').hidden = !other;
       return;
     }
-    const update = hello.state === 'protocol' || behind(hello);
+    const update = !newer(hello) && (hello.state === 'protocol' || behind(hello));
     waiting = update && platform !== 'win' ? answered(hello) : '';
     const lines = guidance(hello);
     if (hello.ok && !(hello.tools && hello.tools.gh === false)) {
@@ -633,6 +636,7 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
     ok: ['In step', ''],
     none: ['Needs the helper', 'The file needs the helper. Until you install it, your preferences are kept in this browser only.'],
     old: ['Needs a newer helper', 'Your helper is older than this extension and cannot use the file. Update it under Helper. Your preferences are kept in this browser.'],
+    newer: ['Needs a newer extension', C.protocolWords({ helper: C.version + 1 })],
     invalid: ['Not used', 'The file has a mistake, so it is not used and not changed. Correct it, then come back to this page.'],
     failed: ['Not working', 'The helper could not read or write the file. Your preferences are kept in this browser.']
   };
@@ -642,7 +646,8 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
     const pending = Object.entries(state.pending || {}) as [string, string][];
     const [value, sentence] = FILE_SAYS[state.status];
     say('value-file', pending.length ? 'Waiting for your answer' : value);
-    say('file-status', sentence || (state.declined && state.declined.length ? 'Not used from the file: ' + state.declined.map(heldName).join(', ') + '. Change it in the file to be asked again.' : ''),
+    const skipped = state.skipped && state.skipped.length ? 'Your helper is too old to save these to the file: ' + state.skipped.join(', ') + '. Update it under Helper.' : '';
+    say('file-status', sentence || skipped || (state.declined && state.declined.length ? 'Not used from the file: ' + state.declined.map(heldName).join(', ') + '. Change it in the file to be asked again.' : ''),
       state.status === 'invalid' ? 'danger' : undefined);
     if (state.shown) $('file-path').textContent = state.shown;
     $('file-open').hidden = state.status !== 'ok' && state.status !== 'invalid';

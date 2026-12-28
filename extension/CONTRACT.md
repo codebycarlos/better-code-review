@@ -11,10 +11,23 @@ Statuses, private notes and unsent reply drafts need no helper: the service work
 
 The version lives in `lib/protocol.ts` (`version`), `helper/ops/__init__.py` (`PROTOCOL`) and the title above. `tests/helper/test-ext-manifest.py` keeps the three equal and checks that every `state` below is in `lib/protocol.ts`.
 
-- Every request and reply carries `"v": 2`. A change to a field is a new version.
-- Both sides check it. The helper answers `protocol` when a request carries another version, and the service worker answers `protocol` when the helper replies with another.
-- Either way the fix is to update the helper from Preferences, under Helper (in a clone, `./install`, then Reload on chrome://extensions).
-- The extension's own screens say it with one function, `PRR_CONTRACT.protocolWords(reply)` in `lib/protocol.ts`: "The extension and its helper are different versions. To update the helper, open Preferences, then Helper, in Better Code Review."
+- Every request and reply carries `"v": 2`, the sender's contract number. See [Versions](#versions).
+
+## Versions
+
+One contract number, raised rarely. The extension and the helper update separately: the Chrome Web Store updates the extension by itself, and the helper waits until someone installs it.
+
+| Change | The number |
+|---|---|
+| A new request, or a new optional field | Stays |
+| A field or request removed, or its meaning changed | Goes up |
+| A write that must behave differently | Stays, but it is a new request: an older helper ignores a field it does not know |
+
+- A helper asked for a request it does not know answers `bad-op`. The extension turns that into `protocol`: the helper is older.
+- `settings_write` leaves out a setting it does not know, names it in `skipped` and saves the rest.
+- A reply the extension makes for a mismatch holds the helper's number as `helper`. `PRR_CONTRACT.protocolWords(reply)` in `lib/protocol.ts` picks the words from it. Older: "This needs a newer helper. To update it, open Preferences, then Helper." Newer: "Your helper is newer than this extension. Open chrome://extensions, turn on Developer mode, press Update, then reload this page." A newer helper is never offered the download, which would take it back.
+- **Raising the number.** Raise `version` in `lib/protocol.ts` and `PROTOCOL`, and leave `oldest` at the number before. A helper still on that number refuses the first message with `protocol` and does nothing, so `PRR_CONTRACT.ask` sends it again in the helper's number. Until `oldest` is raised, the extension must still read that helper's replies.
+- **Release order.** Publish the helper release (the `v*` tag on GitHub) before sending the same version to the store, so the download is there when the extension updates.
 
 ## What version 2 changed
 
@@ -43,7 +56,7 @@ A failed reply has a `state` from this table and a `detail` of 200 characters or
 | `bad-message` | The request is not JSON, or a field has the wrong type |
 | `storage` | The browser could not save your data |
 | `storage-full` | The browser storage for your data is full. Nothing was saved |
-| `bad-op` | The helper does not know the request |
+| `bad-op` | The receiver does not know the request. From the helper, the service worker passes it on as `protocol` |
 | `protocol` | The other side speaks another contract version |
 | `not-allowed` | The request is not open to this `caller`, as the `caller` bullet under the helper requests explains. The service worker also sends it, without asking the helper, to a GitHub tab that asks while the switch in the toolbar popup is off |
 | `finding-missing` | The review has no finding with that id |
@@ -212,7 +225,7 @@ Sent with `chrome.runtime.sendNativeMessage` as `{"v": 2, "op": "...", ...}`. Th
 | `github_signed_in` | none, for `extension` callers only | `signed_in`: false only when `gh` holds no sign-in for github.com. Asked by the side panel |
 | `pr_checks` | `owner`, `repo`, `pr` | `base`, `checks[]` of `{name, workflow, state (failed, cancelled, pending, passed or skipped), link, inherited, note}` (failed first), `counts`, `unavailable`, `cached`. `inherited` is true when the same check also failed on the base branch. The extension labels GitHub's own rows on the Checks tab with it and draws no list of its own. Reads `gh` only, kept 60 seconds. Open to `github` and `extension` callers |
 | `pr_comments` | `owner`, `repo`, `pr` | `viewer`, `author`, `own` (the pull request is yours), `state`, `threads[]` (see [Conversations](#conversations)), `comments[]` (every review and issue comment: `id`, `node_id`, `author`, `mine`, `pending`, `created_at` (GitHub's time, or `""`; an older helper leaves it out), `body`, `ai` (your own comment with our hidden mark), `thread`, `resolved`, `path`, `line`, `old`, `outdated` (a thread on an older version of the code)), and `commands`. The worker adds `data` (status and note by `node_id`) from its storage. Reads `gh` only |
-| `pr_files` | `owner`, `repo`, `pr` | `head` and `files[]` of `{path, state, additions, deletions}` (an older helper leaves out the last two): every changed file, in GitHub's order, with your own **Viewed** mark (`viewed`, `unviewed`, or `changed` for a file that changed after you marked it). Or only `unavailable` (a reason), when GitHub could not be read or the list is not whole: a short list is never sent. Reads `gh` only and keeps nothing. Open to `github` and `extension` callers. A helper from before this request answers `bad-op` |
+| `pr_files` | `owner`, `repo`, `pr` | `head` and `files[]` of `{path, state, additions, deletions}` (an older helper leaves out the last two): every changed file, in GitHub's order, with your own **Viewed** mark (`viewed`, `unviewed`, or `changed` for a file that changed after you marked it). Or only `unavailable` (a reason), when GitHub could not be read or the list is not whole: a short list is never sent. Reads `gh` only and keeps nothing. Open to `github` and `extension` callers. A helper from before this request answers `bad-op`, which reaches the page as `protocol` |
 | `delete_ai` | `owner`, `repo`, `pr`, and optional `ids` | Without `ids`: the `ids` a delete would take and how many stay (`kept`), from a fresh read. With `ids`: reads again, then deletes only those that are still the viewer's own pending comments, carry the hidden mark and hold words a saved review of this pull request added for that finding. Each is read once more just before it goes. `deleted`, `failed`, `kept`. It never submits a review |
 | `comment_update` | `owner`, `repo`, `pr`, `node_id`, `text`, `seen` | Edits one of the viewer's own pending comments of this pull request in place, only while GitHub still holds `seen`, keeps the hidden mark, reads it back and sets the status `ready`. `updated: true` with `body` (and `message` when the review was submitted at that moment), or `updated: false` with `reason` (`changed`, `submitted`, `gone`, `elsewhere`, `not-yours` or `newer`) and `message`. A second identical request writes nothing |
 | `ai_start` | `kind`, `comment`, `prompt` (the instructions, yours or the default, followed by the fixed answer format and data blocks), and optional `about`, `again` and `code` | `started: true` with the job, or `started: false` with `reason` (`no-command`, `moved` or `busy`) and `message`. Runs the `answer` command of `commands.json` in the background. Sent by Improve with AI and Ask AI |
@@ -239,12 +252,12 @@ Sent with `chrome.runtime.sendNativeMessage` as `{"v": 2, "op": "...", ...}`. Th
 
 ## The settings file
 
-`~/.config/ai-pr-review/settings.json` holds what Preferences holds. `caller` must be `extension` for these three requests, and none takes a path or a program. An older helper answers `bad-op`; Preferences then asks for `./install`, and nothing else changes. The contract version stays the same.
+`~/.config/ai-pr-review/settings.json` holds what Preferences holds. `caller` must be `extension` for these three requests, and none takes a path or a program. An older helper answers `bad-op`; Preferences then asks for an update, and nothing else changes. The contract version stays the same.
 
 | `op` | Request | Reply |
 |---|---|---|
 | `settings_read` | none | `path`, `shown` (the path written from `~`), `exists`, `rev` (changes with the bytes of the file, `""` when there is none), `data` (the file's JSON object, every key kept), `problem` (`""`, or why the file cannot be used) |
-| `settings_write` | `values` (known keys only, each of the right type), `rev` | As `settings_read`, with `written`. Keys not in `values` are kept. Nothing is written when the file has a `problem` or its `rev` differs |
+| `settings_write` | `values` (each known key of the right type), `rev` | As `settings_read`, with `written`, and `skipped[]` when a key was not known. Keys not in `values` are kept. Nothing is written when the file has a `problem` or its `rev` differs |
 | `settings_open` | none | none. Opens the file in the default editor, first making an empty one if there is none |
 
 The extension checks each value (`lib/settings-file.ts`). The service worker (when a setting changes, before an AI review, and at most every five minutes while pull requests are read) and Preferences bring the two sides together: what changed on one side since they last agreed is copied to the other, the file winning when both changed, folders one repository at a time, prompts one at a time. A new prompt or `link` from the file is not used until you accept it in Preferences. `prompts` holds only the prompts you changed, by id (`lib/prompts.ts`), and they are merged one at a time. A waiting one is named `prompts.<id>`. A file with any bad value changes nothing and is not written.
