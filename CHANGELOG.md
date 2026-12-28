@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Files changed: everything is on one row, level with GitHub's own buttons. A progress bar and arrows follow either files viewed or comments, and a switch beside them chooses which. The choice is remembered. Pointing at a part of the bar shows what it is, and pressing it goes there. The counts and the full file list need the helper.
+- A conversation has one status: **Open**, **Addressed** or **Resolved**. Addressed is private to you, and shows **New reply** when somebody answers. Resolved presses GitHub's own button, so everyone sees it.
+- The side panel outlines the pull request you are on, instead of a blue edge on one side. The pictures in the guides and the store listing are retaken.
 - Files changed: **Review tools** can choose which comments the bar tracks, including every conversation on someone else's pull request. On your own, the arrows skip comments already addressed, and Addressed is purple.
 - Files changed: the preview of a file shows the size of its change and its comments, and the preview of a comment shows its age. Both need the newest helper.
 - Preferences: Codex is a choice under **Your AI**, with its command. Before the helper is allowed, its row says what comes next, and **Settings file** says it needs the helper instead of that it is not working.
@@ -29,15 +32,12 @@
 - A helper set up for another copy of the extension is no longer reported as not installed.
 - Uninstalling also removes the earlier copies kept for going back, and says what is kept.
 - Fixed in Preferences: **Replay tour** looks like a button, the folder-removing sentence shows only when there are folders, and **Your AI** no longer says AI reviews are set up separately.
-- Fixed: on Files changed, the comment row above the files now sticks under GitHub's toolbar, so nothing appears late or jumps as you scroll. It stays one line down to 320px, with what does not fit in its menu.
 - The toolbar icon no longer carries a badge, neither the count of pull requests nor **OFF**.
-- The sticky bar no longer says how many comments have a status. The bar of segments and the count stay.
-- **Needs work** is now yellow rather than blue, both the dot and its striped segment.
+- **Needs work** is now solid yellow rather than blue.
 - The toolbar icon now opens the side panel, which holds the on/off switch, **Preferences**, warnings and everything else the popup did. The popup is gone.
 - Fixed: a menu under a comment no longer closes by itself just after the page loads.
 - Fixed: controls show at once on a pull request instead of after the helper has answered, with **Loading comments** until it does. A revisit starts from the last read.
 - AI review uses your own `review` command from `commands.json` when you have one. With none, it uses the AI you connect in Preferences. Its reviews show on the side panel's cards.
-- Stepping through comments: a **Step through** switch with both counts replaces the **Show unresolved** button, and **Go to comment** returns to the current one.
 - **Actions** menu and messages: messages can be dismissed and are read out, **Delete AI comments** is set apart, and the menu stays inside the window.
 - AI review: the page says when a review is running and finished, and **Run AI review** is unavailable while one runs.
 - High contrast, forced colours and narrow windows: the comment row, menus and switch stay readable.
@@ -45,7 +45,6 @@
 - Preferences: **Allow the helper** has its own button, the AI settings are in one **AI (optional)** section, and setting up a reviewer by hand is under **Advanced**.
 - **Run AI review** shows when your own command can run it, with or without a connection.
 - Fixed: the toolbar popup always keeps **Preferences**, Import no longer discards unsaved typing, and folder errors name the repository.
-- On Files changed, the Previous comment and Next comment row sits directly under GitHub's toolbar buttons, level with the right edge of the review button.
 - **Your AI** in Preferences says what connecting is and how to do it, and the toolbar's **Set up Your AI** can be dismissed.
 - Finish your review on the Conversation tab.
 - Previous comment and Next comment also move through unresolved comments.
