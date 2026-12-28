@@ -108,6 +108,16 @@ class Document(unittest.TestCase):
         self.assertLess(len((EXAMPLE / "README.md").read_text(encoding="utf-8").splitlines()), 40)
 
 
+class Tidy(unittest.TestCase):
+    def test_the_example_keeps_the_spaces_inside_code(self):
+        source = (ROOT / "providers" / "example" / "provider.py").read_text(encoding="utf-8")
+        scope = {}
+        exec(source[:source.index("\ntry:\n")], scope)
+        text = "Use  this:\n```\nif x:\n    y  =  1\n```\nand `a  b`   too.\n    c  =  2"
+        [result] = scope["improve"]({"comments": [{"key": "k", "thread": [{"body": text}]}]})["results"]
+        self.assertEqual("Use this:\n```\nif x:\n    y  =  1\n```\nand `a  b` too.\n    c  =  2", result["text"])
+
+
 class Checker(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
