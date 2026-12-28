@@ -44,7 +44,6 @@ interface PrrUi { checksList: PrrChecksList }
   const POINTS: Record<string, [string, string]> = { missing: ['Missing', 'missing'], partly: ['Partly', 'partly'], unsure: ['Unsure', 'unsure'], met: ['Met', 'met'] };
   const SECOND_CHECKS = ['final check', 'verifier', 'writer'];
   const NOTHING_TO_READ = /^no changed files of this kind\.?$/i;
-  const NONE = 'No conventions are set up, so none were checked.';
   const STATES: Record<string, [string, string]> = {
     // nobody can know a convention was followed, only that nothing was found against it
     followed: ['No problem reported', 'M2 7.75A.75.75 0 0 1 2.75 7h10a.75.75 0 0 1 0 1.5h-10A.75.75 0 0 1 2 7.75Z'],
@@ -361,7 +360,9 @@ interface PrrUi { checksList: PrrChecksList }
     if (conventions.state === 'not_loaded') {
       wrap.append(el('p', { class: 'prr-none' }, 'The conventions could not be loaded' + (conventions.note ? ': ' + conventions.note : '.') + ' Run the AI review again from Reviewers on the Conversation tab.'));
     }
-    const used = conventions.state === 'used';
+    // with no conventions, nothing is said about them
+    const none = conventions.state === 'none' || (conventions.state === 'used' && conventions.count === 0 && !(conventions.list || []).length);
+    const used = conventions.state === 'used' && !none;
     const called = (c: PrrCheck) => String(c.name).trim().toLowerCase();
     const listed = (conventions.list || []).length;
     const points = (data.ticket && data.ticket.points) || [];
@@ -374,6 +375,7 @@ interface PrrUi { checksList: PrrChecksList }
         if (c.state === 'failed') failed.push(marked(row(c.name, 'Not checked', ['The comments were not checked a second time.', c.note]), 'unchecked'));
         return;
       }
+      if (none && name === 'conventions' && c.state !== 'failed') return;
       const isConventions = used && name === 'conventions';
       if (name === 'ticket' && unreadTicket) { hasTicket = true; ran.push(unreadTicketRow(c, unreadTicket)); return; }
       const idle = c.state === 'skipped' || (c.state === 'ran' && NOTHING_TO_READ.test(String(c.note || '').trim()) && !totalOf(c));
@@ -393,7 +395,6 @@ interface PrrUi { checksList: PrrChecksList }
     if (rows.length) wrap.append(el('ul', { class: 'prr-checked' }, ...rows));
     // the not-loaded message already says why the list is empty
     else if (conventions.state !== 'not_loaded') wrap.append(el('p', { class: 'prr-none' }, 'This review does not say what was checked.'));
-    if (conventions.state === 'none') wrap.append(el('p', { class: 'prr-none' }, NONE));
     wrap.setComments = (map: Map<string, unknown> | null) => { view.map = map; view.redraws.forEach((draw) => draw()); };
     return wrap;
   }

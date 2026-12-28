@@ -96,42 +96,42 @@ async function on({ rows, author = 'sam', kept = {}, helper = true, counter = nu
   } finally { await ctx.close(); }
 }
 
-test('your own pull request: Addressed and Resolved count as done, Open takes it back, and a reply does not count', { skip: S.skip }, async () => {
+test('your own pull request: Addressed and Resolved count as done, Open takes it back, and one you answered is Replied', { skip: S.skip }, async () => {
   const rows = [said(1, 'kim'), said(2, 'kim'), said(3, 'kim'), said(9, 'me', { thread: 'T3', line: 3 })];
   await on({ rows, author: 'me' }, async (at) => {
-    assert.deepEqual(await at.count(), ['conversations addressed', 0, 3], 'the one you answered is still open');
+    assert.deepEqual(await at.count(), ['conversations addressed', 1, 3], 'the one you answered is done');
     await at.choose('T1', 'Addressed');
     await at.is('T1', 'Status: Addressed');
-    assert.deepEqual(await at.count(), ['conversations addressed', 1, 3]);
+    assert.deepEqual(await at.count(), ['conversations addressed', 2, 3]);
     assert.equal(await at.presses(), 0, 'Addressed is private');
     await at.choose('T2', 'Resolved');
     await at.is('T2', 'Status: Resolved');
     await at.tab.waitForTimeout(300);
-    assert.deepEqual([await at.count(), await at.presses()], [['conversations addressed', 2, 3], 1]);
+    assert.deepEqual([await at.count(), await at.presses()], [['conversations addressed', 3, 3], 1]);
     await at.choose('T2', 'Open');
     await at.is('T2', 'Status: Open');
     await at.choose('T1', 'Open');
     await at.is('T1', 'Status: Open');
     await at.tab.waitForTimeout(300);
-    assert.deepEqual([await at.count(), await at.presses()], [['conversations addressed', 0, 3], 2]);
+    assert.deepEqual([await at.count(), await at.presses()], [['conversations addressed', 1, 3], 2]);
   });
 });
 
 test('someone else\u2019s, after you submit: only the conversations you started that need a look', { skip: S.skip }, async () => {
   const rows = [said(1, 'me'), said(2, 'me'), said(3, 'kim')];
-  await on({ rows }, async (at) => assert.deepEqual(await at.count(), ['no pending comments', 0, 0], 'nothing has come back yet'));
+  await on({ rows }, async (at) => assert.equal(await at.count(), null, 'nothing has come back yet'));
   await on({ rows: [...rows, said(10, 'sam', { thread: 'T1', line: 1 }), said(11, 'sam', { thread: 'T3', line: 3 })] }, async (at) => {
     assert.deepEqual(await at.count(), ['conversations that need another look', 0, 1]);
     await at.choose('T1', 'Addressed');
     await at.is('T1', 'Status: Addressed');
-    assert.deepEqual(await at.count(), ['no pending comments', 0, 0], 'it has been looked at');
+    assert.equal(await at.count(), null, 'it has been looked at');
     await at.add(said(12, 'sam', { thread: 'T1', line: 1 }));
-    assert.match((await at.states())[0], /addressed, new reply/);
+    assert.match((await at.states())[0], /open, new reply/);
   });
 });
 
 test('your own review of your own: pending first, then the same comments to address, all in one prompt', { skip: S.skip }, async () => {
-  await on({ rows: [pending(1), pending(2)], author: 'me', counter: 2 }, async (at) => {
+  await on({ rows: [pending(1, { ai: true }), pending(2, { ai: true })], author: 'me', counter: 2 }, async (at) => {
     assert.deepEqual(await at.count(), ['comments ready', 0, 2]);
     await at.choose('T1', 'Ready');
     await at.is('T1', 'Status: Ready');
@@ -223,6 +223,6 @@ test('a conversation with your pending reply in it needs no draft, and is still 
 test('only a general comment to address: the prompt says so', { skip: S.skip }, async () => {
   await on({ rows: [said(1, 'kim', { thread: null, path: null, line: null, issue: true })], author: 'me' }, async (at) => {
     if (!(await at.prompts()).some((words: string) => /^Prompt to address/.test(words))) return assert.fail('no prompt');
-    await at.tab.getByText(/This is a general comment\./).first().waitFor();
+    assert.ok((await at.tab.locator('.prr-page-actions .prr-menu:popover-open .prr-menu-label').allInnerTexts()).includes('Prompt to address this general comment'));
   });
 });

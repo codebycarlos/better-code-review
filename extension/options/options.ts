@@ -445,7 +445,7 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
   }
 
   function conventionLine(row: OptRepo) {
-    if (row.state === 'none') return 'None set up. AI reviews still work';
+    if (row.state === 'none' || row.count === 0) return 'None set up. AI reviews still work';
     if (row.state === 'not_loaded') return 'Set up, but the last review could not read them';
     const count = Number.isInteger(row.count) ? row.count + (row.count === 1 ? ' convention checked' : ' conventions checked') : 'Conventions checked';
     return count + ', ' + ago(row.created_at!);

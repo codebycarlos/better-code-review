@@ -171,6 +171,8 @@ ${MD}
 .prr-private > .prr-actions { margin-bottom: var(--base-size-8, 8px); }
 .prr-tip-anchor { position: relative; display: inline-flex; flex: none; }
 .prr-tip { position: absolute; right: 100%; top: 50%; translate: 0 -50%; z-index: 1; margin-right: var(--base-size-4, 4px); padding: var(--base-size-4, 4px) var(--base-size-8, 8px); border-radius: var(--borderRadius-medium, 6px); background: var(--bgColor-emphasis, #25292e); color: var(--fgColor-onEmphasis, #fff); font-size: 12px; white-space: nowrap; visibility: hidden; }
+/* A tooltip that only hides still widens the bar it hangs off, and fit() then drops the button */
+.prr-tip:not(:popover-open) { display: none; }
 .prr-tip:popover-open { border: 0; overflow: visible; width: max-content; height: max-content; }
 /* reaches over the gap, so the pointer can move onto the tooltip */
 .prr-tip::after { content: ""; position: absolute; top: 0; bottom: 0; left: 100%; width: var(--base-size-4, 4px); }
@@ -231,7 +233,7 @@ a.prr-finish-review:hover { text-decoration: none; }
 .prr-track-cell:first-child::before { border-start-start-radius: var(--borderRadius-full, 9999px); border-end-start-radius: var(--borderRadius-full, 9999px); }
 .prr-track-cell:last-child::before { right: 0; border-start-end-radius: var(--borderRadius-full, 9999px); border-end-end-radius: var(--borderRadius-full, 9999px); }
 .prr-track-cell.prr-track-done::before, .prr-dot.prr-track-done { background: var(--fgColor-success, #1a7f37); }
-.prr-track-cell.prr-track-addressed::before, .prr-dot.prr-track-addressed { background: var(--fgColor-done, #8250df); }
+.prr-track-cell.prr-track-addressed::before, .prr-dot.prr-track-addressed { background: repeating-linear-gradient(135deg, var(--fgColor-done, #8250df) 0 3px, color-mix(in srgb, var(--fgColor-done, #8250df) 45%, var(--bgColor-default, #fff)) 3px 5px); }
 .prr-track-cell.prr-track-work::before, .prr-dot.prr-track-work { background: var(--fgColor-attention, #9a6700); }
 .prr-dot.prr-track-none { background: color-mix(in srgb, var(--borderColor-emphasis, #818b98) 85%, var(--fgColor-default, #1f2328)); }
 .prr-track-cell[aria-current]::after { content: ""; position: absolute; inset: 15px 1px auto 0; height: 2px; background: var(--fgColor-default, #1f2328); }
@@ -302,6 +304,10 @@ a.prr-finish-review:hover { text-decoration: none; }
 .prr-menu-item:focus { outline: 2px solid Highlight; outline-offset: -2px; }
 .prr-dot { box-sizing: border-box; border: 2px solid CanvasText; }
 .prr-dot-ready, .prr-dot-addressed { background: CanvasText; }
+.prr-track-cell::before, .prr-dot.prr-track-none { forced-color-adjust: none; background: GrayText; }
+.prr-track-cell.prr-track-done::before, .prr-dot.prr-track-done { forced-color-adjust: none; background: CanvasText; }
+.prr-track-cell.prr-track-work::before, .prr-dot.prr-track-work { forced-color-adjust: none; background: Highlight; }
+.prr-track-cell.prr-track-addressed::before, .prr-dot.prr-track-addressed { forced-color-adjust: none; background: repeating-linear-gradient(135deg, CanvasText 0 3px, Canvas 3px 5px); }
 }
 
 /* on the page: the parts under a comment and beside GitHub's top buttons */

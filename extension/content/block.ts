@@ -292,7 +292,7 @@ interface Prr {
   const threadOf = <R extends { thread?: string }>(data: { comments: R[] }, row: R) => self.PRR_TRACKING.threadOf(data.comments, row);
   B.statusOf = (data, row) => {
     const { status } = self.PRR_TRACKING.stateOf(data as PrrTrackingData, row as PrrTrackingRow);
-    return status === 'open' || status === 'resolved' ? null : status;
+    return status === 'open' || status === 'replied' || status === 'resolved' ? null : status;
   };
 
   function entry(data: PrrBlockData, row: PrrBlockRow, whole: boolean) {
@@ -336,7 +336,8 @@ interface Prr {
     const people = new Set(data.comments.filter((r) => !r.pending && !BOTS.test(r.author)).map((r) => r.thread));     // not only a status bot's report
     return data.comments.filter((r) => {
       if (!r.thread) return kinds.get(r.node_id) === 'waiting';
-      if (r.pending || taken.has(r.thread) || data.state !== 'open' || !people.has(r.thread) || self.PRR_TRACKING.stateOf(data, r).done) return false;
+      if (r.pending || taken.has(r.thread) || data.state !== 'open' || !people.has(r.thread) || self.PRR_TRACKING.stateOf(data, r).done
+        || self.PRR_TRACKING.isNote(data as PrrTrackingData, self.PRR_TRACKING.threadOf(data.comments, r) as PrrTrackingRow[])) return false;
       taken.add(r.thread);
       return true;
     });

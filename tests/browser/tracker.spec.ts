@@ -69,11 +69,11 @@ test('the arrows wrap through comments, and skip viewed files', { skip }, async 
   const page = await draw({ ...DATA, comments: { set: 'pending', items: comments(3), at: 2 } });
   await page.getByRole('button', { name: 'Next pending comment' }).click();
   // one radio group: the arrow keys switch, both ways, and the focus stays on the chosen one
-  await page.getByRole('radio', { name: /^Comments, / }).focus();
+  await page.getByRole('radio', { name: /^Pending comments, / }).focus();
   await page.keyboard.press('ArrowLeft');
   assert.equal(await page.getByRole('radio', { name: /^Files, / }).isChecked(), true);
   await page.keyboard.press('ArrowRight');
-  assert.equal(await page.getByRole('radio', { name: /^Comments, / }).isChecked(), true);
+  assert.equal(await page.getByRole('radio', { name: /^Pending comments, / }).isChecked(), true);
   await update(page, { ...DATA, mode: 'files' });
   await page.getByRole('button', { name: 'Next unviewed file' }).click();
   assert.deepEqual(await asked(page), [['go', 0, 'comments', 'arrow', true], ['mode', 'files'], ['go', 3, 'files', 'arrow', false]]);

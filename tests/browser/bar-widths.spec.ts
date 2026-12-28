@@ -38,7 +38,7 @@ for (const width of WIDTHS) {
       assert.equal(await tracker.getByRole('radio', { name: /^Files, 3 of 23 viewed/ }).isChecked(), true);
       assert.equal(await button('Next unviewed file').count(), 1);
       assert.equal(await button('Next pending comment').count(), 0);
-      await tracker.getByRole('radio', { name: /^Comments, 2 of 20 ready/ }).click();
+      await tracker.getByRole('radio', { name: /^Pending comments, 2 of 20 ready/ }).click();
       assert.equal(await next.count(), 1);
       assert.doesNotMatch(await tracker.innerText(), /need work|first comment/i);
     }, { width, scheme: 'light' });

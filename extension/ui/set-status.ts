@@ -46,17 +46,15 @@ interface PrrUi { setStatus: PrrSetStatus }
       return { root: el('span', { class: 'prr-state-done', 'data-status': status }, icon('check'), WORDS.resolved), tag };
     }
     const offered: PrrThreadStatus[] = submitted ? ['open', 'addressed'] : ['improve', 'ready'];
-    if (!data.failed) offered.push('resolved');
+    // nothing to resolve until you submit it
+    if (!data.failed && (submitted || status === 'resolved')) offered.push('resolved');
     const pressable = !!data.canResolve && !!on.resolve;
     const refusal = pressable ? null : 'GitHub doesn’t let you resolve this thread';
-    // GitHub offers its button on some threads before you submit: ours stands in for it there too
-    const blocked = submitted ? refusal : pressable ? null : 'Available after you submit your review';
-    const why = (value: PrrThreadStatus) => (value === 'resolved' ? blocked : null);
+    const why = (value: PrrThreadStatus) => (value === 'resolved' && submitted ? refusal : null);
 
     const choose = (to: PrrThreadStatus) => () => {
       if (!submitted) {
         if (to === status) return;
-        if (to === 'resolved') return on.resolve!();
         return status === 'resolved' ? on.unresolve!(to as PrrStatusName) : on.set(to as PrrStatusName);
       }
       // chosen again, Addressed also counts the reply that came since

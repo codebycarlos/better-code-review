@@ -92,7 +92,9 @@ test('the classic layout: the Conversation and Checks pages are read as classic 
 });
 
 test('the preview layout (Conversation is named Overview) is drawn on like any other', { skip: H.skip }, async () => {
-  const page = await show('preview-conversation.html');
+  // one pending comment, so there is something to put on the bar
+  const comment = '<div data-testid="review-thread-1"><div id="r1" data-marker-navigation-comment-id="PRRC_1" class="ReviewThreadContainer__a"><div data-testid="comment-header" class="ActivityHeaderContainer__a"><a data-testid="avatar-link">ada</a><span data-testid="pending-badge">Pending</span></div><div class="BodyHTMLContainer__a"><div><div class="markdown-body"><p>A point</p></div></div></div></div></div>';
+  const page = await H.open(ctx, 'https://github.com' + routeOf('preview-conversation.html'), fixture('preview-conversation.html').replace('</body>', comment + '<style>[class*="StickyHeaderSlotBar"] { min-height: 48px; }</style></body>'));
   try {
     const first = await state(page);
     assert.equal(first.layout, 'preview');

@@ -59,20 +59,21 @@ test('a submitted comment is Open, Addressed or Resolved, and Ready from before 
   const data = pr('ada', [a, b, c, d], { [b.node_id]: { status: 'addressed' }, [c.node_id]: { status: 'addressed' }, [d.node_id]: { status: 'ready' } });
   assert.deepEqual([a, b, c, d].map((r) => T.stateOf(data, r)), [state('open'), state('addressed', true), state('resolved', true), state('open')]);
   const t = T.track(data);
-  assert.deepEqual([t.set, t.items.length, t.done], ['address', 4, 2]);
+  assert.deepEqual([t.set, t.items.length, t.done], ['address', 3, 2], 'your own note nobody answered is not counted');
+  assert.equal(T.track(pr('ada', [row('e', 'ada', { ai: true })])).items.length, 1, 'your AI review comment is');
 });
 
-test('replying does not change a status', () => {
+test('a conversation where your comment is last is Replied', () => {
   const a = row('a', 'bob'), reply = row('a', 'ada');
-  assert.deepEqual(T.stateOf(pr('ada', [a, reply]), a), state('open'));
+  assert.deepEqual(T.stateOf(pr('ada', [a, reply]), a), state('replied', true));
 });
 
-test('a later reply from someone else tags an Addressed comment, which stays Addressed', () => {
+test('a later reply from someone else puts an Addressed comment back to address', () => {
   const a = row('a', 'bob'), marks = { [a.node_id]: { status: 'addressed', seen_id: String(a.id) } };
   const of = (...more: any[]) => T.stateOf(pr('ada', [a, ...more], marks), a);
   const later = row('a', 'bob');
   assert.deepEqual(of(), state('addressed', true));
-  assert.deepEqual(of(later), state('addressed', true, true));
+  assert.deepEqual(of(later), state('open', false, true));
   assert.equal(of(row('a', 'ada')).newReply, false, 'your own reply');
   assert.equal(of(later, row('a', 'ada')).newReply, false, 'you answered it');
   assert.equal(of(later, row('a', 'ada', { pending: true })).newReply, true, 'nobody sees a pending answer');
@@ -114,7 +115,7 @@ test('on someone else\'s, only conversations you started that need a look are tr
   { [marked.node_id]: { status: 'addressed', seen_id: String(marked.id) }, [back.node_id]: { status: 'addressed', seen_id: String(back.id) } }));
   assert.equal(t.set, 'look');
   assert.deepEqual(names(t), [answered.node_id, moved.node_id, back.node_id]);
-  assert.deepEqual(t.items.map((i: any) => [i.status, i.newReply, i.outdated]), [['open', false, false], ['open', false, true], ['addressed', true, false]]);
+  assert.deepEqual(t.items.map((i: any) => [i.status, i.newReply, i.outdated]), [['open', false, false], ['open', false, true], ['open', true, false]]);
 });
 
 test('every conversation of someone else\'s is tracked only when you choose it', () => {

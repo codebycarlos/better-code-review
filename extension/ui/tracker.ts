@@ -42,10 +42,10 @@ interface PrrUi { tracker: PrrTracker }
   };
   const FILES = { name: 'Files', label: 'files viewed', short: 'viewed', done: 'viewed', none: 'no files', one: 'file', many: 'files', step: 'unviewed file' };
   const STATES: Record<string, [word: string, sentence: string]> = {
-    improve: ['Needs work', 'needs work'], ready: ['Ready', 'is ready'], open: ['Open', 'is open'], addressed: ['Addressed', 'is addressed'], resolved: ['Resolved', 'is resolved'],
+    improve: ['Needs work', 'needs work'], ready: ['Ready', 'is ready'], open: ['Open', 'is open'], addressed: ['Addressed', 'is addressed'], resolved: ['Resolved', 'is resolved'], replied: ['Replied', 'has your reply'],
     viewed: ['Viewed', 'is viewed'], unviewed: ['Not viewed', 'is not viewed'], changed: ['Changed since you viewed it', 'has changed since you viewed it']
   };
-  const DONE = ['ready', 'addressed', 'resolved', 'viewed'];
+  const DONE = ['ready', 'addressed', 'replied', 'resolved', 'viewed'];
   const capital = (word: string) => word[0]!.toUpperCase() + word.slice(1);
 
   // one shape for a file and a comment

@@ -206,13 +206,13 @@ test('pressing a cell goes to its comment and takes the focus there', { skip: S.
 test('a status and a resolved conversation change the count without moving the page', { skip: S.skip }, async () => {
   await on({}, async (tab: any) => {
     await tab.evaluate(async () => { window.fake.data.PRRC_1 = { status: 'improve' }; window.fake.data.PRRC_2 = { status: 'ready' }; await self.PRR.block.refresh(); });
-    assert.strictEqual(await toggled(tab), 'Comments, 1 of 20 ready');
+    assert.strictEqual(await toggled(tab), 'Pending comments, 1 of 20 ready');
     assert.deepStrictEqual([await nav(tab).locator('.prr-track-work').count(), await nav(tab).locator('.prr-track-done').count()], [1, 1]);
   });
   await on(own(rows().slice(0, 6).map((c) => posted(c))), async (tab: any) => {
     const at = await tab.evaluate(() => window.scrollY);
     await tab.evaluate(async () => { window.fake.rows[3].resolved = true; await self.PRR.block.refresh(); });
-    assert.strictEqual(await toggled(tab), 'Conversations, 1 of 6 addressed');
+    assert.strictEqual(await toggled(tab), 'Submitted conversations, 1 of 6 addressed');
     assert.strictEqual(await tab.evaluate(() => window.scrollY), at);
   });
 });
@@ -238,9 +238,9 @@ test('pressing GitHub\u2019s Resolve conversation reads the comments again, and 
       button.addEventListener('click', () => { window.fake.rows.forEach((r: any) => { if (r.thread === 'T6') r.resolved = true; }); });
       document.getElementById('r6')!.append(button);
     });
-    assert.strictEqual(await toggled(tab), 'Conversations, 1 of 14 addressed');
+    assert.strictEqual(await toggled(tab), 'Submitted conversations, 1 of 14 addressed');
     await tab.locator('#resolve').click();
-    await nav(tab).locator('[aria-label="Conversations, 2 of 14 addressed"]').waitFor({ state: 'attached', timeout: 8000 });
+    await nav(tab).locator('[aria-label="Submitted conversations, 2 of 14 addressed"]').waitFor({ state: 'attached', timeout: 8000 });
     assert.deepStrictEqual(await tab.evaluate(() => (window as any).pressed), ['toggle']);
   });
 });

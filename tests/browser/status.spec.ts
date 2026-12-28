@@ -32,10 +32,7 @@ const posted = { kind: 'posted', submitted: true, canResolve: true };
 
 test('a pending comment offers Needs work and Ready', { skip: H.skip }, async () => {
   const at = await draw({ kind: 'pending', status: null, canResolve: false });
-  assert.deepEqual(await at.choices(), ['Needs work', 'Ready', 'Resolved']);
-  const last = at.page.getByRole('menuitemradio', { name: 'Resolved', exact: true });
-  assert.equal(await last.getAttribute('aria-disabled'), 'true');
-  assert.equal(await last.locator('.prr-menu-hint').innerText(), 'Available after you submit your review');
+  assert.deepEqual(await at.choices(), ['Needs work', 'Ready']);
   await at.page.close();
 });
 

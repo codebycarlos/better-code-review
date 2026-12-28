@@ -124,14 +124,13 @@ for (const name of Object.keys(PAGES)) {
   });
 }
 
-test('a pending comment on the Conversation tab has one Resolve, ours, and an evened reply area', { skip: S.skip }, async () => {
+test('a pending comment on the Conversation tab has no Resolve, and an evened reply area', { skip: S.skip }, async () => {
   const at = await load('overview', { pending: true });
   await at.status.waitFor();
   await at.github.waitFor({ state: 'hidden' });
   assert.equal(await at.page.locator('.composer__x').evaluate((n: Element) => getComputedStyle(n).backgroundColor), 'rgb(255, 255, 255)');
-  await at.choose('Resolved');
-  await at.shows('Resolved');
-  assert.equal(await at.get('presses'), 1);
+  await at.status.click();
+  assert.equal(await at.page.getByRole('menuitemradio', { name: 'Resolved', exact: true }).count(), 0);
   await at.done();
 });
 

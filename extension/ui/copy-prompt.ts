@@ -1,11 +1,11 @@
 // The one Copy prompt dropdown, under a comment and beside GitHub's top buttons. The handler copies and answers true or false.
 // forComment({ yours, posted }, { copy(kind), failed?() }); forAll({ waiting, address, general, mine }, { copy(kind), failed?() })
-type PrrCopyKind = 'address' | 'reply' | 'improve' | 'mine' | 'mine-words';
+type PrrCopyKind = 'address' | 'general' | 'reply' | 'improve' | 'mine' | 'mine-words';
 type PrrCopyGroup = { title?: string; items: PrrCopyItem[] };
 type PrrCopyItem = [kind: PrrCopyKind, label: string, hint: string];
 interface PrrCopyOn { copy(kind: PrrCopyKind): unknown; failed?: (() => void) | null }
 interface PrrCopyMenu { root: HTMLElement; button: HTMLButtonElement; face(label: string, lead: string): void }
-interface PrrCopyDropdown { root: HTMLSpanElement; failed: HTMLDivElement; menu: PrrCopyMenu; groups: PrrCopyGroup[]; run(kind: PrrCopyKind): Promise<void> }
+interface PrrCopyDropdown { name: string; root: HTMLSpanElement; failed: HTMLDivElement; menu: PrrCopyMenu; groups: PrrCopyGroup[]; run(kind: PrrCopyKind): Promise<void> }
 interface PrrCopyPrompt {
   forComment(data: { yours?: unknown; posted?: unknown; ownPullRequest?: unknown; ai?: unknown }, on: PrrCopyOn): PrrCopyDropdown;
   forAll(data: { waiting?: number; address?: number | null; general?: number; mine?: number; partial?: boolean; ai?: PrrMenuItem[] }, on: PrrCopyOn): PrrCopyDropdown | null;
@@ -48,7 +48,7 @@ interface PrrUi { copyPrompt: PrrCopyPrompt }
       said.say('Copied');
       timer = setTimeout(() => { rest(); menu.button.style.minWidth = ''; }, 1500);
     }
-    return { root: el('span', { class: 'prr-copy' }, menu.root, said.node), failed, menu, groups: groups.map((group) => ({ ...group, title: group.title || label })), run };
+    return { name: label, root: el('span', { class: 'prr-copy' }, menu.root, said.node), failed, menu, groups: groups.map((group) => ({ ...group, title: group.title || label })), run };
   }
 
   const HINT = 'Copies text to paste into your AI coding tool, to fix the code';
@@ -64,18 +64,19 @@ interface PrrUi { copyPrompt: PrrCopyPrompt }
 
   // Beside GitHub's top buttons, and in the sticky row: your comments not marked Ready (`mine`), and on your own pull request
   // the comments still to address (`address`), or waiting for your reply (`waiting`).
-  // `general`: how many of those to address are on no line, which the bar leaves out.
+  // `general`: how many of those to address are on no line, which the bar leaves out. They are listed on their own.
   // `partial`: only the comments on the page are known, so no number is given
   function forAll(data: { waiting?: number; address?: number | null; general?: number; mine?: number; partial?: boolean; ai?: PrrMenuItem[] }, on: PrrCopyOn) {
-    const n = data.waiting, open = data.address == null ? n : data.address, mine = data.mine || 0;
+    const n = data.waiting, general = data.partial ? 0 : data.general || 0, open = data.address == null ? n : data.address - general, mine = data.mine || 0;
     const items: PrrCopyItem[] = [];
-    if (open) items.push(['address', 'Prompt to address ' + (data.partial ? 'the comments on this page' : open === 1 ? 'this comment' : plural(open!, 'comment', 'comments')), (!data.general || data.partial ? '' : open === 1 ? 'This is a general comment. ' : 'Includes ' + plural(data.general, 'general comment', 'general comments') + '. ') + (open === 1 ? HINT : 'Copies text to paste into your AI coding tool, to fix the code')]);
+    if (open) items.push(['address', 'Prompt to address ' + (data.partial ? 'the comments on this page' : open === 1 ? 'this comment' : plural(open!, 'comment', 'comments')), HINT]);
     if (n) items.push(['reply', 'Prompt to draft ' + (data.partial ? 'replies to the comments on this page' : n === 1 ? 'a reply' : plural(n!, 'reply', 'replies')), n === 1 ? 'Copies text to paste into your AI coding tool, to draft a reply' : 'Copies text to paste into your AI coding tool, to draft replies']);
     const groups: PrrCopyGroup[] = [];
     if (mine) groups.push({ title: 'My ' + (data.partial ? 'pending comments' : plural(mine, 'pending comment', 'pending comments')) + ' not marked Ready', items: [
       ['mine', mine === 1 ? 'Prompt to address this comment' : 'Prompt to address these comments', HINT],
       ['mine-words', mine === 1 ? 'Prompt to reword this comment' : 'Prompt to reword these comments', REWORD + (mine === 1 ? ' for the comment' : ' for each comment')]] });
     if (items.length) groups.push({ title: open ? 'Comments to address' : 'Comments waiting for you', items });
+    if (general) groups.push({ title: 'General comments', items: [['general', 'Prompt to address ' + (general === 1 ? 'this general comment' : plural(general, 'general comment', 'general comments')), HINT]] });
     return groups.length || data.ai?.length ? dropdown(groups, on, 'Copy prompt', data.ai) : null;
   }
 

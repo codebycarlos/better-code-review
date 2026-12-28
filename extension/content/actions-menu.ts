@@ -260,7 +260,8 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     tracked = set ? now.items : [];
     const sets = setsFor(ctx, data);
     // every comment was read and there is none to track: that is a count too
-    if (!set) return sure ? { set: 'pending', items: [], at: -1, sets } : null;
+    // with nothing back on someone else's, or on one that is over, "0/0" would say nothing
+    if (!set) return sure && self.PRR_TRACKING.isOwn(data) && !['merged', 'closed'].includes(data.state) ? { set: 'pending', items: [], at: -1, sets } : null;
     if (drawnSet && set !== drawnSet) forget();
     drawnSet = set;
     const on = tracked.findIndex((one) => one.row.node_id === at);
@@ -277,7 +278,7 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     const files = PRR.trackFiles.side(ctx), comments = commentsSide(ctx, data);
     if (data.loading || chosen === undefined) return { mode: 'comments', files: null, comments: null };
     if (!opened) {
-      const first = comments && comments.items.length && (comments.set !== 'address' || comments.items.some((one) => one.newReply || !['addressed', 'resolved'].includes(one.status!))) ? 'comments' : 'files';
+      const first = comments && comments.items.length && (comments.set !== 'address' || comments.items.some((one) => one.newReply || !['addressed', 'replied', 'resolved'].includes(one.status!))) ? 'comments' : 'files';
       if (data.unread) return { mode: chosen || first, files, comments };
       opened = first;
     }
@@ -404,7 +405,7 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
   }
 
   const notReadyRows = (data: PrrPageData) => pendingRows(data).filter((r) => statusOf(data, r) !== 'ready');
-  const copyFor = (ctx: PrrPageCtx, kind: string) => PRR.block.copy(ctx, kind, kind === 'mine' || kind === 'mine-words' ? notReadyRows : kind === 'address' ? PRR.block.toAddress : PRR.block.toDraft);
+  const copyFor = (ctx: PrrPageCtx, kind: string) => PRR.block.copy(ctx, kind === 'general' ? 'address' : kind, kind === 'mine' || kind === 'mine-words' ? notReadyRows : kind === 'address' ? (data: PrrPageData) => PRR.block.toAddress(data).filter((r) => data.partial || r.thread) : kind === 'general' ? (data: PrrPageData) => PRR.block.toAddress(data).filter((r) => !r.thread) : PRR.block.toDraft);
   const menuOpen = () => !!bar && bar.parts.some((part) => part.querySelector('[aria-expanded="true"]'));
 
   function drawBar(ctx: PrrPageCtx, data: PrrPageData) {
@@ -458,7 +459,7 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     signature = want;
     copyButton = copy && copy.menu.button;
     if (!copy && !finish) { bar = null; return; }
-    const copyTip = copy ? UI.kit.tip(copy.root, 'Copy prompt', true) : null;
+    const copyTip = copy ? UI.kit.tip(copy.root, copy.name, true) : null;
     // a menu that was open while the data changed is drawn again once it shuts
     copyTip?.addEventListener('toggle', (e) => { if ((e as ToggleEvent).newState === 'closed' && !(e.target as Element).classList.contains('prr-tip')) setTimeout(() => PRR.block.redrawBar()); }, true);
     const drawn = UI.shadow('div', 'prr-page-actions', copyTip, copy && copy.failed, finish);
