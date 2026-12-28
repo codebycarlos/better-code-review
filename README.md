@@ -53,7 +53,7 @@ The [feature matrix](docs/feature-matrix.md) has every feature and its limits.
 
 ## Quick start
 
-You need Google Chrome.
+Better Code Review is in beta. You need Google Chrome.
 
 1. Download [better-code-review.zip](https://github.com/codebycarlos/better-code-review/releases/latest/download/better-code-review.zip) and unzip it. Keep the folder: Chrome loads the extension from it.
 2. Open `chrome://extensions`, turn on **Developer mode**, press **Load unpacked** and choose the folder.
