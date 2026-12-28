@@ -27,6 +27,7 @@ Build the zip with `npm run store:zip`. It writes `store/dist/better-code-review
 7. Fill in the listing and privacy tabs from the files above. Check that these open without signing in to GitHub, which
    needs the repository to be public:
    - Privacy policy: https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/privacy.md
+   - Terms: https://github.com/codebycarlos/better-code-review/blob/main/TERMS.md
    - Support: https://github.com/codebycarlos/better-code-review/issues
 8. Under **Distribution**, choose **Unlisted** for the first release.
 9. Press **Submit for review**. When it is approved, install from the store link and check the helper connects.

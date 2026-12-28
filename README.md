@@ -5,10 +5,25 @@ A Chrome extension that helps you work through code review comments on GitHub.
 
 ![Files changed with a progress bar of ready comments, arrows to move between them, and a comment with Copy prompt and Status: Needs work.](docs/images/progress.png)
 
+## No AI inside
+
+**Better Code Review runs no AI.** It gives you the buttons and shows the answers. If you want the AI features, you connect your own AI, such as Claude Code or Codex.
+
+![The extension runs in Chrome and runs no AI. An optional helper reads GitHub for it. Separately, an optional provider passes requests to your own AI, on your account.](docs/images/how-it-works.svg)
+
+| Part | What it does | Do you need it? |
+|---|---|---|
+| **Extension** | Adds the review tools to GitHub. Runs no AI | Yes |
+| **Helper** | A small program on your computer that reads GitHub for the extension. It changes something there only when you press a button for it. No AI of its own | Only for some features |
+| **Provider** | A small program on your computer that passes requests to your AI and brings back the answers | Only for AI features |
+
+The AI uses your own subscription or API account, so its limits, prices and privacy terms apply. We never receive your code.
+
+There are providers for [Claude Code and Codex](#connect-your-own-ai). For any other AI, you can make one that follows [the interface](interface/INTERFACE.md).
+
 ## Features
 
-Most of it works with only the extension. Some features need the **helper**, a small program on your computer that reads GitHub
-for the extension. AI is optional, and you [connect your own](#ai-samples).
+Most features need only the extension. The tables say when one needs the helper or your AI.
 
 ### When you review
 
@@ -71,19 +86,15 @@ You also need macOS or Linux, Python 3 and the [GitHub command line tool](https:
 
 Once there is a release, **Download the helper** in Preferences will replace the clone. Until then, Preferences shows a command that installs it from the code.
 
-### With an AI
+## Connect your own AI
 
-In Preferences, open **AI (optional)**, then **Your AI**, and follow the steps for the AI you choose.
+In Preferences, open **AI (optional)**, then **Your AI**, and choose one:
 
-## AI samples
+- [Claude Code](providers/claude/README.md) does every AI job. [SKILLS.md](providers/claude/SKILLS.md) says how to change them.
+- [Codex](providers/codex/README.md) does the same jobs. Nobody has tried it with real Codex yet, and it may be able to read other files on your computer. Read its page first.
+- **Other:** press **Copy prompt** and paste it into your AI coding tool. It writes a provider for your AI. The code runs on your computer, so read it first.
 
-A provider is a program on your computer that connects your AI to the extension.
-
-- [Claude](providers/claude/README.md): Improve with AI, Ask AI, Draft reply, Check changes with AI and AI review. [SKILLS.md](providers/claude/SKILLS.md) says how to change them.
-- [Codex](providers/codex/README.md): the same jobs. Untried with the real program.
-- [Example](providers/example/README.md): made-up answers and no AI. Copy it to write your own, following [the interface](interface/INTERFACE.md).
-
-For any other AI, choose **Other** under **Your AI** and press **Copy prompt**. Paste it into your AI coding tool, and it writes the provider.
+The [example provider](providers/example/README.md) has no AI. Copy it to write your own by hand.
 
 ## Docs
 
@@ -126,6 +137,6 @@ A design change updates its story in the same commit, and the tests check for mi
 
 [MIT](LICENSE). Copyright 2026 Carlos Vieira.
 
-## Privacy and trademarks
+## Terms and privacy
 
-Read the [privacy page](docs/guides/privacy.md). This is an independent project. It is not made or endorsed by GitHub. GitHub is a trademark of GitHub, Inc.
+Use it at your own risk. This is an independent project. It is not made or endorsed by GitHub. GitHub is a trademark of GitHub, Inc. Read the [terms of use](TERMS.md) and the [privacy page](docs/guides/privacy.md).

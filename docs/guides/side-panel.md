@@ -10,7 +10,7 @@ The switch turns the extension off, and GitHub goes back to normal. The panel st
 
 A warning appears when something needs putting right: the helper is a different version, or GitHub is signed out on this computer. Under the two lists, one line offers **Set up the helper (optional)**, or **Connect your AI (optional)** once you have the helper. Dismiss it and neither comes back.
 
-At the foot are **Give feedback**, **Report a bug** and the keyboard shortcut.
+At the foot are **Give feedback**, **Report a bug**, **Terms of use** and the keyboard shortcut.
 
 ## Tour
 

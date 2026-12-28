@@ -41,7 +41,11 @@ An AI suggestion older than 24 hours is deleted the next time an AI job starts o
 
 ## What goes to an AI
 
-Nothing, until you connect a program and press an AI button. The text then goes to the program you chose, which may send it to an AI company. That company's privacy terms and prices apply. Other people wrote some of this text, so check that you are allowed to share it.
+No text from your comments or code, until you connect a program and press an AI button. The text then goes to the program you chose, which may send it to an AI company. That company's privacy terms and prices apply. Other people wrote some of this text, so check that you are allowed to share it.
+
+A program you connected is also contacted without a press. It is asked what it can do. If it makes AI reviews, it is asked for its saved ones when you open a pull request. That request holds the pull request's address, and the folder of your clone if you set one.
+
+![When you press Improve with AI, the extension sends your comment to your provider, which starts your AI on your account. The suggestion comes back and you decide whether to use it.](../images/improve-with-ai.svg)
 
 | Button | What it sends |
 |---|---|

@@ -21,6 +21,8 @@ After the author pushes again, you can [review only the new commits](coming-back
 
 You can run three reviews at once, one for each pull request. A review stops after 45 minutes.
 
+Each review uses your own AI account. Large pull requests may use more.
+
 ## Follow the progress
 
 ![The AI review row saying Reviewing, Checking the conventions, 3 of 12, with a Stop button.](../images/review-running.png)

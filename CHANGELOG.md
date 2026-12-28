@@ -12,6 +12,9 @@
 - **Re-run AI review** is a button beside the AI review row, like GitHub's own re-request button.
 - Icon buttons and crosses have tooltips, **Dismiss** is a cross, and the wording is the same everywhere: **Stop**, **Review new commits with AI**, **Open Preferences**, **Reload page**, **Edit private note** and **Copy command**.
 - Fixed: the comments in the progress bar and the arrows follow the page, by file and then by line, instead of the order they were written in.
+- New [terms of use](TERMS.md), linked at the foot of the side panel.
+- The README, guides and store listing say that the extension runs no AI itself and how you connect your own, with pictures.
+- Fixed in the docs: a basic AI review does not need the helper, and the privacy page says when a connected AI program is contacted without a press.
 - Fixed: leaving a pull request drops the AI drafts still waiting to start, and **Improve all** sends nothing after you leave.
 - Fixed: two quick changes in **Preferences** are both kept.
 - The AI review row and Checks page no longer give the AI's verdict, and the side panel switch has no On or Off beside it.

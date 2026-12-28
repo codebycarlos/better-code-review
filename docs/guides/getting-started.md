@@ -4,6 +4,8 @@ You need Google Chrome. It works on github.com, not GitHub Enterprise.
 
 Two things are optional, and you can add them later:
 
+![What you get with only the extension, with the helper, with your own AI, and with both. The table below says the same.](../images/what-you-need.svg)
+
 | Add | To get |
 |---|---|
 | Nothing | Statuses, private notes, Copy prompt, the side panel, and progress through your pending comments |
@@ -36,7 +38,7 @@ To use another folder, set `AI_PR_REVIEW_EXTENSION_DIR` before you install. To g
 
 ## Install the helper
 
-The helper is a small program on your computer that talks to GitHub and runs your AI. `./install` already includes it, so this part is for an extension you got another way. It does not work on Windows yet.
+The helper is a small program on your computer that reads GitHub for the extension. It has no AI of its own. Your AI connects separately, through a [provider](../../interface/README.md). `./install` already includes it, so this part is for an extension you got another way. It does not work on Windows yet.
 
 **The download needs a release, and there is none yet.** Until there is, Preferences shows one command that installs from the code with Git instead, with your extension's ID and the AI you chose filled in. Without the AI, it is:
 
