@@ -17,7 +17,6 @@ A tour with made-up data starts when you first turn the extension on. Each step 
 The pull requests you have something unfinished on, newest first:
 
 - Pending comments, with how many are marked Needs work or Ready
-- Private notes
 - Replies you have written and not sent
 - An AI review by your connected AI, until you open the pull request after it ends. Reviews by your own `review` command are not listed
 
@@ -25,7 +24,7 @@ The pull requests you have something unfinished on, newest first:
 
 Only pull requests you have opened in this browser are listed. If you submit or delete a review somewhere else, open the pull request to update the list.
 
-The **×** icon takes a card off the list and keeps your notes and replies. It comes back when you select **Undo** or open the pull request again.
+The **×** icon takes a card off the list and keeps your replies. It comes back when you select **Undo** or open the pull request again.
 
 ## Inbox
 

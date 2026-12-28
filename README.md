@@ -25,7 +25,6 @@ In beta. You need Google Chrome.
 - [See what changed](docs/guides/coming-back.md) since your review, or since one comment
 - [Copy a prompt](docs/guides/replying.md#address-the-comments-first) that asks your coding tool to address one comment, all of them, or [a point in a bot's summary](docs/guides/replying.md#points-inside-a-summary)
 - Mark a conversation Open, Addressed (private to you) or Resolved (on GitHub), and spot new replies
-- [Keep private notes](docs/guides/checking-comments.md#private-notes)
 - [Open the file in your editor](docs/guides/settings.md#editor)
 - Get a warning if you finish a review with comments not marked Ready
 - [See your unfinished pull requests](docs/guides/side-panel.md) and GitHub inbox in a side panel
@@ -35,7 +34,7 @@ In beta. You need Google Chrome.
 
 - Track every file you have viewed
 - Step through the comments to address, and the conversations that need another look
-- Give Claude Code or Codex [tools](docs/guides/getting-started.md#tools-for-your-ai-agent) for your comments and notes
+- Give Claude Code or Codex [tools](docs/guides/getting-started.md#tools-for-your-ai-agent) for your comments and drafts
 
 ### If you also connect your AI
 

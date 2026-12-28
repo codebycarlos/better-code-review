@@ -26,7 +26,7 @@ function fake(setup: Record<string, unknown>) {
     if (m.op === 'pr_comments') return { ok: true, viewer: 'me', author: 'sam-k', state: 'open', comments: JSON.parse(JSON.stringify(state.rows)), data: JSON.parse(JSON.stringify(state.data)), commands: 'ok' };
     if (m.op === 'comment_save') {
       const now: any = Object.assign({}, state.data[f.node_id]);
-      ['status', 'note', 'suggestion', 'asked'].forEach((k) => { if (k in f) now[k] = f[k] || undefined; });
+      ['status', 'suggestion', 'asked'].forEach((k) => { if (k in f) now[k] = f[k] || undefined; });
       state.data[f.node_id] = now;
       return Object.assign({ ok: true, node_id: f.node_id }, now);
     }

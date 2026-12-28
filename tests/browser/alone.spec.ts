@@ -27,7 +27,7 @@ const menu = async (page: import('playwright').Page, id: any, words: string) => 
 };
 
 const BAR = '<div class="pr-toolbar"><div class="diffbar"><div class="pr-review-tools"><button type="button" class="js-reviews-toggle">Review changes <span class="js-pending-review-comment-count">1</span></button></div></div></div>';
-test('with no helper: status, note, Next and Previous, Copy prompt and Open in editor', { skip: H.skip }, async (t: import('node:test').TestContext) => {
+test('with no helper: status, Next and Previous, Copy prompt and Open in editor', { skip: H.skip }, async (t: import('node:test').TestContext) => {
   const ctx = await H.launch('light');
   t.after(() => ctx.close());
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'https://github.com' });
@@ -40,23 +40,14 @@ test('with no helper: status, note, Next and Previous, Copy prompt and Open in e
   const first = page.locator('.prr-thread').first();
   await first.getByRole('button', { name: /Set status/ }).click();
   await first.locator('[role^=menuitem]', { hasText: 'Ready' }).last().click();
-  await menu(page, 9003, 'Add private note');
-  await page.getByRole('textbox', { name: 'Private note' }).fill('Ask about rounding');
-  await page.getByRole('button', { name: 'Save note' }).click();
-  await page.getByText('Note saved').first().waitFor({ state: 'attached' });
-
   await page.reload({ waitUntil: 'domcontentloaded' });
   await first.getByRole('button', { name: 'Status: Ready' }).waitFor();
   // Finish your review needs no helper: GitHub's page says how many are pending
   await page.locator('.prr-finish-review').waitFor();
-  await menu(page, 9003, 'private note');
-  assert.strictEqual(await page.getByRole('textbox', { name: 'Private note' }).inputValue(), 'Ask about rounding');
-  await page.getByRole('button', { name: 'Close private note' }).click();
-
   await first.getByRole('button', { name: /Copy prompt/ }).click();
   await first.locator('[role^=menuitem]', { hasText: 'Address this comment' }).click();
   await page.waitForTimeout(300);
-  assert.match(await page.evaluate(() => navigator.clipboard.readText()), /Ask about rounding/);
+  assert.match(await page.evaluate(() => navigator.clipboard.readText()), /First comment/);
 
   await menu(page, 9003, 'Open in');
   // the dialog's root is closed, so it is driven by the keyboard: the editor first, then the fields

@@ -267,7 +267,7 @@ def uninstall():
           % (share(), home() / ".config" / "ai-pr-review"))
     if (extension_dir() / MARKER).is_file():
         print("The extension you loaded is still in %s. Delete that folder after you remove the extension." % extension_dir())
-    print("Your notes and statuses are in the browser: to keep them, export them in Preferences before you remove the extension on chrome://extensions.")
+    print("Your statuses and drafts are in the browser: to keep them, export them in Preferences before you remove the extension on chrome://extensions.")
 
 
 def check_copy(target):

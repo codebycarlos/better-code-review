@@ -35,12 +35,12 @@ const fresh = () => context(storage());
 const PR = { owner: 'Acme', repo: 'widgets', pr: 7 };
 const at = (node_id: any, more: any) => Object.assign({}, PR, { node_id }, more);
 
-test('a status, a note and a draft are kept and read back, whatever the case of the repository', async () => {
+test('a status and a draft are kept and read back, whatever the case of the repository', async () => {
   const { PRR_KEEP: keep } = fresh();
-  assert.deepEqual(plain(await keep.save(at('PRRC_a', { status: 'ready', note: 'mine' }))), { node_id: 'PRRC_a', status: 'ready', note: 'mine' });
+  assert.deepEqual(plain(await keep.save(at('PRRC_a', { status: 'ready' }))), { node_id: 'PRRC_a', status: 'ready' });
   await keep.saveDraft(at('PRRC_a', { text: ' Done.\r\n<!-- ai-pr-review x --> ' }));
   const lower = { owner: 'acme', repo: 'widgets', pr: '7' };
-  assert.deepEqual(plain(await keep.shown(lower)), { PRRC_a: { status: 'ready', note: 'mine' } });
+  assert.deepEqual(plain(await keep.shown(lower)), { PRRC_a: { status: 'ready' } });
   assert.equal((await keep.drafts(lower)).drafts.PRRC_a.text, 'Done.');
 });
 
@@ -54,31 +54,30 @@ test('clearing everything removes the entry and then the pull request', async ()
 
 test('what was kept under a comment number moves to its id and loses nothing', async () => {
   const { PRR_KEEP: keep } = fresh();
-  await keep.save(at('11', { status: 'ready', note: 'old' }));
+  await keep.save(at('11', { status: 'ready' }));
   await keep.saveDraft(at('11', { text: 'draft' }));
-  await keep.save(at('22', { note: 'number' }));
-  await keep.save(at('PRRC_b', { note: 'id' }));
+  await keep.save(at('22', { status: 'ready' }));
   await keep.adopt(PR, [{ id: 11, node_id: 'PRRC_a' }, { id: 22, node_id: 'PRRC_b' }]);
   const shown = plain(await keep.shown(PR));
   assert.deepEqual(Object.keys(shown).sort(), ['PRRC_a', 'PRRC_b']);
-  assert.deepEqual(shown.PRRC_a, { status: 'ready', note: 'old' });
-  assert.ok(shown.PRRC_b.note.includes('id') && shown.PRRC_b.note.includes('number'));
+  assert.deepEqual(shown.PRRC_a, { status: 'ready' });
+  assert.deepEqual(shown.PRRC_b, { status: 'ready' });
   assert.equal((await keep.drafts(PR)).drafts.PRRC_a.text, 'draft');
 });
 
 test('an older export does not bring back what was removed since', async () => {
   const page: any = fresh();
-  await page.PRR_KEEP.save(at('PRRC_a', { note: 'gone soon' }));
+  await page.PRR_KEEP.save(at('PRRC_a', { status: 'ready' }));
   const file = JSON.stringify(await page.PRR_BACKUP.exportData());
-  await page.PRR_KEEP.save(at('PRRC_a', { note: '' }));
+  await page.PRR_KEEP.save(at('PRRC_a', { status: null }));
   await page.PRR_BACKUP.importData(file);
   assert.deepEqual(plain(await page.PRR_KEEP.shown(PR)), {});
 });
 
 test('what is not usable is refused', async () => {
   const { PRR_KEEP: keep } = fresh();
-  for (const fields of [at('PRRC_a', { status: 'done' }), at('PRRC_a', { note: 'x'.repeat(4001) }), at('PRRC_a', {}), at('__proto__', { note: 'x' }),
-    at('a b', { note: 'x' }), { owner: '..', repo: '..', pr: 1, node_id: 'a', note: 'x' }]) {
+  for (const fields of [at('PRRC_a', { status: 'done' }), at('PRRC_a', {}), at('__proto__', { status: 'ready' }),
+    at('a b', { status: 'ready' }), { owner: '..', repo: '..', pr: 1, node_id: 'a', status: 'ready' }]) {
     await assert.rejects(async () => keep.save(fields), { state: 'bad-message' });
   }
 });
@@ -86,23 +85,23 @@ test('what is not usable is refused', async () => {
 test('two tabs writing at once keep both writes', async () => {
   const local = storage(), navigator = sharedLocks();
   const one = (context(local, navigator) as any).PRR_KEEP, two = (context(local, navigator) as any).PRR_KEEP;
-  await Promise.all([one.save(at('PRRC_a', { status: 'ready' })), two.save(at('PRRC_b', { note: 'b' })), two.save(at('PRRC_a', { note: 'a' })), one.saveDraft(at('PRRC_b', { text: 'd' }))]);
-  assert.deepEqual(plain(await one.shown(PR)), { PRRC_a: { status: 'ready', note: 'a' }, PRRC_b: { note: 'b' } });
+  await Promise.all([one.save(at('PRRC_a', { status: 'ready' })), two.save(at('PRRC_b', { status: 'improve' })), one.saveDraft(at('PRRC_b', { text: 'd' }))]);
+  assert.deepEqual(plain(await one.shown(PR)), { PRRC_a: { status: 'ready' }, PRRC_b: { status: 'improve' } });
   assert.equal((await two.drafts(PR)).drafts.PRRC_b.text, 'd');
 });
 
 test('a full store refuses to grow with a plain message, and still lets you remove', async () => {
   const page: any = fresh();
-  await page.PRR_KEEP.save(at('PRRC_a', { note: 'kept' }));
+  await page.PRR_KEEP.save(at('PRRC_a', { status: 'ready' }));
   page.chrome.storage.local.held.filler = 'x'.repeat(page.PRR_KEEP.LIMIT);
-  await assert.rejects(page.PRR_KEEP.save(at('PRRC_b', { note: 'more' })), { state: 'storage-full', message: /Export your data in Preferences/ });
-  await page.PRR_KEEP.save(at('PRRC_a', { note: '' }));
+  await assert.rejects(page.PRR_KEEP.save(at('PRRC_b', { status: 'ready' })), { state: 'storage-full', message: /Export your data in Preferences/ });
+  await page.PRR_KEEP.save(at('PRRC_a', { status: null }));
   assert.deepEqual(plain(await page.PRR_KEEP.shown(PR)), {});
 });
 
 test('an export imported elsewhere gives the same data', async () => {
   const from: any = fresh(), to: any = fresh();
-  await from.PRR_KEEP.save(at('PRRC_a', { status: 'ready', note: 'mine' }));
+  await from.PRR_KEEP.save(at('PRRC_a', { status: 'ready' }));
   await from.PRR_KEEP.saveDraft(at('PRRC_a', { text: 'draft' }));
   from.chrome.storage.local.held['prr.settings'] = { editor: 'zed', folders: { 'acme/widgets': '/src/widgets' } };
   const file = JSON.stringify(await from.PRR_BACKUP.exportData());
@@ -111,7 +110,7 @@ test('an export imported elsewhere gives the same data', async () => {
   assert.deepEqual(plain(await to.PRR_BACKUP.importData(file)), { comments: 0, preferences: 0, kept: 0 });
 });
 
-test('import adds: the newer status and draft win, both notes are kept, and settings set here stay', async () => {
+test('import adds: the newer status and draft win, private notes from an earlier version are not lost, and settings set here stay', async () => {
   const page: any = fresh();
   const entry = (more: any) => Object.assign({ updated_at: '2026-01-02T00:00:00Z' }, more);
   page.chrome.storage.local.held['prr.comments.acme/widgets#7'] = { schema: 1, comments: { PRRC_a: entry({ status: 'ready', note: 'here', draft: { text: 'old', at: '2026-01-01T00:00:00Z' } }) } };
@@ -119,7 +118,8 @@ test('import adds: the newer status and draft win, both notes are kept, and sett
   await page.PRR_BACKUP.importData(JSON.stringify({ better_code_review: 1, settings: { editor: 'vscode', link: 'x' },
     comments: { 'acme/widgets#7': { PRRC_a: entry({ status: 'improve', note: 'there', updated_at: '2026-01-01T00:00:00Z', draft: { text: 'new', at: '2026-01-03T00:00:00Z' } }) } } }));
   const got = plain((await page.PRR_KEEP.shown(PR)).PRRC_a);
-  assert.deepEqual(got, { status: 'ready', note: 'here\n\nthere' });
+  assert.deepEqual(got, { status: 'ready' });
+  assert.equal(page.chrome.storage.local.held['prr.comments.acme/widgets#7'].comments.PRRC_a.note, 'here\n\nthere');
   assert.equal((await page.PRR_KEEP.drafts(PR)).drafts.PRRC_a.text, 'new');
   assert.equal(page.chrome.storage.local.held['prr.settings'].editor, 'zed');
 });
@@ -187,7 +187,7 @@ test('writing one setting holds only that one, and an import may replace a defau
   assert.equal(local.held['prr.settings'].editor, 'vscode');
 });
 
-test('a note edit does not let an older status in a file replace a newer one here', async () => {
+test('a later change to something else does not let an older status in a file replace a newer one here', async () => {
   const wait = () => new Promise((r) => setTimeout(r, 5));
   const { PRR_KEEP: keep, PRR_BACKUP: backup } = fresh();
   await keep.save(at('PRRC_a', { status: 'improve' }));
@@ -203,17 +203,11 @@ test('a note edit does not let an older status in a file replace a newer one her
   await backup.importData(JSON.stringify(other));
   const held = (await keep.shown(PR)).PRRC_a;
   assert.equal(held.status, 'improve');
-  assert.equal(held.note, 'edited later');
+  assert.equal((Object as any).values(await backup.exportData().then((x: any) => x.comments))[0].PRRC_a.note, 'edited later');
 });
 
-test('a note or a draft started from older words does not replace what another tab saved', async () => {
+test('a draft started from older words does not replace what another tab saved', async () => {
   const { PRR_KEEP: keep } = fresh();
-  await keep.save(at('PRRC_a', { note: 'first tab', was: '' }));
-  assert.deepEqual(plain(await keep.save(at('PRRC_a', { note: 'second tab', was: '' }))), { node_id: 'PRRC_a', status: null, note: 'first tab', conflict: true });
-  assert.equal((await keep.shown(PR)).PRRC_a.note, 'first tab');
-  await keep.save(at('PRRC_a', { note: 'both', was: 'first tab' }));
-  assert.equal((await keep.shown(PR)).PRRC_a.note, 'both');
-
   await keep.saveDraft(at('PRRC_a', { text: 'first draft', was: '' }));
   for (const text of ['second draft', '']) {
     assert.deepEqual(plain(await keep.saveDraft(at('PRRC_a', { text, was: '' }))), { node_id: 'PRRC_a', saved: false, conflict: 'first draft' });
@@ -224,13 +218,12 @@ test('a note or a draft started from older words does not replace what another t
 
 test('Addressed keeps the latest comment it saw, and only while it is Addressed', async () => {
   const { PRR_KEEP: keep } = fresh();
-  assert.deepEqual(plain(await keep.save(at('PRRC_a', { status: 'addressed', seen_id: '12' }))), { node_id: 'PRRC_a', status: 'addressed', note: '', seen_id: '12' });
-  await keep.save(at('PRRC_a', { note: 'mine' }));
-  assert.deepEqual(plain((await keep.shown(PR)).PRRC_a), { status: 'addressed', seen_id: '12', note: 'mine' });
+  assert.deepEqual(plain(await keep.save(at('PRRC_a', { status: 'addressed', seen_id: '12' }))), { node_id: 'PRRC_a', status: 'addressed', seen_id: '12' });
+  assert.deepEqual(plain((await keep.shown(PR)).PRRC_a), { status: 'addressed', seen_id: '12' });
   await keep.save(at('PRRC_a', { status: 'addressed', seen_id: '15' }));
   assert.equal((await keep.shown(PR)).PRRC_a.seen_id, '15');
   await keep.save(at('PRRC_a', { status: null }));
-  assert.deepEqual(plain((await keep.shown(PR)).PRRC_a), { note: 'mine' });
+  assert.equal((await keep.shown(PR)).PRRC_a, undefined);
   for (const fields of [{ seen_id: '12' }, { status: 'ready', seen_id: '12' }, { status: 'addressed', seen_id: 'PRRC_b' }, { status: 'addressed', seen_id: 12 }]) {
     await assert.rejects(async () => keep.save(at('PRRC_a', fields)), { state: 'bad-message' });
   }

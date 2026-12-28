@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" width="1280" height="800" role="img" aria-labelledby="t d">
 <title id="t">What do I need?</title>
-<desc id="d">Extension only: statuses and private notes, prompts to copy, and changes since your review. Add the helper: comments left to address, conversations that need another look, every file you have viewed, and tools for your AI agent. Add your AI, through the same helper: improve wording, ask about a comment, run an AI review, draft replies, check if a comment was addressed, and review only the new commits. AI features use your own account and may cost extra.</desc>
+<desc id="d">Extension only: statuses, prompts to copy, and changes since your review. Add the helper: comments left to address, conversations that need another look, every file you have viewed, and tools for your AI agent. Add your AI, through the same helper: improve wording, ask about a comment, run an AI review, draft replies, check if a comment was addressed, and review only the new commits. AI features use your own account and may cost extra.</desc>
 <style>
 text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;fill:#1f2328}
 .bg{fill:#ffffff}.m{fill:#59636e}.b{font-weight:600}
@@ -22,7 +22,7 @@ text{fill:#f0f6fc}.bg{fill:#0d1117}.m{fill:#9198a1}
 <text x="70" y="166" font-size="34" class="b">Extension</text>
 <text x="70" y="204" font-size="26" class="b tg">No AI, nothing else to install</text>
 <path class="ln" d="M72 239l8 8l15 -17"/>
-<text x="110" y="248" font-size="27">Statuses and private notes</text>
+<text x="110" y="248" font-size="27">Statuses and progress</text>
 <path class="ln" d="M72 281l8 8l15 -17"/>
 <text x="110" y="290" font-size="27">Prompts to copy into your own tool</text>
 <path class="ln" d="M72 323l8 8l15 -17"/>

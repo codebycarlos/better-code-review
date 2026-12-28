@@ -14,7 +14,7 @@ On the github.com pull requests you open: comments, usernames, code and your own
 
 | What | Where | How long |
 |---|---|---|
-| Statuses, the number of the latest comment you had seen when you marked a thread **Addressed**, private notes, unsent drafts, whether the progress bar tracks files or comments, and settings, including the folders of your repositories | Chrome's storage for this extension | Until you remove it |
+| Statuses, the number of the latest comment you had seen when you marked a thread **Addressed**, unsent drafts, whether the progress bar tracks files or comments, and settings, including the folders of your repositories | Chrome's storage for this extension | Until you remove it |
 | For each pull request with something unfinished: its repository, number, title, your pending comments' count and ids, and your GitHub login, for the [side panel](side-panel.md) | Chrome's storage for this extension | Until you remove it |
 | What you agreed to, and when | Chrome's storage for this extension | Until you remove it |
 | Your inbox: each pull request's repository, number, title, author and why it is listed | Chrome's memory for this extension | Until you close Chrome or reload the extension |
@@ -33,7 +33,7 @@ Only if you add the helper or an AI:
 
 An AI suggestion older than 24 hours is deleted the next time an AI job starts or is read. If you stop using AI, old files stay until you delete them.
 
-**Export data** writes your statuses, notes, drafts and settings, including folder paths, to a file that is not encrypted.
+**Export data** writes your statuses, drafts and settings, including folder paths, to a file that is not encrypted.
 
 ## What goes to GitHub
 
@@ -47,7 +47,7 @@ An AI suggestion older than 24 hours is deleted the next time an AI job starts o
 
 - If the helper is missing or out of date, opening Preferences asks GitHub whether this version has a download, without your sign-in.
 - When you open a pull request, the helper asks GitHub for its comments, facts, and files with your Viewed marks, using your `gh` sign-in, without a press. The side panel also asks `gh` whether you are signed in.
-- Your statuses, notes and drafts are copied to `~/.local/share/ai-pr-review/shared/` on your computer, where an AI agent you connect to the helper can read and change them. A log there keeps what the agent changed, with the old text. What the agent reads goes to its AI company.
+- Your statuses and drafts are copied to `~/.local/share/ai-pr-review/shared/` on your computer, where an AI agent you connect to the helper can read and change them. A log there keeps what the agent changed, with the old text. What the agent reads goes to its AI company.
 - An AI agent you connect can also resolve or reopen a conversation itself.
 
 ## What goes to an AI
@@ -67,7 +67,7 @@ Without a press, a connected program is asked what it can do and, if it makes AI
 
 You can [turn off](settings.md#ai-features) every one except AI review, and disconnect your AI under **Your AI**.
 
-**Copy prompt** only copies text, including your private note on that comment.
+**Copy prompt** only copies text.
 
 ## Deleting your data
 

@@ -3,7 +3,7 @@
 comment_update writes the words of one of your own PENDING comments, only while GitHub still holds the text the author
 saw, and keeps its mark.
 
-pr_comments reads the threads and the comments with no line with one GraphQL query, a page at a time. Statuses, private notes
+pr_comments reads the threads and the comments with no line with one GraphQL query, a page at a time. Statuses
 and drafts are the extension's own, in chrome.storage.
 """
 import json

@@ -11,7 +11,7 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
   const { el } = UI.kit;
   const none = () => {};
 
-  const card = (pr: number, title: string, more?: object) => ({ owner: 'acme', repo: 'widgets', pr: String(pr), title, pending: 0, improve: 0, ready: 0, notes: 0, drafts: 0, ...more }) as unknown as PrrSeenCard;
+  const card = (pr: number, title: string, more?: object) => ({ owner: 'acme', repo: 'widgets', pr: String(pr), title, pending: 0, improve: 0, ready: 0, drafts: 0, ...more }) as unknown as PrrSeenCard;
   const row = (pr: number, title: string, author: string, reason = '') => ({ owner: 'acme', repo: 'widgets', pr, title, author, reason });
   const TITLE = 'Keep the cart total right';
   const BODY = '`find` returns nothing when the item has left the cart, and the next line reads its price.';
@@ -100,8 +100,8 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
   // what the step on screen has to stop before the next one is drawn
   const drawn: (() => void)[] = [];
 
-  // one comment with its own buttons, pending or (submitted) on your own pull request; choosing a status or a note redraws it from what is held here
-  function comment(scene: PrrTourScene, state: { status: string | null; open: boolean; note: string; writing: boolean }, body = BODY, place = '', changed: () => void = none, submitted = false) {
+  // one comment with its own buttons, pending or (submitted) on your own pull request; choosing a status redraws it from what is held here
+  function comment(scene: PrrTourScene, state: { status: string | null; open: boolean }, body = BODY, place = '', changed: () => void = none, submitted = false) {
     const slot = el('div', {});
     const copy = (kind: string) => navigator.clipboard.writeText('Example prompt (' + kind + '): ' + body).then(() => { scene.say('An example prompt is on your clipboard.'); return true; });
     function draw(focus = '') {
@@ -111,29 +111,15 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
       const on = { copy, set, unresolve: set, resolve: () => { set('resolved'); scene.say('On GitHub this resolves the conversation for everyone.'); } } as unknown as PrrCommentOn;
       const foot = UI.commentBlock.footer(data, on)!;
       const parts: (Node | null)[] = [foot.root];
-      if (state.writing) {
-        const box = UI.privateNote.build({ text: state.note } as PrrNoteData, {
-          save: (text: string) => { state.note = text; state.writing = false; draw('[data-act="note"]'); return true; },
-          close: () => { state.writing = false; draw('.tour-more'); },
-          cancel: () => { state.writing = false; draw('.tour-more'); }
-        } as unknown as PrrNoteOn) as unknown as { root?: Node } & Node;
-        parts.push(box.root ?? box);
-      } else if (state.note) {
-        const line = UI.privateNote.line({ text: state.note } as PrrNoteData, { edit: () => write() }) as unknown as { root?: Node } & Node;
-        parts.push(line.root ?? line);
-      }
-      const more = UI.menu.build({ kind: 'icon', icon: 'kebab', name: 'Comment options', groups: [{ items: [{ label: state.note ? 'Edit private note' : 'Add private note', onSelect: () => write() }] }] });
-      more.button.classList.add('tour-more');
-      const host = shadowed('prr-block', el('div', { style: 'display:flex;justify-content:space-between;align-items:center' }, el('strong', {}, 'jo-lee'), more.root), words(body), ...parts.filter(Boolean) as Node[]);
+      const host = shadowed('prr-block', el('strong', {}, 'jo-lee'), words(body), ...parts.filter(Boolean) as Node[]);
       slot.replaceChildren(host);
       const to = focus && (focus === '[data-act="status"]' ? foot.status!.menu!.button : host.shadowRoot!.querySelector<HTMLElement>(focus));
       if (to) UI.kit.returnFocus(to);
     }
-    const write = () => { state.writing = true; draw('textarea'); };
     draw();
     return el('div', { class: 'tour-comment' }, slot);
   }
-  const fresh = () => ({ status: null as string | null, open: false, note: '', writing: false });
+  const fresh = () => ({ status: null as string | null, open: false });
 
   function oneComment(scene: PrrTourScene) {
     page(scene, 'Files changed', el('p', { class: 'tour-file' }, 'src/cart/total.ts'),
@@ -210,7 +196,7 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
     page(scene, 'Files changed', dialog);
   }
 
-  const UNFINISHED = [card(44, 'Show a note with each order', { notes: 2 })];
+  const UNFINISHED = [card(44, 'Show a note with each order', { drafts: 2 })];
   const OTHERS = [row(48, 'Show prices with two decimals', 'alex-r')];
   const CONFLICT = [row(39, 'Round the delivery cost', 'jo-lee', 'Merge conflicts')];
   const FILES = 'On GitHub, Files changed';
@@ -224,11 +210,6 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
     {
       title: 'Check each comment', body: 'Mark a comment Needs work or Ready, or copy a prompt to address it.',
       try: 'Set a status, then copy a prompt.', where: FILES, uses: ['commentBlock.footer'],
-      draw: oneComment
-    },
-    {
-      title: 'Keep a private note', body: 'A private note is a reminder on a comment. It stays in this browser and is never sent to GitHub.',
-      try: 'Open Comment options, add a note and save it.', where: FILES, uses: ['commentBlock.footer', 'privateNote.build', 'privateNote.line'],
       draw: oneComment
     },
     {

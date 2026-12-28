@@ -20,12 +20,6 @@ Each of your comments shows whether it needs work or is ready.
 
 <img src="images/status-menu.png" width="700" alt="Set status">
 
-### Private notes
-
-Only you can see them.
-
-<img src="images/private-note.png" width="700" alt="Private notes">
-
 ### Copy prompt
 
 For your coding tool, for one comment or all of them. Without the helper, "all" means those on the open page.

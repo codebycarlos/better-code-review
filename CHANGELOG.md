@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Removed private notes. Notes you already saved stay in your browser and in your exports, but are no longer shown.
+
 ## 0.1.0
 
 The first release, in beta.

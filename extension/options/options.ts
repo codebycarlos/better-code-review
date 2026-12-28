@@ -577,7 +577,7 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
     first.addEventListener('click', () => once(first, exportData));
     self.PRRUI.confirm.ask({
       title: 'Delete all data?',
-      lines: ['Deletes your statuses, private notes, drafts and preferences from this browser. You cannot undo it.',
+      lines: ['Deletes your statuses, drafts and preferences from this browser. You cannot undo it.',
         'Nothing on GitHub changes. You will be asked to agree again before anything is sent to an AI.',
         'The settings file on your computer is not deleted, and your preferences come back from it.'],
       content: first, confirmLabel: 'Delete all data', danger: true, runningLabel: 'Deleting\u2026',

@@ -1,4 +1,4 @@
-// What you keep on a comment (status, private note, waiting suggestion, AI check and unsent draft) in chrome.storage.local,
+// What you keep on a comment (status, waiting suggestion, AI check and unsent draft) in chrome.storage.local,
 // one entry per pull request. Every write holds one lock, shared by the worker and the extension's pages, so two tabs never
 // write over each other.
 interface PrrWhere { owner?: unknown; repo?: unknown; pr?: unknown; node_id?: unknown }
@@ -6,10 +6,11 @@ interface PrrAsked { job: string; question: string }
 interface PrrAiCheck { answer: string; why: string; sha: string }
 interface PrrDraft { text: string; at: string }
 // `seen_id` goes with Addressed: the number of the latest comment in the thread when it was marked (lib/marks.ts).
-interface PrrKeptShown { status?: string | null; seen_id?: string | null; note?: string; suggestion?: string | null; asked?: PrrAsked | null; ai?: PrrAiCheck | null }
-interface PrrKeptEntry extends PrrKeptShown { status_at?: string; draft?: PrrDraft; updated_at?: string }
+interface PrrKeptShown { status?: string | null; seen_id?: string | null; suggestion?: string | null; asked?: PrrAsked | null; ai?: PrrAiCheck | null }
+// `note`: a private note saved by an earlier version. It is no longer shown, and is left where it is.
+interface PrrKeptEntry extends PrrKeptShown { note?: string; status_at?: string; draft?: PrrDraft; updated_at?: string }
 // `was` is what the writer believes is kept: a write made from older words is refused, and the reply carries the newer ones.
-interface PrrSaveFields extends PrrKeptShown { owner?: unknown; repo?: unknown; pr?: unknown; node_id?: unknown; was?: unknown }
+interface PrrSaveFields extends PrrKeptShown { owner?: unknown; repo?: unknown; pr?: unknown; node_id?: unknown }
 declare var PRR_KEEP: {
   PREFIX: string;
   CLEARED: string;
@@ -20,7 +21,7 @@ declare var PRR_KEEP: {
   locked<T>(work: () => T | Promise<T>): Promise<T>;
   put(items: Record<string, unknown>, limit?: number): Promise<void>;
   shown(where: PrrWhere): Promise<Record<string, PrrKeptShown>>;
-  save(fields: PrrSaveFields): Promise<PrrKeptShown & { node_id: string; status: string | null; note: string; conflict?: boolean }>;
+  save(fields: PrrSaveFields): Promise<PrrKeptShown & { node_id: string; status: string | null }>;
   drafts(where: PrrWhere): Promise<{ drafts: Record<string, PrrDraft> }>;
   saveDraft(fields: PrrWhere & { text?: unknown; was?: unknown }): Promise<{ node_id: string; saved: boolean; conflict?: string }>;
   used(): Promise<number>;
@@ -30,13 +31,13 @@ declare var PRR_KEEP: {
   const PREFIX = 'prr.comments.';
   const CLEARED = 'prr.cleared', CLEARED_MAX = 2000;   // "<pull request key> <node id>" -> when its last thing was removed
   const LIMIT = 8 * 1024 * 1024;          // Chrome allows 10 MB; the rest is left for settings
-  const FULL = 'Your notes and drafts have used all the space the extension has. Export your data in Preferences, then remove some notes or drafts.';
+  const FULL = 'Your drafts have used all the space the extension has. Export your data in Preferences, then remove some drafts.';
   const STATUSES = ['improve', 'ready', 'addressed'];
   const AI_ANSWERS = ['addressed', 'partly', 'not_addressed', 'unsure'];
-  const NOTE_MAX = 4000, DRAFT_MAX = 65000, WHY_MAX = 300;
+  const DRAFT_MAX = 65000, WHY_MAX = 300;
   const NODE = /^[A-Za-z0-9_+\/=:.-]{1,120}$/;
   const OWNER = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,99}$/, REPO = /^(?!\.\.?$)[A-Za-z0-9_.][A-Za-z0-9._-]{0,99}$/;
-  const SHOWN = ['status', 'seen_id', 'note', 'suggestion', 'asked', 'ai'];
+  const SHOWN = ['status', 'seen_id', 'suggestion', 'asked', 'ai'];
 
   class Refused extends Error {
     declare state: string;
@@ -106,7 +107,7 @@ declare var PRR_KEEP: {
     list[name] = now();
     const names = Object.keys(list).sort((a, b) => String(list[a]).localeCompare(String(list[b])));
     names.slice(0, Math.max(0, names.length - CLEARED_MAX)).forEach((old) => delete list[old]);
-    // a removal is never refused for space, and neither is the note of it
+    // a removal is never refused for space, and neither is the record of it
     await chrome.storage.local.set({ [CLEARED]: list });
   }
 
@@ -153,32 +154,28 @@ declare var PRR_KEEP: {
   const VALID: Record<string, (v: unknown) => boolean> = {
     status: (v) => v === null || STATUSES.includes(v as string),
     seen_id: (v) => v === null || (typeof v === 'string' && /^[0-9]{1,15}$/.test(v)),
-    note: (v) => typeof v === 'string' && v.length <= NOTE_MAX,
     suggestion: (v) => v === null || (typeof v === 'string' && NODE.test(v)),
     asked: (v) => v === null || (isObject(v) && typeof v.job === 'string' && NODE.test(v.job) && typeof v.question === 'string' && v.question.length <= 2000),
     ai: (v) => v === null || isAi(v)
   };
 
-  // A status (null clears it), a note (empty removes it), the waiting suggestion, the last question to the AI or the last AI check.
+  // A status (null clears it), the waiting suggestion, the last question to the AI or the last AI check.
   async function save(fields: PrrSaveFields) {
     const names = SHOWN.filter((name) => fields && fields[name as keyof PrrSaveFields] !== undefined);
-    if (!names.length) refuse('status, note, suggestion, asked or ai is needed');
+    if (!names.length) refuse('status, suggestion, asked or ai is needed');
     names.forEach((name) => { if (!VALID[name](fields[name as keyof PrrSaveFields])) refuse(name + ' is not usable'); });
     if (fields.seen_id && fields.status !== 'addressed') refuse('seen_id goes with the status addressed');
-    let conflict = false;
     const entry = await change(fields, (held) => names.forEach((name) => {
-      if (name === 'note' && typeof fields.was === 'string' && (held.note || '') !== fields.was && (held.note || '') !== fields.note) { conflict = true; return; }
       if (name === 'status' && (held.status || null) !== fields.status) { held.status_at = now(); delete held.seen_id; }
       if (name === 'seen_id' && (held.seen_id || null) !== fields.seen_id) held.status_at = now();   // marked again after a newer reply
       const value = name === 'ai' && fields.ai ? { answer: fields.ai.answer, why: fields.ai.why, sha: fields.ai.sha } : fields[name as keyof PrrSaveFields];
       if (value) (held as Record<string, unknown>)[name] = value; else delete (held as Record<string, unknown>)[name];
     }));
-    const out: PrrKeptShown & { node_id: string; status: string | null; note: string; conflict?: boolean } = { node_id: fields.node_id as string, status: entry.status || null, note: entry.note || '' };
+    const out: PrrKeptShown & { node_id: string; status: string | null } = { node_id: fields.node_id as string, status: entry.status || null };
     if (entry.seen_id) out.seen_id = entry.seen_id;
     if (entry.suggestion) out.suggestion = entry.suggestion;
     if (entry.asked) out.asked = entry.asked;
     if (entry.ai) out.ai = entry.ai;
-    if (conflict) out.conflict = true;
     return out;
   }
 

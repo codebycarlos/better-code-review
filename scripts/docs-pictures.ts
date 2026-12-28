@@ -34,7 +34,6 @@ const SHOTS: [name: string, title: string, story: string, opts?: ShotOptions][] 
   ['looks-addressed', '6 and 7/Replies and coming back', 'LooksAddressed'],
   ['panel', 'Side panel page', 'NotSubmittedNoHelper', { width: 360, height: 520 }],
   ['preferences', 'Preferences', 'NoHelper', { whole: true }],
-  ['private-note', '5a/3 Private note', 'Filled', onlyCard],
   ['progress', 'New features/Next and previous comment', 'NewPendingScrolled', { height: 336, alone: true }],
   ['reply-draft', '6 and 7/Replies and coming back', 'Draft'],
   ['review-row', 'Reviewers row', 'Reviewed', { width: 340 }],

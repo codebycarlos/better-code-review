@@ -2,7 +2,7 @@
 // saw unfinished. Not exported with a backup: visiting a pull request makes its record again.
 interface PrrSeenRecord { schema: number; login: unknown; owner: string; repo: string; pr: string; title: string; pending: number; ids: string[]; kept: number; ai?: PrrSeenReview; hidden?: boolean; seen?: number }
 interface PrrSeenReview { id: string; state: string; findings: number; unseen: boolean }
-interface PrrSeenCard { owner: string; repo: string; pr: string; title: string; pending: number; improve: number; ready: number; notes: number; drafts: number; ai?: PrrSeenReview; seen: number }
+interface PrrSeenCard { owner: string; repo: string; pr: string; title: string; pending: number; improve: number; ready: number; drafts: number; ai?: PrrSeenReview; seen: number }
 interface PrrSeenReading { login?: unknown; owner?: unknown; repo?: unknown; pr?: unknown; title?: unknown; total?: number | null; drawn?: unknown; closed?: unknown; visit?: unknown }
 declare var PRR_SEEN: {
   PREFIX: string; LOGIN: string; CAP: number;
@@ -27,9 +27,9 @@ declare var PRR_SEEN: {
 
   function keptIn(held: any) {
     const all: PrrKeptEntry[] = Object.values((held && held.comments) || {});
-    const notes = all.filter((e) => e.note).length, drafts = all.filter((e) => e.draft).length;
+    const drafts = all.filter((e) => e.draft).length;
     const times = all.map((e) => Date.parse(e.updated_at!) || 0);
-    return { notes, drafts, total: notes + drafts, at: Math.max(0, ...times) };
+    return { drafts, total: drafts, at: Math.max(0, ...times) };
   }
 
   // A reading of one page: { login, owner, repo, pr, title, total, drawn, closed, visit }. `total` is GitHub's own count of
@@ -115,7 +115,7 @@ declare var PRR_SEEN: {
     await chrome.storage.local.remove(free.slice(0, keys.length - CAP));
   }
 
-  // The cards of the login last seen, newest first. Notes and drafts made before there were records belong to no login.
+  // The cards of the login last seen, newest first. Drafts made before there were records belong to no login.
   function list(all: Record<string, any>): PrrSeenCard[] {
     const login = String(all[LOGIN] || '').toLowerCase();
     const recorded = new Set<string>(), cards: PrrSeenCard[] = [];
@@ -128,26 +128,26 @@ declare var PRR_SEEN: {
       const marked = (status: string) => Math.min(r.pending, r.ids.filter((id) => held && held.comments[id] && held.comments[id].status === status).length);
       if (r.pending || kept.total || (r.ai && (r.ai.state === 'running' || r.ai.unseen))) {
         cards.push({ owner: r.owner, repo: r.repo, pr: r.pr, title: r.title, pending: r.pending, improve: marked('improve'), ready: marked('ready'),
-          notes: kept.notes, drafts: kept.drafts, ai: r.ai, seen: r.seen! });
+          drafts: kept.drafts, ai: r.ai, seen: r.seen! });
       }
     });
     Object.entries(all).forEach(([key, held]) => {
       const m = key.startsWith(KEEP.PREFIX) && /^([^/]+)\/([^#]+)#(\d+)$/.exec(key.slice(KEEP.PREFIX.length));
       if (!m || recorded.has(m[0])) return;
       const kept = keptIn(held);
-      if (kept.total) cards.push({ owner: m[1], repo: m[2], pr: m[3], title: '', pending: 0, improve: 0, ready: 0, notes: kept.notes, drafts: kept.drafts, seen: kept.at });
+      if (kept.total) cards.push({ owner: m[1], repo: m[2], pr: m[3], title: '', pending: 0, improve: 0, ready: 0, drafts: kept.drafts, seen: kept.at });
     });
     return cards.sort((a, b) => b.seen - a.seen);
   }
 
-  // Removed by hand. Notes and drafts stay: only the card goes, until the pull request is opened again.
+  // Removed by hand. Drafts stay: only the card goes, until the pull request is opened again.
   function remove(card: PrrSeenCard) {
     const at = whereOf(card);
     return KEEP.locked(async () => {
       const login = (await chrome.storage.local.get(LOGIN))[LOGIN] || '';
       const key = keyOf(login, at);
       const prev = (await chrome.storage.local.get(key))[key] as PrrSeenRecord | undefined;
-      const record = Object.assign({ schema: 1, login, owner: card.owner, repo: card.repo, pr: card.pr, title: '', pending: 0, ids: [], kept: card.notes + card.drafts, seen: 0 }, prev, { hidden: true });
+      const record = Object.assign({ schema: 1, login, owner: card.owner, repo: card.repo, pr: card.pr, title: '', pending: 0, ids: [], kept: card.drafts, seen: 0 }, prev, { hidden: true });
       await chrome.storage.local.set({ [key]: record });
     });
   }

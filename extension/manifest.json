@@ -3,7 +3,7 @@
   "name": "Better Code Review",
   "version": "0.1.0",
   "minimum_chrome_version": "116",
-  "description": "Keep track of GitHub review comments, with statuses, private notes and progress. Runs no AI itself: connect your own if you want.",
+  "description": "Keep track of GitHub review comments, with statuses and progress. Runs no AI itself: connect your own if you want.",
   "icons": {
     "16": "icons/icon-16.png",
     "32": "icons/icon-32.png",
@@ -75,7 +75,6 @@
         "ui/copy-prompt.js",
         "ui/set-status.js",
         "ui/comment-block.js",
-        "ui/private-note.js",
         "ui/ai-panel.js",
         "ui/tracker.js",
         "ui/submit-check.js",

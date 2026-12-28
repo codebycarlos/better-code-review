@@ -27,7 +27,7 @@ declare var PRR_BACKUP: {
   }
 
   const newer = (a: unknown, b: unknown) => String(a || '') > String(b || '');
-  // Two entries of one comment: the newer status wins, the newer draft wins, and two different notes are both kept.
+  // Two entries of one comment: the newer status wins, the newer draft wins, and two different private notes from an earlier version are both kept.
   function merge(here: PrrKeptEntry | null, there: PrrKeptEntry) {
     if (!here) return there;
     const theirsNewer = newer(there.updated_at, here.updated_at);

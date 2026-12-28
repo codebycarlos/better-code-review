@@ -20,7 +20,6 @@ const load = async () => {
   await import('../extension/ui/copy-prompt.js' as string);
   await import('../extension/ui/set-status.js' as string);
   await import('../extension/ui/comment-block.js' as string);
-  await import('../extension/ui/private-note.js' as string);
   await import('../extension/ui/tracker.js' as string);
   await import('../extension/ui/submit-check.js' as string);
   await import('../extension/ui/confirm.js' as string);
@@ -60,7 +59,6 @@ const step = (start: number) => () => {
 export const FindYourNextReview = { render: step(0) };
 export const RunAnAiReview = { render: step(1) };
 export const CheckEachComment = { render: step(2) };
-export const KeepAPrivateNote = { render: step(3) };
-export const WorkThroughTheRest = { render: step(4) };
-export const SubmitWhenYouAreReady = { render: step(5) };
-export const RespondToAReview = { render: step(6) };
+export const WorkThroughTheRest = { render: step(3) };
+export const SubmitWhenYouAreReady = { render: step(4) };
+export const RespondToAReview = { render: step(5) };

@@ -45,7 +45,6 @@ Your own `review` command follows [the reviewer contract](reviewer-contract.md).
 | Mark a conversation Open or Addressed (private to you) | Where GitHub shows its Resolve button | Yes | No |
 | Mark a conversation Resolved (everyone sees it) | Where GitHub shows its Resolve button | Where GitHub shows its Resolve button | No |
 | New reply tag on an Addressed conversation | For replies on the open page | Yes | No |
-| Private notes | Yes | Yes | No |
 | Open in your editor | Yes | Yes | No |
 | Ask AI about a comment | No | Yes | Yes |
 | Side panel | Yes | Yes | No |

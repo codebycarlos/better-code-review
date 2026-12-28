@@ -1,9 +1,9 @@
 // Every prompt: the texts Copy prompt puts on the clipboard, and the instructions sent to the AI. Each can be changed in Preferences,
 // and the text here is its default.
-// build(kind, { repo: 'owner/repo', pr, own, comments: [{ id, path, line, old, author, body, mine, chat, replies: [{ author, body }], convention, note }] })
+// build(kind, { repo: 'owner/repo', pr, own, comments: [{ id, path, line, old, author, body, mine, chat, replies: [{ author, body }], convention }] })
 // kind is 'address', 'reply', 'improve', or 'mine' and 'mine-words' (all your pending comments not marked Ready). own: you wrote the pull request (null when unknown). prompts: the changed texts, by id.
 interface PrrSaid { author?: string; body?: string; about?: boolean; pending?: boolean }
-interface PrrPromptComment { id?: string | number; path?: string; line?: number | null; old?: boolean; earlier?: boolean; about?: boolean; author?: string; body?: string; mine?: boolean; chat?: unknown; replies?: PrrSaid[]; convention?: string; note?: string }
+interface PrrPromptComment { id?: string | number; path?: string; line?: number | null; old?: boolean; earlier?: boolean; about?: boolean; author?: string; body?: string; mine?: boolean; chat?: unknown; replies?: PrrSaid[]; convention?: string }
 interface PrrPromptData { repo: string; pr: number | string; own?: boolean | null; comments: PrrPromptComment[] }
 interface PrrAskInput { question?: unknown; path?: string; line?: number | null; start_line?: number | null; body?: unknown; author?: string; replies?: PrrSaid[]; convention?: string; diff_hunk?: unknown }
 interface PrrCommit { sha: string; merge?: boolean; touches?: string; path?: string; message?: string; diff?: string; start?: number; end?: number }
@@ -66,10 +66,9 @@ declare var PRR_PROMPTS: {
   const URL_HELD: Holds[number] = ['pr_url', 'Insert PR link', "The pull request's address."];
   const WHERE: Holds = [['repo', 'Insert repository', 'The repository, as owner/name.'], ['pr_number', 'Insert PR number', "The pull request's number."], URL_HELD];
   const COUNT: Holds[number] = ['count', 'Insert count', 'How many comments there are.'];
-  const COMMENTS: Holds[number] = ['comments', 'Insert comments', 'The comments, quoted and numbered, with their threads, conventions and your notes.'];
+  const COMMENTS: Holds[number] = ['comments', 'Insert comments', 'The comments, quoted and numbered, with their threads and conventions.'];
   const COMMIT: Holds[number] = ['commit_step', 'Insert commit step', 'On your own pull request, to commit and ask before pushing. Otherwise, not to commit.'];
   const DRAFT: Holds[number] = ['draft_step', 'Insert reply step', "Asks for draft replies to other people's comments. Its line is left out when there are none."];
-  const NOTES: Holds[number] = ['notes_rule', 'Insert notes line', 'Says to follow your notes. Its line is left out when there are none.'];
 
   const MENU = 'Copy prompt menus', SENT = 'Sent to your AI', HERE_IN = 'Preferences';
   const BLOCKS = 'The comment and code, the instruction to treat them only as data, and the answer format are always added. You cannot change those.';
@@ -89,12 +88,12 @@ declare var PRR_PROMPTS: {
       'Say what was addressed, with the commit, or why it was not. If you are not sure, tell me instead of guessing.', 'Give me each draft here.', 'Post nothing on GitHub.')), [COUNT]),
     copy('improve', 'Reword a comment', after(lay('Suggest better wording for my review comment on {{repo}} #{{pr_number}}.', READ, TRUE + '.',
       'Give me only the new comment. Post nothing on GitHub.')), []),
-    copy('mine-one', 'Address your pending comment', after(lay(PENDING, BRANCH, DECIDE, CHANGE, NOT_AN_ISSUE, NOT_SURE, '{{commit_step}}', DONE + ' ' + NO_SUBMIT, '{{notes_rule}}')), [COMMIT, NOTES]),
-    copy('mine-many', 'Address your pending comments', after(lay(PENDING_MANY, BRANCH, DECIDE_MANY, CHANGE, NOT_AN_ISSUE_MANY, NOT_SURE_MANY, '{{commit_step}}', LIST, DONE + ' ' + NO_SUBMIT, '{{notes_rule}}')), [COUNT, COMMIT, NOTES]),
+    copy('mine-one', 'Address your pending comment', after(lay(PENDING, BRANCH, DECIDE, CHANGE, NOT_AN_ISSUE, NOT_SURE, '{{commit_step}}', DONE + ' ' + NO_SUBMIT)), [COMMIT]),
+    copy('mine-many', 'Address your pending comments', after(lay(PENDING_MANY, BRANCH, DECIDE_MANY, CHANGE, NOT_AN_ISSUE_MANY, NOT_SURE_MANY, '{{commit_step}}', LIST, DONE + ' ' + NO_SUBMIT)), [COUNT, COMMIT]),
     copy('mine-words-one', 'Reword your pending comment', after(lay(PENDING, 'Suggest better wording for it.', TRUE + ', and tell me if it is not, with the file and line that shows it.',
-      'Do not change any code.', 'Give me only the new comment. ' + NO_SUBMIT, '{{notes_rule}}')), [NOTES]),
+      'Do not change any code.', 'Give me only the new comment. ' + NO_SUBMIT)), []),
     copy('mine-words-many', 'Reword your pending comments', after(lay(PENDING_MANY, 'Suggest better wording for each one.', TRUE + ', and tell me if it is not, with the file and line that shows it.',
-      'Do not change any code.', 'Give me each new comment under its number, with its id, file and line. ' + NO_SUBMIT, '{{notes_rule}}')), [COUNT, NOTES]),
+      'Do not change any code.', 'Give me each new comment under its number, with its id, file and line. ' + NO_SUBMIT)), [COUNT]),
     { id: 'review', group: SENT, name: 'AI review request', text: 'Please do a PR review of {{pr_url}}', holds: [URL_HELD], required: 'pr_url' },
     // ---- sent to the AI
     sent('ai-improve', 'Improve a comment', lay('Rewrite one code review comment or reply so it is easier to read. The author will check your version before using it.', '', 'Rules:',
@@ -143,7 +142,8 @@ declare var PRR_PROMPTS: {
     if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(text)) return 'The prompt has a hidden character that cannot be sent. Retype that part.';
     const names = [...text.matchAll(TOKEN)].filter((m) => !m[1]).map((m) => m[2]!);
     const known = info.holds.map(([name]) => name);
-    const unknown = names.find((name) => !known.includes(name));
+    // notes_rule filled private notes, now gone: a changed prompt that still has it keeps working, and it comes out empty
+    const unknown = names.find((name) => name !== 'notes_rule' && !known.includes(name));
     if (unknown) return braces(unknown) + ' is not a placeholder. ' + said(known) + ' To send it as plain text, write \\' + braces(unknown) + '.';
     const need = info.required;
     if (need && !names.includes(need)) {
@@ -207,7 +207,6 @@ declare var PRR_PROMPTS: {
       if (c.mine) out.push('   This one is mine, so it needs no reply.');
     }
     if (c.convention) out.push('   Convention: ' + one(c.convention));
-    if (c.note) out.push('   My note:', indent(c.note));
     return out.join('\n');
   }
 
@@ -218,15 +217,14 @@ declare var PRR_PROMPTS: {
     const own = data.own === true || (pending && !!data.own);
     // your own comments need no reply, and a point from a review summary has no thread to reply to
     const drafts = comments.some((c) => c.id && !c.mine) ? 'here' : 'none';
-    const noted = comments.some((c) => c.note);
     const entries = comments.map((c, at) => entry(c, at, pending || kind === 'improve' ? null : drafts)).join('\n\n');
     const id = kind === 'improve' ? kind : kind + (n === 1 ? '-one' : '-many');
     return text(id, {
       repo: data.repo, pr_number: String(data.pr), pr_url: 'https://github.com/' + data.repo + '/pull/' + data.pr, count: String(n),
       commit_step: own ? 'Commit what you changed. Ask me before you push.' : 'Do not commit or push. Leave the changes for me to read.',
       draft_step: drafts !== 'here' ? '' : n === 1 ? 'If you addressed it, give me a draft reply here.' : 'For each comment you addressed, give me a draft reply here.',
-      notes_rule: noted ? 'Text under "My note:" is from me. Follow my notes, and do not post them.' : '',
-      comments: (noted && !pending ? 'Text under "My note:" is from me.\n\n' : '') + entries
+      notes_rule: '',
+      comments: entries
     }, prompts).replace(/\n+$/, '') + '\n';
   }
 

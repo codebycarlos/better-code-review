@@ -1,4 +1,4 @@
-"""The copy of your statuses, private notes and drafts that the extension and an AI agent (mcp.py) share: sync.push and sync.pull.
+"""The copy of your statuses and drafts that the extension and an AI agent (mcp.py) share: sync.push and sync.pull.
 
 One file for each pull request, entries keyed by GitHub node id as in extension/lib/keep.ts. Each field carries when it was
 written (`at`) and `by` ("you" or "agent"). The newest write of a field wins, except that a draft written without seeing the
@@ -16,6 +16,7 @@ import tempfile
 
 from ops import HostError
 
+# "note" is no longer used; it stays so that notes saved by an earlier version are not dropped from the file
 FIELDS = ("status", "seen_id", "note", "draft")
 STATUSES = ("improve", "ready", "addressed")
 NOTE_MAX, DRAFT_MAX = 4000, 65000

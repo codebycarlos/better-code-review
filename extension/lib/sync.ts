@@ -10,8 +10,8 @@ declare var PRR_SYNC: {
 };
 (function (root: typeof globalThis) {
   'use strict';
-  const NAMES = ['status', 'seen_id', 'note', 'draft'];
-  const empty = (name: string) => (name === 'note' || name === 'draft' ? '' : null);
+  const NAMES = ['status', 'seen_id', 'draft'];
+  const empty = (name: string) => (name === 'draft' ? '' : null);
   type Values = Record<string, Record<string, string | null>>;
 
   async function local(where: PrrWhere) {
@@ -19,7 +19,7 @@ declare var PRR_SYNC: {
     const held = (await chrome.storage.local.get(key))[key] as { comments?: Record<string, PrrKeptEntry> } | undefined;
     const out: Record<string, { at?: string; values: Record<string, string | null> }> = {};
     Object.entries((held && held.comments) || {}).forEach(([node, e]) => {
-      out[node] = { at: e.updated_at, values: { status: e.status || null, seen_id: e.seen_id || null, note: e.note || '', draft: e.draft ? e.draft.text : '' } };
+      out[node] = { at: e.updated_at, values: { status: e.status || null, seen_id: e.seen_id || null, draft: e.draft ? e.draft.text : '' } };
     });
     return out;
   }
@@ -60,7 +60,6 @@ declare var PRR_SYNC: {
           const at = Object.assign({ node_id: node }, ids);
           try {
             if (name === 'draft') await root.PRR_KEEP.saveDraft(Object.assign(at, { text: theirs.v || '', was: here || '' }));
-            else if (name === 'note') await root.PRR_KEEP.save(Object.assign(at, { note: theirs.v || '', was: here || '' }));
             else if (name === 'status') await root.PRR_KEEP.save(Object.assign(at, { status: theirs.v }));
             else if (mine(await local(where), node, 'status') === 'addressed') await root.PRR_KEEP.save(Object.assign(at, { status: 'addressed', seen_id: theirs.v }));
           } catch (e) { continue; }

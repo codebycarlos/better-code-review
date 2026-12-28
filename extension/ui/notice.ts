@@ -3,7 +3,7 @@
 interface PrrNoticeData { tone?: string; text: string; action?: { label: string; onSelect(): void } | null }
 interface PrrNotice {
   build(data: PrrNoticeData): { root: HTMLDivElement };
-  WORDS: Record<'unreachable' | 'gone' | 'submitted' | 'copy' | 'note' | 'newer', string>;
+  WORDS: Record<'unreachable' | 'gone' | 'submitted' | 'copy' | 'newer', string>;
 }
 interface PrrUi { notice: PrrNotice }
 
@@ -18,7 +18,6 @@ interface PrrUi { notice: PrrNotice }
     gone: 'This comment is no longer on GitHub. Your text is kept.',
     submitted: 'You have already submitted this review, so this change was not saved.',
     copy: 'Could not copy. Try again.',
-    note: 'Could not save the note. Your text is kept. Try again.',
     newer: 'This review was saved by a newer version. Update the extension on chrome://extensions, then reload this page.'
   };
 

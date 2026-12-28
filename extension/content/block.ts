@@ -1,5 +1,5 @@
-// What the extension draws on every review comment of the page: the AI review label, the convention, Copy prompt, Set status and
-// the private note. The comments come from the page; who wrote each one, whether it is pending or resolved, and what was marked
+// What the extension draws on every review comment of the page: the AI review label, the convention, Copy prompt and Set status.
+// The comments come from the page; who wrote each one, whether it is pending or resolved, and what was marked
 // on it come from the helper, which reads GitHub. With no helper the page's own comments are still enough for Copy prompt.
 // Improve with AI and Ask AI are content/ai.js, which this draws into the block.
 type PrrPageComment = ReturnType<Prr['anchors']['comments']['all']>[number];
@@ -74,8 +74,6 @@ interface Prr {
   const ISSUE = '[id^="issuecomment-"]';
 
   let held: { key: string; at: number; data: PrrBlockData | null } = { key: '', at: 0, data: null }, reading: Promise<PrrBlockData> | null = null, turn = 0, findings = new Map<string, PrrBlockFinding>(), reviewKey = '', reviewed = false, current = false, retry: ReturnType<typeof setTimeout> | number = 0, failures = 0, editor = 'editor';
-  const open = new Map<string, HTMLElement | null>();      // node id -> the private note's box, held so typed text outlives a redraw
-  const drafts = new Map<string, HTMLElement>();    // node id -> a closed note box whose words were not saved
   const saves = new Map<string, { at: number; value: PrrKeptShown }>();     // node id -> what was last saved on it, and when in the count of saves
   let saved = 0;
   let foldedShut = false;       // the last choice made on any convention box: open until you shut one
@@ -175,7 +173,6 @@ interface Prr {
       failures = data!.unread ? failures + 1 : 0;
       stuck = !got && self.PRR_CONTRACT.OUTDATED.includes(reply.state!);
       if (data!.unread && !stuck) retry = setTimeout(() => { if (mine === turn && !away) whenSeen(ctx); }, Math.min(KEEP_MS, RETRY_MS * failures));
-      if (got) adopt(data!);
       // the comments are drawn now; the saved review adds its convention boxes when it lands
       if (got) {
         if (first) PRR.loop.schedule();
@@ -186,15 +183,6 @@ interface Prr {
     })();
     reading = asked;
     try { return await asked; } finally { if (reading === asked) reading = null; }
-  }
-
-  // A comment first read from the page is known by its number. Once GitHub's id is read, what was open moves to it.
-  function adopt(data: PrrBlockData) {
-    data.comments.forEach((r) => {
-      const old = String(r.id);
-      if (old === String(r.node_id)) return;
-      [open, drafts].forEach((map: Map<string, HTMLElement | null>) => { if (map.has(old)) { map.set(r.node_id, map.get(old)!); map.delete(old); } });
-    });
   }
 
   // Reads without holding up the drawing: the loop draws again when the answer is in.
@@ -213,7 +201,7 @@ interface Prr {
   });
 
   // Before the first read: what the service worker last read, else the page's own comments that name their GitHub id (a note
-  // or status saved on any other could not be found again). What you noted comes from the browser's storage either way.
+  // or status saved on any other could not be found again). What you kept comes from the browser's storage either way.
   async function firstDraw(ctx: PrrPageCtx): Promise<PrrBlockData> {
     const reply = await B.ask(PRR.contract.op.PR_COMMENTS, { owner: ctx.owner, repo: ctx.repo, pr: ctx.pr, cached: true });
     const before = reply.ok && reply.last && reply.last.viewer === login() ? reply.last : null;
@@ -301,10 +289,9 @@ interface Prr {
     const first = thread[0]!;
     const rest = thread.filter((r) => r !== first && !(r.pending && !r.mine));
     const reply = !whole && row !== first;
-    const note = (data.data[row.node_id] || {}).note || (data.data[first.node_id] || {}).note;
     const convention = conventionOf(first);
     return { id: reply ? row.id : first.id, mine: !!first.mine, path: first.path, line: first.line, old: first.old, earlier: first.earlier, author: first.author, body: first.body || '',
-      replies: rest.map((r) => ({ author: r.author, body: r.body || '', about: reply && r === row, pending: r.pending })), about: reply, note, convention: convention ? convention.title : '' };
+      replies: rest.map((r) => ({ author: r.author, body: r.body || '', about: reply && r === row, pending: r.pending })), about: reply, convention: convention ? convention.title : '' };
   }
   function promptText(ctx: PrrPageCtx, data: PrrBlockData, kind: string, rows: PrrBlockRow[], prompts?: Record<string, string>) {
     if (!rows.length) throw new Error('nothing to copy');
@@ -378,7 +365,7 @@ interface Prr {
     agentChanged.delete(row.node_id);
     const reply = await B.ask(PRR.contract.op.COMMENT_SAVE, Object.assign({ owner: ctx.owner, repo: ctx.repo, pr: ctx.pr, node_id: row.node_id }, fields));
     if (reply.ok) {
-      const value = { status: reply.status || undefined, seen_id: reply.seen_id || undefined, note: reply.note || undefined, suggestion: reply.suggestion || undefined, asked: reply.asked || undefined, ai: reply.ai || undefined };
+      const value = { status: reply.status || undefined, seen_id: reply.seen_id || undefined, suggestion: reply.suggestion || undefined, asked: reply.asked || undefined, ai: reply.ai || undefined };
       // before the first read lands, what is drawn is the early data
       [held.data, last.data, early.data].forEach((data) => { if (data) data.data[row.node_id] = value; });
       saves.set(row.node_id, { at: ++saved, value });
@@ -409,18 +396,6 @@ interface Prr {
       host({ tone: 'success', text: 'Opening in ' + EDITOR.nameOf(settings.editor) + '.' }, link);
       link.click();
     } catch (e) { host({ tone: 'danger', text: (e as Error).message }); }
-  }
-
-  // Opens at once and reads behind: another tab may have saved a note, which build() puts in an untouched box.
-  function editNote(node: string) {
-    const opening = !open.has(node);
-    if (opening) { open.set(node, drafts.get(node) || null); drafts.delete(node); }
-    paint();
-    const had = drawn.get(node);
-    if (had && !had.node.isConnected) { const p = pageOf(node); if (p) together([place(p, had.node, had.root)]); }
-    const field = had && had.root.querySelector<HTMLElement>('.prr-note:not(.prr-ai) textarea');
-    if (field) field.focus();
-    if (opening) B.refresh();
   }
 
   // what the buttons for a comment are drawn from
@@ -488,7 +463,6 @@ interface Prr {
 
   // In a thread the buttons are in the thread's own row, so the comment's block holds everything else
   function build(ctx: PrrPageCtx, data: PrrBlockData, p: PrrOnPage, row: PrrBlockRow, kind: PrrKind, threaded: boolean) {
-    const saved = data.data[row.node_id] || {};
     const view = viewOf(data, row, kind);
     const said = el('div', {});
     const handlers = handlersFor(ctx, row, said, () => (drawn.get(row.node_id) || {}).root);
@@ -496,56 +470,6 @@ interface Prr {
     // one order at every width: the buttons, the convention, then the panels
     const parts: (HTMLElement | null | undefined)[] = [footer && footer.root, UI.commentBlock.convention(view, handlers), said];
     if (!threaded) tellUnsaved(row, said);
-    const copies = view.kind === 'pending' || view.kind === 'waiting' || (view.ownPullRequest && view.kind === 'posted' && (threaded ? !row.resolved : !!view.posted && view.aiReview));
-    if (open.has(row.node_id)) {
-      const shut = () => { open.delete(row.node_id); B.redraw(); };
-      let box = open.get(row.node_id);
-      if (!box) open.set(row.node_id, box = UI.privateNote.build({ text: saved.note || '', copy: copies }, {
-        save: async (text: string) => {
-          const typed = open.get(row.node_id)!.querySelector('textarea')!;
-          const reply = await save(ctx, row, { note: text, was: typed.defaultValue });
-          if (reply.ok && reply.conflict) {
-            // saved elsewhere since this box opened: both stay, and nothing is written until you save again
-            const theirs = reply.note || '';
-            typed.defaultValue = theirs;
-            typed.value = ('\n\n' + text + '\n\n').includes('\n\n' + theirs + '\n\n') || !theirs ? typed.value : typed.value + '\n\n' + theirs;
-            return 'This note changed in another tab. Both versions are here. Edit them, then save.';
-          }
-          if (reply.ok) {
-            // words typed while it was saving stay in the box
-            const more = typed.value !== text, value = typed.value;
-            typed.defaultValue = text;
-            typed.value = value;
-            if (!more) { drafts.delete(row.node_id); shut(); }
-            announce(row.node_id, 'Note saved');
-            if (!more) B.focusBack(row.node_id, 'note');
-            return true;
-          }
-          const why = reply.state === 'storage-full' || /extension was reloaded/i.test(reply.detail!);
-          return why ? 'Could not save the note. Copy your text. ' + UI.errors.words(reply) : false;
-        },
-        close: () => {
-          const held = open.get(row.node_id)!, typed = held.querySelector('textarea')!;
-          if (typed.value !== typed.defaultValue) drafts.set(row.node_id, held);
-          shut();
-          B.focusBack(row.node_id, 'note');
-        },
-        // Cancel throws the change away, after asking; the X keeps it
-        cancel: async (button: Element) => {
-          const typed = open.get(row.node_id)!.querySelector('textarea')!;
-          if (typed.value !== typed.defaultValue && !(await UI.confirm.ask({ title: 'Discard your changes to this note?', lines: [], confirmLabel: 'Discard changes', cancelLabel: 'Keep editing', danger: true, opener: button }))) return;
-          drafts.delete(row.node_id);
-          shut();
-          B.focusBack(row.node_id, 'note');
-        }
-      }).root);
-      // a note saved elsewhere since the box opened replaces untouched words only
-      const field = box.querySelector('textarea')!;
-      if (field.value === field.defaultValue && field.value !== (saved.note || '')) field.value = field.defaultValue = saved.note || '';
-      parts.push(box);
-    } else if (saved.note || drafts.has(row.node_id)) {
-      parts.push(UI.privateNote.line({ unsaved: drafts.has(row.node_id), text: drafts.has(row.node_id) ? drafts.get(row.node_id)!.querySelector('textarea')!.value : saved.note }, { edit: () => editNote(row.node_id) }));
-    }
     if (agentChanged.has(row.node_id)) parts.push(UI.commentBlock.agent());
     if (PRR.reply) parts.push(PRR.reply.box(row.node_id));
     if (PRR.ai) parts.push(PRR.ai.box(row.node_id));
@@ -1129,7 +1053,7 @@ interface Prr {
       const key = row.node_id, kind = kinds.get(key)!;
       const card = cards[at];
       if (card) threads.set(card, { p, row, kind });
-      const signature = JSON.stringify([kind, row.ai, conventionOf(row), data!.data[key] || null, open.has(key), !!card, drafts.has(key), agentChanged.has(key), own(data!), editor, !!(PRR.ai && PRR.ai.box(key)), PRR.reply && PRR.reply.sig(row)]);
+      const signature = JSON.stringify([kind, row.ai, conventionOf(row), data!.data[key] || null, !!card, agentChanged.has(key), own(data!), editor, !!(PRR.ai && PRR.ai.box(key)), PRR.reply && PRR.reply.sig(row)]);
       const had = drawn.get(key);
       seen.add(key);
       if (had && (had.node.isConnected || had.empty) && had.signature === signature) { const fitted = tend(p, had, spots[at]!); if (fitted) fits.push(fitted); return; }
@@ -1287,16 +1211,7 @@ interface Prr {
     if (PRR.reply) PRR.reply.remove();
     if (PRR.pageActions) PRR.pageActions.remove();
   };
-  B.reset = function () { clearTimeout(syncTimer); synced = ''; agentChanged.clear(); closeUntouched(); turn++; reading = null; seeking = false; early = { key: '', data: null }; B.remove(); held = { key: '', at: 0, data: null }; reviewKey = ''; findings = new Map(); reviewed = false; current = false; clearTimeout(retry); clearTimeout(leaving); leaving = 0; going.clear(); failures = 0; stuck = owed = false; saves.clear(); refused.clear(); unsaved.clear(); unmatched.clear(); vanished.clear(); last = { ctx: null, data: null }; if (PRR.ai) PRR.ai.reset(); if (PRR.reply) PRR.reply.reset(); };
-
-  // A note box with unsaved words is kept. Comment ids are unique, so it shows on its own pull request only.
-  function closeUntouched() {
-    open.forEach((box, node) => {
-      const field = box && box.querySelector('textarea');
-      const here = !!held.data && held.data.comments.some((r) => r.node_id === node);
-      if (!field || (here && field.value === ((held.data!.data[node] || {}).note || ''))) open.delete(node);
-    });
-  }
+  B.reset = function () { clearTimeout(syncTimer); synced = ''; agentChanged.clear(); turn++; reading = null; seeking = false; early = { key: '', data: null }; B.remove(); held = { key: '', at: 0, data: null }; reviewKey = ''; findings = new Map(); reviewed = false; current = false; clearTimeout(retry); clearTimeout(leaving); leaving = 0; going.clear(); failures = 0; stuck = owed = false; saves.clear(); refused.clear(); unsaved.clear(); unmatched.clear(); vanished.clear(); last = { ctx: null, data: null }; if (PRR.ai) PRR.ai.reset(); if (PRR.reply) PRR.reply.reset(); };
 
   // ---- the three-dot menu ---------------------------------------------------------------------------------------------------------
 
@@ -1313,8 +1228,6 @@ interface Prr {
     const flags: Partial<PrrAiFlags> = PRR.ai ? PRR.ai.flags() : {};
     if (flags.improve && row.pending && row.mine) list.push({ key: 'improve', label: 'Improve with AI', run: () => PRR.ai.openImprove(row.node_id) });
     if (flags.ask) list.push({ key: 'ask', label: 'Ask AI about this comment', run: () => PRR.ai.openAsk(row.node_id) });
-    const noted = drafts.has(row.node_id) || !!(last.data!.data[row.node_id] || {}).note;
-    list.push({ key: 'note', label: noted ? 'Edit private note' : 'Add private note', run: () => editNote(row.node_id) });
     if (row.path) list.push({ key: 'editor', label: 'Open in ' + (editor || 'editor'), run: () => {
       openInEditor(ctx!, row, document.activeElement as HTMLElement | null, (said, link) => {
         const had = drawn.get(row.node_id);

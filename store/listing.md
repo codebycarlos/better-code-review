@@ -15,7 +15,7 @@ The store takes this from `description` in `extension/manifest.json` (up to 132 
 ```text
 Better Code Review adds code review tools to GitHub pull requests.
 
-Mark where each comment stands, keep private notes, and see what is left before you submit. The helper and AI are optional.
+Mark where each comment stands and see what is left before you submit. The helper and AI are optional.
 
 WHAT YOU GET WHEN YOU INSTALL IT
 • Mark each pending comment Needs work or Ready, with a warning before you submit
@@ -23,7 +23,6 @@ WHAT YOU GET WHEN YOU INSTALL IT
 • See what changed since your review or a comment, and spot new replies
 • Copy a prompt that asks your coding tool to address a comment, or those on the open page
 • Mark a conversation Addressed (private to you) or Resolved (on GitHub), where GitHub shows its button
-• Keep private notes
 • Open files in your editor, and export or import your data
 • See your unfinished pull requests and GitHub inbox in the side panel
 • Hide GitHub Copilot buttons (on by default)
@@ -33,8 +32,8 @@ IF YOU ADD THE HELPER
 • Find the conversations that need another look
 • Track every file you have viewed
 • Choose what the progress bar tracks, and keep settings in a file
-• Give your AI agent tools for your comments and notes
-The helper is a small free program that reads GitHub for the extension and keeps a copy of your notes in a file. Add it from Preferences. It needs macOS or Linux, Python 3 and the GitHub command line tool (gh).
+• Give your AI agent tools for your comments and drafts
+The helper is a small free program that reads GitHub for the extension and keeps a copy of your statuses and drafts in a file. Add it from Preferences. It needs macOS or Linux, Python 3 and the GitHub command line tool (gh).
 
 IF YOU ALSO CONNECT YOUR AI
 • Improve the wording of a comment

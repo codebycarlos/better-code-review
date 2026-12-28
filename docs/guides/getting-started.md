@@ -11,7 +11,7 @@ You need Google Chrome. GitHub Enterprise is not supported.
 
 1. On a pull request, open **Files changed**.
 2. Write a comment and choose **Start a review**.
-3. At the end of the thread, find the **Copy prompt** icon and **Set status**. The three dots have **Add private note**.
+3. At the end of the thread, find the **Copy prompt** icon and **Set status**.
 4. In the row at the top, use the arrows to move between your comments.
 5. Submit your review with GitHub's own button.
 
@@ -49,7 +49,7 @@ For AI reviews alone, you can use [your own reviewer command](connect-your-own-r
 
 ## Tools for your AI agent
 
-Installing the helper also connects Claude Code and Codex, if you have them. If you add one later, run the install command again. Your agent can then read your comments, statuses, private notes and drafts, set a status, write a note or draft, and resolve or reopen a conversation on GitHub.
+Installing the helper also connects Claude Code and Codex, if you have them. If you add one later, run the install command again. Your agent can then read your comments, statuses and drafts, set a status, write a draft, and resolve or reopen a conversation on GitHub.
 
 For another agent, add a local (stdio) MCP server. Its command is the full path to `.local/share/ai-pr-review/helper/<version>/launcher` in your home folder (not `~`), and its argument is `mcp`. Change the path after each helper update.
 
@@ -63,7 +63,7 @@ If you installed the extension from a clone too, `./install --rollback` puts bac
 
 ## Uninstall
 
-1. [Export your notes and statuses](settings.md#your-data) if you want to keep them. They go when you remove the extension.
+1. [Export your statuses and drafts](settings.md#your-data) if you want to keep them. They go when you remove the extension.
 2. If you have the helper, run `sh ~/Downloads/better-code-review-helper.sh --uninstall`, or `./install --uninstall` in a clone.
 3. Remove the extension on `chrome://extensions`.
 

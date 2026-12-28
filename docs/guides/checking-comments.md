@@ -14,7 +14,7 @@ Check your pending comments before you submit your review.
 | Prompt to draft a reply | Draft a reply to someone else's comment |
 | Prompt to reword this comment | Clearer text for your own pending comment |
 
-The prompt includes the thread, its convention and your private note. You can change the wording in Preferences, under [**Prompts**](settings.md#prompts).
+The prompt includes the thread, and its convention. You can change the wording in Preferences, under [**Prompts**](settings.md#prompts).
 
 The **Copy prompt** at the top of the pull request covers all your pending comments not marked Ready. On your own pull request, it also covers the comments still to address.
 
@@ -52,13 +52,9 @@ On **Conversation**, **Finish your review** takes you to **Files changed** to su
 
 The side panel lists the pull requests where you have pending comments. If a card is out of date, open the pull request to update it, or select **x** to remove it.
 
-## Private notes
+## Open the file
 
-Select the three dots on a comment, then **Add private note**. Notes are saved in your browser, not on GitHub.
-
-![A private note on a comment.](../images/private-note.png)
-
-The same menu can open the file in your [editor](settings.md#editor).
+Select the three dots on a comment, then **Open in** to open the file in your [editor](settings.md#editor).
 
 ![The three dots menu on a comment.](../images/comment-menu.png)
 

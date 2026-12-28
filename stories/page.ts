@@ -10,7 +10,6 @@ export const button = (label: string, kind?: string) => el('button', { type: 'bu
 export const handlers = {
   copy: () => Promise.resolve(true),
   set: () => {},
-  note: () => {},
   openInEditor: () => {},
   close: () => {},
   save: () => true,
@@ -195,7 +194,7 @@ async function draw(root: HTMLElement) {
     if (message.op === PRR.contract.op.PR_COMMENTS) return { ok: true, viewer: 'you', author: own ? 'you' : 'sam-k', state: at.state || 'open', comments: rows, data: marks, commands: 'ok' };
     // at.files: every changed file, as only the helper knows them
     if (message.op === PRR.contract.op.PR_FILES && at.files && !alone) return { ok: true, files: at.files };
-    if (message.op === PRR.contract.op.COMMENT_SAVE) return { ok: true, status: message.fields.status || undefined, note: message.fields.note };
+    if (message.op === PRR.contract.op.COMMENT_SAVE) return { ok: true, status: message.fields.status || undefined };
     return { ok: true };
   };
   // at.oneRow: the page has GitHub's whole bar, which this makes one row

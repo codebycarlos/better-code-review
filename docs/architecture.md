@@ -25,9 +25,7 @@ The extension saves these in Chrome. The helper keeps a second copy in a file, b
 | Goes to | What is sent | When |
 |---|---|---|
 | GitHub | Requests to load the pull request, threads you resolve, and comments you send | When you use the page, or ask your agent to |
-| Your AI provider | The comments, the code they are about, and your private notes | When you press an AI button, paste a prompt or ask your agent |
-
-Private notes are never posted to GitHub.
+| Your AI provider | The comments and the code they are about | When you press an AI button, paste a prompt or ask your agent |
 
 ## Who can do what
 

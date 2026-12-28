@@ -152,12 +152,12 @@ The page's comments are matched to those in `pr_comments` by node id or `r<id>`,
 | What | Where |
 |---|---|
 | The `From AI review` label (class `prr-label-ai`), only on a comment the AI review added | In the comment's header, after the author's name (without a name, among GitHub's labels). A resolved comment has none |
-| The block: the Convention box, the buttons under the comment, the private note and the AI boxes | A host `div.prr-block` with `data-prr-block` (the comment's node id) inside its comment, in a closed shadow root: before GitHub's reply box when the comment ends a thread, and after the text otherwise. It leaves the Tab order while GitHub marks the thread `aria-hidden`. A comment with nothing to show has no block |
+| The block: the Convention box, the buttons under the comment, and the AI boxes | A host `div.prr-block` with `data-prr-block` (the comment's node id) inside its comment, in a closed shadow root: before GitHub's reply box when the comment ends a thread, and after the text otherwise. It leaves the Tab order while GitHub marks the thread `aria-hidden`. A comment with nothing to show has no block |
 | The buttons | Your pending comment: Copy prompt, Improve with AI as an icon, Set status (Needs work, Ready). A comment waiting for you: Copy prompt, Draft reply with AI. One you posted: Check changes with AI, and Copy prompt on your own pull request. Every submitted conversation ends with its status (Open, Addressed, and Resolved where GitHub offers it). A pending reply on your own pull request keeps that status, and its menu has Needs work and Ready. A resolved conversation has only its status |
 
 ### The menu items
 
-In the comment's three-dot menu, while it is open: `Improve with AI` (your pending comment), `Ask AI about this comment`, `Add private note` (or `Edit private note`) and `Open in <editor>` (a comment on a file). The first two show only when that AI action is available. Class `prr-menu-item`, with `data-prr-item` (`improve`, `ask`, `note`, `editor` or `miss`), and one divider of class `prr-menu-divider`.
+In the comment's three-dot menu, while it is open: `Improve with AI` (your pending comment), `Ask AI about this comment` and `Open in <editor>` (a comment on a file). The first two show only when that AI action is available. Class `prr-menu-item`, with `data-prr-item` (`improve`, `ask`, `editor` or `miss`), and one divider of class `prr-menu-divider`.
 
 - GitHub's Comments side panel gets no items.
 - On the React page the menu is `ul[role="menu"]` in `#__primerPortalRoot__`, and the items sit in a group before GitHub's last group. On the classic markup it is `details-menu[role="menu"]`, and they are the first items.
@@ -179,7 +179,7 @@ In the comment's three-dot menu, while it is open: `Improve with AI` (your pendi
 
 | `op` | Request | Reply |
 |---|---|---|
-| `comment_save` | `owner`, `repo`, `pr`, `node_id`, and `status` (`improve`, `ready`, `addressed` or empty), `seen_id` (only with `addressed`: the number of the latest comment in the thread, see `lib/marks.ts`), `note`, `suggestion` (the Improve job whose answer waits, or null), `asked` (`{job, question}` or null) or `ai` (`{answer, why, sha}` or null), and `was` with `note` (the note the box started from) | The saved entry. A note holds at most 4 000 characters. If the kept note is neither `was` nor `note`, it is not written: the reply holds the kept note and `conflict: true` |
+| `comment_save` | `owner`, `repo`, `pr`, `node_id`, and `status` (`improve`, `ready`, `addressed` or empty), `seen_id` (only with `addressed`: the number of the latest comment in the thread, see `lib/marks.ts`), `suggestion` (the Improve job whose answer waits, or null), `asked` (`{job, question}` or null) or `ai` (`{answer, why, sha}` or null) | The saved entry |
 | `reply_drafts` | `owner`, `repo`, `pr` | `drafts`: `{node_id: {text, at}}` |
 | `reply_draft_save` | `owner`, `repo`, `pr`, `node_id`, `text` (at most 65 000 characters, empty removes), `was` (the draft the writer believes is kept) | `node_id`, `saved`. If the kept draft is neither `was` nor `text`, it is not written: `saved` is false and `conflict` is the kept draft |
 | `sync.pull` | `owner`, `repo`, `pr` | `changed`, and `agent`, the fields an AI agent changed as `<node id> <field>`. Runs the helper's `sync.push`, then its `sync.pull` (`lib/sync.ts`) |
@@ -214,7 +214,7 @@ Sent with `chrome.runtime.sendNativeMessage` as `{"v": 2, "op": "...", "caller":
 | `reply_send` | `owner`, `repo`, `pr`, `comment_id`, `last_id`, `text` (at most 65 000 characters), `request_id`, optional `last_body` | Posts one reply in the thread. `sent: true` with `reply_id`, `node_id`, `url`, `thread`, `where` (`thread`, `pending`, `elsewhere`, `unchecked`), `reused`, `message`, and `thread_nodes` (the node ids of the thread) when `where` is `thread`, or `sent: false` with `reason` (`used-id`, `unknown`, `not-found`, `changed`, `pending-review`, `github`, `rejected`) and `message`. Never sends again by itself |
 | `reply_facts` | `owner`, `repo`, `pr`, `comment_ids` (10 at most) | `head`, `viewer`, `repo`, `pr`, `facts` by comment id: the commits since the comment, which change its line or file, and the code near it, or `missing` with the reason |
 | `since_check` | `owner`, `repo`, `pr`, `comment_ids` (100 at most) | `head`, `review` (`sha`, `submitted_at`, or `null`), `force_pushed`, `new_commits`, `comments` by id: `changed`, `history_changed`, `made_at`, `newer_commits`, `newer_reply`, and `since_command` (the `review` command, or the connected AI, can review from a commit). `comment_ids` may be empty |
-| `sync.push` | `owner`, `repo`, `pr`, `entries` by comment node id: `{updated_at, fields}`, where `fields` holds `status`, `seen_id`, `note` or `draft` as `{v, at, was}` | Writes your changes to the shared copy the AI agent reads. The newest `at` wins for each field, and a draft written without seeing the kept one is joined to it |
+| `sync.push` | `owner`, `repo`, `pr`, `entries` by comment node id: `{updated_at, fields}`, where `fields` holds `status`, `seen_id` or `draft` as `{v, at, was}` | Writes your changes to the shared copy the AI agent reads. The newest `at` wins for each field, and a draft written without seeing the kept one is joined to it |
 | `sync.pull` | `owner`, `repo`, `pr` | `entries` in the same shape, each field with `by` (`you` or `agent`), and `more` when not all of them fitted |
 
 ### Conversations
