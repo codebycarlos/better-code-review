@@ -40,6 +40,15 @@ def reviews_folder():
     return Path(os.path.expanduser("~/.local/share/ai-pr-review/reviews"))
 
 
+def review_folders():
+    """Where reviews are saved: the helper's own folder, then each sample provider's."""
+    samples = Path(os.path.expanduser("~/.local/share/better-code-review"))
+    try:
+        return [reviews_folder()] + sorted(p / "reviews" for p in samples.iterdir())
+    except OSError:
+        return [reviews_folder()]
+
+
 def state_folder():
     return Path(os.path.expanduser("~/.local/state/ai-pr-review"))
 
@@ -132,14 +141,14 @@ def read_review(path):
     return dict(shaped(data), left_out=left_out)
 
 
-def files(folder):
+def files(folder, name_pattern=NAME):
     try:
         names = sorted(os.listdir(str(folder)))
     except OSError:
         return []
     out = []
     for name in names:
-        if name.endswith(".json") and NAME.fullmatch(name[:-5]):
+        if name.endswith(".json") and name_pattern.fullmatch(name[:-5]):
             path = os.path.join(str(folder), name)
             if os.path.isfile(path) and not os.path.islink(path):
                 out.append(path)

@@ -86,8 +86,7 @@ def install(extension_id):
     write_launcher(app, saved)
     keep_two(app)
     conventions = DATA / "conventions"
-    if not conventions.exists():
-        shutil.copytree(ROOT / "conventions", conventions)
+    conventions.mkdir(exist_ok=True)
     for path, wanted in manifests():
         if wanted:
             write_json(path, {"name": HOST_NAME, "description": "Claude sample for Better Code Review", "path": str(LAUNCHER),

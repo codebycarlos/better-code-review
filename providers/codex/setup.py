@@ -14,6 +14,7 @@ import provider  # noqa: E402
 NAME = "com.better_code_review.codex"
 LAUNCHER = provider.DATA / "host"
 COPY = provider.DATA / "provider.py"
+RULEBOOK = provider.DATA / "rulebook.py"
 
 
 def manifest():
@@ -25,6 +26,7 @@ def install(extension_id):
     provider.DATA.mkdir(parents=True, exist_ok=True)
     (provider.DATA / "conventions").mkdir(exist_ok=True)
     shutil.copy(provider.__file__, COPY)
+    shutil.copy(provider.rulebook.__file__, RULEBOOK)
     lines = ["#!/bin/sh", "PATH=%s; export PATH" % shlex.quote(provider.search_path())]
     if os.environ.get("CODEX_HOME"):
         lines.append("CODEX_HOME=%s; export CODEX_HOME" % shlex.quote(os.environ["CODEX_HOME"]))
@@ -38,7 +40,7 @@ def install(extension_id):
 
 
 def remove():
-    for path in (manifest(), LAUNCHER, COPY):
+    for path in (manifest(), LAUNCHER, COPY, RULEBOOK):
         if path.exists():
             path.unlink()
     print("Disconnected. Your conventions and reviews are still in %s" % provider.DATA)

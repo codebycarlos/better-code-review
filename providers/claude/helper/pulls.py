@@ -23,7 +23,7 @@ def target(url):
 
 def view(url):
     slug, number = target(url)
-    return json.loads(gh(["pr", "view", str(number), "--repo", slug, "--json", "headRefOid,title,body,state,id"], timeout=20))
+    return json.loads(gh(["pr", "view", str(number), "--repo", slug, "--json", "headRefOid,baseRefOid,title,body,state,id"], timeout=20))
 
 
 def diff(url):

@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "helper"))
 import checks  # noqa: E402
 import pulls  # noqa: E402
 import reviews  # noqa: E402
+import rulebook  # noqa: E402
 from common import DATA, ROOT, Failure, claude_args, gh, read_json, run_claude, structured  # noqa: E402
 
 MARK = re.compile(r"<!--[ \t]*pr-review:1[ \t][^>]*?match=([A-Za-z0-9._:/#@+-]+)[^>]*-->")
@@ -37,21 +38,6 @@ SCHEMA = {"type": "object", "additionalProperties": False, "required": ["summary
                        "convention": {"type": "string"}}}}}}
 
 
-def conventions():
-    """(list of title and text, why it could not be read)."""
-    folder = DATA / "conventions"
-    found = []
-    try:
-        for path in sorted(folder.glob("*.md")) if folder.is_dir() else []:
-            lines = path.read_text(encoding="utf-8").strip().split("\n")
-            title = lines[0].lstrip("# ").strip() if lines[0].startswith("#") else ""
-            text = "\n".join(lines[1:] if title else lines).strip()
-            found.append({"title": checks.clean(title or path.stem.replace("-", " "))[:200], "text": checks.clean(text)[:4000]})
-    except (OSError, UnicodeDecodeError):
-        return [], "A file in your conventions folder could not be read."
-    return found[:1000], ""
-
-
 def numbered(files):
     out = []
     for one in files:
@@ -65,7 +51,7 @@ def ask(given, seen, files, listed):
     change = json.dumps({"title": seen.get("title"), "description": (seen.get("body") or "")[:10000]})
     prompt = "\n\n".join(filter(None, [
         given.get("instructions") and "The person asking for this review wrote:\n" + given["instructions"],
-        listed and "Conventions:\n" + "\n\n".join("## %s\n%s" % (c["title"], c["text"]) for c in listed),
+        rulebook.for_prompt(listed, "conventions-" + os.urandom(8).hex()),
         "<%s>\n%s\n%s\n</%s>" % (tag, change, numbered(files), tag)]))
     system = (ROOT / "skills" / "review" / "review-prompt.md").read_text(encoding="utf-8")
     args = claude_args("", {"disableAllHooks": True, "disableSkillShellExecution": True}, SCHEMA) + ["--system-prompt", system]
@@ -97,7 +83,8 @@ def findings_of(raw, files, listed):
     for one in raw.get("findings", [])[:20]:
         where = (one.get("path"), one.get("side"), one.get("line"))
         body = plain(one.get("body", ""), 4000)
-        if where not in lines or where in used or not body:
+        title = plain(one.get("title", ""), 200)
+        if where not in lines or where in used or not body or rulebook.quotes_private(title + "\n" + body, listed):
             continue
         used.add(where)
         text = lines[where].strip()
@@ -106,12 +93,11 @@ def findings_of(raw, files, listed):
         key = (where[0], where[1], text) + ((str(before),) if before else ())
         match = hashlib.sha256("\0".join(key).encode()).hexdigest()[:16]
         finding = {"id": "f%d" % (len(out) + 1), "body": body, "path": where[0], "side": where[1], "line": where[2]}
-        title = plain(one.get("title", ""), 200)
         if title:
             finding["title"] = title
         named = by_title.get(str(one.get("convention", "")).strip().lower())
         if named:
-            finding["convention"] = {k: v for k, v in named.items() if v}
+            finding["convention"] = rulebook.public(named)
         out.append((finding, match))
     return out
 
@@ -203,6 +189,27 @@ def add_comments(review_id, url, head, found):
             stopped = "" if there else "An earlier comment could not be added."
 
 
+def conventions_state(listed, problems, raw, findings):
+    """What the review says about the conventions. "followed" is only said of one the reviewer read whole
+    and that no finding, kept or left out, rests on."""
+    if not listed:
+        return {"state": "not_loaded", "note": rulebook.note(*problems)} if problems else {"state": "none"}
+    cited = {str(one.get("convention", "")).strip().lower() for one in raw.get("findings", [])}
+    unused = {str(t).strip().lower() for t in raw.get("not_applicable", [])}
+    rows = []
+    for one in listed:
+        title = one["title"].lower()
+        ids_for = [f["id"] for f in findings if f.get("convention", {}).get("title") == one["title"]]
+        if ids_for:
+            rows.append(dict(rulebook.public(one), state="broken", findings=ids_for))
+        elif title not in cited and not one["cut"]:
+            rows.append(dict(rulebook.public(one), state="not_applicable" if title in unused else "followed"))
+    state = {"state": "used", "count": len(listed), "list": rows}
+    if problems:
+        state["note"] = rulebook.note(*problems)
+    return state
+
+
 def review(review_id, given):
     url = given["pr"]["url"]
     reviews.progress(review_id, "Reading the change")
@@ -223,29 +230,25 @@ def review(review_id, given):
         touched = {f["path"] for f in everything}
         everything = [f for f in pulls.parse(newer) if f["path"] in touched]
     files, left_out = pulls.within(everything)
-    listed, broken = conventions()
+    listed, problems = rulebook.load(gh, pulls.target(url)[0], seen.get("baseRefOid"), DATA / "conventions")
     reviews.progress(review_id, "Claude is reading the change")
-    raw = ask(given, seen, files, listed) if files or anchors is None else {"summary": "", "findings": []}
+    asked = bool(files or anchors is None)
+    raw = ask(given, seen, files, listed) if asked else {"summary": "", "findings": []}
     allowed = files
     if anchors is not None:
         allowed = [dict(f, lines=[x for x in f["lines"] if x[0] == "RIGHT" and (f["path"], x[1]) in anchors]) for f in files]
     found = findings_of(raw, allowed, listed)
     add_comments(review_id, url, head, found)
     findings = [f for f, _ in found]
-    unused = {str(t).strip().lower() for t in raw.get("not_applicable", [])}
-    rows = [dict(c, state="broken" if ids_for else "not_applicable" if c["title"].lower() in unused else "followed",
-                 **({"findings": ids_for} if ids_for else {}))
-            for c in listed
-            for ids_for in [[f["id"] for f in findings if f.get("convention", {}).get("title") == c["title"]]]]
-    state = {"state": "not_loaded", "note": broken} if broken else {"state": "none"}
-    if listed:
-        state = {"state": "used", "count": len(listed), "list": [{k: v for k, v in r.items() if v} for r in rows]}
+    state = conventions_state(listed if asked else [], problems, raw, findings)
+    if listed and not asked:
+        state = {"state": "used", "count": 0, "note": rulebook.note("The AI was not asked, so nothing was checked.", *problems)}
     done = {"state": "done", "findings": findings, "conventions": state,
             "checks": [{"name": "The change", "state": "ran", "note": "Claude saw only the diff, not the repository.",
                         "findings": [f["id"] for f in findings]}],
             "files": {"total": len(everything), "not_read": [{"path": p, "why": "The change is too large to read."} for p in left_out]}}
     summary = plain(raw.get("summary", ""), 4000)
-    if summary:
+    if summary and not rulebook.quotes_private(summary, listed):
         done["summary"] = summary
     if newer is not None:
         done["since_sha"] = since

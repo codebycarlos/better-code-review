@@ -72,4 +72,4 @@ What your reviewer is asked to do. See [Write your review prompt](ai-review.md#w
 
 ### Conventions
 
-How many conventions the last AI review checked. See [Conventions](conventions.md).
+For up to five repositories, how many conventions the newest AI review of each checked. This needs the helper. See [Conventions](conventions.md).

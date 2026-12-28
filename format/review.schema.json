@@ -119,6 +119,12 @@
                 "maxLength": 4000,
                 "description": "What it says."
               },
+              "source": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "description": "A short label for where it is written, such as AGENTS.md. Never a path on a computer."
+              },
               "url": {
                 "type": "string",
                 "minLength": 1,
@@ -315,6 +321,19 @@
                 "minLength": 1,
                 "maxLength": 4000,
                 "description": "The explanation."
+              },
+              "source": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "description": "A short label for where it is written, such as AGENTS.md. Never a path on a computer."
+              },
+              "url": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000,
+                "description": "Where it is written.",
+                "pattern": "^https://"
               },
               "findings": {
                 "type": "array",

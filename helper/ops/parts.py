@@ -62,11 +62,20 @@ def check_row(name, state, note, found):
             "findings": found[:LISTS]}
 
 
+def origin(row):
+    """Where a convention is written: its short source and https link, each only when the review gives it."""
+    source, url = text(row.get("source"), 100), text(row.get("url"), 2000)
+    out = {"source": source} if source else {}
+    if url.startswith("https://"):
+        out["url"] = url
+    return out
+
+
 def conventions_part(report):
     """Each convention the reviewer listed, its findings named by their titles."""
     shared = mapping(report.get("shared"))
     found = findings_of(shared)
-    rows = [{"title": text(c.get("title"), 200), "state": text(c.get("state"), 20), "section": text(c.get("section"), 100),
+    rows = [{**origin(c), "title": text(c.get("title"), 200), "state": text(c.get("state"), 20), "section": text(c.get("section"), 100),
              "text": text(c.get("text"), 4000), "findings": [{"id": found[i]["id"], "title": found[i]["title"]} for i in strings(c.get("findings")) if i in found][:LISTS]}
             for c in dicts(mapping(shared.get("conventions")).get("list"))[:CONVENTIONS]]
     return {}, "conventions", rows
@@ -105,6 +114,9 @@ def tab_part(report):
             "files": {"total": whole(files.get("total")), "not_read_count": len(not_read),
                       "not_read": [{"path": text(f.get("path"), 300), "why": text(f.get("why"), 100)} for f in not_read][:LISTS]},
             "ticket": ticket_of(shared), "created_at": text(shared.get("created_at"), 40)}
+    since = text(shared.get("since_sha"), 64)
+    if SHA.fullmatch(since):
+        head["since_sha"] = since
     return head, "checks", checks
 
 

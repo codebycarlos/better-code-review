@@ -63,7 +63,7 @@ It looks when a pull request page opens and when the user comes back to its tab.
 |---|---|
 | What is running, or how the last run ended | The newest one, by `created_at` |
 | The review, its findings, checks, summary and ticket | Of those that are `done`, the newest one made at the commit on the page. With none at that commit, the newest `done` one |
-| The convention under a comment | The one named in the comment’s hidden mark |
+| The convention under a comment | The `convention` of the finding that the comment’s hidden mark names |
 
 So the last finished review stays on the page while a new one runs or after one fails. A review of an older commit is still shown, with the commit it was for.
 
@@ -97,7 +97,7 @@ If one of these fields is missing or wrong, the extension leaves out the whole f
 | `convention` | object | No | Draws the convention box under the comment. Without it, no box |
 | `comment` | object | No | What happened on GitHub. See Adding comments |
 
-`convention` is the written team rule the finding rests on. It has `title` (required, up to 200), `text` (up to 4,000) and `url` (starts with `https://`). Leave `convention` out when the finding is your own judgement.
+`convention` is the written team rule the finding rests on. It has `title` (required, up to 200), `text` (up to 4,000), `source` (a short label for where it is written, such as `AGENTS.md`, up to 100, never a path on your computer) and `url` (starts with `https://`). Send `source` and `url` where you know them. For a file in the repository, link to it on GitHub at the base commit. Leave `convention` out when the finding is your own judgement.
 
 Count lines in the file as it is at `head_sha`. For `LEFT`, count them in the file before the pull request, as GitHub does on the left side of the diff. To suggest a change, put a GitHub `suggestion` block in `body`.
 
@@ -155,7 +155,7 @@ Conventions are optional. A review without them is a normal review.
 
 | Field | Type | Required | What the extension does with it |
 |---|---|---|---|
-| `state` | `used`, `none` or `not_loaded` | Yes | `used`: findings were checked against them. `none`: the user has not set any up for this repository. `not_loaded`: they are set up, and the reviewer could not read them |
+| `state` | `used`, `none` or `not_loaded` | Yes | `used`: you have conventions, and `count` of them were given to the reviewer. `none`: the user has not set any up for this repository. `not_loaded`: they are set up, and the reviewer could not read them |
 | `count` | number from 0 | No | How many were checked |
 | `note` | text, up to 300 | No | One line. For `not_loaded`, say why |
 | `list` | list, up to 1,000 | No | Each convention, shown one per row when the Conventions row on the Checks tab is opened. Without it, only the count shows |
@@ -167,8 +167,12 @@ Each entry of `list`:
 | `title` | text, up to 200 | Yes | The convention in a few words |
 | `state` | `followed`, `broken`, `not_applicable` or `tool` | Yes | Shown as Followed, Broken, Does not apply or Checked by a tool (`tool`: a tool checks it, not you). Broken ones come first |
 | `section` | text, up to 100 | No | Groups the rows under this heading |
+| `source` | text, up to 100 | No | A short label for where it is written, such as `AGENTS.md`. Never a path on your computer |
+| `url` | `https://` link, up to 2,000 | No | Where it is written, such as the file on GitHub at the base commit |
 | `text` | text, up to 4,000 | No | The explanation, shown when the row is opened. Paragraphs, lists, bold, code and `https` links are drawn |
 | `findings` | list of finding ids | No | The findings a broken convention led to, named on its row |
+
+Say `followed` only when the reviewer was given that convention and finished without a finding that rests on it, including findings you then left out. Otherwise leave the row out.
 
 Never report `none` when reading them failed. `none` is shown as a plain line. `not_loaded` is shown as a problem.
 

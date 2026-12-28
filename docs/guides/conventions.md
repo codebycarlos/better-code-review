@@ -6,7 +6,11 @@ Conventions are optional. A good time to write one is when you make the same rev
 
 ## Where to put them
 
-Your AI reviewer reads them, so it decides where they live. Many reviewers read a file in the repository, such as `AGENTS.md` or `CLAUDE.md`.
+Your AI reviewer reads them, so it decides where they live.
+
+The Claude and Codex samples read `AGENTS.md`, `CLAUDE.md` and `REVIEW.md` from the top of the pull request's base branch, with nothing to set up. Each file counts as one convention. Because they come from the base branch, a pull request cannot change the rules it is checked against. A very long file is only partly read, and the review says so.
+
+For rules you do not want in the repository, each sample also reads a folder on your computer. Its README says where.
 
 ## Write one
 
@@ -50,6 +54,6 @@ Leave out anything your formatter or linter already checks.
 
 A comment that comes from a convention shows it in a box.
 
-The **Checks** tab lists every convention, broken ones first.
+The **Checks** tab shows how many conventions were checked. Open that row to see those the reviewer listed, broken ones first. The Claude sample lists each one it can vouch for, and the Codex sample lists only broken ones.
 
-If it says the conventions could not be read, open the file named in the note, check that your clone is up to date, and run the review again.
+A note on the row names anything that could not be read, or was only partly read. Fix the file it names and run the review again.

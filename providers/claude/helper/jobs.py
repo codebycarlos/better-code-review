@@ -117,7 +117,7 @@ def walkthrough(given):
         listed.append(entry)
     answer.update(head_sha=seen["headRefOid"], files=listed)
     if commits:
-        answer["commits"] = [{"sha": c["sha"], "title": c["title"][:200] or c["sha"][:7]} for c in commits]
+        answer["commits"] = [{"sha": c["sha"], "title": " ".join(checks.clean(c["title"]).split())[:200] or c["sha"][:7]} for c in commits]
     if unread:
         answer["not_read"] = [{"path": p, "why": why} for p, why in list(unread.items())[:3000]]
     for entry in sorted(listed, key=lambda e: -len(e.get("diff", ""))):
