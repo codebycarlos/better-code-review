@@ -18,9 +18,8 @@ Without any extra software:
 Some features need a helper that you install yourself: counting the comments to address on your own pull request, the full list of viewed files, reply drafts and checking changes with AI. When a pull request opens, it reads comments, which conversations are resolved, and the changed files with your "Viewed" marks, using your GitHub command line sign-in. It changes something on GitHub only when you press a button for it, such as "Reply".
 It runs on macOS or Linux, with Python 3 and the GitHub command line tool. This route also needs Git and Node 22.13 or later:
 1. Run "gh auth login".
-2. git clone https://github.com/codebycarlos/better-code-review && cd better-code-review && ./install
-   Use the store copy of the extension. You do not need to load the copy that ./install writes.
-3. In the extension's Preferences, under "Helper", press "Allow the helper".
+2. In the extension's Preferences, under "Helper", press "Allow the helper".
+3. Copy the command shown there and run it in a terminal.
 No AI account is needed to test the AI buttons: interface/example/README.md connects a sample adapter that gives made-up answers.
 ```
 
