@@ -27,7 +27,7 @@ html:not([data-prr-show-copilot]) :is(
   react-partial[partial-name^="copilot"],
   p:has(> button[name="suggested_reviewer_id"][aria-label*="Copilot" i]),
   [data-prr-copilot]
-):not(:is(.markdown-body, .markdown-title, .comment-body, .commit-desc, [data-testid="markdown-body"], .blob-code, .diff-text-cell) *) { display: none !important; }
+):not(:is(header[class*="GlobalNav"], header.AppHeader, .markdown-body, .markdown-title, .comment-body, .commit-desc, [data-testid="markdown-body"], .blob-code, .diff-text-cell) *) { display: none !important; }
 
 /* GitHub's codespace button goes only while Review tools holds it.
    The container is matched on our own mark: a :has() on aria-label here costs milliseconds on every change to a large diff. */

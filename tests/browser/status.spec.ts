@@ -93,3 +93,37 @@ test('nothing can be chosen while GitHub is asked', { skip: H.skip }, async () =
   assert.deepEqual(await at.calls(), []);
   await at.page.close();
 });
+
+test('every Resolve of GitHub’s is covered, one it has not shown yet included', { skip: H.skip }, async () => {
+  browser ??= await H.playwright.chromium.launch({ executablePath: H.chromePath, args: ['--headless=new'] });
+  const page = await browser.newPage();
+  await page.setContent('<div id="card"><button aria-label="Resolve conversation">✓</button><div hidden><button>Resolve conversation</button></div></div>');
+  await page.addScriptTag({ content: 'self.PRR = { anchors: { resolve: {}, header: { resolveButton: (b) => /^(un)?resolve( conversation)?$/i.test(b.getAttribute("aria-label") || b.textContent.trim()) ? b : null } } };' });
+  await page.addScriptTag({ content: fs.readFileSync(path.join(H.EXT, 'content', 'anchors', 'resolve.js'), 'utf8') });
+  const seen = await page.evaluate(() => {
+    const R = (window as any).PRR.anchors.resolve, card = document.getElementById('card')!;
+    R.cover(card, true);
+    card.querySelector('div')!.hidden = false;
+    const shown = [...card.querySelectorAll('button')].filter((b) => b.getClientRects().length && !R.covered(b)).length;
+    card.firstElementChild!.remove();
+    R.cover(card, false);
+    card.querySelector('div')!.hidden = true;
+    return { shown, offered: !!R.state(card) };
+  });
+  assert.deepEqual(seen, { shown: 0, offered: true });
+  await page.close();
+});
+
+test('after GitHub refuses, only its own button offers Resolve', { skip: H.skip }, async () => {
+  const at = await draw({ ...posted, failed: true });
+  assert.deepEqual(await at.choices(), ['Open', 'Addressed']);
+  await at.page.close();
+});
+
+test('a Resolve GitHub names after its file and line is still GitHub\u2019s Resolve', { skip: H.skip }, async () => {
+  const fs = require('node:fs'), path = require('node:path');
+  const source = fs.readFileSync(path.join(__dirname, '../../extension/content/anchors/header.js'), 'utf8');
+  const pattern = new RegExp(source.match(/return name && \/(.+)\/i\.test/)[1], 'i');
+  for (const name of ['Resolve', 'Resolve conversation', 'Resolve in src/a.ts, line 52', 'Unresolve conversation in src/a b.ts, lines 3 to 9']) assert.ok(pattern.test(name), name);
+  for (const name of ['22 unresolved. Expand comments', 'Resolve in a moment', 'Resolved']) assert.ok(!pattern.test(name), name);
+});

@@ -17,6 +17,8 @@ interface PrrAnchorsResolve {
   /** the same for many threads: all are read before any is changed, so the page is laid out once */
   coverAll(cards: [card: Element, covered: boolean][]): void;
   covered(button: Element): boolean;
+  /** whether the page lays the button out, covered by us or not */
+  there(button: Element): boolean;
   /** presses GitHub's button. True only once the page shows the change; on false GitHub's button is back */
   change(asked: PrrResolveChange): Promise<boolean>;
 }
@@ -28,8 +30,8 @@ interface PrrAnchorsResolve {
   const nameOf = (b: Element) => ((b.getAttribute('aria-label') || '').trim() || (b.textContent || '').trim());
 
   R.covered = (button) => !!button.closest('[' + COVERED + ']');
-  // one GitHub hides itself is no offer; one we cover is there when what holds it is
-  const there = (b: Element) => {
+  // one we cover is there when what holds it is
+  const there = R.there = (b: Element) => {
     const cover = b.closest('[' + COVERED + ']');
     return (cover ? cover.parentElement! : b).getClientRects().length > 0;
   };
@@ -38,20 +40,24 @@ interface PrrAnchorsResolve {
   const pick = (buttons: HTMLButtonElement[]) => buttons.find((b) => b.closest(COMPOSER)) || buttons[0];
 
   R.state = (card) => {
-    const button = card && pick(all(card).filter(there));
+    // one not on screen yet still counts: GitHub shows it later without a redraw, beside a Resolved of ours that was off
+    const buttons = card ? all(card) : [];
+    const button = pick(buttons.filter(there)) || pick(buttons);
     return button ? { button, resolved: /^unresolve/i.test(nameOf(button)) } : null;
   };
 
   R.cover = (card, covered) => R.coverAll([[card, covered]]);
-  R.coverAll = (cards) => cards.map(([card, covered]) => [card, covered ? R.state(card) : null] as const).forEach(([card, at]) => {
-    let node: Element | null = at && at.button;
-    // In the reply box a wrapper holding nothing else goes too, or it leaves a gap beside our buttons
-    const composer = node && node.closest(COMPOSER);
-    if (composer) while (node!.parentElement !== composer && node!.parentElement!.childElementCount === 1) node = node!.parentElement;
-    // never from under the keyboard
-    if (at && at.button === document.activeElement) node = null;
-    card.querySelectorAll('[' + COVERED + ']').forEach((n) => { if (n !== node) n.removeAttribute(COVERED); });
-    if (node && !node.hasAttribute(COVERED)) node.setAttribute(COVERED, '');
+  // In the reply box a wrapper holding nothing else goes too, or it leaves a gap beside our buttons
+  const wrapped = (button: Element) => {
+    let node = button;
+    const composer = node.closest(COMPOSER);
+    if (composer) while (node.parentElement !== composer && node.parentElement!.childElementCount === 1) node = node.parentElement!;
+    return node;
+  };
+  // every one of GitHub's on the card: the reply box and the heading may each have one. Never from under the keyboard
+  R.coverAll = (cards) => cards.map(([card, covered]) => [card, covered ? all(card).filter((b) => b !== document.activeElement).map(wrapped) : []] as const).forEach(([card, nodes]) => {
+    card.querySelectorAll('[' + COVERED + ']').forEach((n) => { if (!nodes.includes(n)) n.removeAttribute(COVERED); });
+    nodes.forEach((n) => { if (!n.hasAttribute(COVERED)) n.setAttribute(COVERED, ''); });
   });
 
   // The thread may fold away when it is resolved, taking our control with it, so what we say is on the page itself

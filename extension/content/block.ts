@@ -763,7 +763,7 @@ interface Prr {
 
   // GitHub's row with Resolve conversation, when this thread shows one; else the place a row of ours goes
   function barSpot(card: Element, p: PrrOnPage): PrrBarSpot {
-    const resolves = Array.from(card.querySelectorAll('button')).filter((b) => PRR.anchors.header.resolveButton(b) === b && (b.getClientRects().length || A.resolve.covered(b)));
+    const resolves = Array.from(card.querySelectorAll('button')).filter((b) => PRR.anchors.header.resolveButton(b) === b && A.resolve.there(b));
     // the reply box's own Resolve comes before an icon button in the card's heading
     const resolve = resolves.find((b) => b.closest(COMPOSER)) || resolves[0];
     const inside = resolve && inComposer(resolve);

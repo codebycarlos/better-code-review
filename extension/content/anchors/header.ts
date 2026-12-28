@@ -96,7 +96,7 @@ interface PrrAnchorsHeader {
   H.resolveButton = (node) => {
     const button = node && node.closest ? node.closest('button') : null;
     const name = button && (named(button).trim() || (button.textContent || '').trim());
-    return name && /^(un)?resolve( conversation)?$/i.test(name) ? button : null;
+    return name && /^(un)?resolve( conversation)?( in .+, lines? \d+.*)?$/i.test(name) ? button : null;
   };
 
   // where GitHub's own Files changed tab goes

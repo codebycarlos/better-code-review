@@ -107,9 +107,8 @@ for (const name of Object.keys(PAGES)) {
     assert.equal(await at.said(), 'Not resolved.');
     assert.equal(await at.page.locator('.prr-notice').count(), 0);
     await at.status.click();
-    assert.deepEqual(await at.page.locator('[role="menuitemradio"] .prr-menu-label').allInnerTexts(), ['Open', 'Addressed', 'Resolved']);
-  assert.equal(await at.page.getByRole('menuitemradio', { name: 'Resolved' }).getAttribute('aria-disabled'), null, 'it can be tried again');
-    assert.match(await at.page.getByRole('menuitemradio', { name: 'Resolved' }).innerText(), /GitHub didn’t resolve it\. Try again/);
+    // GitHub's own button is back, so ours offers no second one
+    assert.deepEqual(await at.page.locator('[role="menuitemradio"] .prr-menu-label').allInnerTexts(), ['Open', 'Addressed']);
     await at.done();
   });
 

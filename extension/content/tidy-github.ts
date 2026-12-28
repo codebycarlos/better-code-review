@@ -25,6 +25,8 @@ declare var PRR_TIDY: {
   const SHOW = 'data-prr-show-copilot', MARK = 'data-prr-copilot';
   // what people wrote and code is never touched
   const THEIRS = '.markdown-body, .markdown-title, .comment-body, .commit-desc, [data-testid="markdown-body"], .blob-code, .diff-text-cell, textarea, [contenteditable="true"]';
+  // the Copilot button beside search in GitHub's top bar stays
+  const TOP_BAR = 'header[class*="GlobalNav"], header.AppHeader';
   const CONTROLS = 'button, a, [role^="menuitem"], [role="button"], summary';
   // controls with no telling attribute: the whole of their words must be one of these
   const WORDS = /^(ask copilot|explain error|ask( copilot)? about this diff|(add|attach) (to|file to) copilot( chat)?|(explain|fix|review|summari[sz]e|generate|open|chat)( this)?( code| error)? with copilot|copilot review|copilot summary|request( a)? copilot review)$/i;
@@ -61,7 +63,7 @@ declare var PRR_TIDY: {
     // the icon alone on a button, never a link: a comment's author is a link
     const icon = !words && control.matches('button, summary, [role="button"]') && !!control.querySelector('.octicon-copilot');
     if (!icon && !(words.length <= 40 && WORDS.test(words)) && !(name.length <= 60 && NAMED.test(name))) return;
-    if (control.closest(THEIRS)) return;
+    if (control.closest(THEIRS) || control.closest(TOP_BAR)) return;
     // a list row goes with its control only in a menu: anywhere else the row is somebody's content
     const li = control.closest('li');
     let gone = li && li.closest('[role="menu"], [role="listbox"], details-menu') ? li : control;

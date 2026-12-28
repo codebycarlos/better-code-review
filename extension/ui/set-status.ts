@@ -46,13 +46,12 @@ interface PrrUi { setStatus: PrrSetStatus }
       return { root: el('span', { class: 'prr-state-done', 'data-status': status }, icon('check'), WORDS.resolved), tag };
     }
     const offered: PrrThreadStatus[] = submitted ? ['open', 'addressed'] : ['improve', 'ready'];
-    offered.push('resolved');
+    if (!data.failed) offered.push('resolved');
     const pressable = !!data.canResolve && !!on.resolve;
     const refusal = pressable ? null : 'GitHub doesn’t let you resolve this thread';
     // GitHub offers its button on some threads before you submit: ours stands in for it there too
     const blocked = submitted ? refusal : pressable ? null : 'Available after you submit your review';
     const why = (value: PrrThreadStatus) => (value === 'resolved' ? blocked : null);
-    const retry = 'GitHub didn’t resolve it. Try again';
 
     const choose = (to: PrrThreadStatus) => () => {
       if (!submitted) {
@@ -68,7 +67,7 @@ interface PrrUi { setStatus: PrrSetStatus }
     };
     // on a resolved thread either of the others presses GitHub's Unresolve, which everyone sees: the hint says so
     const hint = (value: PrrThreadStatus) => (status !== 'resolved' ? HINTS[value] : value === 'open' ? 'Unresolves this on GitHub' : value === 'addressed' ? 'Unresolves on GitHub. Private to you' : HINTS[value]);
-    const groups: PrrMenuGroup[] = fixed ? [] : [{ title: reply ? 'This conversation' : undefined, items: offered.map((value) => ({ label: WORDS[value], hint: why(value) || (value === 'resolved' && data.failed && status !== 'resolved' ? retry : hint(value)), selected: status === value, disabled: !!data.busy || !!why(value), onSelect: choose(value) })) }];
+    const groups: PrrMenuGroup[] = fixed ? [] : [{ title: reply ? 'This conversation' : undefined, items: offered.map((value) => ({ label: WORDS[value], hint: why(value) || hint(value), selected: status === value, disabled: !!data.busy || !!why(value), onSelect: choose(value) })) }];
     if (!submitted && status && status !== 'resolved') groups.push({ items: [{ label: 'Clear status', onSelect: () => on.set(null) }] });
     if (reply) {
       const drafted: PrrThreadStatus[] = ['improve', 'ready'], chosen = of({ status: reply.status });
