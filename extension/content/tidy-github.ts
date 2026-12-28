@@ -40,7 +40,8 @@ declare var PRR_TIDY: {
     const ids = (control.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean);
     const found = ids.map((id) => document.getElementById(id)).filter(Boolean) as Element[];
     if (control.id) found.push(...(tipsByFor().get(control.id) || []));
-    return found;
+    // named both ways, a tooltip still counts once
+    return Array.from(new Set(found));
   }
   // one look through the page for each batch of changes, not one for each control
   let byFor: Map<string, Element[]> | null = null;
@@ -166,7 +167,7 @@ declare var PRR_TIDY: {
   // GitHub's view controls: on the classic page, and the first group of the newer page's bar where it has one
   const VIEW = '.pr-toolbar .diffbar > .flex-auto > .d-flex, section[class*="stickyHeader__"] > :first-child:not(:has(button[class*="ReviewMenuButton"]))';
   const REVIEW = 'button.js-reviews-toggle, button[class*="ReviewMenuButton"]';
-  let level = 0, fitted = false;
+  let level = 0, fitted = false, measured = '';
 
   function fit(bar: HTMLElement, parts: PrrBarParts) {
     const review = bar.querySelector(REVIEW);
@@ -175,7 +176,8 @@ declare var PRR_TIDY: {
     const apply = (to: number) => {
       level = to;
       const gone = STEPS.slice(0, level);
-      page.setAttribute(BAR, (parts.files ? ['files', ...gone] : gone).join(' '));
+      const words = (parts.files ? ['files', ...gone] : gone).join(' ');
+      if (page.getAttribute(BAR) !== words) page.setAttribute(BAR, words);
       parts.size((SIZES.filter((name) => gone.includes(name)).pop() || 'full') as PrrTrackerSize);
       parts.tools(gone.includes('tools'));
       drawGear();
@@ -184,10 +186,14 @@ declare var PRR_TIDY: {
     // the review button is last, and nothing in the row shrinks or wraps
     const over = () => review.getBoundingClientRect().right > row.getBoundingClientRect().right - parseFloat(getComputedStyle(row).paddingRight) + 0.5;
     const focused = document.activeElement, wasGear = !!gear && focused === gear.host;
+    // the row and what is in it, as wide as they are now: while they are as the last fit left them, no other step fits better
+    const widths = () => JSON.stringify([page.getAttribute(BAR), innerWidth, [row, ...row.querySelectorAll('*')].filter((n) => !n.closest('.prr-view-gear, details > :not(summary), [popover]')).map((n) => Math.round(n.getBoundingClientRect().width * 10) / 10)]);
     fitted = true;
     apply(level);
+    if (measured && measured === widths() && !over()) return;
     if (over()) while (level < STEPS.length && over()) apply(level + 1);
     else while (level) { apply(level - 1); if (over()) { apply(level + 1); break; } }
+    measured = widths();
     // the control with the focus has gone into the gear, or come out of it
     const view = document.querySelector(VIEW);
     if (wasGear && view && !inGear()) controls(view)[0]?.focus({ preventScroll: true });
@@ -263,6 +269,7 @@ declare var PRR_TIDY: {
     release();
     fitted = false;
     level = 0;
+    measured = '';
     page.removeAttribute(BAR);
     if (gear) gear.host.remove();
     gear = null;

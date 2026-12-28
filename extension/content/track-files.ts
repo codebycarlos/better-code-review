@@ -6,6 +6,8 @@ interface PrrBlockReply { files?: PrrTrackerFile[] }
 interface PrrTrackFiles {
   side(ctx: PrrPageCtx): PrrTrackerData['files'];
   go(index: number, how: PrrTrackerHow): Promise<void>;
+  /** Files changed is left: the page is no longer followed, and the list is read again on the way back */
+  rest(): void;
   remove(): void;
 }
 interface Prr { trackFiles: PrrTrackFiles }
@@ -14,9 +16,9 @@ interface Prr { trackFiles: PrrTrackFiles }
   if (PRR.trackFiles) return;
   const A = PRR.anchors, H = A.header, F = A.files, UI = self.PRRUI;
   // GitHub needs a moment to save a tick before it is read back; a list this old is read again when the tab is looked at
-  const SAVED_MS = 1500, OLD_MS = 60000, LOAD_MS = 5000, SEEK_MS = 6000;
+  const SAVED_MS = 1500, OLD_MS = 60000, RETRY_MS = 10000, LOAD_MS = 5000, SEEK_MS = 6000;
 
-  let key = '', files: PrrTrackerFile[] | null = null, askedAt = 0, listAt = 0, turn = 0, again: ReturnType<typeof setTimeout> | undefined;
+  let key = '', files: PrrTrackerFile[] | null = null, askedAt = 0, listAt = 0, turn = 0, failures = 0, again: ReturnType<typeof setTimeout> | undefined;
   // what each file's Viewed control last said, and the files whose control has changed since, with when
   const onPage = new Map<string, boolean>(), ticked = new Map<string, { on: boolean; at: number }>();
   // the file the reader was taken to, until they scroll away; how often they have touched the page, and that count when taken
@@ -62,14 +64,24 @@ interface Prr { trackFiles: PrrTrackFiles }
     clearTimeout(again);
     askedAt = at;
     PRR.block.ask(PRR.contract.op.PR_FILES, { owner: ctx.owner, repo: ctx.repo, pr: ctx.pr }).then((reply) => {
-      // a failed read keeps the list there was
-      if (mine !== turn || !reply.ok || !Array.isArray(reply.files)) return;
+      if (mine !== turn) return;
+      if (!reply.ok || !Array.isArray(reply.files)) {
+        // a failed read keeps the list there was, and is tried again, a little later each time. With no helper there is nothing to ask
+        if (reply.state !== 'host-missing') askLater(Math.min(OLD_MS, RETRY_MS * (failures += 1)));
+        return;
+      }
+      failures = 0;
       files = reply.files;
       listAt = at;
       ticked.forEach((tick, path) => { if (tick.at <= at) ticked.delete(path); });
       learn(files.map((file) => file.path));
       redraw();
     });
+  }
+
+  function askLater(ms: number) {
+    clearTimeout(again);
+    again = setTimeout(() => { const ctx = A.pageContext(); if (ctx && ctx.onFiles && ctx.wholeDiff && keyOf(ctx) === key) ask(ctx); }, ms);
   }
 
   // reads the Viewed controls again. true: one has changed since the last look
@@ -81,10 +93,7 @@ interface Prr { trackFiles: PrrTrackFiles }
       if (onPage.has(path) && onPage.get(path) !== on) { ticked.set(path, { on, at: Date.now() }); moved = true; }
       onPage.set(path, on);
     });
-    if (moved && files) {
-      clearTimeout(again);
-      again = setTimeout(() => { const ctx = A.pageContext(); if (ctx && ctx.onFiles && keyOf(ctx) === key) ask(ctx); }, SAVED_MS);
-    }
+    if (moved && files) askLater(SAVED_MS);
     return moved;
   }
 
@@ -133,10 +142,19 @@ interface Prr { trackFiles: PrrTrackFiles }
     clearTimeout(settle);
     key = chosen = '';
     files = null;
-    askedAt = listAt = 0;
+    askedAt = listAt = failures = 0;
     lastAt = -1;
     onPage.clear();
     ticked.clear();
+  }
+
+  function rest() {
+    if (!stop) return;
+    stop();
+    clearTimeout(again);
+    clearTimeout(settle);
+    chosen = '';
+    askedAt = 0;
   }
 
   function side(ctx: PrrPageCtx): PrrTrackerData['files'] {
@@ -160,14 +178,14 @@ interface Prr { trackFiles: PrrTrackFiles }
     const changed = () => { if (here() && look()) redraw(); };
     // the loop does not hear of attributes, and a checkbox changes none
     const marks = new MutationObserver((muts) => { if (muts.some((m) => (m.target as Element).matches(F.VIEWED))) changed(); });
-    marks.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
+    marks.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
     const touch = () => { touched++; };
     const scrolled = () => {
       if (touched !== takenAt) chosen = '';
       clearTimeout(settle);
       settle = setTimeout(() => {
         const list = here() && items();
-        if (list && current(list) !== lastAt) redraw();
+        if (list && current(list) !== lastAt) PRR.pageActions.track();
       }, 100);
     };
     const looked = () => { const ctx = here(); if (ctx && document.visibilityState === 'visible' && Date.now() - askedAt > OLD_MS) ask(ctx); };
@@ -257,6 +275,6 @@ interface Prr { trackFiles: PrrTrackFiles }
     if (mine === latest && touched === takenAt && found.isConnected) land(found);
   }
 
-  PRR.trackFiles = { side, go, remove() { if (stop) stop(); forget(); if (ear) ear.remove(); } };
+  PRR.trackFiles = { side, go, rest, remove() { if (stop) stop(); forget(); if (ear) ear.remove(); } };
   self.PRR_SWITCH?.onGone(() => { if (stop) stop(); forget(); });
 })(self.PRR);

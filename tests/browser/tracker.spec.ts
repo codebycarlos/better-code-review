@@ -41,7 +41,7 @@ test('hovering a cell shows its state and words, and pressing it goes there', { 
   await cell(page, 0).hover();
   const card = page.locator('.prr-track-pop');
   await card.waitFor();
-  assert.match(await card.innerText(), /Comment 1 of 20 needs work[\s\S]*Comment number 1[\s\S]*a\.ts, line 1/);
+  assert.match(await card.innerText(), /Comment 1 of 20 needs work[\s\S]*Comment number 1[\s\S]*a\.ts, line\u00a01/);
   // the pointer can cross to the preview, and Escape puts it away
   await card.getByRole('button', { name: 'Go to comment' }).hover();
   await page.waitForTimeout(500);

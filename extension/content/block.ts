@@ -21,7 +21,7 @@ interface PrrBlockData {
 interface PrrBlockReply extends Partial<PrrBlockData>, PrrKeptShown {
   ok: boolean; detail?: string; unavailable?: unknown; last?: PrrBlockData | null; pending?: number; facts?: PrrFacts; message?: string; head?: string; sent?: boolean; url?: string; conflict?: unknown;
 }
-type PrrFit = Generator<void, void, void>;
+type PrrFit = Generator<'read' | 'write', void, void>;     // each yield says what the next step does; the first one reads
 interface PrrOnPage { id: string; nodeId: string; issue: boolean; container: HTMLElement; bodyEl: HTMLElement | null; comment: PrrPageComment }
 interface PrrBlockFinding { id: string; convention?: string; convention_text?: string; convention_url?: string; convention_source?: string }
 interface PrrReviewSet { ok?: boolean; state?: string; stale?: boolean; review?: { key?: string; matches_head?: boolean } | null; findings?: PrrBlockFinding[]; older?: PrrReviewSet[] }
@@ -115,21 +115,22 @@ interface Prr {
     const threads = new Map<Element, string>();
     const comments = pages.map((p, at) => {
       const card = p.issue ? null : p.container.closest(CARD);
-      if (card && !threads.has(card)) threads.set(card, 'page-' + at);
+      if (card && !threads.has(card)) threads.set(card, 'page-' + (p.nodeId || p.id || at));     // by its first comment: a place on the page moves when another thread is added
       const pending = !p.issue && C.isPending(p.comment);
       const author = (pending ? me : authorOf(p.container)) as string;
       const line = p.issue ? null : C.lineOf(p.comment);
       return { id: Number(p.id) || p.id, node_id: p.nodeId || p.id, author, mine: pending || (!!me && author === me), pending, body: C.drawnText(p.comment).trim(),
-        ai: false, thread: p.issue ? '' : threads.get(card!) || 'page-' + at, resolved: !!A.resolve.state(cardOf(p))?.resolved, path: p.issue ? '' : C.pathOf(p.comment) || '', line: typeof line === 'number' ? line : (line && (line as { line?: number }).line) || null };
+        ai: false, thread: p.issue ? '' : threads.get(card!) || 'page-' + (p.nodeId || p.id || at), resolved: !!A.resolve.state(cardOf(p))?.resolved, path: p.issue ? '' : C.pathOf(p.comment) || '', line: typeof line === 'number' ? line : (line && (line as { line?: number }).line) || null };
     });
     const author = document.querySelector('.gh-header-meta .author, [data-testid="issue-pr-title-metadata"] a');
     return { viewer: me, author: author ? author.textContent!.trim() : '', state: 'open', comments, data: {}, commands: 'missing', partial: true };
   }
 
+  // a failed read is tried again soon, and after each further failure a little later
+  const recent = (key: string) => held.key === key && Date.now() - held.at < (held.data!.unread ? Math.min(KEEP_MS, RETRY_MS * failures) : KEEP_MS);
   async function read(ctx: PrrPageCtx, fresh: boolean): Promise<PrrBlockData> {
     const key = keyOf(ctx);
-    // a failed read is tried again soon, and after each further failure a little later
-    if (!fresh && held.key === key && Date.now() - held.at < (held.data!.unread ? Math.min(KEEP_MS, RETRY_MS * failures) : KEEP_MS)) return held.data!;
+    if (!fresh && recent(key)) return held.data!;
     const mine = turn;
     if (reading) {
       if (!fresh) return reading;
@@ -262,7 +263,7 @@ interface Prr {
   // ---- Copy prompt --------------------------------------------------------------------------------------------------------------
 
   // A thread's status may be saved on another of its comments, so every reader of a comment's status asks here
-  const threadOf = <R extends { thread?: string }>(data: { comments: R[] }, row: R) => (row.thread ? data.comments.filter((r) => r.thread === row.thread) : [row]);
+  const threadOf = <R extends { thread?: string }>(data: { comments: R[] }, row: R) => self.PRR_TRACKING.threadOf(data.comments, row);
   B.statusOf = (data, row) => {
     const { status } = self.PRR_TRACKING.stateOf(data as PrrTrackingData, row as PrrTrackingRow);
     return status === 'open' || status === 'resolved' ? null : status;
@@ -302,18 +303,14 @@ interface Prr {
     } catch (e) { return false; }
   };
   B.entry = entry;
-  // Your own pull request: every conversation still open, the general comments waiting for you, and your AI review's comments
-  // not submitted yet, one a thread. Addressed and Resolved are left out.
+  // Your own pull request: every submitted conversation still open, one a thread, and the general comments waiting for you.
+  // Addressed and Resolved are left out, and so are your pending comments: Copy prompt has a group of their own for them.
   B.toAddress = (data: PrrBlockData) => {
-    const kinds = B.kinds(data), leads = new Set<string>(), taken = new Set<string>();
+    const kinds = B.kinds(data), taken = new Set<string>();
     const people = new Set(data.comments.filter((r) => !r.pending && !BOTS.test(r.author)).map((r) => r.thread));     // not only a status bot's report
     return data.comments.filter((r) => {
       if (!r.thread) return kinds.get(r.node_id) === 'waiting';
-      const lead = !leads.has(r.thread);
-      leads.add(r.thread);
-      const wanted = r.pending ? lead && !!r.ai && r.mine && !r.resolved
-        : data.state === 'open' && people.has(r.thread) && !self.PRR_TRACKING.stateOf(data, r).done;
-      if (!wanted || taken.has(r.thread)) return false;
+      if (r.pending || taken.has(r.thread) || data.state !== 'open' || !people.has(r.thread) || self.PRR_TRACKING.stateOf(data, r).done) return false;
       taken.add(r.thread);
       return true;
     });
@@ -324,9 +321,10 @@ interface Prr {
 
   async function save(ctx: PrrPageCtx, row: { node_id: string }, fields: object) {
     const reply = await B.ask(PRR.contract.op.COMMENT_SAVE, Object.assign({ owner: ctx.owner, repo: ctx.repo, pr: ctx.pr, node_id: row.node_id }, fields));
-    if (reply.ok && held.data) {
+    if (reply.ok) {
       const value = { status: reply.status || undefined, seen_id: reply.seen_id || undefined, note: reply.note || undefined, suggestion: reply.suggestion || undefined, asked: reply.asked || undefined, ai: reply.ai || undefined };
-      held.data.data[row.node_id] = value;
+      // before the first read lands, what is drawn is the early data
+      [held.data, last.data, early.data].forEach((data) => { if (data) data.data[row.node_id] = value; });
       saves.set(row.node_id, { at: ++saved, value });
     }
     return reply;
@@ -401,6 +399,16 @@ interface Prr {
     return reply;
   }
 
+  // why a thread's status was not saved, kept so the message outlives a redraw, until the next try
+  const unsaved = new Map<string, string>();
+  function tellUnsaved(row: PrrBlockRow, said: HTMLElement) {
+    const words = unsaved.get(row.thread || row.node_id);
+    if (!words) return;
+    const box = UI.notice.build({ tone: 'danger', text: words }).root;
+    UI.errors.link(box, words);
+    said.replaceChildren(box);
+  }
+
   function handlersFor(ctx: PrrPageCtx, row: PrrBlockRow, said: HTMLElement, rootOf: () => ShadowRoot | undefined) {
     return {
       draft: () => PRR.reply.draft(row.node_id),
@@ -410,8 +418,9 @@ interface Prr {
       copy: (k: PrrCopyKind) => B.copy(ctx, k, (fresh) => fresh.comments.filter((r) => r.node_id === row.node_id)),
       conventionToggled: (shut: boolean) => { foldedShut = shut; self.PRR_SETTINGS.foldConvention(shut); },
       set: async (status: PrrStatusName | null) => {
-        const reply = await saveStatus(ctx, row, status);
-        if (!reply.ok) { const words = 'Status not saved. ' + UI.errors.words(reply), box = UI.notice.build({ tone: 'danger', text: words }).root; UI.errors.link(box, words); said.replaceChildren(box); return; }
+        const reply = await saveStatus(ctx, row, status), key = row.thread || row.node_id;
+        if (!reply.ok) { unsaved.set(key, 'Status not saved. ' + UI.errors.words(reply)); tellUnsaved(row, said); return; }
+        if (unsaved.delete(key)) said.replaceChildren();
         B.redraw();
         const root = rootOf();
         const button = root && root.querySelector<HTMLElement>('[data-act="status"]');
@@ -430,7 +439,8 @@ interface Prr {
     const footer = threaded ? null : UI.commentBlock.footer(view, handlers);
     // one order at every width: the buttons, the convention, then the panels
     const parts: (HTMLElement | null | undefined)[] = [footer && footer.root, UI.commentBlock.convention(view, handlers), said];
-    const copies = view.kind === 'pending' || view.kind === 'waiting' || (!!view.posted && view.ownPullRequest && view.aiReview);
+    if (!threaded) tellUnsaved(row, said);
+    const copies = view.kind === 'pending' || view.kind === 'waiting' || (view.ownPullRequest && view.kind === 'posted' && (threaded ? !row.resolved : !!view.posted && view.aiReview));
     if (open.has(row.node_id)) {
       const shut = () => { open.delete(row.node_id); B.redraw(); };
       let box = open.get(row.node_id);
@@ -526,7 +536,7 @@ interface Prr {
       node.style.marginLeft = parseFloat(style.paddingLeft) ? style.paddingLeft : '';
       node.style.marginRight = parseFloat(style.paddingRight) ? style.paddingRight : '';
     }
-    watcher.observe(document.body, { subtree: true, attributeFilter: ['aria-hidden'] });
+    watcher.observe(document.documentElement, { subtree: true, attributeFilter: ['aria-hidden'] });
     watcher.observe(root, { subtree: true, childList: true });
     follow(node, root);
     release(node);
@@ -542,26 +552,46 @@ interface Prr {
   // reaction row, something between it and the block, or too little room, the block keeps its own line.
   const REACTIONS = '[role="toolbar"][aria-label="Reactions"], .comment-reactions';
   const fitting = new WeakMap<Element, { comment: Element | null; footer: Element | null; row: Element | null }>();   // block -> its comment, and what is watched for it
-  let resized = 0;                 // a frame later: a fit inside the observer's own call is reported as a ResizeObserver loop
-  const sizes = new ResizeObserver(() => { if (!resized) resized = requestAnimationFrame(() => { resized = 0; refit(); }); });
+  // Only what changed size is fitted again: what is near the screen a frame later (a fit inside the observer's own call is reported
+  // as a ResizeObserver loop), and the rest once the sizes have settled, so a window being dragged stays smooth.
+  const SETTLE_MS = 150;
+  let resized = 0, settling: ReturnType<typeof setTimeout> | undefined;
+  const changedSize = new Set<Element>(), unfitted = new Set<PrrDrawn | PrrBar>();
+  const sizes = new ResizeObserver((entries) => {
+    entries.forEach((entry) => changedSize.add(entry.target));
+    if (!resized) resized = requestAnimationFrame(() => { resized = 0; refit(true); });
+    clearTimeout(settling);
+    settling = setTimeout(() => refit(false), SETTLE_MS);
+  });
   function release(node: Element) {
     const had = fitting.get(node);
     if (had) [had.comment, had.footer, had.row].forEach((n) => { if (n) sizes.unobserve(n); });
   }
-  function refit() {
-    together([...drawn.values()].filter((had) => had.node.isConnected).map((had) => fit(had.node, had.root)));
-    together([...bars.values()].filter((bar) => bar.node.isConnected).map(function* (bar): PrrFit {
+  function refit(nearOnly: boolean) {
+    const changed = (had: PrrDrawn | PrrBar) => { const of = fitting.get(had.node); return !!of && [of.comment, of.footer, of.row].some((n) => n && changedSize.has(n)); };
+    drawn.forEach((had) => { if (changed(had)) unfitted.add(had); });
+    bars.forEach((bar) => { if (changedSize.has(bar.card) || changed(bar)) unfitted.add(bar); });
+    changedSize.clear();
+    const near = (node: Element) => { const box = node.getBoundingClientRect(); return box.bottom > -innerHeight && box.top < 2 * innerHeight; };
+    const due = new Set([...unfitted].filter((had) => had.node.isConnected && (!nearOnly || near(had.node))));
+    unfitted.forEach((had) => { if (due.has(had) || !had.node.isConnected) unfitted.delete(had); });
+    together([...drawn.values()].filter((had) => due.has(had)).map((had) => fit(had.node, had.root)));
+    together([...bars.values()].filter((bar) => due.has(bar)).map(function* (bar): PrrFit {
       const at = barSpot(bar.card, bar.p!);
       // a reply form that opened or closed changes the row ours belongs in: the next pass moves it
       if (!atSpot(bar.node, at)) { PRR.loop.schedule(); return; }
-      yield;
       yield* settleBar(bar, at);
     }));
   }
-  // A fit reads the layout and writes styles, with a yield between the two. Run side by side, every block reads before any block
-  // writes, so the page is laid out once a step and not once a block.
+  // A fit reads the layout and writes styles, with a yield between the two. Run side by side, every read there is comes before any
+  // write, however many steps each fit takes, so the page is laid out once a round and not once a block.
   function together(fits: PrrFit[]) {
-    for (let left = fits; left.length;) left = left.filter((one) => !one.next().done);
+    const due = { read: fits, write: [] as PrrFit[] };
+    const run = (kind: 'read' | 'write') => { const all = due[kind]; due[kind] = []; all.forEach((one) => { const step = one.next(); if (!step.done) due[step.value].push(one); }); };
+    while (due.read.length || due.write.length) {
+      while (due.read.length) run('read');
+      run('write');
+    }
   }
   function lastLine(comment: Element) {
     const row = Array.from(comment.querySelectorAll(REACTIONS)).find((n) => n.getClientRects().length);
@@ -593,7 +623,7 @@ interface Prr {
         // an earlier line of wrapped reactions must not end up right over the buttons
         line.above.every((r) => line.top - r.bottom >= 8 || box!.right - need - r.right >= 8) && !(Array.from(footer.children) as HTMLElement[]).some((n) => n !== actions && n.offsetHeight);
     }
-    yield;
+    yield 'write';
     if (!room) {
       if (!node.classList.contains('prr-beside')) return;
       node.classList.remove('prr-beside');
@@ -606,12 +636,12 @@ interface Prr {
     }
     const left = Math.max(0, line!.right + 8 - box!.left) + 'px';
     if (footer.style.marginLeft !== left) footer.style.marginLeft = left;
-    yield;
+    yield 'read';
     // the reactions are measured again: blocks above may have moved them since the first read
     const off = line!.at.getBoundingClientRect().top - actions!.getBoundingClientRect().top;
     if (Math.abs(off) <= 0.5) return;
     const margin = (parseFloat(getComputedStyle(node).marginTop) + off) + 'px';
-    yield;
+    yield 'write';
     node.style.marginTop = margin;
   }
 
@@ -749,7 +779,7 @@ interface Prr {
     const found = beneath(node, card, row);
     if (!found) return;
     const { colour, line } = found;
-    yield;
+    yield 'write';
     node.style.background = colour;
     if (!line) return;
     node.style.position = 'relative';
@@ -781,9 +811,9 @@ interface Prr {
   }
   function* settleBar(bar: PrrBar, at: PrrBarSpot): PrrFit {
     if (bar.fitted && bar.fitted === laidOut(bar, at)) return;
-    yield;
+    yield 'write';
     yield* fitBar(bar.node, bar.root, at, bar.card);
-    yield;
+    yield 'read';
     bar.fitted = laidOut(bar, at);
   }
 
@@ -800,10 +830,11 @@ interface Prr {
     node.style.borderTop = node.style.marginTop = node.style.marginBottom = node.style.padding = node.style.background = node.style.position = node.style.zIndex = '';
     node.classList.toggle('prr-own', !at.row && !at.under);
     card.querySelectorAll('[data-prr-foot]').forEach((n) => { if (n !== at.row || !at.before) n.removeAttribute('data-prr-foot'); });
+    card.querySelectorAll('[data-prr-emptied]').forEach((n) => { if (n !== at.after) n.removeAttribute('data-prr-emptied'); });
     if (at.under) {
-      yield;
+      yield 'read';
       const pad = missing(node.parentElement!, 0, 8, 8, 8);
-      yield;
+      yield 'write';
       node.classList.add('prr-inrow', 'prr-under-input');
       node.style.padding = pad;
       return;
@@ -812,26 +843,30 @@ interface Prr {
       // one row at the foot of GitHub's reply box (overlay.css); anything we have to say takes a line of its own
       at.row!.setAttribute('data-prr-foot', '');
       node.classList.add('prr-inrow');
-      yield;
+      yield 'read';
       // GitHub's buttons stay together: with no room for all of them on one line, ours take the line above
       const across = getComputedStyle(at.row!), widths = Array.from(at.row!.children).filter((n) => n !== node && !n.matches(INPUT + ', textarea')).map((n) => n.getBoundingClientRect().width).filter(Boolean);
       const mine = actions ? (Array.from(actions.children) as HTMLElement[]).filter((n) => n.offsetWidth).map((n) => n.getBoundingClientRect().width) : [];
       const room = at.row!.clientWidth - parseFloat(across.paddingLeft) - parseFloat(across.paddingRight);
       const wide = said(root, actions) || widths.concat(mine).reduce((sum, w) => sum + w + 8, -8) > room + 0.5;
-      yield;
+      yield 'write';
       node.classList.toggle('prr-wide', wide);
       return;
     }
-    yield;
+    yield 'read';
     // no second line under one of GitHub's
     const above = rowAbove(node, card);
     const ruled = !at.row && above && parseFloat(getComputedStyle(above).borderBottomWidth);
     // inside what is left of the row of a covered Resolve, GitHub's own padding and line already set ours apart
-    const wrap = !at.row && node.parentElement !== card && node.parentElement!.contains(at.after) && at.after.querySelector('[data-prr-covered]') ? node.parentElement : null;
+    const hides = !at.row && !!at.after.querySelector('[data-prr-covered]');
+    const wrap = hides && node.parentElement !== card && node.parentElement!.contains(at.after) ? node.parentElement : null;
+    const box = getComputedStyle(at.after), emptied = hides && at.after.clientHeight <= parseFloat(box.paddingTop) + parseFloat(box.paddingBottom);
     const inset = wrap && missing(wrap, 8, 12, 8, 12), lined = wrap && parseFloat(getComputedStyle(wrap).borderTopWidth);
-    yield;
+    yield 'write';
+    at.after.toggleAttribute('data-prr-emptied', emptied);
     if (ruled || lined) node.style.borderTop = '0';
     if (inset) node.style.padding = inset;
+    yield 'read';
     if (!at.row || !actions) return yield* surface(node, card, at.row);
     const row = at.row.getBoundingClientRect();
     const theirs = Array.from(at.row.querySelectorAll('button, input, textarea, select, summary, a[href]')).map((n) => n.getBoundingClientRect()).filter((r) => r.width && r.height);
@@ -839,9 +874,9 @@ interface Prr {
     // the row is padded the same at both sides, or has a control that ends at its right edge
     const edge = Math.max(row.right - (Math.min(...theirs.map((r) => r.left)) - row.left), ...theirs.map((r) => r.right));
     const padding = Math.max(0, node.getBoundingClientRect().right - edge) + 'px';
-    yield;
+    yield 'write';
     node.style.paddingRight = padding;
-    yield;
+    yield 'read';
     const buttons = (Array.from(actions.children) as HTMLElement[]).filter((n) => n.offsetWidth);
     const need = buttons.reduce((sum, n) => sum + Math.ceil(n.getBoundingClientRect().width), 8 * (buttons.length - 1));
     // GitHub's Resolve may be covered by ours: the row's line is then that of its last control
@@ -850,28 +885,28 @@ interface Prr {
     const used = Math.max(...theirs.filter((r) => r.top < button.bottom && r.bottom > button.top).map((r) => r.right));
     const telling = said(root, actions);
     if (telling || edge - used - 8 < need) return yield* surface(node, card, at.row);
-    yield;
+    yield 'write';
     node.classList.add('prr-joined');
-    yield;
+    yield 'read';
     const mine = actions.getBoundingClientRect();
     // GitHub's button is measured again, for the same reason as the reactions in fit()
     const moved = level.getBoundingClientRect();
     const up = (moved.top + moved.height / 2 - (mine.top + mine.height / 2)) + 'px';
-    yield;
+    yield 'write';
     node.style.marginTop = up;
-    yield;
+    yield 'read';
     // pulled up, ours must still not end the card above the foot of GitHub's row, nor on the edge of GitHub's button
     const theirRow = at.row.getBoundingClientRect(), theirButton = level.getBoundingClientRect();
     const gap = Math.max(8, Math.min(16, theirButton.top - theirRow.top));
     const foot = Math.max(0, Math.max(theirRow.bottom, theirButton.bottom + gap) - node.getBoundingClientRect().bottom) + 'px';
-    yield;
+    yield 'write';
     node.style.marginBottom = foot;
   }
 
   const atSpot = (node: Element, at: PrrBarSpot) => (at.before ? node.nextElementSibling === at.before : node.previousElementSibling === at.after);
   function* placeBar(bar: PrrBar, p: PrrOnPage, placed?: () => void): PrrFit {
     const at = barSpot(bar.card, p);
-    yield;
+    yield 'write';
     if (!atSpot(bar.node, at)) {
       const active = bar.root.activeElement as HTMLElement | null;
       if (at.before) at.before.before(bar.node); else at.after.after(bar.node);
@@ -879,12 +914,12 @@ interface Prr {
       if (active) active.focus({ preventScroll: true });
     }
     bar.p = p;
-    watcher.observe(document.body, { subtree: true, attributeFilter: ['aria-hidden'] });
+    watcher.observe(document.documentElement, { subtree: true, attributeFilter: ['aria-hidden'] });
     watcher.observe(bar.root, { subtree: true, childList: true });
     sizes.observe(bar.card);
     follow(bar.node, bar.root);
     if (placed) placed();
-    yield;
+    yield 'read';
     yield* settleBar(bar, at);
   }
 
@@ -894,7 +929,7 @@ interface Prr {
     release(bar.node);
     sizes.unobserve(card);
     A.resolve.cover(card, false);
-    card.querySelectorAll('[data-prr-foot]').forEach((n) => n.removeAttribute('data-prr-foot'));
+    card.querySelectorAll('[data-prr-foot], [data-prr-emptied]').forEach((n) => { n.removeAttribute('data-prr-foot'); n.removeAttribute('data-prr-emptied'); });
     bar.node.remove();
     bars.delete(card);
   }
@@ -904,7 +939,7 @@ interface Prr {
   // Set status, and Check with AI checks that comment
   function paintBar(ctx: PrrPageCtx, data: PrrBlockData, card: Element, p: PrrOnPage, row: PrrBlockRow, kind: PrrKind): PrrFit | null {
     const view = viewOf(data, row, kind);
-    const rows = row.thread ? data.comments.filter((r) => r.thread === row.thread) : [row];
+    const rows = threadOf(data, row);
     const footers = PRR.reply ? rows.map((r) => [r, PRR.reply.footer(r)] as const) : [];
     const checked = (footers.find(([, f]) => f.check) || [])[0];
     view.posted = footers.some(([, f]) => f.posted);
@@ -922,7 +957,7 @@ interface Prr {
     view.newReply = !row.pending && self.PRR_TRACKING.stateOf(data, row).newReply;
     view.canResolve = !!theirs && !refused.has(thread);
     view.busy = resolving.has(thread);
-    const signature = JSON.stringify([view.newReply, view.submitted, view.resolved, view.canResolve, view.busy, row.node_id, kind, row.ai, view.place, view.improve, view.status, view.posted, checked && checked.node_id, shut && shut.node_id, own(data), editor, PRR.reply && PRR.reply.sig(row)]);
+    const signature = JSON.stringify([view.newReply, view.submitted, view.resolved, view.canResolve, view.busy, thread, row.node_id, kind, row.ai, view.place, view.improve, view.status, view.posted, checked && checked.node_id, shut && shut.node_id, own(data), editor, PRR.reply && PRR.reply.sig(row)]);
     let bar = bars.get(card);
     if (!bar || !bar.node.isConnected || bar.signature !== signature) {
       // by its action first: the words of the status button change with the status
@@ -930,6 +965,7 @@ interface Prr {
       dropBar(card);
       card.querySelectorAll('.prr-thread').forEach((n) => n.remove());
       const said = el('div', {});
+      tellUnsaved(row, said);
       const drawnRoot = () => (bars.get(card) || {}).root;
       const handlers = handlersFor(ctx, row, said, drawnRoot);
       const change = async (want: boolean, status: 'addressed' | null) => {
@@ -944,7 +980,9 @@ interface Prr {
         if (!last.ctx || keyOf(last.ctx) !== keyOf(ctx)) return;
         if (done) last.data!.comments.forEach((r) => { if (r.thread === thread) r.resolved = want; });
         else refused.set(thread, !want);
-        if (done && !want) await handlers.set(status); else B.redraw();
+        unsaved.delete(thread);
+        if (done && !want) await handlers.set(status);
+        B.redraw();
         if (ours) focus();
         await B.refresh();
       };
@@ -1096,11 +1134,14 @@ interface Prr {
       }
       data = held.key === key ? held.data! : early.data!;
     } else {
-      data = await read(ctx, false);
+      // drawn from what is held: a slow answer from GitHub holds nothing up, and the page is drawn again when it lands
+      const late = !recent(key);
+      if (late) refreshLater(ctx, false);
+      data = held.data!;
       // read from the page: GitHub may have drawn more of it since
       if (data.partial) data.comments = fromPage(B.onPage()).comments;
       const strange = () => (data.partial ? [] : B.onPage().filter((p) => !match(data, p)).map((p) => p.nodeId || p.id));
-      if (Date.now() - held.at > AGAIN_MS && strange().some((id) => !unmatched.has(id))) {
+      if (!late && Date.now() - held.at > AGAIN_MS && strange().some((id) => !unmatched.has(id))) {
         data = await read(ctx, true);
         strange().forEach((id) => unmatched.add(id));
       }
@@ -1139,7 +1180,7 @@ interface Prr {
     if (PRR.reply) PRR.reply.remove();
     if (PRR.pageActions) PRR.pageActions.remove();
   };
-  B.reset = function () { closeUntouched(); turn++; reading = null; early = { key: '', data: null }; B.remove(); held = { key: '', at: 0, data: null }; reviewKey = ''; findings = new Map(); reviewed = false; current = false; clearTimeout(retry); failures = 0; saves.clear(); refused.clear(); unmatched.clear(); vanished.clear(); last = { ctx: null, data: null }; if (PRR.ai) PRR.ai.reset(); if (PRR.reply) PRR.reply.reset(); };
+  B.reset = function () { closeUntouched(); turn++; reading = null; early = { key: '', data: null }; B.remove(); held = { key: '', at: 0, data: null }; reviewKey = ''; findings = new Map(); reviewed = false; current = false; clearTimeout(retry); failures = 0; saves.clear(); refused.clear(); unsaved.clear(); unmatched.clear(); vanished.clear(); last = { ctx: null, data: null }; if (PRR.ai) PRR.ai.reset(); if (PRR.reply) PRR.reply.reset(); };
 
   // A note box with unsaved words is kept. Comment ids are unique, so it shows on its own pull request only.
   function closeUntouched() {

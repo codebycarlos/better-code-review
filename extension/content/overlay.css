@@ -41,3 +41,5 @@ html[data-prr-bar~="mini"] .js-reviews-toggle .Button-trailingAction { margin-in
 
 /* GitHub's Resolve button, only while our status dropdown on that thread offers it (content/anchors/resolve.ts) */
 [data-prr-covered] { display: none !important; }
+/* the row of a covered Resolve with nothing else in it leaves no gap above ours */
+[data-prr-emptied]:has([data-prr-covered]) { margin-block: 0 !important; padding-block: 0 !important; }

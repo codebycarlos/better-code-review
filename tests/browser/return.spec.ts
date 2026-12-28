@@ -21,6 +21,7 @@ it('the AI\u2019s opinion is one line that changes no status and goes out of dat
   await finish(page, 'job1', { answer: 'addressed', why: 'The `guard` now runs first.', quote: '+return item ? price : 0;' });
   await page.getByText(/Looks addressed\. The guard now runs first\./).waitFor();
   assert.strictEqual(await page.locator('.prr-check code').innerText(), 'guard');
+  assert.match(await page.locator('.prr-check').innerText(), /mark it as addressed/);
   assert.strictEqual(await page.locator('.prr-check').evaluate((n) => getComputedStyle(n).borderTopWidth + ' ' + getComputedStyle(n).paddingTop), '1px 12px');
   assert.strictEqual(await page.evaluate(() => window.fake.data[window.fake.rows[0].node_id].status), undefined);
   assert.strictEqual(await page.evaluate(() => window.fake.sends.length + window.fake.updates.length), 0);
@@ -102,6 +103,8 @@ it('after check all, answers on comments not drawn here are counted with a way t
     await started(page, n);
     await finish(page, 'job' + n, { answer: 'not_addressed', why: 'Same.', quote: '' });
   }
+  await page.getByText(/Not addressed yet\./).first().waitFor();
+  assert.strictEqual(await page.getByText(/mark it as addressed/).count(), 0);
   await page.getByText(new RegExp((12 - drawn) + ' answers are on comments not shown here')).waitFor();
   assert.strictEqual(await page.getByRole('link', { name: 'See Conversation' }).getAttribute('href'), 'https://github.com/acme/widgets/pull/42');
 });

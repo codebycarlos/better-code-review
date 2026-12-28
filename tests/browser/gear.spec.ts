@@ -124,6 +124,25 @@ test('the gear opens GitHub\'s own menu under it, and closing it returns to the 
   await page.close();
 });
 
+test('a control named twice by its tooltip has its name once, and an unchanged row is not fitted again', { skip, timeout: 60000 }, async () => {
+  const page = await open(600);
+  const got = await page.evaluate(() => {
+    const view = document.querySelector('.pr-toolbar .diffbar > .flex-auto > .d-flex')!;
+    view.insertAdjacentHTML('beforeend', '<button type="button" id="tree-toggle" aria-labelledby="tree-tip"><svg width="16" height="16"></svg></button><tool-tip id="tree-tip" for="tree-toggle" hidden>Show file tree</tool-tip>');
+    (window as any).fit();
+    let writes = 0;
+    const real = Element.prototype.setAttribute;
+    Element.prototype.setAttribute = function (name, value) { if (name === 'data-prr-bar') writes++; real.call(this, name, value); };
+    (window as any).fit();
+    Element.prototype.setAttribute = real;
+    return writes;
+  });
+  assert.equal(got, 0);
+  await gear(page).click();
+  assert.ok((await page.getByRole('menuitem').allInnerTexts()).includes('Show file tree'));
+  await page.close();
+});
+
 test('the focus follows a control into the gear and out', { skip, timeout: 60000 }, async () => {
   const page = await open(1440);
   await page.locator('.diffbar-range-menu summary').focus();

@@ -13,7 +13,7 @@ Two things are optional, and you can add them later:
 
 The [feature matrix](../feature-matrix.md) has the full list.
 
-Until you connect an AI, GitHub's pages show nothing about AI, apart from AI reviews already saved and the helper's own AI commands, if you set them up.
+Until you connect an AI, GitHub's pages show nothing about AI, apart from **AI is not connected** under **Review tools** while you have a pending comment, AI reviews already saved and the helper's own AI commands, if you set them up.
 
 ## Install
 

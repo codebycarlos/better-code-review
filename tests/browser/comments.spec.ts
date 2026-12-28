@@ -543,7 +543,7 @@ test('Address takes every open conversation of your own pull request, one a thre
   await onFiles(async (page: import('playwright').Page) => {
     const got = await page.evaluate(() => {
       const row = (node_id: any, more?: any) => Object.assign({ node_id, thread: node_id, author: 'me', mine: true, pending: false, ai: true, resolved: false }, more);
-      const data: any = { viewer: 'me', author: 'me', comments: [row('a'), row('b', { thread: 'a' }), row('c', { resolved: true }), row('d', { pending: true, mine: false }), row('e', { ai: false }), row('f', { mine: false, author: 'sam' }), row('g', { thread: 'f' }), row('h'), row('i', { author: 'codecov', mine: false, ai: false })],
+      const data: any = { viewer: 'me', author: 'me', comments: [row('a'), row('b', { thread: 'a' }), row('c', { resolved: true }), row('d', { pending: true, mine: false }), row('e', { ai: false }), row('f', { mine: false, author: 'sam' }), row('g', { thread: 'f' }), row('h'), row('i', { author: 'codecov', mine: false, ai: false }), row('j', { pending: true })],
         state: 'open', data: { h: { status: 'addressed' } } };
       return self.PRR.block.toAddress(data as any).map((r) => r.node_id);
     });

@@ -46,7 +46,8 @@ interface PrrUi { setStatus: PrrSetStatus }
 
     const choose = (to: PrrThreadStatus) => () => {
       if (!submitted) return on.set(to as PrrStatusName);
-      if (to === status) return;
+      // chosen again, Addressed also counts the reply that came since
+      if (to === status && !(to === 'addressed' && data.newReply)) return;
       if (to === 'resolved') return on.resolve!();
       const kept = to === 'addressed' ? to : null;
       if (status === 'resolved') on.unresolve!(kept); else on.set(kept);

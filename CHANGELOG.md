@@ -3,6 +3,9 @@
 ## Unreleased
 
 - Files changed: everything is on one row, level with GitHub's own buttons. A progress bar and arrows follow either files viewed or comments, and a switch beside them chooses which. The choice is remembered. Pointing at a part of the bar shows what it is, and pressing it goes there. The counts and the full file list need the helper.
+- Fixed: when a status cannot be saved, **Status not saved** stays until it is. A status chosen while the page is still loading is no longer lost, and without the helper a status no longer moves to another conversation when one is added above it.
+- Fixed: the list of files is read again after GitHub or the helper could not answer.
+- Faster when the window changes width: threads near the screen are laid out first and the rest together.
 - A conversation has one status: **Open**, **Addressed** or **Resolved**. Addressed is private to you, and shows **New reply** when somebody answers. Resolved presses GitHub's own button, so everyone sees it.
 - The side panel outlines the pull request you are on, instead of a blue edge on one side. The pictures in the guides and the store listing are retaken.
 - Files changed: **Review tools** can choose which comments the bar tracks, including every conversation on someone else's pull request. On your own, the arrows skip comments already addressed, and Addressed is purple.

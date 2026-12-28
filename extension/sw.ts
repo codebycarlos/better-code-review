@@ -113,22 +113,39 @@ async function earlierReviews(msg: any, list: any, picked: any, shown: any, ids:
     const dated = one.review.created_at || !row ? one.review : Object.assign({}, one.review, { created_at: String(row.created_at || '') });
     out.push({ review_id: one.review_id, review: dated, findings: withIds(one.findings, comments) });
   };
-  for (const key of keys) add(await earlierReview(pr + '@' + key, Object.assign({ review_key: key }, where), caller, once), ids.others.filter((c) => c.review === key));
+  for (const key of keys) add(await shared(JSON.stringify([pr, key, caller]), () => earlierReview(pr + '@' + key, Object.assign({ review_key: key }, where), caller, once)), ids.others.filter((c) => c.review === key));
   return out;
 }
 
-async function loadReview(msg: any, caller: string, fresh?: boolean): Promise<any> {
+// Two parts of a page ask for the same review at the same moment: the work is done once for both.
+const underway = new Map<string, Promise<any>>();
+function shared<T>(name: string, run: () => Promise<T>): Promise<T> {
+  const going = underway.get(name);
+  if (going) return going;
+  const made = run().finally(() => { underway.delete(name); });
+  underway.set(name, made);
+  return made;
+}
+
+// The review to show and its comments' ids, or `failed`: the reply that says why there is none.
+async function shownReview(msg: any, caller: string, fresh?: boolean): Promise<any> {
   const where = { owner: msg.owner, repo: msg.repo, pr: msg.pr };
   const asked = Object.assign({ head: String(msg.head || '') }, where);
   const once: PrrReviewsOnce = {};
   const list = await self.PRR_REVIEWS.list(asked, hostFor(asked, caller), once);
-  if (!list.ok) return list;
-  if (!Array.isArray(list.reviews)) return bad('host-error', 'The helper sent a list of reviews that is not a list.');
-  if (!list.reviews.length) return { v: C.version, ok: false, state: 'no-review', detail: msg.owner + '/' + msg.repo + '#' + msg.pr };
+  if (!list.ok) return { failed: list };
+  if (!Array.isArray(list.reviews)) return { failed: bad('host-error', 'The helper sent a list of reviews that is not a list.') };
+  if (!list.reviews.length) return { failed: { v: C.version, ok: false, state: 'no-review', detail: msg.owner + '/' + msg.repo + '#' + msg.pr } };
   const picked = pickedReview(list);
-  if (!picked) return bad('host-error', 'The helper named no review to show.');
+  if (!picked) return { failed: bad('host-error', 'The helper named no review to show.') };
   const [got, ids] = await Promise.all([readReview(Object.assign({ review_id: picked.id }, where), caller, once), pendingIds(msg, picked.id, caller, fresh)]);
-  if (!got.ok) return got;
+  return got.ok ? { list, picked, got, ids, once } : { failed: got };
+}
+
+async function loadReview(msg: any, caller: string, fresh?: boolean): Promise<any> {
+  const name = JSON.stringify([msg.owner, msg.repo, msg.pr, String(msg.head || ''), caller, !!fresh]);
+  const { failed, list, picked, got, ids, once } = await shared(name, () => shownReview(msg, caller, fresh));
+  if (failed) return failed;
   const first = got.first;
   const older = await earlierReviews(msg, list, picked, first.review, ids, caller, once);
   return { v: C.version, ok: true, review_id: picked.id, review: first.review, verdict: first.verdict, coverage: Array.isArray(first.coverage) ? first.coverage : undefined,

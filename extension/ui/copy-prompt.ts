@@ -63,7 +63,7 @@ interface PrrUi { copyPrompt: PrrCopyPrompt }
   }
 
   // Beside GitHub's top buttons, and in the sticky row: your comments not marked Ready (`mine`), and on your own pull request
-  // the comments waiting for you or left open by your AI review.
+  // the comments still to address (`address`), or waiting for your reply (`waiting`).
   // `general`: how many of those to address are on no line, which the bar leaves out.
   // `partial`: only the comments on the page are known, so no number is given
   function forAll(data: { waiting?: number; address?: number | null; general?: number; mine?: number; partial?: boolean }, on: PrrCopyOn) {
@@ -75,7 +75,7 @@ interface PrrUi { copyPrompt: PrrCopyPrompt }
     if (mine) groups.push({ title: 'My ' + (data.partial ? 'pending comments' : plural(mine, 'pending comment', 'pending comments')) + ' not marked Ready', items: [
       ['mine', mine === 1 ? 'Prompt to address this comment' : 'Prompt to address these comments', HINT],
       ['mine-words', mine === 1 ? 'Prompt to reword this comment' : 'Prompt to reword these comments', REWORD + (mine === 1 ? ' for the comment' : ' for each comment')]] });
-    if (items.length) groups.push({ title: 'Comments waiting for you', items });
+    if (items.length) groups.push({ title: open ? 'Comments to address' : 'Comments waiting for you', items });
     return groups.length ? dropdown(groups, on) : null;
   }
 

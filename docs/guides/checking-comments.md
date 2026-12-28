@@ -20,7 +20,7 @@ On a comment:
 
 The prompt includes the comment, its thread, its convention and your private note.
 
-For many comments at once, use the **Copy prompt** beside **Review tools**. It covers your pending comments not marked Ready, and comments waiting for you.
+For many comments at once, use the **Copy prompt** beside **Review tools**. It covers your pending comments not marked Ready and, on your own open pull request, the comments still to address.
 
 On **Files changed** and under a comment, **Copy prompt** and **Improve with AI** are icons. Hover over one to see its name.
 

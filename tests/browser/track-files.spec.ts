@@ -33,11 +33,11 @@ const page = ({ drawn = NAMES, viewed = [] as string[], total = NAMES.length, ol
 </script></body></html>`;
 
 function fake(files: any) {
-  const state: any = { files, asked: 0 };
+  const state: any = { files, asked: 0, failing: null };
   (window as any).fake = state;
   const answer = (m: any) => {
     if (m.type !== 'row.op') return { ok: false, state: 'no-review' };
-    if (m.op === 'pr_files') { state.asked++; return state.files ? { ok: true, head: 'a', files: state.files } : { ok: false, state: 'host-missing' }; }
+    if (m.op === 'pr_files') { state.asked++; if (state.failing) return state.failing; return state.files ? { ok: true, head: 'a', files: state.files } : { ok: false, state: 'host-missing' }; }
     if (m.op === 'pr_comments') return { ok: true, viewer: 'me', author: 'sam', state: 'open', comments: [], data: {}, commands: 'missing' };
     return { ok: false, state: 'bad-op' };
   };
@@ -68,6 +68,7 @@ async function on(options: any, run: (tab: any) => Promise<void>) {
       const made = self.PRRUI.tracker.build(now(), { go: (i, how) => { w.how = how; T.go(i, how); }, mode() {} });
       const before = self.PRR.block.redrawBar;
       self.PRR.block.redrawBar = () => { before(); made.update(now()); };
+      self.PRR.pageActions.track = () => made.update(now());
       const { host } = self.PRRUI.shadow('div', 'prr-test-host', made.root);
       // the bar's own tracker would push this one onto a second row
       document.head.insertAdjacentHTML('beforeend', '<style>.prr-tracker-host { display: none !important; }</style>');
@@ -177,8 +178,51 @@ test('a file GitHub never draws is said so, and the page goes back', { skip: S.s
 
 test('going to a file from its cell takes the focus there', { skip: S.skip }, async () => {
   await on({}, async (tab) => {
-    await tab.evaluate(() => self.PRR.trackFiles.go(2, { mode: 'files', from: 'cell', wrapped: false }));
+    await tab.evaluate(() => self.PRR.trackFiles.go(2, { mode: 'files', from: 'cell', by: 0, wrapped: false }));
     assert.strictEqual(await tab.evaluate(() => document.activeElement!.id), 'diff-' + sha('src/c.ts'));
     assert.match(await words(tab, '.prr-announce-host'), /File 3 of 5\. src\/c\.ts\. Not viewed\./);
+  });
+});
+
+test('a list that could not be read is asked for again', { skip: S.skip }, async () => {
+  await on({}, async (tab) => {
+    const asked = () => tab.evaluate(() => (window as any).fake.asked);
+    // the page is left and come back to, with GitHub out of reach
+    for (const failing of [{ ok: false, state: 'host-error' }, { ok: true, unavailable: 'GitHubError' }]) {
+      const before = await asked();
+      await tab.evaluate((reply: any) => { (window as any).fake.failing = reply; self.PRR.trackFiles.remove(); self.PRR.block.redrawBar(); }, failing);
+      await tab.waitForTimeout(200);
+      assert.strictEqual(await asked(), before + 1);
+      await tab.evaluate(() => { (window as any).fake.failing = null; });
+      await tab.waitForTimeout(10500);
+      assert.strictEqual(await asked(), before + 2);
+      assert.strictEqual((await side(tab)).items.length, NAMES.length);
+    }
+    // with no helper there is nothing to ask again
+    await tab.evaluate(() => { (window as any).fake.failing = { ok: false, state: 'host-missing' }; self.PRR.trackFiles.remove(); self.PRR.block.redrawBar(); });
+    const before = await asked();
+    await tab.waitForTimeout(10500);
+    assert.strictEqual(await asked(), before);
+  });
+});
+
+test('leaving Files changed stops following the page, and coming back reads the list again with the old one shown', { skip: S.skip }, async () => {
+  await on({}, async (tab) => {
+    const got = await tab.evaluate(async (names: string[]) => {
+      const w = window as any, T = self.PRR.trackFiles, ctx = self.PRR.anchors.pageContext()!, before = w.fake.asked;
+      T.rest();
+      let redraws = 0;
+      const redraw = self.PRR.block.redrawBar;
+      self.PRR.block.redrawBar = () => { redraws++; };
+      (document.querySelector('.mark') as HTMLElement).click();
+      await new Promise((done) => setTimeout(done, 100));
+      const away = redraws;
+      self.PRR.block.redrawBar = redraw;
+      w.fake.files = names.concat('src/new.ts').map((path) => ({ path, state: 'unviewed' }));
+      const at = T.side(ctx)!.items.length;
+      await new Promise((done) => setTimeout(done, 100));
+      return { away, at, asked: w.fake.asked - before, after: T.side(ctx)!.items.length };
+    }, NAMES);
+    assert.deepStrictEqual(got, { away: 0, at: NAMES.length, asked: 1, after: NAMES.length + 1 });
   });
 });

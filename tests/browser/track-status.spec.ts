@@ -44,8 +44,10 @@ function fake(init: any) {
   });
   const answer = (m: any) => {
     if (m.type !== 'row.op') return { ok: false, state: 'no-review' };
+    if (m.op === 'comment_save' && w.fake.refuse) return { ok: false, state: 'storage', detail: 'No room.' };
     if (m.op === 'comment_save') { const { status, seen_id } = m.fields; w.fake.kept[m.fields.node_id] = { status, seen_id }; return { ok: true, status, seen_id }; }
     if (!init.helper) return { ok: false, state: 'host-missing', data: structuredClone(w.fake.kept) };
+    if (m.op === 'pr_comments' && w.fake.hangs) return m.fields.cached ? { ok: true, data: structuredClone(w.fake.kept) } : new Promise(() => {});
     if (m.op === 'pr_comments') return structuredClone({ ok: true, viewer: 'me', author: init.author, state: 'open', comments: w.fake.rows, data: w.fake.kept, commands: 'ok' });
     return { ok: false, state: 'bad-op' };
   };
@@ -232,5 +234,130 @@ test('your own with every comment addressed opens on files, and one with a comme
     await at.choose('T1', 'Addressed');
     await at.is('T1', 'Status: Addressed');
     assert.strictEqual(await mode(at), 'comments addressed');
+  });
+});
+
+test('without the helper a status stays with its conversation when another is added above it', { skip: S.skip }, async () => {
+  await on({ rows: [said(1, 'kim'), said(2, 'kim')], author: 'me', helper: false }, async (at) => {
+    await at.tab.evaluate(() => {
+      const row = document.getElementById('T1')!.closest('tr')!, added = row.cloneNode(true) as HTMLElement;
+      added.querySelectorAll('[data-prr-block], [data-prr-label]').forEach((n) => n.remove());
+      added.innerHTML = added.innerHTML.replace(/PRRC_1/g, 'PRRC_7').replace('id="T1"', 'id="T7"').replace('id="r1"', 'id="r7"');
+      row.before(added);
+    });
+    await at.tab.locator('#T7 [data-act="status"]').waitFor();
+    await at.choose('T2', 'Addressed');
+    await at.is('T2', 'Status: Addressed');
+    assert.deepEqual(await at.kept(), { PRRC_2: 'addressed' });
+    await at.is('T1', 'Status: Open');
+  });
+});
+
+test('Addressed chosen again after a reply counts the reply as seen', { skip: S.skip }, async () => {
+  await on({ rows: [said(1, 'kim'), said(2, 'kim')], author: 'me' }, async (at) => {
+    await at.choose('T1', 'Addressed');
+    await at.is('T1', 'Status: Addressed');
+    await at.tab.evaluate(() => { const c = document.getElementById('r1')!, added = c.cloneNode(true) as HTMLElement; added.id = 'r10'; added.dataset.markerNavigationCommentId = 'PRRC_10'; added.querySelectorAll('[data-prr-block]').forEach((n) => n.remove()); c.after(added); });
+    await at.add(said(10, 'kim', { thread: 'T1', line: 1 }));
+    await at.tab.locator('#T1 .prr-tag-new').waitFor();
+    await at.choose('T1', 'Addressed');
+    await at.tab.waitForFunction(() => !Array.from(document.querySelectorAll('#T1 .prr-thread')).some((n) => n.shadowRoot!.querySelector('.prr-tag-new')));
+    await at.is('T1', 'Status: Addressed');
+  });
+});
+
+test('a status that could not be saved after unresolving still says so', { skip: S.skip }, async () => {
+  await on({ rows: [said(1, 'kim', { resolved: false }), said(2, 'kim')], author: 'me' }, async (at) => {
+    await at.choose('T1', 'Resolved');
+    await at.is('T1', 'Status: Resolved');
+    await at.tab.evaluate(() => { (window as any).fake.refuse = true; });
+    await at.choose('T1', 'Addressed');
+    await at.is('T1', 'Status: Open');
+    await at.tab.waitForTimeout(500);
+    assert.equal(await at.tab.locator('#T1 .prr-thread').getByText('Status not saved.').count(), 1);
+    await at.tab.evaluate(() => { (window as any).fake.refuse = false; });
+    await at.choose('T1', 'Addressed');
+    await at.is('T1', 'Status: Addressed');
+    assert.equal(await at.tab.getByText('Status not saved.').count(), 0);
+  });
+});
+
+test('Next after your comment has gone from the list goes on from its place', { skip: S.skip }, async () => {
+  await on({ rows: [1, 2, 3, 4, 5].map((n) => said(n, 'kim')), author: 'me', kept: { PRRC_1: { status: 'addressed' }, PRRC_4: { status: 'addressed' } } }, async (at) => {
+    const here = () => at.bar.locator('.prr-track-cell[aria-current]').getAttribute('aria-label');
+    const press = async (name: RegExp) => { await at.bar.getByRole('button', { name }).click(); await at.tab.waitForTimeout(400); };
+    await press(/^Next/);
+    await press(/^Next/);
+    assert.match(await here(), /line 3/);
+    await at.tab.evaluate(async () => { const f = (window as any).fake; f.rows = f.rows.filter((r: any) => r.id !== 3); await self.PRR.block.refresh(); });
+    await press(/^Next/);
+    assert.match(await here(), /line 5/, 'past the addressed one');
+  });
+});
+
+test('your own pull request: Copy prompt stays where you spoke last, and goes once it is resolved', { skip: S.skip }, async () => {
+  await on({ rows: [said(1, 'kim'), said(9, 'me', { thread: 'T1', line: 1 }), said(2, 'me')], author: 'me' }, async (at) => {
+    const copy = (thread: string) => at.tab.locator('#' + thread + ' .prr-thread').getByRole('button', { name: /^Copy prompt/ });
+    assert.deepEqual([await copy('T1').count(), await copy('T2').count()], [1, 1]);
+    await at.choose('T2', 'Resolved');
+    await at.is('T2', 'Status: Resolved');
+    assert.equal(await copy('T2').count(), 0);
+  });
+});
+
+test('a review of your own: each comment is in one prompt only', { skip: S.skip }, async () => {
+  await on({ rows: [pending(1, { ai: true }), pending(2, { ai: true }), pending(3)], author: 'me' }, async (at) => {
+    assert.deepEqual(await at.prompts(), ['Prompt to address these comments', 'Prompt to reword these comments']);
+  });
+});
+
+test('Review tools is there with nothing in it but the preferences', { skip: S.skip }, async () => {
+  await on({ rows: [said(1, 'kim')], author: 'sam', helper: false }, async (at) => {
+    await at.tab.locator('.prr-page-actions').getByRole('button', { name: 'Review tools' }).click();
+    assert.match((await at.tab.locator('.prr-page-actions .prr-menu:popover-open .prr-menu-label').allInnerTexts()).join('|'), /Extension preferences/);
+  });
+});
+
+test('a status chosen before the comments are read is shown at once', { skip: S.skip }, async () => {
+  await on({ rows: [said(1, 'kim'), said(2, 'kim')], author: 'me' }, async (at) => {
+    await at.tab.evaluate(() => { (window as any).fake.hangs = true; self.PRR.block.reset(); self.PRR.loop.schedule(); });
+    await at.tab.waitForFunction(() => self.PRR.block.state().data?.loading);
+    await at.is('T1', 'Status: Open');
+    await at.choose('T1', 'Addressed');
+    await at.is('T1', 'Status: Addressed');
+  });
+});
+
+test('Review tools opened while the page loads fills in, still open', { skip: S.skip }, async () => {
+  await on({ rows: [said(1, 'kim')], author: 'sam', helper: true }, async (at) => {
+    const items = async () => (await at.tab.locator('.prr-page-actions .prr-menu:popover-open .prr-menu-label').allInnerTexts()).join('|');
+    await at.tab.evaluate(() => {
+      const w = window as any, send = chrome.runtime.sendMessage as any;
+      w.held = [];
+      (chrome.runtime as any).sendMessage = (m: any, done: any) => (m.op === 'pr_comments' && !m.fields.cached && w.held ? new Promise((go) => { w.held.push(() => send(m, done).then(go)); }) : send(m, done));
+      self.PRR.block.reset();
+      self.PRR.loop.schedule();
+    });
+    await at.tab.waitForFunction(() => self.PRR.block.state().data?.loading);
+    await at.tab.locator('.prr-page-actions').getByRole('button', { name: 'Review tools' }).click();
+    const early = await items();
+    await at.tab.evaluate(() => { const w = window as any; const all = w.held; w.held = null; all.forEach((go: any) => go()); });
+    await at.tab.waitForFunction(() => !self.PRR.block.state().data?.loading);
+    await at.tab.waitForTimeout(200);
+    assert.notEqual(await items(), early);
+    assert.match(await items(), /Extension preferences/);
+  });
+});
+
+test('a slow answer from GitHub does not hold up a redraw of comments read a while ago', { skip: S.skip }, async () => {
+  await on({ rows: [said(1, 'kim'), said(2, 'kim')], author: 'me' }, async (at) => {
+    await at.tab.evaluate(() => {
+      const now = Date.now;
+      Date.now = () => now() + 61000;
+      (window as any).fake.hangs = true;
+      document.querySelectorAll('.prr-thread').forEach((n) => n.remove());
+      document.querySelector('table')!.append(document.createElement('tbody'));
+    });
+    await at.tab.waitForFunction(() => document.querySelectorAll('.prr-thread').length === 2);
   });
 });

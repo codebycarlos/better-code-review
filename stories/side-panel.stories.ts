@@ -32,7 +32,7 @@ const long = [
 const row = (pr: string | number, title: string, more?: object) => ({ owner: 'acme', repo: 'widgets', pr, title, author: '', reason: '', ...more });
 // the answer as lib/inbox.js gives it: the rows of the three sections
 type Row = ReturnType<typeof row>;
-const answer = (review: Row[] = [], action: Row[] = [], ready: Row[] = [], more: object = {}): { state: string; sections: { rows: Row[]; failed?: boolean }[] | null } => ({ state: 'ok', sections: [review, action, ready].map((rows) => ({ rows })), ...more });
+const answer = (review: Row[] = [], action: Row[] = [], ready: Row[] = [], more: object = {}): { state: string; at: number; sections: { rows: Row[]; failed?: boolean }[] | null } => ({ state: 'ok', at: Date.now(), sections: [review, action, ready].map((rows) => ({ rows })), ...more });
 const waiting = answer(
   [row(51, 'Add a discount for large orders', { author: 'sam-k' }), row(48, 'Show prices with two decimals', { author: 'alex-r' })],
   [row(39, 'Round the delivery cost', { reason: 'Merge conflicts' })],

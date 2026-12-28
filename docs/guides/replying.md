@@ -8,7 +8,7 @@ For when other people, or a review bot, left comments on your pull request.
 2. It checks each comment against the code. If the comment is right, it changes the code and runs the tests. If not, it tells you why.
 3. On your own pull request, it commits the changes and asks before it pushes.
 4. [Set the status](#mark-what-you-have-addressed) of each comment you have dealt with.
-5. Reply to each comment yourself, use **Reply to all N comments**, or [draft replies with AI](#draft-a-reply-with-ai).
+5. Reply to each comment yourself, use **Prompt to draft N replies** in the same menu, or [draft replies with AI](#draft-a-reply-with-ai).
 
 ![The Copy prompt menu with Prompt to address 3 comments and Prompt to draft 3 replies.](../images/copy-prompt.png)
 

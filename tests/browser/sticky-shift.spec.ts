@@ -92,7 +92,7 @@ test('the bar keeps its height while the comments load, so the files stay where 
       const look = () => tab.evaluate((head: string) => ({ file: document.querySelector('[role="region"], .file')!.getBoundingClientRect().top, head: getComputedStyle(document.querySelector(head)!).top, bar: self.PRR.anchors.header.stickyBar()!.getBoundingClientRect().height }), PAGES[name]!.head);
       const tracker = tab.locator('.prr-tracker');
       const before = await look();
-      assert.match(await tracker.innerText(), /^Loading$/, 'nothing is counted yet');
+      assert.match(await tracker.innerText(), /^Loading( comments)?$/, 'nothing is counted yet');
       assert.equal(await tracker.getByRole('button').count(), 0, 'and there is nothing to press');
       await tab.evaluate(() => (window as any).release());
       await tab.waitForTimeout(800);

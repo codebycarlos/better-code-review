@@ -114,7 +114,8 @@ interface PrrUi { commentBlock: PrrCommentBlock }
     if (!pending && !waiting && !tracked) return null;
     // a resolved thread keeps only its status
     if (tracked && data.resolved) data = { ...data, improve: null, check: null, shut: null, draft: null };
-    const mine = !!data.posted && data.ownPullRequest && data.aiReview;
+    // your own pull request: a conversation where you spoke last still has code to change
+    const mine = !!data.ownPullRequest && data.kind === 'posted' && !!(data.submitted || (data.posted && data.aiReview));
     const copy = (pending || waiting || mine) && !(tracked && data.resolved) ? UI.copyPrompt.forComment({ yours: pending || mine, ownPullRequest: data.ownPullRequest, ai: data.aiReview, posted: mine }, on) : null;
     const ask = (label: string, name: string, run: () => unknown) => {
       const button = UI.kit.button(label, { 'data-act': name }, 'small');

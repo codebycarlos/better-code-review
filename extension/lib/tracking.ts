@@ -21,6 +21,8 @@ interface PrrTracking<R extends PrrTrackingRow = PrrTrackingRow> { set: PrrTrack
 declare var PRR_TRACKING: {
   WORDS: Readonly<Record<PrrTrackStatus | 'newReply', string>>;
   isOwn(data: { viewer: string | null; author: string | null; own?: boolean }): boolean;
+  /** the comments of a row's thread, in the order they were read; a comment on no line is alone */
+  threadOf<R extends { thread?: string }>(comments: R[], row: R): R[];
   stateOf(data: PrrTrackingData, row: PrrTrackingRow): PrrTrackingState;
   track<R extends PrrTrackingRow>(data: PrrTrackingData<R>, options?: { prefer?: PrrTrackSet | null; wholeDiff?: boolean }): PrrTracking<R>;
 };
@@ -35,7 +37,21 @@ declare var PRR_TRACKING: {
   const isOwn = (data: { viewer: string | null; author: string | null; own?: boolean }) =>
     (typeof data.own === 'boolean' ? data.own : !!data.viewer && data.viewer === data.author);
 
-  const threadOf = <R extends PrrTrackingRow>(data: PrrTrackingData<R>, row: R) => (row.thread ? data.comments.filter((r) => r.thread === row.thread) : [row]);
+  // sorted into threads once for each list read, not once a comment
+  const sorted = new WeakMap<object, { size: number; threads: Map<string, unknown[]> }>();
+  function threadsOf<R extends { thread?: string }>(comments: R[]) {
+    const had = sorted.get(comments);
+    if (had && had.size === comments.length) return had.threads as Map<string, R[]>;
+    const threads = new Map<string, R[]>();
+    comments.forEach((r) => {
+      if (!r.thread) return;
+      const thread = threads.get(r.thread);
+      if (thread) thread.push(r); else threads.set(r.thread, [r]);
+    });
+    sorted.set(comments, { size: comments.length, threads });
+    return threads;
+  }
+  const threadOf = <R extends { thread?: string }>(comments: R[], row: R) => (row.thread ? threadsOf(comments).get(row.thread) || [] : [row]);
 
   // Who spoke last and the newest comment by someone else. The helper's own row knows the end of a very long conversation,
   // which the comments leave out. Pending comments do not count: nobody else can see them.
@@ -60,7 +76,7 @@ declare var PRR_TRACKING: {
     const { lastMine, other } = talkOf(data, thread);
     return { status: 'addressed', done: true, newReply: !lastMine && root.PRR_MARKS.newReply(mark, [{ id: other }]) };
   }
-  const stateOf = (data: PrrTrackingData, row: PrrTrackingRow) => stateIn(data, row, threadOf(data, row));
+  const stateOf = (data: PrrTrackingData, row: PrrTrackingRow) => stateIn(data, row, threadOf(data.comments, row));
 
   // A conversation you started needs a look once someone else spoke last or the code under it changed, until you answer
   // them or mark it. A reply that came after you marked it brings it back.
@@ -79,12 +95,7 @@ declare var PRR_TRACKING: {
   // comes before your pending comments. `wholeDiff: false` is a page showing only some commits.
   function track<R extends PrrTrackingRow>(data: PrrTrackingData<R>, options: { prefer?: PrrTrackSet | null; wholeDiff?: boolean } = {}): PrrTracking<R> {
     const sets: Record<PrrTrackSet, PrrTrackingItem<R>[]> = { pending: [], address: [], look: [] };
-    const threads = new Map<string, R[]>();
-    data.comments.forEach((r) => {
-      if (!r.thread) return;
-      if (!threads.has(r.thread)) threads.set(r.thread, []);
-      threads.get(r.thread)!.push(r);
-    });
+    const threads = threadsOf(data.comments);
     const item = (row: R, thread: R[]) => ({ row, outdated: !!row.outdated, ...stateIn(data, row, thread) });
     data.comments.forEach((r) => { if (r.pending && r.mine) sets.pending.push(item(r, r.thread ? threads.get(r.thread)! : [r])); });
     // the page alone does not say which conversations are resolved, or that it shows them all
@@ -107,5 +118,5 @@ declare var PRR_TRACKING: {
     return { set, items, done: items.filter((one) => one.done).length, counts: { pending: sets.pending.length, address: sets.address.length, look: sets.look.length } };
   }
 
-  root.PRR_TRACKING = { WORDS, isOwn, stateOf, track };
+  root.PRR_TRACKING = { WORDS, isOwn, threadOf, stateOf, track };
 })(self);

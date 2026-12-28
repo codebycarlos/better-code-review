@@ -253,3 +253,12 @@ test('only the last ten pull requests read are kept for a revisit', async () => 
   const kept = Object.keys(sw.session).filter((k) => k.startsWith('prr.last.'));
   assert.deepEqual(kept.map((k) => Number(k.split('#')[1])).sort((a, b) => a - b), [3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
 });
+
+test('two parts of a page asking for the same review at once have it read once', async () => {
+  const sw = worker(helper());
+  const [one, two]: any[] = await Promise.all([sw.send({ ...LOAD, keys: [] }, true), sw.send(LOAD, true)]);
+  assert.deepEqual(plain(one), plain(two));
+  assert.equal(one.ok, true);
+  const ops = sw.asked.map((m: any) => m.op);
+  assert.deepEqual(ops.filter((op: string, at: number) => ops.indexOf(op) !== at), []);
+});

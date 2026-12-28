@@ -146,7 +146,7 @@ interface PrrUi { replyPanel: PrrReplyPanel }
       body = [el('p', { class: a.old ? 'prr-muted' : null }, verdict, ...coded(a.why ? ' ' + a.why : '')),
         el('p', { class: 'prr-muted prr-help' }, 'Checked commit ' + a.sha.slice(0, 7) + '.', a.old ? ' Commits were pushed since this check.' : '')];
     }
-    if (a && body.length) body.push(el('p', { class: 'prr-muted prr-help' }, 'If you agree, mark it as addressed.'));
+    if (a && a.answer === 'addressed' && body.length) body.push(el('p', { class: 'prr-muted prr-help' }, 'If you agree, mark it as addressed.'));
     const end = () => el('span', { class: 'prr-head-end' }, close);
     if (state.folded && verdict && !state.problem) box.append(el('div', { class: 'prr-note-head' }, el('details', {}, el('summary', {}, title + ': ' + verdict), ...body), end()));
     else if (close) box.append(el('div', { class: 'prr-note-head' }, el('div', {}, el('strong', {}, title), ...body), end()));

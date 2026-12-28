@@ -82,6 +82,22 @@ test('a change the extension made to its own nodes starts no pass, and a label G
   } finally { await page.close(); }
 });
 
+test('a new body starts a pass, and what goes in the head does not', { skip: H.skip }, async () => {
+  const page = await alone('classic');
+  try {
+    await page.evaluate(() => { document.head.append(document.createElement('style')); document.title = 'Another title'; });
+    await page.waitForTimeout(150);
+    assert.equal((await ran(page)).first, 1);
+    await page.evaluate(() => { document.body.replaceWith(document.body.cloneNode(true)); });
+    await page.waitForTimeout(150);
+    const swapped = (await ran(page)).first;
+    assert.equal(swapped, 2);
+    await page.evaluate(() => document.getElementById('github')!.append(document.createElement('p')));
+    await page.waitForTimeout(150);
+    assert.equal((await ran(page)).first, 3, 'the new body is still followed');
+  } finally { await page.close(); }
+});
+
 test('the unknown layout closes the gate: every pass cleans up, what is left is removed and the state says why', { skip: H.skip }, async () => {
   for (const [layout, state] of [['unknown', 'unknown-layout']]) {
     const page = await alone('react');

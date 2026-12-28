@@ -32,7 +32,9 @@ interface Prr { loop: PrrLoop }
 
   const ours = (loop.ours = (node: Node) => (node.nodeType === 1 ? (node as Element).matches(OWN) : true));
   const comesBack = (node: Node) => (node.nodeType === 1 ? (node as Element).matches(COMES_BACK) : false);
+  // Whatever goes in the page's <head>, our own offsets among it, draws nothing of ours again
   loop.own = function (m: MutationRecord) {
+    if (document.head && document.head.contains(m.target)) return true;
     const removed = Array.from(m.removedNodes);
     if (removed.some(comesBack)) return false;
     const target = m.target.nodeType === 1 ? m.target as Element : m.target.parentElement;
@@ -111,7 +113,8 @@ interface Prr { loop: PrrLoop }
       watchers.forEach((fn) => { try { fn(muts); } catch (e) { PRR.setState('pass-failed', 'watcher: ' + String(e).slice(0, 200)); } });
       if (!muts.every(loop.own)) loop.schedule();
     });
-    page.observe(document.body, { childList: true, subtree: true });
+    // the root, not <body>: GitHub may put a new body in its place
+    page.observe(html, { childList: true, subtree: true });
     // left behind by a reload of the extension: what is drawn stays, and nothing more is drawn or read
     self.PRR_SWITCH?.onGone(() => {
       page.disconnect();

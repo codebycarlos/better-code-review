@@ -178,8 +178,9 @@ Inside the comment's own three-dot menu, while it is open: `Improve with AI` (yo
 |---|---|
 | `PRRUI.submitCheck.help({own})` | Builds the row above the review box: `{root, press, hint, copy, status, note}` |
 | `PRR.ai.open(p, kind)` | Opens the box for `ask` or `improve`, if that feature is on. `p` is a comment on the page, its row or its node id |
-| `PRR.block.redrawBar()` | Draws the Review tools menu again |
-| `PRR.pageActions.focus()` | Puts the focus on the Review tools button |
+| `PRR.block.redrawBar()` | Draws everything of ours in the bar again |
+| `PRR.pageActions.track()` | Draws the bar's progress and arrows again, and nothing else. Scrolling calls it |
+| `PRR.pageActions.focus()` | Puts the focus on the Review tools button, which is there on every pull request once the comments are read |
 
 ## What the worker answers itself
 

@@ -86,10 +86,13 @@ interface PrrAnchorsResolve {
     return !!marked && marked.getAttribute('data-resolved') === String(want);
   };
 
+  // the pull request the page shows
+  const place = () => (/^(?:\/[^/]+){2}\/pull\/\d+/.exec(location.pathname) || [location.pathname])[0];
   const busy = new WeakSet<Element>();
   R.change = async (asked) => {
     const card = asked.card(), at = R.state(card);
     if (!card || !at || busy.has(card)) return false;
+    const from = place();
     const say = speaker();
     if (at.resolved !== asked.want) {
       if (at.button.disabled) { R.cover(card, false); return false; }
@@ -98,9 +101,12 @@ interface PrrAnchorsResolve {
         at.button.click();
         const end = Date.now() + R.WAIT_MS;
         while (!confirmed(asked.card(), asked.want)) {
+          // the person has left: nothing is said on another page about this one
+          if (place() !== from) return false;
           if (Date.now() >= end) {
             const now = asked.card();
-            if (now) R.cover(now, false);
+            if (!now || !now.isConnected) return false;
+            R.cover(now, false);
             keepFocus(asked);
             say.say(asked.want ? 'Not resolved.' : 'Not unresolved.');
             return false;

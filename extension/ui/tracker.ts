@@ -17,7 +17,8 @@ interface PrrTrackerData {
   loading?: boolean;
   size?: PrrTrackerSize;
 }
-interface PrrTrackerHow { mode: PrrTrackerMode; from: 'arrow' | 'cell'; wrapped: boolean }
+// `by` is the way the arrow goes, 0 for a cell
+interface PrrTrackerHow { mode: PrrTrackerMode; from: 'arrow' | 'cell'; by: 1 | -1 | 0; wrapped: boolean }
 interface PrrTrackerOn { go(index: number, how: PrrTrackerHow): void; mode(mode: PrrTrackerMode): void }
 interface PrrTrackerHandle { root: HTMLElement; update(now: PrrTrackerData): void; size(name: PrrTrackerSize): void; close(): void }
 interface PrrTracker { SIZES: PrrTrackerSize[]; build(data: PrrTrackerData, on: PrrTrackerOn): PrrTrackerHandle }
@@ -107,10 +108,10 @@ interface PrrUi { tracker: PrrTracker }
     const nav = el('div', { class: 'prr-track-arrows' }, ...arrows.map((one) => one.anchor));
     const all = el('div', { class: 'prr-tracker' }, track, toggle, nav);
 
-    const go = (index: number, from: PrrTrackerHow['from'], wrapped = false) => { const mode = shown!.mode; close(); on.go(index, { mode, from, wrapped }); };
+    const go = (index: number, by: PrrTrackerHow['by'] = 0, wrapped = false) => { const mode = shown!.mode; close(); on.go(index, { mode, from: by ? 'arrow' : 'cell', by, wrapped }); };
 
     // each in turn, or the next one left
-    function step(by: number) {
+    function step(by: 1 | -1) {
       if (!shown || !shown.items.length) return;
       const { items, at } = shown, n = items.length, skip = skips(shown);
       let to = at < 0 && by < 0 ? n : at;
@@ -118,7 +119,7 @@ interface PrrUi { tracker: PrrTracker }
         to = (to + by + n) % n;
         if (!skip || left(items[to]!)) break;
       }
-      go(to, 'arrow', at >= 0 && (by > 0 ? to <= at : to >= at));
+      go(to, by, at >= 0 && (by > 0 ? to <= at : to >= at));
     }
 
     // ---- the preview, drawn only when a cell is hovered or focused
@@ -157,14 +158,16 @@ interface PrrUi { tracker: PrrTracker }
     }
 
     const state = (item: Item) => (item.state ? el('span', { class: 'prr-track-state' }, el('span', { class: 'prr-dot prr-track-' + tone([item]), 'aria-hidden': 'true' }), STATES[item.state]![0]) : null);
+    // its number never goes to a line without the word
+    const where = (item: Item) => (item.where ? el('span', { class: 'prr-track-where' }, item.where.replace(/, line (?=\d+$)/, ', line\u00a0')) : null);
     const who = ({ comment }: Item) => (comment!.author || comment!.when || comment!.created || comment!.newReply ? el('span', { class: 'prr-track-who' }, comment!.author ? el('strong', {}, comment!.author) : null,
       comment!.when || comment!.created ? el('span', { class: 'prr-muted' }, comment!.when || age(comment!.created)) : null, comment!.newReply ? el('span', { class: 'prr-tag-new' }, 'New reply') : null) : null);
 
     function row(item: Item, index: number) {
       const made = button(null, { class: 'prr-track-row', 'aria-current': index === shown!.at ? 'true' : null }, 'quiet');
       made.append(...[item.comment ? who(item) : null, item.comment ? el('span', { class: 'prr-track-text' }, item.comment.text) : null,
-        el('span', { class: 'prr-track-foot prr-muted' }, state(item), item.where ? el('span', { class: 'prr-track-where' }, item.where) : null)].filter((part) => part !== null));
-      made.addEventListener('click', () => go(index, 'cell'));
+        el('span', { class: 'prr-track-foot prr-muted' }, state(item), where(item))].filter((part) => part !== null));
+      made.addEventListener('click', () => go(index));
       return made;
     }
 
@@ -178,10 +181,10 @@ interface PrrUi { tracker: PrrTracker }
       if (to - from > 1) card.append(el('div', { class: 'prr-track-list' }, ...items.slice(from, to).map((one, i) => row(one, from + i))));
       else {
         const press = button('Go to ' + words.one, {}, 'small');
-        press.addEventListener('click', () => go(from, 'cell'));
+        press.addEventListener('click', () => go(from));
         card.append(el('div', { id: about }, item.comment ? who(item) : null, item.comment ? el('span', { class: 'prr-track-text' }, item.comment.text) : null,
           item.comment ? null : el('span', { class: 'prr-track-who' }, el('strong', { class: 'prr-track-path' }, item.where), change(item.file!))),
-        el('div', { class: 'prr-track-foot prr-muted' }, item.comment ? el('span', { class: 'prr-track-where' }, item.where) : state(item),
+        el('div', { class: 'prr-track-foot prr-muted' }, item.comment ? where(item) : state(item),
           item.file?.comments ? el('span', {}, UI.kit.plural(item.file.comments, 'comment', 'comments')) : null, press));
         cell.setAttribute('aria-describedby', about);
       }
@@ -206,7 +209,7 @@ interface PrrUi { tracker: PrrTracker }
       const cell = cellOf(event);
       if (!cell) return;
       const [from, to] = range(cell);
-      if (to - from === 1 && (event as PointerEvent).pointerType !== 'touch') return go(from, 'cell');
+      if (to - from === 1 && (event as PointerEvent).pointerType !== 'touch') return go(from);
       show(cell);
       if (to - from > 1) (pop.querySelector<HTMLElement>('[aria-current]') || pop.querySelector<HTMLElement>('.prr-track-row'))!.focus({ preventScroll: true });
     });

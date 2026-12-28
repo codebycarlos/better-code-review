@@ -48,9 +48,19 @@ test('scrolling draws only the bar again', { skip: S.skip }, async () => {
 });
 
 test('a Viewed tick draws only the bar again', { skip: S.skip }, async () => {
-  const cost = await page.cost(() => page.tab.evaluate(() => { const b = document.querySelector('button[aria-label="Not Viewed"]')!; b.setAttribute('aria-pressed', 'true'); b.setAttribute('aria-label', 'Viewed'); }), 2500);
+  const cost = await page.cost(() => page.tab.evaluate(() => { const w = window as any; w.bars = 0; new MutationObserver((all) => { w.bars += all.length; }).observe(document.documentElement, { attributeFilter: ['data-prr-bar'] }); const b = document.querySelector('button[aria-label="Not Viewed"]')!; b.setAttribute('aria-pressed', 'true'); b.setAttribute('aria-label', 'Viewed'); }), 2500);
   assert.equal(await page.tab.evaluate(() => document.querySelector('.prr-tracker-host')!.shadowRoot!.querySelector('.prr-track-mode')!.textContent), '1/' + FILES);
   within(cost, { layouts: 8 });
+  assert.deepEqual(await page.tab.evaluate(() => (window as any).bars), 0, 'the bar is not fitted again');
+});
+
+test('a new width lays the page out a few times, with some rows of ours beside GitHub\u2019s and some not', { skip: S.skip }, async () => {
+  const cost = await page.cost(() => page.tab.setViewportSize({ width: 700, height: 900 }), 2000);
+  const joined = await page.tab.evaluate(() => Array.from(document.querySelectorAll('.prr-thread'), (n) => n.classList.contains('prr-joined')));
+  assert.ok(joined.includes(true) && joined.includes(false), 'both kinds of row');
+  within(cost, { layouts: 28 });
+  await page.tab.setViewportSize({ width: 1280, height: 900 });
+  await page.tab.waitForTimeout(1500);
 });
 
 test('the tracker keeps to 24 cells and one preview, filled only while it is open', { skip: S.skip }, async () => {

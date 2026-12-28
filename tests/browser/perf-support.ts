@@ -16,9 +16,10 @@ const ROWS = Array.from({ length: THREADS * 2 }, (_, i) => {
 
 const comment = (row: any) => `<div id="r${row.id}" data-marker-navigation-comment-id="${row.node_id}" class="ReviewThreadContainer__a"><div class="ReviewThreadInnerContainer__a"><div data-testid="comment-header"><a data-testid="avatar-link" href="#">${row.author}</a>${row.pending ? '<span data-testid="pending-badge">Pending</span>' : ''}<button type="button" data-testid="comment-header-hamburger" aria-haspopup="true" aria-label="Actions">...</button></div></div>
   <div class="ReviewThreadWrapper__a"><div class="BodyHTMLContainer__a"><div><div class="markdown-body">${row.body}</div></div></div><div role="toolbar" aria-label="Reactions"><button type="button">+1</button></div></div></div>`;
-const thread = (rows: any[], hash: string) => `<tr><td colspan="2" data-diff-cell="text" data-line-anchor="diff-${hash}R3" data-diff-side="right" data-diff-line-key="b:0-l:null-r:3"><div data-testid="review-thread">${rows.map(comment).join('')}<div class="foot"><button type="button">Write a reply</button><button type="button">Resolve conversation</button></div></div></td></tr>`;
+// one thread in four has a long button in GitHub's row, so ours joins it on some threads and not on others
+const thread = (rows: any[], hash: string, at: number) => `<tr><td colspan="2" data-diff-cell="text" data-line-anchor="diff-${hash}R3" data-diff-side="right" data-diff-line-key="b:0-l:null-r:3"><div data-testid="review-thread">${rows.map(comment).join('')}<div class="foot"><button type="button"${at % 8 === 4 ? ' style="width: 300px"' : ''}>Write a reply</button><button type="button">Resolve conversation</button></div></div></td></tr>`;
 const file = (name: string, at: number) => `<div id="diff-${sha(name)}" role="region" class="box"><div class="diffHeaderWrapper__a"><h3>${name}</h3><button type="button" aria-pressed="false" aria-label="Not Viewed">Viewed</button></div><table><tbody>
-  ${Array.from({ length: 12 }, (_, i) => `<tr class="diffLineRow__a"><td data-diff-cell="num">${i + 1}</td><td data-diff-cell="text"><code>const value${i} = ${i};</code></td></tr>`).join('')}${at % 2 ? '' : thread(ROWS.slice(at, at + 2), sha(name))}</tbody></table></div>`;
+  ${Array.from({ length: 12 }, (_, i) => `<tr class="diffLineRow__a"><td data-diff-cell="num">${i + 1}</td><td data-diff-cell="text"><code>const value${i} = ${i};</code></td></tr>`).join('')}${at % 2 ? '' : thread(ROWS.slice(at, at + 2), sha(name), at)}</tbody></table></div>`;
 const PAGE = () => `<!doctype html><html><head><meta charset="utf-8"><meta name="user-login" content="me"><style>
   body { margin: 0; font: 14px/20px sans-serif } section { position: sticky; top: 0; z-index: 2; height: 52px; display: flex; align-items: center; gap: 8px; background: #fff } main { margin-left: 260px } nav { float: left; width: 240px } nav a { display: block }
   .box { border: 1px solid #ccc; margin: 0 0 16px } .diffHeaderWrapper__a { position: sticky; top: 52px; display: flex; background: #eee } table { width: 100% } .foot { padding: 8px }
@@ -46,7 +47,9 @@ function fake({ rows, files }: any) {
 
 // The page with the extension on it, and cost(run): what the browser did while `run` ran and the page settled after it.
 async function big(browser: any) {
-  const from = S.copyExtension(), entry = JSON.parse(fs.readFileSync(path.join(from, 'manifest.json'), 'utf8')).content_scripts[0];
+  // both entries of the manifest, the one Chrome runs at document_start first
+  const from = S.copyExtension(), [late, early] = JSON.parse(fs.readFileSync(path.join(from, 'manifest.json'), 'utf8')).content_scripts;
+  const entry = { css: [...early.css, ...late.css], js: [...early.js, ...late.js.filter((name: string) => !early.js.includes(name))] };
   const url = 'https://github.com/acme/widgets/pull/42/changes', html = PAGE(), errors: string[] = [];
   const tab = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
   tab.on('pageerror', (e: any) => errors.push(String(e)));
