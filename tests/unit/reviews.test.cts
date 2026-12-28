@@ -50,7 +50,7 @@ test('start asks the AI for the whole pull request and refuses a review of new c
   assert.deepEqual(await REVIEWS.start(who, false, none), { ok: true, started: true, id: 'r2' });
   assert.deepEqual(begun.at(-1), ['review', { pr: { url: 'https://github.com/acme/widgets/pull/42' } }]);
   assert.equal((await REVIEWS.start(who, true, none)).reason, 'since');
-  reset([], ['walkthrough']);
+  reset([], ['improve']);
   assert.deepEqual([(await REVIEWS.start(who, false, none)).reason, await REVIEWS.command()], ['no-command', 'missing']);
   assert.equal(begun.length, 0);
 });
@@ -107,15 +107,6 @@ test('with no command, a saved review keeps its decision and last run', async ()
   const old = { id: 'old', decision: 'Approve' };
   const got = await REVIEWS.status(who, async () => ({ ok: true, commands: 'missing', running: null, review: old, last: { state: 'failed' }, comments: null, unreadable: [] }));
   assert.deepEqual([got.review, got.last.state, got.commands], [old, 'failed', 'ok']);
-});
-
-test('the walkthrough gets the ticket of the connected review, unless a command saved a newer one', async () => {
-  reset([Object.assign({}, review, { ticket: { state: 'read', title: 'Total', points: [{ text: 'Keep it', state: 'met' }] } })]);
-  assert.deepEqual(await REVIEWS.ticket(who, none), { state: 'read', title: 'Total', url: '', answer: '', points: [{ text: 'Keep it', state: 'met', note: '' }] });
-  const newer = async () => ({ ok: true, pick: 'mine', reviews: [{ id: 'mine', created_at: '2099-01-01T00:00:00Z' }] });
-  assert.equal(await REVIEWS.ticket(who, newer), null);
-  reset([review]);
-  assert.equal(await REVIEWS.ticket(who, none), null);
 });
 
 test('reading and starting reviews tells the side panel\'s list', async () => {

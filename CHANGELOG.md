@@ -2,11 +2,11 @@
 
 ## Unreleased
 
+- Removed: the walkthrough, with its button, box, switch and tour step. Walkthroughs saved in the browser stay until you press **Delete all data** or remove the extension.
 - The sample reviewers read `AGENTS.md`, `CLAUDE.md` and `REVIEW.md` from the pull request's base branch with nothing to set up, and setup no longer adds sample conventions. A convention says where it is written.
 - Fixed in the sample reviewers: a convention is only called followed when it was checked, and one unreadable convention file no longer drops the rest.
 - Fixed: on classic Files changed, code no longer shows through or between the rows stuck at the top as you scroll. GitHub's toolbar now stays solid and one height, with or without the comment row, which is part of it, so GitHub's status badge and title no longer appear there.
 - With the helper, your preferences are also in a settings file, `~/.config/ai-pr-review/settings.json`, which you or your AI coding tool can edit. Preferences can open it and copy a prompt that fills in your repository folders.
-- Every walkthrough now draws its diagram. The **Diagram in the walkthrough** switch is gone, and a saved "off" is ignored.
 - Preferences: the title is **Preferences**, **All AI features** turns the AI switches on or off together, and the page says what AI features need and why repository folders are asked for.
 - The helper can be installed without cloning: Preferences, under **Helper**, has a download and one command for installing and updating it, on macOS and Linux. It checks again by itself.
 - A clone can install the helper for the Chrome Web Store extension with `./install --extension-id ID`.
@@ -20,7 +20,7 @@
 - The toolbar icon now opens the side panel, which holds the on/off switch, **Preferences**, warnings and everything else the popup did. The popup is gone.
 - Fixed: a menu under a comment no longer closes by itself just after the page loads.
 - Fixed: controls show at once on a pull request instead of after the helper has answered, with **Loading comments** until it does. A revisit starts from the last read.
-- AI review uses your own `review` command from `commands.json` when you have one. With none, it uses the AI you connect in Preferences. Its reviews show on the side panel's cards, and their ticket in the walkthrough.
+- AI review uses your own `review` command from `commands.json` when you have one. With none, it uses the AI you connect in Preferences. Its reviews show on the side panel's cards.
 - Stepping through comments: a **Step through** switch with both counts replaces the **Show unresolved** button, and **Go to comment** returns to the current one.
 - **Actions** menu and messages: messages can be dismissed and are read out, **Delete AI comments** is set apart, and the menu stays inside the window.
 - AI review: the page says when a review is running and finished, and **Run AI review** is unavailable while one runs.
@@ -31,7 +31,6 @@
 - Fixed: the toolbar popup always keeps **Preferences**, Import no longer discards unsaved typing, and folder errors name the repository.
 - On Files changed, the Previous comment and Next comment row sits directly under GitHub's toolbar buttons, level with the right edge of the review button.
 - **Your AI** in Preferences says what connecting is and how to do it, and the toolbar's **Set up Your AI** can be dismissed.
-- The walkthrough uses the AI you connect in Preferences. An `answer` command no longer makes walkthroughs. Ones saved before still show.
 - Finish your review on the Conversation tab.
 - Previous comment and Next comment also move through unresolved comments.
 - Pending counts clear after you submit a review.

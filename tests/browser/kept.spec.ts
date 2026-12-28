@@ -50,7 +50,6 @@ function install(init: any) {
     github_info: () => ({ login: 'secretperson', state: 'OPEN', author: 'someone', head: 'a'.repeat(40), own: false, unavailable: '' }),
     list_reviews: () => ({ reviews: [], pick: '', pick_matches_head: false, unreadable: [] }),
     pending_comments: () => ({ key: 'k', comments: [], total: 0 }),
-    walkthrough_get: () => ({ answer_command: 'ok', run: null, walkthrough: null, stale: false, since: 0 }),
     pr_checks: () => ({}),
     start_review: () => { s.status.running = { stage: 'Reading the diff', stage_key: '', done: null, of: null, started_at: '2026-12-20T10:00:00Z', elapsed_seconds: 0, quiet_seconds: 0, can_stop: true }; return { started: true }; },
     cancel_review: () => (s.stops ? { cancelled: true } : { cancelled: false, reason: 'not-running' })

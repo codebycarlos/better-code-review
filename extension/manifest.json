@@ -83,10 +83,6 @@
         "lib/ai-client.js", "lib/reply-answers.js", "ui/reply-panel.js",
         "ui/errors.js",
         "ui/reviewer-row.js",
-        "lib/walkthrough-answers.js",
-        "vendor/dagre/dagre.min.js",
-        "ui/walkthrough-picture.js",
-        "ui/walkthrough.js",
         "content/anchors/page.js",
         "lib/off.js",
         "content/anchors/comments.js",
@@ -114,7 +110,6 @@
         "content/reviewers.js",
         "content/selfcheck.js",
         "content/submit.js",
-        "content/walkthrough.js",
         "lib/feedback.js",
         "content/main.js"
       ],

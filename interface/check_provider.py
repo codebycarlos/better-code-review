@@ -45,7 +45,6 @@ MADE_UP = {
     "ask": {"pr": PR, "comments": COMMENTS, "request": "Is this right?"},
     "reply": {"pr": PR, "comments": COMMENTS},
     "check": {"pr": PR, "comments": COMMENTS},
-    "walkthrough": {"pr": PR, "picture": True},
 }
 
 

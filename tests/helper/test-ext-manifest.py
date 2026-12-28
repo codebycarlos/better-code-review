@@ -11,8 +11,7 @@ EXT = PLUGIN / "extension"
 MANIFEST = json.loads((EXT / "manifest.json").read_text())
 SVG_NAMESPACE = "http://www.w3.org/2000/svg"
 SVG_DRAWERS = ("ui/kit.js", "ui/errors.js", "ui/reviewer-row.js", "content/checks.js", "content/menu.js", "panel/reviews.js",
-               "ui/walkthrough-picture.js",
-               "ui/walkthrough.js", "ui/confirm.js", "content/main.js")      # these draw their icons with createElementNS
+               "ui/confirm.js", "content/main.js")      # these draw their icons with createElementNS
 SOURCES = [p for p in EXT.rglob("*") if p.is_file() and p.suffix in (".js", ".css") and "node_modules" not in p.parts and "tests" not in p.parts]
 
 
@@ -133,7 +132,7 @@ class TestSources(unittest.TestCase):
     def test_the_side_panel_holds_the_unfinished_list_and_the_inbox_and_asks_no_helper(self):
         page = (EXT / "panel" / "panel.html").read_text()
         named = re.findall(r'(?:src|href)="([^"]+)"', page)
-        self.assertEqual(named, ["../ui/base.css", "panel.css", "tour.css", "../options/options.html#ai", "https://github.com/codebycarlos/better-code-review/issues/new?template=feedback.yml", "https://github.com/codebycarlos/better-code-review/issues/new?template=bug.yml", "../lib/protocol.js", "../lib/render.js", "../lib/switch.js", "../lib/feedback.js", "../lib/keep.js", "../lib/seen.js", "../lib/inbox.js", "../ui/kit.js", "../ui/toast.js", "../ui/markdown.js", "../ui/styles.js", "../ui/menu.js", "../ui/notice.js", "../ui/textbox.js", "../ui/copy-prompt.js", "../ui/set-status.js", "../ui/comment-block.js", "../ui/private-note.js", "../ui/progress-strip.js", "../ui/submit-check.js", "../ui/confirm.js", "../ui/errors.js", "../ui/reviewer-state.js", "../ui/reviewer-row.js", "../vendor/dagre/dagre.min.js", "../ui/walkthrough-picture.js", "../ui/walkthrough.js", "reviews.js", "inbox.js", "controls.js", "tour.js", "panel.js"])
+        self.assertEqual(named, ["../ui/base.css", "panel.css", "tour.css", "../options/options.html#ai", "https://github.com/codebycarlos/better-code-review/issues/new?template=feedback.yml", "https://github.com/codebycarlos/better-code-review/issues/new?template=bug.yml", "../lib/protocol.js", "../lib/render.js", "../lib/switch.js", "../lib/feedback.js", "../lib/keep.js", "../lib/seen.js", "../lib/inbox.js", "../ui/kit.js", "../ui/toast.js", "../ui/markdown.js", "../ui/styles.js", "../ui/menu.js", "../ui/notice.js", "../ui/textbox.js", "../ui/copy-prompt.js", "../ui/set-status.js", "../ui/comment-block.js", "../ui/private-note.js", "../ui/progress-strip.js", "../ui/submit-check.js", "../ui/confirm.js", "../ui/errors.js", "../ui/reviewer-state.js", "../ui/reviewer-row.js", "reviews.js", "inbox.js", "controls.js", "tour.js", "panel.js"])
         self.assertNotIn("tablist", page, "the panel has one view and no tab strip")
         self.assertNotIn("sendNativeMessage", (EXT / "panel" / "panel.js").read_text())
         self.assertEqual(MANIFEST["side_panel"]["default_path"], "panel/panel.html")
@@ -167,13 +166,12 @@ class TestSources(unittest.TestCase):
         modules = {p.stem for p in (PLUGIN / "helper" / "ops").glob("*.py") if p.stem != "__init__"}
         self.assertEqual(modules, {"checks", "comments", "conventions", "github", "parts", "reviews", "start", "status", "threads", "ai_jobs",
                                    "store", "github_comments", "runner",
-                                   "replies", "since", "walkthrough", "settings_file"})
+                                   "replies", "since", "settings_file"})
         for name in ("hello", "list_reviews", "get_review", "get_part", "pending_comments",
                      "conventions", "start_review", "cancel_review", "review_status", "github_info", "pr_checks", 
                      "pr_comments", "delete_ai",
                      "ai_start", "ai_result", "ai_cancel",
-                     "reply_send", "reply_facts", "since_check",
-                     "walkthrough_start", "walkthrough_get", "walkthrough_cancel"):
+                     "reply_send", "reply_facts", "since_check"):
             self.assertIn(name, host.OPS)
         for name in ("delete_kind", "since", "note", "prompt_text", "all_reviews", "archive", "pr_state"):
             self.assertNotIn(name, host.OPS, "%s was removed" % name)

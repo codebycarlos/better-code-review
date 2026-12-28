@@ -1,4 +1,4 @@
-// WCAG 2.2 AA details of the shared styles, the walkthrough and Preferences: target height, menu contrast, links in muted text.
+// WCAG 2.2 AA details of the shared styles and Preferences: target height, menu contrast, links in muted text.
 'use strict';
 const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -48,19 +48,5 @@ test('muted menu text reads at 4.5:1 on a highlighted item in Dark dimmed', { sk
   });
   assert.equal(ratios.length, 4);
   for (const ratio of ratios) assert.ok(ratio >= 4.5, String(ratio));
-  await page.close();
-});
-
-test('in the walkthrough, Go to change is 24 pixels high and a file link in muted text is underlined', { skip: H.skip }, async () => {
-  const page = await blank(['kit.js', 'markdown.js', 'walkthrough.js']);
-  await page.evaluate(() => {
-    const host = document.body.appendChild(document.createElement('div'));
-    const view = { head: 'a'.repeat(40), summary: 'a', outOfScope: [], boxes: [{ title: 'a', files: [], commits: [] }], picture: null, notRead: ['src/big.ts'],
-      ticket: { state: 'read', title: 'a', url: '', answer: '', points: [{ text: 'a', state: 'met', status: 'Met', change: 1, note: '' }] } };
-    (PRRUI as any).walkthrough.mount(host.attachShadow({ mode: 'open' })).update({ phase: 'done', view, message: '', stale: false, since: 0, repoUrl: '/a/b', pr: 1, create() {}, cancel() {} });
-    host.shadowRoot!.querySelectorAll('details').forEach((d) => { d.open = true; });
-  });
-  assert.ok(await height(page, 'button.go') >= 24);
-  assert.equal(await page.locator('.muted a').evaluate((node: Element) => getComputedStyle(node).textDecorationLine), 'underline');
   await page.close();
 });

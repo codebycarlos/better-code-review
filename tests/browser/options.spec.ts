@@ -141,25 +141,24 @@ test('the AI review prompt: each message, the preview, save, reset and the saved
     await toggle(second, 'features');
     assert.deepEqual([await (second as any).isChecked('#improve'), await (second as any).isChecked('#ask')], [true, true], 'on by default');
     await (second as any).uncheck('#improve');
-    await (second as any).waitForFunction(() => document.getElementById('value-features')!.textContent === 'On: Ask AI, Draft reply with AI, Check changes with AI, Walkthrough');
+    await (second as any).waitForFunction(() => document.getElementById('value-features')!.textContent === 'On: Ask AI, Draft reply with AI, Check changes with AI');
     assert.equal(await (second as any).locator('#picture').count(), 0, 'no switch for the diagram');
-    await (second as any).uncheck('#walkthrough');
-    await (second as any).check('#walkthrough');
-    await (second as any).waitForFunction(() => document.getElementById('features-saved')!.textContent === 'Saved.');
-    assert.deepEqual(await stored(), { prompt: 'Look at {{pr_url}}', editor: 'vscode', link: '', folders, sounds_like: 'Short and friendly.', improve: false, walkthrough: true });
+    await (second as any).uncheck('#check_ai');
+    await (second as any).check('#check_ai');
+    await toasted(second, 'Saved.');
+    assert.deepEqual(await stored(), { prompt: 'Look at {{pr_url}}', editor: 'vscode', link: '', folders, sounds_like: 'Short and friendly.', improve: false, check_ai: true });
     // one switch for all of them: off unless every one is on
-    const each = () => Promise.all(['improve', 'ask', 'draft_reply', 'check_ai', 'walkthrough'].map((id) => (second as any).isChecked('#' + id)));
+    const each = () => Promise.all(['improve', 'ask', 'draft_reply', 'check_ai'].map((id) => (second as any).isChecked('#' + id)));
     assert.equal(await (second as any).isChecked('#all_ai'), false);
     for (const on of [true, false]) {
       await (second as any).setChecked('#all_ai', on);
       await (second as any).waitForFunction((want: string) => document.getElementById('value-features')!.textContent === want, on ? 'All on' : 'All off');
-      assert.deepEqual(await each(), Array(5).fill(on));
+      assert.deepEqual(await each(), Array(4).fill(on));
     }
     await (second as any).check('#ask');
     await (second as any).check('#draft_reply');
     await (second as any).check('#check_ai');
-    await (second as any).check('#walkthrough');
-    await (second as any).waitForFunction(() => document.getElementById('value-features')!.textContent === 'On: Ask AI, Draft reply with AI, Check changes with AI, Walkthrough');
+    await (second as any).waitForFunction(() => document.getElementById('value-features')!.textContent === 'On: Ask AI, Draft reply with AI, Check changes with AI');
     const third = await openOptions(ctx, sb);
     assert.deepEqual([await (third as any).inputValue('#sounds_like'), await (third as any).isChecked('#improve'), await (third as any).isChecked('#ask')], ['Short and friendly.', false, true]);
   } finally {

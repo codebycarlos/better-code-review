@@ -72,14 +72,14 @@ declare var PRR_RULES: {
   // a file name is GitHub's own text, like a diff: the joiners a real one may hold are not counted
   const JOINERS = /[\u200B-\u200D\u2060\uFEFF]/g;
   const hidden = (text: unknown): string[] => String(text).replace(FLAGS, '').match(INVISIBLE) || [];
-  // Invisible characters anywhere in a value, apart from the ones in `own`. A walkthrough's copied diff and quotes are left alone.
+  // Invisible characters anywhere in a value, apart from the ones in `own`.
   function invisible(value: unknown, own?: string[] | null): boolean {
     if (typeof value === 'string') {
       const left = (own || []).slice();
       return hidden(value).some((c) => { const at = left.indexOf(c); if (at < 0) return true; left.splice(at, 1); return false; });
     }
     if (Array.isArray(value)) return value.some((one) => invisible(one, own));
-    if (isObject(value)) return Object.entries(value).some(([name, one]) => name !== 'diff' && name !== 'quote' && (invisible(name) || invisible(name === 'path' && typeof one === 'string' ? one.replace(JOINERS, '') : one, own)));
+    if (isObject(value)) return Object.entries(value).some(([name, one]) => invisible(name) || invisible(name === 'path' && typeof one === 'string' ? one.replace(JOINERS, '') : one, own));
     return false;
   }
 
@@ -183,40 +183,6 @@ declare var PRR_RULES: {
     return { reviews: out, unread: unread.slice(0, 20) };
   }
 
-  const diffLines = (files: any[], paths: string[]) => files.filter((f) => paths.includes(f.path)).flatMap((f) => (f.diff || '').split('\n').filter((l: string) => /^[+\- ]/.test(l)).map((l: string) => l.slice(1).trim()));
-
-  function pictureFits(picture: any) {
-    const { nodes, edges } = picture;
-    const ids = new Set(nodes.map((n: any) => n.id));
-    if (ids.size !== nodes.length || edges.some((e: any) => !ids.has(e.from) || !ids.has(e.to))) return false;
-    if (nodes.some((n: any) => n.changed && !(n.path && n.line))) return false;
-    const reached = new Set([nodes[0].id]);
-    for (let i = 0; i < nodes.length; i++) {
-      for (const e of edges) if (reached.has(e.from) || reached.has(e.to)) reached.add(e.from).add(e.to);
-    }
-    return reached.size === ids.size;
-  }
-
-  function walkthrough(output: unknown, given: any) {
-    const schema = DEFS.walkthrough_output;
-    if (!isObject(output)) return null;
-    const out = trim(schema, output);
-    if (out.picture !== undefined && (!fits(schema.properties.picture, out.picture) || !pictureFits(out.picture))) delete out.picture;
-    if (!fits(schema, out) || invisible(out)) return null;
-    for (const f of out.files) if (f.diff && !f.diff.startsWith('@@')) delete f.diff;
-    const known = out.files.map((f: any) => f.path);
-    for (const change of out.changes) {
-      change.files = change.files.filter((f: any) => known.includes(f.path));
-      const lines = diffLines(out.files, change.files.map((f: any) => f.path));
-      const quoted = (side: string) => { const want = change[side].quote.trim().replace(/^[+-]+/, '').trim(); return lines.some((line) => line.includes(want)); };
-      if (change.before && !(quoted('before') && quoted('after'))) { delete change.before; delete change.after; }
-    }
-    if (out.changes.some((change: any) => !change.files.length)) return null;
-    const ticket = ((given.ticket && given.ticket.points) || []).length;
-    if (out.points) out.points = out.points.filter((p: any) => p.change <= out.changes.length && (!ticket || p.point <= ticket));
-    return out;
-  }
-
   function hello(output: unknown) {
     const out = trim(DEFS.hello_output, output);
     return fits(DEFS.hello_output, out) && !invisible(out) ? out : null;
@@ -227,7 +193,6 @@ declare var PRR_RULES: {
     if (!isObject(value)) return null;
     if (job === 'hello') return hello(value);
     if (job === 'reviews') return reviews(value, given);
-    if (job === 'walkthrough') return walkthrough(value, given);
     if (job === 'improve' || job === 'ask' || job === 'reply' || job === 'check') return comments(job, value, given);
     const schema = DEFS[SCHEMA.jobs[job].output];
     const out = trim(schema, value);

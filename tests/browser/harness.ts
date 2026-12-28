@@ -35,7 +35,7 @@ if (!process.env.PRR_AXE && AXE) process.env.PRR_AXE = AXE;
 
 // a copy of the extension without its tests, so the loaded folder is what ./install copies, with one change:
 // the shadow roots that hold review text are closed in the build, and a spec cannot look inside a closed root, so the
-// copy opens them. asShipped: true leaves the copy as the build is (tests/browser/checks.spec.ts and walkthrough.spec.ts check the roots are closed).
+// copy opens them. asShipped: true leaves the copy as the build is (tests/browser/checks.spec.ts checks the roots are closed).
 const SHIPPED_MODE = "shadowMode: 'closed'";
 function copyExtension(opts: { asShipped?: boolean; granted?: boolean } = {}) {
   const dir = tmp.mk('prr-ext-');
@@ -66,7 +66,7 @@ async function connectAi(ctx: BrowserContext, state = 'ready') {
   await ctx.serviceWorkers()[0]!.evaluate(async (said: string) => {
     await chrome.storage.local.set({ 'prr.consent': { version: 1 }, 'prr.consent.ai': { version: 1 } });
     if (said === 'none') return chrome.storage.local.remove(['prr.ai', 'prr.ai.hello']);
-    const hello = { at: Date.now() + 1e9, state: said === 'silent' ? 'timeout' : 'ready', id: 'test_ai', name: 'Test AI', version: '1', jobs: said === 'silent' ? [] : ['improve', 'ask', 'reply', 'check', 'walkthrough', 'review', 'review_since', 'reviews', 'stop'], problem: '', detail: '' };
+    const hello = { at: Date.now() + 1e9, state: said === 'silent' ? 'timeout' : 'ready', id: 'test_ai', name: 'Test AI', version: '1', jobs: said === 'silent' ? [] : ['improve', 'ask', 'reply', 'check', 'review', 'review_since', 'reviews', 'stop'], problem: '', detail: '' };
     await chrome.storage.local.set({ 'prr.ai': { id: 'test_ai' }, 'prr.ai.hello': hello });
   }, state);
 }

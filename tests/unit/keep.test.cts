@@ -153,8 +153,8 @@ test('an import leaves out settings of the wrong kind, and keeps the ones set he
   const held = { 'prr.settings': { editor: 'zed', folders: { 'a/b': '/here' } } };
   const page: any = context(storage(held), sharedLocks());
   await page.PRR_BACKUP.importData(JSON.stringify({ better_code_review: 1, comments: {},
-    settings: { editor: 'vscode', prompt: 7, ask: 'no', walkthrough: false, surprise: 'x', folders: { 'a/b': '/there', 'c/d': '/new', 'bad': '/x', 'e/f': 5 } } }));
-  assert.deepEqual(plain(held['prr.settings']), { editor: 'zed', walkthrough: false, folders: { 'a/b': '/here', 'c/d': '/new' } });
+    settings: { editor: 'vscode', prompt: 7, ask: 'no', check_ai: false, surprise: 'x', folders: { 'a/b': '/there', 'c/d': '/new', 'bad': '/x', 'e/f': 5 } } }));
+  assert.deepEqual(plain(held['prr.settings']), { editor: 'zed', check_ai: false, folders: { 'a/b': '/here', 'c/d': '/new' } });
 });
 
 test('an import leaves cleared things cleared and an older status does not win', async () => {

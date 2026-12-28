@@ -45,8 +45,6 @@ if fake.get("error"):
     sys.exit(1)
 if "answer" in fake:
     answer = fake["answer"]
-elif skill and skill.group(2) == "walkthrough":
-    answer = {"summary": "Changes the total.", "changes": [{"title": "Total", "files": [{"path": "src/basket.ts"}]}]}
 elif skill:
     given = json.loads(skill.group(3))
     answer = {"results": [{"key": c["key"], "text": "Please reset the total.", "answer": "unsure"}

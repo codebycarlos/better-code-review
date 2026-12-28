@@ -22,7 +22,7 @@ declare var PRR_SETTINGS_FILE: {
   'use strict';
   const KEY = 'prr.settingsFile';          // {base, declined}: what both sides held when they last agreed
   const RISKY = ['prompt', 'link'];        // held until you accept them
-  const SWITCHES = ['improve', 'ask', 'draft_reply', 'check_ai', 'walkthrough', 'hide_copilot', 'codespace_menu'];
+  const SWITCHES = ['improve', 'ask', 'draft_reply', 'check_ai', 'hide_copilot', 'codespace_menu'];
   const EDITORS = ['', 'vscode', 'cursor', 'zed', 'jetbrains', 'custom'];
   const REPO = /^[a-z0-9._-]{1,100}\/[a-z0-9._-]{1,100}$/;
   const isObject = (value: unknown): value is PrrFileValues => !!value && typeof value === 'object' && !Array.isArray(value);

@@ -26,14 +26,7 @@ const OFF_WORDS = 'Better Code Review is off, so nothing is added to GitHub. Thi
 const fixture = () => ({
   head: HEAD,
   coverage: [{ path: 'yarn.lock', chunk: 1, read: false, conventions: [], reason_not_read: 'Lockfile, generated' }],
-  features: [{ key: 'detailed_walkthrough', value: true }],
   part: { checks: [{ name: 'Bug check', state: 'clean', note: '', titles: [] }], conventions: { state: 'none' } },
-  parts: {
-    walkthrough: {
-      story: 'The tab switch event is now counted once per switch.', reading: [{ path: 'src/track.ts', title: '`track`', text: 'Sends the event.', advice: '' }], chapters: [], head_sha: HEAD,
-      files: [{ path: 'src/file-2.ts', role: 'Logic', note: '' }, { path: 'src/file-3.ts', role: 'Tests', note: '' }]
-    }
-  },
   checks: {
     base: 'main', head: HEAD, unavailable: '', cached: false, counts: { total: 2, failed: 2, cancelled: 0, pending: 0, passed: 0, skipped: 0, inherited: 1 },
     checks: [

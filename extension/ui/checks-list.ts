@@ -373,7 +373,6 @@ interface PrrUi { checksList: PrrChecksList }
     let hasConventions = false, hasTicket = false;
     (data.checks || []).forEach((c) => {
       const name = called(c);
-      if (name === 'walkthrough') return;
       if (SECOND_CHECKS.includes(name)) {
         if (c.state === 'failed') failed.push(marked(row(c.name, 'Not checked', ['The comments were not checked a second time.', c.note]), 'unchecked'));
         return;

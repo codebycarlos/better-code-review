@@ -66,7 +66,7 @@ declare var PRR_BACKUP: {
   }
 
   const TEXTS: Record<string, number> = { prompt: 4000, editor: 40, link: 500, sounds_like: 4000 };
-  const SWITCHES = ['improve', 'ask', 'draft_reply', 'check_ai', 'walkthrough', 'hide_copilot', 'codespace_menu'];
+  const SWITCHES = ['improve', 'ask', 'draft_reply', 'check_ai', 'hide_copilot', 'codespace_menu'];
   // The settings of a file that are usable; anything else in it is left out.
   function cleanSettings(settings: Record<string, any>) {
     const out: Record<string, any> & { folders?: any } = {};
@@ -156,24 +156,17 @@ declare var PRR_BACKUP: {
     return KEEP.locked(async () => {
       await chrome.storage.local.clear();
       if (chrome.storage.session) await chrome.storage.session.clear();
-      await clearWalkthroughs();
+      await deleteOldDatabase();
     });
   }
 
-  // The store is emptied, not the database deleted: the service worker holds it open.
-  function clearWalkthroughs() {
+  // earlier versions saved data in a database of their own
+  function deleteOldDatabase() {
     if (!root.indexedDB) return Promise.resolve();
     return new Promise<void>((done, failed) => {
-      const open = root.indexedDB.open('prr', 1);
-      open.onupgradeneeded = () => open.result.createObjectStore('walkthroughs');
-      open.onerror = () => failed(open.error);
-      open.onsuccess = () => {
-        const db = open.result;
-        const tx = db.transaction('walkthroughs', 'readwrite');
-        tx.objectStore('walkthroughs').clear();
-        tx.oncomplete = () => { db.close(); done(); };
-        tx.onerror = () => { db.close(); failed(tx.error); };
-      };
+      const request = root.indexedDB.deleteDatabase('prr');
+      request.onsuccess = () => done();
+      request.onerror = () => failed(request.error);
     });
   }
 

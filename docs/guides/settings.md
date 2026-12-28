@@ -45,11 +45,10 @@ Each has a switch that saves at once. Features you turn off are hidden and never
 - Ask AI
 - Draft reply with AI
 - Check changes with AI
-- Walkthrough
 
 **All AI features** turns all of them on or off together.
 
-Improve with AI, Ask AI, Draft reply with AI, Check changes with AI and the walkthrough need an AI connected under **Your AI**.
+Improve with AI, Ask AI, Draft reply with AI and Check changes with AI need an AI connected under **Your AI**.
 
 ## How your comments should sound
 
@@ -80,7 +79,7 @@ A change in Preferences is written to the file. A change in the file is read whe
 | `link` | Your editor's link pattern, with `{path}`, for `"custom"`. Up to 500 characters |
 | `folders` | `{ "owner/repo": "/full/path" }`, with `owner/repo` in lower case |
 | `sounds_like` | Text, up to 3000 characters |
-| `improve`, `ask`, `draft_reply`, `check_ai`, `walkthrough` | `true` or `false` |
+| `improve`, `ask`, `draft_reply`, `check_ai` | `true` or `false` |
 | `hide_copilot`, `codespace_menu` | `true` or `false` |
 
 For example:
@@ -89,7 +88,7 @@ For example:
 {
   "editor": "zed",
   "folders": { "acme/widgets": "/home/you/code/widgets" },
-  "walkthrough": false
+  "ask": false
 }
 ```
 

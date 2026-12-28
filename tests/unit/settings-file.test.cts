@@ -50,7 +50,7 @@ test('a new file is written from the browser, then changes go both ways', async 
 
 test('a file with one bad value changes nothing and is not written', async () => {
   for (const bad of [{ editor: 'vim' }, { link: 'javascript:{path}' }, { ask: 'no' }, { prompt: 'no link' }, { folders: { 'a/b': 'relative' } }, { folders: { 'A B': '/x' } }]) {
-    const w = world(Object.assign({ walkthrough: false }, bad), { editor: 'zed' });
+    const w = world(Object.assign({ check_ai: false }, bad), { editor: 'zed' });
     const before = w.text();
     const state = await F.sync(w.ask);
     assert.equal(state.status, 'invalid', JSON.stringify(bad));

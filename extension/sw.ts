@@ -4,7 +4,7 @@ interface PrrEarlier { review_id: string; review: any; findings: any[] }
 'use strict';
 declare function importScripts(...urls: string[]): void;
 importScripts('lib/protocol.js', 'lib/switch.js', 'lib/settings.js', 'lib/editor-link.js', 'lib/settings-file.js', 'lib/keep.js', 'lib/seen.js', 'lib/ai-answers.js', 'lib/prompts.js', 'lib/ai-client.js', 'lib/inbox.js',
-  'lib/provider-schema.js', 'lib/provider-rules.js', 'lib/provider.js', 'lib/walkthrough.js', 'lib/reviews.js');
+  'lib/provider-schema.js', 'lib/provider-rules.js', 'lib/provider.js', 'lib/reviews.js');
 const C = self.PRR_CONTRACT;
 const SWITCH = self.PRR_SWITCH;
 const SETTINGS = self.PRR_SETTINGS;
@@ -145,8 +145,7 @@ function callerOf(sender: chrome.runtime.MessageSender) {
 // Some only read: facts from gh and git, or from the saved review.
 const ROW_OPS = [C.op.START_REVIEW, C.op.CANCEL_REVIEW, C.op.REVIEW_STATUS, C.op.GITHUB_INFO, C.op.GET_REVIEW,
   C.op.PR_CHECKS, C.op.PR_COMMENTS, C.op.COMMENT_SAVE, C.op.DELETE_AI, C.op.PENDING_COMMENTS, C.op.COMMENT_UPDATE, C.op.AI_START, C.op.AI_RESULT, C.op.AI_CANCEL,
-  C.op.PR_SEEN, C.op.REPLY_SEND, C.op.REPLY_DRAFTS, C.op.REPLY_DRAFT_SAVE, C.op.REPLY_FACTS, C.op.CHANGES_CHECK,
-  C.op.WALKTHROUGH_START, C.op.WALKTHROUGH_GET, C.op.WALKTHROUGH_CANCEL];
+  C.op.PR_SEEN, C.op.REPLY_SEND, C.op.REPLY_DRAFTS, C.op.REPLY_DRAFT_SAVE, C.op.REPLY_FACTS, C.op.CHANGES_CHECK];
 
 const folderOf = (held: any, fields: any) => held.folders[(fields.owner + '/' + fields.repo).toLowerCase()] || '';
 
@@ -170,15 +169,6 @@ async function withKept(op: string, fields: any, reply: any) {
     }
   } catch (e) { /* GitHub has the change; what is kept here stays as it was */ }
   return reply;
-}
-
-// The walkthrough is made by the connected AI. The helper only reads GitHub for it, the ticket from your AI review, and
-// the walkthroughs it saved before.
-const WALK_OPS = new Map<string, 'start' | 'get' | 'cancel'>([[C.op.WALKTHROUGH_START, 'start'], [C.op.WALKTHROUGH_GET, 'get'], [C.op.WALKTHROUGH_CANCEL, 'cancel']]);
-async function walkthrough(op: string, fields: any, caller: string) {
-  const host = (name: string, more?: object) => callHost(name, Object.assign({}, fields, more), caller);
-  if (op === C.op.WALKTHROUGH_START && !(await SETTINGS.read()).walkthrough) return bad('refused', 'The walkthrough is switched off in Preferences.');
-  try { return Object.assign({ v: C.version, ok: true }, await self.PRR_WALK[WALK_OPS.get(op)!](fields, host)); } catch (e) { return bad('storage', 'The walkthrough could not be read.'); }
 }
 
 // The last read of each pull request, so a revisit draws at once. storage.session is memory only, closed to pages, and emptied
@@ -236,7 +226,6 @@ async function sendOp(op: string, given: unknown, caller: string): Promise<any> 
     try { made = PRR_AI.request(fields as PrrAiInput, held.sounds_like); } catch (e) { return bad('bad-message', 'The AI request could not be built.'); }
     return callHost(op, made, caller);
   }
-  if (WALK_OPS.has(op)) return walkthrough(op, fields, caller);
   // with no reviewer command, whether a review can start is the connected AI's to say
   const orMine = async (reply: any) => {
     if (!reply.ok || (reply.commands || 'missing') !== 'missing') return;
@@ -278,7 +267,7 @@ async function sendOp(op: string, given: unknown, caller: string): Promise<any> 
 
 // The replies a page draws its AI controls from also say whether an AI is connected. Whether a review or a reply can run is
 // the helper's to say: with no connection, a command of its own counts as an AI once the person has asked for its buttons.
-const AI_FIELD: Record<string, string> = { [C.op.REVIEW_STATUS]: 'commands', [C.op.PR_COMMENTS]: 'commands', [C.op.WALKTHROUGH_GET]: 'answer_command' };
+const AI_FIELD: Record<string, string> = { [C.op.REVIEW_STATUS]: 'commands', [C.op.PR_COMMENTS]: 'commands' };
 async function withAi(op: string, reply: any) {
   if (!Object.prototype.hasOwnProperty.call(AI_FIELD, op)) return reply;
   let ai = reply.ai || await self.PRR_PROVIDER.gate();

@@ -18,7 +18,7 @@ const DOC = fs.readFileSync(path.join(REPO, 'interface', 'INTERFACE.md'), 'utf8'
 const examples = (label: any) => [...DOC.matchAll(new RegExp('<!-- example: ' + label + ' -->\\n```json\\n([\\s\\S]*?)\\n```', 'g'))].map((m) => JSON.parse(m[1]));
 const example = (label: any) => { const all = examples(label); assert.ok(all.length, 'INTERFACE.md has an example: ' + label); return all[0]; };
 
-const ALL_JOBS = ['review', 'review_since', 'reviews', 'stop', 'improve', 'ask', 'reply', 'check', 'walkthrough'];
+const ALL_JOBS = ['review', 'review_since', 'reviews', 'stop', 'improve', 'ask', 'reply', 'check'];
 const helloOf = (jobs = ALL_JOBS) => ({ name: 'Fake', version: '1.0.0', jobs });
 
 // behave(request, port) answers a request, or does nothing
@@ -92,8 +92,6 @@ test('the interface examples pass as they are written', () => {
   const reviews = example('output reviews');
   const got = output('reviews', reviews, { pr: { url: reviews.reviews[0].pr } });
   assert.deepEqual(got, { reviews: reviews.reviews, unread: [] });
-  const walk = example('output walkthrough');
-  assert.deepEqual(output('walkthrough', walk, { pr: { url: PR }, picture: true }), walk);
 });
 
 test('a rewrite that changes code, drops Nitpick, adds a link or a name, or is far longer is refused', () => {
@@ -133,15 +131,6 @@ test('a mistake in a review drops the review, the finding or the part, and says 
   assert.ok(!('summary' in got.reviews[0]));
   assert.deepEqual(got.unread, ['A review could not be read: its state is missing or wrong.', 'A review of another pull request was left out.']);
   assert.equal(output('reviews', { reviews: 'none' }, { pr: { url } }), null);
-});
-
-test('a walkthrough keeps only quotes the diff holds and a picture that is sound', () => {
-  const walk = plain(example('output walkthrough'));
-  walk.changes[0].before = { text: 'x', quote: 'not in any diff' };
-  walk.changes[0].after = { text: 'y', quote: 'nor this' };
-  walk.picture = { nodes: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }, { id: 'c', label: 'C' }], edges: [{ from: 'a', to: 'b', label: 'x' }, { from: 'b', to: 'a', label: 'y' }] };
-  const got = output('walkthrough', walk, { pr: { url: PR }, picture: true });
-  assert.ok(!got.changes[0].before && !got.changes[0].after && !got.picture);
 });
 
 test('a whole answer in the wrong shape, version or size is never used', async () => {
@@ -252,20 +241,12 @@ test('a long job: one port, joined by a second press, three at once, and kept fo
   assert.deepEqual(list.jobs.find((j: any) => j.job === first.job).keys, ['a']);
 });
 
-test('a walkthrough always asks for the picture, even where it was once switched off', async () => {
-  const w = load({ local: { 'prr.ai': { id: 'fake' }, 'prr.settings': { picture: false } }, behave: (q: any, p: any) => { if (q.job === 'hello') p.ok(helloOf()); } });
-  await w.send(AI('walkthrough', { pr: { url: PR } }));
-  await settle();
-  assert.equal(w.jobPorts()[0].sent[0].input.picture, true);
-});
-
 test('time limits are the interface ones, and passing one closes the port', async () => {
   const w = running();
   const one = await w.send(AI('improve'));
   const several = await w.send(AI('improve', asked(comment('a', 'x'), comment('b', 'y'))));
-  await w.send(AI('walkthrough', { pr: { url: PR } }));
   await settle();
-  assert.deepEqual(w.timers.filter((t) => t.live).map((t) => t.ms), [180000, 600000, 600000]);
+  assert.deepEqual(w.timers.filter((t) => t.live).map((t) => t.ms), [180000, 600000]);
   w.timers.filter((t) => t.live)[0].fn();
   await settle();
   assert.equal((await look(w, one.job)).result.state, 'timeout');
@@ -373,9 +354,4 @@ test('a mistyped connection name cancels nothing and keeps the connection', asyn
   assert.ok(w.jobPorts()[0].open);
   await w.send({ type: 'ai.disconnect' }, w.own);
   await running;
-});
-
-test("a walkthrough's own list of commits is kept", () => {
-  const schema = (load().context as any).PRR_SCHEMA.definitions.walkthrough_output.properties;
-  assert.ok(schema.commits, 'the reply is trimmed to the fields the schema names');
 });

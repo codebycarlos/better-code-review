@@ -3,18 +3,18 @@
 // already draw. Reviews saved by a command show either way.
 // One load passes `once`, so the AI is asked for its reviews one time for the whole load, not again for every page.
 type PrrReviewsOnce = { made?: Promise<any> };
+type PrrHostCall = (name: string, more?: object) => Promise<any>;
 interface PrrReviewFields { owner?: string; repo?: string; pr?: string | number; head?: string; review_id?: string; review_key?: string; part?: string; offset?: number }
 declare var PRR_REVIEWS: {
-  hasCommand(host: PrrWalkHost): Promise<boolean>;
+  hasCommand(host: PrrHostCall): Promise<boolean>;
   command(): Promise<'none' | 'missing' | 'ok'>;
-  list(fields: PrrReviewFields, host: PrrWalkHost, once?: PrrReviewsOnce): Promise<any>;
-  get(fields: PrrReviewFields, host: PrrWalkHost, once?: PrrReviewsOnce): Promise<any>;
-  getPart(fields: PrrReviewFields, host: PrrWalkHost): Promise<any>;
-  status(fields: PrrReviewFields, host: PrrWalkHost): Promise<any>;
-  start(fields: PrrReviewFields, sinceReview: unknown, host: PrrWalkHost): Promise<any>;
-  cancel(fields: PrrReviewFields, host: PrrWalkHost): Promise<any>;
+  list(fields: PrrReviewFields, host: PrrHostCall, once?: PrrReviewsOnce): Promise<any>;
+  get(fields: PrrReviewFields, host: PrrHostCall, once?: PrrReviewsOnce): Promise<any>;
+  getPart(fields: PrrReviewFields, host: PrrHostCall): Promise<any>;
+  status(fields: PrrReviewFields, host: PrrHostCall): Promise<any>;
+  start(fields: PrrReviewFields, sinceReview: unknown, host: PrrHostCall): Promise<any>;
+  cancel(fields: PrrReviewFields, host: PrrHostCall): Promise<any>;
   bodies(fields: PrrReviewFields): Promise<Record<string, Record<string, string>>>;
-  ticket(fields: PrrReviewFields, host: PrrWalkHost): Promise<any>;
   follow(fields: PrrReviewFields, watched: boolean): Promise<void>;
 };
 (function (root: typeof globalThis) {
@@ -48,7 +48,7 @@ declare var PRR_REVIEWS: {
   }
 
   // whether the helper has a reviewer command to run: a broken file counts, so that the helper says what is wrong with it
-  async function hasCommand(host: PrrWalkHost) {
+  async function hasCommand(host: PrrHostCall) {
     const got = await host('hello');
     return !!(got.ok && got.commands && got.commands !== 'missing');
   }
@@ -66,20 +66,8 @@ declare var PRR_REVIEWS: {
   }
   const follow = async (fields: PrrReviewFields, watched: boolean) => note(fields, await made(fields), watched);
 
-  // the ticket of the connected AI's review, for the walkthrough; null when it has none or a command saved a newer review
-  async function ticket(fields: PrrReviewFields, host: PrrWalkHost): Promise<any> {
-    const picked = pick((await made(fields)).reviews, String(fields.head || ''));
-    const found = picked && picked.ticket;
-    if (!found) return null;
-    const saved = await host('list_reviews');
-    const theirs = saved.ok && (saved.reviews || []).find((r: any) => r && r.id === saved.pick);
-    if (theirs && Date.parse(theirs.created_at) > Date.parse(picked.created_at)) return null;
-    return { state: found.state, title: found.title || '', url: found.url || '', answer: found.answer || '',
-      points: (found.points || []).map((p: any) => ({ text: p.text || '', state: p.state || '', note: p.note || '' })) };
-  }
-
   // the newer of the two: the AI's reviews, or the ones a reviewer command saved
-  async function list(fields: PrrReviewFields, host: PrrWalkHost, once?: PrrReviewsOnce): Promise<any> {
+  async function list(fields: PrrReviewFields, host: PrrHostCall, once?: PrrReviewsOnce): Promise<any> {
     const [own, saved] = await Promise.all([madeOnce(fields, once), host('list_reviews')]);
     const picked = pick(own.reviews, String(fields.head || ''));
     const theirs = saved.ok && (saved.reviews || []).find((r: any) => r && r.id === saved.pick);
@@ -109,7 +97,7 @@ declare var PRR_REVIEWS: {
       coverage: r.files ? notRead(r).map((f) => ({ path: f.path, read: false, reason_not_read: f.why || '' })) : undefined };
   }
 
-  async function get(fields: PrrReviewFields, host: PrrWalkHost, once?: PrrReviewsOnce): Promise<any> {
+  async function get(fields: PrrReviewFields, host: PrrHostCall, once?: PrrReviewsOnce): Promise<any> {
     const id = fields.review_id || fields.review_key;
     const found = (await madeOnce(fields, once)).reviews.find((r) => r.id === id);
     return found ? page(found) : host('get_review');
@@ -142,7 +130,7 @@ declare var PRR_REVIEWS: {
       files: { total: Number.isInteger(files.total) ? files.total : null, not_read_count: notRead(r).length, not_read: notRead(r).slice(0, 60).map((f) => ({ path: f.path, why: f.why || '' })) } } };
   }
 
-  async function getPart(fields: PrrReviewFields, host: PrrWalkHost): Promise<any> {
+  async function getPart(fields: PrrReviewFields, host: PrrHostCall): Promise<any> {
     const found = ['tab', 'conventions'].includes(fields.part!) && !fields.offset ? (await made(fields)).reviews.find((r) => r.id === fields.review_id) : null;
     if (!found) return host('get_part');
     return Object.assign({ ok: true, review: { id: found.id, key: found.id, head_sha: found.head_sha }, part: fields.part, next: null }, partOf(found, fields.part));
@@ -178,7 +166,7 @@ declare var PRR_REVIEWS: {
     return { state: failed ? 'partial' : 'done', reason: why ? why.why : '', added, skipped: count('already_there'), failed, total: added + failed };
   }
 
-  async function status(fields: PrrReviewFields, host: PrrWalkHost): Promise<any> {
+  async function status(fields: PrrReviewFields, host: PrrHostCall): Promise<any> {
     // the helper's answer: its command's runs, and the decision and last run of the reviews it saved
     const saved = await host('review_status');
     const commanded = !!(saved.ok && saved.commands && saved.commands !== 'missing');
@@ -204,7 +192,7 @@ declare var PRR_REVIEWS: {
   }
 
   // ---- what a page starts or stops. `host` carries the prompt and the repository folder for the helper's command.
-  async function start(fields: PrrReviewFields, sinceReview: unknown, host: PrrWalkHost): Promise<any> {
+  async function start(fields: PrrReviewFields, sinceReview: unknown, host: PrrHostCall): Promise<any> {
     if (await hasCommand(host)) return host('start_review', sinceReview ? { since_review: true } : {});
     const ai = await root.PRR_PROVIDER.hello(false);
     const refused = (reason?: string, message?: string) => ({ ok: true, started: false, reason, message });
@@ -232,7 +220,7 @@ declare var PRR_REVIEWS: {
     return refused(got.state, got.state === 'off' ? 'AI review is switched off in Preferences.' : got.detail);
   }
 
-  async function cancel(fields: PrrReviewFields, host: PrrWalkHost): Promise<any> {
+  async function cancel(fields: PrrReviewFields, host: PrrHostCall): Promise<any> {
     const stopped = await host('cancel_review');
     if (stopped.ok && stopped.cancelled) return stopped;
     const own = await made(fields);
@@ -250,5 +238,5 @@ declare var PRR_REVIEWS: {
     return out;
   }
 
-  root.PRR_REVIEWS = { hasCommand, command, list, get, getPart, status, start, cancel, bodies, ticket, follow };
+  root.PRR_REVIEWS = { hasCommand, command, list, get, getPart, status, start, cancel, bodies, follow };
 })(typeof self === 'undefined' ? globalThis : self);

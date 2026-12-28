@@ -17,7 +17,7 @@ There are two routes. If you added the extension from the Chrome Web Store, take
 
 ### Install from the Chrome Web Store
 
-The extension works without anything else for statuses, private notes and Copy prompt. AI reviews, replies and walkthroughs also need the **helper**, a small program that talks to GitHub and runs your AI. It works on macOS and Linux, not yet on Windows.
+The extension works without anything else for statuses, private notes and Copy prompt. AI reviews and replies also need the **helper**, a small program that talks to GitHub and runs your AI. It works on macOS and Linux, not yet on Windows.
 
 1. Agree and turn on, on the page that opens.
 2. Open Preferences. Under **Helper**, press **Allow the helper** and allow what Chrome asks.
@@ -62,10 +62,10 @@ Next, read [Checking comments](checking-comments.md). If the pull request is you
 
 ## Add an AI reviewer
 
-For Improve with AI, Ask AI, reply drafts, Check changes with AI and walkthroughs, connect an AI under **Your AI** in Preferences. For Claude, follow the
+For Improve with AI, Ask AI, reply drafts and Check changes with AI, connect an AI under **Your AI** in Preferences. For Claude, follow the
 [Claude sample](../../providers/claude/README.md).
 
-Reply drafts, Check changes with AI and walkthroughs also need the installer. AI reviews use the AI you connect in
+Reply drafts and Check changes with AI also need the installer. AI reviews use the AI you connect in
 Preferences, or your own [reviewer command](connect-your-own-reviewer.md).
 
 ## Update

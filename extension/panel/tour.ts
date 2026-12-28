@@ -70,9 +70,31 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
     return host;
   };
 
+  const KEYWORDS = 'const let var function return if else for while of in new class def import from export await async try catch except raise throw end do type interface extends yield'.split(' ');
+  // One group for each kind of token, in the order of KINDS
+  const TOKEN = new RegExp([
+    /(\/\/.*$|#\s.*$|\/\*.*?\*\/)/.source,
+    /("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)/.source,
+    '\\b(' + KEYWORDS.join('|') + ')\\b',
+    /\b(true|false|null|undefined|None|True|False|nil|\d+(?:\.\d+)?)\b/.source,
+    /\b([A-Za-z_]\w*)(?=\()/.source
+  ].join('|'), 'g');
+  const KINDS = ['com', 'str', 'kw', 'con', 'fn'];
+  function colours(text: string) {
+    const out: (Node | string)[] = [];
+    let at = 0;
+    for (const hit of text.matchAll(TOKEN)) {
+      const kind = KINDS[hit.slice(1).findIndex((g) => g !== undefined)];
+      out.push(text.slice(at, hit.index), el('span', { class: kind }, hit[0]));
+      at = hit.index! + hit[0].length;
+    }
+    out.push(text.slice(at));
+    return out;
+  }
+
   // a line of Files changed, coloured as GitHub colours it; an added one has its background and its plus sign
   const diffLine = (num: number, text: string, added = false) => el('div', { class: 'tour-line' + (added ? ' tour-added' : '') },
-    el('span', { class: 'tour-num' }, String(num)), el('span', { class: 'tour-mark' }, added ? '+' : ' '), el('code', {}, ...UI.walkthrough.colours(text)));
+    el('span', { class: 'tour-num' }, String(num)), el('span', { class: 'tour-mark' }, added ? '+' : ' '), el('code', {}, ...colours(text)));
 
   // what the step on screen has to stop before the next one is drawn
   const drawn: (() => void)[] = [];
@@ -163,35 +185,6 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
     draw();
   }
 
-  const VIEW = {
-    head: 'a1b2c3d4e5'.padEnd(40, '0'),
-    summary: 'The cart total leaves out items that are no longer in the cart, and adds delivery once.',
-    ticket: null, outOfScope: [], notRead: [],
-    boxes: [
-      { title: 'A removed item no longer breaks the total', before: 'The total failed with an error.', after: 'The item is left out.', files: [], commits: [] },
-      { title: 'Delivery is added once', before: 'Delivery was counted twice.', after: 'Delivery is counted once.', files: [], commits: [] }
-    ],
-    picture: { nodes: [{ id: 'cart', label: 'Cart page', changed: false }, { id: 'total', label: 'Add up the total', changed: true }], edges: [{ from: 'cart', to: 'total', label: 'asks for' }] }
-  };
-  function walk(scene: PrrTourScene) {
-    const holder = el('div', {});
-    const mounted = UI.walkthrough.mount(holder.attachShadow({ mode: 'open' }));
-    let phase = 'done', folded = false, since = 0, run = 0;
-    const draw = () => mounted.update({
-      phase, message: '', view: phase === 'done' ? VIEW : null, stale: false, since, folded, repoUrl: '/acme/widgets', pr: 42,
-      fold: (to: boolean) => { folded = to; draw(); },
-      create: () => {
-        const mine = ++run;
-        phase = 'waiting'; since = Date.now(); draw();
-        scene.after(2500, () => { if (mine === run) { phase = 'done'; draw(); } });
-      },
-      cancel: () => { run++; phase = 'done'; draw(); },
-      remove: () => { holder.replaceChildren(); holder.shadowRoot!.replaceChildren(el('p', {}, 'Walkthrough removed.')); scene.say('Removed. Press Reset to bring it back.'); }
-    } as unknown as Parameters<PrrWtMounted['update']>[0]);
-    draw();
-    page(scene, 'Conversation', holder);
-  }
-
   function submit(scene: PrrTourScene) {
     const help = UI.submitCheck.help({ own: false });
     const box = el('textarea', { class: 'tour-text', rows: '4', 'aria-label': 'Review summary' });
@@ -241,11 +234,6 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
       title: 'Work through the rest', body: 'The progress bar takes you from comment to comment and fills as you mark them.',
       try: 'Move between the comments and set their statuses.', where: FILES, uses: ['progressStrip.build', 'commentBlock.footer'],
       draw: strip
-    },
-    {
-      title: 'Get a walkthrough', body: 'A walkthrough explains what a pull request changes, before and after, so you know what to look for.', note: 'Optional. Needs an AI and the helper.',
-      try: 'Fold it away, or write it again.', where: 'On GitHub, Conversation', uses: ['walkthrough.mount'],
-      draw: walk
     },
     {
       title: 'Submit when you are ready', body: 'The AI summary saves writing one when you submit. After you submit, the pull request leaves your list.', note: 'To start, open a pull request on GitHub. Replay this from Preferences at any time.',

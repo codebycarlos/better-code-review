@@ -10,8 +10,6 @@ declare var PRR_PROVIDER: {
   idOf(name: unknown): string;
   hostName(id: string): string;
   begin(job: string, given: unknown): Promise<PrrJobResult>;
-  peek(job: string): Promise<PrrJobRecord | null>;
-  stop(job: string): Promise<void>;
 };
 (function (root: typeof globalThis) {
   'use strict';
@@ -19,10 +17,10 @@ declare var PRR_PROVIDER: {
   const CONNECTION = 'prr.ai', HELLO = 'prr.ai.hello', JOBS = 'prr.ai.jobs';
   const HELLO_MS = 60000, AT_ONCE = 3, KEPT = 10;
   const FAILED_MS = 2000;                 // a failed check is asked again soon, so that Try again can work
-  const LONG = ['improve', 'ask', 'reply', 'check', 'walkthrough'];
+  const LONG = ['improve', 'ask', 'reply', 'check'];
   const LIMITED = ['improve', 'ask', 'reply', 'check'];
   const KNOWN = ['review', 'review_since', 'reviews', 'stop'].concat(LONG);
-  const SETTING = { improve: 'improve', ask: 'ask', reply: 'draft_reply', check: 'check_ai', walkthrough: 'walkthrough' };
+  const SETTING = { improve: 'improve', ask: 'ask', reply: 'draft_reply', check: 'check_ai' };
   const WORDS: Record<string, string> = {
     none: 'No AI is connected.',
     permission: 'Chrome has not allowed the connection. Connect again in Preferences.',
@@ -198,8 +196,6 @@ declare var PRR_PROVIDER: {
     record.result = result;
     record.at = Date.now();
     const written = await save(record);
-    // kept for good, so a closed tab or many later jobs lose nothing
-    if (record.name === 'walkthrough' && root.PRR_WALK) await root.PRR_WALK.done(record.job, record.pr, result).then(() => { record.read = true; return save(record); }).catch(() => {});
     // an answer that could not be written stays in memory
     if (chrome.storage.session && written) live.delete(record.job);
   }
@@ -284,7 +280,6 @@ declare var PRR_PROVIDER: {
       if (job === 'ask' || job === 'improve' || job === 'reply') Object.assign(input, pick(given, ['request']));
       if ((job === 'improve' || job === 'reply') && held.sounds_like) input.style = held.sounds_like.slice(0, 4000);
     }
-    if (job === 'walkthrough') Object.assign(input, { picture: true }, pick(given, ['ticket']));
     return RULES.input(job, input) ? { input } : { refused: no('bad-message') };
   }
 
@@ -346,16 +341,8 @@ declare var PRR_PROVIDER: {
     return run(type, msg.input, from);
   }
 
-  // For the worker's own walkthrough (lib/walkthrough.js), which has already checked who asked.
+  // For the worker's own reviews (lib/reviews.js), which has already checked who asked.
   const begin = (job: string, given: unknown) => run(job, given, { own: true });
-  async function peek(job: string) {
-    const all = await records();
-    return Object.prototype.hasOwnProperty.call(all, job) ? all[job] : null;
-  }
-  async function stop(job: string) {
-    const one = await peek(job);
-    if (one && one.state !== 'done') cancel(one);
-  }
 
-  root.PRR_PROVIDER = { handle: answer, hello, gate, idOf, hostName, begin, peek, stop };
+  root.PRR_PROVIDER = { handle: answer, hello, gate, idOf, hostName, begin };
 })(typeof self === 'undefined' ? globalThis : self);

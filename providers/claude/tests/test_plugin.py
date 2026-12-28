@@ -74,7 +74,7 @@ class Base(unittest.TestCase):
 class ShortJobs(Base):
     def test_hello(self):
         out = self.output("hello")
-        self.assertEqual(9, len(out["jobs"]))
+        self.assertEqual(8, len(out["jobs"]))
         self.assertNotIn("problem", out)
         self.assertEqual([], self.calls())
 
@@ -136,11 +136,6 @@ class ShortJobs(Base):
     def test_reply_may_not_claim_a_change_without_proof(self):
         self.fake(answer={"results": [{"key": "a", "text": "I fixed this."}]})
         self.assertIn("proof is missing", self.output("reply", self.comments("a"))["results"][0]["error"])
-
-    def test_walkthrough_copies_the_diff_itself(self):
-        out = self.output("walkthrough", {"pr": {"url": URL}, "picture": True})
-        self.assertEqual(HEAD, out["head_sha"])
-        self.assertTrue(out["files"][0]["diff"].startswith("@@ -1,3"))
 
     def test_claude_signed_out(self):
         self.fake(error="Not logged in. Please run /login")
@@ -366,25 +361,6 @@ class Setup(Base):
         self.setup_py("--refresh")
         self.assertFalse(self.data.exists())
         self.assertFalse(self.manifest().exists())
-
-
-class Limits(unittest.TestCase):
-    def test_walkthrough_reads_270000_characters_and_names_the_rest(self):
-        sys.path.insert(0, str(PLUGIN / "helper"))
-        self.addCleanup(sys.path.remove, str(PLUGIN / "helper"))
-        import pulls
-
-        def one(path, rows, wide=99):
-            return "diff --git a/%s b/%s\n@@ -0,0 +1,%d @@\n%s\n" % (path, path, rows, "\n".join(["+" + "x" * wide] * rows))
-        text = "".join(one("f%d" % n, 440) for n in range(7)) + one("art.svg", 300) + one("long", 1, 6000)
-        kept, left_out, why = pulls.for_walkthrough(pulls.parse(text))
-        read = sum(len(line) + 1 for f in kept for line in f["hunks"] if line != pulls.CUT_NOTE)
-        self.assertTrue(260_000 < read <= pulls.WALK_LIMIT + 100, read)
-        self.assertEqual(sorted(why), ["art.svg", "f6", "long"])
-        self.assertEqual(left_out, [])
-        cut = next(f for f in kept if f["path"] == "f6")
-        self.assertEqual(cut["hunks"][-1], pulls.CUT_NOTE)
-        self.assertEqual(len(cut["lines"]), len(cut["hunks"]) - 2)
 
 
 if __name__ == "__main__":

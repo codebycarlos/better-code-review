@@ -52,15 +52,6 @@ def comments(job, data):
     return {"results": results}
 
 
-def walkthrough(data):
-    quote = "this.total = 0" if FAULT != "bad_quote" else "not there"
-    return {"head_sha": SHA, "summary": "Emptying the basket resets its total.",
-            "files": [{"path": "src/basket.ts", "status": "changed", "diff": "@@ -1 +1,2 @@\n clear() {\n+    this.total = 0"}],
-            "changes": [{"title": "Clearing resets the total", "files": [{"path": "src/basket.ts"}],
-                         "before": {"text": "It kept the old price.", "quote": "clear() {"},
-                         "after": {"text": "It starts at 0.", "quote": quote}}]}
-
-
 def saved():
     return json.loads(STATE.read_text()) if STATE.exists() else []
 
@@ -107,7 +98,7 @@ def stop(data):
 
 
 def hello(data):
-    jobs = ["review", "review_since", "reviews", "improve", "ask", "reply", "check", "walkthrough", "something_new"]
+    jobs = ["review", "review_since", "reviews", "improve", "ask", "reply", "check", "something_new"]
     if FAULT != "no_stop":
         jobs.append("stop")
     return {"name": "Fake", "version": "1", "jobs": jobs}
@@ -123,7 +114,7 @@ def main():
         time.sleep(30)
     if FAULT == "child_holds_output" and job == "improve":
         subprocess.Popen([sys.executable, "-c", "import time; time.sleep(3)"], start_new_session=True)
-    jobs = {"hello": hello, "review": review, "reviews": reviews, "stop": stop, "walkthrough": walkthrough}
+    jobs = {"hello": hello, "review": review, "reviews": reviews, "stop": stop}
     jobs.update({name: (lambda d, name=name: comments(name, d)) for name in ("improve", "ask", "reply", "check")})
     if job in jobs:
         answer = {"interface": 1, "ok": True, "output": jobs[job](data)}

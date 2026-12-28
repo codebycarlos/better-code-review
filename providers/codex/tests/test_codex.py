@@ -86,7 +86,7 @@ class Codex(unittest.TestCase):
         out = self.output("hello")
         self.assertEqual(["review", "review_since", "reviews", "stop"], out["jobs"])
         self.assertNotIn("problem", out)
-        for job in ("improve", "ask", "reply", "check", "walkthrough"):
+        for job in ("improve", "ask", "reply", "check"):
             self.assertEqual("unsupported", self.ask(job)["error"]["code"])
 
     def test_good_answer_from_a_locked_down_call(self):

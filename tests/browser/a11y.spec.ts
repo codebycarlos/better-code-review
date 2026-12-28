@@ -138,31 +138,15 @@ async function launchWith(scheme: string) {
   return ctx;
 }
 
-// ---------- the Claude row, its dialog and the Walkthrough block ----------
+// ---------- the Claude row and its dialog ----------
 
-// a saved walkthrough, without which the page has no Walkthrough box
-const SAVED = {
-  head: HEAD, files: [{ path: 'src/track.ts', status: 'changed', lines: [['@', 1, '@@ -1,3 +1,3 @@'], ['+', 2, 'track(tab);']] }], commits: [{ sha: 'c'.repeat(40), title: 'Count tab switches' }],
-  ticket: { state: 'none', title: '', url: '', answer: '', points: [] }, not_read: [],
-  answers: [JSON.stringify({ summary: 'Each tab switch is counted once.', changes: [{ title: 'Tab switches are counted', files: [{ path: 'src/track.ts' }], commits: ['ccccccc'] }], points: [], out_of_scope: [] })]
-};
-
-async function conversation(scheme: string, size: any, none = false, saved = null) {
+async function conversation(scheme: string, size: any, none = false) {
   const ctx = await launchWith(scheme);
   const worker = ctx.serviceWorkers()[0];
   await worker.evaluate(standIn.install, Object.assign(fixture(), { none }));
-  if (saved) {
-    await worker.evaluate((walkthrough: any) => {
-      const send = chrome.runtime.sendNativeMessage;
-      chrome.runtime.sendNativeMessage = (((name: string, msg: any, cb: any) => ((msg as any).op === 'walkthrough_get'
-        ? cb({ v: 2, ok: true, answer_command: 'ok', run: null, walkthrough, stale: false, since: 0 })
-        : send(name, msg, cb))) as any);
-    }, saved);
-  }
-  const page = await H.open(ctx, PR_URL, H.fixture('walkthrough-conversation.html'));
+  const page = await H.open(ctx, PR_URL, H.fixture('described-conversation.html'));
   await page.setViewportSize(size);
   await page.waitForSelector('[data-prr-row="claude"] .prr-rr-state', { timeout: 10000 });
-  await page.waitForFunction(() => document.documentElement.dataset.prrWalkthroughState, null, { timeout: 10000 });
   await page.waitForTimeout(300);
   await page.addScriptTag({ content: AXE_SOURCE });
   await theme(page, scheme);
@@ -170,18 +154,18 @@ async function conversation(scheme: string, size: any, none = false, saved = nul
 }
 
 for (const [scheme, size] of THEMES) {
-  test('Claude row and Walkthrough block: axe and keyboard, ' + label((scheme as any), size), { skip }, async () => {
-    const s = await conversation((scheme as any), size, false, (SAVED as any));
+  test('Claude row: axe and keyboard, ' + label((scheme as any), size), { skip }, async () => {
+    const s = await conversation((scheme as any), size);
     try {
       const { page } = s;
       assert.equal(await page.locator('[data-prr-row="claude"] [role=status]').count(), 1, 'live region on the row');
-      await page.locator('.prr-wt-host button').first().focus();
-      const scopes = ['[data-prr-row="claude"]', '.prr-wt-host'];
+      await page.locator('[data-prr-row="claude"] button').first().focus();
+      const scopes = ['[data-prr-row="claude"]'];
       assert.deepEqual(await names(page, scopes.join(',')), [], 'every control has a name');
       assert.deepEqual(await violations(page, scopes), [], 'axe');
       const ring = await focusRing(page, scopes.join(','));
       assert.deepEqual(ring.problems, [], 'focus rings');
-      assert.ok(ring.checked >= 2);
+      assert.ok(ring.checked >= 1);
     } finally { await s.ctx.close(); }
   });
 }

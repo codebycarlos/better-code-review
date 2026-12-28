@@ -36,18 +36,6 @@ def comments_schema(job, keys):
     return shape(["results"], results=rows(shape(required, **fields), minItems=len(keys), maxItems=len(keys)))
 
 
-def walkthrough_schema():
-    side = shape(["text", "quote"], text=text(600), quote=text())
-    file = shape(["path"], path=text(), **{"from": {"type": "integer"}, "to": {"type": "integer"}})
-    change = shape(["title", "files"], title=text(120), files=rows(file), before=side, after=side, commits=rows(text()))
-    node = shape(["id", "label"], id=text(), label=text(40), changed={"type": "boolean"}, path=text(), line={"type": "integer"})
-    edge = shape(["from", "to", "label"], label=text(40), to=text(), **{"from": text()})
-    return shape(["summary", "changes"], summary=text(900), changes=rows(change, minItems=1, maxItems=20),
-                 out_of_scope=rows(shape(["path", "text"], path=text(), text=text(300))),
-                 points=rows(shape(["point", "change"], point={"type": "integer"}, change={"type": "integer"}, note=text(160))),
-                 picture=shape(["nodes", "edges"], nodes=rows(node), edges=rows(edge)))
-
-
 def call(skill, given, schema, timeout):
     name = label(skill)
     command = "%s:%s" % (manifest()["name"], skill)
@@ -92,36 +80,3 @@ def comments(job, given):
         sent["commits"] = listed[::-1]
     raw = call(job, sent, comments_schema(job, [c["key"] for c in asked]), 170 if len(asked) == 1 else 570)
     return {"results": checks.comment_results(job, raw, asked, commits, label(job))}
-
-
-def walkthrough(given):
-    url = given["pr"]["url"]
-    seen = pulls.view(url)
-    everything = pulls.parse(pulls.diff(url))
-    files, left_out, unread = pulls.for_walkthrough(everything)
-    commits = pulls.titles(url)
-    sent = {"title": seen.get("title", ""), "description": (seen.get("body") or "")[:20000],
-            "picture": given["picture"], "diff": pulls.as_text(files),
-            "commits": [{"sha": c["sha"], "title": c["title"]} for c in commits]}
-    if "ticket" in given:
-        sent["ticket"] = given["ticket"]
-    if left_out:
-        sent["files_left_out"] = left_out
-    raw = call("walkthrough", sent, walkthrough_schema(), 570)
-    answer = checks.walkthrough(raw, files, commits, given, label("walkthrough"))
-    listed = []
-    for one in everything[:3000]:
-        entry = {"path": one["path"], "status": one["status"]}
-        if one["hunks"]:
-            entry["diff"] = "\n".join(one["hunks"])
-        listed.append(entry)
-    answer.update(head_sha=seen["headRefOid"], files=listed)
-    if commits:
-        answer["commits"] = [{"sha": c["sha"], "title": " ".join(checks.clean(c["title"]).split())[:200] or c["sha"][:7]} for c in commits]
-    if unread:
-        answer["not_read"] = [{"path": p, "why": why} for p, why in list(unread.items())[:3000]]
-    for entry in sorted(listed, key=lambda e: -len(e.get("diff", ""))):
-        if len(json.dumps(answer, ensure_ascii=False).encode("utf-8")) < 890_000:
-            break
-        entry.pop("diff", None)
-    return answer

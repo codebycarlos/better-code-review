@@ -49,9 +49,6 @@
     "check_ai": {
       "type": "boolean"
     },
-    "walkthrough": {
-      "type": "boolean"
-    },
     "hide_copilot": {
       "type": "boolean"
     },

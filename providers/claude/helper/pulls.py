@@ -5,11 +5,6 @@ import re
 from common import PR_URL, Failure, gh
 
 DIFF_LIMIT = 150_000
-# the walkthrough reads more than the comment jobs do
-WALK_LIMIT, WALK_FILE, WALK_LINES = 270_000, 45_000, 3000
-LINE_CHARS, ART_LINE_CHARS, ART_LINES = 300, 5000, 200
-ART_NOTE = "[artwork or very long lines: not shown]"
-CUT_NOTE = "[the rest of this file is left out]"
 HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 
 
@@ -92,36 +87,6 @@ def within(files, limit=DIFF_LIMIT):
             used += size
             kept.append(one)
     return kept, dropped
-
-
-def for_walkthrough(files):
-    """(files as the AI reads them, paths left out whole, {path: why} for every file not read in full)."""
-    room, kept, out, why = WALK_LIMIT, [], [], {}
-    for one in files:
-        hunks = one["hunks"]
-        lines = [line for h in hunks for line in h.split("\n")]
-        if any(line[:1] == "+" and len(line) > ART_LINE_CHARS for line in lines) or (
-                one["path"].lower().endswith(".svg") and len(lines) > ART_LINES):
-            kept.append(dict(one, hunks=[ART_NOTE], lines=[]))
-            why[one["path"]] = "Artwork or very long lines."
-            continue
-        take, used, limit = [], 0, min(room, WALK_FILE)
-        for line in lines[:WALK_LINES]:
-            line = line[:LINE_CHARS + 1]
-            if used + len(line) + 1 > limit:
-                break
-            take.append(line)
-            used += len(line) + 1
-        if len(take) < len(lines):
-            why[one["path"]] = "The change is too large to read."
-            if not any(line[:1] in ("+", "-", " ") for line in take):
-                out.append(one["path"])
-                continue
-        rows = sum(1 for line in take if line[:1] in ("+", "-", " ", ""))
-        one = dict(one, lines=one["lines"][:rows], hunks=take + ([CUT_NOTE] if len(take) < len(lines) else []))
-        room -= used
-        kept.append(one)
-    return kept, out, why
 
 
 def titles(url, limit=100):

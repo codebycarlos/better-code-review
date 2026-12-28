@@ -207,7 +207,7 @@ test('the self-check stamp: one answer for each surface, and verified is true on
     } finally { await page.close(); }
   }
   const names = (file: string) => seen[file].surfaces.map((s: any) => s.surface);
-  ['pending', 'checks tab', 'check notes', 'reviewers row', 'submit help', 'walkthrough'].forEach((surface) => assert.ok(names('react-menu-files.html').includes(surface), surface));
+  ['pending', 'checks tab', 'check notes', 'reviewers row', 'submit help'].forEach((surface) => assert.ok(names('react-menu-files.html').includes(surface), surface));
   assert.deepEqual([seen['react-menu-files.html'].ok, seen['react-menu-files.html'].verified], [true, true], 'a Files changed page with pending comments');
   const rows = seen['react-menu-files.html'].surfaces.find((s: any) => s.surface === 'pending');
   assert.deepEqual([rows.status, rows.pending], ['ok', 1]);

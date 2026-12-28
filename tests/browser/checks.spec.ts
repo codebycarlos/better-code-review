@@ -324,7 +324,7 @@ test('as shipped, the pane\'s shadow root is closed: a script of the page cannot
 test('the shipped setting is closed, and no block opens a root by name', { skip: false }, () => {
   const read = (file: any) => fs.readFileSync(path.join(H.EXT, file), 'utf8');
   assert.match(read('lib/render.js'), /shadowMode: 'closed'/);
-  for (const file of ['content/checks.js', 'content/walkthrough.js', 'ui/styles.js']) {
+  for (const file of ['content/checks.js', 'ui/styles.js']) {
     assert.ok(!/attachShadow\(\{\s*mode:\s*'open'/.test(read(file)), file);
     assert.match(read(file), /attachShadow\(\{ mode: PRR\.config\.shadowMode \}\)/, file);
   }
@@ -570,9 +570,9 @@ test('counts are the comments on GitHub, and a title links to its own', { skip }
   });
 });
 
-test('every comment there is counted as comments, and Walkthrough and a Final check that ran are not listed', { skip }, async () => {
+test('every comment there is counted as comments, and a Final check that ran is not listed', { skip }, async () => {
   const older = (report: any) => {
-    report.checks.push({ name: 'Walkthrough', state: 'ran' }, { name: 'Final check', state: 'ran' }, { name: 'stylelint', state: 'ran', note: 'no changed files of this kind' });
+    report.checks.push({ name: 'Final check', state: 'ran' }, { name: 'stylelint', state: 'ran', note: 'no changed files of this kind' });
     delete report.checks[3].note;
     report.checks[3].state = 'ran';
   };
@@ -580,7 +580,7 @@ test('every comment there is counted as comments, and Walkthrough and a Final ch
     await until(page, '.status', /4 comments/);
     assert.deepEqual(await textsOf(page, '.prr-checked .name'), ['Files', 'Conventions', 'Bugs', 'Ticket', 'Other comments', 'Security', 'Checks not needed (2)']);
     assert.deepEqual((((await textsOf(page, '.prr-checked .side'))) as any).filter((t: import('node:test').TestContext) => /comments?$/.test((t as any))), ['2 comments', '1 comment', 'No comments']);
-    assert.doesNotMatch((((await textsOf(page, '.prr-checked'))) as any)[0], /Walkthrough|Final check|`/);
+    assert.doesNotMatch((((await textsOf(page, '.prr-checked'))) as any)[0], /Final check|`/);
     const last = page.locator('#prr-checks-pane .prr-toggle', { hasText: 'Not needed' });
     await last.click();
     assert.match((((await textsOf(page, '.prr-checked > li:last-child'))) as any)[0], /AccessibilityNo screens changed\.stylelintno changed files of this kind/);

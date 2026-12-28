@@ -92,12 +92,6 @@ Open only what changed since you last reviewed.
 
 <img src="images/changes-since.png" width="700" alt="Changes since my review: open only what changed since you last reviewed.">
 
-## Walkthrough
-
-Read the change in an order that makes sense.
-
-<img src="images/walkthrough.png" width="700" alt="Walkthrough: read the change in an order that makes sense.">
-
 ## Before you submit
 
 A warning appears when a comment still needs work.

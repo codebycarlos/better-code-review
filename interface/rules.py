@@ -94,7 +94,7 @@ JOINERS = re.compile("[\u200b-\u200d\u2060\ufeff]")
 
 
 def invisible(value, at, own=None):
-    """Invisible characters anywhere in an answer. A walkthrough's copied diff and quotes are left alone."""
+    """Invisible characters anywhere in an answer."""
     if isinstance(value, str):
         extra = hidden(value) - (own or Counter())
         if extra:
@@ -102,11 +102,10 @@ def invisible(value, at, own=None):
             yield "%s holds invisible characters (%s). Remove them before you answer." % (at, codes)
     elif isinstance(value, dict):
         for name, one in value.items():
-            if name not in ("diff", "quote"):
-                yield from invisible(name, at + " has a field name that")
-                if name == "path" and isinstance(one, str):
-                    one = JOINERS.sub("", one)
-                yield from invisible(one, "%s.%s" % (at, name), own)
+            yield from invisible(name, at + " has a field name that")
+            if name == "path" and isinstance(one, str):
+                one = JOINERS.sub("", one)
+            yield from invisible(one, "%s.%s" % (at, name), own)
     elif isinstance(value, list):
         for n, one in enumerate(value):
             yield from invisible(one, "%s[%d]" % (at, n), own)
@@ -260,55 +259,10 @@ def comment_problems(job, output, comments):
     return wrong
 
 
-def diff_lines(files, paths):
-    return [line[1:].strip() for f in files if f["path"] in paths for line in f.get("diff", "").split("\n") if line[:1] in "+- " and line]
-
-
-def walkthrough_problems(output, given):
-    wrong = shape("walkthrough_output", output, "output")
-    if wrong:
-        return wrong
-    files, changes = output["files"], output["changes"]
-    known = {f["path"] for f in files}
-    for n, f in enumerate(files):
-        if "diff" in f and not f["diff"].startswith("@@"):
-            wrong.append("output.files[%d].diff must start at the first @@." % n)
-    for n, change in enumerate(changes):
-        paths = {f["path"] for f in change["files"]}
-        for path in sorted(paths - known):
-            wrong.append("output.changes[%d] names %s, which is not in files." % (n, path))
-        for side in ("before", "after"):
-            if side in change and not any(change[side]["quote"].strip().lstrip("+-").strip() in line
-                                          for line in diff_lines(files, paths)):
-                wrong.append("output.changes[%d].%s.quote is not in the diff of its files." % (n, side))
-    ticket = len(given.get("ticket", {}).get("points", []))
-    for n, point in enumerate(output.get("points", [])):
-        if point["change"] > len(changes) or (ticket and point["point"] > ticket):
-            wrong.append("output.points[%d] counts past the end of the ticket points or the changes." % n)
-    if "picture" in output:
-        nodes, edges = output["picture"]["nodes"], output["picture"]["edges"]
-        ids = {node["id"] for node in nodes}
-        reached = {nodes[0]["id"]}
-        for _ in nodes:
-            for edge in edges:
-                if edge["from"] in reached or edge["to"] in reached:
-                    reached |= {edge["from"], edge["to"]}
-        if len(ids) != len(nodes) or any(e["from"] not in ids or e["to"] not in ids for e in edges):
-            wrong.append("output.picture needs a different id for each node, and edges between those ids.")
-        elif reached != ids:
-            wrong.append("output.picture has nodes that are not connected.")
-        for n, node in enumerate(nodes):
-            if node.get("changed") and not ("path" in node and "line" in node):
-                wrong.append("output.picture.nodes[%d] is changed, so it needs a path and a line." % n)
-    return wrong + list(invisible(output, "output"))
-
-
 def output_problems(job, output, given):
     """What is wrong with the output of one job, for this input."""
     if job in COMMENT_JOBS:
         return comment_problems(job, output, given["comments"])
-    if job == "walkthrough":
-        return walkthrough_problems(output, given)
     name = JOBS[job]["output"]
     wrong = shape(name, output, "output")
     if wrong:

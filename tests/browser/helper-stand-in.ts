@@ -28,8 +28,6 @@ function install(fx: any) {
         f.coverage ? { coverage: f.coverage } : {})),
       get_part: () => ok({ review: { id: 'rev-1', key: 'k', head_sha: head }, part: msg.part, data: (f.parts ?? {})[msg.part] ?? f.part ?? {}, rows_key: 'checks', next: null, total: 0 }),
       pending_comments: () => ok({ key: 'k', comments: f.pending ?? [], total: (f.pending ?? []).length }),
-      walkthrough_get: () => ok({ answer_command: 'ok', run: null, walkthrough: null, stale: false, since: 0 }),
-      walkthrough_cancel: () => ok({ cancelled: false }),
       pr_checks: () => ok(f.checks),
       settings: () => ok({ features: f.features ?? [] })
     };

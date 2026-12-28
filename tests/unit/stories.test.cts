@@ -10,7 +10,7 @@ const { pathToFileURL } = require('node:url');
 
 // a story may import a style sheet or a file's text, which Node cannot read: a stand-in loads here
 register('data:text/javascript,' + encodeURIComponent('export async function load(url, context, next) {' +
-  'return /\\.css|\\?raw/.test(url) ? { format: "module", source: "export default \'var dagre\'", shortCircuit: true } : next(url, context); }'));
+  'return /\\.css|\\?raw/.test(url) ? { format: "module", source: "export default \'\'", shortCircuit: true } : next(url, context); }'));
 
 const ROOT = path.join(__dirname, '..', '..');
 const read = (file: any) => fs.readFileSync(path.join(ROOT, file), 'utf8');

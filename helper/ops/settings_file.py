@@ -17,7 +17,7 @@ from ops import HostError
 SHOWN = "~/.config/ai-pr-review/settings.json"
 LIMIT = 64 * 1024
 TEXTS = ("prompt", "editor", "link", "sounds_like")
-SWITCHES = ("improve", "ask", "draft_reply", "check_ai", "walkthrough", "hide_copilot", "codespace_menu")
+SWITCHES = ("improve", "ask", "draft_reply", "check_ai", "hide_copilot", "codespace_menu")
 
 
 def path():

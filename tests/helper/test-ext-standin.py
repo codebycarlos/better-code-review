@@ -23,7 +23,7 @@ FINDING = {"id": "f1", "path": "src/a.ts", "line": 3, "headline": "One", "body":
 REPORT = {"meta": {"owner": "acme", "repo": "widgets", "pr": 42, "head_sha": HEAD}, "findings": [FINDING]}
 FIXTURE = {"head": HEAD, "findings": [], "coverage": [{"path": "src/a.ts", "read": False, "reason_not_read": "Too large"}]}
 ASKS = [{"op": "review_status"}, {"op": "github_info"}, {"op": "list_reviews"}, {"op": "list_reviews", "board": True}, {"op": "get_review"},
-        {"op": "get_part", "part": "tab"}, {"op": "pending_comments"}, {"op": "walkthrough_get"}, {"op": "walkthrough_cancel"}]
+        {"op": "get_part", "part": "tab"}, {"op": "pending_comments"}]
 RUN = """
 const s = require(process.argv[1]), asks = JSON.parse(process.argv[2]), out = [];
 global.self = global; global.chrome = { runtime: {} };

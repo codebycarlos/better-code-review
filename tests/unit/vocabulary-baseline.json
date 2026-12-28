@@ -23,9 +23,7 @@
   "ui/styles.ts: margin: 0 0 -1px",
   "ui/styles.ts: padding: 0 7px",
   "ui/styles.ts: padding: 3px 0",
-  "ui/styles.ts: padding: 5px var(--base-size-8, 8px)",
-  "ui/walkthrough.ts: padding:0 7px",
-  "ui/walkthrough.ts: padding:3px var(--base-size-12, 12px)"
+  "ui/styles.ts: padding: 5px var(--base-size-8, 8px)"
  ],
  "buttons": {
   "consent/consent.html": 4,
@@ -54,7 +52,6 @@
   "ui/reviewer-row.ts": 1,
   "ui/set-status.ts": 1,
   "ui/submit-check.ts": 1,
-  "ui/textbox.ts": 1,
-  "ui/walkthrough.ts": 1
+  "ui/textbox.ts": 1
  }
 }

@@ -33,6 +33,6 @@ The extension adds review tools to GitHub pull request pages, so it reads and ch
 
 ## Remote code
 
-Answer **No, I am not using remote code**. All scripts, including the bundled dagre library, are in the package. The
+Answer **No, I am not using remote code**. All scripts are in the package. The
 extension pages allow scripts from the package only. The helper is a separate program that the user installs, and it
 sends data to the extension, not code for it to run.

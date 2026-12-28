@@ -43,8 +43,7 @@ const SHOTS: [name: string, title: string, story: string, opts?: ShotOptions][] 
   ['side-panel', 'Side panel', 'Listed', { width: 360 }],
   ['submit-check', '5a/5 Submit review', 'NotAllReady'],
   ['summary-points', '6 and 7/Replies and coming back', 'HiddenPoints'],
-  ['tour', 'Side panel/Tour', 'CheckEachComment', { width: 360 }],
-  ['walkthrough', '10/Walkthrough', 'Finished']
+  ['tour', 'Side panel/Tour', 'CheckEachComment', { width: 360 }]
 ];
 
 // runs in the page: the top and bottom of everything drawn, inside shadow roots and frames too

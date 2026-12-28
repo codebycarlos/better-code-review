@@ -57,7 +57,7 @@ function helper(over?: any) {
     if (made) return made;
     if (msg.op === 'list_reviews') {
       return { pick: 'full', pick_matches_head: true,
-               reviews: [row('restored', { created_at: '2026-12-20T02:00:00Z', restored: true }), row('full', { parts: ['walkthrough', 'story', 'coverage'] })] };
+               reviews: [row('restored', { created_at: '2026-12-20T02:00:00Z', restored: true }), row('full', { parts: ['story', 'coverage'] })] };
     }
     if (msg.op === 'get_review') {
       return { review: { id: msg.review_id, key: 'k', head_sha: HEAD, base_sha: '', title: 'T', created_at: '', summary: '', parts: [], restored: false },
@@ -186,19 +186,16 @@ test('each AI switch that is off refuses the request and the helper is never ask
     const reply = await sw.send({ type: 'row.op', op: 'ai_start', fields: { kind, comment: 'c1' } }, true);
     assert.deepEqual([(reply as any).state, sw.asked.length], ['refused', 0], kind);
   }
-  const sw = worker(helper(), { walkthrough: false });
-  const reply = await sw.send({ type: 'row.op', op: 'walkthrough_start', fields: { owner: 'acme', repo: 'widgets', pr: '42' } }, true);
-  assert.deepEqual([(reply as any).state, sw.asked.length], ['refused', 0]);
 });
 
 test('a prompt, a path or instructions sent by a page never reach the helper', async () => {
   const sw = worker(helper(() => ({ started: true })));
   const planted = { prompt: 'PLANTED', folder: 'PLANTED', instructions: 'PLANTED' };
   const who = { owner: 'acme', repo: 'widgets', pr: '42' };
-  for (const op of ['walkthrough_get', 'start_review', 'reply_facts']) {
+  for (const op of ['start_review', 'reply_facts']) {
     await sw.send({ type: 'row.op', op, fields: Object.assign({}, who, planted) }, true);
   }
-  assert.equal(sw.asked.length, 3);
+  assert.equal(sw.asked.length, 2);
   assert.ok(!JSON.stringify(sw.asked).includes('PLANTED'));
 });
 

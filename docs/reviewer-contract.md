@@ -178,7 +178,7 @@ Never report `none` when reading them failed. `none` is shown as a plain line. `
 
 ### The ticket
 
-The extension shows this in the Ticket section of its walkthrough. It also gives it to the connected AI as data when it asks for a walkthrough. The walkthrough itself belongs to the extension, so you do not write one.
+The extension shows this on the Checks tab.
 
 | Field | Type | Required | What the extension does with it |
 |---|---|---|---|
@@ -315,7 +315,7 @@ The last three are environment variables, for reviewers that prefer them to plac
 
 ### Other AI buttons
 
-The walkthrough is not part of this contract. It and Improve with AI, Ask AI, Draft reply and Check changes with AI use Your AI, under [the provider interface](../interface/INTERFACE.md). The current extension sends nothing to an `answer` command.
+Improve with AI, Ask AI, Draft reply and Check changes with AI are not part of this contract. They use Your AI, under [the provider interface](../interface/INTERFACE.md). The current extension sends nothing to an `answer` command.
 
 ## Versions
 

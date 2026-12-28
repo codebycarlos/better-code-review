@@ -39,7 +39,7 @@ class Document(unittest.TestCase):
 
     def test_every_json_block_is_a_marked_example(self):
         self.assertEqual(TEXT.count("```json"), len(BLOCKS))
-        self.assertEqual(len(BLOCKS), 13)
+        self.assertEqual(len(BLOCKS), 12)
 
     def test_the_envelopes(self):
         for request in self.shown("request"):
@@ -57,7 +57,7 @@ class Document(unittest.TestCase):
     def test_the_outputs(self):
         given = self.shown("input improve")[0]
         self.assertEqual(rules.shape("comments_input", given, "input"), [])
-        for job in ("hello", "reviews", "improve", "ask", "reply", "check", "walkthrough"):
+        for job in ("hello", "reviews", "improve", "ask", "reply", "check"):
             output = self.shown("output " + job)[0]
             asked = given if job in rules.COMMENT_JOBS else URL
             self.assertEqual(rules.output_problems(job, output, asked), [], job)
@@ -182,11 +182,10 @@ class Checker(unittest.TestCase):
         self.fails("no_proof", "has no proof with a quote")
         self.fails("drops_code", "changes or drops code", 'drops the opening "Nitpick"')
         self.fails("adds_link", "Write no links")
-        self.fails("bad_quote", "after.quote is not in the diff")
 
     def test_time_limits(self):
-        self.assertEqual([p.limit(j, {}) for j in ("hello", "reviews", "review", "stop", "ask", "walkthrough")],
-                         [10, 10, 30, 30, 180, 600])
+        self.assertEqual([p.limit(j, {}) for j in ("hello", "reviews", "review", "stop", "ask")],
+                         [10, 10, 30, 30, 180])
         self.assertEqual(p.limit("ask", {"comments": [1, 2]}), 600)
         with mock.patch.object(p, "limit", lambda job, given: 1):
             self.fails("hangs", "improve: The provider did not finish within 1 seconds")

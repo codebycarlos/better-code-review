@@ -19,7 +19,6 @@ Claude loads your plugin only. A job is offered only if its skill is there.
 | `ask` | The same, with a question | An answer for each |
 | `reply` | The same, with the commits | A draft reply for each |
 | `check` | The same, with the commits | Whether each was addressed, with proof |
-| `walkthrough` | The change, its description and commits | An explanation, in reading order |
 | `review` | The pull request and your instructions | A saved review and pending comments |
 
 ## The five short skills

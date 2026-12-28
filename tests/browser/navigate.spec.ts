@@ -252,35 +252,14 @@ test('a status change and scrolling keep the focus', { skip: S.skip }, async () 
 });
 
 const menu = async (tab: any) => { await tab.locator('.prr-page-actions button[aria-haspopup]', { hasText: 'Review tools' }).click(); return tab.locator('.prr-menu:popover-open'); };
-const offer = (tab: any, value: any) => tab.evaluate((v: any) => { (window as any).went = 0; self.PRR.walkthrough.offer = () => v; self.PRR.walkthrough.press = () => { (window as any).went += 1; }; self.PRR.block.redrawBar(); }, value);
-
-test('the Actions menu offers the walkthrough in the words of its state', { skip: S.skip }, async () => {
-  const states = [['none', 'Create walkthrough with AI', 'Explains the changes for you.'], ['waiting', 'Go to walkthrough', 'AI is writing it.'],
-    ['failed', 'Go to walkthrough', 'It could not be made.'], ['done', 'Go to walkthrough', 'It is under the description.'], ['stale', 'Update walkthrough with AI', '2 new commits since it was made.']];
-  for (const [state, label, hint] of states) {
-    await on({ commands: 'missing', rows: rows().map((r) => Object.assign(r, { ai: false })) }, async (tab: any) => {
-      await offer(tab, { state, since: 2 });
-      const item = (await menu(tab)).locator('[role="menuitem"]', { hasText: label });
-      assert.strictEqual(await item.textContent(), label + hint);
-      await item.click();
-      assert.strictEqual(await tab.evaluate(() => (window as any).went), 1);
-    });
-  }
-  await on({}, async (tab: any) => {
-    await offer(tab, null);
-    assert.strictEqual(await (await menu(tab)).getByText(/walkthrough/i).count(), 0);
-  });
-});
-
 test('the menu stays open when the bar is drawn again, and the delete dialog speaks in two sentences', { skip: S.skip }, async () => {
   await on({}, async (tab: any) => {
     const open = await menu(tab);
-    await offer(tab, { state: 'done' });
+    await tab.evaluate(() => self.PRR.block.redrawBar());
     assert.strictEqual(await open.count(), 1);
     await tab.keyboard.press('Escape');
     await pass(tab, 200);
-    assert.strictEqual(await (await menu(tab)).getByText('Go to walkthrough').count(), 1);
-    await tab.locator('.prr-menu:popover-open').getByText('Delete all AI comments').click();
+    await (await menu(tab)).getByText('Delete all AI comments').click();
     const said = tab.locator('[data-prr-dialog]');
     await said.waitFor({ state: 'attached' });
     assert.ok((await said.getAttribute('data-prr-dialog')).includes('Comments you wrote or edited stay, including 2 AI comments that were edited or whose review is no longer saved.'));

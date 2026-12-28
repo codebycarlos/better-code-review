@@ -8,7 +8,7 @@ declare var PRR_AI_STATE: string | undefined;
   const C = self.PRR_CONTRACT;
   const $ = <T extends HTMLElement = HTMLInputElement>(id: string) => document.getElementById(id) as T;
   // only the jobs a button on GitHub sends to a connection: add one here when its button is wired
-  const DOES: Record<string, string> = { improve: 'improve a comment', ask: 'answer a question', reply: 'draft a reply', check: 'check what was addressed', walkthrough: 'write a walkthrough', review: 'run an AI review' };
+  const DOES: Record<string, string> = { improve: 'improve a comment', ask: 'answer a question', reply: 'draft a reply', check: 'check what was addressed', review: 'run an AI review' };
 
   const send = (type: string, more?: object) => new Promise<YourAiReply | null | undefined>((resolve) => {
     chrome.runtime.sendMessage(Object.assign({ v: C.version, type }, more), (reply: YourAiReply) => resolve(chrome.runtime.lastError ? null : reply));

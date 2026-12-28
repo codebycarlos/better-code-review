@@ -32,7 +32,7 @@ const BODY = '`find` can return nothing here.';
 
 // runs in the page: the helper
 function fake(setup: any) {
-  const state = { rows: [], data: {}, jobs: {}, walkthrough: setup.walkthrough || null };
+  const state = { rows: [], data: {}, jobs: {} };
   let made = 0;
   const jobFor = (f: any) => {
     if (f.job) {
@@ -58,7 +58,6 @@ function fake(setup: any) {
       return { ok: true, started: true, job, job_state: 'running' };
     }
     if (m.op === 'ai_result') return jobFor(f);
-    if (m.op === 'walkthrough_get') return { ok: true, answer_command: 'ok', run: null, walkthrough: state.walkthrough, stale: false, since: 0 };
     return { ok: false, state: 'bad-op' };
   };
   const event = { addListener() {}, removeListener() {} };
@@ -93,7 +92,7 @@ async function load(html: string, suffix: string, scheme: string, extra = {}) {
   await page.evaluate('(' + fake + ')(' + JSON.stringify(Object.assign({ title: TITLE, text: TEXT }, extra)) + ')');
   for (const file of entry.js) {
     await page.addScriptTag({ content: fs.readFileSync(path.join(FROM, file), 'utf8') });
-    if (file === 'lib/settings.js') await page.evaluate(() => { self.PRR_SETTINGS.read = async () => ({ walkthrough: true, picture: true } as any); });
+    if (file === 'lib/settings.js') await page.evaluate(() => { self.PRR_SETTINGS.read = async () => ({} as any); });
   }
   for (const file of entry.css) await page.addStyleTag({ content: fs.readFileSync(path.join(FROM, file), 'utf8') });
   return page;
@@ -432,35 +431,13 @@ check('the rows of an open menu do not touch', async () => {
   }
 });
 
-check('nothing of ours floats over the page; the walkthrough starts from the Actions menu', async () => {
+check('nothing of ours floats over the page', async () => {
   await everywhere(async (page: import('playwright').Page) => {
     const floating = await page.evaluate((ours: string) => eval(ours).filter((n: any) => !n.matches('[popover], dialog, .prr-sr-only'))
       .filter((n: any) => ['fixed', 'sticky'].includes(getComputedStyle(n).position))
       .filter((n: any) => n.getBoundingClientRect().width > 1).filter((n: any) => n.getBoundingClientRect().height > 1).map((n: any) => n.className), OURS);
     assert.deepEqual(floating, []);
-    const box = await page.evaluate(() => { const n = document.querySelector('.prr-wt-host'); return n ? n.getBoundingClientRect().height : 0; });
-    assert.equal(box, 0, 'no walkthrough box before one is asked for');
-    assert.ok(await page.locator('.prr-page-actions [role^="menuitem"]', { hasText: 'walkthrough' }).count(), 'Actions offers the walkthrough');
   }, ['Conversation']);
-});
-
-const WALKTHROUGH = {
-  head: 'b'.repeat(40), files: [{ path: 'src/cart/total.ts', status: 'changed', lines: [['@', 1, '@@ -1,3 +1,3 @@'], ['+', 2, 'return find(i)?.price ?? 0;']] }], commits: [{ sha: 'a'.repeat(40), title: 'Guard the lookup' }],
-  ticket: { state: 'none', title: '', url: '', answer: '', points: [] }, not_read: [],
-  answers: [JSON.stringify({ summary: 'The cart total no longer fails when an item has left the shop.', changes: [{ title: 'A missing item no longer breaks the total', files: [{ path: 'src/cart/total.ts' }], commits: ['aaaaaaa'] }], points: [], out_of_scope: [] })]
-};
-
-check('no line of GitHub\u2019s crosses the walkthrough box', async () => {
-  for (const scheme of SCHEMES) {
-    const page = await load(S.fixture('walkthrough-conversation.html'), '', scheme, { walkthrough: WALKTHROUGH });
-    await page.evaluate(() => self.PRR.loop.schedule());
-    for (const width of WIDTHS) {
-      await page.setViewportSize({ width, height: 900 });
-      await page.waitForTimeout(200);
-      await L.notCrossed(page.locator('.prr-wt-host'), 'the walkthrough (' + scheme + ', ' + width + ')');
-      if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'walkthrough-' + scheme + '-' + width + '.png') });
-    }
-  }
 });
 
 check('the AI review row has its actions in one dropdown, nothing called Read findings', async () => {

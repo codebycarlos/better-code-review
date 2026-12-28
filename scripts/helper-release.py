@@ -35,12 +35,12 @@ FILES = (
     "helper/ops/replies.py",
     "helper/ops/reviews.py",
     "helper/ops/runner.py",
+    "helper/ops/settings_file.py",
     "helper/ops/since.py",
     "helper/ops/start.py",
     "helper/ops/status.py",
     "helper/ops/store.py",
     "helper/ops/threads.py",
-    "helper/ops/walkthrough.py",
     "install",
 )
 

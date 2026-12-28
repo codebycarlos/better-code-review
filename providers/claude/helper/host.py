@@ -14,7 +14,7 @@ import jobs  # noqa: E402
 import reviews  # noqa: E402
 from common import NAME, ROOT, Failure, find, gh, kill_children, manifest  # noqa: E402
 
-SHORT = ("improve", "ask", "reply", "check", "walkthrough")
+SHORT = ("improve", "ask", "reply", "check")
 
 
 def hello(given):
@@ -30,7 +30,7 @@ def hello(given):
 
 
 JOBS = {"hello": hello, "review": reviews.start, "reviews": lambda g: reviews.listing(g["pr"]["url"]),
-        "stop": reviews.stop, "walkthrough": jobs.walkthrough}
+        "stop": reviews.stop}
 for _job in ("improve", "ask", "reply", "check"):
     JOBS[_job] = lambda given, job=_job: jobs.comments(job, given)
 

@@ -3,7 +3,7 @@
 // Text from the helper or a review reaches the page only through textContent.
 'use strict';
 type OptSettings = Awaited<ReturnType<typeof PRR_SETTINGS.read>>
-type OptFeature = 'improve' | 'ask' | 'draft_reply' | 'check_ai' | 'walkthrough' | 'hide_copilot' | 'codespace_menu'
+type OptFeature = 'improve' | 'ask' | 'draft_reply' | 'check_ai' | 'hide_copilot' | 'codespace_menu'
 interface OptHello {
   v?: number; ok?: boolean; state?: string; detail?: string; host_version?: string; commands?: string; signed_in?: boolean; running?: number
   tools?: { gh?: boolean; python3?: boolean }
@@ -21,7 +21,7 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
   const TROUBLE = 'https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/troubleshooting.md';
   const EXAMPLE = 'https://github.com/owner/repo/pull/123';
   const SOUNDS_LIMIT = 3000;
-  const AI_FEATURES = ['improve', 'ask', 'draft_reply', 'check_ai', 'walkthrough'] as const;
+  const AI_FEATURES = ['improve', 'ask', 'draft_reply', 'check_ai'] as const;
   const SWITCHES: OptFeature[] = [...AI_FEATURES, 'hide_copilot', 'codespace_menu'];
   const RELEASES = 'https://github.com/codebycarlos/better-code-review/releases/download/v';
   const WINDOWS = 'The helper doesn\u2019t work on Windows yet. Everything else does.';
@@ -72,7 +72,7 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
     const count = Object.keys(saved.folders).length;
     say('value-folder', count === 1 ? '1 folder set' : count ? count + ' folders set' : 'None set. Open in editor asks for one');
     say('value-sounds', saved.sounds_like || 'For Improve with AI and Draft reply');
-    const on = [saved.improve && 'Improve with AI', saved.ask && 'Ask AI', saved.draft_reply && 'Draft reply with AI', saved.check_ai && 'Check changes with AI', saved.walkthrough && 'Walkthrough'].filter(Boolean);
+    const on = [saved.improve && 'Improve with AI', saved.ask && 'Ask AI', saved.draft_reply && 'Draft reply with AI', saved.check_ai && 'Check changes with AI'].filter(Boolean);
     $('all_ai').checked = AI_FEATURES.every((id) => saved[id]);
     say('value-github', saved.hide_copilot && saved.codespace_menu ? 'Copilot hidden. Codespace in Review tools' : saved.hide_copilot ? 'Copilot hidden' : saved.codespace_menu ? 'Codespace in Review tools' : 'As GitHub shows them');
     say('value-features', on.length && !connected ? 'None can run until you connect an AI under Your AI' : on.length === AI_FEATURES.length ? 'All on' : on.length ? 'On: ' + on.join(', ') : 'All off');
@@ -465,7 +465,7 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
     first.addEventListener('click', () => exportData());
     self.PRRUI.confirm.ask({
       title: 'Delete all data?',
-      lines: ['Deletes your statuses, private notes, drafts, preferences and walkthroughs from this browser. You cannot undo it.',
+      lines: ['Deletes your statuses, private notes, drafts and preferences from this browser. You cannot undo it.',
         'Nothing on GitHub changes. You will be asked to agree again before anything is sent to an AI.',
         'The settings file on your computer is not deleted, and your preferences come back from it.'],
       content: first, confirmLabel: 'Delete all data', danger: true, runningLabel: 'Deleting\u2026',
@@ -556,7 +556,7 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
     toast('Saved.');
   }
 
-  // one write for all five, so GitHub's tabs change once
+  // one write for all four, so GitHub's tabs change once
   async function saveAllAi() {
     const on = $('all_ai').checked;
     const changes = Object.fromEntries(AI_FEATURES.map((id) => [id, on]));

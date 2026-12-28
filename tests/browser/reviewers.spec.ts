@@ -305,7 +305,6 @@ test('never connected: nothing about AI is drawn on the pull request', { skip },
     await until(s.page, () => document.documentElement.dataset.prrReviewersState === 'row');
     await s.page.waitForTimeout(1500);
     assert.equal(await s.page.locator(ROW).isVisible(), false);
-    assert.equal(await s.page.locator('.prr-wt-host').count(), 0, 'no walkthrough box');
     assert.doesNotMatch(await s.page.locator('body').innerText(), /AI review|with AI/);
   } finally { await s.ctx.close(); }
 });

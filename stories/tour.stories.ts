@@ -2,7 +2,6 @@
 import base from '../extension/ui/base.css?inline';
 import panel from '../extension/panel/panel.css?inline';
 import tour from '../extension/panel/tour.css?inline';
-import dagre from '../extension/vendor/dagre/dagre.min.js?raw';
 
 const load = async () => {
   self.chrome = self.chrome || {};
@@ -11,8 +10,6 @@ const load = async () => {
   await import('../extension/lib/protocol.js' as string);
   await import('../extension/lib/render.js' as string);
   await import('../extension/lib/inbox.js' as string);
-  // The library declares a script-level var, which a module import would keep to itself
-  (self as unknown as { dagre: unknown }).dagre = new Function(dagre + '\nreturn dagre;')();
   // one literal path each: the built Storybook only holds the files it can see named
   await import('../extension/ui/kit.js' as string);
   await import('../extension/ui/markdown.js' as string);
@@ -30,8 +27,6 @@ const load = async () => {
   await import('../extension/ui/errors.js' as string);
   await import('../extension/ui/reviewer-state.js' as string);
   await import('../extension/ui/reviewer-row.js' as string);
-  await import('../extension/ui/walkthrough-picture.js' as string);
-  await import('../extension/ui/walkthrough.js' as string);
   await import('../extension/ui/kit.js' as string);
   await import('../extension/ui/toast.js' as string);
   await import('../extension/panel/reviews.js' as string);
@@ -67,5 +62,4 @@ export const RunAnAiReview = { render: step(1) };
 export const CheckEachComment = { render: step(2) };
 export const KeepAPrivateNote = { render: step(3) };
 export const WorkThroughTheRest = { render: step(4) };
-export const GetAWalkthrough = { render: step(5) };
-export const SubmitWhenYouAreReady = { render: step(6) };
+export const SubmitWhenYouAreReady = { render: step(5) };

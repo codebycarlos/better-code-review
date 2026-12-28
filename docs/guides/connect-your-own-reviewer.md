@@ -196,7 +196,7 @@ The clone can hold your unsaved work, so a reviewer must change nothing in it. T
 
 ## 6. Turn on the other AI buttons
 
-**Create walkthrough with AI**, **Improve with AI**, **Ask AI about this comment**, **Draft reply with AI** and **Check changes with AI** do not use a command in this file: they use **Your AI** in Preferences. You can turn each one off in [Preferences](settings.md#ai-features).
+**Improve with AI**, **Ask AI about this comment**, **Draft reply with AI** and **Check changes with AI** do not use a command in this file: they use **Your AI** in Preferences. You can turn each one off in [Preferences](settings.md#ai-features).
 
 ## 7. Add comments to GitHub
 
@@ -205,5 +205,5 @@ This example adds nothing to GitHub, and that is allowed. If you want pending co
 ## Next steps
 
 - Say what you checked, and what you did not, with `checks`.
-- Report [conventions](conventions.md) and the [ticket](walkthrough.md#what-is-in-it), if you read them.
+- Report [conventions](conventions.md) and the [ticket](../reviewer-contract.md#the-ticket), if you read them.
 - Copy the files in `format/examples/` into your own tests.

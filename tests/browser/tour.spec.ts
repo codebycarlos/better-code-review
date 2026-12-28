@@ -29,8 +29,8 @@ async function open(t: any, { scheme = 'light', width = 360, broken = '' } = {})
       UI[part] = { ...UI[part], [fn]: (...args: any[]) => {
         if (id === name) throw new Error('broken on purpose');
         const made = real(...args);
-        // walkthrough draws into its argument, reviews and inbox into their first argument
-        const node = part === 'walkthrough' || part === 'reviews' || part === 'inbox' ? args[0] : made instanceof Node ? made : made.root || made.element;
+        // reviews and inbox draw into their first argument
+        const node = part === 'reviews' || part === 'inbox' ? args[0] : made instanceof Node ? made : made.root || made.element;
         const step = Number(/\d+/.exec(document.querySelector('.tour h2')!.getAttribute('aria-label') || '')) - 1;
         setTimeout(() => { if (node.isConnected) w.__seen.add(step + ':' + id); }, 0);
         return made;
@@ -129,10 +129,6 @@ test('every example can be used, and none of them stores or opens anything', { s
   await panel.getByText('Delivery is added here').waitFor();
   await next(panel);
 
-  await button(panel, 'Write again').click();
-  await panel.getByText('Delivery is added once').first().waitFor({ timeout: 10000 });
-  await next(panel);
-
   await button(panel, 'Insert AI summary').click();
   assert.match(await panel.getByRole('textbox', { name: 'Review summary' }).inputValue(), /The total can be wrong/);
   await button(panel, 'Submit review').click();
@@ -207,7 +203,7 @@ const uneven = (panel: any) => panel.evaluate(() => {
 for (const width of [320, 600]) {
   test('buttons in a row are one height at ' + width, { skip }, async (t: any) => {
     const { panel } = await open(t, { width });
-    for (let step = 1; step <= 7; step++) {
+    for (let step = 1; step <= 6; step++) {
       await panel.waitForTimeout(350);
       assert.deepEqual(await uneven(panel), [], 'step ' + step);
       if (step === 3) {
@@ -219,7 +215,7 @@ for (const width of [320, 600]) {
         await panel.getByRole('menuitem', { name: 'Add private note' }).click();
         assert.deepEqual(await uneven(panel), [], 'the note editor');
       }
-      if (step < 7) await next(panel);
+      if (step < 6) await next(panel);
     }
   });
 }
@@ -326,11 +322,11 @@ test('a component that cannot build is reported, not hidden', { skip }, async (t
 test('keyboard: the heading takes focus, and Escape skips', { skip }, async (t: any) => {
   const { panel } = await open(t);
   const heading = () => panel.evaluate(() => document.activeElement!.getAttribute('aria-label'));
-  assert.match(await heading(), /^Step 1 of 7/);
+  assert.match(await heading(), /^Step 1 of 6/);
   await button(panel, 'Next').press('Enter');
-  assert.match(await heading(), /^Step 2 of 7/);
+  assert.match(await heading(), /^Step 2 of 6/);
   await button(panel, 'Back').press('Enter');
-  assert.match(await heading(), /^Step 1 of 7/);
+  assert.match(await heading(), /^Step 1 of 6/);
   await panel.keyboard.press('Escape');
   assert.equal(await panel.locator('.tour').count(), 0);
   assert.equal(await panel.locator('#inbox').isVisible(), true);

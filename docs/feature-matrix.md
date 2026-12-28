@@ -1,6 +1,6 @@
 # Feature matrix
 
-What each feature needs. The helper is installed by `./install`. Improve with AI and Ask AI need no helper: they use the AI connected under **Your AI** in Preferences. Draft reply with AI and Check changes with AI use it too, and need the helper to read the thread. The walkthrough uses Your AI and needs the helper. Run AI review uses your `review` command if you have one, and Your AI otherwise. It needs the helper to show the row. The helper also needs Chrome's permission: press **Allow the helper** in Preferences, or **Connect** under Your AI. "Reviewer" means a program that follows [the reviewer contract](reviewer-contract.md).
+What each feature needs. The helper is installed by `./install`. Improve with AI and Ask AI need no helper: they use the AI connected under **Your AI** in Preferences. Draft reply with AI and Check changes with AI use it too, and need the helper to read the thread. Run AI review uses your `review` command if you have one, and Your AI otherwise. It needs the helper to show the row. The helper also needs Chrome's permission: press **Allow the helper** in Preferences, or **Connect** under Your AI. "Reviewer" means a program that follows [the reviewer contract](reviewer-contract.md).
 
 | Feature | Helper | A saved review file | `review` command | `answer` command |
 |---|---|---|---|---|
@@ -11,7 +11,6 @@ What each feature needs. The helper is installed by `./install`. Improve with AI
 | Convention box under an AI comment | Yes | Yes | No | No |
 | Run AI review, Stop, Try again, Run AI review again (when the conventions were not loaded) | Yes | No | Yes, or Your AI | No |
 | Copy comments not added | Yes | Yes | No | No |
-| Create walkthrough with AI, Go to walkthrough, Update walkthrough with AI | Yes, and Your AI | No | No | No |
 | Improve with AI (Try again, Cancel, Close, Update comment, Undo), Improve all marked comments (Improve comments with AI) | No, needs Your AI | No | No | No |
 | Ask AI about this comment | No, needs Your AI | No | No | No |
 | Draft reply with AI, Draft N replies with AI, Reply | Yes, and Your AI | No | No | No |

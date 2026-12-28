@@ -15,7 +15,6 @@ This is interface 1. [`schema.json`](schema.json) lists the same fields and limi
 | [`ask`](#answer-a-question-ask) | Ask AI about this comment |
 | [`reply`](#draft-a-reply-reply) | Draft reply with AI |
 | [`check`](#check-what-was-addressed-check) | Check changes with AI |
-| [`walkthrough`](#explain-the-pull-request-walkthrough) | Create walkthrough with AI |
 
 Every job but `hello` is optional, and a button for a job you do not list is not offered. `improve` and `ask` need only your provider. The others also need the extension's helper, which `./install` adds on macOS and Linux.
 
@@ -127,7 +126,6 @@ The extension never retries by itself.
 | `hello`, `reviews` | 10 seconds |
 | `review`, `stop` | 30 seconds. `review` only has to start the review |
 | `improve`, `ask`, `reply`, `check` | 3 minutes for one comment, 10 for several |
-| `walkthrough` | 10 minutes |
 
 To cancel, the extension closes the connection, and your standard input ends. You may be killed about 2 seconds later, but programs you started are not, so stop them yourself. At most 3 `improve`, `ask`, `reply` and `check` jobs run at once.
 
@@ -421,40 +419,6 @@ The extension refuses a text that changes or drops code, adds a link or `@` ment
 ```json
 {"results": [{"key": "a", "answer": "addressed", "text": "`clear()` now resets the total.",
  "proof": [{"sha": "9c41d7e2b3a4958677685940312ab4c5d6e7f809", "path": "src/basket.ts", "line": 42, "quote": "+    this.total = 0"}]}]}
-```
-
-## Explain the pull request: `walkthrough`
-
-Sent when the person asks for a walkthrough or updates it. The extension draws it under the description and keeps it.
-
-**Input.** `pr`, `picture` (true or false: whether the person wants one) and sometimes `ticket`, with the fields under [Ticket](#ticket).
-
-**Output.** The first four are required.
-
-| Field | Meaning |
-|---|---|
-| `head_sha` | The commit you explained |
-| `summary` | One or two sentences, up to 900 |
-| `files` | Up to 3,000, every file in the diff: `path`, `status` (`added`, `changed`, `removed` or `renamed`) and `diff`, its hunks unchanged from the first `@@`. Copy them with code, not an AI |
-| `changes` | 1 to 20, in reading order |
-| `out_of_scope` | Up to 50 changes that neither ticket nor description mentions: `path`, `text` (up to 300) |
-| `points` | One per ticket point: `point` and `change` (counted from 1, `change` 0 for none), `note` (up to 160) |
-| `picture` | 3 to 8 `nodes` (`id`, `label` up to 40, and `changed: true`, `path`, `line` for a changed part) and 2 to 10 `edges` (`from`, `to`, `label` up to 40), all connected |
-| `not_read` | `path` and `why` |
-
-Each change has `title` (required, up to 120) and `files` (required: `path`, and `from` and `to` lines of the new file). It may have `before` and `after`, both or neither, each with `text` (up to 600) and a `quote` of one line from the diff. It may also list `commits` (`sha`, `title`), which the extension does not show.
-
-A change must name at least one path that is in `files`. A before and after pair with a quote not in the diff is left out, as is a picture with a mistake. Files that no change names are listed under Other changes. To fit the size limit, leave `diff` out of the largest files.
-
-<!-- example: output walkthrough -->
-```json
-{"head_sha": "4f1c2ab09d3e5f6789a0b1c2d3e4f5061728394a",
- "summary": "Emptying the basket now also resets its total.",
- "files": [{"path": "src/basket.ts", "status": "changed", "diff": "@@ -40,3 +40,4 @@\n   clear() {\n     this.items = []\n+    this.total = 0\n   }"}],
- "changes": [{"title": "Clearing resets the total",
-   "before": {"text": "The next basket started with the old price.", "quote": "this.items = []"},
-   "after": {"text": "The next basket starts at 0.", "quote": "this.total = 0"},
-   "files": [{"path": "src/basket.ts", "from": 40, "to": 43}]}]}
 ```
 
 ## Register your provider
