@@ -3,10 +3,21 @@
 ## Unreleased
 
 - The AI review row and Checks page no longer give the AI's verdict, and the side panel switch has no On or Off beside it.
-- Files changed: everything is on one row, level with GitHub's own buttons. A progress bar and arrows follow either files viewed or comments, and a switch beside them chooses which. The choice is remembered. Pointing at a part of the bar shows what it is, and pressing it goes there. The counts and the full file list need the helper.
+- Files changed: everything is on one row, level with GitHub's own buttons. A progress bar and arrows follow either files viewed or comments, and a switch beside them chooses which. The choice is remembered. Pointing at a part of the bar shows what it is, and pressing it goes there. Comments to address, conversations to look at and the full file list need the helper. Without it, pending comments and viewed files are counted when GitHub's own number matches. The bar always shows its count, also when there is nothing to count or only one side is known.
 - Fixed: when a status cannot be saved, **Status not saved** stays until it is. A status chosen while the page is still loading is no longer lost, and without the helper a status no longer moves to another conversation when one is added above it.
-- Fixed: the list of files is read again after GitHub or the helper could not answer.
+- Fixed: the list of files is read again after GitHub or the helper could not answer, also when you were looking at one commit by then.
+- Fixed: moving to another pull request no longer shows the AI review of the one before, or waits for its comments. Leaving **Files changed** stops a move to a file or comment that is under way.
+- Fixed: **Next** no longer skips a comment after others leave the list, and what you chose under **Comments to track** lasts until you leave the pull request.
+- Your pending reply on your own pull request no longer hides the conversation's status: one menu has both. A conversation with your reply in it is not offered another draft.
+- Faster: scrolling, a busy page, drafting or checking many comments and coming back to the tab ask for and draw much less.
 - Faster when the window changes width: threads near the screen are laid out first and the rest together.
+- Fixed: drafting or improving every comment, deleting AI comments and starting an AI review no longer go on, or say anything, on another pull request you moved to meanwhile.
+- Fixed: a saved draft or the offer to review new commits no longer goes missing when the comments were read again at the wrong moment.
+- Fixed: your own follow-up on a conversation whose code changed takes it off the list to look at.
+- Your pending reply on somebody else's pull request keeps the conversation's status too, in the same menu.
+- A suggestion you saved from **Improve with AI** marks every pending comment of yours in that thread as Ready, as the status menu does.
+- Files changed: the file and comment buttons of the bar say what they are when you point at them.
+- Less work in the background: a tab you are not looking at asks GitHub for nothing, a helper that is too old is not asked again and again, and the settings file is no longer read each time the extension wakes.
 - A conversation has one status: **Open**, **Addressed** or **Resolved**. Addressed is private to you, and shows **New reply** when somebody answers. Resolved presses GitHub's own button, so everyone sees it. It is always listed, and says why when you cannot choose it. GitHub's Cancel stays the leftmost button under a reply.
 - The side panel outlines the pull request you are on, instead of a blue edge on one side. The pictures in the guides and the store listing are retaken.
 - Files changed: **Review tools** can choose which comments the bar tracks, including every conversation on someone else's pull request. On your own, the arrows skip comments already addressed, and Addressed is purple.

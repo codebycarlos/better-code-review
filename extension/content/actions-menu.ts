@@ -8,6 +8,8 @@ interface PrrPageActions {
   draw(ctx: PrrPageCtx | null, data: PrrPageData | null): void;
   /** draws the tracker alone, for when only your place on the page has changed */
   track(): void;
+  /** what the row under Reviewers last heard of the AI review */
+  reviewStatus(ctx: Pick<PrrPageCtx, 'owner' | 'repo' | 'pr'>, reply: PrrBlockReply): void;
   remove(): void;
 }
 interface Prr { pageActions: PrrPageActions }
@@ -38,7 +40,8 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
   // what the comments side holds now, the set it is, and what the reader chose to follow: undefined until that has been read
   let tracked: PrrPageItem[] = [], drawnSet: PrrTrackSet | null = null, chosen: PrrTrackerMode | null | undefined;
   // for this pull request: the comments picked in Review tools, and what the bar opened on, so it does not swap as you work
-  let prefer: PrrTrackSet | null = null, opened: PrrTrackerMode | null = null;
+  let prefer: PrrTrackSet | null = null, opened: PrrTrackerMode | null = null, keptFor = '';
+  const onPullRequest = () => { const [, owner, repo, kind, pr] = location.pathname.split('/'); return kind === 'pull' && owner + '/' + repo + '#' + pr === keptFor; };
   let choosing = false;
   const said = el('div', { class: 'prr-page-said' });
   const heard = UI.kit.announcer();
@@ -47,7 +50,9 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
   // the warning that not every comment was read, while it is the message shown
   let unreadBox: HTMLDivElement | null = null, warned = false;
   // the AI review of this pull request, so Review tools and Files changed can say it is running
-  const review: { key: string; running: boolean; watched?: boolean; timer: number | ReturnType<typeof setTimeout> } = { key: '', running: false, timer: 0 };
+  const review: { key: string; running: boolean; watched?: boolean; due?: PrrPageCtx | null; timer: number | ReturnType<typeof setTimeout> } = { key: '', running: false, timer: 0 };
+  const waitToWatch = (ctx: PrrPageCtx) => { clearTimeout(review.timer); review.timer = setTimeout(() => watchReview(ctx), (PRR.config as Prr['config'] & { rowPollMs?: number }).rowPollMs || 5000); };
+  document.addEventListener('visibilitychange', () => { const { due } = review; if (!document.hidden && due) watchReview(due); });
 
   function unsay() {
     said.replaceChildren();
@@ -90,6 +95,7 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     if (!earHost) earHost = UI.shadow('div', 'prr-announce-host', heard.node).host;
     if (!earHost.isConnected) document.body.append(earHost);
   }
+  const keyOf = (ctx: Pick<PrrPageCtx, 'owner' | 'repo' | 'pr'>) => ctx.owner + '/' + ctx.repo + '#' + ctx.pr;
   const fields = (ctx: PrrPageCtx, more?: object) => Object.assign({ owner: ctx.owner, repo: ctx.repo, pr: ctx.pr }, more);
   const comments = (n: number) => UI.kit.plural(n, 'comment', 'comments');
 
@@ -97,25 +103,35 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     const busy = say('muted', 'Counting the AI comments\u2026');
     const counted = await PRR.block.ask(PRR.contract.op.DELETE_AI, fields(ctx));
     P.unsay(busy);
+    if (!PRR.block.on(ctx)) return;
     if (!counted.ok) { say('danger', UI.errors.words(counted), { label: 'Try again', onSelect: () => deleteAll(ctx) }); return; }
     const n = counted.ids!.length;
     if (!n) { say('muted', 'There are no AI comments to delete.'); return; }
     const also = counted.kept ? ', including ' + counted.kept + ' AI ' + (counted.kept === 1 ? 'comment that was edited or whose review is no longer saved' : 'comments that were edited or whose review is no longer saved') : '';
     const gone = (n === 1 ? 'The 1 AI comment' : 'The ' + n + ' AI comments') + ' you have not edited will be deleted.';
     const pressed = await UI.confirm.ask({ title: 'Delete ' + n + ' AI ' + (n === 1 ? 'comment' : 'comments') + '?', lines: [gone, 'Comments you wrote or edited stay' + also + '.', 'You cannot undo this.'], confirmLabel: 'Delete ' + comments(n), danger: true, runningLabel: 'Deleting ' + comments(n) + '\u2026', run: () => remove(ctx, counted.ids!) });
-    if (pressed) focusAfter();
+    if (pressed && PRR.block.on(ctx)) focusAfter();
   }
   const UNFINISHED: Record<string, string> = { failed: 'The AI review did not finish.', stopped: 'The AI review stopped.', unreadable: 'The AI review could not be read.',
     no_review: 'The AI review finished, but saved no review.', cancelled: 'AI review cancelled.' };
   async function watchReview(ctx: PrrPageCtx): Promise<void> {
     const key = review.key;
     clearTimeout(review.timer);
+    // nobody is looking: asked once when they come back
+    review.due = document.hidden ? ctx : null;
+    if (review.due) return;
+    // the row under Reviewers is asking already, and passes on what it hears
+    if (PRR.reviewers?.row()) { if (review.running) waitToWatch(ctx); return; }
     const reply = await PRR.block.ask(PRR.contract.op.REVIEW_STATUS, fields(ctx));
     if (key !== review.key) return;
+    told(ctx, reply);
+    if (review.running) waitToWatch(ctx);
+  }
+  P.reviewStatus = (ctx, reply) => { if (keyOf(ctx) === review.key) { const now = PRR.block.ctx(); if (now) told(now, reply); }; };
+  function told(ctx: PrrPageCtx, reply: PrrBlockReply) {
     const was = review.running;
     // an answer that failed says nothing about the review: ask again
     if (reply.ok) review.running = !!reply.running;
-    if (review.running) review.timer = setTimeout(() => watchReview(ctx), (PRR.config as Prr['config'] & { rowPollMs?: number }).rowPollMs || 5000);
     if (review.running === was) return;
     PRR.block.redrawBar();
     if (!ctx.onFiles) return;
@@ -144,8 +160,10 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     const busy = say('muted', 'Deleting ' + comments(ids.length) + '\u2026');
     const done = await PRR.block.ask(PRR.contract.op.DELETE_AI, fields(ctx, { ids }));
     P.unsay(busy);
+    if (!PRR.block.on(ctx)) return;
     if (!done.ok) { say('danger', UI.errors.words(done), { label: 'Try again', onSelect: () => remove(ctx, ids) }); return; }
     await PRR.block.refresh();
+    if (!PRR.block.on(ctx)) return;
     if (done.failed!.length) say('danger', done.deleted + ' deleted. ' + done.failed!.length + ' could not be deleted.', { label: 'Try again', onSelect: () => remove(ctx, done.failed!) });
     else say('success', done.deleted + ' deleted. Reload the page to see the change on GitHub.', { label: 'Reload', onSelect: () => location.reload() });
   }
@@ -157,7 +175,8 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
       view: { key: current && !(PRR.reply && PRR.reply.offers().moved) ? 'reviewed' : '', since: !!(more && more.since_review) },
       opener: actionsButton
     });
-    if (!done) return;
+    // the review goes on, and its own pull request says so when it is opened again
+    if (!done || !PRR.block.on(ctx)) return;
     if (!done.started) {
       const open = () => self.PRR_SWITCH.send({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS });
       say('danger', done.words, UI.errors.inPreferences(done.reason) ? { label: 'Open Preferences', onSelect: open } : null);
@@ -169,8 +188,7 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     if (ctx.onFiles) sayRunning(ctx, note);
     else say('success', 'AI review started.' + (note ? ' ' + note : ''));
     PRR.block.redrawBar();
-    clearTimeout(review.timer);
-    review.timer = setTimeout(() => watchReview(ctx), (PRR.config as Prr['config'] & { rowPollMs?: number }).rowPollMs || 5000);
+    waitToWatch(ctx);
   }
 
   const pendingRows = (data: PrrPageData) => data.comments.filter((r) => r.pending && r.mine);
@@ -294,10 +312,14 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     const sure = !data.loading && ((!data.partial && !data.unread) || (now.set === 'pending' && now.items.length === A.unfinished.total()));
     const set = sure ? now.set : null;
     tracked = set ? now.items : [];
-    if (!set) return null;
+    // every comment was read and there is none to track: that is a count too
+    if (!set) return sure ? { set: 'pending', items: [], at: -1 } : null;
     if (drawnSet && set !== drawnSet) forget();
     drawnSet = set;
-    return { set, at: tracked.findIndex((one) => one.row.node_id === at),
+    const on = tracked.findIndex((one) => one.row.node_id === at);
+    // its place as the list is now, for when it leaves the list
+    if (on >= 0) atIndex = on;
+    return { set, at: on, everyone: set === 'address' && !self.PRR_TRACKING.isOwn(data),
       items: tracked.map(({ row, status, newReply }) => ({ author: row.author, created: row.created_at, text: words(row.body), path: row.path, line: row.line, status, newReply })) };
   }
   // the first words of a comment, without its markup
@@ -308,7 +330,7 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     const files = PRR.trackFiles.side(ctx), comments = commentsSide(ctx, data);
     if (data.loading || chosen === undefined) return { mode: 'comments', files: null, comments: null, loading: true };
     if (!opened) {
-      const first = comments && (comments.set !== 'address' || comments.items.some((one) => one.newReply || !['addressed', 'resolved'].includes(one.status!))) ? 'comments' : 'files';
+      const first = comments && comments.items.length && (comments.set !== 'address' || comments.items.some((one) => one.newReply || !['addressed', 'resolved'].includes(one.status!))) ? 'comments' : 'files';
       if (data.unread) return { mode: chosen || first, files, comments };
       opened = first;
     }
@@ -336,7 +358,7 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
   // In a host of its own: Review tools is drawn again far more often, and would take the focus and an open preview with it
   function drawTrack(ctx: PrrPageCtx, data: PrrPageData): boolean {
     const slot = ctx.onFiles && H.stickyBar() ? H.actions() : null;
-    if (!slot) { if (track) { track.made.close(); track.host.remove(); } track = null; tracked = []; drawnSet = null; PRR.trackFiles.rest(); return false; }
+    if (!slot) { if (track) { track.made.close(); track.host.remove(); } track = null; tracked = []; drawnSet = null; latest++; PRR.trackFiles.rest(); return false; }
     if (chosen === undefined && !choosing) {
       choosing = true;
       self.PRR_SETTINGS.track().then((mode) => { if (chosen === undefined) chosen = mode; choosing = false; PRR.block.redrawBar(); });
@@ -366,6 +388,11 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
 
   // ---- moving
 
+  // on someone else's pull request what is tracked is conversations, unless they are your pending comments
+  const conversations = () => {
+    const { data } = PRR.block.state();
+    return drawnSet === 'look' || (drawnSet === 'address' && !!data && !self.PRR_TRACKING.isOwn(data));
+  };
   async function goComment(index: number, how: PrrTrackerHow) {
     const list = tracked.map((one) => one.row), n = list.length;
     if (!list[index]) return;
@@ -380,8 +407,9 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
         if (!skip || left(tracked[i]!)) break;
       }
     }
-    const only = wrapped && list[i].node_id === at;
-    await go(list[i], ++latest, how.from === 'cell', wrapped ? (only ? 'There are no other comments' + (n > 1 ? ' to address.' : '.') : 'Back to the ' + (how.by < 0 ? 'last' : 'first') + ' comment.') : '');
+    const only = wrapped && list[i].node_id === at, talks = conversations();
+    const others = !talks ? 'comments' + (n > 1 ? ' to address' : '') : n > 1 ? 'open conversations' : 'conversations';
+    await go(list[i], ++latest, how.from === 'cell', wrapped ? (only ? 'There are no other ' + others + '.' : 'Back to the ' + (how.by < 0 ? 'last' : 'first') + (talks ? ' conversation.' : ' comment.')) : '');
   }
 
   async function go(row: PrrPageRow, mine: number, focus: boolean, wrapped: string): Promise<void> {
@@ -403,7 +431,7 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     }
     const one = tracked.find((o) => o.row.node_id === row.node_id);
     if (!one) return;
-    const kind = drawnSet === 'look' ? 'Conversation ' : 'Comment ', line = row.line ? ', line ' + row.line : '';
+    const kind = conversations() ? 'Conversation ' : 'Comment ', line = row.line ? ', line ' + row.line : '';
     heard.say((wrapped ? wrapped + ' ' : '') + kind + (tracked.indexOf(one) + 1) + ' of ' + tracked.length + '.' + (row.path ? ' ' + row.path + line + '.' : '')
       + (one.status ? ' ' + self.PRR_TRACKING.WORDS[one.status] + '.' : '') + (one.newReply ? ' New reply.' : ''));
   }
@@ -429,7 +457,7 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
   }
 
   const notReadyRows = (data: PrrPageData) => pendingRows(data).filter((r) => statusOf(data, r) !== 'ready');
-  const copyFor = (ctx: PrrPageCtx, kind: string) => PRR.block.copy(ctx, kind, kind === 'mine' || kind === 'mine-words' ? notReadyRows : kind === 'address' ? PRR.block.toAddress : PRR.block.waiting);
+  const copyFor = (ctx: PrrPageCtx, kind: string) => PRR.block.copy(ctx, kind, kind === 'mine' || kind === 'mine-words' ? notReadyRows : kind === 'address' ? PRR.block.toAddress : PRR.block.toDraft);
   const menuOpen = () => !!bar && bar.parts.some((part) => part.querySelector('[aria-expanded="true"]'));
 
   function drawBar(ctx: PrrPageCtx, data: PrrPageData) {
@@ -438,7 +466,7 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     P.problem = '';
     const aiPending = pendingRows(data).filter((r) => r.ai).length;
     const mine = self.PRR_TRACKING.isOwn(data) && data.state === 'open';
-    const mineToAnswer = mine ? PRR.block.waiting(data).length : 0;
+    const mineToAnswer = mine ? PRR.block.toDraft(data).length : 0;
     const addressRows = mine ? PRR.block.toAddress(data) : [], toAddress = addressRows.length, general = addressRows.filter((r) => !r.thread).length;
     // null: Improve with AI is off or there is no comment of yours to improve
     const improve = PRR.ai && PRR.ai.flags().improve && pendingRows(data).length ? PRR.ai.marked() : null;
@@ -725,10 +753,11 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     if (!ctx || !data || PRR.isOff()) return;
     // the room of the last visit is being kept: ours go in once, when all of it is known
     if (ctx.onFiles && data.loading && self.PRR_TIDY?.holding()) return;
-    const key = ctx.owner + '/' + ctx.repo + '#' + ctx.pr;
+    const key = keyOf(ctx);
+    if (keptFor !== key) { keptFor = key; prefer = opened = null; }
     listen();
     const asked = review.key !== key;
-    if (asked) { clearTimeout(review.timer); review.key = key; review.running = false; review.watched = false; }
+    if (asked) { clearTimeout(review.timer); review.key = key; review.running = false; review.watched = false; review.due = null; }
     drawBar(ctx, data);
     // on a first visit whether a review can run is known only later
     if (!review.watched && data.commands === 'ok') { review.watched = true; watchReview(ctx); }
@@ -752,10 +781,13 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     clearTimeout(review.timer);
     review.key = '';
     review.running = false;
+    review.due = null;
     actionsButton = null;
     bar = track = null;
     warned = false;
-    drawnSet = prefer = opened = null;
+    drawnSet = null;
+    // Commits and Checks are still this pull request
+    if (!onPullRequest()) { keptFor = ''; prefer = opened = null; }
     tracked = [];
     forget();
     watch(false);

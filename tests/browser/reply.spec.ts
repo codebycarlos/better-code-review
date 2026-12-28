@@ -293,7 +293,7 @@ it('edits to an AI suggestion are kept over a visit to the list', {}, async (pag
   assert.strictEqual(await page.locator('[data-at=suggestion]').inputValue(), 'AI words, much edited by me');
 });
 
-it('a reply still pending in your review does not answer the thread', {}, async (page: import('playwright').Page) => {
+it('a reply still pending in your review does not answer the thread, and drafting them all leaves it out', {}, async (page: import('playwright').Page) => {
   await A.arrange(page, 'waiting');
   const before = await page.getByRole('button', { name: 'Draft reply with AI' }).count();
   await page.evaluate(() => {
@@ -303,8 +303,8 @@ it('a reply still pending in your review does not answer the thread', {}, async 
     self.PRR.loop.schedule();
   });
   await page.clock.runFor(1200);
-  const waits = await page.evaluate(() => self.PRR.block.waiting(self.PRR.block.state().data!).map((r) => r.thread));
-  assert.ok(waits.includes(await page.evaluate(() => window.fake.rows[0].thread)));
+  const [waits, drafts, thread] = await page.evaluate(() => { const B = self.PRR.block, data = B.state().data!; return [B.waiting(data).map((r) => r.thread), B.toDraft(data).map((r) => r.thread), window.fake.rows[0].thread]; });
+  assert.ok(waits.includes(thread) && !drafts.includes(thread));
   assert.strictEqual(await page.getByRole('button', { name: 'Draft reply with AI' }).count(), before);
 });
 

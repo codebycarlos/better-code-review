@@ -11,7 +11,7 @@ const plain = (value: any) => JSON.parse(JSON.stringify(value));
 const HEAD = 'a'.repeat(40);
 const ID = 'abcdefghijklmnopabcdefghijklmnop';
 
-function worker(host: any, stored?: any) {
+function worker(host: any, stored?: any, agreed = true) {
   const asked: any[] = [];
   const listeners: any[] = [];
   const event = () => ({ addListener() {} });
@@ -25,7 +25,7 @@ function worker(host: any, stored?: any) {
         setImmediate(() => done(reply ? Object.assign({ v: 2, ok: true }, reply) : { v: 2, ok: false, state: 'bad-op', detail: String(msg.op) }));
       },
     },
-    storage: { local: { get: (key: any, done: any) => done(key === 'prr.consent' ? { 'prr.consent': { version: 1 } } : stored ? { 'prr.settings': stored } : {}), set() {} }, onChanged: event() },
+    storage: { local: { get: (key: any, done: any) => done(key === 'prr.consent' && !agreed ? {} : key === 'prr.consent' ? { 'prr.consent': { version: 1 } } : stored ? { 'prr.settings': stored } : {}), set() {} }, onChanged: event() },
   };
   const session: Record<string, unknown> = {};
   (chrome.storage as any).session = {
@@ -261,4 +261,33 @@ test('two parts of a page asking for the same review at once have it read once',
   assert.equal(one.ok, true);
   const ops = sw.asked.map((m: any) => m.op);
   assert.deepEqual(ops.filter((op: string, at: number) => ops.indexOf(op) !== at), []);
+});
+
+test('the settings file is read when a pull request asks something, not on every start of the worker, and at most every few minutes', async () => {
+  let reads = 0;
+  const host = (over: any) => (msg: any) => { if (msg.op === 'settings_read') { reads++; return null; } return helper(over)(msg); };
+  const soon = () => new Promise((done) => setTimeout(done, 30));
+  const sw = worker(host(null));
+  await soon();
+  assert.equal(reads, 0, 'the start alone asks nothing');
+  await Promise.all([sw.send(LOAD, true), sw.send(LOAD, true)]);
+  await soon();
+  assert.equal(reads, 1);
+  await sw.send(LOAD, true);
+  await soon();
+  assert.equal(reads, 1);
+  // a new worker of the same browser remembers when that was
+  const next = worker(host(null));
+  Object.assign(next.session, sw.session);
+  await next.send(LOAD, true);
+  await soon();
+  assert.equal(reads, 1);
+});
+
+test('before you agree, nothing reads the settings file', async () => {
+  let reads = 0;
+  const sw = worker((msg: any) => { if (msg.op === 'settings_read') reads++; return null; }, undefined, false);
+  sw.send(LOAD, true);
+  await new Promise((done) => setTimeout(done, 50));
+  assert.equal(reads, 0);
 });

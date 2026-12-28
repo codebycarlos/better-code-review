@@ -226,3 +226,71 @@ test('leaving Files changed stops following the page, and coming back reads the 
     assert.deepStrictEqual(got, { away: 0, at: NAMES.length, asked: 1, after: NAMES.length + 1 });
   });
 });
+
+test('files to ask for again while one commit is shown are asked for when every change is back', { skip: S.skip }, async () => {
+  await on({ files: list() }, async (tab) => {
+    const asked = () => tab.evaluate(() => (window as any).fake.asked);
+    // the list is read again a while after a tick: by then one commit is shown
+    await mark(tab, 'src/a.ts');
+    await tab.waitForTimeout(100);
+    await tab.evaluate(() => { const A = self.PRR.anchors, real = A.pageContext, w = window as any; w.part = true; A.pageContext = () => { const c = real(); return c && { ...c, wholeDiff: !w.part && c.wholeDiff }; }; self.PRR.loop.schedule(); });
+    const before = await asked();
+    await tab.waitForTimeout(2500);
+    assert.strictEqual(await asked(), before);
+    await tab.evaluate(() => { (window as any).part = false; self.PRR.loop.schedule(); document.querySelector('main')!.append(document.createElement('i')); });
+    await tab.waitForTimeout(1000);
+    assert.strictEqual(await asked(), before + 1);
+  });
+});
+
+test('leaving Files changed stops a move that is under way', { skip: S.skip }, async () => {
+  await on({ files: list(), drawn: NAMES.slice(0, 2), tree: NAMES }, async (tab) => {
+    await tab.evaluate(() => { const T = self.PRR.trackFiles; T.go(4, { by: 1, from: 'cell', mode: 'files' } as any); });
+    await tab.waitForTimeout(50);
+    await tab.evaluate(() => {
+      history.pushState({}, '', '/acme/widgets/pull/42');
+      self.PRR.loop.schedule();
+      (window as any).moves = 0;
+      const real = window.scrollTo;
+      window.scrollTo = ((...a: any[]) => { (window as any).moves++; (real as any)(...a); }) as any;
+      Element.prototype.scrollIntoView = () => { (window as any).moves++; };
+    });
+    await tab.waitForTimeout(100);
+    // the file it was on its way to is drawn after all
+    const y = await tab.evaluate((id: string) => {
+      const added = document.querySelector('.file-box')!.cloneNode(true) as HTMLElement;
+      added.id = id;
+      document.querySelector('main')!.append(added);
+      (window as any).moves = 0;
+      return scrollY;
+    }, 'diff-' + sha(NAMES[4]!));
+    await tab.waitForTimeout(2500);
+    assert.deepStrictEqual(await tab.evaluate(() => [(window as any).moves, scrollY]), [0, y]);
+    assert.strictEqual(await words(tab, '.prr-said-host'), '');
+  });
+});
+
+test('a list that cannot be read is asked for once on coming back to the tab, and not again from an old helper', { skip: S.skip }, async () => {
+  await on({}, async (tab) => {
+    const asked = () => tab.evaluate(() => (window as any).fake.asked);
+    const look = (hidden: boolean) => tab.evaluate((away: boolean) => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => away });
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (away ? 'hidden' : 'visible') });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, hidden);
+    const fail = (state: string) => tab.evaluate((why: string) => { (window as any).fake.failing = { ok: false, state: why }; self.PRR.trackFiles.remove(); self.PRR.block.redrawBar(); }, state);
+    await fail('host-error');
+    await look(true);
+    const before = await asked();
+    await tab.waitForTimeout(10500);
+    assert.strictEqual(await asked(), before, 'not while hidden');
+    await look(false);
+    await tab.waitForTimeout(200);
+    assert.strictEqual(await asked(), before + 1);
+    await fail('bad-op');
+    await tab.waitForTimeout(200);
+    const old = await asked();
+    await tab.waitForTimeout(10500);
+    assert.strictEqual(await asked(), old);
+  });
+});

@@ -372,3 +372,13 @@ it('a pending reply whose Needs work is kept on its thread counts for Improve al
   });
   assert.strictEqual(count, 1);
 });
+
+it('a saved suggestion makes the thread Ready, with every pending comment of yours in it', { data: [{ status: 'improve' }] }, async (page: import('playwright').Page, rows: any) => {
+  await page.evaluate(() => { const f = (window as any).fake; f.rows.push({ ...f.rows[0], id: 990, node_id: 'TWIN', body: 'And here?' }); f.data.TWIN = { status: 'improve' }; });
+  await reload(page);
+  await suggested(page);
+  await press(page, PUT);
+  await panel(page).getByText(DONE).waitFor();
+  await page.evaluate((text: string) => { window.fake.rows[0].body = text; const form = document.querySelector<HTMLElement>('form.js-comment-update'); form!.style.display = 'none'; }, SUGGESTION);
+  await page.waitForFunction((node: string) => (window as any).fake.data[node]?.status === 'ready' && (window as any).fake.data.TWIN.status === 'ready', rows[0].node_id, { timeout: 10000 });
+});

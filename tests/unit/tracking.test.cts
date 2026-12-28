@@ -141,3 +141,11 @@ test('the oldest comes first, and comments with no number keep their order', () 
   assert.deepEqual(names(T.track(pr('ada', [a, b]))), [b.node_id, a.node_id]);
   assert.deepEqual(names(T.track(pr('ada', [a, b, c]))), [a.node_id, b.node_id, c.node_id]);
 });
+
+test('your own follow-up takes a conversation whose code changed off the list', () => {
+  const first = row('T1', 'ada', { outdated: true }), again = row('T1', 'ada', { outdated: true }), alone = row('T3', 'ada', { outdated: true });
+  const data = pr('bob', [first, again, alone]);
+  assert.deepEqual(names(T.track(data)), [alone.node_id]);
+  const unsent = row('T3', 'ada', { outdated: true, pending: true });
+  assert.ok(names(T.track(pr('bob', [first, again, alone, unsent]), { prefer: 'look' })).includes(alone.node_id), 'a reply not sent yet does not');
+});

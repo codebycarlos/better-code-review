@@ -28,6 +28,8 @@ At the end of each thread, choose a status:
 
 Replying does not change the status, so "will do" does not count as done. If someone replies after you choose **Addressed**, it stays Addressed with a **New reply** tag.
 
+While your own reply is pending, the same menu also has **Needs work** and **Ready** for the reply.
+
 ## See how many are left
 
 This needs the [helper](getting-started.md#install-the-helper).
@@ -53,7 +55,7 @@ This needs the [helper](getting-started.md#install-the-helper) and an AI connect
 
 ## Draft every reply
 
-After you push, choose **Draft N replies with AI** at the top of the page. Each draft waits under its own comment, for you to check and send. Comments marked **Addressed** are included, as the reviewer cannot see that mark.
+After you push, choose **Draft N replies with AI**. It is at the top of the **Conversation** tab, and inside **Review tools** on **Files changed**. Each draft waits under its own comment, for you to check and send. Comments marked **Addressed** are included, as the reviewer cannot see that mark.
 
 ## Points inside a summary
 

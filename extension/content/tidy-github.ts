@@ -169,6 +169,36 @@ declare var PRR_TIDY: {
   const REVIEW = 'button.js-reviews-toggle, button[class*="ReviewMenuButton"]';
   let level = 0, fitted = false, measured = '';
 
+  // The stylesheet knows the view controls, and the parts of the bar, by these marks. GitHub draws its bar again now and then, and
+  // the marks have to be there before that is painted.
+  const VIEWED = 'data-prr-view', PART = 'data-prr-part', NAME = 'data-prr-name';
+  const NAMES: Record<string, string> = { review: '[class*="ReviewMenuButton"]', full: '[class*="submitTextFull__"]', short: '[class*="submitTextShort__"]',
+    viewed: '[class*="hide-viewed-progress"], [class*="file-controls-divider__"]' };
+  const BARS = 'section[class*="stickyHeader__"], .pr-toolbar .pr-review-tools';
+  let bars: Element[] = [];
+  let view: Element | null = null;
+  function markView() {
+    if (view && view.isConnected && view.matches(VIEW)) return view;
+    if (view) view.removeAttribute(VIEWED);
+    view = document.querySelector(VIEW);
+    if (view) view.setAttribute(VIEWED, '');
+    return view;
+  }
+  function markParts() {
+    const view = markView();
+    if (!bars.length || bars.some((bar) => !bar.isConnected)) bars = Array.from(document.querySelectorAll(BARS));
+    const parts = [...bars.flatMap((bar) => Array.from(bar.children)),
+      ...(view ? [...Array.from(view.children).filter((n) => !n.matches('.prr-view-gear')), ...view.querySelectorAll('details > :not(summary)')] : [])];
+    parts.forEach((part) => { if (!part.hasAttribute(PART)) part.setAttribute(PART, ''); });
+    const name = (node: Element, as: string) => { if (node.getAttribute(NAME) !== as) node.setAttribute(NAME, as); };
+    bars.filter((bar) => bar.localName === 'section').forEach((bar) => {
+      name(bar, 'bar');
+      Object.entries(NAMES).forEach(([as, those]) => bar.querySelectorAll(those).forEach((node) => name(node, as)));
+    });
+  }
+  const redrawn = new MutationObserver(markParts);
+  function followView() { markParts(); redrawn.observe(page, { childList: true, subtree: true }); }
+
   function fit(bar: HTMLElement, parts: PrrBarParts) {
     const review = bar.querySelector(REVIEW);
     if (!review) return;
@@ -189,13 +219,14 @@ declare var PRR_TIDY: {
     // the row and what is in it, as wide as they are now: while they are as the last fit left them, no other step fits better
     const widths = () => JSON.stringify([page.getAttribute(BAR), innerWidth, [row, ...row.querySelectorAll('*')].filter((n) => !n.closest('.prr-view-gear, details > :not(summary), [popover]')).map((n) => Math.round(n.getBoundingClientRect().width * 10) / 10)]);
     fitted = true;
+    followView();
     apply(level);
     if (measured && measured === widths() && !over()) return;
     if (over()) while (level < STEPS.length && over()) apply(level + 1);
     else while (level) { apply(level - 1); if (over()) { apply(level + 1); break; } }
     measured = widths();
     // the control with the focus has gone into the gear, or come out of it
-    const view = document.querySelector(VIEW);
+    const view = markView();
     if (wasGear && view && !inGear()) controls(view)[0]?.focus({ preventScroll: true });
     else if (!wasGear && view && gear && inGear() && view.contains(focused)) gear.button.focus({ preventScroll: true });
   }
@@ -208,7 +239,7 @@ declare var PRR_TIDY: {
 
   let gear: { host: HTMLElement; button: HTMLButtonElement; names: string } | null = null;
   function drawGear() {
-    const view = document.querySelector(VIEW), UI = self.PRRUI;
+    const view = markView(), UI = self.PRRUI;
     if (!view || !inGear()) return;
     byFor = null;
     const list = controls(view), names = list.map(nameOf).join('\n');
@@ -271,6 +302,11 @@ declare var PRR_TIDY: {
     level = 0;
     measured = '';
     page.removeAttribute(BAR);
+    redrawn.disconnect();
+    if (view) view.removeAttribute(VIEWED);
+    view = null;
+    bars = [];
+    [PART, NAME].forEach((mark) => document.querySelectorAll('[' + mark + ']').forEach((n) => n.removeAttribute(mark)));
     if (gear) gear.host.remove();
     gear = null;
   }
@@ -301,6 +337,7 @@ declare var PRR_TIDY: {
     if (last) level = last.filter((name) => name !== 'files').length;
     keeping = !!last;
     page.setAttribute(BAR, (last || []).join(' '));
+    followView();
     page.toggleAttribute(BOOT, inCodespaceMenu);
     bootTimer = setTimeout(() => {
       if (fitted) release(); else unfit();

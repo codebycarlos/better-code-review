@@ -46,6 +46,9 @@ interface PrrRunReply { ok: boolean; running?: boolean; last?: { state: string; 
     + '.muted{color:var(--c-muted)}.more{margin:var(--base-size-16, 16px) 0 0}.more a{color:var(--c-link)}a:focus-visible,input:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--focus-outlineColor,#0969da);outline-offset:2px}';
 
   const POLL_MS = 10000;
+  // coming back to the tab sooner than this after a read asks for nothing
+  const FRESH_MS = 3000;
+  let loadedAt = 0;
   let shownPane: PrrPaneView | null = null, polling: number | ReturnType<typeof setTimeout> = 0, refreshing = false;
   let held: HTMLElement | null = null;
   let broken = '';
@@ -89,6 +92,7 @@ interface PrrRunReply { ok: boolean; running?: boolean; last?: { state: string; 
   const filesUrl = (ctx: PrrPageRef) => '/' + ctx.owner + '/' + ctx.repo + '/pull/' + ctx.pr + '/files';
 
   async function load(ctx: PrrPageRef): Promise<PrrLoadedReview> {
+    loadedAt = Date.now();
     try {
       const reply = await self.PRR_SWITCH.send({ v: PRR.contract.version, type: PRR.contract.message.LOAD, owner: ctx.owner, repo: ctx.repo, pr: ctx.pr, head: K.head() });
       return reply || { ok: false, state: 'host-error' } as PrrLoadedReview;
@@ -328,6 +332,14 @@ interface PrrRunReply { ok: boolean; running?: boolean; last?: { state: string; 
     view.map = map;
     view.list.setComments(map);
     sayStatus(view, data);
+    sayRun(view, data, run);
+    clearTimeout(polling);
+    polling = 0;
+    if (run ? run.running : view.polled) pollLater();
+    else if (run && run.review && run.review.id !== data.review.id && view.polled) refresh();
+    if (run) view.polled = !!run.running;
+  }
+  function sayRun(view: PrrPaneView, data: PrrLoadedReview, run: PrrRunReply | null) {
     const last = run && run.last;
     const newer = !!last && ['failed', 'unreadable'].includes(last.state) && String(last.finished_at || '') > String(createdOf(data, view.tab));
     const words = run && run.running ? 'A new AI review is running.' : newer ? 'A newer AI review failed' + (last.reason ? ': ' + last.reason : '.') : '';
@@ -336,13 +348,20 @@ interface PrrRunReply { ok: boolean; running?: boolean; last?: { state: string; 
       view.newer.textContent = words;
       if (newer && !run.running) view.newer.appendChild(againButton('Run AI review again', () => view.again!(false)));
     }
-    clearTimeout(polling);
+  }
+
+  // While a run goes on only its state is asked for, and only while the tab is looked at. Its review and GitHub's comments are
+  // read once, when it ends. One failed poll does not end the watch.
+  function pollLater() { clearTimeout(polling); polling = setTimeout(poll, POLL_MS); }
+  async function poll() {
     polling = 0;
-    // it is asked for again until the run ends, which is when its review is read
-    // one failed poll (no `run`) does not end the watch
-    if (run ? run.running : view.polled) polling = setTimeout(refresh, POLL_MS);
-    else if (run && run.review && run.review.id !== data.review.id && view.polled) refresh();
-    if (run) view.polled = !!run.running;
+    const view = shownPane, ctx = PRR.isOff() ? null : context();
+    if (!ctx || !view || !review || document.hidden) return;
+    const run = await runNow(ctx);
+    if (shownPane !== view || !review || polling) return;
+    if (run && !run.running) { refresh(); return; }
+    if (run) sayRun(view, review, run);
+    pollLater();
   }
 
   function danger(words: string) {
@@ -396,10 +415,19 @@ interface PrrRunReply { ok: boolean; running?: boolean; last?: { state: string; 
       if (reply.review.id !== review.review.id) { review = null; loading = null; cleanup(); schedule(); return; }
       review = reply;
       if (host && shownPane && shownPane.list) { sayStatus(shownPane, review); sayWarning(shownPane, review); await update(ctx, shownPane, review); }
-    } finally { refreshing = false; }
+    } finally {
+      refreshing = false;
+      if (shownPane && shownPane.polled && !polling) pollLater();
+    }
   }
-  window.addEventListener('focus', refresh);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
+  function comeBack() {
+    // after a failure the wait holds for everyone. No review is not one: its failedAt is ahead of now
+    const wait = !review && failedAt && failedAt <= Date.now() ? PRR.config.graceMs * 2 : FRESH_MS;
+    if (Date.now() - loadedAt >= wait) refresh();
+    else if (shownPane && shownPane.polled && !polling) pollLater();
+  }
+  window.addEventListener('focus', comeBack);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') comeBack(); });
 
   function render(ctx: PrrPageRef, data: PrrLoadedReview) {
     const view = buildPane(ctx, data);
@@ -435,6 +463,7 @@ interface PrrRunReply { ok: boolean; running?: boolean; last?: { state: string; 
   function conceal() {
     remark();
     clearTimeout(polling);
+    polling = 0;
     shownPane = null;
     if (host) { host.remove(); host = null; shown = ''; }
     if (held) { held.remove(); held = null; }
@@ -493,7 +522,7 @@ interface PrrRunReply { ok: boolean; running?: boolean; last?: { state: string; 
       const ctx = PRR.isOff() ? null : context();
       if (!ctx) { if (key) { key = ''; review = null; loading = null; cleanup(); } stamp('idle'); return; }
       const now = ctx.owner + '/' + ctx.repo + '#' + ctx.pr;
-      if (now !== key) { key = now; review = null; loading = null; failedAt = 0; broken = ''; cleanup(); }
+      if (now !== key) { key = now; review = null; loading = null; failedAt = loadedAt = 0; broken = ''; cleanup(); }
       const tpl: PrrRowTemplate = K.rowTemplate(K.find().elements[0]);
       if (!tpl.list) { cleanup(); stamp('no-anchor', 'list'); return; }
       const pane = K.pane().elements[0];

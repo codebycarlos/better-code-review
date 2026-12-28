@@ -32,7 +32,7 @@ section[class*="stickyHeader__"] > :has(> .prr-tracker-host) { margin-left: auto
 .prr-tracker-host::before { margin-right: var(--base-size-16, 16px); }
 .prr-tracker-host::after { margin: 0 var(--base-size-8, 8px) 0 var(--base-size-16, 16px); }
 html[data-prr-bar~="snug"] .prr-tracker-host::before, html[data-prr-bar~="snug"] .prr-tracker-host::after { content: none; }
-html[data-prr-bar~="tight"] section[class*="stickyHeader__"] > :has(> .prr-tracker-host) { gap: var(--base-size-4, 4px) !important; }
+html[data-prr-bar~="tight"] section[data-prr-name="bar"] > [data-prr-part]:has(> .prr-tracker-host) { gap: var(--base-size-4, 4px) !important; }
 html[data-prr-bar~="mini"] .js-reviews-toggle .Button-trailingAction { margin-inline: calc(var(--base-size-4, 4px) * -1); }
 
 /* GitHub's reply box on a thread, with our buttons in it (block.ts): the input on a full line, then one row of buttons */

@@ -6,6 +6,7 @@ declare var PRR_CONTRACT: Readonly<{
   message: Readonly<Record<'LOAD' | 'PART' | 'ROW_OP' | 'OPEN_OPTIONS' | 'INBOX' | 'AI_RUNNING', string>>;
   op: Readonly<Record<'HELLO' | 'LIST_REVIEWS' | 'GET_REVIEW' | 'GET_PART' | 'PR_SEEN' | 'PENDING_COMMENTS' | 'START_REVIEW' | 'CANCEL_REVIEW' | 'REVIEW_STATUS' | 'GITHUB_INFO' | 'PR_CHECKS' | 'PR_COMMENTS' | 'PR_FILES' | 'COMMENT_SAVE' | 'DELETE_AI' | 'COMMENT_UPDATE' | 'AI_START' | 'AI_RESULT' | 'AI_CANCEL' | 'REPLY_SEND' | 'REPLY_DRAFTS' | 'REPLY_DRAFT_SAVE' | 'REPLY_FACTS' | 'CHANGES_CHECK' | 'SETTINGS_READ' | 'SETTINGS_WRITE' | 'SETTINGS_OPEN', string>>;
   state: readonly string[];
+  OUTDATED: readonly string[];
   hostName: string;
   storeId: string;
   keyId: string;
@@ -36,6 +37,8 @@ declare var PRR_CONTRACT: Readonly<{
     // Every failed reply carries one of these in `state`.
     state: Object.freeze(['host-missing', 'host-error', 'no-review', 'review-missing', 'review-unreadable', 'bad-message', 'bad-op', 'protocol',
       'not-allowed', 'finding-missing', 'no-place', 'refused', 'head-moved', 'github', 'storage', 'storage-full']),
+    // the helper is older than what was asked, so the same answer comes until it is updated
+    OUTDATED: Object.freeze(['bad-op', 'protocol']),
     hostName: 'com.ai_pr_review.helper',
     storeId: STORE_ID,
     keyId: KEY_ID

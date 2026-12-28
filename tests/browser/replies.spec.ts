@@ -95,3 +95,16 @@ it('Draft replies includes a comment marked Addressed, and leaves its status alo
   assert.strictEqual(await page.evaluate(() => window.fake.jobs.job1.input.comments.length), 2);
   assert.strictEqual(await page.evaluate((n: string) => window.fake.data[n].status, node), 'addressed');
 });
+
+it('drafting them all draws the page once for each step, not once a comment', {}, async (page: import('playwright').Page) => {
+  await A.arrange(page, 'waiting', {}, 12);
+  await page.evaluate(() => { const w = window as any, real = self.PRR.block.redraw; w.draws = 0; self.PRR.block.redraw = () => { w.draws++; real(); }; });
+  await page.evaluate(() => { self.PRR.reply.draftAll(); });
+  await page.waitForFunction(() => Object.keys(window.fake.jobs).length === 2);
+  assert.ok(await page.evaluate(() => (window as any).draws) <= 3, 'started in ' + await page.evaluate(() => (window as any).draws) + ' draws');
+  await page.evaluate(() => { (window as any).draws = 0; });
+  const jobs = await page.evaluate(() => Object.entries(window.fake.jobs).map(([id, j]) => [id, (j as any).input.comments.map((f: any) => f.id)]));
+  for (const [job, ids] of jobs) await finish(page, job, { replies: Object.fromEntries(ids.map((id: string) => [String(id), { view: 'disagrees', state: 'answered', reply: 'No change needed.', proof: [], note: '' }])) });
+  await page.waitForTimeout(1000);
+  assert.ok(await page.evaluate(() => (window as any).draws) <= 6, 'answered in ' + await page.evaluate(() => (window as any).draws) + ' draws');
+});

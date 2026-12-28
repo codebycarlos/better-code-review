@@ -618,8 +618,22 @@ test('a newer run is said, and its review is read when the tab is looked at agai
   await onGitHub({ comments: ALL, status: { last: { state: 'failed', reason: 'It took too long.', finished_at: '2026-02-01T10:00:00Z' } } }, null, async (page: import('playwright').Page, worker: import('playwright').Worker) => {
     await until(page, '.newer', /A newer AI review failed: It took too long\./);
     await worker.evaluate(() => { (self as any).__answers.status = { running: { started_at: '2026-02-02T10:00:00Z' } }; });
+    await page.waitForTimeout(3100);
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
     await until(page, '.newer', /A new AI review is running\./);
+  });
+});
+
+test('coming back to the tab again and again reads the review once', { skip }, async () => {
+  await onGitHub({ comments: ALL }, null, async (page: import('playwright').Page, worker: import('playwright').Worker) => {
+    await page.waitForTimeout(3100);
+    await worker.evaluate(() => {
+      const w = self as any, real = chrome.runtime.sendNativeMessage.bind(chrome.runtime);
+      w.__reads = 0;
+      chrome.runtime.sendNativeMessage = ((name: string, msg: any, cb: any) => { if (msg.op === 'review_status') w.__reads++; return (real as any)(name, msg, cb); }) as any;
+    });
+    for (let n = 0; n < 9; n++) { await page.evaluate(() => window.dispatchEvent(new Event('focus'))); await page.waitForTimeout(300); }
+    assert.equal(await worker.evaluate(() => (self as any).__reads), 1);
   });
 });
 
@@ -673,5 +687,36 @@ test('#ai-review says why the review could not be read, with Try again, in place
     const page = await open(ctx, URL + '#ai-review', pageFor('light', REVIEWED));
     await page.getByRole('button', { name: 'Try again' }).waitFor();
     assert.equal(await page.locator('#gh-pane').isVisible(), false);
+  } finally { await ctx.close(); }
+});
+
+test('while an AI review runs only its state is asked for, and not at all in a hidden tab', { skip, timeout: 90000 }, async () => {
+  const ctx = await launch('light', null);
+  try {
+    const worker = ctx.serviceWorkers()[0];
+    await worker.evaluate(() => {
+      const w = self as any, real = chrome.runtime.sendNativeMessage.bind(chrome.runtime);
+      w.ops = [];
+      w.running = { started_at: '2026-12-20T10:00:00Z' };
+      chrome.runtime.sendNativeMessage = ((name: string, msg: any, cb: any) => {
+        w.ops.push(msg.op);
+        if (msg.op === 'review_status') cb({ v: 2, ok: true, running: w.running, last: null, review: null });
+        else real(name, msg, cb);
+      }) as any;
+    });
+    const page = await open(ctx, URL + '#ai-review', pageFor('light', REVIEWED));
+    await filled(page);
+    const since = () => worker.evaluate(() => (self as any).ops.splice(0).filter((op: string) => !op.startsWith('settings_')));
+    await page.waitForTimeout(1500);
+    await since();
+    await page.waitForTimeout(11000);
+    assert.deepEqual(await since(), ['review_status']);
+    await worker.evaluate(() => { (self as any).running = null; });
+    await page.waitForTimeout(11000);
+    const ended = await since();
+    assert.equal(ended.filter((op: string) => op === 'list_reviews' || op === 'pr_comments').length <= 2, true, ended.join(' '));
+    assert.ok(ended.includes('list_reviews'), 'its review is read once it ends: ' + ended.join(' '));
+    await page.waitForTimeout(11000);
+    assert.deepEqual(await since(), [], 'and nothing after that');
   } finally { await ctx.close(); }
 });

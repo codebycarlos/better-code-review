@@ -18,7 +18,7 @@ interface Prr { trackFiles: PrrTrackFiles }
   // GitHub needs a moment to save a tick before it is read back; a list this old is read again when the tab is looked at
   const SAVED_MS = 1500, OLD_MS = 60000, RETRY_MS = 10000, LOAD_MS = 5000, SEEK_MS = 6000;
 
-  let key = '', files: PrrTrackerFile[] | null = null, askedAt = 0, listAt = 0, turn = 0, failures = 0, again: ReturnType<typeof setTimeout> | undefined;
+  let key = '', files: PrrTrackerFile[] | null = null, askedAt = 0, listAt = 0, turn = 0, failures = 0, owed = false, again: ReturnType<typeof setTimeout> | undefined;
   // what each file's Viewed control last said, and the files whose control has changed since, with when
   const onPage = new Map<string, boolean>(), ticked = new Map<string, { on: boolean; at: number }>();
   // the file the reader was taken to, until they scroll away; how often they have touched the page, and that count when taken
@@ -62,12 +62,14 @@ interface Prr { trackFiles: PrrTrackFiles }
   function ask(ctx: PrrPageCtx) {
     const mine = ++turn, at = Date.now();
     clearTimeout(again);
+    owed = false;
     askedAt = at;
     PRR.block.ask(PRR.contract.op.PR_FILES, { owner: ctx.owner, repo: ctx.repo, pr: ctx.pr }).then((reply) => {
       if (mine !== turn) return;
       if (!reply.ok || !Array.isArray(reply.files)) {
-        // a failed read keeps the list there was, and is tried again, a little later each time. With no helper there is nothing to ask
-        if (reply.state !== 'host-missing') askLater(Math.min(OLD_MS, RETRY_MS * (failures += 1)));
+        // a failed read keeps the list there was, and is tried again, a little later each time. With no helper, or one that
+        // does not know the question, there is nothing to ask until the tab is looked at again
+        if (reply.state !== 'host-missing' && !self.PRR_CONTRACT.OUTDATED.includes(reply.state!)) askLater(Math.min(OLD_MS, RETRY_MS * (failures += 1)));
         return;
       }
       failures = 0;
@@ -81,7 +83,14 @@ interface Prr { trackFiles: PrrTrackFiles }
 
   function askLater(ms: number) {
     clearTimeout(again);
-    again = setTimeout(() => { const ctx = A.pageContext(); if (ctx && ctx.onFiles && ctx.wholeDiff && keyOf(ctx) === key) ask(ctx); }, ms);
+    again = setTimeout(() => {
+      // nobody is looking: asked once when they come back
+      if (document.hidden) { owed = true; return; }
+      const ctx = A.pageContext();
+      if (ctx && ctx.onFiles && ctx.wholeDiff && keyOf(ctx) === key) ask(ctx);
+      // one commit is shown by now: asked when every change is again
+      else askedAt = 0;
+    }, ms);
   }
 
   // reads the Viewed controls again. true: one has changed since the last look
@@ -143,12 +152,15 @@ interface Prr { trackFiles: PrrTrackFiles }
     key = chosen = '';
     files = null;
     askedAt = listAt = failures = 0;
+    owed = false;
     lastAt = -1;
     onPage.clear();
     ticked.clear();
   }
 
   function rest() {
+    // a move under way ends with the page it was on
+    latest++;
     if (!stop) return;
     stop();
     clearTimeout(again);
@@ -188,7 +200,7 @@ interface Prr { trackFiles: PrrTrackFiles }
         if (list && current(list) !== lastAt) PRR.pageActions.track();
       }, 100);
     };
-    const looked = () => { const ctx = here(); if (ctx && document.visibilityState === 'visible' && Date.now() - askedAt > OLD_MS) ask(ctx); };
+    const looked = () => { const ctx = here(); if (ctx && ctx.wholeDiff && !document.hidden && (owed || Date.now() - askedAt > OLD_MS)) ask(ctx); };
     const TOUCHES = ['wheel', 'touchmove', 'pointerdown', 'keydown'];
     TOUCHES.forEach((type) => addEventListener(type, touch, { capture: true, passive: true }));
     addEventListener('scroll', scrolled, { passive: true });
@@ -211,7 +223,7 @@ interface Prr { trackFiles: PrrTrackFiles }
   // The file on the page. One GitHub has not drawn is asked for through its file tree, or scrolled to. null: the reader took over.
   async function reach(path: string, list: PrrTrackerFile[], mine: number): Promise<HTMLElement | false | null> {
     const find = () => drawn().get(path);
-    const over = () => mine !== latest || touched !== takenAt;
+    const over = () => mine !== latest || touched !== takenAt || !A.pageContext()?.onFiles;
     if (find()) return find()!;
     const link = F.treeLinks().get(hashBy.get(path) || '');
     if (link) {
@@ -249,7 +261,7 @@ interface Prr { trackFiles: PrrTrackFiles }
     told = null;
     redraw();
     const found = await reach(file.path, now.items, mine);
-    if (mine !== latest) return;
+    if (mine !== latest || !A.pageContext()?.onFiles) return;
     if (!found) {
       chosen = '';
       if (found === false) told = PRR.pageActions.say('muted', 'GitHub has not loaded ' + file.path + ' yet.', { label: 'Try again', onSelect: () => {

@@ -81,11 +81,11 @@ test('a message under the bar leaves no gap either', { skip: S.skip, timeout: 18
   await scan(tab, 'with a message');
 }, { width: 1280, scale: 1.25, late: true, css: PAINT }));
 
-// with nothing to track the bar holds our buttons alone
+// with nothing to track the bar says so
 for (const [width, scale, scheme] of [[1470, 2, 'dark'], [980, 1, 'light'], [880, 1.25, 'dark'], [780, 1.5, 'light'], [480, 2, 'dark']] as const) {
   const where = width + 'px at ' + scale + 'x, ' + scheme + ', no comments';
   test(where + ': the bar is solid and one height, and no line of a file shows', { skip: S.skip, timeout: 180000 }, () => on(CLASSIC, async (tab: any) => {
-    assert.equal(await tab.locator('.prr-tracker-host:not([hidden])').count(), 0);
+    assert.equal(await tab.locator('.prr-track-cell').count(), 0);
     await scan(tab, where);
   }, { rows: [], width, scale, scheme, late: true, css: PAINT }));
 }

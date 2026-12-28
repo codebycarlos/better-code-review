@@ -432,7 +432,7 @@ test('a pending reply\u2019s status leaves the thread Addressed', async (t: impo
   const gh = await start(t, { rows: [first, first.replies[0]], data: { N9001: { status: 'addressed', seen_id: '9001' } } });
   const page = await gh.open();
   const status = page.locator('.prr-thread [data-act="status"]');
-  await until(async () => (await status.count()) === 1 && (await status.innerText()) === 'Set status', 'the pending reply has none yet');
+  await until(async () => (await status.count()) === 1 && (await status.innerText()) === 'Status: Addressed', 'the conversation keeps its own');
   await status.click();
   await page.getByRole('menuitemradio', { name: 'Ready', exact: true }).click();
   await until(async () => (await gh.saved('N9002')).status === 'ready', 'saved on the reply');

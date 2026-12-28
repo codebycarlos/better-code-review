@@ -404,12 +404,8 @@ interface Prr {
       } else {
         held.get(node)!.improve = null;
         forget(node);
-        if (row && lines(row.body) === lines(sent)) {
-          const on = markedOn(now, row);
-          await PRR.block.save(ctx!, { node_id: node }, { status: 'ready' });
-          // its Needs work was kept on another comment of the thread
-          if (on !== node) await PRR.block.save(ctx!, { node_id: on }, { status: null });
-        }
+        // for the thread, as its buttons do: Needs work may be kept on another of your pending comments in it
+        if (row && lines(row.body) === lines(sent)) await PRR.block.saveStatus(ctx!, row, 'ready');
         draw(node);
       }
       PRR.block.redraw();
@@ -417,22 +413,19 @@ interface Prr {
     }
   }
 
-  // The comment that holds this one's Needs work or Ready: a pending reply's may be saved on the first comment of its thread
-  const markedOn = (now: PrrBlockData, row: PrrBlockRow) => {
-    const rows = [row].concat(row.thread ? now.comments.filter((r) => r.thread === row.thread) : []);
-    return (rows.find((r) => ['improve', 'ready'].includes((now.data[r.node_id] || {}).status || '')) || row).node_id;
-  };
   const marked = () => (data() ? data()!.comments.filter((r) => r.pending && r.mine && self.PRR_TRACKING.stateOf(data()!, r).status === 'improve') : []);
   P.marked = () => marked().length;
   // one job for all of them, up to the most one request holds at a time
   P.improveAll = async function () {
+    const here = ctx;
     await PRR.block.refresh();
+    if (!here || !PRR.block.on(here)) return;
     const all = marked().map((r) => r.node_id).filter((node) => {
       const state = held.get(node) && held.get(node)!.improve;
       if (state && state.hidden) { state.hidden = false; remember(node, state); draw(node); }
       return !state || (!state.running && state.text == null);
     });
-    for (let done = 0; done < all.length; done += 50) await start(all.slice(done, done + 50), all.length > 50 ? done + ' of ' + all.length + ' done' : '');
+    for (let done = 0; done < all.length && PRR.block.on(here); done += 50) await start(all.slice(done, done + 50), all.length > 50 ? done + ' of ' + all.length + ' done' : '');
   };
   P.openImprove = function (node: string) {
     const at = entry(node);
@@ -596,7 +589,7 @@ interface Prr {
     switchedOff = settings.improve === false;
     on = { improve: settings.improve !== false, ask: settings.ask !== false };
     const now = data();
-    if ((on.improve || on.ask) && now && Date.now() - askedAt > ASK_AGAIN_MS) {
+    if ((on.improve || on.ask) && now && Date.now() - askedAt > ASK_AGAIN_MS && !(askedAt && document.hidden)) {
       askedAt = Date.now();
       const found = (name: PrrAiKind, yes: boolean) => {
         if (yes === available[name]) return;
