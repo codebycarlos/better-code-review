@@ -15,7 +15,7 @@ Without a reviewer, the **AI review** row is not drawn, unless the pull request 
 
 Under **Reviewers** on the pull request, press **Run AI review**. With the helper, it is also in **Review tools**.
 
-![The Review tools menu with Run AI review and Delete all AI comments.](../images/actions-menu.png)
+![The Review tools menu with Run AI review.](../images/actions-menu.png)
 
 After the author pushes again, you can [review only the new commits](coming-back.md#review-only-the-new-commits).
 

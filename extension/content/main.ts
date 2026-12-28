@@ -38,12 +38,16 @@ interface Prr { started?: boolean }
     link.href = self.PRR_FEEDBACK.bug(failed);
     link.target = '_blank';
     link.rel = 'noopener';
-    const close = PRR.el('button', '', 'Dismiss');
+    const close = PRR.el('button', 'prr-notice-close', '\u00d7');
     close.type = 'button';
+    close.setAttribute('aria-label', 'Dismiss');
+    const tip = PRR.el('span', 'prr-notice-tip', 'Dismiss'), anchor = PRR.el('span', 'prr-notice-anchor');
+    tip.setAttribute('aria-hidden', 'true');
+    anchor.append(close, tip);
     close.addEventListener('click', () => { dismissed = key; node!.remove(); });
     const words = PRR.el('span', '', text + ' ');
     words.appendChild(link);
-    node.replaceChildren(warning(), words, close);
+    node.replaceChildren(warning(), words, anchor);
   }
 
   function reset() { PRR.block.reset(); notice(''); A.restartClock(); }

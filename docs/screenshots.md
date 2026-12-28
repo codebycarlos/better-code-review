@@ -104,12 +104,6 @@ The tools for the whole pull request are in one menu.
 
 <img src="images/actions-menu.png" width="700" alt="Review tools: the tools for the whole pull request are in one menu.">
 
-## Delete AI comments
-
-Remove the AI comments you have not edited, all at once.
-
-<img src="images/delete-ai-comments.png" width="700" alt="Delete AI comments: remove the AI comments you have not edited, all at once.">
-
 ## Review in codespace
 
 GitHub's codespace button moves into Review tools.

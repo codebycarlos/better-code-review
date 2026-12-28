@@ -21,12 +21,11 @@ What each feature needs, by what you are doing. Most features need nothing but t
 | Improve with AI, on one pending comment or all marked Needs work (Improve comments with AI) | Yes | Yes | Yes |
 | Check changes with AI, and Show AI check | No | Yes | Yes |
 | Run AI review, from the row under Reviewers | Yes | Yes | Yes, or your own `review` command, which needs the helper |
-| Run AI review and Run AI review again, in Review tools | No | Yes | Yes, or your own `review` command |
+| Run AI review, in Review tools, Re-run AI review beside the AI review row, and Run AI review again on the Checks page | No | Yes | Yes, or your own `review` command |
 | Review new commits (**Review new commits with AI** elsewhere), in Review tools | No | Yes | Yes, one that offers `review_since`, or a command that accepts `{since}` |
 | Findings and what was checked, on the Checks tab | Yes, for reviews by your connected AI | Yes, also for reviews saved by your own command | A saved AI review |
 | Insert AI summary, when you submit | Yes, for reviews by your connected AI | Yes, also for reviews saved by your own command | A saved AI review |
 | From AI review label and Convention box | No | Yes | A saved AI review |
-| Delete all AI comments | No | Yes | A saved AI review |
 
 Your own `review` command follows [the reviewer contract](reviewer-contract.md).
 
@@ -51,7 +50,7 @@ Your own `review` command follows [the reviewer contract](reviewer-contract.md).
 | Ask AI about this comment | Yes | Yes | Yes |
 | Side panel: unfinished pull requests, your GitHub inbox and the tour | Yes | Yes | No |
 | Review tools: Review in codespace, where GitHub offers it | Yes | Yes | No |
-| Review tools: Preferences | Yes | Yes | No |
+| Review tools: Open Preferences | Yes | Yes | No |
 | Prompts in Preferences: change the wording of every prompt | Yes | Yes | No |
 | Hide GitHub Copilot | Yes | Yes | No |
 | Whether a failed check also fails on the base branch, on the Checks tab | No | Yes | No |

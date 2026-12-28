@@ -61,10 +61,10 @@ function faults(saved?: boolean): string[] {
     if (!saved && (r.right > document.documentElement.clientWidth + 1 || r.left < -1) && !chain(a).some((n) => /auto|scroll/.test(getComputedStyle(n).overflowX))) found.push('off the page: "' + name(a) + '"');
   });
 
-  // one Copy prompt: written out, with its icon and its dropdown. In the one row of Files changed it is the icon and the dropdown
+  // one Copy prompt: with its icon and its dropdown. In a header or a bar it is the icon and the dropdown alone, elsewhere written out
   controls.filter((n) => ours(n) && /^(copy prompt|copied prompt)/i.test(name(n)) && !n.matches('[role^="menuitem"]')).forEach((n) => {
     const words = (n.textContent || '').trim();
-    const row = chain(n).some((a) => a.matches('.pr-toolbar, [class*="stickyHeader__"]'));
+    const row = chain(n).some((a) => a.matches('.pr-toolbar, [class*="stickyHeader__"], .prr-page-actions'));
     if (!(row ? /^(Copying…|Copied)?$/ : /^(Copy prompt|Copying…|Copied)$/).test(words) || !n.querySelector('svg') || !n.getAttribute('aria-haspopup')) found.push('another Copy prompt: "' + name(n) + '" reads "' + words + '"');
   });
 

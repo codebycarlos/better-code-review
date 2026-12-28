@@ -280,7 +280,7 @@ interface PrrRunReply { ok: boolean; running?: boolean; last?: { state: string; 
     if (now) { text.appendChild(PRR.el('code', '', short(now))); text.appendChild(document.createTextNode('.')); }
     text.appendChild(document.createTextNode(' The findings may no longer match the code.'));
     strip.appendChild(text);
-    if (start) text.appendChild(againButton('Review new commits', () => start(true)));
+    if (start) text.appendChild(againButton('Review new commits with AI', () => start(true)));
     return strip;
   }
 

@@ -36,7 +36,7 @@ interface PrrUi { toast: { show(message: string, tone?: PrrToastTone): void } }
     const text = el('p', { class: 'prrui-toast-text', role: tone === 'error' ? 'alert' : 'status', 'aria-atomic': 'true' });
     const shut = UI.kit.button(icon('x'), { class: 'prrui-toast-close', 'aria-label': 'Dismiss' });
     const mark = el('span', { class: 'prrui-toast-icon' }, icon(tone === 'error' ? 'alert' : 'check'));
-    const box = el('div', { class: 'prrui-toast', 'data-tone': tone }, mark, text, shut);
+    const box = el('div', { class: 'prrui-toast', 'data-tone': tone }, mark, text, UI.kit.tip(shut, 'Dismiss'));
     const toast: Toast = { box, text, timer: 0, from: null };
     let over = false;
     const hold = () => clearTimeout(toast.timer);

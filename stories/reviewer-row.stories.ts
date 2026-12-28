@@ -67,6 +67,6 @@ export const NoReviewCommand = row('not-reviewed', { ok: true, commands: 'missin
 export const BrokenCommandsFile = row('not-reviewed', { ok: true, commands: 'broken' });
 
 export const ActionsOpen = {
-  ...row('reviewed', { ok: true, review }),
+  ...row('failed', last('failed', { reason: 'Ran out of AI plan usage.' })),
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => (await seen(canvasElement, '.prr-rr-menu')).shadowRoot!.querySelector<HTMLElement>('button[aria-haspopup]')!.click()
 };

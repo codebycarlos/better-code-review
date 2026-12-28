@@ -14,7 +14,7 @@ test('every button is in the feature matrix', () => {
     const source = fs.readFileSync(path.join(ROOT, 'extension', 'ui', file + '.js'), 'utf8');
     return NAMED.flatMap((pattern) => Array.from(source.matchAll(pattern), (m: any) => m[1]));
   });
-  assert.ok(names.includes('Delete all AI comments') && names.includes('Review tools'), 'the buttons are found: ' + names.join(', '));
+  assert.ok(names.includes('Open Preferences') && names.includes('Review tools'), 'the buttons are found: ' + names.join(', '));
   assert.deepEqual(missing(names, fs.readFileSync(path.join(ROOT, 'docs', 'feature-matrix.md'), 'utf8')), []);
 });
 

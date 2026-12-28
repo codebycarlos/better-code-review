@@ -969,9 +969,17 @@ interface Prr {
     release(bar.node);
     sizes.unobserve(card);
     A.resolve.cover(card, false);
+    card.querySelectorAll('[data-prr-plain]').forEach((n) => n.removeAttribute('data-prr-plain'));
     card.querySelectorAll('[data-prr-foot], [data-prr-emptied]').forEach((n) => { n.removeAttribute('data-prr-foot'); n.removeAttribute('data-prr-emptied'); });
     bar.node.remove();
     bars.delete(card);
+  }
+
+  // On the Conversation tab GitHub paints a thread's reply area darker than Files changed does: overlay.css evens it
+  function plainReply(card: Element) {
+    card.querySelectorAll(COMPOSER + ', .review-thread-reply').forEach((box) => {
+      for (let n: Element | null = box; n && n !== card; n = n.parentElement) if (!n.hasAttribute('data-prr-plain') && opaque(n)) n.setAttribute('data-prr-plain', '');
+    });
   }
 
   const resolving = new Set<string>(), refused = new Map<string, boolean>();     // threads GitHub is being asked about, and those it did not change, as they were
@@ -1006,6 +1014,7 @@ interface Prr {
     }
     view.canResolve = !!theirs && !refused.has(thread);
     view.busy = resolving.has(thread);
+    if (!ctx.onFiles) plainReply(card);
     const signature = JSON.stringify([view.newReply, view.submitted, view.resolved, view.canResolve, view.busy, thread, row.node_id, kind, row.ai, view.place, view.improve, view.status, view.reply, view.posted, checked && checked.node_id, shut && shut.node_id, own(data), editor, PRR.reply && PRR.reply.sig(row)]);
     let bar = bars.get(card);
     if (!bar || !bar.node.isConnected || bar.signature !== signature) {
@@ -1018,7 +1027,7 @@ interface Prr {
       const drawnRoot = () => (bars.get(card) || {}).root;
       const handlers = handlersFor(ctx, row, said, drawnRoot);
       if (asked) Object.assign(handlers, { setReply: handlers.set, set: handlersFor(ctx, asked, said, drawnRoot).set });
-      const change = async (want: boolean, status: 'addressed' | null) => {
+      const change = async (want: boolean, status: PrrStatusName | null) => {
         if (resolving.has(thread)) return;
         resolving.add(thread);
         const now = () => (card.isConnected ? card : cardOf(pageOf(row.node_id) || p));
@@ -1036,7 +1045,7 @@ interface Prr {
         if (ours) focus();
         await B.refresh();
       };
-      Object.assign(handlers, { resolve: () => change(true, null), unresolve: (status: 'addressed' | null) => change(false, status) });
+      Object.assign(handlers, { resolve: () => change(true, null), unresolve: (status: PrrStatusName | null) => change(false, status) });
       if (checked) handlers.check = handlersFor(ctx, checked, said, drawnRoot).check;
       if (shut) handlers.showCheck = handlersFor(ctx, shut, said, drawnRoot).showCheck;
       const footer = UI.commentBlock.footer(view, handlers);
@@ -1044,7 +1053,7 @@ interface Prr {
       const { host: node, root } = UI.shadow('div', 'prr-block', footer.root, said);
       node.classList.add('prr-thread');
       node.dataset.prrBlock = String(row.node_id);
-      bar = { node, root, card, signature, id: row.node_id, offers: !!view.canResolve && (view.kind !== 'pending' || !!view.reply) && !!root.querySelector('[data-act="status"]') };
+      bar = { node, root, card, signature, id: row.node_id, offers: !!view.canResolve && !!root.querySelector('[data-act="status"]') };
       // it may stand in GitHub's reply form, which saves on Cmd+Enter: what is typed in a box of ours is not for it
       ['keydown', 'keyup', 'keypress'].forEach((type) => node.addEventListener(type, (e) => { if ((e.composedPath()[0] as Element).matches('textarea, input')) e.stopPropagation(); }));
       bars.set(card, bar);

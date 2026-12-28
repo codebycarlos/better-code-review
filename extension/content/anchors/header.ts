@@ -4,6 +4,7 @@ interface PrrPlace { parent: Node; before: Node | null }
 interface PrrAnchorsHeader {
   actions(): PrrPlace | null;
   stickyBar(): HTMLElement | null;
+  overviewBar(node: Element): HTMLElement | null;
   firstFile(): HTMLElement | null;
   files(): HTMLElement[];
   /** the whole path the classic page states on a file, or '': the newer page states only a name to read */
@@ -28,8 +29,13 @@ interface PrrAnchorsHeader {
 
   // { parent, before }: before may be null, for the end of parent.
   H.actions = PRR.anchors.kept(function () {
-    // Overview keeps a second Submit review in a bar that shows only on scroll: ours go in the header that is always there
     const overview = !!one('[class*="constrainedHeader"]') && !H.firstFile();
+    // Overview's bar is there from the start and GitHub fills it as you scroll: ours are on it in both states, before its Submit review
+    const top = overview ? one('[class*="StickyHeaderSlotPersistent"] [class*="StickyHeaderSlotBar"]') : null;
+    if (top) {
+      const submit = top.querySelector<HTMLElement>('button[class*="ReviewMenuButton"]');
+      return submit ? { parent: submit.parentNode!, before: submit } : { parent: top, before: null };
+    }
     const react = overview ? null : one('button[class*="ReviewMenuButton"]');
     if (react) return { parent: react.parentNode!, before: react };
     const classic = one('button.js-reviews-toggle');
@@ -47,10 +53,13 @@ interface PrrAnchorsHeader {
     return { parent: group, before: code };
   });
 
+  // the bar at the top of Overview that holds this node, or null
+  H.overviewBar = (node) => (H.firstFile() ? null : node.closest<HTMLElement>('[class*="StickyHeaderSlotBar"]'));
   // the bar GitHub keeps at the top of Files changed, or null
   H.stickyBar = () => {
     const slot = H.actions();
-    return slot ? (slot.parent as Element).closest<HTMLElement>('section[class*="stickyHeader__"], .pr-toolbar') : null;
+    // Overview's bar is not one that files or messages stick under
+    return slot && !H.overviewBar(slot.parent as Element) ? (slot.parent as Element).closest<HTMLElement>('section[class*="stickyHeader__"], .pr-toolbar') : null;
   };
   // the first file of Files changed, on both kinds of page
   const FILES = '.file[data-tagsearch-path], [id^="diff-"][role="region"]';

@@ -24,7 +24,7 @@ function fake() {
   };
 }
 
-test('Files changed draws its controls and a loading status before the helper answers', { skip: S.skip }, async () => {
+test('Files changed draws its controls before the helper answers, with no loading line', { skip: S.skip }, async () => {
   const browser = await S.playwright.chromium.launch({ executablePath: S.chromePath, headless: true });
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
@@ -33,11 +33,11 @@ test('Files changed draws its controls and a loading status before the helper an
     await page.goto(url, { waitUntil: 'domcontentloaded' });
     await page.evaluate('(' + fake + ')()');
     for (const file of entry.js) await page.addScriptTag({ content: fs.readFileSync(path.join(OPEN, file), 'utf8') });
-    await page.locator('.prr-loading').getByText('Loading comments').waitFor({ timeout: 5000 });
-    assert.strictEqual(await page.locator('.prr-loading').getAttribute('role'), 'status');
-    assert.ok(await page.locator('.prr-block').count() > 0, 'no comment has its controls');
+    await page.locator('.prr-block').first().waitFor({ state: 'attached', timeout: 5000 });
+    await page.waitForFunction(() => typeof (window as any).release === 'function');
+    assert.strictEqual(await page.getByText('Loading comments').count(), 0);
+    assert.strictEqual(await page.locator('.prr-tracker:visible').count(), 0);
     assert.strictEqual(await page.evaluate(() => typeof (window as any).release), 'function', 'the helper was not asked');
     await page.evaluate(() => (window as any).release());
-    await page.locator('.prr-loading').waitFor({ state: 'detached', timeout: 5000 });
   } finally { await browser.close(); }
 });

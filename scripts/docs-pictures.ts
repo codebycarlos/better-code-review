@@ -29,7 +29,6 @@ const SHOTS: [name: string, title: string, story: string, opts?: ShotOptions][] 
   ['comment-menu', '5b/1 Improve and Ask AI', 'ThreeDotsWithAi', card],
   ['comment', '5a/1 Comment blocks', 'StatusReady', card],
   ['copy-prompt', '5a/2 Top of the pull request', 'CopyPromptForAllComments', { press: '.prr-page-actions .prr-copy > .prr-anchor > button' }],
-  ['delete-ai-comments', '5a/6 Delete all AI comments', 'ConfirmWithEditedOnesKept', { height: 480 }],
   ['improve', '5b/1 Improve and Ask AI', 'Suggestion', card],
   ['looks-addressed', '6 and 7/Replies and coming back', 'LooksAddressed'],
   ['panel', 'Side panel page', 'NotSubmitted', { width: 360, height: 520 }],

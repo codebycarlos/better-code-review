@@ -125,17 +125,16 @@ interface PrrUi { commentBlock: PrrCommentBlock }
       button.addEventListener('click', run);
       return button;
     };
-    const status = pending || tracked ? UI.setStatus.build(pending && !data.reply ? { status: data.status } : data, on) : null;
+    const status = pending || tracked ? UI.setStatus.build(pending && !data.reply ? { status: data.status, resolved: data.resolved, canResolve: data.canResolve, busy: data.busy } : data, on) : null;
     // the footer draws these two as their icons alone (styles.ts), so each says its name on hover too
     const improve = data.improve ? ask('', 'improve-comment', on.improve) : null;
     if (improve) {
       improve.append(UI.kit.icon('sparkle'), el('span', {}, 'Improve with AI'));
       improve.classList.add('prr-short');
-      improve.title = 'Improve with AI';
     }
-    if (copy) copy.menu.button.title = copy.menu.button.textContent!.trim();
-    const row = el('div', { class: 'prr-actions' }, copy && copy.root, waiting && data.draft ? ask(data.saved ? 'Show reply draft' : 'Draft reply with AI', 'draft', on.draft) : null,
-      improve,
+    const copyName = copy ? copy.menu.button.textContent!.trim() : '';
+    const row = el('div', { class: 'prr-actions' }, copy && UI.kit.tip(copy.root, copyName, true), waiting && data.draft ? ask(data.saved ? 'Show reply draft' : 'Draft reply with AI', 'draft', on.draft) : null,
+      improve && UI.kit.tip(improve, 'Improve with AI', true),
       data.check ? ask('Check changes with AI', 'check', on.check) : null,
       data.shut ? ask('Show AI check', 'check-show', on.showCheck) : null, 
       // the tag says why the status is worth a look, so the two go to a new line together

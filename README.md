@@ -20,7 +20,7 @@ for the extension. AI is optional, and you [connect your own](#ai-samples).
 | Track the files you have viewed | Helper, on most pull requests |
 | Step through the conversations you started that need another look | Helper |
 | [Improve the wording](docs/guides/checking-comments.md#improve-with-ai) of a comment | AI |
-| [Run an AI review](docs/guides/ai-review.md). Its comments stay pending until you submit them | AI. With the helper, its comments are labelled and you can delete them all at once |
+| [Run an AI review](docs/guides/ai-review.md). Its comments stay pending until you submit them | AI. With the helper, its comments are labelled |
 | [Check if a comment was addressed](docs/guides/coming-back.md#check-if-a-comment-was-addressed) | Helper and AI |
 
 ### When you respond to a review

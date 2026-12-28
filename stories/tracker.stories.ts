@@ -48,7 +48,6 @@ export const AllAddressed = story({ comments: { set: 'address', items: comments(
 export const NewReply = { ...story({ comments: { set: 'look', items: comments(6, ['resolved', 'addressed', 'open'], { newReply: true }), at: 1 } }), play: focus(1) };
 export const NoComments = story({ comments: { set: 'pending', items: [], at: -1 } });
 export const FilesNotKnown = story({ files: null });
-export const Loading = story({ files: null, comments: null, loading: true });
 export const EverySize = { render: () => self.PRRUI.kit.el('div', {}, ...(innerWidth < 600 ? self.PRRUI.tracker.SIZES.slice(-3) : self.PRRUI.tracker.SIZES).map((size) => {
   const one = row({ mode: 'comments', size, files: { items: files(23, 5), at: 6 }, comments: { set: 'pending', items: comments(20, MARKED), at: 2 } });
   one.style.marginBottom = '0';

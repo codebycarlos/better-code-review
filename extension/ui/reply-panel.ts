@@ -48,7 +48,7 @@ interface PrrUi { replyPanel: PrrReplyPanel }
     if (run) node.addEventListener('click', run);
     return node;
   }
-  const working = (words: string, on: { cancel(): void }) => el('div', { class: 'prr-working' }, el('span', { class: 'prr-spinner', 'aria-hidden': 'true' }), el('span', {}, words), button('Cancel', 'cancel', () => on.cancel()));
+  const working = (words: string, on: { cancel(): void }) => el('div', { class: 'prr-working' }, el('span', { class: 'prr-spinner', 'aria-hidden': 'true' }), el('span', {}, words), button('Stop', 'cancel', () => on.cancel()));
   function problem(held: PrrReplyProblem, prefs?: () => void) {
     const root = UI.notice.build({ tone: held.tone, text: held.text }).root;
     if (UI.errors) UI.errors.link(root, held.text);
@@ -78,15 +78,15 @@ interface PrrUi { replyPanel: PrrReplyPanel }
   function draft(state: PrrDraftState, on: PrrDraftOn) {
     const titleId = id('prr-reply'), noteId = id('prr-reply');
     const box = el('div', { class: 'prr-note prr-ai prr-reply' + (state.sent ? ' prr-reply-sent' : ''), role: 'group', 'aria-labelledby': titleId });
-    const close = UI.kit.button(icon('x'), { 'aria-label': state.sent ? 'Close' : 'Close draft', title: state.sent ? 'Close' : 'Close draft. Your draft is kept.', 'data-at': 'close' }, 'icon', 'small', 'quiet');
+    const close = UI.kit.button(icon('x'), { 'aria-label': state.sent ? 'Close' : 'Close draft', 'data-at': 'close' }, 'icon', 'small', 'quiet');
     UI.kit.off(close, !!state.sending);
     close.addEventListener('click', () => on.dismiss());
     if (state.sent) {
-      box.append(el('div', { class: 'prr-note-head' }, el('strong', { id: titleId }, 'Reply'), el('span', { class: 'prr-head-end' }, close)));
+      box.append(el('div', { class: 'prr-note-head' }, el('strong', { id: titleId }, 'Reply'), el('span', { class: 'prr-head-end' }, UI.kit.tip(close, state.sent ? 'Close' : 'Close draft. Your draft is kept.'))));
       box.append(el('p', { class: 'prr-answer' }, state.sent.message || 'Reply sent.', ' ', state.sent.url ? link(state.sent.url, 'See your reply') : null));
       return box;
     }
-    box.append(el('div', { class: 'prr-note-head' }, el('span', { class: 'prr-head-words' }, el('strong', { id: titleId }, 'Draft reply'), el('span', { class: 'prr-muted', id: noteId }, 'Not sent until you press Reply')), el('span', { class: 'prr-head-end' }, close)));
+    box.append(el('div', { class: 'prr-note-head' }, el('span', { class: 'prr-head-words' }, el('strong', { id: titleId }, 'Draft reply'), el('span', { class: 'prr-muted', id: noteId }, 'Not sent until you press Reply')), el('span', { class: 'prr-head-end' }, UI.kit.tip(close, state.sent ? 'Close' : 'Close draft. Your draft is kept.'))));
     if (state.deleted) {
       box.append(el('div', { class: 'prr-working' }, el('span', {}, 'Draft deleted.'), button('Undo', 'restore', () => on.restore())));
       return box;
@@ -135,7 +135,7 @@ interface PrrUi { replyPanel: PrrReplyPanel }
     const box = el('div', { class: 'prr-note prr-check', role: 'group', 'aria-label': 'AI check of this comment' });
     const a = state.answer;
     const close = !state.running && (a || state.unchanged || state.problem)
-      ? UI.kit.button(icon('x'), { 'aria-label': 'Close', title: 'Close', 'data-at': 'close' }, 'icon', 'small', 'quiet') : null;
+      ? UI.kit.button(icon('x'), { 'aria-label': 'Close', 'data-at': 'close' }, 'icon', 'small', 'quiet') : null;
     if (close) close.addEventListener('click', () => on.dismiss());
     const title = a && a.old ? 'Earlier AI check' : 'AI check';
     let verdict = '', body: HTMLParagraphElement[] = [];
@@ -147,7 +147,7 @@ interface PrrUi { replyPanel: PrrReplyPanel }
         el('p', { class: 'prr-muted prr-help' }, 'Checked commit ' + a.sha.slice(0, 7) + '.', a.old ? ' Commits were pushed since this check.' : '')];
     }
     if (a && a.answer === 'addressed' && body.length) body.push(el('p', { class: 'prr-muted prr-help' }, 'If you agree, mark it as addressed.'));
-    const end = () => el('span', { class: 'prr-head-end' }, close);
+    const end = () => el('span', { class: 'prr-head-end' }, UI.kit.tip(close!, 'Close'));
     if (state.folded && verdict && !state.problem) box.append(el('div', { class: 'prr-note-head' }, el('details', {}, el('summary', {}, title + ': ' + verdict), ...body), end()));
     else if (close) box.append(el('div', { class: 'prr-note-head' }, el('div', {}, el('strong', {}, title), ...body), end()));
     if (state.problem) {

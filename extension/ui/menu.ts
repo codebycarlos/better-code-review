@@ -1,10 +1,10 @@
 // A button with a menu, drawn like GitHub's action menu. Arrow keys, Home, End, Enter, Space and Escape work,
 // and closing returns focus to the button. A pointer press lights no row; a key press starts on the first.
-// build({ label, icon, name, kind, header, footer, menuName, groups: [{ title, items: [{ label, hint, count, dot, disabled, selected, onSelect }] }] })
+// build({ label, icon, name, kind, header, menuName, groups: [{ title, items: [{ label, hint, count, dot, disabled, selected, onSelect }] }] })
 // An item that carries `selected` is one of a set of choices: it gets a check, and the keyboard opens on the chosen one.
-interface PrrMenuItem { label: string; hint?: string | null; count?: number | string | null; dot?: string | null; disabled?: boolean; danger?: boolean; selected?: boolean; onSelect?: (() => void) | null }
+interface PrrMenuItem { label: string; hint?: string | null; count?: number | string | null; dot?: string | null; disabled?: boolean; selected?: boolean; onSelect?: (() => void) | null }
 interface PrrMenuGroup { title?: string | null; items: PrrMenuItem[] }
-interface PrrMenuData { label?: string | null; icon?: string | null; name?: string | null; kind?: string; header?: string | null; footer?: string | null; menuName?: string; dot?: string | null; groups?: PrrMenuGroup[] }
+interface PrrMenuData { label?: string | null; icon?: string | null; name?: string | null; kind?: string; header?: string | null; menuName?: string; dot?: string | null; groups?: PrrMenuGroup[] }
 interface PrrMenuHandle {
   root: HTMLSpanElement;
   button: HTMLButtonElement;
@@ -52,7 +52,7 @@ interface PrrUi { menu: { build(data: PrrMenuData): PrrMenuHandle } }
         const labelId = id('prr-label');
         const hintId = item.hint ? id('prr-hint') : null;
         const choice = item.selected !== undefined;
-        const row = el('button', { type: 'button', role: choice ? 'menuitemradio' : 'menuitem', 'aria-checked': choice ? String(!!item.selected) : null, tabindex: '-1', class: 'prr-menu-item' + (choice ? ' prr-menu-choice' : '') + (item.danger ? ' prr-menu-danger' : ''), 'aria-labelledby': labelId, 'aria-describedby': hintId, 'aria-disabled': item.disabled ? 'true' : null },
+        const row = el('button', { type: 'button', role: choice ? 'menuitemradio' : 'menuitem', 'aria-checked': choice ? String(!!item.selected) : null, tabindex: '-1', class: 'prr-menu-item' + (choice ? ' prr-menu-choice' : ''), 'aria-labelledby': labelId, 'aria-describedby': hintId, 'aria-disabled': item.disabled ? 'true' : null },
           item.selected ? el('span', { class: 'prr-menu-check' }, icon('check')) : null,
           el('span', { class: 'prr-menu-label', id: labelId }, item.label, item.count != null ? el('span', { class: 'prr-count' }, String(item.count)) : null),
           item.hint ? el('span', { class: 'prr-menu-hint', id: hintId }, item.hint) : null);
@@ -65,13 +65,12 @@ interface PrrUi { menu: { build(data: PrrMenuData): PrrMenuHandle } }
       list.append(box);
     });
 
-    if (data.footer) list.append(note('prr-menu-footer prr-menu-divided', data.footer));
     if (notes.length) list.setAttribute('aria-describedby', notes.join(' '));
 
     // no row stays lit once the pointer is off the rows
     list.addEventListener('pointerleave', () => { if (isOpen()) list.focus({ preventScroll: true }); });
     list.addEventListener('pointermove', (event) => { if (!(event.target as Element).closest('.prr-menu-item')) list.focus({ preventScroll: true }); });
-    const wrap = el('span', { class: 'prr-anchor' }, button, list);
+    const wrap = el('span', { class: 'prr-anchor' }, iconOnly && data.name ? UI.kit.tip(button, data.name) : button, list);
     const shown = () => items.filter((row) => !row.hidden);
     const focus = (at: number) => shown()[(at + shown().length) % shown().length]!.focus();
     const isOpen = () => list.matches(':popover-open');

@@ -54,20 +54,6 @@ it('improving every marked comment stops too', { data: [{ status: 'improve' }] }
   assert.deepStrictEqual((await page.evaluate(() => (window as any).sent)).filter(([op]: string[]) => ['ai.improve', 'comment_save'].includes(op!)), []);
 });
 
-for (const [what, answer] of [['the count', { ok: true, ids: ['N1'], kept: 0 }], ['an error', { ok: false, state: 'github' }]] as const) {
-  it('Delete AI comments: ' + what + ' that comes back on another pull request says nothing there', {}, async (page) => {
-    await page.evaluate(() => { (window as any).fake.rows.forEach((r: any) => { r.ai = true; }); });
-    await A.reload(page);
-    await hold(page, 'delete_ai', answer);
-    await tools(page, /Delete .*AI comments/);
-    await held(page);
-    await goTo77(page);
-    await letGo(page);
-    assert.strictEqual(await page.locator('[data-prr-confirm]').count(), 0);
-    assert.strictEqual(await page.evaluate(() => document.querySelector('.prr-said-host')?.shadowRoot!.textContent || ''), '');
-  });
-}
-
 // ---- paid jobs of the pull request you left
 
 const jobStates = (page: Page) => page.evaluate(() => Object.values((window as any).fake.jobs).map((j: any) => j.reply.result?.state || j.reply.state));

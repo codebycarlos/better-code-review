@@ -13,6 +13,7 @@ interface PrrKit {
   returnFocus(target: HTMLElement): void;
   /** Escape puts the tooltip in this .prr-tip-anchor away, hovered or focused, until both have left; held() keeps it away for longer */
   hushTip(anchor: HTMLElement, held?: () => boolean): void;
+  tip(part: HTMLElement, name: string, below?: boolean): HTMLSpanElement;
   plural(n: number, one: string, many: string): string;
   from(url?: string | null, source?: string | null): HTMLElement | null;
 }
@@ -23,6 +24,7 @@ interface PrrUi { kit: PrrKit }
   const UI = (root.PRRUI = root.PRRUI || {});
   if (UI.kit) return;
   const PATHS: Record<string, string[]> = {
+    sync: ['M1.705 8.005a.75.75 0 0 1 .834.656 5.5 5.5 0 0 0 9.592 2.97l-1.204-1.204a.25.25 0 0 1 .177-.427h3.646a.25.25 0 0 1 .25.25v3.646a.25.25 0 0 1-.427.177l-1.38-1.38A7.002 7.002 0 0 1 1.05 8.84a.75.75 0 0 1 .656-.834ZM8 2.5a5.487 5.487 0 0 0-4.131 1.869l1.204 1.204A.25.25 0 0 1 4.896 6H1.25A.25.25 0 0 1 1 5.75V2.104a.25.25 0 0 1 .427-.177l1.38 1.38A7.002 7.002 0 0 1 14.95 7.16a.75.75 0 0 1-1.49.178A5.5 5.5 0 0 0 8 2.5Z'],
     hubot: ['M0 8a8 8 0 0 1 16 0v5.25a.75.75 0 0 1-1.5 0V8a6.5 6.5 0 1 0-13 0v5.25a.75.75 0 0 1-1.5 0Zm3-1.25C3 5.784 3.784 5 4.75 5h6.5c.966 0 1.75.784 1.75 1.75v1.5A1.75 1.75 0 0 1 11.25 10h-6.5A1.75 1.75 0 0 1 3 8.25Zm1.47-.53a.75.75 0 0 0 0 1.06l1.5 1.5a.75.75 0 0 0 1.06 0L8 7.81l.97.97a.75.75 0 0 0 1.06 0l1.5-1.5a.749.749 0 0 0-.326-1.275.749.749 0 0 0-.734.215l-.97.97-.97-.97a.75.75 0 0 0-1.06 0l-.97.97-.97-.97a.75.75 0 0 0-1.06 0Zm1.03 6.03a.75.75 0 0 1 .75-.75h3.5a.75.75 0 0 1 0 1.5h-3.5a.75.75 0 0 1-.75-.75Z'],
     copy: ['M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z', 'M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z'],
     sparkle: ['M7.53 1.282a.5.5 0 0 1 .94 0l.478 1.306a7.492 7.492 0 0 0 4.464 4.464l1.305.478a.5.5 0 0 1 0 .94l-1.305.478a7.492 7.492 0 0 0-4.464 4.464l-.478 1.305a.5.5 0 0 1-.94 0l-.478-1.305a7.492 7.492 0 0 0-4.464-4.464L1.282 8.47a.5.5 0 0 1 0-.94l1.306-.478a7.492 7.492 0 0 0 4.464-4.464Z'],
@@ -124,6 +126,14 @@ interface PrrUi { kit: PrrKit }
     }));
   }
 
+  // An icon button with its name in the styled tooltip (.prr-tip), which is hushed while the menu it opens is up
+  function tip(part: HTMLElement, name: string, below = false) {
+    const box = el('span', { class: 'prr-tip-anchor' + (below ? ' prr-tip-below' : '') }, part, el('span', { class: 'prr-tip', 'aria-hidden': 'true' }, name));
+    box.addEventListener('toggle', (event) => box.toggleAttribute('data-prr-hushed', (event as ToggleEvent).newState === 'open'), true);
+    hushTip(box, () => !!box.querySelector('[aria-expanded="true"]'));
+    return box;
+  }
+
   // Where a convention comes from, as the provider reported it: "From AGENTS.md", linked when there is an address.
   function from(url?: string | null, source?: string | null) {
     const link = url && /^https:\/\//.test(url) ? el('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, source || 'Read the convention') : null;
@@ -131,5 +141,5 @@ interface PrrUi { kit: PrrKit }
     return el('p', { class: 'prr-from' }, source ? 'From ' : null, link || source);
   }
 
-  UI.kit = { el, icon, button, off, once, announcer, id, plural, returnFocus, hushTip, from };
+  UI.kit = { el, icon, button, off, once, announcer, id, plural, returnFocus, hushTip, tip, from };
 })(self);

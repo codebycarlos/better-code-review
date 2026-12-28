@@ -14,7 +14,6 @@ export const handlers = {
   openInEditor: () => {},
   close: () => {},
   save: () => true,
-  deleteAll: () => {},
   runReview: () => {}
 };
 

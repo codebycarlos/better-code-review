@@ -96,7 +96,7 @@ it('Cancel stops the job, and a draft a session saved is under its comment, also
   await A.arrange(page, 'waiting');
   await startDraft(page);
   await started(page);
-  await panel(page).getByRole('button', { name: 'Cancel' }).click();
+  await panel(page).getByRole('button', { name: 'Stop' }).click();
   await page.waitForFunction(() => window.fake.calls.includes('ai.cancel'));
   await page.evaluate(() => { window.fake.drafts[window.fake.rows[0].node_id] = { text: 'Saved by the session.' }; });
   await reload(page);

@@ -88,7 +88,7 @@ If one of these fields is missing or wrong, the extension leaves out the whole f
 | Field | Type | Required | What the extension does with it |
 |---|---|---|---|
 | `id` | id | Yes | Connects the finding to its comment. Unique in the file. `_summary` is reserved |
-| `body` | text, up to 65,536 | Yes | Copied by Copy comments not added. It must be exactly the text you added to GitHub, without the hidden mark, with any label or suggestion you put in it. Delete all AI comments compares the two, and keeps a comment when they differ, because then somebody edited it |
+| `body` | text, up to 65,536 | Yes | Copied by Copy comments not added. It must be exactly the text you added to GitHub, without the hidden mark, with any label or suggestion you put in it. |
 | `title` | text, up to 200 | No | One line for lists. Without it, the first line of `body` |
 | `path` | text, up to 1,000 | No | The file, from the top of the repository. Without it, the finding is about the whole pull request |
 | `line` | number from 1 | No | The line, or the last line of several. Needs `path`. Without it, the finding is about the whole file |
@@ -228,8 +228,7 @@ All three values follow the rules for an id. The extension finds marks with this
 - Read the parts in any order, and ignore names you do not know. If there are two marks, the last one counts.
 - A comment with a mark gets the AI review label, even when its review file is gone or the version is unknown. An unknown version is never edited.
 - The mark is removed from everything the extension shows or copies. When the extension edits a comment because the user asked, it keeps the mark.
-- A mark is not proof. Anyone can type one. The extension edits and deletes only the user’s own pending comments of the pull request on the page.
-- Delete all AI comments finds the review by the `review=` id, whatever the file is called. It deletes a comment only while its words are still the `body` of that finding. A comment you edited, or whose review file is gone, is kept.
+- A mark is not proof. Anyone can type one. The extension edits only the user’s own pending comments of the pull request on the page.
 
 Do not write a looser pattern. An earlier one froze on long text that was almost a mark.
 

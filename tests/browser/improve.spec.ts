@@ -116,7 +116,7 @@ for (const [name, result, words] of [
 
 it('Cancel stops the job and Close hides the suggestion and keeps it', {}, async (page: import('playwright').Page, rows: any) => {
   await run(page);
-  await press(page, 'Cancel');
+  await press(page, 'Stop');
   await page.waitForFunction(() => window.fake.jobs.job1.reply.state === 'done');
   await press(page, 'Improve with AI');
   await started(page, 2);
@@ -177,7 +177,7 @@ it('cancelling one of several leaves the job running for the rest', {}, async (p
   await SEVERAL(page);
   await page.evaluate(() => { self.PRR.ai.improveAll(); });
   await started(page);
-  await press(page, 'Cancel');
+  await press(page, 'Stop');
   assert.strictEqual(await calls(page, 'ai.cancel'), 0);
   await finish(page, 'job1', { comment: SUGGESTION });
   await page.locator('.prr-ai textarea').nth(1).waitFor();
