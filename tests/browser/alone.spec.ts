@@ -26,6 +26,7 @@ const menu = async (page: import('playwright').Page, id: any, words: string) => 
   await page.locator(`#discussion_r${id} .prr-menu-item`, { hasText: words }).click();
 };
 
+const BAR = '<div class="pr-toolbar"><div class="diffbar"><div class="pr-review-tools"><button type="button" class="js-reviews-toggle">Review changes <span class="js-pending-review-comment-count">1</span></button></div></div></div>';
 for (const scheme of ['light', 'dark']) {
   test('with no helper: status, note, Next and Previous, Copy prompt and Open in editor, ' + scheme, { skip: H.skip }, async (t: import('node:test').TestContext) => {
     const ctx = await H.launch(scheme);
@@ -83,13 +84,13 @@ for (const scheme of ['light', 'dark']) {
 
     const files = await ctx.newPage();
     files.on('pageerror', (e: any) => errors.push(String(e)));
-    await files.route('**/*', (route: import('playwright').Route) => (route.request().url() === URL + '/files' ? route.fulfill({ contentType: 'text/html', body: H.fixture('classic-files-pending.html') }) : route.abort()));
+    await files.route('**/*', (route: import('playwright').Route) => (route.request().url() === URL + '/files' ? route.fulfill({ contentType: 'text/html', body: BAR + H.fixture('classic-files-pending.html') }) : route.abort()));
     await files.goto(URL + '/files', { waitUntil: 'domcontentloaded' });
-    const strip = files.locator('.prr-strip');
-    await strip.getByRole('button', { name: 'Next comment' }).click();
+    const tracker = files.locator('.prr-tracker');
+    await tracker.getByRole('button', { name: 'Next pending comment' }).click();
     await files.waitForTimeout(600);
-    // one comment, so there is no previous one to go to
-    assert.strictEqual(await strip.getByRole('button', { name: 'Previous comment' }).count(), 0);
+    // GitHub's own count agrees, so the page alone is enough for your pending comments
+    assert.match((await tracker.locator('[aria-current]').getAttribute('aria-label'))!, /^Comment 1 of 1/);
     await shoot(files, 'tracker-' + scheme);
 
     const options = await ctx.newPage();

@@ -22,8 +22,7 @@
   "ui/styles.ts: margin-left: -1px",
   "ui/styles.ts: margin: 0 0 -1px",
   "ui/styles.ts: padding: 0 7px",
-  "ui/styles.ts: padding: 3px 0",
-  "ui/styles.ts: padding: 5px var(--base-size-8, 8px)"
+  "ui/styles.ts: padding: 3px 0"
  ],
  "buttons": {
   "consent/consent.html": 4,
@@ -47,7 +46,6 @@
   "ui/menu.ts": 2,
   "ui/notice.ts": 1,
   "ui/private-note.ts": 3,
-  "ui/progress-strip.ts": 2,
   "ui/reply-panel.ts": 3,
   "ui/reviewer-row.ts": 1,
   "ui/submit-check.ts": 1,

@@ -15,20 +15,25 @@
 .prr-label-ai { display: inline-flex; align-items: center; gap: var(--base-size-4, 4px); padding: 0 7px; border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: 2em; font-size: 12px; font-weight: 500; line-height: 18px; color: var(--fgColor-muted, #59636e); white-space: nowrap; }
 .prr-label-ai svg { width: 12px; height: 12px; fill: currentColor; }
 
-/* classic Files changed in a narrow window: GitHub floats its review tools on one line, which pushes our buttons off the page */
-@media (max-width: 480px) {
-  .pr-review-tools:has(.prr-page-actions) { display: flex; flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; gap: var(--base-size-8, 8px); min-width: 0; max-width: 100%; }
-  .pr-review-tools:has(.prr-page-actions) > * { margin: 0; }
-  .pr-review-tools .prr-page-actions { justify-content: flex-end; max-width: 100%; }
-}
-
-/* Classic Files changed: GitHub's toolbar, which holds our buttons and, as its second row, our strip (join() in actions-menu.ts).
+/* Classic Files changed: GitHub's toolbar, which holds our tracker and buttons (join() in actions-menu.ts).
    GitHub paints the bar, draws its line and squeezes the badge and title in only once it calls the bar stuck, which can come
    seconds late and moves everything in it. Here the bar is solid, with its line and without that title, the whole time.
    It sticks 1px above the window, or at some zoom levels half a pixel of the page shows over it. */
-.pr-toolbar.pr-toolbar[data-prr-rows] { top: calc(var(--base-sticky-header-height, 0px) - 1px); display: flex; flex-wrap: wrap; box-sizing: border-box; border-bottom: 1px solid var(--borderColor-default, #d1d9e0); background-color: var(--bgColor-default, Canvas) !important; }
-.pr-toolbar.pr-toolbar[data-prr-rows]:has(> .prr-strip-host) { margin-bottom: var(--base-size-16, 16px); padding-bottom: 0; }
+.pr-toolbar.pr-toolbar[data-prr-rows] { top: calc(var(--base-sticky-header-height, 0px) - 1px); display: flex; box-sizing: border-box; border-bottom: 1px solid var(--borderColor-default, #d1d9e0); background-color: var(--bgColor-default, Canvas) !important; }
 .pr-toolbar[data-prr-rows] > .diffbar .show-if-stuck { display: none !important; }
+
+/* the tracker between GitHub's view controls and our buttons, with GitHub's own thin line at either side while there is room */
+.prr-tracker-host { display: inline-flex; flex: none; align-items: center; }
+.prr-tracker-host[hidden] { display: none; }
+/* the newer page's bar may be laid out from its end: what does not fit must run over that end, where tidy-github.ts looks for it */
+section[class*="stickyHeader__"]:has(.prr-tracker-host) { justify-content: flex-start; }
+section[class*="stickyHeader__"] > :has(> .prr-tracker-host) { margin-left: auto; }
+.prr-tracker-host::before, .prr-tracker-host::after { content: ""; width: 1px; height: 20px; background: var(--borderColor-muted, #d1d9e0b3); }
+.prr-tracker-host::before { margin-right: var(--base-size-16, 16px); }
+.prr-tracker-host::after { margin: 0 var(--base-size-8, 8px) 0 var(--base-size-16, 16px); }
+html[data-prr-bar~="snug"] .prr-tracker-host::before, html[data-prr-bar~="snug"] .prr-tracker-host::after { content: none; }
+html[data-prr-bar~="tight"] section[class*="stickyHeader__"] > :has(> .prr-tracker-host) { gap: var(--base-size-4, 4px) !important; }
+html[data-prr-bar~="mini"] .js-reviews-toggle .Button-trailingAction { margin-inline: calc(var(--base-size-4, 4px) * -1); }
 
 /* GitHub's reply box on a thread, with our buttons in it (block.ts): the input on a full line, then one row of buttons */
 [data-prr-foot] { flex-wrap: wrap; justify-content: flex-end; gap: var(--base-size-8, 8px); }

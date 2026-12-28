@@ -207,40 +207,11 @@ button[data-prr-quiet]:focus-visible { outline: none; }
 .prr-note:has(.prr-editor) { border-color: transparent; background: var(--bgColor-muted, #f6f8fa); }
 a.prr-button:focus-visible { outline: 2px solid var(--focus-outlineColor, #0969da); outline-offset: -2px; }
 
-:host(.prr-strip-host) { display: block; position: sticky; z-index: 9; margin-bottom: var(--base-size-16, 16px); white-space: normal; pointer-events: none; }
-.prr-strip { display: flex; align-items: center; gap: var(--base-size-8, 8px); box-sizing: border-box; min-height: 40px; padding: 5px var(--base-size-8, 8px); border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: var(--borderRadius-medium, 6px); background: var(--bgColor-muted, #f6f8fa); pointer-events: auto; }
-/* stuck under GitHub's bar: paint only, so nothing moves when it sticks */
-:host([data-prr-stuck]) .prr-strip { border-color: transparent transparent var(--borderColor-default, #d1d9e0); border-radius: 0; background: var(--bgColor-default, #fff); box-shadow: var(--shadow-resting-small, 0 1px 3px #1f23281f); }
-/* the second row of classic GitHub's toolbar: that is the box that sticks, so the strip paints nothing of its own */
-:host(.prr-strip-host[data-prr-in-bar]) { position: static; flex: 0 0 100%; min-width: 0; margin: 0; }
-:host([data-prr-in-bar]) .prr-strip { padding: var(--base-size-8, 8px) 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
-.prr-strip > * { flex: none; white-space: nowrap; }
-.prr-strip > [hidden], .prr-strip-end > [hidden], .prr-strip .prr-over:not(.prr-strip-count) { display: none; }
-.prr-strip > .prr-strip-count.prr-over { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
-.prr-strip-count, .prr-strip-status { color: var(--fgColor-muted, #59636e); font-size: 12px; font-variant-numeric: tabular-nums; }
-.prr-strip > .prr-strip-end { display: flex; align-items: center; gap: var(--base-size-8, 8px); margin-left: auto; }
-.prr-strip-buttons { display: inline-flex; gap: var(--base-size-8, 8px); }
-.prr-strip-more { display: inline-flex; }
-.prr-strip > .prr-strip-bar { display: flex; width: 96px; }
-.prr-strip-bar > .prr-segments { flex: 1 1 auto; max-width: none; }
-.prr-strip > .prr-strip-bar.prr-over, .prr-strip > .prr-strip-bar[hidden] { display: none; }
 .prr-notice-box > .prr-dismiss { align-self: center; width: 28px; padding: 0; }
 .prr-notice-box > .prr-button ~ .prr-dismiss { margin-left: 0; }
 a.prr-finish-review { text-decoration: none; }
 a.prr-finish-review:hover { text-decoration: none; }
 .prr-count { min-width: 20px; padding: 0 var(--base-size-6, 6px); border-radius: 2em; background: var(--bgColor-neutral-muted, #818b981f); font-size: 12px; line-height: 20px; text-align: center; box-sizing: border-box; }
-.prr-segments { display: flex; flex: 1 1 80px; gap: var(--base-size-2, 2px); height: 8px; min-width: 0; max-width: 320px; border-radius: var(--borderRadius-medium, 6px); overflow: hidden; }
-.prr-segments-line { position: relative; gap: 0; }
-.prr-segment { flex: 1 1 0; min-width: 0; }
-.prr-fill { flex: 0 1 0; min-width: 0; background: var(--borderColor-default, #d1d9e0); }
-/* unmarked is hollow and Needs work is striped, so no state rests on colour alone */
-.prr-segment, .prr-fill { box-shadow: inset 0 0 0 1px var(--borderColor-emphasis, #818b98); }
-.prr-segment-improve { background: repeating-linear-gradient(135deg, var(--borderColor-attention-emphasis, #9a6700) 0 3px, var(--borderColor-attention-muted, #d4a72c66) 3px 5px); box-shadow: none; }
-@media (prefers-color-scheme: dark) { .prr-segment-improve { background: repeating-linear-gradient(135deg, var(--borderColor-attention-emphasis, #9e6a03) 0 3px, var(--borderColor-attention-muted, #bb800966) 3px 5px); box-shadow: none; } }
-.prr-segment-ready { background: var(--borderColor-success-emphasis, #1f883d); box-shadow: none; }
-.prr-segment-at { box-shadow: inset 0 0 0 2px var(--fgColor-default, #1f2328); }
-.prr-segment-mark { position: absolute; top: 0; bottom: 0; width: 4px; background: var(--fgColor-default, #1f2328); }
-:host([data-prr-waiting]) .prr-strip { visibility: hidden; }
 /* the progress tracker in GitHub's bar: 48px of its 52, in one row */
 .prr-tracker { display: flex; flex: none; align-items: center; gap: var(--base-size-8, 8px); color: var(--fgColor-default, #1f2328); font: 12px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; white-space: nowrap; }
 .prr-tracker [hidden], .prr-tracker[hidden] { display: none; }
@@ -271,6 +242,7 @@ a.prr-finish-review:hover { text-decoration: none; }
 .prr-tracker:is([data-size="tight"], [data-size="mini"]), .prr-tracker:is([data-size="tight"], [data-size="mini"]) .prr-track-arrows { gap: var(--base-size-4, 4px); }
 .prr-tracker:is([data-size="tight"], [data-size="mini"]) .prr-track-mode { padding: 0 var(--base-size-4, 4px); }
 .prr-tracker[data-size="mini"] .prr-track-arrows .prr-button-icon { width: 24px; }
+.prr-tracker[data-size="mini"] .prr-track-mode { gap: var(--base-size-2, 2px); padding: 0 var(--base-size-2, 2px); font-size: 11px; }
 /* see-through round the card, so the pointer can cross from the cell to it */
 .prr-track-pop { position: fixed; inset: auto; box-sizing: border-box; width: min(400px, calc(100vw - 16px)); margin: 0; padding: var(--base-size-4, 4px) 0; border: 0; background: none; color: var(--fgColor-default, #1f2328); font-size: 14px; line-height: 1.5; white-space: normal; overflow: visible; }
 .prr-track-pop:popover-open { display: flex; flex-direction: column; align-items: center; gap: var(--base-size-4, 4px); }
@@ -307,14 +279,6 @@ a.prr-finish-review:hover { text-decoration: none; }
 .prr-menu-item:focus { outline: 2px solid Highlight; outline-offset: -2px; }
 .prr-dot { box-sizing: border-box; border: 2px solid CanvasText; }
 .prr-dot-ready, .prr-dot-addressed { background: CanvasText; }
-}
-/* high contrast: an unmarked segment is hollow, and Improve differs from Ready by its stripes, not by colour alone */
-@media (forced-colors: active), (prefers-contrast: more) {
-.prr-segment, .prr-fill { forced-color-adjust: none; box-sizing: border-box; border: 1px solid CanvasText; background: Canvas; }
-.prr-segment-ready { background: CanvasText; }
-.prr-segment-improve { background: repeating-linear-gradient(135deg, CanvasText 0 2px, Canvas 2px 4px); }
-.prr-segment-at { border: 2px solid Highlight; box-shadow: none; }
-.prr-segment-mark { forced-color-adjust: none; background: Highlight; }
 }
 
 /* on the page: the parts under a comment and beside GitHub's top buttons */
@@ -366,6 +330,12 @@ a.prr-finish-review:hover { text-decoration: none; }
 :host(.prr-block.prr-beside) > * { pointer-events: auto; }
 :host(.prr-page-actions), .prr-page-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--base-size-8, 8px); }
 :host(.prr-page-actions) > div:empty, .prr-page-actions > div:empty { display: none; }
+/* the narrowest rows of Files changed */
+:host(.prr-page-actions:is([data-size="tight"], [data-size="mini"])) { gap: var(--base-size-4, 4px); }
+:host(.prr-page-actions:is([data-size="tight"], [data-size="mini"])) .prr-button { padding: 0 var(--base-size-8, 8px); }
+:host(.prr-page-actions[data-size="mini"]) .prr-button { gap: var(--base-size-2, 2px); padding: 0 var(--base-size-4, 4px); }
+/* the triangle has 4px of nothing at either side */
+:host(.prr-page-actions[data-size="mini"]) .prr-button > .prr-icon + .prr-icon { margin-inline: calc(var(--base-size-4, 4px) * -1); }
 .prr-page-said:empty { display: none; }
 `;
   UI.shadow = function (tag: string, className: string, ...children: (Node | string | null | false | undefined)[]) {

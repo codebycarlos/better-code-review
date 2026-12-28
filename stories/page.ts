@@ -43,11 +43,19 @@ export function product() {
     PRR.loop = PRR.loop || { watch() {}, schedule() {}, register() {} };
     await import('../extension/lib/prompts.js' as string);
     await import('../extension/lib/editor-link.js' as string);
+    await import('../extension/lib/marks.js' as string);
+    await import('../extension/lib/tracking.js' as string);
+    await import('../extension/lib/settings.js' as string);
     await import('../extension/ui/errors.js' as string);
     await import('../extension/content/anchors/page.js' as string);
     await import('../extension/content/anchors/comments.js' as string);
     await import('../extension/content/anchors/header.js' as string);
+    await import('../extension/content/anchors/submit.js' as string);
+    await import('../extension/content/anchors/files.js' as string);
+    await import('../extension/content/anchors/resolve.js' as string);
+    await import('../extension/content/anchors/unfinished.js' as string);
     await import('../extension/content/block.js' as string);
+    await import('../extension/content/track-files.js' as string);
     await import('../extension/content/actions-menu.js' as string);
     await import('../extension/content/menu.js' as string);
   })();
@@ -169,7 +177,7 @@ async function draw(root: HTMLElement) {
   })).concat(more);
   const marks = Object.fromEntries(list.map((c) => ['c' + c.id, c.status]).concat(more.map((r) => [r.node_id, r.status]))
     .filter(([, status]) => status).map(([id, status]) => [id, { status }]));
-  (self as { PRR_SETTINGS: unknown }).PRR_SETTINGS = { conventionShut: async () => false, foldConvention: async () => {}, read: async () => ({ editor: 'zed', link: '', folders: { 'acme/widgets': '/home/you/code/widgets' } }) };
+  (self as { PRR_SETTINGS: unknown }).PRR_SETTINGS = { track: async () => null, setTrack: async () => {}, conventionShut: async () => false, foldConvention: async () => {}, read: async () => ({ editor: 'zed', link: '', folders: { 'acme/widgets': '/home/you/code/widgets' } }) };
   (self.chrome.runtime as { sendMessage: unknown }).sendMessage = async (message: { type?: string; op?: string; fields: { status?: string; note?: string } }) => {
     if (message.type === PRR.contract.message.LOAD) {
       if (at.reviewed === false) return { ok: false };
@@ -200,7 +208,9 @@ async function draw(root: HTMLElement) {
   // at.unsent: the Conversation tab, with that many comments not submitted
   PRR.seen = (at.unsent ? { pending: () => at.unsent } : null) as Prr['seen'];
   PRR.block.reset();
-  const ctx = { owner: 'acme', repo: 'widgets', pr: '42', onFiles: !at.unsent, onConversation: !!at.unsent } as PrrPageContext;
+  // only Files changed has a bar that stays at the top; a comment on its own is drawn as it is there
+  const onFiles = !at.unsent && (!root.querySelector('[data-story-top]') || !!PRR.anchors.header.stickyBar());
+  const ctx = { owner: 'acme', repo: 'widgets', pr: '42', onFiles, onConversation: !onFiles } as PrrPageContext;
   await PRR.block.apply(ctx);
   // the stories have no redraw loop: read and draw again, so what the saved review adds (the convention box) is drawn
   await PRR.block.refresh();

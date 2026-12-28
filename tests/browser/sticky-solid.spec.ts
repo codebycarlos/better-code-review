@@ -17,13 +17,13 @@ const PAINT = '.fixture-line { background: #ff00ff !important; color: #ff00ff !i
 
 const frames = (tab: any) => tab.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
 const boxes = (tab: any) => tab.evaluate(() => {
-  const bar = document.querySelector('.pr-toolbar')!.getBoundingClientRect(), strip = document.querySelector('.prr-strip-host')?.shadowRoot!.querySelector('.prr-strip')!.getBoundingClientRect();
+  const bar = document.querySelector('.pr-toolbar')!.getBoundingClientRect();
   const heads = Array.from(document.querySelectorAll('.sticky-file-header')).filter((n) => {
     const at = n.getBoundingClientRect();
     return Math.abs(at.top - parseFloat(getComputedStyle(n).top)) < 0.6 && n.closest('.file')!.getBoundingClientRect().top < at.top;
   }).map((n) => n.getBoundingClientRect());
   const said = document.querySelector('.prr-said-host');
-  return { y: scrollY, barTop: bar.top, bar: bar.bottom, height: bar.height, strip: strip ? strip.bottom : 0, said: said ? said.getBoundingClientRect().bottom : 0, head: heads[0] ? { top: heads[0].top, bottom: heads[0].bottom } : null };
+  return { y: scrollY, barTop: bar.top, bar: bar.bottom, height: bar.height, said: said ? said.getBoundingClientRect().bottom : 0, head: heads[0] ? { top: heads[0].top, bottom: heads[0].bottom } : null };
 });
 // how many pixels of the picture have the colour of the lines, and the rows they are in
 const leaked = (blank: any, png: Buffer) => blank.evaluate(async (data: string) => {
@@ -81,11 +81,11 @@ test('a message under the bar leaves no gap either', { skip: S.skip, timeout: 18
   await scan(tab, 'with a message');
 }, { width: 1280, scale: 1.25, late: true, css: PAINT }));
 
-// with nothing pending there is no comment row, and the bar is GitHub's alone, with our buttons in it
+// with nothing to track the bar holds our buttons alone
 for (const [width, scale, scheme] of [[1470, 2, 'dark'], [980, 1, 'light'], [880, 1.25, 'dark'], [780, 1.5, 'light'], [480, 2, 'dark']] as const) {
   const where = width + 'px at ' + scale + 'x, ' + scheme + ', no comments';
   test(where + ': the bar is solid and one height, and no line of a file shows', { skip: S.skip, timeout: 180000 }, () => on(CLASSIC, async (tab: any) => {
-    assert.equal(await tab.locator('.prr-strip').count(), 0);
+    assert.equal(await tab.locator('.prr-tracker-host:not([hidden])').count(), 0);
     await scan(tab, where);
   }, { rows: [], width, scale, scheme, late: true, css: PAINT }));
 }
@@ -109,7 +109,7 @@ test('in every frame of a scroll, with GitHub calling the bar stuck by itself, t
   const start = await barTop(tab);
   const seen = await tab.evaluate(async (from: number) => {
     const out: any[] = [], bar = document.querySelector<HTMLElement>('.pr-toolbar')!;
-    const parts = () => [...bar.querySelectorAll('summary, button'), ...document.querySelector('.prr-strip-host')!.shadowRoot!.querySelectorAll('button')].map((n) => n.getBoundingClientRect()).filter((r) => r.width).map((r) => [r.left, r.top - bar.getBoundingClientRect().top].map(Math.round).join()).join(' ');
+    const parts = () => [...bar.querySelectorAll('summary, button'), ...document.querySelector('.prr-tracker-host')!.shadowRoot!.querySelectorAll('button')].map((n) => n.getBoundingClientRect()).filter((r) => r.width).map((r) => [r.left, r.top - bar.getBoundingClientRect().top].map(Math.round).join()).join(' ');
     for (let y = from - 60; y < from + 1500; y += 17) {
       scrollTo({ top: y, behavior: 'instant' });
       await new Promise((done) => requestAnimationFrame(done));
@@ -129,7 +129,7 @@ test('no button in the bar touches a line or another button', { skip: S.skip, ti
     await frames(tab);
     const got = await tab.evaluate(() => {
       const bar = document.querySelector<HTMLElement>('.pr-toolbar')!, all: Element[] = [];
-      const walk = (root: ParentNode) => root.querySelectorAll('*').forEach((n) => { if (n.matches('button, summary') && !n.closest('[popover]')) all.push(n); if (n.shadowRoot) walk(n.shadowRoot); });
+      const walk = (root: ParentNode) => root.querySelectorAll('*').forEach((n) => { if (n.matches('button, summary') && !n.matches('.prr-track-cell, .prr-track-mode + .prr-track-mode') && !n.closest('[popover]') && n.checkVisibility({ visibilityProperty: true })) all.push(n); if (n.shadowRoot) walk(n.shadowRoot); });
       walk(bar);
       const at = all.map((n) => ({ name: n.textContent!.trim().replace(/\s+/g, ' ') || n.getAttribute('aria-label'), box: n.getBoundingClientRect(), ours: n.matches('.prr-button') })).filter((n) => n.box.width > 2);
       const foot = bar.getBoundingClientRect().bottom - 1;

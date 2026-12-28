@@ -578,7 +578,7 @@ test('a menu row is named by its label and described by its hint, and the editor
   });
 });
 
-test('Next comment on a comment the diff no longer draws says where it is', { skip: S.skip }, async () => {
+test('going to a comment the diff no longer draws says where it is', { skip: S.skip }, async () => {
   await (withPage as any)(await launch(), ...FILES, async (page: import('playwright').Page, rows: any) => {
     await page.evaluate(async (list: any) => {
       window.fake.rows = list.concat([Object.assign({}, list[0], { id: 999, node_id: 'gone', thread: 'Tgone', path: 'src/nowhere.ts', line: 1, outdated: true })]);
@@ -587,9 +587,7 @@ test('Next comment on a comment the diff no longer draws says where it is', { sk
       await self.PRR.block.apply(self.PRR.anchors.pageContext()!);
       self.PRR.block.redraw();
     }, rows);
-    await page.getByRole('button', { name: 'Next comment' }).click();
-    await page.waitForTimeout(600);
-    await page.getByRole('button', { name: 'Next comment' }).first().click();
+    await page.getByRole('button', { name: /^Comment \d of 2, nowhere\.ts, line 1$/ }).click();
     await said(page).getByText('This comment is on an older version of the code.').waitFor();
     assert.strictEqual(await said(page).getByRole('button', { name: 'See it on Conversation' }).count(), 1);
   }, BAR);

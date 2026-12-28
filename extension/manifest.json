@@ -78,7 +78,6 @@
         "ui/private-note.js",
         "ui/ai-panel.js",
         "ui/pr-actions.js",
-        "ui/progress-strip.js",
         "ui/tracker.js",
         "ui/submit-check.js",
         "lib/prompts.js",

@@ -1,4 +1,4 @@
-// Moving between pending comments on a made-up Files changed page: the strip that sticks under GitHub's bar, Next and Previous.
+// Moving between pending comments on a made-up Files changed page: the tracker in GitHub's bar, its cells and its arrows.
 // Headless only. Nothing here reaches GitHub: every request but the page itself is refused.
 'use strict';
 const test = require('node:test');
@@ -9,7 +9,8 @@ const crypto = require('node:crypto');
 const S = require('./harness.ts');
 
 const OPEN = S.copyExtension();
-const entry = JSON.parse(fs.readFileSync(path.join(S.EXT, 'manifest.json'), 'utf8')).content_scripts[0];
+const [main, early] = JSON.parse(fs.readFileSync(path.join(S.EXT, 'manifest.json'), 'utf8')).content_scripts;
+const entry = { js: [...early.js, ...main.js], css: [...early.css, ...main.css] };
 const CSS = fs.readFileSync(path.join(__dirname, 'fixtures', 'real-page.css'), 'utf8');
 const SHOTS = process.env.PRR_SHOTS;
 
@@ -51,11 +52,12 @@ const page = ({ closed = '', without = [] as string[], classic = false, scheme =
 </script></body></html>`;
 
 function fake(arg: any) {
-  const state = { data: {}, rows: arg.rows, commands: arg.commands };
+  const state = { data: {}, rows: arg.rows, commands: arg.commands, author: arg.author, files: arg.files };
   const answer = (m: any) => {
     if (m.type !== 'row.op') return { ok: false, state: 'no-review' };
-    if (m.op === 'pr_comments') return { ok: true, viewer: 'me', author: 'sam', state: 'open', comments: state.rows, data: state.data, commands: state.commands };
+    if (m.op === 'pr_comments') return { ok: true, viewer: 'me', author: state.author, state: 'open', comments: state.rows, data: state.data, commands: state.commands };
     if (m.op === 'comment_save') { (state.data as any)[m.fields.node_id] = { status: m.fields.status }; return Object.assign({ ok: true }, m.fields); }
+    if (m.op === 'pr_files' && state.files) return { ok: true, files: state.files };
     if (m.op === 'delete_ai') return { ok: true, ids: state.rows.filter((r: any) => r.ai).map((r: any) => r.node_id), kept: 2 };
     return { ok: false, state: 'bad-op' };
   };
@@ -63,7 +65,7 @@ function fake(arg: any) {
   window.fake = state;
   const get = (keys: any, done: any) => { if (keys === 'prr.consent') { const said = { [keys]: { version: 1 } }; if (done) done(said); return Promise.resolve(said); } const out = keys && !Array.isArray(keys) && typeof keys === 'object' ? keys : {}; if (done) done(out); return Promise.resolve(out); };
   (window as any).chrome = { runtime: { id: 'x', getURL: (p: any) => p, sendMessage: (m: any, cb: any) => { const r = answer(m); if (cb) cb(r); return Promise.resolve(r); }, onMessage: event, getManifest: () => ({ version: '0' }) },
-    storage: { local: { get, set: async () => {} }, sync: { get, set: async () => {} }, onChanged: event } };
+    storage: { local: { get, set: async (what: any) => { (window as any).kept = what['prr.track']; } }, sync: { get, set: async () => {} }, onChanged: event } };
 }
 
 const rows = (extra = []) => PLAN.map((c) => ({ id: c.n, node_id: 'PRRC_' + c.n, author: 'me', mine: true, pending: true, body: 'Comment ' + c.n, ai: c.n === 1, thread: 'T' + c.n, resolved: false, path: c.file, line: c.line, old: false, outdated: false })).concat(extra);
@@ -88,11 +90,11 @@ async function on(options: any, run: any) {
     tab.on('pageerror', (e: any) => errors.push(String(e)));
     await tab.route('**/*', (route: any) => (route.request().url() === url ? route.fulfill({ contentType: 'text/html', body: options.html || page(options) }) : route.abort()));
     await tab.goto(url, { waitUntil: 'domcontentloaded' });
-    await tab.evaluate('(' + fake + ')(' + JSON.stringify({ rows: options.rows || rows(), commands: options.commands || 'ok' }) + ')');
+    await tab.evaluate('(' + fake + ')(' + JSON.stringify({ rows: options.rows || rows(), commands: options.commands || 'ok', author: options.author || 'sam', files: options.files && FILES.map((path) => ({ path, state: 'unviewed' })) }) + ')');
     for (const file of entry.js) await tab.addScriptTag({ content: fs.readFileSync(path.join(OPEN, file), 'utf8') });
     for (const file of entry.css) await tab.addStyleTag({ content: fs.readFileSync(path.join(OPEN, file), 'utf8') });
     await tab.evaluate(() => { self.PRR.block.reset(); self.PRR.loop.schedule(); });
-    await tab.locator('.prr-strip').waitFor({ timeout: 8000 });
+    await tab.locator('.prr-tracker').waitFor({ timeout: 8000 });
     await pass(tab, 400);
     await run(tab);
     assert.deepStrictEqual(errors, []);
@@ -100,7 +102,7 @@ async function on(options: any, run: any) {
 }
 
 const shot = async (tab: any, name: string) => { if (SHOTS) await tab.screenshot({ path: path.join(SHOTS, name + '.png') }); };
-const nav = (tab: any) => tab.locator('.prr-strip');
+const nav = (tab: any) => tab.locator('.prr-tracker');
 const press = async (tab: any, at: any) => { await tab.mouse.click(at.x, at.y); await pass(tab, 500); };
 const centre = async (part: any) => { const b = await part.boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
 // where the comment's thread landed, and the file it is in
@@ -109,28 +111,21 @@ const landed = (tab: any, n: any) => tab.evaluate((id: any) => {
   return Math.round(top);
 }, n);
 const focusName = (tab: any) => tab.evaluate(() => { let at = document.activeElement; while (at!.shadowRoot && at!.shadowRoot.activeElement) at = at!.shadowRoot.activeElement; return at!.getAttribute('aria-label') || at!.textContent.trim(); });
-// "3 of 20 pending comments" reads here as "3 of 20"
-const count = async (tab: any) => (await nav(tab).locator('.prr-strip-count').textContent()).replace(/ pending comments$/, '');
-// bar, our strip, file header, air
-const ROW = 40;
-const UNDER = 60 + ROW + 40 + 16;
+// "Comment 3 of 20, ready, total.ts, line 10" reads here as "3 of 20"
+const current = (tab: any) => nav(tab).locator('.prr-track-cell[aria-current]');
+const count = async (tab: any) => (await current(tab).getAttribute('aria-label')).match(/\d+ of \d+/)[0];
+const toggled = (tab: any) => nav(tab).locator('.prr-track-mode[aria-pressed="true"]').getAttribute('aria-label');
+const label = (tab: any) => nav(tab).locator('.prr-track-label').textContent();
+// bar, file header, air
+const UNDER = 52 + 40 + 16;
 // a message said under the bar pushes the landing down by its own height, so it covers nothing
 const under = (tab: any) => tab.evaluate(() => { const said = document.querySelector('.prr-said-host'); return said ? (said as any).offsetHeight : 0; }).then((h: any) => UNDER + h);
-
-test('the strip stands 16px above the first file, on both pages', { skip: S.skip }, async () => {
-  const gap = (tab: any, file: any) => tab.evaluate((f: any) => document.querySelector(f).getBoundingClientRect().top - document.querySelector('.prr-strip-host')!.getBoundingClientRect().bottom, file);
-  await on({}, async (tab: any) => { await shot(tab, 'strip'); assert.strictEqual(Math.round(await gap(tab, '.diffTargetable__a')), 16); });
-  const mine = rows().slice(0, 1);
-  await on({ suffix: 'files', html: S.fixture('classic-files-pending.html'), rows: mine.map((r) => Object.assign(r, { id: 1, path: 'x' })) }, async (tab: any) => {
-    assert.strictEqual(Math.round(await gap(tab, '.file[data-tagsearch-path]')), 16);
-  });
-});
 
 test('21 presses of Next without moving the pointer put every comment in view, and Previous goes back the same way', { skip: S.skip }, async () => {
   await on({}, async (tab: any) => {
     await scrollDown(tab);
-    assert.strictEqual(await count(tab), '20');
-    const next = await centre(nav(tab).getByRole('button', { name: 'Next comment' }));
+    assert.strictEqual(await current(tab).count(), 0);
+    const next = await centre(nav(tab).getByRole('button', { name: 'Next pending comment' }));
     const from = [];
     await press(tab, next);
     const first = Number((await count(tab)).split(' ')[0]);
@@ -140,25 +135,25 @@ test('21 presses of Next without moving the pointer put every comment in view, a
       from.push(n);
       const top = await landed(tab, n);
       assert.ok(Math.abs(top - await under(tab)) <= 2, 'comment ' + n + ' lands at ' + top);
-      assert.strictEqual(await focusName(tab), 'Next comment');
-      assert.strictEqual(await tab.locator('.prr-announce').textContent().then((t: import('node:test').TestContext) => (t as any).includes('Comment ' + n + ' of 20. ' + PLAN[n - 1].file + ', line ' + PLAN[n - 1].line + '. No status.')), true);
+      assert.strictEqual(await focusName(tab), 'Next pending comment');
+      assert.strictEqual(await tab.locator('.prr-announce').textContent().then((t: import('node:test').TestContext) => (t as any).includes('Comment ' + n + ' of 20. ' + PLAN[n - 1].file + ', line ' + PLAN[n - 1].line + '.')), true);
       if (i === 4) await shot(tab, 'landed');
     }
     assert.deepStrictEqual(from, Array.from({ length: 21 }, (_, i) => (first - 1 + i) % 20 + 1));
-    const prev = await centre(nav(tab).getByRole('button', { name: 'Previous comment' }));
+    const prev = await centre(nav(tab).getByRole('button', { name: 'Previous pending comment' }));
     for (let i = 1; i <= 21; i++) {
       await press(tab, prev);
       const n = (from[20] - 1 - i + 40) % 20 + 1;
       assert.strictEqual(await count(tab), n + ' of 20');
       assert.ok(Math.abs(await landed(tab, n) - await under(tab)) <= 2, 'comment ' + n);
     }
-    assert.strictEqual(await focusName(tab), 'Previous comment');
+    assert.strictEqual(await focusName(tab), 'Previous pending comment');
   });
 });
 
 test('a closed file is opened by Expand file, and Expand all lines is never pressed', { skip: S.skip }, async () => {
   await on({ closed: FILES[1] }, async (tab: any) => {
-    const next = nav(tab).getByRole('button', { name: 'Next comment' });
+    const next = nav(tab).getByRole('button', { name: 'Next pending comment' });
     for (let i = 0; i < 8; i++) { await next.click(); await pass(tab, 600); }
     assert.strictEqual(await count(tab), '8 of 20');
     assert.deepStrictEqual(await tab.evaluate(() => (window as any).pressed), ['toggle']);
@@ -170,7 +165,7 @@ test('a file GitHub has not loaded is not called old, and an outdated comment is
   for (const [outdated, words, action] of [[false, 'GitHub has not loaded src/far.ts yet.', 'Try again'], [true, 'This comment is on an older version of the code.', 'See it on Conversation']]) {
     const far = Object.assign(rows()[0], { id: 99, node_id: 'far', thread: 'far', path: 'src/far.ts', line: 3, outdated });
     await on({ rows: [far] }, async (tab: any) => {
-      await tab.locator('.prr-strip').getByRole('button', { name: 'Next comment' }).click();
+      await nav(tab).getByRole('button', { name: 'Next pending comment' }).click();
       const said = tab.locator('.prr-page-said');
       await said.getByText(words).waitFor({ timeout: 9000 });
       assert.strictEqual(await said.getByRole('button', { name: action }).count(), 1);
@@ -181,33 +176,14 @@ test('a file GitHub has not loaded is not called old, and an outdated comment is
 const sticking = (tab: any) => tab.evaluate(() => ({ head: getComputedStyle((document.querySelector('[class*="diffHeaderWrapper__"]') as any)).top, styles: document.querySelectorAll('style[data-prr-offset]').length,
   page: document.documentElement.scrollHeight, strip: Math.round(document.querySelector('[data-testid="progressive-diffs-list"]')!.getBoundingClientRect().top + window.scrollY) }));
 
-test('the file headers leave room for the strip from the start, nothing moves when it sticks, and it leaves nothing behind', { skip: S.skip }, async () => {
-  await on({}, async (tab: any) => {
-    const before = await sticking(tab);
-    assert.deepStrictEqual([before.head, before.styles], [60 + ROW + 'px', 1]);
-    await scrollDown(tab);
-    const row = await tab.locator('.prr-strip').boundingBox();
-    assert.deepStrictEqual(await sticking(tab), before);
-    assert.strictEqual(row.y + row.height + 'px', before.head, 'the headers stick at the foot of the strip');
-    assert.strictEqual(Math.round(row.height), ROW);
-    await tab.evaluate(() => window.scrollTo(0, 0));
-    await pass(tab, 300);
-    assert.deepStrictEqual(await sticking(tab), before);
-    await scrollDown(tab);
-    await tab.evaluate(() => self.PRR.pageActions.remove());
-    assert.strictEqual(await tab.locator('.prr-strip-host, style[data-prr-offset], [data-prr-under]').count(), 0);
-    assert.strictEqual(await tab.evaluate(() => getComputedStyle(document.querySelector('[class*="diffHeaderWrapper__"]')!).top), '60px');
-  });
-});
-
-test('a control reached by keyboard is not left behind the bar, the strip or the file header', { skip: S.skip }, async () => {
+test('a control reached by keyboard is not left behind the bar or the file header', { skip: S.skip }, async () => {
   await on({ realTime: true }, async (tab: any) => {
     await tab.evaluate(() => {
       const cells = document.querySelectorAll('.diffEntry__a')[0]!.querySelectorAll('td[style]');
       [cells[2], cells[3]].forEach((cell, i) => cell!.prepend(Object.assign(document.createElement('button'), { id: 'key' + i, textContent: 'key' })));
     });
     await scrollDown(tab);
-    // the first one sits behind the strip and the header, the second is in the open
+    // the first one sits behind the bar and the header, the second is in the open
     await tab.evaluate(() => { window.scrollBy(0, document.getElementById('key0')!.getBoundingClientRect().top - 80); document.getElementById('key1')!.focus({ preventScroll: true }); });
     await tab.waitForTimeout(100);
     for (let i = 0; i < 20 && await tab.evaluate(() => document.activeElement!.id) !== 'key0'; i++) await tab.keyboard.press('Shift+Tab');
@@ -219,35 +195,16 @@ test('a control reached by keyboard is not left behind the bar, the strip or the
 });
 
 
-test('the strip and Actions never break GitHub\u2019s bar, and the strip keeps one line from 320px, light and dark', { skip: S.skip }, async () => {
-  for (const scheme of ['light', 'dark']) {
-    for (const width of [1469, 1012, 768, 400, 360, 320]) {
-      await on({ width, scheme }, async (tab: any) => {
-        await scrollDown(tab);
-        const got = await tab.evaluate(() => {
-          const bar = document.querySelector('section'), host = document.querySelector('.prr-strip-host')!, row = host.shadowRoot!.querySelector('.prr-strip')!;
-          const box = bar!.getBoundingClientRect(), at = row.getBoundingClientRect();
-          return { height: box.height, gap: Math.round(at.top - box.bottom), row: at.height, over: row.scrollWidth - row.clientWidth,
-            sizes: Array.from(bar!.querySelectorAll(':scope > button'), (b) => b.getBoundingClientRect().height) };
-        });
-        assert.deepStrictEqual(got, { height: 60, gap: 0, row: ROW, over: 0, sizes: [32, 32] }, width + ' ' + scheme);
-        assert.strictEqual(await nav(tab).getByRole('button', { name: 'Next comment' }).isVisible(), true, 'Next at ' + width);
-        await shot(tab, 'bar-' + width + '-' + scheme);
-      });
-    }
-  }
-});
-
 test('a status change and scrolling keep the focus', { skip: S.skip }, async () => {
   await on({ rows: rows().reverse() }, async (tab: any) => {
     await scrollDown(tab);
-    const next = nav(tab).getByRole('button', { name: 'Next comment' });
+    const next = nav(tab).getByRole('button', { name: 'Next pending comment' });
     await next.focus();
     await tab.evaluate(async () => { window.fake.data.PRRC_1 = { status: 'improve' }; await self.PRR.block.refresh(); });
-    assert.strictEqual(await focusName(tab), 'Next comment');
+    assert.strictEqual(await focusName(tab), 'Next pending comment');
     await tab.evaluate(() => window.scrollTo(0, 0));
     await pass(tab, 400);
-    assert.strictEqual(await focusName(tab), 'Next comment');
+    assert.strictEqual(await focusName(tab), 'Next pending comment');
   });
 });
 
@@ -273,28 +230,13 @@ test('pageActions.focus() puts the focus on the Actions button', { skip: S.skip 
   });
 });
 
-const many = (n: any) => rows((Array.from({ length: n - 20 }, (_, i) => Object.assign(rows()[0], { id: 100 + i, node_id: 'far' + i, thread: 'far' + i, path: 'src/menu/list.ts', line: 200 + i })) as any));
-const widths = (part: any) => part.locator('.prr-fill').evaluateAll((l: any) => l.map((n: any) => n.getBoundingClientRect().width));
 const strip = nav;
-const scrollDown = async (tab: any) => { await tab.evaluate(() => window.scrollTo(0, 700)); await tab.locator('.prr-strip-host[data-prr-stuck]').waitFor({ state: 'attached' }); await pass(tab, 300); };
-
-test('over 24 comments the tracker is one line filled by share, above the files', { skip: S.skip }, async () => {
-  await on({ rows: many(40) }, async (tab: any) => {
-    await tab.evaluate(async () => { for (let i = 0; i < 10; i++) window.fake.data['far' + i] = { status: 'ready' }; window.fake.data.PRRC_1 = { status: 'improve' }; await self.PRR.block.refresh(); });
-    const [improve, ready, rest] = await widths(strip(tab));
-    const all = improve + ready + rest;
-    assert.ok(Math.abs(improve / all - 1 / 40) < 0.02 && Math.abs(ready / all - 10 / 40) < 0.02, [improve, ready, rest].join());
-    await scrollDown(tab);
-    await nav(tab).getByRole('button', { name: 'Next comment' }).click();
-    await pass(tab, 500);
-    assert.match(await count(tab), /^\d+ of 40$/);
-  });
-});
+const scrollDown = async (tab: any) => { await tab.evaluate(() => window.scrollTo(0, 700)); await pass(tab, 300); };
 
 test('a comment in a folded thread is landed on by its card, with no notice', { skip: S.skip }, async () => {
   await on({}, async (tab: any) => {
     await tab.evaluate(() => { (document.querySelector('#r1') as any)!.hidden = true; document.querySelector('#r1')!.before('Resolved'); });
-    await strip(tab).getByRole('button', { name: 'Next comment' }).click();
+    await strip(tab).getByRole('button', { name: 'Next pending comment' }).click();
     await pass(tab, 1500);
     assert.ok(Math.abs(await landed(tab, 1) - UNDER) <= 2, String(await landed(tab, 1)));
     assert.strictEqual((await tab.locator('.prr-page-said').allTextContents()).join(''), '');
@@ -315,7 +257,7 @@ const lazy = (tab: any) => tab.evaluate(() => {
 test('a file with no tree link is scrolled to until GitHub draws it', { skip: S.skip }, async () => {
   await on({ rows: rows().slice(14) }, async (tab: any) => {
     await lazy(tab);
-    await strip(tab).getByRole('button', { name: 'Next comment' }).click();
+    await strip(tab).getByRole('button', { name: 'Next pending comment' }).click();
     await pass(tab, 4000);
     assert.ok(Math.abs(await landed(tab, 15) - UNDER) <= 2);
     assert.strictEqual((await tab.locator('.prr-page-said').allTextContents()).join(''), '');
@@ -326,7 +268,7 @@ test('looking for a file stops as soon as the reader presses something', { skip:
   const far = Object.assign(rows()[0], { id: 99, node_id: 'far', thread: 'far', path: 'src/zz.ts', line: 3 });
   await on({ rows: [far] }, async (tab: any) => {
     await tab.evaluate(() => { document.body.lastElementChild!.before(Object.assign(document.createElement('div'), { style: 'height:40000px' })); });
-    await strip(tab).getByRole('button', { name: 'Next comment' }).click();
+    await strip(tab).getByRole('button', { name: 'Next pending comment' }).click();
     await pass(tab, 400);
     assert.ok(await tab.evaluate(() => window.scrollY) > 500, 'it is looking');
     await tab.keyboard.press('Shift');
@@ -347,41 +289,12 @@ test('a comment deleted on GitHub leaves the count at once, and an unloaded file
     assert.strictEqual(await tab.evaluate(() => (window as any).reads), 0);
     await tab.evaluate(() => { window.fake.rows = window.fake.rows.filter((r: any) => r.id !== 2); document.getElementById('r2')!.closest('tr')!.remove(); });
     await pass(tab, 1500);
-    assert.strictEqual(await count(tab), '19');
+    assert.strictEqual(await toggled(tab), 'Comments, 0 of 19 ready');
     assert.strictEqual(await tab.evaluate(() => (window as any).reads), 1);
     // gone from the page but still on GitHub: read once, not for ever
     await tab.evaluate(() => document.getElementById('r3')!.closest('tr')!.remove());
     await pass(tab, 2500);
     assert.strictEqual(await tab.evaluate(() => (window as any).reads), 2);
-  });
-});
-
-test('after a scroll by hand Next and Previous start from the screen, and our own scrolling is not one', { skip: S.skip }, async () => {
-  await on({}, async (tab: any) => {
-    await tab.addStyleTag({ content: 'html { scroll-behavior: smooth; }' });
-    await scrollDown(tab);
-    const press1 = async (name: string) => { await nav(tab).getByRole('button', { name }).click(); await pass(tab, 600); };
-    await press1('Next comment');
-    const first = Number((await count(tab)).split(' ')[0]);
-    // the page shifts as it loads: something tall arrives above, and no scrolling by the reader
-    await tab.evaluate(() => document.querySelector('header')!.append(Object.assign(document.createElement('div'), { style: 'height:900px' })));
-    await pass(tab, 300);
-    await press1('Next comment');
-    assert.strictEqual(await count(tab), (first + 1) + ' of 20');
-    await press1('Next comment');
-    assert.strictEqual(await count(tab), (first + 2) + ' of 20');
-    const toward = (n: any) => tab.evaluate((id: any) => window.scrollBy({ top: document.getElementById('r' + id)!.getBoundingClientRect().top - 130, behavior: 'instant' }), n);
-    await tab.mouse.move(700, 400);
-    await tab.mouse.wheel(0, 10);
-    await toward(12);
-    await pass(tab, 400);
-    await press1('Next comment');
-    assert.strictEqual(await count(tab), '12 of 20');
-    await toward(17);
-    await pass(tab, 400);
-    await press1('Previous comment');
-    const n = Number((await count(tab)).split(' ')[0]);
-    assert.ok(n >= 17 && n <= 20, 'the last one on the screen, not 11: ' + n);
   });
 });
 
@@ -410,96 +323,103 @@ const mixed = () => {
     .concat([posted(all[17], { resolved: true }), posted(all[18], { outdated: true })])
     .concat([posted(all[5], { id: 90, node_id: 'PRRC_90' }), posted(all[19], { id: 91, node_id: 'PRRC_91', thread: '', path: '', line: null })]);
 };
-const words = async (part: any) => (await part.textContent()).replace(/\s+/g, ' ').trim();
 
-// the set Previous and Next step through is chosen in the strip's menu
-const choose = async (tab: any, label: string) => {
-  await nav(tab).locator('.prr-strip-swap').click();
-  await tab.locator('[role="menuitemradio"]', { hasText: label }).click();
-  await pass(tab, 300);
-};
-const chosen = (tab: any) => nav(tab).locator('.prr-strip-swap').getAttribute('aria-label');
+// your own pull request: every conversation others started, resolved and outdated ones too
+const own = (list: any[]) => ({ rows: list, author: 'me' });
 
-test('unresolved: swap from pending, one stop a thread in file order, round and back, without the resolved or outdated', { skip: S.skip }, async () => {
-  await on({ rows: mixed() }, async (tab: any) => {
-    await shot(tab, 'pending-and-unresolved');
-    const swap = nav(tab).locator('.prr-strip-swap');
-    const at = await tab.evaluate(() => window.scrollY);
-    await swap.focus();
-    await tab.keyboard.press('Enter');
-    const other = tab.locator('.prr-menu:popover-open [role="menuitemradio"][aria-checked="false"]');
-    assert.ok((await other.textContent()).includes('Unresolved conversations'));
-    const outdated = tab.locator('.prr-menu:popover-open');
-    await other.click();
-    await pass(tab, 300);
-    assert.strictEqual(await chosen(tab), 'Unresolved 13: unresolved conversations');
-    assert.strictEqual(await focusName(tab), 'Unresolved 13: unresolved conversations');
-    assert.strictEqual(await tab.evaluate(() => window.scrollY), at, 'swapping does not move the page');
-    await swap.click();
-    assert.ok((await words(outdated)).includes('1 outdated conversation, skipped by Previous and Next'));
-    await tab.keyboard.press('Escape');
-    await shot(tab, 'unresolved');
-    await nav(tab).getByRole('button', { name: 'Next comment' }).click();
+test('your own pull request: the arrows go through the conversations oldest first, round and back, and a reply is not a stop', { skip: S.skip }, async () => {
+  const list = rows().slice(0, 6).map((c) => posted(c));
+  // written in another order than the page shows them, with a reply to the last
+  [40, 10, 60, 20, 50, 30].forEach((id, i) => { list[i].id = id; });
+  list.push(posted(list[2], { id: 90, node_id: 'PRRC_90' }));
+  await on(own(list), async (tab: any) => {
+    assert.strictEqual(await label(tab), 'comments addressed');
     const next = nav(tab).getByRole('button', { name: 'Next comment' });
     const seen = [];
-    for (let i = 0; i < 13; i++) {
-      if (i) await next.click();
+    for (let i = 0; i < 7; i++) {
+      await next.click();
       await pass(tab, 500);
-      seen.push(Number((await words(nav(tab).locator('.prr-strip-count'))).split(' ')[0]));
-      assert.ok(Math.abs(await landed(tab, 5 + seen[i]) - await under(tab)) <= 2, 'stop ' + seen[i]);
+      assert.strictEqual(await count(tab), (i % 6 + 1) + ' of 6');
+      const n = [2, 4, 6, 1, 5, 3][i % 6];
+      seen.push(Math.abs(await landed(tab, n) - await under(tab)) <= 2);
     }
-    assert.deepStrictEqual(seen, Array.from({ length: 13 }, (_, i) => i % 12 + 1));
-    assert.ok((await tab.locator('.prr-announce').textContent()).includes('Unresolved conversation 1 of 12. ' + PLAN[5].file + ', line ' + PLAN[5].line + '.'));
-    await shot(tab, 'unresolved-landed');
+    assert.ok(seen.every(Boolean), seen.join());
+    assert.match(await tab.locator('.prr-announce').textContent(), /^Back to the first comment\. Comment 1 of 6\. src\/cart\/total\.ts, line 19\. Open\.$/);
+    assert.match((await tab.locator('.prr-page-said').allTextContents()).join(''), /Back to the first comment\./);
+    await nav(tab).getByRole('button', { name: 'Previous comment' }).click();
+    await pass(tab, 500);
+    assert.strictEqual(await count(tab), '6 of 6');
+    assert.match(await tab.locator('.prr-announce').textContent(), /^Back to the last comment\./);
   });
 });
 
-test('unresolved: resolving lowers the count without moving, and submitting turns pending into unresolved', { skip: S.skip }, async () => {
-  await on({ rows: mixed() }, async (tab: any) => {
-    await choose(tab, 'Unresolved conversations');
+test('pressing a cell goes to its comment and takes the focus there', { skip: S.skip }, async () => {
+  await on({}, async (tab: any) => {
+    await nav(tab).getByRole('button', { name: /^Comment 12 of 20/ }).click();
+    await pass(tab, 600);
+    assert.strictEqual(await count(tab), '12 of 20');
+    assert.ok(Math.abs(await landed(tab, 12) - UNDER) <= 2);
+    assert.ok(await tab.evaluate(() => document.activeElement!.contains(document.getElementById('r12'))));
+    await nav(tab).getByRole('button', { name: 'Next pending comment' }).click();
+    await pass(tab, 600);
+    assert.strictEqual(await count(tab), '13 of 20', 'the arrows go on from there');
+  });
+});
+
+test('over 24 comments a cell stands for several, and the arrows still stop at each', { skip: S.skip }, async () => {
+  const far = Array.from({ length: 20 }, (_, i) => Object.assign(rows()[0]!, { id: 100 + i, node_id: 'far' + i, thread: 'far' + i, path: 'src/menu/list.ts', line: 200 + i }));
+  await on({ rows: rows(far as any) }, async (tab: any) => {
+    assert.strictEqual(await nav(tab).locator('.prr-track-cell').count(), 20);
+    const next = nav(tab).getByRole('button', { name: 'Next pending comment' });
+    for (let i = 0; i < 3; i++) { await next.click(); await pass(tab, 500); }
+    assert.match(await tab.locator('.prr-announce').textContent(), /^Comment 3 of 40\./);
+    assert.strictEqual(await current(tab).getAttribute('aria-label'), 'Comments 3 to 4');
+  });
+});
+
+test('a status and a resolved conversation change the count without moving the page', { skip: S.skip }, async () => {
+  await on({}, async (tab: any) => {
+    await tab.evaluate(async () => { window.fake.data.PRRC_1 = { status: 'improve' }; window.fake.data.PRRC_2 = { status: 'ready' }; await self.PRR.block.refresh(); });
+    assert.strictEqual(await toggled(tab), 'Comments, 1 of 20 ready');
+    assert.deepStrictEqual([await nav(tab).locator('.prr-track-work').count(), await nav(tab).locator('.prr-track-done').count()], [1, 1]);
+  });
+  await on(own(rows().slice(0, 6).map((c) => posted(c))), async (tab: any) => {
     const at = await tab.evaluate(() => window.scrollY);
-    await tab.evaluate(async () => { window.fake.rows.forEach((r: any) => { if (r.thread === 'T6') r.resolved = true; }); await self.PRR.block.refresh(); });
-    await pass(tab, 300);
-    assert.strictEqual(await chosen(tab), 'Unresolved 12: unresolved conversations');
+    await tab.evaluate(async () => { window.fake.rows[3].resolved = true; await self.PRR.block.refresh(); });
+    assert.strictEqual(await toggled(tab), 'Comments, 1 of 6 addressed');
     assert.strictEqual(await tab.evaluate(() => window.scrollY), at);
-    await tab.evaluate(async () => { window.fake.rows.forEach((r: any) => { r.pending = false; }); await self.PRR.block.refresh(); });
+  });
+});
+
+test('the comment you were on leaves the list: Next goes on from its place', { skip: S.skip }, async () => {
+  await on({}, async (tab: any) => {
+    await nav(tab).getByRole('button', { name: /^Comment 5 of 20/ }).click();
+    await pass(tab, 600);
+    await tab.evaluate(async () => { window.fake.rows = window.fake.rows.filter((r: any) => r.id !== 5); await self.PRR.block.refresh(); });
+    await nav(tab).getByRole('button', { name: 'Next pending comment' }).click();
+    await pass(tab, 600);
+    assert.strictEqual(await count(tab), '5 of 19');
+    assert.match(await tab.locator('.prr-announce').textContent(), /line 55\./);
+  });
+});
+
+test('the toggle swaps the files for the comments, and nothing moves', { skip: S.skip }, async () => {
+  await on({ files: true }, async (tab: any) => {
+    assert.strictEqual(await label(tab), 'comments ready');
+    const files = nav(tab).getByRole('button', { name: /^Files,/ });
+    await files.click();
     await pass(tab, 300);
-    assert.strictEqual(await nav(tab).locator('.prr-strip-swap').count(), 0);
-    assert.ok((await nav(tab).textContent()).includes('16'));
+    assert.strictEqual(await toggled(tab), 'Files, 0 of 3 viewed');
+    assert.strictEqual(await focusName(tab), 'Files, 0 of 3 viewed');
+    assert.strictEqual(await label(tab), 'files viewed');
+    assert.strictEqual(await nav(tab).getByRole('button', { name: 'Next unviewed file' }).count(), 1);
+    assert.strictEqual(await tab.evaluate(() => window.scrollY), 0);
+    assert.strictEqual(await tab.evaluate(() => (window as any).kept), 'files', 'and it is remembered');
   });
-});
-
-test('only outdated comments: the count and links in the menu, no Previous or Next', { skip: S.skip }, async () => {
-  await on({ rows: rows().slice(0, 4).map((c) => posted(c, { outdated: true })) }, async (tab: any) => {
-    assert.ok((await nav(tab).textContent()).includes('4 outdated conversations'));
-    assert.strictEqual(await nav(tab).getByRole('button', { name: /comment$/ }).count(), 0);
-    await nav(tab).getByRole('button', { name: 'More comment actions' }).click();
-    assert.strictEqual(await tab.locator('.prr-menu:popover-open [role="menuitem"]', { hasText: 'See outdated conversation' }).count(), 4);
-    await shot(tab, 'only-outdated');
-  });
-});
-
-test('the unresolved strip is one line at every width, light and dark', { skip: S.skip }, async () => {
-  for (const scheme of ['light', 'dark']) {
-    for (const width of [1469, 1012, 768, 400, 360, 320]) {
-      await on({ width, scheme, rows: mixed() }, async (tab: any) => {
-        for (const set of ['pending', 'unresolved']) {
-          if (set === 'unresolved') await choose(tab, 'Unresolved conversations');
-          await scrollDown(tab);
-          assert.strictEqual(Math.round((await nav(tab).boundingBox()).height), ROW, set + ' ' + width);
-          for (const name of ['Previous comment', 'Next comment']) assert.strictEqual(await nav(tab).getByRole('button', { name }).isVisible(), true, name + ' ' + width);
-          assert.strictEqual(await nav(tab).evaluate((n: any) => n.scrollWidth - n.clientWidth), 0, set + ' overflows at ' + width);
-          await shot(tab, 'row-' + set + '-' + width + '-' + scheme);
-          await tab.evaluate(() => window.scrollTo(0, 0));
-        }
-      });
-    }
-  }
 });
 
 test('pressing GitHub\u2019s Resolve conversation reads the comments again, and our code never presses it', { skip: S.skip }, async () => {
-  await on({ rows: mixed() }, async (tab: any) => {
-    await choose(tab, 'Unresolved conversations');
+  await on(own(mixed()), async (tab: any) => {
     await tab.evaluate(() => {
       const button = document.createElement('button');
       button.textContent = 'Resolve conversation';
@@ -507,67 +427,25 @@ test('pressing GitHub\u2019s Resolve conversation reads the comments again, and 
       button.addEventListener('click', () => { window.fake.rows.forEach((r: any) => { if (r.thread === 'T6') r.resolved = true; }); });
       document.getElementById('r6')!.append(button);
     });
-    assert.ok((await nav(tab).textContent()).includes('12 unresolved conversations'));
+    assert.strictEqual(await toggled(tab), 'Comments, 1 of 14 addressed');
     await tab.locator('#resolve').click();
-    await nav(tab).getByText('11 unresolved conversations', { exact: true }).waitFor({ timeout: 8000 });
+    await nav(tab).locator('[aria-label="Comments, 2 of 14 addressed"]').waitFor({ state: 'attached', timeout: 8000 });
     assert.deepStrictEqual(await tab.evaluate(() => (window as any).pressed), ['toggle']);
   });
 });
 
 const AXE = process.env.PRR_AXE || path.join(S.EXT, 'node_modules', 'axe-core', 'axe.min.js');
-test('both sets pass axe, at rest and stuck, light and dark', { skip: S.skip || (fs.existsSync(AXE) ? false : 'axe-core is not installed') }, async () => {
-  for (const scheme of ['light', 'dark']) {
-    await on({ scheme, rows: mixed() }, async (tab: any) => {
+test('the bar passes axe at rest and with a preview open, light and dark', { skip: S.skip || (fs.existsSync(AXE) ? false : 'axe-core is not installed') }, async () => {
+  for (const scheme of ['light', 'dark']) for (const options of [{}, own(mixed())]) {
+    await on({ scheme, ...options }, async (tab: any) => {
       await tab.evaluate(fs.readFileSync(AXE, 'utf8'));
-      const look = () => tab.evaluate(async () => (await window.axe.run({ include: ['.prr-strip-host'] },
-        { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa'] })).violations.map((v: any) => v.id + ': ' + v.nodes.map((n: any) => n.target.join(' ') + ' ' + n.any.map((a: any) => a.message).join(' ')).join(', ')));
-      for (const set of ['pending', 'unresolved']) {
-        if (set === 'unresolved') { await tab.evaluate(() => window.scrollTo(0, 0)); await choose(tab, 'Unresolved conversations'); }
-        assert.deepStrictEqual(await look(), [], set + ' strip ' + scheme);
-        await scrollDown(tab);
-        assert.deepStrictEqual(await look(), [], set + ' stuck ' + scheme);
-      }
-    });
-  }
-});
-
-test('a narrow strip still says what it counts and switches sets, and the switch is announced and stays', { skip: S.skip }, async () => {
-  await on({ width: 320, rows: rows().slice(0, 5).concat(posted(rows()[5])) .concat(posted(rows()[6])) }, async (tab: any) => {
-    await scrollDown(tab);
-    const counted = nav(tab).locator('.prr-strip-count');
-    assert.strictEqual((await counted.textContent()).trim(), '5 pending comments');
-    assert.strictEqual(await chosen(tab), 'Pending 5: pending comments');
-    await choose(tab, 'Unresolved conversations');
-    assert.strictEqual((await counted.textContent()).trim(), '2 unresolved conversations');
-    assert.strictEqual(await focusName(tab), 'Unresolved 2: unresolved conversations');
-    assert.strictEqual((await tab.locator('.prr-announce').textContent()), 'Showing 2 unresolved conversations.');
-    assert.strictEqual(Math.round((await nav(tab).boundingBox()).height), ROW);
-  });
-});
-
-test('the strip stays in view at every scroll position, under a taller bar too', { skip: S.skip }, async () => {
-  await on({}, async (tab: any) => {
-    // GitHub's bar may grow once it sticks
-    for (const tall of [false, true]) {
-      if (tall) { await tab.addStyleTag({ content: 'section[class*="stickyHeader__"] { height: 90px !important; }' }); await pass(tab, 300); }
-      for (const y of [0, 100, 140, 180, 700, 0]) {
-        await tab.evaluate((to: any) => window.scrollTo(0, to), y);
-        await pass(tab, 150);
-        const at = await nav(tab).boundingBox(), bar = await tab.locator('body > section').boundingBox();
-        assert.ok(at.y >= bar.y + bar.height - 0.5 && at.y + at.height <= 800, (tall ? 'tall bar ' : '') + 'at ' + y + ': ' + at.y);
-      }
-    }
-  });
-});
-
-
-test('the strip stays on one line at every width, on a comment', { skip: S.skip }, async () => {
-  for (const width of [320, 360, 400, 480, 520, 580, 600, 700, 720, 900, 1012]) {
-    await on({ width, rows: mixed() }, async (tab: any) => {
-      await scrollDown(tab);
-      await nav(tab).getByRole('button', { name: 'Next comment' }).click();
+      const look = () => tab.evaluate(async () => (await window.axe.run({ include: [['.prr-tracker-host'], ['.prr-page-actions']] } as any,
+        { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] })).violations.map((v: any) => v.id + ': ' + v.nodes.map((n: any) => n.target.join(' ') + ' ' + n.any.map((a: any) => a.message).join(' ')).join(', ')));
+      assert.deepStrictEqual(await look(), [], scheme);
+      await nav(tab).locator('.prr-track-cell').nth(2).hover();
       await pass(tab, 400);
-      assert.deepStrictEqual(await nav(tab).evaluate((n: any) => [n.getBoundingClientRect().height, n.scrollWidth - n.clientWidth]), [ROW, 0], 'at ' + width);
+      await nav(tab).locator('.prr-track-card').waitFor();
+      assert.deepStrictEqual(await look(), [], 'preview ' + scheme);
     });
   }
 });

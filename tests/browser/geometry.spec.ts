@@ -13,7 +13,8 @@ const tmp = require('./tmp.ts');
 const V = require('./v3-support.ts');
 
 const FROM = process.env.PRR_EXT_DIR || S.copyExtension();
-const entry = JSON.parse(fs.readFileSync(path.join(FROM, 'manifest.json'), 'utf8')).content_scripts[0];
+const [main, early] = JSON.parse(fs.readFileSync(path.join(FROM, 'manifest.json'), 'utf8')).content_scripts;
+const entry = { js: [...early.js, ...main.js], css: [...early.css, ...main.css] };
 const SHOTS = process.env.PRR_SHOTS;
 const SCHEMES = ['light', 'dark'];
 const WIDTHS = [1280, 400];
@@ -282,31 +283,6 @@ check('AI review, Pending, then the three dots stand in that order, with the dot
   }, ['new Files changed', 'classic Files changed']);
 });
 
-check('the progress strip stands 16px above the first file, and 16px under a block drawn over it', async () => {
-  await everywhere(async (page: import('playwright').Page) => {
-    const below = () => page.evaluate(() => {
-      const strip = document.querySelector('.prr-strip-host');
-      return strip ? self.PRR.anchors.header.firstFile()!.getBoundingClientRect().top - strip.getBoundingClientRect().bottom : 'no strip';
-    });
-    const gap = await below();
-    assert.ok((gap as number) >= 15.5 && (gap as number) <= 16.5, 'the gap under the strip is ' + gap);
-    for (const margin of [8, 24]) {
-      const over = await page.evaluate((px: any) => {
-        const strip = document.querySelector('.prr-strip-host');
-        const block = document.getElementById('over') || document.createElement('div');
-        block.id = 'over';
-        block.style.cssText = 'height:20px;margin:0 0 ' + px + 'px';
-        strip!.before(block);
-        strip!.remove();
-        self.PRR.block.redrawBar();
-        const drawn = document.querySelector('.prr-strip-host');
-        return drawn!.getBoundingClientRect().top + parseFloat(getComputedStyle(drawn!).paddingTop) - block.getBoundingClientRect().bottom;
-      }, margin);
-      assert.ok(Math.abs(over - 16) <= 0.5, 'under a block with ' + margin + 'px the gap over the strip is ' + over);
-    }
-  }, ['new Files changed', 'classic Files changed']);
-});
-
 check('the buttons of one block are one height, 8px apart', async () => {
   await everywhere(async (page: import('playwright').Page) => {
     const wrong = await page.evaluate(() => Array.from(document.querySelectorAll('[data-prr-block]')).flatMap((node) => {
@@ -553,16 +529,16 @@ const BAR_PAGE = `<!doctype html><html data-color-mode="light"><head><meta chars
 <div class="BodyHTMLContainer__a"><div class="markdown-body"><p>Comment ${i + 1}</p></div></div></div></div></div></div></td></tr>`).join('')}</tbody></table></div></div>
 <div style="height:900px"></div></body></html>`;
 
-check('scrolled down, the strip stays under the bar with its count, Previous and Next', async () => {
+check('scrolled down, the tracker stays in GitHub\u2019s bar with its cells, Previous and Next', async () => {
   for (const scheme of SCHEMES) {
     const page = await load(BAR_PAGE, '/changes', scheme);
     await fill(page);
-    await page.locator('.prr-strip').first().waitFor();
+    const tracker = page.locator('.prr-tracker').first();
+    await tracker.waitFor();
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 900 });
       await page.evaluate(() => window.scrollTo(0, 900));
-      await page.locator('.prr-strip-host[data-prr-stuck]').waitFor({ state: 'attached' });
-      const parts = { Previous: page.locator('.prr-strip-previous'), Next: page.locator('.prr-strip-next'), strip: page.locator('.prr-strip') };
+      const parts = { Previous: tracker.getByRole('button', { name: 'Previous pending comment' }), Next: tracker.getByRole('button', { name: 'Next pending comment' }), tracker };
       for (const [name, part] of Object.entries(parts)) await L.staysInView(page, part, name + ' (' + scheme + ', ' + width + ')', 1100);
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'bar-' + scheme + '-' + width + '.png') });
       await page.evaluate(() => window.scrollTo(0, 0));
@@ -571,7 +547,7 @@ check('scrolled down, the strip stays under the bar with its count, Previous and
 });
 
 // classic GitHub loads files in batches, each file in a box of its own
-check('on classic Files changed, the strip stays under the toolbar past the first file and the first batch', async () => {
+check('on classic Files changed, the tracker stays in the toolbar past the first file and the first batch', async () => {
   const bar = '<div class="pr-toolbar"><div class="diffbar"><div class="pr-review-tools"><button type="button" class="js-reviews-toggle">Submit review</button></div></div></div>';
   const page = await load(S.fixture('classic-files-pending.html').replace('<div id="files"', () => bar + '<div id="files"'), '/files', 'light');
   await page.addStyleTag({ content: '.pr-toolbar { position: sticky; top: 0; z-index: 10; box-sizing: border-box; min-height: 60px; padding: 8px; display: flex; } .diffbar { flex: 1; } .pr-review-tools { display: flex; } .js-reviews-toggle { height: 28px; }' });
@@ -581,17 +557,13 @@ check('on classic Files changed, the strip stays under the toolbar past the firs
     document.querySelector('.js-diff-container')!.append(next);
   });
   await fill(page);
-  await page.locator('.prr-strip').first().waitFor();
+  const tracker = page.locator('.prr-tracker').first();
+  await tracker.waitFor();
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight - window.innerHeight - 200));
-  await page.locator('.prr-strip-host[data-prr-stuck]').waitFor({ state: 'attached' });
-  await L.staysInView(page, page.locator('.prr-strip'), 'strip', 1100);
-  const under = (await page.locator('.pr-toolbar').boundingBox())!;
-  const strip = (await page.locator('.prr-strip').boundingBox())!;
-  // the last row of the toolbar, over its line
-  assert.ok(Math.abs(strip.y + strip.height + 1 - under.y - under.height) <= 0.5, 'the strip is the foot of the toolbar: ' + JSON.stringify([under, strip]));
-  const toggle = (await page.locator('.js-reviews-toggle').boundingBox())!;
-  const first = (await page.locator('.prr-strip button').last().boundingBox())!;
-  assert.ok(first.y - toggle.y - toggle.height <= 9, 'the two rows are as close as the buttons in them: ' + JSON.stringify([toggle, first]));
+  await L.staysInView(page, tracker, 'tracker', 1100);
+  const middle = async (part: import('playwright').Locator) => { const box = (await part.boundingBox())!; return box.y + box.height / 2; };
+  const [ours, theirs] = [await middle(tracker), await middle(page.locator('.js-reviews-toggle'))];
+  assert.ok(Math.abs(ours - theirs) <= 1.5, 'the tracker and GitHub\u2019s button are on one line: ' + [ours, theirs]);
 });
 
 // a general comment on classic Files changed has its text in a table cell

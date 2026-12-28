@@ -69,6 +69,8 @@ async function on(options: any, run: (tab: any) => Promise<void>) {
       const before = self.PRR.block.redrawBar;
       self.PRR.block.redrawBar = () => { before(); made.update(now()); };
       const { host } = self.PRRUI.shadow('div', 'prr-test-host', made.root);
+      // the bar's own tracker would push this one onto a second row
+      document.head.insertAdjacentHTML('beforeend', '<style>.prr-tracker-host { display: none !important; }</style>');
       document.querySelector('section')!.append(host);
     });
     await tab.waitForTimeout(400);
