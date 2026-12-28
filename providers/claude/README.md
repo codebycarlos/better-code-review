@@ -1,10 +1,10 @@
 # Claude sample
 
 A sample provider that runs Better Code Review's AI jobs with Claude on your own computer. Copy it and change it:
-it is one folder, with its own helper program and skills.
+it is one folder, with its own program and skills.
 
 **Improve with AI**, **Ask AI**, **Draft reply with AI** and **Check changes with AI** use this connection.
-The last three also need the installer's helper. AI review needs it for the GitHub ids of its comments.
+So does AI review. Draft reply and Check changes also need the extension's helper. A basic AI review does not.
 
 The review is deliberately small. Claude sees the change, its title and description, your instructions and your
 conventions. It gets no repository, tests or tools.
@@ -24,7 +24,7 @@ In Claude Code:
 
 In Preferences, open **AI (optional)**, then **Your AI**. Choose **Claude Code** to see these commands with your
 extension ID filled in. After setup, press **Connect**, allow what Chrome asks, then reload your pull request page. This
-is all Improve with AI and Ask AI need: you do not need `./install`.
+is all Improve with AI, Ask AI and a basic AI review need: you do not need `./install`.
 
 Setup remembers your `PATH` and Claude account. Run it again if either changes.
 

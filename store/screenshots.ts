@@ -77,7 +77,7 @@ async function seed(login: string) {
   await chrome.storage.local.set({ 'prr.login': login, 'prr.seen.sample-reviewer acme/parcels#128': record('parcels', '128', 'Price a parcel by its weight band', 2, 60000), 'prr.seen.sample-reviewer acme/storefront#57': record('storefront', '57', 'Show delivery dates in the basket', 3, 3600000) });
   await new Promise((done) => setTimeout(done, 1500));
   await chrome.storage.session.set({ 'prr.inbox': { state: 'ok', login, at, listAt: at, waitUntil: 0, sections: [
-    { key: 'review-requested', rows: [row('parcels', 131, 'Retry a label that failed to print', 'sample-author'), row('storefront', 60, 'Keep the basket when signing in', 'example-dev')] },
+    { key: 'review-requested', rows: [row('parcels', 131, 'Retry a label that failed to print', 'sample-author')] },
     { key: 'needs-action', rows: [row('parcels', 119, 'Read postcodes without spaces', login, 'Checks failing')] },
     { key: 'ready-to-merge', rows: [] }] } });
 }
@@ -109,7 +109,7 @@ async function main() {
 
     await p.locator('.prr-block').first().getByRole('button', { name: /^Copy prompt/ }).click();
     await p.waitForTimeout(400);
-    await shot(p, 'screenshot-2-copy-prompt');
+    await shot(p, 'screenshot-3-copy-prompt');
     await p.keyboard.press('Escape');
 
     await worker.evaluate(seed, LOGIN);
@@ -125,18 +125,14 @@ async function main() {
     const frame = await ctx.newPage();
     await frame.setViewportSize({ width: 1280, height: 800 });
     await frame.setContent(`<body style="margin:0;display:flex;background:#d1d9e0;gap:1px"><img width="879" height="800" style="object-fit:cover;object-position:left" src="${uri(beside)}"><img width="400" height="800" src="${uri(side)}"></body>`);
-    await shot(frame, 'screenshot-3-side-panel');
+    await shot(frame, 'screenshot-4-side-panel');
 
-    const options = await ctx.newPage();
-    await options.setViewportSize({ width: 1280, height: 800 });
-    await options.goto('chrome-extension://' + H.extensionId() + '/options/options.html');
-    await options.waitForTimeout(1500);
-    // sized so the picture ends under the first group of sections, not partway through one
-    await options.evaluate(() => {
-      const bottom = document.querySelector('.opt-block')!.getBoundingClientRect().bottom;
-      document.body.style.zoom = String(784 / bottom);
-    });
-    await shot(options, 'screenshot-4-preferences');
+    const drawing = await ctx.newPage();
+    await drawing.setViewportSize({ width: 1280, height: 800 });
+    for (const [name, file] of [['screenshot-2-how-it-works', 'how-it-works.svg'], ['screenshot-5-what-you-need', 'what-you-need.svg']] as const) {
+      await drawing.setContent('<body style="margin:0">' + fs.readFileSync(path.join(import.meta.dirname, '..', 'docs', 'images', file), 'utf8'));
+      await shot(drawing, name);
+    }
 
     const tile = await ctx.newPage();
     await tile.setViewportSize({ width: 440, height: 280 });

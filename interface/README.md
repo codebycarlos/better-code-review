@@ -2,13 +2,13 @@
 
 A provider is a small program on your computer that does the AI work for Better Code Review. The extension has no AI of its own. When you press a button such as **Improve with AI**, it asks your provider.
 
-```mermaid
-flowchart LR
-  A[You press a button] --> B[Extension]
-  B -->|request| C[Your provider]
-  C --> D[An AI model]
-  C -->|answer| B
-```
+![The extension runs in Chrome and runs no AI. An optional helper reads GitHub for it. Separately, an optional provider passes requests to your own AI, on your account.](../docs/images/how-it-works.svg)
+
+The helper is a different program. It reads GitHub for the extension.
+
+This is what happens when you press **Improve with AI**:
+
+![When you press Improve with AI, the extension sends your comment to your provider, which starts your AI on your account. The suggestion comes back and you decide whether to use it.](../docs/images/improve-with-ai.svg)
 
 ## Examples
 

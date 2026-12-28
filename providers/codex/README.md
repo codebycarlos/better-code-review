@@ -4,7 +4,8 @@
 first real run may show something to change.
 
 A sample provider that runs every AI job with the Codex command line: **Improve with AI**, **Ask AI**, **Draft reply
-with AI**, **Check changes with AI** and AI review. All but the first two also need the installer's helper.
+with AI**, **Check changes with AI** and AI review. Draft reply and Check changes also need the
+extension's helper. A basic AI review does not.
 
 A review adds comments to your pending review and never submits it.
 

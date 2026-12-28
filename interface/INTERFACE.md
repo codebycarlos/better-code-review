@@ -20,7 +20,7 @@ This page is written for the AI tool you ask to build one. [What is a provider?]
 | [`reply`](#reply) | Draft reply with AI |
 | [`check`](#check) | Check changes with AI |
 
-Every job but `hello` is optional. A button for a job you do not list is not offered, and its switch in Preferences cannot be changed. `improve` and `ask` need only your provider. The others also need the extension's helper, which `./install` adds on macOS and Linux.
+Every job but `hello` is optional. A button for a job you do not list is not offered, and its switch in Preferences cannot be changed. `improve`, `ask`, `review`, `reviews` and `stop` need only your provider. The buttons for `reply`, `check` and `review_since` also need the extension's helper, which `./install` adds on macOS and Linux.
 
 ## A whole provider
 

@@ -18,37 +18,40 @@ up to 132 characters. Today it reads:
 ```text
 Better Code Review adds code review tools to GitHub pull requests.
 
-GitHub holds your review comments until you submit them. This extension helps you check them first, then keep track of the feedback on your own pull requests.
+It runs no AI itself. It gives you the buttons and shows the answers. If you want the AI features, you connect your own AI, such as Claude Code or Codex. Most features work without any AI.
 
-When you review
+WITH ONLY THE EXTENSION
 • Mark each pending comment Needs work or Ready, with a warning before you submit
 • See how many comments are ready, and step through them
 • See what changed since your review
-• With the helper: track every file you have viewed, and the conversations that need another look
-• With an AI: run an AI review, or improve the wording of a comment
-
-When you respond to a review
-• Copy a prompt that asks your coding tool to address one comment, or all of them
+• Copy a prompt that asks your coding tool to address a comment
 • Mark a conversation Addressed, which is private to you, or Resolved, which everyone sees on GitHub
-• With the helper: see how many comments are left to address, and step through them
-• With the helper and an AI: draft replies for you to check and send
-
-Both
 • Keep private notes that stay in your browser
 • See your unfinished pull requests and your GitHub inbox in the side panel
 • Hide GitHub Copilot buttons (on by default, you can switch it off)
-• With an AI: ask about a comment
 
-The helper is optional
-Unless a line above says otherwise, you only need the extension. The helper is a small free program that reads GitHub for the extension. You install it yourself with one command in a terminal. It needs macOS or Linux, Python 3 and the GitHub command line tool (gh).
+IF YOU ADD THE HELPER
+• See how many comments are left to address, and step through them
+• Find the conversations that need another look
+• Track every file you have viewed
+The helper is a small free program that reads GitHub for the extension. It has no AI of its own. You install it with one command in a terminal. It needs macOS or Linux, Python 3 and the GitHub command line tool (gh).
 
-AI is optional
-Nothing uses AI until you connect a program on your own computer, such as Claude Code or Codex. Your own AI plan pays for it.
+IF YOU CONNECT YOUR OWN AI
+• Improve the wording of a comment
+• Ask about a comment
+• Run an AI review, which adds pending comments for you to check
+• With the helper too: draft replies, and check if a comment was addressed
+Your AI connects through a small program on your computer, called a provider. It does not need the helper unless a line above says so. There are providers for Claude Code and Codex, which need macOS or Linux, Python 3 and gh. The Codex one has not been tried with real Codex yet. You can make one for another AI using our published interface.
 
-Your data
-The extension has no server, no analytics and no adverts. It reads nothing until you agree. It never presses GitHub's save, send or submit buttons for you. It resolves a conversation only when you choose Resolved.
+WHO PAYS FOR THE AI
+You do, through your own subscription or API account. Your AI company's limits, prices and privacy terms apply. We take no payment.
 
-This is an independent project, not made or endorsed by GitHub.
+YOUR DATA
+The extension has no server, no analytics and no adverts. It reads nothing on GitHub until you agree. When you press an AI button, the text goes to the AI you connected. We never receive it. When you open a pull request, your provider is also asked for its saved reviews, with the pull request's address. Nothing is posted, edited or deleted on GitHub unless you press a button for it, and only you can submit a review.
+
+TERMS
+This is an independent project, not made or endorsed by GitHub. It comes with no guarantees, and you use it at your own risk. AI features are optional and run through your own AI, which may charge you.
+Full terms: https://github.com/codebycarlos/better-code-review/blob/main/TERMS.md
 ```
 
 The helper lines are only true once a release has the helper download. Check that **Download the helper** in Preferences
@@ -75,9 +78,9 @@ Helps people do code review on GitHub pull requests: keep track of their review 
 | Dashboard field | File in `images/` |
 |---|---|
 | Store icon | `icon-128.png` |
-| Screenshots, in this order | `screenshot-1-progress.png`, `screenshot-2-copy-prompt.png`, `screenshot-3-side-panel.png`, `screenshot-4-preferences.png` |
+| Screenshots, in this order | `screenshot-1-progress.png`, `screenshot-2-how-it-works.png`, `screenshot-3-copy-prompt.png`, `screenshot-4-side-panel.png`, `screenshot-5-what-you-need.png` |
 | Small promo tile | `promo-tile-440x280.png` |
 
 `npm run store:images` retakes the screenshots and the tile from the built extension, headless, on made-up pull requests.
-Screenshot 3 puts two captures side by side: the page and the side panel. Chrome's side panel cannot be captured with
+Screenshots 2 and 5 are drawn from the SVGs in `docs/images/`. Screenshot 4 puts two captures side by side: the page and the side panel. Chrome's side panel cannot be captured with
 the page in headless mode.

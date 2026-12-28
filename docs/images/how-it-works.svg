@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" width="1280" height="800" role="img" aria-labelledby="t d">
+<title id="t">No AI inside. You connect your own.</title>
+<desc id="d">The extension runs in Chrome, adds review tools to GitHub pages and runs no AI. It can talk to two separate, optional programs on your computer. The helper reads GitHub for the extension and has no AI of its own. Your provider passes each request to your own AI, such as Claude or Codex, on your account and at your cost. Most features need neither.</desc>
+<style>
+text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;fill:#1f2328}
+.bg{fill:#ffffff}.m{fill:#59636e}.b{font-weight:600}
+.box{fill:#ffffff;stroke:#818b98;stroke-width:2}.zone{fill:#f6f8fa;stroke:#818b98;stroke-width:2;stroke-dasharray:10 8}
+.g{fill:#dafbe1;stroke:#1a7f37;stroke-width:3}.h{fill:#ddf4ff;stroke:#0969da;stroke-width:3}.a{fill:#fbefff;stroke:#8250df;stroke-width:3}
+.o{stroke-dasharray:12 7}.tg{fill:#116329}.th{fill:#0550ae}.ta{fill:#6639ba}
+.ln{stroke:#59636e;stroke-width:4;fill:none}.hd{fill:#59636e}
+@media (prefers-color-scheme:dark){
+text{fill:#f0f6fc}.bg{fill:#0d1117}.m{fill:#9198a1}
+.box{fill:#0d1117;stroke:#9198a1}.zone{fill:#151b23;stroke:#9198a1}
+.g{fill:#12261e;stroke:#3fb950}.h{fill:#121d2f;stroke:#4493f8}.a{fill:#231a36;stroke:#ab7df8}
+.tg{fill:#56d364}.th{fill:#79c0ff}.ta{fill:#d2a8ff}
+.ln{stroke:#9198a1}.hd{fill:#9198a1}}
+</style>
+<rect x="0" y="0" width="1280" height="800" rx="0" class="bg"/>
+<text x="640" y="74" font-size="46" class="b" text-anchor="middle">No AI inside. You connect your own.</text>
+<text x="640" y="120" font-size="28" class="m" text-anchor="middle">The extension gives you the buttons and shows the answers.</text>
+<rect x="36" y="156" width="870" height="556" rx="16" class="zone"/>
+<text x="62" y="198" font-size="26" class="b m" text-anchor="start">On your computer</text>
+<rect x="62" y="222" width="336" height="464" rx="16" class="g"/>
+<text x="88" y="274" font-size="34" class="b" text-anchor="start">The extension</text>
+<text x="88" y="310" font-size="26" class="m" text-anchor="start">In Chrome</text>
+<text x="88" y="372" font-size="26" class="" text-anchor="start">Adds review tools to</text>
+<text x="88" y="406" font-size="26" class="" text-anchor="start">the GitHub pages</text>
+<text x="88" y="440" font-size="26" class="" text-anchor="start">you open</text>
+<text x="88" y="500" font-size="26" class="" text-anchor="start">Buttons, statuses,</text>
+<text x="88" y="534" font-size="26" class="" text-anchor="start">private notes, progress</text>
+<text x="88" y="648" font-size="32" class="b tg" text-anchor="start">Runs no AI</text>
+<rect x="524" y="222" width="344" height="216" rx="16" class="h o"/>
+<text x="550" y="268" font-size="34" class="b" text-anchor="start">The helper</text>
+<text x="550" y="302" font-size="26" class="m" text-anchor="start">Optional</text>
+<text x="550" y="346" font-size="26" class="" text-anchor="start">Reads GitHub for</text>
+<text x="550" y="378" font-size="26" class="" text-anchor="start">the extension</text>
+<text x="550" y="416" font-size="26" class="b th" text-anchor="start">No AI of its own</text>
+<rect x="524" y="470" width="344" height="216" rx="16" class="a o"/>
+<text x="550" y="516" font-size="34" class="b" text-anchor="start">Your provider</text>
+<text x="550" y="550" font-size="26" class="m" text-anchor="start">Optional</text>
+<text x="550" y="594" font-size="26" class="" text-anchor="start">Passes each request</text>
+<text x="550" y="626" font-size="26" class="" text-anchor="start">to your AI, and brings</text>
+<text x="550" y="658" font-size="26" class="" text-anchor="start">back the answer</text>
+<rect x="996" y="222" width="248" height="216" rx="16" class="box"/>
+<text x="1120" y="340" font-size="34" class="b" text-anchor="middle">GitHub</text>
+<rect x="996" y="470" width="248" height="216" rx="16" class="a"/>
+<text x="1120" y="516" font-size="34" class="b" text-anchor="middle">Your AI</text>
+<text x="1120" y="554" font-size="26" class="" text-anchor="middle">Claude, Codex</text>
+<text x="1120" y="586" font-size="26" class="" text-anchor="middle">or another</text>
+<text x="1120" y="626" font-size="26" class="b ta" text-anchor="middle">Your account,</text>
+<text x="1120" y="658" font-size="26" class="b ta" text-anchor="middle">your costs</text>
+<path class="ln" d="M418 330H504"/><path class="hd" d="M518 330l-18 -10v20z"/><path class="hd" d="M404 330l18 -10v20z"/>
+<path class="ln" d="M418 578H504"/><path class="hd" d="M518 578l-18 -10v20z"/><path class="hd" d="M404 578l18 -10v20z"/>
+<path class="ln" d="M888 330H976"/><path class="hd" d="M990 330l-18 -10v20z"/><path class="hd" d="M874 330l18 -10v20z"/>
+<path class="ln" d="M888 578H976"/><path class="hd" d="M990 578l-18 -10v20z"/><path class="hd" d="M874 578l18 -10v20z"/>
+<text x="640" y="764" font-size="26" class="m" text-anchor="middle">Most features need neither. Not made or endorsed by GitHub.</text>
+</svg>
