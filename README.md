@@ -7,52 +7,83 @@ A Chrome extension that helps you work through code review comments on GitHub.
 
 ## Features
 
-- [Move from comment to comment](docs/guides/checking-comments.md#move-between-your-comments), and see how many are left.
-- [Mark comments](docs/guides/checking-comments.md#set-status) Needs work or Ready before you submit.
-- [Keep private notes](docs/guides/checking-comments.md#private-notes).
-- [Copy a prompt](docs/guides/checking-comments.md#copy-prompt) that asks your coding tool to address a comment.
-- [See which pull requests you have something unfinished on](docs/guides/side-panel.md) in a side panel, with your GitHub inbox under them.
-- [Run an AI review](docs/guides/ai-review.md), or [review only the new commits](docs/guides/coming-back.md#review-only-the-new-commits). Its comments stay pending until you submit them.
-- [Get AI help](docs/guides/checking-comments.md#improve-with-ai) with wording, questions and [replies](docs/guides/replying.md#draft-a-reply-with-ai).
-- [Take the tour](docs/guides/side-panel.md#tour), and [turn the extension off](docs/guides/side-panel.md#top-and-foot-of-the-panel) from the side panel.
+Most of it works with only the extension. Some features need the **helper**, a small program on your computer that reads GitHub
+for the extension. AI is optional, and you [connect your own](#ai-samples).
+
+### When you review
+
+| Feature | Needs |
+|---|---|
+| [Mark each comment](docs/guides/checking-comments.md#set-status) Needs work or Ready before you submit | Nothing else |
+| [Step through your pending comments](docs/guides/checking-comments.md#move-between-your-comments) and see how many are ready | Nothing else |
+| [See what changed](docs/guides/coming-back.md) since your review, or since one comment | Nothing else |
+| Track the files you have viewed | Helper, on most pull requests |
+| Step through the conversations you started that need another look | Helper |
+| [Improve the wording](docs/guides/checking-comments.md#improve-with-ai) of a comment | AI |
+| [Run an AI review](docs/guides/ai-review.md). Its comments stay pending until you submit them | AI. With the helper, its comments are labelled and you can delete them all at once |
+| [Check if a comment was addressed](docs/guides/coming-back.md#check-if-a-comment-was-addressed) | Helper and AI |
+
+### When you respond to a review
+
+| Feature | Needs |
+|---|---|
+| [Copy a prompt](docs/guides/replying.md#address-the-comments-first) that asks your coding tool to address one comment, or all of them | Nothing else. Without the helper, "all" means those on the open page |
+| [Copy a prompt for a point](docs/guides/replying.md#points-inside-a-summary) folded inside a review bot's summary | Nothing else |
+| Step through the comments to address and see how many are done | Helper |
+| [Draft replies](docs/guides/replying.md#draft-a-reply-with-ai) for you to check and send | Helper and AI |
+
+### Both
+
+| Feature | Needs |
+|---|---|
+| Mark a conversation Open, Addressed (private to you) or Resolved (on GitHub) | Nothing else, where GitHub shows its Resolve button |
+| [Keep private notes](docs/guides/checking-comments.md#private-notes) | Nothing else |
+| [Open the file in your editor](docs/guides/settings.md#editor) | Nothing else |
+| [See your unfinished pull requests](docs/guides/side-panel.md) and GitHub inbox in a side panel | Nothing else |
+| [Ask AI about a comment](docs/guides/checking-comments.md#ask-ai-about-a-comment) | AI |
+
+The [feature matrix](docs/feature-matrix.md) has every feature and its limits.
 
 ## Quick start
 
-There is no Chrome Web Store listing yet. Once you have it from the store,
-[install the helper for it](docs/guides/getting-started.md#install-from-the-chrome-web-store): Preferences has a download, with no need to clone. Until then, to use it without the installer, get the code, run `node scripts/build.mjs` in it (Node 22.13 or newer),
-open `chrome://extensions`, turn on **Developer mode**, press **Load unpacked** and choose its `extension` folder. That gives you statuses, private notes,
-Copy prompt, and, once you [connect Claude](providers/claude/README.md), Improve with AI and Ask AI.
+There is no Chrome Web Store listing or release yet, so for now you build it from the code. You need Google Chrome and Node 22.13 or newer.
 
-The rest (AI reviews, replies, Check changes with AI) still needs the installer. For it you need macOS or Linux,
-Google Chrome, Python 3 and the [GitHub command line tool](https://cli.github.com), plus Node 22.13 or newer to build the extension.
+### Without the helper
 
-1. Sign in to GitHub with `gh auth login`.
-2. Get the code and run the installer:
+```sh
+git clone https://github.com/codebycarlos/better-code-review.git
+cd better-code-review
+node scripts/build.mjs
+```
 
-   ```sh
-   git clone https://github.com/codebycarlos/better-code-review.git
-   cd better-code-review
-   ./install
-   ```
+1. Open `chrome://extensions`, turn on **Developer mode**, press **Load unpacked** and choose the `extension` folder.
+2. On the page that opens, press **Agree and turn on**.
+3. Open a pull request on github.com.
 
-3. Open `chrome://extensions`, turn on **Developer mode**, press **Load unpacked** and choose `~/Downloads/pr-review-extension`.
-4. On the page that opens, press **Agree and turn on**.
-5. In Preferences, under **Helper**, press **Allow the helper** and allow what Chrome asks. To use an AI, open
-   **AI (optional)**.
-6. Open a pull request on github.com.
+### With the helper
 
-AI is optional. Improve with AI, Ask AI, **Draft reply with AI** and **Check changes with AI** use the connection you make under
-**Your AI** in Preferences. The last two also need the installer's helper, to read the thread. **Run AI review** uses your own `review` command if you have one, and that
-connection otherwise. It needs the helper.
+You also need macOS or Linux, Python 3 and the [GitHub command line tool](https://cli.github.com), signed in with `gh auth login`.
+
+1. In the folder you cloned, run `./install`.
+2. Open `chrome://extensions`, turn on **Developer mode**, press **Load unpacked** and choose `~/Downloads/pr-review-extension`.
+3. On the page that opens, press **Agree and turn on**.
+4. In Preferences, under **Helper**, press **Allow the helper** and allow what Chrome asks.
+
+**Download the helper** in Preferences will replace the clone once there is a release. Until then it has nothing to download.
+
+### With an AI
+
+In Preferences, open **AI (optional)**, then **Your AI**, and follow the steps for the AI you choose.
 
 ## AI samples
 
-A provider is a program on your computer that does the AI work. Improve with AI, Ask AI, Draft reply with AI, Check
-with AI and the AI review use it.
+A provider is a program on your computer that connects your AI to the extension.
 
 - [Claude](providers/claude/README.md): Improve with AI, Ask AI, Draft reply, Check changes with AI and AI review. [SKILLS.md](providers/claude/SKILLS.md) says how to change them.
 - [Codex](providers/codex/README.md): AI review only. Not tried with the real program.
 - [Example](providers/example/README.md): made-up answers and no AI. Copy it to write your own, following [the interface](interface/INTERFACE.md).
+
+For any other AI, choose **Other** under **Your AI** and press **Copy prompt**. Paste it into your AI coding tool, and it writes the provider.
 
 ## Docs
 

@@ -1,32 +1,61 @@
 # Feature matrix
 
-What each feature needs. The helper is installed by `./install`. Improve with AI and Ask AI need no helper: they use the AI connected under **Your AI** in Preferences. Draft reply with AI and Check changes with AI use it too, and need the helper to read the thread. Run AI review uses your `review` command if you have one, and Your AI otherwise. It needs the helper to show the row. The helper also needs Chrome's permission: press **Allow the helper** in Preferences, or **Connect** under Your AI. "Reviewer" means a program that follows [the reviewer contract](reviewer-contract.md).
+What each feature needs, by what you are doing. Most features need nothing but the extension.
 
-| Feature | Helper | A saved review file | `review` command | `answer` command |
-|---|---|---|---|---|
-| View changes since my review, on Conversation | No | No | No | No |
-| View changes since this comment, on Conversation | No | No | No | No |
-| AI review row under Reviewers | Yes | Yes | No | No |
-| Findings, summary, what was checked on the Checks tab | Yes | Yes | No | No |
-| Convention box under an AI comment | Yes | Yes | No | No |
-| Run AI review, Stop, Try again, Run AI review again (when the conventions were not loaded) | Yes | No | Yes, or Your AI | No |
-| Copy comments not added | Yes | Yes | No | No |
-| Improve with AI (Try again, Cancel, Close, Update comment, Undo), Improve all marked comments (Improve comments with AI) | No, needs a connected AI program | No | No | No |
-| Ask AI about this comment | No, needs a connected AI program | No | No | No |
-| Draft reply with AI, Draft N replies with AI, Reply | Yes, and Your AI | No | No | No |
-| Check changes with AI | Yes, and Your AI | No | No | No |
-| Set status on a posted comment (Mark addressed) | Yes | No | No | No |
-| Review new commits with AI | Yes | No | Accepting `{since}`, or Your AI offering `review_since` | No |
-| Points hidden in a code review bot's summary, with Copy prompt | Yes | No | No | No |
-| Edit and delete your own pending AI comments | Yes | Yes | No | No |
-| Copy prompt for all pending comments: Prompt to address these comments, Prompt to reword these comments | Yes | No | No | No |
-| Copy prompt, Set status (and Clear status), Next comment, Previous comment | Yes | No | No | No |
-| Review in codespace (moved into Review tools), Hide GitHub Copilot | Yes | No | No | No |
-| Finish your review on Conversation, and the side panel's list of pull requests with unsubmitted comments | Yes | No | No | No |
-| Move through unresolved conversations, with the Pending comments and Unresolved conversations switch and **See outdated conversation** for each outdated one | Yes | No | No | No |
-| Add private note, Open in your editor | Yes | No | No | No |
-| Review tools menu: Delete all AI comments | Yes | No | No | No |
-| Delete all data, in Preferences | Yes | No | No | No |
-| Tour in the side panel, from the Help menu (?) or Replay tour in Preferences: Before, After, Play, Pause, Back, Next, Skip tour, Done | No | No | No | No |
+- **Helper**: the program that reads GitHub for the extension. See [Getting started](guides/getting-started.md). Chrome also has to allow it: press **Allow the helper** in Preferences.
+- **AI**: a program you connect under **Your AI** in Preferences, such as the [Claude sample](../providers/claude/README.md). It has its own small program, so it does not need the helper unless the table says so.
 
-Draft reply with AI and Check changes with AI each have a switch in Preferences, on by default. Off: nothing is drawn and nothing starts.
+## When you review
+
+| Feature | Without the helper | With the helper | Needs an AI |
+|---|---|---|---|
+| Set status on a pending comment: Needs work, Ready, Clear status | Yes | Yes | No |
+| Track your pending comments, and step through them | Yes, when the page shows as many as GitHub counts | Yes | No |
+| Track the conversations you started that need another look | No | Yes | No |
+| Track the files you have viewed, and step through the rest | Only when the page holds every file | Yes, every file | No |
+| Finish your review, on Conversation | Yes | Yes | No |
+| Warning before you submit when comments aren't marked Ready | Yes | Yes | No |
+| View changes since my review, View changes since this comment | Yes | Yes | No |
+| Copy prompt for your pending comments: Prompt to address these comments, Prompt to reword these comments | Yes, for comments on the open page | Yes, for all of them | No |
+| Improve with AI, on one pending comment or all marked Needs work (Improve comments with AI) | Yes | Yes | Yes |
+| Check changes with AI, and Show AI check | No | Yes | Yes |
+| Run AI review, from the row under Reviewers | Yes | Yes | Yes, or your own `review` command, which needs the helper |
+| Run AI review and Run AI review again, in Review tools | No | Yes | Yes, or your own `review` command |
+| Review new commits with AI, in Review tools | No | Yes | Yes, one that offers `review_since`, or a command that accepts `{since}` |
+| Findings and what was checked, on the Checks tab | Yes, for reviews by your connected AI | Yes, also for reviews saved by your own command | A saved AI review |
+| Insert AI summary, when you submit | Yes, for reviews by your connected AI | Yes, also for reviews saved by your own command | A saved AI review |
+| From AI review label and Convention box | No | Yes | A saved AI review |
+| Delete all AI comments | No | Yes | A saved AI review |
+
+Your own `review` command follows [the reviewer contract](reviewer-contract.md).
+
+## When you respond to a review
+
+| Feature | Without the helper | With the helper | Needs an AI |
+|---|---|---|---|
+| Track the comments to address on your pull request, and step through them | No | Yes | No |
+| Copy prompt for one comment: Prompt to address this comment, Prompt to draft a reply | Yes | Yes | No |
+| Copy prompt for every open comment on your pull request | Yes, for comments on the open page | Yes, for all of them | No |
+| Copy prompt for points folded inside a review bot's summary: Prompt to address this point | Yes | Yes | No |
+| Draft reply with AI, Draft N replies with AI, Show reply draft, Reply | No | Yes | Yes |
+
+## Both
+
+| Feature | Without the helper | With the helper | Needs an AI |
+|---|---|---|---|
+| Set status on a submitted conversation: Open, Addressed | Where GitHub shows its Resolve button | Yes | No |
+| Set status to Resolved, which presses GitHub's own button | Where GitHub shows its Resolve button | Where GitHub shows its Resolve button | No |
+| New reply tag on an Addressed conversation | Yes, for replies on the open page | Yes | No |
+| Add private note, Open in your editor | Yes | Yes | No |
+| Ask AI about this comment | Yes | Yes | Yes |
+| Side panel: unfinished pull requests, your GitHub inbox and the tour | Yes | Yes | No |
+| Review tools: Review in codespace, where GitHub offers it | Yes | Yes | No |
+| Review tools: Extension preferences | Yes | Yes | No |
+| Hide GitHub Copilot | Yes | Yes | No |
+| Whether a failed check also fails on the base branch, on the Checks tab | No | Yes | No |
+| Export, import and Delete all data, in Preferences | Yes | Yes | No |
+| Settings file you can edit | No | Yes | No |
+
+Addressed is private to you. Resolved is GitHub's own, so everyone sees it.
+
+Improve with AI, Ask AI, Draft reply with AI and Check changes with AI each have a switch in Preferences, on by default. A feature you turn off is hidden and never runs.
