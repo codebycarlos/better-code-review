@@ -1,8 +1,8 @@
 # The provider interface
 
-Better Code Review is a Chrome extension for managing code review on GitHub. It has no AI inside. When you press a button such as **Run AI review** or **Improve with AI**, the extension asks a **provider** to do the work.
+Better Code Review is a Chrome extension for managing code review on GitHub. It doesn't include an AI model. When you press a button such as **Run AI review** or **Improve with AI**, the extension asks a **provider** to do the work.
 
-For now, **Improve with AI**, **Ask AI**, **Draft reply with AI**, **Check changes with AI** and **Create walkthrough with AI** and **Run AI review** ask a provider.
+These buttons ask a provider: **Improve with AI**, **Ask AI**, **Draft reply with AI**, **Check changes with AI**, **Create walkthrough with AI** and **Run AI review**.
 
 **Using Claude? You probably do not need this page.** Change the skills in the Claude sample instead: see [SKILLS.md](../providers/claude/SKILLS.md). This page is for a different AI, or none.
 
