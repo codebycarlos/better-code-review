@@ -90,7 +90,8 @@ def run(program, body, seconds):
 
         reader = threading.Thread(target=read, daemon=True)
         reader.start()
-        threading.Thread(target=write, daemon=True).start()
+        writer = threading.Thread(target=write, daemon=True)
+        writer.start()
         end = time.monotonic() + seconds
         reader.join(seconds)
         try:
@@ -99,16 +100,24 @@ def run(program, body, seconds):
         except subprocess.TimeoutExpired:
             late = True
         ended = child.poll() is not None
-        try:
-            child.stdin.close()
-        except OSError:
-            pass
+
+        def close():
+            # closing waits for a write in progress, which never ends when the program does not read
+            writer.join(0.5)
+            if not writer.is_alive():
+                try:
+                    child.stdin.close()
+                except OSError:
+                    pass
+
+        close()
         if late:
             try:
                 child.wait(GRACE)
             except subprocess.TimeoutExpired:
                 child.kill()
                 child.wait()
+            close()
         log.seek(0)
         said = log.read()[-2000:].decode("utf-8", "replace").strip().split("\n")[-1][:200]
     if late and ended:

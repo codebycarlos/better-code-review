@@ -69,6 +69,8 @@ declare var PRR_RULES: {
     return value;
   }
 
+  // a file name is GitHub's own text, like a diff: the joiners a real one may hold are not counted
+  const JOINERS = /[\u200B-\u200D\u2060\uFEFF]/g;
   const hidden = (text: unknown): string[] => String(text).replace(FLAGS, '').match(INVISIBLE) || [];
   // Invisible characters anywhere in a value, apart from the ones in `own`. A walkthrough's copied diff and quotes are left alone.
   function invisible(value: unknown, own?: string[] | null): boolean {
@@ -77,7 +79,7 @@ declare var PRR_RULES: {
       return hidden(value).some((c) => { const at = left.indexOf(c); if (at < 0) return true; left.splice(at, 1); return false; });
     }
     if (Array.isArray(value)) return value.some((one) => invisible(one, own));
-    if (isObject(value)) return Object.entries(value).some(([name, one]) => name !== 'diff' && name !== 'quote' && (invisible(name) || invisible(one, own)));
+    if (isObject(value)) return Object.entries(value).some(([name, one]) => name !== 'diff' && name !== 'quote' && (invisible(name) || invisible(name === 'path' && typeof one === 'string' ? one.replace(JOINERS, '') : one, own)));
     return false;
   }
 

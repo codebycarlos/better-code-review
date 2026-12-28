@@ -4,13 +4,13 @@
 interface PrrWtOffer { state: string; since: number }
 interface PrrWtPage { owner: string; repo: string; pr: string }
 interface PrrWtHeld {
-  key: string; page: PrrWtPage | null; got: PrrWtReply | null; settings: PrrSettingsValues | null; folded: boolean; offer: PrrWtOffer | null; problem: string;
+  key: string; page: PrrWtPage | null; got: PrrWtReply | null; settings: PrrSettingsValues | null; folded: boolean; offer: PrrWtOffer | null; problem: string; fix?: string;
   unloaded: boolean; busy: boolean; misses: number; host: HTMLDivElement | null; view: PrrWtMounted | null; timer: number | ReturnType<typeof setTimeout>; drawn: string;
   head?: string; lost?: boolean; cancelled?: boolean; away?: boolean; rechecking?: boolean;
 }
 interface Prr { walkthrough: { host(): HTMLElement | null; offer(): PrrWtOffer | null; press(): unknown } }
-interface PrrWtRun { state: string; head?: string; detail?: string }
-interface PrrWtReply { ok?: boolean; state?: string; ai?: string; answer_command?: string; run?: PrrWtRun | null; walkthrough?: PrrWtEntry; stale?: boolean; since?: number; started?: boolean; message?: string }
+interface PrrWtRun { state: string; head?: string; detail?: string; code?: string }
+interface PrrWtReply { ok?: boolean; state?: string; ai?: string; answer_command?: string; run?: PrrWtRun | null; walkthrough?: PrrWtEntry; stale?: boolean; since?: number; started?: boolean; message?: string; reason?: string }
 (function (PRR: Prr) {
   'use strict';
   if (PRR.walkthrough) return;
@@ -150,6 +150,7 @@ interface PrrWtReply { ok?: boolean; state?: string; ai?: string; answer_command
     const failed = Boolean(state.got!.run) && state.got!.run!.state === 'failed';
     const again = Boolean(state.got!.walkthrough) && !failed;
     state.problem = '';
+    state.fix = '';
     state.lost = false;
     state.got = Object.assign({}, state.got, { run: { state: 'waiting' } });
     schedule();
@@ -160,6 +161,7 @@ interface PrrWtReply { ok?: boolean; state?: string; ai?: string; answer_command
     if (now !== state) return;
     if (!reply.started && !state.cancelled) {
       state.problem = reply.message ? reply.message : 'The walkthrough could not be started.';
+      state.fix = String(reply.state || reply.reason || '');
       state.got = Object.assign({}, state.got, { run: null });
       schedule();
       return;
@@ -243,6 +245,7 @@ interface PrrWtReply { ok?: boolean; state?: string; ai?: string; answer_command
       retry: state.lost ? () => reread(page, state) : null, dismiss: failedRun ? () => dismiss(page, state) : null,
       phase, message, view: passed ? (checked as { view: PrrWtView }).view : null, stale: got.stale === true, since: Number(got.since), pr: page.pr,
       repoUrl: '/' + page.owner + '/' + page.repo, showPicture: state.settings!.picture !== false, folded: state.folded,
+      needsPreferences: phase === 'failed' && Boolean(self.PRRUI.errors) && self.PRRUI.errors.inPreferences(state.problem ? state.fix : got.run && got.run.code),
       create: got.ai === 'none' || state.unloaded ? null : () => create(page, state),
       remove: state.unloaded ? null : () => remove_(page, state),
       preferences: state.unloaded ? null : () => self.PRR_SWITCH.send({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS }), cancel: () => cancel(page, state), fold: (folded: boolean) => fold(state, folded)

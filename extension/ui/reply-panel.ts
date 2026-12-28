@@ -1,6 +1,6 @@
 // The parts of replying and of coming back to a review. No state is kept here.
 // draft(state, on), check(state, on), points(list, on). `on.send(event)` gets the press itself, so that only a real one sends.
-interface PrrReplyProblem { tone?: string; text: string; unconfirmed?: boolean; url?: string | null; changed?: boolean; retry?: string | null }
+interface PrrReplyProblem { tone?: string; text: string; unconfirmed?: boolean; url?: string | null; changed?: boolean; retry?: string | null; prefs?: boolean }
 interface PrrReplyAi { view: string; proof: { sha: string; path: string; start?: number | null; url?: string | null }[]; unchanged?: boolean; why?: string | null; note?: string | null }
 interface PrrDraftState {
   running?: boolean;
@@ -26,12 +26,13 @@ interface PrrDraftOn {
   improve(): void;
   again(): void;
   undo(): void;
+  prefs?(): void;
 }
 interface PrrCheckState { running?: boolean; problem?: PrrReplyProblem | null; answer?: { answer: string; why?: string | null; sha: string; old?: boolean } | null; unchanged?: boolean; folded?: boolean }
 interface PrrPoint { where: string; title: string }
 interface PrrReplyPanel {
   draft(state: PrrDraftState, on: PrrDraftOn): HTMLDivElement;
-  check(state: PrrCheckState, on: { dismiss(): void; cancel(): void; again(): void }): HTMLDivElement;
+  check(state: PrrCheckState, on: { dismiss(): void; cancel(): void; again(): void; prefs?(): void }): HTMLDivElement;
   points<P extends PrrPoint>(list: P[], on: { copy(point: P): boolean | Promise<boolean> }): HTMLDetailsElement;
 }
 interface PrrUi { replyPanel: PrrReplyPanel }
@@ -48,9 +49,10 @@ interface PrrUi { replyPanel: PrrReplyPanel }
     return node;
   }
   const working = (words: string, on: { cancel(): void }) => el('div', { class: 'prr-working' }, el('span', { class: 'prr-spinner', 'aria-hidden': 'true' }), el('span', {}, words), button('Cancel', 'cancel', () => on.cancel()));
-  function problem(held: PrrReplyProblem) {
+  function problem(held: PrrReplyProblem, prefs?: () => void) {
     const root = UI.notice.build({ tone: held.tone, text: held.text }).root;
     if (UI.errors) UI.errors.link(root, held.text);
+    if (held.prefs && prefs) root.append(button('Open Preferences', 'prefs', () => prefs()));
     return root;
   }
   const link = (href: string, text: string) => el('a', { href, target: '_blank', rel: 'noopener noreferrer' }, text);
@@ -99,7 +101,7 @@ interface PrrUi { replyPanel: PrrReplyPanel }
       if (state.ai.note && state.ai.note !== state.ai.why) box.append(el('p', { class: 'prr-muted' }, ...coded('Note from AI: ' + state.ai.note)));
     }
     const unconfirmed = !!state.problem && !!state.problem.unconfirmed;
-    if (state.problem) box.append(problem(state.problem));
+    if (state.problem) box.append(problem(state.problem, on.prefs));
     if (unconfirmed && state.problem!.url) box.append(el('p', { class: 'prr-help' }, link(state.problem!.url, 'See the thread')));
     const area = UI.textbox.build({ labelledby: titleId, describedby: noteId, placeholder: state.canDraft ? 'Write your reply, or notes for the AI.' : 'Write your reply', value: state.text || '' });
     area.field.dataset.at = 'text';
@@ -129,7 +131,7 @@ interface PrrUi { replyPanel: PrrReplyPanel }
 
   // {running, problem, answer: {answer, why, sha, old} | null, unchanged, folded}
   const ANSWERS: Record<string, string> = { addressed: 'Looks addressed.', partly: 'Partly addressed.', not_addressed: 'Not addressed yet.' };
-  function check(state: PrrCheckState, on: { dismiss(): void; cancel(): void; again(): void }) {
+  function check(state: PrrCheckState, on: { dismiss(): void; cancel(): void; again(): void; prefs?(): void }) {
     const box = el('div', { class: 'prr-note prr-check', role: 'group', 'aria-label': 'AI check of this comment' });
     const a = state.answer;
     const close = !state.running && (a || state.unchanged || state.problem)
@@ -149,7 +151,7 @@ interface PrrUi { replyPanel: PrrReplyPanel }
     if (state.folded && verdict && !state.problem) box.append(el('div', { class: 'prr-note-head' }, el('details', {}, el('summary', {}, title + ': ' + verdict), ...body), end()));
     else if (close) box.append(el('div', { class: 'prr-note-head' }, el('div', {}, el('strong', {}, title), ...body), end()));
     if (state.problem) {
-      box.append(problem(state.problem));
+      box.append(problem(state.problem, on.prefs));
       if (!state.running) box.append(el('div', { class: 'prr-actions' }, button('Try again', 'retry', () => on.again())));
     }
     return box;

@@ -153,7 +153,7 @@ interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): v
     if (!done) return;
     if (!done.started) {
       const open = () => self.PRR_SWITCH.send({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS });
-      say('danger', done.words, done.reason === 'no-clone' ? { label: 'Open Preferences', onSelect: open } : null);
+      say('danger', done.words, UI.errors.inPreferences(done.reason) ? { label: 'Open Preferences', onSelect: open } : null);
       return;
     }
     const row = PRR.reviewers && PRR.reviewers.row();

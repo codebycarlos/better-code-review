@@ -422,7 +422,7 @@ test('the Conventions row opens onto every convention, the ones not followed ope
     assert.equal(await page.locator('#prr-checks-pane .prr-item-title').count(), 12);
     assert.equal(await page.locator('#prr-checks-pane .prr-item-title').first().textContent(), 'Names say the unit');
     const states = await page.locator('#prr-checks-pane .prr-state').allTextContents();
-    assert.deepEqual([...new Set(states)].sort(), ['Checked by a tool', 'Does not apply', 'Followed', 'Not followed']);
+    assert.deepEqual([...new Set(states)].sort(), ['Checked by a tool', 'Does not apply', 'No problem reported', 'Not followed']);
     assert.equal(await page.locator('#prr-checks-pane .prr-item-findings li').textContent(), 'Finding: Price has no unit');
     await toggle.click();
     assert.equal(await page.locator('#prr-checks-pane .prr-conv-body').isVisible(), false);

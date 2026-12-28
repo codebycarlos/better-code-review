@@ -125,9 +125,9 @@ declare var PRR_WALK: {
 
   async function start(fields: PrrWalkFields, host: PrrWalkHost) {
     const ai = await root.PRR_PROVIDER.hello(false);
-    const refused = (message?: string) => ({ started: false, reason: 'no-command', message });
-    if (ai.state !== 'ready') return refused(ai.detail);
-    if (!ai.jobs.includes('walkthrough')) return refused('The connected AI does not do this.');
+    const refused = (message?: string, state?: string) => ({ started: false, reason: 'no-command', message, state });
+    if (ai.state !== 'ready') return refused(ai.detail, ai.state);
+    if (!ai.jobs.includes('walkthrough')) return refused('The connected AI does not do this.', 'unsupported');
     const got = await host('walkthrough_get', { ticket: true });
     const ticket = (await connectedTicket(fields, host)) || (got.ok && got.ticket) || null;
     const head = SHA.test(String(fields.head)) ? fields.head : '';
@@ -136,7 +136,7 @@ declare var PRR_WALK: {
     if (sent) given.ticket = sent;
     return change(keyOf(fields), async (record) => {
       const made = await root.PRR_PROVIDER.begin('walkthrough', given);
-      if (!made.ok) return refused(made.detail);
+      if (!made.ok) return refused(made.detail, made.state);
       const old = record.run && record.run.job;
       record.run = { job: made.job, head, ticket };
       if (old && old !== made.job) await root.PRR_PROVIDER.stop(old);

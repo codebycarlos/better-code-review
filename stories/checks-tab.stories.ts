@@ -24,7 +24,7 @@ const reviewed = {
   base: '/acme/widgets/pull/12/files',
   conventions: { state: 'used', note: '', count: 4, list: [
     { title: 'A lookup is checked before it is used', state: 'broken', section: 'Errors', text: 'Check what `find` returns.', findings: [{ id: 'A lookup is not checked', title: 'A lookup is not checked' }] },
-    { title: 'Totals are rounded once', state: 'followed', section: 'Money', text: 'Round at the **end**, not on each line.' },
+    { title: 'Totals are rounded once', state: 'followed', section: 'Money', source: 'AGENTS.md', url: 'https://example.com/conventions', text: 'Round at the **end**, not on each line.' },
     { title: 'Every screen has a heading', state: 'not_applicable', section: 'Screens' },
     { title: 'Imports are sorted', state: 'tool', section: 'Style' }
   ] },

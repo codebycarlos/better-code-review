@@ -131,10 +131,8 @@ interface Prr {
 
   // ---- what a job or a reply that failed means -----------------------------------------------------------------------------------
 
-  // a retry cannot put these right
-  const SET_UP = ['permission', 'missing', 'version', 'off', 'setup', 'unsupported'];
   const failure = (reply: PrrAiJobReply, late?: string): PrrAiProblem => (reply.state === 'timeout' ? { tone: 'error', text: late || WORDS.timeout, button: 'retry' }
-    : { tone: 'error', text: reply.detail || UI.errors.words(reply), button: SET_UP.includes(reply.state!) ? 'prefs' : 'retry' });
+    : { tone: 'error', text: reply.detail || UI.errors.words(reply), button: UI.errors.inPreferences(reply.state) ? 'prefs' : 'retry' });
   const openPreferences = () => self.PRR_SWITCH.send({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS });
 
   // ---- the provider's jobs ------------------------------------------------------------------------------------------------------
@@ -599,7 +597,7 @@ interface Prr {
       // only a definite answer takes a button away: a check that failed or timed out says nothing
       send('hello').then((r) => {
         const state = (r.ok ? r.ai && r.ai.state : r.state) || '';
-        const no = state === 'none' || SET_UP.includes(state);
+        const no = UI.errors.inPreferences(state);
         if (state === 'ready' || no) {
           const before = unconnected;
           unconnected = no || !r.ai!.jobs.includes('improve');

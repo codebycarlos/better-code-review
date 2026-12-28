@@ -88,6 +88,8 @@ div.prr-convention-head { background: transparent; }
 .prr-convention-head strong { flex: 1 1 14ch; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
 .prr-convention-head code { padding: var(--base-size-2, 2px) var(--base-size-4, 4px); border-radius: var(--borderRadius-medium, 6px); background: var(--bgColor-neutral-muted, #818b981f); font: 600 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
 .prr-convention-body { padding: var(--base-size-12, 12px); border-top: 1px solid var(--borderColor-default, #d1d9e0); overflow-wrap: anywhere; }
+.prr-convention .prr-from { margin: 0; padding: var(--base-size-8, 8px) var(--base-size-12, 12px); border-top: 1px solid var(--borderColor-default, #d1d9e0); color: var(--fgColor-muted, #59636e); font-size: 12px; overflow-wrap: anywhere; }
+.prr-convention .prr-from a { color: var(--fgColor-accent, #0969da); text-decoration: underline; }
 .prr-convention-body .prr-md ul, .prr-convention-body .prr-md ol { padding-left: var(--base-size-20, 20px); }
 .prr-convention-body .prr-md li { margin: 0; }
 .prr-convention-body .prr-md li + li { margin-top: var(--base-size-8, 8px); }

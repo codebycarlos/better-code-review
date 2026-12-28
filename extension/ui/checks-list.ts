@@ -11,7 +11,7 @@ interface PrrCheck {
   ids?: string[] | null;
   found_count?: number | null;
 }
-interface PrrConvention { title: string; state: string; section?: string | null; text?: string | null; findings?: (string | PrrCheckFinding)[] | null }
+interface PrrConvention { title: string; state: string; url?: string | null; source?: string | null; section?: string | null; text?: string | null; findings?: (string | PrrCheckFinding)[] | null }
 interface PrrConventions { state?: string; note?: string | null; count?: number | null; list?: PrrConvention[] | null }
 interface PrrUnreadFiles { total?: number; not_read_count?: number; not_read?: { path: string; why?: string }[] | null }
 interface PrrPoint { state: string; text: string; note?: string | null }
@@ -46,12 +46,13 @@ interface PrrUi { checksList: PrrChecksList }
   const NOTHING_TO_READ = /^no changed files of this kind\.?$/i;
   const NONE = 'No conventions are set up, so none were checked.';
   const STATES: Record<string, [string, string]> = {
-    followed: ['Followed', 'M8 16A8 8 0 1 1 8 0a8 8 0 0 1 0 16Zm3.78-9.72a.751.751 0 0 0-.018-1.042.751.751 0 0 0-1.042-.018L6.75 9.19 5.28 7.72a.751.751 0 0 0-1.042.018.751.751 0 0 0-.018 1.042l2 2a.75.75 0 0 0 1.06 0Z'],
+    // nobody can know a convention was followed, only that nothing was found against it
+    followed: ['No problem reported', 'M2 7.75A.75.75 0 0 1 2.75 7h10a.75.75 0 0 1 0 1.5h-10A.75.75 0 0 1 2 7.75Z'],
     broken: ['Not followed', 'M2.343 13.657A8 8 0 1 1 13.658 2.343 8 8 0 0 1 2.343 13.657ZM6.03 4.97a.751.751 0 0 0-1.042.018.751.751 0 0 0-.018 1.042L6.94 8 4.97 9.97a.749.749 0 0 0 .326 1.275.749.749 0 0 0 .734-.215L8 9.06l1.97 1.97a.749.749 0 0 0 1.275-.326.749.749 0 0 0-.215-.734L9.06 8l1.97-1.97a.749.749 0 0 0-.326-1.275.749.749 0 0 0-.734.215L8 6.94Z'],
     not_applicable: ['Does not apply', 'M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Zm9.78-2.22-5.5 5.5a.749.749 0 0 1-1.275-.326.749.749 0 0 1 .215-.734l5.5-5.5a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042Z'],
     tool: ['Checked by a tool', 'M0 2.75C0 1.784.784 1 1.75 1h12.5c.966 0 1.75.784 1.75 1.75v10.5A1.75 1.75 0 0 1 14.25 15H1.75A1.75 1.75 0 0 1 0 13.25Zm1.75-.25a.25.25 0 0 0-.25.25v10.5c0 .138.112.25.25.25h12.5a.25.25 0 0 0 .25-.25V2.75a.25.25 0 0 0-.25-.25ZM7.25 8a.749.749 0 0 1-.22.53l-2.25 2.25a.749.749 0 0 1-1.275-.326.749.749 0 0 1 .215-.734L5.44 8 3.72 6.28a.749.749 0 0 1 .326-1.275.749.749 0 0 1 .734.215l2.25 2.25c.141.14.22.331.22.53Zm1.5 1.5h3a.75.75 0 0 1 0 1.5h-3a.75.75 0 0 1 0-1.5Z']
   };
-  const MET = STATES.followed![1], CROSS = STATES.broken![1];
+  const MET = 'M8 16A8 8 0 1 1 8 0a8 8 0 0 1 0 16Zm3.78-9.72a.751.751 0 0 0-.018-1.042.751.751 0 0 0-1.042-.018L6.75 9.19 5.28 7.72a.751.751 0 0 0-1.042.018.751.751 0 0 0-.018 1.042l2 2a.75.75 0 0 0 1.06 0Z', CROSS = STATES.broken![1];
   const ALERT = 'M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z';
   const QUESTION = 'M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.92 6.085h.001a.749.749 0 1 1-1.342-.67c.169-.339.436-.701.849-.977C6.845 4.16 7.369 4 8 4a2.756 2.756 0 0 1 1.637.525c.503.377.863.965.863 1.725 0 .448-.115.83-.329 1.15-.205.307-.47.513-.692.662-.109.072-.22.138-.313.195l-.006.004a6.24 6.24 0 0 0-.26.16.952.952 0 0 0-.276.245.75.75 0 0 1-1.248-.832c.184-.264.42-.489.692-.661.107-.07.214-.134.307-.191l.005-.003c.129-.079.24-.146.325-.204a.783.783 0 0 0 .22-.2.5.5 0 0 0 .08-.3.596.596 0 0 0-.25-.485.75.75 0 0 0-.46-.15c-.355 0-.592.094-.764.209a1.02 1.02 0 0 0-.36.43ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z';
   Object.assign(STATES, { met: ['Met', MET], partly: ['Partly', ALERT], missing: ['Missing', CROSS], unsure: ['Unsure', QUESTION] });
@@ -91,9 +92,11 @@ interface PrrUi { checksList: PrrChecksList }
     '.prr-conv-body h2.prr-group{display:flex;gap:var(--base-size-8, 8px);margin:0;padding:var(--base-size-8, 8px) var(--base-size-16, 16px);font-size:12px;line-height:16px;font-weight:600;background:' + HOVER + ';border-bottom:1px solid var(--c-line)}',
     '.prr-group .n{font-weight:400;color:var(--c-muted)}.prr-conv-body section+section h2.prr-group{border-top:1px solid var(--c-line)}',
     '.prr-items{margin:0;padding:0;list-style:none}.prr-items>li+li{border-top:1px solid var(--c-line)}',
+    '.prr-checked .prr-from{margin:0;padding:0 var(--base-size-16, 16px) var(--base-size-8, 8px) var(--base-size-40, 40px);font-size:12px;color:var(--c-muted);overflow-wrap:anywhere}',
+    '.prr-checked .prr-from a{text-decoration:underline}',
     '.prr-item-head{align-items:flex-start}.prr-item-title{flex:1;min-width:0}',
     '.prr-state{display:inline-flex;flex:none;align-items:center;gap:var(--base-size-4, 4px);font-size:12px;line-height:20px;color:var(--c-muted);white-space:nowrap}',
-    '.prr-state[data-state=followed] svg{color:var(--c-ok,#1a7f37)}.prr-state[data-state=broken]{color:var(--c-bad,#d1242f);font-weight:600}',
+    '.prr-state[data-state=broken]{color:var(--c-bad,#d1242f);font-weight:600}',
     '.prr-item-text{padding:var(--base-size-8, 8px) var(--base-size-16, 16px) var(--base-size-12, 12px) var(--base-size-40, 40px)}.prr-item-findings{margin:-4px 0 0;padding:0 var(--base-size-16, 16px) var(--base-size-8, 8px) var(--base-size-40, 40px);list-style:none;font-size:12px;color:var(--c-muted)}',
     '.prr-checked button.prr-more{display:inline-flex;align-items:center;min-height:24px;margin:var(--base-size-4, 4px) 0 0;padding:0;border:0;background:none;font-size:12px;color:var(--c-link,var(--fgColor-accent,#0969da))}',
     '.prr-checked button.prr-more:hover{text-decoration:underline}.prr-checked button.prr-more:focus-visible{outline-offset:2px}',
@@ -247,6 +250,8 @@ interface PrrUi { checksList: PrrChecksList }
       const open = disclosure({ class: 'prr-item-head' }, label, () => el('div', { class: 'prr-item-text' }, UI.markdown(c.text!)));
       item.append(open.head, open.body);
     } else item.append(el('div', { class: 'prr-item-head' }, el('span', { class: 'prr-gap', 'aria-hidden': 'true' }), ...label));
+    const from = UI.kit.from(c.url, c.source);
+    if (from) item.append(from);
     const found = c.state === 'broken' ? findingsOf(c) : [];
     if (found.length) item.append(el('ul', { class: 'prr-item-findings', 'aria-label': 'Findings' }, ...found.map((f) => title(view, 'li', {}, f, 'Finding: '))));
     return item;

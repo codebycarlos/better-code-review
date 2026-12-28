@@ -43,7 +43,7 @@ interface PrrRowState {
   readAt: number;
   answerOpen: boolean;
   copied: string;
-  needsFolder?: boolean;
+  fix?: string;                                 // why it did not work, when Preferences can put it right
   misses: number;
   drawn: string;
   had?: string;
@@ -224,7 +224,7 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
         err.setAttribute('role', 'alert');
         if (UI.errors) UI.errors.link(err, state.error);
         extra.appendChild(err);
-        if (state.needsFolder) extra.appendChild(button({ id: 'preferences', label: 'Open Preferences', aria: 'Open Preferences to set the repository folder' }, () => act('preferences')));
+        if (state.fix && UI.errors && UI.errors.inPreferences(state.fix)) extra.appendChild(button({ id: 'preferences', label: 'Open Preferences', aria: state.fix === 'no-clone' ? 'Open Preferences to set the repository folder' : 'Open Preferences' }, () => act('preferences')));
       }
       if (v.links.length) {
         const list = el('ul', 'prr-rr-links');
@@ -320,7 +320,7 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
       const wasRunning = state.status ? Boolean(state.status.running) : false;
       if (next.running) state.started = false;
       // a review started elsewhere makes an old start error wrong
-      if (next.running && !wasRunning) { state.error = ''; state.needsFolder = false; }
+      if (next.running && !wasRunning) { state.error = ''; state.fix = ''; }
       const finishedSince = next.last ? next.last.started_at! >= state.startedIso : false;
       if (ctx.ended && !next.running && (wasRunning || (state.started && finishedSince))) ctx.ended();
       if (state.started) { if (finishedSince) state.started = false; }
@@ -367,12 +367,12 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
 
     // Review new commits starts at once, as it does from Actions.
     async function startReview(opener?: Element | null, since?: boolean) {
-      const going = () => { state.busy = true; state.error = ''; state.needsFolder = false; state.copied = ''; render(); };
+      const going = () => { state.busy = true; state.error = ''; state.fix = ''; state.copied = ''; render(); };
       const fields = since ? Object.assign(target(), { since_review: true }) : target();
       const done = await UI.startReview({ call: () => ctx.call('start_review', fields), info: state.info, view: since ? Object.assign({}, view(), { since: true }) : view(), opener, words, going });
       if (!done) return;
       state.busy = false;
-      if (!done.started) { state.error = done.words; state.needsFolder = done.reason === 'no-clone'; }
+      if (!done.started) { state.error = done.words; state.fix = done.reason; }
       else {
         state.started = true;
         state.startedIso = new Date(Date.now() - SOON_MS).toISOString().slice(0, 19) + 'Z';
@@ -389,6 +389,7 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
       const reply = await ctx.call('cancel_review', target());
       state.busy = false;
       state.started = false;
+      state.fix = reply.ok ? '' : String(reply.state);
       state.error = !reply.ok ? words(reply) : reply.cancelled === false ? 'Nothing was stopped. The review has already ended or was not started from here.' : '';
       state.needDetail = true;
       render();
@@ -469,7 +470,7 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
       element: root,
       reread: readPending,
       redraw: render,
-      update() { state.error = ''; state.needsFolder = false; state.needDetail = true; render(); tick(true); },
+      update() { state.error = ''; state.fix = ''; state.needDetail = true; render(); tick(true); },
       destroy() {
         state.gone = true;
         clearTimeout(state.timer);

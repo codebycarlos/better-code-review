@@ -17,7 +17,7 @@ interface PrrBlockReply extends Partial<PrrBlockData>, PrrKeptShown {
 }
 type PrrFit = Generator<void, void, void>;
 interface PrrOnPage { id: string; nodeId: string; issue: boolean; container: HTMLElement; bodyEl: HTMLElement | null; comment: PrrPageComment }
-interface PrrBlockFinding { id: string; convention?: string; convention_text?: string }
+interface PrrBlockFinding { id: string; convention?: string; convention_text?: string; convention_url?: string; convention_source?: string }
 interface PrrReviewSet { ok?: boolean; state?: string; stale?: boolean; review?: { key?: string; matches_head?: boolean } | null; findings?: PrrBlockFinding[]; older?: PrrReviewSet[] }
 interface PrrDrawn { node: HTMLElement; root: ShadowRoot; label: HTMLElement | null; said: HTMLElement; empty: boolean; signature: string }
 interface PrrBar { node: HTMLElement; root: ShadowRoot; card: Element; signature: string; id: string; p?: PrrOnPage }
@@ -221,7 +221,7 @@ interface Prr {
     const title = f && f.convention;
     if (!title) return null;
     const text = f.convention_text || '';
-    return { title, text: text.trim() === title.trim() ? '' : text };
+    return { title, text: text.trim() === title.trim() ? '' : text, url: f.convention_url || '', source: f.convention_source || '' };
   }
 
   // ---- what each comment is -----------------------------------------------------------------------------------------------------

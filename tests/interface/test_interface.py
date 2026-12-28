@@ -195,5 +195,26 @@ class Checker(unittest.TestCase):
         self.assertIn("could not be started", wrong[0])
 
 
+class Fixes(unittest.TestCase):
+    def test_a_program_that_never_reads_does_not_hang_the_checker(self):
+        with tempfile.TemporaryDirectory() as folder:
+            program = Path(folder) / "deaf"
+            program.write_text("#!/bin/sh\nexec sleep 30\n")
+            program.chmod(0o755)
+            with self.assertRaises(p.Wrong):
+                p.run(str(program), b"x" * 4_000_000, 1)
+
+    def test_a_convention_source_is_a_name_not_a_path(self):
+        source = rules.SCHEMA["definitions"]["finding"]["properties"]["convention"]["properties"]["source"]["pattern"]
+        self.assertTrue(re.search(source, "AGENTS.md"))
+        for path in ("/home/sam/AGENTS.md", "~/AGENTS.md", "C:\\AGENTS.md", "file:///a"):
+            self.assertIsNone(re.search(source, path), path)
+
+    def test_a_file_name_may_hold_a_joiner(self):
+        self.assertEqual(list(rules.invisible({"path": "a\u200bb"}, "f")), [])
+        self.assertTrue(list(rules.invisible({"body": "a\u200bb"}, "f")))
+
+
+
 if __name__ == "__main__":
     unittest.main()

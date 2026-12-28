@@ -29,6 +29,7 @@ interface PrrStatus {
   state?: string;
   detail?: string;
   ai?: string;
+  fix?: string;
   commands?: string;
   running?: PrrRunning | null;
   review?: PrrSavedReview | null;
@@ -265,6 +266,7 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
     const bad = Array.isArray(status.unreadable) ? status.unreadable : [];
     view.written = view.written.concat(bad.map((u) => clean(u.file + ': ' + u.reason, 300)).filter((line) => !view.written.includes(line)));
     view.notes = notes(info);
+    if (status.fix && UI.errors && UI.errors.inPreferences(status.fix) && !view.menu.some((spec) => spec.id === ITEMS.preferences.id)) view.menu = view.menu.concat(ITEMS.preferences);
     // With nothing saved or running there is nothing to say, unless the commands file needs mending.
     view.hidden = !review && !status.running && !input!.started && !bad.length && (status.ai === 'none' || status.commands === 'missing');
     // With no AI connected the row offers nothing that needs one.
@@ -324,7 +326,7 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
     }
     if (going) going();
     const reply = await call();
-    if (!reply.ok) return { started: false, words: (words ?? UI.errors.words)(reply) };
+    if (!reply.ok) return { started: false, reason: (reply as { state?: string }).state, words: (words ?? UI.errors.words)(reply) };
     if (reply.started) return { started: true };
     return { started: false, reason: reply.reason, words: (reply.message ? clean(reply.message, 300) : REFUSED[reply.reason!]) || 'The AI review did not start.' };
   }

@@ -119,3 +119,13 @@ test('dark and 400px wide: a long title wraps beside its label and nothing spill
     await shot(page, 'convention-' + scheme + '-' + width);
   }
 });
+
+test('where the convention comes from sits under it, linked when there is an address', async () => {
+  const page = await draw({ title: TITLE, text: TEXT, url: 'https://example.com/c', source: 'AGENTS.md' });
+  const from = page.locator('.prr-convention .prr-from');
+  assert.equal(await from.innerText(), 'From AGENTS.md');
+  assert.equal(await from.locator('a').getAttribute('href'), 'https://example.com/c');
+  const plain = await draw({ title: TITLE, source: 'AGENTS.md' });
+  assert.equal(await plain.locator('.prr-from a').count(), 0);
+  assert.equal(await plain.locator('.prr-from').innerText(), 'From AGENTS.md');
+});

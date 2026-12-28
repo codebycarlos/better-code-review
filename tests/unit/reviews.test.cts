@@ -8,7 +8,7 @@ const REVIEWS = globalThis.PRR_REVIEWS;
 const HEAD = 'a'.repeat(40);
 const who = { owner: 'acme', repo: 'widgets', pr: '42', head: HEAD };
 const finding = { id: 'f1', path: 'src/a.ts', line: 3, title: 'Total is kept', body: 'The total is not reset.', comment: { result: 'not_added', why: 'No pending review.' } };
-const review = { id: 'r1', state: 'done', head_sha: HEAD, created_at: '2026-12-20T01:00:00Z', verdict: 'request_changes', findings: [finding], checks: [{ name: 'Bugs', state: 'ran', findings: ['f1'] }] };
+const review = { id: 'r1', state: 'done', head_sha: HEAD, created_at: new Date().toISOString(), verdict: 'request_changes', findings: [finding], checks: [{ name: 'Bugs', state: 'ran', findings: ['f1'] }] };
 
 let ai: any, kept: any, begun: any;
 (globalThis as any).PRR_PROVIDER = {
@@ -112,7 +112,7 @@ test('with no command, a saved review keeps its decision and last run', async ()
 test('the walkthrough gets the ticket of the connected review, unless a command saved a newer one', async () => {
   reset([Object.assign({}, review, { ticket: { state: 'read', title: 'Total', points: [{ text: 'Keep it', state: 'met' }] } })]);
   assert.deepEqual(await REVIEWS.ticket(who, none), { state: 'read', title: 'Total', url: '', answer: '', points: [{ text: 'Keep it', state: 'met', note: '' }] });
-  const newer = async () => ({ ok: true, pick: 'mine', reviews: [{ id: 'mine', created_at: '2026-12-21T01:00:00Z' }] });
+  const newer = async () => ({ ok: true, pick: 'mine', reviews: [{ id: 'mine', created_at: '2099-01-01T00:00:00Z' }] });
   assert.equal(await REVIEWS.ticket(who, newer), null);
   reset([review]);
   assert.equal(await REVIEWS.ticket(who, none), null);
@@ -136,4 +136,34 @@ test('the checks tab keeps a ticket that could not be read, with its link', asyn
   assert.deepEqual(tab.data.ticket, { state: 'not_read', title: 'Total', url: 'https://tickets.example/7', points: [] });
   reset([Object.assign({}, review, { ticket: { state: 'none' } })]);
   assert.equal((await REVIEWS.getPart(Object.assign({ part: 'tab', review_id: 'r1' }, who), none)).data.ticket, null);
+});
+
+test('where a convention comes from reaches the pages', async () => {
+  const convention = { title: 'Totals reset', url: 'https://example.com/c', source: 'AGENTS.md' };
+  reset([Object.assign({}, review, { findings: [Object.assign({}, finding, { convention })], conventions: { state: 'used', list: [Object.assign({ state: 'followed' }, convention)] } })]);
+  const got = await REVIEWS.get(Object.assign({ review_id: 'r1' }, who), none);
+  assert.deepEqual([got.findings[0].convention_url, got.findings[0].convention_source], [convention.url, convention.source]);
+  const tab = await REVIEWS.getPart(Object.assign({ part: 'conventions', review_id: 'r1' }, who), none);
+  assert.deepEqual([tab.data.conventions[0].url, tab.data.conventions[0].source], [convention.url, convention.source]);
+});
+
+test('a review that has been quiet for two hours has failed', async () => {
+  const hours = (n: number) => new Date(Date.now() - n * 3600000).toISOString();
+  reset([Object.assign({}, review, { state: 'running', created_at: hours(3), updated_at: hours(1) })]);
+  assert.ok((await REVIEWS.status(who, none)).running);
+  reset([Object.assign({}, review, { state: 'running', created_at: hours(3) })]);
+  const status = await REVIEWS.status(who, none);
+  assert.equal(status.running, null);
+  assert.match(JSON.stringify(status), /ended without saying why/);
+});
+
+test('reviews that cannot be read say why, and stopping does not claim there was nothing to stop', async () => {
+  reset([]);
+  const fine = (globalThis as any).PRR_PROVIDER.begin;
+  (globalThis as any).PRR_PROVIDER.begin = async () => ({ ok: false, state: 'setup', detail: 'Sign in first.' });
+  try {
+    const status = await REVIEWS.status(who, async () => ({ ok: true, commands: 'missing' }));
+    assert.deepEqual([status.unreadable, status.fix], [[{ file: 'Review', reason: 'Sign in first.' }], 'setup']);
+    assert.equal((await REVIEWS.cancel(who, none)).detail, 'Sign in first.');
+  } finally { (globalThis as any).PRR_PROVIDER.begin = fine; }
 });

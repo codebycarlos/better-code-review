@@ -29,8 +29,15 @@ declare var PRR_REVIEWS: {
     const none = { reviews: [] as any[], unread: [] as string[] };
     if (!named(fields)) return none;
     const got = await root.PRR_PROVIDER.begin('reviews', { pr: { url: urlOf(fields) } });
-    return got.ok ? got.output : Object.assign(none, { failed: got });
+    return got.ok ? Object.assign({}, got.output, { reviews: got.output.reviews.map(ended) }) : Object.assign(none, { failed: got });
   }
+
+  // a review that says it is running and has been quiet this long is never going to finish
+  const LOST_MS = 2 * 60 * 60 * 1000;
+  const ended = (r: any) => (r.state === 'running' && Date.now() - Date.parse(r.updated_at || r.created_at) >= LOST_MS
+    ? Object.assign({}, r, { state: 'failed', message: 'The review ended without saying why.' }) : r);
+  // the provider answered and said it went wrong. An AI that is not there or not answering is not mentioned on GitHub.
+  const broke = (failed?: PrrJobResult) => !!failed && ['failed', 'setup', 'version', 'form'].includes(failed.state!);
 
   const madeOnce = (fields: PrrReviewFields, once?: PrrReviewsOnce): ReturnType<typeof made> => (once ? (once.made ||= made(fields)) : made(fields));
 
@@ -90,7 +97,8 @@ declare var PRR_REVIEWS: {
   function findingOf(f: any) {
     const convention = f.convention || {};
     const out: Record<string, any> = { id: f.id, path: f.path || '', line: f.line || null, start_line: f.start_line || null, side: f.side === 'LEFT' ? 'LEFT' : 'RIGHT',
-      headline: f.title || '', body: f.body, convention: convention.title || '', convention_text: convention.text || '' };
+      headline: f.title || '', body: f.body, convention: convention.title || '', convention_text: convention.text || '',
+      convention_url: convention.url || '', convention_source: convention.source || '' };
     if (f.comment && f.comment.result === 'not_added') out.not_added = true;
     return out;
   }
@@ -111,7 +119,7 @@ declare var PRR_REVIEWS: {
     const all = new Map<string, any>(r.findings.map((f: any) => [f.id, { id: f.id, title: f.title || f.path || 'Comment', path: f.path || '', line: f.line || null }]));
     const conventions = r.conventions || null;
     if (part === 'conventions') {
-      const rows = ((conventions && conventions.list) || []).map((c: any) => ({ title: c.title, state: c.state, section: c.section || '', text: c.text || '',
+      const rows = ((conventions && conventions.list) || []).map((c: any) => ({ title: c.title, state: c.state, section: c.section || '', text: c.text || '', url: c.url || '', source: c.source || '',
         findings: (c.findings || []).filter((id: string) => all.has(id)).map((id: string) => ({ id, title: all.get(id).title })) }));
       return { data: { conventions: rows }, rows_key: 'conventions', total: rows.length };
     }
@@ -187,10 +195,12 @@ declare var PRR_REVIEWS: {
     if (saved.state === 'host-error' && /extension was reloaded/i.test(String(saved.detail))) return saved;
     const before = saved.ok ? saved : {};
     // with no helper and no AI there is nothing to say but why
-    if (!saved.ok && !own.reviews.length && (await root.PRR_PROVIDER.hello(false)).state !== 'ready') return saved;
+    if (!saved.ok && !own.reviews.length && (await root.PRR_PROVIDER.hello(false)).state !== 'ready') return broke(own.failed) ? own.failed : saved;
+    // reviews that could not be read say so: the row would otherwise look as if there were none
+    const lost = broke(own.failed) ? [{ file: 'Review', reason: own.failed!.detail || '' }] : [];
     return { ok: true, running: running ? runningOf(running) : null, last: own.reviews.length ? lastOf(own.reviews[0]) : before.last || null,
       review: review || before.review || null, comments: picked ? commentsOf(picked) : before.comments || null,
-      unreadable: unreadOf(own).concat(before.unreadable || []), commands: commanded ? saved.commands : await command() };
+      unreadable: unreadOf(own).concat(lost, before.unreadable || []), fix: lost.length ? own.failed!.state : '', commands: commanded ? saved.commands : await command() };
   }
 
   // ---- what a page starts or stops. `host` carries the prompt and the repository folder for the helper's command.
@@ -225,8 +235,10 @@ declare var PRR_REVIEWS: {
   async function cancel(fields: PrrReviewFields, host: PrrWalkHost): Promise<any> {
     const stopped = await host('cancel_review');
     if (stopped.ok && stopped.cancelled) return stopped;
-    const running = (await made(fields)).reviews.find((r) => r.state === 'running');
-    if (!running) return { ok: true, cancelled: false };
+    const own = await made(fields);
+    const running = own.reviews.find((r) => r.state === 'running');
+    // with the list unread, nobody can say there was nothing to stop
+    if (!running) return broke(own.failed) ? own.failed : { ok: true, cancelled: false };
     const got = await root.PRR_PROVIDER.begin('stop', { pr: { url: urlOf(fields) }, id: running.id });
     return got.ok ? { ok: true, cancelled: true } : got;
   }
