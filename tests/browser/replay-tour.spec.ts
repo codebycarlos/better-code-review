@@ -57,7 +57,7 @@ async function pressOnce(page: Page) {
   // time for another panel to take it as well
   await page.waitForTimeout(500);
   assert.deepEqual((await panels(page)).filter((p) => p.tour).map((p) => p.tab), [tab]);
-  assert.equal(await page.locator('#tour-said').textContent(), 'The tour is in the side panel.');
+  await page.locator('.prrui-toast[data-open] .prrui-toast-text').getByText('The tour is in the side panel.', { exact: true }).waitFor();
   assert.deepEqual(await page.evaluate(() => chrome.storage.local.get('prr.tour')), {}, 'the request is used up');
 }
 

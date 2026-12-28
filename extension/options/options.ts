@@ -539,11 +539,11 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
       const opened = chrome.sidePanel.open({ tabId: ownTab! });
       chrome.storage.local.set({ 'prr.tour': { tab: ownTab, at: Date.now() } });
       await opened;
-      say('tour-said', 'The tour is in the side panel.');
+      toast('The tour is in the side panel.');
     } catch (e) {
       // any panel may take this one, as nobody knows which tab the user will open it in
       chrome.storage.local.set({ 'prr.tour': 'due' });
-      say('tour-said', 'Chrome did not open the side panel. Select the Better Code Review icon in the browser toolbar to start the tour.', 'danger');
+      toast('Chrome did not open the side panel. Select the Better Code Review icon in the browser toolbar to start the tour.', 'error');
     }
   }
 

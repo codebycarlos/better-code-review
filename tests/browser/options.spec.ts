@@ -340,7 +340,7 @@ test('from the store with no helper, the row gives the install commands with thi
       chrome.runtime.getManifest = () => Object.assign({}, manifest, { update_url: 'https://clients2.google.com/service/update2/crx' });
     });
     await page.goto(URL);
-    await page.waitForFunction(() => document.getElementById('value-helper')!.textContent === 'Not installed, optional');
+    await page.waitForFunction(() => document.querySelector('#helper-label .opt-state-word')?.textContent === 'Not installed');
     await toggle(page, 'helper');
     await shot(page, 'no-helper-store', 'main');
     assert.deepEqual(await page.locator('#helper-help code').allInnerTexts(), ['git clone https://github.com/codebycarlos/better-code-review.git',
@@ -416,7 +416,7 @@ test('When Chrome refuses to open the side panel, Replay tour says how to start 
     const page = await openOptions(ctx, sandbox());
     await (page as any).evaluate(() => { chrome.sidePanel.open = () => Promise.reject(new Error('refused')); });
     await (page as any).locator('#replay-tour').click();
-    await (page as any).waitForFunction(() => /Select the Better Code Review icon/.test(document.getElementById('tour-said')!.textContent!));
+    await (page as any).locator('.prrui-toast[data-open] .prrui-toast-text').getByText(/Select the Better Code Review icon/).waitFor();
     await (page as any).waitForFunction(async () => (await chrome.storage.local.get('prr.tour'))['prr.tour'] === 'due');
   } finally { await ctx.close(); }
 });
