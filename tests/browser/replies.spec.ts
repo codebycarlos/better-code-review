@@ -11,9 +11,15 @@ test.after(async () => { if (browser) await browser.close(); });
 const BAR = { extra: '<div class="diffbar"><div class="diffbar-item"><button type="button" class="js-reviews-toggle">Review changes</button></div></div>' };
 const it = (name: any, setup: any, run: any) => test(name, { skip: S.skip, timeout: 60000 }, async () => A.withPage(await launch(), setup, run, BAR));
 
+// the row of Files changed has no room for a button of its own
+const draftAll = async (page: import('playwright').Page, name: string) => {
+  await page.getByRole('button', { name: 'Review tools' }).click();
+  await page.getByRole('menuitem', { name }).click();
+};
+
 it('twelve comments give two AI calls and twelve drafts or reasons; no send all', {}, async (page: import('playwright').Page) => {
   await A.arrange(page, 'waiting', {}, 12);
-  await page.getByRole('button', { name: 'Draft 12 replies with AI' }).click();
+  await draftAll(page, 'Draft 12 replies with AI');
   await page.waitForFunction(() => Object.keys(window.fake.jobs).length === 2);
   const jobs = await page.evaluate(() => Object.entries(window.fake.jobs).map(([id, j]) => [id, (j as any).input.comments.map((f: any) => f.id)]));
   assert.deepStrictEqual(jobs.map(([, ids]) => ids.length).sort((a: number, b: number) => a - b), [2, 10]);
@@ -63,7 +69,7 @@ it('the points inside a bot summary are listed under it, closed, with Copy promp
 
 it('on your own pull request the header says drafting, then how many drafts wait, and nothing is sent', {}, async (page: import('playwright').Page) => {
   await A.arrange(page, 'waiting', {}, 3);
-  await page.getByRole('button', { name: 'Draft 3 replies with AI' }).click();
+  await draftAll(page, 'Draft 3 replies with AI');
   // the paragraph, not the text alone: the screen reader announcer repeats the same words a moment later
   const header = (words: string) => page.locator('p', { hasText: new RegExp('^' + words.replace(/\./g, '\\.') + '$') });
   await header('Drafting 3 replies').waitFor();
@@ -84,7 +90,7 @@ it('Draft replies includes a comment marked Addressed, and leaves its status alo
     self.PRR.loop.schedule();
     return first;
   });
-  await page.getByRole('button', { name: 'Draft 2 replies with AI' }).click();
+  await draftAll(page, 'Draft 2 replies with AI');
   await page.waitForFunction(() => Object.keys(window.fake.jobs).length === 1);
   assert.strictEqual(await page.evaluate(() => window.fake.jobs.job1.input.comments.length), 2);
   assert.strictEqual(await page.evaluate((n: string) => window.fake.data[n].status, node), 'addressed');

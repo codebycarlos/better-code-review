@@ -298,12 +298,13 @@ test('by keyboard: menus are popovers, the delete dialog is modal, Cancel has fo
     assert.strictEqual(await page.locator('.prr-menu:popover-open').count(), 1);
     assert.strictEqual(await actions.getAttribute('aria-expanded'), 'true');
     assert.match(await page.evaluate(focused), /Run AI review/);
-    await page.keyboard.press('End');
+    const toDelete = async () => { await page.keyboard.press('End'); for (let i = 0; i < 3 && !/Delete all AI comments/.test(await page.evaluate(focused)); i++) await page.keyboard.press('ArrowUp'); };
+    await toDelete();
     assert.match(await page.evaluate(focused), /Delete all AI comments/);
     // the pointer takes the lit row with it, so one row is highlighted at a time
     const rows = page.locator('.prr-menu:popover-open [role="menuitem"]');
     await rows.first().hover();
-    assert.deepStrictEqual(await rows.evaluateAll((l: any) => l.map((r: any) => getComputedStyle(r).backgroundColor !== 'rgba(0, 0, 0, 0)')), [true, false]);
+    assert.deepStrictEqual(await rows.evaluateAll((l: any) => l.map((r: any) => getComputedStyle(r).backgroundColor !== 'rgba(0, 0, 0, 0)')), (await rows.all()).map((_: unknown, i: number) => i === 0));
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Escape');
     assert.strictEqual(await page.locator('.prr-menu:popover-open').count(), 0);
@@ -312,7 +313,7 @@ test('by keyboard: menus are popovers, the delete dialog is modal, Cancel has fo
 
     // the dialog is in a closed shadow root: its state shows on the host
     const host = page.locator('[data-prr-confirm]');
-    const openDialog = async () => { await page.keyboard.press('Enter'); await page.keyboard.press('End'); await page.keyboard.press('Enter'); await host.waitFor({ state: 'attached' }); };
+    const openDialog = async () => { await page.keyboard.press('Enter'); await toDelete(); await page.keyboard.press('Enter'); await host.waitFor({ state: 'attached' }); };
     for (const close of ['Enter', 'Escape']) {
       await openDialog();
       await page.keyboard.press(close);                     // Enter presses Cancel, which has the first focus
@@ -565,7 +566,7 @@ test('a pending reply in a thread marked Ready is Ready, and a prompt about it t
 test('a menu row is named by its label and described by its hint, and the editor tabs own a panel', { skip: S.skip }, async () => {
   await onFiles(async (page: import('playwright').Page) => {
     await page.locator('.prr-page-actions button[aria-haspopup]', { hasText: 'Review tools' }).click();
-    const row = page.locator('.prr-menu:popover-open [role="menuitem"]').last();
+    const row = page.locator('.prr-menu:popover-open [role="menuitem"]', { hasText: 'Delete all AI comments' });
     const named = await row.evaluate((n: any) => n.getRootNode().getElementById(n.getAttribute('aria-labelledby'))?.textContent);
     assert.match(named || '', /^Delete all AI comments/);
     const tabs = await page.evaluate(() => {

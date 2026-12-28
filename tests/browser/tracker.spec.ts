@@ -87,6 +87,17 @@ test('what is not known is not drawn', { skip }, async () => {
   await page.close();
 });
 
+test('at the smallest size the count stands over the cells, and the toggle keeps its names', { skip }, async () => {
+  const page = await draw({ ...DATA, size: 'bare' });
+  assert.equal(await page.locator('.prr-track-label').innerText(), '1/20');
+  assert.equal(await page.locator('.prr-track-mode > span').first().isVisible(), false);
+  for (const name of ['Files, 2 of 4 viewed', 'Comments, 1 of 20 ready']) {
+    const box = await page.getByRole('button', { name }).boundingBox();
+    assert.ok(box!.width >= 24 && box!.height >= 24, name);
+  }
+  await page.close();
+});
+
 test('hundreds of comments share at most 24 cells, which are kept, and an update reads no layout', { skip }, async () => {
   const page = await draw({ ...DATA, comments: { set: 'pending', items: comments(400), at: 0 } });
   assert.ok(await page.locator('.prr-track-cell').count() <= 24);

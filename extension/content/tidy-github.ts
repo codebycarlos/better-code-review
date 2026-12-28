@@ -160,9 +160,9 @@ declare var PRR_TIDY: {
 
   const page = document.documentElement, BAR = 'data-prr-bar', BOOT = 'data-prr-boot', KEPT = 'prr.bar', HOLD_MS = 4000;
   // What gives way, in order, until the row fits. gear: GitHub's view controls go into one menu. A name of the tracker's is its next size.
-  // wrap: narrower than any one row, so the last parts go below. Below 504px the review button also reads "Review", which the stylesheet does.
-  const STEPS = ['close', 'gear', 'snug', 'tools', 'count', 'mid', 'small', 'slim', 'tight', 'mini', 'wrap'];
-  const SIZES = ['close', 'mid', 'small', 'tight', 'mini'];
+  // bare: the count goes over the cells in place of the word, and the toggle is its icons. wrap: narrower than any one row, so the last parts go below. Below 504px the review button also reads "Review", which the stylesheet does.
+  const STEPS = ['close', 'gear', 'snug', 'tools', 'count', 'mid', 'small', 'slim', 'tight', 'mini', 'bare', 'wrap'];
+  const SIZES = ['close', 'mid', 'small', 'tight', 'mini', 'bare'];
   // GitHub's view controls: on the classic page, and the first group of the newer page's bar where it has one
   const VIEW = '.pr-toolbar .diffbar > .flex-auto > .d-flex, section[class*="stickyHeader__"] > :first-child:not(:has(button[class*="ReviewMenuButton"]))';
   const REVIEW = 'button.js-reviews-toggle, button[class*="ReviewMenuButton"]';

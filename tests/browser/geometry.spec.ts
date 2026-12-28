@@ -585,7 +585,7 @@ test('the modal dialog sits in the middle of the window, clear of every edge', {
   await page.setContent('<!doctype html><body>');
   // the dialog's shadow root is closed: opened here so that it can be measured
   await page.evaluate(() => { const attach = Element.prototype.attachShadow; Element.prototype.attachShadow = function () { return attach.call(this, { mode: 'open' }); }; });
-  await page.addScriptTag({ path: path.join(FROM, 'ui', 'confirm.js') });
+  for (const name of ['kit', 'styles', 'confirm']) await page.addScriptTag({ path: path.join(FROM, 'ui', name + '.js') });
   for (const [width, height, lines] of [[360, 700, 2], [360, 400, 30], [767, 700, 2], [1280, 900, 2]] as const) {
     await page.setViewportSize({ width, height });
     await page.evaluate((n) => { (window as any).PRRUI.confirm.ask({ lines: Array(n).fill('It costs one run of your AI.') }); }, lines);

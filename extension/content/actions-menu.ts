@@ -467,7 +467,8 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     }
     signature = want;
     actionsButton = actions && actions.menu.button;
-    const loading = data.loading && !ctx.onFiles ? loadingStatus() : null;
+    // the tracker says so in the row of Files changed
+    const loading = data.loading && !inRow ? loadingStatus() : null;
     if (!copy && !actions && !all && !loading) { bar = null; return; }
     const copyTip = copy && inRow ? tipped(copy.root, 'Copy prompt') : null, toolsTip = actions ? tipped(actions.root, 'Review tools') : null;
     const copyPart = copyTip ? copyTip.root : copy && copy.root;

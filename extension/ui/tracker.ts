@@ -4,7 +4,7 @@
 // Lists are in the order the arrows follow. The caller moves the page and remembers the mode, then calls update().
 // There are never more than 24 cells: past that a cell stands for several items. update() changes them in place and reads no layout.
 type PrrTrackerMode = 'files' | 'comments';
-type PrrTrackerSize = 'full' | 'close' | 'mid' | 'small' | 'tight' | 'mini';
+type PrrTrackerSize = 'full' | 'close' | 'mid' | 'small' | 'tight' | 'mini' | 'bare';
 interface PrrTrackerFile { path: string; state: 'viewed' | 'unviewed' | 'changed' }
 interface PrrTrackerComment { author?: string; when?: string; text: string; path?: string; line?: number | null; status?: PrrTrackStatus | null; newReply?: boolean }
 interface PrrTrackerData {
@@ -29,7 +29,7 @@ interface PrrUi { tracker: PrrTracker }
 
   // widest first: the most cells, and the width they take together (0: 14px or 10px each)
   const PLANS: Record<PrrTrackerSize, [cells: number, width: number, each: number]> = {
-    full: [24, 136, 14], close: [24, 136, 10], mid: [12, 136, 0], small: [8, 80, 0], tight: [5, 48, 0], mini: [5, 32, 0]
+    full: [24, 136, 14], close: [24, 136, 10], mid: [12, 136, 0], small: [8, 80, 0], tight: [5, 48, 0], mini: [5, 32, 0], bare: [5, 32, 0]
   };
   const SIZES = Object.keys(PLANS) as PrrTrackerSize[];
   const SETS = {
@@ -76,7 +76,8 @@ interface PrrUi { tracker: PrrTracker }
     });
     const toggle = el('div', { class: 'prr-track-toggle', role: 'group', 'aria-label': 'What to track' }, ...toggles.map((one) => one.made));
     const arrows = ([['Previous', -1, 'arrow-up'], ['Next', 1, 'arrow-down']] as const).map(([word, by, glyph]) => {
-      const made = button(icon(glyph), {}, 'small', 'icon'), tip = el('span', { class: 'prr-tip', 'aria-hidden': 'true' });
+      // from the button's own right edge: near the window's, a centred one would make the page scroll sideways
+      const made = button(icon(glyph), {}, 'small', 'icon'), tip = el('span', { class: 'prr-tip', 'aria-hidden': 'true', style: 'left: auto; right: 0; translate: none' });
       made.addEventListener('click', () => step(by));
       return { word, made, tip, anchor: el('span', { class: 'prr-tip-anchor prr-tip-below' }, made, tip) };
     });
@@ -228,7 +229,7 @@ interface PrrUi { tracker: PrrTracker }
       const count = shown ? Math.ceil(n / per) : max, words = shown ? shown.words : FILES;
       track.style.minWidth = Math.max(width, count * each) + 'px';
       const short = !['full', 'close', 'mid'].includes(size);
-      label.textContent = waiting ? 'Loading' : !n ? words.none : short ? words.short : words.label;
+      label.textContent = waiting ? 'Loading' : !n ? words.none : size === 'bare' ? shown!.done + '/' + n : short ? words.short : words.label;
       track.setAttribute('aria-label', waiting ? 'Loading' : capital(n ? words.label : words.none));
       cells.setAttribute('aria-label', capital(words.many));
       cells.toggleAttribute('data-prr-empty', !n);
