@@ -1,32 +1,51 @@
 # Getting started
 
-You need Google Chrome. It works on github.com, not GitHub Enterprise.
-
-Two things are optional, and you can add them later:
-
-![What you get with only the extension, with the helper, with your own AI, and with both. The table below says the same.](../images/what-you-need.svg)
-
-| Add | To get |
-|---|---|
-| Nothing | Statuses, private notes, Copy prompt, the side panel, and progress through your pending comments |
-| The [helper](#install-the-helper) | Counts of comments to address, conversations that need another look, and every file in the progress bar |
-| [An AI](#connect-an-ai) | Improve with AI, Ask AI and basic AI reviews |
-| The helper and an AI | Everything, including reply drafts and Check changes with AI |
-
-The [feature matrix](../feature-matrix.md) has the full list.
-
-Until you connect an AI, GitHub's pages show nothing about AI, apart from **AI is not connected** under **Review tools** while you have a pending comment, AI reviews already saved and the helper's own AI commands, if you set them up.
+Install the extension and it works straight away on github.com. You need Google Chrome. There is nothing else to set up. It does not work on GitHub Enterprise.
 
 ## Install
 
 1. Install Better Code Review from the [Chrome Web Store](../../README.md#quick-start).
 2. On the page that opens, read what the extension reads and press **Agree and turn on**. Until then it does nothing on GitHub. If you closed the page, press **Read and turn on** in the side panel.
 
+## Try it
+
+1. On a pull request, open **Files changed**.
+2. Write a comment and choose **Start a review**.
+3. At the end of the thread, find the **Copy prompt** icon and **Set status**. The three dots have **Add private note**.
+4. In the row at the top, use the arrows to move between your comments.
+5. Submit your review with GitHub's own button.
+
+Next, read [Checking comments](checking-comments.md). If the pull request is yours, read [Replying](replying.md).
+
+That is all you need. The rest of this page is optional.
+
+## Add more later (optional)
+
+![What you get with the extension, then with the helper, then with the helper and your AI.](../images/what-you-need.svg)
+
+| Add | To get |
+|---|---|
+| Nothing | Statuses, private notes, prompts to copy, changes since your review, progress through your pending comments, and a side panel with your unfinished reviews and GitHub inbox |
+| The [helper](#install-the-helper) | Counts of comments to address, conversations that need another look, every file in the progress bar, and tools for your AI agent |
+| The helper and [an AI](#connect-an-ai) | AI reviews, better wording, answers about a comment, reply drafts and Check changes with AI |
+
+The [feature matrix](../feature-matrix.md) has the full list.
+
 ## Install the helper
 
 The Better Code Review Helper is a small program on your computer. It reads GitHub for the extension, and passes AI requests to the AI you choose.
 
 The helper is optional. It needs macOS or Linux, Python 3 and the [GitHub command line tool](https://cli.github.com), signed in with `gh auth login`.
+
+There is no download yet. For now, Preferences shows one command to run instead, with your extension's ID filled in. It needs Git and [Node](https://nodejs.org) 22.13 or newer.
+
+```sh
+git clone https://github.com/codebycarlos/better-code-review.git
+cd better-code-review
+./install --extension-id YOUR_EXTENSION_ID
+```
+
+### Once the download is out
 
 Chrome does not let an extension install programs, so you run one command yourself:
 
@@ -44,24 +63,6 @@ Chrome does not let an extension install programs, so you run one command yourse
 
 The script checks the files it downloads against the SHA-256 written in it. Preferences notices when the helper answers.
 
-The first release is still a draft, which means there is no download yet. Until it is published, Preferences shows one command that installs from the code with Git instead, with your extension's ID filled in. It also needs [Node](https://nodejs.org) 22.13 or newer:
-
-```sh
-git clone https://github.com/codebycarlos/better-code-review.git
-cd better-code-review
-./install --extension-id YOUR_EXTENSION_ID
-```
-
-## Try it
-
-1. On a pull request, open **Files changed**.
-2. Write a comment and choose **Start a review**.
-3. At the end of the thread, find the **Copy prompt** icon and **Set status**. The three dots have **Add private note**.
-4. In the row at the top, use the arrows to move between your comments.
-5. Submit your review with GitHub's own button.
-
-Next, read [Checking comments](checking-comments.md). If the pull request is yours, read [Replying](replying.md).
-
 ## Connect an AI
 
 Open Preferences, then **Your AI**.
@@ -73,6 +74,12 @@ If you chose Claude Code or Codex when you installed the helper, choose it here 
 - **Any other AI:** choose **Other** and press **Copy prompt**. Paste it into your AI coding tool, which writes the connection, tests it and tells you the name to type. The code runs on your computer, so read it first.
 
 For AI reviews alone, you can use [your own reviewer command](connect-your-own-reviewer.md) instead.
+
+## Tools for your AI agent
+
+The helper gives Claude Code and Codex these tools. Your agent can read your comments, statuses, private notes and drafts, set a status, write a note or draft, and resolve or reopen a conversation. It can't submit a review or send a comment.
+
+For another agent, add an MCP server that runs `~/.local/share/ai-pr-review/helper/<version>/launcher` with the argument `mcp`.
 
 ## Update
 

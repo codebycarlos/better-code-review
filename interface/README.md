@@ -1,10 +1,8 @@
 # What is an adapter?
 
-An adapter is a small program on your computer that does the AI work for Better Code Review. The extension has no AI of its own. When you press a button such as **Improve with AI**, it asks the Better Code Review Helper, which runs the adapter for your AI.
+Better Code Review works on its own, with no AI. If you want the AI features, an adapter is the small program that connects your AI to it. Claude and Codex come with the helper, so you only need this page to use another AI. When you press a button such as **Improve with AI**, the extension asks the helper, which runs the adapter for your AI.
 
-![The extension in Chrome talks to the Better Code Review Helper on your computer. The helper reads GitHub, and passes AI requests to the AI you chose.](../docs/images/how-it-works.svg)
-
-The Better Code Review Helper runs the adapter. Claude and Codex come with it.
+![The extension works on GitHub pages by itself. An optional helper adds more counts and passes requests to your AI.](../docs/images/how-it-works.svg)
 
 This is what happens when you press **Improve with AI**:
 

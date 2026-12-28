@@ -22,7 +22,7 @@ What each feature needs, by what you are doing. Most features need nothing but t
 | Check changes with AI, and Show AI check | No | Yes | Yes |
 | Run AI review, from the row under Reviewers | No | Yes | Yes, or your own `review` command, which needs the helper |
 | Run AI review, in Review tools, Re-run AI review beside the AI review row, and Run AI review again on the Checks page | No | Yes | Yes, or your own `review` command |
-| Review new commits (**Review new commits with AI** elsewhere), in Review tools | No | Yes | Yes, one that offers `review_since`, or a command that accepts `{since}` |
+| Review new commits with AI, in Review tools | No | Yes | Yes, one that offers `review_since`, or a command that accepts `{since}` |
 | Findings and what was checked, on the Checks tab | No | Yes, also for reviews saved by your own command | A saved AI review |
 | Insert AI summary, when you submit | No | Yes, also for reviews saved by your own command | A saved AI review |
 | From AI review label and Convention box | No | Yes | A saved AI review |
@@ -37,7 +37,9 @@ Your own `review` command follows [the reviewer contract](reviewer-contract.md).
 | Copy prompt for one comment: Prompt to address this comment, Prompt to draft a reply | Yes | Yes | No |
 | Copy prompt for every open comment on your pull request | Yes, for comments on the open page | Yes, for all of them | No |
 | Copy prompt for points folded inside a review bot's summary: Prompt to address this point | Yes | Yes | No |
-| Draft reply with AI, Draft N replies with AI (Draft replies with AI), Show reply draft, Reply | No | Yes | Yes |
+| Draft reply with AI, Draft N replies with AI (Draft replies with AI) | No | Yes | Yes |
+| Show reply draft and Reply, for a draft your agent saved | No | Yes | No |
+| Improve with AI on a reply draft | No | Yes | Yes |
 
 ## Both
 
@@ -56,6 +58,8 @@ Your own `review` command follows [the reviewer contract](reviewer-contract.md).
 | Whether a failed check also fails on the base branch, on the Checks tab | No | Yes | No |
 | Export, import and Delete all data, in Preferences | Yes | Yes | No |
 | Settings file you can edit | No | Yes | No |
+| Agent tools: read comments, notes and drafts, set a status, write a note or draft, resolve or reopen | No | Yes | No, but you need an agent |
+| **Changed by agent** label on what your agent changed | No | Yes | No, but you need an agent |
 
 Addressed is private to you. Resolved is GitHub's own, so everyone sees it.
 

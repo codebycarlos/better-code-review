@@ -1,5 +1,7 @@
 # Connect your own reviewer
 
+This page is optional, and is for people who write scripts. The extension works without it. You need the [helper](getting-started.md#install-the-helper), and Python 3 and `gh` for the example.
+
 A reviewer is any program that reads a pull request and saves one JSON file. It can be a script, a coding agent or a CI job, in any language. The [reviewer contract](../reviewer-contract.md) is the full description. If this guide and the contract differ, the contract is right.
 
 To connect an AI for the other AI buttons, see [Connect an AI](getting-started.md#connect-an-ai) instead.
@@ -169,7 +171,7 @@ cp review.json ~/.local/share/ai-pr-review/reviews/my-first-review.json
 
 Open the pull request. The AI review row shows the review. The **Checks** tab names the finding.
 
-You need nothing more. A reviewer that you start yourself, or that runs on a timer, only has to save files in this folder.
+With the helper installed, you need nothing more. A reviewer that you start yourself, or that runs on a timer, only has to save files in this folder.
 
 ## 5. Start it from Chrome
 
@@ -198,7 +200,7 @@ The clone can hold your unsaved work, so a reviewer must change nothing in it. T
 
 ## 6. Turn on the other AI buttons
 
-**Improve with AI**, **Ask AI about this comment**, **Draft reply with AI** and **Check changes with AI** do not use a command in this file: they use **Your AI** in Preferences. You can turn each one off in [Preferences](settings.md#ai-features).
+**Improve with AI**, **Ask AI about this comment**, **Draft reply with AI** and **Check changes with AI** do not use a command in this file: they use the AI you connect under **Your AI** in Preferences, through the helper. They are optional too. You can turn each one off in [Preferences](settings.md#ai-features).
 
 ## 7. Add comments to GitHub
 

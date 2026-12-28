@@ -6,7 +6,7 @@ Select the extension's icon in Chrome to open the side panel.
 
 The switch turns the extension off, and GitHub goes back to normal. Everything else is in **Preferences**, the gear button beside it.
 
-![The Preferences page.](../images/preferences.png)
+![Choose your editor and what shows on GitHub.](../images/preferences.png)
 
 ## Editor
 
@@ -52,7 +52,7 @@ Each has a switch that saves at once. Features you turn off are hidden and never
 
 If the AI you connected doesn't offer a feature, its switch says so and can't be changed. Your setting is kept for an AI that does.
 
-All four need an AI connected under **Your AI**. Draft reply with AI and Check changes with AI also need the [helper](getting-started.md#install-the-helper).
+All four need the [helper](getting-started.md#install-the-helper) and an AI connected under **Your AI**.
 
 ## How your comments should sound
 

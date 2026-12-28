@@ -30,6 +30,12 @@ Replying does not change the status, so "will do" does not count as done. If som
 
 While your own reply is pending, the same menu also has **Needs work** and **Ready** for the reply.
 
+## Points inside a summary
+
+Some review bots put extra points inside one long summary. The extension lists them as points folded inside the summary, each with **Copy prompt**.
+
+![A list of further points in a review summary, each with a Copy prompt button.](../images/summary-points.png)
+
 ## See how many are left
 
 This needs the [helper](getting-started.md#install-the-helper).
@@ -55,13 +61,7 @@ This needs the [helper](getting-started.md#install-the-helper) and an AI connect
 
 ## Draft every reply
 
-After you push, choose **Draft N replies with AI**. It is at the top of the **Conversation** tab, and inside **Review tools** on **Files changed**. Each draft waits under its own comment, for you to check and send. Comments marked **Addressed** are included, as the reviewer cannot see that mark.
-
-## Points inside a summary
-
-Some review bots put extra points inside one long summary. The extension lists them as points folded inside the summary, each with **Copy prompt**.
-
-![A list of further points in a review summary, each with a Copy prompt button.](../images/summary-points.png)
+This also needs the helper and an AI. After you push, choose **Draft N replies with AI**. It is at the top of the **Conversation** tab, and inside **Review tools** on **Files changed**. Each draft waits under its own comment, for you to check and send. Comments marked **Addressed** are included, as the reviewer cannot see that mark.
 
 ## Messages when you reply
 

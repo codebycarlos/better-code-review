@@ -19,7 +19,7 @@
 - Fixed: the comments in the progress bar and the arrows follow the page, by file and then by line, instead of the order they were written in.
 - New [terms of use](TERMS.md), linked at the foot of the side panel.
 - The README, guides and store listing say that the extension runs no AI itself and how you connect your own, with pictures.
-- Fixed in the docs: a basic AI review does not need the helper, and the privacy page says when a connected AI program is contacted without a press.
+- Fixed in the docs: AI reviews need the helper, and the privacy page says when a connected AI program is contacted without a press.
 - When the extension and helper do not match, the message says which one to update, and one setting an older helper does not know no longer stops the rest being saved.
 - Fixed: leaving a pull request drops the AI drafts still waiting to start, and **Improve all** sends nothing after you leave.
 - Fixed: two quick changes in **Preferences** are both kept.

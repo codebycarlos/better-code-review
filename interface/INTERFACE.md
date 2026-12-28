@@ -1,6 +1,6 @@
 # The adapter interface
 
-A **adapter** is a program on your computer that does the AI work for Better Code Review, a Chrome extension for code review on GitHub. The extension has no AI of its own. When you press a button, it starts the adapter, sends one request and reads one answer. An adapter can be:
+Better Code Review is a Chrome extension for code review on GitHub. It works without AI. An **adapter** is an optional program on your computer that adds the AI features. When you press a button, it starts the adapter, sends one request and reads one answer. An adapter can be:
 
 - a script that passes a comment to an AI command line tool and returns a clearer wording
 - a program that sends the pull request to your company's own model and returns review findings

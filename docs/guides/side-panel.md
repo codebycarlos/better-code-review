@@ -8,7 +8,7 @@ Select the extension icon in the toolbar, or press Alt+Shift+R. Select the icon 
 
 The switch turns the extension off, and GitHub goes back to normal. The panel still works. The gear button beside it opens [Preferences](settings.md).
 
-A warning appears when something needs putting right: the helper is a different version, or GitHub is signed out on this computer. Under the two lists, one line offers **Set up the helper (optional)**, or **Connect your AI (optional)** once you have the helper. Dismiss it and neither comes back.
+The panel works without the helper. One line under the lists offers **Set up the helper (optional)**. Dismiss it and it does not come back. Once you have the helper, a warning shows if it is a different version or GitHub is signed out on this computer.
 
 At the foot are **Give feedback**, **Report a bug**, **Terms of use** and the keyboard shortcut.
 

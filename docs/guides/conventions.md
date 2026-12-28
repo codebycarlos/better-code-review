@@ -2,7 +2,9 @@
 
 A convention is something your team has agreed about its code, such as "A name that holds a duration says its unit."
 
-Conventions are optional. A good time to write one is when you make the same review comment for the third time.
+Conventions are optional, and the extension works without them. Only AI reviews use them, so you need the [helper](getting-started.md#install-the-helper) and [an AI reviewer](ai-review.md) first.
+
+A good time to write one is when you make the same review comment for the third time.
 
 ## Where to put them
 
