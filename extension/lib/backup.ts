@@ -1,6 +1,6 @@
 // Everything you keep, as one JSON file, and reading such a file back. An import adds to what is here and never replaces
 // something newer.
-interface PrrExport { better_code_review: number; made_at: string; settings: unknown; comments: Record<string, unknown> }
+interface PrrExport { better_code_review: number; made_at: string; settings: unknown; track?: string; comments: Record<string, unknown> }
 declare var PRR_BACKUP: {
   exportData(): Promise<PrrExport>;
   newPrompt(text: string): Promise<string>;
@@ -11,6 +11,8 @@ declare var PRR_BACKUP: {
   'use strict';
   const KEEP = root.PRR_KEEP;
   const SETTINGS = 'prr.settings';
+  const TRACK = 'prr.track';
+  const TRACKS = ['files', 'comments'];
   const VERSION = 1;
   const isObject = (value: unknown): value is Record<string, any> => !!value && typeof value === 'object' && !Array.isArray(value);
   const NOT_OURS = 'This file is not a Better Code Review export.';
@@ -19,7 +21,9 @@ declare var PRR_BACKUP: {
     const all = await chrome.storage.local.get(null);
     const comments: Record<string, unknown> = {};
     Object.keys(all).filter((k) => k.startsWith(KEEP.PREFIX)).forEach((k) => { comments[k.slice(KEEP.PREFIX.length)] = (all[k] as { comments?: unknown }).comments; });
-    return { better_code_review: VERSION, made_at: new Date().toISOString(), settings: all[SETTINGS] || {}, comments };
+    const made: PrrExport = { better_code_review: VERSION, made_at: new Date().toISOString(), settings: all[SETTINGS] || {}, comments };
+    if (TRACKS.includes(all[TRACK] as string)) made.track = all[TRACK] as string;
+    return made;
   }
 
   const newer = (a: unknown, b: unknown) => String(a || '') > String(b || '');
@@ -32,11 +36,16 @@ declare var PRR_BACKUP: {
     if (!theirsNewer) ['status', 'note', 'suggestion', 'asked', 'ai', 'draft'].forEach((name) => { if (!(name in here)) delete out[name as keyof PrrKeptEntry]; });
     // the status has its own time: a draft save or a note edit does not make an old status new
     const at = (entry: PrrKeptEntry) => entry.status_at || (entry.status ? entry.updated_at : '');
+    let from = theirsNewer ? there : here;
     if (at(here) && at(there)) {
       const won = newer(at(there), at(here)) ? there : here;
+      from = won;
       if (won.status) out.status = won.status; else delete out.status;
       if (won.status_at) out.status_at = won.status_at; else delete out.status_at;
     }
+    // the latest comment seen goes with the status it was saved with
+    if (!from.status) from = from === here ? there : here;
+    if (out.status === 'addressed' && from.seen_id) out.seen_id = from.seen_id; else delete out.seen_id;
     if (here.draft && there.draft) out.draft = newer(there.draft.at, here.draft.at) ? there.draft : here.draft;
     if (here.note && there.note && here.note !== there.note) {
       // whole paragraphs, so that importing the same file again adds nothing
@@ -53,6 +62,7 @@ declare var PRR_BACKUP: {
     if (!isObject(entry)) return null;
     const out: PrrKeptEntry = {};
     if (['improve', 'ready', 'addressed'].includes(entry.status)) out.status = entry.status;
+    if (out.status === 'addressed' && typeof entry.seen_id === 'string' && /^[0-9]{1,15}$/.test(entry.seen_id)) out.seen_id = entry.seen_id;
     if (typeof entry.note === 'string' && entry.note) out.note = entry.note;
     if (typeof entry.suggestion === 'string' && entry.suggestion.length <= 120) out.suggestion = entry.suggestion;
     const asked = entry.asked;
@@ -145,6 +155,9 @@ declare var PRR_BACKUP: {
           if (!now) preferences++; else if (now !== theirs.folders[repo]) kept++;
         });
         items[SETTINGS] = made;
+      }
+      if (TRACKS.includes(file.track) && file.track !== held[TRACK]) {
+        if (TRACKS.includes(held[TRACK] as string)) kept++; else { items[TRACK] = file.track; preferences++; }
       }
       if (Object.keys(items).length) await KEEP.put(items);
       return { comments: changed, preferences, kept };

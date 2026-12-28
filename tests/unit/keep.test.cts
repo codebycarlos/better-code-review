@@ -13,7 +13,8 @@ function storage(held: any = {}) {
     held,
     async get(key: any) { await later(); if (key === null) return copy(held); return copy(Object.fromEntries([].concat(key).filter((k) => k in held).map((k) => [k, held[k]]))); },
     async set(items: any) { await later(); Object.assign(held, copy(items)); },
-    async remove(key: any) { await later(); delete held[key]; }
+    async remove(key: any) { await later(); delete held[key]; },
+    async clear() { await later(); Object.keys(held).forEach((key) => delete held[key]); }
   };
 }
 
@@ -22,7 +23,7 @@ function context(local: any, navigator?: any) {
   const page: any = { chrome: { storage: { local } }, navigator, TextEncoder };
   page.self = page;
   vm.createContext(page);
-  ['settings.js', 'keep.js', 'backup.js', 'editor-link.js'].forEach((file) => vm.runInContext(fs.readFileSync(path.join(__dirname, '..', '..', 'extension', 'lib', file), 'utf8'), page));
+  ['settings.js', 'marks.js', 'keep.js', 'backup.js', 'editor-link.js'].forEach((file) => vm.runInContext(fs.readFileSync(path.join(__dirname, '..', '..', 'extension', 'lib', file), 'utf8'), page));
   return page;
 }
 function sharedLocks() {
@@ -219,4 +220,72 @@ test('a note or a draft started from older words does not replace what another t
   }
   assert.equal((await keep.drafts(PR)).drafts.PRRC_a.text, 'first draft');
   assert.equal((await keep.saveDraft(at('PRRC_a', { text: 'next', was: 'first draft\n' }))).saved, true);
+});
+
+test('Addressed keeps the latest comment it saw, and only while it is Addressed', async () => {
+  const { PRR_KEEP: keep } = fresh();
+  assert.deepEqual(plain(await keep.save(at('PRRC_a', { status: 'addressed', seen_id: '12' }))), { node_id: 'PRRC_a', status: 'addressed', note: '', seen_id: '12' });
+  await keep.save(at('PRRC_a', { note: 'mine' }));
+  assert.deepEqual(plain((await keep.shown(PR)).PRRC_a), { status: 'addressed', seen_id: '12', note: 'mine' });
+  await keep.save(at('PRRC_a', { status: 'addressed', seen_id: '15' }));
+  assert.equal((await keep.shown(PR)).PRRC_a.seen_id, '15');
+  await keep.save(at('PRRC_a', { status: null }));
+  assert.deepEqual(plain((await keep.shown(PR)).PRRC_a), { note: 'mine' });
+  for (const fields of [{ seen_id: '12' }, { status: 'ready', seen_id: '12' }, { status: 'addressed', seen_id: 'PRRC_b' }, { status: 'addressed', seen_id: 12 }]) {
+    await assert.rejects(async () => keep.save(at('PRRC_a', fields)), { state: 'bad-message' });
+  }
+});
+
+test('a new reply is a later submitted comment from someone else', () => {
+  const { PRR_MARKS: marks } = fresh();
+  const thread = [{ id: 10 }, { id: '12', mine: true }, { id: 14, mine: true, pending: true }];
+  assert.equal(marks.latest(thread), '12');
+  assert.equal(marks.latest([{ id: 'PRRC_a' }]), null);
+  const kept = { status: 'addressed', seen_id: '12' };
+  assert.equal(marks.newReply(kept, thread), false);
+  assert.equal(marks.newReply(kept, [...thread, { id: 16, mine: true }]), false, 'your own reply');
+  assert.equal(marks.newReply(kept, [...thread, { id: 16 }]), true);
+  assert.equal(marks.newReply(kept, [{ id: 10 }, { id: 16 }]), true, 'the comment it saw was deleted');
+  assert.equal(marks.newReply({ status: 'addressed' }, [{ id: 16 }]), false, 'marked before numbers were kept');
+  assert.equal(marks.newReply(undefined, [{ id: 16 }]), false);
+});
+
+test('an import takes the latest comment seen from the same side as the status', async () => {
+  const node = (page: any) => page.chrome.storage.local.held['prr.comments.acme/widgets#7'].comments.PRRC_a;
+  const entry = (time: string, more: any) => Object.assign({ status: 'addressed', status_at: time, updated_at: time }, more);
+  const OLD = '2026-01-01T00:00:00Z', NEW = '2026-01-02T00:00:00Z';
+  const cases = [
+    { here: entry(OLD, { seen_id: '12' }), there: entry(NEW, { seen_id: '15' }), status: 'addressed', seen_id: '15' },
+    { here: entry(NEW, { seen_id: '15' }), there: entry(OLD, { seen_id: '12' }), status: 'addressed', seen_id: '15' },
+    { here: entry(NEW, {}), there: entry(OLD, { seen_id: '12' }), status: 'addressed', seen_id: undefined },
+    { here: entry(OLD, { seen_id: '12' }), there: entry(NEW, { status: 'ready' }), status: 'ready', seen_id: undefined },
+    { here: { note: 'mine', updated_at: OLD }, there: entry(NEW, { seen_id: '12' }), status: 'addressed', seen_id: '12' },
+    { here: entry(OLD, { seen_id: '12' }), there: { note: 'mine', updated_at: NEW }, status: 'addressed', seen_id: '12' }
+  ];
+  for (const { here, there, status, seen_id } of cases) {
+    const page: any = fresh();
+    page.chrome.storage.local.held['prr.comments.acme/widgets#7'] = { schema: 1, comments: { PRRC_a: here } };
+    await page.PRR_BACKUP.importData(JSON.stringify({ better_code_review: 1, settings: {}, comments: { 'acme/widgets#7': { PRRC_a: there } } }));
+    assert.deepEqual([node(page).status, node(page).seen_id], [status, seen_id]);
+  }
+});
+
+test('the bar keeps what it tracks; it is exported, imported when not chosen here, and deleted', async () => {
+  const from: any = fresh(), to: any = fresh();
+  assert.equal(await from.PRR_SETTINGS.track(), null);
+  await from.PRR_SETTINGS.setTrack('comments');
+  assert.equal(await from.PRR_SETTINGS.track(), 'comments');
+  await from.PRR_KEEP.save(at('PRRC_a', { status: 'addressed', seen_id: '12' }));
+  const file = JSON.stringify(await from.PRR_BACKUP.exportData());
+  assert.deepEqual(plain(await to.PRR_BACKUP.importData(file)), { comments: 1, preferences: 1, kept: 0 });
+  assert.equal(await to.PRR_SETTINGS.track(), 'comments');
+  assert.deepEqual(plain(await to.PRR_KEEP.shown(PR)), { PRRC_a: { status: 'addressed', seen_id: '12' } });
+  await to.PRR_SETTINGS.setTrack('files');
+  assert.deepEqual(plain(await to.PRR_BACKUP.importData(file)), { comments: 0, preferences: 0, kept: 1 });
+  assert.equal(await to.PRR_SETTINGS.track(), 'files');
+  await to.PRR_BACKUP.importData(JSON.stringify({ better_code_review: 1, settings: {}, track: 'other', comments: {} }));
+  assert.equal(await to.PRR_SETTINGS.track(), 'files');
+  await to.PRR_BACKUP.deleteAll();
+  assert.equal(await to.PRR_SETTINGS.track(), null);
+  assert.deepEqual(plain(to.chrome.storage.local.held), {});
 });

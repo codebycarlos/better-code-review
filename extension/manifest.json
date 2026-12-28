@@ -57,6 +57,7 @@
         "lib/switch.js",
         "lib/protocol.js",
         "lib/settings.js",
+        "lib/marks.js",
         "lib/editor-link.js",
         "lib/render.js",
         "lib/answer-json.js",

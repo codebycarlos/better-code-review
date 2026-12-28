@@ -5,7 +5,8 @@ interface PrrWhere { owner?: unknown; repo?: unknown; pr?: unknown; node_id?: un
 interface PrrAsked { job: string; question: string }
 interface PrrAiCheck { answer: string; why: string; sha: string }
 interface PrrDraft { text: string; at: string }
-interface PrrKeptShown { status?: string | null; note?: string; suggestion?: string | null; asked?: PrrAsked | null; ai?: PrrAiCheck | null }
+// `seen_id` goes with Addressed: the number of the latest comment in the thread when it was marked (lib/marks.ts).
+interface PrrKeptShown { status?: string | null; seen_id?: string | null; note?: string; suggestion?: string | null; asked?: PrrAsked | null; ai?: PrrAiCheck | null }
 interface PrrKeptEntry extends PrrKeptShown { status_at?: string; draft?: PrrDraft; updated_at?: string }
 // `was` is what the writer believes is kept: a write made from older words is refused, and the reply carries the newer ones.
 interface PrrSaveFields extends PrrKeptShown { owner?: unknown; repo?: unknown; pr?: unknown; node_id?: unknown; was?: unknown }
@@ -35,7 +36,7 @@ declare var PRR_KEEP: {
   const NOTE_MAX = 4000, DRAFT_MAX = 65000, WHY_MAX = 300;
   const NODE = /^[A-Za-z0-9_+\/=:.-]{1,120}$/;
   const OWNER = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,99}$/, REPO = /^(?!\.\.?$)[A-Za-z0-9_.][A-Za-z0-9._-]{0,99}$/;
-  const SHOWN = ['status', 'note', 'suggestion', 'asked', 'ai'];
+  const SHOWN = ['status', 'seen_id', 'note', 'suggestion', 'asked', 'ai'];
 
   class Refused extends Error {
     declare state: string;
@@ -113,6 +114,7 @@ declare var PRR_KEEP: {
   function joined(a: PrrKeptEntry, b: PrrKeptEntry) {
     const [old, young] = String(a.updated_at || '') > String(b.updated_at || '') ? [b, a] : [a, b];
     const out = Object.assign({}, old, young);
+    if (young.status && !young.seen_id) delete out.seen_id;   // it belongs to the older status
     const both = (x: string, y: string) => (('\n\n' + x + '\n\n').includes('\n\n' + y + '\n\n') ? x : x + '\n\n' + y);
     if (old.note && young.note) out.note = both(young.note, old.note);
     if (old.draft && young.draft) out.draft = { text: both(young.draft.text, old.draft.text), at: young.draft.at };
@@ -150,6 +152,7 @@ declare var PRR_KEEP: {
   const isAi = (ai: unknown) => isObject(ai) && AI_ANSWERS.includes(ai.answer as string) && typeof ai.why === 'string' && ai.why.length <= WHY_MAX && /^[0-9a-f]{40}$/.test(ai.sha as string);
   const VALID: Record<string, (v: unknown) => boolean> = {
     status: (v) => v === null || STATUSES.includes(v as string),
+    seen_id: (v) => v === null || (typeof v === 'string' && /^[0-9]{1,15}$/.test(v)),
     note: (v) => typeof v === 'string' && v.length <= NOTE_MAX,
     suggestion: (v) => v === null || (typeof v === 'string' && NODE.test(v)),
     asked: (v) => v === null || (isObject(v) && typeof v.job === 'string' && NODE.test(v.job) && typeof v.question === 'string' && v.question.length <= 2000),
@@ -161,14 +164,17 @@ declare var PRR_KEEP: {
     const names = SHOWN.filter((name) => fields && fields[name as keyof PrrSaveFields] !== undefined);
     if (!names.length) refuse('status, note, suggestion, asked or ai is needed');
     names.forEach((name) => { if (!VALID[name](fields[name as keyof PrrSaveFields])) refuse(name + ' is not usable'); });
+    if (fields.seen_id && fields.status !== 'addressed') refuse('seen_id goes with the status addressed');
     let conflict = false;
     const entry = await change(fields, (held) => names.forEach((name) => {
       if (name === 'note' && typeof fields.was === 'string' && (held.note || '') !== fields.was && (held.note || '') !== fields.note) { conflict = true; return; }
-      if (name === 'status' && (held.status || null) !== fields.status) held.status_at = now();
+      if (name === 'status' && (held.status || null) !== fields.status) { held.status_at = now(); delete held.seen_id; }
+      if (name === 'seen_id' && (held.seen_id || null) !== fields.seen_id) held.status_at = now();   // marked again after a newer reply
       const value = name === 'ai' && fields.ai ? { answer: fields.ai.answer, why: fields.ai.why, sha: fields.ai.sha } : fields[name as keyof PrrSaveFields];
       if (value) (held as Record<string, unknown>)[name] = value; else delete (held as Record<string, unknown>)[name];
     }));
     const out: PrrKeptShown & { node_id: string; status: string | null; note: string; conflict?: boolean } = { node_id: fields.node_id as string, status: entry.status || null, note: entry.note || '' };
+    if (entry.seen_id) out.seen_id = entry.seen_id;
     if (entry.suggestion) out.suggestion = entry.suggestion;
     if (entry.asked) out.asked = entry.asked;
     if (entry.ai) out.ai = entry.ai;

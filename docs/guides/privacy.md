@@ -14,7 +14,7 @@ On the github.com pull requests you open, it reads comments, usernames, code and
 
 | What | Where | How long |
 |---|---|---|
-| Statuses, private notes, unsent drafts and settings, including the folders of your repositories | Chrome's storage for this extension | Until you remove it |
+| Statuses, the number of the latest comment you had seen when you marked a thread **Addressed**, private notes, unsent drafts and settings, including the folders of your repositories | Chrome's storage for this extension | Until you remove it |
 | The answer and reason from **Check changes with AI** | Chrome's storage for this extension | Until you remove it |
 | For each pull request with something unfinished: its repository, number, title, your pending comment count and your GitHub login, for the [side panel](side-panel.md) | Chrome's storage for this extension | Until you remove it |
 | What you agreed to, and when | Chrome's storage for this extension | Until you remove it |

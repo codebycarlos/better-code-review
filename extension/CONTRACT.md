@@ -185,7 +185,7 @@ Inside the comment's own three-dot menu, while it is open: `Improve with AI` (yo
 
 | `op` | Request | Reply |
 |---|---|---|
-| `comment_save` | `owner`, `repo`, `pr`, `node_id`, and `status` (`improve`, `ready`, `addressed` or empty), `note`, `suggestion` (the Improve job whose answer waits, or null) or `ai` (`{answer, why, sha}` or null), and `was` with `note` (the note the box started from) | The saved entry. If the kept note is neither `was` nor `note`, it is not written: the reply holds the kept note and `conflict: true` |
+| `comment_save` | `owner`, `repo`, `pr`, `node_id`, and `status` (`improve`, `ready`, `addressed` or empty), `seen_id` (only with `addressed`: the number of the latest comment in the thread, see `lib/marks.ts`), `note`, `suggestion` (the Improve job whose answer waits, or null) or `ai` (`{answer, why, sha}` or null), and `was` with `note` (the note the box started from) | The saved entry. If the kept note is neither `was` nor `note`, it is not written: the reply holds the kept note and `conflict: true` |
 | `reply_drafts` | `owner`, `repo`, `pr` | `drafts`: `{node_id: {text, at}}` |
 | `reply_draft_save` | `owner`, `repo`, `pr`, `node_id`, `text` (empty removes), `was` (the draft the writer believes is kept) | `node_id`, `saved`. If the kept draft is neither `was` nor `text`, it is not written: `saved` is false and `conflict` is the kept draft |
 | `pr_seen` | Answered by the service worker alone: `login`, `owner`, `repo`, `pr`, `title`, `total` (GitHub's count of your pending comments, or null when the page does not say), `drawn` (ids of the pending comments on the page), `closed`, `visit`. It keeps the side panel's record (`lib/seen.ts`) | `pending`, the count the record now holds |

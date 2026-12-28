@@ -4,6 +4,7 @@ interface PrrSettingsValues {
   improve: boolean; ask: boolean; draft_reply: boolean; check_ai: boolean;
   hide_copilot: boolean; codespace_menu: boolean;
 }
+type PrrTrack = 'files' | 'comments';
 declare var PRR_SETTINGS: {
   KEY: string;
   DEFAULTS: Omit<PrrSettingsValues, 'folders'>;
@@ -16,6 +17,8 @@ declare var PRR_SETTINGS: {
   watch(fn: () => void): void;
   conventionShut(): Promise<boolean>;
   foldConvention(shut: unknown): Promise<void>;
+  track(): Promise<PrrTrack | null>;
+  setTrack(track: PrrTrack): Promise<void>;
 };
 (function (root: typeof globalThis) {
   'use strict';
@@ -98,7 +101,21 @@ declare var PRR_SETTINGS: {
     try { await chrome.storage.local.set({ [SHUT]: !!shut }); } catch (e) { /* kept for this page only */ }
   }
 
+  // What the bar tracks, as you last chose it on any pull request, or null before you have
+  const TRACK = 'prr.track';
+  async function track(): Promise<PrrTrack | null> {
+    if (gone()) return null;
+    try {
+      const held = (await chrome.storage.local.get(TRACK))[TRACK];
+      return held === 'files' || held === 'comments' ? held : null;
+    } catch (e) { return null; }
+  }
+  async function setTrack(track: PrrTrack) {
+    if (gone()) return;
+    try { await chrome.storage.local.set({ [TRACK]: track }); } catch (e) { /* kept for this page only */ }
+  }
+
   const DEFAULTS = { prompt: PROMPT, editor: '', link: '', sounds_like: '', improve: true, ask: true, draft_reply: true, check_ai: true, hide_copilot: true, codespace_menu: true };
 
-  root.PRR_SETTINGS = { KEY, DEFAULTS, PROMPT, LIMIT, error, render, read, write, watch, conventionShut, foldConvention };
+  root.PRR_SETTINGS = { KEY, DEFAULTS, PROMPT, LIMIT, error, render, read, write, watch, conventionShut, foldConvention, track, setTrack };
 })(self);
