@@ -79,8 +79,6 @@ button:focus-visible, .prr-textarea:focus-visible, .prr-input:focus-visible, .pr
 .prr-dot-open { box-sizing: border-box; border: 2px solid var(--fgColor-muted, #59636e); }
 .prr-state-done { display: inline-flex; align-items: center; align-self: center; gap: var(--base-size-4, 4px); font-size: 12px; font-weight: 500; line-height: 20px; color: var(--fgColor-done, #8250df); white-space: nowrap; }
 .prr-tag-new { flex: none; align-self: center; padding: 0 var(--base-size-8, 8px); border: 1px solid var(--borderColor-accent-emphasis, #0969da); border-radius: 2em; font-size: 12px; font-weight: 500; line-height: 18px; color: var(--fgColor-default, #1f2328); white-space: nowrap; }
-.prr-collapsed { display: flex; flex-wrap: wrap; align-items: center; gap: var(--base-size-8, 8px); }
-.prr-collapsed > .prr-button { margin-left: auto; }
 
 .prr-label-ai { display: inline-flex; align-items: center; gap: var(--base-size-4, 4px); padding: 0 7px; border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: 2em; font-size: 12px; font-weight: 500; line-height: 18px; color: var(--fgColor-muted, #59636e); white-space: nowrap; }
 .prr-label-ai svg { width: 12px; height: 12px; fill: currentColor; }

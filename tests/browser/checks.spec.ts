@@ -5,7 +5,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const tmp = require('./tmp.ts');
 const { execSync } = require('node:child_process');
@@ -78,7 +77,7 @@ const shoot = async (page: import('playwright').Page, name: string) => {
   fs.mkdirSync(SHOTS, { recursive: true });
   await page.screenshot({ path: path.join(SHOTS, name + '.png'), fullPage: true });
 };
-const GH_ROW = '#js-selected-check-run', OTHER_ROW = 'aside a[href$="check_run_id=222"]';
+const OTHER_ROW = 'aside a[href$="check_run_id=222"]';
 // GitHub draws a suite closed unless it holds the picked run: open the second one the way a reviewer does
 const openSuite = (page: import('playwright').Page) => page.locator('#sidebar_check_suite_104 > summary span.Details-content--closed').click();
 const filled = (page: import('playwright').Page) => page.waitForFunction(() => {

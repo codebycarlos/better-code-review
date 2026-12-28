@@ -173,9 +173,6 @@ test('a file GitHub has not loaded is not called old, and an outdated comment is
   }
 });
 
-const sticking = (tab: any) => tab.evaluate(() => ({ head: getComputedStyle((document.querySelector('[class*="diffHeaderWrapper__"]') as any)).top, styles: document.querySelectorAll('style[data-prr-offset]').length,
-  page: document.documentElement.scrollHeight, strip: Math.round(document.querySelector('[data-testid="progressive-diffs-list"]')!.getBoundingClientRect().top + window.scrollY) }));
-
 test('a control reached by keyboard is not left behind the bar or the file header', { skip: S.skip }, async () => {
   await on({ realTime: true }, async (tab: any) => {
     await tab.evaluate(() => {

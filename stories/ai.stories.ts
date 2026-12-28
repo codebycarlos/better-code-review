@@ -1,5 +1,5 @@
 import '../extension/ui/ai-panel.js';
-import { screen, comment, file, el, handlers, press, top, seen } from './page.ts';
+import { screen, comment, file, el, press, top, seen } from './page.ts';
 
 export default { title: '5b/1 Improve and Ask AI', parameters: { ui: ['ai-panel', 'textbox'] } };
 

@@ -3,7 +3,6 @@
 const assert: typeof import('node:assert/strict') = require('node:assert/strict');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const tmp = require('./tmp.ts');
 const H = require('./harness.ts');

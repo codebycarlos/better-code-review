@@ -1,4 +1,4 @@
-import { screen, el, button } from './page.ts';
+import { screen, el } from './page.ts';
 
 // GitHub's own buttons, drawn as the placeholder
 const theirs = (label: string) => el('button', { type: 'button', class: 'btn btn-sm gh-btn gh-btn-small' }, label);

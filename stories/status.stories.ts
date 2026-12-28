@@ -6,15 +6,14 @@ const UI = self.PRRUI;
 const nothing = () => {};
 const on = { set: nothing, resolve: nothing, unresolve: nothing, copy: () => Promise.resolve(true), draft: nothing, improve: nothing, check: nothing, showCheck: nothing } as unknown as PrrCommentOn;
 // drawn by hand, not by the page's own code: only the parts under the comment are on show
-const card = (under: HTMLElement, shut = false) => {
+const card = (under: HTMLElement) => {
   self.PRR = Object.assign(self.PRR || {}, { config: { ...(self.PRR || {}).config, shadowMode: 'open' } }) as unknown as Prr;
   const { host } = UI.shadow('div', 'prr-block', under);
   host.classList.add('prr-thread');
   return el('div', { class: 'gh-page prr-part' }, el('div', { class: 'gh-column' }, el('section', { class: 'gh-box file' }, el('div', { class: 'gh-file' }, 'src/cart/total.ts'),
-    el('div', { class: 'gh-thread' }, shut ? null : el('div', { class: 'gh-body' }, el('p', {}, 'Could this return early?')), host))));
+    el('div', { class: 'gh-thread' }, el('div', { class: 'gh-body' }, el('p', {}, 'Could this return early?')), host))));
 };
 const foot = (data: Partial<PrrCommentData>) => () => card(UI.commentBlock.footer({ kind: 'posted', submitted: true, canResolve: true, ...data }, on)!.root);
-const folded = (data: PrrCollapsedData) => () => card(UI.setStatus.collapsed(data, { toggle: nothing }).root, !data.open);
 const STATUS = '[data-act="status"]';
 const dark = { globals: { theme: 'dark' } };
 const narrow = { globals: { viewport: { value: 'narrow' } } };
@@ -33,8 +32,3 @@ export const NewReplyNarrow = { ...narrow, render: foot({ kind: 'waiting', draft
 export const Resolved = { render: foot({ resolved: true }) };
 export const ResolvedMenu = { render: foot({ resolved: true }), play: press(STATUS) };
 export const ResolvedAndCannotUnresolve = { render: foot({ resolved: true, canResolve: false }) };
-export const ResolvedCollapsed = { render: folded({ status: 'resolved' }) };
-export const ResolvedCollapsedDark = { ...dark, render: folded({ status: 'resolved' }) };
-export const ResolvedCollapsedNarrow = { ...narrow, render: folded({ status: 'resolved' }) };
-export const ResolvedExpanded = { render: folded({ status: 'resolved', open: true }) };
-export const AddressedCollapsedWithNewReply = { render: folded({ status: 'addressed', newReply: true }) };

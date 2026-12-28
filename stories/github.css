@@ -40,7 +40,6 @@ body { margin: 0; background: var(--bgColor-default); }
 .gh-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 .gh-toolbar > .prr-muted { margin-right: auto; }
 .gh-toolbar h1 { flex: 1 1 100%; margin: 0; font-size: 20px; font-weight: 600; }
-.gh-input { box-sizing: border-box; width: 100%; padding: 6px 12px; border: 1px solid var(--borderColor-default); border-radius: 6px; background: var(--bgColor-default); color: var(--fgColor-muted); font: inherit; }
 .gh-dialog { display: flex; flex-direction: column; gap: 12px; max-width: 640px; margin: 0 auto; padding: 16px; border-radius: 12px; background: var(--overlay-bgColor); }
 .gh-dialog h2 { margin: 0; font-size: 14px; }
 .gh-approve { max-width: 760px; margin: 0 auto; }
@@ -49,7 +48,6 @@ body { margin: 0; background: var(--bgColor-default); }
 .gh-frame { display: block; width: 100%; height: 700px; border: 0; }
 .gh-body code { padding: .2em .4em; border-radius: 6px; background: var(--bgColor-neutral-muted, #818b981f); font: 85% ui-monospace, SFMono-Regular, Menlo, monospace; }
 .gh-sticky { position: sticky; top: 0; z-index: 3; background: var(--bgColor-default); }
-.gh-tall { min-height: 140vh; }
 
 /* GitHub's own controls, which the extension does not draw. Buttons are Primer's (.btn, from @primer/css); the rest copy its
    look, so that a button of ours beside one of GitHub's is judged as it would be on the page. */

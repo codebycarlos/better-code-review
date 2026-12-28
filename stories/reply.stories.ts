@@ -1,5 +1,5 @@
 import '../extension/ui/reply-panel.js';
-import { screen, comment, file, el, handlers, press, top, seen } from './page.ts';
+import { screen, comment, file, el, press, top, seen } from './page.ts';
 import type { TopOptions } from './page.ts';
 
 export default { title: '6 and 7/Replies and coming back', parameters: { ui: ['reply-panel'] } };

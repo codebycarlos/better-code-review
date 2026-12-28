@@ -9,18 +9,18 @@ const H = require('./harness.ts');
 let browser: any;
 after(async () => { await browser?.close(); });
 
-async function draw(data: object, { handlers = ['resolve', 'unresolve'], collapsed = false } = {}) {
+async function draw(data: object, { handlers = ['resolve', 'unresolve'] } = {}) {
   browser ??= await H.playwright.chromium.launch({ executablePath: H.chromePath, args: ['--headless=new'] });
   const page = await browser.newPage({ viewport: { width: 700, height: 600 } });
   await page.setContent('<!doctype html><body></body>');
   for (const name of ['kit', 'markdown', 'styles', 'menu', 'copy-prompt', 'set-status', 'comment-block']) await page.addScriptTag({ content: fs.readFileSync(path.join(H.EXT, 'ui', name + '.js'), 'utf8') });
-  await page.evaluate(({ data, handlers, collapsed }: any) => {
+  await page.evaluate(({ data, handlers }: any) => {
     const calls: unknown[] = (window as any).calls = [];
     const on: any = {};
-    for (const name of ['set', 'toggle', ...handlers]) on[name] = (...args: unknown[]) => calls.push([name, ...args]);
+    for (const name of ['set', ...handlers]) on[name] = (...args: unknown[]) => calls.push([name, ...args]);
     document.head.append(PRRUI.kit.el('style', {}, PRRUI.styles));
-    document.body.append(collapsed ? PRRUI.setStatus.collapsed(data, on).root : PRRUI.commentBlock.footer(data, on)!.root);
-  }, { data, handlers, collapsed });
+    document.body.append(PRRUI.commentBlock.footer(data, on)!.root);
+  }, { data, handlers });
   const status = page.locator('[data-act="status"]');
   return {
     page, status, calls: () => page.evaluate(() => (window as any).calls),
@@ -93,11 +93,3 @@ test('nothing can be chosen while GitHub is asked', { skip: H.skip }, async () =
   await at.page.close();
 });
 
-test('a collapsed thread says its status and asks to be shown', { skip: H.skip }, async () => {
-  const at = await draw({ status: 'resolved' }, { collapsed: true });
-  const show = at.page.getByRole('button', { name: 'Show conversation' });
-  assert.equal(await show.getAttribute('aria-expanded'), 'false');
-  await show.click();
-  assert.deepEqual(await at.calls(), [['toggle', true]]);
-  await at.page.close();
-});

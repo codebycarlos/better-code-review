@@ -79,7 +79,6 @@ const DIRECT = ROW + ' .prr-rr-btn';
 const MENU = ROW + ' .prr-rr-menu button.prr-button';
 const direct = (s: any) => s.page.locator(DIRECT).allInnerTexts();
 const items = (s: any) => s.page.locator(ROW + ' .prr-menu-label').allTextContents();
-const linkTexts = (s: any) => s.page.locator(ROW + ' a.prr-rr-link').allInnerTexts();
 async function choose(s: any, label: string) {
   await s.page.locator(MENU).click();
   await s.page.locator(ROW + ' [role=menuitem]', { hasText: label }).click();

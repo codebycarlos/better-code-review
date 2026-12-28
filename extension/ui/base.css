@@ -133,9 +133,6 @@ code, pre { font-family: var(--prr-mono); }
 .prrui-pill[data-tone="danger"] { color: var(--prr-danger); border-color: var(--prr-danger); background: var(--prr-danger-bg); }
 .prrui-pill[data-tone="accent"] { color: var(--prr-accent); border-color: var(--prr-accent); background: var(--prr-accent-bg); }
 
-.prrui-box { margin: 0; border: 1px solid var(--prr-border); border-radius: var(--prr-radius); background: var(--prr-bg); }
-.prrui-box > :first-child { border-top-left-radius: inherit; border-top-right-radius: inherit; }
-.prrui-muted { color: var(--prr-fg-muted); }
 .prrui-notice {
   margin: 0; padding: var(--base-size-8, 8px) var(--base-size-12, 12px); font-size: 12px; color: var(--prr-fg); background: var(--prr-attention-bg);
   border: 1px solid var(--prr-attention); border-radius: var(--prr-radius); overflow-wrap: anywhere;

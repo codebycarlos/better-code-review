@@ -399,11 +399,6 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
   }
 
   const notReadyRows = (data: PrrPageData) => pendingRows(data).filter((r) => statusOf(data, r) !== 'ready');
-  // what the two Copy prompt dropdowns offer
-  const copyOffer = (data: PrrPageData) => {
-    const own = self.PRR_TRACKING.isOwn(data) && data.state === 'open';
-    return { waiting: own ? PRR.block.waiting(data).length : 0, address: own ? PRR.block.toAddress(data).length : 0, mine: notReadyRows(data).length };
-  };
   const copyFor = (ctx: PrrPageCtx, kind: string) => PRR.block.copy(ctx, kind, kind === 'mine' || kind === 'mine-words' ? notReadyRows : kind === 'address' ? PRR.block.toAddress : PRR.block.waiting);
   const menuOpen = () => !!bar && bar.parts.some((part) => part.querySelector('[aria-expanded="true"]'));
 

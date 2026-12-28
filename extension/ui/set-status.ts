@@ -4,17 +4,14 @@
 // data: { status, submitted (or posted), resolved, canResolve, newReply, busy }. Open is a submitted thread with no saved status (null).
 // on.set(status) saves a private status, null to clear it. on.resolve() asks for GitHub's Resolve. on.unresolve(status) asks for
 // GitHub's Unresolve, then the status to keep: null for Open, or 'addressed'. Without on.resolve or canResolve there is no Resolved choice.
-// collapsed(data, on) is the one line a folded thread leaves: { root, button }. data: { status, newReply, open, controls, place }; on.toggle(open).
 type PrrStatusName = 'improve' | 'ready' | 'addressed';
 type PrrThreadStatus = PrrStatusName | 'open' | 'resolved';
 interface PrrStatusData { status?: string | null; posted?: boolean; submitted?: boolean; resolved?: boolean; canResolve?: boolean; newReply?: boolean; busy?: boolean }
 interface PrrStatusOn { set(status: PrrStatusName | null): void; resolve?: (() => void) | null; unresolve?: ((status: 'addressed' | null) => void) | null }
-interface PrrCollapsedData { status: 'addressed' | 'resolved'; newReply?: boolean; open?: boolean; controls?: string | null; place?: string | null }
 interface PrrSetStatus {
   WORDS: Record<PrrThreadStatus, string>;
   of(data: PrrStatusData): PrrThreadStatus | null;
   build(data: PrrStatusData, on: PrrStatusOn): { root: HTMLElement; tag: HTMLElement | null; menu?: PrrMenuHandle };
-  collapsed(data: PrrCollapsedData, on: { toggle(open: boolean): void }): { root: HTMLElement; button: HTMLButtonElement };
 }
 interface PrrUi { setStatus: PrrSetStatus }
 
@@ -22,7 +19,7 @@ interface PrrUi { setStatus: PrrSetStatus }
   'use strict';
   const UI = (root.PRRUI = root.PRRUI || {});
   if (UI.setStatus) return;
-  const { el, icon, id, button } = UI.kit;
+  const { el, icon, id } = UI.kit;
   const WORDS: Record<PrrThreadStatus, string> = { improve: 'Needs work', ready: 'Ready', open: 'Open', addressed: 'Addressed', resolved: 'Resolved' };
   const HINTS: Record<PrrThreadStatus, string | null> = {
     improve: 'You want better wording', ready: 'You are happy to submit your review with it',
@@ -66,14 +63,5 @@ interface PrrUi { setStatus: PrrSetStatus }
     return { root: menu.root, tag, menu };
   }
 
-  function collapsed(data: PrrCollapsedData, on: { toggle(open: boolean): void }) {
-    const words = data.open ? 'Hide conversation' : 'Show conversation';
-    const show = button(words, { 'data-act': 'collapse', 'aria-expanded': String(!!data.open), 'aria-controls': data.controls, 'aria-label': data.place ? words + ', ' + data.place : null }, 'small', 'quiet');
-    show.addEventListener('click', () => on.toggle(!data.open));
-    const line = el('div', { class: 'prr-collapsed', 'data-status': data.status }, el('span', { class: 'prr-state-done' }, icon('check'), WORDS[data.status]),
-      data.newReply ? newReply() : null, show);
-    return { root: line, button: show };
-  }
-
-  UI.setStatus = { WORDS, of, build, collapsed };
+  UI.setStatus = { WORDS, of, build };
 })(self);

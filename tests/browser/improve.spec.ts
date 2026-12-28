@@ -43,8 +43,6 @@ for (const [name, fixture, suffix] of [['classic', 'classic-files-pending.html',
   }, { fixture, suffix });
 }
 
-const type = (page: import('playwright').Page, text: string) => page.evaluate((words: string) => { (document.querySelector('form.js-comment-update textarea') as HTMLInputElement)!.value = words; }, text);
-
 it('Ready is set only once GitHub holds the text, and Cancel offers the suggestion again', {}, async (page: import('playwright').Page, rows: any) => {
   const node = rows[0].node_id;
   const status = () => page.evaluate((n: number) => (window.fake.data[n] || {}).status, node);

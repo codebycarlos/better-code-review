@@ -32,7 +32,6 @@ interface Prr { menu: PrrPageMenu }
   };
   const KEY_ICONS = { improve: 'pencil', ask: 'question', note: 'comment', editor: 'code' };
   const M = (PRR.menu = { problem: '' } as PrrPageMenu);
-  const html = document.documentElement;
 
   function report(detail: string) {
     M.problem = detail;

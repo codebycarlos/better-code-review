@@ -1,4 +1,4 @@
-import { screen, comment, file, el, top, icon } from './page.ts';
+import { screen, comment, file, el, top } from './page.ts';
 
 export default { title: '5a/7 Empty and error states', parameters: { ui: ['notice'] } };
 const UI = self.PRRUI;
