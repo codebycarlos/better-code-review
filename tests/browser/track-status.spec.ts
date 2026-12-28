@@ -43,6 +43,8 @@ function fake(init: any) {
     setTimeout(() => { button.textContent = (on ? 'Unresolve' : 'Resolve') + ' conversation'; }, 50);
   });
   const answer = (m: any) => {
+    const heard = w.fake.hear && w.fake.hear(m);
+    if (heard) return heard;
     if (m.type !== 'row.op') return { ok: false, state: 'no-review' };
     if (m.op === 'comment_save' && w.fake.refuse) return { ok: false, state: 'storage', detail: 'No room.' };
     if (m.op === 'comment_save') { const { status, seen_id } = m.fields; w.fake.kept[m.fields.node_id] = { status, seen_id }; return { ok: true, status, seen_id }; }
@@ -131,12 +133,12 @@ test('a new reply on an Addressed conversation is tagged in the bar and under it
 
 test('someone else\u2019s, after you submit: only the conversations you started that need a look', { skip: S.skip }, async () => {
   const rows = [said(1, 'me'), said(2, 'me'), said(3, 'kim')];
-  await on({ rows }, async (at) => assert.equal(await at.count(), null, 'nothing has come back yet'));
+  await on({ rows }, async (at) => assert.deepEqual(await at.count(), ['no pending comments', 0, 0], 'nothing has come back yet'));
   await on({ rows: [...rows, said(10, 'sam', { thread: 'T1', line: 1 }), said(11, 'sam', { thread: 'T3', line: 3 })] }, async (at) => {
     assert.deepEqual(await at.count(), ['conversations to look at', 0, 1]);
     await at.choose('T1', 'Addressed');
     await at.is('T1', 'Status: Addressed');
-    assert.equal(await at.count(), null, 'it has been looked at');
+    assert.deepEqual(await at.count(), ['no pending comments', 0, 0], 'it has been looked at');
     await at.add(said(12, 'sam', { thread: 'T1', line: 1 }));
     assert.match((await at.states())[0], /addressed, new reply/);
   });
@@ -212,10 +214,10 @@ test('someone else\u2019s: Review tools can track every conversation, and the ba
     await tools.click();
     assert.strictEqual(await at.tab.getByRole('menuitemradio', { name: /Your pending comments/ }).getAttribute('aria-checked'), 'true');
     await at.tab.getByRole('menuitemradio', { name: /All conversations/ }).click();
-    await at.tab.locator('.prr-tracker').getByText('comments addressed').waitFor();
-    assert.deepStrictEqual(await at.count(), ['comments addressed', 0, 2]);
+    await at.tab.locator('.prr-tracker').getByText('conversations addressed').waitFor();
+    assert.deepStrictEqual(await at.count(), ['conversations addressed', 0, 2]);
     await at.add(said(4, 'kim'));
-    assert.deepStrictEqual(await at.count(), ['comments addressed', 0, 3]);
+    assert.deepStrictEqual(await at.count(), ['conversations addressed', 0, 3]);
     await tools.click();
     assert.strictEqual(await at.tab.getByRole('menuitemradio', { name: /All conversations/ }).getAttribute('aria-checked'), 'true');
   });
@@ -359,5 +361,130 @@ test('a slow answer from GitHub does not hold up a redraw of comments read a whi
       document.querySelector('table')!.append(document.createElement('tbody'));
     });
     await at.tab.waitForFunction(() => document.querySelectorAll('.prr-thread').length === 2);
+  });
+});
+
+// another pull request opened in the same tab, as GitHub does it
+const move = (tab: any, path: string) => tab.evaluate((to: string) => { history.pushState({}, '', to); document.dispatchEvent(new Event('soft-nav:react-done')); }, path);
+
+test('a review read late is not shown on the pull request opened since', { skip: S.skip }, async () => {
+  await on({ rows: [pending(1)] }, async (at) => {
+    await at.tab.evaluate(() => {
+      const w = window as any;
+      w.fake.hear = (m: any) => (m.type === self.PRR.contract.message.LOAD ? (String(m.pr) === '42' ? new Promise((done) => setTimeout(() => { w.late = true; done({ ok: true, findings: [], current: true }); }, 1500)) : { ok: false, state: 'no-review' }) : null);
+      self.PRR.block.reset(); self.PRR.loop.schedule();
+    });
+    await at.tab.waitForTimeout(500);
+    await move(at.tab, '/acme/widgets/pull/43/changes');
+    await at.tab.waitForFunction(() => (window as any).late);
+    await at.tab.waitForTimeout(500);
+    assert.deepEqual(await at.tab.evaluate(() => [String(self.PRR.block.ctx()!.pr), self.PRR.block.state().reviewed]), ['43', false]);
+  });
+});
+
+test('a slow read for a comment it does not know holds nothing up', { skip: S.skip }, async () => {
+  await on({ rows: [said(1, 'kim'), said(2, 'kim')], author: 'me' }, async (at) => {
+    await at.tab.evaluate(() => {
+      const w = window as any, real = Date.now;
+      w.fake.rows = w.fake.rows.slice(0, 1);
+      return self.PRR.block.refresh().then(() => {
+        Date.now = () => real() + 20000;
+        w.slow = 0;
+        w.fake.hear = (m: any) => (m.op === 'pr_comments' && String(m.pr ?? m.fields?.pr) === '42' ? (w.slow++, new Promise(() => {})) : null);
+        document.querySelector('[data-testid="progressive-diffs-list"]')!.append(document.createElement('i'));
+      });
+    });
+    await at.tab.waitForFunction(() => (window as any).slow > 0);
+    await move(at.tab, '/acme/widgets/pull/43/changes');
+    await at.tab.waitForFunction(() => String(self.PRR.block.ctx()?.pr) === '43', null, { timeout: 3000 });
+  });
+});
+
+test('your pending reply on your own pull request keeps the conversation\u2019s status, and has its own', { skip: S.skip }, async () => {
+  await on({ rows: [said(1, 'kim'), pending(2, { thread: 'T1', line: 1 }), said(3, 'kim')], author: 'me', kept: { PRRC_1: { status: 'addressed' } }, counter: 1 }, async (at) => {
+    await at.is('T1', 'Status: Addressed');
+    await at.status('T1').click();
+    assert.deepEqual(await at.tab.locator('#T1 .prr-menu:popover-open .prr-menu-label').allInnerTexts(), ['Open', 'Addressed', 'Resolved', 'Needs work', 'Ready']);
+    await at.tab.getByRole('menuitemradio', { name: 'Ready', exact: true }).click();
+    await at.tab.waitForFunction(() => (window as any).fake.kept.PRRC_2);
+    assert.deepEqual(await at.kept(), { PRRC_1: 'addressed', PRRC_2: 'ready' });
+    await at.is('T1', 'Status: Addressed');
+    await at.choose('T1', 'Open');
+    await at.is('T1', 'Status: Open');
+    assert.equal((await at.kept()).PRRC_2, 'ready');
+  });
+});
+
+test('a conversation with your pending reply in it needs no draft, and is still to address', { skip: S.skip }, async () => {
+  await on({ rows: [said(1, 'kim'), pending(2, { thread: 'T1', line: 1 }), said(3, 'kim')], author: 'me', counter: 1 }, async (at) => {
+    assert.deepEqual(await at.tab.evaluate(() => self.PRR.block.toDraft(self.PRR.block.state().data!).map((r: any) => r.id)), [3]);
+    assert.ok((await at.prompts()).includes('Prompt to address 2 comments'));
+  });
+});
+
+test('Next goes on from its place when comments before it leave the list too', { skip: S.skip }, async () => {
+  const here = (at: any) => at.bar.locator('.prr-track-cell[aria-current]').getAttribute('aria-label');
+  const next = async (at: any) => { await at.bar.getByRole('button', { name: /^Next/ }).click(); await at.tab.waitForTimeout(400); };
+  await on({ rows: [1, 2, 3, 4, 5].map((n) => pending(n)), counter: 5 }, async (at) => {
+    for (let n = 0; n < 3; n++) await next(at);
+    assert.match(await here(at), /line 3/);
+    for (const id of [1, 3]) await at.tab.evaluate(async (gone: number) => { const f = (window as any).fake; f.rows = f.rows.filter((r: any) => r.id !== gone); document.getElementById('T' + gone)!.closest('tr')!.remove(); await self.PRR.block.refresh(); }, id);
+    await next(at);
+    assert.match(await here(at), /line 4/);
+  });
+  const looks = [1, 2, 3, 4].flatMap((n) => [said(n, 'me'), said(n + 10, 'sam', { thread: 'T' + n, line: n })]);
+  await on({ rows: looks }, async (at) => {
+    for (let n = 0; n < 3; n++) await next(at);
+    assert.match(await here(at), /line 3/);
+    for (const thread of ['T1', 'T3']) { await at.choose(thread, 'Addressed'); await at.is(thread, 'Status: Addressed'); }
+    await next(at);
+    assert.match(await here(at), /line 4/);
+    assert.equal(await at.tab.getByText(/^Back to the first/).count(), 0);
+    await next(at);
+    assert.equal(await at.tab.getByText('Back to the first conversation.').count() > 0, true);
+  });
+});
+
+test('what you track lasts over the Checks tab, and not over another pull request', { skip: S.skip }, async () => {
+  await on({ rows: [pending(1), said(2, 'kim'), said(3, 'sam')], counter: 1 }, async (at) => {
+    await at.tab.locator('.prr-page-actions').getByRole('button', { name: 'Review tools' }).click();
+    await at.tab.getByRole('menuitemradio', { name: /All conversations/ }).click();
+    await at.bar.getByText('conversations addressed').waitFor();
+    await move(at.tab, '/acme/widgets/pull/42/checks');
+    await at.tab.waitForTimeout(500);
+    await move(at.tab, '/acme/widgets/pull/42/changes');
+    await at.bar.getByText('conversations addressed').waitFor();
+    await move(at.tab, '/acme/widgets/pull/43/changes');
+    await at.bar.getByText('comments ready').waitFor();
+  });
+});
+
+test('only a general comment to address: the prompt says so', { skip: S.skip }, async () => {
+  await on({ rows: [said(1, 'kim', { thread: null, path: null, line: null, issue: true })], author: 'me' }, async (at) => {
+    if (!(await at.prompts()).some((words: string) => /^Prompt to address/.test(words))) return assert.fail('no prompt');
+    await at.tab.getByText(/This is a general comment\./).first().waitFor();
+  });
+});
+
+test('an AI review is not asked about while the tab is hidden, and is once it is back', { skip: S.skip }, async () => {
+  await on({ rows: [said(1, 'kim')], author: 'me' }, async (at) => {
+    await at.tab.evaluate(() => {
+      const w = window as any;
+      w.asked = 0;
+      w.fake.hear = (m: any) => (m.op === 'review_status' ? (w.asked++, { ok: true, running: { started_at: '2026-02-02T10:00:00Z' } }) : null);
+      (self.PRR.config as any).rowPollMs = 150;
+      w.hidden = false;
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => w.hidden });
+      self.PRR.block.reset(); self.PRR.pageActions.remove(); self.PRR.loop.schedule();
+    });
+    const asked = () => at.tab.evaluate(() => (window as any).asked);
+    await at.tab.waitForFunction(() => (window as any).asked > 2);
+    await at.tab.evaluate(() => { (window as any).hidden = true; });
+    await at.tab.waitForTimeout(400);
+    const before = await asked();
+    await at.tab.waitForTimeout(800);
+    assert.equal(await asked(), before);
+    await at.tab.evaluate(() => { (window as any).hidden = false; document.dispatchEvent(new Event('visibilitychange')); });
+    await at.tab.waitForFunction((n: number) => (window as any).asked > n, before);
   });
 });

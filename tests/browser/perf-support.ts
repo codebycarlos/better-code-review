@@ -27,12 +27,13 @@ const PAGE = () => `<!doctype html><html><head><meta charset="utf-8"><meta name=
 <section class="stickyHeader__a"><span>Add a total #42</span><button type="button" class="ReviewMenuButton__a">Submit review</button></section>
 <nav>${NAMES.map((name) => `<a href="#diff-${sha(name)}">${name}</a>`).join('')}</nav><main>${NAMES.map(file).join('')}</main></body></html>`;
 
-function fake({ rows, files }: any) {
+function fake({ rows, files, ai }: any) {
   const w = window as any;
   w.kept = {};
   w.long = [];
   new PerformanceObserver((list) => list.getEntries().forEach((e) => w.long.push(Math.round(e.duration)))).observe({ entryTypes: ['longtask'] });
   const answer = (m: any) => {
+    if (ai && m.type === 'ai.hello') return { ok: true, ai: { state: 'ready', jobs: ['improve', 'ask', 'reply', 'check'] } };
     if (m.type !== 'row.op') return { ok: false, state: 'no-review' };
     if (m.op === 'pr_files') return { ok: true, head: 'a', files };
     if (m.op === 'pr_comments') return { ok: true, viewer: 'me', author: 'me', state: 'open', comments: structuredClone(rows), data: structuredClone(w.kept), commands: 'missing' };
@@ -46,7 +47,8 @@ function fake({ rows, files }: any) {
 }
 
 // The page with the extension on it, and cost(run): what the browser did while `run` ran and the page settled after it.
-async function big(browser: any) {
+// waiting: every submitted thread ends with someone else's comment, and an AI is connected to draft replies.
+async function big(browser: any, waiting = false) {
   // both entries of the manifest, the one Chrome runs at document_start first
   const from = S.copyExtension(), [late, early] = JSON.parse(fs.readFileSync(path.join(from, 'manifest.json'), 'utf8')).content_scripts;
   const entry = { css: [...early.css, ...late.css], js: [...early.js, ...late.js.filter((name: string) => !early.js.includes(name))] };
@@ -55,7 +57,7 @@ async function big(browser: any) {
   tab.on('pageerror', (e: any) => errors.push(String(e)));
   await tab.route('**/*', (route: any) => (route.request().url() === url ? route.fulfill({ contentType: 'text/html', body: html }) : route.abort()));
   await tab.goto(url, { waitUntil: 'load' });
-  await tab.evaluate('(' + fake + ')(' + JSON.stringify({ rows: ROWS, files: NAMES.map((name) => ({ path: name, state: 'unviewed' })) }) + ')');
+  await tab.evaluate('(' + fake + ')(' + JSON.stringify({ rows: waiting ? ROWS.map((row) => (row.pending ? row : { ...row, author: 'sam', mine: false })) : ROWS, ai: waiting, files: NAMES.map((name) => ({ path: name, state: 'unviewed' })) }) + ')');
   for (const css of entry.css) await tab.addStyleTag({ content: fs.readFileSync(path.join(from, css), 'utf8') });
   const cdp = await tab.context().newCDPSession(tab);
   await cdp.send('Performance.enable');

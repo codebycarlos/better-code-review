@@ -17,6 +17,8 @@ interface PrrCommentData {
   resolved?: boolean;
   canResolve?: boolean;
   newReply?: boolean;
+  /** your pending reply in a submitted conversation on your own pull request; `status` is then the conversation's */
+  reply?: PrrStatusData['reply'];
   busy?: boolean;
   draft?: unknown;
   saved?: unknown;
@@ -31,6 +33,7 @@ interface PrrCommentOn extends PrrCopyOn {
   check(): unknown;
   showCheck(): unknown;
   set(status: PrrStatusName | null): void;
+  setReply?: PrrStatusOn['setReply'];
   resolve?: PrrStatusOn['resolve'];
   unresolve?: PrrStatusOn['unresolve'];
   conventionToggled?: ((closed: boolean) => void) | null;
@@ -122,7 +125,7 @@ interface PrrUi { commentBlock: PrrCommentBlock }
       button.addEventListener('click', run);
       return button;
     };
-    const status = pending || tracked ? UI.setStatus.build(pending ? { status: data.status } : data, on) : null;
+    const status = pending || tracked ? UI.setStatus.build(pending && !data.reply ? { status: data.status } : data, on) : null;
     // the footer draws these two as their icons alone (styles.ts), so each says its name on hover too
     const improve = data.improve ? ask('', 'improve-comment', on.improve) : null;
     if (improve) {

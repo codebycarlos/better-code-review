@@ -28,6 +28,8 @@ At the end of each thread, choose a status:
 
 Replying does not change the status, so "will do" does not count as done. If someone replies after you choose **Addressed**, it stays Addressed with a **New reply** tag.
 
+While your own reply is pending, the same menu also has **Needs work** and **Ready** for the reply.
+
 ## See how many are left
 
 This needs the [helper](getting-started.md#install-the-helper).

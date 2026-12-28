@@ -532,7 +532,8 @@ test('a comment the helper does not know is asked about once, not every time', {
       self.PRR.block.reset();
       let now = Date.now();
       Date.now = () => now;
-      for (let turn = 0; turn < 3; turn += 1) { await self.PRR.block.apply(self.PRR.anchors.pageContext()!); now += 20000; }
+      // the second read holds nothing up, so it is given a moment
+      for (let turn = 0; turn < 4; turn += 1) { await self.PRR.block.apply(self.PRR.anchors.pageContext()!); await new Promise((done) => setTimeout(done, 100)); now += 20000; }
       return window.asked.filter((op: string) => op === 'pr_comments').length;
     });
     assert.strictEqual(reads, 2);

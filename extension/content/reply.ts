@@ -217,13 +217,31 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
       if (next) next.focus({ preventScroll: true });
     }
   }
-  function draw(node: string) {
+  // Many comments at once: each box is brought up to date, then the page is drawn once for them all. What is said, and where the
+  // keyboard goes, waits for that. `lazy`: answers that come one by one share the drawing of those that come with them.
+  let depth = 0, owed = false, flushing: ReturnType<typeof setTimeout> | undefined;
+  let after: (() => void)[] = [];
+  function flush() {
+    clearTimeout(flushing);
+    flushing = undefined;
+    if (owed) { owed = false; PRR.block.redraw(); tellDrafts(); }
+    const next = after;
+    after = [];
+    next.forEach((then) => then());
+  }
+  function atOnce<T>(job: () => T): T {
+    depth += 1;
+    try { return job(); } finally { depth -= 1; if (!depth) flush(); }
+  }
+  const drawnThen = (then: () => void) => { if (depth || flushing) after.push(then); else then(); };
+  function draw(node: string, lazy = false) {
     const at = held.get(node);
     if (!at) return;
     if (!at.node) make(node);
     fill(node);
-    PRR.block.redraw();
-    tellDrafts();
+    owed = true;
+    if (lazy && !depth) flushing = flushing || setTimeout(flush);
+    else if (!depth) flush();
   }
   function focusOn(node: string, name: string) {
     const at = held.get(node);
@@ -509,7 +527,7 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     const state = at.draft && !at.draft.sent ? at.draft : (at.draft = blank());
     Object.assign(state, { action: 'draft', running: true, improving: false, ran: true, job: null, problem: null, hidden: false, deleted: null, token: state.token + 1 });
     draw(node);
-    say(node, 'AI is drafting a reply');
+    drawnThen(() => say(node, 'AI is drafting a reply'));
     return state;
   }
   function fail(node: string, state: PrrReplyDraft, problem: PrrReplyProblem) {
@@ -533,8 +551,8 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
       state.wrote = result.reply;
       keep(node, state);
     }
-    say(node, result.reply ? 'Draft reply ready' : result.why);
     draw(node);
+    drawnThen(() => say(node, result.reply ? 'Draft reply ready' : result.why));
   }
 
   // the provider's answer for one comment, held to the same checks as before: no claim of a change without a commit that shows it
@@ -551,12 +569,12 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     const stale = (x: PrrReplyItem) => !current(x.row.node_id, x.state, x.token);
     const got = await PRR.block.ask(op().REPLY_FACTS, place({ comment_ids: list.map((x) => x.row.id) }));
     const ready: (PrrReplyItem & { facts: PrrReplyFacts })[] = [];
-    list.filter((x) => !stale(x)).forEach((x) => {
+    atOnce(() => list.filter((x) => !stale(x)).forEach((x) => {
       if (!got.ok) { fail(x.row.node_id, x.state, { tone: 'error', text: got!.message || UI.errors.words(got!) }); return; }
       const f = (got as unknown as PrrReplyFactsReply).facts[String(x.row.id)];
       if (!f || f.missing) { fail(x.row.node_id, x.state, { tone: 'error', text: (f && f.missing) || 'That comment could not be read.' }); return; }
       ready.push(Object.assign(x, { facts: f }));
-    });
+    }));
     if (!ready.length) return;
     // words in the box that the AI did not write are your notes for it
     const only1 = list.length === 1 ? ready[0].state : null;
@@ -571,10 +589,10 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
       answer = await client().wait(sent.job, { stopped: gone, onState: (now: string) => ready.forEach((x) => { x.state.jobState = now; }) });
     }
     if (!answer) return;
-    ready.filter((x) => !stale(x)).forEach((x) => {
+    atOnce(() => ready.filter((x) => !stale(x)).forEach((x) => {
       if (answer!.problem) fail(x.row.node_id, x.state, answer!.problem);
       else land(x.row.node_id, x.state, drafted(only(answer!.results!, x.row.node_id), x.facts), x.facts);
-    });
+    }));
   }
 
   // opens the box, so that notes can be written first
@@ -599,11 +617,10 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     await run([{ row, state, token }]);
   }
 
-  const undrafted = () => waiting().filter((r) => { const at = held.get(r.node_id); return !(at && at.draft && (at.draft.running || at.draft.text || at.draft.sent)); });
+  const undrafted = () => (isOpen() ? PRR.block.toDraft(data()!) : []).filter((r) => { if (!r.thread) return false; const at = held.get(r.node_id); return !(at && at.draft && (at.draft.running || at.draft.text || at.draft.sent)); });
   R.draftAll = async function () {
     await PRR.block.refresh();
-    const list = undrafted().map((row) => { const state = begin(row.node_id); state.bulk = true; return { row, state, token: state.token }; });
-    tellDrafts();
+    const list = atOnce(() => undrafted().map((row) => { const state = begin(row.node_id); state.bulk = true; return { row, state, token: state.token }; }));
     for (let at = 0; at < list.length; at += BATCH) run(list.slice(at, at + BATCH));
   };
 
@@ -656,9 +673,9 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     const stale = () => !held.has(node) || held.get(node)!.check !== state || state.token !== 0;
     let ended: PrrReplyEnded;
     const inCheck = () => { const box = at.body!.querySelector('[data-kind="check"]'); return !!box && box.contains((at.node!.getRootNode() as ShadowRoot).activeElement); };
-    const stop = (more: { unchanged?: boolean; problem?: PrrReplyProblem }) => { const held = !!at.node && inCheck(); Object.assign(state, { running: false }, more); ended = more.problem ? 'failed' : 'answered'; if (!more.problem) say(node, 'AI check ready'); draw(node); if (held && !inCheck()) back(node, 'check'); };
-    draw(node);
-    say(node, 'AI is checking what changed');
+    const stop = (more: { unchanged?: boolean; problem?: PrrReplyProblem }) => { const held = !!at.node && inCheck(); Object.assign(state, { running: false }, more); ended = more.problem ? 'failed' : 'answered'; draw(node, !!bulk); drawnThen(() => { if (!more.problem) say(node, 'AI check ready'); if (held && !inCheck()) back(node, 'check'); }); };
+    draw(node, !!bulk);
+    drawnThen(() => say(node, 'AI is checking what changed'));
     if (!bulk) focusOn(node, 'cancel');
     const row = rowOf(node);
     if (!row) return;
@@ -717,7 +734,7 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
       list.forEach((r) => groups.set(r.node_id, facts));
     }
     const here = ctx;
-    const ended = await Promise.all(rows.map((row) => R.check(row.node_id, { facts: groups.get(row.node_id), queue: self.PRR_AI.bulk })));
+    const ended = await Promise.all(atOnce(() => rows.map((row) => R.check(row.node_id, { facts: groups.get(row.node_id), queue: self.PRR_AI.bulk }))));
     if (ctx && here && ctx!.pr === here.pr && ctx!.repo === here.repo) tellElsewhere(rows, ended);
   };
 

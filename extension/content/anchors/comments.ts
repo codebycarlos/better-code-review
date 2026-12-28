@@ -209,9 +209,9 @@ interface PrrAnchorsComments {
     const pending = c.flavour === 'react' ? c.container.querySelector('[data-testid="pending-badge"]') : C.pendingLabel(c);
     let margin = '0 4px';
     if (pending) {
-      // the React badge has 4px of its own after it and its row an 8px gap
-      margin = c.flavour === 'react' ? '0 4px 0 -4px' : '0 0 0 4px';
-      pending.after(label);
+      // before the React badge the row's own gap sets it apart, and on a line of its own it starts where the row does
+      margin = c.flavour === 'react' ? '0' : '0 0 0 4px';
+      if (c.flavour === 'react') pending.before(label); else pending.after(label);
     } else if (c.flavour === 'react') {
       const group = c.container.querySelector('[class*="BadgesGroupContainer__"]');
       const dots = c.container.querySelector('[class*="ActionsButtonsContainer__"]');

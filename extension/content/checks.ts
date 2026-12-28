@@ -47,6 +47,9 @@ interface PrrRunReply { ok: boolean; running?: boolean; last?: { state: string; 
     + '.muted{color:var(--c-muted)}.more{margin:var(--base-size-16, 16px) 0 0}.more a{color:var(--c-link)}a:focus-visible,input:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--focus-outlineColor,#0969da);outline-offset:2px}';
 
   const POLL_MS = 10000;
+  // coming back to the tab sooner than this after a read asks for nothing
+  const FRESH_MS = 3000;
+  let loadedAt = 0;
   let shownPane: PrrPaneView | null = null, polling: number | ReturnType<typeof setTimeout> = 0, refreshing = false;
   let held: HTMLElement | null = null;
   let broken = '';
@@ -90,6 +93,7 @@ interface PrrRunReply { ok: boolean; running?: boolean; last?: { state: string; 
   const filesUrl = (ctx: PrrPageRef) => '/' + ctx.owner + '/' + ctx.repo + '/pull/' + ctx.pr + '/files';
 
   async function load(ctx: PrrPageRef): Promise<PrrLoadedReview> {
+    loadedAt = Date.now();
     try {
       const reply = await self.PRR_SWITCH.send({ v: PRR.contract.version, type: PRR.contract.message.LOAD, owner: ctx.owner, repo: ctx.repo, pr: ctx.pr, head: K.head() });
       return reply || { ok: false, state: 'host-error' } as PrrLoadedReview;
@@ -399,8 +403,13 @@ interface PrrRunReply { ok: boolean; running?: boolean; last?: { state: string; 
       if (host && shownPane && shownPane.list) { sayStatus(shownPane, review); sayWarning(shownPane, review); await update(ctx, shownPane, review); }
     } finally { refreshing = false; }
   }
-  window.addEventListener('focus', refresh);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
+  function comeBack() {
+    // after a failure the wait holds for everyone. No review is not one: its failedAt is ahead of now
+    const wait = !review && failedAt && failedAt <= Date.now() ? PRR.config.graceMs * 2 : FRESH_MS;
+    if (Date.now() - loadedAt >= wait) refresh();
+  }
+  window.addEventListener('focus', comeBack);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') comeBack(); });
 
   function render(ctx: PrrPageRef, data: PrrLoadedReview) {
     const view = buildPane(ctx, data);
@@ -494,7 +503,7 @@ interface PrrRunReply { ok: boolean; running?: boolean; last?: { state: string; 
       const ctx = PRR.isOff() ? null : context();
       if (!ctx) { if (key) { key = ''; review = null; loading = null; cleanup(); } stamp('idle'); return; }
       const now = ctx.owner + '/' + ctx.repo + '#' + ctx.pr;
-      if (now !== key) { key = now; review = null; loading = null; failedAt = 0; broken = ''; cleanup(); }
+      if (now !== key) { key = now; review = null; loading = null; failedAt = loadedAt = 0; broken = ''; cleanup(); }
       const tpl: PrrRowTemplate = K.rowTemplate(K.find().elements[0]);
       if (!tpl.list) { cleanup(); stamp('no-anchor', 'list'); return; }
       const pane = K.pane().elements[0];

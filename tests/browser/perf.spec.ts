@@ -91,3 +91,37 @@ test("our buttons move when GitHub's in the same row change", { skip: S.skip }, 
   assert.deepEqual(await where(''), { joined: true, over: false });
   assert.deepEqual(page.errors, []);
 });
+
+// GitHub's Resolve is covered by ours and has no size: its place must not read as a new one after every scroll
+test('a change to the page after a scroll writes no row', { skip: S.skip }, async () => {
+  await page.tab.evaluate(async () => {
+    const w = window as any;
+    scrollBy(0, 3000);
+    await new Promise((done) => setTimeout(done, 1200));
+    w.wrote = 0;
+    w.seen = new MutationObserver((all) => { w.wrote += all.length; });
+    document.querySelectorAll('.prr-thread').forEach((n) => w.seen.observe(n, { attributes: true }));
+  });
+  const cost = await page.cost(() => page.tab.evaluate(() => { document.querySelector('main')!.append(document.createElement('i')); }));
+  assert.equal(await page.tab.evaluate(() => { (window as any).seen.disconnect(); return (window as any).wrote; }), 0);
+  within(cost, { layouts: 4 });
+});
+
+test('with the gear in the bar, a change to the page styles only what changed', { skip: S.skip }, async () => {
+  await page.tab.setViewportSize({ width: 700, height: 900 });
+  await page.tab.waitForTimeout(1500);
+  assert.match(await page.tab.evaluate(() => document.documentElement.dataset.prrBar || ''), /gear/);
+  await browser.startTracing(page.tab, { categories: ['devtools.timeline'] });
+  await page.tab.evaluate(async () => { document.querySelector('main')!.append(document.createElement('i')); await new Promise((done) => setTimeout(done, 1000)); });
+  const events = JSON.parse((await browser.stopTracing()).toString()).traceEvents;
+  const styled = events.filter((e: any) => e.name === 'UpdateLayoutTree').map((e: any) => e.args.elementCount || 0);
+  assert.ok(styled.length && Math.max(...styled) < 1000, 'elements styled at once: ' + styled.join(', '));
+});
+
+test('threads that wait for a reply are laid out together too', { skip: S.skip }, async () => {
+  const other = await big(browser, true);
+  const cost = await other.cost(other.start, 4000);
+  assert.ok(await other.tab.evaluate(() => Array.from(document.querySelectorAll('.prr-thread'), (n) => n.shadowRoot!.textContent).filter((words) => /Draft reply/.test(words!)).length) > 90, 'the rows offer a draft');
+  within(cost, { layouts: 60, longest: 800 });
+  await other.tab.close();
+});

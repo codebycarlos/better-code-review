@@ -47,3 +47,17 @@ test('the follow-up field and its button are the size of a small button', { skip
   assert.equal(await css(page, 'input', 'font-size'), '12px');
   assert.equal(await css(page, '.prr-line button', 'height'), await css(page, '#plain', 'height'));
 });
+
+test('the spinner of a waiting line stays beside its words when they wrap', { skip: H.skip }, async () => {
+  const page = await draw('<div style="width: 220px"><div class="prr-working"><span class="prr-spinner"></span><span id="words">AI is reading the code around this comment. This can take a minute.</span><button class="prr-button">Cancel</button></div></div>');
+  const [spinner, words, button] = [(await page.locator('.prr-spinner').boundingBox())!, (await page.locator('#words').boundingBox())!, (await page.locator('button').boundingBox())!];
+  assert.ok(words.height > 30, 'the words wrap');
+  assert.ok(spinner.x + spinner.width <= words.x && spinner.y >= words.y && spinner.y + spinner.height <= words.y + words.height, 'the spinner is beside them');
+  assert.ok(button.x + button.width <= 8 + 220 + 1, 'the button is inside');
+});
+
+test('the check of a Resolved status is green on its button too', { skip: H.skip }, async () => {
+  const page = await draw('<button class="prr-button" data-status="resolved"><svg class="prr-icon"></svg><span>Status: Resolved</span><svg class="prr-icon" id="caret"></svg></button><span class="prr-state prr-state-done"><svg class="prr-icon" id="done"></svg></span>');
+  assert.equal(await css(page, 'button > svg:first-child', 'color'), await css(page, '#done', 'color'));
+  assert.notEqual(await css(page, '#caret', 'color'), await css(page, '#done', 'color'));
+});

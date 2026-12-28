@@ -97,7 +97,8 @@ test('the bar keeps its height while the comments load, so the files stay where 
       await tab.evaluate(() => (window as any).release());
       await tab.waitForTimeout(800);
       assert.deepEqual(await look(), before, name);
-      assert.equal(await tracker.isVisible(), rows.length > 0);
+      assert.equal(await tracker.isVisible(), true);
+      if (!rows.length) assert.match(await tracker.innerText(), /pending/, 'nothing to track is said');
     }, { rows: rows as any, slow: true });
   }
 });

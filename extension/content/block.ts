@@ -41,6 +41,8 @@ interface Prr {
     entry(data: PrrBlockData, row: PrrBlockRow, whole: boolean): { body: string; convention: string };
     toAddress(data: PrrBlockData): PrrBlockRow[];
     waiting(data: PrrBlockData): PrrBlockRow[];
+    /** The waiting ones you have no pending reply in */
+    toDraft(data: PrrBlockData): PrrBlockRow[];
     statusOf(data: { comments: { node_id: string; thread?: string }[]; data: Record<string, PrrKeptShown> }, row: { node_id: string; thread?: string }): PrrStatusName | null;
     save(ctx: PrrPageCtx, row: { node_id: string }, fields: object): Promise<boolean>;
     redraw(): void;
@@ -77,6 +79,7 @@ interface Prr {
   const drawn = new Map<string, PrrDrawn>();     // block key -> { node, signature }
   const bars = new Map<Element, PrrBar>();      // thread card -> the one row of buttons for that thread
   const unmatched = new Set<string>();     // page comments a fresh read did not know either
+  let seeking = false;       // the comments are being read again for one the last read did not know
   const vanished = new Map<string, number>();  // node id -> when its going from the page last had the comments read again
 
   const keyOf = (ctx: PrrPageCtx) => ctx.owner + '/' + ctx.repo + '#' + ctx.pr;
@@ -164,7 +167,7 @@ interface Prr {
       // the comments are drawn now; the saved review adds its convention boxes when it lands
       if (got) {
         if (first) PRR.loop.schedule();
-        await loadReview(ctx, data!);
+        await loadReview(ctx, data!, mine);
         if (first && mine === turn) PRR.loop.schedule();
       }
       return data!;
@@ -201,7 +204,7 @@ interface Prr {
   }
 
   // A saved review adds only the convention box.
-  async function loadReview(ctx: PrrPageCtx, data: PrrBlockData) {
+  async function loadReview(ctx: PrrPageCtx, data: PrrBlockData, mine: number) {
     foldedShut = await self.PRR_SETTINGS.conventionShut();
     const keys = Array.from(new Set(data.comments.map((r) => r.review).filter(Boolean))).sort();
     const wanted = keyOf(ctx) + ' ' + keys.join(' ');
@@ -210,6 +213,8 @@ interface Prr {
     try {
       reply = await self.PRR_SWITCH.send({ v: PRR.contract.version, type: PRR.contract.message.LOAD, owner: ctx.owner, repo: ctx.repo, pr: ctx.pr, head: A.head(), keys });
     } catch (e) { reply = null; }
+    // another pull request is open by now
+    if (mine !== turn) return;
     // a load that failed keeps what was shown and is asked again with the next read
     if (!reply || (!reply.ok && reply.state !== 'no-review')) return;
     reviewKey = wanted;
@@ -316,6 +321,11 @@ interface Prr {
     });
   };
   B.waiting = (data: PrrBlockData) => { const kinds = B.kinds(data); return data.comments.filter((r) => kinds.get(r.node_id) === 'waiting'); };
+  // A conversation you have a pending reply in needs no other reply. It is still to address.
+  B.toDraft = (data: PrrBlockData) => {
+    const answered = new Set(data.comments.filter((r) => r.pending && r.mine && r.thread).map((r) => r.thread));
+    return B.waiting(data).filter((r) => !answered.has(r.thread));
+  };
 
   // ---- the block ----------------------------------------------------------------------------------------------------------------
 
@@ -804,7 +814,8 @@ interface Prr {
   // all the time, and a fit clears and writes the styles of every thread's row and has the page laid out six times over.
   function laidOut(bar: PrrBar, at: PrrBarSpot) {
     const { node, root, card } = bar, from = card.getBoundingClientRect(), above = rowAbove(node, card), actions = root.querySelector('.prr-actions');
-    const where = (n: Element) => { const r = n.getBoundingClientRect(); return [r.left - from.left, r.top - from.top, r.width, r.height].map((v) => Math.round(v * 10) / 10); };
+    // a control that is not drawn (GitHub's covered Resolve) has no place: measured from the card, its 0 would change with every scroll
+    const where = (n: Element) => { const r = n.getBoundingClientRect(); return !r.width && !r.height ? 0 : [r.left - from.left, r.top - from.top, r.width, r.height].map((v) => Math.round(v * 10) / 10); };
     const row = at.row ? [at.row, ...at.row.querySelectorAll('button, input, textarea, select, summary, a[href]')].map(where) : null;
     return JSON.stringify([from.width, where(node), actions && [actions, ...actions.children].map(where), row, !!at.before, !!at.under, !!at.row && at.row.hasAttribute('data-prr-foot'), said(root, actions),
       !!at.resolve && A.resolve.covered(at.resolve), above && getComputedStyle(above).borderBottomWidth, at.before || at.under ? null : beneath(node, card, at.row)]);
@@ -937,7 +948,7 @@ interface Prr {
   const resolving = new Set<string>(), refused = new Map<string, boolean>();     // threads GitHub is being asked about, and those it did not change, as they were
   // The buttons are the last comment's, the status is the thread's. A posted comment of yours anywhere in the thread gives it
   // Set status, and Check with AI checks that comment
-  function paintBar(ctx: PrrPageCtx, data: PrrBlockData, card: Element, p: PrrOnPage, row: PrrBlockRow, kind: PrrKind): PrrFit | null {
+  function paintBar(ctx: PrrPageCtx, data: PrrBlockData, card: Element, p: PrrOnPage, row: PrrBlockRow, kind: PrrKind, theirs: ReturnType<typeof A.resolve.state>): PrrFit | null {
     const view = viewOf(data, row, kind);
     const rows = threadOf(data, row);
     const footers = PRR.reply ? rows.map((r) => [r, PRR.reply.footer(r)] as const) : [];
@@ -948,16 +959,23 @@ interface Prr {
     view.shut = !!shut;
     view.improve = canImprove(row);
     // GitHub's button says whether the thread is resolved; without one, the helper does
-    const theirs = A.resolve.state(card), thread = rows[0]!.thread;
+    const thread = rows[0]!.thread;
     view.submitted = !!thread && !rows[0]!.pending && (!!theirs || !data.partial);
     view.resolved = theirs ? theirs.resolved : row.resolved;
     if (theirs && refused.get(thread) !== theirs.resolved) refused.delete(thread);
     // the page alone does not say where a thread without GitHub's button stands, so it gets no status
     if (!view.submitted) view.posted = false;
     view.newReply = !row.pending && self.PRR_TRACKING.stateOf(data, row).newReply;
+    // your own pull request: the conversation keeps its status while your reply in it is pending, and the reply has its own choices
+    const asked = view.submitted && row.pending && row.mine && own(data) ? rows[0]! : null;
+    if (asked) {
+      view.reply = { status: view.status };
+      view.status = B.statusOf(data, asked);
+      view.newReply = self.PRR_TRACKING.stateOf(data, asked).newReply;
+    }
     view.canResolve = !!theirs && !refused.has(thread);
     view.busy = resolving.has(thread);
-    const signature = JSON.stringify([view.newReply, view.submitted, view.resolved, view.canResolve, view.busy, thread, row.node_id, kind, row.ai, view.place, view.improve, view.status, view.posted, checked && checked.node_id, shut && shut.node_id, own(data), editor, PRR.reply && PRR.reply.sig(row)]);
+    const signature = JSON.stringify([view.newReply, view.submitted, view.resolved, view.canResolve, view.busy, thread, row.node_id, kind, row.ai, view.place, view.improve, view.status, view.reply, view.posted, checked && checked.node_id, shut && shut.node_id, own(data), editor, PRR.reply && PRR.reply.sig(row)]);
     let bar = bars.get(card);
     if (!bar || !bar.node.isConnected || bar.signature !== signature) {
       // by its action first: the words of the status button change with the status
@@ -968,6 +986,7 @@ interface Prr {
       tellUnsaved(row, said);
       const drawnRoot = () => (bars.get(card) || {}).root;
       const handlers = handlersFor(ctx, row, said, drawnRoot);
+      if (asked) Object.assign(handlers, { setReply: handlers.set, set: handlersFor(ctx, asked, said, drawnRoot).set });
       const change = async (want: boolean, status: 'addressed' | null) => {
         if (resolving.has(thread)) return;
         resolving.add(thread);
@@ -994,7 +1013,7 @@ interface Prr {
       const { host: node, root } = UI.shadow('div', 'prr-block', footer.root, said);
       node.classList.add('prr-thread');
       node.dataset.prrBlock = String(row.node_id);
-      bar = { node, root, card, signature, id: row.node_id, offers: !!view.canResolve && view.kind !== 'pending' && !!root.querySelector('[data-act="status"]') };
+      bar = { node, root, card, signature, id: row.node_id, offers: !!view.canResolve && (view.kind !== 'pending' || !!view.reply) && !!root.querySelector('[data-act="status"]') };
       // it may stand in GitHub's reply form, which saves on Cmd+Enter: what is typed in a box of ours is not for it
       ['keydown', 'keyup', 'keypress'].forEach((type) => node.addEventListener(type, (e) => { if ((e.composedPath()[0] as Element).matches('textarea, input')) e.stopPropagation(); }));
       bars.set(card, bar);
@@ -1061,7 +1080,9 @@ interface Prr {
     drawn.forEach((had, key) => { if (!seen.has(key)) { release(had.node); had.node.remove(); if (had.label) had.label.remove(); drawn.delete(key); gone(data!, key); } });
     together(fits);
     const barFits: PrrFit[] = [];
-    threads.forEach((last, card) => { const fitted = paintBar(ctx, data!, card, last.p, last.row, last.kind); if (fitted) barFits.push(fitted); });
+    // all read before any row is written, or the page is laid out once a thread
+    const states = new Map(Array.from(threads.keys(), (card) => [card, A.resolve.state(card)]));
+    threads.forEach((last, card) => { const fitted = paintBar(ctx, data!, card, last.p, last.row, last.kind, states.get(card)!); if (fitted) barFits.push(fitted); });
     bars.forEach((bar, card) => { if (!threads.has(card)) dropBar(card); });
     // a draft box brings its own buttons, so the thread's row steps aside as the comment's own footer does
     const writing = [...drawn.values()].filter((d) => d.root.querySelector('.prr-reply:not(.prr-reply-sent)'));
@@ -1140,10 +1161,15 @@ interface Prr {
       data = held.data!;
       // read from the page: GitHub may have drawn more of it since
       if (data.partial) data.comments = fromPage(B.onPage()).comments;
-      const strange = () => (data.partial ? [] : B.onPage().filter((p) => !match(data, p)).map((p) => p.nodeId || p.id));
-      if (!late && Date.now() - held.at > AGAIN_MS && strange().some((id) => !unmatched.has(id))) {
-        data = await read(ctx, true);
-        strange().forEach((id) => unmatched.add(id));
+      const strange = (known: PrrBlockData) => (known.partial ? [] : B.onPage().filter((p) => !match(known, p)).map((p) => p.nodeId || p.id));
+      if (!late && !seeking && Date.now() - held.at > AGAIN_MS && strange(data).some((id) => !unmatched.has(id))) {
+        seeking = true;
+        read(ctx, true).then((fresh) => {
+          if (mine !== turn) return;
+          seeking = false;
+          strange(fresh).forEach((id) => unmatched.add(id));
+          PRR.loop.schedule();
+        }, () => { if (mine === turn) seeking = false; });
       }
     }
     if (mine !== turn) return { comments: 0, blocks: 0 };
@@ -1180,7 +1206,7 @@ interface Prr {
     if (PRR.reply) PRR.reply.remove();
     if (PRR.pageActions) PRR.pageActions.remove();
   };
-  B.reset = function () { closeUntouched(); turn++; reading = null; early = { key: '', data: null }; B.remove(); held = { key: '', at: 0, data: null }; reviewKey = ''; findings = new Map(); reviewed = false; current = false; clearTimeout(retry); failures = 0; saves.clear(); refused.clear(); unsaved.clear(); unmatched.clear(); vanished.clear(); last = { ctx: null, data: null }; if (PRR.ai) PRR.ai.reset(); if (PRR.reply) PRR.reply.reset(); };
+  B.reset = function () { closeUntouched(); turn++; reading = null; seeking = false; early = { key: '', data: null }; B.remove(); held = { key: '', at: 0, data: null }; reviewKey = ''; findings = new Map(); reviewed = false; current = false; clearTimeout(retry); failures = 0; saves.clear(); refused.clear(); unsaved.clear(); unmatched.clear(); vanished.clear(); last = { ctx: null, data: null }; if (PRR.ai) PRR.ai.reset(); if (PRR.reply) PRR.reply.reset(); };
 
   // A note box with unsaved words is kept. Comment ids are unique, so it shows on its own pull request only.
   function closeUntouched() {

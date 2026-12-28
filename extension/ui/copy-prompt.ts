@@ -69,7 +69,7 @@ interface PrrUi { copyPrompt: PrrCopyPrompt }
   function forAll(data: { waiting?: number; address?: number | null; general?: number; mine?: number; partial?: boolean }, on: PrrCopyOn) {
     const n = data.waiting, open = data.address == null ? n : data.address, mine = data.mine || 0;
     const items: PrrCopyItem[] = [];
-    if (open) items.push(['address', 'Prompt to address ' + (data.partial ? 'the comments on this page' : open === 1 ? 'this comment' : plural(open!, 'comment', 'comments')), (data.general && !data.partial && open !== 1 ? 'Includes ' + plural(data.general, 'general comment', 'general comments') + '. ' : '') + (open === 1 ? HINT : 'Your AI coding tool changes the code where they are right, and explains the rest')]);
+    if (open) items.push(['address', 'Prompt to address ' + (data.partial ? 'the comments on this page' : open === 1 ? 'this comment' : plural(open!, 'comment', 'comments')), (!data.general || data.partial ? '' : open === 1 ? 'This is a general comment. ' : 'Includes ' + plural(data.general, 'general comment', 'general comments') + '. ') + (open === 1 ? HINT : 'Your AI coding tool changes the code where they are right, and explains the rest')]);
     if (n) items.push(['reply', 'Prompt to draft ' + (data.partial ? 'replies to the comments on this page' : n === 1 ? 'a reply' : plural(n!, 'reply', 'replies')), n === 1 ? 'Your AI coding tool drafts the reply' : 'Your AI coding tool drafts the replies']);
     const groups: PrrCopyGroup[] = [];
     if (mine) groups.push({ title: 'My ' + (data.partial ? 'pending comments' : plural(mine, 'pending comment', 'pending comments')) + ' not marked Ready', items: [

@@ -111,13 +111,15 @@ test('the preview of a file has the size of its change and its comments, and a c
 
 test('what is not known is not drawn', { skip }, async () => {
   const page = await draw({ ...DATA, files: null });
-  assert.equal(await page.locator('.prr-track-toggle').isVisible(), false);
+  // the count of the side that is known stays
+  assert.deepEqual(await page.locator('.prr-track-mode').evaluateAll((all) => all.filter((n) => (n as HTMLElement).offsetWidth).map((n) => n.getAttribute('aria-label'))), ['Comments, 1 of 20 ready']);
   assert.equal(await page.locator('.prr-track-cell').count(), 20);
   await update(page, { mode: 'comments', files: null, comments: null });
   assert.equal(await page.locator('.prr-tracker').isVisible(), false);
   await update(page, { ...DATA, comments: { set: 'pending', items: [], at: -1 } });
   assert.equal(await page.locator('.prr-track-arrows').isVisible(), false);
-  assert.equal(await page.locator('.prr-track-label').innerText(), 'no comments');
+  assert.equal(await page.locator('.prr-track-label').innerText(), 'no pending comments');
+  assert.equal(await page.getByRole('button', { name: 'Comments, 0 of 0 ready' }).isVisible(), true);
   await page.close();
 });
 

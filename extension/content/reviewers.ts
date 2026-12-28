@@ -42,7 +42,13 @@ interface Prr { reviewers: { row(): PrrRow | null } }
 
   function context(page: PrrPageCtx) {
     const changes = (sha: string) => (A.timeline.listsCommit(page, sha) ? '/' + page.owner + '/' + page.repo + '/pull/' + page.pr + '/files/' + sha + '..HEAD' : '');
-    return { pr: { owner: page.owner, repo: page.repo, pr: page.pr }, call, words: UI.errors.words, changes, head: () => A.head(), pageUser: () => A.reviewers.userLogin(), pollMs: (PRR.config as Prr['config'] & { rowPollMs: number }).rowPollMs, newCommits, ended: () => { if (PRR.block && PRR.block.reviewEnded) PRR.block.reviewEnded(); } };
+    // the bar draws from the same answers, so only one of the two asks
+    const asked = async (op: string, fields?: unknown) => {
+      const reply = await call(op, fields);
+      if (op === 'review_status' && mounted.row) PRR.pageActions?.reviewStatus(page, reply as PrrBlockReply);
+      return reply;
+    };
+    return { pr: { owner: page.owner, repo: page.repo, pr: page.pr }, call: asked, words: UI.errors.words, changes, head: () => A.head(), pageUser: () => A.reviewers.userLogin(), pollMs: (PRR.config as Prr['config'] & { rowPollMs: number }).rowPollMs, newCommits, ended: () => { if (PRR.block && PRR.block.reviewEnded) PRR.block.reviewEnded(); } };
   }
 
   // after point.after when the anchor names one, else last in the block

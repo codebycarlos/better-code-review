@@ -2,9 +2,13 @@
 
 ## Unreleased
 
-- Files changed: everything is on one row, level with GitHub's own buttons. A progress bar and arrows follow either files viewed or comments, and a switch beside them chooses which. The choice is remembered. Pointing at a part of the bar shows what it is, and pressing it goes there. The counts and the full file list need the helper.
+- Files changed: everything is on one row, level with GitHub's own buttons. A progress bar and arrows follow either files viewed or comments, and a switch beside them chooses which. The choice is remembered. Pointing at a part of the bar shows what it is, and pressing it goes there. Comments to address, conversations to look at and the full file list need the helper. Without it, pending comments and viewed files are counted when GitHub's own number matches. The bar always shows its count, also when there is nothing to count or only one side is known.
 - Fixed: when a status cannot be saved, **Status not saved** stays until it is. A status chosen while the page is still loading is no longer lost, and without the helper a status no longer moves to another conversation when one is added above it.
-- Fixed: the list of files is read again after GitHub or the helper could not answer.
+- Fixed: the list of files is read again after GitHub or the helper could not answer, also when you were looking at one commit by then.
+- Fixed: moving to another pull request no longer shows the AI review of the one before, or waits for its comments. Leaving **Files changed** stops a move to a file or comment that is under way.
+- Fixed: **Next** no longer skips a comment after others leave the list, and what you chose under **Comments to track** lasts until you leave the pull request.
+- Your pending reply on your own pull request no longer hides the conversation's status: one menu has both. A conversation with your reply in it is not offered another draft.
+- Faster: scrolling, a busy page, drafting or checking many comments and coming back to the tab ask for and draw much less.
 - Faster when the window changes width: threads near the screen are laid out first and the rest together.
 - A conversation has one status: **Open**, **Addressed** or **Resolved**. Addressed is private to you, and shows **New reply** when somebody answers. Resolved presses GitHub's own button, so everyone sees it.
 - The side panel outlines the pull request you are on, instead of a blue edge on one side. The pictures in the guides and the store listing are retaken.

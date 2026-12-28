@@ -1,6 +1,6 @@
 // The progress tracker in GitHub's Files changed bar: a label over a bar of cells, the [files | comments] toggle and the two arrows.
 // build({ mode, files, comments, size }, { go(index, how), mode(mode) }) -> { root, update(the same fields), size(name), close() }.
-// A side is null when its whole list is not known: nothing is guessed, so its half of the toggle, its cells and arrows are not drawn.
+// A side is null when its whole list is not known: nothing is guessed, so its button of the toggle, its cells and arrows are not drawn.
 // Lists are in the order the arrows follow. The caller moves the page and remembers the mode, then calls update().
 // There are never more than 24 cells: past that a cell stands for several items. update() changes them in place and reads no layout.
 type PrrTrackerMode = 'files' | 'comments';
@@ -12,8 +12,8 @@ interface PrrTrackerComment { author?: string; when?: string; created?: string; 
 interface PrrTrackerData {
   mode: PrrTrackerMode;
   files: { items: PrrTrackerFile[]; at: number } | null;
-  // the sets and statuses are lib/tracking.ts's
-  comments: { set: PrrTrackSet; items: PrrTrackerComment[]; at: number } | null;
+  // the sets and statuses are lib/tracking.ts's. `everyone`: 'address' on someone else's pull request is every conversation
+  comments: { set: PrrTrackSet; items: PrrTrackerComment[]; at: number; everyone?: boolean } | null;
   loading?: boolean;
   size?: PrrTrackerSize;
 }
@@ -36,8 +36,9 @@ interface PrrUi { tracker: PrrTracker }
   };
   const SIZES = Object.keys(PLANS) as PrrTrackerSize[];
   const SETS = {
-    pending: { label: 'comments ready', short: 'ready', done: 'ready', none: 'no comments', one: 'comment', many: 'comments', step: 'pending comment' },
+    pending: { label: 'comments ready', short: 'ready', done: 'ready', none: 'no pending comments', one: 'comment', many: 'comments', step: 'pending comment' },
     address: { label: 'comments addressed', short: 'addressed', done: 'addressed', none: 'no comments', one: 'comment', many: 'comments', step: 'comment to address' },
+    all: { label: 'conversations addressed', short: 'addressed', done: 'addressed', none: 'no conversations', one: 'conversation', many: 'conversations', step: 'open conversation' },
     look: { label: 'conversations to look at', short: 'to look at', done: 'addressed', none: 'no conversations', one: 'conversation', many: 'conversations', step: 'conversation' }
   };
   const FILES = { label: 'files viewed', short: 'viewed', done: 'viewed', none: 'no files', one: 'file', many: 'files', step: 'unviewed file' };
@@ -57,12 +58,12 @@ interface PrrUi { tracker: PrrTracker }
     if (!from) return null;
     const items: Item[] = mode === 'files' ? data.files!.items.map((file) => ({ state: file.state, where: file.path, file }))
       : data.comments!.items.map((comment) => ({ state: comment.status || '', where: comment.path ? comment.path.split('/').pop() + (comment.line ? ', line ' + comment.line : '') : '', comment }));
-    return { mode, words: mode === 'files' ? FILES : SETS[data.comments!.set], items, at: from.at, done: items.filter((item) => DONE.includes(item.state)).length };
+    return { mode, words: mode === 'files' ? FILES : SETS[data.comments!.everyone ? 'all' : data.comments!.set], items, at: from.at, done: items.filter((item) => DONE.includes(item.state)).length };
   }
 
   const left = (item: Item) => !DONE.includes(item.state) || !!item.comment?.newReply;
   // files not viewed and comments still to address come first; the arrows go through all of them once none is left
-  const skips = (of: Side) => (of.mode === 'files' || of.words === SETS.address) && of.items.some(left);
+  const skips = (of: Side) => (of.mode === 'files' || of.words === SETS.address || of.words === SETS.all) && of.items.some(left);
 
   const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [['year', 31536000], ['month', 2592000], ['week', 604800], ['day', 86400], ['hour', 3600], ['minute', 60]];
   function age(created?: string) {
@@ -256,7 +257,7 @@ interface PrrUi { tracker: PrrTracker }
       const count = shown ? Math.ceil(n / per) : max, words = shown ? shown.words : FILES;
       track.style.minWidth = Math.max(width, count * each) + 'px';
       const short = !['full', 'close', 'mid'].includes(size);
-      label.textContent = waiting ? (short ? 'Loading' : 'Loading comments') : !n ? words.none : size === 'bare' ? shown!.done + '/' + n : short ? words.short : words.label;
+      label.textContent = waiting ? (short ? 'Loading' : 'Loading comments') : size === 'bare' ? shown!.done + '/' + n : !n ? (short && words === SETS.pending ? 'none pending' : words.none) : short ? words.short : words.label;
       track.setAttribute('aria-label', waiting ? 'Loading comments' : capital(n ? words.label : words.none));
       cells.setAttribute('aria-label', capital(words.many));
       cells.toggleAttribute('data-prr-empty', !n);
@@ -279,10 +280,12 @@ interface PrrUi { tracker: PrrTracker }
         if (active() !== to) { hushed = true; to.focus({ preventScroll: true }); hushed = false; }
       }
 
-      toggle.hidden = !both.files || !both.comments;
+      // with one side known its button stays, for the count on it
+      toggle.hidden = !shown;
       toggles.forEach(({ mode, made, count }) => {
         const of = both[mode];
-        if (!of) return;
+        made.hidden = !of;
+        if (!of) { made.setAttribute('aria-pressed', 'false'); return; }
         // these leave the list once looked at, so there is no share of them to show
         const looks = of.words === SETS.look, total = of.items.length;
         count.textContent = looks ? String(total) : of.done + '/' + total;
@@ -291,7 +294,7 @@ interface PrrUi { tracker: PrrTracker }
       });
       nav.hidden = !n;
       arrows.forEach(({ word, made, tip }) => {
-        const name = word + ' ' + (shown && !skips(shown) && (words === FILES || words === SETS.address) ? words.one : words.step);
+        const name = word + ' ' + (shown && !skips(shown) && (words === FILES || words === SETS.address || words === SETS.all) ? words.one : words.step);
         made.setAttribute('aria-label', name);
         tip.textContent = name;
       });
