@@ -4,7 +4,6 @@ html { background: var(--prr-bg); }
 :root { --opt-edge: #818b98; }
 @media (prefers-color-scheme: dark) { :root { --opt-edge: #656c76; } }
 .opt-h1 { margin: 0 0 var(--base-size-16, 16px); font-size: 24px; font-weight: 600; }
-.opt-h2 { margin: 0 0 var(--base-size-4, 4px); padding: 0; font-size: 16px; font-weight: 600; }
 .opt-card { display: block; min-width: 0; margin: 0 0 var(--base-size-16, 16px); padding: var(--base-size-16, 16px); background: var(--prr-bg); border: 1px solid var(--prr-border); border-radius: var(--prr-radius); }
 .opt-card[hidden] { display: none; }
 .opt-muted { margin: 0; color: var(--prr-fg-muted); overflow-wrap: anywhere; }
@@ -109,7 +108,6 @@ html { background: var(--prr-bg); }
 .opt-pair { display: flex; flex-wrap: wrap; gap: var(--base-size-8, 8px); }
 .opt-pair > div { flex: 1 1 200px; min-width: 0; }
 .opt-pair label { display: block; margin-bottom: var(--base-size-4, 4px); font-size: 12px; }
-.opt-end { justify-content: flex-end; }
 /* what deletes stands apart from what saves and adds */
 .opt-data { justify-content: flex-start; }
 .opt-data > #delete-data { margin-left: auto; }
