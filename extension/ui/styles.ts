@@ -64,6 +64,9 @@ button:focus-visible, .prr-textarea:focus-visible, .prr-input:focus-visible, .pr
 .prr-menu-divided { margin-top: var(--base-size-8, 8px); padding-top: var(--base-size-8, 8px); border-top: 1px solid var(--borderColor-muted, #d1d9e0b3); }
 .prr-menu-item { display: flex; flex-direction: column; align-items: flex-start; width: 100%; padding: var(--base-size-8, 8px); border: 0; border-radius: var(--borderRadius-medium, 6px); background: transparent; color: var(--fgColor-default, #1f2328); font: inherit; text-align: left; cursor: pointer; }
 .prr-menu-group { display: flex; flex-direction: column; gap: var(--base-size-4, 4px); }
+/* a section whose rows are all hidden draws no heading, and the next one no line */
+.prr-menu-group:not(:has(.prr-menu-item:not([hidden]))) { display: none; }
+.prr-menu-group:not(:has(.prr-menu-item:not([hidden]))) + .prr-menu-group { margin-top: 0; padding-top: 0; border-top: 0; }
 .prr-menu:focus { outline: none; }
 .prr-menu-item:where(:not([aria-disabled="true"])):focus { background: var(--control-transparent-bgColor-hover, #818b981a); }
 .prr-menu-item[aria-disabled="true"]:focus-visible { outline: 2px solid var(--focus-outlineColor, #0969da); outline-offset: -2px; }

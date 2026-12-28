@@ -16,7 +16,7 @@ export const CopilotShown = { render: toolbar(true) };
 
 const none = () => {};
 export const CodespaceInReviewTools = {
-  render: () => screen('tidy', UI.prActions.build({ codespace: true }, { codespace: none, runReview: none, preferences: none, deleteAll: none, improve: none, draftAll: none, checkAll: none, reviewNew: none, finish: none }).root),
+  render: () => screen('tidy', UI.prActions.build({ codespace: true, unsent: 2, aiPending: 3 }, { codespace: none, runReview: none, preferences: none, deleteAll: none, improve: none, draftAll: none, checkAll: none, reviewNew: none, finish: none }).root),
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => { canvasElement.querySelector('button')?.click(); }
 };
 

@@ -298,9 +298,13 @@ test('by keyboard: menus are popovers, the delete dialog is modal, Cancel has fo
     assert.strictEqual(await page.locator('.prr-menu:popover-open').count(), 1);
     assert.strictEqual(await actions.getAttribute('aria-expanded'), 'true');
     assert.match(await page.evaluate(focused), /Run AI review/);
-    const toDelete = async () => { await page.keyboard.press('End'); for (let i = 0; i < 3 && !/Delete all AI comments/.test(await page.evaluate(focused)); i++) await page.keyboard.press('ArrowUp'); };
-    await toDelete();
+    await page.keyboard.press('End');
+    assert.match(await page.evaluate(focused), /Preferences/);
+    await page.keyboard.press('ArrowUp');
     assert.match(await page.evaluate(focused), /Delete all AI comments/);
+    await page.keyboard.press('End');
+    // each section is a group named by its heading
+    assert.strictEqual(await page.locator('.prr-menu:popover-open').getByRole('group', { name: 'Better Code Review' }).count(), 1);
     // the pointer takes the lit row with it, so one row is highlighted at a time
     const rows = page.locator('.prr-menu:popover-open [role="menuitem"]');
     await rows.first().hover();
@@ -313,7 +317,7 @@ test('by keyboard: menus are popovers, the delete dialog is modal, Cancel has fo
 
     // the dialog is in a closed shadow root: its state shows on the host
     const host = page.locator('[data-prr-confirm]');
-    const openDialog = async () => { await page.keyboard.press('Enter'); await toDelete(); await page.keyboard.press('Enter'); await host.waitFor({ state: 'attached' }); };
+    const openDialog = async () => { await page.keyboard.press('Enter'); await page.keyboard.press('End'); await page.keyboard.press('ArrowUp'); await page.keyboard.press('Enter'); await host.waitFor({ state: 'attached' }); };
     for (const close of ['Enter', 'Escape']) {
       await openDialog();
       await page.keyboard.press(close);                     // Enter presses Cancel, which has the first focus

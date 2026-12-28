@@ -440,7 +440,6 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     const mine = self.PRR_TRACKING.isOwn(data) && data.state === 'open';
     const mineToAnswer = mine ? PRR.block.waiting(data).length : 0;
     const addressRows = mine ? PRR.block.toAddress(data) : [], toAddress = addressRows.length, general = addressRows.filter((r) => !r.thread).length;
-    const reviewed = PRR.block.state().reviewed;
     // null: Improve with AI is off or there is no comment of yours to improve
     const improve = PRR.ai && PRR.ai.flags().improve && pendingRows(data).length ? PRR.ai.marked() : null;
     const colleague = !!data.viewer && data.viewer !== data.author && data.state === 'open';
@@ -452,7 +451,7 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     const codespace = !!(self.PRR_TIDY && self.PRR_TIDY.codespace());
     const toWork = notReadyRows(data).length;
     const sets = setsFor(ctx, data);
-    const want = JSON.stringify([sets, general, ctx.onFiles, codespace, pending, toWork, notReady, aiPending, mineToAnswer, toAddress, reviewed, review.running, data.state, data.commands, !!data.loading, !!(data.partial || data.unread), improve, colleague, offers, unsent]);
+    const want = JSON.stringify([sets, general, ctx.onFiles, codespace, pending, toWork, notReady, aiPending, mineToAnswer, toAddress, review.running, data.state, data.commands, !!data.loading, !!(data.partial || data.unread), improve, colleague, offers, unsent]);
     if (bar && bar.host.isConnected && bar.host.parentNode === slot.parent && (signature === want || (menuOpen() && !(bar.early && !data.loading)))) return;
     // Review tools opened while the page was loading holds only what was known then: it is drawn again, still open
     const opened = !!bar && !!bar.menu && bar.menu.button.getAttribute('aria-expanded') === 'true';
@@ -475,7 +474,7 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
       copy.menu.button.setAttribute('aria-label', 'Copy prompt');
     }
     // always there: Extension preferences needs nothing else
-    const actions = UI.prActions.build({ sets, codespace, notReady, aiPending, reviewed, running: review.running, state: data.state, improve, drafts, checks, newCommits, canRun, unsent },
+    const actions = UI.prActions.build({ sets, codespace, notReady, aiPending, running: review.running, state: data.state, improve, drafts, checks, newCommits, canRun, unsent },
       { track: pick, deleteAll: () => deleteAll(ctx), runReview: () => runReview(ctx), improve: improveAll, draftAll: () => PRR.reply.draftAll(), checkAll, reviewNew, finish: () => location.assign(H.filesLink(ctx)), 
         codespace: () => { const theirs = self.PRR_TIDY.codespace(); if (theirs) theirs.click(); }, preferences: () => self.PRR_SWITCH.send({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS }) });
     // one more button beside Review tools: the first that fits. The row of Files changed has no room for it, and Review tools holds it too

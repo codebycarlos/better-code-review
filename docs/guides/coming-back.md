@@ -49,9 +49,9 @@ Replying never changes the status. If someone replies after you choose **Address
 
 ## Review only the new commits
 
-When there are commits since your last submitted review, open **Review tools** and choose **Review new commits with AI**. It asks first, then reviews what changed since that review.
+When there are commits since your last submitted review, open **Review tools** and choose **Review new commits**. It asks first, then reviews what changed since that review.
 
-![The Review tools menu after new commits, with Check changes with AI, Run AI review and Review new commits with AI.](../images/coming-back.png)
+![The Review tools menu after new commits, with Check changes with AI, Run AI review and Review new commits.](../images/coming-back.png)
 
 After a force push, it reviews the whole pull request again.
 

@@ -94,7 +94,7 @@ This and **Ask AI** need an AI connected under **Your AI** in Preferences, such 
 
 Your comment on GitHub changes only when you save it, and it stays pending. **Undo** puts the old words back.
 
-To improve several at once, mark each one **Needs work**. Then open **Review tools** and choose **Improve N comments with AI**.
+To improve several at once, mark each one **Needs work**. Then open **Review tools** and choose **Improve comments with AI**.
 
 ## Ask AI about a comment
 
