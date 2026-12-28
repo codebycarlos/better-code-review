@@ -13,7 +13,7 @@ Chrome must also have allowed the helper: see step 5 of [Getting started](gettin
 
 Under **Reviewers** on the pull request, press **Run AI review**. It is also in **Review tools**.
 
-![The Review tools menu with Delete all AI comments and Run AI review again.](../images/actions-menu.png)
+![The Review tools menu with Run AI review and Delete all AI comments.](../images/actions-menu.png)
 
 After the author pushes again, you can [review only the new commits](coming-back.md#review-only-the-new-commits).
 

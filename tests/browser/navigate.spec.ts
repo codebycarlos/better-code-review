@@ -385,22 +385,6 @@ test('after a scroll by hand Next and Previous start from the screen, and our ow
   });
 });
 
-test('a first review that ends with no new comments makes the header menu say Run AI review again', { skip: S.skip }, async () => {
-  await on({ rows: rows().map((r) => Object.assign(r, { ai: false })) }, async (tab: any) => {
-    await tab.evaluate(() => { const send = chrome.runtime.sendMessage; chrome.runtime.sendMessage = (m, cb) => {
-      if ((m as any)!.type === 'row.op') return (send as any)(m, cb);
-      const reply = (window as any).done ? { ok: true, review: { id: 'rev-1' }, findings: [], next: null, total: 0 } : { ok: false, state: 'no-review' };
-      if (cb) (cb as any)(reply); return Promise.resolve(reply);
-    }; });
-    await tab.evaluate(() => self.PRR.block.reviewEnded());
-    assert.ok((await (await menu(tab)).textContent()).includes('Run AI review') && !(await tab.locator('.prr-menu:popover-open').textContent()).includes('again'));
-    await tab.keyboard.press('Escape');
-    await tab.evaluate(() => { (window as any).done = true; return self.PRR.block.reviewEnded(); });
-    await pass(tab, 300);
-    assert.ok((await (await menu(tab)).textContent()).includes('Run AI review again'));
-  });
-});
-
 // 5 pending of yours; 12 threads left open by others (one with a reply); one resolved, one outdated, one not on a line
 const posted = (c: any, more?: any) => Object.assign({}, c, { author: 'kim', mine: false, pending: false, ai: false }, more);
 const mixed = () => {

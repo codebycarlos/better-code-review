@@ -485,7 +485,6 @@ interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): v
     const mine = self.PRR_TRACKING.isOwn(data) && data.state === 'open';
     const mineToAnswer = mine ? PRR.block.waiting(data).length : 0;
     const toAddress = mine ? PRR.block.toAddress(data).length : 0;
-    const reviewed = PRR.block.state().reviewed;
     // null: Improve with AI is off or there is no comment of yours to improve
     const improve = PRR.ai && PRR.ai.flags().improve && pendingRows(data).length ? PRR.ai.marked() : null;
     const colleague = !!data.viewer && data.viewer !== data.author && data.state === 'open';
@@ -496,7 +495,7 @@ interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): v
     const notReady = PRR.ai && pending ? PRR.ai.notReady() : '';
     const codespace = !!(self.PRR_TIDY && self.PRR_TIDY.codespace());
     const toWork = notReadyRows(data).length;
-    const want = JSON.stringify([codespace, pending, toWork, notReady, aiPending, mineToAnswer, toAddress, reviewed, review.running, data.state, data.commands, !!data.loading, improve, colleague, offers, unsent]);
+    const want = JSON.stringify([codespace, pending, toWork, notReady, aiPending, mineToAnswer, toAddress, review.running, data.state, data.commands, !!data.loading, improve, colleague, offers, unsent]);
     if (bar && bar.host.isConnected && bar.host.parentNode === slot.parent && (signature === want || menuOpen())) return;
     // the focus goes back to the same button of the new bar, or to Review tools
     const held = bar && bar.root.activeElement;
@@ -508,7 +507,7 @@ interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): v
     const checkAll = () => working('Checking ' + UI.kit.plural(checks!, 'change', 'changes') + ' with AI\u2026', () => PRR.reply.checkAll());
     const { drafts, checks, newCommits } = offers;
     const reviewNew = () => runReview(ctx, { since_review: true }, newCommits!.forced ? UI.prActions.FORCED : '');
-    const actions = aiPending || canRun || improve != null || notReady || codespace || drafts || checks ? UI.prActions.build({ codespace, notReady, aiPending, reviewed, running: review.running, state: data.state, improve, drafts, checks, newCommits, canRun, unsent },
+    const actions = aiPending || canRun || improve != null || notReady || codespace || drafts || checks ? UI.prActions.build({ codespace, notReady, aiPending, running: review.running, state: data.state, improve, drafts, checks, newCommits, canRun, unsent },
       { deleteAll: () => deleteAll(ctx), runReview: () => runReview(ctx), improve: improveAll, draftAll: () => PRR.reply.draftAll(), checkAll, reviewNew, finish: () => location.assign(H.filesLink(ctx)), 
         codespace: () => { const theirs = self.PRR_TIDY.codespace(); if (theirs) theirs.click(); }, preferences: () => self.PRR_SWITCH.send({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS }) }) : null;
     // one more button beside Review tools: the first that fits

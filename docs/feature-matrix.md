@@ -13,10 +13,10 @@ What each feature needs. The helper is installed by `./install`. Improve with AI
 | Copy comments not added | Yes | Yes | No | No |
 | Improve with AI (Try again, Cancel, Close, Update comment, Undo), Improve all marked comments (Improve comments with AI) | No, needs a connected AI program | No | No | No |
 | Ask AI about this comment | No, needs a connected AI program | No | No | No |
-| Draft reply with AI, Draft N replies with AI, Reply | Yes, and Your AI | No | No | No |
+| Draft reply with AI, Draft N replies with AI (Draft replies with AI), Reply | Yes, and Your AI | No | No | No |
 | Check changes with AI | Yes, and Your AI | No | No | No |
 | Set status on a posted comment (Mark addressed) | Yes | No | No | No |
-| Review new commits with AI | Yes | No | Accepting `{since}`, or Your AI offering `review_since` | No |
+| Review new commits (**Review new commits with AI** elsewhere) | Yes | No | Accepting `{since}`, or Your AI offering `review_since` | No |
 | Points hidden in a code review bot's summary, with Copy prompt | Yes | No | No | No |
 | Edit and delete your own pending AI comments | Yes | Yes | No | No |
 | Copy prompt for all pending comments: Prompt to address these comments, Prompt to reword these comments | Yes | No | No | No |

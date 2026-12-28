@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Review tools** has two sections, **GitHub** and **Better Code Review**, with shorter item names and a **Preferences** item.
 - Preferences: a switch for a feature your AI does not offer cannot be changed, and keeps your setting.
 - Preferences: **Conventions** is one status line. The switches say what has to be set up for them.
 - Removed: the walkthrough, with its button, box, switch and tour step. Walkthroughs saved in the browser stay until you press **Delete all data** or remove the extension.

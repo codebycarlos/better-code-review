@@ -1,5 +1,5 @@
 // The Review tools button beside GitHub's top buttons, with the groups this release has. A group with no items is left out.
-// build({ aiPending, reviewed, improve, drafts, checks, newCommits: { count, forced } }, { deleteAll(), runReview(), improve(),
+// build({ aiPending, improve, drafts, checks, newCommits: { count, forced } }, { deleteAll(), runReview(), improve(),
 //   draftAll(), checkAll(), reviewNew(), preferences() })
 // `improve` is how many comments are marked Needs work (stored as `improve`), or null to leave the row out.
 interface PrrActionsData {
@@ -13,7 +13,6 @@ interface PrrActionsData {
   drafts?: number | null;
   checks?: number | null;
   canRun?: boolean;
-  reviewed?: unknown;
   newCommits?: { count: number; forced?: boolean } | null;
 }
 interface PrrActionsOn {
@@ -50,27 +49,33 @@ interface PrrUi { prActions: PrrPrActions }
   const FORCED = 'The history changed, so this reviews the whole pull request.';
 
   function build(data: PrrActionsData, on: PrrActionsOn) {
-    const mine: PrrMenuItem[] = [];
+    // what GitHub does itself, then what this extension adds
+    const github: PrrMenuItem[] = [];
     // also a button beside Review tools, which a narrow bar leaves out
-    if (data.unsent) mine.push({ label: 'Finish your review', count: data.unsent, hint: 'Opens Files changed. Submits nothing.', onSelect: () => on.finish() });
-    if (data.improve != null) {
-      mine.push(data.improve
-        ? { label: improveWords(data.improve), hint: 'Suggests wording for each one you marked Needs work', onSelect: () => on.improve() }
-        : { label: 'Improve comments with AI', hint: 'Set a comment to Needs work first', disabled: true });
-    }
-    if (data.notReady && on.preferences) mine.push({ label: data.notReady === 'off' ? 'Improve with AI is off' : 'AI is not connected', hint: 'Set it up in Preferences', onSelect: () => on.preferences!() });
-    const deletes = data.aiPending ? [{ label: 'Delete all AI comments', count: data.aiPending, hint: 'Keeps the ones you edited. Asks first.', danger: true, onSelect: () => on.deleteAll() }] : [];
+    if (data.unsent) github.push({ label: 'Finish your review', count: data.unsent, hint: 'Opens Files changed. Submits nothing.', onSelect: () => on.finish() });
+    if (data.codespace) github.push({ label: 'Review in codespace', hint: 'Opens GitHub\u2019s codespace for this pull request', onSelect: () => on.codespace!() });
+    const ours: PrrMenuItem[] = [];
     const shut = data.state && data.state !== 'open' ? 'Adds no comments, as the pull request is ' + String(data.state).toLowerCase() + '.' : '';
     const run = (label: string, hint: string, onSelect: () => void): PrrMenuItem => (data.running ? { label, hint: 'An AI review is already running', disabled: true } : { label, hint: shut ? 'Checks the code. ' + shut : hint, onSelect });
+    if (data.canRun !== false) {
+      ours.push(run('Run AI review', 'Adds pending comments for you to check', () => on.runReview()));
+      if (data.newCommits) ours.push(run('Review new commits', data.newCommits.forced ? FORCED : UI.kit.plural(data.newCommits.count, 'commit', 'commits') + ' since your review. Adds pending comments.', () => on.reviewNew()));
+    }
+    if (data.improve != null) {
+      ours.push(data.improve
+        ? { label: 'Improve comments with AI', count: data.improve, hint: 'Suggests wording for each one you marked Needs work', onSelect: () => on.improve() }
+        : { label: 'Improve comments with AI', hint: 'Set a comment to Needs work first', disabled: true });
+    }
+    if (data.notReady && on.preferences) ours.push({ label: data.notReady === 'off' ? 'Improve with AI is off' : 'AI is not connected', hint: 'Set it up in Better Code Review preferences', onSelect: () => on.preferences!() });
+    if (data.drafts) ours.push({ label: 'Draft replies with AI', count: data.drafts, hint: 'You check and send each one', onSelect: () => on.draftAll() });
+    if (data.checks) ours.push({ label: CHECK, count: data.checks, hint: 'Reads the new commits. Posts nothing.', onSelect: () => on.checkAll() });
+    if (data.aiPending) ours.push({ label: 'Delete all AI comments', count: data.aiPending, hint: 'Keeps the ones you edited. Asks first.', danger: true, onSelect: () => on.deleteAll() });
+    if (on.preferences) ours.push({ label: 'Preferences', onSelect: () => on.preferences!() });
     // said only where something in the menu calls the AI
     const calls = !!(data.improve || data.drafts || data.checks || data.canRun !== false);
     const menu = UI.menu.build({ label: 'Review tools', footer: calls ? 'Items that name AI use your AI plan.' : '', groups: [
-      { title: 'Your pending comments', items: mine },
-      { title: 'Comments waiting for you', items: data.drafts ? [{ label: draftWords(data.drafts), hint: 'You check and send each one', onSelect: () => on.draftAll() }] : [] },
-      { title: 'Your submitted comments', items: data.checks ? [{ label: CHECK, count: data.checks, hint: 'Reads the new commits. Posts nothing.', onSelect: () => on.checkAll() }] : [] },
-      { title: 'This pull request', items: (data.codespace ? [{ label: 'Review in codespace', hint: 'Opens GitHub\u2019s codespace for this pull request', onSelect: () => on.codespace!() }] as PrrMenuItem[] : []).concat(data.canRun === false ? [] : [run(data.reviewed ? 'Run AI review again' : 'Run AI review', 'Adds pending comments for you to check', () => on.runReview())].concat(data.newCommits
-        ? [run('Review new commits with AI', data.newCommits.forced ? FORCED : UI.kit.plural(data.newCommits.count, 'commit', 'commits') + ' since your review. Adds pending comments.', () => on.reviewNew())] : [])) },
-      { items: deletes }
+      { title: 'GitHub', items: github },
+      { title: 'Better Code Review', items: ours }
     ] });
     return { root: menu.root, menu };
   }
