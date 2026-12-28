@@ -1,0 +1,45 @@
+# Architecture
+
+Better Code Review is a Chrome extension with an optional helper program. This page shows how they work together. We are still building parts of it, including the tools for your agent.
+
+![The extension talks to the helper on your computer, and the helper talks to GitHub and to Claude or Codex](images/architecture.svg)
+
+## The parts
+
+- **Extension.** Adds the buttons, statuses, notes and drafts you see on GitHub pages. It has no AI in it, and you can use it without the helper.
+- **Helper.** A program on your computer that talks to GitHub and to your AI. Chrome starts it when the extension needs it. Your AI agent can start it too, with the `mcp` command. It doesn't stay running in the background or open a network port.
+- **Adapter.** The small piece of the helper that lets it talk to one AI. The helper comes with one for Claude and one for Codex, and you choose between them in setup. Nobody has tried the Codex one with the real Codex yet. If you use a different AI, ask your AI agent to write an adapter for it.
+- **Copy prompt.** Copies a prompt for you to paste into any AI. You don't need the helper for this.
+
+## Statuses, notes and drafts
+
+![The extension and your agent both use a file of statuses, notes and drafts that the helper keeps](images/sync.svg)
+
+The extension saves these in Chrome. If you install the helper, it keeps a second copy in a file on your computer, because your agent can't see what Chrome has saved.
+
+## What leaves your computer
+
+| Goes to | What is sent | When |
+|---|---|---|
+| GitHub | Requests to load the pull request, threads you resolve, and comments you send | When you use the page, or ask your agent to |
+| Your AI provider | The comments, the code they are about, and your private notes | When you press an AI button, paste a prompt or ask your agent |
+
+Your private notes are never posted to GitHub, but your AI does read them.
+
+## Who can do what
+
+| Action | You | Extension | Agent |
+|---|---|---|---|
+| Set a status, or resolve a thread | Yes | When you choose it | Yes |
+| Write a note or draft | Yes | Yes | Yes |
+| Send a comment or submit a review | Yes | No | No |
+
+The last column is about the tools the helper gives your agent. The agent may be able to reach GitHub in other ways, such as by running commands. You control that in the agent's own permission settings.
+
+## Setup
+
+![Install the extension, allow the helper, run the helper, and your agent gets its tools](images/setup.svg)
+
+## Versions
+
+You can update the extension and the helper separately. An older helper still does everything it already could. The extension asks you to update it only when you use something it's too old for.
