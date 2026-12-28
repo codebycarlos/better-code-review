@@ -25,9 +25,9 @@ interface PrrUi { privateNote: PrrPrivateNote }
 
     const failed = el('div', {});
     const fail = (words?: string) => failed.replaceChildren(UI.notice.build({ text: words || UI.notice.WORDS.note }).root);
-    const close = el('button', { type: 'button', class: 'prr-button prr-button-small prr-button-icon prr-button-quiet', 'aria-label': 'Close private note' }, icon('x'));
-    const cancel = el('button', { type: 'button', class: 'prr-button prr-button-small' }, 'Cancel');
-    const save = el('button', { type: 'button', class: 'prr-button prr-button-small prr-button-primary' }, 'Save note');
+    const close = button(icon('x'), { 'aria-label': 'Close private note' }, 'small', 'icon', 'quiet');
+    const cancel = button('Cancel', null, 'small');
+    const save = button('Save note', null, 'small', 'primary');
     close.addEventListener('click', () => on.close());
     cancel.addEventListener('click', () => on.cancel(cancel));
     save.addEventListener('click', async () => {
@@ -35,7 +35,7 @@ interface PrrUi { privateNote: PrrPrivateNote }
       const length = field.value.length;
       // trying again would never work, so say what would
       if (length > 4000) { fail('Notes can be up to 4,000 characters. This one is ' + length.toLocaleString('en-GB') + '.'); return; }
-      const done = await Promise.resolve(on.save(field.value)).catch(() => false);
+      const done = await UI.kit.once(save, () => Promise.resolve(on.save(field.value)).catch(() => false));
       if (done !== true) fail(done as string);
     });
     if (data.error) fail();

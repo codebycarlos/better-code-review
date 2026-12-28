@@ -209,7 +209,7 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     if (fresh) {
       const field = fresh.querySelector('textarea');
       const button = fresh.querySelector<HTMLButtonElement>('[data-at="send"]');
-      if (field && button) button.disabled = !!at.draft!.sending || !field.value.trim();
+      if (field && button) UI.kit.off(button, !!at.draft!.sending || !field.value.trim());
     }
     if (focused) {
       const box = at.body!.querySelector('[data-kind="' + focused[0] + '"]');
@@ -448,7 +448,7 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     state.text = button.closest('[data-kind="draft"]')!.querySelector('textarea')!.value;
     const text = state.text.trim();
     if (!row || !text) return;
-    button.disabled = true;
+    UI.kit.off(button, true);
     state.sending = true;
     state.problem = null;
     state.token++;

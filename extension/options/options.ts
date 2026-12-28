@@ -530,10 +530,9 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
   // the page starts again from nothing, then says what happened
   const DELETED = 'prr.deleted';
   function deleteData() {
-    const first = document.createElement('button');
-    first.type = 'button';
-    first.textContent = 'Export first';
-    first.addEventListener('click', () => exportData());
+    const { button, once } = self.PRRUI.kit;
+    const first = button('Export first');
+    first.addEventListener('click', () => once(first, exportData));
     self.PRRUI.confirm.ask({
       title: 'Delete all data?',
       lines: ['Deletes your statuses, private notes, drafts and preferences from this browser. You cannot undo it.',
@@ -542,7 +541,7 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
       content: first, confirmLabel: 'Delete all data', danger: true, runningLabel: 'Deleting\u2026',
       opener: $('delete-data'),
       run: async () => {
-        await BACKUP.deleteAll();
+        try { await BACKUP.deleteAll(); } catch (e) { toast('Could not delete your data. Try again.', 'error'); return; }
         sessionStorage.setItem(DELETED, '1');
         wiping = true;
         location.reload();
@@ -551,7 +550,8 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
   }
 
   async function exportData() {
-    const data = await BACKUP.exportData();
+    let data: Awaited<ReturnType<typeof BACKUP.exportData>>;
+    try { data = await BACKUP.exportData(); } catch (e) { toast('Could not export your data. Try again.', 'error'); return; }
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2) + '\n'], { type: 'application/json' }));
     const link = el('a');
     link.href = url;
@@ -669,6 +669,8 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
           ? { title: 'Use the AI review prompt in the settings file?', lines: ['It tells your AI what to do in an AI review. Cancel keeps your prompt.', text], confirmLabel: 'Use this prompt', opener: look }
           : { title: 'Use the editor link in the settings file?', lines: ['Open in editor opens this link on your computer. Cancel keeps what you have.', text], confirmLabel: 'Use this link', opener: look });
         showFile(await self.PRR_SETTINGS_FILE.answer(askHost, key, text, Boolean(yes)));
+        // the button goes once it is answered
+        if (!look.isConnected && document.activeElement === document.body) show('h-file');
         await refresh();
       });
       box.append(el('span', '', 'The file has a new ' + HELD[key] + '.'), look);
@@ -748,9 +750,19 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
     document.addEventListener('prr:allowed', afterAllowed);
     heard();
     $('version').textContent = 'Version ' + chrome.runtime.getManifest().version;
-    ['#h-ai', '#h-helper'].forEach((hash) => document.querySelectorAll(`a[href="${hash}"]`).forEach((link) => link.addEventListener('click', (event) => { event.preventDefault(); show(hash.slice(1)); })));
-    const asked = ({ '#ai': 'h-ai', '#helper': 'h-helper' } as Record<string, string>)[location.hash];
-    if (asked) show(asked);
+    // any link to a heading here, also one drawn later: the browser alone would not open a closed row or move the focus
+    document.addEventListener('click', (event) => {
+      const link = (event.target as Element).closest('a[href^="#h-"]');
+      if (!link || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey) return;
+      event.preventDefault();
+      show(link.getAttribute('href')!.slice(1));
+    });
+    const asked = () => {
+      const id = ({ '#ai': 'h-ai', '#helper': 'h-helper' } as Record<string, string>)[location.hash] || location.hash.slice(1);
+      if (/^h-[a-z]+$/.test(id) && document.getElementById(id)) show(id);
+    };
+    asked();
+    window.addEventListener('hashchange', asked);
     $('helper-allow').addEventListener('click', allowHelper);
     $('helper-ai').addEventListener('click', async () => {
       if (await self.PRR_SWITCH.helperAiAgreed()) { await self.PRR_SWITCH.hideHelperAi(); await offerHelperAi(true); return; }

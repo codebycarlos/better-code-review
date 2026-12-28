@@ -4,7 +4,9 @@
 // content is a node shown under the lines, focus the control in it to start on, check() keeps the dialog open when it returns false,
 // and mark is one more attribute for the host.
 // With run(), the dialog stays open and cannot be closed until it settles, showing runningLabel beside a spinner.
-// With content, a press outside does nothing, so typed words are not lost.
+// With content, a press outside does nothing, so typed words are not lost. Line breaks in a line are kept.
+// say(message, tone) shows words in the open dialog, and is false when none is open. ui/toast.ts calls it.
+// The focus goes back to the opener, or to what took its place when the page drew it again.
 interface PrrConfirmOptions {
   title?: unknown;
   lines?: unknown[] | null;
@@ -22,6 +24,7 @@ interface PrrConfirmOptions {
 interface PrrConfirmReady { title: string; lines: string[]; confirmLabel: string; cancelLabel: string; danger: boolean; run: (() => unknown) | null; runningLabel: string; content: Node | null }
 interface PrrConfirm {
   ask(given: PrrConfirmOptions): Promise<boolean>;
+  say(message: string, tone?: 'success' | 'error'): boolean;
   mount(parent?: unknown, ctx?: unknown): { update(data?: PrrConfirmOptions | null): void; open(): Promise<boolean>; destroy(): void };
 }
 interface PrrUi { confirm: PrrConfirm }
@@ -32,8 +35,8 @@ interface PrrUi { confirm: PrrConfirm }
   const TITLE_ID = 'prr-confirm-title';
   const BODY_ID = 'prr-confirm-body';
   const FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif';
-  const LIGHT = '--c-red:#cf222e;--c-fg:#1f2328;--c-muted:#59636e;--c-bg:#ffffff;--c-border:#d1d9e0;--c-btn:#f6f8fa;--c-btn-hover:#eff2f5;--c-btn-active:#e6eaef;--c-green:#1f883d;--c-green-hover:#1a7f37;--c-green-active:#197935;--c-red-hover:#a40e26;--c-red-active:#8b0820;--c-back:#1b1f2480;--c-focus:#0969da;--c-field:#ffffff;color-scheme:light;';
-  const DARK = '--c-red:#b62324;--c-fg:#f0f6fc;--c-muted:#9198a1;--c-bg:#151b23;--c-border:#3d444d;--c-btn:#212830;--c-btn-hover:#262c36;--c-btn-active:#2a313c;--c-green:#238636;--c-green-hover:#1f7a30;--c-green-active:#1c6a2e;--c-red-hover:#da3633;--c-red-active:#8e1519;--c-back:#010409cc;--c-focus:#4493f8;--c-field:#0d1117;color-scheme:dark;';
+  const LIGHT = '--c-red:#cf222e;--c-danger:#d1242f;--c-fg:#1f2328;--c-muted:#59636e;--c-bg:#ffffff;--c-border:#d1d9e0;--c-btn:#f6f8fa;--c-btn-hover:#eff2f5;--c-btn-active:#e6eaef;--c-green:#1f883d;--c-green-hover:#1a7f37;--c-green-active:#197935;--c-red-hover:#a40e26;--c-red-active:#8b0820;--c-back:#1b1f2480;--c-focus:#0969da;--c-field:#ffffff;color-scheme:light;';
+  const DARK = '--c-red:#b62324;--c-danger:#f85149;--c-fg:#f0f6fc;--c-muted:#9198a1;--c-bg:#151b23;--c-border:#3d444d;--c-btn:#212830;--c-btn-hover:#262c36;--c-btn-active:#2a313c;--c-green:#238636;--c-green-hover:#1f7a30;--c-green-active:#1c6a2e;--c-red-hover:#da3633;--c-red-active:#8e1519;--c-back:#010409cc;--c-focus:#4493f8;--c-field:#0d1117;color-scheme:dark;';
   const CSS = [
     ':host{all:initial;' + LIGHT + '}',
     ':host-context(html[data-color-mode="dark"]){' + DARK + '}',
@@ -44,16 +47,18 @@ interface PrrUi { confirm: PrrConfirm }
     '@media (max-width:767px) and (pointer:coarse){dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:var(--borderRadius-large, 12px) var(--borderRadius-large, 12px) 0 0}}',
     '.head{display:flex;align-items:flex-start;gap:var(--base-size-8, 8px);padding:var(--base-size-8, 8px) var(--base-size-8, 8px) var(--base-size-8, 8px) var(--base-size-16, 16px);border-bottom:1px solid var(--borderColor-muted,var(--c-border))}',
     'h2{flex:1;margin:0;padding:var(--base-size-8, 8px) 0;font-size:14px;font-weight:600;line-height:1.5;overflow-wrap:anywhere}',
-    '.body{min-height:0;overflow:auto;padding:var(--base-size-16, 16px)}.body p{margin:0 0 var(--base-size-8, 8px);overflow-wrap:anywhere}.body p:last-child{margin-bottom:0}',
+    '.body{min-height:0;overflow:auto;padding:var(--base-size-16, 16px)}.body p{margin:0 0 var(--base-size-8, 8px);overflow-wrap:anywhere;white-space:pre-wrap}.body p:last-child{margin-bottom:0}',
+    '.note{margin:0;padding:0 var(--base-size-16, 16px) var(--base-size-16, 16px);overflow-wrap:anywhere}.note:empty{display:none}.note[data-tone="error"]{color:var(--fgColor-danger,var(--c-danger))}',
+    'svg{fill:currentColor}',
     '.foot{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:var(--base-size-12, 12px);padding:var(--base-size-16, 16px);border-top:1px solid var(--borderColor-muted,var(--c-border))}',
     '.fields{display:flex;flex-direction:column;gap:var(--base-size-16, 16px)}',
     '.field{display:flex;flex-direction:column;gap:var(--base-size-4, 4px)}.field[hidden]{display:none}',
     'label{display:flex;flex-direction:column;gap:var(--base-size-4, 4px);font-weight:600;overflow-wrap:anywhere}label[hidden]{display:none}',
     'input,select{box-sizing:border-box;width:100%;height:32px;padding:0 var(--base-size-8, 8px);border:1px solid var(--borderColor-default,var(--c-border));border-radius:var(--borderRadius-medium, 6px);background:var(--bgColor-default,var(--c-field));color:var(--fgColor-default,var(--c-fg));font:inherit;font-weight:400}',
-    'select{padding-right:var(--base-size-12, 12px)}input[aria-invalid="true"],select[aria-invalid="true"]{border-color:var(--borderColor-danger-emphasis,var(--c-red))}',
+    'select{padding-right:var(--base-size-12, 12px)}input[aria-invalid="true"],select[aria-invalid="true"]{border-color:var(--borderColor-danger-emphasis,var(--c-danger))}',
     'input:focus-visible,select:focus-visible{outline:2px solid var(--focus-outlineColor,var(--c-focus));outline-offset:-1px}',
     'small{color:var(--fgColor-muted,var(--c-muted));font-size:12px;font-weight:400}',
-    '.error{margin:0;color:var(--fgColor-danger,var(--c-red))}.error:empty{display:none}',
+    '.error{margin:0;color:var(--fgColor-danger,var(--c-danger))}.error:empty{display:none}',
     'button{appearance:none;min-height:32px;padding:0 var(--base-size-12, 12px);border:1px solid var(--button-default-borderColor-rest,var(--c-border));border-radius:var(--borderRadius-medium, 6px);background:var(--button-default-bgColor-rest,var(--c-btn));color:var(--fgColor-default,var(--c-fg));font:inherit;font-weight:500;cursor:pointer}',
     'button:where(:not([aria-disabled="true"])):hover{background:var(--button-default-bgColor-hover,var(--c-btn-hover))}',
     'button:where(:not([aria-disabled="true"])):active{background:var(--button-default-bgColor-active,var(--c-btn-active))}',
@@ -91,28 +96,57 @@ interface PrrUi { confirm: PrrConfirm }
     const described = options.lines.map((line: string, at: number) => { const made = node('p', '', line); made.id = BODY_ID + '-' + at; body.appendChild(made); return made.id; });
     if (described.length) dialog.setAttribute('aria-describedby', described.join(' '));
     if (options.content) body.appendChild(options.content);
-    const cancel = node('button', 'no', options.cancelLabel);
-    cancel.type = 'button';
+    const { button, icon } = UI.kit;
+    const cancel = button(options.cancelLabel, { class: 'no' });
     cancel.autofocus = true;
-    const go = node('button', options.danger ? 'go danger' : 'go', options.confirmLabel);
-    go.type = 'button';
+    const go = button(options.confirmLabel, { class: options.danger ? 'go danger' : 'go' });
     const foot = node('div', 'foot');
     foot.append(cancel, go);
     const said = node('span', 'said');
     said.setAttribute('role', 'status');
-    const close = node('button', 'x');
-    close.type = 'button';
-    close.setAttribute('aria-label', 'Close');
-    const cross = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    Object.entries({ width: '16', height: '16', viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.5', 'aria-hidden': 'true' }).forEach(([name, value]) => cross.setAttribute(name, value));
-    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path.setAttribute('d', 'M4 4l8 8M12 4l-8 8');
-    cross.appendChild(path);
-    close.appendChild(cross);
+    // both are there before they have words, so a screen reader hears the change
+    const notes = { success: node('p', 'note'), error: node('p', 'note') };
+    notes.success.setAttribute('role', 'status');
+    notes.error.setAttribute('role', 'alert');
+    notes.error.dataset.tone = 'error';
+    const close = button(icon('x'), { class: 'x', 'aria-label': 'Close' });
     const head = node('div', 'head');
     head.append(title, close);
-    dialog.append(head, body, foot, said);
-    return { style, dialog, close, cancel, go, said };
+    dialog.append(head, body, notes.success, notes.error, foot, said);
+    return { style, dialog, close, cancel, go, said, notes };
+  }
+
+  interface Shown { host: HTMLElement; key: string; say(message: string, tone: 'success' | 'error'): void }
+  let open: Shown | null = null;
+
+  // everything around an element, out through shadow roots, closed ones too
+  function above(from: Element) {
+    const found: Element[] = [];
+    for (let at: Element | null = from; at && at !== document.body; at = at.parentElement ?? (at.getRootNode() as ShadowRoot).host ?? null) if (at !== from) found.push(at);
+    return found;
+  }
+
+  const holds = (target: HTMLElement) => (target.getRootNode() as Document | ShadowRoot).activeElement === target;
+  function take(target: HTMLElement | null) {
+    if (!target || !target.isConnected) return false;
+    UI.kit.returnFocus(target);
+    return holds(target);
+  }
+
+  // the opener, or its twin where the page drew it again, or the menu that holds it, or the nearest thing around it
+  function giveBack(opener: HTMLElement, trail: Element[]) {
+    if (take(opener)) return;
+    const names = ['id', 'data-act', 'data-at', 'data-prr-action', 'aria-label'].filter((name) => opener.getAttribute(name));
+    const twin = names.length ? opener.localName + '[' + names[0] + '="' + root.CSS.escape(opener.getAttribute(names[0]!)!) + '"]' : '';
+    for (const around of trail.filter((one) => one.isConnected) as HTMLElement[]) {
+      if (twin && take(around.querySelector<HTMLElement>(twin))) return;
+      if (take(around.querySelector<HTMLElement>('[aria-haspopup="menu"][aria-controls="' + root.CSS.escape(opener.closest('[role="menu"]')?.id || '-') + '"]'))) return;
+    }
+    const near = trail.find((one) => one.isConnected && one.getClientRects().length) as HTMLElement | undefined;
+    if (!near || take(near) || near.hasAttribute('tabindex')) return;
+    near.setAttribute('tabindex', '-1');
+    near.addEventListener('blur', () => near.removeAttribute('tabindex'), { once: true });
+    near.focus({ preventScroll: true });
   }
 
   function ask(given: PrrConfirmOptions) {
@@ -127,7 +161,10 @@ interface PrrUi { confirm: PrrConfirm }
       content: given.content ?? null
     };
     const opener = (given.opener ?? document.activeElement) as HTMLElement | null;
-    const canFocus = opener ? typeof opener.focus === 'function' : false;
+    const canFocus = opener ? typeof opener.focus === 'function' && opener !== document.body : false;
+    const trail = canFocus ? above(opener!) : [];
+    // a second press before the first dialog drew asks nothing new
+    if (open && open.host.isConnected && open.key === options.title + '\n' + options.lines.join('\n')) return Promise.resolve(false);
     return new Promise<boolean>((resolve) => {
       const host = document.createElement('div');
       host.setAttribute('data-prr-confirm', 'open');
@@ -137,6 +174,14 @@ interface PrrUi { confirm: PrrConfirm }
       const parts = build(options);
       shadow.append(parts.style, parts.dialog);
       let finished = false, running = false;
+      const later: [string, 'success' | 'error'][] = [];
+      const shown: Shown = { host, key: options.title + '\n' + options.lines.join('\n'), say(message, tone) {
+        // a running dialog is about to close, so its words wait for the page
+        if (running) { later.push([message, tone]); return; }
+        const { success, error } = parts.notes;
+        success.textContent = error.textContent = '';
+        setTimeout(() => { parts.notes[tone].textContent = message; }, 50);
+      } };
       // GitHub changes pages without loading again: a question about the page you left is cancelled
       const where = () => (root.location ? root.location.pathname : '');
       const asked = where();
@@ -148,7 +193,9 @@ interface PrrUi { confirm: PrrConfirm }
         clearInterval(watching);
         if (parts.dialog.open) parts.dialog.close();
         host.remove();
-        if (canFocus && opener!.isConnected) opener!.focus();
+        if (open === shown) open = null;
+        if (canFocus) giveBack(opener!, trail);
+        later.forEach(([message, tone]) => { if (UI.toast) UI.toast.show(message, tone); });
         resolve(answer);
       }
       const dismiss = () => { if (!running) finish(false); };
@@ -174,15 +221,19 @@ interface PrrUi { confirm: PrrConfirm }
       // Escape
       parts.dialog.addEventListener('cancel', (event) => { event.preventDefault(); dismiss(); });
       // a second Escape in a row cannot be cancelled: the browser closes the dialog, so a running one opens again
-      parts.dialog.addEventListener('close', () => { if (finished) return; if (running) parts.dialog.showModal(); else finish(false); });
-      // a press outside the box lands on the dialog element itself, as its backdrop
+      parts.dialog.addEventListener('close', () => { if (finished) return; if (running) { parts.dialog.showModal(); parts.go.focus(); } else finish(false); });
+      // Enter held down on the opener would go on to press Cancel
+      parts.dialog.addEventListener('keydown', (event) => { if (event.key === 'Enter' && event.repeat) { event.preventDefault(); event.stopImmediatePropagation(); } }, true);
+      // a press outside the box lands on the dialog element itself, as its backdrop. The second half of a double click
+      // on the opener lands there too, and is not a wish to close
       parts.dialog.addEventListener('mousedown', (event) => {
         const box = parts.dialog.getBoundingClientRect();
         const outside = event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
-        if (event.target === parts.dialog && outside && !options.content) dismiss();
+        if (event.target === parts.dialog && outside && !options.content && event.detail < 2) dismiss();
       });
       parts.dialog.addEventListener('keydown', (event) => event.stopPropagation());
       document.body.appendChild(host);
+      open = shown;
       parts.dialog.showModal();
       (given.focus ?? parts.cancel).focus();
     });
@@ -190,6 +241,11 @@ interface PrrUi { confirm: PrrConfirm }
 
   UI.confirm = {
     ask,
+    say(message, tone = 'success') {
+      if (!open || !open.host.isConnected) return false;
+      open.say(message, tone);
+      return true;
+    },
     mount() {
       let held: PrrConfirmOptions = {};
       return { update(data?: PrrConfirmOptions | null) { held = data ?? {}; }, open() { return ask(held); }, destroy() {} };

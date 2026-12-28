@@ -23,7 +23,7 @@ interface PrrUi { submitCheck: PrrSubmitCheck }
   }
 
   function button(label: string, extra: string) {
-    return el('button', { type: 'button', class: 'prr-button prr-button-small ' + extra }, label);
+    return UI.kit.button(label, { class: extra }, 'small');
   }
 
   // The caller decides what shows: press and hint while there is a summary and the box is empty, copy when filling failed.

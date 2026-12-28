@@ -6,6 +6,8 @@ interface PrrKit {
   el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs?: PrrAttrs | null, ...children: PrrChild[]): HTMLElementTagNameMap[K];
   icon(name: string): SVGSVGElement;
   button(label: PrrChild, attrs?: PrrAttrs | null, ...variants: ('small' | 'primary' | 'quiet' | 'icon' | 'danger')[]): HTMLButtonElement;
+  off(button: HTMLButtonElement, off: boolean): void;
+  once<T>(button: HTMLButtonElement, run: () => T | Promise<T>): Promise<T | undefined>;
   announcer(): { node: HTMLSpanElement; say(words: string): void };
   id(stem: string): string;
   returnFocus(target: HTMLElement): void;
@@ -60,9 +62,26 @@ interface PrrUi { kit: PrrKit }
     return svg;
   }
 
-  // every button of ours: the one place the classes are put together
+  // every button of ours: the one place the classes are put together, and where a press that should do nothing is stopped
   function button(label: PrrChild, attrs?: PrrAttrs | null, ...variants: string[]) {
-    return el('button', { type: 'button', ...attrs, class: ['prr-button', ...variants.map((v) => 'prr-button-' + v), attrs?.class].filter(Boolean).join(' ') }, label);
+    const made = el('button', { type: 'button', ...attrs, class: ['prr-button', ...variants.map((v) => 'prr-button-' + v), attrs?.class].filter(Boolean).join(' ') }, label);
+    // added first, so it runs before any handler of the caller
+    made.addEventListener('click', (event) => { if (made.getAttribute('aria-disabled') === 'true') { event.preventDefault(); event.stopImmediatePropagation(); } });
+    // Enter held down would press again and again
+    made.addEventListener('keydown', (event) => { if (event.key === 'Enter' && event.repeat) event.preventDefault(); });
+    return made;
+  }
+
+  // Greyed and doing nothing, but still holding the focus, which a disabled button drops.
+  function off(target: HTMLButtonElement, is: boolean) {
+    if (is) target.setAttribute('aria-disabled', 'true'); else target.removeAttribute('aria-disabled');
+  }
+
+  // Runs what a press starts, and takes no second press until it has settled.
+  async function once<T>(target: HTMLButtonElement, run: () => T | Promise<T>) {
+    if (target.getAttribute('aria-disabled') === 'true') return undefined;
+    off(target, true);
+    try { return await run(); } finally { off(target, false); }
   }
 
   // A status region that is empty when it is added, then filled, which is what makes a screen reader say it.
@@ -113,5 +132,5 @@ interface PrrUi { kit: PrrKit }
     return el('p', { class: 'prr-from' }, source ? 'From ' : null, link || source);
   }
 
-  UI.kit = { el, icon, button, announcer, id, plural, returnFocus, hushTip, from };
+  UI.kit = { el, icon, button, off, once, announcer, id, plural, returnFocus, hushTip, from };
 })(self);

@@ -26,7 +26,7 @@ interface PrrUi { notice: PrrNotice }
     const tone = ['warning', 'success', 'muted'].includes(data.tone as string) ? data.tone : 'error';
     const calm = tone === 'success' || tone === 'muted';
     const action = data.action
-      ? el('button', { type: 'button', class: 'prr-button prr-button-small' }, data.action.label)
+      ? UI.kit.button(data.action.label, null, 'small')
       : null;
     if (action) action.addEventListener('click', () => data.action!.onSelect());
     return { root: el('div', { class: 'prr-notice-box prr-' + tone, role: calm ? 'status' : 'alert' }, tone === 'muted' ? null : icon(tone === 'success' ? 'check' : 'alert'), el('p', {}, data.text), action) };

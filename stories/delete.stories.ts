@@ -30,4 +30,18 @@ export const DeleteInProgress = {
     press!();
   }
 };
+// words shown while a dialog is open are in the dialog, since the page behind it cannot be reached
+const said = (words: string, tone: 'success' | 'error') => ({
+  render: ConfirmNoneEdited.render,
+  play: () => {
+    UI.confirm.ask({ title: 'Delete all data?', lines: ['You cannot undo this.'], content: UI.kit.button('Export first'), confirmLabel: 'Delete all data', danger: true });
+    UI.confirm.say(words, tone);
+  }
+});
+export const SaidInTheDialog = said('Exported.', 'success');
+export const FailedInTheDialog = said('Could not export your data. Try again.', 'error');
+export const LineBreaksKept = {
+  render: ConfirmNoneEdited.render,
+  play: () => { UI.confirm.ask({ title: 'Use the AI review prompt in this file?', lines: ['Cancel keeps your prompt.', 'Review the change.\n\n1. Read the tests.\n2. Read the code.\n   Start with the largest file.'], confirmLabel: 'Use this prompt' }); }
+};
 export const SomeNotDeleted = { render: partly };

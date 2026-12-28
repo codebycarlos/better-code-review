@@ -117,7 +117,7 @@ interface PrrUi { commentBlock: PrrCommentBlock }
     const mine = !!data.posted && data.ownPullRequest && data.aiReview;
     const copy = (pending || waiting || mine) && !(tracked && data.resolved) ? UI.copyPrompt.forComment({ yours: pending || mine, ownPullRequest: data.ownPullRequest, ai: data.aiReview, posted: mine }, on) : null;
     const ask = (label: string, name: string, run: () => unknown) => {
-      const button = el('button', { type: 'button', class: 'prr-button prr-button-small', 'data-act': name }, label);
+      const button = UI.kit.button(label, { 'data-act': name }, 'small');
       button.addEventListener('click', run);
       return button;
     };

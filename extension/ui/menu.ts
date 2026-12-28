@@ -24,10 +24,10 @@ interface PrrUi { menu: { build(data: PrrMenuData): PrrMenuHandle } }
     const groups = (data.groups || []).filter((group) => group.items.length);
     const menuId = id('prr-menu');
     const iconOnly = data.kind === 'icon';
-    const button = el('button', {
-      type: 'button', class: 'prr-button' + (iconOnly ? ' prr-button-icon' : ''), 'aria-haspopup': 'menu', 'aria-expanded': 'false',
+    const button = UI.kit.button(null, {
+      'aria-haspopup': 'menu', 'aria-expanded': 'false',
       'aria-controls': menuId, 'aria-label': data.name
-    });
+    }, ...(iconOnly ? ['icon' as const] : []));
     function face(label?: string | null, lead?: string | null, dot?: string | null) {
       button.replaceChildren(...[lead ? icon(lead) : null, dot ? el('span', { class: 'prr-dot prr-dot-' + dot }) : null,
         label ? el('span', {}, label) : null, iconOnly ? null : icon('down')].filter(Boolean) as Node[]);
@@ -116,6 +116,7 @@ interface PrrUi { menu: { build(data: PrrMenuData): PrrMenuHandle } }
     button.addEventListener('keydown', (event) => {
       if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
       event.preventDefault();
+      if (button.getAttribute('aria-disabled') === 'true') return;
       open(event.key === 'ArrowUp' ? shown().length - 1 : undefined);
     });
     list.addEventListener('keydown', (event) => {

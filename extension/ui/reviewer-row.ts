@@ -86,9 +86,9 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
     // a verdict pill is a box under the buttons, so it keeps the 8px between boxes
     '.prr-rr-main:has(.prr-rr-pill)>.prr-rr-controls{margin-bottom:var(--base-size-8, 8px)}',
     '.prr-rr-btn{appearance:none;min-height:28px;padding:0 var(--base-size-12, 12px);border:1px solid var(--button-default-borderColor-rest,var(--prr-rr-border));border-radius:var(--borderRadius-medium, 6px);background:var(--button-default-bgColor-rest,var(--prr-rr-btn));color:var(--fgColor-default,var(--prr-rr-fg));font:inherit;font-weight:500;cursor:pointer;white-space:nowrap}',
-    '.prr-rr-btn:where(:not(:disabled)):hover{background:var(--button-default-bgColor-hover,var(--prr-rr-btn-hover))}',
-    '.prr-rr-btn:where(:not(:disabled)):active{background:var(--button-default-bgColor-active,var(--prr-rr-btn-active))}',
-    '.prr-rr-btn[disabled]{opacity:.6;cursor:default}',
+    '.prr-rr-btn:where(:not([aria-disabled="true"])):hover{background:var(--button-default-bgColor-hover,var(--prr-rr-btn-hover))}',
+    '.prr-rr-btn:where(:not([aria-disabled="true"])):active{background:var(--button-default-bgColor-active,var(--prr-rr-btn-active))}',
+    '.prr-rr-btn[aria-disabled="true"]{opacity:.6;cursor:default}',
     '.prr-rr-btn:focus-visible,.prr-rr-link:focus-visible{outline:2px solid var(--focus-outlineColor,var(--prr-rr-focus));outline-offset:1px}',
     '.prr-rr-controls>.prr-rr-btn{padding-inline:var(--base-size-8, 8px)}',
     '.prr-rr-extra>:first-child{margin-top:var(--base-size-8, 8px)}',
@@ -173,8 +173,8 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
       b.type = 'button';
       b.setAttribute('aria-label', spec.aria!);
       b.dataset.prrAction = spec.id;
-      if (state.busy) b.disabled = true;
-      b.addEventListener('click', (event) => { if (event.isTrusted) onClick(b); });
+      if (state.busy) b.setAttribute('aria-disabled', 'true');
+      b.addEventListener('click', (event) => { if (event.isTrusted && b.getAttribute('aria-disabled') !== 'true') onClick(b); });
       return b;
     }
 
@@ -254,7 +254,7 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
       const made: PrrMenuHandle = UI.menu.build({ kind: 'icon', icon: 'kebab', name: 'AI review options', groups: [{ items: v.menu.map((item) => ({ label: item.id === 'answer' && state.answerOpen ? 'Hide the answer' : item.label, hint: item.hint, onSelect: () => act(item.id, made.button) })) }] });
       made.button.classList.add('prr-button-small');
       made.button.style.width = '28px';
-      made.button.disabled = state.busy;
+      UI.kit.off(made.button, state.busy);
       controls.appendChild(UI.shadow('span', 'prr-rr-menu', made.root).host);
       menu = made;
     }
@@ -276,7 +276,7 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
       const signature = JSON.stringify([v, state.busy, state.error, state.answerOpen, state.copied]);
       if (signature === state.signature) return;
       state.signature = signature;
-      // a button greyed while it works cannot hold the focus, so what had it is remembered until something can
+      // what had the focus is remembered until something can take it
       const had = focused() || ((!holder() || holder() === document.body) && state.had) || '';
       root.dataset.prrState = v.key;
       // nothing is drawn before the first answer: with no AI connected there may be nothing to draw at all

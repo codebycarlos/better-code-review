@@ -44,7 +44,7 @@ interface PrrUi { replyPanel: PrrReplyPanel }
   const { el, icon, id, plural } = UI.kit;
 
   function button(label: string, at: string, run?: ((event: MouseEvent) => unknown) | null, kind?: string | null, more?: PrrAttrs) {
-    const node = el('button', Object.assign({ type: 'button', class: 'prr-button prr-button-small' + (kind ? ' prr-button-' + kind : ''), 'data-at': at }, more || {}), label);
+    const node = UI.kit.button(label, { 'data-at': at, ...more }, 'small', ...(kind ? [kind as 'primary'] : []));
     if (run) node.addEventListener('click', run);
     return node;
   }
@@ -78,8 +78,8 @@ interface PrrUi { replyPanel: PrrReplyPanel }
   function draft(state: PrrDraftState, on: PrrDraftOn) {
     const titleId = id('prr-reply'), noteId = id('prr-reply');
     const box = el('div', { class: 'prr-note prr-ai prr-reply' + (state.sent ? ' prr-reply-sent' : ''), role: 'group', 'aria-labelledby': titleId });
-    const close = el('button', { type: 'button', class: 'prr-button prr-button-icon prr-button-small prr-button-quiet', 'aria-label': state.sent ? 'Close' : 'Close draft', title: state.sent ? 'Close' : 'Close draft. Your draft is kept.', 'data-at': 'close' }, icon('x'));
-    close.disabled = !!state.sending;
+    const close = UI.kit.button(icon('x'), { 'aria-label': state.sent ? 'Close' : 'Close draft', title: state.sent ? 'Close' : 'Close draft. Your draft is kept.', 'data-at': 'close' }, 'icon', 'small', 'quiet');
+    UI.kit.off(close, !!state.sending);
     close.addEventListener('click', () => on.dismiss());
     if (state.sent) {
       box.append(el('div', { class: 'prr-note-head' }, el('strong', { id: titleId }, 'Reply'), el('span', { class: 'prr-head-end' }, close)));
@@ -107,20 +107,20 @@ interface PrrUi { replyPanel: PrrReplyPanel }
     area.field.dataset.at = 'text';
     const off = () => !!state.sending || !area.field.value.trim();
     const send = button(state.sending ? 'Sending' : unconfirmed ? 'Check and send' : state.problem && state.problem.changed ? 'Reply anyway' : 'Reply', 'send', (event) => on.send(event, send), 'primary');
-    send.disabled = off();
+    UI.kit.off(send, off());
     area.field.addEventListener('input', () => on.text(area.field.value));
     // on the box, so that it still works for a field kept from the last drawing
-    box.addEventListener('input', (event) => { send.disabled = !!state.sending || !(event.target as HTMLTextAreaElement).value.trim(); });
+    box.addEventListener('input', (event) => { UI.kit.off(send, !!state.sending || !(event.target as HTMLTextAreaElement).value.trim()); });
     if (state.sending || state.improving || unconfirmed) area.field.readOnly = true;
     box.append(area.root);
     const idle = state.canDraft && !state.running;
-    const busy = { disabled: !!state.sending };
+    const busy = { 'aria-disabled': state.sending ? 'true' : null };
     const changed = !!state.problem && !!state.problem.changed;
     const remove = !state.running && (state.text || state.ai) ? button('Delete draft', 'remove', () => on.remove(), null, Object.assign({}, busy)) : null;
     if (remove) remove.classList.add('prr-remove');
     const retry = state.problem && !changed ? state.problem.retry : null;
-    const improve = idle && state.canImprove && !unconfirmed ? button(retry === 'improve' ? 'Try again' : 'Improve with AI', 'improve', () => on.improve(), null, { disabled: !!state.sending || !area.field.value.trim() }) : null;
-    if (improve) box.addEventListener('input', (event) => { improve.disabled = !!state.sending || !(event.target as HTMLTextAreaElement).value.trim(); });
+    const improve = idle && state.canImprove && !unconfirmed ? button(retry === 'improve' ? 'Try again' : 'Improve with AI', 'improve', () => on.improve(), null, { 'aria-disabled': off() ? 'true' : null }) : null;
+    if (improve) box.addEventListener('input', (event) => { UI.kit.off(improve, !!state.sending || !(event.target as HTMLTextAreaElement).value.trim()); });
     const drafting = state.ran || unconfirmed ? 'Draft again with AI' : 'Draft with AI';
     const draftWords = (value: string) => (retry === 'draft' ? 'Try again' : drafting + (value.trim() && !unconfirmed ? ' (replaces text)' : ''));
     const again = idle ? button(draftWords(state.text || ''), 'again', () => on.again(), null, busy) : null;
@@ -135,7 +135,7 @@ interface PrrUi { replyPanel: PrrReplyPanel }
     const box = el('div', { class: 'prr-note prr-check', role: 'group', 'aria-label': 'AI check of this comment' });
     const a = state.answer;
     const close = !state.running && (a || state.unchanged || state.problem)
-      ? el('button', { type: 'button', class: 'prr-button prr-button-icon prr-button-small prr-button-quiet', 'aria-label': 'Close', title: 'Close', 'data-at': 'close' }, icon('x')) : null;
+      ? UI.kit.button(icon('x'), { 'aria-label': 'Close', title: 'Close', 'data-at': 'close' }, 'icon', 'small', 'quiet') : null;
     if (close) close.addEventListener('click', () => on.dismiss());
     const title = a && a.old ? 'Earlier AI check' : 'AI check';
     let verdict = '', body: HTMLParagraphElement[] = [];

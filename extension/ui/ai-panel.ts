@@ -46,20 +46,20 @@ interface PrrUi { aiPanel: PrrAiPanel }
   const { el, icon, id } = UI.kit;
 
   const press = (label: string, at: string, run: () => unknown, kind?: string | null, more?: PrrAttrs) => {
-    const button = el('button', Object.assign({ type: 'button', class: 'prr-button prr-button-small' + (kind ? ' prr-button-' + kind : ''), 'data-at': at }, more), label);
+    const button = UI.kit.button(label, { 'data-at': at, ...more }, 'small', ...(kind ? [kind as 'primary'] : []));
     button.addEventListener('click', () => run());
     return button;
   };
 
   function head(title: string, titleId: string, note: string, on: PrrAiCommonOn) {
-    const close = el('button', { type: 'button', class: 'prr-button prr-button-small prr-button-icon prr-button-quiet', 'aria-label': 'Close', title: 'Close', 'data-at': 'close' }, icon('x'));
+    const close = UI.kit.button(icon('x'), { 'aria-label': 'Close', title: 'Close', 'data-at': 'close' }, 'small', 'icon', 'quiet');
     close.addEventListener('click', () => on.close());
     return el('div', { class: 'prr-note-head' }, el('span', { class: 'prr-head-words' }, el('strong', { id: titleId }, title), note ? el('span', { class: 'prr-muted prr-help' }, note) : null),
       el('span', { class: 'prr-head-end' }, close));
   }
 
   function copyButton(name: string, text: () => string, on: PrrAiCommonOn) {
-    const button = el('button', { type: 'button', class: 'prr-button prr-button-small prr-button-icon prr-button-quiet', 'aria-label': name, title: name, 'data-at': 'copy' }, icon('copy'));
+    const button = UI.kit.button(icon('copy'), { 'aria-label': name, title: name, 'data-at': 'copy' }, 'small', 'icon', 'quiet');
     button.addEventListener('click', async () => {
       const done = await on.copy(text());
       button.replaceChildren(icon(done ? 'check' : 'alert'));
@@ -74,7 +74,7 @@ interface PrrUi { aiPanel: PrrAiPanel }
     const input = el('input', { type: 'text', class: 'prr-input', 'aria-label': shown ? null : label, placeholder, 'data-at': at, autocomplete: 'off', maxlength: '2000' });
     input.value = value || '';
     input.addEventListener('input', () => typed(input.value));
-    const button = el('button', { type: 'submit', class: 'prr-button prr-button-small', 'data-at': at + '-go', 'aria-disabled': blocked ? 'true' : null }, go);
+    const button = UI.kit.button(go, { type: 'submit', 'data-at': at + '-go', 'aria-disabled': blocked ? 'true' : null }, 'small');
     // the label holds its field, so a field kept from the last drawing stays labelled
     const form = el('form', { class: 'prr-line' }, shown ? el('label', {}, el('span', {}, label), input) : input, button);
     form.addEventListener('submit', (event) => { event.preventDefault(); if (!blocked) submit(); });

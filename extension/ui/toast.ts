@@ -1,6 +1,7 @@
 // The confirmation of something just done, bottom left on the extension's own pages: the one way they say it.
 // Success goes by itself, and waits while the pointer or focus is on it. An error stays until it is closed.
 // What stays true (a field's problem, what the helper lacks) is written inline by the page, not here.
+// While a dialog of ours is open the page behind it is inert, so the dialog says the words itself.
 // Styles are in ui/base.css.
 type PrrToastTone = 'success' | 'error';
 interface PrrUi { toast: { show(message: string, tone?: PrrToastTone): void } }
@@ -57,6 +58,7 @@ interface PrrUi { toast: { show(message: string, tone?: PrrToastTone): void } }
   }
 
   function show(message: string, tone: PrrToastTone = 'success') {
+    if (UI.confirm && UI.confirm.say(message, tone)) return;
     mount();
     // what has now worked takes the old failure with it
     if (tone === 'success') close(toasts.error);

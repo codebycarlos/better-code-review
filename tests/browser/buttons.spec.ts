@@ -37,7 +37,7 @@ async function onBlank(scheme: any, run: any) {
 for (const scheme of ['light', 'dark']) {
   test('dialog buttons have their own rest, hover and pressed looks, ' + scheme, { skip: H.skip }, async () => {
     await onBlank(scheme, async (page: import('playwright').Page) => {
-      await page.addScriptTag({ path: file('ui/confirm.js') });
+      for (const part of ['ui/kit.js', 'ui/confirm.js']) await page.addScriptTag({ path: file(part) });
       for (const danger of [false, true]) {
         await page.evaluate((red: any) => { self.PRRUI.confirm.ask({ danger: red }); }, danger);
         for (const name of ['button.no', 'button.go']) {
