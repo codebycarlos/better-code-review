@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- With the helper, your preferences are also in a settings file, `~/.config/ai-pr-review/settings.json`, which you or your AI coding tool can edit. Preferences can open it and copy a prompt that fills in your repository folders.
 - Every walkthrough now draws its diagram. The **Diagram in the walkthrough** switch is gone, and a saved "off" is ignored.
 - Preferences: the title is **Preferences**, **All AI features** turns the AI switches on or off together, and the page says what AI features need and why repository folders are asked for.
 - Fixed in Preferences: **Replay tour** looks like a button, the folder-removing sentence shows only when there are folders, and **Your AI** no longer says AI reviews are set up separately.

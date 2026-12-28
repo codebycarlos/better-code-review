@@ -31,7 +31,7 @@ function sandbox() {
     fs.mkdirSync(path.join(dir, '.config', 'ai-pr-review'), { recursive: true });
     fs.writeFileSync(path.join(dir, '.config', 'ai-pr-review', 'commands.json'), text);
   };
-  return { host, review, commands };
+  return { host, review, commands, settings: path.join(dir, '.config', 'ai-pr-review', 'settings.json') };
 }
 
 async function openOptions(ctx: any, sb: any) {
@@ -216,7 +216,7 @@ test('the rows are in order, one column, evenly spaced, and fit 400px', { skip }
     try {
       const page = await openOptions(ctx, sb);
       await (page as any).evaluate(() => { (document.getElementById('more')! as HTMLDetailsElement).open = true; });
-      assert.deepEqual(await (page as any).locator('.opt-name').allInnerTexts(), ['Editor', 'Repository folders', 'GitHub buttons', 'Tour', 'Your AI', 'AI features', 'How your comments should sound', 'Your data', 'Helper', 'AI review prompt', 'Conventions']);
+      assert.deepEqual(await (page as any).locator('.opt-name').allInnerTexts(), ['Editor', 'Repository folders', 'GitHub buttons', 'Tour', 'Your AI', 'AI features', 'How your comments should sound', 'Your data', 'Settings file', 'Helper', 'AI review prompt', 'Conventions']);
       for (const width of [900, 400]) {
         await (page as any).setViewportSize({ width, height: 900 });
         for (const key of ['ai', 'prompt', 'conventions', 'sounds', 'features', 'editor', 'folder', 'data', 'helper']) {
@@ -427,5 +427,47 @@ test('Replay tour is a Primer button, and the Remove sentence shows only with fo
     await (page as any).locator('#new-folder').fill('/home/you/code/widgets');
     await (page as any).locator('#folder-save').click();
     await (page as any).locator('#folders-note').waitFor({ state: 'visible' });
+  } finally { await ctx.close(); }
+});
+
+test('the settings file: written from Preferences, read back, a new prompt asked about, a bad file left alone', { skip }, async () => {
+  const sb = sandbox();
+  sb.commands('{"review": ["true"], "answer": ["true"]}');
+  const ctx = await H.launch('light');
+  try {
+    const page = await openOptions(ctx, sb) as import('playwright').Page;
+    const says = (words: string) => page.waitForFunction((w) => document.getElementById('value-file')!.textContent === w, words);
+    const focus = () => page.evaluate(() => { window.dispatchEvent(new Event('focus')); });
+    await says('In step');
+    const file = sb.settings;
+    assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).ask, true);
+    await page.locator('#ask').click();
+    await page.waitForFunction(() => document.getElementById('features-saved')!.textContent === 'Saved.');
+    await assert.doesNotReject(async () => { for (let i = 0; i < 50 && JSON.parse(fs.readFileSync(file, 'utf8')).ask !== false; i++) await page.waitForTimeout(100); });
+    assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).ask, false);
+
+    const held = JSON.parse(fs.readFileSync(file, 'utf8'));
+    fs.writeFileSync(file, JSON.stringify({ ...held, ask: true, folders: { 'acme/widgets': '/home/you/code/widgets' }, prompt: 'Check {{pr_url}} closely' }));
+    await focus();
+    await says('Waiting for your answer');
+    assert.equal(await page.locator('#ask').isChecked(), true);
+    assert.equal(await page.locator('#folders input').inputValue(), '/home/you/code/widgets');
+    assert.equal(await page.locator('#prompt').inputValue(), 'Please do a PR review of {{pr_url}}');
+    await shot(page, 'settings-file-waiting', '[aria-labelledby="h-file"]');
+    // the dialog's shadow root is closed: open the ones made from here on, to read its buttons
+    await page.evaluate(() => { const real = Element.prototype.attachShadow; Element.prototype.attachShadow = function (o) { return real.call(this, Object.assign({}, o, { mode: 'open' })); }; });
+    await page.getByRole('button', { name: 'Review the new AI review prompt from the settings file' }).click();
+    await page.getByRole('button', { name: 'Use this prompt' }).click();
+    await says('In step');
+    assert.equal(await page.locator('#prompt').inputValue(), 'Check {{pr_url}} closely');
+
+    fs.writeFileSync(file, '{ "ask": false,');
+    await focus();
+    await says('Not used');
+    assert.match(await page.locator('#file-problems').innerText(), /not valid JSON/);
+    assert.equal(await page.locator('#ask').isChecked(), true);
+    await axe(page);
+    await shot(page, 'settings-file-invalid', '[aria-labelledby="h-file"]');
+    assert.equal(fs.readFileSync(file, 'utf8'), '{ "ask": false,');
   } finally { await ctx.close(); }
 });

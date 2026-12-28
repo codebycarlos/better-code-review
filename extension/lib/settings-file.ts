@@ -1,0 +1,138 @@
+// Keeps chrome.storage and the helper's settings file (~/.config/ai-pr-review/settings.json) in step. Run by the service
+// worker and by Preferences, one at a time. Every value from the file is checked here. A new AI review prompt or editor
+// link from the file is held until you accept it in Preferences. An invalid file changes nothing and is not overwritten.
+type PrrFileValues = Record<string, any>;
+interface PrrFileState {
+  status: 'ok' | 'none' | 'old' | 'invalid' | 'failed';
+  path?: string; shown?: string; exists?: boolean; problems?: string[];
+  pending?: Partial<Record<'prompt' | 'link', string>>;
+  declined?: string[];
+}
+type PrrDeclined = Partial<Record<string, { file: unknown; browser: unknown }>>;
+type PrrAskHost = (op: string, fields: object) => Promise<any>;
+declare var PRR_SETTINGS_FILE: {
+  KEY: string;
+  check(data: unknown): { values: PrrFileValues; problems: string[] };
+  plan(base: PrrFileValues, browser: PrrFileValues, file: PrrFileValues, declined: PrrDeclined):
+    { toBrowser: PrrFileValues; toFile: PrrFileValues; base: PrrFileValues; pending: PrrFileValues };
+  sync(ask: PrrAskHost): Promise<PrrFileState>;
+  answer(ask: PrrAskHost, key: 'prompt' | 'link', value: string, accept: boolean): Promise<PrrFileState>;
+};
+(function (root: typeof globalThis) {
+  'use strict';
+  const KEY = 'prr.settingsFile';          // {base, declined}: what both sides held when they last agreed
+  const RISKY = ['prompt', 'link'];        // held until you accept them
+  const SWITCHES = ['improve', 'ask', 'draft_reply', 'check_ai', 'walkthrough', 'hide_copilot', 'codespace_menu'];
+  const EDITORS = ['', 'vscode', 'cursor', 'zed', 'jetbrains', 'custom'];
+  const REPO = /^[a-z0-9._-]{1,100}\/[a-z0-9._-]{1,100}$/;
+  const isObject = (value: unknown): value is PrrFileValues => !!value && typeof value === 'object' && !Array.isArray(value);
+  const sorted = (value: unknown) => JSON.stringify(isObject(value) ? Object.keys(value).sort().map((key) => [key, value[key]]) : value);
+  const same = (a: unknown, b: unknown) => sorted(a) === sorted(b);
+
+  // the known keys of the file that hold good values, and one sentence for each that does not
+  function check(data: unknown) {
+    const values: PrrFileValues = {}, problems: string[] = [];
+    const held = isObject(data) ? data : {};
+    const has = (key: string) => Object.prototype.hasOwnProperty.call(held, key);
+    const take = (key: string, problem: string) => { if (problem) problems.push('"' + key + '": ' + problem); else values[key] = held[key]; };
+    const text = (value: unknown, limit: number) => (typeof value !== 'string' ? 'Use text in quotes.' : value.length > limit ? 'Too long. The limit is ' + limit + ' characters.' : '');
+    if (has('prompt')) take('prompt', typeof held.prompt !== 'string' ? 'Use text in quotes.' : root.PRR_SETTINGS.error(held.prompt));
+    if (has('editor')) take('editor', EDITORS.includes(held.editor) ? '' : 'Use "vscode", "cursor", "zed", "jetbrains", "custom" or "".');
+    if (has('link')) take('link', text(held.link, 500) || (held.link ? root.PRR_EDITOR.patternProblem(held.link) : ''));
+    if (has('sounds_like')) take('sounds_like', text(held.sounds_like, 3000));
+    SWITCHES.forEach((key) => { if (has(key)) take(key, typeof held[key] === 'boolean' ? '' : 'Use true or false.'); });
+    if (has('folders')) {
+      const bad = !isObject(held.folders) ? 'Use { "owner/repo": "/full/path" }.' : Object.keys(held.folders).map((repo) => {
+        const folder = held.folders[repo];
+        if (!REPO.test(repo)) return repo.slice(0, 100) + ' is not owner/repo in lower case.';
+        if (typeof folder !== 'string' || folder.length > 1000) return repo + ' needs a folder path in quotes.';
+        const problem = root.PRR_EDITOR.folderProblem(folder);
+        return problem && repo + ': ' + problem;
+      }).find(Boolean) || '';
+      take('folders', bad);
+    }
+    return { values, problems };
+  }
+
+  // Three-way: `base` is what both sides last agreed on, so whichever side differs from it is the side that changed.
+  // When both changed, the file wins. Folders are merged one repository at a time.
+  function plan(base: PrrFileValues, browser: PrrFileValues, file: PrrFileValues, declined: PrrDeclined) {
+    const toBrowser: PrrFileValues = {}, toFile: PrrFileValues = {}, next: PrrFileValues = {}, pending: PrrFileValues = {};
+    Object.keys(browser).forEach((key) => {
+      const b = browser[key], f = file[key], s = base[key];
+      if (f === undefined) { toFile[key] = next[key] = b; return; }
+      if (key === 'folders') {
+        const merged: PrrFileValues = {}, old = s || {};
+        Array.from(new Set([...Object.keys(f), ...Object.keys(b), ...Object.keys(old)])).forEach((repo) => {
+          const value = f[repo] === old[repo] ? b[repo] : f[repo];
+          if (value !== undefined) merged[repo] = value;
+        });
+        if (!same(merged, b)) toBrowser[key] = merged;
+        if (!same(merged, f)) toFile[key] = merged;
+        next[key] = merged;
+        return;
+      }
+      if (same(f, b)) { next[key] = f; return; }
+      if (s !== undefined && same(f, s)) { toFile[key] = next[key] = b; return; }
+      const no = declined[key];
+      if (no && same(no.file, f)) {
+        if (same(no.browser, b)) next[key] = s; else toFile[key] = next[key] = b;
+        return;
+      }
+      if (RISKY.includes(key) && f !== '') { pending[key] = f; next[key] = s; return; }
+      toBrowser[key] = next[key] = f;
+    });
+    return { toBrowser, toFile, base: next, pending };
+  }
+
+  const kept = async (): Promise<{ base: PrrFileValues; declined: PrrDeclined }> => {
+    const held = ((await chrome.storage.local.get(KEY))[KEY] || {}) as PrrFileValues;
+    return { base: isObject(held.base) ? held.base : {}, declined: isObject(held.declined) ? held.declined : {} };
+  };
+  const locked = <T>(run: () => Promise<T>): Promise<T> => (root.navigator && root.navigator.locks ? root.navigator.locks.request(KEY, run) as Promise<T> : run());
+
+  async function once(ask: PrrAskHost, again: boolean): Promise<PrrFileState> {
+    const read = await ask(root.PRR_CONTRACT.op.SETTINGS_READ, {});
+    if (!read || !read.ok) {
+      const state = read && read.state;
+      return { status: state === 'host-missing' ? 'none' : state === 'bad-op' || state === 'protocol' ? 'old' : 'failed' };
+    }
+    const where = { path: String(read.path), shown: String(read.shown), exists: !!read.exists };
+    const { values, problems } = check(read.data);
+    if (read.problem) problems.unshift(String(read.problem));
+    if (problems.length) return Object.assign({ status: 'invalid' as const, problems }, where);
+    const { base, declined } = await kept();
+    const browser = (await root.PRR_SETTINGS.read()) as unknown as PrrFileValues;
+    const made = plan(where.exists ? base : {}, browser, values, declined);
+    if (Object.keys(made.toFile).length) {
+      const wrote = await ask(root.PRR_CONTRACT.op.SETTINGS_WRITE, { values: made.toFile, rev: String(read.rev) });
+      if (!wrote || !wrote.ok) return Object.assign({ status: 'failed' as const }, where);
+      // the file changed between the read and the write: read it again
+      if (!wrote.written) return again ? once(ask, false) : Object.assign({ status: 'failed' as const }, where);
+      where.exists = true;
+    }
+    if (Object.keys(made.toBrowser).length) await root.PRR_SETTINGS.write(made.toBrowser as Partial<PrrSettingsValues>);
+    await chrome.storage.local.set({ [KEY]: { base: made.base, declined } });
+    const refused = Object.keys(declined).filter((key) => key in values && same(declined[key]!.file, values[key]) && !same(values[key], browser[key]));
+    return Object.assign({ status: 'ok' as const, pending: made.pending, declined: refused }, where);
+  }
+
+  const sync = (ask: PrrAskHost) => locked(() => once(ask, true));
+
+  // Your answer about a value held back. `value` is the one you were shown: a newer one in the file is asked about again.
+  function answer(ask: PrrAskHost, key: 'prompt' | 'link', value: string, accept: boolean) {
+    return locked(async () => {
+      const { base, declined } = await kept();
+      const browser = (await root.PRR_SETTINGS.read()) as unknown as PrrFileValues;
+      if (accept) {
+        await root.PRR_SETTINGS.write({ [key]: value });
+        base[key] = value;
+        delete declined[key];
+      } else declined[key] = { file: value, browser: browser[key] };
+      await chrome.storage.local.set({ [KEY]: { base, declined } });
+      return once(ask, true);
+    });
+  }
+
+  root.PRR_SETTINGS_FILE = { KEY, check, plan, sync, answer };
+})(self);

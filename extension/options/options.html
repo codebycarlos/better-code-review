@@ -69,6 +69,14 @@
           <button type="submit" id="folder-save" class="prrui-btn" data-kind="primary">Save</button>
         </div>
       </form>
+      <p id="folder-prompt-help" class="opt-muted opt-small">Or give this prompt to your AI coding tool, and it fills in the folders in the <a href="#h-file">settings file</a>. That needs the <a href="#h-helper">helper</a>.</p>
+      <pre id="folder-prompt" class="opt-cmd opt-wrap" tabindex="0" aria-label="Prompt for your AI coding tool">Add my repository folders to the Better Code Review settings file, ~/.config/ai-pr-review/settings.json.
+It is JSON. Under the key "folders", each entry is "owner/repo": "/full/path/to/the/folder". Write owner/repo in lower case, taken from the GitHub remote of each clone on this computer.
+Only add entries. Do not remove or change existing entries or any other key. If the file does not exist, create it with { "folders": { } } and add the entries there.</pre>
+      <div class="opt-actions">
+        <p id="folder-prompt-said" class="opt-saved" role="status" aria-live="polite"></p>
+        <button type="button" id="folder-prompt-copy" class="prrui-btn">Copy prompt</button>
+      </div>
         </div>
       </section>
       <section class="opt-item" aria-labelledby="h-github">
@@ -180,6 +188,20 @@
       <button type="button" id="discard" class="prrui-btn" hidden>Discard changes</button>
         </div>
       </section>
+      <section class="opt-item" aria-labelledby="h-file">
+        <div class="opt-top"><h3 id="h-file" class="opt-name" tabindex="-1">Settings file</h3><p id="value-file" class="opt-value">Looking for the helper</p></div>
+        <div id="panel-file" class="opt-panel">
+      <p class="opt-muted opt-small">One JSON file holds these preferences, so you or your AI coding tool can edit them as code. A change in the file shows here, and a change here is written to the file. <a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/settings.md#settings-file" target="_blank" rel="noopener">The keys it can hold</a></p>
+      <div class="opt-step"><code id="file-path">~/.config/ai-pr-review/settings.json</code><button type="button" id="file-copy" class="prrui-btn" aria-label="Copy path of the settings file">Copy path</button></div>
+      <p id="file-status" class="opt-muted opt-small" role="status"></p>
+      <ul id="file-problems" class="opt-error" hidden></ul>
+      <div id="file-pending"></div>
+      <div class="opt-actions">
+        <p id="file-said" class="opt-saved" role="status" aria-live="polite"></p>
+        <button type="button" id="file-open" class="prrui-btn" hidden>Open settings file</button>
+      </div>
+        </div>
+      </section>
       <section class="opt-item" aria-labelledby="h-helper">
         <div class="opt-top"><h3 id="h-helper" class="opt-name" tabindex="-1">Helper</h3><p id="value-helper" class="opt-value">Looking for the helper</p></div>
         <div id="panel-helper" class="opt-panel">
@@ -261,6 +283,7 @@
   <script src="../lib/keep.js"></script>
   <script src="../lib/backup.js"></script>
   <script src="../lib/editor-link.js"></script>
+  <script src="../lib/settings-file.js"></script>
   <script src="../lib/off-note.js"></script>
   <script src="../lib/feedback.js"></script>
   <script src="options.js"></script>

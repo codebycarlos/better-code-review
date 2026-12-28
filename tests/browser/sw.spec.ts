@@ -20,7 +20,7 @@ function worker(host: any, stored?: any) {
       id: ID, lastError: undefined, onInstalled: event(), onStartup: event(), onConnect: event(),
       onMessage: { addListener: (fn: any) => listeners.push(fn) },
       sendNativeMessage(name: string, msg: any, done: any) {
-        asked.push(msg);
+        if (!String(msg.op).startsWith('settings_')) asked.push(msg);      // the settings file is kept in step alongside: tests/unit/settings-file.test.cts
         const reply = host(msg);
         setImmediate(() => done(reply ? Object.assign({ v: 2, ok: true }, reply) : { v: 2, ok: false, state: 'bad-op', detail: String(msg.op) }));
       },

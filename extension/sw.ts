@@ -3,7 +3,7 @@ interface PrrPendingIds { comments: any[]; others: any[]; unavailable: string }
 interface PrrEarlier { review_id: string; review: any; findings: any[] }
 'use strict';
 declare function importScripts(...urls: string[]): void;
-importScripts('lib/protocol.js', 'lib/switch.js', 'lib/settings.js', 'lib/keep.js', 'lib/seen.js', 'lib/ai-answers.js', 'lib/prompts.js', 'lib/ai-client.js', 'lib/inbox.js',
+importScripts('lib/protocol.js', 'lib/switch.js', 'lib/settings.js', 'lib/editor-link.js', 'lib/settings-file.js', 'lib/keep.js', 'lib/seen.js', 'lib/ai-answers.js', 'lib/prompts.js', 'lib/ai-client.js', 'lib/inbox.js',
   'lib/provider-schema.js', 'lib/provider-rules.js', 'lib/provider.js', 'lib/walkthrough.js', 'lib/reviews.js');
 const C = self.PRR_CONTRACT;
 const SWITCH = self.PRR_SWITCH;
@@ -204,6 +204,14 @@ async function keepRead(fields: any, reply: any) {
   } catch (e) { /* too big: the next visit reads it again */ }
 }
 
+// The settings file and this browser's settings are kept in step: when the worker starts, when a setting changes and before
+// an AI review. A failure leaves the settings as they are.
+function syncSettings() {
+  return self.PRR_SETTINGS_FILE.sync((op, fields) => callHost(op, fields, 'extension')).catch(() => null);
+}
+syncSettings();
+if (chrome.storage.onChanged) chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && changes[SETTINGS.KEY]) syncSettings(); });
+
 // A page may only ask about the pull request its own tab shows.
 function otherPage(fields: any, sender: chrome.runtime.MessageSender) {
   const url = sender.tab && sender.tab.url;
@@ -244,6 +252,7 @@ async function sendOp(op: string, given: unknown, caller: string): Promise<any> 
     return withKept(op, fields, reply);
   }
   if (op === C.op.START_REVIEW) {
+    await syncSettings();      // folders added to the settings file count at once
     const held = await SETTINGS.read();
     const problem = SETTINGS.error(held.prompt);
     if (problem) return { v: C.version, ok: true, started: false, reason: 'prompt', message: problem };

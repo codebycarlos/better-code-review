@@ -113,6 +113,8 @@ class TestBadInputIsRefusedCalmly(Sandbox):
                    {"offset": 10 ** 30, "review_id": REVIEW}, {"part": "../../x", "review_id": REVIEW}, {"path": 5, "line": "x", "review_id": REVIEW},
                    {"changes": "x"}, {"changes": {"editor": ["x"]}}, {"reset": "all"}, {"kind": ["x"], "review_id": REVIEW}, {"pr": "9" * 5000, "owner": "a", "repo": "b"}]
         for name in ext_host.OPS:
+            if name == "settings_open":      # takes no field and starts the editor by design: test-ext-settings-file.py
+                continue
             for caller in ("extension", "github"):
                 for fields in garbage:
                     reply = self.ask(name, caller=caller, **fields)

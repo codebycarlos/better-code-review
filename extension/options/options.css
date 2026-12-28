@@ -112,3 +112,4 @@ html { background: var(--prr-bg); }
 .opt-step .opt-input { flex: 1; min-width: 0; }
 .opt-step code { flex: 1 1 220px; min-width: 0; padding: var(--base-size-8, 8px) var(--base-size-12, 12px); overflow-wrap: break-word; font: 12px/1.5 var(--prr-mono); background: var(--prr-bg-inset); border-radius: var(--prr-radius); user-select: all; }
 #ai-row[hidden], #ai-form .opt-set[hidden], #ai-connect[hidden] { display: none; }
+.opt-wrap { white-space: pre-wrap; overflow-wrap: anywhere; }

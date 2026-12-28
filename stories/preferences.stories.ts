@@ -22,7 +22,7 @@ const row = (name: string, options?: object, act?: (page: Document, view: any) =
   })
 });
 
-export const Ready = preferences({ height: 2120 }, { parameters: { sections: ['g-general', 'g-ai', 'g-data', 'opt-feedback', 'report-bug'] }, play: inPage(() => {}) });
+export const Ready = preferences({ height: 2500 }, { parameters: { sections: ['g-general', 'g-ai', 'g-data', 'opt-feedback', 'report-bug'] }, play: inPage(() => {}) });
 export const NoHelper = preferences({ helper: 'missing' });
 export const DifferentVersion = preferences({ helper: 'old' });
 export const SignedOut = preferences({ helper: 'signed-out' }, { parameters: { sections: ['helper-warn'] } });
@@ -39,6 +39,9 @@ export const Features = row('features');
 export const GitHubButtons = row('github');
 export const Editor = row('editor');
 export const Folders = row('folder', { stored: { 'prr.settings': { folders: { 'acme/widgets': '/home/you/code/widgets' } } } });
+export const SettingsFile = row('file');
+export const SettingsFileInvalid = row('file', { host: { problem: 'It is not valid JSON: line 3, column 5.' } });
+export const SettingsFileNewPrompt = row('file', { host: { data: { prompt: 'Review {{pr_url}} for security problems.' } } });
 export const Helper = row('helper');
 export const Tour = row('tour');
 

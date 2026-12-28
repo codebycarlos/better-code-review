@@ -114,7 +114,7 @@ declare var PRR_SETTINGS: {
     try { await chrome.storage.local.set({ [SHUT]: !!shut }); } catch (e) { /* kept for this page only */ }
   }
 
-  const DEFAULTS = { prompt: PROMPT, editor: '', link: '', sounds_like: '', improve: true, ask: true, draft_reply: true, check_ai: true, walkthrough: true, picture: true, hide_copilot: true, codespace_menu: true };
+  const DEFAULTS = { prompt: PROMPT, editor: '', link: '', sounds_like: '', improve: true, ask: true, draft_reply: true, check_ai: true, walkthrough: true, hide_copilot: true, codespace_menu: true };
 
   root.PRR_SETTINGS = { KEY, DEFAULTS, PROMPT, LIMIT, error, render, read, write, watch, foldedWalkthroughs, foldWalkthrough, conventionShut, foldConvention };
 })(self);
