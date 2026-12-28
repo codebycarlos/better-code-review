@@ -32,7 +32,10 @@ const posted = { kind: 'posted', submitted: true, canResolve: true };
 
 test('a pending comment offers Needs work and Ready', { skip: H.skip }, async () => {
   const at = await draw({ kind: 'pending', status: null, canResolve: true });
-  assert.deepEqual(await at.choices(), ['Needs work', 'Ready']);
+  assert.deepEqual(await at.choices(), ['Needs work', 'Ready', 'Resolved']);
+  const last = at.page.getByRole('menuitemradio', { name: 'Resolved', exact: true });
+  assert.equal(await last.getAttribute('aria-disabled'), 'true');
+  assert.equal(await last.locator('.prr-menu-hint').innerText(), 'Available after you submit your review');
   await at.page.close();
 });
 
@@ -50,10 +53,15 @@ test('a submitted one offers Open, Addressed and Resolved, and each calls its ow
   await at.page.close();
 });
 
-test('no Resolved choice when GitHub offers none', { skip: H.skip }, async () => {
+test('Resolved is disabled, with why, when GitHub offers none', { skip: H.skip }, async () => {
   for (const [data, options] of [[{ ...posted, canResolve: false }, {}], [posted, { handlers: [] }]] as const) {
     const at = await draw(data, options as {});
-    assert.deepEqual(await at.choices(), ['Open', 'Addressed']);
+    assert.deepEqual(await at.choices(), ['Open', 'Addressed', 'Resolved']);
+    const last = at.page.getByRole('menuitemradio', { name: 'Resolved', exact: true });
+    assert.equal(await last.getAttribute('aria-disabled'), 'true');
+    assert.equal(await last.locator('.prr-menu-hint').innerText(), 'GitHub doesn\u2019t let you resolve this thread');
+    await last.click({ force: true });
+    assert.deepEqual(await at.calls(), []);
     await at.page.close();
   }
 });

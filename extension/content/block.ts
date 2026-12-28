@@ -28,7 +28,7 @@ interface PrrReviewSet { ok?: boolean; state?: string; stale?: boolean; review?:
 interface PrrDrawn { node: HTMLElement; root: ShadowRoot; label: HTMLElement | null; said: HTMLElement; empty: boolean; signature: string }
 interface PrrBar { node: HTMLElement; root: ShadowRoot; card: Element; signature: string; id: string; offers: boolean; p?: PrrOnPage; fitted?: string }
 // before: ours goes into GitHub's own row, ahead of this. under: below GitHub's reply input, in its box
-interface PrrBarSpot { after: Element; before?: Element; under?: boolean; row?: Element; resolve?: Element }
+interface PrrBarSpot { after: Element; before?: Element; under?: boolean; row?: Element; resolve?: Element; cancelled?: boolean }
 interface PrrHit { comment: PrrPageComment; row: PrrBlockRow; finding: { id: string } }
 interface PrrMenuAction { key: string; label: string; run(): void }
 interface Prr {
@@ -704,7 +704,14 @@ interface Prr {
     let row = button.parentElement!;
     while (row !== composer && theirs(row).length < 2) row = row.parentElement!;
     const before = Array.from(row.children).find((n) => !n.matches('[data-prr-block], textarea, [class*="CompactCommentInputContainer__"]') && (n.matches('button') || n.querySelector('button')) && !n.querySelector('textarea'));
-    return before ? { after: before.previousElementSibling || row, before, row, resolve } : null;
+    if (!before) return null;
+    const isCancel = (n: Element) => (n.textContent || '').trim() === 'Cancel';
+    const others = Array.from(row.children).filter((n) => !n.matches('[data-prr-block]'));
+    const follower = others[others.indexOf(before) + 1];
+    const at = isCancel(before) ? follower || before : before;
+    const prior = others[others.indexOf(at) - 1];
+    const cancelled = prior ? isCancel(prior) : false;
+    return { after: prior || row, before: at, row, resolve, cancelled };
   }
 
   // A reply box with no Resolve in it: below its input, or in the row of its Cancel and Add review comment once it is open. Only a
@@ -826,7 +833,7 @@ interface Prr {
   // Our buttons end where the row's own content ends, on the line of GitHub's buttons when there is room for them
   function* fitBar(node: HTMLElement, root: ShadowRoot, at: PrrBarSpot, card: Element): PrrFit {
     const actions = root.querySelector<HTMLElement>('.prr-actions');
-    node.classList.remove('prr-joined', 'prr-inrow', 'prr-wide', 'prr-under-input');
+    node.classList.remove('prr-joined', 'prr-after-cancel', 'prr-inrow', 'prr-wide', 'prr-under-input');
     node.style.borderTop = node.style.marginTop = node.style.marginBottom = node.style.padding = node.style.background = node.style.position = node.style.zIndex = '';
     node.classList.toggle('prr-own', !at.row && !at.under);
     card.querySelectorAll('[data-prr-foot]').forEach((n) => { if (n !== at.row || !at.before) n.removeAttribute('data-prr-foot'); });
@@ -843,6 +850,7 @@ interface Prr {
       // one row at the foot of GitHub's reply box (overlay.css); anything we have to say takes a line of its own
       at.row!.setAttribute('data-prr-foot', '');
       node.classList.add('prr-inrow');
+      node.classList.toggle('prr-after-cancel', !!at.cancelled);
       yield 'read';
       // GitHub's buttons stay together: with no room for all of them on one line, ours take the line above
       const across = getComputedStyle(at.row!), widths = Array.from(at.row!.children).filter((n) => n !== node && !n.matches(INPUT + ', textarea')).map((n) => n.getBoundingClientRect().width).filter(Boolean);
@@ -947,12 +955,14 @@ interface Prr {
     const shut = (footers.find(([, f]) => f.shut) || [])[0];
     view.shut = !!shut;
     view.improve = canImprove(row);
-    // GitHub's button says whether the thread is resolved; without one, the helper does
+    // GitHub's button says whether the thread is resolved; without one, the helper or the page's own mark does
     const theirs = A.resolve.state(card), thread = rows[0]!.thread;
-    view.submitted = !!thread && !rows[0]!.pending && (!!theirs || !data.partial);
-    view.resolved = theirs ? theirs.resolved : row.resolved;
+    view.submitted = !!thread && !rows[0]!.pending;
+    const mark = '[data-resolved="true"]';
+    const marked = !!card.closest(mark) || !!card.querySelector(mark);
+    const known = row.resolved ? true : marked;
+    view.resolved = theirs ? theirs.resolved : known;
     if (theirs && refused.get(thread) !== theirs.resolved) refused.delete(thread);
-    // the page alone does not say where a thread without GitHub's button stands, so it gets no status
     if (!view.submitted) view.posted = false;
     view.newReply = !row.pending && self.PRR_TRACKING.stateOf(data, row).newReply;
     view.canResolve = !!theirs && !refused.has(thread);
