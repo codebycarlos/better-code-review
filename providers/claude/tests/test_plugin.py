@@ -97,6 +97,12 @@ class ShortJobs(Base):
         self.assertEqual("1", call["env"]["CLAUDE_CODE_DISABLE_ARTIFACT"])
         self.assertTrue(call["prompt"].startswith("/better-code-review:improve "))
 
+    def test_the_persons_instructions_reach_the_skill(self):
+        self.fake(answer={"results": [{"key": "a", "text": "Yes."}]})
+        self.output("ask", dict(self.comments("a"), instructions="Answer in one word."))
+        [call] = self.calls()
+        self.assertIn('"instructions": "Answer in one word."', call["prompt"])
+
     def test_a_skill_that_did_not_load_fails(self):
         self.fake(no_skill=True)
         message = self.ask("ask", self.comments("a"))["error"]["message"]

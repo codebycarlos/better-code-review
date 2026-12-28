@@ -25,6 +25,8 @@
 - Preferences: a switch for a feature your AI does not offer says so, cannot be changed, and keeps your setting.
 - **Review tools** has two sections, **GitHub** and **Better Code Review**, with shorter item names and a **Preferences** item.
 - Preferences: **Prompts** lists every prompt and lets you change its wording, with placeholders and **Reset to default**. The AI review prompt has moved there. A review prompt you had changed, in the browser or the settings file, has to be saved again.
+- Preferences: **Prompts** lists every prompt and lets you change its wording, with placeholders and **Reset to default**. The AI review prompt has moved there. A connected AI is sent your prompts too. A review prompt you had changed, in the browser or the settings file, has to be saved again.
+- Preferences: a switch for a feature your AI does not offer cannot be changed, and keeps your setting.
 - Preferences: **Conventions** is one status line. The switches say what has to be set up for them.
 - Removed: the walkthrough, with its button, box, switch and tour step. Walkthroughs saved in the browser stay until you press **Delete all data** or remove the extension.
 - The sample reviewers read `AGENTS.md`, `CLAUDE.md` and `REVIEW.md` from the pull request's base branch with nothing to set up, and setup no longer adds sample conventions. A convention says where it is written.

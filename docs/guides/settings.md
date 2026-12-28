@@ -68,7 +68,7 @@ The wording of every prompt, grouped by where it is used. Open one to edit it, t
 
 Each prompt lists its placeholders, such as `{{comments}}`, which are filled in when the prompt is used. Write `\{{comments}}` to keep the braces as text.
 
-A connected AI provider, such as the Claude Code or Codex sample, has its own wording for Improve with AI, Ask AI and reply drafts, so your prompts for those do not apply to it. Your AI review prompt still does.
+A connected AI provider, such as the Claude Code or Codex sample, is sent the same prompts. It adds its own lines for the form of the answer.
 
 ## Your data
 

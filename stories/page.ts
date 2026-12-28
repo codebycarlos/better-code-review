@@ -42,6 +42,7 @@ export function product() {
     PRR.isOff = () => false;
     PRR.loop = PRR.loop || { watch() {}, schedule() {}, register() {} };
     await import('../extension/lib/prompts.js' as string);
+    await import('../extension/lib/tracking.js' as string);
     await import('../extension/lib/editor-link.js' as string);
     await import('../extension/lib/marks.js' as string);
     await import('../extension/lib/tracking.js' as string);

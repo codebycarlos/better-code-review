@@ -290,6 +290,7 @@
         "pr": {"$ref": "#/definitions/pr"},
         "comments": {"type": "array", "items": {"$ref": "#/definitions/comment"}, "minItems": 1, "maxItems": 50},
         "request": {"type": "string", "minLength": 1, "maxLength": 2000},
+        "instructions": {"type": "string", "minLength": 1, "maxLength": 12000},
         "style": {"type": "string", "minLength": 1, "maxLength": 4000}
       }
     },
@@ -300,6 +301,7 @@
         "pr": {"$ref": "#/definitions/pr"},
         "comments": {"type": "array", "items": {"$ref": "#/definitions/comment"}, "minItems": 1, "maxItems": 50},
         "request": {"type": "string", "minLength": 1, "maxLength": 2000},
+        "instructions": {"type": "string", "minLength": 1, "maxLength": 12000},
         "style": {"type": "string", "minLength": 1, "maxLength": 4000}
       }
     },
