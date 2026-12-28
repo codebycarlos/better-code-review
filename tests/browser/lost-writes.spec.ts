@@ -31,8 +31,10 @@ const it = (name: string, run: any) => test(name, { skip: S.skip, timeout: 60000
 const tick = async (page: import('playwright').Page) => { for (let i = 0; i < 5; i++) await page.clock.runFor(300); };
 const openNote = async (page: import('playwright').Page) => {
   await page.evaluate(() => self.PRR.actions.items(self.PRR.block.hit(self.PRR.block.onPage()[0]!.container)!).find((i: any) => i.key === 'note')!.run());
-  await tick(page);
-  return page.locator('.prr-note:not(.prr-ai) textarea').first();
+  const field = page.locator('.prr-note:not(.prr-ai) textarea').first();
+  // The clock is fake: the box cannot appear unless it keeps advancing.
+  for (let i = 0; i < 100 && !(await field.count()); i++) await tick(page);
+  return field;
 };
 const stored = (page: import('playwright').Page, kind: 'data' | 'drafts') => page.evaluate((k) => { const w = window as any; return w.fake[k][w.fake.rows[0].node_id]; }, kind);
 
