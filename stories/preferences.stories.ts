@@ -26,7 +26,18 @@ export const Ready = preferences({ height: 2500 }, { parameters: { sections: ['g
 export const NoHelper = preferences({ helper: 'missing' });
 export const DifferentVersion = preferences({ helper: 'old' });
 export const HelperNotInstalled = row('helper', { helper: 'missing' });
+export const HelperNoDownloadYet = row('helper', { helper: 'missing', release: 'no' });
+export const HelperDownloadNotKnown = row('helper', { helper: 'missing', release: 'unknown' });
+const chooseAi = (id: string) => (page: Document) => page.getElementById('helper-ai-' + id)!.click();
+export const HelperWithCodex = row('helper', { helper: 'missing' }, chooseAi('codex'));
+export const HelperWithAnotherAi = row('helper', { helper: 'missing' }, chooseAi('other'));
+export const HelperWithNoAi = row('helper', { helper: 'missing' }, chooseAi('none'));
+export const HelperJustInstalled = row('helper', { helper: 'arrives' }, (page: Document) => {
+  page.documentElement.dataset.helperThere = 'yes';
+  page.getElementById('recheck')!.click();
+});
 export const HelperNeedsUpdate = row('helper', { helper: 'behind' });
+export const HelperNeedsUpdateNoDownloadYet = row('helper', { helper: 'behind', release: 'no' });
 export const HelperForAnotherCopy = row('helper', { helper: 'other-copy' });
 export const HelperOnWindows = row('helper', { helper: 'windows' });
 export const SignedOut = preferences({ helper: 'signed-out' }, { parameters: { sections: ['helper-warn'] } });
@@ -107,6 +118,7 @@ const ready = { state: 'ready', id: 'claude', name: 'Claude', version: '1.0.0', 
 
 export const YourAiNone = yourAi({});
 export const YourAiOther = row('ai', { ai: {} }, (page: Document) => { page.getElementById('ai-kind-other')!.click(); });
+export const YourAiOtherPromptCopied = row('ai', { ai: {} }, (page: Document) => { page.getElementById('ai-kind-other')!.click(); page.getElementById('ai-prompt')!.click(); });
 export const Advanced = row('helper', { helper: 'no-reviewer' }, (page: Document) => { (page.getElementById('advanced') as HTMLDetailsElement).open = true; });
 export const YourAiConnecting = yourAi({ name: 'Claude', press: true, hold: true });
 export const YourAiConnected = yourAi({ said: ready });

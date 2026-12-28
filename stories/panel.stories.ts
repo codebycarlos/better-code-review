@@ -15,6 +15,7 @@ export const NotSubmitted = panel({ stored: unsent });
 export const Tour = { ...panel({ stored: { 'prr.tour': 'due' }, height: 820 }), parameters: { sections: ['tour'] } };
 export const Off = panel({ stored: { 'prr.enabled': false } });
 export const NoHelper = { ...panel({ helper: 'missing' }), parameters: { sections: ['problem'] } };
+export const NoHelperOfferDismissed = panel({ helper: 'missing', stored: { 'prr.ai.setupDismissed': true } });
 export const DifferentVersion = panel({ helper: 'old' });
 export const AiConnected = panel({ ai: { said: { state: 'ready' } } });
 export const AiNotSetUp = { ...panel({ ai: { said: { state: 'none' } } }), parameters: { sections: ['your-ai'] } };

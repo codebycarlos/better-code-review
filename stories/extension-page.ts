@@ -1,14 +1,25 @@
 // One of the extension's own pages, loaded from its own files in a frame, with a made-up chrome in front of it.
 type Stored = Record<string, unknown>;
 export interface Ai { said?: { state: string; [more: string]: unknown }; name?: string; press?: boolean; refused?: boolean; hold?: boolean }
-interface PageOptions { width: string; height: number; theme: string; helper?: string; stored?: Stored; host?: Record<string, unknown>; ai?: Ai | null }
+interface PageOptions { width: string; height: number; theme: string; helper?: string; stored?: Stored; host?: Record<string, unknown>; ai?: Ai | null; release?: Release }
+// whether GitHub has a download of the helper for this version; 'unknown' is offline
+type Release = 'yes' | 'no' | 'unknown';
 type Done = ((value?: unknown) => void) | undefined;
 type Message = { op?: string; type?: string };
 
-function chromeStub(helper: string, version: number, stored: Stored, host: Record<string, unknown>, ai: Ai | null) {
+function chromeStub(helper: string, version: number, stored: Stored, host: Record<string, unknown>, ai: Ai | null, release: Release) {
+  // a story never asks GitHub
+  const load = window.fetch.bind(window);
+  window.fetch = async (...asked) => {
+    if (!String(asked[0]).startsWith('https://github.com/')) return load(...asked);
+    if (release === 'unknown') throw new TypeError('Failed to fetch');
+    return new Response(null, { status: release === 'yes' ? 200 : 404 });
+  };
+  // 'arrives' is not installed until the story says that it is
+  const absent = () => helper === 'missing' || helper === 'windows' || (helper === 'arrives' && !document.documentElement.dataset.helperThere);
   stored = Object.assign({ 'prr.consent': { version: 1 }, 'prr.consent.ai': { version: 1 } }, stored);
   const answer = (message: Message) => {
-    if (helper === 'missing' || helper === 'windows' || helper === 'other-copy') return undefined;
+    if (absent() || helper === 'other-copy') return undefined;
     const v = helper === 'old' ? version - 1 : version;
     if (message.op === 'hello') return { v, ok: true, host_version: helper === 'behind' ? '1.9' : '2.0', commands: helper === 'no-reviewer' ? 'missing' : 'ok', tools: {} };
     if (message.op === 'settings_read') return { v, ok: true, path: '/home/you/.config/ai-pr-review/settings.json', shown: '~/.config/ai-pr-review/settings.json', exists: true, rev: '1', data: {}, problem: '', ...host };
@@ -49,7 +60,7 @@ function chromeStub(helper: string, version: number, stored: Stored, host: Recor
       getPlatformInfo: () => Promise.resolve({ os: helper === 'windows' ? 'win' : 'mac' }),
       // 'silent' never answers, which shows what is drawn while the helper is being asked
       sendNativeMessage: (name: string, message: Message, done: (value: unknown) => void) => helper !== 'silent' && setTimeout(() => {
-        runtime.lastError = helper === 'missing' || helper === 'windows' ? { message: 'Specified native messaging host not found.' }
+        runtime.lastError = absent() ? { message: 'Specified native messaging host not found.' }
           : helper === 'other-copy' ? { message: 'Access to the specified native messaging host is forbidden.' } : undefined;
         done(answer(message));
         runtime.lastError = undefined;
@@ -68,18 +79,19 @@ function chromeStub(helper: string, version: number, stored: Stored, host: Recor
     windows: { getCurrent: () => Promise.resolve({ id: 1 }) },
     tabs: { query: () => Promise.resolve([{ id: 1 }]), getCurrent: () => Promise.resolve({ id: 1 }) }
   };
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.resolve() } });
   // an export says it worked without saving a file on this computer
   const click = HTMLAnchorElement.prototype.click;
   HTMLAnchorElement.prototype.click = function () { if (!this.download) click.call(this); };
 }
 
-export function extensionPage(path: string, { width, height, theme, helper = 'ok', stored = {}, host = {}, ai = null }: PageOptions) {
+export function extensionPage(path: string, { width, height, theme, helper = 'ok', stored = {}, host = {}, ai = null, release = 'yes' }: PageOptions) {
   const frame = document.createElement('iframe');
   frame.title = path;
   frame.style.cssText = 'display:block;border:0;width:' + width + ';height:' + height + 'px;color-scheme:' + theme;
   const folder = '/ext/' + path.slice(0, path.lastIndexOf('/') + 1);
   fetch('/ext/' + path).then((reply) => reply.text()).then((html) => {
-    const args = [helper, self.PRR_CONTRACT!.version, stored, host, ai].map((value) => JSON.stringify(value)).join(',');
+    const args = [helper, self.PRR_CONTRACT!.version, stored, host, ai, release].map((value) => JSON.stringify(value)).join(',');
     const stub = '<base href="' + folder + '"><script>(' + chromeStub + ')(' + args + ')</' + 'script>';
     // the page's own files are named in full: Chrome looks ahead for them before it reads <base>
     const placed = html.replace(/ (src|href)="(?![a-z]+:|\/|#)/g, ' $1="' + folder);

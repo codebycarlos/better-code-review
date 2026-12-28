@@ -84,6 +84,7 @@ export interface CommentOptions {
 type Drawn = CommentOptions & { id: number; mine: boolean; pending: boolean; author: string; body: string; thread?: string };
 export interface TopOptions {
   sticky?: boolean; own?: boolean; state?: string; reviewed?: boolean; offers?: Record<string, unknown>; improve?: boolean; preview?: boolean; unsent?: number; unread?: boolean;
+  oneRow?: boolean; files?: PrrTrackerFile[]; track?: PrrTrackerMode;
   more?: (string | null | { posted: true; outdated?: boolean; resolved?: boolean })[];
 }
 
@@ -177,7 +178,7 @@ async function draw(root: HTMLElement) {
   })).concat(more);
   const marks = Object.fromEntries(list.map((c) => ['c' + c.id, c.status]).concat(more.map((r) => [r.node_id, r.status]))
     .filter(([, status]) => status).map(([id, status]) => [id, { status }]));
-  (self as { PRR_SETTINGS: unknown }).PRR_SETTINGS = { track: async () => null, setTrack: async () => {}, conventionShut: async () => false, foldConvention: async () => {}, read: async () => ({ editor: 'zed', link: '', folders: { 'acme/widgets': '/home/you/code/widgets' } }) };
+  (self as { PRR_SETTINGS: unknown }).PRR_SETTINGS = { track: async () => at.track || null, setTrack: async () => {}, watch() {}, conventionShut: async () => false, foldConvention: async () => {}, read: async () => ({ hide_copilot: true, codespace_menu: true, editor: 'zed', link: '', folders: { 'acme/widgets': '/home/you/code/widgets' } }) };
   (self.chrome.runtime as { sendMessage: unknown }).sendMessage = async (message: { type?: string; op?: string; fields: { status?: string; note?: string } }) => {
     if (message.type === PRR.contract.message.LOAD) {
       if (at.reviewed === false) return { ok: false };
@@ -187,9 +188,13 @@ async function draw(root: HTMLElement) {
     // at.unread: GitHub could not be asked, so only what the page shows is counted
     if (message.op === PRR.contract.op.PR_COMMENTS && at.unread) return { ok: false, state: 'host-error' };
     if (message.op === PRR.contract.op.PR_COMMENTS) return { ok: true, viewer: 'you', author: own ? 'you' : 'sam-k', state: at.state || 'open', comments: rows, data: marks, commands: 'ok' };
+    // at.files: every changed file, as only the helper knows them
+    if (message.op === PRR.contract.op.PR_FILES && at.files) return { ok: true, files: at.files };
     if (message.op === PRR.contract.op.COMMENT_SAVE) return { ok: true, status: message.fields.status || undefined, note: message.fields.note };
     return { ok: true };
   };
+  // at.oneRow: the page has GitHub's whole bar, which this makes one row
+  if (at.oneRow) await import('../extension/content/tidy-github.js' as string);
   const copies = () => (list.every((c) => c.copy !== false) ? Promise.resolve() : Promise.reject(new Error('blocked')));
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { write: copies, writeText: copies } });
   const nothing = () => {};
@@ -210,7 +215,7 @@ async function draw(root: HTMLElement) {
   PRR.block.reset();
   // only Files changed has a bar that stays at the top; a comment on its own is drawn as it is there
   const onFiles = !at.unsent && (!root.querySelector('[data-story-top]') || !!PRR.anchors.header.stickyBar());
-  const ctx = { owner: 'acme', repo: 'widgets', pr: '42', onFiles, onConversation: !onFiles } as PrrPageContext;
+  const ctx = { owner: 'acme', repo: 'widgets', pr: '42', onFiles, onConversation: !onFiles, wholeDiff: onFiles } as PrrPageContext;
   await PRR.block.apply(ctx);
   // the stories have no redraw loop: read and draw again, so what the saved review adds (the convention box) is drawn
   await PRR.block.refresh();

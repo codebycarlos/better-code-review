@@ -1,10 +1,11 @@
 // A pull request page drawn like GitHub's, in each of its layouts: classic and new Files changed, and the first tab with the
 // Overview preview off (Conversation) and on (Overview). The class names the extension looks for are GitHub's shapes.
-import { el, comment } from './page.ts';
+import { el, comment, thread } from './page.ts';
 import type { CommentOptions, TopOptions } from './page.ts';
 
 export type Layout = 'classic' | 'new' | 'conversation' | 'overview';
 import { VARIANT_CSS } from './variants.ts';
+import '../extension/content/tidy-github.css';
 
 const CSS = VARIANT_CSS + `
 .gh-column:has(> .gh-shell) { max-width: 1080px; }
@@ -17,6 +18,10 @@ const CSS = VARIANT_CSS + `
 .gh-tabs a { padding: 8px 4px; color: var(--fgColor-default); text-decoration: none; }
 .gh-tabs a[aria-current] { font-weight: 600; box-shadow: inset 0 -2px #fd8c73; }
 .gh-shell .gh-bar { border-bottom: 1px solid var(--borderColor-default); margin-bottom: 16px; }
+.gh-shell .gh-bar .pr-review-tools { flex-wrap: nowrap; max-width: none; }
+.gh-view { display: flex; align-items: center; gap: 16px; margin-right: auto; }
+.gh-view button { padding: 0; border: 0; background: none; color: var(--fgColor-muted); font: inherit; white-space: nowrap; }
+[class*="submitTextShort__"] { display: none; }
 .gh-shell .gh-files .file, .gh-shell .gh-diff { height: auto; margin-bottom: 16px; border: 1px solid var(--borderColor-default); border-radius: 6px; }
 .gh-shell .file-header, .gh-shell [class*="diffHeaderWrapper__"] { position: sticky; top: 45px; padding: 8px 12px; background: var(--bgColor-muted); border-bottom: 1px solid var(--borderColor-default); font: 12px ui-monospace, Menlo, monospace; }
 .gh-shell [class*="diffHeaderWrapper__"] h3 { margin: 0; font: inherit; }
@@ -52,9 +57,13 @@ function head(layout: Layout) {
   return repo + header + meta + '<nav class="tabnav-tabs gh-tabs" aria-label="Pull request">' + tabs + '</nav>';
 }
 
+// GitHub's bar on Files changed: its view controls, then the review button. content/tidy-github.ts makes it one row.
+const VIEW = ['Changes from all commits', 'File filter', 'Conversations'].map((name) => '<button type="button">' + name + '</button>').join('');
 const bar = (layout: Layout) => (layout === 'classic'
-  ? '<div class="pr-toolbar gh-bar"><span class="gh-grow">Changes from all commits</span><div class="pr-review-tools"><div class="diffbar-item js-reviews-container"><button type="button" class="btn btn-sm gh-btn gh-btn-small js-reviews-toggle">Review changes</button></div></div></div>'
-  : '<section class="stickyHeader__story gh-bar"><span class="gh-grow">All commits</span><span>0 / 2 viewed</span><button type="button" class="btn btn-sm gh-btn gh-btn-small ReviewMenuButton__story">Submit review</button></section>');
+  ? '<div class="pr-toolbar gh-bar"><div class="diffbar"><div class="flex-auto"><div class="d-flex gh-view">' + VIEW + '</div></div><div class="pr-review-tools"><div class="diffbar-item js-reviews-container">' +
+    '<button type="button" class="btn btn-sm gh-btn gh-btn-small js-reviews-toggle"><span class="js-review-changes">Review<span class="hide-sm">&nbsp;changes</span></span></button></div></div></div></div>'
+  : '<section class="stickyHeader__story gh-bar"><div class="gh-view">' + VIEW + '</div><span class="hide-viewed-progress__story">2 / 5 viewed</span>' +
+    '<button type="button" class="btn btn-sm gh-btn gh-btn-small ReviewMenuButton__story"><span class="submitTextFull__story">Submit review</span><span class="submitTextShort__story">Review</span></button></section>');
 
 const line = (layout: Layout, n: number, text: string) => {
   const cell = layout === 'new' ? { 'data-diff-cell': '' } : {};
@@ -63,11 +72,15 @@ const line = (layout: Layout, n: number, text: string) => {
 const CODE = ['const item = cart.find(id);', 'const price = item.price;', 'total += price * item.count;', 'return total;'];
 const lines = (layout: Layout, from: number, count: number) => Array.from({ length: count }, (_, i) => line(layout, from + i, CODE[i % CODE.length]));
 
-// One file of the diff, with a comment after every few lines. comments: the options page.js's comment() takes.
-function diff(layout: Layout, path: string, comments: CommentOptions[]) {
+// One file of the diff, with a comment after every few lines. comments: the options page.js's comment() takes, or a list of them for a conversation.
+type Placed = CommentOptions | CommentOptions[];
+function diff(layout: Layout, path: string, comments: Placed[]) {
+  const one = (options: CommentOptions) => comment({ ...options, react: layout === 'new' });
+  // the classic page puts every comment in a thread's card
+  const placed = (options: Placed) => (Array.isArray(options) ? thread(options.map(one)) : layout === 'new' ? one(options) : thread([one(options)]));
   const rows = [...lines(layout, 1, 6)];
   comments.forEach((options, i) => rows.push(
-    el('tr', {}, el('td', { colspan: '2' }, comment({ ...options, react: layout === 'new' }))), ...lines(layout, 7 + i * 20, 20)));
+    el('tr', {}, el('td', { colspan: '2' }, placed(options))), ...lines(layout, 7 + i * 20, 20)));
   const table = el('table', { class: 'diff-table' }, el('tbody', {}, ...rows));
   if (layout === 'classic') return el('div', { class: 'file', 'data-tagsearch-path': path }, el('div', { class: 'file-header' }, path), table);
   return el('div', { id: 'diff-' + 'a'.repeat(64), role: 'region', class: 'gh-diff' },
@@ -87,11 +100,11 @@ export function github(layout: Layout, options: TopOptions, ...body: Node[]) {
   return node;
 }
 
-export function filesChanged(layout: Layout, options: TopOptions, comments: CommentOptions[]) {
+export function filesChanged(layout: Layout, options: TopOptions, comments: Placed[]) {
   const holder = document.createElement('div');
   holder.innerHTML = bar(layout);
   const list = el('div', { class: 'gh-files', 'data-testid': 'progressive-diffs-list' }, diff(layout, 'src/cart/total.ts', comments));
-  return github(layout, options, holder.firstChild!, list);
+  return github(layout, { oneRow: true, ...options }, holder.firstChild!, list);
 }
 
 export const filesLayout = (globals: { files?: string }): Layout => (globals.files === 'new' ? 'new' : 'classic');
