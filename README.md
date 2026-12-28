@@ -107,6 +107,10 @@ Then tell me how to allow the helper in Preferences and connect my AI there.
 - [Privacy](docs/guides/privacy.md)
 - [Troubleshooting](docs/guides/troubleshooting.md)
 
+## Install by hand
+
+If you can't use the Chrome Web Store, download [better-code-review.zip](https://github.com/codebycarlos/better-code-review/releases/latest/download/better-code-review.zip), unzip it, turn on **Developer mode** on `chrome://extensions` and press **Load unpacked**. This copy does not update itself. The download works once the first release is published.
+
 ## Feedback
 
 Found a bug or have an idea? [Open an issue](https://github.com/codebycarlos/better-code-review/issues/new/choose), or use the links at the foot of the side panel.
