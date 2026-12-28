@@ -31,7 +31,7 @@ import ext_fixtures  # noqa: E402
 
 NO_CALLER_NEEDED = {"hello"}          # reads nothing private: the protocol, the extension's version and which tools exist
 BAD_CALLERS = [None, "", "evil", "GITHUB", "Extension", 5, True, ["github"], {"x": 1}]
-REVIEW_OPS = ("get_review", "get_part", "pending_comments", "review_status")
+REVIEW_OPS = ("get_review", "pending_comments", "review_status")
 TRAVERSAL = ["../x", "..", ".", "a/b", "/etc/passwd", "..%2f", "%2e%2e", "a\0b", "", " ", "x" * 5000, 5, None, ["a"], {"a": 1}, REVIEW + "/../" + REVIEW,
              REVIEW + ".notes", REVIEW + "\n", "-rf", "~"]
 

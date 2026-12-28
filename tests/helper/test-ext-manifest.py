@@ -10,7 +10,7 @@ PLUGIN = Path(__file__).resolve().parent.parent.parent
 EXT = PLUGIN / "extension"
 MANIFEST = json.loads((EXT / "manifest.json").read_text())
 SVG_NAMESPACE = "http://www.w3.org/2000/svg"
-SVG_DRAWERS = ("ui/kit.js", "ui/errors.js", "ui/reviewer-row.js", "content/checks.js", "content/menu.js", "panel/reviews.js",
+SVG_DRAWERS = ("ui/kit.js", "ui/errors.js", "ui/reviewer-row.js", "content/menu.js", "panel/reviews.js",
                "ui/confirm.js", "content/main.js")      # these draw their icons with createElementNS
 SOURCES = [p for p in EXT.rglob("*") if p.is_file() and p.suffix in (".js", ".css") and "node_modules" not in p.parts and "tests" not in p.parts]
 
@@ -164,10 +164,10 @@ class TestSources(unittest.TestCase):
         sys.path.insert(0, str(PLUGIN / "helper"))
         spec.loader.exec_module(host)
         modules = {p.stem for p in (PLUGIN / "helper" / "ops").glob("*.py") if p.stem != "__init__"}
-        self.assertEqual(modules, {"checks", "comments", "conventions", "files", "github", "parts", "reviews", "start", "status", "threads", "ai_jobs",
+        self.assertEqual(modules, {"checks", "comments", "conventions", "files", "github", "reviews", "start", "status", "threads", "ai_jobs",
                                    "store", "github_comments", "runner",
                                    "replies", "since", "settings_file", "checklist", "shared"})
-        for name in ("hello", "list_reviews", "get_review", "get_part", "pending_comments",
+        for name in ("hello", "list_reviews", "get_review", "pending_comments",
                      "conventions", "start_review", "cancel_review", "review_status", "github_info", "pr_checks", 
                      "pr_comments", "pr_files",
                      "ai_start", "ai_result", "ai_cancel",

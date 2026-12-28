@@ -17,7 +17,7 @@ interface Prr {
   PRR.isOff = () => (flag.on !== true || S.gone() ? true : gate.closed);
 
   // What an older copy of the extension left on the page looks usable and is not: using it says to refresh.
-  const OURS = '[class^="prr-"], [class*=" prr-"], [id^="prr-"], [data-prr-ui], [data-prr-confirm], [data-prr-chip], [data-prr-checks]';
+  const OURS = '[class^="prr-"], [class*=" prr-"], [id^="prr-"], [data-prr-ui], [data-prr-confirm], [data-prr-chip]';
   let said: HTMLElement | null = null;
   function stale(event: Event) {
     if (event.type === 'keydown' && !['Enter', ' '].includes((event as KeyboardEvent).key)) return;

@@ -43,9 +43,9 @@ interface PrrAnchorsSubmit extends PrrScanner {
   // The counter pill inside the button, as an element, or null.
   S.counter = (button) => (button ? (button.querySelector<HTMLElement>('[data-component="ButtonCounter"]') || button.querySelector<HTMLElement>('[class*="Counter"], .Counter') || button.querySelector<HTMLElement>('[data-component="trailingVisual"]')) : null);
 
-  // Where the extension's help sits in the dialog: after the outermost box that holds the text box and none of the review
-  // choices. In the real dialog that is div.commentBoxContainer__<hash>, so the help sits between the comment box and the choices.
-  // Straight after the textarea is wrong there: the textarea sits in an inline-flex wrapper and the help would squeeze it.
+  // Where the extension's Improve line sits in the dialog: after the outermost box that holds the text box and none of the review
+  // choices. In the real dialog that is div.commentBoxContainer__<hash>, so the line sits between the comment box and the choices.
+  // Straight after the textarea is wrong there: the textarea sits in an inline-flex wrapper and the line would squeeze it.
   S.helpAfter = (dialog, box) => {
     let node = box;
     while (node.parentElement && node.parentElement !== dialog && !node.parentElement.querySelector('input[type="radio"]')) node = node.parentElement;

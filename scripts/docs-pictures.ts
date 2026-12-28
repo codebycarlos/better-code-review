@@ -22,7 +22,6 @@ const onlyCard: ShotOptions = { ...card, ...only };
 const SHOTS: [name: string, title: string, story: string, opts?: ShotOptions][] = [
   ['ask-ai', '5b/1 Improve and Ask AI', 'AskAnswer', card],
   ['changes-since', 'New features/Changes since my review', 'OverviewOff', only],
-  ['checks-list', '8b/11 Checks tab', 'WithConventions'],
   ['finish-warning', 'New features/Unsubmitted comments warning', 'OverviewOff', only],
   ['hide-copilot', 'Preferences', 'GitHubButtons', { height: 152, above: 16 }],
   ['status-menu', '5a/1 Comment blocks', 'SetStatusMenu', onlyCard],

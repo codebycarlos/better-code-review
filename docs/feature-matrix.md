@@ -18,8 +18,6 @@
 | Check changes with AI | No | Yes | Yes |
 | Run or re-run AI review | No | Yes | Yes, or your own `review` command |
 | Review new commits with AI | No | Yes | Yes, with `review_since`, or a command that accepts `{since}` |
-| AI findings on the Checks tab | No | Yes | A saved AI review |
-| Insert AI summary | No | Yes | A saved AI review |
 | From AI review label and Convention box | No | Yes | A saved AI review |
 
 Your own `review` command follows [the reviewer contract](reviewer-contract.md). Its saved reviews count as AI reviews.

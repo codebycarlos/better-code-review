@@ -27,12 +27,6 @@ You can run three reviews at once, one for each pull request. A review stops aft
 
 The comments are in **Files changed**, where the arrows at the top [move between them](checking-comments.md#move-between-your-comments).
 
-## See what was checked
-
-The **Checks** tab lists what the review checked, what it did not check, and why.
-
-![The AI review table on the Checks tab, with a row for each check.](../images/checks-list.png)
-
 ## Write your review prompt
 
 In **Preferences**, under **Prompts**, open **AI review request**. The default is:
@@ -50,7 +44,7 @@ Keep `{{pr_url}}`, which becomes the link to the pull request. Add your own word
 | The row says | What to do |
 |---|---|
 | The review failed, or The AI review failed | Read the line under it, then press **Try again** |
-| Reviewed, but not every check ran, or Reviewed, but a check did not run | Read the Checks tab. Press **Try again** if you need the missing check |
+| Reviewed, but not every check ran, or Reviewed, but a check did not run | Read the line under it. Press **Try again** if you need the missing check |
 | 1 of 2 comments were added | Read the reason under it, then choose **Copy comments not added** |
 | The AI ran but did not save a review | Choose **Read the answer** to see what the reviewer printed. Choose **Edit prompt** if the prompt did not ask for a review |
 | Stopped, or Review cancelled | Press **Try again** |

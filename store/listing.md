@@ -39,7 +39,7 @@ IF YOU ALSO CONNECT YOUR AI
 • Ask about a comment
 • Run an AI review, which adds pending comments for you to check
 • Draft replies, and check if a comment was addressed
-• Review only new commits, see what was checked and insert the summary
+• Review only new commits
 AI features need the helper. It works with Claude Code. Codex support is untested. You can write an adapter for another AI.
 The AI runs on your own subscription or API account, so its limits, prices and privacy terms apply.
 

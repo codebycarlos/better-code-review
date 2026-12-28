@@ -130,7 +130,7 @@ def shaped(data):
               "review_key": data["id"], "created_at": data["created_at"], "state": data["state"],
               "verdict": {"decision": VERDICTS.get(data.get("verdict"), ""), "counts": {}},
               "findings": findings, "comments": comments, "summary": {"text": data.get("summary") or ""},
-              "ticket": data.get("ticket"), "shared": data}
+              "shared": data}
     if files:
         report["coverage"] = {"files": unread, "total": files.get("total")}
     return report

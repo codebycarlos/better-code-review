@@ -10,7 +10,6 @@ declare var PRR_REVIEWS: {
   command(): Promise<'none' | 'missing' | 'ok'>;
   list(fields: PrrReviewFields, host: PrrHostCall, once?: PrrReviewsOnce): Promise<any>;
   get(fields: PrrReviewFields, host: PrrHostCall, once?: PrrReviewsOnce): Promise<any>;
-  getPart(fields: PrrReviewFields, host: PrrHostCall): Promise<any>;
   status(fields: PrrReviewFields, host: PrrHostCall): Promise<any>;
   start(fields: PrrReviewFields, sinceReview: unknown, host: PrrHostCall): Promise<any>;
   cancel(fields: PrrReviewFields, host: PrrHostCall): Promise<any>;
@@ -78,8 +77,8 @@ declare var PRR_REVIEWS: {
     return saved;
   }
 
-  // ---- one review, as get_review and get_part send it
-  const header = (r: any) => ({ id: r.id, key: r.id, head_sha: r.head_sha, created_at: r.created_at, summary: r.summary || '' });
+  // ---- one review, as get_review sends it
+  const header = (r: any) => ({ id: r.id, key: r.id, head_sha: r.head_sha, created_at: r.created_at });
   const notRead = (r: any): any[] => (r.files && r.files.not_read) || [];
   function findingOf(f: any) {
     const convention = f.convention || {};
@@ -100,40 +99,6 @@ declare var PRR_REVIEWS: {
     const id = fields.review_id || fields.review_key;
     const found = (await madeOnce(fields, once)).reviews.find((r) => r.id === id);
     return found ? page(found) : host('get_review');
-  }
-
-  function partOf(r: any, part?: string) {
-    const all = new Map<string, any>(r.findings.map((f: any) => [f.id, { id: f.id, title: f.title || f.path || 'Comment', path: f.path || '', line: f.line || null }]));
-    const conventions = r.conventions || null;
-    if (part === 'conventions') {
-      const rows = ((conventions && conventions.list) || []).map((c: any) => ({ title: c.title, state: c.state, section: c.section || '', text: c.text || '', url: c.url || '', source: c.source || '',
-        findings: (c.findings || []).filter((id: string) => all.has(id)).map((id: string) => ({ id, title: all.get(id).title })) }));
-      return { data: { conventions: rows }, rows_key: 'conventions', total: rows.length };
-    }
-    const row = (name: string, state: string, note: string, found: any[]) => ({ name, state, note, found_count: found.length, ids: found.map((f) => f.id), findings: found });
-    const listed = new Set<string>();
-    const checks = (r.checks || []).map((c: any) => {
-      const ids = Array.from(new Set<string>(c.findings || [])).filter((id) => all.has(id));
-      ids.forEach((id) => listed.add(id));
-      return row(c.name, c.state, c.note || '', ids.map((id) => all.get(id)));
-    });
-    const other = Array.from(all.values()).filter((f) => !listed.has(f.id));
-    if (checks.length && other.length) checks.push(row('Other comments', 'ran', '', other));
-    const files = r.files || {};
-    const url = String((r.ticket && r.ticket.url) || '');
-    const ticket = r.ticket && ['read', 'not_read'].includes(r.ticket.state)
-      ? { state: r.ticket.state, title: r.ticket.title || '', url: url.startsWith('https://') ? url : '',
-        points: r.ticket.state === 'read' ? (r.ticket.points || []).map((p: any) => ({ text: p.text || '', state: p.state || '', note: p.note || '' })) : [] } : null;
-    // a review of new commits only says where it started, as the helper's get_part does
-    return { rows_key: 'checks', total: checks.length, data: { checks, ticket, created_at: r.created_at, ...(r.since_sha ? { since_sha: r.since_sha } : {}),
-      conventions: conventions ? { state: conventions.state, note: conventions.note || '', count: Number.isInteger(conventions.count) ? conventions.count : null } : null,
-      files: { total: Number.isInteger(files.total) ? files.total : null, not_read_count: notRead(r).length, not_read: notRead(r).slice(0, 60).map((f) => ({ path: f.path, why: f.why || '' })) } } };
-  }
-
-  async function getPart(fields: PrrReviewFields, host: PrrHostCall): Promise<any> {
-    const found = ['tab', 'conventions'].includes(fields.part!) && !fields.offset ? (await made(fields)).reviews.find((r) => r.id === fields.review_id) : null;
-    if (!found) return host('get_part');
-    return Object.assign({ ok: true, review: { id: found.id, key: found.id, head_sha: found.head_sha }, part: fields.part, next: null }, partOf(found, fields.part));
   }
 
   // ---- what the Reviewers row asks while it waits
@@ -231,5 +196,5 @@ declare var PRR_REVIEWS: {
     return got.ok ? { ok: true, cancelled: true } : got;
   }
 
-  root.PRR_REVIEWS = { hasCommand, command, list, get, getPart, status, start, cancel, follow };
+  root.PRR_REVIEWS = { hasCommand, command, list, get, status, start, cancel, follow };
 })(typeof self === 'undefined' ? globalThis : self);

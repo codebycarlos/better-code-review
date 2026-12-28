@@ -36,8 +36,6 @@ const ROWS = [
   ["5a-4-tracker--comments-to-address", "Tracker, your own pull request", "Are the words right for comments to address?"],
   ["new-features-next-and-previous-comment--new-pending-scrolled", "Tracker in GitHub's bar", "Does the row read well in order?"],
   ["5a-5-submit-review--not-all-ready", "Submit check", "Is one warning line the right weight?"],
-  ["5a-5-submit-review--all-ready", "Submit with every comment ready", "Is it right to add only Insert AI summary?"],
-  ["5a-5-submit-review--your-own-pull-request", "Submit on your own pull request", "Is the sentence about Comment right?"],
   ["5a-7-empty-and-error-states--git-hub-unreachable", "GitHub unreachable", "Is the message and button right?"],
   ["5a-7-empty-and-error-states--comment-gone", "Comment gone", "Is offering Copy right?"],
   ["5a-7-empty-and-error-states--review-submitted", "Review submitted meanwhile", "Is offering Copy right?"],

@@ -1,7 +1,7 @@
 // The states of the AI review row, worked out from what the helper answered. No DOM: the row module draws the result.
 // Contract: PRRUI.reviewerState = { compute(input), confirmLines(input, view), mount() }, and mount does nothing.
 interface PrrControl { id: string; label: string; aria?: string; hint?: string }
-interface PrrViewLink { text: string; href: string }
+interface PrrViewLink { text: string; href?: string }
 interface PrrView {
   key: string;
   text: string;
@@ -114,7 +114,7 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
     const out: PrrViewLink[] = [];
     const count = input.pending ? input.pending.count : null;
     if (count! > 0) out.push({ text: noun(count!, 'pending comment', 'pending comments'), href: prefix + '/files' });
-    if (review.rules! > 0) out.push({ text: 'Checked ' + noun(review.rules!, 'convention', 'conventions'), href: prefix + '/checks#ai-review' });
+    if (review.rules! > 0) out.push({ text: 'Checked ' + noun(review.rules!, 'convention', 'conventions') });
     return out;
   }
 

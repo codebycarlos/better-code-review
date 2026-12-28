@@ -16,7 +16,6 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
   const TITLE = 'Keep the cart total right';
   const BODY = '`find` returns nothing when the item has left the cart, and the next line reads its price.';
   const CONVENTION = { title: 'Check a result before using it', text: 'A lookup that can find nothing is checked before its result is read.' };
-  const SUMMARY = 'The total can be wrong when an item leaves the cart. Three comments, all on the cart.';
   const NAMES = ['Comment on src/cart/total.ts, line 12', 'Comment on src/cart/total.ts, line 18', 'Comment on src/cart/total.ts, line 22'];
   const WORDS = [BODY, 'A negative quantity lowers the total.', 'Delivery is added here and again in the summary.'];
   const LINES: [number, string][] = [[12, 'return item.price + delivery;'], [18, 'total += item.price * item.quantity;'], [22, 'return total + delivery;']];
@@ -143,7 +142,7 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
         running: done < 0 ? undefined : { stage: 'Checking the conventions', done, of: 12, quiet_seconds: 1, can_stop: true } };
     };
     // the row's links lead to pages of the made-up pull request
-    const open = (to: string) => scene.say('On GitHub this opens ' + (to.includes('/checks') ? 'the Checks tab' : 'Files changed') + ' of pull request #42.');
+    const open = () => scene.say('On GitHub this opens Files changed of pull request #42.');
     const mounted = UI.reviewerRow.mount(slot, { open, pr: { owner: 'acme', repo: 'widgets', pr: 42 }, pageUser: 'jo-lee', head: REVIEW.head_sha, pollMs: 700, call: call as unknown as (op: string) => Promise<PrrRowReply> });
     scene.stop(() => mounted.destroy());
   }
@@ -178,13 +177,11 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
   }
 
   function submit(scene: PrrTourScene) {
-    const help = UI.submitCheck.help({ own: false });
+    const check = UI.submitCheck.build({ pending: 3, ready: 2 })!;
     const box = el('textarea', { class: 'tour-text', rows: '4', 'aria-label': 'Review summary' });
-    help.press.addEventListener('click', () => { box.value = SUMMARY; help.status.textContent = 'Inserted. Nothing was submitted.'; });
-    help.copy.addEventListener('click', () => { navigator.clipboard.writeText(SUMMARY).then(() => { help.status.textContent = 'Copied.'; }); });
     const radio = (name: string, on: boolean) => el('label', { class: 'tour-radio' }, el('input', { type: 'radio', name: 'tour-verdict', checked: on ? '' : null }), name);
     const send = el('button', { type: 'button', class: 'tour-control tour-main' }, 'Submit review');
-    const dialog = el('div', { class: 'tour-dialog' }, el('p', { class: 'tour-heading' }, 'Finish your review'), shadowed('tour-block tour-help-row', help.root), box,
+    const dialog = el('div', { class: 'tour-dialog' }, el('p', { class: 'tour-heading' }, 'Finish your review'), box, shadowed('tour-block', check.root),
       radio('Comment', false), radio('Approve', false), radio('Request changes', true),
       el('div', { class: 'tour-actions' }, el('span', { class: 'tour-muted' }, '3 pending comments'), send));
     send.addEventListener('click', () => {

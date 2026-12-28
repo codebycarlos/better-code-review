@@ -35,7 +35,6 @@ FILES = (
     "helper/ops/files.py",
     "helper/ops/github.py",
     "helper/ops/github_comments.py",
-    "helper/ops/parts.py",
     "helper/ops/replies.py",
     "helper/ops/reviews.py",
     "helper/ops/runner.py",

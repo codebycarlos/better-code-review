@@ -3,7 +3,7 @@
 // from this computer, and a script of the page must not read them. Every aria id stays inside one root.
 // Contract: PRRUI.styles is the CSS; PRRUI.shadow(tag, className, ...children) -> { host, root }.
 type PrrShadow = (tag: string, className: string, ...children: (Node | string | null | false | undefined)[]) => { host: HTMLElement; root: ShadowRoot };
-interface PrrUi { styles: string; markdownStyles: string; shadow: PrrShadow }
+interface PrrUi { styles: string; shadow: PrrShadow }
 
 (function (root: typeof globalThis) {
   'use strict';
@@ -27,7 +27,6 @@ interface PrrUi { styles: string; markdownStyles: string; shadow: PrrShadow }
 .prr-md th { font-weight: 600; }
 .prr-md pre code { padding: 0; background: none; font: inherit; }
 .prr-md a { color: var(--fgColor-accent, #0969da); text-decoration: underline; }`;
-  UI.markdownStyles = MD;
   UI.styles = `:host, .prr-part { font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; color: var(--fgColor-default, #1f2328); }
 [hidden] { display: none !important; }
 p { margin: 0; }
@@ -120,10 +119,7 @@ ${MD}
 .prr-warning > .prr-icon, .prr-submit-check > .prr-icon { color: var(--fgColor-attention, #9a6700); }
 .prr-submit-check { display: flex; align-items: flex-start; gap: var(--base-size-8, 8px); line-height: 20px; }
 .prr-submit-check > .prr-icon { flex: none; margin-top: var(--base-size-2, 2px); }
-.prr-submit-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--base-size-8, 8px); font-size: 12px; }
-.prr-submit-own { flex-basis: 100%; }
-.prr-submit-status { color: var(--fgColor-muted, #59636e); }
-::host(.prr-submit-help:not([hidden])), ::host(.prr-submit-check-host) { display: block; margin: var(--base-size-8, 8px) 0; }
+::host(.prr-submit-check-host) { display: block; margin: var(--base-size-8, 8px) 0; }
 
 .prr-note { display: flex; flex-direction: column; gap: var(--base-size-8, 8px); padding: var(--base-size-12, 12px); border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: var(--borderRadius-medium, 6px); background: var(--bgColor-default, #fff); }
 .prr-note-head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--base-size-8, 8px); }

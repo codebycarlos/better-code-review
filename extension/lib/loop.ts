@@ -18,13 +18,13 @@ interface Prr { loop: PrrLoop }
   if (PRR.loop) return;
   const A = PRR.anchors, html = document.documentElement, gate = PRR.gate;
   const loop = (PRR.loop = { passes: [] } as unknown as PrrLoop);
-  const ORDER = ['addressed', 'checks', 'check-notes', 'reviewers', 'submit', 'understand', 'rows'];
+  const ORDER = ['addressed', 'check-notes', 'reviewers', 'submit', 'understand', 'rows'];
   const EVENTS = ['turbo:load', 'turbo:render', 'soft-nav:react-done', 'pjax:end', 'popstate'];
   const QUIET: Record<string, [string, string] | undefined> = {
     unknown: ['unknown-layout', 'nothing on this pull request page was recognised: nothing is drawn here']
   };
   const LEFT = '[class^="prr-"], [class*=" prr-"], [id^="prr-"]';
-  const MARKS = ['understand', 'checks', 'check-note', 'chip', 'probe', 'switch', 'ui', 'confirm'].map((name) => '[data-prr-' + name + ']').join(', ');
+  const MARKS = ['understand', 'check-note', 'chip', 'probe', 'switch', 'ui', 'confirm'].map((name) => '[data-prr-' + name + ']').join(', ');
   const OWN = (loop.OWN = LEFT + ', ' + MARKS);
   const COMES_BACK = '.prr-label, .prr-rr-host';
   const watchers: ((muts: MutationRecord[]) => void)[] = [];

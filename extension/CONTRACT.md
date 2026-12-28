@@ -46,7 +46,6 @@ Sent with `chrome.runtime.sendMessage`. The service worker ignores any other ext
 | `type` | Request | Reply |
 |---|---|---|
 | `review.load` | `owner`, `repo`, `pr` (strings), `head` (the 40-character sha on the page, or `""`), optional `fresh: true` (skip the 20-second keep and read GitHub now), optional `keys[]` (the review keys in the page's comment markers) | `review_id` (the review file the helper chose), `review` (see [The review header](#the-review-header)), `verdict {decision, counts}`, `findings[]`, `left_out` and `coverage[]` (as in `get_review`), `stale`, `pending_unavailable` (why GitHub's comment ids could not be read, or `""`), and `older[]` when an [earlier review](#earlier-reviews) was loaded |
-| `review.part` | `review_id`, `part` (`tab` or `conventions`), `offset` (from 0) | The reply to `get_part` |
 | `row.op` | `op` (one of `start_review`, `cancel_review`, `review_status`, `github_info`, `get_review`, `pending_comments`, `pr_checks`, `pr_comments`, `pr_files`, `comment_save`, `comment_update`, `ai_start`, `ai_result`, `ai_cancel`, `reply_send`, `reply_drafts`, `reply_draft_save`, `pr_seen`, `reply_facts`, `since_check`, `sync.pull`), `fields` | The reply to that `op`. Any other `op` gets `bad-op` |
 | `open.options` | none | none. Opens Preferences |
 | `inbox.read` | optional `force: true` (the **Refresh** button). Extension pages only | `inbox`, see [The inbox](#the-inbox) |
@@ -129,7 +128,6 @@ A pending comment keeps the marker of the review that added it, so its conventio
 | `key` | The review's `id`, as the markers in the pending comments hold it |
 | `head_sha` | The commit the review was made at, 40 characters |
 | `created_at` | The review's `created_at`, as `2026-12-20T01:50:42Z` |
-| `summary` | The review's `summary`, or `""` |
 
 ### A finding
 
@@ -196,7 +194,6 @@ Sent with `chrome.runtime.sendNativeMessage` as `{"v": 2, "op": "...", "caller":
 | `hello` | none | `protocol`, `extension_version` (from `extension/manifest.json`; `host_version` holds the same), `commands` (`ok`, `missing` or `broken`, for `~/.config/ai-pr-review/commands.json`), `tools {gh, python3}` (true or false), `ais` (the AIs found on this computer: `claude`, `codex` and the names of the person's own adapters) |
 | `list_reviews` | `owner`, `repo`, `pr`, optional `head` (the 40-character sha on the page). Or, from `extension` only, `board: true` and optional `fresh` | See [Reply shapes](#reply-shapes) and [Which review is picked](#which-review-is-picked). With `board`: `cards[]`, one for each reviewed pull request, `checked_at` and `error` |
 | `get_review` | `review_id`, or `review_key` (the key a marker holds, at most 200 characters) with `owner`, `repo` and `pr` when no id is given, and `offset` (from 0) | See [Reply shapes](#reply-shapes) |
-| `get_part` | `review_id`, `part` (`tab` or `conventions`), `offset` (from 0) | `review {id, key, head_sha}`, `part`, `data` (see [The two parts of `get_part`](#the-two-parts-of-get_part)), `rows_key`, `next`, `total` |
 | `pending_comments` | `owner`, `repo`, `pr`, `review_id`, optional `fresh` (skip the 20-second keep) | `key` (the review's), `total` (every comment in your pending review, AI or not), `comments[]` of `{finding, comment_id, comment_node_id, path, line, body}`, and `others[]` of the same with `review` (its review's key) when a marker names another review (at most 400). `body` is left out once the bodies pass 600 000 bytes. When gh could not be read: `key`, an empty `comments` and `unavailable` (a reason) |
 | `start_review` | `owner`, `repo`, `pr`, `prompt` (at most 12 000 characters), `folder` and optional `since_review: true` (Review new commits with AI: the helper uses the commit of your last submitted review as `{since}`, and none after a force push) | `{started: true}`, or `started: false` with a `reason` (`no-command`, `moved` when the program is not found, `busy-pr`, `busy-total`, `no-clone` when `folder` is not a folder, `github` when GitHub could not be read) and a `message`. The worker adds `prompt` (the saved prompt is not usable) and, with the connected AI, `since` and its own states. Runs the `review` list of `commands.json` in the local clone, with the prompt on stdin and `AI_PR_REVIEW_PR`, `AI_PR_REVIEW_FILE` and sometimes `AI_PR_REVIEW_SINCE` set |
 | `conventions` | none | `repos[]` of `{repo, created_at, state, count, note}` (at most 5, newest first, from the newest review of each repository that says anything) and `running`, a count. `extension` only |
@@ -232,24 +229,12 @@ Sent with `chrome.runtime.sendNativeMessage` as `{"v": 2, "op": "...", "caller":
 
 "Yours" is GitHub's `viewerDidAuthor`. A reply with `unavailable` has no `threads` or `own`: show no count then.
 
-### The two parts of `get_part`
-
-The first page's `data` holds everything below, and later pages only the next rows of the list named in `rows_key`. The page adds those rows to the first page's.
-
-- `tab` (`rows_key` is `checks`):
-  - `conventions`: `{state, note, count}`, or `null`.
-  - `files`: `{total, not_read_count, not_read[]}`, each of `not_read` (at most 60) as `{path, why}`.
-  - `ticket`: `{state, title, url, points[]}`, each point `{text, state, note}` (at most 60), or `null` when the review names no ticket.
-  - `created_at`, and `since_sha` when the review has one.
-  - `checks[]`: `{name, state, note, found_count, ids, findings[]}`. `ids` holds the check's finding ids, and `findings` (at most 60) `{id, title, path, line}`. When there are checks, findings that none lists are in a last row named `Other comments`.
-- `conventions` (`rows_key` is `conventions`): `conventions[]` of `{title, state, section, text, findings}`, with `source` and `url` when given. `findings` holds `{id, title}`.
-
 ### Rules for the helper requests
 
 - The service worker sets `caller` on every message: `github` for one from a GitHub tab, `extension` for one from a page of the extension. A `CALLERS` table in each module of `helper/ops/` says who may use its requests. Anyone else gets `not-allowed`.
 - Reviews are read, never changed, from `~/.local/share/ai-pr-review/reviews`, in the format of `format/review.schema.json`. `review_id` is the file's name without `.json`, which need not be the review's `id`. `conventions` also reads the adapters' reviews. Run records are under `~/.local/state/ai-pr-review`.
 - `pending_comments` is asked only for the pull request open on the page. The service worker and the helper each keep an answer 20 seconds.
-- Chrome refuses a reply over 1 MB. `get_review` and `get_part` stop a page at 600 000 bytes (`REVIEW_EXT_PAGE_BYTES` changes it for tests). `next` is the offset of the next page, `null` on the last.
+- Chrome refuses a reply over 1 MB. `get_review` stops a page at 600 000 bytes (`REVIEW_EXT_PAGE_BYTES` changes it for tests). `next` is the offset of the next page, `null` on the last.
 - The helper reads a request of at most 1 MB. A larger one gets `bad-message` and the helper stops. One that is not JSON, or is nested too deep, gets `bad-message` and the helper carries on.
 - The service worker answers `review-unreadable` for a review whose pages repeat, never end (200 pages) or lack `findings`.
 - Two requests change GitHub: `comment_update` edits your own pending comment, and `reply_send` posts one public reply, only from a real press of Reply (the page checks `event.isTrusted`). The extension never adds, restores or removes a comment by itself.
@@ -297,4 +282,4 @@ The first page's `data` holds everything below, and later pages only the next ro
 | `containers` | How many comment containers the page showed |
 | `surfaces[]` | `{surface, ok, status, reason, ...}` for each surface. `status` is `ok`, `none-here` or `failed`, and `reason` says why. A missing anchor (`no-anchor`), an error and a pass that threw read `failed` |
 
-The surfaces are `pending`, `checks tab`, `check notes`, `reviewers row` and `submit help`. `pending` also has `labels` (the Pending labels GitHub draws), `checked` (the same count) and `pending` (the comments found to be pending). It fails when there are labels and no pending comment, and only it switches the drawing off.
+The surfaces are `pending`, `check notes`, `reviewers row` and `submit help`. `pending` also has `labels` (the Pending labels GitHub draws), `checked` (the same count) and `pending` (the comments found to be pending). It fails when there are labels and no pending comment, and only it switches the drawing off.

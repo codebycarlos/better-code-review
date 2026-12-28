@@ -14,7 +14,6 @@ Only these have automated tests:
 - A comment's status is set and stays after a reload.
 - A conversation is resolved and unresolved.
 - A reply is drafted.
-- The review summary goes into GitHub's Submit review box.
 - Preferences saves.
 - The helper installs, and agrees on a version with the extension.
 - An AI review starts and shows its results, using a stand-in.

@@ -12,7 +12,6 @@ import '../extension/ui/submit-check.js';
 import '../extension/ui/confirm.js';
 import '../extension/ui/ai-panel.js';
 import '../extension/ui/reply-panel.js';
-import '../extension/ui/checks-list.js';
 import '../extension/ui/styles.js';
 import '../extension/content/overlay.css';
 import '@primer/primitives/dist/css/functional/themes/light.css';

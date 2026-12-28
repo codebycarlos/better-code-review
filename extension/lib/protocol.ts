@@ -7,8 +7,8 @@ declare var PRR_CONTRACT: Readonly<{
   allowed(): boolean;
   version: number;
   oldest: number;
-  message: Readonly<Record<'LOAD' | 'PART' | 'ROW_OP' | 'OPEN_OPTIONS' | 'INBOX' | 'AI_RUNNING', string>>;
-  op: Readonly<Record<'HELLO' | 'LIST_REVIEWS' | 'GET_REVIEW' | 'GET_PART' | 'PR_SEEN' | 'PENDING_COMMENTS' | 'START_REVIEW' | 'CANCEL_REVIEW' | 'REVIEW_STATUS' | 'GITHUB_INFO' | 'PR_CHECKS' | 'PR_COMMENTS' | 'PR_FILES' | 'COMMENT_SAVE' | 'COMMENT_UPDATE' | 'AI_START' | 'AI_RESULT' | 'AI_CANCEL' | 'REPLY_SEND' | 'REPLY_DRAFTS' | 'REPLY_DRAFT_SAVE' | 'REPLY_FACTS' | 'CHANGES_CHECK' | 'SETTINGS_READ' | 'SETTINGS_WRITE' | 'SETTINGS_OPEN' | 'SYNC_PUSH' | 'SYNC_PULL', string>>;
+  message: Readonly<Record<'LOAD' | 'ROW_OP' | 'OPEN_OPTIONS' | 'INBOX' | 'AI_RUNNING', string>>;
+  op: Readonly<Record<'HELLO' | 'LIST_REVIEWS' | 'GET_REVIEW' | 'PR_SEEN' | 'PENDING_COMMENTS' | 'START_REVIEW' | 'CANCEL_REVIEW' | 'REVIEW_STATUS' | 'GITHUB_INFO' | 'PR_CHECKS' | 'PR_COMMENTS' | 'PR_FILES' | 'COMMENT_SAVE' | 'COMMENT_UPDATE' | 'AI_START' | 'AI_RESULT' | 'AI_CANCEL' | 'REPLY_SEND' | 'REPLY_DRAFTS' | 'REPLY_DRAFT_SAVE' | 'REPLY_FACTS' | 'CHANGES_CHECK' | 'SETTINGS_READ' | 'SETTINGS_WRITE' | 'SETTINGS_OPEN' | 'SYNC_PUSH' | 'SYNC_PULL', string>>;
   state: readonly string[];
   OUTDATED: readonly string[];
   hostName: string;
@@ -50,9 +50,9 @@ declare var PRR_CONTRACT: Readonly<{
     // `version` leaves this at the number before it (CONTRACT.md, Versions).
     oldest: 2,
     // Content script -> service worker (chrome.runtime.sendMessage).
-    message: Object.freeze({ LOAD: 'review.load', PART: 'review.part', ROW_OP: 'row.op', OPEN_OPTIONS: 'open.options', INBOX: 'inbox.read', AI_RUNNING: 'ai.running' }),
+    message: Object.freeze({ LOAD: 'review.load', ROW_OP: 'row.op', OPEN_OPTIONS: 'open.options', INBOX: 'inbox.read', AI_RUNNING: 'ai.running' }),
     // Service worker -> helper (chrome.runtime.sendNativeMessage).
-    op: Object.freeze({ HELLO: 'hello', LIST_REVIEWS: 'list_reviews', GET_REVIEW: 'get_review', GET_PART: 'get_part', PR_SEEN: 'pr_seen', PENDING_COMMENTS: 'pending_comments',
+    op: Object.freeze({ HELLO: 'hello', LIST_REVIEWS: 'list_reviews', GET_REVIEW: 'get_review', PR_SEEN: 'pr_seen', PENDING_COMMENTS: 'pending_comments',
                          START_REVIEW: 'start_review', CANCEL_REVIEW: 'cancel_review', REVIEW_STATUS: 'review_status', GITHUB_INFO: 'github_info',
                          PR_CHECKS: 'pr_checks',
                          PR_COMMENTS: 'pr_comments', PR_FILES: 'pr_files', COMMENT_SAVE: 'comment_save',

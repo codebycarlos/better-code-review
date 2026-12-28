@@ -54,4 +54,5 @@ Leave out anything your formatter or linter checks.
 
 A comment that comes from a convention shows it in a box.
 
-The **Checks** tab shows how many conventions were checked. Open that row to see them. If a note says one was not read, or only partly read, fix or shorten the file and run the review again.
+The AI review row under **Reviewers** shows how many conventions were checked. **Preferences**, under **Conventions**, says if the last review could not read them.
+

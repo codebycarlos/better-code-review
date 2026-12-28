@@ -93,6 +93,7 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
     '.prr-rr-controls>.prr-rr-btn{padding-inline:var(--base-size-8, 8px)}',
     '.prr-rr-extra>:first-child{margin-top:var(--base-size-8, 8px)}',
     '.prr-rr-links{display:flex;flex-wrap:wrap;gap:var(--base-size-4, 4px) var(--base-size-12, 12px);margin:var(--base-size-4, 4px) 0 0 var(--base-size-28, 28px);padding:0;list-style:none}',
+    '.prr-rr-count{display:inline-block;padding:var(--base-size-4, 4px) 0;color:var(--prr-rr-muted)}',
     '.prr-rr-link{display:inline-block;padding:var(--base-size-4, 4px) 0;color:var(--fgColor-accent,var(--prr-rr-link));text-decoration:none}.prr-rr-link:hover{text-decoration:underline}.prr-rr-link:active{color:var(--fgColor-default,var(--prr-rr-fg))}',
     '.prr-rr-line{margin:var(--base-size-4, 4px) 0 0 var(--base-size-28, 28px);color:var(--fgColor-muted,var(--prr-rr-muted));overflow-wrap:anywhere}',
     '.prr-rr-text .prr-rr-line{margin:var(--base-size-2, 2px) 0 0}',
@@ -178,7 +179,9 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
       return b;
     }
 
+    // a count with nowhere to go is plain text
     function link(item: PrrViewLink) {
+      if (!item.href) return el('span', 'prr-rr-count', item.text);
       const a = el('a', 'prr-rr-link', item.text);
       a.href = item.href;
       if (typeof ctx.open === 'function') a.addEventListener('click', (event) => { event.preventDefault(); ctx.open!('https://github.com' + item.href); });

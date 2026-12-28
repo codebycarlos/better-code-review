@@ -96,10 +96,6 @@ Run it from under Reviewers.
 
 <img src="images/review-row.png" width="340" alt="AI review">
 
-### What the AI review checked
-
-<img src="images/checks-list.png" width="700" alt="What the AI review checked">
-
 ### Draft a reply with AI
 
 Edit the draft before you send it.

@@ -55,10 +55,6 @@ Select the three dots on a comment, then **Open in** to open the file in your [e
 
 Use GitHub's own **Submit review**. If you use statuses, a line tells you how many pending comments aren't marked Ready.
 
-After an [AI review](ai-review.md), **Insert AI summary** puts its summary in the box for you to edit.
-
-![The Finish your review box with Insert AI summary.](../images/submit-check.png)
-
 ## Improve with AI
 
 This and **Ask AI** need the [helper](getting-started.md#install-the-helper) and an AI connected under **Your AI** in Preferences.

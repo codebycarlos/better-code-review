@@ -76,7 +76,6 @@ try:
                 "line": number,
                 "body": "This adds a TODO. Is there a ticket for it?",
             })
-    review["checks"] = [{"name": "New TODOs", "state": "ran", "findings": [f["id"] for f in review["findings"]]}]
     review["state"] = "done"
 except subprocess.CalledProcessError:
     review["state"] = "failed"
@@ -120,15 +119,6 @@ Use a real pull request that you can open. The file looks like this:
       "line": 42,
       "body": "This adds a TODO. Is there a ticket for it?"
     }
-  ],
-  "checks": [
-    {
-      "name": "New TODOs",
-      "state": "ran",
-      "findings": [
-        "todo-1"
-      ]
-    }
   ]
 }
 ```
@@ -163,7 +153,7 @@ mkdir -p ~/.local/share/ai-pr-review/reviews
 cp review.json ~/.local/share/ai-pr-review/reviews/my-first-review.json
 ```
 
-Open the pull request. The AI review row shows the review, and the **Checks** tab names the finding.
+Open the pull request. The AI review row shows the review, and **Files changed** shows any comments you added.
 
 If you start your reviewer yourself or on a timer, stop here: it only has to save files in this folder.
 
@@ -198,6 +188,5 @@ To get pending comments, your reviewer must add them itself. The contract explai
 
 ## Next steps
 
-- List what you checked, and what you did not, in `checks`.
-- Report [conventions](conventions.md) and the [ticket](../reviewer-contract.md#the-ticket).
+- Report [conventions](conventions.md).
 - Test against the files in `format/examples/`.

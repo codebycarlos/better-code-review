@@ -15,7 +15,7 @@ from ops import HostError, SHA, read_report, review_id_of, review_path, review_s
 
 CALLERS = {"list_reviews": ("github", "extension"), "get_review": ("github", "extension")}
 PAGE_BYTES = 600000                                  # one reply must stay under Chrome's 1 MB limit
-LIMITS = {"headline": 300, "body": 65536, "convention": 300, "summary": 4000, "word": 40, "id": 120, "rule_text": 4000, "reason": 600}
+LIMITS = {"headline": 300, "body": 65536, "convention": 300, "word": 40, "id": 120, "rule_text": 4000, "reason": 600}
 KEY_MAX = 200
 
 
@@ -122,11 +122,6 @@ def slim_coverage(report):
     return out
 
 
-def summary_of(report):
-    """The review's own summary text."""
-    return str((report.get("summary") or {}).get("text") or "")
-
-
 def key_of(path, report):
     """The key the markers of a review hold: its review_key, else its id."""
     return str(report.get("review_key") or review_id_of(path))
@@ -177,7 +172,7 @@ def get_review(msg):
         i += 1
     key = key_of(path, report)[:120]
     header = {"id": review_id_of(path), "key": key, "head_sha": sha_of(meta.get("head_sha")),
-              "created_at": clip(report.get("created_at"), "word"), "summary": clip(summary_of(report), "summary")}
+              "created_at": clip(report.get("created_at"), "word")}
     reply = {"review": header,
              "verdict": {"decision": str(verdict.get("decision") or "")[:40], "counts": verdict.get("counts") if isinstance(verdict.get("counts"), dict) else {}},
              "findings": page, "next": i if i < len(every) else None, "total": len(every), "left_out": report.get("left_out") or 0}

@@ -336,13 +336,6 @@ function answer(msg: any, caller: string, sendResponse: (reply?: unknown) => voi
     loadReview(msg, caller, msg.fresh === true).then(sendResponse, (e) => sendResponse(bad('host-error', e)));
     return true;
   }
-  if (msg.type === C.message.PART) {
-    // A content script reads one more page of a part (the Checks entry), by the review's id.
-    const asked = { review_id: msg.review_id, part: msg.part, offset: msg.offset };
-    self.PRR_REVIEWS.getPart(Object.assign({ owner: msg.owner, repo: msg.repo, pr: msg.pr }, asked), hostFor(asked, caller))
-      .then((reply) => sendResponse(Object.assign({ v: C.version }, reply)), (e) => sendResponse(bad('host-error', e)));
-    return true;
-  }
   if (msg.type === C.message.ROW_OP) {
     if (ROW_OPS.indexOf(msg.op) < 0) { sendResponse(bad('bad-op', 'A page may not ask for ' + String(msg.op).slice(0, 40))); return false; }
     // a tab that moves on still saves the words typed on the pull request it left: those stay in this browser

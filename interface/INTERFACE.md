@@ -9,7 +9,7 @@ This page is for the AI tool you ask to build one. People can start with [What i
 | [`hello`](#hello) | Preferences, and which buttons show. Every adapter must have it |
 | [`review`](#review) | Run AI review |
 | [`review_since`](#review) | Review new commits with AI. Not a job: a word you add to `jobs` |
-| [`reviews`](#reviews) | The AI review row, the AI review page on the Checks tab, labels on comments |
+| [`reviews`](#reviews) | The AI review row, labels on comments |
 | [`stop`](#stop) | Stop |
 | [`improve`](#improve) | Improve with AI |
 | [`ask`](#ask) | Ask AI about this comment |
@@ -177,7 +177,7 @@ A review needs the first seven fields:
 | `can_stop` | `false` hides Stop |
 | `message`, `details` | One sentence, always given for `failed`, and the text behind Read details |
 | `since_sha` | Only commits after this one were reviewed |
-| `summary`, `verdict` | Markdown for GitHub's review box, and `approve`, `comment` or `request_changes` as advice |
+| `summary`, `verdict` | A short Markdown summary, and `approve`, `comment` or `request_changes`. Accepted, not shown |
 | `checks` | Rows of `name`, `state` (`ran`, `skipped` or `failed`), `note` and `findings` (ids) |
 | `conventions` | `state` (`used`, `none` or `not_loaded`, meaning some could not be read), `count`, `note` and `list`: rows of `title`, `state` (`followed`, `broken`, `not_applicable` or `tool`), `section`, `text`, `source`, `url` and `findings` (ids) |
 | `files` | `total`, and `not_read`: rows of `path` and `why` |

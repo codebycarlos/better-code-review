@@ -59,7 +59,7 @@ It looks when a pull request page opens and when the user comes back to its tab.
 | Place | Review |
 |---|---|
 | What is running, or how the last run ended | The newest one, by `created_at` |
-| The review, its findings, checks, summary and ticket | Of those that are `done`, the newest one made at the commit on the page. With none at that commit, the newest `done` one |
+| The review and its findings | Of those that are `done`, the newest one made at the commit on the page. With none at that commit, the newest `done` one |
 | The convention under a comment | The `convention` of the finding that the comment’s hidden mark names |
 
 ## Required fields
@@ -117,7 +117,7 @@ Save the file as soon as you start, with `state` set to `running`. Save it again
 - **Not saved for 10 minutes.** The row says Still running, with the time of the last update. Save at least that often, even if nothing changed.
 - **Not saved for 2 hours.** The row says the AI review ended without saying why.
 - **Finish last.** Set `done` only after you have added your comments. Findings show only then.
-- **`done` with something missing** is not a failure. Say it in `checks`.
+- **`done` with something missing** is not a failure. A `failed` entry in `checks` says so on the row.
 
 ## Optional parts
 
@@ -125,22 +125,22 @@ A mistake in one of these leaves out that whole part, and nothing else.
 
 | Field | Type | What the extension does with it |
 |---|---|---|
-| `summary` | text, up to 4,000 | Insert AI summary puts it in GitHub’s submit box. Without it, no button |
-| `verdict` | `approve`, `comment` or `request_changes` | Shown as advice in the submit box. The extension never picks one |
+| `summary` | text, up to 4,000 | Accepted, not shown |
+| `verdict` | `approve`, `comment` or `request_changes` | Accepted, not shown. The extension never picks one |
 | `since_sha` | full commit id | Says that only the commits after this one were reviewed |
-| `checks` | list, up to 50 | Draws the AI review page on the Checks tab. Without it, no page |
-| `conventions` | object | Says whether the reviewer had written team conventions to check against. Shown on the Checks tab and in Preferences, under Conventions. See [Conventions](#conventions) |
+| `checks` | list, up to 50 | Accepted and otherwise ignored. A `failed` one makes the row say the review ran without that check |
+| `conventions` | object | Says whether the reviewer had written team conventions to check against. The review row shows the count, and Preferences shows the state under Conventions. See [Conventions](#conventions) |
 | `files` | object | `total` is how many files the pull request changes. `not_read` lists the ones you did not read, up to 3,000, each with `path` (required) and `why` (up to 200) |
-| `ticket` | object | Your reading of the ticket. See [The ticket](#the-ticket) |
+| `ticket` | object | Accepted, not shown |
 
 ### One check
 
 | Field | Type | Required | What the extension does with it |
 |---|---|---|---|
-| `name` | text, up to 60 | Yes | Shown as written |
-| `state` | `ran`, `skipped` or `failed` | Yes | `skipped` means there was nothing to check. `failed` means it should have run and did not. Then the row says Reviewed, but this check did not run |
-| `note` | text, up to 300 | No | One line under the name |
-| `findings` | list of finding ids | No | Lists those findings under the check and counts them |
+| `name` | text, up to 60 | Yes | Named on the row when `failed` |
+| `state` | `ran`, `skipped` or `failed` | Yes | `failed` means it should have run and did not |
+| `note` | text, up to 300 | No | Shown after the name when `failed` |
+| `findings` | list of finding ids | No | Ignored |
 
 ### Conventions
 
@@ -149,35 +149,35 @@ A mistake in one of these leaves out that whole part, and nothing else.
 | `state` | `used`, `none` or `not_loaded` | Yes | `used`: you have conventions, and `count` of them were given to the reviewer. `none`: the user has not set any up for this repository. `not_loaded`: they are set up, and the reviewer could not read them |
 | `count` | number from 0 | No | How many were checked |
 | `note` | text, up to 300 | No | One line. For `not_loaded`, say why |
-| `list` | list, up to 1,000 | No | Each convention, one per row when the Conventions row on the Checks tab is opened. Without it, only the count shows |
+| `list` | list, up to 1,000 | No | Accepted, not shown. Its fields are below |
 
 Each entry of `list`:
 
 | Field | Type | Required | What the extension does with it |
 |---|---|---|---|
-| `title` | text, up to 200 | Yes | The convention in a few words |
-| `state` | `followed`, `broken`, `not_applicable` or `tool` | Yes | Shown as Followed, Broken, Does not apply or Checked by a tool (`tool`: a tool checks it, not you). Broken ones come first |
-| `section` | text, up to 100 | No | A heading that groups the rows |
-| `source` | text, up to 100 | No | A short label for where it is written, such as `AGENTS.md`. Never a path on your computer |
-| `url` | `https://` link, up to 2,000 | No | Where it is written, such as the file on GitHub at the base commit |
-| `text` | text, up to 4,000 | No | The explanation, shown when the row is opened. Paragraphs, lists, bold, code and `https` links are drawn |
-| `findings` | list of finding ids | No | The findings a broken convention led to, named on its row |
+| `title` | text, up to 200 | Yes | Ignored |
+| `state` | `followed`, `broken`, `not_applicable` or `tool` | Yes | Ignored |
+| `section` | text, up to 100 | No | Ignored |
+| `source` | text, up to 100 | No | Ignored |
+| `url` | `https://` link, up to 2,000 | No | Ignored |
+| `text` | text, up to 4,000 | No | Ignored |
+| `findings` | list of finding ids | No | Ignored |
 
 Say `followed` only when the reviewer was given that convention and finished without a finding that rests on it, including findings you then left out. Otherwise leave the row out.
 
-Never report `none` when reading them failed. For `none`, and for a `count` of 0, the Checks tab shows nothing. `not_loaded` is shown as a problem.
+Never report `none` when reading them failed. For `none`, and for a `count` of 0, the review row shows nothing. Preferences shows `not_loaded` as a problem.
 
 ### The ticket
 
-Shown on the Checks tab.
+Accepted, not shown.
 
 | Field | Type | Required | What the extension does with it |
 |---|---|---|---|
-| `state` | `read`, `none` or `not_read` | Yes | `read`: shown when there are `points`. `none`: no ticket is linked, and nothing is shown. `not_read`: there is one that could not be read, and the tab says so |
-| `title` | text, up to 300 | No | Shown as the name |
-| `url` | `https://` address | No | Makes the name a link |
-| `answer` | text, up to 1,000 | No | Whether the change does what the ticket asks. Not shown now |
-| `points` | list, up to 100 | No | Each has `text` (required, up to 500), `state` (required: `met`, `partly`, `missing` or `unsure`) and `note` (up to 300) |
+| `state` | `read`, `none` or `not_read` | Yes | Ignored |
+| `title` | text, up to 300 | No | Ignored |
+| `url` | `https://` address | No | Ignored |
+| `answer` | text, up to 1,000 | No | Ignored |
+| `points` | list, up to 100 | No | Ignored |
 
 ## Rules for every value
 
