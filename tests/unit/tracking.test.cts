@@ -29,7 +29,7 @@ test('GitHub\'s own answer comes before the names', () => {
 
 test('with no names known, no conversation is tracked', () => {
   const t = T.track(pr('', [row('a', 'bob')], {}, { viewer: '' }));
-  assert.deepEqual([t.set, t.items.length, t.counts], [null, 0, { pending: 0, address: 0, started: 0 }]);
+  assert.deepEqual([t.set, t.items.length, t.counts], [null, 0, { pending: 0, address: 0, look: 0 }]);
 });
 
 test('a pending comment is Needs work, Ready or not marked yet', () => {
@@ -80,7 +80,7 @@ test('the helper\'s row of a conversation knows about replies past the comments 
   const of = (last_mine: boolean, last_other_id: number | null, marked: any) => pr('bob', [a], marked, { threads: [{ id: 'a', last_mine, last_other_id }] });
   assert.equal(T.stateOf(of(false, a.id + 500, marks), a).newReply, true);
   assert.equal(T.stateOf(of(true, a.id + 500, marks), a).newReply, false);
-  assert.deepEqual([T.track(of(false, a.id + 500, {})).set, T.track(of(true, null, {})).set], ['started', null]);
+  assert.deepEqual([T.track(of(false, a.id + 500, {})).set, T.track(of(true, null, {})).set], ['look', null]);
 });
 
 test('your pull request tracks each conversation once, without general comments and reports', () => {
@@ -94,7 +94,7 @@ test('comments to address come before your pending ones until they are done, unl
   const data = pr('ada', [a, mine]);
   assert.equal(T.track(data).set, 'address');
   assert.equal(T.track(data, { prefer: 'pending' }).set, 'pending');
-  assert.equal(T.track(data, { prefer: 'started' }).set, 'address', 'a set with nothing in it is not used');
+  assert.equal(T.track(data, { prefer: 'look' }).set, 'address', 'a set with nothing in it is not used');
   assert.equal(T.track(pr('ada', [Object.assign({}, a, { resolved: true }), mine])).set, 'pending');
 });
 
@@ -104,20 +104,20 @@ test('on someone else\'s, only conversations you started that need a look are tr
   const t = T.track(pr('bob', [quiet, answered, row('b', 'bob'), moved, theirs, row('d', 'bob'), closed, row('e', 'bob'), marked, back, row('g', 'bob'),
     done, row('h', 'bob', { outdated: true }), row('h', 'ada', { outdated: true })],
   { [marked.node_id]: { status: 'addressed', seen_id: String(marked.id) }, [back.node_id]: { status: 'addressed', seen_id: String(back.id) } }));
-  assert.equal(t.set, 'started');
+  assert.equal(t.set, 'look');
   assert.deepEqual(names(t), [answered.node_id, moved.node_id, back.node_id]);
   assert.deepEqual(t.items.map((i: any) => [i.status, i.newReply, i.outdated]), [['open', false, false], ['open', false, true], ['addressed', true, false]]);
 });
 
 test('your pending comments come first on someone else\'s', () => {
   const t = T.track(pr('bob', [row('a', 'ada'), row('a', 'bob'), row('b', 'ada', { pending: true })]));
-  assert.deepEqual([t.set, t.counts], ['pending', { pending: 1, address: 0, started: 1 }]);
+  assert.deepEqual([t.set, t.counts], ['pending', { pending: 1, address: 0, look: 1 }]);
 });
 
 test('only pending comments are tracked from the page alone, on some commits, or once merged', () => {
   const comments = [row('a', 'bob'), row('b', 'ada', { pending: true })];
   for (const [over, options] of [[{ partial: true }, {}], [{ state: 'merged' }, {}], [{}, { wholeDiff: false }]]) {
-    assert.deepEqual(T.track(pr('ada', comments, {}, over), options).counts, { pending: 1, address: 0, started: 0 });
+    assert.deepEqual(T.track(pr('ada', comments, {}, over), options).counts, { pending: 1, address: 0, look: 0 });
   }
 });
 

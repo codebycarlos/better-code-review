@@ -2,9 +2,9 @@
 // (or what the page alone says, `partial`) and what you marked, and touches neither the page nor the storage.
 //   pending  your comments that are not submitted yet, on anyone's pull request
 //   address  your own pull request: every submitted conversation
-//   started  someone else's: the conversations you started that need another look
-type PrrTrackingSet = 'pending' | 'address' | 'started';
-type PrrTrackingStatus = 'open' | 'addressed' | 'resolved' | 'improve' | 'ready';
+//   look     someone else's: the conversations you started that need another look
+type PrrTrackSet = 'pending' | 'address' | 'look';
+type PrrTrackStatus = 'open' | 'addressed' | 'resolved' | 'improve' | 'ready';
 interface PrrTrackingRow {
   id: number | string; node_id: string; author: string; mine: boolean; pending: boolean; resolved: boolean; thread?: string;
   outdated?: boolean;
@@ -14,15 +14,15 @@ interface PrrTrackingData<R extends PrrTrackingRow = PrrTrackingRow> {
   threads?: { id: string; last_mine: boolean; last_other_id: number | string | null }[];
   data: Record<string, { status?: string | null; seen_id?: string | null }>;
 }
-interface PrrTrackingState { status: PrrTrackingStatus | null; done: boolean; newReply: boolean }
+interface PrrTrackingState { status: PrrTrackStatus | null; done: boolean; newReply: boolean }
 // `row` is the comment to go to: the pending comment itself, or the first submitted one of the conversation
 interface PrrTrackingItem<R extends PrrTrackingRow = PrrTrackingRow> extends PrrTrackingState { row: R; outdated: boolean }
-interface PrrTracking<R extends PrrTrackingRow = PrrTrackingRow> { set: PrrTrackingSet | null; items: PrrTrackingItem<R>[]; done: number; counts: Record<PrrTrackingSet, number> }
+interface PrrTracking<R extends PrrTrackingRow = PrrTrackingRow> { set: PrrTrackSet | null; items: PrrTrackingItem<R>[]; done: number; counts: Record<PrrTrackSet, number> }
 declare var PRR_TRACKING: {
-  WORDS: Readonly<Record<PrrTrackingStatus | 'newReply', string>>;
+  WORDS: Readonly<Record<PrrTrackStatus | 'newReply', string>>;
   isOwn(data: { viewer: string | null; author: string | null; own?: boolean }): boolean;
   stateOf(data: PrrTrackingData, row: PrrTrackingRow): PrrTrackingState;
-  track<R extends PrrTrackingRow>(data: PrrTrackingData<R>, options?: { prefer?: PrrTrackingSet | null; wholeDiff?: boolean }): PrrTracking<R>;
+  track<R extends PrrTrackingRow>(data: PrrTrackingData<R>, options?: { prefer?: PrrTrackSet | null; wholeDiff?: boolean }): PrrTracking<R>;
 };
 (function (root: typeof globalThis) {
   'use strict';
@@ -51,7 +51,7 @@ declare var PRR_TRACKING: {
     const marks = (row.pending ? [row] : []).concat(thread).map((r) => data.data[r.node_id] || {});
     if (row.pending) {
       const mark = marks.find((m) => m.status === 'improve' || m.status === 'ready');
-      return mark ? { status: mark.status as PrrTrackingStatus, done: mark.status === 'ready', newReply: false } : NONE;
+      return mark ? { status: mark.status as PrrTrackStatus, done: mark.status === 'ready', newReply: false } : NONE;
     }
     if (row.resolved) return { status: 'resolved', done: true, newReply: false };
     const mark = marks.find((m) => m.status === 'addressed');
@@ -76,8 +76,8 @@ declare var PRR_TRACKING: {
 
   // `prefer` is the set the person chose, used while it holds anything. Otherwise what waits for you on your own pull request
   // comes before your pending comments. `wholeDiff: false` is a page showing only some commits.
-  function track<R extends PrrTrackingRow>(data: PrrTrackingData<R>, options: { prefer?: PrrTrackingSet | null; wholeDiff?: boolean } = {}): PrrTracking<R> {
-    const sets: Record<PrrTrackingSet, PrrTrackingItem<R>[]> = { pending: [], address: [], started: [] };
+  function track<R extends PrrTrackingRow>(data: PrrTrackingData<R>, options: { prefer?: PrrTrackSet | null; wholeDiff?: boolean } = {}): PrrTracking<R> {
+    const sets: Record<PrrTrackSet, PrrTrackingItem<R>[]> = { pending: [], address: [], look: [] };
     const threads = new Map<string, R[]>();
     data.comments.forEach((r) => {
       if (!r.thread) return;
@@ -94,15 +94,15 @@ declare var PRR_TRACKING: {
         if (!first || thread.every((r) => r.pending || BOTS.test(r.author))) return;
         const one = item(first, thread);
         if (own) sets.address.push(one);
-        else if (first.mine && needsLook(data, thread, one)) sets.started.push(one);
+        else if (first.mine && needsLook(data, thread, one)) sets.look.push(one);
       });
     }
     const waits = sets.address.some((one) => !one.done || one.newReply);
-    const order: PrrTrackingSet[] = waits ? ['address', 'pending'] : ['pending', 'address', 'started'];
+    const order: PrrTrackSet[] = waits ? ['address', 'pending'] : ['pending', 'address', 'look'];
     const { prefer } = options;
     const set = (prefer && sets[prefer].length ? prefer : order.find((name) => sets[name].length)) || null;
     const items = set ? inOrder(sets[set]) : [];
-    return { set, items, done: items.filter((one) => one.done).length, counts: { pending: sets.pending.length, address: sets.address.length, started: sets.started.length } };
+    return { set, items, done: items.filter((one) => one.done).length, counts: { pending: sets.pending.length, address: sets.address.length, look: sets.look.length } };
   }
 
   root.PRR_TRACKING = { WORDS, isOwn, stateOf, track };
