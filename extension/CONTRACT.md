@@ -200,7 +200,7 @@ Sent with `chrome.runtime.sendNativeMessage` as `{"v": 2, "op": "...", ...}`. Th
 
 | `op` | Request | Reply |
 |---|---|---|
-| `hello` | none | `protocol`, `extension_version` (from `extension/manifest.json`; `host_version` holds the same), `commands` (`ok`, `missing` or `broken`, for `~/.config/ai-pr-review/commands.json`), `tools {gh, python3: true or false}` |
+| `hello` | none | `protocol`, `extension_version` (from `extension/manifest.json`; `host_version` holds the same), `commands` (`ok`, `missing` or `broken`, for `~/.config/ai-pr-review/commands.json`), `tools {gh, python3: true or false}`, `ais` (the AIs found on this computer: `claude`, `codex` and the names of the person's own adapters) |
 | `list_reviews` | `owner`, `repo`, `pr`, optional `head` (the 40-character sha on the page). Or `board: true` and optional `fresh`, for `extension` callers only | See [Reply shapes](#reply-shapes) and [Which review is picked](#which-review-is-picked). With `board`: `cards[]`, one for each reviewed pull request, `checked_at` and `error` |
 | `get_review` | `review_id`, or `review_key` (the key a marker holds, at most 200 characters) with `owner`, `repo` and `pr` when no id is given, and `offset` (from 0) | `review` (see [The review header](#the-review-header)), `verdict`, `findings[]`, `next`, `total`, `left_out`, and on the first page `coverage[]` of `{path, read, reason_not_read}` (unread files first, at most 200 000 bytes) when the review holds coverage |
 | `get_part` | `review_id`, `part` (`tab` or `conventions`), `offset` (from 0), `caller` as every request | `review {id, key, head_sha}`, `part`, `data` (see [The two parts of `get_part`](#the-two-parts-of-get_part)), `rows_key`, `next`, `total`. Open to `github` and `extension` callers |

@@ -121,9 +121,9 @@
             </div>
             <div id="ai-other" class="opt-field" hidden>
               <div id="ai-prompt-row" class="opt-row opt-prompt-row">
-                <p id="ai-prompt-help">No adapter for your AI yet? Paste this prompt into your AI coding tool, and it writes one.</p>
+                <p id="ai-prompt-help">The helper comes with adapters for Claude Code and Codex. For another AI, paste this prompt into your AI agent, and it writes one.</p>
               </div>
-              <label class="opt-label" for="ai-name">Connection name</label>
+              <label class="opt-label" for="ai-name">Adapter name</label>
               <input id="ai-name" class="opt-input" type="text" spellcheck="false" autocomplete="off" aria-describedby="ai-status">
               <p class="opt-muted opt-small">This is the name of your adapter’s folder. <a href="https://github.com/codebycarlos/better-code-review/tree/main/helper/adapters" target="_blank" rel="noopener">About adapters</a></p>
             </div>
@@ -215,6 +215,7 @@
           <p id="helper-about" class="opt-muted opt-small">An optional small program on this computer. It shows how many comments are left to address, which conversations need another look and every file in the progress bar. The AI features need it too. <a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/getting-started.md#install-the-helper" target="_blank" rel="noopener">How to install it</a></p>
           <button type="button" id="helper-allow" class="prrui-btn" hidden>Allow the helper</button>
           <button type="button" id="helper-ai" class="prrui-btn" hidden>Show the helper’s AI buttons on GitHub</button>
+          <ul id="helper-checks" class="opt-checklist" aria-label="Helper status" hidden></ul>
       <div id="helper-help" class="opt-help" hidden></div>
       <button type="button" id="recheck" class="prrui-btn">Check again</button>
         </div>

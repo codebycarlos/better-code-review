@@ -66,6 +66,13 @@ html { background: var(--prr-bg); }
 .opt-help .opt-download { align-self: flex-start; text-decoration: none; }
 .opt-cmd { display: block; padding: var(--base-size-8, 8px) var(--base-size-12, 12px); overflow-x: auto; font: 12px/1.5 var(--prr-mono); color: var(--prr-fg); background: var(--prr-bg-inset); border-radius: var(--prr-radius); user-select: all; }
 .opt-label { display: block; font-weight: 600; }
+.opt-checklist { display: flex; flex-direction: column; gap: var(--base-size-12, 12px); margin: 0; padding: 0; list-style: none; }
+.opt-checklist[hidden] { display: none; }
+.opt-checklist li { display: flex; flex-direction: column; gap: var(--base-size-8, 8px); }
+.opt-checklist p { margin: 0; overflow-wrap: anywhere; }
+.opt-check-head { display: flex; align-items: center; gap: var(--base-size-8, 8px); font-weight: 600; }
+.opt-check-head .prr-icon { flex: none; fill: currentColor; color: var(--prr-attention); }
+.opt-checklist li[data-done="true"] .prr-icon { color: var(--prr-success); }
 .opt-check { display: flex; align-items: center; gap: var(--base-size-8, 8px); min-height: 24px; }
 .opt-check input { margin: 0; }
 /* why a switch is unavailable, lined up with its name */
