@@ -23,7 +23,7 @@ Every job but `hello` is optional, and a button for a job you do not list is not
 
 This one does one job with no AI: it removes extra spaces when the person presses Improve with AI.
 
-```python
+````python
 #!/usr/bin/env python3
 """A provider that can do one job: it tidies the spaces in a comment."""
 import json
@@ -47,8 +47,13 @@ def hello(data):
     return {"name": "Tidy spaces", "version": "1.0.0", "jobs": ["improve"]}
 
 
+# code fences, indented lines, indentation and inline code are kept as they are; other runs of spaces become one
+KEPT = re.compile(r"(```[\s\S]*?(?:```|\Z)|~~~[\s\S]*?(?:~~~|\Z)|(?<!`)(`+)(?!`)[\s\S]*?(?<!`)\2(?!`)|^(?: {4}|\t).*$|^[ \t]+)|[ \t]+", re.M)
+
+
 def improve(data):
-    return {"results": [{"key": c["key"], "text": re.sub(r"[ \t]+", " ", c["thread"][-1]["body"]).strip()} for c in data["comments"]]}
+    return {"results": [{"key": c["key"], "text": KEPT.sub(lambda m: m.group(1) or " ", c["thread"][-1]["body"]).strip("\n").rstrip()}
+                        for c in data["comments"]]}
 
 
 JOBS = {"hello": hello, "improve": improve}
@@ -63,7 +68,7 @@ try:
 except Exception as err:  # the person must always get an answer
     print(repr(err), file=sys.stderr)
     send({"ok": False, "error": {"code": "failed", "message": "The request could not be done. Try again."}})
-```
+````
 
 Save it, run `chmod +x` on it, then [register it](#register-your-provider).
 

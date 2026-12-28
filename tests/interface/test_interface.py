@@ -30,7 +30,7 @@ class Document(unittest.TestCase):
         return [json.loads(block) for label, block in BLOCKS if label == name]
 
     def test_the_code_is_the_example_provider(self):
-        self.assertEqual(TEXT.split("```python\n")[1].split("```")[0], (EXAMPLE / "provider.py").read_text(encoding="utf-8"))
+        self.assertEqual(TEXT.split("````python\n")[1].split("````")[0], (EXAMPLE / "provider.py").read_text(encoding="utf-8"))
 
     def test_the_example_answers_a_request_it_cannot_read(self):
         for raw in (b"", b"\x05\x00\x00\x00{nope", b"\x02\x00\x00\x00[]"):
