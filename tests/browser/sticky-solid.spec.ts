@@ -17,13 +17,13 @@ const PAINT = '.fixture-line { background: #ff00ff !important; color: #ff00ff !i
 
 const frames = (tab: any) => tab.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
 const boxes = (tab: any) => tab.evaluate(() => {
-  const bar = document.querySelector('.pr-toolbar')!.getBoundingClientRect(), strip = document.querySelector('.prr-strip-host')!.shadowRoot!.querySelector('.prr-strip')!.getBoundingClientRect();
+  const bar = document.querySelector('.pr-toolbar')!.getBoundingClientRect(), strip = document.querySelector('.prr-strip-host')?.shadowRoot!.querySelector('.prr-strip')!.getBoundingClientRect();
   const heads = Array.from(document.querySelectorAll('.sticky-file-header')).filter((n) => {
     const at = n.getBoundingClientRect();
     return Math.abs(at.top - parseFloat(getComputedStyle(n).top)) < 0.6 && n.closest('.file')!.getBoundingClientRect().top < at.top;
   }).map((n) => n.getBoundingClientRect());
   const said = document.querySelector('.prr-said-host');
-  return { y: scrollY, barTop: bar.top, bar: bar.bottom, height: bar.height, strip: strip.bottom, said: said ? said.getBoundingClientRect().bottom : 0, head: heads[0] ? { top: heads[0].top, bottom: heads[0].bottom } : null };
+  return { y: scrollY, barTop: bar.top, bar: bar.bottom, height: bar.height, strip: strip ? strip.bottom : 0, said: said ? said.getBoundingClientRect().bottom : 0, head: heads[0] ? { top: heads[0].top, bottom: heads[0].bottom } : null };
 });
 // how many pixels of the picture have the colour of the lines, and the rows they are in
 const leaked = (blank: any, png: Buffer) => blank.evaluate(async (data: string) => {
@@ -80,6 +80,30 @@ test('a message under the bar leaves no gap either', { skip: S.skip, timeout: 18
   await frames(tab);
   await scan(tab, 'with a message');
 }, { width: 1280, scale: 1.25, late: true, css: PAINT }));
+
+// with nothing pending there is no comment row, and the bar is GitHub's alone, with our buttons in it
+for (const [width, scale, scheme] of [[1470, 2, 'dark'], [980, 1, 'light'], [880, 1.25, 'dark'], [780, 1.5, 'light'], [480, 2, 'dark']] as const) {
+  const where = width + 'px at ' + scale + 'x, ' + scheme + ', no comments';
+  test(where + ': the bar is solid and one height, and no line of a file shows', { skip: S.skip, timeout: 180000 }, () => on(CLASSIC, async (tab: any) => {
+    assert.equal(await tab.locator('.prr-strip').count(), 0);
+    await scan(tab, where);
+  }, { rows: [], width, scale, scheme, late: true, css: PAINT }));
+}
+
+test('with no comments, a message under the bar leaves no gap either', { skip: S.skip, timeout: 180000 }, () => on(CLASSIC, async (tab: any) => {
+  await tab.evaluate(() => { self.PRR.pageActions.say('danger', 'This comment is on an older version of the code.'); });
+  await frames(tab);
+  await scan(tab, 'no comments, with a message');
+}, { rows: [], width: 1280, scale: 1.25, late: true, css: PAINT }));
+
+// GitHub loads stylesheets as the page is used, after the one of ours that squares a stuck header
+for (const rows of [undefined, [] as unknown[]]) {
+  const where = 'with a later stylesheet of GitHub' + (rows ? ', no comments' : '');
+  test(where + ': the stuck header stays square', { skip: S.skip, timeout: 180000 }, () => on(CLASSIC, async (tab: any) => {
+    await tab.addStyleTag({ content: '.file-header::before { content: ""; display: table; }' });
+    await scan(tab, where);
+  }, { rows, width: 1280, late: true, css: PAINT }));
+}
 
 test('in every frame of a scroll, with GitHub calling the bar stuck by itself, the bar is solid and nothing in it moves', { skip: S.skip, timeout: 60000 }, () => on(CLASSIC, async (tab: any) => {
   const start = await barTop(tab);

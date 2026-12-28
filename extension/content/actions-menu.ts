@@ -603,7 +603,6 @@ interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): v
     if (!place || (!data.statuses.length && !data.outdated)) {
       if (strip) strip.host.remove();
       strip = null;
-      join(null);
     } else {
       const now = forStrip(data);
       if (strip && strip.host.isConnected && strip.host.parentNode === place.parent) strip.made.update(now);
@@ -612,13 +611,15 @@ interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): v
         const made = UI.progressStrip.build(now, { move, swap, go: goTo, copy: (kind) => copyFor(ctx, kind), copyFailed: () => say('danger', UI.notice.WORDS.copy), said: (words) => heard.say(words) })!;
         strip = { made, host: UI.shadow('div', 'prr-strip-host', made.root).host };
         place.parent.insertBefore(strip.host, place.before);
-        join(inBar() ? H.stickyBar() : null);
+        join(classicBar(ctx));
         if (!inBar()) level(strip.host);
         // the row could not be measured before it was on the page
         made.update(now);
       }
       strip.host.toggleAttribute('data-prr-waiting', empty);
     }
+    // with or without a row: the bar holds our buttons either way
+    join(classicBar(ctx));
     watch();
     show();
   }
@@ -683,11 +684,16 @@ interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): v
   // How far down the window GitHub's bar reaches while it is stuck. Whole pixels, rounded down, and our toolbar's line is left
   // out: what sticks under the bar starts behind its last pixel, so no seam opens between them at any zoom.
   function foot(sticky: HTMLElement) {
-    const height = sticky.getBoundingClientRect().height - (inBar() ? 1 : 0);
+    const height = sticky.getBoundingClientRect().height - (sticky === joined ? 1 : 0);
     return Math.floor((parseFloat(getComputedStyle(sticky).top) || 0) + height);
   }
   const inBar = () => !!strip && !!strip.host.parentElement && strip.host.parentElement.matches('.pr-toolbar');
-  // Marks the toolbar that holds the strip. overlay.css keeps it solid and one height, without waiting for GitHub to call it stuck.
+  // GitHub's toolbar on classic Files changed, or null
+  function classicBar(ctx: PrrPageCtx) {
+    const sticky = ctx.onFiles ? H.stickyBar() : null;
+    return sticky && sticky.matches('.pr-toolbar') && H.firstFile() ? sticky : null;
+  }
+  // Marks that toolbar, which then holds the strip as its second row. overlay.css keeps it solid and one height, without waiting for GitHub to call it stuck.
   let joined: HTMLElement | null = null;
   function join(toolbar: HTMLElement | null) {
     if (joined && joined !== toolbar) joined.removeAttribute('data-prr-rows');
@@ -697,28 +703,29 @@ interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): v
   }
   // how much of the page the stuck message takes
   const messageHeight = () => (saidHost && saidHost.isConnected && said.childElementCount && H.stickyBar() ? Math.floor(saidHost.getBoundingClientRect().height) : 0);
-  // For as long as there is a strip, stuck or not, GitHub's sticky file headers and file tree stick that much lower.
+  // For as long as there is a strip or a marked toolbar, stuck or not, GitHub's sticky file headers and file tree stick under it.
   const TREE = '.diff-sidebar, [data-target="diff-layout.sidebarContainer"], [role="tree"]';
   function stuck(node: Element | null) {
     while (node && node !== document.body && getComputedStyle(node).position !== 'sticky') node = node.parentElement;
     return node === document.body ? null : node;
   }
   function lower(height: number) {
-    const sticky = H.stickyBar(), key = [height, inBar(), sticky && strip ? foot(sticky) : 0].join(' ');
+    const sticky = H.stickyBar(), key = [height, !!joined, sticky && (strip || joined) ? foot(sticky) : 0].join(' ');
     if (offset && offset.key === key) return;
     if (offset) { offset.style.remove(); if (offset.tree) offset.tree.removeAttribute('data-prr-under'); }
     offset = null;
-    if (!height && !inBar()) return;
+    if (!height && !joined) return;
     const style = document.createElement('style'), rules: string[] = [];
     // From where our rows really end, not from GitHub's own offset: that is never under 60px and comes a frame late.
-    // With no strip, GitHub's offset stands unless its bar has outgrown it.
-    const lands = (top: number) => (sticky && strip ? foot(sticky) : Math.max(top, sticky ? foot(sticky) : 0)) + height;
+    // With neither a strip nor a marked toolbar, GitHub's offset stands unless its bar has outgrown it.
+    const lands = (top: number) => (sticky && (strip || joined) ? foot(sticky) : Math.max(top, sticky ? foot(sticky) : 0)) + height;
     const head = stuck(document.querySelector(H.fileHeads));
     const top = head && parseFloat(getComputedStyle(head).top);
     if (head && !Number.isNaN(top)) rules.push(H.fileHeads + ' { top: ' + lands(top!) + 'px !important; }');
     // a stuck header is drawn square and over its file's side lines, or the code behind shows in its round corners and along its edges
-    if (head && inBar()) rules.push(H.fileHeads + ' { container-type: scroll-state; }',
-      '@container scroll-state(stuck: top) { ' + H.fileHeads + '::before { content: ""; display: block; position: absolute; z-index: -1; box-sizing: border-box; inset: 0 -1px -1px; border: solid var(--borderColor-default, #d1d9e0); border-width: 0 1px 1px; background: inherit; } }');
+    // named twice, so that no later rule of GitHub's for ::before ties with it
+    if (head && joined) rules.push(H.fileHeads + ' { container-type: scroll-state; }',
+      '@container scroll-state(stuck: top) { ' + H.fileHeads + H.fileHeads + '::before { content: ""; display: block; position: absolute; z-index: -1; box-sizing: border-box; inset: 0 -1px -1px; border: solid var(--borderColor-default, #d1d9e0); border-width: 0 1px 1px; background: inherit; } }');
     const tree = stuck(document.querySelector(TREE));
     const at = tree ? getComputedStyle(tree) : null;
     if (at && !Number.isNaN(parseFloat(at.top))) {

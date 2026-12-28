@@ -77,7 +77,7 @@ async function on(name: string, run: (tab: any) => Promise<any>, { rows = ROWS a
     for (const file of entry.js) await tab.addScriptTag({ content: fs.readFileSync(path.join(FROM, file), 'utf8') });
     for (const file of entry.css) await tab.addStyleTag({ content: fs.readFileSync(path.join(FROM, file), 'utf8') });
     await tab.evaluate(() => { self.PRR.block.reset(); self.PRR.loop.schedule(); });
-    if (!slow) await tab.locator('.prr-strip').waitFor({ timeout: 8000 });
+    if (!slow && rows.length) await tab.locator('.prr-strip').waitFor({ timeout: 8000 });
     await tab.waitForTimeout(800);
     return await run(tab);
   } finally { await ctx.close(); }
