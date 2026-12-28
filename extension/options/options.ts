@@ -3,7 +3,7 @@
 // Text from the helper or a review reaches the page only through textContent.
 'use strict';
 type OptSettings = Awaited<ReturnType<typeof PRR_SETTINGS.read>>
-type OptFeature = 'improve' | 'ask' | 'draft_reply' | 'check_ai' | 'walkthrough' | 'picture' | 'hide_copilot' | 'codespace_menu'
+type OptFeature = 'improve' | 'ask' | 'draft_reply' | 'check_ai' | 'walkthrough' | 'hide_copilot' | 'codespace_menu'
 interface OptHello {
   v?: number; ok?: boolean; state?: string; detail?: string; host_version?: string; commands?: string; signed_in?: boolean; running?: number
   tools?: { gh?: boolean; python3?: boolean }
@@ -21,6 +21,8 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
   const TROUBLE = 'https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/troubleshooting.md';
   const EXAMPLE = 'https://github.com/owner/repo/pull/123';
   const SOUNDS_LIMIT = 3000;
+  const AI_FEATURES = ['improve', 'ask', 'draft_reply', 'check_ai', 'walkthrough'] as const;
+  const SWITCHES: OptFeature[] = [...AI_FEATURES, 'hide_copilot', 'codespace_menu'];
   let saved: OptSettings = null!;      // the settings as storage holds them
   let wiping = false;    // all data was just deleted: leave without asking about unsaved words
 
@@ -63,9 +65,10 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     const count = Object.keys(saved.folders).length;
     say('value-folder', count === 1 ? '1 folder set' : count ? count + ' folders set' : 'None set. Open in editor asks for one');
     say('value-sounds', saved.sounds_like || 'For Improve with AI and Draft reply');
-    const on = [saved.improve && 'Improve with AI', saved.ask && 'Ask AI', saved.draft_reply && 'Draft reply with AI', saved.check_ai && 'Check changes with AI', saved.walkthrough && 'Walkthrough', saved.walkthrough && saved.picture && 'Diagram'].filter(Boolean);
+    const on = [saved.improve && 'Improve with AI', saved.ask && 'Ask AI', saved.draft_reply && 'Draft reply with AI', saved.check_ai && 'Check changes with AI', saved.walkthrough && 'Walkthrough'].filter(Boolean);
+    $('all_ai').checked = AI_FEATURES.every((id) => saved[id]);
     say('value-github', saved.hide_copilot && saved.codespace_menu ? 'Copilot hidden. Codespace in Review tools' : saved.hide_copilot ? 'Copilot hidden' : saved.codespace_menu ? 'Codespace in Review tools' : 'As GitHub shows them');
-    say('value-features', on.length && !connected ? 'Needs an AI' : on.length === 6 ? 'All on' : on.length ? 'On: ' + on.join(', ') : 'All off');
+    say('value-features', on.length && !connected ? 'None can run until you connect an AI under Your AI' : on.length === AI_FEATURES.length ? 'All on' : on.length ? 'On: ' + on.join(', ') : 'All off');
   }
 
   // ---- helper state and what to do when something is missing (each command is exact)
@@ -446,8 +449,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
   function fill() {
     ['prompt', 'sounds_like', 'link'].forEach((id) => { $(id).value = saved[id as 'prompt' | 'sounds_like' | 'link']; });
     $('editor').value = chosen(saved.editor);
-    ['improve', 'ask', 'draft_reply', 'check_ai', 'walkthrough', 'picture', 'hide_copilot', 'codespace_menu'].forEach((id) => { $(id).checked = saved[id as OptFeature]; });
-    $('picture').disabled = !saved.walkthrough;
+    SWITCHES.forEach((id) => { $(id).checked = saved[id]; });
     linkRow();
     drawFolders();
     drawPrompt();
@@ -470,9 +472,19 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     const { id, checked } = event.target as HTMLInputElement;
     await SETTINGS.write({ [id]: checked });
     (saved as unknown as Record<string, unknown>)[id] = checked;
-    $('picture').disabled = !saved.walkthrough;
     values();
     say(id === 'hide_copilot' || id === 'codespace_menu' ? 'github-saved' : 'features-saved', 'Saved.');
+  }
+
+  // one write for all five, so GitHub's tabs change once
+  async function saveAllAi() {
+    const on = $('all_ai').checked;
+    const changes = Object.fromEntries(AI_FEATURES.map((id) => [id, on]));
+    await SETTINGS.write(changes);
+    Object.assign(saved, changes);
+    AI_FEATURES.forEach((id) => { $(id).checked = on; });
+    values();
+    say('features-saved', 'Saved.');
   }
 
   // saved somewhere else while this page is open: fields nobody has typed in follow
@@ -508,7 +520,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     document.addEventListener('prr:allowed', afterAllowed);
     heard();
     $('version').textContent = 'Version ' + chrome.runtime.getManifest().version;
-    $('helper-warn').querySelector('a')!.addEventListener('click', (event) => { event.preventDefault(); show('h-helper'); });
+    ['#h-ai', '#h-helper'].forEach((hash) => document.querySelectorAll(`a[href="${hash}"]`).forEach((link) => link.addEventListener('click', (event) => { event.preventDefault(); show(hash.slice(1)); })));
     const asked = ({ '#ai': 'h-ai', '#helper': 'h-helper' } as Record<string, string>)[location.hash];
     if (asked) show(asked);
     $('helper-allow').addEventListener('click', allowHelper);
@@ -521,7 +533,8 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
       try { await navigator.clipboard.writeText($('commands-json').textContent + '\n'); say('commands-copied', 'Copied.'); }
       catch (e) { say('commands-copied', 'Could not copy. Select the text instead.', 'danger'); }
     });
-    ['improve', 'ask', 'draft_reply', 'check_ai', 'walkthrough', 'picture', 'hide_copilot', 'codespace_menu'].forEach((id) => $(id).addEventListener('change', saveFeature));
+    SWITCHES.forEach((id) => $(id).addEventListener('change', saveFeature));
+    $('all_ai').addEventListener('change', saveAllAi);
     $('editor').addEventListener('change', chooseEditor);
     // Chrome opens the panel only while the press is being handled, so nothing is awaited before open and the window is known already
     let windowId: number | undefined;

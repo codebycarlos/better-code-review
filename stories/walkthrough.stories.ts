@@ -46,7 +46,7 @@ const view = {
 function story(state: object) {
   return () => {
     const parent = document.createElement('div');
-    UI.walkthrough.mount(parent as unknown as ShadowRoot).update(Object.assign({ message: '', view: null, stale: false, since: 0, repoUrl: '/acme/widgets', pr: 42, showPicture: true, create() {}, cancel() {} }, state) as unknown as Parameters<PrrWtMounted['update']>[0]);
+    UI.walkthrough.mount(parent as unknown as ShadowRoot).update(Object.assign({ message: '', view: null, stale: false, since: 0, repoUrl: '/acme/widgets', pr: 42, create() {}, cancel() {} }, state) as unknown as Parameters<PrrWtMounted['update']>[0]);
     return screen('walkthrough', parent);
   };
 }
@@ -56,7 +56,6 @@ export default { title: '10/Walkthrough', parameters: { ui: ['walkthrough', 'wal
 export const Waiting = { render: story({ phase: 'waiting' }) };
 export const Failed = { render: story({ phase: 'failed', message: 'The AI command did not finish.' }) };
 export const Finished = { render: story({ phase: 'done', view }) };
-export const WithoutPicture = { render: story({ phase: 'done', view, showPicture: false }) };
 export const NoTicket = { render: story({ phase: 'done', view: { ...view, ticket: null, outOfScope: [] } }) };
 export const FilesNotRead = { render: story({ phase: 'done', view: { ...view, notRead: ['src/generated/big.ts'] } }) };
 export const AfterAPush = { render: story({ phase: 'done', view, stale: true, since: 2 }) };

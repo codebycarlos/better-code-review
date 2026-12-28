@@ -82,7 +82,6 @@ html { background: var(--prr-bg); }
   .opt-check input.opt-switch:checked { background: Highlight; }
   .opt-switch, .opt-switch::before { forced-color-adjust: none; }
 }
-.opt-check-under { margin-left: var(--base-size-24, 24px); }
 .opt-h3 { margin: 0 0 var(--base-size-8, 8px); font-size: 14px; font-weight: 600; }
 .opt-prompt { resize: vertical; }
 .opt-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--base-size-8, 8px); }

@@ -12,7 +12,7 @@ Use plain, short English. Describe behaviour a person can see before naming code
 - `commits`: the `sha` of each commit that belongs to the change.
 - `out_of_scope`: changes that neither the ticket nor the description mentions.
 - `points`, only with a ticket: for each ticket `point`, the `change` that does it (counted from 1, 0 for none).
-- `picture`, only when `picture` is true and it helps: 3 to 8 `nodes` and 2 to 10 `edges`, all joined.
+- `picture`, whenever `picture` is true: 3 to 8 `nodes` and 2 to 10 `edges`, all joined.
   A changed node needs the `path` and `line` of an added line, and `changed` true. At least 3 nodes are changed, across
   2 files or more, and at least one node has two edges in or two out. Labels are short. Leave it out when the change does not fit.
 

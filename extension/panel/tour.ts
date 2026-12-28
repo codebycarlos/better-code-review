@@ -161,7 +161,7 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
     const mounted = UI.walkthrough.mount(holder.attachShadow({ mode: 'open' }));
     let phase = 'done', folded = false, since = 0, run = 0;
     const draw = () => mounted.update({
-      phase, message: '', view: phase === 'done' ? VIEW : null, stale: false, since, folded, repoUrl: '/acme/widgets', pr: 42, showPicture: true,
+      phase, message: '', view: phase === 'done' ? VIEW : null, stale: false, since, folded, repoUrl: '/acme/widgets', pr: 42,
       fold: (to: boolean) => { folded = to; draw(); },
       create: () => {
         const mine = ++run;

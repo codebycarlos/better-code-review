@@ -1,7 +1,7 @@
 // The extension's own settings, in chrome.storage.local, and the AI review prompt: its check and how it is filled in.
 interface PrrSettingsValues {
   prompt: string; editor: string; link: string; folders: Record<string, string>; sounds_like: string;
-  improve: boolean; ask: boolean; draft_reply: boolean; check_ai: boolean; walkthrough: boolean; picture: boolean;
+  improve: boolean; ask: boolean; draft_reply: boolean; check_ai: boolean; walkthrough: boolean;
   hide_copilot: boolean; codespace_menu: boolean;
 }
 declare var PRR_SETTINGS: {
@@ -64,7 +64,7 @@ declare var PRR_SETTINGS: {
         resolve({ prompt: str(held.prompt, PROMPT), editor: str(held.editor, ''), link: str(held.link, ''), folders: folders(held.folders),
           sounds_like: str(held.sounds_like, ''), improve: held.improve !== false, ask: held.ask !== false,
           draft_reply: held.draft_reply !== false, check_ai: held.check_ai !== false,
-          walkthrough: held.walkthrough !== false, picture: held.picture !== false,
+          walkthrough: held.walkthrough !== false,
           hide_copilot: held.hide_copilot !== false, codespace_menu: held.codespace_menu !== false });
       });
     });

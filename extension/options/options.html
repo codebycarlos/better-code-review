@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Better Code Review: preferences</title>
+<title>Preferences</title>
 <link rel="stylesheet" href="../ui/base.css">
 <link rel="stylesheet" href="options.css">
 </head>
 <body>
   <main class="opt-main">
-    <h1 class="opt-h1">Better Code Review preferences</h1>
+    <h1 class="opt-h1">Preferences</h1>
 
     <p id="off-note" class="prrui-notice opt-banner" role="status" data-consent hidden>Better Code Review is off, so nothing is added to GitHub. These preferences still save. Turn it on from the toolbar icon.</p>
 
@@ -51,7 +51,7 @@
         <div class="opt-top"><h3 id="h-folder" class="opt-name" tabindex="-1">Repository folders</h3><p id="value-folder" class="opt-value"></p></div>
         <div id="panel-folder" class="opt-panel">
       <form id="folder-form" novalidate>
-        <p class="opt-muted opt-small">Where your copy of each repository is on this computer. Give the full path.</p>
+        <p class="opt-muted opt-small">GitHub cannot say where your copy of a repository is. <b>Open in editor</b> needs the folder to open a file, and your own review command runs in it. A connected AI is told where it is. Give the full path.</p>
         <div id="folders"></div>
         <p id="folders-note" class="opt-muted opt-small" hidden><b>Remove</b> takes a folder off this list. Your files are not touched.</p>
         <fieldset class="opt-set">
@@ -130,7 +130,9 @@
       <section class="opt-item" aria-labelledby="h-features">
         <div class="opt-top"><h3 id="h-features" class="opt-name" tabindex="-1">AI features</h3><p id="value-features" class="opt-value"></p></div>
         <div id="panel-features" class="opt-panel">
+      <p class="opt-muted opt-small">To use these, connect an AI program under <a href="#h-ai">Your AI</a>. Draft reply, Check changes and Walkthrough also need the <a href="#h-helper">helper</a>.</p>
       <p class="opt-muted opt-small">Features you turn off are hidden and never run.</p>
+      <label class="opt-check"><input type="checkbox" class="opt-switch" role="switch" id="all_ai"> All AI features</label>
       <fieldset class="opt-set">
         <legend class="opt-label">Needs Your AI</legend>
         <label class="opt-check"><input type="checkbox" class="opt-switch" role="switch" id="improve"> Improve with AI</label>
@@ -141,7 +143,6 @@
         <label class="opt-check"><input type="checkbox" class="opt-switch" role="switch" id="draft_reply"> Draft reply with AI</label>
         <label class="opt-check"><input type="checkbox" class="opt-switch" role="switch" id="check_ai"> Check changes with AI</label>
         <label class="opt-check"><input type="checkbox" class="opt-switch" role="switch" id="walkthrough"> Walkthrough</label>
-        <label class="opt-check opt-check-under"><input type="checkbox" class="opt-switch" role="switch" id="picture"> Diagram in the walkthrough</label>
       </fieldset>
       <p id="features-saved" class="opt-saved" role="status" aria-live="polite"></p>
         </div>

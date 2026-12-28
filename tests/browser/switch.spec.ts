@@ -354,7 +354,7 @@ test('the panel has a Preferences button that opens the preferences page', { ski
     await button.click();
     const preferences = await opened;
     await preferences.waitForURL('chrome-extension://' + ID + '/options/options.html');
-    assert.equal(await preferences.title(), 'Better Code Review: preferences');
+    assert.equal(await preferences.title(), 'Preferences');
   } finally { await s.ctx.close(); }
 });
 

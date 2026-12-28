@@ -278,7 +278,7 @@ declare var PRR_PROVIDER: {
       if (job === 'ask' || job === 'improve' || job === 'reply') Object.assign(input, pick(given, ['request']));
       if ((job === 'improve' || job === 'reply') && held.sounds_like) input.style = held.sounds_like.slice(0, 4000);
     }
-    if (job === 'walkthrough') Object.assign(input, { picture: held.picture }, pick(given, ['ticket']));
+    if (job === 'walkthrough') Object.assign(input, { picture: true }, pick(given, ['ticket']));
     return RULES.input(job, input) ? { input } : { refused: no('bad-message') };
   }
 

@@ -539,7 +539,7 @@ The extension refuses a text that drops or changes code, adds a link or an `@` m
 | Field | Type | Always there | Meaning |
 |---|---|---|---|
 | `pr` | [pr](#pr) | Yes | |
-| `picture` | true or false | Yes | Whether the person wants a picture |
+| `picture` | true or false | Yes | Always true from this extension. Send a picture when the change fits one |
 | `ticket` | [ticket](#ticket) | No | From the review on the page, when it has one |
 
 **Output.**

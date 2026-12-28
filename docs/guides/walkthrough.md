@@ -16,7 +16,7 @@ When the author pushes again, the heading says how many commits are new. Press *
 
 | Part | What it tells you |
 |---|---|
-| Summary | What the pull request is for, sometimes with a picture |
+| Summary | What the pull request is for, with a diagram when the change fits one |
 | Ticket | Each point of the ticket: Met, Partly, Missing or Unsure |
 | Changes the ticket did not ask for | Changes that the description and ticket do not mention |
 | One box for each change | Before, after, the code and the commits |
@@ -27,4 +27,4 @@ The ticket part appears only when an [AI review](ai-review.md) has read the tick
 
 The AI can be wrong. Use the walkthrough to decide where to look first, then read the code.
 
-To turn off the walkthrough or its picture, see [AI features](settings.md#ai-features).
+To turn off the walkthrough, see [AI features](settings.md#ai-features).

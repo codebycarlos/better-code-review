@@ -252,6 +252,13 @@ test('a long job: one port, joined by a second press, three at once, and kept fo
   assert.deepEqual(list.jobs.find((j: any) => j.job === first.job).keys, ['a']);
 });
 
+test('a walkthrough always asks for the picture, even where it was once switched off', async () => {
+  const w = load({ local: { 'prr.ai': { id: 'fake' }, 'prr.settings': { picture: false } }, behave: (q: any, p: any) => { if (q.job === 'hello') p.ok(helloOf()); } });
+  await w.send(AI('walkthrough', { pr: { url: PR } }));
+  await settle();
+  assert.equal(w.jobPorts()[0].sent[0].input.picture, true);
+});
+
 test('time limits are the interface ones, and passing one closes the port', async () => {
   const w = running();
   const one = await w.send(AI('improve'));

@@ -124,7 +124,7 @@ test('the AI review prompt: each message, the preview, save, reset and the saved
 
     // no program is registered for the test's AI, and the row says what that means for the features
     await (second as any).waitForFunction(() => document.getElementById('value-ai')!.textContent === 'Not found');
-    assert.equal(await (second as any).locator('#value-features').textContent(), 'Needs an AI');
+    assert.equal(await (second as any).locator('#value-features').textContent(), 'None can run until you connect an AI under Your AI');
     // from here as if it answered
     await (second as any).evaluate(() => { self.PRR_AI_STATE = 'ready'; document.dispatchEvent(new CustomEvent('prr:ai')); });
     assert.equal(await (second as any).locator('#value-features').textContent(), 'All on');
@@ -139,12 +139,25 @@ test('the AI review prompt: each message, the preview, save, reset and the saved
     await toggle(second, 'features');
     assert.deepEqual([await (second as any).isChecked('#improve'), await (second as any).isChecked('#ask')], [true, true], 'on by default');
     await (second as any).uncheck('#improve');
-    await (second as any).waitForFunction(() => document.getElementById('value-features')!.textContent === 'On: Ask AI, Draft reply with AI, Check changes with AI, Walkthrough, Diagram');
+    await (second as any).waitForFunction(() => document.getElementById('value-features')!.textContent === 'On: Ask AI, Draft reply with AI, Check changes with AI, Walkthrough');
+    assert.equal(await (second as any).locator('#picture').count(), 0, 'no switch for the diagram');
     await (second as any).uncheck('#walkthrough');
-    assert.equal(await (second as any).isDisabled('#picture'), true, 'no picture without the walkthrough');
     await (second as any).check('#walkthrough');
-    await (second as any).waitForFunction(() => !(document.getElementById('picture')! as HTMLButtonElement).disabled);
+    await (second as any).waitForFunction(() => document.getElementById('features-saved')!.textContent === 'Saved.');
     assert.deepEqual(await stored(), { prompt: 'Look at {{pr_url}}', editor: 'vscode', link: '', folders, sounds_like: 'Short and friendly.', improve: false, walkthrough: true });
+    // one switch for all of them: off unless every one is on
+    const each = () => Promise.all(['improve', 'ask', 'draft_reply', 'check_ai', 'walkthrough'].map((id) => (second as any).isChecked('#' + id)));
+    assert.equal(await (second as any).isChecked('#all_ai'), false);
+    for (const on of [true, false]) {
+      await (second as any).setChecked('#all_ai', on);
+      await (second as any).waitForFunction((want: string) => document.getElementById('value-features')!.textContent === want, on ? 'All on' : 'All off');
+      assert.deepEqual(await each(), Array(5).fill(on));
+    }
+    await (second as any).check('#ask');
+    await (second as any).check('#draft_reply');
+    await (second as any).check('#check_ai');
+    await (second as any).check('#walkthrough');
+    await (second as any).waitForFunction(() => document.getElementById('value-features')!.textContent === 'On: Ask AI, Draft reply with AI, Check changes with AI, Walkthrough');
     const third = await openOptions(ctx, sb);
     assert.deepEqual([await (third as any).inputValue('#sounds_like'), await (third as any).isChecked('#improve'), await (third as any).isChecked('#ask')], ['Short and friendly.', false, true]);
   } finally {
@@ -308,7 +321,7 @@ test('AI features say they need an AI until one can run', { skip }, async () => 
   const ctx = await H.launch('light');
   try {
     const page = await openOptions(ctx, sb);
-    await (page as any).waitForFunction(() => document.getElementById('value-features')!.textContent === 'Needs an AI');
+    await (page as any).waitForFunction(() => document.getElementById('value-features')!.textContent === 'None can run until you connect an AI under Your AI');
   } finally { await ctx.close(); }
 });
 

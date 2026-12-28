@@ -112,7 +112,7 @@ async function withPage(setup: any, run: any, { html, url = URL, from = OPEN, wi
     await page.evaluate('(' + fake + ')(' + JSON.stringify(setup) + ')');
     for (const file of entry().js) {
       await page.addScriptTag({ content: fs.readFileSync(path.join(from, file), 'utf8') });
-      if (file === 'lib/settings.js') await page.evaluate(() => { self.PRR_SETTINGS.read = async () => Object.assign({ walkthrough: true, picture: true }, window.fake.settings); });
+      if (file === 'lib/settings.js') await page.evaluate(() => { self.PRR_SETTINGS.read = async () => Object.assign({ walkthrough: true }, window.fake.settings); });
     }
     for (const file of entry().css) await page.addStyleTag({ content: fs.readFileSync(path.join(from, file), 'utf8') });
     // Actions is another part's: here only the calls that reach it are counted
@@ -360,7 +360,7 @@ t('a wide picture is a named stop for the Tab key, and a narrow frame gets one c
   }, { width: 360 });
 });
 
-t('a bad picture is left out without a word, and the picture switch hides a good one', async () => {
+t('a bad picture is left out without a word, and a picture switched off before is shown', async () => {
   const bad = ANSWER();
   bad.picture.edges[0].to = 'nowhere';
   await withPage(DONE({}, bad), async (page: import('playwright').Page) => {
@@ -369,7 +369,7 @@ t('a bad picture is left out without a word, and the picture switch hides a good
     assert.equal(await wt(page, 'h3:text-is("Summary")').count(), 1);
   });
   await withPage(DONE({ settings: { picture: false } }), async (page: import('playwright').Page) => {
-    assert.equal(await wt(page, '.drawing svg').count(), 0);
+    assert.equal(await wt(page, '.drawing svg').count(), 1);
   });
 });
 

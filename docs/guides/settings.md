@@ -16,7 +16,7 @@ A listed editor saves as you choose it. For any other editor, write a link patte
 
 ## Repository folders
 
-Where each repository is on your computer, such as `/home/you/code/widgets`. The extension asks the first time it needs one. **Remove** takes a folder off the list and does not touch your files.
+Where each repository is on your computer, such as `/home/you/code/widgets`. GitHub cannot say where your copy is. **Open in editor** needs the folder to open a file, your own [review command](connect-your-own-reviewer.md) runs in it, and a connected AI is told where it is. The extension asks the first time it needs one. **Remove** takes a folder off the list and does not touch your files.
 
 ## GitHub buttons
 
@@ -44,7 +44,8 @@ Each has a switch that saves at once. Features you turn off are hidden and never
 - Draft reply with AI
 - Check changes with AI
 - Walkthrough
-- Diagram in the walkthrough
+
+**All AI features** turns all of them on or off together.
 
 Improve with AI, Ask AI, Draft reply with AI, Check changes with AI and the walkthrough need an AI connected under **Your AI**.
 
