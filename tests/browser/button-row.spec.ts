@@ -134,6 +134,7 @@ async function load(state: any) {
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   await page.addStyleTag({ content: PRIMER });
   await page.evaluate(arrange, { card: spec.card, comment: COMMENT, thread: !!state.thread, text: state.text, width: state.width });
+  if (state.foot) await page.evaluate(footOf, { card: spec.card, react: state.page === 'react', foot: state.foot });
   const reactions = state.reactions || [];
   for (let at = 0; at < reactions.length; at++) await reactOn(page, at, reactions[at]);
   const github = await page.evaluate(snapshot, spec.card);
@@ -450,6 +451,9 @@ for (const page of ['react', 'classic', 'conversation']) {
     test('the row takes the colour of a darker reply row below it, with no line between: ' + page + ', ' + scheme, { skip: S.skip, timeout: 90000 }, async () => {
       const shown = await load({ name: 'surface', page, scheme, width: 300, reactions: [0] });
       try {
+        // with GitHub's reply box in the thread, ours goes in it and shows its background
+        await shown.evaluate(() => { document.querySelectorAll('#react-issue-comment-composer').forEach((n) => n.remove()); self.PRR.block.reset(); self.PRR.loop.schedule(); });
+        await shown.waitForTimeout(600);
         const host = shown.locator('.prr-thread[data-prr-block]').last();
         const own = () => host.evaluate((n: HTMLElement) => n.style.background);
         assert.equal(await own(), '', 'nothing of its own with no darker row below');
@@ -511,3 +515,91 @@ for (const scheme of ['light', 'dark']) {
     });
   }
 }
+
+// GitHub's reply box shut and open, with and without its Resolve button, at a phone's, a split window's and a full width. Runs in
+// the page before the extension: the boxes as each layout nests them, laid out by hand.
+function footOf({ card, react, foot }: any) {
+  const [reply, resolve] = foot.split(' + ');
+  const b = (words: string, cls = '') => '<button type="button" class="x-foot ' + cls + '">' + words + '</button>';
+  const style = document.createElement('style');
+  style.textContent = '.x-foot { box-sizing: border-box; height: 32px; padding: 0 12px; border: 1px solid #8886; border-radius: 6px; font: 500 14px sans-serif; white-space: nowrap; }' +
+    '.x-input { width: 100%; text-align: left; } .x-box { padding: 8px 16px; background: #f6f8fa; border-top: 1px solid #d1d9e0; } .x-box textarea { display: block; box-sizing: border-box; width: 100%; height: 70px; margin-bottom: 8px; }' +
+    '.x-line { display: flex; gap: 8px; align-items: center; } .x-line.x-end { justify-content: flex-end; flex-wrap: wrap; } .x-resolve { padding: 8px 16px; border-top: 1px solid #d1d9e0; }';
+  document.head.append(style);
+  const node = document.querySelector(card);
+  node.querySelectorAll('#react-issue-comment-composer, .review-thread-reply').forEach((n: Element) => n.remove());
+  const own = resolve ? b('Resolve conversation') : '';
+  const open = (inside: string) => '<textarea aria-label="Reply text"></textarea><div class="x-line x-end">' + b('Cancel') + inside + b('Add review comment') + '</div>';
+  const input = b('Write a reply', 'x-input CompactCommentInputContainer__x');
+  node.insertAdjacentHTML('beforeend', react
+    ? '<div class="x-box composer__x">' + (reply === 'open' ? open(own) : own ? '<div class="x-line">' + input + '<div>' + own + '</div></div>' : input) + '</div>'
+    : '<div class="x-box review-thread-reply"><div class="inline-comment-form-container' + (reply === 'open' ? ' open' : '') + '">' + (reply === 'open' ? open('') : b('Reply\u2026', 'x-input')) + '</div></div>' + (own ? '<div class="x-resolve"><form>' + own + '</form></div>' : ''));
+}
+// in the page: the buttons at the foot of the thread, ours and GitHub's
+function footNow(card: string) {
+  const node = document.querySelector(card)!, host = node.querySelector('.prr-thread')!, from = node.getBoundingClientRect();
+  const at = (n: Element) => { const r = n.getBoundingClientRect(); return { words: n.textContent!.trim(), left: r.left - from.left, right: r.right - from.left, middle: r.top + r.height / 2, width: r.width }; };
+  const seen = (n: Element) => n.getClientRects().length > 0;
+  return { ours: Array.from(host.shadowRoot!.querySelectorAll('.prr-actions button')).filter((n) => !n.closest('[popover]') && seen(n)).map(at),
+    input: Array.from(node.querySelectorAll('.x-input, .x-box textarea')).filter(seen).map(at), theirs: Array.from(node.querySelectorAll('.x-foot:not(.x-input)')).filter(seen).map(at), under: host.className };
+}
+for (const name of ['react', 'classic', 'conversation']) {
+  for (const foot of ['shut', 'shut + resolve', 'open', 'open + resolve']) {
+    test('the foot of a thread at 340, 600 and 1100: ' + name + ', reply box ' + foot, { skip: S.skip, timeout: 120000 }, async () => {
+      for (const kind of ['pending', 'posted']) for (const width of [340, 600, 1100]) {
+        const page = await load({ page: name, width, viewport: { width: Math.max(width + 60, 400), height: 900 }, foot, kinds: [kind], ai: true });
+        const when = kind + ' at ' + width;
+        try {
+          // the page's other threads have no reply box, so only the first one is held to the rules
+          assert.deepEqual((await page.evaluate(faults, page.spec.card)).filter((f: string) => !/^the right edges differ/.test(f)), [], when);
+          const now = await page.evaluate(footNow, page.spec.card), told = when + ': ' + JSON.stringify(now);
+          const bottom = Math.max(...now.theirs.map((n: any) => n.middle), -Infinity), line = now.theirs.filter((n: any) => Math.abs(n.middle - bottom) <= 1);
+          assert.ok(now.ours.every((n: any) => n.middle > Math.max(...now.input.map((i: any) => i.middle))), 'ours are below the reply input, ' + told);
+          assert.ok(new Set(now.ours.map((n: any) => Math.round(n.middle))).size === 1, 'ours are on one line, ' + told);
+          const all = now.ours.concat(line), need = all.reduce((sum: number, n: any) => sum + n.width + 8, -8), room = now.input[0].right - now.input[0].left;
+          if (line.length === now.theirs.length && need <= room) assert.ok(all.every((n: any) => Math.abs(n.middle - all[0].middle) <= 1), 'one row where there is room, ' + told);
+          // with no room, GitHub's own buttons are not split up by ours
+          else if (line.length === now.theirs.length) assert.ok(now.ours.every((n: any) => line.every((t: any) => Math.abs(n.middle - t.middle) > 28)), told);
+          if (width === 1100 && !(foot === 'open + resolve' && name !== 'react' && kind === 'pending')) assert.equal(line.length, now.theirs.length, told);
+          assert.deepEqual(page.errors, [], when);
+        } finally { await page.done(); }
+      }
+    });
+  }
+}
+
+test('ours moves into the reply form when it opens and back below the input when it shuts, and its keys stay out of the form', { skip: S.skip, timeout: 90000 }, async () => {
+  for (const name of ['react', 'classic']) {
+    const page = await load({ page: name, width: 600, foot: 'shut' });
+    try {
+      const inside = () => page.evaluate((card: string) => !!document.querySelector(card + ' .x-end > .prr-thread'), page.spec.card);
+      assert.equal(await inside(), false);
+      await page.evaluate(({ card, react }: any) => {
+        const box = document.querySelector(card + (react ? ' .composer__x' : ' .inline-comment-form-container'))!;
+        const kept = box.querySelector('.x-input')!;
+        kept.remove();
+        box.classList.add('open');
+        box.insertAdjacentHTML('afterbegin', '<div id="x-form"><textarea aria-label="Reply text"></textarea><div class="x-line x-end"><button type="button" class="x-foot">Cancel</button><button type="button" class="x-foot">Add review comment</button></div></div>');
+        (window as any).undo = () => { document.getElementById('x-form')!.remove(); box.classList.remove('open'); box.prepend(kept); };
+      }, { card: page.spec.card, react: name === 'react' });
+      await page.waitForTimeout(900);
+      assert.equal(await inside(), true, name + ': in the open form');
+      const heard = await page.evaluate((card: string) => {
+        const host = document.querySelector(card + ' .prr-thread')!, typed = document.createElement('textarea');
+        let n = 0;
+        host.parentElement!.addEventListener('keydown', () => { n++; });
+        host.shadowRoot!.append(typed);
+        typed.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', metaKey: true, bubbles: true, composed: true }));
+        typed.remove();
+        return n;
+      }, page.spec.card);
+      assert.equal(heard, 0, 'Cmd+Enter in a box of ours is not for GitHub\u2019s form');
+      await page.evaluate(() => (window as any).undo());
+      await page.waitForTimeout(900);
+      assert.equal(await inside(), false);
+      assert.equal(await page.locator(page.spec.card).first().locator('.prr-thread').count(), 1, name + ': drawn again once shut');
+      assert.equal(await page.locator('[data-prr-foot]').count(), 0, 'nothing is left on GitHub\u2019s row');
+      assert.deepEqual(page.errors, []);
+    } finally { await page.done(); }
+  }
+});

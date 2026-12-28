@@ -27,7 +27,8 @@ interface PrrBlockFinding { id: string; convention?: string; convention_text?: s
 interface PrrReviewSet { ok?: boolean; state?: string; stale?: boolean; review?: { key?: string; matches_head?: boolean } | null; findings?: PrrBlockFinding[]; older?: PrrReviewSet[] }
 interface PrrDrawn { node: HTMLElement; root: ShadowRoot; label: HTMLElement | null; said: HTMLElement; empty: boolean; signature: string }
 interface PrrBar { node: HTMLElement; root: ShadowRoot; card: Element; signature: string; id: string; offers: boolean; p?: PrrOnPage; fitted?: string }
-interface PrrBarSpot { after: Element; before?: Element; row?: Element; resolve?: Element }
+// before: ours goes into GitHub's own row, ahead of this. under: below GitHub's reply input, in its box
+interface PrrBarSpot { after: Element; before?: Element; under?: boolean; row?: Element; resolve?: Element }
 interface PrrHit { comment: PrrPageComment; row: PrrBlockRow; finding: { id: string } }
 interface PrrMenuAction { key: string; label: string; run(): void }
 interface Prr {
@@ -551,6 +552,8 @@ interface Prr {
     together([...drawn.values()].filter((had) => had.node.isConnected).map((had) => fit(had.node, had.root)));
     together([...bars.values()].filter((bar) => bar.node.isConnected).map(function* (bar): PrrFit {
       const at = barSpot(bar.card, bar.p!);
+      // a reply form that opened or closed changes the row ours belongs in: the next pass moves it
+      if (!atSpot(bar.node, at)) { PRR.loop.schedule(); return; }
       yield;
       yield* settleBar(bar, at);
     }));
@@ -663,12 +666,31 @@ interface Prr {
   // too, and ours comes after it. Nothing of GitHub's moves in the page.
   function inComposer(resolve: Element): PrrBarSpot | null {
     const composer = resolve.closest(COMPOSER);
-    if (!composer) return null;
+    return composer && inRow(composer, resolve, resolve);
+  }
+  const INPUT = '[class*="CompactCommentInputContainer__"]';
+  function inRow(composer: Element, button: Element, resolve?: Element): PrrBarSpot | null {
     const theirs = (n: Element) => Array.from(n.querySelectorAll('button, textarea')).filter((c) => !c.closest('[data-prr-block]'));
-    let row = resolve.parentElement!;
+    let row = button.parentElement!;
     while (row !== composer && theirs(row).length < 2) row = row.parentElement!;
     const before = Array.from(row.children).find((n) => !n.matches('[data-prr-block], textarea, [class*="CompactCommentInputContainer__"]') && (n.matches('button') || n.querySelector('button')) && !n.querySelector('textarea'));
     return before ? { after: before.previousElementSibling || row, before, row, resolve } : null;
+  }
+
+  // A reply box with no Resolve in it: below its input, or in the row of its Cancel and Add review comment once it is open. Only a
+  // row GitHub lays out as a flex row can take ours without its own buttons moving.
+  function inReply(card: Element, p: PrrOnPage): PrrBarSpot | null {
+    const flex = (n: Element) => getComputedStyle(n).display === 'flex';
+    for (const box of Array.from(card.querySelectorAll(COMPOSER + ', .inline-comment-form-container.open'))) {
+      if (p.container.contains(box) && p.container !== card) continue;
+      const last = Array.from(box.querySelectorAll('button')).filter((b) => !b.closest('[data-prr-block], [popover]') && b.getClientRects().length).pop();
+      if (!last) continue;
+      if (!last.matches(INPUT)) {
+        const spot = inRow(box, last);
+        if (spot && spot.row !== box && flex(spot.row!)) return spot;
+      } else if (!flex(last.parentElement!)) return { after: last, under: true };
+    }
+    return null;
   }
 
   // GitHub's row with Resolve conversation, when this thread shows one; else the place a row of ours goes
@@ -676,9 +698,12 @@ interface Prr {
     const resolves = Array.from(card.querySelectorAll('button')).filter((b) => PRR.anchors.header.resolveButton(b) === b && (b.getClientRects().length || A.resolve.covered(b)));
     // the reply box's own Resolve comes before an icon button in the card's heading
     const resolve = resolves.find((b) => b.closest(COMPOSER)) || resolves[0];
+    const inside = resolve && inComposer(resolve);
+    if (inside) return inside;
+    // a Resolve row still shown is the bottom row, below the reply form
+    const replying = !resolve || A.resolve.covered(resolve) || card.querySelector(COMPOSER) ? inReply(card, p) : null;
+    if (replying) return replying;
     if (resolve) {
-      const inside = inComposer(resolve);
-      if (inside) return inside;
       let row: Element = resolve;
       while (row.parentElement !== card && row.getBoundingClientRect().width < card.clientWidth - 40) row = row.parentElement!;
       // with GitHub's button covered and nothing else in its row, ours is a row of its own
@@ -751,8 +776,8 @@ interface Prr {
     const { node, root, card } = bar, from = card.getBoundingClientRect(), above = rowAbove(node, card), actions = root.querySelector('.prr-actions');
     const where = (n: Element) => { const r = n.getBoundingClientRect(); return [r.left - from.left, r.top - from.top, r.width, r.height].map((v) => Math.round(v * 10) / 10); };
     const row = at.row ? [at.row, ...at.row.querySelectorAll('button, input, textarea, select, summary, a[href]')].map(where) : null;
-    return JSON.stringify([from.width, where(node), actions && [actions, ...actions.children].map(where), row, !!at.before, !!at.row && at.row.hasAttribute('data-prr-foot'), said(root, actions),
-      !!at.resolve && A.resolve.covered(at.resolve), above && getComputedStyle(above).borderBottomWidth, at.before ? null : beneath(node, card, at.row)]);
+    return JSON.stringify([from.width, where(node), actions && [actions, ...actions.children].map(where), row, !!at.before, !!at.under, !!at.row && at.row.hasAttribute('data-prr-foot'), said(root, actions),
+      !!at.resolve && A.resolve.covered(at.resolve), above && getComputedStyle(above).borderBottomWidth, at.before || at.under ? null : beneath(node, card, at.row)]);
   }
   function* settleBar(bar: PrrBar, at: PrrBarSpot): PrrFit {
     if (bar.fitted && bar.fitted === laidOut(bar, at)) return;
@@ -762,25 +787,51 @@ interface Prr {
     bar.fitted = laidOut(bar, at);
   }
 
+  // the padding ours needs inside a box of GitHub's, less what the box has: top, right, bottom, left
+  function missing(box: Element, ...want: number[]) {
+    const has = getComputedStyle(box);
+    return [has.paddingTop, has.paddingRight, has.paddingBottom, has.paddingLeft].map((v, i) => Math.max(0, want[i]! - (parseFloat(v) || 0)) + 'px').join(' ');
+  }
+
   // Our buttons end where the row's own content ends, on the line of GitHub's buttons when there is room for them
   function* fitBar(node: HTMLElement, root: ShadowRoot, at: PrrBarSpot, card: Element): PrrFit {
     const actions = root.querySelector<HTMLElement>('.prr-actions');
-    node.classList.remove('prr-joined', 'prr-inrow', 'prr-wide');
-    node.style.borderTop = node.style.marginTop = node.style.marginBottom = node.style.paddingRight = node.style.background = node.style.position = node.style.zIndex = '';
-    node.classList.toggle('prr-own', !at.row);
+    node.classList.remove('prr-joined', 'prr-inrow', 'prr-wide', 'prr-under-input');
+    node.style.borderTop = node.style.marginTop = node.style.marginBottom = node.style.padding = node.style.background = node.style.position = node.style.zIndex = '';
+    node.classList.toggle('prr-own', !at.row && !at.under);
+    card.querySelectorAll('[data-prr-foot]').forEach((n) => { if (n !== at.row || !at.before) n.removeAttribute('data-prr-foot'); });
+    if (at.under) {
+      yield;
+      const pad = missing(node.parentElement!, 0, 8, 8, 8);
+      yield;
+      node.classList.add('prr-inrow', 'prr-under-input');
+      node.style.padding = pad;
+      return;
+    }
     if (at.before) {
       // one row at the foot of GitHub's reply box (overlay.css); anything we have to say takes a line of its own
       at.row!.setAttribute('data-prr-foot', '');
       node.classList.add('prr-inrow');
-      node.classList.toggle('prr-wide', said(root, actions));
+      yield;
+      // GitHub's buttons stay together: with no room for all of them on one line, ours take the line above
+      const across = getComputedStyle(at.row!), widths = Array.from(at.row!.children).filter((n) => n !== node && !n.matches(INPUT + ', textarea')).map((n) => n.getBoundingClientRect().width).filter(Boolean);
+      const mine = actions ? (Array.from(actions.children) as HTMLElement[]).filter((n) => n.offsetWidth).map((n) => n.getBoundingClientRect().width) : [];
+      const room = at.row!.clientWidth - parseFloat(across.paddingLeft) - parseFloat(across.paddingRight);
+      const wide = said(root, actions) || widths.concat(mine).reduce((sum, w) => sum + w + 8, -8) > room + 0.5;
+      yield;
+      node.classList.toggle('prr-wide', wide);
       return;
     }
     yield;
     // no second line under one of GitHub's
     const above = rowAbove(node, card);
     const ruled = !at.row && above && parseFloat(getComputedStyle(above).borderBottomWidth);
+    // inside what is left of the row of a covered Resolve, GitHub's own padding and line already set ours apart
+    const wrap = !at.row && node.parentElement !== card && node.parentElement!.contains(at.after) && at.after.querySelector('[data-prr-covered]') ? node.parentElement : null;
+    const inset = wrap && missing(wrap, 8, 12, 8, 12), lined = wrap && parseFloat(getComputedStyle(wrap).borderTopWidth);
     yield;
-    if (ruled) node.style.borderTop = '0';
+    if (ruled || lined) node.style.borderTop = '0';
+    if (inset) node.style.padding = inset;
     if (!at.row || !actions) return yield* surface(node, card, at.row);
     const row = at.row.getBoundingClientRect();
     const theirs = Array.from(at.row.querySelectorAll('button, input, textarea, select, summary, a[href]')).map((n) => n.getBoundingClientRect()).filter((r) => r.width && r.height);
@@ -817,10 +868,11 @@ interface Prr {
     node.style.marginBottom = foot;
   }
 
+  const atSpot = (node: Element, at: PrrBarSpot) => (at.before ? node.nextElementSibling === at.before : node.previousElementSibling === at.after);
   function* placeBar(bar: PrrBar, p: PrrOnPage, placed?: () => void): PrrFit {
     const at = barSpot(bar.card, p);
     yield;
-    if (at.before ? bar.node.nextElementSibling !== at.before : bar.node.previousElementSibling !== at.after) {
+    if (!atSpot(bar.node, at)) {
       const active = bar.root.activeElement as HTMLElement | null;
       if (at.before) at.before.before(bar.node); else at.after.after(bar.node);
       bar.fitted = '';
@@ -905,6 +957,8 @@ interface Prr {
       node.classList.add('prr-thread');
       node.dataset.prrBlock = String(row.node_id);
       bar = { node, root, card, signature, id: row.node_id, offers: !!view.canResolve && view.kind !== 'pending' && !!root.querySelector('[data-act="status"]') };
+      // it may stand in GitHub's reply form, which saves on Cmd+Enter: what is typed in a box of ours is not for it
+      ['keydown', 'keyup', 'keypress'].forEach((type) => node.addEventListener(type, (e) => { if ((e.composedPath()[0] as Element).matches('textarea, input')) e.stopPropagation(); }));
       bars.set(card, bar);
       // a late font or zoom widens the buttons with the card unchanged
       const drawnFooter = root.querySelector('.prr-footer');
