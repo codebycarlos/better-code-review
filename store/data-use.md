@@ -50,6 +50,8 @@ If the user installs the helper, it reads GitHub with their `gh` sign-in each ti
 | Comments, who started each conversation and spoke last, and whether it is resolved (`helper/ops/threads.py`) | In Chrome's memory, until Chrome closes |
 | Every changed file with the user's own Viewed mark (`helper/ops/files.py`) | Not kept |
 
+The helper is also sent the user's statuses, private notes and drafts, and saves them in a file under `~/.local/share/ai-pr-review/shared/`.
+
 An AI program the user connects gets the comment or pull request when the user presses an AI button, and may send it to
 its own service. If it makes reviews, it is also asked for its saved ones when a pull request opens. That request holds
 the pull request's address and the folder of the user's clone, if they set one.

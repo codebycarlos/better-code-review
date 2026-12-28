@@ -1,5 +1,7 @@
 # Codex
 
+Optional: use Codex for Better Code Review's AI features. The extension and the helper work without it.
+
 **Untried with the real program.** Nobody has run this against real Codex. It is tested only with a stand-in, so the
 first real run may show something to change.
 

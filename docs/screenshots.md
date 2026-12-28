@@ -58,12 +58,6 @@ You are reminded of comments you have not submitted.
 
 <img src="images/finish-warning.png" width="700" alt="Unfinished review warning: you are reminded of comments you have not submitted.">
 
-### Review tools
-
-The tools for the whole pull request are in one menu. The AI ones shown here need the helper and your own AI.
-
-<img src="images/actions-menu.png" width="700" alt="Review tools: the tools for the whole pull request are in one menu.">
-
 ### Review in codespace
 
 GitHub's codespace button moves into Review tools.
@@ -100,7 +94,13 @@ Choose what the extension shows and which AI it uses.
 
 <img src="images/preferences.png" width="700" alt="Preferences: choose what the extension shows and which AI it uses.">
 
-## With the helper
+## With the helper and your own AI
+
+### Review tools
+
+The tools for the whole pull request are in one menu. The AI ones shown here are optional.
+
+<img src="images/actions-menu.png" width="700" alt="Review tools: the tools for the whole pull request are in one menu.">
 
 ### Coming back to a review
 
@@ -108,7 +108,6 @@ Pick up the replies waiting for you.
 
 <img src="images/coming-back.png" width="700" alt="Coming back to a review: pick up the replies waiting for you.">
 
-## With your own AI
 
 ### Improve with AI
 
@@ -133,8 +132,6 @@ Run a review from under Reviewers.
 The Checks tab shows what was looked at and what was found.
 
 <img src="images/checks-list.png" width="700" alt="What the AI review checked: the Checks tab shows what was looked at and what was found.">
-
-## With the helper and your own AI
 
 ### Draft a reply with AI
 

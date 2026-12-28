@@ -1,6 +1,6 @@
 # Claude Code
 
-The adapter that runs Better Code Review's AI jobs with Claude on your own computer. It is part of the Better Code Review Helper.
+Optional: use Claude Code for Better Code Review's AI features, such as improving a comment or running a review. The extension and the helper work without it. This adapter comes with the helper, so there is nothing more to download from us.
 
 The review is deliberately small. Claude sees the change, its title and description, your instructions and your
 conventions. It gets no repository, tests or tools.

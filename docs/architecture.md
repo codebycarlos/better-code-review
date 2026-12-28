@@ -1,8 +1,10 @@
 # Architecture
 
-Better Code Review is a Chrome extension with an optional helper program. This page shows how they work together. We are still building parts of it, including the tools for your agent.
+Better Code Review is a Chrome extension that works on its own. You can add a helper program, and then an AI, to get more. This page shows how they fit together. We are still building parts of it, including the tools for your agent.
 
-![The extension talks to the helper on your computer, and the helper talks to GitHub and to Claude or Codex](images/architecture.svg)
+This picture shows everything added.
+
+![The extension works with GitHub on its own. An optional helper talks to GitHub and to an optional AI.](images/architecture.svg)
 
 ## The parts
 
@@ -38,7 +40,7 @@ The last column is about the tools the helper gives your agent. The agent may be
 
 ## Setup
 
-![Install the extension, allow the helper, run the helper, and your agent gets its tools](images/setup.svg)
+![Install the extension and you are done. Optionally, add the helper and choose an AI or none.](images/setup.svg)
 
 ## Versions
 

@@ -1,10 +1,8 @@
 # Checking comments
 
-For when you have pending comments and want to check them before you submit.
+For when you have pending comments and want to check them before you submit. Set a status, add a private note or copy a prompt on any pending comment. None of this needs the helper or an AI.
 
 ![A pending comment with the From AI review label, a Convention box, Copy prompt and Status: Ready.](../images/comment.png)
-
-**From AI review** marks a comment that an AI review added. The **Convention** box shows the [team convention](conventions.md) behind it.
 
 ## Copy prompt
 
@@ -45,23 +43,20 @@ Statuses are optional. All are private except **Resolved**, which resolves the c
 
 With files chosen, the bar shows how many you have viewed. The arrows go to files you have not viewed, or through all of them once you have. A file that changed since you viewed it counts as not viewed.
 
-What the comment side tracks depends on the pull request:
+On its own, the extension tracks your pending comments and the files you have viewed. It counts them when the page shows as many as GitHub counts.
+
+With the [helper](getting-started.md#install-the-helper), it also tracks:
 
 | Pull request | Comments tracked |
 |---|---|
-| Any, while you have pending comments | Your pending comments |
 | Yours, with submitted conversations | [Submitted conversations](replying.md#mark-what-you-have-addressed), before any pending ones |
 | Someone else's, after you submit | [Conversations you started that need another look](coming-back.md#see-which-conversations-need-another-look) |
 
-To track others, such as every conversation on someone else's pull request, choose them under **Review tools**, **Comments to track**. This needs the helper, and lasts until you leave the pull request.
+To track others, such as every conversation on someone else's pull request, choose them under **Review tools**, **Comments to track**. This lasts until you leave the pull request.
 
 If a comment is on an older version of the code, a message links to it on **Conversation**.
 
 In a narrow window, GitHub's view controls move into a gear, and **Review tools** becomes an icon.
-
-### Without the helper
-
-The bar shows only what the page can prove. Pending comments and files are counted when GitHub's own number matches. Submitted conversations are not counted, because some may not be on the page.
 
 ## Comments you haven't submitted
 
@@ -79,11 +74,17 @@ The same menu can open the file in your [editor](settings.md#editor).
 
 ![The three dots menu on a comment.](../images/comment-menu.png)
 
+## Submit your review
+
+Use GitHub's own **Submit review**. Once you have marked a comment, a line tells you if any pending comments aren't marked Ready. You can still submit.
+
+If an AI review was saved, **Insert AI summary** puts its summary in the box for you to edit. A comment that an AI review added says **From AI review**, and its **Convention** box shows the [team convention](conventions.md) behind it.
+
+![The Finish your review box with Insert AI summary.](../images/submit-check.png)
+
 ## Improve with AI
 
-With AI connected, every pending comment of yours offers **Improve with AI**. When AI is off or not connected, **Review tools** says so and links to Preferences.
-
-This and **Ask AI** need an AI connected under **Your AI** in Preferences, such as [Claude Code](../../helper/adapters/claude/README.md), and so the helper.
+Optional. This and **Ask AI** need the [helper](getting-started.md#install-the-helper) and an AI connected under **Your AI** in Preferences, such as [Claude Code](../../helper/adapters/claude/README.md). Every pending comment of yours then offers **Improve with AI**.
 
 1. Select the three dots, then **Improve with AI**.
 2. Say what to change, for example "friendlier", or leave it empty.
@@ -103,11 +104,3 @@ Select the three dots, then **Ask AI about this comment**. The AI also gets the 
 ![A question to the AI about a comment, with its answer.](../images/ask-ai.png)
 
 It can be wrong, so check the code.
-
-## Submit your review
-
-Use GitHub's own **Submit review**.
-
-![The Finish your review box with Insert AI summary.](../images/submit-check.png)
-
-**Insert AI summary** puts the AI review's summary in the box, and you can edit it. A line tells you if any pending comments aren't marked Ready, and how many need work. You can still submit.
