@@ -88,6 +88,12 @@ In Preferences, open **AI (optional)**, then **Your AI**, and press **Connect** 
 
 To write an adapter by hand, copy the [example](interface/example/README.md) and follow [the interface](interface/INTERFACE.md).
 
+## Connect your AI agent
+
+Adding the helper also gives Claude Code and Codex these tools. Your agent can read your comments, statuses, private notes and drafts, set a status, write a note or draft, and resolve or reopen a conversation. It can't submit a review or send a comment.
+
+For another agent, add an MCP server that runs `~/.local/share/ai-pr-review/helper/<version>/launcher` with the argument `mcp`.
+
 ## Docs
 
 - [Getting started](docs/guides/getting-started.md)
