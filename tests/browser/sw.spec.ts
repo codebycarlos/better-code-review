@@ -232,7 +232,7 @@ test('a page may only ask about the pull request its tab shows', async () => {
 });
 
 test('only the last ten pull requests read are kept for a revisit', async () => {
-  const sw = worker(helper((msg) => (msg.op === 'pr_comments' ? { comments: [] } : null)));
+  const sw = worker(helper((msg: any) => (msg.op === 'pr_comments' ? { comments: [] } : null)));
   for (let pr = 1; pr <= 12; pr += 1) await sw.send({ type: 'row.op', op: 'pr_comments', fields: { owner: 'acme', repo: 'widgets', pr: String(pr) } }, false);
   const kept = Object.keys(sw.session).filter((k) => k.startsWith('prr.last.'));
   assert.deepEqual(kept.map((k) => Number(k.split('#')[1])).sort((a, b) => a - b), [3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
