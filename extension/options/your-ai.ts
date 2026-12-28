@@ -98,7 +98,8 @@ declare var PRR_AI_STATE: string | undefined;
   }
 
   const SHARED = ['When you press an AI button, the program you choose gets what that button needs. This can include the pull request’s address, title, description, commit messages and ticket points; comments, replies and usernames; related code and the folder of your clone; and your questions, notes and style instructions.',
-    'The AI reviewer can read code in your clone. The program may send all this to an AI company, whose terms then apply.',
+    'Only your own review command runs in your clone and can read the code there. The Claude Code and Codex sample reviewers do not: they read the title, description and changed code with gh.',
+    'The program may send all this to an AI company, whose terms then apply.',
     'If you set up the helper, opening a pull request fetches its comments with your gh sign-in.',
     'Other people wrote some of this text. Check that you are allowed to share it. You can disconnect at any time.'];
   // read before the click: reading storage during it could lose the click Chrome needs

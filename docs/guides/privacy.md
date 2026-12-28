@@ -43,7 +43,7 @@ Nothing, until you connect a program and press an AI button. The text then goes 
 
 | Button | What it sends |
 |---|---|
-| Run AI review | Your prompt, the pull request's address and the folder of your clone. Your own reviewer runs in your clone and can read the code there. The samples read the title, description and changed code with `gh` |
+| Run AI review | Your prompt, the pull request's address and the folder of your clone. Only your own review command runs in your clone and can read the code there. The Claude Code and Codex sample reviewers do not: they read the title, description and changed code with `gh` |
 | Ask AI | The comment and its replies with usernames, your question, the file path, the changes and code around the line as GitHub has them, and the comment's convention |
 | Improve with AI | The comment, what you type in the request box and [how your comments should sound](settings.md#how-your-comments-should-sound) |
 | Draft reply with AI, Check changes with AI | The thread with usernames and the pull request's address. The Claude sample then reads the changes and commits with `gh`. Draft reply also sends the notes you typed in the reply box and how your comments should sound. With the helper's AI command, both send the code and commit messages too |
