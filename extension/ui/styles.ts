@@ -185,6 +185,9 @@ a.prr-button:focus-visible { outline: 2px solid var(--focus-outlineColor, #0969d
 .prr-strip { display: flex; align-items: center; gap: var(--base-size-8, 8px); box-sizing: border-box; min-height: 40px; padding: 5px var(--base-size-8, 8px); border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: var(--borderRadius-medium, 6px); background: var(--bgColor-muted, #f6f8fa); pointer-events: auto; }
 /* stuck under GitHub's bar: paint only, so nothing moves when it sticks */
 :host([data-prr-stuck]) .prr-strip { border-color: transparent transparent var(--borderColor-default, #d1d9e0); border-radius: 0; background: var(--bgColor-default, #fff); box-shadow: var(--shadow-resting-small, 0 1px 3px #1f23281f); }
+/* the second row of classic GitHub's toolbar: that is the box that sticks, so the strip paints nothing of its own */
+:host(.prr-strip-host[data-prr-in-bar]) { position: static; flex: 0 0 100%; min-width: 0; margin: 0; }
+:host([data-prr-in-bar]) .prr-strip { padding: var(--base-size-8, 8px) 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
 .prr-strip > * { flex: none; white-space: nowrap; }
 .prr-strip > [hidden], .prr-strip-end > [hidden], .prr-strip .prr-over:not(.prr-strip-count) { display: none; }
 .prr-strip > .prr-strip-count.prr-over { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
@@ -214,6 +217,8 @@ a.prr-finish-review:hover { text-decoration: none; }
 :host([data-prr-waiting]) .prr-strip { visibility: hidden; }
 :host(.prr-said-host) { display: block; position: sticky; z-index: 9; }
 :host(.prr-said-host) .prr-page-said { padding: var(--base-size-8, 8px) var(--base-size-16, 16px); }
+/* solid, a pixel past each side: files scroll behind it, and a notice's own colour is see-through in dark */
+:host(.prr-said-host[data-prr-sticks]) .prr-page-said { background: var(--bgColor-default, #fff); box-shadow: -1px 0 var(--bgColor-default, #fff), 1px 0 var(--bgColor-default, #fff); }
 @media (forced-colors: active) { .prr-tab[aria-selected="true"] { border-bottom-color: Highlight; } }
 
 @media (forced-colors: active) {

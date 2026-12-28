@@ -50,8 +50,11 @@ interface PrrAnchorsHeader {
     const slot = H.actions();
     return slot ? (slot.parent as Element).closest<HTMLElement>('section[class*="stickyHeader__"], .pr-toolbar') : null;
   };
-  // where the progress strip goes: before the list of files, so that the list's own spacing is not part of it
+  // Where the progress strip goes. On classic GitHub it is the second row of the toolbar, so the two are one box that sticks.
+  // Elsewhere it goes before the list of files, so that the list's own spacing is not part of it.
   H.stripPlace = () => {
+    const toolbar = H.stickyBar();
+    if (toolbar && toolbar.matches('.pr-toolbar') && H.firstFile()) return { parent: toolbar, before: null };
     let before = one('[data-testid="progressive-diffs-list"]') || H.firstFile();
     // the strip stays stuck only as far as its parent reaches, so never inside classic GitHub's box for a file or a batch
     while (before && before.parentElement!.matches('copilot-diff-entry, .js-diff-progressive-container')) before = before.parentElement;

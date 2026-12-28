@@ -21,3 +21,10 @@
   .pr-review-tools:has(.prr-page-actions) > * { margin: 0; }
   .pr-review-tools .prr-page-actions { justify-content: flex-end; max-width: 100%; }
 }
+
+/* Classic Files changed: GitHub's toolbar while it holds our strip as its second row (join() in actions-menu.ts).
+   GitHub paints the bar, draws its line and squeezes the badge and title in only once it calls the bar stuck, which can come
+   seconds late and moves everything in it. Here the bar is solid, with its line and without that title, the whole time.
+   It sticks 1px above the window, or at some zoom levels half a pixel of the page shows over it. */
+.pr-toolbar.pr-toolbar[data-prr-rows] { top: calc(var(--base-sticky-header-height, 0px) - 1px); display: flex; flex-wrap: wrap; box-sizing: border-box; margin-bottom: var(--base-size-16, 16px); padding-bottom: 0; border-bottom: 1px solid var(--borderColor-default, #d1d9e0); background-color: var(--bgColor-default, Canvas) !important; }
+.pr-toolbar[data-prr-rows] > .diffbar .show-if-stuck { display: none !important; }

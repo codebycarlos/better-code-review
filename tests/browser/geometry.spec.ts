@@ -597,7 +597,7 @@ check('scrolled down, the strip stays under the bar with its count, Previous and
 check('on classic Files changed, the strip stays under the toolbar past the first file and the first batch', async () => {
   const bar = '<div class="pr-toolbar"><div class="diffbar"><div class="pr-review-tools"><button type="button" class="js-reviews-toggle">Submit review</button></div></div></div>';
   const page = await load(S.fixture('classic-files-pending.html').replace('<div id="files"', () => bar + '<div id="files"'), '/files', 'light');
-  await page.addStyleTag({ content: '.pr-toolbar { position: sticky; top: 0; z-index: 10; box-sizing: border-box; min-height: 60px; padding: 8px; display: flex; align-items: center; overflow: visible; background: #fff; }' });
+  await page.addStyleTag({ content: '.pr-toolbar { position: sticky; top: 0; z-index: 10; box-sizing: border-box; min-height: 60px; padding: 8px; display: flex; } .diffbar { flex: 1; } .pr-review-tools { display: flex; } .js-reviews-toggle { height: 28px; }' });
   await page.evaluate(() => {
     const next = document.createElement('div');
     next.style.height = '4000px';
@@ -610,7 +610,8 @@ check('on classic Files changed, the strip stays under the toolbar past the firs
   await L.staysInView(page, page.locator('.prr-strip'), 'strip', 1100);
   const under = (await page.locator('.pr-toolbar').boundingBox())!;
   const strip = (await page.locator('.prr-strip').boundingBox())!;
-  assert.ok(Math.abs(strip.y - under.y - under.height) <= 1, 'the strip is under the toolbar: ' + JSON.stringify([under, strip]));
+  // the last row of the toolbar, over its line
+  assert.ok(Math.abs(strip.y + strip.height + 1 - under.y - under.height) <= 0.5, 'the strip is the foot of the toolbar: ' + JSON.stringify([under, strip]));
   const toggle = (await page.locator('.js-reviews-toggle').boundingBox())!;
   const first = (await page.locator('.prr-strip button').last().boundingBox())!;
   assert.ok(first.y - toggle.y - toggle.height <= 9, 'the two rows are as close as the buttons in them: ' + JSON.stringify([toggle, first]));
