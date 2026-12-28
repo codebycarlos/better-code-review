@@ -1,0 +1,109 @@
+// Which comments of a pull request you keep track of, and where each one stands. Pure: it reads the `pr_comments` answer
+// (or what the page alone says, `partial`) and what you marked, and touches neither the page nor the storage.
+//   pending  your comments that are not submitted yet, on anyone's pull request
+//   address  your own pull request: every submitted conversation
+//   started  someone else's: the conversations you started that need another look
+type PrrTrackingSet = 'pending' | 'address' | 'started';
+type PrrTrackingStatus = 'open' | 'addressed' | 'resolved' | 'improve' | 'ready';
+interface PrrTrackingRow {
+  id: number | string; node_id: string; author: string; mine: boolean; pending: boolean; resolved: boolean; thread?: string;
+  outdated?: boolean;
+}
+interface PrrTrackingData<R extends PrrTrackingRow = PrrTrackingRow> {
+  viewer: string | null; author: string | null; state: string; comments: R[]; partial?: boolean; own?: boolean;
+  threads?: { id: string; last_mine: boolean; last_other_id: number | string | null }[];
+  data: Record<string, { status?: string | null; seen_id?: string | null }>;
+}
+interface PrrTrackingState { status: PrrTrackingStatus | null; done: boolean; newReply: boolean }
+// `row` is the comment to go to: the pending comment itself, or the first submitted one of the conversation
+interface PrrTrackingItem<R extends PrrTrackingRow = PrrTrackingRow> extends PrrTrackingState { row: R; outdated: boolean }
+interface PrrTracking<R extends PrrTrackingRow = PrrTrackingRow> { set: PrrTrackingSet | null; items: PrrTrackingItem<R>[]; done: number; counts: Record<PrrTrackingSet, number> }
+declare var PRR_TRACKING: {
+  WORDS: Readonly<Record<PrrTrackingStatus | 'newReply', string>>;
+  isOwn(data: { viewer: string | null; author: string | null; own?: boolean }): boolean;
+  stateOf(data: PrrTrackingData, row: PrrTrackingRow): PrrTrackingState;
+  track<R extends PrrTrackingRow>(data: PrrTrackingData<R>, options?: { prefer?: PrrTrackingSet | null; wholeDiff?: boolean }): PrrTracking<R>;
+};
+(function (root: typeof globalThis) {
+  'use strict';
+  const WORDS = { open: 'Open', addressed: 'Addressed', resolved: 'Resolved', improve: 'Needs work', ready: 'Ready', newReply: 'New reply' };
+  // these post reports, not review comments
+  const BOTS = /^(github-actions|vercel|netlify|codecov|codecov-commenter|linear|sonarcloud|dependabot|renovate|changeset-bot)(\[bot\])?$/i;
+  const NONE: PrrTrackingState = { status: null, done: false, newReply: false };
+
+  // GitHub's own answer, or the names when there is none. Two empty names are two unknown people, not the same one.
+  const isOwn = (data: { viewer: string | null; author: string | null; own?: boolean }) =>
+    (typeof data.own === 'boolean' ? data.own : !!data.viewer && data.viewer === data.author);
+
+  const threadOf = <R extends PrrTrackingRow>(data: PrrTrackingData<R>, row: R) => (row.thread ? data.comments.filter((r) => r.thread === row.thread) : [row]);
+
+  // Who spoke last and the newest comment by someone else. The helper's own row knows the end of a very long conversation,
+  // which the comments leave out. Pending comments do not count: nobody else can see them.
+  function talkOf(data: PrrTrackingData, thread: PrrTrackingRow[]) {
+    const id = thread[0]!.thread, known = id ? (data.threads || []).find((t) => t.id === id) : null;
+    if (known) return { lastMine: known.last_mine, other: known.last_other_id || null };
+    const sent = thread.filter((r) => !r.pending), others = sent.filter((r) => !r.mine);
+    return { lastMine: !!sent.length && sent[sent.length - 1]!.mine, other: others.length ? others[others.length - 1]!.id : null };
+  }
+
+  // Where one comment stands. A pending comment has no status until you choose one. A submitted one shares its conversation's.
+  function stateIn(data: PrrTrackingData, row: PrrTrackingRow, thread: PrrTrackingRow[]): PrrTrackingState {
+    const marks = (row.pending ? [row] : []).concat(thread).map((r) => data.data[r.node_id] || {});
+    if (row.pending) {
+      const mark = marks.find((m) => m.status === 'improve' || m.status === 'ready');
+      return mark ? { status: mark.status as PrrTrackingStatus, done: mark.status === 'ready', newReply: false } : NONE;
+    }
+    if (row.resolved) return { status: 'resolved', done: true, newReply: false };
+    const mark = marks.find((m) => m.status === 'addressed');
+    if (!mark) return { status: 'open', done: false, newReply: false };
+    const { lastMine, other } = talkOf(data, thread);
+    return { status: 'addressed', done: true, newReply: !lastMine && root.PRR_MARKS.newReply(mark, [{ id: other }]) };
+  }
+  const stateOf = (data: PrrTrackingData, row: PrrTrackingRow) => stateIn(data, row, threadOf(data, row));
+
+  // A conversation you started needs a look once someone else spoke last or the code under it changed, until you answer
+  // them or mark it. A reply that came after you marked it brings it back.
+  function needsLook(data: PrrTrackingData, thread: PrrTrackingRow[], one: PrrTrackingItem) {
+    if (one.done) return one.newReply;
+    const { lastMine, other } = talkOf(data, thread);
+    return !lastMine || (one.outdated && !other);
+  }
+
+  // Oldest first: GitHub's numbers only grow. If one has no number, they stay in the order they were read.
+  function inOrder<R extends PrrTrackingRow>(items: PrrTrackingItem<R>[]) {
+    return items.some((one) => !Number(one.row.id)) ? items : items.sort((a, b) => Number(a.row.id) - Number(b.row.id));
+  }
+
+  // `prefer` is the set the person chose, used while it holds anything. Otherwise what waits for you on your own pull request
+  // comes before your pending comments. `wholeDiff: false` is a page showing only some commits.
+  function track<R extends PrrTrackingRow>(data: PrrTrackingData<R>, options: { prefer?: PrrTrackingSet | null; wholeDiff?: boolean } = {}): PrrTracking<R> {
+    const sets: Record<PrrTrackingSet, PrrTrackingItem<R>[]> = { pending: [], address: [], started: [] };
+    const threads = new Map<string, R[]>();
+    data.comments.forEach((r) => {
+      if (!r.thread) return;
+      if (!threads.has(r.thread)) threads.set(r.thread, []);
+      threads.get(r.thread)!.push(r);
+    });
+    const item = (row: R, thread: R[]) => ({ row, outdated: !!row.outdated, ...stateIn(data, row, thread) });
+    data.comments.forEach((r) => { if (r.pending && r.mine) sets.pending.push(item(r, r.thread ? threads.get(r.thread)! : [r])); });
+    // the page alone does not say which conversations are resolved, or that it shows them all
+    if (!data.partial && data.viewer && data.state === 'open' && options.wholeDiff !== false) {
+      const own = isOwn(data);
+      threads.forEach((thread) => {
+        const first = thread.find((r) => !r.pending);
+        if (!first || thread.every((r) => r.pending || BOTS.test(r.author))) return;
+        const one = item(first, thread);
+        if (own) sets.address.push(one);
+        else if (first.mine && needsLook(data, thread, one)) sets.started.push(one);
+      });
+    }
+    const waits = sets.address.some((one) => !one.done || one.newReply);
+    const order: PrrTrackingSet[] = waits ? ['address', 'pending'] : ['pending', 'address', 'started'];
+    const { prefer } = options;
+    const set = (prefer && sets[prefer].length ? prefer : order.find((name) => sets[name].length)) || null;
+    const items = set ? inOrder(sets[set]) : [];
+    return { set, items, done: items.filter((one) => one.done).length, counts: { pending: sets.pending.length, address: sets.address.length, started: sets.started.length } };
+  }
+
+  root.PRR_TRACKING = { WORDS, isOwn, stateOf, track };
+})(self);

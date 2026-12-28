@@ -59,6 +59,7 @@
         "lib/settings.js",
         "lib/marks.js",
         "lib/editor-link.js",
+        "lib/tracking.js",
         "lib/render.js",
         "lib/answer-json.js",
         "ui/checks-list.js",

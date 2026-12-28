@@ -146,7 +146,7 @@ interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): v
     const { data, current } = PRR.block.state();
     const done = await UI.startReview({
       call: () => PRR.block.ask(PRR.contract.op.START_REVIEW, fields(ctx, more)),
-      info: { state: data!.state, own: data!.viewer === data!.author },
+      info: { state: data!.state, own: self.PRR_TRACKING.isOwn(data!) },
       view: { key: current && !(PRR.reply && PRR.reply.offers().moved) ? 'reviewed' : '', since: !!(more && more.since_review) },
       opener: actionsButton
     });
@@ -471,7 +471,7 @@ interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): v
   const notReadyRows = (data: PrrPageData) => pendingRows(data).filter((r) => statusOf(data, r) !== 'ready');
   // what the two Copy prompt dropdowns offer
   const copyOffer = (data: PrrPageData) => {
-    const own = data.viewer === data.author && data.state === 'open';
+    const own = self.PRR_TRACKING.isOwn(data) && data.state === 'open';
     return { waiting: own ? PRR.block.waiting(data).length : 0, address: own ? PRR.block.toAddress(data).length : 0, mine: notReadyRows(data).length };
   };
   const copyFor = (ctx: PrrPageCtx, kind: string) => PRR.block.copy(ctx, kind, kind === 'mine' || kind === 'mine-words' ? notReadyRows : kind === 'address' ? PRR.block.toAddress : PRR.block.waiting);
@@ -482,7 +482,7 @@ interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): v
     if (!slot) { if (bar) bar.host.remove(); bar = null; P.problem = 'no place for the Review tools button'; return; }
     P.problem = '';
     const aiPending = pendingRows(data).filter((r) => r.ai).length;
-    const mine = data.viewer === data.author && data.state === 'open';
+    const mine = self.PRR_TRACKING.isOwn(data) && data.state === 'open';
     const mineToAnswer = mine ? PRR.block.waiting(data).length : 0;
     const toAddress = mine ? PRR.block.toAddress(data).length : 0;
     const reviewed = PRR.block.state().reviewed;
@@ -512,7 +512,7 @@ interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): v
       { deleteAll: () => deleteAll(ctx), runReview: () => runReview(ctx), improve: improveAll, draftAll: () => PRR.reply.draftAll(), checkAll, reviewNew, finish: () => location.assign(H.filesLink(ctx)), 
         codespace: () => { const theirs = self.PRR_TIDY.codespace(); if (theirs) theirs.click(); }, preferences: () => self.PRR_SWITCH.send({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS }) }) : null;
     // one more button beside Review tools: the first that fits
-    const open = data.state === 'open', own = data.viewer === data.author;
+    const open = data.state === 'open', own = self.PRR_TRACKING.isOwn(data);
     let next: [string, () => unknown, string] | null = null, finish: HTMLAnchorElement | null = null;
     if (unsent) {
       const words = comments(unsent).replace(' ', ' pending ');
