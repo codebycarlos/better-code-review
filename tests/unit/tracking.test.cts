@@ -136,10 +136,14 @@ test('only pending comments are tracked from the page alone, on some commits, or
   }
 });
 
-test('the oldest comes first, and comments with no number keep their order', () => {
-  const a = row('a', 'bob', { id: 9002 }), b = row('b', 'bob', { id: 9001 }), c = row('c', 'bob', { id: 'page' });
-  assert.deepEqual(names(T.track(pr('ada', [a, b]))), [b.node_id, a.node_id]);
-  assert.deepEqual(names(T.track(pr('ada', [a, b, c]))), [a.node_id, b.node_id, c.node_id]);
+test('comments are in page order: by file, then down the file, whatever order they were written in', () => {
+  const at = (id: number, path: string, line: number | null, over: any = {}) => row('T' + id, 'ada', { id, node_id: 'N' + id, pending: true, path, line, ...over });
+  const hunk = '@@ -40,3 +18,3 @@\n context\n+added\n-removed';
+  // written: line 20, another file, then line 19 above the first; 6 is on a removed line that stands between new lines 19 and 20
+  const list = [at(1, 'b.ts', 20), at(2, 'a.ts', 5), at(3, 'b.ts', 19), at(4, 'b.ts', null), at(5, 'gone.ts', 1), at(6, 'b.ts', 41, { old: true, hunk })];
+  assert.deepEqual(names(T.track(pr('bob', list), { files: ['b.ts', 'a.ts'] })), ['N4', 'N3', 'N6', 'N1', 'N2', 'N5']);
+  assert.deepEqual(names(T.track(pr('bob', list))), ['N2', 'N4', 'N3', 'N6', 'N1', 'N5'], 'by name while the files are not known');
+  assert.deepEqual(names(T.track(pr('bob', [list[2], list[0], list[1]], {}, { partial: true }))), ['N3', 'N1', 'N2'], 'the page alone is in order already');
 });
 
 test('your own follow-up takes a conversation whose code changed off the list', () => {

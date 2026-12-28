@@ -40,7 +40,7 @@ Statuses are optional. All are private except **Resolved**, which resolves the c
 **Files changed** has a progress bar in GitHub's own row at the top. It stays there as you scroll.
 
 - **The bar** has a cell for each comment: green for Ready, yellow for Needs work. Hover over a cell, or move to it with the keyboard, to see the comment. Press it to go there. With many comments, one cell stands for several.
-- **The arrows** go to the previous and next comment, oldest first, opening closed files on the way.
+- **The arrows** go to the previous and next comment, in the order the page shows them, opening closed files on the way.
 - **The file and comment switch** chooses what the bar tracks. With the keyboard, tab to it and use the left and right arrows. Your choice is remembered.
 
 With files chosen, the bar shows how many you have viewed. The arrows go to files you have not viewed, or through all of them once you have. A file that changed since you viewed it counts as not viewed.

@@ -34,7 +34,7 @@ While your own reply is pending, the same menu also has **Needs work** and **Rea
 
 This needs the [helper](getting-started.md#install-the-helper).
 
-On your own pull request, the bar in **Files changed** shows how many comments are addressed. Addressed and Resolved both count. Addressed is purple and Resolved is green. The arrows go to the next comment still to address, oldest first, or through all of them once none is left.
+On your own pull request, the bar in **Files changed** shows how many comments are addressed. Addressed and Resolved both count. Addressed is purple and Resolved is green. The arrows go to the next comment still to address, in the order the page shows them, or through all of them once none is left.
 
 Review summaries and general comments cannot be resolved, so the bar leaves them out. **Copy prompt** includes the general comments waiting for you, so its number can be higher. Its menu says how many.
 

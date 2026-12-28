@@ -7,13 +7,15 @@ type PrrTrackSet = 'pending' | 'address' | 'look';
 type PrrTrackStatus = 'open' | 'addressed' | 'resolved' | 'improve' | 'ready';
 interface PrrTrackingRow {
   id: number | string; node_id: string; author: string; mine: boolean; pending: boolean; resolved: boolean; thread?: string;
-  outdated?: boolean;
+  outdated?: boolean; path?: string; line?: number | null; old?: boolean; hunk?: string;
 }
 interface PrrTrackingData<R extends PrrTrackingRow = PrrTrackingRow> {
   viewer: string | null; author: string | null; state: string; comments: R[]; partial?: boolean; own?: boolean;
   threads?: { id: string; last_mine: boolean; last_other_id: number | string | null }[];
   data: Record<string, { status?: string | null; seen_id?: string | null }>;
 }
+// `files`: the paths in the order the page shows them, as far as it is known
+interface PrrTrackingOptions { prefer?: PrrTrackSet | null; wholeDiff?: boolean; files?: string[] }
 interface PrrTrackingState { status: PrrTrackStatus | null; done: boolean; newReply: boolean }
 // `row` is the comment to go to: the pending comment itself, or the first submitted one of the conversation
 interface PrrTrackingItem<R extends PrrTrackingRow = PrrTrackingRow> extends PrrTrackingState { row: R; outdated: boolean }
@@ -24,7 +26,7 @@ declare var PRR_TRACKING: {
   /** the comments of a row's thread, in the order they were read; a comment on no line is alone */
   threadOf<R extends { thread?: string }>(comments: R[], row: R): R[];
   stateOf(data: PrrTrackingData, row: PrrTrackingRow): PrrTrackingState;
-  track<R extends PrrTrackingRow>(data: PrrTrackingData<R>, options?: { prefer?: PrrTrackSet | null; wholeDiff?: boolean }): PrrTracking<R>;
+  track<R extends PrrTrackingRow>(data: PrrTrackingData<R>, options?: PrrTrackingOptions): PrrTracking<R>;
 };
 (function (root: typeof globalThis) {
   'use strict';
@@ -86,14 +88,35 @@ declare var PRR_TRACKING: {
     return !lastMine || (one.outdated && !other && thread.filter((r) => r.mine && !r.pending).length < 2);
   }
 
-  // Oldest first: GitHub's numbers only grow. If one has no number, they stay in the order they were read.
-  function inOrder<R extends PrrTrackingRow>(items: PrrTrackingItem<R>[]) {
-    return items.some((one) => !Number(one.row.id)) ? items : items.sort((a, b) => Number(a.row.id) - Number(b.row.id));
+  // A comment's line as the new file counts. One on a removed line has the old file's number: its hunk says which new line
+  // comes next, and it stands just before that one. 0 is a comment on the whole file, above every line.
+  function lineIn(row: PrrTrackingRow) {
+    const line = row.line || 0, [head, ...code] = (row.hunk || '').split('\n');
+    const from = row.old && line ? /^@@ -\d+(?:,\d+)? \+(\d+)/.exec(head!) : null;
+    if (!from) return line;
+    const next = Number(from[1]) + code.filter((text) => !/^[-\\]/.test(text)).length;
+    return code.length && !code[code.length - 1]!.startsWith('-') ? next - 1 : next - 0.5;
+  }
+
+  // As the page shows them: by file, then down the file, then the conversation started first. Files not in `files` come
+  // after it, by name. What was read from the page alone is in its order already.
+  function inOrder<R extends PrrTrackingRow>(data: PrrTrackingData<R>, items: PrrTrackingItem<R>[], files: string[] = []) {
+    if (data.partial) return items;
+    const places = new Map(files.map((path, i) => [path, i]));
+    const spots = new Map(items.map((one) => {
+      const { row } = one, path = row.path || '';
+      return [one, { path, file: places.get(path) ?? (path ? files.length : files.length + 1), at: lineIn(row), line: row.line || 0,
+        started: Number(threadOf(data.comments, row)[0]?.id) || 0, id: Number(row.id) || 0 }];
+    }));
+    return items.sort((one, two) => {
+      const a = spots.get(one)!, b = spots.get(two)!;
+      return a.file - b.file || (a.path === b.path ? 0 : a.path < b.path ? -1 : 1) || a.at - b.at || a.line - b.line || a.started - b.started || a.id - b.id;
+    });
   }
 
   // `prefer` is the set the person chose, used while it holds anything. Otherwise what waits for you on your own pull request
   // comes before your pending comments. `wholeDiff: false` is a page showing only some commits.
-  function track<R extends PrrTrackingRow>(data: PrrTrackingData<R>, options: { prefer?: PrrTrackSet | null; wholeDiff?: boolean } = {}): PrrTracking<R> {
+  function track<R extends PrrTrackingRow>(data: PrrTrackingData<R>, options: PrrTrackingOptions = {}): PrrTracking<R> {
     const sets: Record<PrrTrackSet, PrrTrackingItem<R>[]> = { pending: [], address: [], look: [] };
     const threads = threadsOf(data.comments);
     const item = (row: R, thread: R[]) => ({ row, outdated: !!row.outdated, ...stateIn(data, row, thread) });
@@ -114,7 +137,7 @@ declare var PRR_TRACKING: {
     const order: PrrTrackSet[] = !isOwn(data) ? ['pending', 'look'] : waits ? ['address', 'pending'] : ['pending', 'address'];
     const { prefer } = options;
     const set = (prefer && sets[prefer].length ? prefer : order.find((name) => sets[name].length)) || null;
-    const items = set ? inOrder(sets[set]) : [];
+    const items = set ? inOrder(data, sets[set], options.files) : [];
     return { set, items, done: items.filter((one) => one.done).length, counts: { pending: sets.pending.length, address: sets.address.length, look: sets.look.length } };
   }
 

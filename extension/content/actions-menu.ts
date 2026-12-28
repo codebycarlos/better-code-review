@@ -275,9 +275,9 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
 
   // ---- the tracker's two sides
 
-  // Oldest first, as the arrows go. null: not known for certain, so nothing is counted.
+  // In page order, as the arrows go. null: not known for certain, so nothing is counted.
   function commentsSide(ctx: PrrPageCtx, data: PrrPageData): PrrTrackerData['comments'] {
-    const now = self.PRR_TRACKING.track(data, { prefer, wholeDiff: ctx.wholeDiff });
+    const now = self.PRR_TRACKING.track(data, { prefer, wholeDiff: ctx.wholeDiff, files: data.partial ? [] : PRR.trackFiles.order(ctx, data.comments) });
     // read from the page alone, or not to the end, your pending comments are only sure when GitHub counts as many
     const sure = !data.loading && ((!data.partial && !data.unread) || (now.set === 'pending' && now.items.length === A.unfinished.total()));
     const set = sure ? now.set : null;

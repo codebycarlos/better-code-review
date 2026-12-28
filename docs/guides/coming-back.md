@@ -31,7 +31,7 @@ Once your review is submitted, the comment side of the bar in **Files changed** 
 - someone else spoke last, or
 - the code under your comment changed and nobody has replied
 
-The arrows go through them, oldest first. A conversation leaves the list when you reply, or set its status to **Addressed** or **Resolved**.
+The arrows go through them in the order the page shows them. A conversation leaves the list when you reply, or set its status to **Addressed** or **Resolved**.
 
 An author can also address a comment by changing a different line. The bar cannot see that, but **Check changes with AI** can look for it.
 
