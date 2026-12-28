@@ -158,7 +158,7 @@ declare var PRR_AI_STATE: string | undefined;
     copy.addEventListener('click', async () => {
       let done = true;
       try { await navigator.clipboard.writeText(command); } catch (e) { done = false; }
-      $('ai-copied').textContent = done ? 'Command ' + (at + 1) + ' copied.' : 'Could not copy. Select the text instead.';
+      self.PRRUI.toast.show(done ? 'Command ' + (at + 1) + ' copied.' : 'Could not copy. Select the text instead.', done ? 'success' : 'error');
     });
     const row = Object.assign(document.createElement('div'), { className: 'opt-step' });
     row.append(code, copy);
@@ -171,7 +171,7 @@ declare var PRR_AI_STATE: string | undefined;
     $('ai-name').value = '';
     const reply = await send('ai.disconnect');
     show(reply);
-    if (reply && reply.ai) note('Disconnected.');
+    if (reply && reply.ai) self.PRRUI.toast.show('Disconnected.');
     (other() ? $('ai-name') : $('ai-connect')).focus();
   });
   $('ai-change').addEventListener('click', () => {

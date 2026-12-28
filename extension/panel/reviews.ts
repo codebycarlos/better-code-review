@@ -84,7 +84,7 @@ interface PrrUi { reason(text: string): HTMLElement; reviews: { mount(host: HTML
       undo.type = 'button';
       undo.setAttribute('aria-label', 'Undo removing ' + name);
       undo.addEventListener('click', async () => {
-        try { await ctx.restore!(c); } catch (e) { tell('Could not put it back. Try again.', true); return; }
+        try { await ctx.restore!(c); } catch (e) { fail('Could not put it back. Try again.'); return; }
         gone.hidden = true;
         all = true;
         await load();
@@ -96,11 +96,9 @@ interface PrrUi { reason(text: string): HTMLElement; reviews: { mount(host: HTML
       gone.hidden = false;
     }
 
-    // read out only, unless it is a failure, which is also shown
-    function tell(text: string, failure?: boolean) {
-      said.className = failure ? 'prrv-failed' : 'prrv-said';
-      said.textContent = text;
-    }
+    // read out only: the undo line and the list show it
+    function tell(text: string) { said.textContent = text; }
+    const fail = (text: string) => { self.PRRUI.toast.show(text, 'error'); };
 
     function card(c: PrrSeenCard) {
       const li = el('li', 'prrv-row');
@@ -136,7 +134,7 @@ interface PrrUi { reason(text: string): HTMLElement; reviews: { mount(host: HTML
       remove.setAttribute('aria-label', 'Remove ' + name + ' from this list');
       remove.addEventListener('click', async () => {
         const at = cards!.findIndex((one) => keyOf(one.owner, one.repo, one.pr) === key);
-        try { await ctx.remove(c); } catch (e) { tell('Could not remove it. Try again.', true); return; }
+        try { await ctx.remove(c); } catch (e) { fail('Could not remove it. Try again.'); return; }
         await load();
         tell('Removed ' + name + ' from the list.');
         if (ctx.restore) offerUndo(c, name);

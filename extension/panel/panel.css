@@ -6,7 +6,6 @@ body { min-width: 0; overflow-x: hidden; }
 .prrv-said { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .prrv-undo { display: flex; align-items: center; justify-content: space-between; gap: var(--base-size-8, 8px); margin: 0 0 var(--base-size-8, 8px); font-size: 12px; overflow-wrap: anywhere; }
 .prrv-undo[hidden] { display: none; }
-.prrv-failed { margin: 0 0 var(--base-size-8, 8px); font-size: 12px; color: var(--prr-danger); }
 .prrv-hint { margin: 0 0 var(--base-size-12, 12px); font-size: 12px; color: var(--prr-fg-muted); }
 .prrv-empty { margin: var(--base-size-24, 24px) 0; color: var(--prr-fg-muted); }
 .prrv-note { margin: var(--base-size-12, 12px) 0 0; font-size: 12px; color: var(--prr-fg-muted); }

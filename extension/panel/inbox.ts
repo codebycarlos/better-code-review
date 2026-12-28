@@ -190,7 +190,7 @@ interface PrrUi { inbox: { mount(host: HTMLElement, ctx: PanelInboxCtx): PanelIn
       // no answer from the extension itself: keep what is shown
       show(next || (result && Object.assign({}, result, { state: 'offline' })));
       // a list that looks the same still says it was read again
-      if (force && next && next.state === 'ok' && !failedIn().length) said.textContent = (said.textContent ? said.textContent + ' ' : '') + 'Updated at ' + clock(next.at) + '.';
+      if (force && next && next.state === 'ok' && !failedIn().length) self.PRRUI.toast.show('Updated at ' + clock(next.at) + '.');
     }
 
     refresh.addEventListener('click', () => { if (!reading && !waiting()) load(true); });

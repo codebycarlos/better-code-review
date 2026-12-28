@@ -41,7 +41,6 @@
         </div>
         <p id="editor-error" class="opt-error" role="alert"></p>
         <div class="opt-actions">
-          <p id="editor-saved" class="opt-saved" role="status" aria-live="polite"></p>
           <button type="submit" id="editor-save" class="prrui-btn" data-kind="primary">Save</button>
         </div>
       </form>
@@ -65,7 +64,6 @@
         </fieldset>
         <p id="folder-error" class="opt-error" role="alert"></p>
         <div class="opt-actions">
-          <p id="folder-saved" class="opt-saved" role="status" aria-live="polite"></p>
           <button type="submit" id="folder-save" class="prrui-btn" data-kind="primary">Save</button>
         </div>
       </form>
@@ -79,14 +77,12 @@
         <label class="opt-check"><input type="checkbox" class="opt-switch" role="switch" id="hide_copilot"> Hide GitHub Copilot</label>
         <label class="opt-check"><input type="checkbox" class="opt-switch" role="switch" id="codespace_menu"> Move “Review in codespace” into Review tools</label>
       </fieldset>
-      <p id="github-saved" class="opt-saved" role="status" aria-live="polite"></p>
         </div>
       </section>
       <section class="opt-item" aria-labelledby="h-tour">
         <div class="opt-top"><h3 id="h-tour" class="opt-name" tabindex="-1">Tour</h3><p class="opt-value">What the extension adds to a pull request, and how to use it</p></div>
         <div class="opt-panel">
           <button type="button" id="replay-tour" class="prrui-btn">Replay tour</button>
-          <p id="tour-said" class="opt-saved" role="status" aria-live="polite"></p>
         </div>
       </section>
       </div>
@@ -112,7 +108,6 @@
               <p>In Claude Code, run these three commands one at a time. Then press <b>Connect</b> and allow what Chrome asks.</p>
               <ol id="ai-commands" class="opt-steps"></ol>
               <p class="opt-muted opt-small">You also need Python 3 and <code>gh</code>, signed in. <a href="https://github.com/codebycarlos/better-code-review/tree/main/providers/claude" target="_blank" rel="noopener">Set-up guide</a></p>
-              <p id="ai-copied" class="opt-saved" role="status" aria-live="polite"></p>
             </div>
             <div id="ai-other" class="opt-field" hidden>
               <label class="opt-label" for="ai-name">Connection name</label>
@@ -143,7 +138,6 @@
         <label class="opt-check"><input type="checkbox" class="opt-switch" role="switch" id="walkthrough"> Walkthrough</label>
         <label class="opt-check opt-check-under"><input type="checkbox" class="opt-switch" role="switch" id="picture"> Diagram in the walkthrough</label>
       </fieldset>
-      <p id="features-saved" class="opt-saved" role="status" aria-live="polite"></p>
         </div>
       </section>
       <section class="opt-item" aria-labelledby="h-sounds">
@@ -169,20 +163,23 @@
         <div class="opt-top"><h3 id="h-data" class="opt-name" tabindex="-1">Your data</h3><p id="value-data" class="opt-value">Statuses, notes and drafts, kept in this browser</p></div>
         <div id="panel-data" class="opt-panel">
       <p class="opt-muted opt-small">Export saves your statuses, private notes, unsent drafts and these preferences to one file. Import adds the contents of such a file to this browser. Where both have the same item, the newer one is kept.</p>
-      <div class="opt-row opt-end">
+      <div class="opt-row opt-data">
         <button type="button" id="export" class="prrui-btn">Export data</button>
         <button type="button" id="import" class="prrui-btn">Import data</button>
         <input id="import-file" aria-label="Data file to import" type="file" accept=".json,application/json" hidden>
-        <button type="button" id="delete-data" class="prrui-btn">Delete all data</button>
+        <button type="button" id="delete-data" class="prrui-btn" data-kind="danger">Delete all data</button>
       </div>
       <p id="data-saved" class="opt-saved" role="status" aria-live="polite"></p>
       <button type="button" id="discard" class="prrui-btn" hidden>Discard changes</button>
         </div>
       </section>
       <section class="opt-item" aria-labelledby="h-helper">
-        <div class="opt-top"><h3 id="h-helper" class="opt-name" tabindex="-1">Helper</h3><p id="value-helper" class="opt-value">Looking for the helper</p></div>
+        <div class="opt-top">
+          <div class="opt-title"><h3 id="h-helper" class="opt-name" tabindex="-1">Helper</h3><span id="helper-label" class="prrui-pill prrui-state" role="status"></span></div>
+          <p id="value-helper" class="opt-value"></p>
+        </div>
         <div id="panel-helper" class="opt-panel">
-      <p id="helper-status" class="opt-muted" role="status" aria-live="polite" tabindex="-1">Looking for the helper.</p>
+      <p id="helper-status" class="opt-muted" role="status" aria-live="polite" tabindex="-1" hidden></p>
           <p id="helper-about" class="opt-muted opt-small">A small program on this computer. It talks to GitHub for AI reviews, the side panel and conventions, and it is optional. <a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/getting-started.md#install" target="_blank" rel="noopener">How to install it</a></p>
           <button type="button" id="helper-allow" class="prrui-btn" hidden>Allow the helper</button>
           <button type="button" id="helper-ai" class="prrui-btn" hidden>Show the helper’s AI buttons on GitHub</button>
@@ -212,7 +209,6 @@
         <div id="preview"></div>
       </div>
       <div class="opt-actions">
-        <p id="prompt-saved" class="opt-saved" role="status" aria-live="polite"></p>
         <button type="button" id="reset-undo" class="prrui-btn" hidden>Undo reset</button>
         <button type="button" id="reset" class="prrui-btn">Reset to default</button>
         <button type="button" id="prompt-save" class="prrui-btn" data-kind="primary">Save</button>
@@ -240,7 +236,6 @@
   "review": ["/path/to/your-reviewer", "--pr", "{pr}", "--out", "{file}", "--since={since}"]
 }</code>
       <div class="opt-actions">
-        <p id="commands-copied" class="opt-saved" role="status" aria-live="polite"></p>
         <button type="button" id="commands-copy" class="prrui-btn">Copy</button>
       </div>
       <p class="opt-muted opt-small"><a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/connect-your-own-reviewer.md" target="_blank" rel="noopener">How to write a reviewer</a></p>
@@ -254,6 +249,8 @@
     </p>
   </main>
   <script src="../lib/protocol.js"></script>
+  <script src="../ui/kit.js"></script>
+  <script src="../ui/toast.js"></script>
   <script src="../lib/render.js"></script>
   <script src="../lib/switch.js"></script>
   <script src="../lib/settings.js"></script>
