@@ -180,7 +180,7 @@ class Check:
             code, message = answer["error"]["code"], answer["error"]["message"]
             faults = list(rules.invisible(message, "error.message"))
             if code in ("unsupported", "version") and job != "hello":
-                faults.append('It refused with the code "%s", but hello lists this job and it was asked with interface 1.' % code)
+                faults.append('It refused with the code "%s", but hello lists this job and the request had "interface": 1.' % code)
             elif job == "hello":
                 faults.append("hello must work. It refused, and said: " + message)
             self.unchecked.append("a real answer to " + job)

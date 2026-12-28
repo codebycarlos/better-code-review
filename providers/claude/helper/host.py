@@ -38,7 +38,7 @@ for _job in ("improve", "ask", "reply", "check"):
 def handle(request):
     try:
         if request.get("interface") != 1:
-            raise Failure("This plugin speaks interface 1. Update the plugin or the extension.", "version")
+            raise Failure("This plugin and the extension do not match. Update one of them.", "version")
         job = JOBS.get(request.get("job"))
         if not job:
             raise Failure("This provider cannot do that.", "unsupported")

@@ -48,6 +48,8 @@ Each has a switch that saves at once. Features you turn off are hidden and never
 
 **All AI features** turns all of them on or off together.
 
+If the AI you connected doesn't offer a feature, you can't change its switch. Your setting is kept for an AI that does.
+
 Improve with AI, Ask AI, Draft reply with AI and Check changes with AI need an AI connected under **Your AI**.
 
 ## How your comments should sound
@@ -114,4 +116,4 @@ What your reviewer is asked to do. See [Write your review prompt](ai-review.md#w
 
 ### Conventions
 
-For up to five repositories, how many conventions the newest AI review of each checked. This needs the helper. See [Conventions](conventions.md).
+How many conventions your newest AI review checked. This needs the helper. See [Conventions](conventions.md).

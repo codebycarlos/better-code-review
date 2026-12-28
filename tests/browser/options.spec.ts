@@ -39,7 +39,7 @@ async function openOptions(ctx: any, sb: any) {
   await page.exposeFunction('prrHost', (msg: any) => sb.host(msg));
   await page.addInitScript(() => { chrome.runtime.sendNativeMessage = (((name: any, msg: any, cb: any) => { window.prrHost(msg).then((r: any) => cb(r)); }) as any); });
   await page.goto(URL);
-  await page.waitForFunction(() => document.documentElement.dataset.ready === 'true' && document.querySelector('#conventions li'));
+  await page.waitForFunction(() => document.documentElement.dataset.ready === 'true' && document.getElementById('value-conventions')!.textContent !== 'Looking for the last reviews');
   return page;
 }
 
@@ -47,7 +47,7 @@ async function openOptions(ctx: any, sb: any) {
 // the confirmation of something just done
 const toasted = (page: any, words: string) => page.locator('.prrui-toast[data-open] .prrui-toast-text').getByText(words, { exact: true }).waitFor();
 
-const toggle = (page: import('playwright').Page, key: string) => page.evaluate((id: string) => { const fold = document.getElementById(id)!.closest('details'); if (fold) fold.open = true; }, 'panel-' + key);
+const toggle = (page: import('playwright').Page, key: string) => page.evaluate((id: string) => { const fold = document.getElementById(id)!.closest('details'); if (fold) fold.open = true; }, 'h-' + key);
 const advanced = (page: import('playwright').Page) => page.evaluate(() => { (document.getElementById('advanced')! as HTMLDetailsElement).open = true; });
 
 async function axe(page: import('playwright').Page) {
@@ -166,7 +166,35 @@ test('the AI review prompt: each message, the preview, save, reset and the saved
   }
 });
 
-test('Conventions: each state, newest first, five at most; setup help for a missing and a broken commands file', { skip }, async () => {
+test('AI features the AI does not offer are disabled and keep their setting; a failed hello disables none', { skip }, async () => {
+  const sb = sandbox();
+  const ctx = await H.launch('light');
+  try {
+    const page: any = await openOptions(ctx, sb);
+    await page.waitForFunction(() => document.getElementById('value-ai')!.textContent === 'Not found');
+    await toggle(page, 'features');
+    const ids = ['improve', 'ask', 'draft_reply', 'check_ai', 'all_ai'];
+    const disabled = () => Promise.all(ids.map((id) => page.isDisabled('#' + id)));
+    assert.deepEqual(await disabled(), Array(5).fill(false), 'a failed hello says nothing about what is offered');
+    const hello = (offers?: object) => page.evaluate((said: any) => { self.PRR_AI_STATE = said ? 'ready' : 'timeout'; self.PRR_AI_OFFERS = said; document.dispatchEvent(new CustomEvent('prr:ai')); }, offers);
+    await hello({ name: 'Codex', jobs: ['improve'] });
+    assert.deepEqual(await disabled(), [false, true, true, true, false]);
+    assert.equal(await page.isChecked('#ask'), true, 'still shows what was saved');
+    assert.equal(await page.locator('#features-off').innerText(), 'Unavailable switches are for features Codex doesn’t offer.');
+    assert.equal(await page.getAttribute('#ask', 'aria-describedby'), 'features-off');
+    await page.uncheck('#all_ai');
+    await toasted(page, 'Saved.');
+    const held = await page.evaluate(async () => (await chrome.storage.local.get('prr.settings'))['prr.settings']);
+    assert.deepEqual([held.improve, held.ask, held.draft_reply, held.check_ai], [false, undefined, undefined, undefined]);
+    await hello();
+    assert.deepEqual(await disabled(), Array(5).fill(false));
+    assert.equal(await page.locator('#features-off').isHidden(), true);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('Conventions: the newest state on one line; setup help for a missing and a broken commands file', { skip }, async () => {
   const sb = sandbox();
   const ctx = await H.launch('light');
   try {
@@ -175,7 +203,6 @@ test('Conventions: each state, newest first, five at most; setup help for a miss
     assert.match(await (page as any).locator('#value-helper').innerText(), /^Version /);
     await toggle(page, 'conventions');
     assert.equal(await (page as any).locator('#value-conventions').textContent(), 'No AI review yet');
-    assert.equal((await (page as any).locator('#conventions li').innerText()).replace(/\n+/g, ' | '), 'No AI review yet | Run an AI review to see if your reviewer finds any');
     await advanced(page);
     assert.equal(await (page as any).locator('#setup').isVisible(), true);
     assert.equal(await (page as any).locator('#setup-broken').isHidden(), true, 'a file never written is not a warning');
@@ -197,17 +224,10 @@ test('Conventions: each state, newest first, five at most; setup help for a miss
     page = await openOptions(ctx, sb);
     assert.equal(await (page as any).locator('#setup').isHidden(), true);
     assert.equal(await (page as any).locator('#value-conventions').textContent(), 'acme/app: 42 conventions checked, 2 days ago');
-    await toggle(page, 'conventions');
-    const lines = (await (page as any).locator('#conventions li').allInnerTexts()).map((t: string) => t.replace(/\s*\n\s*/g, ' | '));
-    assert.deepEqual(lines, ['acme/app | 42 conventions checked, 2 days ago', 'acme/web | Conventions checked, 3 days ago', 'acme/site | None set up. AI reviews still work',
-      'acme/docs | Set up, but the last review could not read them | docs/tests.md could not be read.', 'acme/one | 1 convention checked, 6 days ago']);
+    assert.equal(await (page as any).locator('#h-conventions').locator('xpath=ancestor::section').locator('ul, a, .opt-panel').count(), 0, 'one status line');
   } finally {
     await ctx.close();
   }
-});
-
-test('the conventions guide the button opens is in this repository', () => {
-  assert.ok(fs.existsSync(path.join(H.EXT, '..', 'docs', 'guides', 'conventions.md')));
 });
 
 test('the rows are in order, one column, evenly spaced, and fit 400px', { skip }, async () => {

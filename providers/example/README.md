@@ -1,7 +1,7 @@
 # The example provider
 
-A sample with one job and no AI: **Improve with AI** removes extra spaces. It also removes them inside code,
-which the extension refuses, so leave code alone in your own.
+A sample with one job and no AI: **Improve with AI** removes extra spaces. It leaves code as it is,
+because the extension refuses an answer that changes code.
 
 ## Copy it
 

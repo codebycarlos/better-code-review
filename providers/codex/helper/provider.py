@@ -454,7 +454,7 @@ JOBS = {"hello": hello, "review": start, "reviews": reviews, "stop": stop}
 def handle(request):
     try:
         if request.get("interface") != 1:
-            raise Failure("This provider speaks interface 1. Update it or the extension.", "version")
+            raise Failure("This provider and the extension do not match. Update one of them.", "version")
         job = JOBS.get(request.get("job"))
         if not job:
             raise Failure("This sample only does AI review.", "unsupported")

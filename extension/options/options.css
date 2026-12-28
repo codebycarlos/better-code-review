@@ -77,6 +77,7 @@ html { background: var(--prr-bg); }
 .opt-check input.opt-switch:checked { background: var(--prr-success-solid); border-color: var(--prr-success-solid); }
 .opt-switch:checked::before { transform: translateX(16px); }
 .opt-switch:disabled { opacity: .6; cursor: default; }
+.opt-check:has(input:disabled) { color: var(--prr-fg-muted); }
 @media (prefers-reduced-motion: reduce) { .opt-switch::before { transition: none; } }
 @media (forced-colors: active) {
   .opt-switch::before { background: ButtonText; }
@@ -88,9 +89,6 @@ html { background: var(--prr-bg); }
 .opt-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--base-size-8, 8px); }
 .opt-preview { padding: var(--base-size-12, 12px); background: var(--prr-bg-subtle); border: 1px solid var(--prr-border); border-radius: var(--prr-radius); }
 .opt-preview #preview { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
-.opt-repos { margin: 0; padding: 0; list-style: none; border: 1px solid var(--prr-border); border-radius: var(--prr-radius); }
-.opt-repos li { display: grid; padding: var(--base-size-8, 8px) var(--base-size-12, 12px); overflow-wrap: anywhere; }
-.opt-repos li + li { border-top: 1px solid var(--prr-border); }
 .opt-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--base-size-8, 8px); }
 .opt-actions > :first-child:not(button) { margin-right: auto; }
 .opt-saved { margin: 0; font-size: 12px; color: var(--prr-danger); }
@@ -112,7 +110,6 @@ html { background: var(--prr-bg); }
 .opt-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--base-size-8, 8px); }
 .opt-feedback { display: flex; flex-wrap: wrap; gap: var(--base-size-16, 16px); margin: var(--base-size-24, 24px) 0 0; }
 .opt-feedback a { color: var(--prr-accent); }
-.opt-repos:empty { display: none; }
 .opt-step .opt-input { flex: 1; min-width: 0; }
 .opt-step code { flex: 1 1 220px; min-width: 0; padding: var(--base-size-8, 8px) var(--base-size-12, 12px); overflow-wrap: break-word; font: 12px/1.5 var(--prr-mono); background: var(--prr-bg-inset); border-radius: var(--prr-radius); user-select: all; }
 #ai-row[hidden], #ai-form .opt-set[hidden], #ai-connect[hidden] { display: none; }

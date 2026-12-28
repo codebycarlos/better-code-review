@@ -216,7 +216,7 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
       draw: (s) => lists(s, UNFINISHED, [[row(42, TITLE, 'sam-k'), ...OTHERS], CONFLICT, []])
     },
     {
-      title: 'Run an AI review', body: 'AI review reads a pull request and adds comments to your pending review, which only you can see until you submit.', note: 'Optional. Needs an AI and the helper.',
+      title: 'Run an AI review', body: 'AI review reads a pull request and adds comments to your pending review, which only you can see until you submit.', note: 'Optional. Needs a connected AI program and the helper.',
       try: 'Press Run AI review and confirm. It can be stopped while it runs.', where: 'On GitHub, Conversation, under Reviewers', uses: ['reviewerRow.mount'],
       draw: reviewer
     },

@@ -133,16 +133,16 @@ Only add entries. Do not remove or change existing entries or any other key. If 
       <section class="opt-item" aria-labelledby="h-features">
         <div class="opt-top"><h3 id="h-features" class="opt-name" tabindex="-1">AI features</h3><p id="value-features" class="opt-value"></p></div>
         <div id="panel-features" class="opt-panel">
-      <p class="opt-muted opt-small">To use these, connect an AI program under <a href="#h-ai">Your AI</a>. Draft reply and Check changes also need the <a href="#h-helper">helper</a>.</p>
       <p class="opt-muted opt-small">Features you turn off are hidden and never run.</p>
+      <p id="features-off" class="opt-muted opt-small" hidden></p>
       <label class="opt-check"><input type="checkbox" class="opt-switch" role="switch" id="all_ai"> All AI features</label>
       <fieldset class="opt-set">
-        <legend class="opt-label">Needs Your AI</legend>
+        <legend class="opt-label">Needs an AI program connected under Your AI</legend>
         <label class="opt-check"><input type="checkbox" class="opt-switch" role="switch" id="improve"> Improve with AI</label>
         <label class="opt-check"><input type="checkbox" class="opt-switch" role="switch" id="ask"> Ask AI</label>
       </fieldset>
       <fieldset class="opt-set">
-        <legend class="opt-label">Needs Your AI and the helper</legend>
+        <legend class="opt-label">Needs that AI program and the helper installed</legend>
         <label class="opt-check"><input type="checkbox" class="opt-switch" role="switch" id="draft_reply"> Draft reply with AI</label>
         <label class="opt-check"><input type="checkbox" class="opt-switch" role="switch" id="check_ai"> Check changes with AI</label>
       </fieldset>
@@ -239,12 +239,6 @@ Only add entries. Do not remove or change existing entries or any other key. If 
       </section>
       <section class="opt-item" aria-labelledby="h-conventions">
         <div class="opt-top"><h3 id="h-conventions" class="opt-name" tabindex="-1">Conventions</h3><p id="value-conventions" class="opt-value">Looking for the last reviews</p></div>
-        <div id="panel-conventions" class="opt-panel">
-      <p>Your team’s written rules for code, such as “Names say the unit”. They are optional.</p>
-      <p class="opt-muted">Your AI reviewer reads them, not this extension. When a comment comes from one, the convention is shown under it.</p>
-      <ul id="conventions" class="opt-repos"></ul>
-      <p class="opt-guide"><a id="guide" href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/conventions.md" target="_blank" rel="noopener">How to set up conventions</a></p>
-        </div>
       </section>
     </details>
 

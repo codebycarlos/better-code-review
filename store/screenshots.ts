@@ -123,6 +123,11 @@ async function main() {
     await options.setViewportSize({ width: 1280, height: 800 });
     await options.goto('chrome-extension://' + H.extensionId() + '/options/options.html');
     await options.waitForTimeout(1500);
+    // sized so the picture ends under the first group of sections, not partway through one
+    await options.evaluate(() => {
+      const bottom = document.querySelector('.opt-block')!.getBoundingClientRect().bottom;
+      document.body.style.zoom = String(784 / bottom);
+    });
     await shot(options, 'screenshot-4-preferences');
 
     const tile = await ctx.newPage();

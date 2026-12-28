@@ -9,7 +9,7 @@ interface OptHello {
   tools?: { gh?: boolean; python3?: boolean }
   repos?: OptRepo[]
 }
-interface OptRepo { repo?: string; state?: string; count?: number; created_at?: string; note?: string }
+interface OptRepo { repo?: string; state?: string; count?: number; created_at?: string }
 interface OptLine { cmd?: string; link?: string; download?: string; href?: string; text?: string }
 (function () {
   const C = self.PRR_CONTRACT;
@@ -23,6 +23,11 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
   const SOUNDS_LIMIT = 3000;
   const AI_FEATURES = ['improve', 'ask', 'draft_reply', 'check_ai'] as const;
   const SWITCHES: OptFeature[] = [...AI_FEATURES, 'hide_copilot', 'codespace_menu'];
+  const FEATURES = {
+    improve: ['improve', 'Improve with AI'], ask: ['ask', 'Ask AI'],
+    draft_reply: ['reply', 'Draft reply with AI'], check_ai: ['check', 'Check changes with AI']
+  } as const;
+  const offered = (id: typeof AI_FEATURES[number]) => !self.PRR_AI_OFFERS || self.PRR_AI_OFFERS.jobs.includes(FEATURES[id][0]);
   const RELEASES = 'https://github.com/codebycarlos/better-code-review/releases/download/v';
   const WINDOWS = 'The helper doesn\u2019t work on Windows yet. Everything else does.';
   const OTHER_COPY = 'The helper is set up for a different copy of this extension.';
@@ -67,15 +72,31 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
   // whether the connected AI can run, as your-ai.js says
   let connected = false;
 
+  // a feature the connected AI does not offer can't be switched, and keeps what was saved
+  function features() {
+    const can = AI_FEATURES.filter(offered);
+    const some = can.length < AI_FEATURES.length;
+    AI_FEATURES.forEach((id) => {
+      $(id).disabled = !offered(id);
+      if (offered(id)) $(id).removeAttribute('aria-describedby'); else $(id).setAttribute('aria-describedby', 'features-off');
+    });
+    $('features-off').textContent = some ? 'Unavailable switches are for features ' + self.PRR_AI_OFFERS!.name + ' doesn\u2019t offer.' : '';
+    $('features-off').hidden = !some;
+    $('all_ai').disabled = !can.length;
+    $('all_ai').checked = can.length > 0 && can.every((id) => saved[id]);
+    const on = can.filter((id) => saved[id]).map((id) => FEATURES[id][1]);
+    say('value-features', !connected ? 'None can run until you connect an AI under Your AI'
+      : !can.length ? self.PRR_AI_OFFERS!.name + ' offers none of them'
+        : !some && on.length === can.length ? 'All on' : on.length ? 'On: ' + on.join(', ') : 'All off');
+  }
+
   function values() {
     say('value-editor', EDITOR.EDITORS[saved.editor as PrrEditorKey] ? 'Open in ' + EDITOR.nameOf(saved.editor) : 'Not set. You are asked on first use');
     const count = Object.keys(saved.folders).length;
     say('value-folder', count === 1 ? '1 folder set' : count ? count + ' folders set' : 'None set. Open in editor asks for one');
     say('value-sounds', saved.sounds_like || 'For Improve with AI and Draft reply');
-    const on = [saved.improve && 'Improve with AI', saved.ask && 'Ask AI', saved.draft_reply && 'Draft reply with AI', saved.check_ai && 'Check changes with AI'].filter(Boolean);
-    $('all_ai').checked = AI_FEATURES.every((id) => saved[id]);
     say('value-github', saved.hide_copilot && saved.codespace_menu ? 'Copilot hidden. Codespace in Review tools' : saved.hide_copilot ? 'Copilot hidden' : saved.codespace_menu ? 'Codespace in Review tools' : 'As GitHub shows them');
-    say('value-features', on.length && !connected ? 'None can run until you connect an AI under Your AI' : on.length === AI_FEATURES.length ? 'All on' : on.length ? 'On: ' + on.join(', ') : 'All off');
+    features();
   }
 
   // what has just been done. A problem that stays is written where it is instead
@@ -292,7 +313,7 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
     await conventions();
   }
 
-  // ---- conventions: one line for each repository, from what its newest review said
+  // ---- conventions: one status line, from what the newest review said
   function ago(iso: string) {
     const days = Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 86400000));
     if (!Number.isFinite(days)) return '';
@@ -308,22 +329,9 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
 
   async function conventions() {
     const reply = await callHost('conventions', {});
-    const list = $('conventions');
-    list.replaceChildren();
     if (!reply.ok) { say('value-conventions', 'Not known without the helper'); return; }
     const rows = Array.isArray(reply.repos) ? reply.repos : [];
     say('value-conventions', !rows.length ? 'No AI review yet' : (rows.length > 1 ? rows[0].repo + ': ' : '') + conventionLine(rows[0]));
-    if (!rows.length) {
-      const item = el('li');
-      item.append(el('strong', '', 'No AI review yet'), el('span', 'opt-muted', 'Run an AI review to see if your reviewer finds any'));
-      list.appendChild(item);
-    }
-    rows.forEach((row) => {
-      const item = el('li');
-      item.append(el('strong', '', String(row.repo)), el('span', '', conventionLine(row)));
-      if (row.state === 'not_loaded' && row.note) item.appendChild(el('span', 'opt-muted', String(row.note)));
-      list.appendChild(item);
-    });
   }
 
   // ---- the AI review prompt
@@ -556,13 +564,14 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
     toast('Saved.');
   }
 
-  // one write for all four, so GitHub's tabs change once
+  // one write for all of them, so GitHub's tabs change once
   async function saveAllAi() {
     const on = $('all_ai').checked;
-    const changes = Object.fromEntries(AI_FEATURES.map((id) => [id, on]));
+    const can = AI_FEATURES.filter(offered);
+    const changes = Object.fromEntries(can.map((id) => [id, on]));
     await SETTINGS.write(changes);
     Object.assign(saved, changes);
-    AI_FEATURES.forEach((id) => { $(id).checked = on; });
+    can.forEach((id) => { $(id).checked = on; });
     values();
     toast('Saved.');
   }

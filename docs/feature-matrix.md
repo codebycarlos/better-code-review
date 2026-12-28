@@ -11,8 +11,8 @@ What each feature needs. The helper is installed by `./install`. Improve with AI
 | Convention box under an AI comment | Yes | Yes | No | No |
 | Run AI review, Stop, Try again, Run AI review again (when the conventions were not loaded) | Yes | No | Yes, or Your AI | No |
 | Copy comments not added | Yes | Yes | No | No |
-| Improve with AI (Try again, Cancel, Close, Update comment, Undo), Improve all marked comments (Improve comments with AI) | No, needs Your AI | No | No | No |
-| Ask AI about this comment | No, needs Your AI | No | No | No |
+| Improve with AI (Try again, Cancel, Close, Update comment, Undo), Improve all marked comments (Improve comments with AI) | No, needs a connected AI program | No | No | No |
+| Ask AI about this comment | No, needs a connected AI program | No | No | No |
 | Draft reply with AI, Draft N replies with AI, Reply | Yes, and Your AI | No | No | No |
 | Check changes with AI | Yes, and Your AI | No | No | No |
 | Set status on a posted comment (Mark addressed) | Yes | No | No | No |

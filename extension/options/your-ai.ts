@@ -4,6 +4,8 @@
 interface YourAi { state: string; id: string; name: string; version: string; jobs: string[]; problem?: string; detail?: string }
 interface YourAiReply { ai?: YourAi; detail?: string }
 declare var PRR_AI_STATE: string | undefined;
+// set only while a hello has succeeded: a failed one says nothing about what the AI offers
+declare var PRR_AI_OFFERS: { name: string; jobs: string[] } | undefined;
 (function () {
   const C = self.PRR_CONTRACT;
   const $ = <T extends HTMLElement = HTMLInputElement>(id: string) => document.getElementById(id) as T;
@@ -52,8 +54,9 @@ declare var PRR_AI_STATE: string | undefined;
   }
 
   // what options.js needs to know about the connection
-  function tell(state: string) {
-    self.PRR_AI_STATE = state;
+  function tell(ai: YourAi) {
+    self.PRR_AI_STATE = ai.state;
+    self.PRR_AI_OFFERS = ai.state === 'ready' ? { name: ai.name, jobs: ai.jobs } : undefined;
     document.dispatchEvent(new CustomEvent('prr:ai'));
   }
 
@@ -94,7 +97,7 @@ declare var PRR_AI_STATE: string | undefined;
       kind(ai.id !== 'claude');
       if (ai.id !== 'claude') $('ai-name').value = shownName(ai.id);
     }
-    tell(ai.state);
+    tell(ai);
   }
 
   const SHARED = ['When you press an AI button, the program you choose gets what that button needs. This can include the pull request’s address, title, description, commit messages and ticket points; comments, replies and usernames; related code and the folder of your clone; and your questions, notes and style instructions.',
