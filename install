@@ -367,7 +367,6 @@ def install_extension():
     shutil.rmtree(fresh)
 
 
-<<<<<<< HEAD
 def adapter_guide():
     """(source, copy) of the readme and check for a person's own adapter, kept beside their adapters and outside the helper."""
     pairs = [(ROOT / "helper" / "adapters" / "README.md", ai_data() / "adapters" / "README.md")]
@@ -390,7 +389,8 @@ def helper_status():
     except RuntimeError as err:
         signed = "no-gh" if "not installed" in str(err) else "signed-out"
     return "\n".join(checklist.lines(signed))
-=======
+
+
 def own_home():
     """A test or trial install with another HOME must not touch the AI tools' settings."""
     import pwd
@@ -408,7 +408,6 @@ def agent_tools(launcher=None):
     added = tools["register"](launcher)
     if added:
         print("Your AI agent can now read and set your comment statuses, notes and drafts (added to %s)." % " and ".join(added))
->>>>>>> mcp-wired
 
 
 def install_for_store(one):
@@ -419,11 +418,8 @@ def install_for_store(one):
     launcher = install_helper()
     register(launcher)
     remove_split_install()
-<<<<<<< HEAD
     install_guide()
-=======
     agent_tools(launcher)
->>>>>>> mcp-wired
     print(STORE % one)
     print(helper_status())
 

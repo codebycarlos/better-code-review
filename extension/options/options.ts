@@ -183,7 +183,6 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
     return lines;
   }
 
-<<<<<<< HEAD
   // the checklist after install: each item has a mark and words, and says what to do when it is not done
   type Github = 'ok' | 'signed-out' | 'no-gh';
   let status: { github: Github; ais?: string[] } | null = null;
@@ -211,12 +210,12 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
     // an older helper does not say which AIs it found
     else if (ais) rows.push(item(false, 'No AI found (optional)', [{ text: 'Install Claude Code or Codex and sign in, then press Check again. For another AI, choose Other and ask your AI agent for an adapter.' }, { link: 'Go to Your AI', href: '#h-ai' }]));
     list.replaceChildren(...rows);
-=======
+  }
+
   // Said once: the helper keeps a copy on disk. Nothing new is agreed to, so it only has to be dismissed.
   const SHARED_SEEN = 'prr.shared-note';
   async function sharedNote(hello: OptHello) {
     $('shared-note').hidden = !hello.ok || !!(await chrome.storage.local.get(SHARED_SEEN))[SHARED_SEEN];
->>>>>>> mcp-wired
   }
 
   // only a file that is there and wrong is worth a banner: one never written is a choice
