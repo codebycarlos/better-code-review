@@ -11,7 +11,7 @@ Better Code Review
 The store takes this from `description` in `extension/manifest.json`, so change it there, not in the dashboard. It can be
 up to 132 characters. Today it reads:
 
-> Manage code review on GitHub: track and mark comments, keep private notes and copy prompts. AI help is one part.
+> Keep track of GitHub review comments: mark where each one stands, add private notes and copy prompts for your AI tool.
 
 ## Long description
 
