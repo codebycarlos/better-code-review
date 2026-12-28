@@ -23,8 +23,7 @@ or later, the Codex command line signed in (`codex login`), and `gh` signed in. 
 python3 setup.py YOUR_EXTENSION_ID
 ```
 
-Your extension ID is in Preferences, under **Your AI**, once you choose **Other**. After setup, type `Codex` there as the connection name
-and press **Connect**. Run setup again after you update this folder, or if your `PATH` or `CODEX_HOME` changes.
+Your extension ID is in Preferences, under **Your AI**, once you choose **Codex**, in the command shown there. After setup, press **Connect**. Run setup again after you update this folder, or if your `PATH` or `CODEX_HOME` changes.
 
 ## Disconnect
 

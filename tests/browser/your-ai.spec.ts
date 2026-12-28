@@ -52,6 +52,7 @@ const value = (page: import('playwright').Page) => page.locator('#value-ai').tex
 async function connect(page: import('playwright').Page, name: string) {
   if (await page.locator('#ai-change').isVisible()) await page.click('#ai-change');
   if (name === 'Claude') await page.check('#ai-kind-claude');
+  else if (name === 'Codex') await page.check('#ai-kind-codex');
   else { await page.check('#ai-kind-other'); await page.fill('#ai-name', name); }
   await page.click('#ai-connect');
 }
@@ -86,6 +87,10 @@ test('Your AI: not connected, connected, wrong version, not found and Disconnect
     assert.equal(await page.locator('#ai-kind-claude').isChecked(), true);
     assert.equal(await page.locator('#ai-commands code').last().textContent(), '/better-code-review:setup ' + H.extensionId());
 
+    await page.click('#ai-change');
+    await page.check('#ai-kind-codex');
+    assert.match(await page.locator('#ai-codex code').first().innerText(), new RegExp('^git clone .*/providers/codex/setup\\.py ' + H.extensionId() + '$'));
+    assert.equal(await page.locator('#ai-claude').isVisible(), false);
     await connect(page, 'Codex');
     await says(page, 'Wrong version.');
     assert.equal(await value(page), 'Wrong version');
@@ -155,6 +160,9 @@ test('as shipped, without the permission: Preferences asks nothing of this compu
     if (!manifest.optional_permissions) return;    // only once the permission is optional
     assert.equal(await value(page), 'Not connected');
     assert.equal(await page.locator('#helper-label .opt-state-word').innerText(), 'Not allowed yet');
+    assert.match(await page.locator('#helper-status').innerText(), /^First, let the extension talk to the helper\./);
+    assert.equal(await page.locator('#recheck').isVisible(), false, 'there is nothing to check yet');
+    await page.waitForFunction(() => document.getElementById('value-file')!.textContent === 'Needs the helper');
   } finally { await ctx.close(); }
 });
 

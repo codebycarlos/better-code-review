@@ -385,7 +385,7 @@ for (const scheme of ['light', 'dark'] as const) {
     try {
       const page = await helperPage(ctx, { missing: NOT_FOUND });
       await value(page, 'Not installed');
-      assert.match(await page.locator('#panel-helper').innerText(), /it is optional\. How to install it/);
+      assert.match(await page.locator('#panel-helper').innerText(), /An optional small program[^]*How to install it/);
       assert.equal(await page.locator('#advanced').isHidden(), true);
       await shot(page, 'helper-step-' + scheme, '[aria-labelledby="h-helper"]');
       const link = page.getByRole('link', { name: 'Download the helper' });
@@ -396,7 +396,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.getByRole('radio', { name: 'Another AI' }).check();
       assert.deepEqual(await command(), ['sh ~/Downloads/better-code-review-helper.sh --ai none']);
       assert.match(await page.locator('#helper-help').innerText(), /press Copy prompt/);
-      await page.getByRole('radio', { name: 'Codex' }).check();
+      await page.locator('#helper-ai-codex').check();
       assert.deepEqual(await command(), ['sh ~/Downloads/better-code-review-helper.sh --ai codex']);
       assert.equal(await page.evaluate(() => document.activeElement!.id), 'helper-ai-codex');
       assert.doesNotMatch(await page.locator('body').innerText(), /\.\/install|git pull/);
@@ -435,7 +435,7 @@ test('with no download for this version the row gives one command that installs 
     assert.deepEqual(await page.locator('#helper-help code').allInnerTexts(), [start + ' && python3 providers/claude/scripts/setup.py ' + id]);
     await page.getByRole('radio', { name: 'No AI' }).check();
     assert.deepEqual(await page.locator('#helper-help code').allInnerTexts(), [start]);
-    await page.getByRole('radio', { name: 'Codex' }).check();
+    await page.locator('#helper-ai-codex').check();
     for (const file of ['install', 'providers/claude/scripts/setup.py', 'providers/codex/setup.py']) assert.ok(fs.existsSync(path.join(H.EXT, '..', file)), file);
     await axe(page);
     await shot(page, 'helper-no-release', '[aria-labelledby="h-helper"]');
@@ -443,7 +443,7 @@ test('with no download for this version the row gives one command that installs 
     await value(page, 'Connected', 'Version 99.0');
     await page.getByRole('link', { name: 'Next, connect Codex' }).click();
     assert.equal(await page.evaluate(() => document.activeElement!.id), 'h-ai');
-    assert.equal(await page.inputValue('#ai-name'), 'codex');
+    assert.equal(await page.locator('#ai-kind-codex').isChecked(), true);
   } finally { await ctx.close(); }
 });
 

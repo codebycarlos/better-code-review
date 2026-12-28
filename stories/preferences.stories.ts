@@ -117,6 +117,7 @@ const yourAi = (ai: object) => preferences({ ai });
 const ready = { state: 'ready', id: 'claude', name: 'Claude', version: '1.0.0', jobs: ['review', 'reviews', 'stop', 'improve', 'ask', 'reply', 'check'] };
 
 export const YourAiNone = yourAi({});
+export const YourAiCodex = yourAi({ name: 'Codex' });
 export const YourAiOther = row('ai', { ai: {} }, (page: Document) => { page.getElementById('ai-kind-other')!.click(); });
 export const YourAiOtherPromptCopied = row('ai', { ai: {} }, (page: Document) => { page.getElementById('ai-kind-other')!.click(); page.getElementById('ai-prompt')!.click(); });
 export const Advanced = row('helper', { helper: 'no-reviewer' }, (page: Document) => { (page.getElementById('advanced') as HTMLDetailsElement).open = true; });

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Files changed: **Review tools** can choose which comments the bar tracks, including every conversation on someone else's pull request. On your own, the arrows skip comments already addressed, and Addressed is purple.
+- Files changed: the preview of a file shows the size of its change and its comments, and the preview of a comment shows its age. Both need the newest helper.
+- Preferences: Codex is a choice under **Your AI**, with its command. Before the helper is allowed, its row says what comes next, and **Settings file** says it needs the helper instead of that it is not working.
+- Fixed: after you agree, the first page no longer keeps showing **Not now** and **Agree and turn on**, and what to do next comes first.
 - Fixed: a status on a thread with several of your pending comments is saved on all of them, so each can be counted as Ready. A pending reply no longer shows a status left from a comment you already submitted.
 - Without the helper, Copy prompt says it covers the comments on this page instead of giving a number.
 - Faster on large pull requests: a page with hundreds of files and comments no longer stalls as it loads, and a change elsewhere on the page no longer lays out every thread's buttons again.

@@ -15,7 +15,7 @@ declare var PRR_AI_OFFERS: { name: string; jobs: string[] } | undefined;
   const send = (type: string, more?: object) => new Promise<YourAiReply | null | undefined>((resolve) => {
     chrome.runtime.sendMessage(Object.assign({ v: C.version, type }, more), (reply: YourAiReply) => resolve(chrome.runtime.lastError ? null : reply));
   });
-  const NAMES: Record<string, string> = { claude: 'Claude Code' };
+  const NAMES: Record<string, string> = { claude: 'Claude Code', codex: 'Codex' };
   const shownName = (id: string) => NAMES[id] || id;
   const PROVIDERS = 'https://github.com/codebycarlos/better-code-review/tree/main/providers';
   const COMMANDS = ['/plugin marketplace add codebycarlos/better-code-review', '/plugin install better-code-review@better-code-review', '/better-code-review:setup ' + chrome.runtime.id];
@@ -42,11 +42,14 @@ declare var PRR_AI_OFFERS: { name: string; jobs: string[] } | undefined;
     return ai.detail;
   }
 
-  const other = () => $('ai-kind-other').checked;
-  function kind(isOther: boolean) {
-    $(isOther ? 'ai-kind-other' : 'ai-kind-claude').checked = true;
-    $('ai-other').hidden = !isOther;
-    $('ai-claude').hidden = isOther;
+  // the AIs with a radio button of their own; any other is typed as a connection name
+  const KINDS = ['claude', 'codex', 'other'];
+  const chosen = () => KINDS.find((one) => $('ai-kind-' + one).checked)!;
+  const other = () => chosen() === 'other';
+  function kind(id: string) {
+    const shown = KINDS.includes(id) ? id : 'other';
+    $('ai-kind-' + shown).checked = true;
+    KINDS.forEach((one) => { $('ai-' + one).hidden = one !== shown; });
   }
 
   // a failure is drawn as a danger message; anything else as plain text
@@ -60,7 +63,7 @@ declare var PRR_AI_OFFERS: { name: string; jobs: string[] } | undefined;
   function status(ai: YourAi) {
     note(words(ai), ai.state !== 'ready' && ai.state !== 'none');
     if (ai.state !== 'missing') return;
-    const link = Object.assign(document.createElement('a'), { textContent: 'Set-up guide', href: PROVIDERS + (ai.id === 'claude' ? '/claude' : ''), target: '_blank', rel: 'noopener' });
+    const link = Object.assign(document.createElement('a'), { textContent: 'Set-up guide', href: PROVIDERS + (NAMES[ai.id] ? '/' + ai.id : ''), target: '_blank', rel: 'noopener' });
     $('ai-status').append(' ', link);
   }
 
@@ -78,7 +81,7 @@ declare var PRR_AI_OFFERS: { name: string; jobs: string[] } | undefined;
     if (!on) $('ai-who').textContent = connection!.name + ' ' + connection!.version;
     $('ai-form').querySelector('fieldset')!.hidden = !on;
     $('ai-connect').hidden = !on;
-    if (on) kind(other()); else $('ai-claude').hidden = $('ai-other').hidden = true;
+    if (on) kind(chosen()); else KINDS.forEach((one) => { $('ai-' + one).hidden = true; });
   }
 
   // nothing is connected before the person has agreed to what the extension reads
@@ -105,8 +108,8 @@ declare var PRR_AI_OFFERS: { name: string; jobs: string[] } | undefined;
     connection = ai;
     form(ai.state !== 'ready');
     if (ai.id && !$('ai-name').value) {
-      kind(ai.id !== 'claude');
-      if (ai.id !== 'claude') $('ai-name').value = shownName(ai.id);
+      kind(ai.id);
+      if (!NAMES[ai.id]) $('ai-name').value = ai.id;
     }
     tell(ai);
   }
@@ -131,7 +134,7 @@ declare var PRR_AI_OFFERS: { name: string; jobs: string[] } | undefined;
   async function connect(event: Event) {
     event.preventDefault();
     if (busy || !on) return;
-    const name = other() ? $('ai-name').value.trim() : 'claude';
+    const name = other() ? $('ai-name').value.trim() : chosen();
     $('ai-name').removeAttribute('aria-invalid');
     if (!/^[A-Za-z0-9_]{1,40}$/.test(name)) { note('A connection name has only letters, digits and _.', true); $('ai-name').setAttribute('aria-invalid', 'true'); $('ai-name').focus(); return; }
     // Chrome asks only while a person's own click still counts, so the request starts inside that click
@@ -164,21 +167,25 @@ declare var PRR_AI_OFFERS: { name: string; jobs: string[] } | undefined;
   }
 
   $('ai-extension').textContent = chrome.runtime.id;
-  COMMANDS.forEach((command, at) => {
-    const item = document.createElement('li');
+  function commandRow(command: string, label: string, said: string) {
     const code = Object.assign(document.createElement('code'), { textContent: command });
     const copy = Object.assign(document.createElement('button'), { type: 'button', className: 'prrui-btn', textContent: 'Copy' });
-    copy.setAttribute('aria-label', 'Copy command ' + (at + 1));
+    copy.setAttribute('aria-label', label);
     copy.addEventListener('click', async () => {
       let done = true;
       try { await navigator.clipboard.writeText(command); } catch (e) { done = false; }
-      self.PRRUI.toast.show(done ? 'Command ' + (at + 1) + ' copied.' : 'Could not copy. Select the text instead.', done ? 'success' : 'error');
+      self.PRRUI.toast.show(done ? said : 'Could not copy. Select the text instead.', done ? 'success' : 'error');
     });
     const row = Object.assign(document.createElement('div'), { className: 'opt-step' });
     row.append(code, copy);
-    item.append(row);
+    return row;
+  }
+  COMMANDS.forEach((command, at) => {
+    const item = document.createElement('li');
+    item.append(commandRow(command, 'Copy command ' + (at + 1), 'Command ' + (at + 1) + ' copied.'));
     $('ai-commands').append(item);
   });
+  $('ai-codex-command').append(commandRow('git clone https://github.com/codebycarlos/better-code-review.git && python3 better-code-review/providers/codex/setup.py ' + chrome.runtime.id, 'Copy the Codex command', 'Command copied.'));
   const copyPrompt = self.PRRUI.kit.button('Copy prompt', { id: 'ai-prompt', class: 'prrui-btn', 'aria-describedby': 'ai-prompt-help' });
   $('ai-prompt-row').append(copyPrompt);
   copyPrompt.addEventListener('click', async () => {
@@ -186,13 +193,11 @@ declare var PRR_AI_OFFERS: { name: string; jobs: string[] } | undefined;
     try { await navigator.clipboard.writeText(PROMPT); } catch (e) { done = false; }
     self.PRRUI.toast.show(done ? 'Prompt copied.' : 'Could not copy. Try again.', done ? 'success' : 'error');
   });
-  ['ai-kind-claude', 'ai-kind-other'].forEach((id) => $(id).addEventListener('change', () => kind(other())));
+  KINDS.forEach((one) => $('ai-kind-' + one).addEventListener('change', () => kind(one)));
   // the AI chosen while installing the helper, unless one is connected already
   document.addEventListener('prr:pick-ai', (event) => {
     if (connection && connection.state === 'ready') return;
-    const picked = (event as CustomEvent<string>).detail;
-    kind(picked !== 'claude');
-    if (picked === 'codex') $('ai-name').value = 'codex';
+    kind((event as CustomEvent<string>).detail);
   });
   $('ai-form').addEventListener('submit', connect);
   $('ai-disconnect').addEventListener('click', async () => {
@@ -204,7 +209,7 @@ declare var PRR_AI_OFFERS: { name: string; jobs: string[] } | undefined;
   });
   $('ai-change').addEventListener('click', () => {
     form(true);
-    $(other() ? 'ai-kind-other' : 'ai-kind-claude').focus();
+    $('ai-kind-' + chosen()).focus();
   });
   const agreedToRead = () => self.PRR_SWITCH.agreed().then(gate);
   self.PRR_SWITCH.watch(agreedToRead);

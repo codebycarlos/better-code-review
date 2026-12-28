@@ -46,7 +46,7 @@ def install(extension_id):
     common.write_json(manifest(), {"name": NAME, "description": "Codex sample for Better Code Review",
                                    "path": str(LAUNCHER), "type": "stdio",
                                    "allowed_origins": ["chrome-extension://%s/" % extension_id]})
-    print("Connected as codex. Your conventions: %s" % (common.DATA / "conventions"))
+    print("Codex is set up. Your conventions: %s\nNow open the extension's Preferences, choose Codex under Your AI and press Connect." % (common.DATA / "conventions"))
 
 
 def remove():

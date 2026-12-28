@@ -24,6 +24,8 @@ test('before Agree the switch is off, and Agree turns it on', { skip: H.skip }, 
     await page.locator('#done').waitFor();
     await page.locator('h1', { hasText: 'Better Code Review is on' }).waitFor();
     assert.equal((await stored(ctx, 'prr.consent')).version, 1);
+    for (const gone of ['#agree', '#not-now', '#turn-on']) assert.equal(await page.locator(gone).isVisible(), false, gone);
+    assert.equal(await page.getByRole('link', { name: 'set up the helper or an AI' }).getAttribute('href'), '../options/options.html#helper');
     await panel.locator('#switch').waitFor();
     assert.equal(await panel.locator('#consent').isHidden(), true);
   } finally { await ctx.close(); }

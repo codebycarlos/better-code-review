@@ -6,7 +6,8 @@ html { background: var(--prr-bg); }
 .con-main h2 { margin: 0 0 var(--base-size-4, 4px); font-size: 14px; }
 .con-main .prrui-btn { min-height: 32px; font-size: 14px; }
 .con-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: var(--base-size-8, 8px); margin-top: var(--base-size-24, 24px); }
-.con-actions[hidden] { display: none; }
+.con-main #done { margin-bottom: var(--base-size-24, 24px); }
+.con-main [hidden] { display: none; }
 .con-actions a { margin-right: auto; color: var(--prr-accent); }
 /* too narrow for one row: the buttons stay together and the link goes under them */
 @media (max-width: 420px) { .con-actions a { order: 1; flex-basis: 100%; } }

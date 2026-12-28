@@ -51,6 +51,8 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
 
   // Asks the helper one thing. Every failure becomes {ok:false, state, detail}.
   function callHost(op: string, fields?: object): Promise<OptHello> {
+    // not allowed yet is the same as not installed
+    if (!chrome.runtime.sendNativeMessage) return Promise.resolve({ ok: false, state: 'host-missing', detail: '' });
     return new Promise<OptHello>((resolve) => {
       const fail = (state: string, detail: unknown) => resolve({ ok: false, state, detail: String(detail || '').slice(0, 300) });
       try {
@@ -301,10 +303,11 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
     if (!chrome.runtime.sendNativeMessage) {
       label(platform === 'win' ? 'windows' : 'unasked');
       $('helper-status').hidden = false;
-      say('helper-status', platform === 'win' ? WINDOWS : 'Chrome has not been asked to let the extension talk to this computer.');
-      $('recheck').hidden = platform === 'win';
+      say('helper-status', platform === 'win' ? WINDOWS : 'First, let the extension talk to the helper. The steps to install it then show here.');
+      $('recheck').hidden = true;
       return;
     }
+    $('recheck').hidden = false;
     const was = waiting;
     if (!quiet) {
       say('helper-status', '');

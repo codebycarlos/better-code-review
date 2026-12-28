@@ -35,7 +35,7 @@ The Copilot controls are matched by their labels and links, so a control that Gi
 
 ## Your AI
 
-Connect an AI program on this computer. It is optional. Choose your AI, follow the steps shown, then press **Connect**. For Codex or any other AI, see [Connect an AI](getting-started.md#connect-an-ai). Once connected, the section shows its name and version, with **Change** and **Disconnect**. Connecting works only after you have turned Better Code Review on.
+Connect an AI program on this computer. It is optional. Choose your AI, follow the steps shown, then press **Connect**. For more on each AI, see [Connect an AI](getting-started.md#connect-an-ai). Once connected, the section shows its name and version, with **Change** and **Disconnect**. Connecting works only after you have turned Better Code Review on.
 
 To use another AI, choose **Other** and press **Copy prompt**. Paste the prompt into your AI coding tool, and it writes the program that connects your AI.
 

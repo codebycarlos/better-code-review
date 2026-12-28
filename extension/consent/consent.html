@@ -11,6 +11,22 @@
   <main class="con-main">
     <h1 id="title" tabindex="-1">Before you start</h1>
     <p>Better Code Review adds progress, notes and review tools to GitHub pull requests.</p>
+    <div role="status">
+    <div id="done" hidden>
+      <div id="turn-on-row" hidden><button type="button" id="turn-on" class="prrui-btn" data-kind="primary">Turn on</button></div>
+      <div id="next">
+      <p>Next:</p>
+      <ol>
+        <li>Open a pull request on GitHub. Reload it if it was already open.</li>
+        <li>Press <span id="shortcut">Alt+Shift+R</span> to open the side panel, with your unfinished work and inbox.</li>
+        <li>To switch it off, open Extensions (the puzzle icon) in Chrome’s toolbar and choose Better Code Review.</li>
+        <li>Optional: <a href="../options/options.html#helper" target="_blank" rel="noopener">set up the helper or an AI</a>. The helper shows how many comments are left to address.</li>
+      </ol>
+      <p><a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/getting-started.md" target="_blank" rel="noopener">Read the getting started guide</a></p>
+      <button type="button" id="open-preferences" class="prrui-btn" data-kind="primary">Open Preferences</button>
+      </div>
+    </div>
+    </div>
     <h2>What it reads</h2>
     <p>On the pull requests you open on github.com: comments, usernames, code and your own username. In the side panel: your GitHub inbox, with your browser’s sign-in. It does not read passwords, tokens or cookies. If you set up the helper, opening a pull request fetches its comments with your <code>gh</code> sign-in.</p>
     <h2>Where it is kept</h2>
@@ -24,21 +40,6 @@
       <li>your questions, notes and style instructions</li>
     </ul>
     <p>Only your own review command runs in your clone and can read the code there. The Claude Code and Codex sample reviewers do not: they read the title, description and changed code with <code>gh</code>.</p>
-    <div role="status">
-    <div id="done" hidden>
-      <div id="turn-on-row" hidden><button type="button" id="turn-on" class="prrui-btn" data-kind="primary">Turn on</button></div>
-      <div id="next">
-      <p>Next:</p>
-      <ol>
-        <li>Open a pull request on GitHub. Reload it if it was already open.</li>
-        <li>Press <span id="shortcut">Alt+Shift+R</span> to open the side panel, with your unfinished work and inbox.</li>
-        <li>To switch it off, open Extensions (the puzzle icon) in Chrome’s toolbar and choose Better Code Review.</li>
-      </ol>
-      <p><a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/getting-started.md" target="_blank" rel="noopener">Read the getting started guide</a></p>
-      <button type="button" id="open-preferences" class="prrui-btn" data-kind="primary">Open Preferences</button>
-      </div>
-    </div>
-    </div>
     <div id="choice" class="con-actions">
       <a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/privacy.md" target="_blank" rel="noopener">Privacy policy</a>
       <button type="button" id="not-now" class="prrui-btn">Not now</button>
