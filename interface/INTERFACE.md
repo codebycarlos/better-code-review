@@ -226,7 +226,9 @@ Input: `pr` and the review's `id`. Answer once the review and everything it star
 
 ## The four comment jobs
 
-`improve`, `ask`, `reply` and `check` share one shape. Input: `pr`, `comments` (1 to 50), `request` (what the person typed: always there for `ask`) and `style` (how they like to sound, sometimes there for `improve` and `reply`). Output: `results`, one per comment. For one you could not do, send its `key` and an `error`.
+`improve`, `ask`, `reply` and `check` share one shape. Input: `pr`, `instructions`, `comments` (1 to 50), `request` (what the person typed: always there for `ask`) and `style` (how they like to sound, sometimes there for `improve` and `reply`). Output: `results`, one per comment.
+
+`instructions` is the person's prompt for this job, from **Prompts** in Preferences: their wording, or the default. Give it to your AI as what to do, and add your own lines only for the answer's format and your safety rules. It never holds the comments. For one you could not do, send its `key` and an `error`.
 
 | Field | Used by | Meaning |
 |---|---|---|
@@ -244,6 +246,7 @@ Rewrite the last entry of `thread`, keeping its meaning and strength. The extens
 <!-- example: input improve -->
 ```json
 {"pr": {"url": "https://github.com/acme/app/pull/12"},
+ "instructions": "Rewrite the comment so it is easier to read. Keep its meaning.",
  "comments": [{"key": "a", "id": 1901, "path": "src/basket.ts", "line": 42, "thread": [{"author": "sam", "mine": true, "body": "I was wondering if maybe `total` should perhaps be reset here?"}]}],
  "request": "shorter"}
 ```

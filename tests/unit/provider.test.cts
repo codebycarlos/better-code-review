@@ -207,6 +207,22 @@ test('the page cannot choose the folder, the instructions or the style, and hidd
   assert.equal(improve.comments[0].diff_hunk, '@@ -1 +1 @@\n+x ');
 });
 
+test('each comment job is sent the person\'s prompt for it, or the default', async () => {
+  const prompts = { 'ai-improve': 'My improve.', 'ai-ask': 'My ask.', 'ai-reply': 'My reply.', 'ai-replies': 'My {{count}} replies.' };
+  const w = load({ local: { 'prr.ai': { id: 'fake' }, 'prr.settings': { prompts } } });
+  const two = asked(comment('b', 'x'), comment('c', 'y'));
+  for (const msg of [AI('improve'), AI('ask', Object.assign(asked(), { request: 'Why?', instructions: 'Page text.' })), AI('reply'), AI('reply', two), AI('check')]) {
+    await w.send(msg);
+    await settle();
+    const port = w.jobPorts().at(-1)!;
+    port.drop('Native host has exited.');
+    await settle();
+  }
+  const sent = w.jobPorts().map((p) => p.sent[0].input.instructions);
+  assert.deepEqual(sent.slice(0, 4), ['My improve.', 'My ask.', 'My reply.', 'My 2 replies.']);
+  assert.match(sent[4], /^Say whether the change since the comment does/);
+});
+
 test('a switched-off action and a request in the wrong shape are not sent', async () => {
   const off = load({ local: { 'prr.ai': { id: 'fake' }, 'prr.settings': { improve: false } } });
   assert.equal((await off.send(AI('improve'))).state, 'off');

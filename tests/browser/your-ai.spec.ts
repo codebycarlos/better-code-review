@@ -76,6 +76,8 @@ test('Your AI: not connected, connected, wrong version, not found and Disconnect
     assert.equal((await page.locator('#ai-row').innerText()).split(/[ \n\t]+/).join(' '), 'Fake <b>AI</b> 2.1.0 Connected Change');
     assert.equal(await page.locator('#ai-connect').isVisible(), false);
     if (fs.existsSync(AXE)) {
+      // a toast still fading in or out reads as low contrast
+      await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect!.getTiming().iterations === Infinity));
       await page.evaluate(fs.readFileSync(AXE, 'utf8'));
       assert.deepEqual(await page.evaluate(async () => (await window.axe.run(document)).violations.map((v: any) => v.id)), []);
     }
