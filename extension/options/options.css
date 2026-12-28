@@ -118,3 +118,12 @@ html { background: var(--prr-bg); }
 .opt-step code { flex: 1 1 220px; min-width: 0; padding: var(--base-size-8, 8px) var(--base-size-12, 12px); overflow-wrap: break-word; font: 12px/1.5 var(--prr-mono); background: var(--prr-bg-inset); border-radius: var(--prr-radius); user-select: all; }
 #ai-row[hidden], #ai-form .opt-set[hidden], #ai-connect[hidden] { display: none; }
 .opt-wrap { white-space: pre-wrap; overflow-wrap: anywhere; }
+/* prompts */
+.opt-lede { margin: 0 0 var(--base-size-12, 12px); }
+details.opt-item > summary .opt-value { margin-left: auto; }
+details.opt-item[open] > summary .opt-chev { transform: rotate(90deg); }
+/* the fields start under the title, past the chevron */
+details.opt-item > .opt-panel { padding-left: calc(var(--base-size-16, 16px) + var(--base-size-24, 24px)); }
+.opt-holds { display: flex; flex-direction: column; gap: var(--base-size-8, 8px); margin: 0; padding: 0; list-style: none; }
+.opt-holds li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--base-size-8, 8px); }
+.opt-holds li > span { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }

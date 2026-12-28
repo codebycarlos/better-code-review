@@ -1,11 +1,11 @@
 // Keeps chrome.storage and the helper's settings file (~/.config/ai-pr-review/settings.json) in step. Run by the service
-// worker and by Preferences, one at a time. Every value from the file is checked here. A new AI review prompt or editor
-// link from the file is held until you accept it in Preferences. An invalid file changes nothing and is not overwritten.
+// worker and by Preferences, one at a time. Every value from the file is checked here. A new prompt or editor link from
+// the file is held until you accept it in Preferences. An invalid file changes nothing and is not overwritten.
 type PrrFileValues = Record<string, any>;
 interface PrrFileState {
   status: 'ok' | 'none' | 'old' | 'invalid' | 'failed';
   path?: string; shown?: string; exists?: boolean; problems?: string[];
-  pending?: Partial<Record<'prompt' | 'link', string>>;
+  pending?: Partial<Record<string, string>>;   // 'link', and 'prompts.<id>' for each prompt
   declined?: string[];
 }
 type PrrDeclined = Partial<Record<string, { file: unknown; browser: unknown }>>;
@@ -16,12 +16,12 @@ declare var PRR_SETTINGS_FILE: {
   plan(base: PrrFileValues, browser: PrrFileValues, file: PrrFileValues, declined: PrrDeclined):
     { toBrowser: PrrFileValues; toFile: PrrFileValues; base: PrrFileValues; pending: PrrFileValues };
   sync(ask: PrrAskHost): Promise<PrrFileState>;
-  answer(ask: PrrAskHost, key: 'prompt' | 'link', value: string, accept: boolean): Promise<PrrFileState>;
+  answer(ask: PrrAskHost, key: string, value: string, accept: boolean): Promise<PrrFileState>;
 };
 (function (root: typeof globalThis) {
   'use strict';
   const KEY = 'prr.settingsFile';          // {base, declined}: what both sides held when they last agreed
-  const RISKY = ['prompt', 'link'];        // held until you accept them
+  const RISKY = ['link'];                  // held until you accept them, as each changed prompt is
   const SWITCHES = ['improve', 'ask', 'draft_reply', 'check_ai', 'hide_copilot', 'codespace_menu'];
   const EDITORS = ['', 'vscode', 'cursor', 'zed', 'jetbrains', 'custom'];
   const REPO = /^[a-z0-9._-]{1,100}\/[a-z0-9._-]{1,100}$/;
@@ -36,7 +36,15 @@ declare var PRR_SETTINGS_FILE: {
     const has = (key: string) => Object.prototype.hasOwnProperty.call(held, key);
     const take = (key: string, problem: string) => { if (problem) problems.push('"' + key + '": ' + problem); else values[key] = held[key]; };
     const text = (value: unknown, limit: number) => (typeof value !== 'string' ? 'Use text in quotes.' : value.length > limit ? 'Too long. The limit is ' + limit + ' characters.' : '');
-    if (has('prompt')) take('prompt', typeof held.prompt !== 'string' ? 'Use text in quotes.' : root.PRR_SETTINGS.error(held.prompt));
+    if (has('prompts')) {
+      const bad = !isObject(held.prompts) ? 'Use { "name of the prompt": "its text" }.' : Object.keys(held.prompts).map((id) => {
+        const given = held.prompts[id];
+        if (typeof given !== 'string') return id.slice(0, 100) + ' needs text in quotes.';
+        const problem = root.PRR_PROMPTS.error(id.slice(0, 100), given);
+        return problem && id.slice(0, 100) + ': ' + problem;
+      }).find(Boolean) || '';
+      take('prompts', bad);
+    }
     if (has('editor')) take('editor', EDITORS.includes(held.editor) ? '' : 'Use "vscode", "cursor", "zed", "jetbrains", "custom" or "".');
     if (has('link')) take('link', text(held.link, 500) || (held.link ? root.PRR_EDITOR.patternProblem(held.link) : ''));
     if (has('sounds_like')) take('sounds_like', text(held.sounds_like, 3000));
@@ -55,7 +63,7 @@ declare var PRR_SETTINGS_FILE: {
   }
 
   // Three-way: `base` is what both sides last agreed on, so whichever side differs from it is the side that changed.
-  // When both changed, the file wins. Folders are merged one repository at a time.
+  // When both changed, the file wins. Folders are merged one repository at a time, and prompts one prompt at a time.
   function plan(base: PrrFileValues, browser: PrrFileValues, file: PrrFileValues, declined: PrrDeclined) {
     const toBrowser: PrrFileValues = {}, toFile: PrrFileValues = {}, next: PrrFileValues = {}, pending: PrrFileValues = {};
     Object.keys(browser).forEach((key) => {
@@ -70,6 +78,25 @@ declare var PRR_SETTINGS_FILE: {
         if (!same(merged, b)) toBrowser[key] = merged;
         if (!same(merged, f)) toFile[key] = merged;
         next[key] = merged;
+        return;
+      }
+      if (key === 'prompts') {
+        const old: PrrFileValues = s || {}, here: PrrFileValues = {}, there: PrrFileValues = {}, agreed: PrrFileValues = {};
+        const set = (into: PrrFileValues, id: string, value: unknown) => { if (value !== undefined) into[id] = value; };
+        Array.from(new Set([...Object.keys(f), ...Object.keys(b), ...Object.keys(old)])).forEach((id) => {
+          const mine = b[id], theirs = f[id], was = old[id];
+          const no = declined['prompts.' + id];
+          const refused = !!no && no.file === theirs;
+          // the browser's side of it goes to both when only it changed, or changed after you refused the file's text
+          if (mine === theirs || theirs === was || (refused && no!.browser !== mine)) { [here, there, agreed].forEach((into) => set(into, id, mine)); return; }
+          // removed from the file: back to the default, which needs no asking
+          if (theirs === undefined) return;
+          if (!refused) pending['prompts.' + id] = theirs;
+          set(here, id, mine); set(there, id, theirs); set(agreed, id, was);
+        });
+        if (!same(here, b)) toBrowser[key] = here;
+        if (!same(there, f)) toFile[key] = there;
+        next[key] = agreed;
         return;
       }
       if (same(f, b)) { next[key] = f; return; }
@@ -113,22 +140,24 @@ declare var PRR_SETTINGS_FILE: {
     }
     if (Object.keys(made.toBrowser).length) await root.PRR_SETTINGS.write(made.toBrowser as Partial<PrrSettingsValues>);
     await chrome.storage.local.set({ [KEY]: { base: made.base, declined } });
-    const refused = Object.keys(declined).filter((key) => key in values && same(declined[key]!.file, values[key]) && !same(values[key], browser[key]));
+    const at = (held: PrrFileValues, key: string) => (key.startsWith('prompts.') ? held.prompts?.[key.slice(8)] : held[key]);
+    const refused = Object.keys(declined).filter((key) => at(values, key) !== undefined && same(declined[key]!.file, at(values, key)) && !same(at(values, key), at(browser, key)));
     return Object.assign({ status: 'ok' as const, pending: made.pending, declined: refused }, where);
   }
 
   const sync = (ask: PrrAskHost) => locked(() => once(ask, true));
 
   // Your answer about a value held back. `value` is the one you were shown: a newer one in the file is asked about again.
-  function answer(ask: PrrAskHost, key: 'prompt' | 'link', value: string, accept: boolean) {
+  function answer(ask: PrrAskHost, key: string, value: string, accept: boolean) {
     return locked(async () => {
       const { base, declined } = await kept();
       const browser = (await root.PRR_SETTINGS.read()) as unknown as PrrFileValues;
+      const id = key.startsWith('prompts.') ? key.slice(8) : '';
       if (accept) {
-        await root.PRR_SETTINGS.write({ [key]: value });
-        base[key] = value;
+        await root.PRR_SETTINGS.write(id ? { prompts: { ...browser.prompts, [id]: value } } : { [key]: value });
+        if (id) base.prompts = { ...base.prompts, [id]: value }; else base[key] = value;
         delete declined[key];
-      } else declined[key] = { file: value, browser: browser[key] };
+      } else declined[key] = { file: value, browser: id ? browser.prompts[id] : browser[key] };
       await chrome.storage.local.set({ [KEY]: { base, declined } });
       return once(ask, true);
     });

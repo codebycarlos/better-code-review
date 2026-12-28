@@ -18,7 +18,7 @@ On a comment:
 | Prompt to draft a reply | Draft a reply to someone else's comment |
 | Prompt to reword this comment | Clearer text for your own pending comment, checked against the code |
 
-The prompt includes the comment, its thread, its convention and your private note.
+The prompt includes the comment, its thread, its convention and your private note. You can change the wording in Preferences, under [**Prompts**](settings.md#prompts).
 
 For many comments at once, use the **Copy prompt** beside **Review tools**. It covers your pending comments not marked Ready and, on your own open pull request, the comments still to address.
 

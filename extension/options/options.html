@@ -68,9 +68,7 @@
         </div>
       </form>
       <p id="folder-prompt-help" class="opt-muted opt-small">Or give this prompt to your AI coding tool, and it fills in the folders in the <a href="#h-file">settings file</a>. That needs the <a href="#h-helper">helper</a>.</p>
-      <pre id="folder-prompt" class="opt-cmd opt-wrap" tabindex="0" aria-label="Prompt for your AI coding tool">Add my repository folders to the Better Code Review settings file, ~/.config/ai-pr-review/settings.json.
-It is JSON. Under the key "folders", each entry is "owner/repo": "/full/path/to/the/folder". Write owner/repo in lower case, taken from the GitHub remote of each clone on this computer.
-Only add entries. Do not remove or change existing entries or any other key. If the file does not exist, create it with { "folders": { } } and add the entries there.</pre>
+      <pre id="folder-prompt" class="opt-cmd opt-wrap" tabindex="0" aria-label="Prompt for your AI coding tool"></pre>
       <div class="opt-actions">
         <p id="folder-prompt-said" class="opt-saved" role="status" aria-live="polite"></p>
         <button type="button" id="folder-prompt-copy" class="prrui-btn">Copy prompt</button>
@@ -176,6 +174,11 @@ Only add entries. Do not remove or change existing entries or any other key. If 
       </section>
       </div>
     </section>
+    <section class="opt-block" aria-labelledby="g-prompts">
+      <h2 id="g-prompts" class="opt-group-title">Prompts</h2>
+      <p class="opt-muted opt-small opt-lede">The words each button copies or sends to your AI. Text in double braces is filled in when the prompt is used.</p>
+      <div id="prompts"></div>
+    </section>
     <section class="opt-block" aria-labelledby="g-data">
       <h2 id="g-data" class="opt-group-title">Your data and helper</h2>
       <div class="opt-list">
@@ -225,30 +228,6 @@ Only add entries. Do not remove or change existing entries or any other key. If 
     </section>
     <details id="more" class="opt-list opt-block">
       <summary class="opt-group-name"><svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg>Advanced</summary>
-      <section class="opt-item" aria-labelledby="h-prompt">
-        <div class="opt-top"><h3 id="h-prompt" class="opt-name" tabindex="-1">AI review prompt</h3><p id="value-prompt" class="opt-value">What to ask for when you start an AI review</p></div>
-        <div id="panel-prompt" class="opt-panel">
-      <p id="prompt-help" class="opt-muted">Your request to the AI reviewer, sent each time you start an AI review. The reviewer may add its own instructions. Its comments wait in your pending review until you submit it.</p>
-      <textarea id="prompt" class="opt-input opt-prompt" rows="6" spellcheck="true" aria-labelledby="h-prompt" aria-describedby="prompt-help prompt-plain prompt-error"></textarea>
-      <div class="opt-row">
-        <button type="button" id="insert" class="prrui-btn">Insert PR link</button>
-        <span id="count" class="opt-muted opt-small"></span>
-      </div>
-      <details class="opt-more"><summary>About {{pr_url}}</summary>
-        <p id="prompt-plain" class="opt-muted opt-small">{{pr_url}} becomes the link to the pull request. To write it as plain text, put \ before it.</p>
-      </details>
-      <p id="prompt-error" class="opt-error" role="alert"></p>
-      <div class="opt-preview">
-        <h3 id="h-preview" class="opt-h3">What is sent</h3>
-        <div id="preview"></div>
-      </div>
-      <div class="opt-actions">
-        <button type="button" id="reset-undo" class="prrui-btn" hidden>Undo reset</button>
-        <button type="button" id="reset" class="prrui-btn">Reset to default</button>
-        <button type="button" id="prompt-save" class="prrui-btn" data-kind="primary">Save</button>
-      </div>
-        </div>
-      </section>
       <section class="opt-item" aria-labelledby="h-conventions">
         <div class="opt-top"><h3 id="h-conventions" class="opt-name" tabindex="-1">Conventions</h3><p id="value-conventions" class="opt-value">Looking for the last reviews</p></div>
       </section>
@@ -281,6 +260,7 @@ Only add entries. Do not remove or change existing entries or any other key. If 
   <script src="../ui/toast.js"></script>
   <script src="../lib/render.js"></script>
   <script src="../lib/switch.js"></script>
+  <script src="../lib/prompts.js"></script>
   <script src="../lib/settings.js"></script>
   <script src="../lib/keep.js"></script>
   <script src="../lib/backup.js"></script>
@@ -288,6 +268,7 @@ Only add entries. Do not remove or change existing entries or any other key. If 
   <script src="../lib/settings-file.js"></script>
   <script src="../lib/off-note.js"></script>
   <script src="../lib/feedback.js"></script>
+  <script src="prompt-list.js"></script>
   <script src="options.js"></script>
   <script src="../ui/confirm.js"></script>
   <script src="your-ai.js"></script>

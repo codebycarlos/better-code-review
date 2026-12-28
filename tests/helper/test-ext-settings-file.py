@@ -58,7 +58,7 @@ class SettingsFile(unittest.TestCase):
         self.assertEqual(self.file.read_text(), '{"ask": false}')
 
     def test_only_known_keys_of_the_right_type_are_written(self):
-        for values in ({"command": "rm"}, {"ask": "no"}, {"folders": {"a/b": 1}}, "x"):
+        for values in ({"command": "rm"}, {"ask": "no"}, {"folders": {"a/b": 1}}, {"prompts": {"review": 1}}, {"prompts": "x"}, {"prompt": "x"}, "x"):
             self.assertEqual(self.ask("settings_write", values=values, rev="")["state"], "bad-message", values)
         self.assertFalse(self.file.exists())
 

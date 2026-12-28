@@ -27,7 +27,7 @@ for the extension. AI is optional, and you [connect your own](#ai-samples).
 
 | Feature | Needs |
 |---|---|
-| [Copy a prompt](docs/guides/replying.md#address-the-comments-first) that asks your coding tool to address one comment, or all of them | Nothing else. Without the helper, "all" means those on the open page |
+| [Copy a prompt](docs/guides/replying.md#address-the-comments-first) that asks your coding tool to address one comment, or all of them, in wording you can [change](docs/guides/settings.md#prompts) | Nothing else. Without the helper, "all" means those on the open page |
 | [Copy a prompt for a point](docs/guides/replying.md#points-inside-a-summary) folded inside a review bot's summary | Nothing else |
 | Step through the comments to address and see how many are done | Helper |
 | [Draft replies](docs/guides/replying.md#draft-a-reply-with-ai) for you to check and send | Helper and AI |

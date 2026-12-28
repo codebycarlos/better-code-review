@@ -180,11 +180,12 @@ test('importing a backup does not bring back a note deleted here', async () => {
 
 test('an AI review prompt in a backup is offered first, and can be left out', async () => {
   const w: any = world();
-  w.self.PRR_SETTINGS = { read: async () => ({}), DEFAULTS: { prompt: 'usual' } };
-  const file = JSON.stringify({ better_code_review: (await w.self.PRR_BACKUP.exportData()).better_code_review, comments: {}, settings: { prompt: 'theirs' } });
-  assert.equal(await w.self.PRR_BACKUP.newPrompt(file), 'theirs');
+  w.self.PRR_SETTINGS = { read: async () => ({}), DEFAULTS: {} };
+  w.self.PRR_PROMPTS = { defaults: {}, error: () => '' };
+  const file = JSON.stringify({ better_code_review: (await w.self.PRR_BACKUP.exportData()).better_code_review, comments: {}, settings: { prompts: { review: 'theirs' } } });
+  assert.deepEqual({ ...(await w.self.PRR_BACKUP.newPrompts(file)) }, { review: 'theirs' });
   await w.self.PRR_BACKUP.importData(file, true);
-  assert.equal((w.data['prr.settings'] || {}).prompt, undefined);
+  assert.equal((w.data['prr.settings'] || {}).prompts, undefined);
 });
 
 test('an AI review has a card while it runs, and after it ends until the pull request is opened', async () => {

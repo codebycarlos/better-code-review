@@ -240,7 +240,7 @@ async function sendOp(op: string, given: unknown, caller: string): Promise<any> 
     const setting = { improve: 'improve', ask: 'ask', reply: 'draft_reply', replies: 'draft_reply', addressed: 'check_ai' }[fields.kind as string];
     if (setting && !(held as unknown as Record<string, unknown>)[setting]) return bad('refused', 'This AI action is switched off in Preferences.');
     let made;
-    try { made = PRR_AI.request(fields as PrrAiInput, held.sounds_like); } catch (e) { return bad('bad-message', 'The AI request could not be built.'); }
+    try { made = PRR_AI.request(fields as PrrAiInput, held.sounds_like, held.prompts); } catch (e) { return bad('bad-message', 'The AI request could not be built.'); }
     return callHost(op, made, caller);
   }
   // with no reviewer command, whether a review can start is the connected AI's to say
@@ -260,14 +260,15 @@ async function sendOp(op: string, given: unknown, caller: string): Promise<any> 
   if (op === C.op.START_REVIEW) {
     await syncSettings();      // folders added to the settings file count at once
     const held = await SETTINGS.read();
-    const problem = SETTINGS.error(held.prompt);
+    const request = held.prompts.review ?? PRR_PROMPTS.defaults.review!;
+    const problem = PRR_PROMPTS.error('review', request);
     if (problem) return { v: C.version, ok: true, started: false, reason: 'prompt', message: problem };
     const { owner, repo, pr } = fields;
     if (!/^[A-Za-z0-9_][A-Za-z0-9._-]{0,99}$/.test(String(owner)) || !/^(?!\.\.?$)[A-Za-z0-9_.][A-Za-z0-9._-]{0,99}$/.test(String(repo)) || !/^[0-9]{1,9}$/.test(String(pr))) {
       return bad('bad-message', 'owner, repo and pr are needed');
     }
     const url = 'https://github.com/' + owner + '/' + repo + '/pull/' + pr;
-    const run = hostFor({ owner, repo, pr, prompt: SETTINGS.render(held.prompt, url), folder: folderOf(held, fields) }, caller);
+    const run = hostFor({ owner, repo, pr, prompt: PRR_PROMPTS.fill(request, { pr_url: url }), folder: folderOf(held, fields) }, caller);
     return Object.assign({ v: C.version }, await self.PRR_REVIEWS.start({ owner, repo, pr }, fields.since_review === true, run));
   }
   const reviewing = REVIEW_OPS.get(op);

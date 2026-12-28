@@ -47,7 +47,12 @@ export const NoReviewer = preferences({ helper: 'no-reviewer' }, { parameters: {
 export const BrokenCommandsFile = preferences({ host: { commands: 'broken' } }, { parameters: { sections: ['setup-broken'] } });
 
 export const YourAi = preferences({ ai: { said: { state: 'ready', name: 'Claude', version: '1.0.0', jobs: ['review'] } } }, { parameters: { sections: ['h-ai'] } });
-export const Prompt = row('prompt');
+export const Prompt = row('prompt-review');
+export const Prompts = preferences({ height: 2500 }, { parameters: { sections: ['g-prompts'] }, play: inPage(() => {}) });
+export const PromptCopy = row('prompt-address-many');
+export const PromptSentToAi = row('prompt-ai-reply');
+export const PromptChanged = row('prompt-reply-one', { stored: { 'prr.settings': { prompts: { 'reply-one': 'Draft a short reply.\n\n{{comments}}' } } } });
+export const PromptRefused = row('prompt-improve', {}, (page: Document, view: any) => type(page, view, 'prompt-improve', 'Reword {{comment}}'));
 export const Conventions = row('conventions', { host: { repos: [{ repo: 'acme/widgets', state: 'used', count: 12, created_at: new Date(Date.now() - 2 * 86400000).toISOString() }, { repo: 'acme/gadgets', state: 'none' }] } });
 export const Sounds = row('sounds');
 export const Features = row('features');
@@ -59,7 +64,7 @@ export const Editor = row('editor');
 export const Folders = row('folder', { stored: { 'prr.settings': { folders: { 'acme/widgets': '/home/you/code/widgets' } } } });
 export const SettingsFile = row('file');
 export const SettingsFileInvalid = row('file', { host: { problem: 'It is not valid JSON: line 3, column 5.' } });
-export const SettingsFileNewPrompt = row('file', { host: { data: { prompt: 'Review {{pr_url}} for security problems.' } } });
+export const SettingsFileNewPrompt = row('file', { host: { data: { prompts: { review: 'Review {{pr_url}} for security problems.' } } } });
 export const Helper = row('helper');
 export const HelperChecking = preferences({ helper: 'silent' }, { parameters: { sections: ['h-helper'] } });
 export const HelperCheckedAgain = row('helper', {}, (page: Document) => page.getElementById('recheck')!.click());

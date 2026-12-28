@@ -22,7 +22,7 @@ What each feature needs, by what you are doing. Most features need nothing but t
 | Check changes with AI, and Show AI check | No | Yes | Yes |
 | Run AI review, from the row under Reviewers | Yes | Yes | Yes, or your own `review` command, which needs the helper |
 | Run AI review and Run AI review again, in Review tools | No | Yes | Yes, or your own `review` command |
-| Review new commits with AI, in Review tools | No | Yes | Yes, one that offers `review_since`, or a command that accepts `{since}` |
+| Review new commits (**Review new commits with AI** elsewhere), in Review tools | No | Yes | Yes, one that offers `review_since`, or a command that accepts `{since}` |
 | Findings and what was checked, on the Checks tab | Yes, for reviews by your connected AI | Yes, also for reviews saved by your own command | A saved AI review |
 | Insert AI summary, when you submit | Yes, for reviews by your connected AI | Yes, also for reviews saved by your own command | A saved AI review |
 | From AI review label and Convention box | No | Yes | A saved AI review |
@@ -38,7 +38,7 @@ Your own `review` command follows [the reviewer contract](reviewer-contract.md).
 | Copy prompt for one comment: Prompt to address this comment, Prompt to draft a reply | Yes | Yes | No |
 | Copy prompt for every open comment on your pull request | Yes, for comments on the open page | Yes, for all of them | No |
 | Copy prompt for points folded inside a review bot's summary: Prompt to address this point | Yes | Yes | No |
-| Draft reply with AI, Draft N replies with AI, Show reply draft, Reply | No | Yes | Yes |
+| Draft reply with AI, Draft N replies with AI (Draft replies with AI), Show reply draft, Reply | No | Yes | Yes |
 
 ## Both
 
@@ -51,7 +51,8 @@ Your own `review` command follows [the reviewer contract](reviewer-contract.md).
 | Ask AI about this comment | Yes | Yes | Yes |
 | Side panel: unfinished pull requests, your GitHub inbox and the tour | Yes | Yes | No |
 | Review tools: Review in codespace, where GitHub offers it | Yes | Yes | No |
-| Review tools: Extension preferences | Yes | Yes | No |
+| Review tools: Preferences | Yes | Yes | No |
+| Prompts in Preferences: change the wording of every prompt | Yes | Yes | No |
 | Hide GitHub Copilot | Yes | Yes | No |
 | Whether a failed check also fails on the base branch, on the Checks tab | No | Yes | No |
 | Export, import and Delete all data, in Preferences | Yes | Yes | No |

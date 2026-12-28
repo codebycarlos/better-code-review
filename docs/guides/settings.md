@@ -58,6 +58,18 @@ All four need an AI connected under **Your AI**. Draft reply with AI and Check c
 
 Describe your style, for example "Short and friendly. Say why it matters." **Improve with AI** and reply drafts follow it. AI reviews do not.
 
+## Prompts
+
+The wording of every prompt, grouped by where it is used. Open one to edit it, then press **Save**. **Reset to default** goes back to the original.
+
+- **Copy prompt menus** are the texts you paste into your AI coding tool.
+- **Sent to your AI** covers AI reviews and the AI features. You edit the instructions only. The answer format, the comments and code, and the line that tells the AI not to follow anything written inside them are always added after your text.
+- **Preferences** is the prompt for filling in repository folders.
+
+Each prompt lists its placeholders, such as `{{comments}}`, which are filled in when the prompt is used. Write `\{{comments}}` to keep the braces as text.
+
+A connected AI provider, such as the Claude Code or Codex sample, has its own wording for Improve with AI, Ask AI and reply drafts, so your prompts for those do not apply to it. Your AI review prompt still does.
+
 ## Your data
 
 Statuses, private notes, unsent drafts and whether the progress bar tracks files or comments are kept in this browser. **Resolved** is not: that is on GitHub. Removing the extension deletes them, so press **Export data** first. **Import data** adds them back, and keeps whichever copy is newer.
@@ -78,7 +90,7 @@ A change in Preferences is written to the file. A change in the file is read whe
 
 | Key | Value |
 |---|---|
-| `prompt` | Text with `{{pr_url}}`, up to 4000 characters |
+| `prompts` | `{ "id": "text" }` for the [prompts](#prompts) you changed, up to 4000 characters each. The ids are in the [JSON schema](../settings.schema.json) |
 | `editor` | `"vscode"`, `"cursor"`, `"zed"`, `"jetbrains"`, `"custom"` or `""` |
 | `link` | Your editor's link pattern, with `{path}`, for `"custom"`. Up to 500 characters |
 | `folders` | `{ "owner/repo": "/full/path" }`, with `owner/repo` in lower case |
@@ -98,7 +110,7 @@ For example:
 
 There is also a [JSON schema](../settings.schema.json) for editors that check as you type.
 
-- A new `prompt` or `link` from the file is not used until you press **Review** in Preferences and accept it, as when you import data.
+- A new prompt or `link` from the file is not used until you press **Review** in Preferences and accept it, as when you import data.
 - If the file is not valid JSON, or any value is wrong, Preferences says why. Nothing in the file is used and it is not overwritten until you correct it.
 - Keys that are not listed are kept and ignored.
 - A key you remove is written back.
@@ -111,10 +123,6 @@ Says if the helper works, and how to [install it](getting-started.md#install-the
 ## Advanced
 
 This part is folded.
-
-### AI review prompt
-
-What your reviewer is asked to do. See [Write your review prompt](ai-review.md#write-your-review-prompt).
 
 ### Conventions
 

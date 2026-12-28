@@ -16,7 +16,8 @@ from ops import HostError
 
 SHOWN = "~/.config/ai-pr-review/settings.json"
 LIMIT = 64 * 1024
-TEXTS = ("prompt", "editor", "link", "sounds_like")
+TEXTS = ("editor", "link", "sounds_like")
+MAPS = ("folders", "prompts")
 SWITCHES = ("improve", "ask", "draft_reply", "check_ai", "hide_copilot", "codespace_menu")
 
 
@@ -75,7 +76,7 @@ def well_typed(key, value):
         return isinstance(value, str)
     if key in SWITCHES:
         return isinstance(value, bool)
-    return key == "folders" and isinstance(value, dict) and all(isinstance(v, str) for v in value.values())
+    return key in MAPS and isinstance(value, dict) and all(isinstance(v, str) for v in value.values())
 
 
 def settings_read(msg):
