@@ -53,12 +53,12 @@ interface PrrUi { copyPrompt: PrrCopyPrompt }
 
   const HINT = 'Your AI coding tool changes the code, or says why it is not an issue';
 
-  const IMPROVE = 'Prompt to improve the wording';
+  const REWORD = 'Your AI coding tool suggests clearer text';
 
   function forComment(data: { yours?: unknown; posted?: unknown }, on: PrrCopyOn) {
     const items: PrrCopyItem[] = [['address', 'Prompt to address this comment', HINT]];
     if (!data.yours) items.push(['reply', 'Prompt to draft a reply', 'Your AI coding tool drafts the reply']);
-    else if (!data.posted) items.push(['improve', IMPROVE, 'Your AI coding tool suggests better wording']);
+    else if (!data.posted) items.push(['improve', 'Prompt to reword this comment', REWORD + ' for the comment']);
     return dropdown([{ items }], on);
   }
 
@@ -72,7 +72,7 @@ interface PrrUi { copyPrompt: PrrCopyPrompt }
     const groups: PrrCopyGroup[] = [];
     if (mine) groups.push({ title: 'My ' + plural(mine, 'pending comment', 'pending comments') + ' not marked Ready', items: [
       ['mine', mine === 1 ? 'Prompt to address this comment' : 'Prompt to address these comments', HINT],
-      ['mine-words', IMPROVE, 'Your AI coding tool suggests better wording']] });
+      ['mine-words', mine === 1 ? 'Prompt to reword this comment' : 'Prompt to reword these comments', REWORD + (mine === 1 ? ' for the comment' : ' for each comment')]] });
     if (items.length) groups.push({ title: 'Comments waiting for you', items });
     return groups.length ? dropdown(groups, on) : null;
   }
