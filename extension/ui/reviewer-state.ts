@@ -70,13 +70,6 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
   'use strict';
   const UI = (root.PRRUI = root.PRRUI || {});
   const QUIET_SECONDS = 600;
-  const DECISIONS: Record<string, { text: string; tone: string }> = {
-    'Request changes': { text: 'AI suggests changes', tone: 'neutral' },
-    Approve: { text: 'AI suggests approving', tone: 'neutral' },
-    Comment: { text: 'AI left comments', tone: 'neutral' }
-  };
-  // once there are newer commits, the verdict is about an old one
-  const PAST: Record<string, string> = { 'Request changes': 'AI suggested changes', Approve: 'AI suggested approving', Comment: 'AI left comments' };
   const FAILED_HELPER: Record<string, string> = {
     'host-error': 'The helper did not answer. Reload the page.',
     'not-allowed': 'The helper does not allow that here.'
@@ -87,6 +80,8 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
   const first = (...values: (string | null | undefined)[]) => values.find((v) => v) ?? '';
   const noun = (n: number, one: string, many: string) => n + ' ' + (n === 1 ? one : many);
   const same = (a: unknown, b: unknown) => str(a).toLowerCase() === str(b).toLowerCase();
+
+  const suggestions = (n: number | undefined) => (n ? noun(n, 'AI suggestion', 'AI suggestions') : '');
 
   const CONTROLS = {
     review: { id: 'review', label: 'Run AI review', aria: 'Run AI review of this pull request' },
@@ -213,7 +208,8 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
     const menu = [ITEMS.again];
     // Missing comments stay said after new commits.
     if (isStale(review, head)) {
-      const was = PAST[review.decision!] && sha ? PAST[review.decision!] + ' at ' + sha : at;
+      const count = suggestions(review.findings);
+      const was = count && sha ? count + ' at ' + sha : at;
       const reason = comments && comments.failed > 0 ? told!.text! : input.newCommits && input.newCommits.forced ? FORCED : '';
       return base('new-commits', was, { reason, direct: input.newCommits ? [ITEMS.since] : [], menu, links: changesLink(review, input), written });
     }
@@ -222,7 +218,7 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
       return base('partial', first(clean(partial.headline, 120), 'Reviewed, but not every check ran'), { reason: clean(partial.reason, 200), menu, direct: [CONTROLS.retry], written });
     }
     if (told) return base('result', told.text ?? at, { reason: told.reason, written, menu });
-    return base('reviewed', at, { pill: DECISIONS[review.decision!] ?? null, reason: review.findings === 0 ? 'No problems found' : '', menu, written });
+    return base('reviewed', at, { pill: review.findings ? { text: suggestions(review.findings), tone: 'neutral' } : null, reason: review.findings === 0 ? 'No problems found' : '', menu, written });
   }
 
   function ended(status: PrrStatus, info: PrrInfo | null, input: PrrStateInput) {

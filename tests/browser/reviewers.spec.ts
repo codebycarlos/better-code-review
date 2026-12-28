@@ -450,7 +450,7 @@ test('a finished review shows the verdict pill, its two links and Run AI review 
   const s = await session('light', (fx: any) => { fx.status.review = REVIEW; fx.total = 2; });
   try {
     await until(s.page, () => document.querySelector('[data-prr-row="claude"] a.prr-rr-link'));
-    assert.equal(await stateText(s), AT + ': AI suggests changes');
+    assert.equal(await stateText(s), AT + ': 2 AI suggestions');
     assert.equal(await s.page.locator(ROW + ' .prr-rr-pill').getAttribute('data-tone'), 'neutral');
     const links = s.page.locator(ROW + ' a.prr-rr-link');
     assert.deepEqual(await links.allInnerTexts(), ['2 pending comments', 'Checked 41 conventions']);
@@ -464,8 +464,8 @@ test('a finished review shows the verdict pill, its two links and Run AI review 
   } finally { await s.ctx.close(); }
 });
 
-test('the other verdicts use GitHub words and pill colours', { skip }, async () => {
-  for (const [decision, text, tone] of [['Approve', AT + ': AI suggests approving', 'neutral'], ['Comment', AT + ': AI left comments', 'neutral']]) {
+test('every verdict reads as the number of suggestions', { skip }, async () => {
+  for (const [decision, text, tone] of [['Approve', AT + ': 2 AI suggestions', 'neutral'], ['Comment', AT + ': 2 AI suggestions', 'neutral']]) {
     const s = await session('light', (fx: any) => { fx.status.review = Object.assign({}, REVIEW, { decision }); });
     try {
       await until(s.page, REVIEWED);
@@ -479,7 +479,7 @@ test('new commits since the review: the links stay', { skip }, async () => {
   const s = await session('light', (fx: any) => { fx.status.review = Object.assign({}, REVIEW, { head_sha: OLD_HEAD, matches_head: false }); fx.total = 2; }, { html: H.fixture('classic-conversation.html').replace('<div class="js-discussion">', '<div class="js-discussion"><a href="/acme/widgets/pull/42/commits/' + OLD_HEAD + '">Add a total</a>') });
   try {
     await until(s.page, () => (document.querySelector('[data-prr-row="claude"]') as HTMLElement)!.dataset.prrState === 'new-commits');
-    assert.match(await stateText(s), /^AI suggested changes at [0-9a-f]{7}$/);
+    assert.match(await stateText(s), /^2 AI suggestions at [0-9a-f]{7}$/);
     assert.deepEqual(await lines(s).then((all: any) => all.filter((t: string) => t === 'New commits since then')), ['New commits since then']);
     assert.deepEqual([await direct(s), await items(s)], [[], ['Run AI review again']]);
     assert.deepEqual(await s.page.locator(ROW + ' a.prr-rr-link').allInnerTexts(), ['See what changed', '2 pending comments', 'Checked 41 conventions']);
@@ -495,7 +495,7 @@ const lines = (s: any) => s.page.locator(ROW + ' .prr-rr-line').allInnerTexts();
 const AT = 'Reviewed commit ' + HEAD.slice(0, 7);
 const RESULTS = [
   ['refused', said('partial', 'GitHub refused these comments', 8, 0, 6, 14), '8 of 14 comments were added', 'GitHub refused these comments'],
-  ['all-there', said('done', null, 0, 9, 0, 0), AT + ': AI suggests changes', '']
+  ['all-there', said('done', null, 0, 9, 0, 0), AT + ': 2 AI suggestions', '']
 ];
 
 test('refused comments are counted, and their place and full text can be copied', { skip }, async () => {
@@ -531,7 +531,7 @@ test('nothing new to add says so from the skipped count, and no findings says No
     const s = await session('light', (fx: any) => { fx.status.review = Object.assign({}, REVIEW, { findings }); fx.status.comments = comments; });
     try {
       await until(s.page, () => document.querySelectorAll('[data-prr-row="claude"] .prr-rr-line').length > 0);
-      assert.equal(await stateText(s), comments ? AT : AT + ': AI suggests changes');
+      assert.equal(await stateText(s), AT);
       assert.equal((await lines(s))[0], grey);
     } finally { await s.ctx.close(); }
   }

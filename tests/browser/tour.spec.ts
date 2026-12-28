@@ -104,7 +104,7 @@ test('every example can be used, and none of them stores or opens anything', { s
   await panel.keyboard.press('Tab');
   await panel.keyboard.press('Enter');
   await panel.getByText('Checking the conventions').first().waitFor();
-  await panel.getByText('AI suggests changes').first().waitFor({ timeout: 15000 });
+  await panel.getByText(/\d+ AI suggestions?/).first().waitFor({ timeout: 15000 });
   await button(panel, 'Reset').click();
   await button(panel, /^Run AI review/).waitFor();
   await next(panel);

@@ -30,7 +30,6 @@ interface PrrRunReply { ok: boolean; running?: boolean; last?: { state: string; 
     neutral: 'M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Zm9.78-2.22-5.5 5.5a.749.749 0 0 1-1.275-.326.749.749 0 0 1 .215-.734l5.5-5.5a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042Z',
     alert: 'M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z'
   };
-  const PHRASE = { 'Request changes': 'AI suggests changes', Approve: 'AI suggests approving', Comment: 'AI left comments' };
   const DOC_CSS = '[data-prr-checks="group"] summary:focus-visible,[data-prr-checks="row"]:focus-visible{outline:2px solid var(--focus-outlineColor,#0969da);outline-offset:-2px}'
     + '[data-prr-checks="group"] svg.prr-checks-icon{fill:currentColor}';
   const LIGHT = '--c-fg:var(--fgColor-default,#1f2328);--c-muted:var(--fgColor-muted,#59636e);--c-bg:var(--bgColor-default,#fff);--c-line:var(--borderColor-default,#d1d9e0);'
@@ -145,7 +144,7 @@ interface PrrRunReply { ok: boolean; running?: boolean; last?: { state: string; 
   function buildGroup(tpl: PrrRowTemplate, data: PrrPaneData) {
     const decision = decisionOf(data);
     const tone = decision === 'Approve' ? 'success' : decision === 'Request changes' || data.failed ? 'alert' : 'neutral';
-    const phrase = data.failed ? 'Could not load' : PHRASE[decision as keyof typeof PHRASE] || 'Reviewed';
+    const phrase = data.failed ? 'Could not load' : 'Reviewed';
     const wrap = PRR.el('div', '');
     wrap.setAttribute(OURS, 'group');
     const suite = PRR.el('details', classOf(tpl.suite));
@@ -221,7 +220,7 @@ interface PrrRunReply { ok: boolean; running?: boolean; last?: { state: string; 
     const { status, tab, map } = view;
     const ids = new Set<string>(), checks = (tab && tab.checks) || [];
     checks.forEach((c) => (c.ids || []).forEach((id: string) => ids.add(id)));
-    status.textContent = (PHRASE[decisionOf(data) as keyof typeof PHRASE] || 'Reviewed') + '. ';
+    status.textContent = ids.size ? '' : 'Reviewed. ';
     if (ids.size) status.appendChild(document.createTextNode(self.PRRUI.checksList.countWords(Array.from(ids), ids.size, map) + '. '));
     if (!data.stale) reviewedAt(status, headOf(data), createdOf(data, tab));
   }

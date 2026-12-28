@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The AI review row and Checks page say how many suggestions there are, not that the AI suggests changes.
 - Files changed: everything is on one row, level with GitHub's own buttons. A progress bar and arrows follow either files viewed or comments, and a switch beside them chooses which. The choice is remembered. Pointing at a part of the bar shows what it is, and pressing it goes there. The counts and the full file list need the helper.
 - Fixed: when a status cannot be saved, **Status not saved** stays until it is. A status chosen while the page is still loading is no longer lost, and without the helper a status no longer moves to another conversation when one is added above it.
 - Fixed: the list of files is read again after GitHub or the helper could not answer.

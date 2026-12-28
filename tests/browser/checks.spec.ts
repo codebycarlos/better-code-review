@@ -125,7 +125,7 @@ test('the row sits in a group of its own with GitHub-looking classes, and GitHub
     assert.equal(made.item, 'd-flex position-relative checks-list-item', 'the row carries GitHub\'s classes, without the selected marker');
     assert.equal(made.theirRow, 'd-flex position-relative checks-list-item selected');
     assert.equal(made.link[0], made.link[1]);
-    assert.deepEqual(made.icon, ['img', 'AI review: AI suggests changes', 'checks-list-item-icon d-inline-block text-center ml-1 mr-2 v-align-middle selected-color-white']);
+    assert.deepEqual(made.icon, ['img', 'AI review: Reviewed', 'checks-list-item-icon d-inline-block text-center ml-1 mr-2 v-align-middle selected-color-white']);
     assert.deepEqual([made.ids, made.hooks], [0, 0], 'no id and no js- hook is copied from GitHub');
     assert.equal(await page.locator('#gh-pane').isVisible(), true);
     assert.equal(await pane(page).count(), 0);
@@ -156,7 +156,7 @@ test('a click on the row shows the review in a shadow pane and hides GitHub\'s p
     assert.deepEqual(got.title, ['AI review']);
     assert.deepEqual(got.names, ['Security', 'Files', 'Conventions', 'Bugs', 'Ticket', 'Other comments', 'Checks not needed (1)']);
     assert.deepEqual(got.sides, ['Not checked', '4 of 5 read', '12 checked, 1 not followed', '2 comments', '', '1 comment'], 'GitHub cannot be read, so nothing is called a comment');
-    assert.equal(got.status, 'AI suggests changes. 4 comments. Reviewed on 15 January 2026 at 1234567');
+    assert.equal(got.status, '4 comments. Reviewed on 15 January 2026 at 1234567');
     assert.equal(got.more, '/acme/widgets/pull/12/files');
     assert.equal(got.warn, 0, 'no warning when the head commit is the reviewed one');
     assert.equal(await page.evaluate(() => document.documentElement.dataset.prrChecksDetail || ''), '');
@@ -561,7 +561,7 @@ test('counts are the comments on GitHub, and a title links to its own', { skip }
   await onGitHub({ comments: ALL.slice(0, 2) }, null, async (page: import('playwright').Page) => {
     await until(page, '.status', /4 on GitHub/);
     assert.deepEqual(await textsOf(page, '.prr-checked .side'), ['Not checked', '4 of 5 read', '12 checked, 1 not followed', '1 of 2 on GitHub', '', '0 of 1 on GitHub']);
-    assert.match((((await textsOf(page, '.status'))) as any)[0], /^AI suggests changes\. 2 of 4 on GitHub\. Reviewed on/);
+    assert.match((((await textsOf(page, '.status'))) as any)[0], /^2 of 4 on GitHub\. Reviewed on/);
     const links = await inPane(page, (root: any) => Array.from(root.querySelectorAll('.prr-checked .titles a'), (a) => [(a as any).textContent, (a as any).getAttribute('href')]));
     assert.deepEqual(links, [['The total is never reset', '/acme/widgets/pull/12/files#r901']]);
     assert.match((((await textsOf(page, '.titles'))) as any)[0], /The refund test was removed/, 'a finding with no comment is plain text');
