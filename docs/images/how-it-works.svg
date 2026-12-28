@@ -4,20 +4,21 @@
 <style>
 text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;fill:#1f2328}
 .bg{fill:#ffffff}.m{fill:#59636e}.b{font-weight:600}
-.box{fill:#ffffff;stroke:#818b98;stroke-width:2}.zone{fill:#f6f8fa;stroke:#818b98;stroke-width:2;stroke-dasharray:10 8}
+.box{fill:#ffffff;stroke:#818b98;stroke-width:2}.zone{fill:#f6f8fa}
 .g{fill:#dafbe1;stroke:#1a7f37;stroke-width:3}.h{fill:#ddf4ff;stroke:#0969da;stroke-width:3}.a{fill:#fbefff;stroke:#8250df;stroke-width:3}
 .o{stroke-dasharray:12 7}.tg{fill:#116329}.th{fill:#0550ae}.ta{fill:#6639ba}
-.ln{stroke:#59636e;stroke-width:4;fill:none}.hd{fill:#59636e}
+.ln{stroke:#59636e;stroke-width:4;fill:none}.d{stroke-dasharray:11 7}.k{stroke-width:2}.h.in{fill:#ffffff;stroke-width:2}.box.o,.k.o{stroke-dasharray:6 4}.hd{fill:#59636e}
 @media (prefers-color-scheme:dark){
 text{fill:#f0f6fc}.bg{fill:#0d1117}.m{fill:#9198a1}
-.box{fill:#0d1117;stroke:#9198a1}.zone{fill:#151b23;stroke:#9198a1}
+.box{fill:#0d1117;stroke:#9198a1}.h.in{fill:#0d1117}.zone{fill:#151b23}
 .g{fill:#12261e;stroke:#3fb950}.h{fill:#121d2f;stroke:#4493f8}.a{fill:#231a36;stroke:#ab7df8}
 .tg{fill:#56d364}.th{fill:#79c0ff}.ta{fill:#d2a8ff}
 .ln{stroke:#9198a1}.hd{fill:#9198a1}}
 </style>
 <rect x="0" y="0" width="1280" height="800" rx="0" class="bg"/>
-<text x="640" y="74" font-size="46" class="b" text-anchor="middle">How it works</text>
-<text x="640" y="120" font-size="28" class="m" text-anchor="middle">The extension works on its own. The rest is optional.</text>
+<text x="640" y="58" font-size="46" class="b" text-anchor="middle">How it works</text>
+<text x="640" y="98" font-size="28" class="m" text-anchor="middle">The extension works on its own. The rest is optional.</text>
+<g transform="translate(0,-34)">
 <rect x="36" y="156" width="870" height="556" rx="16" class="zone"/>
 <text x="62" y="198" font-size="26" class="b m" text-anchor="start">On your computer</text>
 <rect x="62" y="222" width="336" height="464" rx="16" class="g"/>
@@ -28,30 +29,50 @@ text{fill:#f0f6fc}.bg{fill:#0d1117}.m{fill:#9198a1}
 <text x="88" y="440" font-size="26" class="" text-anchor="start">you open</text>
 <text x="88" y="500" font-size="26" class="" text-anchor="start">Buttons, statuses,</text>
 <text x="88" y="534" font-size="26" class="" text-anchor="start">private notes, progress</text>
+<text x="88" y="608" font-size="26" class="b tg">Runs no AI</text>
 <text x="88" y="648" font-size="32" class="b tg" text-anchor="start">Works on its own</text>
 <rect x="524" y="286" width="344" height="410" rx="16" class="h o"/>
 <text x="550" y="328" font-size="34" class="b" text-anchor="start">Better Code</text>
 <text x="550" y="368" font-size="34" class="b" text-anchor="start">Review Helper</text>
-<text x="550" y="404" font-size="26" class="m" text-anchor="start">Optional</text>
+<text x="550" y="404" font-size="26" class="m" text-anchor="start">Optional. Runs no AI</text>
 <text x="550" y="456" font-size="26" class="" text-anchor="start">Reads GitHub for</text>
 <text x="550" y="490" font-size="26" class="" text-anchor="start">the extension</text>
 <text x="550" y="540" font-size="26" class="" text-anchor="start">Passes AI requests</text>
 <text x="550" y="574" font-size="26" class="" text-anchor="start">to the AI you chose</text>
-<rect x="548" y="600" width="296" height="80" rx="10" class="box"/>
+<rect x="548" y="600" width="296" height="80" rx="10" class="h o in"/>
 <text x="696" y="634" font-size="26" class="b" text-anchor="middle">MCP server</text>
 <text x="696" y="664" font-size="22" class="m" text-anchor="middle">tools for your agent</text>
 <rect x="996" y="222" width="248" height="216" rx="16" class="box"/>
 <text x="1120" y="340" font-size="34" class="b" text-anchor="middle">GitHub</text>
 <rect x="996" y="470" width="248" height="216" rx="16" class="a o"/>
 <text x="1120" y="516" font-size="34" class="b" text-anchor="middle">Your AI</text>
-<text x="1120" y="554" font-size="26" class="" text-anchor="middle">Claude, Codex</text>
-<text x="1120" y="586" font-size="26" class="" text-anchor="middle">or another (optional)</text>
+<text x="1120" y="554" font-size="26" class="" text-anchor="middle">Optional: Claude,</text>
+<text x="1120" y="586" font-size="26" class="" text-anchor="middle">Codex or another</text>
 <text x="1120" y="626" font-size="26" class="b ta" text-anchor="middle">Your account,</text>
 <text x="1120" y="658" font-size="26" class="b ta" text-anchor="middle">your costs</text>
-<path class="ln" d="M418 390H504"/><path class="hd" d="M518 390l-18 -10v20z"/><path class="hd" d="M404 390l18 -10v20z"/>
-<path class="ln" d="M418 260H976"/><path class="hd" d="M990 260l-18 -10v20z"/><path class="hd" d="M404 260l18 -10v20z"/>
-<path class="ln" d="M888 390H976"/><path class="hd" d="M990 390l-18 -10v20z"/><path class="hd" d="M874 390l18 -10v20z"/>
-<path class="ln" d="M888 578H976"/><path class="hd" d="M990 578l-18 -10v20z"/><path class="hd" d="M874 578l18 -10v20z"/>
-<path class="ln" d="M990 640H858"/><path class="hd" d="M844 640l18 -10v20z"/>
-<text x="640" y="764" font-size="26" class="m" text-anchor="middle">Most features need only the extension. Not made or endorsed by GitHub.</text>
+<text x="640" y="746" font-size="26" class="m" text-anchor="middle">Most features need only the extension. Not made or endorsed by GitHub.</text>
+<path class="ln d" d="M418 390L504 390"/><path class="hd" d="M518 390l-18 -10v20z"/><path class="hd" d="M404 390l18 -10v20z"/>
+<path class="ln" d="M418 260L976 260"/><path class="hd" d="M990 260l-18 -10v20z"/><path class="hd" d="M404 260l18 -10v20z"/>
+<path class="ln d" d="M888 390L976 390"/><path class="hd" d="M990 390l-18 -10v20z"/><path class="hd" d="M874 390l18 -10v20z"/>
+<path class="ln d" d="M888 578L976 578"/><path class="hd" d="M990 578l-18 -10v20z"/><path class="hd" d="M874 578l18 -10v20z"/>
+<path class="ln d" d="M990 640L858 640"/><path class="hd" d="M844 640l18 -10v20z"/>
+</g>
+<g font-size="21">
+<rect x="211" y="732" width="40" height="24" rx="5" class="g k"/>
+<text x="261" y="751">Extension</text>
+<rect x="386" y="732" width="40" height="24" rx="5" class="h o k"/>
+<text x="436" y="751">Helper and its tools</text>
+<rect x="672" y="732" width="40" height="24" rx="5" class="a o k"/>
+<text x="722" y="751">AI</text>
+<rect x="776" y="732" width="40" height="24" rx="5" class="box k"/>
+<text x="826" y="751">Not part of this project</text>
+<rect x="53" y="768" width="40" height="24" rx="5" class="box k"/>
+<text x="103" y="787">Solid box: always there</text>
+<rect x="369" y="768" width="40" height="24" rx="5" class="box o k"/>
+<text x="419" y="787">Dashed box: optional</text>
+<path class="ln " d="M655 780H695"/><path class="hd" d="M707 780l-16 -9v18z"/>
+<text x="717" y="787">Solid arrow: always</text>
+<path class="ln d" d="M943 780H983"/><path class="hd" d="M995 780l-16 -9v18z"/>
+<text x="1005" y="787">Dashed arrow: optional</text>
+</g>
 </svg>

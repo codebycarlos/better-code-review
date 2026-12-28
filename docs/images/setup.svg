@@ -1,21 +1,38 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 430" width="1280" height="430" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 510" width="1280" height="510" role="img" aria-labelledby="t d">
 <title id="t">Setting it up</title>
-<desc id="d">Install the extension from the Chrome Web Store and you can start reviewing. Optionally, add the helper: allow it in Preferences, run it and choose an AI or none.</desc>
+<desc id="d">Install the extension from the Chrome Web Store and you can start reviewing. Optionally, add the helper: allow it in Preferences, choose an AI or none, download it and run it. Claude Code or Codex, if installed, gets the helper's tools.</desc>
 <style>
 text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;fill:#1f2328}
 .bg{fill:#ffffff}.m{fill:#59636e}.b{font-weight:600}
-.box{fill:#ffffff;stroke:#818b98;stroke-width:2}.zone{fill:#f6f8fa;stroke:#818b98;stroke-width:2;stroke-dasharray:10 8}
+.box{fill:#ffffff;stroke:#818b98;stroke-width:2}.zone{fill:#f6f8fa}
 .g{fill:#dafbe1;stroke:#1a7f37;stroke-width:3}.h{fill:#ddf4ff;stroke:#0969da;stroke-width:3}.a{fill:#fbefff;stroke:#8250df;stroke-width:3}
 .o{stroke-dasharray:12 7}.tg{fill:#116329}.th{fill:#0550ae}.ta{fill:#6639ba}
-.ln{stroke:#59636e;stroke-width:4;fill:none}.hd{fill:#59636e}
+.ln{stroke:#59636e;stroke-width:4;fill:none}.d{stroke-dasharray:9 6}.k{stroke-width:2}.box.o,.k.o{stroke-dasharray:6 4}.hd{fill:#59636e}
 @media (prefers-color-scheme:dark){
 text{fill:#f0f6fc}.bg{fill:#0d1117}.m{fill:#9198a1}
-.box{fill:#0d1117;stroke:#9198a1}.zone{fill:#151b23;stroke:#9198a1}
+.box{fill:#0d1117;stroke:#9198a1}.zone{fill:#151b23}
 .g{fill:#12261e;stroke:#3fb950}.h{fill:#121d2f;stroke:#4493f8}.a{fill:#231a36;stroke:#ab7df8}
 .tg{fill:#56d364}.th{fill:#79c0ff}.ta{fill:#d2a8ff}
 .ln{stroke:#9198a1}.hd{fill:#9198a1}}
 </style>
-<rect width="1280" height="430" class="bg"/>
+<rect width="1280" height="510" class="bg"/>
 <text x="640" y="68" font-size="42" class="b" text-anchor="middle">Setting it up</text>
-<rect x="40" y="120" width="270" height="220" rx="16" class="g"/><text x="66" y="168" font-size="32" class="b" text-anchor="start">1. Extension</text><text x="66" y="212" font-size="26" class="" text-anchor="start">Add it from the</text><text x="66" y="246" font-size="26" class="" text-anchor="start">Chrome Web Store.</text><text x="66" y="280" font-size="26" class="" text-anchor="start">That's it.</text><path class="ln" d="M314 230L346 230"/><path class="hd" d="M346 230l-18 -10v20z"/><rect x="334" y="86" width="922" height="274" rx="16" class="zone"/><text x="350" y="112" font-size="24" class="b m">Optional: add the helper</text><rect x="350" y="120" width="270" height="220" rx="16" class="g"/><text x="376" y="168" font-size="32" class="b" text-anchor="start">2. Allow</text><text x="376" y="212" font-size="26" class="" text-anchor="start">Open Preferences</text><text x="376" y="246" font-size="26" class="" text-anchor="start">and allow the</text><text x="376" y="280" font-size="26" class="" text-anchor="start">helper.</text><path class="ln" d="M624 230L656 230"/><path class="hd" d="M656 230l-18 -10v20z"/><rect x="660" y="120" width="270" height="220" rx="16" class="h"/><text x="686" y="168" font-size="32" class="b" text-anchor="start">3. Helper</text><text x="686" y="212" font-size="26" class="" text-anchor="start">Download it, run it</text><text x="686" y="246" font-size="26" class="" text-anchor="start">and choose an AI,</text><text x="686" y="280" font-size="26" class="" text-anchor="start">or none.</text><path class="ln" d="M934 230L966 230"/><path class="hd" d="M966 230l-18 -10v20z"/><rect x="970" y="120" width="270" height="220" rx="16" class="a"/><text x="996" y="168" font-size="32" class="b" text-anchor="start">4. Agent</text><text x="996" y="212" font-size="26" class="" text-anchor="start">Setup gives your</text><text x="996" y="246" font-size="26" class="" text-anchor="start">agent the helper's</text><text x="996" y="280" font-size="26" class="" text-anchor="start">tools for you.</text><text x="640" y="396" font-size="26" class="m" text-anchor="middle">Step 1 is all you need.</text>
+<rect x="25" y="120" width="258" height="220" rx="16" class="g"/><text x="47" y="168" font-size="32" class="b" text-anchor="start">1. Extension</text><text x="47" y="212" font-size="26" class="" text-anchor="start">Add it from the</text><text x="47" y="246" font-size="26" class="" text-anchor="start">Chrome Web Store.</text><text x="47" y="280" font-size="26" class="" text-anchor="start">That's it.</text><rect x="337" y="86" width="930" height="274" rx="16" class="zone"/><text x="353" y="112" font-size="24" class="b m">Optional: add the helper</text><rect x="349" y="120" width="258" height="220" rx="16" class="h o"/><text x="371" y="168" font-size="32" class="b" text-anchor="start">2. Allow it</text><text x="371" y="212" font-size="26" class="" text-anchor="start">Open Preferences</text><text x="371" y="246" font-size="26" class="" text-anchor="start">and allow the</text><text x="371" y="280" font-size="26" class="" text-anchor="start">helper.</text><rect x="673" y="120" width="258" height="220" rx="16" class="h o"/><text x="695" y="168" font-size="32" class="b" text-anchor="start">3. Helper</text><text x="695" y="212" font-size="26" class="" text-anchor="start">Choose an AI or</text><text x="695" y="246" font-size="26" class="" text-anchor="start">none, download it</text><text x="695" y="280" font-size="26" class="" text-anchor="start">and run it.</text><rect x="997" y="120" width="258" height="220" rx="16" class="a o"/><text x="1019" y="168" font-size="32" class="b" text-anchor="start">4. Agent</text><text x="1019" y="212" font-size="26" class="" text-anchor="start">Claude Code or</text><text x="1019" y="246" font-size="26" class="" text-anchor="start">Codex, if installed,</text><text x="1019" y="280" font-size="26" class="" text-anchor="start">gets the helper's</text><text x="1019" y="314" font-size="26">tools.</text><text x="640" y="396" font-size="26" class="m" text-anchor="middle">Step 1 is all you need.</text>
+<path class="ln d" d="M286 230L332 230"/><path class="hd" d="M346 230l-18 -10v20z"/>
+<path class="ln d" d="M610 230L656 230"/><path class="hd" d="M670 230l-18 -10v20z"/>
+<path class="ln d" d="M934 230L980 230"/><path class="hd" d="M994 230l-18 -10v20z"/>
+<g font-size="21">
+<rect x="374" y="428" width="40" height="24" rx="5" class="g k"/>
+<text x="424" y="447">Extension</text>
+<rect x="549" y="428" width="40" height="24" rx="5" class="h o k"/>
+<text x="599" y="447">Helper and its tools</text>
+<rect x="835" y="428" width="40" height="24" rx="5" class="a o k"/>
+<text x="885" y="447">AI</text>
+<rect x="197" y="464" width="40" height="24" rx="5" class="box k"/>
+<text x="247" y="483">Solid box: always there</text>
+<rect x="513" y="464" width="40" height="24" rx="5" class="box o k"/>
+<text x="563" y="483">Dashed box: optional</text>
+<path class="ln d" d="M799 476H839"/><path class="hd" d="M851 476l-16 -9v18z"/>
+<text x="861" y="483">Dashed arrow: optional</text>
+</g>
 </svg>

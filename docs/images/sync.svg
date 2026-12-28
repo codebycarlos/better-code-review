@@ -1,21 +1,37 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 540" width="1280" height="540" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 620" width="1280" height="620" role="img" aria-labelledby="t d">
 <title id="t">How your agent sees your notes</title>
 <desc id="d">The extension and your agent both read and change one file on your computer, which the helper looks after. It holds your statuses, notes and drafts. If you both change the same thing, the later change is kept.</desc>
 <style>
 text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;fill:#1f2328}
 .bg{fill:#ffffff}.m{fill:#59636e}.b{font-weight:600}
-.box{fill:#ffffff;stroke:#818b98;stroke-width:2}.zone{fill:#f6f8fa;stroke:#818b98;stroke-width:2;stroke-dasharray:10 8}
+.box{fill:#ffffff;stroke:#818b98;stroke-width:2}.zone{fill:#f6f8fa}
 .g{fill:#dafbe1;stroke:#1a7f37;stroke-width:3}.h{fill:#ddf4ff;stroke:#0969da;stroke-width:3}.a{fill:#fbefff;stroke:#8250df;stroke-width:3}
 .o{stroke-dasharray:12 7}.tg{fill:#116329}.th{fill:#0550ae}.ta{fill:#6639ba}
-.ln{stroke:#59636e;stroke-width:4;fill:none}.hd{fill:#59636e}
+.ln{stroke:#59636e;stroke-width:4;fill:none}.d{stroke-dasharray:11 7}.k{stroke-width:2}.box.o,.k.o{stroke-dasharray:6 4}.hd{fill:#59636e}
 @media (prefers-color-scheme:dark){
 text{fill:#f0f6fc}.bg{fill:#0d1117}.m{fill:#9198a1}
-.box{fill:#0d1117;stroke:#9198a1}.zone{fill:#151b23;stroke:#9198a1}
+.box{fill:#0d1117;stroke:#9198a1}.zone{fill:#151b23}
 .g{fill:#12261e;stroke:#3fb950}.h{fill:#121d2f;stroke:#4493f8}.a{fill:#231a36;stroke:#ab7df8}
 .tg{fill:#56d364}.th{fill:#79c0ff}.ta{fill:#d2a8ff}
 .ln{stroke:#9198a1}.hd{fill:#9198a1}}
 </style>
-<rect width="1280" height="540" class="bg"/>
+<rect width="1280" height="620" class="bg"/>
 <text x="640" y="68" font-size="42" class="b" text-anchor="middle">How your agent sees your notes</text>
-<rect x="40" y="130" width="340" height="250" rx="16" class="g"/><text x="66" y="178" font-size="32" class="b" text-anchor="start">The extension</text><text x="66" y="222" font-size="26" class="" text-anchor="start">Saves your statuses,</text><text x="66" y="256" font-size="26" class="" text-anchor="start">notes and drafts</text><text x="66" y="290" font-size="26" class="" text-anchor="start">in Chrome.</text><rect x="470" y="130" width="340" height="250" rx="16" class="h"/><text x="496" y="178" font-size="32" class="b" text-anchor="start">Shared file</text><text x="496" y="222" font-size="26" class="" text-anchor="start">The helper keeps a</text><text x="496" y="256" font-size="26" class="" text-anchor="start">second copy in a file</text><text x="496" y="290" font-size="26" class="" text-anchor="start">on your computer.</text><rect x="900" y="130" width="340" height="250" rx="16" class="a"/><text x="926" y="178" font-size="32" class="b" text-anchor="start">Your agent</text><text x="926" y="222" font-size="26" class="" text-anchor="start">Asks the helper to</text><text x="926" y="256" font-size="26" class="" text-anchor="start">read or change</text><text x="926" y="290" font-size="26" class="" text-anchor="start">that file.</text><path class="ln" d="M394 255L456 255"/><path class="hd" d="M456 255l-18 -10v20z"/><path class="hd" d="M394 255l18 -10v20z"/><path class="ln" d="M824 255L886 255"/><path class="hd" d="M886 255l-18 -10v20z"/><path class="hd" d="M824 255l18 -10v20z"/><text x="210" y="430" font-size="26" class="" text-anchor="middle">While a page is open, it</text><text x="210" y="464" font-size="26" class="" text-anchor="middle">sends your changes and</text><text x="210" y="498" font-size="26" class="" text-anchor="middle">fetches the agent's</text><text x="640" y="430" font-size="28" class="b" text-anchor="middle">The later change is kept</text><text x="640" y="464" font-size="26" class="" text-anchor="middle">An agent has to read your</text><text x="640" y="498" font-size="26" class="" text-anchor="middle">new text before editing it</text><text x="1070" y="430" font-size="26" class="" text-anchor="middle">If it resolves a thread,</text><text x="1070" y="464" font-size="26" class="" text-anchor="middle">GitHub shows that at once</text>
+<rect x="40" y="130" width="340" height="250" rx="16" class="g"/><text x="66" y="178" font-size="32" class="b" text-anchor="start">The extension</text><text x="66" y="222" font-size="26" class="" text-anchor="start">Saves your statuses,</text><text x="66" y="256" font-size="26" class="" text-anchor="start">notes and drafts</text><text x="66" y="290" font-size="26" class="" text-anchor="start">in Chrome.</text><text x="66" y="346" font-size="26" class="b tg">Runs no AI</text><rect x="470" y="130" width="340" height="250" rx="16" class="h o"/><text x="496" y="178" font-size="32" class="b" text-anchor="start">Shared file</text><text x="496" y="222" font-size="26" class="" text-anchor="start">The optional helper</text><text x="496" y="256" font-size="26" class="" text-anchor="start">keeps a second copy</text><text x="496" y="290" font-size="26" class="" text-anchor="start">on your computer.</text><text x="496" y="346" font-size="26" class="b th">Optional. No AI</text><rect x="900" y="130" width="340" height="250" rx="16" class="a o"/><text x="926" y="178" font-size="32" class="b" text-anchor="start">Your agent</text><text x="926" y="222" font-size="26" class="" text-anchor="start">Asks the helper to</text><text x="926" y="256" font-size="26" class="" text-anchor="start">read or change</text><text x="926" y="290" font-size="26" class="" text-anchor="start">that file.</text><text x="926" y="346" font-size="26" class="b ta">Optional AI</text><text x="210" y="430" font-size="26" class="" text-anchor="middle">While a page is open, it</text><text x="210" y="464" font-size="26" class="" text-anchor="middle">sends your changes and</text><text x="210" y="498" font-size="26" class="" text-anchor="middle">fetches the agent's</text><text x="640" y="430" font-size="28" class="b" text-anchor="middle">The later change is kept</text><text x="640" y="464" font-size="26" class="" text-anchor="middle">An agent has to read your</text><text x="640" y="498" font-size="26" class="" text-anchor="middle">new text before editing it</text><text x="1070" y="430" font-size="26" class="" text-anchor="middle">If it resolves a thread,</text><text x="1070" y="464" font-size="26" class="" text-anchor="middle">GitHub shows that at once</text>
+<path class="ln d" d="M398 255L452 255"/><path class="hd" d="M466 255l-18 -10v20z"/><path class="hd" d="M384 255l18 -10v20z"/>
+<path class="ln d" d="M828 255L882 255"/><path class="hd" d="M896 255l-18 -10v20z"/><path class="hd" d="M814 255l18 -10v20z"/>
+<g font-size="21">
+<rect x="374" y="538" width="40" height="24" rx="5" class="g k"/>
+<text x="424" y="557">Extension</text>
+<rect x="549" y="538" width="40" height="24" rx="5" class="h o k"/>
+<text x="599" y="557">Helper and its tools</text>
+<rect x="835" y="538" width="40" height="24" rx="5" class="a o k"/>
+<text x="885" y="557">AI</text>
+<rect x="197" y="574" width="40" height="24" rx="5" class="box k"/>
+<text x="247" y="593">Solid box: always there</text>
+<rect x="513" y="574" width="40" height="24" rx="5" class="box o k"/>
+<text x="563" y="593">Dashed box: optional</text>
+<path class="ln d" d="M799 586H839"/><path class="hd" d="M851 586l-16 -9v18z"/>
+<text x="861" y="593">Dashed arrow: optional</text>
+</g>
 </svg>

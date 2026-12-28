@@ -1,6 +1,9 @@
 # Architecture
 
-Better Code Review is a Chrome extension that works on its own. You can add a helper program, and then an AI, to get more. This page shows how they fit together. We are still building parts of it, including the tools for your agent.
+Better Code Review is a Chrome extension that works on its own. You can add a helper program, and then an AI, to get more. This page shows how they fit together.
+
+All the diagrams use one key. Green is the extension, blue is the helper and what it provides (neither runs any AI), purple is only AI, and grey is outside this project.
+A solid box is always there and a dashed box is optional. A solid arrow always happens and a dashed one only if you add the optional part. A shaded background shows a place or group.
 
 This picture shows everything added.
 
