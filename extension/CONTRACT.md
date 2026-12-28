@@ -231,8 +231,8 @@ Sent with `chrome.runtime.sendNativeMessage` as `{"v": 2, "op": "...", ...}`. Th
 | `pending` | Nothing in it is submitted yet |
 | `started_mine` | You wrote its first comment |
 | `authors` | Each person with a submitted comment, in the order they first spoke. `""` is a deleted account |
-| `last_id`, `last_mine` | The node id of the last submitted comment, and whether it is yours. `""` and `false` when `pending` |
-| `last_other_id` | The node id of the last submitted comment by somebody else, or `""`. Keep it with an Addressed mark: a different, non-empty value later is a new reply |
+| `last_id`, `last_mine` | The number of the last submitted comment (the `id` in `comments[]`), and whether it is yours. `null` and `false` when `pending` |
+| `last_other_id` | The number of the last submitted comment by somebody else, or `null`. Higher than the `seen_id` of an Addressed mark means a new reply |
 
 "Yours" is GitHub's `viewerDidAuthor`. An older helper sends no `threads` or `own`, and neither does a reply with `unavailable`: show no count then.
 

@@ -24,7 +24,7 @@ BODIES_MAX_BYTES = 600_000
 
 COMMENT = "id databaseId body diffHunk author{login} viewerDidAuthor pullRequestReview{state}"
 # the end of a thread longer than one page of its comments, to know who spoke last
-TAIL = "id author{login} viewerDidAuthor pullRequestReview{state}"
+TAIL = "id databaseId author{login} viewerDidAuthor pullRequestReview{state}"
 THREADS = """query($owner:String!,$repo:String!,$pr:Int!,$after:String){viewer{login} repository(owner:$owner,name:$repo){pullRequest(number:$pr){
 state author{login} viewerDidAuthor reviewThreads(first:50,after:$after){pageInfo{hasNextPage endCursor} nodes{id isResolved isOutdated path line originalLine diffSide subjectType
 comments(first:100){nodes{%s}} tail:comments(last:20){nodes{%s}}}}}}}""" % (COMMENT, TAIL)
@@ -79,8 +79,8 @@ def thread_row(thread, viewer):
     return {"id": thread.get("id") or "", "resolved": bool(thread.get("isResolved")), "outdated": bool(thread.get("isOutdated")),
             "pending": not sent, "started_mine": bool(nodes) and is_mine(nodes[0], viewer),
             "authors": list(dict.fromkeys((node.get("author") or {}).get("login") or "" for node in sent)),
-            "last_id": last.get("id") or "", "last_mine": bool(last) and is_mine(last, viewer),
-            "last_other_id": others[-1].get("id") or "" if others else ""}
+            "last_id": last.get("databaseId"), "last_mine": bool(last) and is_mine(last, viewer),
+            "last_other_id": others[-1].get("databaseId") if others else None}
 
 
 def row(node, viewer, extra):

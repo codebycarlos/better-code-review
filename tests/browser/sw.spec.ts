@@ -238,7 +238,7 @@ test('a page gets the files of its own pull request as the helper sends them', a
 });
 
 test('the conversations of a pull request reach the page, and are kept for a revisit', async () => {
-  const threads = [{ id: 'T1', resolved: false, outdated: false, pending: false, started_mine: false, authors: ['sam'], last_id: 'N1', last_mine: false, last_other_id: 'N1' }];
+  const threads = [{ id: 'T1', resolved: false, outdated: false, pending: false, started_mine: false, authors: ['sam'], last_id: 1, last_mine: false, last_other_id: 1 }];
   const sw = worker(helper((msg: any) => (msg.op === 'pr_comments' ? { own: true, comments: [], threads } : null)));
   const ask = (more?: any) => sw.send({ type: 'row.op', op: 'pr_comments', fields: Object.assign({ owner: 'acme', repo: 'widgets', pr: '42' }, more) }, false);
   const reply: any = await ask();

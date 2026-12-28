@@ -11,7 +11,7 @@ interface PrrBlockRow {
 // one conversation, as the helper reads it (CONTRACT.md, Conversations)
 interface PrrThreadRow {
   id: string; resolved: boolean; outdated: boolean; pending: boolean; started_mine: boolean; authors: string[];
-  last_id: string; last_mine: boolean; last_other_id: string;
+  last_id: number | null; last_mine: boolean; last_other_id: number | null;
 }
 interface PrrBlockData {
   threads?: PrrThreadRow[]; own?: boolean;   // missing with an older helper, or none
