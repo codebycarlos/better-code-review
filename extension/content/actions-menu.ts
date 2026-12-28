@@ -807,8 +807,33 @@ interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): v
     unreadBox = say('warning', 'Could not read all comments. Counts may be incomplete.', { label: 'Try again', onSelect: () => { warned = false; unsay(); PRR.block.refresh(); } });
   }
 
+  // hands the room ours take to tidy-github.ts, which keeps it on the next load of this page
+  function booted() {
+    const sticky = H.stickyBar();
+    if (!sticky || !self.PRR_TIDY?.settle) return;
+    const num = (node: Element, name: 'columnGap' | 'marginLeft' | 'marginRight' | 'marginTop' | 'marginBottom') => parseFloat(getComputedStyle(node)[name]) || 0;
+    self.PRR_TIDY.settle(() => {
+      const host = bar && bar.host.isConnected ? bar.host : null, next = host?.nextElementSibling;
+      const ours = host?.getBoundingClientRect(), theirs = next?.getBoundingClientRect();
+      const beside = !!ours && !!theirs && theirs.top < ours.bottom && ours.top < theirs.bottom;
+      return {
+        view: innerWidth,
+        codespace: !!host && host.hasAttribute('data-prr-codespace'),
+        width: beside ? ours!.width + num(host!, 'marginLeft') + num(host!, 'marginRight') + num(host!.parentElement!, 'columnGap') : 0,
+        // only a layout of more than one row has these; with one row they change nothing
+        height: sticky.getBoundingClientRect().height,
+        gap: num(sticky, 'marginBottom'),
+        rows: sticky.hasAttribute('data-prr-rows'),
+        above: !beside && ours && theirs ? Math.max(0, theirs.top - ours.top - num(next!, 'marginTop')) : 0,
+        strip: strip && !inBar() ? strip.host.offsetHeight + num(strip.host, 'marginTop') + num(strip.host, 'marginBottom') : 0
+      };
+    });
+  }
+
   P.draw = function (ctx: PrrPageCtx | null, data: PrrPageData | null) {
     if (!ctx || !data || PRR.isOff()) return;
+    // the room of the last visit is being kept: ours go in once, when all of it is known
+    if (ctx.onFiles && data.loading && self.PRR_TIDY?.holding()) return;
     // the choice of set lasts as long as this pull request's Files changed
     const key = ctx.owner + '/' + ctx.repo + '#' + ctx.pr;
     if (!ctx.onFiles || key !== setFor) set = '';
@@ -827,6 +852,7 @@ interface PrrPageStrip { made: { root: HTMLElement; update(now: PrrStripData): v
     drawStrip(ctx, drawn, empty);
     warnUnread(data);
     resized();
+    if (ctx.onFiles && !data.loading) booted();
     const unknown = ctx.onFiles ? rows.rows.filter((r) => r.path && !hashes.has(r.path)) : [];
     if (unknown.length) Promise.all(unknown.map((r) => hash(r.path))).then(() => PRR.block.redrawBar());
   };

@@ -2,7 +2,9 @@
 // The rules are in tidy-github.css and apply from the first paint: data-prr-show-copilot on <html> lifts them.
 // Loaded at document_start on every github.com page. The selectors are guesses about GitHub's page, and the only one read from a saved page
 // is the codespace link and the copilot-code-chat partial.
-declare var PRR_TIDY: { codespace(): HTMLElement | null; ready: Promise<void> };
+// What the bar and the comment row took at the last draw of a Files changed page, in pixels. codespace: its button was taken over.
+interface PrrBoot { view: number; height: number; gap: number; width: number; above: number; strip: number; rows: boolean; codespace: boolean }
+declare var PRR_TIDY: { codespace(): HTMLElement | null; holding(): boolean; settle(measure: () => PrrBoot): void; ready: Promise<void> };
 (function (root: typeof globalThis) {
   'use strict';
   if (root.PRR_TIDY) return;
@@ -125,6 +127,7 @@ declare var PRR_TIDY: { codespace(): HTMLElement | null; ready: Promise<void> };
     const [on, settings] = await Promise.all([root.PRR_SWITCH.read(), root.PRR_SETTINGS.read()]);
     hide = on && settings.hide_copilot;
     inCodespaceMenu = on && settings.codespace_menu;
+    if (!on) release(); else if (!inCodespaceMenu && boot) hold(false);
     apply();
     if (root.PRR && root.PRR.block) root.PRR.block.redraw();
   }
@@ -138,8 +141,77 @@ declare var PRR_TIDY: { codespace(): HTMLElement | null; ready: Promise<void> };
     return theirs || null;
   }
 
+  // Until the first full draw of Files changed, GitHub's codespace button stays unseen and the room ours took last time is kept,
+  // so nothing appears and then goes, and the diff does not jump. All of it is one style element: it goes with the draw, after
+  // HOLD_MS whatever happened, or at once when the extension is off. With no script, nothing is hidden.
+  const FILES = /^\/[^/]+\/[^/]+\/pull\/\d+\/(files|changes)(\/|$)/, HOLD_MS = 4000;
+  const stored = () => 'prr.boot:' + location.pathname.replace(/\/(files|changes)(\/.*)?$/, '');
+  let boot: HTMLStyleElement | null = null, bootTimer: ReturnType<typeof setTimeout> | undefined, keeping = false;
+
+  function remembered(): PrrBoot | null {
+    try {
+      const got = JSON.parse(sessionStorage.getItem(stored()) || 'null') as PrrBoot | null;
+      // another width of window lays the bar out another way
+      return got && got.view === innerWidth && [got.height, got.gap, got.width, got.above, got.strip].every((n) => Number.isFinite(n)) ? got : null;
+    } catch (e) { return null; }
+  }
+
+  function release() {
+    clearTimeout(bootTimer);
+    if (boot) boot.remove();
+    boot = null;
+    keeping = false;
+  }
+
+  const REVIEW = ':is(.diffbar-item:has(> button.js-reviews-toggle), button[class*="ReviewMenuButton"]):not(.prr-page-actions + *)';
+
+  // The room of a layout with more than one row: the bar's height, a line of ours above GitHub's review button, the comment
+  // row. All measured; in a one-row layout they equal GitHub's own or are 0.
+  function rowRoom(last: PrrBoot): string[] {
+    const rules = [':is(.pr-toolbar, section[class*="stickyHeader__"]) { box-sizing: border-box; min-height: ' + last.height + 'px !important; }',
+      '.pr-toolbar { align-items: flex-start !important; margin-bottom: ' + last.gap + 'px !important; }'];
+    // as overlay.css does once the comment row has joined the bar
+    if (last.rows) rules.push('.pr-toolbar > .diffbar .show-if-stuck { display: none !important; }');
+    if (last.above) rules.push(REVIEW + ' { margin-top: ' + last.above + 'px !important; }');
+    if (last.strip) rules.push(':not(.prr-strip-host) + [data-testid="progressive-diffs-list"]::before { content: ""; display: block; height: ' + last.strip + 'px; }');
+    return rules;
+  }
+
+  function hold(codespaceWanted = true) {
+    release();
+    if (!FILES.test(location.pathname)) return;
+    const last = remembered(), rules: string[] = [];
+    if (codespaceWanted && (!last || last.codespace)) {
+      // with its room known, ours takes it; else it keeps its place unseen
+      rules.push(':is(.js-reviews-container:has(> a[aria-label*="codespace" i]), a[aria-label="Review this pull request in a codespace"]) { '
+        + (last ? 'display: none' : 'visibility: hidden') + ' !important; }');
+    }
+    if (last) {
+      keeping = true;
+      if (last.width) rules.push(REVIEW + ' { margin-left: ' + last.width + 'px !important; }');
+      rules.push(...rowRoom(last));
+    }
+    if (!rules.length) return;
+    boot = document.createElement('style');
+    boot.setAttribute('data-prr-boot', '');
+    boot.textContent = rules.join('\n');
+    document.documentElement.append(boot);
+    bootTimer = setTimeout(() => { release(); if (root.PRR && root.PRR.block) root.PRR.block.redraw(); }, HOLD_MS);
+  }
+
+  // released first, so that what is measured is the page's own
+  function settle(measure: () => PrrBoot) {
+    release();
+    try { sessionStorage.setItem(stored(), JSON.stringify(measure())); } catch (e) { /* kept for this page only */ }
+  }
+
+  hold();
+  // Turbo has the new address by the time it draws the new page
+  document.addEventListener('turbo:before-render', () => { if (root.PRR_SWITCH.value !== false) hold(inCodespaceMenu); });
+  self.PRR_SWITCH.onGone(release);
+
   apply();
-  root.PRR_TIDY = { codespace, ready: read() };
+  root.PRR_TIDY = { codespace, holding: () => keeping, settle, ready: read() };
   root.PRR_SWITCH.watch(() => { read(); });
   root.PRR_SETTINGS.watch(() => { read(); });
 })(self);
