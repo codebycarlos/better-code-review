@@ -28,7 +28,7 @@ None yet. Capture public pages only.
 | `react-inline-reply.html` | reduced | 20 Dec 2026 | `/owner/repo/pull/1/changes` | react | page kind, comments in the diff, pending comments, pending labels, comment header, comment menu button, comment pending label, page layout |
 | `submit-dialog.html` | reduced | 20 Dec 2026 | `/owner/repo/pull/1/changes` | react | - |
 | `classic-files-pending.html` | reduced | 20 Dec 2026 | `/owner/repo/pull/1/changes` | classic | page kind, file headers, hunks, comments in the diff, pending comments, pending labels, comment header, comment menu button, comment pending label, comment path, comment line, file header path, file header hash, page layout, first file |
-| `classic-files-thread.html` | synthetic | 27 Dec 2026 | `/owner/repo/pull/1/changes` | classic | - |
+| `classic-files-thread.html` | synthetic | 27 Dec 2026 | `/owner/repo/pull/1/changes` | classic | page kind, comments in the diff, resolve button, page layout |
 | `classic-files-header.html` | reduced | 20 Dec 2026 | `/owner/repo/pull/1/changes` | classic | page kind, submit button, file headers, submit counter, unfinished total, file header path, file header hash, checks head commit, files head commit, page layout, actions place, first file |
 | `classic-menu-open.html` | reduced | 20 Dec 2026 | `/owner/repo/pull/1/changes` | classic | page kind, file headers, comments in the diff, pending comments, pending labels, comment header, comment menu button, comment pending label, comment path, comment line, file header path, file header hash, page layout, first file |
 | `classic-submit-dialog.html` | reduced | 20 Dec 2026 | `/owner/repo/pull/1/changes` | classic | submit button, submit counter, page layout, actions place |

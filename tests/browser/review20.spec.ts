@@ -60,7 +60,7 @@ it('the start of a job is said aloud', async (page: import('playwright').Page, r
 
 it('a marked comment the page does not show is still sent when its saved text is read', async (page: import('playwright').Page) => {
   await page.evaluate(() => {
-    const row = Object.assign({}, window.fake.rows[0], { id: 9001, node_id: 'Z9', body: 'Off the page.' });
+    const row = Object.assign({}, window.fake.rows[0], { id: 9001, node_id: 'Z9', thread: 'TZ9', body: 'Off the page.' });
     window.fake.rows.push(row);
     window.fake.data.Z9 = { status: 'improve' };
   });

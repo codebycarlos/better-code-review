@@ -22,7 +22,7 @@ const SURFACES = {
   'submit counter': 'submit.js', 'submit summary box': 'submit.js', 'file header path': 'files.js', 'file header hash': 'files.js',
   'reviewers form': 'reviewers.js', 'checks rows': 'checks.js', 'checks jobs': 'checks.js', 'checks row template': 'checks.js',
   'checks head commit': 'checks.js', 'files head commit': 'page.js', 'page layout': 'layout.js',
-  'actions place': 'header.js', 'first file': 'header.js', 'unfinished total': 'unfinished.js', 'your review': 'timeline.js'
+  'actions place': 'header.js', 'first file': 'header.js', 'unfinished total': 'unfinished.js', 'your review': 'timeline.js', 'resolve button': 'resolve.js'
 };
 const PROBED_LISTS = ['checks.candidates', 'description.candidates', 'files.candidates', 'hunks.candidates', 'reviewers.candidates', 'submit.candidates',
   'submit.dialogCandidates', 'tabs.candidates'];
@@ -69,7 +69,8 @@ async function probe(paths: any) {
     'checks jobs': counted(A.checks.jobs(list).length), 'checks row template': one(A.checks.rowTemplate(list).list),
     'checks head commit': one(A.checks.head()), 'files head commit': one(A.head()), 'page layout': one(['react', 'classic', 'preview'].includes(A.layout.kind())),
     'actions place': one(A.header.actions()), 'first file': one(A.header.firstFile()), 'unfinished total': one(A.unfinished.total() !== null),
-    'your review': one(A.timeline.myReview((({ owner: 'owner', repo: 'repo', pr: '1' }) as any), A.reviewers.userLogin()))
+    'your review': one(A.timeline.myReview((({ owner: 'owner', repo: 'repo', pr: '1' }) as any), A.reviewers.userLogin())),
+    'resolve button': counted(Array.from(document.querySelectorAll('.review-thread-component, [data-testid="review-thread"]')).filter((card) => A.resolve.state(card)).length)
   };
   const html = document.documentElement;
   return { surfaces, lists, kind: A.pageKind(), selfcheck: html.getAttribute('data-prr-selfcheck'), state: html.getAttribute('data-prr-state') };

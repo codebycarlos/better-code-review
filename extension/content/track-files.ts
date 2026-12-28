@@ -47,7 +47,7 @@ interface Prr { trackFiles: PrrTrackFiles }
   }
   // '' while the hash of its name is not known, or is not the one on the page: a shortened name, or a renamed file's two
   function pathOf(file: HTMLElement) {
-    const stated = file.getAttribute('data-tagsearch-path');
+    const stated = H.statedPath(file);
     if (stated) return stated;
     const hash = file.id.replace(/^diff-/, '');
     if (!pathBy.has(hash)) learn([H.fileName(file)]);

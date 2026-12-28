@@ -6,6 +6,8 @@ interface PrrAnchorsHeader {
   stickyBar(): HTMLElement | null;
   firstFile(): HTMLElement | null;
   files(): HTMLElement[];
+  /** the whole path the classic page states on a file, or '': the newer page states only a name to read */
+  statedPath(file: Element): string;
   fileName(file: Element): string;
   fileIndex(): Map<string, HTMLElement>;
   file(path: string): HTMLElement | undefined;
@@ -55,7 +57,8 @@ interface PrrAnchorsHeader {
   H.firstFile = () => one(FILES);
   H.files = () => Array.from(document.querySelectorAll<HTMLElement>(FILES));
   const bare = (node: { textContent?: string | null }) => (node.textContent || '').replace(/[\u200e\u200f]/g, '').trim();
-  H.fileName = (file) => file.getAttribute('data-tagsearch-path') || bare(file.querySelector('h3') || {});
+  H.statedPath = (file) => file.getAttribute('data-tagsearch-path') || '';
+  H.fileName = (file) => H.statedPath(file) || bare(file.querySelector('h3') || {});
   // Path -> the first file that states it. Reads every file once: build it once to look up many paths.
   H.fileIndex = () => {
     const index = new Map<string, HTMLElement>();

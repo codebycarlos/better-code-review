@@ -738,10 +738,17 @@ interface Prr {
   const said = (root: ShadowRoot, actions: Element | null) => (Array.from(root.querySelector('.prr-footer')?.children || []) as HTMLElement[]).some((n) => n !== actions && n.offsetHeight) ||
     (Array.from(root.children) as HTMLElement[]).some((n) => n.localName === 'div' && !n.classList.contains('prr-footer') && n.offsetHeight);
 
+  // the row drawn right above ours in the card. One left empty by covering GitHub's Resolve has no height, and ours may be in its wrapper
+  function rowAbove(node: Element, card: Element) {
+    for (let n: Element | null = node; n && n !== card; n = n.parentElement) {
+      for (let above = n.previousElementSibling; above; above = above.previousElementSibling) if (above.getBoundingClientRect().height) return above;
+    }
+    return null;
+  }
   // Everything fitBar() reads, as it lies now. While it is as the last fit left it, there is nothing to fit: GitHub changes the page
   // all the time, and a fit clears and writes the styles of every thread's row and has the page laid out six times over.
   function laidOut(bar: PrrBar, at: PrrBarSpot) {
-    const { node, root, card } = bar, from = card.getBoundingClientRect(), above = node.previousElementSibling, actions = root.querySelector('.prr-actions');
+    const { node, root, card } = bar, from = card.getBoundingClientRect(), above = rowAbove(node, card), actions = root.querySelector('.prr-actions');
     const where = (n: Element) => { const r = n.getBoundingClientRect(); return [r.left - from.left, r.top - from.top, r.width, r.height].map((v) => Math.round(v * 10) / 10); };
     const row = at.row ? [at.row, ...at.row.querySelectorAll('button, input, textarea, select, summary, a[href]')].map(where) : null;
     return JSON.stringify([from.width, where(node), actions && [actions, ...actions.children].map(where), row, !!at.before, !!at.row && at.row.hasAttribute('data-prr-foot'), said(root, actions),
@@ -770,7 +777,7 @@ interface Prr {
     }
     yield;
     // no second line under one of GitHub's
-    const above = node.previousElementSibling;
+    const above = rowAbove(node, card);
     const ruled = !at.row && above && parseFloat(getComputedStyle(above).borderBottomWidth);
     yield;
     if (ruled) node.style.borderTop = '0';

@@ -7,7 +7,7 @@ from ops import comments as pending_ops
 from ops import github_comments as gc
 from ops import HostError, threads
 
-CALLERS = ("github", "extension")
+CALLERS = {"pr_files": ("github", "extension")}
 FILES = """query($owner:String!,$repo:String!,$pr:Int!,$after:String){repository(owner:$owner,name:$repo){pullRequest(number:$pr){
 headRefOid files(first:100,after:$after){totalCount pageInfo{hasNextPage endCursor} nodes{path viewerViewedState}}}}}"""
 # GitHub says DISMISSED for a file that changed after it was marked as viewed
@@ -29,7 +29,7 @@ def read_files(slug, pr):
 
 
 def pr_files(msg):
-    if not isinstance(msg, dict) or msg.get("caller") not in CALLERS:
+    if not isinstance(msg, dict) or msg.get("caller") not in CALLERS["pr_files"]:
         raise HostError("not-allowed", "pr_files is not open to this caller.")
     slug, pr = pending_ops.target(msg)
     try:
