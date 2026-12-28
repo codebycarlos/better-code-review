@@ -109,12 +109,13 @@ test('a panel is open in another window', { skip }, (t: any) => run(t, async (ct
   await pressOnce(page);
 }));
 
-test('a tab without a panel of its own gets the tour in the panel shown beside it', { skip }, (t: any) => run(t, async (ctx) => {
+test('a tab without a panel of its own is given one for the tour', { skip }, (t: any) => run(t, async (ctx) => {
   const page = await goTo(ctx, PREFERENCES);
   await page.waitForFunction(() => document.documentElement.dataset.ready === 'true');
   await page.evaluate(async () => { await chrome.sidePanel.setOptions({ tabId: (await chrome.tabs.getCurrent())!.id!, path: 'panel/panel.html', enabled: true }); });
   await page.locator('#replay-tour').click();
-  await until(page, 'the tour starts', (all) => all.some((p) => p.tab === 0 && p.visible && p.tour));
+  const own = await tabOf(page);
+  await until(page, 'the tour starts', (all) => all.some((p) => p.tab === own && p.visible && p.tour));
 }));
 
 test('the tour due after agreeing waits for a panel on screen', { skip }, (t: any) => run(t, async (ctx) => {

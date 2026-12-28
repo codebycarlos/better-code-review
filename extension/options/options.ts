@@ -505,6 +505,8 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
   async function replayTour() {
     try {
       if (ownTab === undefined) await findTab;
+      // not awaited: names this tab's own panel before it loads, so the worker cannot swap it mid-tour
+      chrome.sidePanel.setOptions({ tabId: ownTab!, path: 'panel/panel.html?tab=' + ownTab, enabled: true });
       const opened = chrome.sidePanel.open({ tabId: ownTab! });
       chrome.storage.local.set({ 'prr.tour': { tab: ownTab, at: Date.now() } });
       await opened;
