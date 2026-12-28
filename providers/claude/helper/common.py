@@ -74,18 +74,24 @@ def find(tool):
     return found
 
 
+def text_of(raw):
+    """Not text mode: that reads a lone CR as a new line, which would hide code from the parsed diff."""
+    return raw.decode("utf-8", "replace").replace("\r\n", "\n")
+
+
 def gh(args, stdin=None, timeout=60):
     try:
-        ran = subprocess.run([find("gh")] + args, input=stdin, stdin=subprocess.DEVNULL if stdin is None else None,
-                             capture_output=True, encoding="utf-8", errors="replace", timeout=timeout)
+        ran = subprocess.run([find("gh")] + args, input=None if stdin is None else stdin.encode("utf-8"),
+                             stdin=subprocess.DEVNULL if stdin is None else None, capture_output=True, timeout=timeout)
     except (OSError, subprocess.TimeoutExpired):
         raise Failure("GitHub did not answer. Try again.")
     if ran.returncode:
-        line = (ran.stderr.strip().splitlines() or ["gh failed"])[0]
-        if "auth login" in ran.stderr:
+        said = ran.stderr.decode("utf-8", "replace")
+        line = (said.strip().splitlines() or ["gh failed"])[0]
+        if "auth login" in said:
             raise Failure("GitHub is signed out. Run gh auth login in a terminal.", "setup")
         raise Failure(("GitHub said: " + line)[:200])
-    return ran.stdout
+    return text_of(ran.stdout)
 
 
 RUNNING = []

@@ -93,17 +93,18 @@ def find(tool):
 
 def gh(args, timeout=60):
     try:
-        ran = subprocess.run([find("gh")] + args, stdin=subprocess.DEVNULL, capture_output=True,
-                             encoding="utf-8", errors="replace", timeout=timeout)
+        ran = subprocess.run([find("gh")] + args, stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout)
     except (OSError, subprocess.TimeoutExpired):
         raise Failure("GitHub did not answer. Try again.")
     if ran.returncode:
-        if "too_large" in ran.stderr or "HTTP 406" in ran.stderr:
+        said = ran.stderr.decode("utf-8", "replace")
+        if "too_large" in said or "HTTP 406" in said:
             raise Failure("The change is too large for GitHub to send. Split the pull request.")
-        if "auth login" in ran.stderr:
+        if "auth login" in said:
             raise Failure("GitHub is signed out. Run gh auth login in a terminal.", "setup")
         raise Failure("GitHub could not be read. Try again.")
-    return ran.stdout
+    # not text mode: that reads a lone CR as a new line, which would hide code from the parsed diff
+    return ran.stdout.decode("utf-8", "replace").replace("\r\n", "\n")
 
 
 def target(url):

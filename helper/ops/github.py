@@ -43,13 +43,14 @@ def gh(args):
     if not exe:
         raise RuntimeError("gh is not installed")
     try:
-        done = subprocess.run([exe] + args, capture_output=True, text=True, timeout=TIMEOUT, env=dict(os.environ, PATH=path))
+        done = subprocess.run([exe] + args, capture_output=True, timeout=TIMEOUT, env=dict(os.environ, PATH=path))
     except (OSError, subprocess.SubprocessError) as err:
         raise RuntimeError("gh did not answer: %s" % type(err).__name__)
     if done.returncode != 0:
-        line = (done.stderr.strip().splitlines() or ["gh failed"])[0]
+        line = (done.stderr.decode("utf-8", "replace").strip().splitlines() or ["gh failed"])[0]
         raise RuntimeError(line[:160])
-    return done.stdout
+    # not text mode: that reads a lone CR as a new line, which would hide code in a diff
+    return done.stdout.decode("utf-8", "replace").replace("\r\n", "\n")
 
 
 def clean_login(value):

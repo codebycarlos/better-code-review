@@ -23,13 +23,13 @@ class GitHubError(Exception):
 
 def gh(args, stdin=None):
     try:
-        ran = subprocess.run(["gh"] + args, input=stdin, stdin=subprocess.DEVNULL if stdin is None else None,
-                             capture_output=True, text=True, timeout=60)
+        ran = subprocess.run(["gh"] + args, input=None if stdin is None else stdin.encode("utf-8"), stdin=subprocess.DEVNULL if stdin is None else None,
+                             capture_output=True, timeout=60)
     except (OSError, subprocess.TimeoutExpired) as err:
         raise GitHubError("cannot run gh: %s" % err)
     if ran.returncode != 0:
-        raise GitHubError((ran.stderr or "gh failed").strip().splitlines()[0][:200])
-    return ran.stdout
+        raise GitHubError((ran.stderr.decode("utf-8", "replace") or "gh failed").strip().splitlines()[0][:200])
+    return ran.stdout.decode("utf-8", "replace").replace("\r\n", "\n")
 
 
 def rows(path, jq):
