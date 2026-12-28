@@ -112,14 +112,14 @@ test('React page: a real click on Add private note opens the note under that com
     await noteBox(page).fill('Only for me.');
     await page.getByRole('button', { name: 'Save note' }).click();
     await page.waitForFunction(() => { const h = document.querySelector('.prr-block:not(.prr-thread)'); return h && !h.shadowRoot!.querySelector('textarea'); });
-    await page.getByRole('button', { name: 'Edit private note' }).waitFor();
+    await page.getByRole('button', { name: 'Edit note' }).waitFor();
     await S.choose(page, 'Edit private note');
     assert.equal(await noteBox(page).inputValue(), 'Only for me.', 'the saved note comes back');
     // closed with unsaved words, the box keeps them
     await noteBox(page).fill('Typed, not saved.');
     await page.getByRole('button', { name: 'Close private note' }).click();
     await page.getByText('Private note, not saved').waitFor();
-    await page.getByRole('button', { name: 'Edit private note' }).click();
+    await page.getByRole('button', { name: 'Edit note' }).click();
     assert.equal(await noteBox(page).inputValue(), 'Typed, not saved.');
   } finally { await ctx.close(); }
 });
@@ -260,5 +260,24 @@ test('Conversation tab: a card that arrives later (Load more) is labelled, and i
     await page.locator(CONV + ' summary.timeline-comment-action').click();
     await page.waitForSelector(S.ITEMS);
     assert.deepEqual(await S.items(page), OWN);
+  } finally { await ctx.close(); }
+});
+
+test('React page: the saved note is a box whose pencil is ringed after the keyboard only', { skip }, async () => {
+  const ctx = await launch({ pending: BY_ID });
+  try {
+    const page = await openReact(ctx);
+    const pencil = page.getByRole('button', { name: 'Edit note' });
+    const ringed = () => pencil.evaluate((b: Element) => [(b.getRootNode() as ShadowRoot).activeElement === b, getComputedStyle(b).outlineStyle]);
+    await S.choose(page, 'Add private note');
+    await noteBox(page).fill('Only for me.');
+    await page.getByRole('button', { name: 'Save note' }).click();
+    await pencil.waitFor();
+    assert.deepEqual(await ringed(), [true, 'none'], 'focus comes back without a ring after a click');
+    assert.equal(await page.getByRole('group', { name: 'Private note' }).locator('p').textContent(), 'Only for me.');
+    await pencil.press('Enter');
+    await page.getByRole('button', { name: 'Save note' }).press('Enter');
+    await pencil.waitFor();
+    assert.deepEqual(await ringed(), [true, 'solid'], 'and with one after a key press');
   } finally { await ctx.close(); }
 });

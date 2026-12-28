@@ -148,7 +148,26 @@ ${MD}
 .prr-line label > input { flex: none; width: 100%; box-sizing: border-box; font-weight: 400; }
 .prr-divider { align-self: stretch; margin: var(--base-size-4, 4px) 0; border: 0; border-top: 1px solid var(--borderColor-default, #d1d9e0); }
 .prr-reply .prr-actions .prr-remove { margin-right: auto; border-color: transparent; background: transparent; color: var(--fgColor-danger, #d1242f); }
-.prr-note-text { max-height: 160px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* the private note, saved and being written: a box like a comment, with its header bar */
+.prr-saved, .prr-note.prr-private, .prr-note.prr-private:has(.prr-editor) { border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: var(--borderRadius-medium, 6px); background: var(--bgColor-default, #fff); }
+.prr-private-head { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--base-size-8, 8px); box-sizing: border-box; min-height: 37px; padding: var(--base-size-4, 4px) var(--base-size-4, 4px) var(--base-size-4, 4px) var(--base-size-16, 16px); border-bottom: 1px solid var(--borderColor-default, #d1d9e0); background: var(--bgColor-muted, #f6f8fa); }
+.prr-private-head:last-child { border-bottom: 0; }
+.prr-saved, .prr-note.prr-private { overflow: clip; }
+.prr-private-head > .prr-icon { color: var(--fgColor-muted, #59636e); }
+.prr-private-head strong { flex: 1 1 auto; min-width: 0; font-weight: 600; }
+.prr-note-text { max-height: 160px; overflow: auto; padding: var(--base-size-12, 12px) var(--base-size-16, 16px); white-space: pre-wrap; overflow-wrap: anywhere; }
+.prr-note-text:focus-visible { outline: 2px solid var(--focus-outlineColor, #0969da); outline-offset: -2px; }
+.prr-note.prr-private { gap: var(--base-size-8, 8px); padding: 0; }
+.prr-private > :not(.prr-private-head) { margin-left: var(--base-size-8, 8px); margin-right: var(--base-size-8, 8px); }
+.prr-private > .prr-actions { margin-bottom: var(--base-size-8, 8px); }
+.prr-tip-anchor { position: relative; display: inline-flex; flex: none; }
+.prr-tip { position: absolute; right: 100%; top: 50%; translate: 0 -50%; z-index: 1; margin-right: var(--base-size-4, 4px); padding: var(--base-size-4, 4px) var(--base-size-8, 8px); border-radius: var(--borderRadius-medium, 6px); background: var(--bgColor-emphasis, #25292e); color: var(--fgColor-onEmphasis, #fff); font-size: 12px; white-space: nowrap; visibility: hidden; }
+/* reaches over the gap, so the pointer can move onto the tooltip */
+.prr-tip::after { content: ""; position: absolute; top: 0; bottom: 0; left: 100%; width: var(--base-size-4, 4px); }
+.prr-tip-anchor:hover .prr-tip, .prr-tip-anchor:has(:focus-visible:not([data-prr-quiet])) .prr-tip { visibility: visible; }
+.prr-tip-anchor[data-prr-hushed] .prr-tip { visibility: hidden; }
+button[data-prr-quiet]:focus-visible { outline: none; }
+@media (forced-colors: active) { .prr-tip { border: 1px solid CanvasText; } }
 .prr-head-words { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--base-size-8, 8px); min-width: 0; }
 .prr-head-end { display: flex; gap: var(--base-size-8, 8px); margin-left: auto; }
 .prr-ai .prr-head-end .prr-button-icon { margin-left: 0; }
