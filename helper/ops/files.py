@@ -9,7 +9,7 @@ from ops import HostError, threads
 
 CALLERS = {"pr_files": ("github", "extension")}
 FILES = """query($owner:String!,$repo:String!,$pr:Int!,$after:String){repository(owner:$owner,name:$repo){pullRequest(number:$pr){
-headRefOid files(first:100,after:$after){totalCount pageInfo{hasNextPage endCursor} nodes{path viewerViewedState}}}}}"""
+headRefOid files(first:100,after:$after){totalCount pageInfo{hasNextPage endCursor} nodes{path viewerViewedState additions deletions}}}}}"""
 # GitHub says DISMISSED for a file that changed after it was marked as viewed
 STATES = {"VIEWED": "viewed", "UNVIEWED": "unviewed", "DISMISSED": "changed"}
 
@@ -22,10 +22,11 @@ def read_files(slug, pr):
             raise gc.GitHubError("The pull request changed while its files were read.")
         head, total = pull.get("headRefOid"), pull["files"].get("totalCount")
         for node in nodes or []:
-            files[node["path"]] = STATES[node["viewerViewedState"]]
+            files[node["path"]] = {"path": node["path"], "state": STATES[node["viewerViewedState"]],
+                                   "additions": node.get("additions") or 0, "deletions": node.get("deletions") or 0}
     if len(files) != total:
         raise gc.GitHubError("GitHub did not return every file.")
-    return {"head": head or "", "files": [{"path": path, "state": state} for path, state in files.items()]}
+    return {"head": head or "", "files": list(files.values())}
 
 
 def pr_files(msg):

@@ -15,6 +15,8 @@ interface PrrActionsData {
   canRun?: boolean;
   reviewed?: unknown;
   newCommits?: { count: number; forced?: boolean } | null;
+  // the comments the bar can track, when there is a choice
+  sets?: { set: PrrTrackSet; label: string; count: number; selected: boolean }[];
 }
 interface PrrActionsOn {
   finish(): void;
@@ -25,6 +27,7 @@ interface PrrActionsOn {
   checkAll(): void;
   reviewNew(): void;
   preferences?: (() => void) | null;
+  track?(set: PrrTrackSet): void;
   codespace?(): void;
 }
 interface PrrPrActions {
@@ -65,6 +68,7 @@ interface PrrUi { prActions: PrrPrActions }
     // said only where something in the menu calls the AI
     const calls = !!(data.improve || data.drafts || data.checks || data.canRun !== false);
     const menu = UI.menu.build({ label: 'Review tools', footer: calls ? 'Items that name AI use your AI plan.' : '', groups: [
+      { title: 'Comments to track', items: (data.sets || []).map(({ set, label, count, selected }) => ({ label, count, selected, onSelect: () => on.track!(set) })) },
       { title: 'Your pending comments', items: mine },
       { title: 'Comments waiting for you', items: data.drafts ? [{ label: draftWords(data.drafts), hint: 'You check and send each one', onSelect: () => on.draftAll() }] : [] },
       { title: 'Your submitted comments', items: data.checks ? [{ label: CHECK, count: data.checks, hint: 'Reads the new commits. Posts nothing.', onSelect: () => on.checkAll() }] : [] },

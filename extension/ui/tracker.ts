@@ -5,8 +5,10 @@
 // There are never more than 24 cells: past that a cell stands for several items. update() changes them in place and reads no layout.
 type PrrTrackerMode = 'files' | 'comments';
 type PrrTrackerSize = 'full' | 'close' | 'mid' | 'small' | 'tight' | 'mini' | 'bare';
-interface PrrTrackerFile { path: string; state: 'viewed' | 'unviewed' | 'changed' }
-interface PrrTrackerComment { author?: string; when?: string; text: string; path?: string; line?: number | null; status?: PrrTrackStatus | null; newReply?: boolean }
+// `additions` and `deletions` are missing from an older helper; `comments` is how many are on the file
+interface PrrTrackerFile { path: string; state: 'viewed' | 'unviewed' | 'changed'; additions?: number; deletions?: number; comments?: number }
+// `created` is GitHub's time, shown as its age. `when` is words to show as they are
+interface PrrTrackerComment { author?: string; when?: string; created?: string; text: string; path?: string; line?: number | null; status?: PrrTrackStatus | null; newReply?: boolean }
 interface PrrTrackerData {
   mode: PrrTrackerMode;
   files: { items: PrrTrackerFile[]; at: number } | null;
@@ -34,7 +36,7 @@ interface PrrUi { tracker: PrrTracker }
   const SIZES = Object.keys(PLANS) as PrrTrackerSize[];
   const SETS = {
     pending: { label: 'comments ready', short: 'ready', done: 'ready', none: 'no comments', one: 'comment', many: 'comments', step: 'pending comment' },
-    address: { label: 'comments addressed', short: 'addressed', done: 'addressed', none: 'no comments', one: 'comment', many: 'comments', step: 'comment' },
+    address: { label: 'comments addressed', short: 'addressed', done: 'addressed', none: 'no comments', one: 'comment', many: 'comments', step: 'comment to address' },
     look: { label: 'conversations to look at', short: 'to look at', done: 'addressed', none: 'no conversations', one: 'conversation', many: 'conversations', step: 'conversation' }
   };
   const FILES = { label: 'files viewed', short: 'viewed', done: 'viewed', none: 'no files', one: 'file', many: 'files', step: 'unviewed file' };
@@ -46,15 +48,36 @@ interface PrrUi { tracker: PrrTracker }
   const capital = (word: string) => word[0]!.toUpperCase() + word.slice(1);
 
   // one shape for a file and a comment
-  interface Item { state: string; where: string; comment?: PrrTrackerComment }
+  interface Item { state: string; where: string; comment?: PrrTrackerComment; file?: PrrTrackerFile }
   interface Side { mode: PrrTrackerMode; words: typeof FILES; items: Item[]; at: number; done: number }
 
   function side(data: PrrTrackerData, mode: PrrTrackerMode): Side | null {
     const from = data[mode];
     if (!from) return null;
-    const items: Item[] = mode === 'files' ? data.files!.items.map((file) => ({ state: file.state, where: file.path }))
+    const items: Item[] = mode === 'files' ? data.files!.items.map((file) => ({ state: file.state, where: file.path, file }))
       : data.comments!.items.map((comment) => ({ state: comment.status || '', where: comment.path ? comment.path.split('/').pop() + (comment.line ? ', line ' + comment.line : '') : '', comment }));
     return { mode, words: mode === 'files' ? FILES : SETS[data.comments!.set], items, at: from.at, done: items.filter((item) => DONE.includes(item.state)).length };
+  }
+
+  const left = (item: Item) => !DONE.includes(item.state) || !!item.comment?.newReply;
+  // files not viewed and comments still to address come first; the arrows go through all of them once none is left
+  const skips = (of: Side) => (of.mode === 'files' || of.words === SETS.address) && of.items.some(left);
+
+  const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [['year', 31536000], ['month', 2592000], ['week', 604800], ['day', 86400], ['hour', 3600], ['minute', 60]];
+  function age(created?: string) {
+    const seconds = created ? (Date.now() - Date.parse(created)) / 1000 : NaN;
+    if (Number.isNaN(seconds)) return '';
+    const unit = UNITS.find(([, size]) => seconds >= size);
+    return unit ? new Intl.RelativeTimeFormat('en-GB', { numeric: 'auto' }).format(-Math.floor(seconds / unit[1]), unit[0]) : 'just now';
+  }
+
+  // the size of a file's change, as GitHub draws it: the two numbers and five squares
+  function change({ additions, deletions }: PrrTrackerFile) {
+    if (additions == null || deletions == null) return null;
+    const total = additions + deletions, share = (n: number) => (total > 5 ? Math.floor(5 * n / total) : n);
+    const squares = Array.from({ length: 5 }, (_, i) => (i < share(additions) ? 'done' : i < share(additions) + share(deletions) ? 'gone' : 'none'));
+    return el('span', { class: 'prr-track-change' }, el('span', { class: 'prr-track-added' }, '+' + additions), el('span', { class: 'prr-track-gone' }, '\u2212' + deletions),
+      el('span', { class: 'prr-track-squares', 'aria-hidden': 'true' }, ...squares.map((kind) => el('span', { 'data-kind': kind }))));
   }
 
   let ids = 0;
@@ -86,14 +109,14 @@ interface PrrUi { tracker: PrrTracker }
 
     const go = (index: number, from: PrrTrackerHow['from'], wrapped = false) => { const mode = shown!.mode; close(); on.go(index, { mode, from, wrapped }); };
 
-    // comments: each in turn. Files: the next one not viewed, or each in turn once all are
+    // each in turn, or the next one left
     function step(by: number) {
       if (!shown || !shown.items.length) return;
-      const { items, at, mode, done } = shown, n = items.length;
+      const { items, at } = shown, n = items.length, skip = skips(shown);
       let to = at < 0 && by < 0 ? n : at;
       for (let tries = 0; tries < n; tries += 1) {
         to = (to + by + n) % n;
-        if (mode === 'comments' || done === n || !DONE.includes(items[to]!.state)) break;
+        if (!skip || left(items[to]!)) break;
       }
       go(to, 'arrow', at >= 0 && (by > 0 ? to <= at : to >= at));
     }
@@ -134,8 +157,8 @@ interface PrrUi { tracker: PrrTracker }
     }
 
     const state = (item: Item) => (item.state ? el('span', { class: 'prr-track-state' }, el('span', { class: 'prr-dot prr-track-' + tone([item]), 'aria-hidden': 'true' }), STATES[item.state]![0]) : null);
-    const who = ({ comment }: Item) => (comment!.author || comment!.when || comment!.newReply ? el('span', { class: 'prr-track-who' }, comment!.author ? el('strong', {}, comment!.author) : null,
-      comment!.when ? el('span', { class: 'prr-muted' }, comment!.when) : null, comment!.newReply ? el('span', { class: 'prr-tag-new' }, 'New reply') : null) : null);
+    const who = ({ comment }: Item) => (comment!.author || comment!.when || comment!.created || comment!.newReply ? el('span', { class: 'prr-track-who' }, comment!.author ? el('strong', {}, comment!.author) : null,
+      comment!.when || comment!.created ? el('span', { class: 'prr-muted' }, comment!.when || age(comment!.created)) : null, comment!.newReply ? el('span', { class: 'prr-tag-new' }, 'New reply') : null) : null);
 
     function row(item: Item, index: number) {
       const made = button(null, { class: 'prr-track-row', 'aria-current': index === shown!.at ? 'true' : null }, 'quiet');
@@ -157,8 +180,9 @@ interface PrrUi { tracker: PrrTracker }
         const press = button('Go to ' + words.one, {}, 'small');
         press.addEventListener('click', () => go(from, 'cell'));
         card.append(el('div', { id: about }, item.comment ? who(item) : null, item.comment ? el('span', { class: 'prr-track-text' }, item.comment.text) : null,
-          item.comment ? null : el('strong', { class: 'prr-track-path' }, item.where)),
-        el('div', { class: 'prr-track-foot prr-muted' }, item.comment ? el('span', { class: 'prr-track-where' }, item.where) : state(item), press));
+          item.comment ? null : el('span', { class: 'prr-track-who' }, el('strong', { class: 'prr-track-path' }, item.where), change(item.file!))),
+        el('div', { class: 'prr-track-foot prr-muted' }, item.comment ? el('span', { class: 'prr-track-where' }, item.where) : state(item),
+          item.file?.comments ? el('span', {}, UI.kit.plural(item.file.comments, 'comment', 'comments')) : null, press));
         cell.setAttribute('aria-describedby', about);
       }
       pop.setAttribute('aria-label', name);
@@ -210,7 +234,7 @@ interface PrrUi { tracker: PrrTracker }
 
     // ---- drawing
 
-    const tone = (items: Item[]) => (items.some((item) => item.state === 'improve') ? 'work' : items.every((item) => DONE.includes(item.state)) ? 'done' : 'none');
+    const tone = (items: Item[]) => (items.some((item) => item.state === 'improve') ? 'work' : items.every((item) => item.state === 'addressed') ? 'done prr-track-addressed' : items.every((item) => DONE.includes(item.state)) ? 'done' : 'none');
 
     function draw() {
       const key = JSON.stringify([now, size]);
@@ -229,8 +253,8 @@ interface PrrUi { tracker: PrrTracker }
       const count = shown ? Math.ceil(n / per) : max, words = shown ? shown.words : FILES;
       track.style.minWidth = Math.max(width, count * each) + 'px';
       const short = !['full', 'close', 'mid'].includes(size);
-      label.textContent = waiting ? 'Loading' : !n ? words.none : size === 'bare' ? shown!.done + '/' + n : short ? words.short : words.label;
-      track.setAttribute('aria-label', waiting ? 'Loading' : capital(n ? words.label : words.none));
+      label.textContent = waiting ? (short ? 'Loading' : 'Loading comments') : !n ? words.none : size === 'bare' ? shown!.done + '/' + n : short ? words.short : words.label;
+      track.setAttribute('aria-label', waiting ? 'Loading comments' : capital(n ? words.label : words.none));
       cells.setAttribute('aria-label', capital(words.many));
       cells.toggleAttribute('data-prr-empty', !n);
 
@@ -256,13 +280,15 @@ interface PrrUi { tracker: PrrTracker }
       toggles.forEach(({ mode, made, count }) => {
         const of = both[mode];
         if (!of) return;
-        count.textContent = of.done + '/' + of.items.length;
+        // these leave the list once looked at, so there is no share of them to show
+        const looks = of.words === SETS.look, total = of.items.length;
+        count.textContent = looks ? String(total) : of.done + '/' + total;
         made.setAttribute('aria-pressed', String(shown === of));
-        made.setAttribute('aria-label', capital(of.words.many) + ', ' + of.done + ' of ' + of.items.length + ' ' + of.words.done);
+        made.setAttribute('aria-label', capital(of.words.many) + ', ' + (looks ? total + ' ' + of.words.short : of.done + ' of ' + total + ' ' + of.words.done));
       });
       nav.hidden = !n;
       arrows.forEach(({ word, made, tip }) => {
-        const name = word + ' ' + (shown && shown.mode === 'files' && shown.done === n ? 'file' : words.step);
+        const name = word + ' ' + (shown && !skips(shown) && (words === FILES || words === SETS.address) ? words.one : words.step);
         made.setAttribute('aria-label', name);
         tip.textContent = name;
       });

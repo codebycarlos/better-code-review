@@ -126,11 +126,11 @@ for (const width of WIDTHS) {
   });
 }
 
-test('while the comments are read the tracker holds its place and says Loading, with no count to press', { skip: S.skip, timeout: 60000 }, async () => {
+test('while the comments are read the tracker holds its place and says Loading comments, with no count to press', { skip: S.skip, timeout: 60000 }, async () => {
   await bar(async (tab: any) => {
     const tracker = tab.locator('.prr-tracker');
     await tracker.waitFor();
-    assert.equal(await tracker.locator('.prr-track-label').innerText(), 'Loading');
+    assert.equal(await tracker.locator('.prr-track-label').innerText(), 'Loading comments');
     assert.deepEqual([await tracker.locator('.prr-track-cell').count(), await tracker.getByRole('button').count()], [0, 0]);
     assert.equal(await tab.locator('.prr-loading').count(), 0, 'it is said once');
     await tab.evaluate(() => (window as any).release());

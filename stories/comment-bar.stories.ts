@@ -28,6 +28,13 @@ export const ClassicPendingDark = { render: page(PENDING), globals: { files: 'cl
 export const ClassicPendingNarrow = { render: page(PENDING), globals: { files: 'classic', ...narrow } };
 export const ClassicToAddress = { render: page(TO_ADDRESS, { own: true }), ...classic };
 export const ClassicToLookAt = { render: page(TO_LOOK), ...classic };
+// your own, with pending comments too: Review tools has the choice
+const tools = async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+  await seen(canvasElement, '.prr-track-cell');
+  const buttons = [...(await seen(canvasElement, '.prr-page-actions')).shadowRoot!.querySelectorAll<HTMLElement>('button[aria-haspopup]')];
+  buttons[buttons.length - 1]!.click();
+};
+export const ClassicCommentsToTrack = { render: page([...TO_ADDRESS, { status: 'ready' }], { own: true }), play: tools, ...classic };
 export const ClassicFiles = { render: page(PENDING, { track: 'files' }), ...classic };
 export const ClassicFilesNotKnown = { render: page(PENDING, { files: undefined }), ...classic };
 export const ClassicNothingKnown = { render: page([said], { files: undefined, unread: true }), ...classic };

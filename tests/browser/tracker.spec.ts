@@ -75,6 +75,40 @@ test('the arrows wrap through comments, and skip viewed files', { skip }, async 
   await page.close();
 });
 
+test('the arrows skip addressed comments until none is left, but not one with a new reply', { skip }, async () => {
+  const items = comments(5, ['open', 'addressed', 'resolved', 'addressed', 'open']);
+  items[3] = { ...items[3]!, newReply: true } as any;
+  const page = await draw({ ...DATA, comments: { set: 'address', items, at: 0 } });
+  await page.getByRole('button', { name: 'Next comment to address' }).click();
+  await update(page, { ...DATA, comments: { set: 'address', items: comments(3, ['addressed', 'resolved', 'addressed']), at: 0 } });
+  await page.getByRole('button', { name: 'Next comment', exact: true }).click();
+  assert.deepEqual(await asked(page), [['go', 3, 'comments', 'arrow', false], ['go', 1, 'comments', 'arrow', false]]);
+  assert.deepEqual([await page.locator('.prr-track-cell.prr-track-done').count(), await page.locator('.prr-track-cell.prr-track-addressed').count()], [3, 2]);
+  await page.close();
+});
+
+test('conversations to look at are a plain count', { skip }, async () => {
+  const page = await draw({ ...DATA, comments: { set: 'look', items: comments(2, ['open', 'open']), at: -1 } });
+  assert.equal(await page.getByRole('button', { name: 'Conversations, 2 to look at', exact: true }).innerText(), '2');
+  await page.close();
+});
+
+test('the preview of a file has the size of its change and its comments, and a comment has its age', { skip }, async () => {
+  const page = await draw({ ...DATA, mode: 'files', files: { items: [{ path: 'src/a.ts', state: 'unviewed', additions: 48, deletions: 17, comments: 2 }, { path: 'src/b.ts', state: 'viewed' }], at: -1 } });
+  const card = page.locator('.prr-track-card');
+  await cell(page, 0).hover();
+  await card.waitFor();
+  assert.match(await card.innerText(), /src\/a\.ts\s*\+48\s*\u221217[\s\S]*Not viewed\s*2 comments/);
+  assert.deepEqual(await page.locator('.prr-track-squares > span').evaluateAll((all) => all.map((n) => (n as HTMLElement).dataset.kind)), ['done', 'done', 'done', 'gone', 'none']);
+  await cell(page, 1).hover();
+  await page.locator('.prr-track-card', { hasText: 'src/b.ts' }).waitFor();
+  assert.doesNotMatch(await card.innerText(), /[+\u2212]|comment/);
+  await update(page, { ...DATA, comments: { set: 'pending', items: [{ text: 'Words', created: new Date(Date.now() - 2 * 3600e3 - 5000).toISOString() }], at: -1 } });
+  await cell(page, 0).hover();
+  await page.locator('.prr-track-card', { hasText: '2 hours ago' }).waitFor();
+  await page.close();
+});
+
 test('what is not known is not drawn', { skip }, async () => {
   const page = await draw({ ...DATA, files: null });
   assert.equal(await page.locator('.prr-track-toggle').isVisible(), false);

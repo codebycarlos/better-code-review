@@ -101,7 +101,7 @@ interface Prr { trackFiles: PrrTrackFiles }
       const tick = ticked.get(file.path), on = shown.get(file.path) ?? (tick && tick.at > listAt ? tick.on : undefined);
       if (on === undefined) return file;
       // the page does not say that a file has changed since; a file just unticked has not
-      return { path: file.path, state: on ? 'viewed' : file.state === 'changed' && !tick ? 'changed' : 'unviewed' };
+      return { ...file, state: on ? 'viewed' : file.state === 'changed' && !tick ? 'changed' : 'unviewed' };
     });
     // the page's order is the file tree's, where the tree holds every file
     const places = new Map(Array.from(F.treeLinks().keys(), (hash, i) => [hash, i]));

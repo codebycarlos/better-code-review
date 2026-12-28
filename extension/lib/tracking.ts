@@ -1,7 +1,7 @@
 // Which comments of a pull request you keep track of, and where each one stands. Pure: it reads the `pr_comments` answer
 // (or what the page alone says, `partial`) and what you marked, and touches neither the page nor the storage.
 //   pending  your comments that are not submitted yet, on anyone's pull request
-//   address  your own pull request: every submitted conversation
+//   address  every submitted conversation: what your own pull request opens on, and a choice on someone else's
 //   look     someone else's: the conversations you started that need another look
 type PrrTrackSet = 'pending' | 'address' | 'look';
 type PrrTrackStatus = 'open' | 'addressed' | 'resolved' | 'improve' | 'ready';
@@ -94,12 +94,13 @@ declare var PRR_TRACKING: {
         const first = thread.find((r) => !r.pending);
         if (!first || thread.every((r) => r.pending || BOTS.test(r.author))) return;
         const one = item(first, thread);
-        if (own) sets.address.push(one);
-        else if (first.mine && needsLook(data, thread, one)) sets.look.push(one);
+        sets.address.push(one);
+        if (!own && first.mine && needsLook(data, thread, one)) sets.look.push(one);
       });
     }
     const waits = sets.address.some((one) => !one.done || one.newReply);
-    const order: PrrTrackSet[] = waits ? ['address', 'pending'] : ['pending', 'address', 'look'];
+    // on someone else's, every conversation is tracked only when chosen
+    const order: PrrTrackSet[] = !isOwn(data) ? ['pending', 'look'] : waits ? ['address', 'pending'] : ['pending', 'address'];
     const { prefer } = options;
     const set = (prefer && sets[prefer].length ? prefer : order.find((name) => sets[name].length)) || null;
     const items = set ? inOrder(sets[set]) : [];

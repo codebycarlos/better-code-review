@@ -11,7 +11,7 @@ interface PrrPageActions {
 interface Prr { pageActions: PrrPageActions }
 type PrrPageRow = PrrBlockRow;
 type PrrPageData = PrrBlockData;
-interface PrrBlockRow { outdated?: boolean }
+interface PrrBlockRow { outdated?: boolean; created_at?: string }
 interface PrrBlockReply { ids?: string[]; kept?: number; running?: unknown; failed?: string[]; deleted?: number }
 type PrrPageItem = PrrTrackingItem<PrrBlockRow>;
 interface PrrPageDrawn { nodeId?: string; id?: string; container: HTMLElement }
@@ -33,6 +33,8 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
   let at = '', atIndex = -1, latest = 0;
   // what the comments side holds now, the set it is, and what the reader chose to follow: undefined until that has been read
   let tracked: PrrPageItem[] = [], drawnSet: PrrTrackSet | null = null, chosen: PrrTrackerMode | null | undefined;
+  // for this pull request: the comments picked in Review tools, and what the bar opened on, so it does not swap as you work
+  let prefer: PrrTrackSet | null = null, opened: PrrTrackerMode | null = null;
   let choosing = false;
   const said = el('div', { class: 'prr-page-said' });
   const heard = UI.kit.announcer();
@@ -283,7 +285,7 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
 
   // Oldest first, as the arrows go. null: not known for certain, so nothing is counted.
   function commentsSide(ctx: PrrPageCtx, data: PrrPageData): PrrTrackerData['comments'] {
-    const now = self.PRR_TRACKING.track(data, { wholeDiff: ctx.wholeDiff });
+    const now = self.PRR_TRACKING.track(data, { prefer, wholeDiff: ctx.wholeDiff });
     // read from the page alone, or not to the end, your pending comments are only sure when GitHub counts as many
     const sure = !data.loading && ((!data.partial && !data.unread) || (now.set === 'pending' && now.items.length === A.unfinished.total()));
     const set = sure ? now.set : null;
@@ -292,7 +294,7 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     if (drawnSet && set !== drawnSet) forget();
     drawnSet = set;
     return { set, at: tracked.findIndex((one) => one.row.node_id === at),
-      items: tracked.map(({ row, status, newReply }) => ({ author: row.author, text: words(row.body), path: row.path, line: row.line, status, newReply })) };
+      items: tracked.map(({ row, status, newReply }) => ({ author: row.author, created: row.created_at, text: words(row.body), path: row.path, line: row.line, status, newReply })) };
   }
   // the first words of a comment, without its markup
   const words = (body: string) => (body || '').slice(0, 600).replace(/<!--[\s\S]*?(-->|$)/g, '').replace(/<[^>]+>/g, '').replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/^[\s>#*-]+/gm, ' ').replace(/[`*]/g, '').replace(/\s+/g, ' ').trim().slice(0, 240);
@@ -301,7 +303,30 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     // asked for from the start, so the list is there as soon as the comments are
     const files = PRR.trackFiles.side(ctx), comments = commentsSide(ctx, data);
     if (data.loading || chosen === undefined) return { mode: 'comments', files: null, comments: null, loading: true };
-    return { mode: chosen || (comments ? 'comments' : 'files'), files, comments };
+    if (!opened) {
+      const first = comments && (comments.set !== 'address' || comments.items.some((one) => one.newReply || !['addressed', 'resolved'].includes(one.status!))) ? 'comments' : 'files';
+      if (data.unread) return { mode: chosen || first, files, comments };
+      opened = first;
+    }
+    if (files && !data.partial && !data.unread) {
+      const on = new Map<string, number>();
+      data.comments.forEach((row) => { if (row.path) on.set(row.path, (on.get(row.path) || 0) + 1); });
+      files.items = files.items.map((file) => ({ ...file, comments: on.get(file.path) }));
+    }
+    return { mode: chosen || opened, files, comments };
+  }
+
+  // what Review tools offers to track, when there is more than one choice or nothing is tracked
+  function setsFor(ctx: PrrPageCtx, data: PrrPageData) {
+    if (!ctx.onFiles || data.loading || data.partial || data.unread) return [];
+    const { set, counts } = self.PRR_TRACKING.track(data, { prefer, wholeDiff: ctx.wholeDiff }), own = self.PRR_TRACKING.isOwn(data);
+    const names: [PrrTrackSet, string][] = [['address', own ? 'Comments to address' : 'All conversations'], ['pending', 'Your pending comments'], ['look', 'Conversations to look at']];
+    const sets = (own ? names : names.reverse()).filter(([name]) => counts[name]).map(([name, label]) => ({ set: name, label, count: counts[name], selected: name === set }));
+    return sets.some((one) => !one.selected) ? sets : [];
+  }
+  function pick(set: PrrTrackSet) {
+    prefer = set;
+    choose('comments');
   }
 
   // In a host of its own: Review tools is drawn again far more often, and would take the focus and an open preview with it
@@ -350,8 +375,8 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
       if (i >= n) i = 0;
       if (i < 0) i = n - 1;
     }
-    const only = wrapped && n === 1 && list[i].node_id === at;
-    await go(list[i], ++latest, how.from === 'cell', wrapped ? (only ? 'There are no other comments.' : 'Back to the ' + (back ? 'last' : 'first') + ' comment.') : '');
+    const only = wrapped && list[i].node_id === at;
+    await go(list[i], ++latest, how.from === 'cell', wrapped ? (only ? 'There are no other comments' + (n > 1 ? ' to address.' : '.') : 'Back to the ' + (back ? 'last' : 'first') + ' comment.') : '');
   }
 
   async function go(row: PrrPageRow, mine: number, focus: boolean, wrapped: string): Promise<void> {
@@ -421,12 +446,13 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     const notReady = PRR.ai && pending ? PRR.ai.notReady() : '';
     const codespace = !!(self.PRR_TIDY && self.PRR_TIDY.codespace());
     const toWork = notReadyRows(data).length;
-    const want = JSON.stringify([ctx.onFiles, codespace, pending, toWork, notReady, aiPending, mineToAnswer, toAddress, reviewed, review.running, data.state, data.commands, !!data.loading, !!(data.partial || data.unread), improve, colleague, offers, unsent]);
+    const sets = setsFor(ctx, data), general = mine ? PRR.block.toAddress(data).filter((r) => !r.thread).length : 0;
+    const want = JSON.stringify([sets, general, ctx.onFiles, codespace, pending, toWork, notReady, aiPending, mineToAnswer, toAddress, reviewed, review.running, data.state, data.commands, !!data.loading, !!(data.partial || data.unread), improve, colleague, offers, unsent]);
     if (bar && bar.host.isConnected && bar.host.parentNode === slot.parent && (signature === want || menuOpen())) return;
     // the focus goes back to the same button of the new bar, or to Review tools
     const held = bar && bar.root.activeElement;
     if (bar) bar.host.remove();
-    const copy = UI.copyPrompt.forAll({ waiting: mineToAnswer, address: toAddress, mine: toWork, partial: !!(data.partial || data.unread) }, { copy: (kind) => copyFor(ctx, kind),
+    const copy = UI.copyPrompt.forAll({ waiting: mineToAnswer, address: toAddress, general, mine: toWork, partial: !!(data.partial || data.unread) }, { copy: (kind) => copyFor(ctx, kind),
       failed: () => say('danger', UI.notice.WORDS.copy) })!;
     const canRun = data.commands === 'ok';
     const improveAll = () => working('Improving ' + comments(improve!) + ' with AI\u2026', () => PRR.ai.improveAll());
@@ -441,8 +467,8 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
       copy.menu.face('', 'copy');
       copy.menu.button.setAttribute('aria-label', 'Copy prompt');
     }
-    const actions = aiPending || canRun || improve != null || notReady || codespace || drafts || checks ? UI.prActions.build({ codespace, notReady, aiPending, reviewed, running: review.running, state: data.state, improve, drafts, checks, newCommits, canRun, unsent },
-      { deleteAll: () => deleteAll(ctx), runReview: () => runReview(ctx), improve: improveAll, draftAll: () => PRR.reply.draftAll(), checkAll, reviewNew, finish: () => location.assign(H.filesLink(ctx)), 
+    const actions = aiPending || canRun || improve != null || notReady || codespace || drafts || checks || sets.length ? UI.prActions.build({ sets, codespace, notReady, aiPending, reviewed, running: review.running, state: data.state, improve, drafts, checks, newCommits, canRun, unsent },
+      { track: pick, deleteAll: () => deleteAll(ctx), runReview: () => runReview(ctx), improve: improveAll, draftAll: () => PRR.reply.draftAll(), checkAll, reviewNew, finish: () => location.assign(H.filesLink(ctx)), 
         codespace: () => { const theirs = self.PRR_TIDY.codespace(); if (theirs) theirs.click(); }, preferences: () => self.PRR_SWITCH.send({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS }) }) : null;
     // one more button beside Review tools: the first that fits. The row of Files changed has no room for it, and Review tools holds it too
     const open = data.state === 'open', own = self.PRR_TRACKING.isOwn(data);
@@ -717,7 +743,7 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     actionsButton = null;
     bar = track = null;
     warned = false;
-    drawnSet = null;
+    drawnSet = prefer = opened = null;
     tracked = [];
     forget();
     watch(false);

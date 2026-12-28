@@ -1,5 +1,5 @@
 // The one Copy prompt dropdown, under a comment and beside GitHub's top buttons. The handler copies and answers true or false.
-// forComment({ yours, posted }, { copy(kind), failed?() }); forAll({ waiting, address, mine }, { copy(kind), failed?() })
+// forComment({ yours, posted }, { copy(kind), failed?() }); forAll({ waiting, address, general, mine }, { copy(kind), failed?() })
 type PrrCopyKind = 'address' | 'reply' | 'improve' | 'mine' | 'mine-words';
 type PrrCopyGroup = { title?: string; items: PrrCopyItem[] };
 type PrrCopyItem = [kind: PrrCopyKind, label: string, hint: string];
@@ -8,7 +8,7 @@ interface PrrCopyMenu { root: HTMLElement; button: HTMLButtonElement; face(label
 interface PrrCopyDropdown { root: HTMLSpanElement; failed: HTMLDivElement; menu: PrrCopyMenu; groups: PrrCopyGroup[]; run(kind: PrrCopyKind): Promise<void> }
 interface PrrCopyPrompt {
   forComment(data: { yours?: unknown; posted?: unknown; ownPullRequest?: unknown; ai?: unknown }, on: PrrCopyOn): PrrCopyDropdown;
-  forAll(data: { waiting?: number; address?: number | null; mine?: number; partial?: boolean }, on: PrrCopyOn): PrrCopyDropdown | null;
+  forAll(data: { waiting?: number; address?: number | null; general?: number; mine?: number; partial?: boolean }, on: PrrCopyOn): PrrCopyDropdown | null;
   forPoint(on: PrrCopyOn): PrrCopyDropdown;
 }
 interface PrrUi { copyPrompt: PrrCopyPrompt }
@@ -64,11 +64,12 @@ interface PrrUi { copyPrompt: PrrCopyPrompt }
 
   // Beside GitHub's top buttons, and in the sticky row: your comments not marked Ready (`mine`), and on your own pull request
   // the comments waiting for you or left open by your AI review.
+  // `general`: how many of those to address are on no line, which the bar leaves out.
   // `partial`: only the comments on the page are known, so no number is given
-  function forAll(data: { waiting?: number; address?: number | null; mine?: number; partial?: boolean }, on: PrrCopyOn) {
+  function forAll(data: { waiting?: number; address?: number | null; general?: number; mine?: number; partial?: boolean }, on: PrrCopyOn) {
     const n = data.waiting, open = data.address == null ? n : data.address, mine = data.mine || 0;
     const items: PrrCopyItem[] = [];
-    if (open) items.push(['address', 'Prompt to address ' + (data.partial ? 'the comments on this page' : open === 1 ? 'this comment' : plural(open!, 'comment', 'comments')), open === 1 ? HINT : 'Your AI coding tool changes the code where they are right, and explains the rest']);
+    if (open) items.push(['address', 'Prompt to address ' + (data.partial ? 'the comments on this page' : open === 1 ? 'this comment' : plural(open!, 'comment', 'comments')), (data.general && !data.partial && open !== 1 ? 'Includes ' + plural(data.general, 'general comment', 'general comments') + '. ' : '') + (open === 1 ? HINT : 'Your AI coding tool changes the code where they are right, and explains the rest')]);
     if (n) items.push(['reply', 'Prompt to draft ' + (data.partial ? 'replies to the comments on this page' : n === 1 ? 'a reply' : plural(n!, 'reply', 'replies')), n === 1 ? 'Your AI coding tool drafts the reply' : 'Your AI coding tool drafts the replies']);
     const groups: PrrCopyGroup[] = [];
     if (mine) groups.push({ title: 'My ' + (data.partial ? 'pending comments' : plural(mine, 'pending comment', 'pending comments')) + ' not marked Ready', items: [

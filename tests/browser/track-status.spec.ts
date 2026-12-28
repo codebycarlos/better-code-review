@@ -202,3 +202,35 @@ test('no helper, your own pull request: no count, no number in the prompt, and a
     assert.equal(await at.tab.locator('[data-act="status"]').count(), 0);
   });
 });
+
+test('someone else\u2019s: Review tools can track every conversation, and the bar keeps to it', { skip: S.skip }, async () => {
+  await on({ rows: [pending(1), said(2, 'kim'), said(3, 'sam')], counter: 1 }, async (at) => {
+    assert.deepStrictEqual(await at.count(), ['comments ready', 0, 1]);
+    const tools = at.tab.locator('.prr-page-actions').getByRole('button', { name: 'Review tools' });
+    await tools.click();
+    assert.strictEqual(await at.tab.getByRole('menuitemradio', { name: /Your pending comments/ }).getAttribute('aria-checked'), 'true');
+    await at.tab.getByRole('menuitemradio', { name: /All conversations/ }).click();
+    await at.tab.locator('.prr-tracker').getByText('comments addressed').waitFor();
+    assert.deepStrictEqual(await at.count(), ['comments addressed', 0, 2]);
+    await at.add(said(4, 'kim'));
+    assert.deepStrictEqual(await at.count(), ['comments addressed', 0, 3]);
+    await tools.click();
+    assert.strictEqual(await at.tab.getByRole('menuitemradio', { name: /All conversations/ }).getAttribute('aria-checked'), 'true');
+  });
+});
+
+test('your own with every comment addressed opens on files, and one with a comment left does not swap as you address it', { skip: S.skip }, async () => {
+  const mode = (at: any) => at.tab.evaluate(() => document.querySelector('.prr-tracker-host')!.shadowRoot!.querySelector('.prr-track-label')!.textContent);
+  const files = (at: any) => at.tab.evaluate(async () => {
+    self.PRR.trackFiles.side = () => ({ items: [{ path: 'src/a.ts', state: 'unviewed' }], at: -1 });
+    await self.PRR.block.refresh();
+  });
+  await on({ rows: [said(1, 'kim')], author: 'me', kept: { PRRC_1: { status: 'addressed' } } }, async (at) => { await files(at); assert.strictEqual(await mode(at), 'files viewed'); });
+  await on({ rows: [said(1, 'kim')], author: 'me' }, async (at) => {
+    await files(at);
+    assert.strictEqual(await mode(at), 'comments addressed');
+    await at.choose('T1', 'Addressed');
+    await at.is('T1', 'Status: Addressed');
+    assert.strictEqual(await mode(at), 'comments addressed');
+  });
+});

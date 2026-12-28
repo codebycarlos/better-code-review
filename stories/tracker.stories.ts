@@ -13,7 +13,7 @@ const comments = (n: number, marked: Status[] = [], more: object = {}): PrrTrack
   const [path, line, text] = COMMENTS[i % COMMENTS.length]!;
   return { author: 'you', when: '3 minutes ago', path, line: line + i, text, status: marked[i] || null, ...more };
 });
-const files = (n: number, viewed: number): PrrTrackerFile[] => Array.from({ length: n }, (_, i) => ({ path: 'src/cart/part-' + (i + 1) + '.ts', state: i < viewed ? 'viewed' : i === viewed + 1 ? 'changed' : 'unviewed' }));
+const files = (n: number, viewed: number): PrrTrackerFile[] => Array.from({ length: n }, (_, i) => ({ path: 'src/cart/part-' + (i + 1) + '.ts', state: i < viewed ? 'viewed' : i === viewed + 1 ? 'changed' : 'unviewed', additions: 48 + i, deletions: 17, comments: i % 3 }));
 const MARKED: Status[] = ['improve', 'ready', 'improve', 'ready'];
 
 function row(data: PrrTrackerData) {
@@ -38,12 +38,13 @@ const press = async ({ canvasElement }: { canvasElement: HTMLElement }) => { ((a
 export const PendingComments = story({});
 export const CommentPreview = { ...story({}), play: focus(2) };
 export const FilesViewed = story({ mode: 'files' });
-export const FilePreview = { ...story({ mode: 'files' }), play: focus(6) };
+export const FilePreview = { ...story({ mode: 'files' }), play: focus(7) };
 export const AllReady = story({ comments: { set: 'pending', items: comments(4, ['ready', 'ready', 'ready', 'ready']), at: 3 } });
 export const OneComment = story({ comments: { set: 'pending', items: comments(1), at: -1 } });
 export const EightyComments = story({ comments: { set: 'pending', items: comments(80, [...Array(9).fill('ready'), ...MARKED]), at: 10 } });
 export const EightyCommentsList = { ...EightyComments, play: press };
 export const CommentsToAddress = { ...story({ comments: { set: 'address', items: comments(8, ['resolved', 'addressed', 'open', 'open'], { author: 'sam-k' }), at: 2 } }) };
+export const AllAddressed = story({ comments: { set: 'address', items: comments(4, ['resolved', 'addressed', 'addressed', 'resolved'], { author: 'sam-k' }), at: 3 } });
 export const NewReply = { ...story({ comments: { set: 'look', items: comments(6, ['resolved', 'addressed', 'open'], { newReply: true }), at: 1 } }), play: focus(1) };
 export const NoComments = story({ comments: { set: 'pending', items: [], at: -1 } });
 export const FilesNotKnown = story({ files: null });

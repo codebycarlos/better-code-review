@@ -32,11 +32,11 @@ Replying does not change the status, so "will do" does not count as done. If som
 
 This needs the [helper](getting-started.md#install-the-helper).
 
-On your own pull request, the bar in **Files changed** shows how many comments are addressed. Addressed and Resolved both count. The arrows go through the comments, oldest first.
+On your own pull request, the bar in **Files changed** shows how many comments are addressed. Addressed and Resolved both count. Addressed is purple and Resolved is green. The arrows go to the next comment still to address, oldest first, or through all of them once none is left.
 
-Review summaries and general comments cannot be resolved, so the bar leaves them out. **Copy prompt** includes the general comments waiting for you, so its number can be higher.
+Review summaries and general comments cannot be resolved, so the bar leaves them out. **Copy prompt** includes the general comments waiting for you, so its number can be higher. Its menu says how many.
 
-If you also have pending comments, the bar moves on to them once every other comment is addressed. See [Move between your comments](checking-comments.md#move-between-your-comments).
+If you also have pending comments, the bar moves on to them once every other comment is addressed. To see them sooner, choose them under **Review tools**, **Comments to track**. See [Move between your comments](checking-comments.md#move-between-your-comments).
 
 ## Draft a reply with AI
 

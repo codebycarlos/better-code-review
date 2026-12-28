@@ -53,6 +53,8 @@ What the comment side tracks depends on the pull request:
 | Yours, with comments to address | [The comments to address](replying.md#mark-what-you-have-addressed), before any pending ones |
 | Someone else's, after you submit | [Conversations you started that need another look](coming-back.md#see-which-conversations-need-another-look) |
 
+To track others, such as every conversation on someone else's pull request, choose them under **Review tools**, **Comments to track**. This needs the helper, and lasts until you leave the pull request.
+
 If a comment is on an older version of the code, a message links to it on **Conversation**.
 
 In a narrow window, GitHub's view controls move into a gear, and **Review tools** becomes an icon.

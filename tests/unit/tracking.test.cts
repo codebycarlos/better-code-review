@@ -117,9 +117,16 @@ test('on someone else\'s, only conversations you started that need a look are tr
   assert.deepEqual(t.items.map((i: any) => [i.status, i.newReply, i.outdated]), [['open', false, false], ['open', false, true], ['addressed', true, false]]);
 });
 
+test('every conversation of someone else\'s is tracked only when you choose it', () => {
+  const data = pr('bob', [row('a', 'cat'), row('b', 'ada', { resolved: true })]);
+  assert.deepEqual([T.track(data).set, T.track(data).counts.address], [null, 2]);
+  const t = T.track(data, { prefer: 'address' });
+  assert.deepEqual([t.set, t.items.length, t.done], ['address', 2, 1]);
+});
+
 test('your pending comments come first on someone else\'s', () => {
   const t = T.track(pr('bob', [row('a', 'ada'), row('a', 'bob'), row('b', 'ada', { pending: true })]));
-  assert.deepEqual([t.set, t.counts], ['pending', { pending: 1, address: 0, look: 1 }]);
+  assert.deepEqual([t.set, t.counts], ['pending', { pending: 1, address: 1, look: 1 }]);
 });
 
 test('only pending comments are tracked from the page alone, on some commits, or once merged', () => {

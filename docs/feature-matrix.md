@@ -12,6 +12,7 @@ What each feature needs, by what you are doing. Most features need nothing but t
 | Set status on a pending comment: Needs work, Ready, Clear status | Yes | Yes | No |
 | Track your pending comments, and step through them | Yes, when the page shows as many as GitHub counts | Yes | No |
 | Track the conversations you started that need another look | No | Yes | No |
+| Choose which comments the bar tracks, under Review tools | No | Yes | No |
 | Track the files you have viewed, and step through the rest | Only when the page holds every file | Yes, every file | No |
 | Finish your review, on Conversation | Yes | Yes | No |
 | Warning before you submit when comments aren't marked Ready | Yes | Yes | No |

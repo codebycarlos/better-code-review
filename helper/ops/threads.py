@@ -22,14 +22,14 @@ SUBMITTED_SAME_MOMENT = "Your review was submitted at the same moment, so this e
 PAGES_MAX = 30
 BODIES_MAX_BYTES = 600_000
 
-COMMENT = "id databaseId body diffHunk author{login} viewerDidAuthor pullRequestReview{state}"
+COMMENT = "id databaseId createdAt body diffHunk author{login} viewerDidAuthor pullRequestReview{state}"
 # the end of a thread longer than one page of its comments, to know who spoke last
 TAIL = "id databaseId author{login} viewerDidAuthor pullRequestReview{state}"
 THREADS = """query($owner:String!,$repo:String!,$pr:Int!,$after:String){viewer{login} repository(owner:$owner,name:$repo){pullRequest(number:$pr){
 state author{login} viewerDidAuthor reviewThreads(first:50,after:$after){pageInfo{hasNextPage endCursor} nodes{id isResolved isOutdated path line originalLine diffSide subjectType
 comments(first:100){nodes{%s}} tail:comments(last:20){nodes{%s}}}}}}}""" % (COMMENT, TAIL)
 ISSUE = """query($owner:String!,$repo:String!,$pr:Int!,$after:String){repository(owner:$owner,name:$repo){pullRequest(number:$pr){
-comments(first:100,after:$after){pageInfo{hasNextPage endCursor} nodes{id databaseId body author{login} viewerDidAuthor}}}}}"""
+comments(first:100,after:$after){pageInfo{hasNextPage endCursor} nodes{id databaseId createdAt body author{login} viewerDidAuthor}}}}}"""
 
 
 def allowed(msg, op):
@@ -89,7 +89,7 @@ def row(node, viewer, extra):
     mine = is_mine(node, viewer)
     mark = gc.parse_marker(body) if mine else None
     out = {"id": node.get("databaseId"), "node_id": node.get("id") or "", "author": author, "mine": mine,
-           "pending": is_pending(node),
+           "pending": is_pending(node), "created_at": node.get("createdAt") or "",
            "body": gc.strip_marker(body), "ai": mine and bool(gc.MARK.search(body))}
     if node.get("diffHunk"):
         out["hunk"] = node["diffHunk"][-HUNK_MAX:]
