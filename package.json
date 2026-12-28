@@ -11,7 +11,9 @@
     "test:words": "npm run build && node --test tests/browser/words.spec.ts",
     "build": "node scripts/build.mjs",
     "typecheck": "node scripts/typecheck.mjs",
-    "test": "node tests/browser/run-all.ts"
+    "test": "node tests/browser/run-all.ts",
+    "store:zip": "python3 scripts/package.py store/dist/better-code-review.zip",
+    "store:images": "node scripts/build.mjs && node store/screenshots.ts"
   },
   "devDependencies": {
     "@primer/css": "22.3.5",
