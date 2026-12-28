@@ -124,6 +124,52 @@ class Reading(Base):
         self.assertNotIn("data", found)
 
 
+def said(n, user, pending=False, **more):
+    return dict({"id": "C%d" % n, "author": {"login": user}, "pullRequestReview": {"state": "PENDING" if pending else "COMMENTED"}}, **more)
+
+
+class Conversations(Base):
+    def one(self, nodes, tail=(), **more):
+        return threads.thread_row(dict({"id": "T1", "comments": {"nodes": nodes}, "tail": {"nodes": list(tail)}}, **more), "ada")
+
+    def test_the_reply_has_one_row_for_each_thread_on_every_page(self):
+        self.world([dict(comment(1, "one", pending=False), resolved=True), dict(comment(2, "two", pending=False, user="bo"), outdated=True)], paged=True)
+        found = self.ask("pr_comments")
+        self.assertIs(found["own"], False)
+        self.assertEqual(found["threads"], [
+            {"id": "TPRRC_1", "resolved": True, "outdated": False, "pending": False, "started_mine": True, "authors": ["ada"],
+             "last_id": "PRRC_1", "last_mine": True, "last_other_id": ""},
+            {"id": "TPRRC_2", "resolved": False, "outdated": True, "pending": False, "started_mine": False, "authors": ["bo"],
+             "last_id": "PRRC_2", "last_mine": False, "last_other_id": "PRRC_2"}])
+        self.assertEqual([c["thread"] for c in found["comments"]], ["TPRRC_1", "TPRRC_2", ""])
+
+    def test_the_query_asks_github_who_wrote_each_comment(self):
+        self.ask("pr_comments")
+        asked = [json.loads(line) for line in self.calls.read_text().splitlines()]
+        self.assertTrue(all("viewerDidAuthor" in " ".join(args) for args in asked))
+
+    def test_your_reply_is_last_and_the_last_from_somebody_else_is_kept(self):
+        got = self.one([said(1, "bo"), said(2, "cy"), said(3, "bo"), said(4, "ada")])
+        self.assertEqual((got["authors"], got["last_id"], got["last_mine"], got["last_other_id"]), (["bo", "cy", "ada"], "C4", True, "C3"))
+
+    def test_a_pending_reply_is_not_the_last_word(self):
+        got = self.one([said(1, "bo"), said(2, "ada", pending=True)])
+        self.assertEqual((got["last_id"], got["last_mine"], got["pending"], got["authors"]), ("C1", False, False, ["bo"]))
+
+    def test_a_thread_you_have_not_submitted_is_pending(self):
+        got = self.one([said(1, "ada", pending=True)])
+        self.assertEqual((got["pending"], got["started_mine"], got["last_id"], got["last_mine"]), (True, True, "", False))
+
+    def test_the_end_of_a_long_thread_is_read_once(self):
+        got = self.one([said(1, "ada"), said(2, "bo")], tail=[said(2, "bo"), said(300, "cy")])
+        self.assertEqual((got["last_id"], got["authors"]), ("C300", ["ada", "bo", "cy"]))
+
+    def test_github_says_who_wrote_it_before_the_names_do(self):
+        self.assertTrue(threads.is_mine({"author": {"login": "old-name"}, "viewerDidAuthor": True}, "ada"))
+        self.assertFalse(threads.is_mine({"author": {"login": "ada"}, "viewerDidAuthor": False}, "ada"))
+        self.assertFalse(threads.is_mine({"author": None}, ""))
+
+
 class Sizes(Base):
     def test_hunks_do_not_push_bodies_out_and_a_cut_is_said(self):
         rows = [{"body": "b" * 100, "hunk": "h" * threads.BODIES_MAX_BYTES} for _ in range(2)]

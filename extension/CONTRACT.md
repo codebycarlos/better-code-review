@@ -210,7 +210,7 @@ Sent with `chrome.runtime.sendNativeMessage` as `{"v": 2, "op": "...", ...}`. Th
 | `github_info` | `owner`, `repo`, `pr` | `login`, `state` (`OPEN`, `MERGED`, `CLOSED` or empty), `author`, `head`, `own`, `unavailable` |
 | `github_signed_in` | none, for `extension` callers only | `signed_in`: false only when `gh` holds no sign-in for github.com. Asked by the side panel |
 | `pr_checks` | `owner`, `repo`, `pr` | `base`, `checks[]` of `{name, workflow, state (failed, cancelled, pending, passed or skipped), link, inherited, note}` (failed first), `counts`, `unavailable`, `cached`. `inherited` is true when the same check also failed on the base branch. The extension labels GitHub's own rows on the Checks tab with it and draws no list of its own. Reads `gh` only, kept 60 seconds. Open to `github` and `extension` callers |
-| `pr_comments` | `owner`, `repo`, `pr` | `viewer`, `author`, `state`, `comments[]` (every review and issue comment: `id`, `node_id`, `author`, `mine`, `pending`, `body`, `ai` (your own comment with our hidden mark), `thread`, `resolved`, `path`, `line`, `old`, `outdated` (a thread on an older version of the code)), and `commands`. The worker adds `data` (status and note by `node_id`) from its storage. Reads `gh` only |
+| `pr_comments` | `owner`, `repo`, `pr` | `viewer`, `author`, `own` (the pull request is yours), `state`, `threads[]` (see [Conversations](#conversations)), `comments[]` (every review and issue comment: `id`, `node_id`, `author`, `mine`, `pending`, `body`, `ai` (your own comment with our hidden mark), `thread`, `resolved`, `path`, `line`, `old`, `outdated` (a thread on an older version of the code)), and `commands`. The worker adds `data` (status and note by `node_id`) from its storage. Reads `gh` only |
 | `pr_files` | `owner`, `repo`, `pr` | `head` and `files[]` of `{path, state}`: every changed file, in GitHub's order, with your own **Viewed** mark (`viewed`, `unviewed`, or `changed` for a file that changed after you marked it). Or only `unavailable` (a reason), when GitHub could not be read or the list is not whole: a short list is never sent. Reads `gh` only and keeps nothing. Open to `github` and `extension` callers. A helper from before this request answers `bad-op` |
 | `delete_ai` | `owner`, `repo`, `pr`, and optional `ids` | Without `ids`: the `ids` a delete would take and how many stay (`kept`), from a fresh read. With `ids`: reads again, then deletes only those that are still the viewer's own pending comments, carry the hidden mark and hold words a saved review of this pull request added for that finding. Each is read once more just before it goes. `deleted`, `failed`, `kept`. It never submits a review |
 | `comment_update` | `owner`, `repo`, `pr`, `node_id`, `text`, `seen` | Edits one of the viewer's own pending comments of this pull request in place, only while GitHub still holds `seen`, keeps the hidden mark, reads it back and sets the status `ready`. `updated: true` with `body` (and `message` when the review was submitted at that moment), or `updated: false` with `reason` (`changed`, `submitted`, `gone`, `elsewhere`, `not-yours` or `newer`) and `message`. A second identical request writes nothing |
@@ -220,6 +220,21 @@ Sent with `chrome.runtime.sendNativeMessage` as `{"v": 2, "op": "...", ...}`. Th
 | `reply_send` | `owner`, `repo`, `pr`, `comment_id`, `last_id`, `text`, `request_id`, optional `last_body` | Posts one reply on the first comment of the thread, the one public write, only from a button press. `sent: true` with `reply_id`, `node_id`, `url`, `thread`, `where` (`thread`, `pending`, `elsewhere`, `unchecked`), `reused`, `message`, or `sent: false` with `reason` (`used-id`, `unknown`, `not-found`, `changed`, `pending-review`, `github`, `rejected`) and `message`. Never sends again by itself |
 | `reply_facts` | `owner`, `repo`, `pr`, `comment_ids` (10 at most) | `head`, `viewer`, `repo`, `pr`, `facts` by comment id: the commits since the comment, which change its line or file, and the code near it, and `thread_nodes`. Reads GitHub only |
 | `since_check` | `owner`, `repo`, `pr`, `comment_ids` (100 at most) | `head`, `review` (`sha`, `submitted_at`, or `null`), `force_pushed`, `new_commits`, `comments` by id: `changed`, `history_changed`, `made_at`, `newer_commits`, `newer_reply`, and `since_command` (the `review` command takes `{since}`). `comment_ids` may be empty. No AI |
+
+### Conversations
+
+`threads[]` of `pr_comments` has one row for each conversation on a line or a file. `comments[].thread` is its `id`; general comments have no row. Pending comments count for nobody here, as only their author sees them.
+
+| Field | What it holds |
+|---|---|
+| `id`, `resolved`, `outdated` | As GitHub has them |
+| `pending` | Nothing in it is submitted yet |
+| `started_mine` | You wrote its first comment |
+| `authors` | Each person with a submitted comment, in the order they first spoke. `""` is a deleted account |
+| `last_id`, `last_mine` | The node id of the last submitted comment, and whether it is yours. `""` and `false` when `pending` |
+| `last_other_id` | The node id of the last submitted comment by somebody else, or `""`. Keep it with an Addressed mark: a different, non-empty value later is a new reply |
+
+"Yours" is GitHub's `viewerDidAuthor`. An older helper sends no `threads` or `own`, and neither does a reply with `unavailable`: show no count then.
 
 ## The settings file
 

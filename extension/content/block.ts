@@ -8,7 +8,13 @@ interface PrrBlockRow {
   id: number | string; node_id: string; author: string; mine: boolean; pending: boolean; body: string; ai: unknown; thread: string; resolved: boolean;
   path: string; line: number | null; old?: boolean; earlier?: boolean; hunk?: string; review?: string; finding?: string;
 }
+// one conversation, as the helper reads it (CONTRACT.md, Conversations)
+interface PrrThreadRow {
+  id: string; resolved: boolean; outdated: boolean; pending: boolean; started_mine: boolean; authors: string[];
+  last_id: string; last_mine: boolean; last_other_id: string;
+}
 interface PrrBlockData {
+  threads?: PrrThreadRow[]; own?: boolean;   // missing with an older helper, or none
   viewer: string | null; author: string | null; state: string; comments: PrrBlockRow[]; data: Record<string, PrrKeptShown>; commands?: string;
   partial?: boolean; unread?: boolean; loading?: boolean;
 }

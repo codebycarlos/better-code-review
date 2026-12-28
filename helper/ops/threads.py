@@ -22,12 +22,14 @@ SUBMITTED_SAME_MOMENT = "Your review was submitted at the same moment, so this e
 PAGES_MAX = 30
 BODIES_MAX_BYTES = 600_000
 
-COMMENT = "id databaseId body diffHunk author{login} pullRequestReview{state}"
+COMMENT = "id databaseId body diffHunk author{login} viewerDidAuthor pullRequestReview{state}"
+# the end of a thread longer than one page of its comments, to know who spoke last
+TAIL = "id author{login} viewerDidAuthor pullRequestReview{state}"
 THREADS = """query($owner:String!,$repo:String!,$pr:Int!,$after:String){viewer{login} repository(owner:$owner,name:$repo){pullRequest(number:$pr){
-state author{login} reviewThreads(first:50,after:$after){pageInfo{hasNextPage endCursor} nodes{id isResolved isOutdated path line originalLine diffSide subjectType
-comments(first:100){nodes{%s}}}}}}}""" % COMMENT
+state author{login} viewerDidAuthor reviewThreads(first:50,after:$after){pageInfo{hasNextPage endCursor} nodes{id isResolved isOutdated path line originalLine diffSide subjectType
+comments(first:100){nodes{%s}} tail:comments(last:20){nodes{%s}}}}}}}""" % (COMMENT, TAIL)
 ISSUE = """query($owner:String!,$repo:String!,$pr:Int!,$after:String){repository(owner:$owner,name:$repo){pullRequest(number:$pr){
-comments(first:100,after:$after){pageInfo{hasNextPage endCursor} nodes{id databaseId body author{login}}}}}}"""
+comments(first:100,after:$after){pageInfo{hasNextPage endCursor} nodes{id databaseId body author{login} viewerDidAuthor}}}}}"""
 
 
 def allowed(msg, op):
@@ -55,13 +57,40 @@ def pages(query, slug, pr, field):
     raise gc.GitHubError("This pull request is too big to read.")
 
 
+def is_mine(node, viewer):
+    """GitHub's own answer, or the names when it gives none. Two missing names are not the same person."""
+    did = node.get("viewerDidAuthor")
+    login = (node.get("author") or {}).get("login") or ""
+    return did if isinstance(did, bool) else bool(login) and login == viewer
+
+
+def is_pending(node):
+    return (node.get("pullRequestReview") or {}).get("state") == "PENDING"
+
+
+def thread_row(thread, viewer):
+    """Who started one conversation and who spoke last. Pending comments are left out: nobody else can see them."""
+    nodes = list((thread.get("comments") or {}).get("nodes") or [])
+    seen = {node.get("id") for node in nodes}
+    nodes += [node for node in (thread.get("tail") or {}).get("nodes") or [] if node.get("id") not in seen]
+    sent = [node for node in nodes if not is_pending(node)]
+    others = [node for node in sent if not is_mine(node, viewer)]
+    last = sent[-1] if sent else {}
+    return {"id": thread.get("id") or "", "resolved": bool(thread.get("isResolved")), "outdated": bool(thread.get("isOutdated")),
+            "pending": not sent, "started_mine": bool(nodes) and is_mine(nodes[0], viewer),
+            "authors": list(dict.fromkeys((node.get("author") or {}).get("login") or "" for node in sent)),
+            "last_id": last.get("id") or "", "last_mine": bool(last) and is_mine(last, viewer),
+            "last_other_id": others[-1].get("id") or "" if others else ""}
+
+
 def row(node, viewer, extra):
     body = node.get("body") or ""
     author = (node.get("author") or {}).get("login") or ""
-    mark = gc.parse_marker(body) if author == viewer else None
-    out = {"id": node.get("databaseId"), "node_id": node.get("id") or "", "author": author, "mine": author == viewer,
-           "pending": (node.get("pullRequestReview") or {}).get("state") == "PENDING",
-           "body": gc.strip_marker(body), "ai": author == viewer and bool(gc.MARK.search(body))}
+    mine = is_mine(node, viewer)
+    mark = gc.parse_marker(body) if mine else None
+    out = {"id": node.get("databaseId"), "node_id": node.get("id") or "", "author": author, "mine": mine,
+           "pending": is_pending(node),
+           "body": gc.strip_marker(body), "ai": mine and bool(gc.MARK.search(body))}
     if node.get("diffHunk"):
         out["hunk"] = node["diffHunk"][-HUNK_MAX:]
     if mark:
@@ -71,20 +100,23 @@ def row(node, viewer, extra):
 
 
 def read_all(slug, pr):
-    """{viewer, author, state, comments}: every comment, in thread order and then those with no line."""
-    viewer, author, state, out = "", "", "", []
+    """{viewer, author, own, state, comments, threads}: every comment, in thread order and then those with no line, and one
+    row for each thread."""
+    viewer, author, own, state, out, rows = "", "", False, "", [], []
     for data, pull, threads in pages(THREADS, slug, pr, "reviewThreads"):
         viewer = (data.get("viewer") or {}).get("login") or viewer
         author = (pull.get("author") or {}).get("login") or ""
+        own = is_mine(pull, viewer)
         state = str(pull.get("state") or "").lower()
         for thread in threads:
+            rows.append(thread_row(thread, viewer))
             whole = thread.get("subjectType") == "FILE"
             extra = {"thread": thread.get("id") or "", "resolved": bool(thread.get("isResolved")), "path": thread.get("path") or "",
                      "line": None if whole else (thread.get("line") or thread.get("originalLine")), "earlier": not whole and not thread.get("line") and bool(thread.get("originalLine")), "old": thread.get("diffSide") == "LEFT", "outdated": bool(thread.get("isOutdated"))}
             out.extend(row(node, viewer, extra) for node in (thread.get("comments") or {}).get("nodes") or [])
     for _, _, nodes in pages(ISSUE, slug, pr, "comments"):
         out.extend(row(node, viewer, {"thread": "", "resolved": False, "path": "", "line": None, "old": False, "outdated": False}) for node in nodes)
-    return {"viewer": viewer, "author": author, "state": state, "comments": out}
+    return {"viewer": viewer, "author": author, "own": own, "state": state, "comments": out, "threads": rows}
 
 
 def fit(rows):
