@@ -37,16 +37,6 @@ The Better Code Review Helper is a small program on your computer. It reads GitH
 
 The helper is optional. It needs macOS or Linux, Python 3 and the [GitHub command line tool](https://cli.github.com), signed in with `gh auth login`.
 
-There is no download yet. For now, Preferences shows one command to run instead, with your extension's ID filled in. It needs Git and [Node](https://nodejs.org) 22.13 or newer.
-
-```sh
-git clone https://github.com/codebycarlos/better-code-review.git
-cd better-code-review
-./install --extension-id YOUR_EXTENSION_ID
-```
-
-### Once the download is out
-
 Chrome does not let an extension install programs, so you run one command yourself:
 
 1. Open Preferences. Under **Helper**, press **Allow the helper** and allow what Chrome asks.
