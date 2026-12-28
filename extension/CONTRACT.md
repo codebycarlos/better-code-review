@@ -7,6 +7,7 @@ Statuses, private notes and unsent reply drafts need no helper: the service work
 - Helper name: `com.ai_pr_review.helper`
 - Launcher: `./install` copies the helper to `~/.local/share/ai-pr-review/helper/<version>/`, writes a launcher there, and writes the helper manifest `com.ai_pr_review.helper.json` pointing at that launcher
 - Extension ID, derived from the `key` in `manifest.json`: `emgjgenhgagdpbfoekonofheaoefokoj`. The manifest's `allowed_origins` is `["chrome-extension://emgjgenhgagdpbfoekonofheaoefokoj/"]`
+- The Chrome Web Store gives the extension another ID. `./install --extension-id <id>` installs the helper alone and adds that ID to `allowed_origins`; the ID is kept in `~/.local/share/ai-pr-review/extension-id`
 
 The version lives in `lib/protocol.ts` (`version`), `helper/ops/__init__.py` (`PROTOCOL`) and the title above. `tests/helper/test-ext-manifest.py` keeps the three equal and checks that every `state` below is in `lib/protocol.ts`.
 

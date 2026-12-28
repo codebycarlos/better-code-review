@@ -13,6 +13,28 @@ An AI is optional. You can add one later. Until you connect one under **Your AI*
 
 ## Install
 
+There are two routes. If you added the extension from the Chrome Web Store, take [the store route](#install-from-the-chrome-web-store). Otherwise take [the unpacked route](#install-unpacked).
+
+### Install from the Chrome Web Store
+
+The extension works without anything else for statuses, private notes and Copy prompt. AI reviews, replies and walkthroughs also need the **helper**, a small program that talks to GitHub and runs your AI.
+
+1. Agree and turn on, on the page that opens.
+2. Open Preferences. Under **Helper**, press **Allow the helper** and allow what Chrome asks. It then shows the commands below with your extension's ID filled in.
+3. Run them in a terminal:
+
+   ```sh
+   git clone https://github.com/codebycarlos/better-code-review.git
+   cd better-code-review
+   ./install --extension-id YOUR_EXTENSION_ID
+   ```
+
+4. Press **Check again**.
+
+This installs the helper only. There is nothing to load on `chrome://extensions`, and you do not need Node.
+
+### Install unpacked
+
 1. Get the code and run the installer:
 
    ```sh
@@ -48,6 +70,10 @@ Reply drafts, Check changes with AI and walkthroughs also need the installer. AI
 Preferences, or your own [reviewer command](connect-your-own-reviewer.md).
 
 ## Update
+
+Chrome updates the extension from the store by itself. To update the helper, run `git pull` and `./install` in the folder you cloned. It remembers your extension's ID.
+
+For an unpacked extension:
 
 1. Get the new version and install it:
 

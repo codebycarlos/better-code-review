@@ -150,6 +150,13 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     status.hidden = false;
   }
 
+  // The store gives the extension its own ID, which the helper has to be told. Only a store install has an update_url.
+  function storeSteps(): OptLine[] {
+    if (!(chrome.runtime.getManifest() as { update_url?: string }).update_url) return [];
+    return [{ text: 'To install it, you need macOS or Linux, Python 3 and the GitHub command line tool (gh), signed in. Run these in a terminal, then press Check again.' },
+      { cmd: 'git clone https://github.com/codebycarlos/better-code-review.git' }, { cmd: 'cd better-code-review' }, { cmd: './install --extension-id ' + chrome.runtime.id }];
+  }
+
   async function lookForHelper() {
     // not allowed yet: nothing to ask, and nothing to nag about
     $('helper-allow').hidden = Boolean(chrome.runtime.sendNativeMessage);
@@ -167,7 +174,10 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
       say('value-helper', 'Not installed, optional');
       say('helper-status', '');
       $('helper-status').hidden = true;
-      $('helper-help').hidden = true;
+      const steps = $('helper-help');
+      steps.replaceChildren();
+      help(steps, storeSteps());
+      steps.hidden = !steps.firstChild;
       $('advanced').hidden = true;
       $('setup-broken').hidden = true;
       $('helper-ai').hidden = true;

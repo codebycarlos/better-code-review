@@ -2,17 +2,22 @@
 """Installs the helper and the extension. Safe to run again.
 
     ./install              install or update
+    ./install --extension-id ID
+                           install or update the helper only, for the extension from the Chrome Web Store
     ./install --rollback   put the extension that was there before back
     ./install --uninstall  remove the helper and the `ai-pr-review` command; your reviews and comments are kept
 
 Everything is written under the home folder. AI_PR_REVIEW_EXTENSION_DIR names another folder for the copy Chrome loads.
 It is remembered for later installs and rollbacks.
+
+The ID given to --extension-id is remembered too, so a plain ./install updates the helper for it.
 """
 import base64
 import filecmp
 import hashlib
 import json
 import os
+import re
 import runpy
 import shlex
 import shutil
@@ -29,6 +34,8 @@ COMMAND_MARK = "# Written by the AI PR review ./install."
 SKIP = shutil.ignore_patterns("node_modules", "tests", "__pycache__", ".git", ".DS_Store", "*.ts")
 RUNNING = "An AI review is running. Wait for it to finish, or stop it."
 HELP = "If the helper has a problem, open Preferences, then Helper."
+STORE = ("The helper is installed for extension %s.\n"
+         "In the extension's Preferences, under Helper, press Allow the helper, or Check again.\n" + HELP)
 FIRST = ("To load the extension:\n"
          "  1. Open chrome://extensions and turn on Developer mode.\n"
          "  2. Press Load unpacked and choose %s\n"
@@ -70,6 +77,20 @@ def remember_dir():
     target = extension_dir()
     saved_dir().parent.mkdir(parents=True, exist_ok=True)
     saved_dir().write_text(str(target) + "\n", encoding="utf-8")
+
+
+def saved_id():
+    return share() / "extension-id"
+
+
+def is_extension_id(text):
+    return re.fullmatch("[a-p]{32}", text) is not None
+
+
+def store_id():
+    """The Chrome Web Store extension's ID, as last given to --extension-id, or ""."""
+    text = saved_id().read_text(encoding="utf-8").strip() if saved_id().is_file() else ""
+    return text if is_extension_id(text) else ""
 
 
 def review_running():
@@ -150,7 +171,7 @@ def extension_id():
 
 def register(launcher):
     body = {"name": HOST_NAME, "description": "Better Code Review helper", "path": str(launcher), "type": "stdio",
-            "allowed_origins": ["chrome-extension://%s/" % extension_id()]}
+            "allowed_origins": ["chrome-extension://%s/" % one for one in dict.fromkeys((extension_id(), store_id())) if one]}
     for root, always in native_folders():
         if not (always or root.is_dir()):
             continue
@@ -193,6 +214,7 @@ def uninstall():
         (root / "NativeMessagingHosts" / (HOST_NAME + ".json")).unlink(missing_ok=True)
     shutil.rmtree(share() / "helper", ignore_errors=True)
     shutil.rmtree(share() / "helper-previous", ignore_errors=True)
+    saved_id().unlink(missing_ok=True)
     print("The helper is removed. Your reviews and comments are kept in %s. Remove the extension on chrome://extensions." % share())
 
 
@@ -295,9 +317,22 @@ def install_extension():
     shutil.rmtree(fresh)
 
 
-def install():
+def install_for_store(one):
+    """The helper alone: Chrome has the extension from the store, so there is nothing to build or load."""
+    backup()
+    saved_id().parent.mkdir(parents=True, exist_ok=True)
+    saved_id().write_text(one + "\n", encoding="utf-8")
+    register(install_helper())
+    print(STORE % one)
+
+
+def install(given=""):
     if review_running():
         raise Stop(RUNNING)
+    # a plain ./install updates what is there: with a store ID and no copy to load, that is the helper
+    one = given or ("" if (extension_dir() / "manifest.json").is_file() else store_id())
+    if one:
+        return install_for_store(one)
     check_copy(extension_dir())
     build()
     backup()
@@ -330,14 +365,21 @@ def rollback():
 
 
 def main(args):
-    if args not in ([], ["--rollback"], ["--uninstall"]):
+    store = len(args) == 2 and args[0] == "--extension-id"
+    if not store and args not in ([], ["--rollback"], ["--uninstall"]):
         print(__doc__.strip(), file=sys.stderr)
         return 2
     if sys.platform == "win32":
         print("The helper is not supported on Windows.", file=sys.stderr)
         return 1
+    if store and not is_extension_id(args[1]):
+        print("%s is not an extension ID: it is 32 letters from a to p. Copy it from chrome://extensions." % args[1], file=sys.stderr)
+        return 2
     try:
-        {(): install, ("--rollback",): rollback, ("--uninstall",): uninstall}[tuple(args)]()
+        if store:
+            install(args[1])
+        else:
+            {(): install, ("--rollback",): rollback, ("--uninstall",): uninstall}[tuple(args)]()
     except (Stop, OSError) as err:
         print(str(err), file=sys.stderr)
         return 1

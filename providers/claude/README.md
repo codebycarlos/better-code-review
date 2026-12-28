@@ -13,7 +13,7 @@ conventions. It gets no repository, tests or tools.
 
 ## Set up
 
-Load Better Code Review unpacked, as the [Quick start](../../README.md#quick-start) says. You also need macOS or Linux, Python 3.8 or later,
+Add Better Code Review to Chrome, as the [Quick start](../../README.md#quick-start) says. You also need macOS or Linux, Python 3.8 or later,
 [Claude Code](https://code.claude.com), and `gh` signed in.
 
 In Claude Code:

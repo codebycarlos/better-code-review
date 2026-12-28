@@ -327,6 +327,25 @@ test('with no helper the row says it is optional, and nothing asks for ./install
   } finally { await ctx.close(); }
 });
 
+test('from the store with no helper, the row gives the install commands with this extension’s ID', { skip }, async () => {
+  const ctx = await H.launch('light');
+  try {
+    const page = await ctx.newPage();
+    await page.addInitScript(() => {
+      chrome.runtime.sendNativeMessage = (((name: any, msg: any, cb: any) => cb({ v: 2, ok: false, state: 'host-missing' }) as any) as any);
+      const manifest = chrome.runtime.getManifest();
+      chrome.runtime.getManifest = () => Object.assign({}, manifest, { update_url: 'https://clients2.google.com/service/update2/crx' });
+    });
+    await page.goto(URL);
+    await page.waitForFunction(() => document.getElementById('value-helper')!.textContent === 'Not installed, optional');
+    await toggle(page, 'helper');
+    await shot(page, 'no-helper-store', 'main');
+    assert.deepEqual(await page.locator('#helper-help code').allInnerTexts(), ['git clone https://github.com/codebycarlos/better-code-review.git',
+      'cd better-code-review', './install --extension-id ' + H.extensionId()]);
+    await axe(page);
+  } finally { await ctx.close(); }
+});
+
 test('Delete all data asks first, offers an export, then empties the browser store', { skip }, async () => {
   const ctx = await H.launch('light');
   try {
