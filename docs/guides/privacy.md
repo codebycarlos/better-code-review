@@ -23,6 +23,7 @@ On the github.com pull requests you open, it reads comments, usernames, code and
 | AI reviews | `~/.local/share/ai-pr-review/reviews/` | Until you delete them |
 | Walkthroughs, for the last three head commits of each pull request | Chrome's storage for this extension | Until you remove the extension |
 | Walkthroughs made by an earlier version, AI suggestions for comments, and two backups made by `./install` | `~/.local/share/ai-pr-review/` | See below |
+| Your preferences, including the folders of your repositories, when you use the helper | `~/.config/ai-pr-review/settings.json` | Until you delete it |
 | How to start your AI | `~/.config/ai-pr-review/commands.json` | Until you delete it |
 
 An AI suggestion older than 24 hours is deleted the next time an AI job starts or is read. If you stop using AI, the old files stay until you delete them.

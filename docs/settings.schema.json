@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Better Code Review settings",
+  "type": "object",
+  "properties": {
+    "prompt": {
+      "type": "string",
+      "maxLength": 4000,
+      "pattern": "\\{\\{ *pr_url *\\}\\}"
+    },
+    "editor": {
+      "enum": [
+        "",
+        "vscode",
+        "cursor",
+        "zed",
+        "jetbrains",
+        "custom"
+      ]
+    },
+    "link": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "folders": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z0-9._-]{1,100}/[a-z0-9._-]{1,100}$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "maxLength": 1000,
+        "pattern": "^(/|[A-Za-z]:)"
+      }
+    },
+    "sounds_like": {
+      "type": "string",
+      "maxLength": 3000
+    },
+    "improve": {
+      "type": "boolean"
+    },
+    "ask": {
+      "type": "boolean"
+    },
+    "draft_reply": {
+      "type": "boolean"
+    },
+    "check_ai": {
+      "type": "boolean"
+    },
+    "walkthrough": {
+      "type": "boolean"
+    },
+    "hide_copilot": {
+      "type": "boolean"
+    },
+    "codespace_menu": {
+      "type": "boolean"
+    }
+  }
+}

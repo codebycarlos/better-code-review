@@ -227,6 +227,18 @@ Sent with `chrome.runtime.sendNativeMessage` as `{"v": 2, "op": "...", ...}`. Th
 | `walkthrough_get` | `owner`, `repo`, `pr`, optional `head` | `answer_command` (`ok`, `missing` or `none`), `run` (the running job, or `null`), `walkthrough` (the answer and the diff it is checked against, or `null`), `stale`, `since` (commits since it was made). The worker keeps walkthroughs in IndexedDB for three head commits. It asks the helper's `walkthrough_get` with `made: {head, commits}` for `stale` and `since`, and plain for one saved by an earlier version |
 | `walkthrough_cancel` | `owner`, `repo`, `pr`, optional `remove` | `cancelled`. Stops the AI's job, and any run the helper still has. With `remove`, the saved walkthrough is also removed from this browser |
 
+## The settings file
+
+`~/.config/ai-pr-review/settings.json` holds what Preferences holds. `caller` must be `extension` for these three requests, and none takes a path or a program. An older helper answers `bad-op`; Preferences then asks for `./install`, and nothing else changes. The contract version stays the same.
+
+| `op` | Request | Reply |
+|---|---|---|
+| `settings_read` | none | `path`, `shown` (the path written from `~`), `exists`, `rev` (changes with the bytes of the file, `""` when there is none), `data` (the file's JSON object, every key kept), `problem` (`""`, or why the file cannot be used) |
+| `settings_write` | `values` (known keys only, each of the right type), `rev` | As `settings_read`, with `written`. Keys not in `values` are kept. Nothing is written when the file has a `problem` or its `rev` differs |
+| `settings_open` | none | none. Opens the file in the default editor, first making an empty one if there is none |
+
+The extension checks each value (`lib/settings-file.ts`). The service worker and Preferences bring the two sides together: what changed on one side since they last agreed is copied to the other, the file winning when both changed, folders one repository at a time. A new `prompt` or `link` from the file is not used until you accept it in Preferences. A file with any bad value changes nothing and is not written.
+
 - Every message the service worker sends carries `caller`: `github` for a message that came from a content script on a GitHub tab, `extension` for one from a page of the extension (the side panel). Each module of `helper/ops/` holds a `CALLERS` table naming who may use each of its requests, and the helper answers `not-allowed` to anyone else. 
 - `get_part` pages like `get_review`: the first page's `data` has `conventions`, `files` and the first rows of `checks`, and later pages have only the next rows. `rows_key` is `checks`, or `conventions` for that part. A helper that does not know `conventions` answers `bad-message`, and the page then shows the count alone. The page joins the pages by adding each later page's `rows_key` list to the first page's.
 ### The two parts of `get_part`

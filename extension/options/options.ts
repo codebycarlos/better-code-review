@@ -3,7 +3,7 @@
 // Text from the helper or a review reaches the page only through textContent.
 'use strict';
 type OptSettings = Awaited<ReturnType<typeof PRR_SETTINGS.read>>
-type OptFeature = 'improve' | 'ask' | 'draft_reply' | 'check_ai' | 'walkthrough' | 'picture' | 'hide_copilot' | 'codespace_menu'
+type OptFeature = 'improve' | 'ask' | 'draft_reply' | 'check_ai' | 'walkthrough' | 'hide_copilot' | 'codespace_menu'
 interface OptHello {
   v?: number; ok?: boolean; state?: string; detail?: string; host_version?: string; commands?: string; signed_in?: boolean; running?: number
   tools?: { gh?: boolean; python3?: boolean }
@@ -21,6 +21,8 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
   const TROUBLE = 'https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/troubleshooting.md';
   const EXAMPLE = 'https://github.com/owner/repo/pull/123';
   const SOUNDS_LIMIT = 3000;
+  const AI_FEATURES = ['improve', 'ask', 'draft_reply', 'check_ai', 'walkthrough'] as const;
+  const SWITCHES: OptFeature[] = [...AI_FEATURES, 'hide_copilot', 'codespace_menu'];
   let saved: OptSettings = null!;      // the settings as storage holds them
   let wiping = false;    // all data was just deleted: leave without asking about unsaved words
 
@@ -63,9 +65,10 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     const count = Object.keys(saved.folders).length;
     say('value-folder', count === 1 ? '1 folder set' : count ? count + ' folders set' : 'None set. Open in editor asks for one');
     say('value-sounds', saved.sounds_like || 'For Improve with AI and Draft reply');
-    const on = [saved.improve && 'Improve with AI', saved.ask && 'Ask AI', saved.draft_reply && 'Draft reply with AI', saved.check_ai && 'Check changes with AI', saved.walkthrough && 'Walkthrough', saved.walkthrough && saved.picture && 'Diagram'].filter(Boolean);
+    const on = [saved.improve && 'Improve with AI', saved.ask && 'Ask AI', saved.draft_reply && 'Draft reply with AI', saved.check_ai && 'Check changes with AI', saved.walkthrough && 'Walkthrough'].filter(Boolean);
+    $('all_ai').checked = AI_FEATURES.every((id) => saved[id]);
     say('value-github', saved.hide_copilot && saved.codespace_menu ? 'Copilot hidden. Codespace in Review tools' : saved.hide_copilot ? 'Copilot hidden' : saved.codespace_menu ? 'Codespace in Review tools' : 'As GitHub shows them');
-    say('value-features', on.length && !connected ? 'Needs an AI' : on.length === 6 ? 'All on' : on.length ? 'On: ' + on.join(', ') : 'All off');
+    say('value-features', on.length && !connected ? 'None can run until you connect an AI under Your AI' : on.length === AI_FEATURES.length ? 'All on' : on.length ? 'On: ' + on.join(', ') : 'All off');
   }
 
   // what has just been done. A problem that stays is written where it is instead
@@ -413,7 +416,8 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     self.PRRUI.confirm.ask({
       title: 'Delete all data?',
       lines: ['Deletes your statuses, private notes, drafts, preferences and walkthroughs from this browser. You cannot undo it.',
-        'Nothing on GitHub changes. You will be asked to agree again before anything is sent to an AI.'],
+        'Nothing on GitHub changes. You will be asked to agree again before anything is sent to an AI.',
+        'The settings file on your computer is not deleted, and your preferences come back from it.'],
       content: first, confirmLabel: 'Delete all data', danger: true, runningLabel: 'Deleting\u2026',
       opener: $('delete-data'),
       run: async () => {
@@ -474,8 +478,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
   function fill() {
     ['prompt', 'sounds_like', 'link'].forEach((id) => { $(id).value = saved[id as 'prompt' | 'sounds_like' | 'link']; });
     $('editor').value = chosen(saved.editor);
-    ['improve', 'ask', 'draft_reply', 'check_ai', 'walkthrough', 'picture', 'hide_copilot', 'codespace_menu'].forEach((id) => { $(id).checked = saved[id as OptFeature]; });
-    $('picture').disabled = !saved.walkthrough;
+    SWITCHES.forEach((id) => { $(id).checked = saved[id]; });
     linkRow();
     drawFolders();
     drawPrompt();
@@ -499,14 +502,71 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     const { id, checked } = event.target as HTMLInputElement;
     await SETTINGS.write({ [id]: checked });
     (saved as unknown as Record<string, unknown>)[id] = checked;
-    $('picture').disabled = !saved.walkthrough;
     values();
     toast('Saved.');
+  }
+
+  // one write for all five, so GitHub's tabs change once
+  async function saveAllAi() {
+    const on = $('all_ai').checked;
+    const changes = Object.fromEntries(AI_FEATURES.map((id) => [id, on]));
+    await SETTINGS.write(changes);
+    Object.assign(saved, changes);
+    AI_FEATURES.forEach((id) => { $(id).checked = on; });
+    values();
+    toast('Saved.');
+  }
+
+  // ---- the settings file, which the helper reads and writes
+  const askHost = (op: string, fields: object) => callHost(op, fields);
+  const FILE_SAYS: Record<PrrFileState['status'], [string, string]> = {
+    ok: ['In step', ''],
+    none: ['Needs the helper', 'The file needs the helper. Until you install it, your preferences are kept in this browser only.'],
+    old: ['Needs a newer helper', 'Your helper is older than this extension and cannot use the file. Run ./install in the extension folder. Your preferences are kept in this browser.'],
+    invalid: ['Not used', 'The file has a mistake, so it is not used and not changed. Correct it, then come back to this page.'],
+    failed: ['Not working', 'The helper could not read or write the file. Your preferences are kept in this browser.']
+  };
+  const HELD = { prompt: 'AI review prompt', link: 'editor link' } as const;
+
+  function showFile(state: PrrFileState) {
+    const pending = Object.entries(state.pending || {}) as ['prompt' | 'link', string][];
+    const [value, sentence] = FILE_SAYS[state.status];
+    say('value-file', pending.length ? 'Waiting for your answer' : value);
+    say('file-status', sentence || (state.declined && state.declined.length ? 'Not used from the file: ' + state.declined.map((key) => HELD[key as 'prompt' | 'link']).join(', ') + '. Change it in the file to be asked again.' : ''),
+      state.status === 'invalid' ? 'danger' : undefined);
+    if (state.shown) $('file-path').textContent = state.shown;
+    $('file-open').hidden = state.status !== 'ok' && state.status !== 'invalid';
+    $('file-problems').replaceChildren(...(state.problems || []).map((problem) => el('li', '', problem)));
+    $('file-problems').hidden = !(state.problems || []).length;
+    $('file-pending').replaceChildren(...pending.map(([key, text]) => {
+      const box = el('div', 'opt-step'), look = el('button', 'prrui-btn', 'Review');
+      look.type = 'button';
+      look.setAttribute('aria-label', 'Review the new ' + HELD[key] + ' from the settings file');
+      look.addEventListener('click', async () => {
+        const yes = await self.PRRUI.confirm.ask(key === 'prompt'
+          ? { title: 'Use the AI review prompt in the settings file?', lines: ['It tells your AI what to do in an AI review. Cancel keeps your prompt.', text], confirmLabel: 'Use this prompt', opener: look }
+          : { title: 'Use the editor link in the settings file?', lines: ['Open in editor opens this link on your computer. Cancel keeps what you have.', text], confirmLabel: 'Use this link', opener: look });
+        showFile(await self.PRR_SETTINGS_FILE.answer(askHost, key, text, Boolean(yes)));
+        await refresh();
+      });
+      box.append(el('span', '', 'The file has a new ' + HELD[key] + '.'), look);
+      return box;
+    }));
+  }
+
+  const syncFile = async () => { if (!wiping) showFile(await self.PRR_SETTINGS_FILE.sync(askHost)); };
+
+  async function copy(text: string, said: string) {
+    try { await navigator.clipboard.writeText(text); say(said, 'Copied.'); }
+    catch (e) { say(said, 'Could not copy. Select the text instead.', 'danger'); }
   }
 
   // saved somewhere else while this page is open: fields nobody has typed in follow
   async function refresh() {
     const now = await SETTINGS.read();
+    SWITCHES.forEach((id) => { saved[id] = now[id]; $(id).checked = now[id]; });
+    if ($('prompt').value === saved.prompt && now.prompt !== saved.prompt) { saved.prompt = $('prompt').value = now.prompt; drawPrompt(); }
+    if ($('sounds_like').value.trim() === saved.sounds_like && now.sounds_like !== saved.sounds_like) { saved.sounds_like = $('sounds_like').value = now.sounds_like; countSounds(); }
     if ($('editor').value === chosen(saved.editor) && $('link').value.trim() === saved.link) {
       Object.assign(saved, { editor: now.editor, link: now.link });
       $('editor').value = chosen(now.editor);
@@ -551,14 +611,21 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     $('replay-tour').addEventListener('click', replayTour);
     saved = await SETTINGS.read();
     fill();
-    if (chrome.storage.onChanged) chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && changes[SETTINGS.KEY]) refresh(); });
+    if (chrome.storage.onChanged) chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && changes[SETTINGS.KEY]) refresh().then(syncFile); });
+    window.addEventListener('focus', syncFile);
+    $('file-copy').addEventListener('click', () => copy($('file-path').textContent!, 'file-said'));
+    $('folder-prompt-copy').addEventListener('click', () => copy($('folder-prompt').textContent!, 'folder-prompt-said'));
+    $('file-open').addEventListener('click', async () => {
+      const reply = await callHost(C.op.SETTINGS_OPEN);
+      say('file-said', reply.ok ? 'Opened in your editor.' : reply.detail || 'The file could not be opened.', reply.ok ? undefined : 'danger');
+    });
     // your-ai.js may have answered already
     const heard = () => { connected = self.PRR_AI_STATE === 'ready'; values(); if (lastHello) setup(lastHello); };
     document.addEventListener('prr:ai', heard);
     document.addEventListener('prr:allowed', afterAllowed);
     heard();
     $('version').textContent = 'Version ' + chrome.runtime.getManifest().version;
-    $('helper-warn').querySelector('a')!.addEventListener('click', (event) => { event.preventDefault(); show('h-helper'); });
+    ['#h-ai', '#h-helper'].forEach((hash) => document.querySelectorAll(`a[href="${hash}"]`).forEach((link) => link.addEventListener('click', (event) => { event.preventDefault(); show(hash.slice(1)); })));
     const asked = ({ '#ai': 'h-ai', '#helper': 'h-helper' } as Record<string, string>)[location.hash];
     if (asked) show(asked);
     $('helper-allow').addEventListener('click', allowHelper);
@@ -568,7 +635,8 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
       if (yes) await offerHelperAi(true);
     });
     $('commands-copy').addEventListener('click', () => copyText($('commands-json').textContent + '\n'));
-    ['improve', 'ask', 'draft_reply', 'check_ai', 'walkthrough', 'picture', 'hide_copilot', 'codespace_menu'].forEach((id) => $(id).addEventListener('change', saveFeature));
+    SWITCHES.forEach((id) => $(id).addEventListener('change', saveFeature));
+    $('all_ai').addEventListener('change', saveAllAi);
     $('editor').addEventListener('change', chooseEditor);
     $('export').addEventListener('click', exportData);
     $('delete-data').addEventListener('click', deleteData);
@@ -601,11 +669,12 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     const savers: Record<string, (event: Event) => unknown> = { editor: saveEditor, folder: saveFolder, sounds: saveSounds };
     Object.keys(savers).forEach((key) => $(key + '-form').addEventListener('submit', savers[key]));
     $('sounds-form').addEventListener('input', () => say('sounds-saved', ''));
-    $('recheck').addEventListener('click', () => { helper(true); conventions(); });
+    $('recheck').addEventListener('click', () => { helper(true); conventions(); syncFile(); });
     window.addEventListener('beforeunload', (event) => { if (!wiping && unsaved()) event.preventDefault(); });
     document.documentElement.dataset.ready = 'true';
     await helper();
     await conventions();
+    await syncFile();
     if (sessionStorage.getItem(DELETED)) {
       sessionStorage.removeItem(DELETED);
       show('h-data');

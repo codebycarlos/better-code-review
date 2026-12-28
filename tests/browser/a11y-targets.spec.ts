@@ -57,7 +57,7 @@ test('in the walkthrough, Go to change is 24 pixels high and a file link in mute
     const host = document.body.appendChild(document.createElement('div'));
     const view = { head: 'a'.repeat(40), summary: 'a', outOfScope: [], boxes: [{ title: 'a', files: [], commits: [] }], picture: null, notRead: ['src/big.ts'],
       ticket: { state: 'read', title: 'a', url: '', answer: '', points: [{ text: 'a', state: 'met', status: 'Met', change: 1, note: '' }] } };
-    (PRRUI as any).walkthrough.mount(host.attachShadow({ mode: 'open' })).update({ phase: 'done', view, message: '', stale: false, since: 0, repoUrl: '/a/b', pr: 1, showPicture: false, create() {}, cancel() {} });
+    (PRRUI as any).walkthrough.mount(host.attachShadow({ mode: 'open' })).update({ phase: 'done', view, message: '', stale: false, since: 0, repoUrl: '/a/b', pr: 1, create() {}, cancel() {} });
     host.shadowRoot!.querySelectorAll('details').forEach((d) => { d.open = true; });
   });
   assert.ok(await height(page, 'button.go') >= 24);

@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Better Code Review: preferences</title>
+<title>Preferences</title>
 <link rel="stylesheet" href="../ui/base.css">
 <link rel="stylesheet" href="options.css">
 </head>
 <body>
   <main class="opt-main">
-    <h1 class="opt-h1">Better Code Review preferences</h1>
+    <h1 class="opt-h1">Preferences</h1>
 
     <p id="off-note" class="prrui-notice opt-banner" role="status" data-consent hidden>Better Code Review is off, so nothing is added to GitHub. These preferences still save. Turn it on from the toolbar icon.</p>
 
@@ -50,7 +50,7 @@
         <div class="opt-top"><h3 id="h-folder" class="opt-name" tabindex="-1">Repository folders</h3><p id="value-folder" class="opt-value"></p></div>
         <div id="panel-folder" class="opt-panel">
       <form id="folder-form" novalidate>
-        <p class="opt-muted opt-small">Where your copy of each repository is on this computer. Give the full path.</p>
+        <p class="opt-muted opt-small">GitHub cannot say where your copy of a repository is. <b>Open in editor</b> needs the folder to open a file, and your own review command runs in it. A connected AI is told where it is. Give the full path.</p>
         <div id="folders"></div>
         <p id="folders-note" class="opt-muted opt-small" hidden><b>Remove</b> takes a folder off this list. Your files are not touched.</p>
         <fieldset class="opt-set">
@@ -67,6 +67,14 @@
           <button type="submit" id="folder-save" class="prrui-btn" data-kind="primary">Save</button>
         </div>
       </form>
+      <p id="folder-prompt-help" class="opt-muted opt-small">Or give this prompt to your AI coding tool, and it fills in the folders in the <a href="#h-file">settings file</a>. That needs the <a href="#h-helper">helper</a>.</p>
+      <pre id="folder-prompt" class="opt-cmd opt-wrap" tabindex="0" aria-label="Prompt for your AI coding tool">Add my repository folders to the Better Code Review settings file, ~/.config/ai-pr-review/settings.json.
+It is JSON. Under the key "folders", each entry is "owner/repo": "/full/path/to/the/folder". Write owner/repo in lower case, taken from the GitHub remote of each clone on this computer.
+Only add entries. Do not remove or change existing entries or any other key. If the file does not exist, create it with { "folders": { } } and add the entries there.</pre>
+      <div class="opt-actions">
+        <p id="folder-prompt-said" class="opt-saved" role="status" aria-live="polite"></p>
+        <button type="button" id="folder-prompt-copy" class="prrui-btn">Copy prompt</button>
+      </div>
         </div>
       </section>
       <section class="opt-item" aria-labelledby="h-github">
@@ -125,7 +133,9 @@
       <section class="opt-item" aria-labelledby="h-features">
         <div class="opt-top"><h3 id="h-features" class="opt-name" tabindex="-1">AI features</h3><p id="value-features" class="opt-value"></p></div>
         <div id="panel-features" class="opt-panel">
+      <p class="opt-muted opt-small">To use these, connect an AI program under <a href="#h-ai">Your AI</a>. Draft reply, Check changes and Walkthrough also need the <a href="#h-helper">helper</a>.</p>
       <p class="opt-muted opt-small">Features you turn off are hidden and never run.</p>
+      <label class="opt-check"><input type="checkbox" class="opt-switch" role="switch" id="all_ai"> All AI features</label>
       <fieldset class="opt-set">
         <legend class="opt-label">Needs Your AI</legend>
         <label class="opt-check"><input type="checkbox" class="opt-switch" role="switch" id="improve"> Improve with AI</label>
@@ -136,7 +146,6 @@
         <label class="opt-check"><input type="checkbox" class="opt-switch" role="switch" id="draft_reply"> Draft reply with AI</label>
         <label class="opt-check"><input type="checkbox" class="opt-switch" role="switch" id="check_ai"> Check changes with AI</label>
         <label class="opt-check"><input type="checkbox" class="opt-switch" role="switch" id="walkthrough"> Walkthrough</label>
-        <label class="opt-check opt-check-under"><input type="checkbox" class="opt-switch" role="switch" id="picture"> Diagram in the walkthrough</label>
       </fieldset>
         </div>
       </section>
@@ -171,6 +180,20 @@
       </div>
       <p id="data-saved" class="opt-saved" role="status" aria-live="polite"></p>
       <button type="button" id="discard" class="prrui-btn" hidden>Discard changes</button>
+        </div>
+      </section>
+      <section class="opt-item" aria-labelledby="h-file">
+        <div class="opt-top"><h3 id="h-file" class="opt-name" tabindex="-1">Settings file</h3><p id="value-file" class="opt-value">Looking for the helper</p></div>
+        <div id="panel-file" class="opt-panel">
+      <p class="opt-muted opt-small">One JSON file holds these preferences, so you or your AI coding tool can edit them as code. A change in the file shows here, and a change here is written to the file. <a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/settings.md#settings-file" target="_blank" rel="noopener">The keys it can hold</a></p>
+      <div class="opt-step"><code id="file-path">~/.config/ai-pr-review/settings.json</code><button type="button" id="file-copy" class="prrui-btn" aria-label="Copy path of the settings file">Copy path</button></div>
+      <p id="file-status" class="opt-muted opt-small" role="status"></p>
+      <ul id="file-problems" class="opt-error" hidden></ul>
+      <div id="file-pending"></div>
+      <div class="opt-actions">
+        <p id="file-said" class="opt-saved" role="status" aria-live="polite"></p>
+        <button type="button" id="file-open" class="prrui-btn" hidden>Open settings file</button>
+      </div>
         </div>
       </section>
       <section class="opt-item" aria-labelledby="h-helper">
@@ -257,6 +280,7 @@
   <script src="../lib/keep.js"></script>
   <script src="../lib/backup.js"></script>
   <script src="../lib/editor-link.js"></script>
+  <script src="../lib/settings-file.js"></script>
   <script src="../lib/off-note.js"></script>
   <script src="../lib/feedback.js"></script>
   <script src="options.js"></script>

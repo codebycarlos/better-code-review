@@ -16,7 +16,9 @@ A listed editor saves as you choose it. For any other editor, write a link patte
 
 ## Repository folders
 
-Where each repository is on your computer, such as `/home/you/code/widgets`. The extension asks the first time it needs one. **Remove** takes a folder off the list and does not touch your files.
+Where each repository is on your computer, such as `/home/you/code/widgets`. GitHub cannot say where your copy is. **Open in editor** needs the folder to open a file, your own [review command](connect-your-own-reviewer.md) runs in it, and a connected AI is told where it is. The extension asks the first time it needs one. **Remove** takes a folder off the list and does not touch your files.
+
+**Copy prompt** gives you a prompt for your AI coding tool, which fills in the folders in the [settings file](#settings-file).
 
 ## GitHub buttons
 
@@ -44,7 +46,8 @@ Each has a switch that saves at once. Features you turn off are hidden and never
 - Draft reply with AI
 - Check changes with AI
 - Walkthrough
-- Diagram in the walkthrough
+
+**All AI features** turns all of them on or off together.
 
 Improve with AI, Ask AI, Draft reply with AI, Check changes with AI and the walkthrough need an AI connected under **Your AI**.
 
@@ -56,7 +59,47 @@ Describe your style, for example "Short and friendly. Say why it matters." **Imp
 
 Statuses, private notes and unsent drafts are kept in this browser. Removing the extension deletes them, so press **Export data** first. **Import data** adds them back, and keeps whichever copy is newer.
 
-**Delete all data** removes everything the extension keeps in this browser, after you confirm. You can export from the same box first. Comments on GitHub and reviews saved by the helper are not touched.
+**Delete all data** removes everything the extension keeps in this browser, after you confirm. You can export from the same box first. Comments on GitHub and reviews saved by the helper are not touched. Nor is the [settings file](#settings-file): your preferences come back from it. To reset them too, delete the file first.
+
+## Settings file
+
+With the helper installed, your preferences are also in one JSON file, so you or your AI coding tool can edit them:
+
+```
+~/.config/ai-pr-review/settings.json
+```
+
+**Open settings file** opens it in your computer's default text editor, and **Copy path** copies where it is. Without the helper, preferences stay in the browser and there is no file.
+
+A change in Preferences is written to the file. A change in the file is read when Chrome starts the extension, before an AI review, and when you open or return to Preferences. If both changed, the file wins.
+
+| Key | Value |
+|---|---|
+| `prompt` | Text with `{{pr_url}}`, up to 4000 characters |
+| `editor` | `"vscode"`, `"cursor"`, `"zed"`, `"jetbrains"`, `"custom"` or `""` |
+| `link` | Your editor's link pattern, with `{path}`, for `"custom"`. Up to 500 characters |
+| `folders` | `{ "owner/repo": "/full/path" }`, with `owner/repo` in lower case |
+| `sounds_like` | Text, up to 3000 characters |
+| `improve`, `ask`, `draft_reply`, `check_ai`, `walkthrough` | `true` or `false` |
+| `hide_copilot`, `codespace_menu` | `true` or `false` |
+
+For example:
+
+```json
+{
+  "editor": "zed",
+  "folders": { "acme/widgets": "/home/you/code/widgets" },
+  "walkthrough": false
+}
+```
+
+There is also a [JSON schema](../settings.schema.json) for editors that check as you type.
+
+- A new `prompt` or `link` from the file is not used until you press **Review** in Preferences and accept it, as when you import data.
+- If the file is not valid JSON, or any value is wrong, Preferences says why. Nothing in the file is used and it is not overwritten until you correct it.
+- Keys that are not listed are kept and ignored.
+- A key you remove is written back.
+- How to start your AI stays in [`commands.json`](connect-your-own-reviewer.md). This file cannot start a program.
 
 ## Helper
 

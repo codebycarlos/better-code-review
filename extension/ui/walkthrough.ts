@@ -6,7 +6,6 @@ interface PrrWtState {
   view?: PrrWtView | null;
   repoUrl?: string;
   pr?: number | string;
-  showPicture?: unknown;
   since?: number | null;
   create?: (() => void) | null;
   preferences?: (() => void) | null;
@@ -229,7 +228,7 @@ interface PrrUi { walkthrough: PrrWalkthrough }
   }
 
   function pictureOf(state: PrrWtState) {
-    const wanted = [state.showPicture, state.view!.picture, UI.walkthroughPicture].every(Boolean);
+    const wanted = [state.view!.picture, UI.walkthroughPicture].every(Boolean);
     const drawn = wanted ? UI.walkthroughPicture(state.view!.picture!) : null;
     return drawn ? drawn.element : null;
   }

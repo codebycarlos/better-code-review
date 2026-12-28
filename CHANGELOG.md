@@ -5,6 +5,9 @@
 - The sample reviewers read `AGENTS.md`, `CLAUDE.md` and `REVIEW.md` from the pull request's base branch with nothing to set up, and setup no longer adds sample conventions. A convention says where it is written.
 - Fixed in the sample reviewers: a convention is only called followed when it was checked, and one unreadable convention file no longer drops the rest.
 - Fixed: on classic Files changed, code no longer shows through or between the rows stuck at the top as you scroll. GitHub's toolbar now stays solid and one height, with or without the comment row, which is part of it, so GitHub's status badge and title no longer appear there.
+- With the helper, your preferences are also in a settings file, `~/.config/ai-pr-review/settings.json`, which you or your AI coding tool can edit. Preferences can open it and copy a prompt that fills in your repository folders.
+- Every walkthrough now draws its diagram. The **Diagram in the walkthrough** switch is gone, and a saved "off" is ignored.
+- Preferences: the title is **Preferences**, **All AI features** turns the AI switches on or off together, and the page says what AI features need and why repository folders are asked for.
 - Fixed in Preferences: **Replay tour** looks like a button, the folder-removing sentence shows only when there are folders, and **Your AI** no longer says AI reviews are set up separately.
 - Fixed: on Files changed, the comment row above the files now sticks under GitHub's toolbar, so nothing appears late or jumps as you scroll. It stays one line down to 320px, with what does not fit in its menu.
 - The toolbar icon no longer carries a badge, neither the count of pull requests nor **OFF**.

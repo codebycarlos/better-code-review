@@ -31,7 +31,7 @@ function sandbox() {
     fs.mkdirSync(path.join(dir, '.config', 'ai-pr-review'), { recursive: true });
     fs.writeFileSync(path.join(dir, '.config', 'ai-pr-review', 'commands.json'), text);
   };
-  return { host, review, commands };
+  return { host, review, commands, settings: path.join(dir, '.config', 'ai-pr-review', 'settings.json') };
 }
 
 async function openOptions(ctx: any, sb: any) {
@@ -126,7 +126,7 @@ test('the AI review prompt: each message, the preview, save, reset and the saved
 
     // no program is registered for the test's AI, and the row says what that means for the features
     await (second as any).waitForFunction(() => document.getElementById('value-ai')!.textContent === 'Not found');
-    assert.equal(await (second as any).locator('#value-features').textContent(), 'Needs an AI');
+    assert.equal(await (second as any).locator('#value-features').textContent(), 'None can run until you connect an AI under Your AI');
     // from here as if it answered
     await (second as any).evaluate(() => { self.PRR_AI_STATE = 'ready'; document.dispatchEvent(new CustomEvent('prr:ai')); });
     assert.equal(await (second as any).locator('#value-features').textContent(), 'All on');
@@ -141,12 +141,25 @@ test('the AI review prompt: each message, the preview, save, reset and the saved
     await toggle(second, 'features');
     assert.deepEqual([await (second as any).isChecked('#improve'), await (second as any).isChecked('#ask')], [true, true], 'on by default');
     await (second as any).uncheck('#improve');
-    await (second as any).waitForFunction(() => document.getElementById('value-features')!.textContent === 'On: Ask AI, Draft reply with AI, Check changes with AI, Walkthrough, Diagram');
+    await (second as any).waitForFunction(() => document.getElementById('value-features')!.textContent === 'On: Ask AI, Draft reply with AI, Check changes with AI, Walkthrough');
+    assert.equal(await (second as any).locator('#picture').count(), 0, 'no switch for the diagram');
     await (second as any).uncheck('#walkthrough');
-    assert.equal(await (second as any).isDisabled('#picture'), true, 'no picture without the walkthrough');
     await (second as any).check('#walkthrough');
-    await (second as any).waitForFunction(() => !(document.getElementById('picture')! as HTMLButtonElement).disabled);
+    await (second as any).waitForFunction(() => document.getElementById('features-saved')!.textContent === 'Saved.');
     assert.deepEqual(await stored(), { prompt: 'Look at {{pr_url}}', editor: 'vscode', link: '', folders, sounds_like: 'Short and friendly.', improve: false, walkthrough: true });
+    // one switch for all of them: off unless every one is on
+    const each = () => Promise.all(['improve', 'ask', 'draft_reply', 'check_ai', 'walkthrough'].map((id) => (second as any).isChecked('#' + id)));
+    assert.equal(await (second as any).isChecked('#all_ai'), false);
+    for (const on of [true, false]) {
+      await (second as any).setChecked('#all_ai', on);
+      await (second as any).waitForFunction((want: string) => document.getElementById('value-features')!.textContent === want, on ? 'All on' : 'All off');
+      assert.deepEqual(await each(), Array(5).fill(on));
+    }
+    await (second as any).check('#ask');
+    await (second as any).check('#draft_reply');
+    await (second as any).check('#check_ai');
+    await (second as any).check('#walkthrough');
+    await (second as any).waitForFunction(() => document.getElementById('value-features')!.textContent === 'On: Ask AI, Draft reply with AI, Check changes with AI, Walkthrough');
     const third = await openOptions(ctx, sb);
     assert.deepEqual([await (third as any).inputValue('#sounds_like'), await (third as any).isChecked('#improve'), await (third as any).isChecked('#ask')], ['Short and friendly.', false, true]);
   } finally {
@@ -206,7 +219,7 @@ test('the rows are in order, one column, evenly spaced, and fit 400px', { skip }
     try {
       const page = await openOptions(ctx, sb);
       await (page as any).evaluate(() => { (document.getElementById('more')! as HTMLDetailsElement).open = true; });
-      assert.deepEqual(await (page as any).locator('.opt-name').allInnerTexts(), ['Editor', 'Repository folders', 'GitHub buttons', 'Tour', 'Your AI', 'AI features', 'How your comments should sound', 'Your data', 'Helper', 'AI review prompt', 'Conventions']);
+      assert.deepEqual(await (page as any).locator('.opt-name').allInnerTexts(), ['Editor', 'Repository folders', 'GitHub buttons', 'Tour', 'Your AI', 'AI features', 'How your comments should sound', 'Your data', 'Settings file', 'Helper', 'AI review prompt', 'Conventions']);
       for (const width of [900, 400]) {
         await (page as any).setViewportSize({ width, height: 900 });
         for (const key of ['ai', 'prompt', 'conventions', 'sounds', 'features', 'editor', 'folder', 'data', 'helper']) {
@@ -311,7 +324,7 @@ test('AI features say they need an AI until one can run', { skip }, async () => 
   const ctx = await H.launch('light');
   try {
     const page = await openOptions(ctx, sb);
-    await (page as any).waitForFunction(() => document.getElementById('value-features')!.textContent === 'Needs an AI');
+    await (page as any).waitForFunction(() => document.getElementById('value-features')!.textContent === 'None can run until you connect an AI under Your AI');
   } finally { await ctx.close(); }
 });
 
@@ -484,4 +497,46 @@ test('a success toast goes by itself and waits while held; an error stays until 
       await shot(page, 'helper-connected-' + scheme, 'section[aria-labelledby="h-helper"]');
     } finally { await ctx.close(); }
   }
+});
+
+test('the settings file: written from Preferences, read back, a new prompt asked about, a bad file left alone', { skip }, async () => {
+  const sb = sandbox();
+  sb.commands('{"review": ["true"], "answer": ["true"]}');
+  const ctx = await H.launch('light');
+  try {
+    const page = await openOptions(ctx, sb) as import('playwright').Page;
+    const says = (words: string) => page.waitForFunction((w) => document.getElementById('value-file')!.textContent === w, words);
+    const focus = () => page.evaluate(() => { window.dispatchEvent(new Event('focus')); });
+    await says('In step');
+    const file = sb.settings;
+    assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).ask, true);
+    await page.locator('#ask').click();
+    await toasted(page, 'Saved.');
+    await assert.doesNotReject(async () => { for (let i = 0; i < 50 && JSON.parse(fs.readFileSync(file, 'utf8')).ask !== false; i++) await page.waitForTimeout(100); });
+    assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).ask, false);
+
+    const held = JSON.parse(fs.readFileSync(file, 'utf8'));
+    fs.writeFileSync(file, JSON.stringify({ ...held, ask: true, folders: { 'acme/widgets': '/home/you/code/widgets' }, prompt: 'Check {{pr_url}} closely' }));
+    await focus();
+    await says('Waiting for your answer');
+    assert.equal(await page.locator('#ask').isChecked(), true);
+    assert.equal(await page.locator('#folders input').inputValue(), '/home/you/code/widgets');
+    assert.equal(await page.locator('#prompt').inputValue(), 'Please do a PR review of {{pr_url}}');
+    await shot(page, 'settings-file-waiting', '[aria-labelledby="h-file"]');
+    // the dialog's shadow root is closed: open the ones made from here on, to read its buttons
+    await page.evaluate(() => { const real = Element.prototype.attachShadow; Element.prototype.attachShadow = function (o) { return real.call(this, Object.assign({}, o, { mode: 'open' })); }; });
+    await page.getByRole('button', { name: 'Review the new AI review prompt from the settings file' }).click();
+    await page.getByRole('button', { name: 'Use this prompt' }).click();
+    await says('In step');
+    assert.equal(await page.locator('#prompt').inputValue(), 'Check {{pr_url}} closely');
+
+    fs.writeFileSync(file, '{ "ask": false,');
+    await focus();
+    await says('Not used');
+    assert.match(await page.locator('#file-problems').innerText(), /not valid JSON/);
+    assert.equal(await page.locator('#ask').isChecked(), true);
+    await axe(page);
+    await shot(page, 'settings-file-invalid', '[aria-labelledby="h-file"]');
+    assert.equal(fs.readFileSync(file, 'utf8'), '{ "ask": false,');
+  } finally { await ctx.close(); }
 });

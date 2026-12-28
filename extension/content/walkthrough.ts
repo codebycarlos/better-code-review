@@ -244,7 +244,7 @@ interface PrrWtReply { ok?: boolean; state?: string; ai?: string; answer_command
       queued: run === 'waiting' && Boolean(got.run!.head),
       retry: state.lost ? () => reread(page, state) : null, dismiss: failedRun ? () => dismiss(page, state) : null,
       phase, message, view: passed ? (checked as { view: PrrWtView }).view : null, stale: got.stale === true, since: Number(got.since), pr: page.pr,
-      repoUrl: '/' + page.owner + '/' + page.repo, showPicture: state.settings!.picture !== false, folded: state.folded,
+      repoUrl: '/' + page.owner + '/' + page.repo, folded: state.folded,
       needsPreferences: phase === 'failed' && Boolean(self.PRRUI.errors) && self.PRRUI.errors.inPreferences(state.problem ? state.fix : got.run && got.run.code),
       create: got.ai === 'none' || state.unloaded ? null : () => create(page, state),
       remove: state.unloaded ? null : () => remove_(page, state),
@@ -337,7 +337,7 @@ interface PrrWtReply { ok?: boolean; state?: string; ai?: string; answer_command
     if (document.visibilityState !== 'visible') return;
     if (!state.settings) return;
     const next = await self.PRR_SETTINGS.read();
-    const changed = (['walkthrough', 'picture'] as const).some((name) => next[name] !== state.settings![name]);
+    const changed = next.walkthrough !== state.settings.walkthrough;
     if (now !== state) return;
     if (changed) { reset(''); schedule(); return; }
     // an AI may have been connected, or commits pushed, while this tab was away
