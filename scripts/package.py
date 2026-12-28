@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Builds the zip for the Chrome Web Store: python3 scripts/package.py [out.zip]
+"""Builds the extension zip: python3 scripts/package.py [--keep-key] [out.zip]
 
-The manifest goes in without "key": the store refuses it on the first upload and gives the item its own."""
+For the Chrome Web Store the manifest goes in without "key", which the store refuses on the first upload.
+The release zip keeps it, so a copy loaded unpacked has the ID the helper expects."""
 import json
 import subprocess
 import sys
@@ -21,11 +22,11 @@ def files():
             yield name
 
 
-def build(out):
+def build(out, keep_key=False):
     subprocess.run(["node", str(EXT.parent / "scripts" / "build.mjs")], check=True)
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zipped:
         for name in files():
-            if name == "manifest.json":
+            if name == "manifest.json" and not keep_key:
                 manifest = json.loads((EXT / name).read_text(encoding="utf-8"))
                 manifest.pop("key", None)
                 zipped.writestr(name, json.dumps(manifest, indent=2) + "\n")
@@ -34,7 +35,8 @@ def build(out):
 
 
 if __name__ == "__main__":
-    out = sys.argv[1] if len(sys.argv) > 1 else "better-code-review.zip"
+    args = [a for a in sys.argv[1:] if a != "--keep-key"]
+    out = args[0] if args else "better-code-review.zip"
     Path(out).parent.mkdir(parents=True, exist_ok=True)
-    build(out)
+    build(out, "--keep-key" in sys.argv)
     print(out)

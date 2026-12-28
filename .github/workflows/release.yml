@@ -27,6 +27,8 @@ jobs:
         run: node tests/browser/run-all.ts --unit-and-python
       - name: Archive and script
         run: python3 scripts/helper-release.py release
+      - name: Extension zip
+        run: python3 scripts/package.py --keep-key release/better-code-review.zip
       - uses: actions/upload-artifact@v4
         with:
           name: helper

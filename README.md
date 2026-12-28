@@ -53,30 +53,32 @@ The [feature matrix](docs/feature-matrix.md) has every feature and its limits.
 
 ## Quick start
 
-There is no Chrome Web Store listing or release yet, so for now you build it from the code. You need Google Chrome and Node 22.13 or newer.
+You need Google Chrome.
 
-### Without the helper
+1. Download [better-code-review.zip](https://github.com/codebycarlos/better-code-review/releases/latest/download/better-code-review.zip) and unzip it. Keep the folder: Chrome loads the extension from it.
+2. Open `chrome://extensions`, turn on **Developer mode**, press **Load unpacked** and choose the folder.
+3. On the page that opens, press **Agree and turn on**.
+4. Open a pull request on github.com.
 
-```sh
-git clone https://github.com/codebycarlos/better-code-review.git
-cd better-code-review
-node scripts/build.mjs
-```
-
-1. Open `chrome://extensions`, turn on **Developer mode**, press **Load unpacked** and choose the `extension` folder.
-2. On the page that opens, press **Agree and turn on**.
-3. Open a pull request on github.com.
-
-### With the helper
+### Add the helper
 
 You also need macOS or Linux, Python 3 and the [GitHub command line tool](https://cli.github.com), signed in with `gh auth login`.
 
-1. In the folder you cloned, run `./install`.
-2. Open `chrome://extensions`, turn on **Developer mode**, press **Load unpacked** and choose `~/Downloads/pr-review-extension`.
-3. On the page that opens, press **Agree and turn on**.
-4. In Preferences, under **Helper**, press **Allow the helper** and allow what Chrome asks.
+1. In Preferences, under **Helper**, press **Download the helper**.
+2. Run `sh ~/Downloads/better-code-review-helper.sh` in a terminal.
+3. In Preferences, press **Allow the helper** and allow what Chrome asks.
 
-Once there is a release, **Download the helper** in Preferences will replace the clone. Until then, Preferences shows a command that installs it from the code.
+### Or ask your AI agent
+
+Paste this into Claude Code or Codex. For Codex, change `--ai claude` to `--ai codex`.
+
+```text
+Set up Better Code Review on this computer.
+1. Download https://github.com/codebycarlos/better-code-review/releases/latest/download/better-code-review.zip and unzip it to ~/better-code-review-extension.
+2. Download https://github.com/codebycarlos/better-code-review/releases/latest/download/better-code-review-helper.sh and run it with: sh better-code-review-helper.sh --ai claude
+3. Check that gh auth status succeeds.
+Then tell me the steps to load that folder in chrome://extensions and allow the helper in Preferences.
+```
 
 ## Connect your own AI
 
