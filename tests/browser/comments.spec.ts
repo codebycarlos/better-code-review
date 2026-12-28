@@ -284,6 +284,8 @@ test('a closed convention box stays closed when the status changes, and a title 
 
 // GitHub's own review button, which Actions stands before
 const TOOLBAR = '<div class="diffbar"><div class="diffbar-item"><button type="button" class="js-reviews-toggle">Review changes</button></div></div>';
+// the bar that stays at the top, which holds the tracker
+const BAR = '<div class="pr-toolbar"><div class="diffbar"><div class="pr-review-tools"><button type="button" class="js-reviews-toggle">Review changes</button></div></div></div>';
 
 // the element with the focus, however many shadow roots it is inside
 const focused = () => { let at = document.activeElement; while (at!.shadowRoot && at!.shadowRoot.activeElement) at = at!.shadowRoot.activeElement; return at!.textContent.trim(); };
@@ -335,14 +337,12 @@ test('Set status saves, shows the count, and Copy prompt puts the text on the cl
     await page.locator('[data-prr-block] button', { hasText: 'Set status' }).first().click();
     await page.locator('.prr-menu:popover-open [role^="menuitem"]', { hasText: 'Needs work' }).click();
     await page.waitForFunction(() => window.fake.saved.length === 1);
-    assert.strictEqual(await page.locator('.prr-strip-status').textContent(), '0 ready, 1 needs work');
-    assert.equal(await page.locator('.prr-strip .prr-segments').isVisible(), true);
-    assert.doesNotMatch(await page.locator('.prr-strip').innerText(), /have a status/);
+    assert.match((await page.locator('.prr-tracker .prr-track-cell').first().getAttribute('aria-label'))!, /^Comment 1 of \d+, needs work/);
     await page.locator('[data-prr-block] button', { hasText: 'Copy prompt' }).first().click();
     await page.locator('.prr-menu:popover-open [role="menuitem"]', { hasText: 'Address this comment' }).click();
     await page.waitForFunction(async () => (await navigator.clipboard.readText()).startsWith('This is a review comment'));
     assert.match(await page.evaluate(() => navigator.clipboard.readText()), /^This is a review comment on acme\/widgets #42\.\nWork on the branch/);
-  });
+  }, BAR);
 });
 
 // a saved review and a note for the first comment, which is your pending AI comment
@@ -376,11 +376,11 @@ test('as shipped, a script of the page finds no private note and no convention t
     await page.evaluate(secrets, rows);
     await page.waitForTimeout(300);
     const seen = await page.evaluate(() => {
-      const hosts = Array.from(document.querySelectorAll('[data-prr-block], .prr-page-actions, .prr-strip-host'));
+      const hosts = Array.from(document.querySelectorAll('[data-prr-block], .prr-page-actions, .prr-tracker-host'));
       return {
         hosts: hosts.length, roots: hosts.filter((host) => host.shadowRoot).length, inside: hosts.map((host) => host.textContent + host.innerHTML).join(''),
         text: document.body.textContent, html: document.documentElement.outerHTML,
-        parts: document.querySelectorAll('.prr-textarea, .prr-convention, .prr-note, .prr-menu, .prr-segment').length,
+        parts: document.querySelectorAll('.prr-textarea, .prr-convention, .prr-note, .prr-menu, .prr-track-cell').length,
         values: Array.from(document.querySelectorAll('textarea, input'), (box) => (box as HTMLInputElement).value).join('')
       };
     });
@@ -538,14 +538,15 @@ test('a comment the helper does not know is asked about once, not every time', {
   });
 });
 
-test('Address takes the AI review comments of your own pull request, one a thread, and leaves resolved ones', { skip: S.skip }, async () => {
+test('Address takes every open conversation of your own pull request, one a thread, and leaves addressed and resolved ones', { skip: S.skip }, async () => {
   await onFiles(async (page: import('playwright').Page) => {
     const got = await page.evaluate(() => {
       const row = (node_id: any, more?: any) => Object.assign({ node_id, thread: node_id, author: 'me', mine: true, pending: false, ai: true, resolved: false }, more);
-      const data: any = { viewer: 'me', author: 'me', comments: [row('a'), row('b', { thread: 'a' }), row('c', { resolved: true }), row('d', { pending: true, mine: false }), row('e', { ai: false })] };
+      const data: any = { viewer: 'me', author: 'me', comments: [row('a'), row('b', { thread: 'a' }), row('c', { resolved: true }), row('d', { pending: true, mine: false }), row('e', { ai: false }), row('f', { mine: false, author: 'sam' }), row('g', { thread: 'f' }), row('h'), row('i', { author: 'codecov', mine: false, ai: false })],
+        state: 'open', data: { h: { status: 'addressed' } } };
       return self.PRR.block.toAddress(data as any).map((r) => r.node_id);
     });
-    assert.deepStrictEqual(got, ['a']);
+    assert.deepStrictEqual(got, ['a', 'e', 'f']);
   });
 });
 
@@ -578,7 +579,7 @@ test('a menu row is named by its label and described by its hint, and the editor
 });
 
 test('Next comment on a comment the diff no longer draws says where it is', { skip: S.skip }, async () => {
-  await onFiles(async (page: import('playwright').Page, rows: any) => {
+  await (withPage as any)(await launch(), ...FILES, async (page: import('playwright').Page, rows: any) => {
     await page.evaluate(async (list: any) => {
       window.fake.rows = list.concat([Object.assign({}, list[0], { id: 999, node_id: 'gone', thread: 'Tgone', path: 'src/nowhere.ts', line: 1, outdated: true })]);
       window.fake.data[list[0].node_id] = { status: 'addressed' };
@@ -591,7 +592,7 @@ test('Next comment on a comment the diff no longer draws says where it is', { sk
     await page.getByRole('button', { name: 'Next comment' }).first().click();
     await said(page).getByText('This comment is on an older version of the code.').waitFor();
     assert.strictEqual(await said(page).getByRole('button', { name: 'See it on Conversation' }).count(), 1);
-  });
+  }, BAR);
 });
 
 test('Copied holds the button\'s width, and a long unbroken convention title is not cut at 360 wide', { skip: S.skip }, async () => {

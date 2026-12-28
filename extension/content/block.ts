@@ -119,7 +119,7 @@ interface Prr {
       const author = (pending ? me : authorOf(p.container)) as string;
       const line = p.issue ? null : C.lineOf(p.comment);
       return { id: Number(p.id) || p.id, node_id: p.nodeId || p.id, author, mine: pending || (!!me && author === me), pending, body: C.drawnText(p.comment).trim(),
-        ai: false, thread: p.issue ? '' : threads.get(card!) || 'page-' + at, resolved: false, path: p.issue ? '' : C.pathOf(p.comment) || '', line: typeof line === 'number' ? line : (line && (line as { line?: number }).line) || null };
+        ai: false, thread: p.issue ? '' : threads.get(card!) || 'page-' + at, resolved: !!A.resolve.state(cardOf(p))?.resolved, path: p.issue ? '' : C.pathOf(p.comment) || '', line: typeof line === 'number' ? line : (line && (line as { line?: number }).line) || null };
     });
     const author = document.querySelector('.gh-header-meta .author, [data-testid="issue-pr-title-metadata"] a');
     return { viewer: me, author: author ? author.textContent!.trim() : '', state: 'open', comments, data: {}, commands: 'missing', partial: true };
@@ -251,7 +251,7 @@ interface Prr {
     });
     return kinds;
   };
-  const own = (data: PrrBlockData) => !!data.viewer && data.viewer === data.author;
+  const own = (data: PrrBlockData) => self.PRR_TRACKING.isOwn(data);
 
   function match(data: PrrBlockData, p: PrrOnPage) {
     return data.comments.find((r) => (p.nodeId && r.node_id === p.nodeId) || (String(r.id) === p.id && !r.path === p.issue)) ||
@@ -260,9 +260,12 @@ interface Prr {
 
   // ---- Copy prompt --------------------------------------------------------------------------------------------------------------
 
-  // A thread's status is saved on its first comment, so every reader of a comment's status asks here
+  // A thread's status may be saved on another of its comments, so every reader of a comment's status asks here
   const threadOf = <R extends { thread?: string }>(data: { comments: R[] }, row: R) => (row.thread ? data.comments.filter((r) => r.thread === row.thread) : [row]);
-  B.statusOf = (data, row) => threadOf(data, row).map((r) => (data.data[r.node_id] || {}).status).find(Boolean) as PrrStatusName | undefined || null;
+  B.statusOf = (data, row) => {
+    const { status } = self.PRR_TRACKING.stateOf(data as PrrTrackingData, row as PrrTrackingRow);
+    return status === 'open' || status === 'resolved' ? null : status;
+  };
 
   function entry(data: PrrBlockData, row: PrrBlockRow, whole: boolean) {
     const thread = threadOf(data, row);
@@ -279,7 +282,7 @@ interface Prr {
     if (!rows.length) throw new Error('nothing to copy');
     const whole = kind === 'address' || kind === 'reply';
     // whether you wrote the pull request changes what the prompt asks for
-    const yours = data.viewer && data.author ? own(data) : null;
+    const yours = typeof data.own === 'boolean' || (data.viewer && data.author) ? own(data) : null;
     return self.PRR_PROMPTS.build(kind, { repo: ctx.owner + '/' + ctx.repo, pr: ctx.pr, own: yours, comments: rows.map((r) => {
       const c = entry(data, r, whole);
       return c.body ? c : Object.assign(c, { body: '(The text of this comment was not loaded.)' });
@@ -298,16 +301,19 @@ interface Prr {
     } catch (e) { return false; }
   };
   B.entry = entry;
-  // your own pull request: what waits for you, and your AI review's comments that are not resolved, one a thread
+  // Your own pull request: every conversation still open, the general comments waiting for you, and your AI review's comments
+  // not submitted yet, one a thread. Addressed and Resolved are left out.
   B.toAddress = (data: PrrBlockData) => {
     const kinds = B.kinds(data), leads = new Set<string>(), taken = new Set<string>();
+    const people = new Set(data.comments.filter((r) => !r.pending && !BOTS.test(r.author)).map((r) => r.thread));     // not only a status bot's report
     return data.comments.filter((r) => {
-      const thread = r.thread || r.node_id;
-      const lead = !leads.has(thread);
-      leads.add(thread);
-      const wanted = kinds.get(r.node_id) === 'waiting' || (lead && !!r.ai && !r.resolved && (!r.pending || r.mine));
-      if (!wanted || taken.has(thread)) return false;
-      taken.add(thread);
+      if (!r.thread) return kinds.get(r.node_id) === 'waiting';
+      const lead = !leads.has(r.thread);
+      leads.add(r.thread);
+      const wanted = r.pending ? lead && !!r.ai && r.mine && !r.resolved
+        : data.state === 'open' && people.has(r.thread) && !self.PRR_TRACKING.stateOf(data, r).done;
+      if (!wanted || taken.has(r.thread)) return false;
+      taken.add(r.thread);
       return true;
     });
   };
@@ -374,9 +380,24 @@ interface Prr {
   // Improve with AI shows on every pending comment of yours, until its box is open
   const canImprove = (row: PrrBlockRow) => !!(row.pending && row.mine && PRR.ai && PRR.ai.flags().improve && !PRR.ai.box(row.node_id));
 
-  // `of` is the thread whose status these are, first comment first. It is read from the first that has one and saved on the
-  // first, so a status saved on a reply is not lost. Clearing it clears the replies' too, or one would come back.
-  function handlersFor(ctx: PrrPageCtx, data: PrrBlockData, row: PrrBlockRow, said: HTMLElement, of: PrrBlockRow[], rootOf: () => ShadowRoot | undefined) {
+  // The latest comment of the thread that is on the page: a reply GitHub has not drawn yet has not been seen
+  function seenIn(thread: PrrBlockRow[]) {
+    const shown = B.onPage().filter((p) => { const row = match(last.data!, p); return !!row && thread.some((r) => r.node_id === row.node_id); });
+    return self.PRR_MARKS.latest(shown.map((p) => ({ id: p.id, pending: C.isPending(p.comment) }))) || self.PRR_MARKS.latest(thread);
+  }
+  // A pending comment's status is saved on it, a submitted thread's on its first submitted comment. The same kind of status on
+  // another comment of the thread is cleared, or it would show in its place.
+  async function saveStatus(ctx: PrrPageCtx, row: PrrBlockRow, status: PrrStatusName | null) {
+    const data = last.data!, thread = threadOf(data, row), on = row.pending ? row : thread.find((r) => !r.pending) || row;
+    let reply = await save(ctx, on, status === 'addressed' ? { status, seen_id: seenIn(thread) } : { status });
+    for (const other of thread) {
+      const kept = (data.data[other.node_id] || {}).status;
+      if (reply.ok && other.node_id !== on.node_id && kept && (kept !== 'addressed') === row.pending) reply = await save(ctx, other, { status: null });
+    }
+    return reply;
+  }
+
+  function handlersFor(ctx: PrrPageCtx, row: PrrBlockRow, said: HTMLElement, rootOf: () => ShadowRoot | undefined) {
     return {
       draft: () => PRR.reply.draft(row.node_id),
       check: () => PRR.reply.check(row.node_id),
@@ -385,8 +406,7 @@ interface Prr {
       copy: (k: PrrCopyKind) => B.copy(ctx, k, (fresh) => fresh.comments.filter((r) => r.node_id === row.node_id)),
       conventionToggled: (shut: boolean) => { foldedShut = shut; self.PRR_SETTINGS.foldConvention(shut); },
       set: async (status: PrrStatusName | null) => {
-        let reply = await save(ctx, of[0]!, { status });
-        if (reply.ok && !status) for (const other of of.slice(1)) if (reply.ok && (data.data[other.node_id] || {}).status) reply = await save(ctx, other, { status });
+        const reply = await saveStatus(ctx, row, status);
         if (!reply.ok) { const words = 'Status not saved. ' + UI.errors.words(reply), box = UI.notice.build({ tone: 'danger', text: words }).root; UI.errors.link(box, words); said.replaceChildren(box); return; }
         B.redraw();
         const root = rootOf();
@@ -402,7 +422,7 @@ interface Prr {
     const saved = data.data[row.node_id] || {};
     const view = viewOf(data, row, kind);
     const said = el('div', {});
-    const handlers = handlersFor(ctx, data, row, said, threadOf(data, row), () => (drawn.get(row.node_id) || {}).root);
+    const handlers = handlersFor(ctx, row, said, () => (drawn.get(row.node_id) || {}).root);
     const footer = threaded ? null : UI.commentBlock.footer(view, handlers);
     // one order at every width: the buttons, the convention, then the panels
     const parts: (HTMLElement | null | undefined)[] = [footer && footer.root, UI.commentBlock.convention(view, handlers), said];
@@ -808,9 +828,12 @@ interface Prr {
     view.submitted = !!thread && !rows[0]!.pending && (!!theirs || !data.partial);
     view.resolved = theirs ? theirs.resolved : row.resolved;
     if (theirs && refused.get(thread) !== theirs.resolved) refused.delete(thread);
+    // the page alone does not say where a thread without GitHub's button stands, so it gets no status
+    if (!view.submitted) view.posted = false;
+    view.newReply = !row.pending && self.PRR_TRACKING.stateOf(data, row).newReply;
     view.canResolve = !!theirs && !refused.has(thread);
     view.busy = resolving.has(thread);
-    const signature = JSON.stringify([view.submitted, view.resolved, view.canResolve, view.busy, row.node_id, kind, row.ai, view.place, view.improve, view.status, view.posted, checked && checked.node_id, shut && shut.node_id, own(data), editor, PRR.reply && PRR.reply.sig(row)]);
+    const signature = JSON.stringify([view.newReply, view.submitted, view.resolved, view.canResolve, view.busy, row.node_id, kind, row.ai, view.place, view.improve, view.status, view.posted, checked && checked.node_id, shut && shut.node_id, own(data), editor, PRR.reply && PRR.reply.sig(row)]);
     let bar = bars.get(card);
     if (!bar || !bar.node.isConnected || bar.signature !== signature) {
       const active = bar && bar.root.activeElement && bar.root.activeElement.textContent;
@@ -818,7 +841,7 @@ interface Prr {
       card.querySelectorAll('.prr-thread').forEach((n) => n.remove());
       const said = el('div', {});
       const drawnRoot = () => (bars.get(card) || {}).root;
-      const handlers = handlersFor(ctx, data, row, said, rows, drawnRoot);
+      const handlers = handlersFor(ctx, row, said, drawnRoot);
       const change = async (want: boolean, status: 'addressed' | null) => {
         if (resolving.has(thread)) return;
         resolving.add(thread);
@@ -836,8 +859,8 @@ interface Prr {
         await B.refresh();
       };
       Object.assign(handlers, { resolve: () => change(true, null), unresolve: (status: 'addressed' | null) => change(false, status) });
-      if (checked) handlers.check = handlersFor(ctx, data, checked, said, rows, drawnRoot).check;
-      if (shut) handlers.showCheck = handlersFor(ctx, data, shut, said, rows, drawnRoot).showCheck;
+      if (checked) handlers.check = handlersFor(ctx, checked, said, drawnRoot).check;
+      if (shut) handlers.showCheck = handlersFor(ctx, shut, said, drawnRoot).showCheck;
       const footer = UI.commentBlock.footer(view, handlers);
       if (!footer) return null;
       const { host: node, root } = UI.shadow('div', 'prr-block', footer.root, said);

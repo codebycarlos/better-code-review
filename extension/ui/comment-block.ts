@@ -122,7 +122,7 @@ interface PrrUi { commentBlock: PrrCommentBlock }
       return button;
     };
     const status = pending || tracked ? UI.setStatus.build(pending ? { status: data.status } : data, on) : null;
-    // the Overview footer draws these two as their icons alone (styles.ts), so each says its name on hover too
+    // the footer draws these two as their icons alone (styles.ts), so each says its name on hover too
     const improve = data.improve ? ask('', 'improve-comment', on.improve) : null;
     if (improve) {
       improve.append(UI.kit.icon('sparkle'), el('span', {}, 'Improve with AI'));

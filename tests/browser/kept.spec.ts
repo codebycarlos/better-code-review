@@ -398,3 +398,46 @@ test('a thread with no Resolve conversation gets a row of its own, once, after G
   await until(async () => (await page.locator('.prr-thread').count()) === 1, 'one row again');
   if (process.env.SHOTS) await page.locator('.js-resolvable-timeline-thread-container').screenshot({ path: process.env.SHOTS + '/thread-own.png' });
 });
+
+test('Addressed keeps the latest comment seen, shows a newer reply, and stays', async (t: import('node:test').TestContext) => {
+  const first = theirs(1), late = theirs(5);
+  first.replies = [row(2, { pending: false, ai: false, thread: 'T1', reply: true })];
+  Object.assign(late, { thread: 'T1', reply: true });
+  const gh = await start(t, { rows: [first, first.replies[0]] });
+  const page = await gh.open();
+  const status = page.locator('.prr-thread [data-act="status"]');
+  await until(async () => (await status.count()) === 1 && (await status.innerText()) === 'Status: Open', 'a thread someone else started has a status');
+  await status.click();
+  await page.getByRole('menuitemradio', { name: 'Addressed', exact: true }).click();
+  await until(async () => (await gh.saved('N9001')).status === 'addressed', 'saved on the first comment');
+  assert.strictEqual((await gh.saved('N9001')).seen_id, '9002');
+  assert.strictEqual(await page.locator('.prr-tag-new').count(), 0);
+  await gh.F((r: any) => { (self as any).F.rows.push(r); }, late);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await until(async () => (await page.locator('.prr-tag-new').count()) === 1, 'New reply shows');
+  assert.strictEqual(await status.innerText(), 'Status: Addressed');
+  // marked again before GitHub draws the reply: it has still not been seen
+  await status.click();
+  await page.getByRole('menuitemradio', { name: 'Open', exact: true }).click();
+  await until(async () => (await status.innerText()) === 'Status: Open', 'Open again');
+  await status.click();
+  await page.getByRole('menuitemradio', { name: 'Addressed', exact: true }).click();
+  await until(async () => (await gh.saved('N9001')).seen_id === '9002', 'only what the page shows counts as seen');
+  assert.strictEqual(await page.locator('.prr-tag-new').count(), 1);
+});
+
+test('a pending reply\u2019s status leaves the thread Addressed', async (t: import('node:test').TestContext) => {
+  const first = theirs(1);
+  first.replies = [row(2, { ai: false, thread: 'T1', reply: true })];
+  const gh = await start(t, { rows: [first, first.replies[0]], data: { N9001: { status: 'addressed', seen_id: '9001' } } });
+  const page = await gh.open();
+  const status = page.locator('.prr-thread [data-act="status"]');
+  await until(async () => (await status.count()) === 1 && (await status.innerText()) === 'Set status', 'the pending reply has none yet');
+  await status.click();
+  await page.getByRole('menuitemradio', { name: 'Ready', exact: true }).click();
+  await until(async () => (await gh.saved('N9002')).status === 'ready', 'saved on the reply');
+  assert.strictEqual((await gh.saved('N9001')).status, 'addressed');
+  const at = await page.locator('.prr-thread .prr-copy .prr-button').boundingBox();
+  assert.ok(at!.width < 60, 'Copy prompt is its icon and caret');
+  assert.match((await page.locator('.prr-thread .prr-copy .prr-button').getAttribute('title'))!, /Copy prompt/);
+});
