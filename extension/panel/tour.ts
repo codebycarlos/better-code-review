@@ -29,14 +29,20 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
     root.append(el('div', { class: 'prr-main tour-panel' }, top, under));
     let cards = start.slice(), url = '', reviews: { redraw(): void } | null = null;
     const open = (to: string) => {
+      // the inbox is a real page, so it opens; the made-up pull requests do not exist, so they are only described
+      if (to === self.PRR_INBOX.PAGE) {
+        window.open(to, '_blank', 'noopener');
+        scene.say('GitHub\'s inbox opened in a new tab.');
+        return;
+      }
       url = to;
       const pr = /pull\/(\d+)/.exec(to);
-      scene.say(pr ? 'On GitHub this opens pull request #' + pr[1] + '.' : 'On GitHub this opens your inbox.');
+      scene.say('On GitHub this opens pull request #' + pr![1] + '.');
       reviews!.redraw();
     };
     const inbox = UI.inbox.mount(under, {
       open,
-      read: () => Promise.resolve({ state: 'ok', sections: rows.map((list) => ({ rows: list })) } as unknown as PrrInboxResult),
+      read: () => Promise.resolve({ state: 'ok', at: Date.now(), waitUntil: 0, sections: rows.map((list) => ({ rows: list })) } as unknown as PrrInboxResult),
       changed: () => { if (reviews) reviews.redraw(); }
     });
     reviews = UI.reviews.mount(top, {
@@ -64,7 +70,9 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
     return host;
   };
 
-  const diffLine = (num: number, text: string) => el('div', { class: 'tour-line' }, el('span', { class: 'tour-num' }, String(num)), el('code', {}, text));
+  // a line of Files changed, coloured as GitHub colours it; an added one has its background and its plus sign
+  const diffLine = (num: number, text: string, added = false) => el('div', { class: 'tour-line' + (added ? ' tour-added' : '') },
+    el('span', { class: 'tour-num' }, String(num)), el('span', { class: 'tour-mark' }, added ? '+' : ' '), el('code', {}, ...UI.walkthrough.colours(text)));
 
   // what the step on screen has to stop before the next one is drawn
   const drawn: (() => void)[] = [];
@@ -92,7 +100,7 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
       }
       const more = UI.menu.build({ kind: 'icon', icon: 'kebab', name: 'Comment options', groups: [{ items: [{ label: state.note ? 'Edit private note' : 'Add private note', onSelect: () => write() }] }] });
       more.button.classList.add('tour-more');
-      const host = shadowed('tour-block', el('div', { style: 'display:flex;justify-content:space-between;align-items:center' }, el('strong', {}, 'jo-lee'), more.root), words(body), ...parts.filter(Boolean) as Node[]);
+      const host = shadowed('prr-block', el('div', { style: 'display:flex;justify-content:space-between;align-items:center' }, el('strong', {}, 'jo-lee'), more.root), words(body), ...parts.filter(Boolean) as Node[]);
       slot.replaceChildren(host);
       if (focus) (focus === '[data-act="status"]' ? foot.status!.menu!.button : host.shadowRoot!.querySelector<HTMLElement>(focus))?.focus();
     }
@@ -104,7 +112,7 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
 
   function oneComment(scene: PrrTourScene) {
     page(scene, 'Files changed', el('p', { class: 'tour-file' }, 'src/cart/total.ts'),
-      diffLine(11, 'const item = find(cart, id);'), diffLine(12, 'return item.price + delivery;'), comment(scene, fresh()));
+      diffLine(11, 'const item = find(cart, id);'), diffLine(12, 'return item.price + delivery;', true), comment(scene, fresh()));
   }
 
   const REVIEW = { id: 'r1', head_sha: 'a1b2c3d4e5', created_at: '2026-01-05T10:00:00Z', decision: 'Request changes', rules: 12, findings: 3, matches_head: true };
@@ -123,7 +131,9 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
       return { ok: true, ai: 'ready', commands: 'ok', review, last: started && done < 0 ? { started_at: started } : undefined,
         running: done < 0 ? undefined : { stage: 'Checking the conventions', done, of: 12, quiet_seconds: 1, can_stop: true } };
     };
-    const mounted = UI.reviewerRow.mount(slot, { pr: { owner: 'acme', repo: 'widgets', pr: 42 }, pageUser: 'jo-lee', head: REVIEW.head_sha, pollMs: 700, call: call as unknown as (op: string) => Promise<PrrRowReply> });
+    // the row's links lead to pages of the made-up pull request
+    const open = (to: string) => scene.say('On GitHub this opens ' + (to.includes('/checks') ? 'the Checks tab' : 'Files changed') + ' of pull request #42.');
+    const mounted = UI.reviewerRow.mount(slot, { open, pr: { owner: 'acme', repo: 'widgets', pr: 42 }, pageUser: 'jo-lee', head: REVIEW.head_sha, pollMs: 700, call: call as unknown as (op: string) => Promise<PrrRowReply> });
     scene.stop(() => mounted.destroy());
   }
 
@@ -135,12 +145,18 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
     const holder = el('div', {});
     const built = UI.progressStrip.build(data(), {
       move: (step: number) => { at = (at + step + states.length) % states.length; draw(); },
-      go: () => draw(), swap: none
+      go: () => {
+        const found = holder.querySelector<HTMLElement>('.tour-comment')!;
+        found.tabIndex = -1;
+        found.focus({ preventScroll: true });
+        found.scrollIntoView({ block: 'nearest' });
+        scene.say('On GitHub this scrolls to the comment.');
+      }, swap: none
     })!;
     function draw() {
       built.update(data());
       const shown = comment(scene, states[at], WORDS[at], NAMES[at], () => built.update(data()));
-      holder.replaceChildren(el('p', { class: 'tour-file' }, 'src/cart/total.ts'), diffLine(...LINES[at]), shown);
+      holder.replaceChildren(el('p', { class: 'tour-file' }, 'src/cart/total.ts'), diffLine(...LINES[at], true), shown);
     }
     page(scene, 'Files changed', shadowed('prr-strip-host', built.root), holder);
     draw();
@@ -255,8 +271,8 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
     const bar = el('div', { class: 'tour-bar' }, el('span', { class: 'tour-muted' }, 'Example data. Nothing is saved or sent.'), reset);
     const back = el('button', { type: 'button', class: 'tour-control' }, 'Back');
     const next = el('button', { type: 'button', class: 'tour-control tour-main' });
-    const root = el('section', { class: 'tour', 'aria-label': 'Tour' }, el('div', { class: 'tour-top' }, count, skip), heading, body, small, hint, where,
-      el('div', { class: 'tour-box' }, stage), said, bar, el('div', { class: 'tour-foot' }, back, next));
+    const root = el('section', { class: 'tour', 'aria-label': 'Tour' }, el('div', { class: 'tour-top' }, count, skip), heading, body, small, hint, where, bar,
+      el('hr', { class: 'tour-divider' }), el('div', { class: 'tour-box' }, stage), said, el('div', { class: 'tour-foot' }, back, next));
     parent.replaceChildren(root);
 
     const clear = () => { drawn.splice(0).forEach((stop) => stop()); };
@@ -273,7 +289,7 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
     const scene: PrrTourScene = {
       panel: () => surface('tour-surface', sheets('link[rel="stylesheet"], style')).shadow,
       github: () => surface('tour-surface tour-github', sheets('link[href$="tour.css"], style[data-prr-tour-css]')).inside,
-      say: (words) => { said.textContent = words; },
+      say: (words) => { said.textContent = words; said.scrollIntoView({ block: 'nearest' }); },
       after: (ms, run) => { const timer = window.setTimeout(run, ms); drawn.push(() => clearTimeout(timer)); },
       stop: (run) => { drawn.push(run); }
     };
@@ -312,8 +328,8 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
       heading.focus();
     }
 
-    // no link in an example goes anywhere: the components' own handlers have already had the click
-    const stay = (event: Event) => { if (event.composedPath().some((node) => node instanceof HTMLAnchorElement)) event.preventDefault(); };
+    // no link to a made-up page goes anywhere: the components' own handlers have already had the click. The inbox is real.
+    const stay = (event: Event) => { if (event.composedPath().some((node) => node instanceof HTMLAnchorElement && node.href !== self.PRR_INBOX.PAGE)) event.preventDefault(); };
     stage.addEventListener('click', stay);
     stage.addEventListener('auxclick', stay);
     reset.addEventListener('click', show);

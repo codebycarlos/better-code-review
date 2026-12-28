@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed in the tour: **Refresh** gives a real time, **Open GitHub's inbox** opens it, links and **Go to comment** answer visibly, the comment's buttons are one height, and code is coloured as GitHub colours it. The example data line and **Reset** are above the example, with a line between, and grey fills are no longer near black in the dark theme.
 - Fixed in Preferences: **Replay tour** looks like a button, the folder-removing sentence shows only when there are folders, and **Your AI** no longer says AI reviews are set up separately.
 - Fixed: on Files changed, the comment row above the files now sticks under GitHub's toolbar, so nothing appears late or jumps as you scroll. It stays one line down to 320px, with what does not fit in its menu.
 - The toolbar icon no longer carries a badge, neither the count of pull requests nor **OFF**.
