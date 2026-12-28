@@ -39,15 +39,16 @@ interface PrrUi { setStatus: PrrSetStatus }
     const submitted = !!(data.submitted || data.posted);
     const status = of(data);
     const tag = data.newReply && status === 'addressed' ? newReply() : null;
-    const reply = data.reply && on.setReply ? data.reply : null;
+    const fixed = status === 'resolved' && !(data.canResolve && on.unresolve), reply = data.reply && on.setReply ? data.reply : null;
+    if (fixed && !reply) {
+      return { root: el('span', { class: 'prr-state-done', 'data-status': status }, icon('check'), WORDS.resolved), tag };
+    }
     const offered: PrrThreadStatus[] = submitted ? ['open', 'addressed'] : ['improve', 'ready'];
     offered.push('resolved');
     const pressable = !!data.canResolve && !!on.resolve;
     const refusal = pressable ? null : 'GitHub doesn’t let you resolve this thread';
     const blocked = submitted ? refusal : 'Available after you submit your review';
-    // a resolved thread that cannot be reopened cannot take another status either
-    const stuck = status === 'resolved' && !(pressable && on.unresolve);
-    const why = (value: PrrThreadStatus) => (value === 'resolved' ? blocked : stuck ? refusal : null);
+    const why = (value: PrrThreadStatus) => (value === 'resolved' ? blocked : null);
 
     const choose = (to: PrrThreadStatus) => () => {
       if (!submitted) return on.set(to as PrrStatusName);
@@ -57,7 +58,7 @@ interface PrrUi { setStatus: PrrSetStatus }
       const kept = to === 'addressed' ? to : null;
       if (status === 'resolved') on.unresolve!(kept); else on.set(kept);
     };
-    const groups: PrrMenuGroup[] = [{ title: reply ? 'This conversation' : undefined, items: offered.map((value) => ({ label: WORDS[value], hint: why(value) || HINTS[value], selected: status === value, disabled: !!data.busy || !!why(value), onSelect: choose(value) })) }];
+    const groups: PrrMenuGroup[] = fixed ? [] : [{ title: reply ? 'This conversation' : undefined, items: offered.map((value) => ({ label: WORDS[value], hint: why(value) || HINTS[value], selected: status === value, disabled: !!data.busy || !!why(value), onSelect: choose(value) })) }];
     if (!submitted && status) groups.push({ items: [{ label: 'Clear status', onSelect: () => on.set(null) }] });
     if (reply) {
       const drafted: PrrThreadStatus[] = ['improve', 'ready'], chosen = of({ status: reply.status });
