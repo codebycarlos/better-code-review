@@ -186,7 +186,8 @@ def reply(message):
     """The JSON-RPC reply for one message, or None for a notification."""
     if not isinstance(message, dict) or "id" not in message:
         return None
-    method, params, out = message.get("method"), message.get("params") or {}, {"jsonrpc": "2.0", "id": message["id"]}
+    method, params, out = message.get("method"), message.get("params"), {"jsonrpc": "2.0", "id": message["id"]}
+    params = params if isinstance(params, dict) else {}
     if method == "initialize":
         asked = params.get("protocolVersion")
         out["result"] = {"protocolVersion": asked if asked in PROTOCOLS else PROTOCOLS[0], "capabilities": {"tools": {}},

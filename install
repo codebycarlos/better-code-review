@@ -407,7 +407,7 @@ def agent_tools(launcher=None):
         return
     added = tools["register"](launcher)
     if added:
-        print("Your AI agent can now read and set your comment statuses, notes and drafts (added to %s)." % " and ".join(added))
+        print("Your AI agent can now read your comments, set statuses, write notes and drafts, and resolve conversations (added to %s)." % " and ".join(added))
 
 
 def install_for_store(one):
@@ -462,6 +462,8 @@ def rollback():
         replace_folder(share() / "helper-previous", helper)
     if (helper / "launcher").is_file():
         register(helper / "launcher")
+        if (helper / "helper" / "mcp.py").is_file():
+            agent_tools(helper / "launcher")
     else:
         print("The earlier helper was not kept, so the helper is unchanged.")
     replace_folder(previous, target)
