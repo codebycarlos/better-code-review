@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Mark your own pending comment **Needs work** to say what should change. The note goes into **Copy prompt** and **Improve with AI**.
-- An agent connected over MCP can read that note and rewrite the pending comment. It can't submit or send anything.
+- An agent connected over MCP can read that note and rewrite the pending comment.
 - Removed the AI review page on the **Checks** tab. The review row still says how many conventions were checked.
 - Removed **Insert AI summary** from the Submit review box.
 - Removed private notes. Notes you already saved stay in your browser, but are no longer shown.
@@ -27,7 +27,7 @@ The first release, in beta.
 
 - Jump between the files you haven't viewed, and track the comments left to address and the conversations that need another look.
 - Keep your settings in a file.
-- Give your AI agent tools for your comments and notes. It can't submit a review or send a comment.
+- Give your AI agent tools for your comments and notes.
 
 **With your own AI**
 
