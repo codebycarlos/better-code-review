@@ -3,9 +3,9 @@
 There are two ways to tell your agent which comment you mean:
 
 - **Say its number.** Every comment on a pull request gets one, shown in its header as **Comment #2**. It's quickest when you have several comments to go through.
-- **Copy its link.** Press the copy button in the number's label and paste the link into your message. It's handy for one comment, because the link also says which pull request it's on.
+- **Copy its link.** Choose **Copy link** from the comment's three-dot menu and paste the link into your message. It's handy for one comment, because the link also says which pull request it's on.
 
-![A pending comment whose header has a Comment #1 label with a copy button in it.](../images/comment-number.png)
+![A pending comment whose header has a Comment #1 label.](../images/comment-number.png)
 
 You need [the helper](getting-started.md#install-the-helper) and an agent connected to it. See [Work with your agent](work-with-your-agent.md).
 

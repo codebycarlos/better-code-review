@@ -82,16 +82,10 @@ button:focus-visible, .prr-textarea:focus-visible, .prr-input:focus-visible, .pr
 .prr-button[data-status="resolved"] > .prr-icon:first-child { color: var(--fgColor-success, #1a7f37); }
 .prr-tag-new { flex: none; align-self: center; padding: 0 var(--base-size-8, 8px); border: 1px solid var(--borderColor-accent-emphasis, #0969da); border-radius: 2em; font-size: 12px; font-weight: 500; line-height: 18px; color: var(--fgColor-default, #1f2328); white-space: nowrap; }
 
-span.prr-label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--base-size-4, 4px); vertical-align: middle; }
+span.prr-label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--base-size-8, 8px); vertical-align: middle; }
 .prr-label-ai, .prr-label-number { display: inline-flex; align-items: center; gap: var(--base-size-4, 4px); box-sizing: border-box; padding: 0 var(--base-size-6, 6px); border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: 2em; font-size: var(--text-body-size-small, 12px); font-weight: 500; line-height: 18px; color: var(--fgColor-muted, #59636e); white-space: nowrap; }
 .prr-label-ai svg { width: 12px; height: 12px; fill: currentColor; }
 /* inside the number's label, which stays the height of the others: 16px to look at, 24px to press */
-:host(.prr-copy-link) { position: relative; display: inline-flex; flex: none; margin-right: -4px; }
-:host(.prr-copy-link) .prr-button { position: relative; width: 16px; height: 16px; border: 0; border-radius: 50%; }
-:host(.prr-copy-link) .prr-button::before { content: ""; position: absolute; inset: -4px; }
-:host(.prr-copy-link) .prr-button svg { width: 12px; height: 12px; }
-:host(.prr-copy-link) .prr-button:focus-visible { outline-offset: -1px; }
-:host(.prr-copy-link) .prr-button[data-done] { color: var(--fgColor-success, #1a7f37); }
 .prr-convention, .prr-change { border-top: 1px solid var(--borderColor-default, #d1d9e0); }
 .prr-convention-head { display: flex; align-items: center; gap: var(--base-size-8, 8px); box-sizing: border-box; width: 100%; min-height: 37px; margin: 0; padding: var(--base-size-4, 4px) var(--base-size-16, 16px); border: 0; background: var(--bgColor-muted, #f6f8fa); color: inherit; font: inherit; font-weight: 600; text-align: left; }
 /* set in overlay.css on the new pages; the header lies on it */

@@ -99,9 +99,6 @@ for (const name of Object.keys(PAGES)) {
     // the helper's number, still in the header once resolved and after GitHub draws the header again
     const number = at.page.locator('.prr-label-number').first();
     assert.equal(await number.innerText(), 'Comment #4');
-    await at.page.getByRole('button', { name: 'Copy link' }).first().click();
-    await at.page.locator('.prr-copy-link [data-done]').first().waitFor();
-    assert.match(await at.page.evaluate(() => navigator.clipboard.readText()), /^https:\/\/github\.com\/acme\/widgets\/pull\/42#discussion_r\d+$/);
     await number.evaluate((n: Element) => n.closest('.prr-label')!.remove());
     await number.waitFor();
     assert.equal(await at.github.isVisible(), false);

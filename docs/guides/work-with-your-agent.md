@@ -18,7 +18,7 @@ Every comment has a number in its header, so you can also go through them one by
 
 > #1 - address, #2 - reword, #3 - draft a reply saying we'll do it later
 
-For a single comment, you can press the copy button in its number's label and paste the link instead:
+For a single comment, you can choose **Copy link** from its three-dot menu and paste the link instead:
 
 > Address https://github.com/octocat/hello-world/pull/42#discussion_r1234567890
 

@@ -49,6 +49,6 @@
 | Whether a failed check also fails on the base branch | No | Yes | No |
 | Delete your data | Yes | Yes | No |
 | Tools for your AI agent | No | Yes | An agent |
-| [A number and a copy link button on every comment](guides/comment-numbers.md), to point your agent at it | No | Yes | No |
+| [A number and a link to copy on every comment](guides/comment-numbers.md), to point your agent at it | No | Yes | No |
 
 You can switch off Improve with AI, Draft reply with AI and Check changes with AI in Preferences.

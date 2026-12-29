@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- A copy button in a comment's **Comment #2** label copies its link on GitHub. Paste it to your agent, which finds the comment by its link as well as by its number.
+- **Copy link** in a comment's three-dot menu copies its link on GitHub. Paste it to your agent, which finds the comment by its link as well as by its number.
 - **What should change?** is one line, the size of GitHub's unopened reply box, until you click it or Tab to it. A saved note always shows in full.
 - On **Files changed**, the unopened reply box is as wide as **What should change?**, on the same background and with no avatar.
 - Fixed prompts you changed in Preferences not reaching Codex for **Improve with AI**, **Draft reply with AI** and **Check changes with AI**.

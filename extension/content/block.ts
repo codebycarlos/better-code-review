@@ -507,7 +507,7 @@ interface Prr {
 
   // In a thread the buttons are in the thread's own row, so the comment's block holds everything else
   function build(ctx: PrrPageCtx, data: PrrBlockData, p: PrrOnPage, row: PrrBlockRow, kind: PrrKind, threaded: boolean, barred: boolean) {
-    const view = Object.assign(viewOf(data, row, kind), { link: B.linkTo(ctx, row) });
+    const view = viewOf(data, row, kind);
     const said = el('div', {});
     const handlers = handlersFor(ctx, row, said, () => (drawn.get(row.node_id) || {}).root);
     const mine = !!(row.pending && row.mine);
@@ -1351,6 +1351,10 @@ interface Prr {
         had.said.replaceChildren(note);
       });
     } });
+    list.push({ key: 'link', label: 'Copy link', run: () => navigator.clipboard.writeText(B.linkTo(ctx!, row)).catch(() => {
+      const had = drawn.get(row.node_id);
+      if (had) had.said.replaceChildren(UI.notice.build({ tone: 'error', text: 'Could not copy the link.' }).root);
+    }) });
     return list;
   } };
 })(self.PRR);

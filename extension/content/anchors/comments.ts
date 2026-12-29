@@ -211,7 +211,7 @@ interface PrrAnchorsComments {
     }
     if (author) {
       (author.parentElement!.tagName === 'STRONG' ? author.parentElement! : author).after(label);
-      label.style.margin = '0 var(--base-size-4, 4px)';
+      label.style.margin = '0 0 0 var(--base-size-4, 4px)';
       return true;
     }
     const pending = c.flavour === 'react' ? c.container.querySelector('[data-testid="pending-badge"]') : C.pendingLabel(c);
