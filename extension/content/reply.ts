@@ -37,11 +37,10 @@ interface PrrReplyFactsReply { ok: boolean; facts: Record<string, PrrReplyFacts 
 interface PrrReplyAnswer { key: string; text?: string; error?: string; view?: string; proof?: { sha: string; path: string; quote?: string }[]; note?: string; answer?: string }
 interface PrrReplyJob { ok: boolean; state?: string; detail?: string; job?: string; result?: any; [key: string]: any }
 interface PrrReplyOutcome { results?: PrrReplyAnswer[]; problem?: PrrReplyProblem & { unsaved?: boolean } }
-interface PrrReplyDraft extends Omit<PrrDraftState, 'deleted' | 'undo' | 'problem' | 'text'> {
+interface PrrReplyDraft extends Omit<PrrDraftState, 'undo' | 'problem' | 'text'> {
   text: string; drawn: string; undo: string | null; ran: boolean; job: string | null; jobState?: string | null; edited: boolean;
   problem: (PrrReplyProblem & { unsaved?: boolean }) | null; request: { id: string; text: string } | null; last: { id: number | string; body: string | null } | null;
   wrote: string | null; token: number; timer: ReturnType<typeof setTimeout> | 0; hidden: boolean; action?: string; bulk?: boolean;
-  deleted: { text: string; ai: PrrReplyAi | null | undefined; wrote: string | null } | null;
   stored: string; saving: Promise<void>;   // what this tab last knew to be kept, and its writes in order
 }
 interface PrrReplyCheck extends PrrCheckState { job: string | null; jobState: string | null; token: number }
@@ -256,7 +255,7 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
   // ---- the draft ------------------------------------------------------------------------------------------------------------------
 
   // `drawn` is the text the box was last built with: typing changes `text` alone, so nothing is rebuilt under the cursor
-  const blank = (): PrrReplyDraft => ({ text: '', drawn: '', ai: null, running: false, improving: false, undo: null, ran: false, job: null, problem: null, edited: false, sending: false, sent: null, request: null, last: null, wrote: null, token: 0, timer: 0, hidden: false, deleted: null, stored: '', saving: Promise.resolve() });
+  const blank = (): PrrReplyDraft => ({ text: '', drawn: '', ai: null, running: false, improving: false, undo: null, ran: false, job: null, problem: null, edited: false, sending: false, sent: null, request: null, last: null, wrote: null, token: 0, timer: 0, hidden: false, stored: '', saving: Promise.resolve() });
   const setText = (state: PrrReplyDraft, text: string) => { state.text = text; state.drawn = text; };
   const lastOf = (row: PrrReplyRow) => { const last = lastPosted(row); return { id: last.id, body: typeof last.body === 'string' ? last.body : null }; };
   const current = (node: string, state: PrrReplyDraft, token: number) => held.has(node) && held.get(node)!.draft === state && state.token === token;
@@ -317,7 +316,7 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
       if (state.sent) return;
       if (theirs) {
         setText(state, both(state.text, theirs, was));
-        Object.assign(state, { deleted: null, undo: null, edited: true, problem: { tone: 'warning', text: 'This draft changed in another tab. Both versions are here. Check them before you send.' } });
+        Object.assign(state, { undo: null, edited: true, problem: { tone: 'warning', text: 'This draft changed in another tab. Both versions are here. Check them before you send.' } });
         if (shown()) draw(node);
       }
       await write(node, state, at);
@@ -348,7 +347,6 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
       },
       again: () => generate(node),
       remove: () => remove(node),
-      restore: () => restore(node),
       improve: () => improve(node),
       undo: () => undo(node),
       prefs: openPreferences,
@@ -376,7 +374,7 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     const state = held.get(node)!.draft!;
     state.token++;
     if (state.running) { state.running = false; state.improving = false; dropJob(state.job); }
-    if (state.sent || state.deleted || (!state.text && !state.ai)) {
+    if (state.sent || (!state.text && !state.ai)) {
       clearTimeout(state.timer);
       held.get(node)!.draft = null;
     } else {
@@ -388,22 +386,14 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
   }
   function remove(node: string) {
     const state = held.get(node)!.draft!;
-    state.deleted = { text: state.text, ai: state.ai, wrote: state.wrote };
-    Object.assign(state, { ai: null, wrote: null, undo: null, problem: null, edited: true });
+    state.token++;
+    if (state.running) { state.running = false; dropJob(state.job); }
     setText(state, '');
     keep(node, state);
+    held.get(node)!.draft = null;
     say(node, 'Draft deleted');
     draw(node);
-    focusOn(node, 'restore');
-  }
-  function restore(node: string) {
-    const state = held.get(node)!.draft!;
-    const { text, ai, wrote } = state.deleted!;
-    Object.assign(state, { ai, wrote, deleted: null });
-    setText(state, text);
-    keep(node, state);
-    draw(node);
-    focusOn(node, 'text');
+    back(node, 'draft');
   }
   // whether the keyboard is in this comment's box, so that an answer arriving does not take it from elsewhere
   const inside = (node: string) => {
@@ -533,7 +523,7 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
   function begin(node: string) {
     const at = entry(node);
     const state = at.draft && !at.draft.sent ? at.draft : (at.draft = blank());
-    Object.assign(state, { action: 'draft', running: true, improving: false, ran: true, job: null, jobState: null, problem: null, hidden: false, deleted: null, token: state.token + 1 });
+    Object.assign(state, { action: 'draft', running: true, improving: false, ran: true, job: null, jobState: null, problem: null, hidden: false, token: state.token + 1 });
     draw(node);
     drawnThen(() => say(node, 'AI is drafting a reply'));
     return state;
@@ -635,7 +625,7 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
   R.draft = function (node: string) {
     const at = entry(node), row = rowOf(node);
     const state = at.draft && !at.draft.sent ? at.draft : (at.draft = blank());
-    Object.assign(state, { hidden: false, deleted: null });
+    Object.assign(state, { hidden: false });
     if (row && !state.last) state.last = lastOf(row);
     draw(node);
     focusOn(node, 'text');

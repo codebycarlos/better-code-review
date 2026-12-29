@@ -14,12 +14,10 @@ interface PrrDraftState {
   canDraft?: boolean;
   canImprove?: boolean;
   ran?: boolean;
-  deleted?: boolean;
 }
 interface PrrDraftOn {
   dismiss(): void;
   cancel(): void;
-  restore(): void;
   send(event: MouseEvent, button: HTMLButtonElement): void;
   text(value: string): void;
   remove(): void;
@@ -87,10 +85,6 @@ interface PrrUi { replyPanel: PrrReplyPanel }
       return box;
     }
     box.append(el('div', { class: 'prr-note-head' }, el('span', { class: 'prr-head-words' }, el('strong', { id: titleId }, 'Draft reply'), el('span', { class: 'prr-muted', id: noteId }, 'Not sent until you press Reply')), el('span', { class: 'prr-head-end' }, UI.kit.tip(close, state.sent ? 'Close' : 'Close draft. Your draft is kept.'))));
-    if (state.deleted) {
-      box.append(el('div', { class: 'prr-working' }, el('span', {}, 'Draft deleted.'), button('Undo', 'restore', () => on.restore())));
-      return box;
-    }
     if (state.running) {
       box.append(working(state.improving ? 'AI is improving your reply' : 'AI is drafting a reply', on));
       if (!state.text) return box;
