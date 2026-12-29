@@ -74,6 +74,16 @@ interface PrrUi { annotate: PrrAnnotate }
     before.setEnd(node, at);
     return before.toString().length;
   }
+  function within(body: Node, picked: Range) {
+    if (!picked.intersectsNode(body)) return null;
+    const range = picked.cloneRange(), all = document.createRange();
+    all.selectNodeContents(body);
+    const before = range.compareBoundaryPoints(Range.START_TO_START, all) < 0, after = range.compareBoundaryPoints(Range.END_TO_END, all) > 0;
+    const outside = document.createRange();
+    if (before) { outside.setStart(range.startContainer, range.startOffset); outside.setEnd(all.startContainer, all.startOffset); if (outside.toString().trim()) return null; range.setStart(all.startContainer, all.startOffset); }
+    if (after) { outside.setStart(all.endContainer, all.endOffset); outside.setEnd(range.endContainer, range.endOffset); if (outside.toString().trim()) return null; range.setEnd(all.endContainer, all.endOffset); }
+    return range;
+  }
   // our own keys stay ours, or GitHub's page shortcuts hear them
   const keep = (node: Node) => ['keydown', 'keyup', 'keypress'].forEach((type) => node.addEventListener(type, (e) => e.stopPropagation()));
 
@@ -84,10 +94,11 @@ interface PrrUi { annotate: PrrAnnotate }
   function showPill() {
     const selection = document.getSelection();
     if (!selection || selection.isCollapsed || !selection.rangeCount) return hidePill();
-    const range = selection.getRangeAt(0);
-    const found = [...bodies].find(([body]) => body.contains(range.startContainer) && body.contains(range.endContainer));
+    const picked = selection.getRangeAt(0);
+    // a triple-click, or a drag past the last word, ends outside the text: keep what is inside, if nothing else was picked
+    const found = [...bodies].map(([body, open]) => ({ body, open, range: within(body, picked) })).find((f) => f.range);
     if (!found) return hidePill();
-    const [body, open] = found;
+    const { body, open } = found, range = found.range!;
     const start = offset(body, range.startContainer, range.startOffset), end = offset(body, range.endContainer, range.endOffset);
     const rects = range.getClientRects(), rect = rects[rects.length - 1];
     if (!rect || !body.textContent!.slice(start, end).trim()) return hidePill();
