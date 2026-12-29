@@ -44,7 +44,7 @@ FIRST = ("To load the extension:\n"
          "  1. Open chrome://extensions and turn on Developer mode.\n"
          "  2. Press Load unpacked and choose %s\n"
          "  3. On the page that opens, press \"Agree and turn on\".\n"
-         "That is all you need. Open a pull request on GitHub to start. The helper is installed too, and AI is optional.\n" + HELP)
+         "That is all you need. Open a pull request on GitHub to start. The helper is installed too.\n" + HELP)
 UPDATE = "Open chrome://extensions and press Reload on Better Code Review. Do not press Remove.\n" + HELP
 # (macOS folder under ~/Library/Application Support, Linux folder under ~/.config, always written)
 BROWSERS = (("Google/Chrome", "google-chrome", True), ("Chromium", "chromium", False), ("Microsoft Edge", "microsoft-edge", False),

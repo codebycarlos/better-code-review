@@ -1,6 +1,6 @@
 # Approach and scope
 
-Better Code Review helps you track and act on review comments on GitHub. AI is optional. Bring your own review plugin, skills and agent.
+Better Code Review helps you track and act on review comments on GitHub.
 
 ## What Better Code Review helps you do:
 

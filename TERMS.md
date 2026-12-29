@@ -4,6 +4,6 @@
 
 **It is not part of GitHub.** It is an independent project, not made or endorsed by GitHub. GitHub is a trademark of GitHub, Inc.
 
-**AI is optional.** AI features run through a program you connect or set up, not in the extension. Your AI company's terms apply, and it may charge you. AI can be wrong, so check what it writes.
+**AI features** run through a program you connect or set up, not in the extension. Your AI company's terms apply, and it may charge you. AI can be wrong, so check what it writes.
 
 The [licence](LICENSE) covers the software, and applies if anything here differs. The [privacy page](docs/guides/privacy.md) explains what happens to your data.
