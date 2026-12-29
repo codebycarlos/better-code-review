@@ -387,6 +387,8 @@ a.prr-finish-review:hover { text-decoration: none; }
 :host(.prr-block.prr-thread.prr-own) { border-top: 1px solid var(--borderColor-muted, #d1d9e0b3); }
 :host(.prr-block.prr-thread.prr-joined) { position: relative; z-index: 1; padding-top: 0; padding-bottom: 0; pointer-events: none; }
 :host(.prr-block.prr-thread.prr-joined) > * { pointer-events: auto; width: max-content; margin-left: auto; }
+:host(.prr-ann-pen) { display: inline-flex; vertical-align: middle; margin-inline: var(--base-size-4, 4px); pointer-events: auto; }
+.prr-ann-pen .prr-button, :host(.prr-ann-pen) .prr-button { min-width: 28px; min-height: 26px; padding: 0; border-radius: 100px; justify-content: center; }
 /* beside GitHub's reactions the block overlaps their line, so only what it draws takes the pointer */
 :host(.prr-block.prr-beside) { pointer-events: none; }
 :host(.prr-block.prr-beside) > * { pointer-events: auto; }

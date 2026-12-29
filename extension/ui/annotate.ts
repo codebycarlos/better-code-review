@@ -6,7 +6,7 @@
 // sits in our block; highlights are drawn in the comment's own text, with the editor and sentence picker right after it.
 interface PrrAnnotation { quote: string | null; nth: number; says: string }
 interface PrrAnnotateData { place?: string; value: string; save(text: string, was: string): Promise<boolean | { conflict: string }> }
-interface PrrAnnotateHandle { root: HTMLElement; bind(body: HTMLElement | null): void; update(value: string): void; detach(): void }
+interface PrrAnnotateHandle { root: HTMLElement; bind(body: HTMLElement | null): void; update(value: string): void; pencil: HTMLElement; detach(): void }
 interface PrrAnnotate {
   parse(value?: string | null): { list: PrrAnnotation[]; earlier: PrrAnnotation[] };
   write(list: PrrAnnotation[], earlier?: PrrAnnotation[]): string;
@@ -104,7 +104,8 @@ interface PrrUi { annotate: PrrAnnotate }
     if (!rect || !body.textContent!.slice(start, end).trim()) return hidePill();
     hidePill();
     const run = () => { hidePill(); selection.removeAllRanges(); open(start, end); };
-    const press = button('Annotate', { 'data-act': 'annotate' }, 'small', 'primary');
+    const press = button('', { 'data-act': 'annotate', 'aria-label': 'Annotate selection', title: 'Annotate selection' }, 'small', 'primary');
+    press.append(UI.kit.icon('pencil'));
     press.addEventListener('mousedown', (e) => e.preventDefault());
     press.addEventListener('click', run);
     const { host } = UI.shadow('div', 'prr-ann-pill', press);
@@ -112,7 +113,7 @@ interface PrrUi { annotate: PrrAnnotate }
     host.style.position = 'absolute';
     host.style.zIndex = '100';
     host.style.top = rect.bottom + window.scrollY + 4 + 'px';
-    host.style.left = Math.max(4, rect.right + window.scrollX - 80) + 'px';
+    host.style.left = Math.max(4, rect.right + window.scrollX - 40) + 'px';
     document.body.append(host);
     pill = { host, run };
   }
@@ -166,6 +167,11 @@ interface PrrUi { annotate: PrrAnnotate }
     const said = announcer(), whole = el('div', { class: 'prr-ann-whole' }), failed = el('p', { class: 'prr-ann-failed', role: 'alert' });
     const box = el('div', { class: 'prr-ann' }, whole, failed, said.node);
     const at = data.place ? ', ' + data.place : '';
+    // one press annotates the whole comment; it sits beside GitHub's reaction buttons
+    const pencil = button('', { 'data-act': 'annotate-comment', 'aria-label': 'Annotate whole comment' + at }, 'small');
+    pencil.append(UI.kit.icon('pencil'));
+    pencil.addEventListener('click', () => { annotate(null); });
+    const pen = UI.shadow('div', 'prr-ann-pen', UI.kit.tip(pencil, 'Annotate whole comment'));
 
     async function save(change: (list: PrrAnnotation[]) => PrrAnnotation[]) {
       let was = value;
@@ -419,6 +425,7 @@ interface PrrUi { annotate: PrrAnnotate }
     return {
       root: box,
       bind,
+      pencil: pen.host,
       update(next) { if (next !== value) { value = next; paint(); } },
       detach
     };

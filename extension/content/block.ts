@@ -451,10 +451,13 @@ interface Prr {
     }
     made.update(requested(data, key));
     made.bind(p.bodyEl as HTMLElement | null);
+    const reactions = Array.from(p.container.querySelectorAll(REACTIONS)).find((n) => n.getClientRects().length);
+    if (reactions) { if (made.pencil.parentNode !== reactions) reactions.append(made.pencil); }
+    else if (p.bodyEl && !made.pencil.isConnected) p.bodyEl.after(made.pencil);
   }
   function forgetAnnotations(key: string) {
     const made = annotations.get(key);
-    if (made) { made.detach(); annotations.delete(key); }
+    if (made) { made.detach(); made.pencil.remove(); annotations.delete(key); }
   }
 
   // The latest comment of the thread that is on the page: a reply GitHub has not drawn yet has not been seen
@@ -643,7 +646,7 @@ interface Prr {
   function lastLine(comment: Element) {
     const row = Array.from(comment.querySelectorAll(REACTIONS)).find((n) => n.getClientRects().length);
     if (!row) return null;
-    const all = Array.from(row.querySelectorAll('button, summary')).filter((n) => !n.closest('[popover], details-menu'))
+    const all = Array.from(row.querySelectorAll('button, summary, .prr-ann-pen')).filter((n) => !n.closest('[popover], details-menu'))
       .map((n) => Object.assign(n.getBoundingClientRect(), { from: n })).filter((r) => r.width && r.height);
     if (!all.length) return null;
     const top = Math.max(...all.map((r) => r.top));

@@ -86,7 +86,7 @@ test('one selection over two sentences is one annotation, lit while its field is
       document.getSelection()!.removeAllRanges();
       document.getSelection()!.addRange(range);
     }, [from, to]);
-    await page.getByRole('button', { name: 'Annotate' }).click();
+    await page.getByRole('button', { name: 'Annotate selection' }).click();
     const field = page.getByRole('textbox', { name: /What should change/ });
     await field.waitFor();
     assert.ok(await body.locator('mark.prr-mark-on').count(), 'the words stay lit while the field is open');
