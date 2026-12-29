@@ -124,7 +124,7 @@ test('one selection over two sentences is one annotation, lit while its field is
   // deleting the first takes all of its pieces with it
   await of('Shorter').first().click();
   await lit('Shorter');
-  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await page.getByRole('button', { name: 'Delete annotation', exact: true }).click();
   await page.waitForFunction(() => document.querySelectorAll('#discussion_r9006 mark[data-prr-ann]').length === 1);
   assert.equal(await marks.innerText(), 'Then stop');
 });
