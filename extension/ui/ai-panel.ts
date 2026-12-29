@@ -114,8 +114,20 @@ interface PrrUi { aiPanel: PrrAiPanel }
     }
     if (shown) box.append(problem(shown, on));
     const writing = suggested ? 'AI is rewriting it\u2026' : 'AI is writing a suggestion' + (state.progress ? ', ' + state.progress : '') + '. You can carry on.';
-    const instruct = (go: string) => line({ shown: suggested, label: suggested ? 'What should change?' : 'Tell the AI what to change', placeholder: 'For example: friendlier', value: state.instruction,
-      at: 'instruction', go, typed: on.instruction, submit: on.start, blocked: state.running });
+    // every button of the box goes in one row at its end, which the footer under the box takes over (content/ai.ts)
+    const row = el('div', { class: 'prr-actions', 'data-slot': 'actions' });
+    const instruct = (go: string) => {
+      const form = line({ shown: true, label: 'How should AI rewrite it?', placeholder: 'For example: friendlier', value: state.instruction,
+        at: 'instruction', go, typed: on.instruction, submit: on.start, blocked: state.running });
+      const button = form.querySelector('button')!;
+      button.type = 'button';
+      button.addEventListener('click', () => form.requestSubmit());
+      if (!suggested) button.classList.add('prr-primary');
+      // while it writes, Stop takes its place
+      if (state.running) button.remove(); else row.append(button);
+      return form;
+    };
+    const stoppable = () => { const words = working(writing, on); row.append(words.querySelector('button')!); return words; };
     if (suggested) {
       const editor = UI.textbox.build({ labelledby: titleId, value: state.text });
       editor.field.rows = 3;
@@ -127,18 +139,17 @@ interface PrrUi { aiPanel: PrrAiPanel }
         box.append(el('div', { class: 'prr-fresh' },
           el('div', { class: 'prr-note-head' }, el('strong', {}, 'A new suggestion'), press('Use this suggestion', 'fresh', on.useFresh)), body, showMore(body)));
       }
-      if (state.running) box.append(working(writing, on));
+      if (state.running) box.append(stoppable());
       // with the comment submitted or removed there is nowhere to put it, and the notice says so
       const ended = !!state.problem && !!state.problem.ended;
       const undo = state.undo ? press('Undo', 'undo', on.undoFresh) : null;
-      if (undo || !ended) box.append(el('div', { class: 'prr-actions' }, undo,
-        ended ? null : press(state.reply ? 'Edit reply with this' : 'Edit comment with this', 'update', on.update, 'primary', { 'aria-disabled': state.sending ? 'true' : null })));
-      // beside the field, its text and the AI button do this instead (styles.ts)
-      const again = instruct('Rewrite');
-      again.classList.add('prr-again');
-      box.append(el('hr', { class: 'prr-divider prr-again' }), again);
-    } else if (state.running) box.append(working(writing, on));
+      if (undo) row.prepend(undo);
+      // beside the field for what should change, only its button shows (styles.ts)
+      box.append(instruct('Rewrite'));
+      if (!ended) row.append(press(state.reply ? 'Edit reply with this' : 'Edit comment with this', 'update', on.update, 'primary', { 'aria-disabled': state.sending ? 'true' : null }));
+    } else if (state.running) box.append(stoppable());
     else box.append(instruct(retrying ? 'Try again' : 'Improve with AI'));
+    if (row.children.length) box.append(row);
     return box;
   }
 

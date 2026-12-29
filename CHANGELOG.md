@@ -7,6 +7,8 @@
 - The built-in review prompts check that the change does what its title and description say.
 - Install the helper with one command, copied from Preferences.
 - The tour and the welcome page start with **Copy prompt**, which needs no setup.
+- A comment thread is now one card with one row of buttons: the convention under a **Convention** header, your reply, then **What should change?**.
+- Fixed two **What should change?** boxes showing after an AI rewrite failed on a **Needs work** comment. Elsewhere the AI field reads **How should AI rewrite it?**.
 - Mark your own pending comment **Needs work** to say what should change. The note goes into **Copy prompt** and **Improve with AI**.
 - An agent connected over MCP can read that note and rewrite the pending comment.
 - Removed the AI review page on the **Checks** tab. The review row still says how many conventions were checked.

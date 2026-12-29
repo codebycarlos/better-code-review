@@ -14,7 +14,7 @@ interface PrrAsk {
   question: string; asked: string; answers: { question: string; answer: string; job?: string | null }[];
   running: boolean; job: { id: string; state?: string } | null; problem: PrrAiProblem | null; token: number;
 }
-interface PrrAiHeld { stage?: string; improve: PrrImprove | null; ask: PrrAsk | null; node: HTMLElement | null; said: { node: HTMLElement; say(words: string): void } | null; body?: HTMLElement; fresh?: boolean }
+interface PrrAiHeld { stage?: string; improve: PrrImprove | null; ask: PrrAsk | null; node: HTMLElement | null; said: { node: HTMLElement; say(words: string): void } | null; body?: HTMLElement; row?: HTMLElement; fresh?: boolean }
 interface PrrAiTaken { node: string; state: PrrImprove; stale: () => boolean; based?: string }
 interface PrrAiOut { key: string; thread: { author: string; mine: boolean; body: string }[]; id?: number; path?: string; line?: number; side?: string; diff_hunk?: string; convention?: string }
 interface PrrAiResult { ok: boolean; state?: string; detail?: string; output?: { results: { key: string; text?: string; error?: string }[] } }
@@ -29,6 +29,8 @@ interface Prr {
     improveAll(): Promise<void>;
     openImprove(node: string): void;
     stage(node: string): string;
+    actions(node: string): HTMLElement | null;
+    improving(node: string): boolean;
     rewrite(node: string): void;
     open(p: PrrAiTarget | null | undefined, kind: string): void;
     openAsk(node: string): void;
@@ -79,6 +81,25 @@ interface Prr {
     return at && ((at.improve && !at.improve.hidden && flags.improve) || (at.ask && flags.ask)) ? at.node : null;
   };
 
+  // The box's buttons, for the footer under it to hold, so there is one row. They follow each later drawing of the box.
+  P.actions = function (node: string) {
+    const at = held.get(node);
+    if (!at || !P.box(node)) return null;
+    at.row = at.row || el('div', { class: 'prr-ai-actions', 'data-kind': 'improve' });
+    take(at);
+    return at.row;
+  };
+  function take(at: NonNullable<ReturnType<typeof held.get>>) {
+    const from = at.body!.querySelector('[data-kind="improve"] [data-slot="actions"]');
+    if (!from) return;
+    at.row!.replaceChildren(...from.childNodes);
+    from.remove();
+  }
+  P.improving = function (node: string) {
+    const at = held.get(node);
+    return !!(at && at.improve && !at.improve.hidden && P.flags().improve);
+  };
+
   // what the footer beside the field shows of the request: '', 'running', 'suggested' or both
   P.stage = function (node: string) {
     const state = held.get(node)?.improve;
@@ -104,7 +125,7 @@ interface Prr {
     }
     const where = at.node.getRootNode() as Document | ShadowRoot;
     const active = where.activeElement as HTMLElement | null;
-    const focused = active && at.node.contains(active) ? [active.closest<HTMLElement>('[data-kind]')!.dataset.kind, active.dataset.at] : null;
+    const focused = active && (at.node.contains(active) || at.row?.contains(active)) ? [active.closest<HTMLElement>('[data-kind]')!.dataset.kind, active.dataset.at] : null;
     const flags = P.flags(), stage = P.stage(node), row = rowOf(node);
     const moved = at.stage !== stage;
     at.stage = stage;
@@ -118,17 +139,18 @@ interface Prr {
       UI.aiPanel.keep(old || el('div', {}), part, at[kind]!, (was, now) => (was as HTMLInputElement).value !== (now as HTMLInputElement).value);
     });
     at.body!.replaceChildren(...parts);
+    if (at.row) { at.row.replaceChildren(); if (at.row.isConnected) take(at); }
     if (moved || at.fresh || !parts.length || !at.node.isConnected) { at.fresh = !parts.length; PRR.block.redraw(); }
     if (focused) {
       const box = at.body!.querySelector('[data-kind="' + focused[0] + '"]');
-      const next = box && (box.querySelector<HTMLElement>('[data-at="' + focused[1] + '"]') || box.querySelector<HTMLElement>('input, textarea, button:not([data-at="close"])'));
+      const next = box && (at.row?.querySelector<HTMLElement>('[data-at="' + focused[1] + '"]') || box.querySelector<HTMLElement>('[data-at="' + focused[1] + '"]') || box.querySelector<HTMLElement>('input, textarea, button:not([data-at="close"])'));
       if (next) next.focus({ preventScroll: true });
     }
   }
   const wrap = (kind: PrrAiKind, node: Node) => el('div', { 'data-kind': kind }, node);
   function focusOn(node: string, kind: PrrAiKind, name: string) {
     const at = held.get(node);
-    const target = at && at.body && at.body.querySelector<HTMLElement>('[data-kind="' + kind + '"] [data-at="' + name + '"]');
+    const target = at && at.body && ((kind === 'improve' && at.row?.querySelector<HTMLElement>('[data-at="' + name + '"]')) || at.body.querySelector<HTMLElement>('[data-kind="' + kind + '"] [data-at="' + name + '"]'));
     if (target) target.focus({ preventScroll: true });
   }
   function reveal(node: string, kind: PrrAiKind, name: string) {

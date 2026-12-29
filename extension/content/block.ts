@@ -412,10 +412,17 @@ interface Prr {
   // Improve with AI shows on every pending comment of yours, until its box is open. Beside the field it stays, to rewrite
   function offerImprove(view: PrrCommentData, data: PrrBlockData, row: PrrBlockRow) {
     const offered = !!(row.pending && row.mine && PRR.ai && PRR.ai.flags().improve);
-    const field = offered && fielded(data, row), stage = field ? PRR.ai.stage(row.node_id) : '';
-    view.improve = offered && (field || !PRR.ai.box(row.node_id));
-    view.improveName = stage.includes('suggested') ? 'Rewrite with AI' : undefined;
-    view.improveBusy = stage.includes('running');
+    const field = offered && fielded(data, row);
+    // an open box has its own button in the row; beside the field, ours is what opens it
+    view.improve = offered && (field ? !PRR.ai.improving(row.node_id) : !PRR.ai.box(row.node_id));
+  }
+  // one row of buttons: the AI box's go at the end of the footer's, and the status leads it
+  function oneRow(footer: ReturnType<typeof UI.commentBlock.footer>, ai: Node | null | undefined, node: string) {
+    if (!footer) return;
+    const actions = footer.root.querySelector('.prr-actions')!, status = footer.status && footer.status.root;
+    status?.closest('.prr-actions > *')?.classList.add('prr-lead');
+    const theirs = ai && PRR.ai.actions(node);
+    if (theirs) actions.append(theirs);
   }
   const fields = new Map<string, PrrChangeBox>();      // node id -> its field, moved into each new block so the caret stays
   function changeField(ctx: PrrPageCtx, data: PrrBlockData, row: PrrBlockRow, place: string) {
@@ -500,6 +507,7 @@ interface Prr {
     const field = !barred && fielded(data, row) ? changeField(ctx, data, row, view.place || '') : null;
     const buttons = footer && footer.root, convention = UI.commentBlock.convention(view, handlers);
     const ai = !barred || !fielded(data, row) ? PRR.ai && PRR.ai.box(row.node_id) : null, reply = PRR.reply && PRR.reply.box(row.node_id);
+    oneRow(footer, ai, row.node_id);
     // one order everywhere: the field comes after what is said and any reply, with its suggestion above it, and the buttons are last
     const parts: (HTMLElement | null | undefined)[] = [convention, said, reply, ai, field, buttons];
     if (!threaded || mine) tellUnsaved(row, said);
@@ -733,7 +741,8 @@ interface Prr {
   // A reply box with no Resolve in it: below its input, or in the row of its Cancel and Add review comment once it is open. Only a
   // row GitHub lays out as a flex row can take ours without its own buttons moving.
   function inReply(card: Element, p: PrrOnPage): PrrBarSpot | null {
-    const flex = (n: Element) => getComputedStyle(n).display === 'flex';
+    // GitHub's classic form actions take ours whatever their layout: overlay.css makes them a flex row
+    const flex = (n: Element) => n.matches('.form-actions') || getComputedStyle(n).display === 'flex';
     for (const box of Array.from(card.querySelectorAll(COMPOSER + ', .inline-comment-form-container.open'))) {
       if (p.container.contains(box) && p.container !== card) continue;
       const last = Array.from(box.querySelectorAll('button')).filter((b) => !b.closest('[data-prr-block], [popover]') && b.getClientRects().length).pop();
@@ -751,12 +760,11 @@ interface Prr {
     const resolves = Array.from(card.querySelectorAll('button')).filter((b) => PRR.anchors.header.resolveButton(b) === b && A.resolve.there(b));
     // the reply box's own Resolve comes before an icon button in the card's heading
     const resolve = resolves.find((b) => b.closest(COMPOSER)) || resolves[0];
-    // a row with the field in it is a row of its own, under GitHub's: never beside its buttons
     const field = !!bars.get(card)?.root.querySelector('.prr-change');
-    const inside = !field && resolve && inComposer(resolve);
+    const inside = resolve && inComposer(resolve);
     if (inside) return inside;
     // a Resolve row still shown is the bottom row, below the reply form
-    const replying = field ? null : !resolve || A.resolve.covered(resolve) || card.querySelector(COMPOSER) ? inReply(card, p) : null;
+    const replying = !resolve || A.resolve.covered(resolve) || card.querySelector(COMPOSER) ? inReply(card, p) : null;
     if (replying) return replying;
     if (resolve) {
       let row: Element = resolve;
@@ -817,7 +825,7 @@ interface Prr {
 
   // the block holds more than its buttons
   const said = (root: ShadowRoot, actions: Element | null) => (Array.from(root.querySelector('.prr-footer')?.children || []) as HTMLElement[]).some((n) => n !== actions && n.offsetHeight) ||
-    (Array.from(root.children) as HTMLElement[]).some((n) => n.localName === 'div' && !n.classList.contains('prr-footer') && n.offsetHeight);
+    (Array.from(root.children) as HTMLElement[]).some((n) => n.matches('div:not(.prr-footer), section') && n.offsetHeight);
 
   // the row drawn right above ours in the card. One left empty by covering GitHub's Resolve has no height, and ours may be in its wrapper
   function rowAbove(node: Element, card: Element) {
@@ -840,8 +848,22 @@ interface Prr {
     if (bar.fitted && bar.fitted === laidOut(bar, at)) return;
     yield 'write';
     yield* fitBar(bar.node, bar.root, at, bar.card);
+    yield* alignField(bar);
     yield 'read';
     bar.fitted = laidOut(bar, at);
+  }
+
+  // Our text box starts and ends where GitHub's reply input does (classic indents its own past the avatar)
+  function* alignField({ root, card }: PrrBar): PrrFit {
+    const field = root.querySelector<HTMLElement>('.prr-change');
+    if (!field) return;
+    yield 'read';
+    const theirs = card.querySelector('.inline-comment-form-container, [class*="CompactCommentInputContainer__"]')?.getBoundingClientRect(), ours = field.getBoundingClientRect();
+    if (!theirs || !theirs.width) return;
+    const left = Math.max(0, theirs.left - ours.left), right = Math.max(0, ours.right - theirs.right);
+    yield 'write';
+    field.style.setProperty('--prr-left', left + 'px');
+    field.style.setProperty('--prr-right', right + 'px');
   }
 
   // the padding ours needs inside a box of GitHub's, less what the box has: top, right, bottom, left
@@ -853,7 +875,7 @@ interface Prr {
   // Our buttons end where the row's own content ends, on the line of GitHub's buttons when there is room for them
   function* fitBar(node: HTMLElement, root: ShadowRoot, at: PrrBarSpot, card: Element): PrrFit {
     const actions = root.querySelector<HTMLElement>('.prr-actions');
-    node.classList.remove('prr-joined', 'prr-after-cancel', 'prr-inrow', 'prr-wide', 'prr-under-input');
+    node.classList.remove('prr-joined', 'prr-after-cancel', 'prr-inrow', 'prr-wide', 'prr-split', 'prr-ruled', 'prr-under-input');
     node.style.borderTop = node.style.marginTop = node.style.marginBottom = node.style.padding = node.style.background = node.style.position = node.style.zIndex = '';
     node.classList.toggle('prr-own', !at.row && !at.under);
     card.querySelectorAll('[data-prr-foot]').forEach((n) => { if (n !== at.row || !at.before) n.removeAttribute('data-prr-foot'); });
@@ -876,9 +898,12 @@ interface Prr {
       const across = getComputedStyle(at.row!), widths = Array.from(at.row!.children).filter((n) => n !== node && !n.matches(INPUT + ', textarea')).map((n) => n.getBoundingClientRect().width).filter(Boolean);
       const mine = actions ? (Array.from(actions.children) as HTMLElement[]).filter((n) => n.offsetWidth).map((n) => n.getBoundingClientRect().width) : [];
       const room = at.row!.clientWidth - parseFloat(across.paddingLeft) - parseFloat(across.paddingRight);
-      const wide = said(root, actions) || widths.concat(mine).reduce((sum, w) => sum + w + 8, -8) > room + 0.5;
+      // with more to say than buttons, the host gives up its box: the rest takes full lines and our buttons stay on GitHub's line
+      const split = said(root, actions);
+      const wide = !split && widths.concat(mine).reduce((sum, w) => sum + w + 8, -8) > room + 0.5;
       yield 'write';
       node.classList.toggle('prr-wide', wide);
+      node.classList.toggle('prr-split', split);
       return;
     }
     yield 'read';
@@ -893,6 +918,7 @@ interface Prr {
     yield 'write';
     at.after.toggleAttribute('data-prr-emptied', emptied);
     if (ruled || lined) node.style.borderTop = '0';
+    node.classList.toggle('prr-ruled', !!(ruled || lined));
     if (inset) node.style.padding = inset;
     yield 'read';
     if (!at.row || !actions) return yield* surface(node, card, at.row);
@@ -1001,8 +1027,10 @@ interface Prr {
     view.failed = refused.has(thread);
     view.busy = resolving.has(thread);
     if (!ctx.onFiles) plainReply(card);
-    const fields_ = !own_ && !!(row.pending && row.mine) && !!rows[0]!.pending && fielded(data, row);
-    const signature = JSON.stringify([fields_ && [PRR.ai && PRR.ai.stage(row.node_id), !!(PRR.ai && PRR.ai.box(row.node_id))], view.newReply, view.submitted, view.resolved, view.canResolve, view.failed, view.busy, thread, row.node_id, kind, row.ai, view.place, view.improve, view.status, view.posted, checked && checked.node_id, shut && shut.node_id, own(data), editor, PRR.reply && PRR.reply.sig(row)]);
+    // the row is this thread's last pending comment's own: its field and AI's buttons come to it
+    const theirsToo = !own_ && !!(row.pending && row.mine) && !!rows[0]!.pending;
+    const fields_ = theirsToo && fielded(data, row);
+    const signature = JSON.stringify([theirsToo && [fields_, PRR.ai && PRR.ai.stage(row.node_id), !!(PRR.ai && PRR.ai.box(row.node_id))], view.newReply, view.submitted, view.resolved, view.canResolve, view.failed, view.busy, thread, row.node_id, kind, row.ai, view.place, view.improve, view.status, view.posted, checked && checked.node_id, shut && shut.node_id, own(data), editor, PRR.reply && PRR.reply.sig(row)]);
     let bar = bars.get(card);
     if (!bar || !bar.node.isConnected || bar.signature !== signature) {
       // by its action first: the words of the status button change with the status
@@ -1037,7 +1065,10 @@ interface Prr {
       const footer = UI.commentBlock.footer(view, handlers);
       if (!footer) return null;
       const field = fields_ ? changeField(ctx, data, row, view.place || '') : null;
-      const { host: node, root } = UI.shadow('div', 'prr-block', said, fields_ ? PRR.ai && PRR.ai.box(row.node_id) : null, field, footer.root);
+      // without the field, AI's box stays under the comment and only its buttons come to this row
+      const box = theirsToo ? PRR.ai && PRR.ai.box(row.node_id) : null, ai = fields_ ? box : null;
+      oneRow(footer, box, row.node_id);
+      const { host: node, root } = UI.shadow('div', 'prr-block', said, ai, field, footer.root);
       node.classList.add('prr-thread');
       node.dataset.prrBlock = String(row.node_id);
       bar = { node, root, card, signature, id: row.node_id, offers: !!view.canResolve && !!root.querySelector('[data-act="status"]') };

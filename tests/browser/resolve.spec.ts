@@ -17,17 +17,20 @@ let browser: any;
 test.after(async () => { await browser?.close(); });
 
 // how: 'works', 'ignored' (GitHub refuses), 'folds' (the thread folds away once resolved), 'none' (no button on the page)
-async function load(name: string, { how = 'works', resolved = false, helper = true, pending = false } = {}) {
+async function load(name: string, { how = 'works', resolved = false, helper = true, pending = false, open = false, needsWork = false, dark = false, width = 1300 } = {}) {
   browser ??= await S.playwright.chromium.launch({ executablePath: S.chromePath, headless: true });
   const spec = PAGES[name], url = 'https://github.com/acme/widgets/pull/42' + spec.suffix;
-  const page = await (await browser.newContext({ viewport: { width: 1300, height: 900 } })).newPage();
+  const page = await (await browser.newContext({ viewport: { width, height: 900 }, colorScheme: dark ? 'dark' : 'light' })).newPage();
   page.setDefaultTimeout(8000);
-  const html = S.fixture(spec.fixture).replace(/<span data-testid="pending-badge">Pending<\/span>/, '');
+  let html = S.fixture(spec.fixture).replace(/<span data-testid="pending-badge">Pending<\/span>/, '');
+  // classic Files changed with the reply form open, as GitHub draws it: a bordered editor, then its two buttons in .form-actions
+  if (open) html = html.replace('<div class="inline-comment-form-container"><button type="button" class="review-thread-reply-button">Reply&hellip;</button></div>',
+    '<div class="inline-comment-form-container open"><form class="js-inline-comment-form"><div class="CommentBox" style="border:1px solid #d1d9e0;border-radius:6px"><div class="CommentBox-container" style="margin:4px;border:1px solid #d1d9e0"><textarea style="box-sizing:border-box;width:100%;height:80px;border:0"></textarea></div></div><div class="form-actions" style="margin-top:8px;text-align:right"><button type="button" style="height:32px">Cancel</button><button type="submit" style="height:32px">Add review comment</button></div></form></div>');
   await page.route('**/*', (route: any) => (route.request().url() === url ? route.fulfill({ contentType: 'text/html', body: html }) : route.abort()));
   await page.goto(url, { waitUntil: 'domcontentloaded' });
-  await page.evaluate(({ how, resolved, helper, spec, pending }: any) => {
+  await page.evaluate(({ how, resolved, helper, spec, pending, needsWork }: any) => {
     const w = window as any, button = document.querySelector(spec.github) as HTMLButtonElement;
-    w.presses = 0; w.resolved = resolved; w.kept = {}; w.rows = []; w.pending = pending;
+    w.presses = 0; w.resolved = resolved; w.kept = {}; w.rows = []; w.pending = pending; w.needsWork = needsWork;
     button.id = 'theirs';
     button.textContent = spec.words[Number(resolved)];
     button.addEventListener('click', () => {
@@ -47,7 +50,7 @@ async function load(name: string, { how = 'works', resolved = false, helper = tr
     if (how === 'none') button.remove();
     const answer = (m: any) => {
       if (m.type !== 'row.op') return { ok: false, state: 'no-review' };
-      if (m.op === 'pr_comments') return helper ? { ok: true, viewer: 'me', author: 'sam-k', state: 'open', comments: w.rows.map((r: any) => ({ ...r, resolved: w.resolved })), data: structuredClone(w.kept), commands: 'ok' } : { ok: false, state: 'host-missing', data: {} };
+      if (m.op === 'pr_comments') return helper ? { ok: true, viewer: 'me', author: 'sam-k', state: 'open', comments: w.rows.map((r: any) => ({ ...r, resolved: w.resolved })), data: structuredClone(w.needsWork ? Object.fromEntries(w.rows.map((r: any) => [r.node_id, { status: 'improve' }])) : w.kept), commands: 'ok' } : { ok: false, state: 'host-missing', data: {} };
       if (m.op === 'comment_save') { w.kept[m.fields.node_id] = { status: m.fields.status }; return { ok: true, status: m.fields.status }; }
       return { ok: false, state: 'bad-op' };
     };
@@ -57,7 +60,7 @@ async function load(name: string, { how = 'works', resolved = false, helper = tr
       runtime: { id: 'fake', sendMessage: (m: any, done: any) => { const reply = answer(m); if (done) setTimeout(() => done(reply), 10); return Promise.resolve(reply); }, getManifest: () => ({}), onMessage: event, getURL: (p: any) => p },
       storage: { local: { get, set: async () => {} }, sync: { get, set: async () => {} }, onChanged: event }
     };
-  }, { how, resolved, helper, spec, pending });
+  }, { how, resolved, helper, spec, pending, needsWork });
   for (const file of entry.css) await page.addStyleTag({ content: fs.readFileSync(path.join(FROM, file), 'utf8') });
   for (const file of entry.js) {
     await page.addScriptTag({ content: fs.readFileSync(path.join(FROM, file), 'utf8') });
@@ -115,6 +118,28 @@ for (const name of Object.keys(PAGES)) {
     assert.equal(await at.get('presses'), 1);
     assert.equal(await at.get('resolved'), false);
     assert.equal(Object.values(await at.get('kept') as any).map((k: any) => k.status).join(), 'addressed');
+    await at.done();
+  });
+}
+
+// One card and one row: the field for what should change joins GitHub's row, its buttons on the line of GitHub's own
+for (const open of [false, true]) {
+  test('classic, ' + (open ? 'reply open' : 'reply closed') + ': Needs work keeps one row of buttons, no Resolve row and no box in a box', { skip: S.skip }, async () => {
+    const at = await load('classic', { pending: true, needsWork: true, open });
+    await at.page.locator('.prr-change textarea').waitFor();
+    await at.page.waitForTimeout(600);
+    const seen = await at.page.evaluate(() => {
+      const shown = (n: Element) => n.getClientRects().length > 0, middle = (n: Element) => { const r = n.getBoundingClientRect(); return r.top + r.height / 2; };
+      const card = document.querySelector('.review-thread-component')!;
+      const hosts = Array.from(card.querySelectorAll('[data-prr-block]')), inside = (s: string) => hosts.flatMap((h) => Array.from(h.shadowRoot?.querySelectorAll(s) || []));
+      const buttons = [...inside('.prr-actions button:not([role^="menuitem"])'), ...Array.from(card.querySelectorAll('.form-actions button'))].filter(shown);
+      const field = inside('.prr-change')[0] as HTMLElement, style = getComputedStyle(field);
+      const reply = card.querySelector('.inline-comment-form-container')!.getBoundingClientRect(), box = inside('.prr-change .prr-editor')[0]!.getBoundingClientRect();
+      return { edges: [box.left - reply.left, box.right - reply.right].map((v) => Math.round(Math.abs(v))), rows: new Set(buttons.map((b) => Math.round(middle(b) / 8))).size, sides: [style.borderLeftWidth, style.borderRightWidth], above: field.getBoundingClientRect().bottom <= Math.min(...buttons.map((b) => b.getBoundingClientRect().top)),
+        resolve: Array.from(card.querySelectorAll('.resolve-row')).some((n) => n.getBoundingClientRect().height > 0) };
+    });
+    if (process.env.PRR_SHOTS) await at.page.locator('.review-thread-component').screenshot({ path: path.join(process.env.PRR_SHOTS, 'card-classic-' + (open ? 'open' : 'closed') + '.png') });
+    assert.deepEqual(seen, { edges: [0, 0], rows: 1, sides: ['0px', '0px'], above: true, resolve: false });
     await at.done();
   });
 }

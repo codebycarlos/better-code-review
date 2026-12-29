@@ -35,21 +35,22 @@ GitHub calls the first tab **Overview** when its preview is on, and **Conversati
 
 The saved Overview thread is invented and cut down, so check spacing and colour there on the live page.
 
-The classic pages use `.review-thread-reply`. On classic Files changed it holds `.inline-comment-form-container`, and **Resolve conversation** has a row of its own below.
+The classic pages use `.review-thread-reply`. On classic Files changed, `.review-thread-component` is a bordered box holding it and `.inline-comment-form-container`, and **Resolve conversation** is a form of its own below. A new comment has the same form, in `tr.inline-comments`.
 
 ## The reply box expands
 
 | | Collapsed | Expanded |
 |---|---|---|
 | New pages | One `button`, `CompactCommentInputContainer__`, reading "Write a reply". It is not a text field. | GitHub's editor, then a row with **Cancel** and **Add review comment** |
-| Classic pages | A "Reply…" button | `.inline-comment-form-container` gains `open` |
+| Classic pages | A "Reply…" button | `.inline-comment-form-container` gains `open` and shows `form.js-inline-comment-form`: a bordered `.CommentBox`, then `.form-actions` with **Cancel** and **Add review comment** |
 | Background | `bgColor-inset`, darker than the page in dark mode | Not in a saved page, so check it live |
 
-No saved page or story has the expanded box, so tests and Storybook will not show a problem with it. Its names above come from the comments and selectors in `block.ts`.
+`tests/browser/resolve.spec.ts` draws the classic expanded box. No saved page or story has the new pages' expanded box, so check it live.
 
 ## What goes wrong
 
-- **Two rows of buttons.** Our buttons normally join GitHub's row, through `inComposer()` and `inReply()`. As of December 2026, `barSpot()` skips both while **What should change?** shows and gives ours a separate row. Once the reply box expands, GitHub's row shows too.
+- **Two rows of buttons.** Our buttons join GitHub's row, through `inComposer()` and `inReply()`, with or without **What should change?**: the field sits above the row. AI's buttons move into the same row. A visible `form.js-resolvable-timeline-thread-form` is a row of its own, so `overlay.css` hides it where our status menu holds **Resolved**.
+- **A box in a box.** GitHub's thread, its article and its editor are already bordered. Our card adds separators and header bars inside them, never a second border.
 - **Boxes that touch.** On new Files changed, the collapsed box has only 8px of padding (`p-2`), in its own colour. Any gap below that must come from us.
 - **Different widths.** Our block and GitHub's reply box each have their own side padding. Measure GitHub's box in each view rather than using one fixed inset.
 - **Moved nodes.** Insert beside GitHub's elements or restyle them. `block.ts` does not move them.

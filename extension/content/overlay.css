@@ -45,7 +45,10 @@ html[data-prr-bar~="mini"] .js-reviews-toggle .Button-trailingAction { margin-in
 
 /* GitHub's reply box on a thread, with our buttons in it (block.ts): the input on a full line, then one row of buttons */
 [data-prr-foot] { flex-wrap: wrap; justify-content: flex-end; gap: var(--base-size-8, 8px); }
-[data-prr-foot] > [class*="CompactCommentInputContainer__"] { flex: 1 0 100%; }
+[data-prr-foot] > [class*="CompactCommentInputContainer__"], [data-prr-foot] > textarea { flex: 1 0 100%; order: -3; }
+.form-actions[data-prr-foot] { display: flex; align-items: center; }
+/* GitHub's Resolve form with its button covered leaves no row of its own */
+form.js-resolvable-timeline-thread-form:has([data-prr-covered]) { display: none !important; }
 
 /* a thread's reply area on the Conversation tab, in the colour it has on Files changed (block.ts) */
 [data-prr-plain][data-prr-plain] { background-color: var(--bgColor-default, #fff) !important; }

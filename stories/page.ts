@@ -140,7 +140,7 @@ export function thread(comments: HTMLElement[], { resolve, reply }: { resolve?: 
   return el('div', { class: 'gh-thread js-resolvable-timeline-thread-container' }, ...comments,
     reply ? el('div', { class: 'review-thread-reply gh-reply' }, el('span', { class: 'gh-avatar', 'aria-hidden': 'true' }),
       el('div', { class: 'inline-comment-form-container' }, el('button', { type: 'button', class: 'btn gh-btn gh-reply-button' }, 'Reply\u2026'))) : null,
-    resolve ? el('div', { class: 'gh-resolve' }, el('div', { class: 'gh-resolve-form' }, el('button', { type: 'button', class: 'btn btn-sm gh-btn gh-btn-small' }, 'Resolve conversation'))) : null);
+    resolve ? el('div', { class: 'gh-resolve' }, el('form', { class: 'gh-resolve-form js-resolvable-timeline-thread-form' }, el('button', { type: 'button', class: 'btn btn-sm gh-btn gh-btn-small' }, 'Resolve conversation'))) : null);
 }
 
 // The top of the pull request as GitHub draws it, for content/actions-menu.js to add to. sticky: the Files changed bar.
@@ -208,14 +208,17 @@ async function draw(root: HTMLElement) {
   const extra = (name: 'under') => (id: string) => { const c = byNode.get(id); return c && !c.rewrite && c[name] ? c[name]!() : null; };
   const boxes = new Map();
   const box = extra('under');
+  const under = (id: string) => { if (!boxes.has(id)) boxes.set(id, box(id)); return boxes.get(id); };
   PRR.reply = {
     offers: () => at.offers || {}, footer: (row: { node_id: string }) => { const c: Partial<Drawn> = byNode.get(row.node_id) || {}; return { posted: c.kind === 'posted', draft: c.draft !== undefined ? c.draft : !alone && c.kind === 'waiting' && !c.under, check: !!c.check }; },
-    box: (id: string) => { if (!boxes.has(id)) boxes.set(id, box(id)); return boxes.get(id); },
+    box: (id: string) => (improveOf(id) ? null : under(id)),
     sig: () => '', draft: nothing, check: nothing, synced: nothing, refresh: nothing, reset: nothing, remove: nothing
   } as unknown as Prr['reply'];
   const flags = () => ({ improve: list.some((c) => c.ai && c.ai.improve), ask: list.some((c) => c.ai && c.ai.ask) });
   const suggestions = new Map(list.filter((c) => c.rewrite).map((c) => ['c' + c.id, c.under!()]));
-  PRR.ai = { stage: (id: string) => (byNode.get(id) || {} as Partial<Drawn>).rewrite || '', rewrite: nothing, box: (id: string) => suggestions.get(id) || null, notReady: () => '', flags: () => (at.improve != null ? { improve: true } : flags()), marked: () => at.improve, improveAll: nothing, open: nothing, openImprove: nothing, openAsk: nothing, refresh: nothing, reset: nothing } as unknown as Prr['ai'];
+  // the AI panel under a comment, whose buttons content/ai.js moves into the comment's row
+  const improveOf = (id: string): Element | null => (suggestions.get(id) || under(id))?.querySelector('[data-kind="improve"]') || null;
+  PRR.ai = { stage: (id: string) => (byNode.get(id) || {} as Partial<Drawn>).rewrite || '', rewrite: nothing, box: (id: string) => suggestions.get(id) || (improveOf(id) ? under(id) : null), improving: (id: string) => !!improveOf(id), actions: (id: string) => { const slot = improveOf(id)?.querySelector('[data-slot="actions"]'); return slot ? el('div', { class: 'prr-ai-actions', 'data-kind': 'improve' }, ...slot.childNodes) : null; }, notReady: () => '', flags: () => (at.improve != null ? { improve: true } : flags()), marked: () => at.improve, improveAll: nothing, open: nothing, openImprove: nothing, openAsk: nothing, refresh: nothing, reset: nothing } as unknown as Prr['ai'];
   // at.preview: the Overview preview. A story's address is not a pull request's, so the product cannot tell the layout itself
   PRR.anchors.layout = (at.preview ? { kind: () => 'preview' } : undefined) as Prr['anchors']['layout'];
   // at.unsent: the Conversation tab, with that many comments not submitted

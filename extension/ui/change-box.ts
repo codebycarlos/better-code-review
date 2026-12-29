@@ -26,7 +26,8 @@ interface PrrUi { changeBox: { build(data: PrrChangeBoxData): PrrChangeBox } }
     const failed = el('div', { class: 'prr-change-failed' });
     const said = UI.kit.announcer();
     const box = el('section', { class: 'prr-change', 'aria-labelledby': title },
-      el('div', { class: 'prr-change-head' }, el('strong', { id: title }, 'What should change?', data.place ? el('span', { class: 'prr-sr' }, ' ' + data.place) : null)),
+      el('div', { class: 'prr-change-head' }, el('strong', { id: title }, 'What should change?', data.place ? el('span', { class: 'prr-sr' }, ' ' + data.place) : null),
+        el('span', { class: 'prr-muted' }, 'Private note, not posted')),
       editor.root, failed, said.node);
     let saved = field.value, timer: ReturnType<typeof setTimeout> | undefined, running: Promise<void> = Promise.resolve();
 

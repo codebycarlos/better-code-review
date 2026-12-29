@@ -91,24 +91,26 @@ interface PrrUi { commentBlock: PrrCommentBlock }
   function convention(data: PrrCommentData, on?: { conventionToggled?: ((closed: boolean) => void) | null } | null) {
     const held = data.aiReview && data.kind !== 'quiet' ? data.convention : null;
     if (!held) return null;
-    const words = [el('span', { class: 'prr-muted' }, 'Convention'), UI.markdown.inline(el('strong'), held.title)];
+    const word = el('span', {}, 'Convention');
     const text = explanation(held);
-    const from = UI.kit.from(held.url, held.source);
-    if (!text) return el('div', { class: 'prr-convention' }, el('div', { class: 'prr-convention-head' }, ...words), from);
+    const banner = (...more: (Node | null)[]) => el('div', { class: 'prr-banner' }, icon('book'),
+      el('div', { class: 'prr-banner-words' }, el('p', { class: 'prr-convention-name' }, UI.markdown.inline(el('strong'), held.title)), ...more, UI.kit.from(held.url, held.source)));
+    if (!text) return el('div', { class: 'prr-convention' }, el('div', { class: 'prr-convention-head' }, word), el('div', { class: 'prr-convention-body' }, banner()));
     const closed = !!data.conventionClosed;
     const bodyId = id('prr-convention');
     const head = el('button', { type: 'button', class: 'prr-convention-head', 'aria-expanded': String(!closed), 'aria-controls': bodyId },
-      icon(closed ? 'closed' : 'open'), ...words);
+      icon(closed ? 'closed' : 'open'), word);
     const drawn = UI.markdown(text);
-    const body = el('div', { class: 'prr-convention-body', id: bodyId, hidden: closed }, drawn);
-    shorten(body, drawn);
+    const words = el('div', {}, drawn);
+    const body = el('div', { class: 'prr-convention-body', id: bodyId, hidden: closed }, banner(words));
+    shorten(words, drawn);
     head.addEventListener('click', () => {
       body.hidden = !body.hidden;
       head.setAttribute('aria-expanded', String(!body.hidden));
       head.firstChild!.replaceWith(icon(body.hidden ? 'closed' : 'open'));
       if (on && on.conventionToggled) on.conventionToggled(body.hidden);
     });
-    return el('div', { class: 'prr-convention' }, head, body, from);
+    return el('div', { class: 'prr-convention' }, head, body);
   }
 
   // The buttons under the comment: Copy prompt then Set status on your pending one, Copy prompt then Draft reply with AI on a
