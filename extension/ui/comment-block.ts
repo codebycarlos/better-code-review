@@ -77,8 +77,8 @@ interface PrrUi { commentBlock: PrrCommentBlock }
 
   // "Comment 2" rather than "#2", which GitHub reads as an issue. One node, so content/anchors places both labels together.
   function label(data: PrrCommentData) {
-    const number = data.number ? el('span', { class: 'prr-label-number' }, 'Comment #' + data.number, data.link ? copyLink(data.link) : null) : null;
-    const ai = data.aiReview && data.kind !== 'quiet' ? el('span', { class: 'prr-label-ai' }, icon('hubot'), 'From AI review') : null;
+    const number = data.number ? el('span', { class: 'prr-label-number', title: 'Label: Comment #' + data.number }, 'Comment #' + data.number, data.link ? copyLink(data.link) : null) : null;
+    const ai = data.aiReview && data.kind !== 'quiet' ? el('span', { class: 'prr-label-ai', title: 'Label: From AI review' }, icon('hubot'), 'From AI review') : null;
     return number || ai ? el('span', { class: 'prr-label' }, number, number && ai ? ' ' : null, ai) : null;
   }
 
@@ -154,6 +154,8 @@ interface PrrUi { commentBlock: PrrCommentBlock }
       return button;
     };
     const status = pending || tracked ? UI.setStatus.build(pending && !data.reply ? { prefix: data.replying ? 'Reply' : undefined, status: data.status, resolved: data.resolved, canResolve: data.canResolve, failed: data.failed, busy: data.busy } : data, on) : null;
+    // GitHub's own pills say "Label: Pending" on hover, so ours do the same
+    if (status && status.menu) status.menu.button.title = status.menu.button.textContent!.trim();
     // the footer draws these two as their icons alone (styles.ts), so each says its name on hover too
     const improve = data.improve ? ask('', 'improve-comment', on.improve) : null;
     if (improve) {
