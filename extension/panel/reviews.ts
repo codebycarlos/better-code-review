@@ -77,7 +77,9 @@ interface PrrUi { reason(text: string): HTMLElement; reviews: { mount(host: HTML
     // what was just removed, with the way back
     const gone = el('p', 'prrv-undo');
     gone.hidden = true;
-    host.replaceChildren(heading, said, gone, body);
+    // where a failure is shown, above the list
+    const problems = el('div', 'prrv-problems');
+    host.replaceChildren(problems, heading, said, gone, body);
 
     function offerUndo(c: PrrSeenCard, name: string) {
       const undo = el('button', 'prrui-btn', 'Undo');
@@ -85,6 +87,7 @@ interface PrrUi { reason(text: string): HTMLElement; reviews: { mount(host: HTML
       undo.setAttribute('aria-label', 'Undo removing ' + name);
       undo.addEventListener('click', async () => {
         try { await ctx.restore!(c); } catch (e) { fail('Could not put it back. Try again.'); return; }
+        self.PRRUI.banner.clear(problems);
         gone.hidden = true;
         all = true;
         await load();
@@ -98,7 +101,7 @@ interface PrrUi { reason(text: string): HTMLElement; reviews: { mount(host: HTML
 
     // read out only: the undo line and the list show it
     function tell(text: string) { said.textContent = text; }
-    const fail = (text: string) => { self.PRRUI.toast.show(text, 'error'); };
+    const fail = (text: string) => { self.PRRUI.banner.show(text, 'error', problems); };
 
     function card(c: PrrSeenCard) {
       const li = el('li', 'prrv-row');
@@ -135,6 +138,7 @@ interface PrrUi { reason(text: string): HTMLElement; reviews: { mount(host: HTML
       remove.addEventListener('click', async () => {
         const at = cards!.findIndex((one) => keyOf(one.owner, one.repo, one.pr) === key);
         try { await ctx.remove(c); } catch (e) { fail('Could not remove it. Try again.'); return; }
+        self.PRRUI.banner.clear(problems);
         await load();
         tell('Removed ' + name + ' from the list.');
         if (ctx.restore) offerUndo(c, name);

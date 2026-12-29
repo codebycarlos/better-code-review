@@ -10,7 +10,6 @@ declare var PRR_PROMPT_LIST: {
 (function () {
   const PROMPTS = self.PRR_PROMPTS;
   const el = PRR.el;
-  const toast = (text: string) => self.PRRUI.toast.show(text);
   const EXAMPLE = 'https://github.com/owner/repo/pull/123';
   let held: PrrTexts = {};          // the changed prompts, as saved
   const rows: { info: PrrPromptInfo; box: HTMLTextAreaElement; draw(): void; mark(): void }[] = [];
@@ -107,13 +106,13 @@ declare var PRR_PROMPT_LIST: {
       if (box.value !== info.text) { before = box.value; undo.hidden = false; }
       box.value = info.text;
       draw();
-      toast('Default text restored. Select Save to use it.');
+      self.PRRUI.banner.show('Default text restored. Select Save to use it.', 'info', panel);
     });
     undo.addEventListener('click', () => {
       box.value = before;
       draw();
       undo.hidden = true;
-      toast('Your prompt is back.');
+      self.PRRUI.banner.show('Your prompt is back.', 'success', panel);
       box.focus();
     });
     save.addEventListener('click', async () => {
@@ -126,7 +125,7 @@ declare var PRR_PROMPT_LIST: {
       await self.PRR_SETTINGS.write({ prompts });
       held = prompts;
       mark();
-      toast('Saved.');
+      self.PRRUI.banner.done(save, 'Saved', panel);
     });
 
     rows.push({ info, box, draw, mark });

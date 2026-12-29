@@ -139,21 +139,20 @@ code, pre { font-family: var(--prr-mono); }
 }
 .prrui-notice[data-tone="danger"] { background: var(--prr-danger-bg); border-color: var(--prr-danger); }
 .prrui-notice[data-tone="success"] { background: var(--prr-success-bg); border-color: var(--prr-success); }
-/* ui/toast.ts. A closed toast stays in the page, out of sight, so that its words are heard when they arrive. */
-.prrui-toasts { position: fixed; z-index: 100; left: var(--base-size-16, 16px); right: var(--base-size-16, 16px); bottom: var(--base-size-16, 16px); display: flex; flex-direction: column; align-items: flex-start; gap: var(--base-size-8, 8px); pointer-events: none; }
-.prrui-toast:not([data-open]) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.prrui-toast:not([data-open]) .prrui-toast-close.prrui-toast-close { display: none; }
-.prrui-toast[data-open] {
-  display: flex; align-items: flex-start; gap: var(--base-size-8, 8px); max-width: min(360px, 100%); padding: var(--base-size-8, 8px);
-  padding-left: var(--base-size-12, 12px); pointer-events: auto; background: var(--overlay-bgColor, var(--prr-bg)); border: 1px solid var(--prr-border);
-  border-radius: var(--borderRadius-medium, 6px); box-shadow: 0 8px 24px #1f232833; animation: prrui-toast-in .18s ease-out;
-}
-@keyframes prrui-toast-in { from { opacity: 0; transform: translateY(8px); } }
-.prrui-toast-icon { display: flex; flex: none; padding-top: var(--base-size-4, 4px); fill: currentColor; color: var(--prr-success); }
-.prrui-toast[data-tone="error"] .prrui-toast-icon { color: var(--prr-danger); }
-.prrui-toast-text { margin: 0; min-width: 0; padding: 0; font-size: 12px; line-height: 24px; overflow-wrap: anywhere; }
-.prrui-toast .prrui-toast-close { appearance: none; display: inline-flex; flex: none; align-items: center; justify-content: center; width: 24px; height: 24px; margin: 0; padding: 0; color: var(--prr-fg-muted); fill: currentColor; background: none; border: 0; border-radius: var(--borderRadius-medium, 6px); cursor: pointer; }
-.prrui-toast .prrui-toast-close:hover { background: var(--prr-btn-hover); color: var(--prr-fg); }
+/* ui/banner.ts, with the markup of ui/notice.ts. The panel also sizes .prr-icon as a button, so these say their own size. */
+.prr-banner { display: flex; align-items: flex-start; gap: var(--base-size-8, 8px); padding: var(--base-size-8, 8px); padding-left: var(--base-size-12, 12px); border: 1px solid; border-radius: var(--borderRadius-medium, 6px); font-size: 14px; line-height: 20px; color: var(--prr-fg); }
+.prr-banner.prr-success { border-color: color-mix(in srgb, var(--prr-success) 40%, transparent); background: var(--prr-success-bg); }
+.prr-banner.prr-error { border-color: color-mix(in srgb, var(--prr-danger) 40%, transparent); background: var(--prr-danger-bg); }
+.prr-banner.prr-info { border-color: color-mix(in srgb, var(--prr-accent) 40%, transparent); background: var(--prr-accent-bg); }
+.prr-banner > svg.prr-icon { flex: none; width: 16px; height: 16px; margin-top: var(--base-size-6, 6px); fill: currentColor; color: var(--prr-success); }
+.prr-banner.prr-error > svg.prr-icon { color: var(--prr-danger); }
+.prr-banner.prr-info > svg.prr-icon { color: var(--prr-accent); }
+.prr-banner > p { flex: 1; min-width: 0; margin: 0; padding: var(--base-size-4, 4px) 0; overflow-wrap: anywhere; }
+.prr-banner .prr-button { appearance: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin: 0; padding: 0; color: var(--prr-fg-muted); fill: currentColor; background: none; border: 0; border-radius: var(--borderRadius-medium, 6px); cursor: pointer; }
+.prr-banner .prr-button:hover { background: var(--prr-press); color: var(--prr-fg); }
+.prr-banner .prr-button svg { width: 16px; height: 16px; }
+/* a button that has just said it did the thing */
+.prrui-btn > .prr-icon { width: 16px; height: 16px; margin-right: var(--base-size-4, 4px); fill: currentColor; }
 
 /* The state of something, beside its heading: an icon or a dot, and always the word. */
 .prrui-state { display: inline-flex; align-items: center; gap: var(--base-size-4, 4px); }

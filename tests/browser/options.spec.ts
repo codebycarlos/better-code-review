@@ -21,7 +21,7 @@ test('Preferences saves the review request', { skip }, async () => {
     const page = await open();
     await page.locator('#prompt-review').fill('Look at {{pr_url}}');
     await page.locator('#prompt-review-save').click();
-    await page.locator('.prrui-toast[data-open]').waitFor();
+    await page.locator('#prompt-review-save', { hasText: 'Saved' }).waitFor();
     assert.equal(await (await open()).locator('#prompt-review').inputValue(), 'Look at {{pr_url}}');
   } finally {
     await ctx.close();

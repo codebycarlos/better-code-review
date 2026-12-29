@@ -34,7 +34,10 @@ interface PrrUi { inbox: { mount(host: HTMLElement, ctx: PanelInboxCtx): PanelIn
     const refresh = el('button', 'prrui-btn', 'Refresh');
     refresh.type = 'button';
     const top = el('div', 'prrv-top');
-    top.append(heading, refresh);
+    // a list that looks the same still says it was read again
+    const updated = el('p', 'prrv-updated');
+    updated.setAttribute('role', 'status');
+    top.append(heading, updated, refresh);
     const said = el('p', 'prrv-note');
     said.setAttribute('role', 'status');
     said.setAttribute('aria-live', 'polite');
@@ -181,6 +184,7 @@ interface PrrUi { inbox: { mount(host: HTMLElement, ctx: PanelInboxCtx): PanelIn
       reading = true;
       refresh.setAttribute('aria-disabled', 'true');
       if (force) refresh.textContent = 'Refreshing…';
+      updated.textContent = '';
       if (!result) render();
       let next: PrrInboxResult | null = null;
       try { next = await ctx.read(force); } catch (e) { next = null; }
@@ -189,8 +193,8 @@ interface PrrUi { inbox: { mount(host: HTMLElement, ctx: PanelInboxCtx): PanelIn
       refresh.textContent = 'Refresh';
       // no answer from the extension itself: keep what is shown
       show(next || (result && Object.assign({}, result, { state: 'offline' })));
-      // a list that looks the same still says it was read again
-      if (force && next && next.state === 'ok' && !failedIn().length) self.PRRUI.toast.show('Updated at ' + clock(next.at) + '.');
+      const readAgain = force && next?.state === 'ok';
+      if (readAgain && !failedIn().length) updated.textContent = 'Updated at ' + clock(next!.at) + '.';
     }
 
     refresh.addEventListener('click', () => { if (!reading && !waiting()) load(true); });

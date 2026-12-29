@@ -5,7 +5,8 @@
 // and mark is one more attribute for the host.
 // With run(), the dialog stays open and cannot be closed until it settles, showing runningLabel beside a spinner.
 // With content, a press outside does nothing, so typed words are not lost. Line breaks in a line are kept.
-// say(message, tone) shows words in the open dialog, and is false when none is open. ui/toast.ts calls it.
+// say(message, tone) shows words in the open dialog, and is false when none is open. ui/banner.ts calls it,
+// with `again` to show the words on the page once a running dialog has closed.
 // The focus goes back to the opener, or to what took its place when the page drew it again.
 interface PrrConfirmOptions {
   title?: unknown;
@@ -28,7 +29,7 @@ interface PrrConfirmOptions {
 interface PrrConfirmReady { title: string; lines: string[]; warning: string; steps: { title: string; items: string[] } | null; footnote: string; wide: boolean; confirmLabel: string; cancelLabel: string; danger: boolean; run: (() => unknown) | null; runningLabel: string; content: Node | null }
 interface PrrConfirm {
   ask(given: PrrConfirmOptions): Promise<boolean>;
-  say(message: string, tone?: 'success' | 'error'): boolean;
+  say(message: string, tone?: 'success' | 'error', again?: () => void): boolean;
   mount(parent?: unknown, ctx?: unknown): { update(data?: PrrConfirmOptions | null): void; open(): Promise<boolean>; destroy(): void };
 }
 interface PrrUi { confirm: PrrConfirm }
@@ -146,7 +147,7 @@ interface PrrUi { confirm: PrrConfirm }
     return { style, dialog, close, cancel, go, said, notes };
   }
 
-  interface Shown { host: HTMLElement; key: string; say(message: string, tone: 'success' | 'error'): void }
+  interface Shown { host: HTMLElement; key: string; say(message: string, tone: 'success' | 'error', again?: () => void): void }
   let open: Shown | null = null;
 
   // everything around an element, out through shadow roots, closed ones too
@@ -208,10 +209,10 @@ interface PrrUi { confirm: PrrConfirm }
       const parts = build(options);
       shadow.append(parts.style, parts.dialog);
       let finished = false, running = false;
-      const later: [string, 'success' | 'error'][] = [];
-      const shown: Shown = { host, key: options.title + '\n' + options.lines.join('\n'), say(message, tone) {
+      const later: (() => void)[] = [];
+      const shown: Shown = { host, key: options.title + '\n' + options.lines.join('\n'), say(message, tone, again) {
         // a running dialog is about to close, so its words wait for the page
-        if (running) { later.push([message, tone]); return; }
+        if (running) { if (again) later.push(again); return; }
         const { success, error } = parts.notes;
         success.textContent = error.textContent = '';
         setTimeout(() => { parts.notes[tone].textContent = message; }, 50);
@@ -229,7 +230,7 @@ interface PrrUi { confirm: PrrConfirm }
         host.remove();
         if (open === shown) open = null;
         if (canFocus) giveBack(opener!, trail);
-        later.forEach(([message, tone]) => { if (UI.toast) UI.toast.show(message, tone); });
+        later.forEach((again) => again());
         resolve(answer);
       }
       const dismiss = () => { if (!running) finish(false); };
@@ -275,9 +276,9 @@ interface PrrUi { confirm: PrrConfirm }
 
   UI.confirm = {
     ask,
-    say(message, tone = 'success') {
+    say(message, tone = 'success', again) {
       if (!open || !open.host.isConnected) return false;
-      open.say(message, tone);
+      open.say(message, tone, again);
       return true;
     },
     mount() {

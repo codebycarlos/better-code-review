@@ -104,11 +104,12 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     features();
   }
 
-  // what has just been done. A problem that stays is written where it is instead
-  const toast = (words: string, tone?: PrrToastTone) => self.PRRUI.toast.show(words, tone);
-  async function copyText(text: string) {
-    try { await navigator.clipboard.writeText(text); toast('Copied.'); }
-    catch (e) { toast('Could not copy. Select the text instead.', 'error'); }
+  // what has just been done, under the section that did it. A problem that stays is written where it is instead
+  const banner = (words: string, tone: PrrBannerTone, panel: string) => self.PRRUI.banner.show(words, tone, $('panel-' + panel));
+  const done = (button: HTMLElement | null, word: string, panel: string) => self.PRRUI.banner.done(button, word, $('panel-' + panel));
+  async function copyText(text: string, button: HTMLElement) {
+    try { await navigator.clipboard.writeText(text); done(button, 'Copied', 'helper'); }
+    catch (e) { banner('Could not copy. Select the text instead.', 'error', 'helper'); }
   }
 
   // the helper's state beside its heading: a colour, a mark and always the word
@@ -134,7 +135,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
         const row = el('div', 'opt-step'), copy = el('button', 'prrui-btn', 'Copy command');
         copy.type = 'button';
         copy.setAttribute('aria-label', 'Copy command ' + line.cmd);
-        copy.addEventListener('click', () => copyText(line.cmd!));
+        copy.addEventListener('click', () => copyText(line.cmd!, copy));
         row.append(el('code', 'opt-cmd', line.cmd), copy);
         parent.appendChild(row);
       }
@@ -208,7 +209,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     await lookForHelper();
     if (!checked) return;
     const status = $('helper-status');
-    if (status.hidden) toast('Checked again.');
+    if (status.hidden) done($('recheck'), 'Checked', 'helper');
     else say('helper-status', 'Checked. ' + status.textContent);
   }
 
@@ -390,7 +391,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     await SETTINGS.write({ editor, link });
     Object.assign(saved, { editor, link });
     values();
-    toast('Saved.');
+    done($('editor-save'), 'Saved', 'editor');
   }
 
   // ---- your data
@@ -404,7 +405,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
       confirmLabel: 'Delete all data', danger: true, runningLabel: 'Deleting\u2026',
       opener: $('delete-data'),
       run: async () => {
-        try { await DATA.deleteAll(); } catch (e) { toast('Could not delete your data. Try again.', 'error'); return; }
+        try { await DATA.deleteAll(); } catch (e) { banner('Could not delete your data. Try again.', 'error', 'data'); return; }
         sessionStorage.setItem(DELETED, '1');
         wiping = true;
         location.reload();
@@ -423,11 +424,11 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
   }
 
   async function saveFeature(event: Event) {
-    const { id, checked } = event.target as HTMLInputElement;
+    const box = event.target as HTMLInputElement, { id, checked } = box;
     await SETTINGS.write({ [id]: checked });
     (saved as unknown as Record<string, unknown>)[id] = checked;
     values();
-    toast('Saved.');
+    self.PRRUI.banner.show('Saved.', 'success', box.closest<HTMLElement>('.opt-panel')!);
   }
 
   // one write for all of them, so GitHub's tabs change once
@@ -439,7 +440,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     Object.assign(saved, changes);
     can.forEach((id) => { $(id).checked = on; });
     values();
-    toast('Saved.');
+    banner('Saved.', 'success', 'features');
   }
 
   // saved somewhere else while this page is open: fields nobody has typed in follow
@@ -508,7 +509,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     if (sessionStorage.getItem(DELETED)) {
       sessionStorage.removeItem(DELETED);
       show('h-data');
-      toast('All data deleted.');
+      banner('All data deleted.', 'success', 'data');
     }
   }
 

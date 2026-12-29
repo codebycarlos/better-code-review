@@ -157,7 +157,8 @@ declare var PRR_AI_OFFERS: { name: string; jobs: string[] } | undefined;
   copyPrompt.addEventListener('click', async () => {
     let done = true;
     try { await navigator.clipboard.writeText(self.PRR_PROMPTS.text('adapter', {}, (await self.PRR_SETTINGS.read()).prompts)); } catch (e) { done = false; }
-    self.PRRUI.toast.show(done ? 'Prompt copied.' : 'Could not copy. Try again.', done ? 'success' : 'error');
+    if (done) self.PRRUI.banner.done(copyPrompt, 'Copied', $('ai-other'));
+    else self.PRRUI.banner.show('Could not copy. Try again.', 'error', $('ai-other'));
   });
   $('ai-kind').addEventListener('change', () => kind(chosen()));
   // the AI chosen while installing the helper, unless one is connected already
@@ -170,7 +171,7 @@ declare var PRR_AI_OFFERS: { name: string; jobs: string[] } | undefined;
     $('ai-name').value = '';
     const reply = await send('ai.disconnect');
     show(reply);
-    if (reply && reply.ai) self.PRRUI.toast.show('Disconnected.');
+    if (reply && reply.ai) self.PRRUI.banner.show('Disconnected.', 'success', $('panel-ai'));
     (other() ? $('ai-name') : $('ai-connect')).focus();
   });
   $('ai-change').addEventListener('click', () => {

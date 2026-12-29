@@ -11,7 +11,8 @@ const load = async () => {
   await import('../extension/lib/render.js' as string);
   await import('../extension/lib/inbox.js' as string);
   await import('../extension/ui/kit.js' as string);
-  await import('../extension/ui/toast.js' as string);
+  await import('../extension/ui/notice.js' as string);
+  await import('../extension/ui/banner.js' as string);
   await import('../extension/panel/reviews.js' as string);
   await import('../extension/panel/inbox.js' as string);
   return {};
