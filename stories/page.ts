@@ -77,7 +77,7 @@ function reactions(list: Reaction[], react?: boolean) {
 type Reaction = [emoji: string, count: number];
 export interface CommentOptions {
   kind?: 'pending' | 'waiting' | 'posted' | 'quiet'; aiReview?: boolean; convention?: typeof CONVENTION | null; status?: string | null; author?: string; when?: string;
-  body?: string; nitpick?: boolean; file?: boolean; ownPullRequest?: boolean; check?: unknown; draft?: unknown; ai?: { improve?: boolean; ask?: boolean };
+  number?: number | null; body?: string; nitpick?: boolean; file?: boolean; ownPullRequest?: boolean; check?: unknown; draft?: unknown; ai?: { improve?: boolean; ask?: boolean };
   request?: string; saveFails?: boolean; rewrite?: 'running' | 'suggested';
   under?: () => Element | null; copy?: false | (() => Promise<boolean>); reactions?: Reaction[]; react?: boolean;
 }
@@ -93,7 +93,7 @@ export const extensionAlone = () => new URLSearchParams(location.search).has('al
 // a row as the helper answers it for the pull request's comments
 interface Row {
   id: number; node_id: string; author: string; mine: boolean; pending: boolean; body: string; ai?: boolean; finding?: string; review?: string;
-  thread: string; resolved: boolean; outdated?: boolean; path: string; line: number | null; status?: string | null;
+  thread: string; resolved: boolean; outdated?: boolean; path: string; line: number | null; status?: string | null; number?: number;
 }
 
 // One review comment as GitHub draws it. options: kind ('pending' | 'waiting' | 'posted' | 'quiet'), aiReview, convention,
@@ -177,7 +177,9 @@ async function draw(root: HTMLElement) {
     return { id, node_id: 'c' + id, author: waiting ? 'sam-k' : 'you', mine: !waiting, pending: !waiting, body: BODY, ai: kind === 'ai',
       review: 'r1', finding: 'f' + id, thread: 't' + id, resolved: false, path: PATH, line: 20 + i, status: waiting || kind === 'ai' ? null : kind };
   });
-  const rows = list.map((c): Row => ({
+  // the helper's numbers: a story can give one, or null for a comment that has none
+  const rows = list.map((c, i): Row => ({
+    number: alone || c.number === null ? undefined : c.number || i + 1,
     id: c.id, node_id: 'c' + c.id, author: c.author, mine: c.mine, pending: c.pending, body: c.body, ai: c.aiReview, finding: 'f' + c.id,
     review: 'r1', thread: c.thread || 't' + c.id, resolved: c.kind === 'quiet', path: c.file ? PATH : '', line: c.file ? 12 : null
   })).concat(more);

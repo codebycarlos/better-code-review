@@ -1,4 +1,4 @@
-// What is added to one review comment: the AI review label, the convention box, the buttons under it and the
+// What is added to one review comment: its number, the AI review label, the convention box, the buttons under it and the
 // items behind GitHub's three dots. GitHub's own comment is left as it is.
 // data: { kind: 'pending' | 'waiting' | 'posted' | 'quiet', aiReview, convention: { title, text, url, source }, conventionClosed, status,
 //         ownPullRequest, file, editor }. 'quiet' is a resolved comment, one you spoke last on, or a status bot's.
@@ -6,6 +6,8 @@ interface PrrCommentData {
   replying?: boolean; improveName?: string; improveBusy?: boolean;
   kind: 'pending' | 'waiting' | 'posted' | 'quiet';
   aiReview?: unknown;
+  /** from the helper, never worked out here; missing without it */
+  number?: number;
   convention?: { title: string; url?: string; source?: string; text?: string | null } | null;
   conventionClosed?: unknown;
   status?: string | null;
@@ -53,7 +55,12 @@ interface PrrUi { commentBlock: PrrCommentBlock }
   if (UI.commentBlock) return;
   const { el, icon, id } = UI.kit;
 
-  const label = (data: PrrCommentData) => (data.aiReview && data.kind !== 'quiet' ? el('span', { class: 'prr-label-ai' }, icon('hubot'), 'From AI review') : null);
+  // "Comment 2" rather than "#2", which GitHub reads as an issue. One node, so content/anchors places both labels together.
+  function label(data: PrrCommentData) {
+    const number = data.number ? el('span', { class: 'prr-label-number' }, 'Comment ' + data.number) : null;
+    const ai = data.aiReview && data.kind !== 'quiet' ? el('span', { class: 'prr-label-ai' }, icon('hubot'), 'From AI review') : null;
+    return number || ai ? el('span', { class: 'prr-label' }, number, number && ai ? ' ' : null, ai) : null;
+  }
 
   // two texts that differ only in backticks, case or the closing full stop say the same thing
   const bare = (words: string) => words.replace(/[`*]/g, '').trim().replace(/[.:;]+$/, '').toLowerCase();

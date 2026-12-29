@@ -14,6 +14,10 @@ const LONG = ['Read the result of a lookup only after you know it found somethin
   '```', 'const item = cart.find(id);', 'if (!item) return;', '```', '', 'The same holds for `get` on a map.', '', 'Tests cover the empty case.', '', 'See the cart guide.'].join('\n');
 
 export const YourPendingAiComment = { render: one({}) };
+export const HighNumber = { render: one({ number: 128 }) };
+export const NoNumber = { render: one({ number: null }) };
+export const NumberNarrow = { globals: { viewport: { value: 'narrow' } }, render: one({ number: 128 }) };
+export const NumberDark = { globals: { theme: 'dark' }, render: one({}) };
 export const Nitpick = { render: one({ nitpick: true }) };
 export const ConventionClosed = { render: one({}), play: press('.prr-convention button') };
 export const ConventionWithALongExplanation = { render: one({ convention: { title: 'Check a result before using it', text: LONG } }) };

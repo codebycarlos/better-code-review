@@ -1,4 +1,4 @@
-// What the extension draws on every review comment of the page: the AI review label, the convention, Copy prompt and Set status.
+// What the extension draws on every review comment of the page: its number, the AI review label, the convention, Copy prompt and Set status.
 // The comments come from the page; who wrote each one, whether it is pending or resolved, and what was marked
 // on it come from the helper, which reads GitHub. With no helper the page's own comments are still enough for Copy prompt.
 // Improve with AI and Ask AI are content/ai.js, which this draws into the block.
@@ -7,6 +7,7 @@ type PrrKind = 'pending' | 'waiting' | 'posted' | 'quiet' | 'earlier';
 interface PrrBlockRow {
   id: number | string; node_id: string; author: string; mine: boolean; pending: boolean; body: string; ai: unknown; thread: string; resolved: boolean;
   path: string; line: number | null; old?: boolean; earlier?: boolean; hunk?: string; review?: string; finding?: string;
+  number?: number;     // missing with an older helper, or none
 }
 // one conversation, as the helper reads it (CONTRACT.md, Conversations)
 interface PrrThreadRow {
@@ -399,7 +400,7 @@ interface Prr {
 
   // what the buttons for a comment are drawn from
   function viewOf(data: PrrBlockData, row: PrrBlockRow, kind: PrrKind) {
-    const view: PrrCommentData = { kind: kind === 'earlier' ? 'quiet' : kind, aiReview: !!row.ai, convention: conventionOf(row), status: B.statusOf(data, row),
+    const view: PrrCommentData = { kind: kind === 'earlier' ? 'quiet' : kind, aiReview: !!row.ai, number: row.number, convention: conventionOf(row), status: B.statusOf(data, row),
       ownPullRequest: own(data), file: !!row.path, place: row.path ? row.path + ((row.line as number) > 0 ? ' line ' + row.line : '') : '', editor: editor || 'editor', conventionClosed: foldedShut };
     if (kind === 'earlier') view.aiReview = false;
     if (PRR.reply) Object.assign(view, PRR.reply.footer(row));
@@ -1150,7 +1151,7 @@ interface Prr {
       const card = cards[at];
       if (card) threads.set(card, { p, row, kind });
       const barred = !!(card && row.pending && row.mine && lastOf.get(card) === row && threadOf(data!, row)[0]!.pending);
-      const signature = JSON.stringify([barred, kind, row.ai, conventionOf(row), Object.assign({}, data!.data[key], { request: undefined }), !!card, PRR.ai && PRR.ai.stage(key), own(data!), editor, !!(PRR.ai && PRR.ai.box(key)), PRR.reply && PRR.reply.sig(row)]);
+      const signature = JSON.stringify([barred, kind, row.ai, row.number, conventionOf(row), Object.assign({}, data!.data[key], { request: undefined }), !!card, PRR.ai && PRR.ai.stage(key), own(data!), editor, !!(PRR.ai && PRR.ai.box(key)), PRR.reply && PRR.reply.sig(row)]);
       const had = drawn.get(key);
       seen.add(key);
       const typed = fields.get(key);
@@ -1160,7 +1161,7 @@ interface Prr {
       const act = active && active.getAttribute('data-act');
       const shown = !!had && !!had.root.querySelector('.prr-more[aria-expanded="true"]');
       if (had) { release(had.node); had.node.remove(); if (had.label) had.label.remove(); }
-      p.container.querySelectorAll('[data-prr-block]:not(.prr-thread), .prr-label-ai').forEach((n) => n.remove());
+      p.container.querySelectorAll('[data-prr-block]:not(.prr-thread), .prr-label').forEach((n) => n.remove());
       const made = build(ctx, data!, p, row, kind, !!card, barred);
       // with no convention, footer or note there is nothing to put under the comment
       if (!made.empty) fits.push(place(p, made.node, made.root, spots[at]!));

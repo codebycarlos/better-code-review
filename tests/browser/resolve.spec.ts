@@ -67,7 +67,7 @@ async function load(name: string, { how = 'works', resolved = false, helper = tr
     // before the loop's first read
     if (file === 'content/block.js') await page.evaluate(() => {
       self.PRR.anchors.resolve.WAIT_MS = 1200;
-      (window as any).rows = self.PRR.block.onPage().filter((p) => !p.issue).map((p, at) => ({ id: Number(p.id) || 900 + at, node_id: p.nodeId || p.id, author: 'me', mine: true, pending: (window as any).pending, body: 'An invented comment.', ai: false, thread: 'T1', path: 'src/a.ts', line: 3 }));
+      (window as any).rows = self.PRR.block.onPage().filter((p) => !p.issue).map((p, at) => ({ id: Number(p.id) || 900 + at, node_id: p.nodeId || p.id, author: 'me', mine: true, pending: (window as any).pending, body: 'An invented comment.', ai: false, thread: 'T1', path: 'src/a.ts', line: 3, number: 4 + at }));
     });
   }
   const status = page.locator('.prr-thread [data-act="status"]');
@@ -94,6 +94,11 @@ for (const name of Object.keys(PAGES)) {
     assert.equal(await at.get('presses'), 1);
     assert.equal(await at.said(), 'Conversation resolved.');
     assert.ok(await at.focused());
+    // the helper's number, still in the header once resolved and after GitHub draws the header again
+    const number = at.page.locator('.prr-label-number').first();
+    assert.equal(await number.innerText(), 'Comment 4');
+    await number.evaluate((n: Element) => n.closest('.prr-label')!.remove());
+    await number.waitFor();
     assert.equal(await at.github.isVisible(), false);
     await at.done();
   });

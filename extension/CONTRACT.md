@@ -149,7 +149,7 @@ The page's comments are matched to those in `pr_comments` by node id or `r<id>`,
 
 | What | Where |
 |---|---|
-| The `From AI review` label (class `prr-label-ai`), only on a comment the AI review added | In the comment's header, after the author's name (without a name, among GitHub's labels). A resolved comment has none |
+| The comment's number, `Comment 2` (class `prr-label-number`), when the helper gave one, then the `From AI review` label (class `prr-label-ai`), only on a comment the AI review added. Both are in one `prr-label` | In the comment's header, after the author's name (without a name, among GitHub's labels). A resolved comment has only its number |
 | The block: the Convention box, the buttons under the comment, and the AI boxes | A host `div.prr-block` with `data-prr-block` (the comment's node id) inside its comment, in a closed shadow root: before GitHub's reply box when the comment ends a thread, and after the text otherwise. It leaves the Tab order while GitHub marks the thread `aria-hidden`. A comment with nothing to show has no block |
 | The buttons | Your pending comment: Copy prompt, Improve with AI as an icon, Set status (Needs work, Ready). A comment waiting for you: Copy prompt, Draft reply with AI. One you posted: Check changes with AI, and Copy prompt on your own pull request. Every submitted conversation ends with its status (Open, Addressed, and Resolved where GitHub offers it). A pending reply on your own pull request keeps that status, and its menu has Needs work and Ready. A resolved conversation has only its status |
 
