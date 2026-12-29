@@ -314,6 +314,16 @@ async function withAi(op: string, reply: any) {
   return Object.assign({}, reply, { ai }, ai === 'none' && field ? { [field]: 'none' } : {});
 }
 
+// Preferences, at one heading when `section` names it. openOptionsPage takes no address, so an open tab is sent there instead.
+async function openPreferences(section: unknown) {
+  if (typeof section !== 'string' || !/^h-[a-z]+$/.test(section)) return chrome.runtime.openOptionsPage();
+  const page = chrome.runtime.getURL('options/options.html'), url = page + '#' + section;
+  const [open] = await chrome.runtime.getContexts({ contextTypes: ['TAB' as chrome.runtime.ContextType] }).then((all) => all.filter((one) => (one.documentUrl || '').startsWith(page)));
+  if (!open) { await chrome.tabs.create({ url }); return; }
+  await chrome.tabs.update(open.tabId, { url, active: true });
+  await chrome.windows.update(open.windowId, { focused: true });
+}
+
 // Answers one message. True when the reply comes later.
 function answer(msg: any, caller: string, sendResponse: (reply?: unknown) => void, sender: chrome.runtime.MessageSender) {
   // the connected AI (lib/provider.js), which checks the sender itself
@@ -335,9 +345,8 @@ function answer(msg: any, caller: string, sendResponse: (reply?: unknown) => voi
     return true;
   }
   if (msg.type === C.message.OPEN_OPTIONS) {
-    chrome.runtime.openOptionsPage();
-    sendResponse({ v: C.version, ok: true });
-    return false;
+    openPreferences(msg.section).then(() => sendResponse({ v: C.version, ok: true }), (e) => sendResponse(bad('host-error', e)));
+    return true;
   }
   if (msg.type === C.message.INBOX) {
     // the list is for the side panel: a GitHub page is never given it
@@ -382,6 +391,10 @@ const PANEL_PAGE = 'panel/panel.html';
 function panelSetup() {
   if (!chrome.sidePanel) return;
   chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
+  // Off for a window: in a tab whose own panel is off, as in Preferences, Chrome shows the window's instead.
+  // So every tab needs its own, the ones already open too.
+  chrome.sidePanel.setOptions({ enabled: false }).catch(() => {});
+  chrome.tabs.query({}).then((tabs) => tabs.forEach(panelForTab)).catch(() => {});
 }
 const prefsTabs = new Set<number>(); // turned off once per visit, so a tour opened on Preferences stays open
 function panelForTab(tab?: chrome.tabs.Tab) {
@@ -403,6 +416,7 @@ chrome.runtime.onStartup.addListener(() => { self.PRR_PROVIDER.hello(true); });
 if (chrome.tabs && chrome.tabs.onUpdated) {
   chrome.tabs.onUpdated.addListener((id, change, tab) => { if (change.status === 'loading' || change.url) panelForTab(tab); });
   chrome.tabs.onCreated.addListener(panelForTab);
+  chrome.tabs.onReplaced.addListener((id) => { chrome.tabs.get(id).then(panelForTab).catch(() => {}); });
 }
 // Which panels are open, so the shortcut can close one. Each panel holds a port named for its tab, or its window when it has no tab.
 const openPanels = new Map<string, chrome.runtime.Port>();

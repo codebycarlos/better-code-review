@@ -26,6 +26,8 @@ async function load(name: string, { how = 'works', resolved = false, helper = tr
   // classic Files changed with the reply form open, as GitHub draws it: a bordered editor, then its two buttons in .form-actions
   if (open) html = html.replace('<div class="inline-comment-form-container"><button type="button" class="review-thread-reply-button">Reply&hellip;</button></div>',
     '<div class="inline-comment-form-container open"><form class="js-inline-comment-form"><div class="CommentBox" style="border:1px solid #d1d9e0;border-radius:6px"><div class="CommentBox-container" style="margin:4px;border:1px solid #d1d9e0"><textarea style="box-sizing:border-box;width:100%;height:80px;border:0"></textarea></div></div><div class="form-actions" style="margin-top:8px;text-align:right"><div class="float-right" style="float:right"><button type="button" style="height:32px">Cancel</button> <div style="display:inline-block"><button type="submit" style="height:32px">Add review comment</button></div></div></div></form></div>');
+  // as on the saved pending pages: classic draws no Resolve row until the review is submitted
+  if (pending && name === 'classic') html = html.replace(/<div class="resolve-row">.*?<\/div>/, '<div class="resolve-row" hidden><button type="button"></button></div>');
   await page.route('**/*', (route: any) => (route.request().url() === url ? route.fulfill({ contentType: 'text/html', body: html }) : route.abort()));
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   await page.evaluate(({ how, resolved, helper, spec, pending, needsWork }: any) => {
@@ -126,6 +128,14 @@ for (const name of Object.keys(PAGES)) {
     await at.done();
   });
 }
+
+test('a pending comment is not offered Resolved, and GitHub\'s own Resolve stays in view', { skip: S.skip }, async () => {
+  const at = await load('overview', { pending: true });
+  await at.status.click();
+  assert.deepEqual(await at.page.locator('[role="menuitemradio"] .prr-menu-label').allInnerTexts(), ['Needs work', 'Ready']);
+  assert.equal(await at.github.isVisible(), true);
+  await at.done();
+});
 
 // One card and one row: the field for what should change joins GitHub's row, its buttons on the line of GitHub's own
 for (const open of [false, true]) {

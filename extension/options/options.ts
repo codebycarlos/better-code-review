@@ -1,5 +1,5 @@
 // The preferences page (Chrome's options page for the extension): the extension's own settings, kept in chrome.storage.local,
-// what the last reviews said about conventions, and the helper's state.
+// and the helper's state.
 // Text from the helper or a review reaches the page only through textContent.
 'use strict';
 type OptSettings = Awaited<ReturnType<typeof PRR_SETTINGS.read>>
@@ -8,9 +8,7 @@ interface OptHello {
   v?: number; ok?: boolean; state?: string; detail?: string; host_version?: string; helper?: number; commands?: string; signed_in?: boolean; running?: number
   tools?: { gh?: boolean; python3?: boolean }
   ais?: string[]
-  repos?: OptRepo[]
 }
-interface OptRepo { repo?: string; state?: string; count?: number; created_at?: string }
 interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
 (function () {
   const C = self.PRR_CONTRACT;
@@ -223,7 +221,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     $('setup').hidden = review === 'ok';
     say('setup-why', review === 'ok' ? '' : review === 'broken' ? 'The commands file cannot be read, so no AI review can be started.' : connected ? 'AI reviews use the connected AI. To use your own reviewer instead, add its command.' : 'No AI reviewer is set up, so no AI review can be started.');
     $('advanced').hidden = $('setup').hidden;
-    say('setup-broken', review === 'broken' ? 'The commands file cannot be read. See Advanced at the bottom of this page.' : '');
+    say('setup-broken', review === 'broken' ? 'The commands file cannot be read. See Advanced.' : '');
     $('setup-broken').hidden = review !== 'broken';
     if (review === 'broken') {
       const link = Object.assign(document.createElement('a'), { textContent: 'Open Advanced', href: '#advanced' });
@@ -298,7 +296,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     if (!waiting || looking || document.visibilityState !== 'visible') return;
     looking = true;
     try {
-      if (answered(await callHost('hello', {})) !== waiting) { await lookForHelper(true); await conventions(); }
+      if (answered(await callHost('hello', {})) !== waiting) await lookForHelper(true);
     } finally { looking = false; }
   }
 
@@ -316,7 +314,6 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
   let opened = false;
   function helperThere(is: boolean) {
     if (is && !opened) { $<HTMLDetailsElement>('extra').open = true; opened = true; }
-    $('more').hidden = !is;
     $('folder-prompt-block').hidden = !is;
     $('file-row').hidden = !is;
     $('ai-needs-helper').hidden = Boolean(chrome.runtime.sendNativeMessage);
@@ -402,32 +399,11 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     if (!chrome.runtime.sendNativeMessage) { say('helper-status', 'Allowed. Reload this page to see the helper.'); $('helper-status').hidden = false; return; }
     await helper(true);
     if ($('helper-allow').hidden) $($('helper-status').hidden ? 'h-helper' : 'helper-status').focus();
-    await conventions();
-  }
-
-  // ---- conventions: one status line, from what the newest review said
-  function ago(iso: string) {
-    const days = Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 86400000));
-    if (!Number.isFinite(days)) return '';
-    return days === 0 ? 'today' : days === 1 ? '1 day ago' : days + ' days ago';
-  }
-
-  function conventionLine(row: OptRepo) {
-    if (row.state === 'none' || row.count === 0) return 'None set up. AI reviews still work';
-    if (row.state === 'not_loaded') return 'Set up, but the last review could not read them';
-    const count = Number.isInteger(row.count) ? row.count + (row.count === 1 ? ' convention checked' : ' conventions checked') : 'Conventions checked';
-    return count + ', ' + ago(row.created_at!);
-  }
-
-  async function conventions() {
-    const reply = await callHost('conventions', {});
-    if (!reply.ok) { say('value-conventions', 'Not known without the helper'); return; }
-    const rows = Array.isArray(reply.repos) ? reply.repos : [];
-    say('value-conventions', !rows.length ? 'No AI review yet' : (rows.length > 1 ? rows[0].repo + ': ' : '') + conventionLine(rows[0]));
   }
 
   const unsaved = () => Boolean(saved) && (PROMPT_LIST.unsaved() || $('editor').value !== chosen(saved.editor) || $('link').value.trim() !== saved.link || foldersTyped() || $('sounds_like').value.trim() !== saved.sounds_like);
 
+  // the helper counts the running reviews in this answer
   async function running() {
     const reply = await callHost('conventions', {});
     return Boolean(reply.ok && reply.running! > 0);
@@ -604,9 +580,14 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
   };
   const heldName = (key: string) => (key === 'link' ? 'editor link' : PROMPT_LIST.label(key.slice(8)));
 
+  let fileNeeds = '';
   function showFile(state: PrrFileState) {
     const pending = Object.entries(state.pending || {}) as [string, string][];
     const [value, sentence] = FILE_SAYS[state.status];
+    // something to answer or put right is not left behind a closed row. Once: you may close it again
+    const needs = JSON.stringify([pending, state.problems || []]);
+    if (needs !== fileNeeds && (pending.length || (state.problems || []).length)) $<HTMLDetailsElement>('more').open = true;
+    fileNeeds = needs;
     say('value-file', pending.length ? 'Waiting for your answer' : value);
     const skipped = state.skipped && state.skipped.length ? 'Your helper is too old to save these to the file: ' + state.skipped.join(', ') + '. Update it under Helper.' : '';
     say('file-status', sentence || skipped || (state.declined && state.declined.length ? 'Not used from the file: ' + state.declined.map(heldName).join(', ') + '. Change it in the file to be asked again.' : ''),
@@ -669,7 +650,11 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
   // Several panels can be open at once, some of them hidden, so the request names this tab and only this tab's panel takes it (panel.ts).
   // Chrome opens the panel only for a press, so open is called before anything is awaited. The time makes every press a new value.
   let ownTab: number | undefined;
-  const findTab = chrome.tabs.getCurrent().then((tab) => { ownTab = tab && tab.id; }).catch(() => { /* replayTour says how */ });
+  const findTab = chrome.tabs.getCurrent().then((tab) => {
+    ownTab = tab && tab.id;
+    // a tour turns this tab's panel on: loading the page again turns it off
+    if (chrome.sidePanel && ownTab !== undefined) return chrome.sidePanel.setOptions({ tabId: ownTab, enabled: false });
+  }).catch(() => { /* replayTour says how */ });
   async function replayTour() {
     try {
       if (ownTab === undefined) await findTab;
@@ -713,9 +698,12 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
       event.preventDefault();
       show(link.getAttribute('href')!.slice(1));
     });
+    let wanted = '';
     const asked = () => {
       const id = ({ '#ai': 'h-ai', '#helper': 'h-helper' } as Record<string, string>)[location.hash] || location.hash.slice(1);
-      if (/^h-[a-z]+$/.test(id) && document.getElementById(id)) show(id);
+      if (/^h-[a-z]+$/.test(id) && document.getElementById(id)) { wanted = id; show(id); }
+      // off the address again, so the same link works a second time
+      if (location.hash) history.replaceState(null, '', location.pathname);
     };
     asked();
     window.addEventListener('hashchange', asked);
@@ -728,11 +716,12 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     const savers: Record<string, (event: Event) => unknown> = { editor: saveEditor, folder: saveFolder, sounds: saveSounds };
     Object.keys(savers).forEach((key) => $(key + '-form').addEventListener('submit', savers[key]));
     $('sounds-form').addEventListener('input', () => say('sounds-saved', ''));
-    $('recheck').addEventListener('click', () => { helper(true); conventions(); syncFile(); });
+    $('recheck').addEventListener('click', () => { helper(true); syncFile(); });
     window.addEventListener('beforeunload', (event) => { if (!wiping && unsaved()) event.preventDefault(); });
     document.documentElement.dataset.ready = 'true';
     await helper();
-    await conventions();
+    // what the helper said may have drawn that heading, or moved it off the screen
+    if (wanted && [document.body, $(wanted)].includes(document.activeElement as HTMLElement)) show(wanted);
     await syncFile();
     setInterval(again, AGAIN_MS);
     document.addEventListener('visibilitychange', again);

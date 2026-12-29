@@ -11,7 +11,7 @@ Your reviewer (the AI you connected, or your own review command) finds the conve
 The reviewer reports two things with a review, and the extension shows them:
 
 - **On a comment:** the convention it rests on, in a **Convention** box.
-- **For the review:** how many were checked, that there are none, or that they could not be read. The AI review row under **Reviewers** shows this. **Preferences**, under **Conventions**, shows it for the newest review the helper can read.
+- **For the review:** how many were checked, that there are none, or that they could not be read. The AI review row under **Reviewers** shows this.
 
 To build your own reviewer, see [what a review holds](../reviewer-contract.md).
 

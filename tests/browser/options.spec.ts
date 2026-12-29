@@ -1,5 +1,5 @@
 // The preferences page against the real helper code (helper/host.py, run by python3 for each message) in a temporary HOME:
-// the AI review prompt and each of its messages, each state of the Conventions section, and the reviewer setup help.
+// the AI review prompt and each of its messages, and the reviewer setup help.
 // Nothing reaches GitHub or a model. PRR_SHOTS: a folder for light and dark screenshots.
 'use strict';
 const { test } = require('node:test');
@@ -38,7 +38,7 @@ async function openOptions(ctx: any, sb: any) {
   await page.exposeFunction('prrHost', (msg: any) => sb.host(msg));
   await page.addInitScript(() => { chrome.runtime.sendNativeMessage = (((name: any, msg: any, cb: any) => { window.prrHost(msg).then((r: any) => cb(r)); }) as any); });
   await page.goto(URL);
-  await page.waitForFunction(() => document.documentElement.dataset.ready === 'true' && document.getElementById('value-conventions')!.textContent !== 'Looking for the last reviews');
+  await page.waitForFunction(() => document.documentElement.dataset.ready === 'true');
   return page;
 }
 

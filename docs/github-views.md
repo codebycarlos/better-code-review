@@ -30,8 +30,7 @@ GitHub calls the first tab **Overview** when its preview is on, and **Conversati
 | Reply box | `#react-issue-comment-composer` | `[class*="composer__"]` |
 | Where it is | Inside the thread's `ReviewThreadContainer__` | Beside `[data-testid="review-thread"]`, not in it |
 | What we treat as the card | `[data-testid="review-thread"]` | The parent of both the thread and the reply box, found by `withComposer()` |
-| Beside the collapsed input | Nothing, in the saved pending thread | GitHub's **Resolve**, in the same flex row |
-| Reply area's colour | Left as GitHub paints it | Set to the page colour by `plainReply()` |
+| Beside the collapsed input | Nothing, in the saved pending thread | GitHub's **Resolve**, in the same flex row, on a pending thread too. We hide it only where our status menu holds **Resolved**, which a pending comment's does not |
 
 The saved Overview thread is invented and cut down, so check spacing and colour there on the live page.
 

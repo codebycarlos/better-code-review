@@ -53,6 +53,8 @@ interface PrrStateInput {
 interface PrrStartReply { ok?: boolean; started?: boolean; reason?: string; message?: string; state?: string; detail?: string }
 interface PrrStartOptions {
   using?: PrrUsing | null;
+  ai?: string;                    // 'none': nothing can run it, so the dialog leads to Preferences through connect
+  connect?: () => unknown;
   call: () => Promise<PrrStartReply>;
   info?: PrrInfo | null;
   view?: Partial<PrrView>;
@@ -258,12 +260,9 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
     view.notes = notes(info);
     if (status.fix && UI.errors && UI.errors.inPreferences(status.fix) && !view.menu.some((spec) => spec.id === ITEMS.preferences.id)) view.menu = view.menu.concat(ITEMS.preferences);
     // With nothing saved or running there is nothing to say, unless the commands file needs mending.
-    view.hidden = !review && !status.running && !input!.started && !bad.length && (status.ai === 'none' || status.commands === 'missing');
-    // With no AI connected the row offers nothing that needs one.
-    if (status.ai === 'none') {
-      view.direct = view.direct.filter((spec) => !AI.includes(spec.id));
-      view.menu = view.menu.filter((spec) => !AI.includes(spec.id));
-    } else if (status.commands && status.commands !== 'ok') {
+    view.hidden = !review && !status.running && !input!.started && !bad.length && status.commands === 'missing';
+    // With no AI connected the buttons stay: the dialog says one is needed and leads to Preferences.
+    if (status.ai !== 'none' && status.commands && status.commands !== 'ok') {
       view.direct = view.direct.filter((spec) => !AI.includes(spec.id));
       view.menu = view.menu.filter((spec) => !AI.includes(spec.id));
       if (view.key !== 'reviewing') {
@@ -275,6 +274,7 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
     }
     // A review would be posted as the other account, so none starts from here.
     if (mismatch(info, input!.pageUser)) {
+      if (status.ai === 'none' && view.key === 'not-reviewed') view.hidden = true;
       view.direct = view.direct.filter((spec) => !AI.includes(spec.id));
       view.menu = view.menu.filter((spec) => !AI.includes(spec.id));
       view.notes.unshift('AI review is unavailable here: `gh` is signed in as ' + info!.login + ', so comments would post from that account. Run `gh auth login` and sign in as ' + input!.pageUser + '.');
@@ -305,7 +305,11 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
   }
 
   // The one way the Reviewers row, the Copy prompt menu and the Checks tab start an AI review. null when the answer is no.
-  async function start({ call, info, using, view, opener, ask = true, words, going }: PrrStartOptions): Promise<PrrStarted | null> {
+  async function start({ call, info, using, view, opener, ask = true, words, going, ai, connect }: PrrStartOptions): Promise<PrrStarted | null> {
+    if (ai === 'none' && connect) {
+      if (await UI.confirm.ask({ title: 'Run an AI review of this pull request?', warning: 'You need to connect an AI first. The review can\u2019t run without it.', confirmLabel: 'Connect an AI', opener })) connect();
+      return null;
+    }
     if (ask) {
       const lines = confirmLines({ info, using }, view);
       if (!(await UI.confirm.ask({ title: 'Run an AI review of this pull request?', lines, confirmLabel: 'Run AI review', opener }))) return null;

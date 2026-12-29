@@ -22,7 +22,7 @@ const row = (name: string, options?: object, act?: (page: Document, view: any) =
   })
 });
 
-export const Ready = preferences({ height: 2500 }, { parameters: { sections: ['g-general', 'g-ai', 'g-data', 'opt-feedback', 'report-bug'] }, play: inPage(() => {}) });
+export const Ready = preferences({ height: 2500 }, { parameters: { sections: ['g-general', 'g-ai', 'g-advanced', 'g-data', 'opt-feedback', 'report-bug'] }, play: inPage(() => {}) });
 export const NoHelper = preferences({ helper: 'missing' });
 export const DifferentVersion = preferences({ helper: 'old' });
 export const HelperNotInstalled = row('helper', { helper: 'missing' });
@@ -53,7 +53,6 @@ export const PromptCopy = row('prompt-address-many');
 export const PromptSentToAi = row('prompt-ai-reply');
 export const PromptChanged = row('prompt-reply-one', { stored: { 'prr.settings': { prompts: { 'reply-one': 'Draft a short reply.\n\n{{comments}}' } } } });
 export const PromptRefused = row('prompt-improve', {}, (page: Document, view: any) => type(page, view, 'prompt-improve', 'Reword {{comment}}'));
-export const Conventions = row('conventions', { host: { repos: [{ repo: 'acme/widgets', state: 'used', count: 12, created_at: new Date(Date.now() - 2 * 86400000).toISOString() }, { repo: 'acme/gadgets', state: 'none' }] } });
 export const Sounds = row('sounds');
 export const Features = row('features');
 export const FeaturesPartlyOffered = row('features', { ai: { said: { state: 'ready', id: 'codex', name: 'Codex', version: '1.0.0', jobs: ['improve', 'reply'] } } });
@@ -99,7 +98,7 @@ export const YourAiNone = yourAi({});
 export const YourAiCodex = yourAi({ name: 'Codex' });
 export const YourAiOther = row('ai', { ai: {} }, (page: Document) => { choose(page, 'other'); });
 export const YourAiOtherPromptCopied = row('ai', { ai: {} }, (page: Document) => { choose(page, 'other'); page.getElementById('ai-prompt')!.click(); });
-export const Advanced = row('helper', { helper: 'no-reviewer' }, (page: Document) => { (page.getElementById('advanced') as HTMLDetailsElement).open = true; });
+export const Advanced = row('file', { helper: 'no-reviewer' });
 export const YourAiConnecting = yourAi({ name: 'Claude', press: true, hold: true });
 export const YourAiConnected = yourAi({ said: ready });
 // Chrome draws the list of names itself, so this shows another one picked while the first is connected

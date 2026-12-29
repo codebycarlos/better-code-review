@@ -522,7 +522,7 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     if (mine) focusOn(node, 'send');
   }
 
-  const openPreferences = () => self.PRR_SWITCH.send({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS });
+  const openPreferences = () => self.PRR_SWITCH.send({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS, section: 'h-ai' });
 
   function failure(reply: PrrReplyJob): PrrReplyProblem {
     if (reply.state === 'timeout') return { tone: 'error', text: 'The AI took too long. Try again.' };

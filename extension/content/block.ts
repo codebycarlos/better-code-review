@@ -886,7 +886,10 @@ interface Prr {
       field.style.flexBasis = 'calc(100% + ' + (l + r) + 'px)';
       yield 'read';
     }
-    const theirs = card.querySelector('.inline-comment-form-container, [class*="CompactCommentInputContainer__"]')?.getBoundingClientRect(), ours = field.getBoundingClientRect();
+    // once open, the React reply box has an editor in place of its input
+    const typing = Array.from(card.querySelectorAll(COMPOSER)).flatMap((n) => Array.from(n.querySelectorAll('textarea')))[0];
+    const input = card.querySelector('.inline-comment-form-container, ' + INPUT) || typing?.closest('fieldset') || typing;
+    const theirs = input?.getBoundingClientRect(), ours = field.getBoundingClientRect();
     if (!theirs || !theirs.width) return;
     const left = Math.max(0, theirs.left - ours.left), right = Math.max(0, ours.right - theirs.right);
     yield 'write';
@@ -1026,17 +1029,9 @@ interface Prr {
     release(bar.node);
     sizes.unobserve(card);
     A.resolve.cover(card, false);
-    card.querySelectorAll('[data-prr-plain]').forEach((n) => n.removeAttribute('data-prr-plain'));
     card.querySelectorAll('[data-prr-foot], [data-prr-emptied]').forEach((n) => { n.removeAttribute('data-prr-foot'); n.removeAttribute('data-prr-emptied'); });
     bar.node.remove();
     bars.delete(card);
-  }
-
-  // On the Conversation tab GitHub paints a thread's reply area darker than Files changed does: overlay.css evens it
-  function plainReply(card: Element) {
-    card.querySelectorAll(COMPOSER + ', .review-thread-reply').forEach((box) => {
-      for (let n: Element | null = box; n && n !== card; n = n.parentElement) if (!n.hasAttribute('data-prr-plain') && opaque(n)) n.setAttribute('data-prr-plain', '');
-    });
   }
 
   const resolving = new Set<string>(), refused = new Map<string, boolean>();     // threads GitHub is being asked about, and those it did not change, as they were
@@ -1069,7 +1064,6 @@ interface Prr {
     view.canResolve = !!theirs;
     view.failed = refused.has(thread);
     view.busy = resolving.has(thread);
-    if (!ctx.onFiles) plainReply(card);
     // the row is this thread's last pending comment's own: its field and AI's buttons come to it
     const theirsToo = !own_ && !!(row.pending && row.mine) && !!rows[0]!.pending;
     const fields_ = theirsToo && fielded(data, row);
@@ -1114,7 +1108,7 @@ interface Prr {
       const { host: node, root } = UI.shadow('div', 'prr-block', said, ai, field, footer.root);
       node.classList.add('prr-thread');
       node.dataset.prrBlock = String(row.node_id);
-      bar = { node, root, card, signature, id: row.node_id, offers: !!view.canResolve && !!root.querySelector('[data-act="status"]') };
+      bar = { node, root, card, signature, id: row.node_id, offers: !!view.canResolve && (view.submitted || view.resolved) && !!root.querySelector('[data-act="status"]') };
       // it may stand in GitHub's reply form, which saves on Cmd+Enter: what is typed in a box of ours is not for it
       ['keydown', 'keyup', 'keypress'].forEach((type) => node.addEventListener(type, (e) => { if ((e.composedPath()[0] as Element).matches('textarea, input')) e.stopPropagation(); }));
       bars.set(card, bar);

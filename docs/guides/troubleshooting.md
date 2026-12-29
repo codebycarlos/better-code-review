@@ -7,7 +7,7 @@
 | Could not read your comments from GitHub | Press **Try again**. Check `gh auth status` |
 | The progress bar shows no comments to address | Install the [helper](getting-started.md#install-the-helper) and look at all commits. Merged and closed pull requests have no count |
 | The file button is missing from the progress bar | Install the [helper](getting-started.md#install-the-helper) |
-| There is no **Resolved** in the status menu | You probably do not have permission to resolve that conversation on GitHub |
+| There is no **Resolved** in the status menu | The comment is still pending. Use GitHub's own button, or submit your review first |
 | You chose **Resolved** and the status did not change | Use GitHub's own button on the thread |
 | Set the folder of this repository in Preferences | Add it under [Repository folders](settings.md#repository-folders) |
 | There is no **Improve with AI**, **Draft reply with AI** or **Check changes with AI** | Install the [helper](getting-started.md#install-the-helper), then connect an AI under **Your AI** in Preferences |

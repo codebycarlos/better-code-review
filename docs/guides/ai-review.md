@@ -15,7 +15,7 @@ For a review that can read the codebase, use your own [`review` command](connect
 
 ## Start a review
 
-Under **Reviewers** on the pull request, press **Run AI review**, then confirm.
+Under **Reviewers** on the pull request, press **Run AI review**, then confirm. With no AI connected and no `review` command, press **Connect an AI** there to go to **Your AI** in Preferences.
 
 After the author pushes again, you can [review only the new commits](coming-back.md#review-only-the-new-commits).
 

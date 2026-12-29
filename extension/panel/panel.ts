@@ -99,6 +99,12 @@
     box.hidden = true;
     main.classList.remove('tour-on');
     look();
+    leavePreferences();
+  }
+  // Preferences has no panel: a tour asked for there closes it at the end
+  async function leavePreferences() {
+    const own = pinned ? await currentTab() : null;
+    if (own && (own.url || '').startsWith(chrome.runtime.getURL('options/options.html'))) chrome.sidePanel.setOptions({ tabId: own.id, enabled: false });
   }
   function startTour() {
     if (chrome.storage.local.remove) chrome.storage.local.remove(TOUR);

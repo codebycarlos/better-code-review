@@ -29,7 +29,7 @@ Each thread has an optional status, at the end of its bottom row. Each of your p
 
 | Your comment is | Choose from |
 |---|---|
-| Pending | **Needs work**: you want better wording. **Ready**: you are happy to submit it. **Resolved**, where GitHub lets you resolve the conversation |
+| Pending | **Needs work**: you want better wording. **Ready**: you are happy to submit it. |
 | Submitted | [**Open**, **Addressed** or **Resolved**](replying.md#mark-what-you-have-addressed) |
 
 ![The status menu on a pending comment, with Needs work and Ready.](../images/status-menu.png)

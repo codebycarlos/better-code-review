@@ -1,5 +1,5 @@
-// The one status dropdown of a thread. Your pending comment: Needs work, Ready. A submitted one: Open, Addressed. Resolved ends both, and before you submit
-// is offered where GitHub lets you resolve the thread.
+// The one status dropdown of a thread. Your pending comment: Needs work, Ready. A submitted one: Open, Addressed. Resolved ends a submitted one.
+// A pending one shows it only once GitHub says it is resolved, so it can be unresolved.
 // The parts only draw: every choice goes to a handler, and Resolved is disabled, with why, when it cannot be chosen.
 // build(data, on) -> { root, tag, menu }. tag is the "New reply" label that stands before root, or null. menu is missing when nothing can be chosen.
 // data: { status, submitted (or posted), resolved, canResolve, newReply, busy, reply }. reply is your pending reply in a submitted
@@ -46,8 +46,8 @@ interface PrrUi { setStatus: PrrSetStatus }
       return { root: el('span', { class: 'prr-state-done', 'data-status': status }, icon('check'), WORDS.resolved), tag };
     }
     const offered: PrrThreadStatus[] = submitted ? ['open', 'addressed'] : ['improve', 'ready'];
-    // GitHub's own button is hidden, so this is the way to resolve, a pending thread too
-    if (submitted || status === 'resolved' || data.canResolve) offered.push('resolved');
+    // a pending comment is not up for resolving: GitHub's own button stays in view there (content/block.ts)
+    if (submitted || status === 'resolved') offered.push('resolved');
     const pressable = !!data.canResolve && !!on.resolve;
     const refusal = pressable ? null : 'GitHub doesn’t let you resolve this thread';
     const why = (value: PrrThreadStatus) => (value === 'resolved' && submitted ? refusal : null);

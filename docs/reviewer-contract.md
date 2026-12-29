@@ -129,7 +129,7 @@ A mistake in one of these leaves out that whole part, and nothing else.
 | `verdict` | `approve`, `comment` or `request_changes` | Accepted, not shown. The extension never picks one |
 | `since_sha` | full commit id | Says that only the commits after this one were reviewed |
 | `checks` | list, up to 50 | Accepted and otherwise ignored. A `failed` one makes the row say the review ran without that check |
-| `conventions` | object | Says whether the reviewer had written team conventions to check against. The review row shows the count, and Preferences shows the state under Conventions. See [Conventions](#conventions) |
+| `conventions` | object | Says whether the reviewer had written team conventions to check against. The review row shows the count. See [Conventions](#conventions) |
 | `files` | object | `total` is how many files the pull request changes. `not_read` lists the ones you did not read, up to 3,000, each with `path` (required) and `why` (up to 200) |
 | `ticket` | object | Accepted, not shown |
 
@@ -165,7 +165,7 @@ Each entry of `list`:
 
 Say `followed` only when the reviewer was given that convention and finished without a finding that rests on it, including findings you then left out. Otherwise leave the row out.
 
-Never report `none` when reading them failed. For `none`, and for a `count` of 0, the review row shows nothing. Preferences shows `not_loaded` as a problem.
+Never report `none` when reading them failed. For `none`, and for a `count` of 0, the review row shows nothing.
 
 ### The ticket
 

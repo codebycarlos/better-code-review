@@ -157,13 +157,32 @@ test('confirming starts one review for this pull request, shows the stage and of
   } finally { await s.ctx.close(); }
 });
 
-test('never connected: nothing about AI is drawn on the pull request', { skip }, async () => {
-  const s = await session('light', (fx: any) => { fx.status.commands = 'none'; }, { ai: 'none', row: false });
+test('with no AI connected and no review command, the dialog says so and leads to Your AI in Preferences', { skip }, async () => {
+  const s = await session('light', (fx: any) => { fx.status.commands = 'none'; }, { ai: 'none' });
   try {
-    await until(s.page, () => document.documentElement.dataset.prrReviewersState === 'row');
-    await s.page.waitForTimeout(1500);
-    assert.equal(await s.page.locator(ROW).isVisible(), false);
-    assert.doesNotMatch(await s.page.locator('body').innerText(), /AI review|with AI/);
+    const connect = async () => {
+      await openDialog(s);
+      assert.match(await dialogText(s), /need to connect an AI first/);
+      await s.page.waitForTimeout(200);
+      if (SHOTS) await s.page.screenshot({ path: path.join(SHOTS, 'm1-connect-' + (await s.page.evaluate(() => document.documentElement.dataset.colorMode ?? 'light')) + '.png') });
+      await s.page.keyboard.press('Tab');
+      await s.page.keyboard.press('Enter');
+    };
+    const atYourAi = (page: import('playwright').Page) => until(page, () => {
+      const heading = document.getElementById('h-ai')!, { top } = heading.getBoundingClientRect();
+      return document.activeElement === heading && top >= 0 && top < innerHeight;
+    });
+    const opened = s.ctx.waitForEvent('page');
+    await connect();
+    const prefs = await opened;
+    await atYourAi(prefs);
+    // a Preferences tab that is already open is used again, and goes there from wherever it was
+    await prefs.evaluate(() => { (document.activeElement as HTMLElement).blur(); scrollTo(0, 0); });
+    await s.page.bringToFront();
+    await connect();
+    await atYourAi(prefs);
+    assert.equal(s.ctx.pages().filter((page: any) => page.url().includes('options.html')).length, 1);
+    assert.equal((await s.calls('start_review')).length, 0);
   } finally { await s.ctx.close(); }
 });
 

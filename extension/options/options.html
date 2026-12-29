@@ -101,22 +101,8 @@
         <div id="prompts"></div>
       </div>
     </details>
-    <section class="opt-block" aria-labelledby="g-data">
-      <h2 id="g-data" class="opt-group-title">Data</h2>
-      <div class="opt-list">
-      <section class="opt-item" aria-labelledby="h-data">
-        <div class="opt-top"><h3 id="h-data" class="opt-name" tabindex="-1">Your data</h3><p id="value-data" class="opt-value">Statuses and drafts, kept in this browser</p></div>
-        <div id="panel-data" class="opt-panel">
-      <p class="opt-muted opt-small">Deleting removes your statuses, unsent drafts and preferences from this browser.</p>
-      <div class="opt-row opt-data">
-        <button type="button" id="delete-data" class="prrui-btn" data-kind="danger">Delete all data</button>
-      </div>
-        </div>
-      </section>
-      </div>
-    </section>
     <details id="extra" class="opt-list opt-block opt-fold">
-      <summary class="opt-group-name"><svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg><span>Add more (optional)</span></summary>
+      <summary class="opt-group-name"><svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg><span id="g-ai">AI (optional)</span></summary>
       <p class="opt-muted opt-small opt-fold-lede">Everything above works on its own. The helper is a small program that adds more, and it lets you connect an AI.</p>
       <section class="opt-item" aria-labelledby="h-helper">
         <div class="opt-top">
@@ -208,10 +194,13 @@
         </div>
       </section>
       <div class="opt-item opt-fold-body">
-        <h3 class="opt-name">AI prompts</h3>
+        <h3 id="h-prompts" class="opt-name" tabindex="-1">AI prompts</h3>
         <p class="opt-muted opt-small">Text in double braces is filled in when the prompt is used.</p>
         <div id="ai-prompts"></div>
       </div>
+    </details>
+    <details id="more" class="opt-list opt-block opt-fold">
+      <summary class="opt-group-name"><svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg><span id="g-advanced">Advanced</span></summary>
       <section class="opt-item" aria-labelledby="h-file">
         <div class="opt-top"><h3 id="h-file" class="opt-name" tabindex="-1">Settings file</h3><p id="value-file" class="opt-value">Looking for the helper</p></div>
         <div id="panel-file" class="opt-panel">
@@ -223,14 +212,8 @@
       <p id="file-said" class="opt-saved" role="status" aria-live="polite"></p>
         </div>
       </section>
-    </details>
-    <details id="more" class="opt-list opt-block opt-fold" hidden>
-      <summary class="opt-group-name"><svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg><span>Advanced</span></summary>
-      <section class="opt-item" aria-labelledby="h-conventions">
-        <div class="opt-top"><h3 id="h-conventions" class="opt-name" tabindex="-1">Conventions</h3><p id="value-conventions" class="opt-value">Looking for the last reviews</p></div>
-      </section>
       <section id="advanced" class="opt-item opt-advanced" hidden>
-      <h3 class="opt-name" tabindex="-1">Your own reviewer</h3>
+      <h3 id="h-reviewer" class="opt-name" tabindex="-1">Your own reviewer</h3>
       <p class="opt-muted opt-small">Optional: use your own program for AI reviews.</p>
       <div id="setup">
         <p id="setup-why"></p>
@@ -245,6 +228,20 @@
       <p class="opt-muted opt-small"><a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/connect-your-own-reviewer.md" target="_blank" rel="noopener">How to write a reviewer</a></p>
     </section>
     </details>
+    <section class="opt-block" aria-labelledby="g-data">
+      <h2 id="g-data" class="opt-group-title">Data</h2>
+      <div class="opt-list">
+      <section class="opt-item" aria-labelledby="h-data">
+        <div class="opt-top"><h3 id="h-data" class="opt-name" tabindex="-1">Your data</h3><p id="value-data" class="opt-value">Statuses and drafts, kept in this browser</p></div>
+        <div id="panel-data" class="opt-panel">
+      <p class="opt-muted opt-small">Deleting removes your statuses, unsent drafts and preferences from this browser.</p>
+      <div class="opt-row opt-data">
+        <button type="button" id="delete-data" class="prrui-btn" data-kind="danger">Delete all data</button>
+      </div>
+        </div>
+      </section>
+      </div>
+    </section>
     <p class="opt-feedback">
       <span id="version" class="opt-muted"></span>
       <a href="https://github.com/codebycarlos/better-code-review#readme" target="_blank" rel="noopener">Guide</a>

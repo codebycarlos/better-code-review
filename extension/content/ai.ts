@@ -161,7 +161,7 @@ interface Prr {
 
   const failure = (reply: PrrAiJobReply, late?: string): PrrAiProblem => (reply.state === 'timeout' ? { tone: 'error', text: late || WORDS.timeout, button: 'retry' }
     : { tone: 'error', text: reply.detail || UI.errors.words(reply), button: UI.errors.inPreferences(reply.state) ? 'prefs' : 'retry' });
-  const openPreferences = () => self.PRR_SWITCH.send({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS });
+  const openPreferences = () => self.PRR_SWITCH.send({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS, section: 'h-ai' });
 
   // ---- the adapter's jobs ------------------------------------------------------------------------------------------------------
 

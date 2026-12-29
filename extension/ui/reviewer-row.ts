@@ -386,7 +386,7 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
     async function startReview(opener?: Element | null, since?: boolean) {
       const going = () => { state.busy = true; state.error = ''; state.fix = ''; state.copied = ''; render(); };
       const fields = since ? Object.assign(target(), { since_review: true }) : target();
-      const done = await UI.startReview({ call: () => ctx.call('start_review', fields), info: state.info, using: state.status && state.status.using, view: since ? Object.assign({}, view(), { since: true }) : view(), opener, words, going });
+      const done = await UI.startReview({ call: () => ctx.call('start_review', fields), info: state.info, using: state.status && state.status.using, view: since ? Object.assign({}, view(), { since: true }) : view(), opener, words, going, ai: state.status?.ai, connect: () => openPreferences('h-ai') });
       if (!done) return;
       state.busy = false;
       if (!done.started) { state.error = done.words; state.fix = done.reason; }
@@ -461,13 +461,16 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
       live.textContent = state.copied;
     }
 
+    const openPreferences = (section: string) => self.PRR_SWITCH.send({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS, section });
+
     function act(id: string, opener?: Element | null): unknown {
       if (id === 'cancel') return cancelReview();
       if (id === 'copy-refused') return copyRefused();
       if (id === 'since') return startReview(opener, true);
       if (id === 'copy') return copyDetails();
       if (id === 'answer') { state.answerOpen = !state.answerOpen; return render(); }
-      if (id === 'prompt' || id === 'preferences') return self.PRR_SWITCH.send({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS });
+      if (id === 'prompt') return openPreferences('h-prompts');
+      if (id === 'preferences') return openPreferences(state.status?.commands === 'broken' && !state.fix ? 'h-reviewer' : UI.errors.section(state.fix || (state.status && (state.status.fix || state.status.state))));
       return startReview(opener);
     }
 

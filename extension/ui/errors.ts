@@ -3,6 +3,7 @@ interface PrrReply { state?: unknown; detail?: unknown }
 interface PrrErrors {
   words(reply?: PrrReply | null): string;
   inPreferences(state?: unknown): boolean;
+  section(state?: unknown): string;
   link(root: Element, text: string): void;
 }
 interface PrrUi { errors: PrrErrors }
@@ -36,6 +37,8 @@ interface PrrUi { errors: PrrErrors }
   // what only Preferences can put right
   const IN_PREFERENCES = ['none', 'no-clone', 'no-command', 'permission', 'missing', 'version', 'off', 'setup', 'unsupported'];
   const inPreferences = (state?: unknown) => IN_PREFERENCES.includes(String(state));
+  // and the heading there that it is under
+  const section = (state?: unknown) => (state === 'no-clone' ? 'h-folder' : state === 'host-missing' ? 'h-helper' : 'h-ai');
   // a connected AI's failure comes with its own sentence
   const PROVIDERS = ['none', 'permission', 'missing', 'version', 'off', 'setup', 'unsupported', 'failed', 'timeout', 'crash', 'form'];
   const shared = self.PRR || {};
@@ -72,5 +75,5 @@ interface PrrUi { errors: PrrErrors }
     if (at) at.append(' ', UI.kit.el('a', { href: GUIDE, target: '_blank', rel: 'noopener noreferrer' }, 'Open the setup guide'));
   }
 
-  UI.errors = { words, inPreferences, link };
+  UI.errors = { words, inPreferences, section, link };
 })();

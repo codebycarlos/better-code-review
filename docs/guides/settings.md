@@ -32,12 +32,6 @@ With the helper, you can press **Copy prompt** and have your AI coding tool fill
 
 The text each **Copy prompt** button copies. See [Prompts](#prompts).
 
-## Your data
-
-Your statuses, **What should change?** notes and unsent drafts are kept in this browser, and removing the extension deletes them.
-
-**Delete all data** clears this browser, including your preferences. If you have a [settings file](#settings-file), your preferences come back from it, so delete that file first to reset them.
-
 ## Helper
 
 Shows whether the helper works and [how to install it](getting-started.md#install-the-helper).
@@ -101,6 +95,8 @@ For example:
 - To use a new prompt or `link` from the file, press **Review** in Preferences and accept it.
 - If any value is wrong, the whole file is ignored until you correct it. Preferences says what is wrong.
 
-## Advanced
+## Your data
 
-Shows how many [conventions](conventions.md) your newest AI review checked. This needs the helper.
+Your statuses, **What should change?** notes and unsent drafts are kept in this browser, and removing the extension deletes them.
+
+**Delete all data** clears this browser, including your preferences. If you have a [settings file](#settings-file), your preferences come back from it, so delete that file first to reset them.

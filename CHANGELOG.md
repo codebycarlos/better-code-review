@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Run AI review** shows before you connect an AI. It then says you need one, and **Connect an AI** takes you to **Your AI** in Preferences.
+- **Open Preferences** in an error on GitHub goes to the section that fixes it, in the Preferences tab you already have open if there is one.
+- Fixed the side panel staying open on the Preferences tab. It opens there only for the tour, and closes when the tour ends.
+- Preferences is in a new order: general settings, AI, **Advanced**, then your data. The **Conventions** section is gone.
+- A pending comment's status menu no longer offers **Resolved**. GitHub's own **Resolve** stays in view there.
+- The reply box is headed **Reply · Posted to GitHub** on **Overview** and the new **Files changed** too.
+- Fixed **What should change?** and **Cancel** sitting out of line when GitHub's reply editor is open on the new pages.
+- Fixed the reply area's background flickering on **Conversation**. It keeps GitHub's colour.
 - Fixed the page jumping when you open or cancel a reply on classic **Files changed**. **What should change?** and our buttons now move with GitHub's box and never vanish for a moment.
 - Preferences names the model and effort your AI runs, and so does the step before an AI review. The Codex adapter now defaults to `gpt-6-luna` at low effort.
 - With the helper and an AI connected, the AI buttons show on GitHub without a further press.

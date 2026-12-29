@@ -10,6 +10,7 @@
 interface PrrConfirmOptions {
   title?: unknown;
   lines?: unknown[] | null;
+  warning?: unknown;              // why it cannot go ahead yet, drawn above the lines
   confirmLabel?: unknown;
   cancelLabel?: unknown;
   danger?: boolean;
@@ -21,7 +22,7 @@ interface PrrConfirmOptions {
   check?: (() => unknown) | null;
   mark?: string | null;
 }
-interface PrrConfirmReady { title: string; lines: string[]; confirmLabel: string; cancelLabel: string; danger: boolean; run: (() => unknown) | null; runningLabel: string; content: Node | null }
+interface PrrConfirmReady { title: string; lines: string[]; warning: string; confirmLabel: string; cancelLabel: string; danger: boolean; run: (() => unknown) | null; runningLabel: string; content: Node | null }
 interface PrrConfirm {
   ask(given: PrrConfirmOptions): Promise<boolean>;
   say(message: string, tone?: 'success' | 'error'): boolean;
@@ -35,8 +36,8 @@ interface PrrUi { confirm: PrrConfirm }
   const TITLE_ID = 'prr-confirm-title';
   const BODY_ID = 'prr-confirm-body';
   const FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif';
-  const LIGHT = '--c-red:#cf222e;--c-danger:#d1242f;--c-fg:#1f2328;--c-muted:#59636e;--c-bg:#ffffff;--c-border:#d1d9e0;--c-btn:#f6f8fa;--c-btn-hover:#eff2f5;--c-btn-active:#e6eaef;--c-green:#1f883d;--c-green-hover:#1a7f37;--c-green-active:#197935;--c-red-hover:#a40e26;--c-red-active:#8b0820;--c-back:#1b1f2480;--c-focus:#0969da;--c-field:#ffffff;color-scheme:light;';
-  const DARK = '--c-red:#b62324;--c-danger:#f85149;--c-fg:#f0f6fc;--c-muted:#9198a1;--c-bg:#151b23;--c-border:#3d444d;--c-btn:#212830;--c-btn-hover:#262c36;--c-btn-active:#2a313c;--c-green:#238636;--c-green-hover:#1f7a30;--c-green-active:#1c6a2e;--c-red-hover:#da3633;--c-red-active:#8e1519;--c-back:#010409cc;--c-focus:#4493f8;--c-field:#0d1117;color-scheme:dark;';
+  const LIGHT = '--c-warn:#9a6700;--c-warn-bg:#fff8c5;--c-warn-border:#d4a72c66;--c-red:#cf222e;--c-danger:#d1242f;--c-fg:#1f2328;--c-muted:#59636e;--c-bg:#ffffff;--c-border:#d1d9e0;--c-btn:#f6f8fa;--c-btn-hover:#eff2f5;--c-btn-active:#e6eaef;--c-green:#1f883d;--c-green-hover:#1a7f37;--c-green-active:#197935;--c-red-hover:#a40e26;--c-red-active:#8b0820;--c-back:#1b1f2480;--c-focus:#0969da;--c-field:#ffffff;color-scheme:light;';
+  const DARK = '--c-warn:#d29922;--c-warn-bg:#bb800926;--c-warn-border:#bb800966;--c-red:#b62324;--c-danger:#f85149;--c-fg:#f0f6fc;--c-muted:#9198a1;--c-bg:#151b23;--c-border:#3d444d;--c-btn:#212830;--c-btn-hover:#262c36;--c-btn-active:#2a313c;--c-green:#238636;--c-green-hover:#1f7a30;--c-green-active:#1c6a2e;--c-red-hover:#da3633;--c-red-active:#8e1519;--c-back:#010409cc;--c-focus:#4493f8;--c-field:#0d1117;color-scheme:dark;';
   const CSS = [
     ':host{all:initial;' + LIGHT + '}',
     ':host-context(html[data-color-mode="dark"]){' + DARK + '}',
@@ -48,6 +49,7 @@ interface PrrUi { confirm: PrrConfirm }
     '.head{display:flex;align-items:flex-start;gap:var(--base-size-8, 8px);padding:var(--base-size-8, 8px) var(--base-size-8, 8px) var(--base-size-8, 8px) var(--base-size-16, 16px);border-bottom:1px solid var(--borderColor-muted,var(--c-border))}',
     'h2{flex:1;margin:0;padding:var(--base-size-8, 8px) 0;font-size:14px;font-weight:600;line-height:1.5;overflow-wrap:anywhere}',
     '.body{min-height:0;overflow:auto;padding:var(--base-size-16, 16px)}.body p{margin:0 0 var(--base-size-8, 8px);overflow-wrap:anywhere;white-space:pre-wrap}.body p:last-child{margin-bottom:0}',
+    '.warning{display:flex;gap:var(--base-size-8, 8px);margin:0;padding:var(--base-size-12, 12px);border:1px solid var(--borderColor-attention-muted,var(--c-warn-border));border-radius:var(--borderRadius-medium, 6px);background:var(--bgColor-attention-muted,var(--c-warn-bg))}.warning svg{flex:none;margin-top:3px;fill:var(--fgColor-attention,var(--c-warn))}',
     '.note{margin:0;padding:0 var(--base-size-16, 16px) var(--base-size-16, 16px);overflow-wrap:anywhere}.note:empty{display:none}.note[data-tone="error"]{color:var(--fgColor-danger,var(--c-danger))}',
     'svg{fill:currentColor}',
     '.tip{position:relative;display:inline-flex;flex:none}.tip-words{position:absolute;right:100%;top:50%;translate:0 -50%;margin-right:var(--base-size-4, 4px);padding:var(--base-size-4, 4px) var(--base-size-8, 8px);border-radius:var(--borderRadius-medium, 6px);background:var(--bgColor-emphasis,#25292e);color:var(--fgColor-onEmphasis,#fff);font-size:12px;white-space:nowrap;visibility:hidden}',
@@ -94,8 +96,14 @@ interface PrrUi { confirm: PrrConfirm }
     const title = node('h2', '', options.title);
     title.id = TITLE_ID;
     const body = node('div', 'body');
-    // the lines describe the dialog; fields under them name themselves
-    const described = options.lines.map((line: string, at: number) => { const made = node('p', '', line); made.id = BODY_ID + '-' + at; body.appendChild(made); return made.id; });
+    // the warning and the lines describe the dialog; fields under them name themselves
+    const lines = options.lines.map((line) => node('p', '', line));
+    if (options.warning) {
+      const warning = node('div', 'warning');
+      warning.append(UI.kit.icon('alert'), node('span', '', options.warning));
+      lines.unshift(warning);
+    }
+    const described = lines.map((made, at) => { made.id = BODY_ID + '-' + at; body.appendChild(made); return made.id; });
     if (described.length) dialog.setAttribute('aria-describedby', described.join(' '));
     if (options.content) body.appendChild(options.content);
     const { button, icon } = UI.kit;
@@ -159,6 +167,7 @@ interface PrrUi { confirm: PrrConfirm }
     const options: PrrConfirmReady = {
       title: String(given.title ?? 'Run an AI review of this pull request?'),
       lines: (given.lines ?? []).map(String),
+      warning: given.warning ? String(given.warning) : '',
       confirmLabel: String(given.confirmLabel ?? 'Run AI review'),
       cancelLabel: String(given.cancelLabel ?? 'Cancel'),
       danger: given.danger === true,
@@ -174,7 +183,7 @@ interface PrrUi { confirm: PrrConfirm }
     return new Promise<boolean>((resolve) => {
       const host = document.createElement('div');
       host.setAttribute('data-prr-confirm', 'open');
-      host.setAttribute('data-prr-dialog', options.title + ' | ' + options.lines.join(' | '));
+      host.setAttribute('data-prr-dialog', [options.title].concat(options.warning || [], options.lines).join(' | '));
       if (given.mark) host.setAttribute(given.mark, '');
       const shadow = host.attachShadow({ mode: 'closed' });
       const parts = build(options);
