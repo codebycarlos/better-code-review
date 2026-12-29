@@ -1,7 +1,7 @@
 // What the extension draws on every review comment of the page: its number, the AI review label, the convention, Copy prompt and Set status.
 // The comments come from the page; who wrote each one, whether it is pending or resolved, and what was marked
 // on it come from the helper, which reads GitHub. With no helper the page's own comments are still enough for Copy prompt.
-// Improve with AI and Ask AI are content/ai.js, which this draws into the block.
+// Improve with AI is content/ai.js, which this draws into the block.
 type PrrPageComment = ReturnType<Prr['anchors']['comments']['all']>[number];
 type PrrKind = 'pending' | 'waiting' | 'posted' | 'quiet' | 'earlier';
 interface PrrBlockRow {
@@ -41,7 +41,6 @@ interface Prr {
     onPage(): PrrOnPage[];
     kinds(data: PrrBlockData): Map<string, PrrKind>;
     copy(ctx: PrrPageCtx, kind: string, pick: (data: PrrBlockData) => PrrBlockRow[]): Promise<boolean>;
-    entry(data: PrrBlockData, row: PrrBlockRow, whole: boolean): { body: string; convention: string };
     toAddress(data: PrrBlockData): PrrBlockRow[];
     waiting(data: PrrBlockData): PrrBlockRow[];
     /** The waiting ones you have no pending reply in */
@@ -298,7 +297,7 @@ interface Prr {
   }
   function promptText(ctx: PrrPageCtx, data: PrrBlockData, kind: string, rows: PrrBlockRow[], prompts?: Record<string, string>) {
     if (!rows.length) throw new Error('nothing to copy');
-    const whole = kind === 'address' || kind === 'reply';
+    const whole = kind === 'address' || kind === 'reply' || kind === 'ask';
     // whether you wrote the pull request changes what the prompt asks for
     const yours = typeof data.own === 'boolean' || (data.viewer && data.author) ? own(data) : null;
     return self.PRR_PROMPTS.build(kind, { repo: ctx.owner + '/' + ctx.repo, pr: ctx.pr, own: yours, comments: rows.map((r) => {
@@ -318,7 +317,6 @@ interface Prr {
       return true;
     } catch (e) { return false; }
   };
-  B.entry = entry;
   // Your own pull request: every submitted conversation still open, one a thread, and the general comments waiting for you.
   // Addressed and Resolved are left out, and so are your pending comments: Copy prompt has a group of their own for them.
   B.toAddress = (data: PrrBlockData) => {
@@ -365,7 +363,7 @@ interface Prr {
   async function save(ctx: PrrPageCtx, row: { node_id: string }, fields: object) {
     const reply = await B.ask(PRR.contract.op.COMMENT_SAVE, Object.assign({ owner: ctx.owner, repo: ctx.repo, pr: ctx.pr, node_id: row.node_id }, fields));
     if (reply.ok && (reply as { conflict?: string }).conflict === undefined) {
-      const value = { status: reply.status || undefined, seen_id: reply.seen_id || undefined, suggestion: reply.suggestion || undefined, asked: reply.asked || undefined, ai: reply.ai || undefined, request: reply.request || undefined };
+      const value = { status: reply.status || undefined, seen_id: reply.seen_id || undefined, suggestion: reply.suggestion || undefined, ai: reply.ai || undefined, request: reply.request || undefined };
       // before the first read lands, what is drawn is the early data
       [held.data, last.data, early.data].forEach((data) => { if (data) data.data[row.node_id] = value; });
       saves.set(row.node_id, { at: ++saved, value });
@@ -1318,7 +1316,6 @@ interface Prr {
     const list = [];
     const flags: Partial<PrrAiFlags> = PRR.ai ? PRR.ai.flags() : {};
     if (flags.improve && row.pending && row.mine) list.push({ key: 'improve', label: 'Improve with AI', run: () => PRR.ai.openImprove(row.node_id) });
-    if (flags.ask) list.push({ key: 'ask', label: 'Ask AI about this comment', run: () => PRR.ai.openAsk(row.node_id) });
     if (row.path) list.push({ key: 'editor', label: 'Open in ' + (editor || 'editor'), run: () => {
       openInEditor(ctx!, row, document.activeElement as HTMLElement | null, (said, link) => {
         const had = drawn.get(row.node_id);

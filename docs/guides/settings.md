@@ -53,7 +53,6 @@ For an AI that is not listed, choose **Other**, press **Copy prompt** and paste 
 Turn each one on or off, or use **All AI features** for all of them:
 
 - Improve with AI
-- Ask AI
 - Draft reply with AI
 - Check changes with AI
 
@@ -95,7 +94,7 @@ For example:
 {
   "editor": "zed",
   "folders": { "acme/widgets": "/home/you/code/widgets" },
-  "ask": false
+  "improve": false
 }
 ```
 

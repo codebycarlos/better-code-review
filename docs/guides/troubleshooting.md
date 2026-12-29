@@ -10,7 +10,7 @@
 | There is no **Resolved** in the status menu | You probably do not have permission to resolve that conversation on GitHub |
 | You chose **Resolved** and the status did not change | Use GitHub's own button on the thread |
 | Set the folder of this repository in Preferences | Add it under [Repository folders](settings.md#repository-folders) |
-| There is no **Improve with AI**, **Ask AI**, **Draft reply with AI** or **Check changes with AI** | Install the [helper](getting-started.md#install-the-helper), then connect an AI under **Your AI** in Preferences |
+| There is no **Improve with AI**, **Draft reply with AI** or **Check changes with AI** | Install the [helper](getting-started.md#install-the-helper), then connect an AI under **Your AI** in Preferences |
 | One AI button is missing | Its switch may be off. See [AI features](settings.md#ai-features) |
 | The AI reviewer has moved or was removed. Install it again. | Correct the program's path in `commands.json` |
 | This review was saved by a newer version. | [Update](getting-started.md#update) the extension |

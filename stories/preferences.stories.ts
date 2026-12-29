@@ -56,7 +56,7 @@ export const PromptRefused = row('prompt-improve', {}, (page: Document, view: an
 export const Conventions = row('conventions', { host: { repos: [{ repo: 'acme/widgets', state: 'used', count: 12, created_at: new Date(Date.now() - 2 * 86400000).toISOString() }, { repo: 'acme/gadgets', state: 'none' }] } });
 export const Sounds = row('sounds');
 export const Features = row('features');
-export const FeaturesPartlyOffered = row('features', { ai: { said: { state: 'ready', id: 'codex', name: 'Codex', version: '1.0.0', jobs: ['improve', 'ask'] } } });
+export const FeaturesPartlyOffered = row('features', { ai: { said: { state: 'ready', id: 'codex', name: 'Codex', version: '1.0.0', jobs: ['improve', 'reply'] } } });
 export const FeaturesNoneOffered = row('features', { ai: { said: { state: 'ready', id: 'codex', name: 'Codex', version: '1.0.0', jobs: ['review'] } } });
 export const FeaturesAiNotAnswering = row('features', { ai: { said: { state: 'timeout', id: 'claude', detail: 'The AI did not answer in time. Try again.' } } });
 export const GitHubButtons = row('github');
@@ -91,7 +91,7 @@ export const FolderRefused = row('folder', {}, (page: Document, view: any) => {
 export const YourData = row('data');
 // The "Your AI" row, open, in each of its states
 const yourAi = (ai: object) => preferences({ ai });
-const ready = { state: 'ready', id: 'claude', name: 'Claude', version: '1.0.0', model: 'Sonnet, low effort', jobs: ['review', 'reviews', 'stop', 'improve', 'ask', 'reply', 'check'] };
+const ready = { state: 'ready', id: 'claude', name: 'Claude', version: '1.0.0', model: 'Sonnet, low effort', jobs: ['review', 'reviews', 'stop', 'improve', 'reply', 'check'] };
 
 const choose = (page: Document, id: string) => { const list = page.getElementById('ai-kind') as HTMLSelectElement; list.value = id; list.dispatchEvent(new (page.defaultView as any).Event('change', { bubbles: true })); };
 

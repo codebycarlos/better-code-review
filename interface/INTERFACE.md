@@ -12,7 +12,6 @@ This page is for the AI tool you ask to build one. People can start with [What i
 | [`reviews`](#reviews) | The AI review row, labels on comments |
 | [`stop`](#stop) | Stop |
 | [`improve`](#improve) | Improve with AI |
-| [`ask`](#ask) | Ask AI about this comment |
 | [`reply`](#reply) | Draft reply with AI |
 | [`check`](#check) | Check changes with AI |
 
@@ -95,7 +94,7 @@ Always send `"interface": 1`. This is [Chrome native messaging](https://develope
 - Print nothing else on standard output. Write logs to standard error.
 - Keep the whole answer under **900,000 bytes**.
 - Your `PATH` is the one the helper was installed with.
-- Time limits: `hello` and `reviews` 10 seconds, `review` and `stop` 30 seconds, the [comment jobs](#the-four-comment-jobs) 3 minutes for one comment and 10 for several.
+- Time limits: `hello` and `reviews` 10 seconds, `review` and `stop` 30 seconds, the [comment jobs](#the-three-comment-jobs) 3 minutes for one comment and 10 for several.
 - To cancel, the helper closes your standard input. Stop the programs you started and exit: if you are still running a second later, the helper kills you and them. At most 3 comment jobs run at once.
 
 For a failure, `message` is one plain sentence, up to 200 characters, that says what happened and what to do. The `code` is `setup` (the person must do something first), `version` (you do not support the request's `interface`), `unsupported` (you do not have this job) or `failed`. The extension never retries by itself.
@@ -219,9 +218,9 @@ Input: `pr` and the review's `id`. Answer once the review and everything it star
 
 **Example.** Input `{"pr": {"url": "https://github.com/acme/app/pull/12"}, "id": "acme-app-12-c"}`, output `{}`.
 
-## The four comment jobs
+## The three comment jobs
 
-`improve`, `ask`, `reply` and `check` share one shape. Input: `pr`, `instructions`, `comments` (1 to 50), `request` (what the person typed: always there for `ask`) and `style` (how they like to sound, sometimes there for `improve` and `reply`). Output: `results`, one per comment.
+`improve`, `reply` and `check` share one shape. Input: `pr`, `instructions`, `comments` (1 to 50), `request` (what the person typed, sometimes there for `improve` and `reply`) and `style` (how they like to sound, sometimes there for `improve` and `reply`). Output: `results`, one per comment.
 
 `instructions` is the prompt for this job from **Prompts** in Preferences. Give it to your AI, and add your own lines only for the answer's format and your safety rules. It never holds the comments. For a comment you could not do, send its `key` and an `error`.
 
@@ -249,15 +248,6 @@ Rewrite the last entry of `thread`, keeping its meaning and strength. The extens
 <!-- example: output improve -->
 ```json
 {"results": [{"key": "a", "text": "Should `total` be reset here?"}]}
-```
-
-### ask
-
-`text` is up to 6,000 characters. Answer first, then name what shows it, as `src/basket.ts:42`. A link gets the answer refused.
-
-<!-- example: output ask -->
-```json
-{"results": [{"key": "a", "text": "Yes. `clear()` empties the list and leaves `total` as it was, in `src/basket.ts:42`."}]}
 ```
 
 ### reply

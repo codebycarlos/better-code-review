@@ -155,7 +155,7 @@ The page's comments are matched to those in `pr_comments` by node id or `r<id>`,
 
 ### The menu items
 
-In the comment's three-dot menu, while it is open: `Improve with AI` (your pending comment), `Ask AI about this comment` and `Open in <editor>` (a comment on a file). The first two show only when that AI action is available. Class `prr-menu-item`, with `data-prr-item` (`improve`, `ask`, `editor` or `miss`), and one divider of class `prr-menu-divider`.
+In the comment's three-dot menu, while it is open: `Improve with AI` (your pending comment) and `Open in <editor>` (a comment on a file). The first shows only when that AI action is available. Class `prr-menu-item`, with `data-prr-item` (`improve`, `editor` or `miss`), and one divider of class `prr-menu-divider`.
 
 - GitHub's Comments side panel gets no items.
 - On the React page the menu is `ul[role="menu"]` in `#__primerPortalRoot__`, and the items sit in a group before GitHub's last group. On the classic markup it is `details-menu[role="menu"]`, and they are the first items.
@@ -168,7 +168,7 @@ In the comment's three-dot menu, while it is open: `Improve with AI` (your pendi
 | Call | What it does |
 |---|---|
 | `PRRUI.submitCheck.help({own})` | Builds the row above the review box: `{root, press, hint, copy, status, note}` |
-| `PRR.ai.open(p, kind)` | Opens the box for `ask` or `improve`, if that feature is on. `p` is a comment on the page, its row or its node id |
+| `PRR.ai.open(p, kind)` | Opens the box for `improve`, if that feature is on. `p` is a comment on the page, its row or its node id |
 | `PRR.block.redrawBar()` | Draws the whole bar again |
 | `PRR.pageActions.track()` | Draws the bar's progress and arrows again |
 | `PRR.pageActions.focus()` | Puts the focus on the top Copy prompt button, when there is one |
@@ -177,7 +177,7 @@ In the comment's three-dot menu, while it is open: `Improve with AI` (your pendi
 
 | `op` | Request | Reply |
 |---|---|---|
-| `comment_save` | `owner`, `repo`, `pr`, `node_id`, and `status` (`improve`, `ready`, `addressed` or empty), `seen_id` (only with `addressed`: the number of the latest comment in the thread, see `lib/marks.ts`), `suggestion` (the Improve job whose answer waits, or null), `asked` (`{job, question}` or null) or `ai` (`{answer, why, sha}` or null) | The saved entry. `request` (at most 2 000 characters) is what you said should change in a pending comment; the MCP tool `set_status` can also set it. `request_was` refuses the save, replying `conflict` with the kept words, when another tab saved since. |
+| `comment_save` | `owner`, `repo`, `pr`, `node_id`, and `status` (`improve`, `ready`, `addressed` or empty), `seen_id` (only with `addressed`: the number of the latest comment in the thread, see `lib/marks.ts`), `suggestion` (the Improve job whose answer waits, or null) or `ai` (`{answer, why, sha}` or null) | The saved entry. `request` (at most 2 000 characters) is what you said should change in a pending comment; the MCP tool `set_status` can also set it. `request_was` refuses the save, replying `conflict` with the kept words, when another tab saved since. |
 | `reply_drafts` | `owner`, `repo`, `pr` | `drafts`: `{node_id: {text, at}}` |
 | `reply_draft_save` | `owner`, `repo`, `pr`, `node_id`, `text` (at most 65 000 characters, empty removes), `was` (the draft the writer believes is kept) | `node_id`, `saved`. If the kept draft is neither `was` nor `text`, it is not written: `saved` is false and `conflict` is the kept draft |
 | `sync.pull` | `owner`, `repo`, `pr` | `changed`, and `agent`, the fields an AI agent changed as `<node id> <field>`. Runs the helper's `sync.push`, then its `sync.pull` (`lib/sync.ts`) |

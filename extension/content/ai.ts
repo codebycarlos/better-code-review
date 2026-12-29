@@ -1,7 +1,6 @@
-// Improve with AI and Ask AI on a comment: what each comment's boxes hold, and the jobs behind them. The service worker holds the
+// Improve with AI on a comment: what each comment's boxes hold, and the jobs behind them. The service worker holds the
 // jobs, so a suggestion is found again after a reload. Nothing here writes to GitHub: a suggestion is put in GitHub's own edit box.
-type PrrAiKind = 'improve' | 'ask';
-type PrrAiFlags = Record<PrrAiKind, boolean>;
+interface PrrAiFlags { improve: boolean }
 type PrrAiTarget = string | { container?: Element; node_id?: string };
 interface PrrImprove {
   reply?: boolean;
@@ -10,13 +9,9 @@ interface PrrImprove {
   asked?: string | null | undefined; undo: Partial<PrrImprove> | null; problem: PrrAiProblem | null;
   updated: { said: string; message: string } | null; sending: boolean; token: number; hidden: boolean; progress?: string | undefined;
 }
-interface PrrAsk {
-  question: string; asked: string; answers: { question: string; answer: string; job?: string | null }[];
-  running: boolean; job: { id: string; state?: string } | null; problem: PrrAiProblem | null; token: number;
-}
-interface PrrAiHeld { stage?: string; improve: PrrImprove | null; ask: PrrAsk | null; node: HTMLElement | null; said: { node: HTMLElement; say(words: string): void } | null; body?: HTMLElement; row?: HTMLElement; fresh?: boolean }
+interface PrrAiHeld { stage?: string; improve: PrrImprove | null; node: HTMLElement | null; said: { node: HTMLElement; say(words: string): void } | null; body?: HTMLElement; row?: HTMLElement; fresh?: boolean }
 interface PrrAiTaken { node: string; state: PrrImprove; stale: () => boolean; based?: string }
-interface PrrAiOut { key: string; thread: { author: string; mine: boolean; body: string }[]; id?: number; path?: string; line?: number; side?: string; diff_hunk?: string; convention?: string }
+interface PrrAiOut { key: string; thread: { author: string; mine: boolean; body: string }[]; id?: number; path?: string; line?: number; side?: string; }
 interface PrrAiResult { ok: boolean; state?: string; detail?: string; output?: { results: { key: string; text?: string; error?: string }[] } }
 interface PrrAiJobReply extends PrrAiResult { job?: string; result?: PrrAiResult; ai?: { state: string; jobs: string[] } }
 interface Prr {
@@ -33,7 +28,6 @@ interface Prr {
     improving(node: string): boolean;
     rewrite(node: string): void;
     open(p: PrrAiTarget | null | undefined, kind: string): void;
-    openAsk(node: string): void;
     refresh(context: PrrPageCtx): Promise<void>;
     reset(): void;
   };
@@ -48,37 +42,34 @@ interface Prr {
   const WORDS = {
     timeout: 'The AI took too long. Your comment has not changed.',
     unusable: 'The AI\u2019s answer could not be used.',
-    askTimeout: 'The AI took too long. Ask again.',
     lost: 'The answer was lost when the extension restarted. Your comment has not changed.',
-    askLost: 'The answer was lost when the extension restarted. Ask again.',
     submitted: 'This comment is no longer pending. Nothing was changed.',
     gone: 'This comment is no longer on the page. Your text is kept.',
     changed: 'Your comment changed since this suggestion, so nothing was changed.',
     unknown: 'Your comment may have changed since this suggestion, so check it first. Press Edit comment with this again to replace it.'
   };
 
-  let on: PrrAiFlags = { improve: false, ask: false }, available: PrrAiFlags = { improve: false, ask: false }, askedAt = 0, ctx: PrrPageCtx | null = null;
+  let on: PrrAiFlags = { improve: false }, available: PrrAiFlags = { improve: false }, askedAt = 0, ctx: PrrPageCtx | null = null;
   const held = new Map<string, PrrAiHeld>();      // node id -> { improve, ask, node, said }
-  const asks = new Map<string, Pick<PrrAsk, 'question' | 'answers'>>();      // node id -> what a closed Ask AI box held, for as long as the page is open
 
   const data = () => PRR.block.state().data;
   const rowOf = (node: string) => (data() ? data()!.comments.find((r) => r.node_id === node) : null);
   const savedOf = (node: string): PrrKeptShown => (data() && data()!.data[node]) || {};
 
   function entry(node: string): PrrAiHeld {
-    if (!held.has(node)) held.set(node, { improve: null, ask: null, node: null, said: null });
+    if (!held.has(node)) held.set(node, { improve: null, node: null, said: null });
     return held.get(node)!;
   }
-  const live = (node: string, kind: PrrAiKind, state: object) => held.has(node) && held.get(node)![kind] === state;
+  const live = (node: string, state: PrrImprove) => held.has(node) && held.get(node)!.improve === state;
 
   // Why Improve with AI cannot be used: switched off here, or the helper said no AI is ready. '' while unknown.
   let unconnected = false, switchedOff = false;
   P.notReady = () => (switchedOff ? 'off' : unconnected ? 'unconnected' : '');
-  P.flags = () => ({ improve: !PRR.isOff() && available.improve && on.improve, ask: !PRR.isOff() && available.ask && on.ask });
+  P.flags = () => ({ improve: !PRR.isOff() && available.improve && on.improve });
   // the part that goes under the comment, the same element from one drawing of the block to the next
   P.box = function (node: string) {
-    const at = held.get(node), flags = P.flags();
-    return at && ((at.improve && !at.improve.hidden && flags.improve) || (at.ask && flags.ask)) ? at.node : null;
+    const at = held.get(node);
+    return at && at.improve && !at.improve.hidden && P.flags().improve ? at.node : null;
   };
 
   // The box's buttons, for the footer under it to hold, so there is one row. They follow each later drawing of the box.
@@ -131,13 +122,12 @@ interface Prr {
     at.stage = stage;
     if (at.improve) at.improve.reply = !!row && PRR.block.state().data!.comments.find((r) => r.thread && r.thread === row.thread) !== row && !!row.thread;
     const parts: HTMLElement[] = [];
-    if (at.improve && !at.improve.hidden && flags.improve) parts.push(wrap('improve', UI.aiPanel.improve(at.improve, improveHandlers(node))));
-    if (at.ask && flags.ask) parts.push(wrap('ask', UI.aiPanel.ask(at.ask, askHandlers(node))));
-    parts.forEach((part) => {
-      const kind = part.dataset.kind as PrrAiKind;
-      const old = at.body!.querySelector<HTMLElement>('[data-kind="' + kind + '"]');
-      UI.aiPanel.keep(old || el('div', {}), part, at[kind]!, (was, now) => (was as HTMLInputElement).value !== (now as HTMLInputElement).value);
-    });
+    if (at.improve && !at.improve.hidden && flags.improve) {
+      const part = el('div', { 'data-kind': 'improve' }, UI.aiPanel.improve(at.improve, improveHandlers(node)));
+      const old = at.body!.querySelector<HTMLElement>('[data-kind="improve"]');
+      UI.aiPanel.keep(old || el('div', {}), part, at.improve, (was, now) => (was as HTMLInputElement).value !== (now as HTMLInputElement).value);
+      parts.push(part);
+    }
     at.body!.replaceChildren(...parts);
     if (at.row) { at.row.replaceChildren(); if (at.row.isConnected) take(at); }
     if (moved || at.fresh || !parts.length || !at.node.isConnected) { at.fresh = !parts.length; PRR.block.redraw(); }
@@ -147,16 +137,15 @@ interface Prr {
       if (next) next.focus({ preventScroll: true });
     }
   }
-  const wrap = (kind: PrrAiKind, node: Node) => el('div', { 'data-kind': kind }, node);
-  function focusOn(node: string, kind: PrrAiKind, name: string) {
+  function focusOn(node: string, name: string) {
     const at = held.get(node);
-    const target = at && at.body && ((kind === 'improve' && at.row?.querySelector<HTMLElement>('[data-at="' + name + '"]')) || at.body.querySelector<HTMLElement>('[data-kind="' + kind + '"] [data-at="' + name + '"]'));
+    const target = at && at.body && (at.row?.querySelector<HTMLElement>('[data-at="' + name + '"]') || at.body.querySelector<HTMLElement>('[data-kind="improve"] [data-at="' + name + '"]'));
     if (target) target.focus({ preventScroll: true });
   }
-  function reveal(node: string, kind: PrrAiKind, name: string) {
-    focusOn(node, kind, name);
+  function reveal(node: string, name: string) {
+    focusOn(node, name);
     const at = held.get(node);
-    const box = at && at.body && at.body.querySelector('[data-kind="' + kind + '"]');
+    const box = at && at.body && at.body.querySelector('[data-kind="improve"]');
     if (box) box.scrollIntoView({ block: 'nearest' });
   }
   const say = (node: string, words: string) => { const at = held.get(node); if (at && at.said) at.said.say(words); };
@@ -222,9 +211,9 @@ interface Prr {
         const undo = { text: state.text, original: state.original, based: state.based, fresh: state.fresh, freshBased: state.freshBased };
         Object.assign(state, { text: state.fresh, original: state.fresh, based: state.freshBased, fresh: null, undo });
         draw(node);
-        focusOn(node, 'improve', 'suggestion');
+        focusOn(node, 'suggestion');
       },
-      undoFresh: () => { Object.assign(state, state.undo, { undo: null }); draw(node); focusOn(node, 'improve', 'suggestion'); }
+      undoFresh: () => { Object.assign(state, state.undo, { undo: null }); draw(node); focusOn(node, 'suggestion'); }
     };
   }
 
@@ -279,7 +268,7 @@ interface Prr {
       if (state.running) return;
       const token = ++state.token;
       Object.assign(state, { running: true, job: null, problem: null, updated: null, hidden: false, progress });
-      taken.push({ node, state, stale: () => !live(node, 'improve', state) || state.token !== token });
+      taken.push({ node, state, stale: () => !live(node, state) || state.token !== token });
       draw(node);
       say(node, 'AI is writing a suggestion');
     });
@@ -370,7 +359,7 @@ interface Prr {
     drop(node, state);
     forget(node);
     draw(node);
-    focusOn(node, 'improve', 'instruction');
+    focusOn(node, 'instruction');
   }
 
   // gone here before the save answers, or restore() picks the job up again
@@ -442,7 +431,7 @@ interface Prr {
   // Followed until GitHub's box has closed: saved, cancelled, or saved as something else. Only you say a comment is Ready.
   async function watch(node: string, state: PrrImprove, sent: string, old: string) {
     const shown = state.updated;
-    const stale = () => !live(node, 'improve', state) || state.updated !== shown;
+    const stale = () => !live(node, state) || state.updated !== shown;
     let reads = 0;
     while (!stale()) {
       await pause(POLL_MS);
@@ -489,125 +478,14 @@ interface Prr {
     if (at.improve.hidden) remember(node, at.improve);
     at.improve.hidden = false;
     draw(node);
-    reveal(node, 'improve', at.improve.text != null ? 'suggestion' : 'instruction');
+    reveal(node, at.improve.text != null ? 'suggestion' : 'instruction');
   };
   // `p` is a comment the page shows, as PRR.block.onPage() lists them, or its row or node id
   P.open = function (p: PrrAiTarget | null | undefined, kind: string) {
     const hit = p && (p as { container?: Element }).container ? PRR.block.hit((p as { container?: Element }).container!) : null;
     const node = hit ? hit.row.node_id : p && ((p as { node_id?: string }).node_id || p);
     if (typeof node !== 'string' || !rowOf(node)) return;
-    if (kind === 'ask' && P.flags().ask) P.openAsk(node);
-    else if (kind === 'improve' && P.flags().improve) P.openImprove(node);
-  };
-
-  // ---- Ask AI -------------------------------------------------------------------------------------------------------------------
-
-  const unasked = (): PrrAsk => ({ question: '', asked: '', answers: [], running: false, job: null, problem: null, token: 0 });
-
-  function askHandlers(node: string): PrrAiAskOn {
-    const state = held.get(node)!.ask!;
-    return {
-      question: (value: string) => { state.question = value; },
-      ask: () => question(node),
-      retry: () => question(node),
-      prefs: openPreferences,
-      cancel: () => {
-        state.token++;
-        state.running = false;
-        if (state.job) send('cancel', { job: state.job.id });
-        PRR.block.save(ctx!, { node_id: node }, { asked: null });
-        if (data() && data()!.data[node]) delete data()!.data[node]!.asked;
-        state.job = null;
-        state.question = state.question || state.asked;
-        draw(node);
-        focusOn(node, 'ask', 'question');
-      },
-      // closing keeps the job: its answer is found again when the box is opened
-      close: () => {
-        state.token++;
-        // a question still on its way is not lost
-        asks.set(node, { question: state.question || (state.running ? state.asked : ''), answers: state.answers });
-        held.get(node)!.ask = null;
-        draw(node);
-        back(node, 'ask');
-      },
-      copy: (text?: string) => copy(node, text!)
-    } as unknown as PrrAiAskOn;
-  }
-
-  function answered(node: string, state: PrrAsk, result: PrrAiResult, question: string) {
-    state.running = false;
-    const stop = (text: string) => Object.assign(state, { question: state.question || question, problem: { tone: 'error', text, button: 'retry' } });
-    if (result.ok) {
-      const one = result.output!.results.find((r) => r.key === node);
-      if (!one || one.error) stop((one && one.error) || WORDS.unusable);
-      else {
-        state.answers.push({ question, answer: one.text!, job: state.job && state.job.id });
-        say(node, 'Answer ready');
-      }
-    } else if (result.state === 'lost') {
-      PRR.block.save(ctx!, { node_id: node }, { asked: null });
-      if (data() && data()!.data[node]) delete data()!.data[node]!.asked;
-      stop(WORDS.askLost);
-    } else if (result.state !== 'cancelled') {
-      Object.assign(state, { question: state.question || question, problem: failure(result, WORDS.askTimeout) });
-    }
-    draw(node);
-  }
-
-  async function question(node: string) {
-    const state = held.get(node) && held.get(node)!.ask;
-    const words = state ? state.question.trim() : '';
-    if (!state || state.running || !words) return;
-    const token = ++state.token;
-    const stale = () => !live(node, 'ask', state) || state.token !== token;
-    if (!rowOf(node)) return;
-    Object.assign(state, { running: true, job: null, asked: words, question: '', problem: null });
-    draw(node);
-    say(node, 'AI is writing an answer');
-    const now = await PRR.block.refresh();
-    if (stale()) return;
-    const row = rowOf(node);
-    if (!row) { Object.assign(state, { running: false, question: words }); draw(node); return; }
-    const said = PRR.block.entry(data()!, row, false);
-    const out: PrrAiOut = { key: node, thread: thread(now || data()!, row, said.body) };
-    if (Number.isInteger(Number(row.id)) && Number(row.id) > 0) out.id = Number(row.id);
-    if (row.path) out.path = row.path;
-    if (row.line! > 0) out.line = row.line!;
-    if (row.path) out.side = row.old ? 'LEFT' : 'RIGHT';
-    if (row.hunk) out.diff_hunk = row.hunk;
-    if (said.convention) out.convention = said.convention;
-    const reply = await send('ask', { input: { pr: pull(), comments: [out], request: words } });
-    if (!reply.ok) {
-      if (stale()) return;
-      Object.assign(state, { running: false, question: state.question || words, problem: failure(reply, WORDS.askTimeout) });
-      draw(node);
-      return;
-    }
-    if (stale()) { send('cancel', { job: reply.job }); return; }
-    PRR.block.save(ctx!, { node_id: node }, { asked: { job: reply.job!, question: words } });
-    await follow(node, state, { id: reply.job!, state: reply.state }, words);
-  }
-
-  async function follow(node: string, state: PrrAsk, job: { id: string; state?: string }, question: string) {
-    const token = state.token;
-    const stale = () => !live(node, 'ask', state) || state.token !== token;
-    state.job = job;
-    const result = await wait(job, stale);
-    if (result && !stale()) answered(node, state, result, question);
-  }
-
-  P.openAsk = function (node: string) {
-    const at = entry(node);
-    if (at.ask) { reveal(node, 'ask', 'question'); return; }
-    const state = (at.ask = Object.assign(unasked(), asks.get(node)));
-    draw(node);
-    reveal(node, 'ask', 'question');
-    const saved = savedOf(node).asked;
-    if (!saved || state.answers.some((one) => one.job === saved.job)) return;
-    Object.assign(state, { running: true, asked: saved.question });
-    draw(node);
-    follow(node, state, { id: saved.job, state: 'running' }, saved.question);
+    if (kind === 'improve' && P.flags().improve) P.openImprove(node);
   };
 
   // ---- finding it all again -----------------------------------------------------------------------------------------------------
@@ -620,7 +498,7 @@ interface Prr {
     const job = { id, state: 'running', wanted: new Set([node]) };
     Object.assign(state, { running: true, job });
     const token = state.token;
-    const stale = () => !live(node, 'improve', state) || state.token !== token;
+    const stale = () => !live(node, state) || state.token !== token;
     draw(node);
     const result = await wait(job, stale);
     if (result && !stale()) finish(node, state, result);
@@ -639,17 +517,17 @@ interface Prr {
   P.refresh = async function (context: PrrPageCtx) {
     ctx = context;
     if (!self.PRR_SETTINGS) return;
-    let settings: { improve?: boolean; ask?: boolean } | null = null;
+    let settings: { improve?: boolean } | null = null;
     try { settings = await self.PRR_SETTINGS.read(); } catch (e) { return; }
     const was = JSON.stringify([P.flags(), P.notReady()]);
     switchedOff = settings.improve === false;
-    on = { improve: settings.improve !== false, ask: settings.ask !== false };
+    on = { improve: settings.improve !== false };
     const now = data();
-    if ((on.improve || on.ask) && now && Date.now() - askedAt > ASK_AGAIN_MS && !(askedAt && document.hidden)) {
+    if (on.improve && now && Date.now() - askedAt > ASK_AGAIN_MS && !(askedAt && document.hidden)) {
       askedAt = Date.now();
-      const found = (name: PrrAiKind, yes: boolean) => {
-        if (yes === available[name]) return;
-        available[name] = yes;
+      const found = (yes: boolean) => {
+        if (yes === available.improve) return;
+        available.improve = yes;
         changed();
         restore();
       };
@@ -663,7 +541,7 @@ interface Prr {
           if (before !== unconnected) changed();
         }
         if (!['ready', 'none', 'permission'].includes(state)) return;
-        (['improve', 'ask'] as const).forEach((name) => found(name, state === 'ready' && r.ai!.jobs.includes(name)));
+        found(state === 'ready' && r.ai!.jobs.includes('improve'));
       });
     }
     if (was !== JSON.stringify([P.flags(), P.notReady()])) changed();
@@ -683,15 +561,9 @@ interface Prr {
         state.token++;
         if (off && state.running && state.job && state.job.state === 'waiting') send('cancel', { job: state.job.id });
       }
-      if (at.ask) {
-        const state = at.ask;
-        state.token++;
-        if (off && state.running && state.job && state.job.state === 'waiting') send('cancel', { job: state.job.id });
-      }
     });
     held.clear();
-    if (off) asks.clear();
     askedAt = 0;
-    available = { improve: false, ask: false };
+    available = { improve: false };
   };
 })(self.PRR);

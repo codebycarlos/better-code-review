@@ -63,7 +63,7 @@ async function connectAi(ctx: BrowserContext, state = 'ready') {
   await ctx.serviceWorkers()[0]!.evaluate(async (said: string) => {
     await chrome.storage.local.set({ 'prr.consent': { version: 1 }, 'prr.consent.ai': { version: 1 } });
     if (said === 'none') return chrome.storage.local.remove(['prr.ai', 'prr.ai.hello']);
-    const hello = { at: Date.now() + 1e9, state: said === 'silent' ? 'timeout' : 'ready', id: 'test_ai', name: 'Test AI', version: '1', jobs: said === 'silent' ? [] : ['improve', 'ask', 'reply', 'check', 'review', 'review_since', 'reviews', 'stop'], problem: '', detail: '' };
+    const hello = { at: Date.now() + 1e9, state: said === 'silent' ? 'timeout' : 'ready', id: 'test_ai', name: 'Test AI', version: '1', jobs: said === 'silent' ? [] : ['improve', 'reply', 'check', 'review', 'review_since', 'reviews', 'stop'], problem: '', detail: '' };
     await chrome.storage.local.set({ 'prr.ai': { id: 'test_ai' }, 'prr.ai.hello': hello });
   }, state);
 }

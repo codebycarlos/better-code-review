@@ -1,4 +1,4 @@
-"""The four comment jobs: one call each, for one comment or many, with no tools."""
+"""The three comment jobs: one call each, for one comment or many, with no tools."""
 import json
 import uuid
 
@@ -6,7 +6,7 @@ import checks
 import pulls
 from common import NAME, VERSION, prompt_for, rows, run_codex, shape
 
-NAMES = ("improve", "ask", "reply", "check")
+NAMES = ("improve", "reply", "check")
 TEXT = {"type": "string"}
 PROOF = rows(shape(sha=TEXT, path=TEXT, quote=TEXT))
 FRAME = """{prompt}
@@ -38,13 +38,13 @@ def change(job, url, asked):
     """What Codex gets to read besides the comments, and the commits a proof may come from."""
     files = pulls.parse(pulls.diff(url))
     paths = {c.get("path") for c in asked}
-    if job in ("improve", "ask") and None not in paths:
+    if job == "improve" and None not in paths:
         files = [f for f in files if f["path"] in paths]
     files, left_out = pulls.within(files)
     sent = {"diff": pulls.as_text(files)}
     if left_out:
         sent["files_left_out"] = left_out
-    if job in ("improve", "ask"):
+    if job == "improve":
         return sent, []
     commits, older = pulls.commits(url)
     if older:

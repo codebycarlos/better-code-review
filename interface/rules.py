@@ -11,7 +11,7 @@ SCHEMA = json.loads((Path(__file__).resolve().parent / "schema.json").read_text(
 DEFS = SCHEMA["definitions"]
 JOBS = SCHEMA["jobs"]
 MAX_BYTES = SCHEMA["max_answer_bytes"]
-COMMENT_JOBS = ("improve", "ask", "reply", "check")
+COMMENT_JOBS = ("improve", "reply", "check")
 KINDS = {"object": (dict, "an object"), "array": (list, "a list"), "string": (str, "text"),
          "integer": (int, "a whole number"), "boolean": (bool, "true or false")}
 
@@ -225,7 +225,7 @@ def result_problems(job, at, result, comment):
             wrong.append("%s.%s holds an image or HTML. Send neither." % (at, name))
     if job == "improve":
         wrong += improve_problems(at + ".text", text, original)
-    if job in ("ask", "check") and found(LINK, text):
+    if job == "check" and found(LINK, text):
         wrong.append(at + ".text has a link. Write no links.")
     if job == "reply":
         wrong += reply_problems(at, result, comment)

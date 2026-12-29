@@ -13,10 +13,15 @@ Check your pending comments before you submit your review.
 | Prompt to address this comment | Change the code if the comment is right. If not, say why |
 | Prompt to draft a reply | Draft a reply to someone else's comment |
 | Prompt to reword this comment | Clearer text for your own pending comment |
+| Prompt to ask about this comment | [Explain it, then answer your questions](#ask-about-a-comment) |
 
 The prompt includes the thread, and its convention. You can change the wording in Preferences, under [**Prompts**](settings.md#prompts).
 
 The **Copy prompt** at the top of the pull request has a prompt to address all your pending comments and replies not marked Ready, and one to reword those marked Needs work. On your own pull request, it also covers the comments still to address.
+
+## Ask about a comment
+
+To ask follow-up questions about a comment or finding, choose **Prompt to ask about this comment** and paste it into your AI coding tool. It explains the comment, then waits for your questions, so you carry on the conversation there.
 
 ## Set status
 
@@ -77,7 +82,7 @@ Use GitHub's own **Submit review**. If you use statuses, a line tells you how ma
 
 ## Improve with AI
 
-This and **Ask AI** need the [helper](getting-started.md#install-the-helper) and an AI connected under **Your AI** in Preferences.
+This needs the [helper](getting-started.md#install-the-helper) and an AI connected under **Your AI** in Preferences.
 
 1. On a pending comment, select the three dots, then **Improve with AI**.
 2. Say what to change, for example "friendlier", or leave it empty.
@@ -89,9 +94,3 @@ This and **Ask AI** need the [helper](getting-started.md#install-the-helper) and
 On a comment marked **Needs work**, **Improve with AI** starts straight away, using your **What should change?** note.
 
 To improve several at once, mark each one **Needs work**. Then open the **Copy prompt** menu at the top and choose **Improve these with AI**.
-
-## Ask AI about a comment
-
-Select the three dots, then **Ask AI about this comment**. Only you see the answer. It can be wrong, so check the code.
-
-![A question to the AI about a comment, with its answer.](../images/ask-ai.png)

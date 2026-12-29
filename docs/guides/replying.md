@@ -31,7 +31,7 @@ Replying does not change the status. If someone replies after you choose **Addre
 
 ## Points inside a summary
 
-Some review bots fold extra points inside one long summary. The extension lists them, each with its own **Copy prompt**.
+Some review bots fold extra points inside one long summary. The extension lists them, each with its own **Copy prompt**, to address the point or to ask about it.
 
 ![A list of further points in a review summary, each with a Copy prompt button.](../images/summary-points.png)
 

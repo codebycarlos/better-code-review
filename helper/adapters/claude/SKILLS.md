@@ -5,7 +5,6 @@ Change the files in `skills/` in a clone of this repository, then run `./install
 | Skill | Gets | Gives back |
 |---|---|---|
 | `improve` | The comments, and the change | Better wording for each |
-| `ask` | The same, with a question | An answer for each |
 | `reply` | The same, with the commits | A draft reply for each |
 | `check` | The same, with the commits | Whether each was addressed, with proof |
 | `review` | The pull request and your instructions | A saved review and pending comments |
@@ -14,7 +13,7 @@ A job is offered only if its skill is there.
 
 ## The four short skills
 
-`improve`, `ask`, `reply` and `check` each get one JSON object and give one answer per comment `key`. The adapter sets the shape of the answer and checks it, so your skill only describes the content.
+`improve`, `reply` and `check` each get one JSON object and give one answer per comment `key`. The adapter sets the shape of the answer and checks it, so your skill only describes the content.
 
 Claude has **no tools** here, because the text comes from strangers. Keep each skill in its one `SKILL.md`: it cannot open other files, run command lines or use hooks.
 

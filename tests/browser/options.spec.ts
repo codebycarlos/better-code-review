@@ -128,28 +128,27 @@ test('the AI review prompt: each message, the preview, save, reset and the saved
     await (second as any).click('#sounds-save');
     await (second as any).waitForFunction(() => document.getElementById('value-sounds')!.textContent === 'Short and friendly.');
     await toggle(second, 'features');
-    assert.deepEqual([await (second as any).isChecked('#improve'), await (second as any).isChecked('#ask')], [true, true], 'on by default');
+    assert.deepEqual([await (second as any).isChecked('#improve'), await (second as any).isChecked('#draft_reply')], [true, true], 'on by default');
     await (second as any).uncheck('#improve');
-    await (second as any).waitForFunction(() => document.getElementById('value-features')!.textContent === 'On: Ask AI, Draft reply with AI, Check changes with AI');
+    await (second as any).waitForFunction(() => document.getElementById('value-features')!.textContent === 'On: Draft reply with AI, Check changes with AI');
     assert.equal(await (second as any).locator('#picture').count(), 0, 'no switch for the diagram');
     await (second as any).uncheck('#check_ai');
     await (second as any).check('#check_ai');
     await toasted(second, 'Saved.');
     assert.deepEqual(await stored(), { prompts: { review: 'Look at {{pr_url}}' }, editor: 'vscode', link: '', folders, sounds_like: 'Short and friendly.', improve: false, check_ai: true });
     // one switch for all of them: off unless every one is on
-    const each = () => Promise.all(['improve', 'ask', 'draft_reply', 'check_ai'].map((id) => (second as any).isChecked('#' + id)));
+    const each = () => Promise.all(['improve', 'draft_reply', 'check_ai'].map((id) => (second as any).isChecked('#' + id)));
     assert.equal(await (second as any).isChecked('#all_ai'), false);
     for (const on of [true, false]) {
       await (second as any).setChecked('#all_ai', on);
       await (second as any).waitForFunction((want: string) => document.getElementById('value-features')!.textContent === want, on ? 'All on' : 'All off');
-      assert.deepEqual(await each(), Array(4).fill(on));
+      assert.deepEqual(await each(), Array(3).fill(on));
     }
-    await (second as any).check('#ask');
     await (second as any).check('#draft_reply');
     await (second as any).check('#check_ai');
-    await (second as any).waitForFunction(() => document.getElementById('value-features')!.textContent === 'On: Ask AI, Draft reply with AI, Check changes with AI');
+    await (second as any).waitForFunction(() => document.getElementById('value-features')!.textContent === 'On: Draft reply with AI, Check changes with AI');
     const third = await openOptions(ctx, sb);
-    assert.deepEqual([await (third as any).inputValue('#sounds_like'), await (third as any).isChecked('#improve'), await (third as any).isChecked('#ask')], ['Short and friendly.', false, true]);
+    assert.deepEqual([await (third as any).inputValue('#sounds_like'), await (third as any).isChecked('#improve'), await (third as any).isChecked('#draft_reply')], ['Short and friendly.', false, true]);
   } finally {
     await ctx.close();
   }
@@ -222,19 +221,19 @@ test('the settings file: written from Preferences, read back, a new prompt asked
     const focus = () => page.evaluate(() => { window.dispatchEvent(new Event('focus')); });
     await says('In step');
     const file = sb.settings;
-    assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).ask, true);
+    assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).draft_reply, true);
     // the AI switches show once an AI answers
     await page.evaluate(() => { self.PRR_AI_STATE = 'ready'; document.dispatchEvent(new CustomEvent('prr:ai')); });
-    await page.locator('#ask').click();
+    await page.locator('#draft_reply').click();
     await toasted(page, 'Saved.');
-    await assert.doesNotReject(async () => { for (let i = 0; i < 50 && JSON.parse(fs.readFileSync(file, 'utf8')).ask !== false; i++) await page.waitForTimeout(100); });
-    assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).ask, false);
+    await assert.doesNotReject(async () => { for (let i = 0; i < 50 && JSON.parse(fs.readFileSync(file, 'utf8')).draft_reply !== false; i++) await page.waitForTimeout(100); });
+    assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).draft_reply, false);
 
     const held = JSON.parse(fs.readFileSync(file, 'utf8'));
-    fs.writeFileSync(file, JSON.stringify({ ...held, ask: true, folders: { 'acme/widgets': '/home/you/code/widgets' }, prompts: { review: 'Check {{pr_url}} closely' } }));
+    fs.writeFileSync(file, JSON.stringify({ ...held, draft_reply: true, folders: { 'acme/widgets': '/home/you/code/widgets' }, prompts: { review: 'Check {{pr_url}} closely' } }));
     await focus();
     await says('Waiting for your answer');
-    assert.equal(await page.locator('#ask').isChecked(), true);
+    assert.equal(await page.locator('#draft_reply').isChecked(), true);
     assert.equal(await page.locator('#folders input').inputValue(), '/home/you/code/widgets');
     assert.equal(await page.locator('#prompt-review').inputValue(), 'Please do a PR review of {{pr_url}}');
     await shot(page, 'settings-file-waiting', '[aria-labelledby="h-file"]');
@@ -245,12 +244,12 @@ test('the settings file: written from Preferences, read back, a new prompt asked
     await says('In step');
     assert.equal(await page.locator('#prompt-review').inputValue(), 'Check {{pr_url}} closely');
 
-    fs.writeFileSync(file, '{ "ask": false,');
+    fs.writeFileSync(file, '{ "draft_reply": false,');
     await focus();
     await says('Not used');
     assert.match(await page.locator('#file-problems').innerText(), /not valid JSON/);
-    assert.equal(await page.locator('#ask').isChecked(), true);
+    assert.equal(await page.locator('#draft_reply').isChecked(), true);
     await shot(page, 'settings-file-invalid', '[aria-labelledby="h-file"]');
-    assert.equal(fs.readFileSync(file, 'utf8'), '{ "ask": false,');
+    assert.equal(fs.readFileSync(file, 'utf8'), '{ "draft_reply": false,');
   } finally { await ctx.close(); }
 });

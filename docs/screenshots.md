@@ -84,12 +84,6 @@ Get a clearer wording and decide whether to use it.
 
 <img src="images/improve.png" width="700" alt="Improve with AI">
 
-### Ask AI
-
-Ask about a comment before you send it.
-
-<img src="images/ask-ai.png" width="700" alt="Ask AI">
-
 ### AI review
 
 Run it from under Reviewers.

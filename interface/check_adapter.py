@@ -42,7 +42,6 @@ MADE_UP = {
     "reviews": {"pr": PR},
     "stop": {"pr": PR, "id": "made-up-review"},
     "improve": {"pr": PR, "comments": COMMENTS, "request": "shorter"},
-    "ask": {"pr": PR, "comments": COMMENTS, "request": "Is this right?"},
     "reply": {"pr": PR, "comments": COMMENTS},
     "check": {"pr": PR, "comments": COMMENTS},
 }

@@ -863,11 +863,11 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     const link = card && card.querySelector('a.author');
     return link ? clean(link) : '';
   }
-  function copyPoint(point: ReturnType<typeof pointsIn>[number], author: string) {
+  function copyPoint(point: ReturnType<typeof pointsIn>[number], author: string, kind: PrrCopyKind) {
     const { viewer, author: opener } = data()!;
     const about = { repo: ctx!.owner + '/' + ctx!.repo, pr: ctx!.pr, own: viewer && opener ? viewer === opener : null,
       comments: [{ path: point.path, line: point.line, author, mine: false, body: [point.title, point.more].filter(Boolean).join('\n\n'), replies: [] }] };
-    return self.PRR_SETTINGS.read().then((held) => navigator.clipboard.writeText(self.PRR_PROMPTS.build('address', about, held.prompts))).then(() => true, () => false);
+    return self.PRR_SETTINGS.read().then((held) => navigator.clipboard.writeText(self.PRR_PROMPTS.build(kind, about, held.prompts))).then(() => true, () => false);
   }
   function drawPoints() {
     document.querySelectorAll('.js-comment-body').forEach((body) => {
@@ -877,7 +877,7 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
       if (!BOT.test(author)) return;
       const list = pointsIn(body);
       if (!list.length) return;
-      const host = UI.shadow('div', 'prr-block', UI.replyPanel.points(list as (typeof list[number] & PrrPoint)[], { copy: (point: typeof list[number] & PrrPoint) => copyPoint(point, author) })).host;
+      const host = UI.shadow('div', 'prr-block', UI.replyPanel.points(list as (typeof list[number] & PrrPoint)[], { copy: (point: typeof list[number] & PrrPoint, kind: PrrCopyKind) => copyPoint(point, author, kind) })).host;
       host.dataset.prrPoints = '';
       at.after(host);
     });

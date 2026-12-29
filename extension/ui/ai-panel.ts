@@ -1,6 +1,6 @@
-// The boxes under a comment for Improve with AI and Ask AI. Pure builders: each draws the state it is given and reports what was
+// The boxes under a comment for Improve with AI. Pure builders: each draws the state it is given and reports what was
 // typed and pressed. An answer is put on the page as text nodes, never as HTML.
-// improve(state, on) and ask(state, on) -> an element. The states are written beside each builder.
+// improve(state, on) -> an element. The state is written beside the builder.
 interface PrrAiProblem { tone?: string; text: string; button?: 'retry' | 'update' | 'improve' | 'copy' | 'prefs' | null; ended?: boolean }
 interface PrrAiImproveState {
   reply?: boolean;
@@ -14,7 +14,6 @@ interface PrrAiImproveState {
   updated?: { said: string; message: string } | null;
   sending?: boolean;
 }
-interface PrrAiAskState { question?: string | null; running?: boolean; asked?: string | null; problem?: PrrAiProblem | null; answers?: { question: string; answer: string }[] | null }
 interface PrrAiCommonOn {
   close(): void;
   copy(text?: string): boolean | Promise<boolean>;
@@ -31,11 +30,9 @@ interface PrrAiImproveOn extends PrrAiCommonOn {
   useFresh(): void;
   undoFresh(): void;
 }
-interface PrrAiAskOn extends PrrAiCommonOn { question(value: string): void; ask(): void }
 type PrrKeptField = (HTMLInputElement | HTMLTextAreaElement) & { prrOwner?: unknown; prrBuilt?: string };
 interface PrrAiPanel {
   improve(state: PrrAiImproveState, on: PrrAiImproveOn): HTMLDivElement;
-  ask(state: PrrAiAskState, on: PrrAiAskOn): HTMLDivElement;
   keep(old: Element, fresh: Element, owner: unknown, changed: (was: PrrKeptField, field: PrrKeptField) => unknown): void;
 }
 interface PrrUi { aiPanel: PrrAiPanel }
@@ -57,17 +54,6 @@ interface PrrUi { aiPanel: PrrAiPanel }
     close.addEventListener('click', () => on.close());
     return el('div', { class: 'prr-note-head' }, el('span', { class: 'prr-head-words' }, el('strong', { id: titleId }, title), note ? el('span', { class: 'prr-muted prr-help' }, note) : null),
       el('span', { class: 'prr-head-end' }, UI.kit.tip(close, 'Close')));
-  }
-
-  function copyButton(name: string, text: () => string, on: PrrAiCommonOn) {
-    const button = UI.kit.button(icon('copy'), { 'aria-label': name, 'data-at': 'copy' }, 'small', 'icon', 'quiet');
-    button.addEventListener('click', async () => {
-      const done = await on.copy(text());
-      button.replaceChildren(icon(done ? 'check' : 'alert'));
-      button.setAttribute('aria-label', done ? 'Copied' : UI.notice.WORDS.copy);
-      setTimeout(() => { button.replaceChildren(icon('copy')); button.setAttribute('aria-label', name); }, 1500);
-    });
-    return button;
   }
 
   // one text input and its button, which Enter presses too
@@ -173,26 +159,6 @@ interface PrrUi { aiPanel: PrrAiPanel }
     return more;
   }
 
-  // {question, running, asked, problem, answers: [{question, answer}]}
-  function ask(state: PrrAiAskState, on: PrrAiAskOn) {
-    const titleId = id('prr-ai');
-    const box = el('div', { class: 'prr-note prr-ai', role: 'group', 'aria-labelledby': titleId });
-    box.append(head('Ask AI about this comment', titleId, 'Nothing here is posted to GitHub', on));
-    (state.answers || []).forEach((one, at: number) => {
-      const copy = copyButton('Copy answer ' + (at + 1), () => one.answer, on);
-      copy.dataset.at = 'copy-' + at;
-      // only the newest answer is open, so the question box stays near
-      if (at === state.answers!.length - 1) box.append(el('div', { class: 'prr-qa' }, el('div', { class: 'prr-note-head' }, el('strong', {}, one.question), copy), written(one.answer)));
-      else box.append(el('details', { class: 'prr-qa-old' }, el('summary', {}, one.question), el('div', { class: 'prr-qa' }, copy, written(one.answer))));
-    });
-    if (state.running) box.append(el('div', { class: 'prr-qa' }, state.asked ? el('strong', {}, state.asked) : null, working('AI is writing an answer. You can carry on.', on)));
-    const retrying = !!state.problem && state.problem.button === 'retry';
-    if (state.problem) box.append(problem(retrying ? Object.assign({}, state.problem, { button: null }) : state.problem, on));
-    box.append(line({ shown: true, label: 'Your question', placeholder: (state.answers || []).length ? 'Ask a further question' : 'Ask about this comment or its code', value: state.question,
-      at: 'question', go: retrying ? 'Try again' : 'Ask AI', typed: on.question, submit: on.ask, blocked: state.running }));
-    return box;
-  }
-
   // The field being typed in stays the same element from one drawing to the next, so the cursor does not move.
   // `fresh` is the drawing about to be shown; `changed` says that its text is new and replaces what is in the field.
   function keep(old: Element, fresh: Element, owner: unknown, changed: (was: PrrKeptField, field: PrrKeptField) => unknown) {
@@ -219,5 +185,5 @@ interface PrrUi { aiPanel: PrrAiPanel }
     });
   }
 
-  UI.aiPanel = { improve, ask, keep };
+  UI.aiPanel = { improve, keep };
 })(self);

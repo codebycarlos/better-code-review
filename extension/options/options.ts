@@ -3,7 +3,7 @@
 // Text from the helper or a review reaches the page only through textContent.
 'use strict';
 type OptSettings = Awaited<ReturnType<typeof PRR_SETTINGS.read>>
-type OptFeature = 'improve' | 'ask' | 'draft_reply' | 'check_ai' | 'hide_copilot'
+type OptFeature = 'improve' | 'draft_reply' | 'check_ai' | 'hide_copilot'
 interface OptHello {
   v?: number; ok?: boolean; state?: string; detail?: string; host_version?: string; helper?: number; commands?: string; signed_in?: boolean; running?: number
   tools?: { gh?: boolean; python3?: boolean }
@@ -21,10 +21,10 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
   const el = PRR.el;
   const $ = <T extends HTMLElement = HTMLInputElement>(id: string) => document.getElementById(id) as T;
   const TROUBLE = 'https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/troubleshooting.md';
-  const AI_FEATURES = ['improve', 'ask', 'draft_reply', 'check_ai'] as const;
+  const AI_FEATURES = ['improve', 'draft_reply', 'check_ai'] as const;
   const SWITCHES: OptFeature[] = [...AI_FEATURES, 'hide_copilot'];
   const FEATURES = {
-    improve: ['improve', 'Improve with AI'], ask: ['ask', 'Ask AI'],
+    improve: ['improve', 'Improve with AI'],
     draft_reply: ['reply', 'Draft reply with AI'], check_ai: ['check', 'Check changes with AI']
   } as const;
   const offered = (id: typeof AI_FEATURES[number]) => !self.PRR_AI_OFFERS || self.PRR_AI_OFFERS.jobs.includes(FEATURES[id][0]);

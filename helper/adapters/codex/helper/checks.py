@@ -18,7 +18,7 @@ SHA = re.compile(r"\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b", re.I)
 CLAIM = re.compile(r"\b(?:i|we)(?:['\u2019]ve)?(?: have)?(?: now| already| just| also)? "
                    r"(?:addressed|fixed|changed|updated|removed|added|renamed|moved|replaced|resolved)\b", re.I)
 ANSWERS = ("addressed", "partly", "not_addressed", "unsure")
-LIMITS = {"improve": 60000, "ask": 6000, "reply": 2000, "check": 300}
+LIMITS = {"improve": 60000, "reply": 2000, "check": 300}
 
 
 class Bad(Exception):
@@ -90,7 +90,7 @@ def one_result(job, raw, comment, commits):
             raise Bad('text drops the opening "Nitpick"')
         if found(LINK, text) - found(LINK, original) or found(MENTION, text) - found(MENTION, original):
             raise Bad("text adds a link or a mention")
-    if job in ("ask", "check") and found(LINK, text):
+    if job == "check" and found(LINK, text):
         raise Bad("text has a link")
     if job == "reply":
         known = "\n".join([m["body"] for m in comment["thread"]] + [comment.get("diff_hunk", "")]

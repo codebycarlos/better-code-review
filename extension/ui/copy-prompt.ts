@@ -1,6 +1,6 @@
 // The one Copy prompt dropdown, under a comment and beside GitHub's top buttons. The handler copies and answers true or false.
 // forComment({ yours, posted }, { copy(kind), failed?() }); forAll({ waiting, address, general, mine }, { copy(kind), failed?() })
-type PrrCopyKind = 'address' | 'general' | 'reply' | 'improve' | 'mine' | 'mine-words';
+type PrrCopyKind = 'address' | 'general' | 'reply' | 'ask' | 'improve' | 'mine' | 'mine-words';
 type PrrCopyGroup = { title?: string; items: PrrCopyItem[]; actions?: PrrMenuItem[] };
 type PrrCopyItem = [kind: PrrCopyKind, label: string, hint: string];
 interface PrrCopyOn { copy(kind: PrrCopyKind): unknown; failed?: (() => void) | null }
@@ -55,10 +55,13 @@ interface PrrUi { copyPrompt: PrrCopyPrompt }
 
   const REWORD = 'Copies text to paste into your AI coding tool, to reword';
 
+  const ASK = 'Copies text to paste into your AI coding tool, to ask follow-up questions';
+
   function forComment(data: { yours?: unknown; posted?: unknown; marked?: unknown }, on: PrrCopyOn) {
     const items: PrrCopyItem[] = [['address', 'Prompt to address this comment', HINT]];
     if (!data.yours) items.push(['reply', 'Prompt to draft a reply', 'Copies text to paste into your AI coding tool, to draft a reply']);
     else if (!data.posted) items.push(['improve', 'Prompt to reword this comment', data.marked ? 'Copies text to paste into your AI coding tool, with what you said should change' : REWORD + ' the comment']);
+    items.push(['ask', 'Prompt to ask about this comment', ASK]);
     return dropdown([{ items }], on);
   }
 
@@ -85,7 +88,7 @@ interface PrrUi { copyPrompt: PrrCopyPrompt }
   }
 
   // a point folded inside a bot's summary
-  const forPoint = (on: PrrCopyOn) => dropdown([{ items: [['address', 'Prompt to address this point', HINT]] }], on);
+  const forPoint = (on: PrrCopyOn) => dropdown([{ items: [['address', 'Prompt to address this point', HINT], ['ask', 'Prompt to ask about this point', ASK]] }], on);
 
   UI.copyPrompt = { forComment, forAll, forPoint };
 })(self);

@@ -30,6 +30,7 @@ Your own `review` command follows [the reviewer contract](reviewer-contract.md).
 |---|---|---|---|
 | Step through comments to address | No | Yes | No |
 | Copy prompt for one comment | Yes | Yes | No |
+| Copy prompt to ask follow-up questions about a comment or point | Yes | Yes | No |
 | Copy prompt for every open comment | Those on the open page | All | No |
 | Copy prompt for a point in a review bot's summary | Yes | Yes | No |
 | Draft reply with AI, for one or all | No | Yes | Yes |
@@ -44,7 +45,6 @@ Your own `review` command follows [the reviewer contract](reviewer-contract.md).
 | Mark a conversation Resolved (everyone sees it) | Where GitHub shows its Resolve button | Where GitHub shows its Resolve button | No |
 | New reply tag on an Addressed conversation | For replies on the open page | Yes | No |
 | Open in your editor | Yes | Yes | No |
-| Ask AI about a comment | No | Yes | Yes |
 | Side panel | Yes | Yes | No |
 | Change the wording of prompts | Yes | Yes | No |
 | Hide GitHub Copilot | Yes | Yes | No |
@@ -54,4 +54,4 @@ Your own `review` command follows [the reviewer contract](reviewer-contract.md).
 | Tools for your AI agent | No | Yes | An agent |
 | [A number on every comment](guides/comment-numbers.md), to name it to your agent | No | Yes | No |
 
-You can switch off Improve with AI, Ask AI, Draft reply with AI and Check changes with AI in Preferences.
+You can switch off Improve with AI, Draft reply with AI and Check changes with AI in Preferences.

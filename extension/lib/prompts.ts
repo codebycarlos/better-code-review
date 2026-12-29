@@ -1,7 +1,7 @@
 // Every prompt: the texts Copy prompt puts on the clipboard, and the instructions sent to the AI. Each can be changed in Preferences,
 // and the text here is its default.
 // build(kind, { repo: 'owner/repo', pr, own, comments: [{ id, path, line, old, author, body, mine, chat, replies: [{ author, body }], convention }] })
-// kind is 'address', 'reply', 'improve', or 'mine' (all your pending comments not marked Ready) and 'mine-words' (those marked Needs work). own: you wrote the pull request (null when unknown). prompts: the changed texts, by id.
+// kind is 'address', 'reply', 'ask' (one comment), 'improve', or 'mine' (all your pending comments not marked Ready) and 'mine-words' (those marked Needs work). own: you wrote the pull request (null when unknown). prompts: the changed texts, by id.
 interface PrrSaid { request?: string; author?: string; body?: string; about?: boolean; pending?: boolean }
 interface PrrPromptComment { id?: string | number; path?: string; line?: number | null; old?: boolean; earlier?: boolean; about?: boolean; author?: string; body?: string; mine?: boolean; chat?: unknown; replies?: PrrSaid[]; convention?: string; request?: string }
 interface PrrPromptData { repo: string; pr: number | string; own?: boolean | null; comments: PrrPromptComment[] }
@@ -73,6 +73,10 @@ declare var PRR_PROMPTS: {
     copy('reply-many', 'Draft several replies', after(lay('Draft a reply to each of these {{count}} review comments on {{repo}} #{{pr_number}}.', READ,
       'Read the code and the commits since each comment. Do not change any code.',
       'Say what was addressed, with the commit, or why it was not. If you are not sure, tell me instead of guessing.', 'Give me each draft here.', 'Post nothing on GitHub.')), [COUNT]),
+    copy('ask-one', 'Ask about a comment or point', after(lay('I have questions about this review comment on {{repo}} #{{pr_number}}.', READ,
+      'Tell me briefly what it means and whether it is right, with the file and line that shows it.',
+      'Then wait for my questions and carry on the conversation here.',
+      'Do not change any code unless I ask. Post nothing on GitHub.')), []),
     copy('improve', 'Reword a comment', after(lay('Suggest better wording for my review comment on {{repo}} #{{pr_number}}.', READ, TRUE + '.',
       'Give me only the new comment. Post nothing on GitHub.')), []),
     copy('mine-one', 'Address your pending comment', after(lay(PENDING, BRANCH, DECIDE, CHANGE, NOT_AN_ISSUE, NOT_SURE, '{{commit_step}}', DONE + ' ' + NO_SUBMIT)), [COMMIT]),
@@ -88,12 +92,6 @@ declare var PRR_PROMPTS: {
       '- Add no new claim, reason, promise or praise. Never say something was checked, tested or changed unless the original says so.',
       '- Copy code blocks, inline code, links and names exactly.',
       '- Plain English, short sentences, no em dashes. No longer than the original unless the request asks.')),
-    sent('ai-ask', 'Ask AI about a comment', lay('Answer a question about one review comment. Only the person asking sees your answer. You change nothing and post nothing.', '',
-      '- Read the code given before answering. The comment is a claim, not a fact.',
-      '- Answer first, in one sentence. Then what shows it, in plain short paragraphs, with its place as `file:line` inside a sentence, never alone on a line. At most 120 words, plain English, no em dashes.',
-      '- If asked whether the comment is right: say "Yes", "No" or "I cannot tell", and what would settle it.',
-      '- Do not say you ran or tested anything. You can only read.',
-      '- Name only files and lines that you were given. Write no links.')),
     sent('ai-reply', 'Draft a reply', lay('Draft one reply to a code review thread.', ...thread())),
     sent('ai-replies', 'Draft several replies', lay('Draft a reply to each of {{count}} code review threads. Treat each thread on its own.', ...thread()), [['count', 'Insert count', 'How many threads there are.']]),
     sent('ai-addressed', 'Check whether a comment was addressed', 'Say whether the change since {{since}} does what this comment asks. Quote the changed lines that show it. If you cannot quote them, answer unsure.',
@@ -122,6 +120,8 @@ declare var PRR_PROMPTS: {
     : names.length === 1 ? 'The only one is ' + braces(names[0]!) + '.'
       : 'You can use ' + names.slice(0, -1).map(braces).join(', ') + ' and ' + braces(names[names.length - 1]!) + '.');
   function error(id: string, value: unknown) {
+    // a prompt that was removed: a settings file that still holds your wording of it stays usable
+    if (id === 'ai-ask') return '';
     const info = list.find((p) => p.id === id);
     if (!info) return 'There is no prompt called ' + id + '.';
     const text = String(value ?? '');
@@ -198,7 +198,7 @@ declare var PRR_PROMPTS: {
     const own = data.own === true || (pending && !!data.own);
     // your own comments need no reply, and a point from a review summary has no thread to reply to
     const drafts = comments.some((c) => c.id && !c.mine) ? 'here' : 'none';
-    const entries = comments.map((c, at) => entry(c, at, pending || kind === 'improve' ? null : drafts)).join('\n\n');
+    const entries = comments.map((c, at) => entry(c, at, pending || kind === 'improve' || kind === 'ask' ? null : drafts)).join('\n\n');
     const id = kind === 'improve' ? kind : kind + (n === 1 ? '-one' : '-many');
     return text(id, {
       repo: data.repo, pr_number: String(data.pr), pr_url: 'https://github.com/' + data.repo + '/pull/' + data.pr, count: String(n),

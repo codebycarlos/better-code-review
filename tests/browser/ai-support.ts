@@ -1,4 +1,4 @@
-// Shared by improve.spec.ts and ask.spec.ts: the content scripts on a fixture page with a stand-in helper.
+// The AI tests' setup: the content scripts on a fixture page with a stand-in helper.
 // Headless only. Nothing here reaches GitHub or an AI: every request but the fixture itself is refused.
 'use strict';
 const assert: typeof import('node:assert') = require('node:assert');
@@ -41,8 +41,8 @@ function fake(setup: Record<string, unknown>) {
   };
   const ai = (type: string, m: any) => {
     state.calls.push(type);
-    if (type === 'ai.hello') return { ok: true, ai: { state: state.command === 'ok' ? 'ready' : 'silent', jobs: state.offers || ['improve', 'ask', 'reply', 'check'] } };
-    if (['ai.improve', 'ai.ask', 'ai.reply', 'ai.check'].includes(type)) {
+    if (type === 'ai.hello') return { ok: true, ai: { state: state.command === 'ok' ? 'ready' : 'silent', jobs: state.offers || ['improve', 'reply', 'check'] } };
+    if (['ai.improve', 'ai.reply', 'ai.check'].includes(type)) {
       const job = 'job' + (++made);
       state.jobs[job] = { kind: type.slice(3), input: JSON.parse(JSON.stringify(m.input)), reply: { ok: true, job, state: 'running' } };
       return { ok: true, job, state: 'running' };
@@ -52,7 +52,7 @@ function fake(setup: Record<string, unknown>) {
     if (type === 'ai.cancel' && found) { Object.assign(found.reply, { state: 'done', result: { ok: false, state: 'cancelled' } }); return { ok: true }; }
     return { ok: false, state: 'bad-message' };
   };
-  // value: {comment} for Improve, {answer} for Ask AI; more: for Improve, the whole result of a job that failed
+  // value: {comment} for Improve, {answer} for Check; more: for Improve, the whole result of a job that failed
   state.finish = (job: string, value: any, more?: any) => {
     const one = state.jobs[job];
     // for Draft reply: {reply, note, proof}, or {replies: {id: the same}}; for Check: {answer, why, quote}
@@ -62,7 +62,7 @@ function fake(setup: Record<string, unknown>) {
         return v && Object.assign({ key: c.key, text: v.reply }, v.view ? { view: v.view } : {}, v.note ? { note: v.note } : {}, v.proof && v.proof.length ? { proof: v.proof } : {});
       }
       if (one.kind === 'check') return Object.assign({ key: c.key, answer: value.answer, text: value.why }, value.quote ? { proof: [{ sha: 'b'.repeat(40), path: 'src/a.ts', quote: value.quote }] } : {});
-      return { key: c.key, text: value && (value.comment || value.answer) };
+      return { key: c.key, text: value && (value.comment) };
     };
     const done = more && more.ok === false ? more : { ok: true, output: { results: one.input.comments.map(result).filter(Boolean) } };
     return Object.assign(one.reply, { state: 'done', result: done });

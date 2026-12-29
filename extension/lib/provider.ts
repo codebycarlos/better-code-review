@@ -17,10 +17,10 @@ declare var PRR_PROVIDER: {
   const CONNECTION = 'prr.ai', HELLO = 'prr.ai.hello', JOBS = 'prr.ai.jobs';
   const HELLO_MS = 60000, AT_ONCE = 3, KEPT = 10;
   const FAILED_MS = 2000;                 // a failed check is asked again soon, so that Try again can work
-  const LONG = ['improve', 'ask', 'reply', 'check'];
-  const LIMITED = ['improve', 'ask', 'reply', 'check'];
+  const LONG = ['improve', 'reply', 'check'];
+  const LIMITED = ['improve', 'reply', 'check'];
   const KNOWN = ['review', 'review_since', 'reviews', 'stop'].concat(LONG);
-  const SETTING = { improve: 'improve', ask: 'ask', reply: 'draft_reply', check: 'check_ai' };
+  const SETTING = { improve: 'improve', reply: 'draft_reply', check: 'check_ai' };
   const WORDS: Record<string, string> = {
     none: 'No AI is connected.',
     permission: 'Chrome has not allowed the connection. Connect again in Preferences.',
@@ -281,9 +281,9 @@ declare var PRR_PROVIDER: {
     if (LIMITED.includes(job)) {
       input.comments = Array.isArray(given && given.comments) ? given.comments.map(commentOf) : [];
       if (new Set(input.comments.map((c: any) => c.key)).size !== input.comments.length) return { refused: no('bad-message') };
-      if (job === 'ask' || job === 'improve' || job === 'reply') Object.assign(input, pick(given, ['request']));
+      if (job === 'improve' || job === 'reply') Object.assign(input, pick(given, ['request']));
       // the person's wording for this job, or the default, as Preferences shows it
-      const prompt = { improve: 'ai-improve', ask: 'ai-ask', reply: input.comments.length > 1 ? 'ai-replies' : 'ai-reply', check: 'ai-addressed' }[job as 'improve' | 'ask' | 'reply' | 'check'];
+      const prompt = { improve: 'ai-improve', reply: input.comments.length > 1 ? 'ai-replies' : 'ai-reply', check: 'ai-addressed' }[job as 'improve' | 'reply' | 'check'];
       input.instructions = root.PRR_PROMPTS.text(prompt, { count: String(input.comments.length), since: 'the comment' }, held.prompts);
       if ((job === 'improve' || job === 'reply') && held.sounds_like) input.style = held.sounds_like;
     }

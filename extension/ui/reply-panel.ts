@@ -33,7 +33,7 @@ interface PrrPoint { where: string; title: string }
 interface PrrReplyPanel {
   draft(state: PrrDraftState, on: PrrDraftOn): HTMLDivElement;
   check(state: PrrCheckState, on: { dismiss(): void; cancel(): void; again(): void; prefs?(): void }): HTMLDivElement;
-  points<P extends PrrPoint>(list: P[], on: { copy(point: P): boolean | Promise<boolean> }): HTMLDetailsElement;
+  points<P extends PrrPoint>(list: P[], on: { copy(point: P, kind: PrrCopyKind): boolean | Promise<boolean> }): HTMLDetailsElement;
 }
 interface PrrUi { replyPanel: PrrReplyPanel }
 
@@ -158,10 +158,10 @@ interface PrrUi { replyPanel: PrrReplyPanel }
   }
 
   // [{ where, title }]; on.copy(point) answers true or false
-  function points<P extends PrrPoint>(list: P[], on: { copy(point: P): boolean | Promise<boolean> }) {
+  function points<P extends PrrPoint>(list: P[], on: { copy(point: P, kind: PrrCopyKind): boolean | Promise<boolean> }) {
     const failed = el('div', {});
     const items = list.map((point) => {
-      const copy = UI.copyPrompt.forPoint({ copy: () => on.copy(point), failed: () => failed.replaceChildren(UI.notice.build({ text: UI.notice.WORDS.copy }).root) });
+      const copy = UI.copyPrompt.forPoint({ copy: (kind) => on.copy(point, kind), failed: () => failed.replaceChildren(UI.notice.build({ text: UI.notice.WORDS.copy }).root) });
       copy.menu.button.classList.add('prr-button-small');
       copy.menu.button.setAttribute('aria-label', 'Copy prompt, ' + point.where);
       copy.menu.button.addEventListener('click', () => failed.replaceChildren());

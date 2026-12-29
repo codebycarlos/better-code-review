@@ -77,7 +77,7 @@ function reactions(list: Reaction[], react?: boolean) {
 type Reaction = [emoji: string, count: number];
 export interface CommentOptions {
   kind?: 'pending' | 'waiting' | 'posted' | 'quiet'; aiReview?: boolean; convention?: typeof CONVENTION | null; status?: string | null; author?: string; when?: string;
-  number?: number | null; body?: string; nitpick?: boolean; file?: boolean; ownPullRequest?: boolean; check?: unknown; draft?: unknown; ai?: { improve?: boolean; ask?: boolean };
+  number?: number | null; body?: string; nitpick?: boolean; file?: boolean; ownPullRequest?: boolean; check?: unknown; draft?: unknown; ai?: { improve?: boolean };
   request?: string; saveFails?: boolean; rewrite?: 'running' | 'suggested';
   under?: () => Element | null; copy?: false | (() => Promise<boolean>); reactions?: Reaction[]; react?: boolean;
 }
@@ -97,7 +97,7 @@ interface Row {
 }
 
 // One review comment as GitHub draws it. options: kind ('pending' | 'waiting' | 'posted' | 'quiet'), aiReview, convention,
-// status, author, when, body, nitpick, file, ownPullRequest, check, draft, ai: { improve, ask }, under: () => element,
+// status, author, when, body, nitpick, file, ownPullRequest, check, draft, ai: { improve }, under: () => element,
 // copy: () => Promise<boolean>, reactions: [[emoji, count]] for GitHub's reaction row, react: the new Files changed markup.
 export function comment(options: CommentOptions = {}) {
   const data: CommentOptions = { kind: 'pending', aiReview: true, convention: CONVENTION, status: null, file: true, ownPullRequest: false, ...options };
@@ -216,11 +216,11 @@ async function draw(root: HTMLElement) {
     box: (id: string) => (improveOf(id) ? null : under(id)),
     sig: () => '', draft: nothing, check: nothing, synced: nothing, refresh: nothing, reset: nothing, remove: nothing
   } as unknown as Prr['reply'];
-  const flags = () => ({ improve: list.some((c) => c.ai && c.ai.improve), ask: list.some((c) => c.ai && c.ai.ask) });
+  const flags = () => ({ improve: list.some((c) => c.ai && c.ai.improve) });
   const suggestions = new Map(list.filter((c) => c.rewrite).map((c) => ['c' + c.id, c.under!()]));
   // the AI panel under a comment, whose buttons content/ai.js moves into the comment's row
   const improveOf = (id: string): Element | null => (suggestions.get(id) || under(id))?.querySelector('[data-kind="improve"]') || null;
-  PRR.ai = { stage: (id: string) => (byNode.get(id) || {} as Partial<Drawn>).rewrite || '', rewrite: nothing, box: (id: string) => suggestions.get(id) || (improveOf(id) ? under(id) : null), improving: (id: string) => !!improveOf(id), actions: (id: string) => { const slot = improveOf(id)?.querySelector('[data-slot="actions"]'); return slot ? el('div', { class: 'prr-ai-actions', 'data-kind': 'improve' }, ...slot.childNodes) : null; }, notReady: () => '', flags: () => (at.improve != null ? { improve: true } : flags()), marked: () => at.improve, improveAll: nothing, open: nothing, openImprove: nothing, openAsk: nothing, refresh: nothing, reset: nothing } as unknown as Prr['ai'];
+  PRR.ai = { stage: (id: string) => (byNode.get(id) || {} as Partial<Drawn>).rewrite || '', rewrite: nothing, box: (id: string) => suggestions.get(id) || (improveOf(id) ? under(id) : null), improving: (id: string) => !!improveOf(id), actions: (id: string) => { const slot = improveOf(id)?.querySelector('[data-slot="actions"]'); return slot ? el('div', { class: 'prr-ai-actions', 'data-kind': 'improve' }, ...slot.childNodes) : null; }, notReady: () => '', flags: () => (at.improve != null ? { improve: true } : flags()), marked: () => at.improve, improveAll: nothing, open: nothing, openImprove: nothing, refresh: nothing, reset: nothing } as unknown as Prr['ai'];
   // at.preview: the Overview preview. A story's address is not a pull request's, so the product cannot tell the layout itself
   PRR.anchors.layout = (at.preview ? { kind: () => 'preview' } : undefined) as Prr['anchors']['layout'];
   // at.unsent: the Conversation tab, with that many comments not submitted

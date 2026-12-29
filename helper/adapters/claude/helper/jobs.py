@@ -61,7 +61,7 @@ def comments(job, given):
     sent = {k: given[k] for k in ("instructions", "comments", "request", "style") if k in given}
     files = pulls.parse(pulls.diff(url))
     paths = {c.get("path") for c in asked}
-    if job in ("improve", "ask") and None not in paths:
+    if job == "improve" and None not in paths:
         files = [f for f in files if f["path"] in paths]
     files, left_out = pulls.within(files)
     sent["diff"] = pulls.as_text(files)

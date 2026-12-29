@@ -127,7 +127,7 @@ declare var PRR_RULES: {
       if (picture && !(job === 'improve' && original.includes(picture[0]))) return bad;
     }
     if (job === 'improve' && !improveFits(one.text, original)) return bad;
-    if ((job === 'ask' || job === 'check') && found(LINK, one.text).length) return bad;
+    if (job === 'check' && found(LINK, one.text).length) return bad;
     if (job === 'reply' && !replyFits(one, comment)) return bad;
     if (job === 'check' && (one.answer === 'addressed' || one.answer === 'partly') && !(one.proof || []).some((p: any) => has(p, 'quote'))) one.answer = 'unsure';
     return one;
@@ -193,7 +193,7 @@ declare var PRR_RULES: {
     if (!isObject(value)) return null;
     if (job === 'hello') return hello(value);
     if (job === 'reviews') return reviews(value, given);
-    if (job === 'improve' || job === 'ask' || job === 'reply' || job === 'check') return comments(job, value, given);
+    if (job === 'improve' || job === 'reply' || job === 'check') return comments(job, value, given);
     const schema = DEFS[SCHEMA.jobs[job].output];
     const out = trim(schema, value);
     return fits(schema, out) && !invisible(out) ? out : null;

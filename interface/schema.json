@@ -10,7 +10,6 @@
     "reviews": {"input": "pr_input", "output": "reviews_output", "seconds": 10},
     "stop": {"input": "stop_input", "output": "nothing", "seconds": 30},
     "improve": {"input": "comments_input", "output": "improve_output", "seconds": 180, "seconds_for_several": 600},
-    "ask": {"input": "ask_input", "output": "ask_output", "seconds": 180, "seconds_for_several": 600},
     "reply": {"input": "comments_input", "output": "reply_output", "seconds": 180, "seconds_for_several": 600},
     "check": {"input": "comments_input", "output": "check_output", "seconds": 180, "seconds_for_several": 600}
   },
@@ -229,11 +228,6 @@
       "required": ["key", "text"],
       "properties": {"key": {"type": "string", "minLength": 1}, "text": {"type": "string", "minLength": 1, "maxLength": 60000}}
     },
-    "result_ask": {
-      "type": "object",
-      "required": ["key", "text"],
-      "properties": {"key": {"type": "string", "minLength": 1}, "text": {"type": "string", "minLength": 1, "maxLength": 6000}}
-    },
     "result_reply": {
       "type": "object",
       "required": ["key", "text"],
@@ -295,20 +289,8 @@
         "style": {"type": "string", "minLength": 1, "maxLength": 65536}
       }
     },
-    "ask_input": {
-      "type": "object",
-      "required": ["pr", "comments", "request"],
-      "properties": {
-        "pr": {"$ref": "#/definitions/pr"},
-        "comments": {"type": "array", "items": {"$ref": "#/definitions/comment"}, "minItems": 1, "maxItems": 50},
-        "request": {"type": "string", "minLength": 1, "maxLength": 65536},
-        "instructions": {"type": "string", "minLength": 1, "maxLength": 65536},
-        "style": {"type": "string", "minLength": 1, "maxLength": 65536}
-      }
-    },
     "comments_output": {"type": "object", "required": ["results"], "properties": {"results": {"type": "array", "items": {"type": "object"}}}},
     "improve_output": {"type": "object", "required": ["results"], "properties": {"results": {"type": "array", "items": {"anyOf": [{"$ref": "#/definitions/result_improve"}, {"$ref": "#/definitions/result_error"}]}}}},
-    "ask_output": {"type": "object", "required": ["results"], "properties": {"results": {"type": "array", "items": {"anyOf": [{"$ref": "#/definitions/result_ask"}, {"$ref": "#/definitions/result_error"}]}}}},
     "reply_output": {"type": "object", "required": ["results"], "properties": {"results": {"type": "array", "items": {"anyOf": [{"$ref": "#/definitions/result_reply"}, {"$ref": "#/definitions/result_error"}]}}}},
     "check_output": {"type": "object", "required": ["results"], "properties": {"results": {"type": "array", "items": {"anyOf": [{"$ref": "#/definitions/result_check"}, {"$ref": "#/definitions/result_error"}]}}}},
     "request": {

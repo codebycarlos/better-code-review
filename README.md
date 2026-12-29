@@ -28,6 +28,7 @@ In beta. You need Google Chrome.
 - [Step through your pending comments](docs/guides/checking-comments.md#move-between-your-comments) and see how many are ready
 - [Open the changes](docs/guides/coming-back.md#see-the-changes-since-your-review) since your review from the review itself, or since one comment
 - [Copy a prompt](docs/guides/replying.md#address-the-comments-first) that asks your coding tool to address one comment, all of them, or [a point in a bot's summary](docs/guides/replying.md#points-inside-a-summary)
+- [Ask follow-up questions about a comment](docs/guides/checking-comments.md#ask-about-a-comment) in your coding tool, with a copied prompt
 - [Mark a conversation Addressed](docs/guides/replying.md#mark-what-you-have-addressed), private to you and separate from GitHub's Resolved, and spot new replies to it
 - [Open the file in your editor](docs/guides/checking-comments.md#open-the-file)
 - [Get a warning](docs/guides/checking-comments.md#submit-your-review) if you finish a review with comments not marked Ready
@@ -44,7 +45,6 @@ In beta. You need Google Chrome.
 ### If you also connect your AI
 
 - [Improve the wording](docs/guides/checking-comments.md#improve-with-ai) of a comment
-- [Ask AI about a comment](docs/guides/checking-comments.md#ask-ai-about-a-comment)
 - [Run an AI review](docs/guides/ai-review.md#read-the-result)
 - [Check if a comment was addressed](docs/guides/coming-back.md#check-if-a-comment-was-addressed)
 - [Draft replies](docs/guides/replying.md#draft-a-reply-with-ai)
@@ -56,7 +56,7 @@ The [feature matrix](docs/feature-matrix.md) has every feature and its limits.
 The helper is a small program on your computer. You need it for two separate things:
 
 - **Features that need no AI.** It reads the whole pull request, not only what's on the open page, so you can step through every comment and unviewed file and copy a prompt for all of them. It also lets your coding agent work with your comments.
-- **Every AI button.** Improve with AI, Ask AI, AI review and reply drafts reach your AI through the helper.
+- **Every AI button.** Improve with AI, AI review and reply drafts reach your AI through the helper.
 
 Everything else works without it. It runs on macOS and Linux only for now; Windows is coming soon. To install it, you need Python 3 and the [GitHub command line tool](https://cli.github.com), signed in with `gh auth login`.
 
