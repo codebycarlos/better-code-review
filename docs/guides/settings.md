@@ -28,7 +28,7 @@ With the helper, you can press **Copy prompt** and have your AI coding tool fill
 
 ![The GitHub buttons setting in Preferences, with Hide GitHub Copilot.](../images/hide-copilot.png)
 
-## Copy prompts
+## Customise copy prompts
 
 The text each **Copy prompt** button copies. See [Prompts](#prompts).
 
@@ -65,7 +65,7 @@ Describe your style, for example "Short and friendly. Say why it matters." **Imp
 
 ## Prompts
 
-Open a prompt under **Copy prompts** or **AI prompts** to edit it, then press **Save**. **Reset to default** brings back the original.
+Open a prompt under **Customise copy prompts** or **AI prompts** to edit it, then press **Save**. **Reset to default** brings back the original.
 
 Placeholders such as `{{comments}}` are filled in when the prompt is used. Write `\{{comments}}` to keep the braces as text.
 
