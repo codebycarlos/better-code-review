@@ -200,13 +200,8 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
 
   const STEPS: PrrTourStep[] = [
     {
-      title: 'Find your next review', body: 'The side panel lists your unfinished reviews, then the pull requests that need you, so you can pick up where you left off.', note: 'A short tour of the tools added to GitHub pull requests. They work straight away, with nothing else to install.',
-      try: 'Open a pull request, or remove one from your unfinished reviews and undo it.', where: 'This side panel', uses: ['reviews.mount', 'inbox.mount'],
-      draw: (s) => lists(s, UNFINISHED, [[row(42, TITLE, 'sam-k'), ...OTHERS], CONFLICT, []])
-    },
-    {
-      title: 'Check each comment', body: 'Mark a comment Needs work or Ready, or copy a prompt to address it.',
-      try: 'Set a status, then copy a prompt.', where: FILES, uses: ['commentBlock.footer'],
+      title: 'Start with Copy prompt', body: 'Press the Copy prompt icon under a comment, then paste it into your coding tool to fix the code. You can also mark the comment Needs work or Ready.', note: 'A short tour of the tools added to GitHub pull requests. They work straight away, apart from the optional extras it points out.',
+      try: 'Copy a prompt, then set a status.', where: FILES, uses: ['commentBlock.footer'],
       draw: oneComment
     },
     {
@@ -224,6 +219,11 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
       note: 'Here the progress bar needs the helper.',
       try: 'Copy a prompt, then set a status.', where: FILES, uses: ['tracker.build', 'commentBlock.footer'],
       draw: (s) => strip(s, true)
+    },
+    {
+      title: 'Find your next review', body: 'The side panel lists your unfinished reviews, then the pull requests that need you, so you can pick up where you left off.',
+      try: 'Open a pull request, or remove one from your unfinished reviews and undo it.', where: 'This side panel', uses: ['reviews.mount', 'inbox.mount'],
+      draw: (s) => lists(s, UNFINISHED, [[row(42, TITLE, 'sam-k'), ...OTHERS], CONFLICT, []])
     },
     {
       title: 'Optional: run an AI review', body: 'Everything so far works without AI. If you connect one, it can read the pull request and add pending comments for you to check.', note: 'Set it up in Preferences. To start without it, open a pull request on GitHub. Replay this from Preferences at any time. The progress bar on your own pull request is an extra that needs the optional helper.',

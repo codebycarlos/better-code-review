@@ -14,4 +14,4 @@ The extension and the Better Code Review Helper update separately, so their rele
 - `settings_write` leaves out a setting it does not know, names it in `skipped` and saves the rest.
 - A reply the extension makes for a mismatch holds the helper's number as `helper`. `PRR_CONTRACT.protocolWords(reply)` in `lib/protocol.ts` uses it to say which side to update.
 - **Raising the number.** Raise `version` in `lib/protocol.ts` and `PROTOCOL`, and leave `oldest` at the number before. An older helper refuses the first message with `protocol`, and `PRR_CONTRACT.ask` sends it again in the helper's number. Until `oldest` is raised, the extension must still read that helper's replies.
-- **Release order.** Pushing a `v*` tag only drafts the release on GitHub. Publish it before sending that version to the store, or **Download the helper** has nothing to download.
+- **Release order.** Pushing a `v*` tag only drafts the release on GitHub. Publish it before sending that version to the store, or the install command in Preferences has nothing to download.

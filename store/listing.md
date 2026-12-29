@@ -52,7 +52,7 @@ This is an independent project, not made or endorsed by GitHub. It comes with no
 Full terms: https://github.com/codebycarlos/better-code-review/blob/main/TERMS.md
 ```
 
-Before you submit, check that **Download the helper** in Preferences works. It needs a release with the helper download.
+Before you submit, check that the install command in Preferences works. It needs a release with the helper download.
 
 ## Other fields
 

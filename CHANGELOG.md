@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Install the helper with one command, copied from Preferences.
+- The tour and the welcome page start with **Copy prompt**, which needs no setup.
 - Mark your own pending comment **Needs work** to say what should change. The note goes into **Copy prompt** and **Improve with AI**.
 - An agent connected over MCP can read that note and rewrite the pending comment.
 - Removed the AI review page on the **Checks** tab. The review row still says how many conventions were checked.

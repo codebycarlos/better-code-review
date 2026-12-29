@@ -11,7 +11,7 @@ interface OptHello {
   repos?: OptRepo[]
 }
 interface OptRepo { repo?: string; state?: string; count?: number; created_at?: string }
-interface OptLine { cmd?: string; link?: string; download?: string; href?: string; text?: string }
+interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
 (function () {
   const C = self.PRR_CONTRACT;
   const SETTINGS = self.PRR_SETTINGS;
@@ -149,12 +149,6 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
         row.append(el('code', 'opt-cmd', line.cmd), copy);
         parent.appendChild(row);
       }
-      else if (line.download) {
-        const a = el('a', 'prrui-btn opt-download', line.download);
-        a.href = line.href!;
-        a.dataset.kind = 'primary';
-        parent.appendChild(a);
-      }
       else if (line.link) {
         const p = el('p'), a = el('a', '', line.link);
         a.href = line.href!;
@@ -276,12 +270,10 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
         watching];
     }
     const other = id === (C.storeId || C.keyId) ? '' : ' --extension-id ' + id;
-    const lines: OptLine[] = [{ download: 'Download the helper', href: download() },
-      { text: 'Chrome cannot install it for you, so run this in a terminal:' },
-      { cmd: 'sh ~/Downloads/better-code-review-helper.sh' + other },
-      { text: 'If your browser added a number to the file\u2019s name, delete the older downloads and download it again.' },
+    const lines: OptLine[] = [{ text: 'Chrome cannot install it for you, so run this one command in a terminal. It downloads this version of the helper, checks the download and installs it.' },
+      { cmd: 'curl -fsSL ' + download() + ' | sh' + (other && ' -s --' + other) },
       watching];
-    if (update) lines.unshift({ text: 'To update the helper, download it again and run it.' });
+    if (update) lines.unshift({ text: 'To update the helper, run the command again.' });
     if (release === 'unknown') lines.push({ link: 'If there is no download yet, install it from the code', href: HELPER_GUIDE });
     return lines;
   }

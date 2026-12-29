@@ -12,6 +12,7 @@ In beta. You need Google Chrome.
 1. Install Better Code Review from the [Chrome Web Store][store].
 2. On the page that opens, press **Agree and turn on**.
 3. Open a pull request on github.com.
+4. Press the **Copy prompt** icon under a line comment and paste it into your coding tool. It needs no setup.
 
 <!-- TODO: replace with the Chrome Web Store listing URL. This is the only place it goes. -->
 [store]: https://CHROME-WEB-STORE-LISTING-URL
@@ -78,7 +79,7 @@ Paste this into Claude Code or Codex. For Codex, change `--ai claude` to `--ai c
 
 ```text
 Set up Better Code Review on this computer.
-1. Download https://github.com/codebycarlos/better-code-review/releases/latest/download/better-code-review-helper.sh and run it with: sh better-code-review-helper.sh --ai claude
+1. Run: curl -fsSL https://github.com/codebycarlos/better-code-review/releases/latest/download/better-code-review-helper.sh | sh -s -- --ai claude
 2. Check that gh auth status succeeds.
 Then tell me how to allow the helper in Preferences and connect my AI there.
 ```

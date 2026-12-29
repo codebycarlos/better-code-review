@@ -9,11 +9,14 @@ You need Google Chrome. GitHub Enterprise is not supported.
 
 ## Try it
 
+Start with **Copy prompt**. It needs no setup.
+
 1. On a pull request, open **Files changed**.
 2. Write a comment and choose **Start a review**.
-3. At the end of the thread, find the **Copy prompt** icon and **Set status**.
-4. In the row at the top, use the arrows to move between your comments.
-5. Submit your review with GitHub's own button.
+3. At the end of the thread, press the **Copy prompt** icon and paste into your AI coding tool.
+4. Press **Set status** to mark the comment.
+5. In the row at the top, use the arrows to move between your comments.
+6. Submit your review with GitHub's own button.
 
 Next, read [Checking comments](checking-comments.md). If the pull request is yours, read [Replying](replying.md).
 
@@ -31,8 +34,8 @@ Next, read [Checking comments](checking-comments.md). If the pull request is you
 You need macOS or Linux, Python 3 and the [GitHub command line tool](https://cli.github.com), signed in with `gh auth login`.
 
 1. Open Preferences. Under **Helper**, press **Allow the helper** and allow what Chrome asks.
-2. Choose your AI: Claude Code, Codex, another AI or none. Then press **Download the helper**.
-3. Copy the command Preferences shows and run it in a terminal.
+2. Choose your AI: Claude Code, Codex, another AI or none.
+3. Press **Copy command** and run the command in a terminal. It downloads this version of the helper, checks the download against its SHA-256 and installs it.
 4. If you chose an AI, [connect it](#connect-an-ai).
 
 If there is no download for your version, Preferences shows a command that installs from the code.
@@ -55,7 +58,7 @@ For another agent, add a local (stdio) MCP server. Its command is the full path 
 
 ## Update
 
-Chrome updates the extension. When Preferences says the helper needs an update, delete the old download, press **Download the helper** and run the command again.
+Chrome updates the extension. When Preferences says the helper needs an update, copy the command it shows and run it again.
 
 If you installed the helper from a clone, run `git pull`, then the command Preferences shows.
 
@@ -64,7 +67,7 @@ If you installed the extension from a clone too, `./install --rollback` puts bac
 ## Uninstall
 
 1. Removing the extension [deletes your statuses and drafts](settings.md#your-data).
-2. If you have the helper, run `sh ~/Downloads/better-code-review-helper.sh --uninstall`, or `./install --uninstall` in a clone.
+2. If you have the helper, run `curl -fsSL https://github.com/codebycarlos/better-code-review/releases/latest/download/better-code-review-helper.sh | sh -s -- --uninstall`, or `./install --uninstall` in a clone.
 3. Remove the extension on `chrome://extensions`.
 
 Your AI reviews, comments and backups stay in `~/.local/share/ai-pr-review`, and your reviewer command in `~/.config/ai-pr-review`.

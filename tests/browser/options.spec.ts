@@ -186,7 +186,7 @@ const value = (page: any, word: string, version = '') => page.waitForFunction(([
   && document.getElementById('value-helper')!.textContent === v, [word, version]);
 const NOT_FOUND = 'Specified native messaging host not found.';
 
-test('with no helper the row offers the download and the command, then connects by itself', { skip }, async () => {
+test('with no helper the row offers one command, then connects by itself', { skip }, async () => {
   const ctx = await H.launch('light');
   try {
     const page = await helperPage(ctx, { missing: NOT_FOUND });
@@ -194,16 +194,15 @@ test('with no helper the row offers the download and the command, then connects 
     assert.match(await page.locator('#panel-helper').innerText(), /Optional\. The extension works without it\.[^]*How to install it/);
     assert.equal(await page.locator('#advanced').isHidden(), true);
     await shot(page, 'helper-step', '[aria-labelledby="h-helper"]');
-    const link = page.getByRole('link', { name: 'Download the helper' });
-    assert.equal(await link.getAttribute('href'), release());
     const command = () => page.locator('#helper-help code').allInnerTexts();
-    assert.deepEqual(await command(), ['sh ~/Downloads/better-code-review-helper.sh']);
+    const install = 'curl -fsSL ' + release() + ' | sh';
+    assert.deepEqual(await command(), [install]);
     assert.equal(await page.getByRole('link', { name: 'If there is no download yet' }).count(), 1, 'GitHub could not be asked');
     await page.getByRole('radio', { name: 'Another AI' }).check();
-    assert.deepEqual(await command(), ['sh ~/Downloads/better-code-review-helper.sh']);
+    assert.deepEqual(await command(), [install]);
     assert.match(await page.locator('#helper-help').innerText(), /press Copy prompt/);
     await page.locator('#helper-ai-codex').check();
-    assert.deepEqual(await command(), ['sh ~/Downloads/better-code-review-helper.sh']);
+    assert.deepEqual(await command(), [install]);
     assert.equal(await page.evaluate(() => document.activeElement!.id), 'helper-ai-codex');
     assert.doesNotMatch(await page.locator('body').innerText(), /\.\/install|git pull/);
     await page.evaluate(() => { (window as any).prrHelper = { version: '99.0' }; });

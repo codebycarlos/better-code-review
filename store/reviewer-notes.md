@@ -22,5 +22,5 @@ It runs on macOS or Linux, with Python 3 and the GitHub command line tool. This 
 No AI account is needed to test the AI buttons: interface/example/README.md connects a sample adapter that gives made-up answers.
 ```
 
-Once a release has the helper download, replace the `git clone` step with **Download the helper** in Preferences and the
-command it shows. That route needs no Git or Node.
+Once the release for the submitted version is published, Preferences shows one `curl` command instead of the `git clone` one.
+Replace step 3's extra requirements with that: it needs no Git or Node.

@@ -56,9 +56,9 @@ const step = (start: number) => () => {
   return root;
 };
 
-export const FindYourNextReview = { render: step(0) };
-export const RunAnAiReview = { render: step(1) };
-export const CheckEachComment = { render: step(2) };
-export const WorkThroughTheRest = { render: step(3) };
-export const SubmitWhenYouAreReady = { render: step(4) };
-export const RespondToAReview = { render: step(5) };
+export const StartWithCopyPrompt = { render: step(0) };
+export const WorkThroughTheRest = { render: step(1) };
+export const SubmitWhenYouAreReady = { render: step(2) };
+export const RespondToAReview = { render: step(3) };
+export const FindYourNextReview = { render: step(4) };
+export const RunAnAiReview = { render: step(5) };

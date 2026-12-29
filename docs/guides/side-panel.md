@@ -10,7 +10,7 @@ The switch at the top turns the extension on or off on GitHub. The gear button o
 
 A tour with made-up data starts when you first turn the extension on. Each step has a working example to try. To see it again, open Preferences and press **Take the tour**.
 
-<img src="../images/tour.png" width="360" alt="A step of the tour in the side panel, showing an example comment.">
+<img src="../images/tour.png" width="360" alt="The first step of the tour in the side panel: Copy prompt under an example comment.">
 
 ## Not submitted yet
 

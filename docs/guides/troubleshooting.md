@@ -20,7 +20,7 @@
 | Problem | What to do |
 |---|---|
 | "An AI review is running. Wait for it to finish, or stop it." | Press **Stop** on the AI review row, or wait. Then run `./install` again |
-| **Download the helper** leads to a page that is not found | Your version has no release yet. [Install the helper from the code](getting-started.md#install-the-helper) |
+| The install command ends with a 404 error | Your version has no release yet. [Install the helper from the code](getting-started.md#install-the-helper) |
 | The new version does not work for you | Run `./install --rollback`, then press **Reload** on `chrome://extensions` |
 
 ## The helper and AI (optional)
