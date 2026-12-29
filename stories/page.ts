@@ -187,7 +187,7 @@ async function draw(root: HTMLElement) {
   const marks = Object.fromEntries(list.map((c) => ['c' + c.id, c.status]).concat(more.map((r) => [r.node_id, r.status]))
     .filter(([, status]) => status).map(([id, status]) => [id, { status }])) as Record<string, { status: unknown; request?: string }>;
   list.forEach((c) => { if (c.request && marks['c' + c.id]) marks['c' + c.id].request = c.request; });
-  (self as { PRR_SETTINGS: unknown }).PRR_SETTINGS = { track: async () => at.track || null, setTrack: async () => {}, watch() {}, conventionShut: async () => false, foldConvention: async () => {}, read: async () => ({ hide_copilot: true, codespace_menu: true, editor: 'zed', link: '' }) };
+  (self as { PRR_SETTINGS: unknown }).PRR_SETTINGS = { track: async () => at.track || null, setTrack: async () => {}, watch() {}, read: async () => ({ hide_copilot: true, codespace_menu: true, editor: 'zed', link: '' }) };
   (self.chrome.runtime as { sendMessage: unknown }).sendMessage = async (message: { type?: string; op?: string; fields: { status?: string; note?: string } }) => {
     if (message.type === PRR.contract.message.LOAD) {
       if (at.reviewed === false) return { ok: false };

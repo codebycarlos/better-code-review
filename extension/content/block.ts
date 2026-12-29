@@ -78,7 +78,6 @@ interface Prr {
   let held: { key: string; at: number; data: PrrBlockData | null } = { key: '', at: 0, data: null }, reading: Promise<PrrBlockData> | null = null, turn = 0, findings = new Map<string, PrrBlockFinding>(), reviewKey = '', reviewed = false, current = false, retry: ReturnType<typeof setTimeout> | number = 0, failures = 0, editor = 'editor';
   const saves = new Map<string, { at: number; value: PrrKeptShown }>();     // node id -> what was last saved on it, and when in the count of saves
   let saved = 0;
-  let foldedShut = false;       // the last choice made on any convention box: open until you shut one
   let early: { key: string; data: PrrBlockData | null } = { key: '', data: null };   // what is drawn until the first read lands
   const drawn = new Map<string, PrrDrawn>();     // block key -> { node, signature }
   const bars = new Map<Element, PrrBar>();      // thread card -> the one row of buttons for that thread
@@ -216,7 +215,6 @@ interface Prr {
 
   // A saved review adds only the convention box.
   async function loadReview(ctx: PrrPageCtx, data: PrrBlockData, mine: number) {
-    foldedShut = await self.PRR_SETTINGS.conventionShut();
     const keys = Array.from(new Set(data.comments.map((r) => r.review).filter(Boolean))).sort();
     const wanted = keyOf(ctx) + ' ' + keys.join(' ');
     if (wanted === reviewKey) return;
@@ -410,7 +408,7 @@ interface Prr {
   // what the buttons for a comment are drawn from
   function viewOf(data: PrrBlockData, row: PrrBlockRow, kind: PrrKind) {
     const view: PrrCommentData = { kind: kind === 'earlier' ? 'quiet' : kind, aiReview: !!row.ai, number: row.number, convention: conventionOf(row), status: B.statusOf(data, row),
-      ownPullRequest: own(data), file: !!row.path, place: row.path ? row.path + ((row.line as number) > 0 ? ' line ' + row.line : '') : '', editor: editor || 'editor', conventionClosed: foldedShut };
+      ownPullRequest: own(data), file: !!row.path, place: row.path ? row.path + ((row.line as number) > 0 ? ' line ' + row.line : '') : '', editor: editor || 'editor' };
     if (kind === 'earlier') view.aiReview = false;
     if (PRR.reply) Object.assign(view, PRR.reply.footer(row));
     view.replying = !!row.pending && threadOf(data, row)[0] !== row;
@@ -508,7 +506,6 @@ interface Prr {
         PRR.ai.rewrite(row.node_id);
       },
       copy: (k: PrrCopyKind) => B.copy(ctx, k, (fresh) => fresh.comments.filter((r) => r.node_id === row.node_id)),
-      conventionToggled: (shut: boolean) => { foldedShut = shut; self.PRR_SETTINGS.foldConvention(shut); },
       set: async (status: PrrStatusName | null) => {
         const reply = await saveStatus(ctx, row, status), key = row.thread || row.node_id;
         if (!reply.ok) { unsaved.set(key, reply.state === 'host-error' ? 'Status not saved. Reload the page and try again.' : 'Status not saved. ' + UI.errors.words(reply)); tellUnsaved(row, said); return; }
@@ -527,7 +524,7 @@ interface Prr {
     const said = el('div', {});
     const handlers = handlersFor(ctx, row, said, () => (drawn.get(row.node_id) || {}).root);
     const footer = threaded ? null : UI.commentBlock.footer(view, handlers);
-    const buttons = footer && footer.root, convention = UI.commentBlock.convention(view, handlers);
+    const buttons = footer && footer.root, convention = UI.commentBlock.convention(view);
     const ai = PRR.ai && PRR.ai.box(row.node_id), reply = PRR.reply && PRR.reply.box(row.node_id);
     oneRow(footer, ai, row.node_id);
     // one order everywhere: what is said, then any reply and AI's suggestion, and the buttons are last

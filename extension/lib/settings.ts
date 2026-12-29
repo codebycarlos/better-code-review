@@ -11,8 +11,6 @@ declare var PRR_SETTINGS: {
   read(): Promise<PrrSettingsValues>;
   write(changes: Partial<PrrSettingsValues>): Promise<void>;
   watch(fn: () => void): void;
-  conventionShut(): Promise<boolean>;
-  foldConvention(shut: unknown): Promise<void>;
   track(): Promise<PrrTrack | null>;
   setTrack(track: PrrTrack): Promise<void>;
 };
@@ -67,17 +65,6 @@ declare var PRR_SETTINGS: {
     chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && KEY in changes) fn(); });
   }
 
-  // Whether you last shut a convention box under a comment: the next ones are drawn the same way
-  const SHUT = 'prr.convention.shut';
-  async function conventionShut() {
-    if (gone()) return true;
-    try { return (await chrome.storage.local.get(SHUT))[SHUT] !== false; } catch (e) { return true; }
-  }
-  async function foldConvention(shut: unknown) {
-    if (gone()) return ;
-    try { await chrome.storage.local.set({ [SHUT]: !!shut }); } catch (e) { /* kept for this page only */ }
-  }
-
   // What the bar tracks, as you last chose it on any pull request, or null before you have
   const TRACK = 'prr.track';
   async function track(): Promise<PrrTrack | null> {
@@ -94,5 +81,5 @@ declare var PRR_SETTINGS: {
 
   const DEFAULTS = { editor: '', link: '', improve: true, draft_reply: true, check_ai: true, hide_copilot: true };
 
-  root.PRR_SETTINGS = { KEY, DEFAULTS, read, write, watch, conventionShut, foldConvention, track, setTrack };
+  root.PRR_SETTINGS = { KEY, DEFAULTS, read, write, watch, track, setTrack };
 })(self);

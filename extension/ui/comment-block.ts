@@ -1,6 +1,6 @@
 // What is added to one review comment: its number, the AI review label, the convention box, the buttons under it and the
 // items behind GitHub's three dots. GitHub's own comment is left as it is.
-// data: { kind: 'pending' | 'waiting' | 'posted' | 'quiet', aiReview, convention: { title, text, url, source }, conventionClosed, status,
+// data: { kind: 'pending' | 'waiting' | 'posted' | 'quiet', aiReview, convention: { title, text, url, source }, status,
 //         ownPullRequest, file, editor }. 'quiet' is a resolved comment, one you spoke last on, or a status bot's.
 interface PrrCommentData {
   replying?: boolean; improveName?: string; improveBusy?: boolean;
@@ -11,7 +11,6 @@ interface PrrCommentData {
   /** the comment's address on GitHub */
   link?: string;
   convention?: { title: string; url?: string; source?: string; text?: string | null } | null;
-  conventionClosed?: unknown;
   status?: string | null;
   ownPullRequest?: unknown;
   file?: unknown;
@@ -42,11 +41,10 @@ interface PrrCommentOn extends PrrCopyOn {
   setReply?: PrrStatusOn['setReply'];
   resolve?: PrrStatusOn['resolve'];
   unresolve?: PrrStatusOn['unresolve'];
-  conventionToggled?: ((closed: boolean) => void) | null;
 }
 interface PrrCommentBlock {
   label(data: PrrCommentData): HTMLSpanElement | null;
-  convention(data: PrrCommentData, on?: { conventionToggled?: ((closed: boolean) => void) | null } | null): HTMLDivElement | null;
+  convention(data: PrrCommentData): HTMLDivElement | null;
   footer(data: PrrCommentData, on: PrrCommentOn): { root: HTMLDivElement; copy: PrrCopyDropdown | null; status: ReturnType<PrrSetStatus['build']> | null } | null;
 }
 interface PrrUi { commentBlock: PrrCommentBlock }
@@ -114,25 +112,23 @@ interface PrrUi { commentBlock: PrrCommentBlock }
   }
 
   // The convention an AI comment is about: its short title, then the explanation when there is one.
-  // data.conventionClosed shuts it, on.conventionToggled(closed) hears each press.
-  function convention(data: PrrCommentData, on?: { conventionToggled?: ((closed: boolean) => void) | null } | null) {
+  // It always starts closed.
+  function convention(data: PrrCommentData) {
     const held = data.aiReview && data.kind !== 'quiet' ? data.convention : null;
     if (!held) return null;
     const text = explanation(held), link = UI.kit.from(held.url, held.source);
     const name = () => [icon('book'), UI.markdown.inline(el('strong', { class: 'prr-convention-name' }), held.title), el('span', { class: 'prr-convention-private' }, 'Only visible to you')];
     if (!text && !link) return el('div', { class: 'prr-convention' }, el('div', { class: 'prr-convention-head' }, ...name()));
-    const closed = !!data.conventionClosed;
     const bodyId = id('prr-convention');
-    const head = el('button', { type: 'button', class: 'prr-convention-head', 'aria-expanded': String(!closed), 'aria-controls': bodyId }, ...name(), icon('down'));
+    const head = el('button', { type: 'button', class: 'prr-convention-head', 'aria-expanded': 'false', 'aria-controls': bodyId }, ...name(), icon('down'));
     if (data.place) head.setAttribute('aria-describedby', head.appendChild(el('span', { class: 'prr-sr', id: id('prr-convention-place') }, data.place)).id);
     const drawn = text ? UI.markdown(text) : null;
     const words = drawn ? el('div', { id: id('prr-convention-words') }, drawn) : null;
-    const body = el('div', { class: 'prr-convention-body', id: bodyId, hidden: closed }, words, link);
+    const body = el('div', { class: 'prr-convention-body', id: bodyId, hidden: true }, words, link);
     if (words) shorten(words, drawn!);
     head.addEventListener('click', () => {
       body.hidden = !body.hidden;
       head.setAttribute('aria-expanded', String(!body.hidden));
-      if (on && on.conventionToggled) on.conventionToggled(body.hidden);
     });
     return el('div', { class: 'prr-convention' }, head, body);
   }
