@@ -9,10 +9,8 @@
 | The file button is missing from the progress bar | Install the [helper](getting-started.md#install-the-helper) |
 | There is no **Resolved** in the status menu | The comment is still pending. Use GitHub's own button, or submit your review first |
 | You chose **Resolved** and the status did not change | Use GitHub's own button on the thread |
-| Set the folder of this repository in Preferences | Add it under [Repository folders](settings.md#repository-folders) |
 | There is no **Improve with AI**, **Draft reply with AI** or **Check changes with AI** | Install the [helper](getting-started.md#install-the-helper), then connect an AI under **Your AI** in Preferences |
 | One AI button is missing | Its switch may be off. See [AI features](settings.md#ai-features) |
-| The AI reviewer has moved or was removed. Install it again. | Correct the program's path in `commands.json` |
 | This review was saved by a newer version. | [Update](getting-started.md#update) the extension |
 
 ## When you install
@@ -30,7 +28,7 @@
 | The helper is not installed. | Open Preferences, then **Helper**, and follow the steps. From a clone, run `./install`, then restart Chrome |
 | The helper is set up for a different copy of this extension. | Open Preferences, then **Helper**, and run the command shown |
 | This needs a newer helper. | Open Preferences, then **Helper**, and follow the steps. From a clone, run `git pull && ./install` and press **Reload** on `chrome://extensions` |
-| No AI reviewer is set up. See Preferences. | See [Connect your own reviewer](connect-your-own-reviewer.md) |
+| No AI reviewer is set up. See Preferences. | [Connect an AI](getting-started.md#connect-an-ai) |
 
 For messages on the AI review row, see [When something goes wrong](ai-review.md#when-something-goes-wrong).
 
@@ -45,9 +43,9 @@ For messages on the AI review row, see [When something goes wrong](ai-review.md#
 
 For reply messages, see [Replying](replying.md#messages-when-you-reply).
 
-## Your own reviewer
+## A saved review file
 
-If your reviewer's file does not appear, check it from the top of this repo:
+If a [review file](../reviewer-contract.md) you saved does not appear, check it from the top of this repo:
 
 ```sh
 python3 format/check_review.py ~/.local/share/ai-pr-review/reviews/my-review.json

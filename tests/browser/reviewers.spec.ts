@@ -26,7 +26,7 @@ function installStub(fx: any) {
     const copy = (value: any) => JSON.parse(JSON.stringify(value));
     let reply;
     if (f.down) reply = bad(f.down, 'down');
-    else if (msg.op === 'hello') reply = ok({ commands: f.status.commands ?? 'ok' });
+    else if (msg.op === 'hello') reply = ok({});
     else if (msg.op === 'review_status') reply = ok(copy(f.status));
     else if (msg.op === 'github_info') reply = ok(copy(f.info));
     else if (msg.op === 'start_review') {
@@ -34,7 +34,7 @@ function installStub(fx: any) {
       if (reply.started) f.status.running = { stage: 'reading the pull request', stage_key: 'reading', done: null, of: null, started_at: '2026-12-20T10:00:00Z', can_stop: true, elapsed_seconds: 1 };
     } else if (msg.op === 'cancel_review') {
       f.status.running = null;
-      f.status.last = { state: 'cancelled', reason: '', started_at: new Date(Date.now() - 1000).toISOString().slice(0, 19) + 'Z', finished_at: '', log_tail: [] };
+      f.status.last = { state: 'stopped', reason: '', started_at: new Date(Date.now() - 1000).toISOString().slice(0, 19) + 'Z', finished_at: '', log_tail: [] };
       reply = ok({ cancelled: true });
     } else if (msg.op === 'get_review') {
       reply = ok({ review: { id: 'rev-1', key: 'k', head_sha: 'a'.repeat(40), title: 'T' }, verdict: { decision: 'Request changes', counts: {} }, findings: f.findings, next: null, total: f.findings.length, skipped: 0 });
@@ -47,7 +47,7 @@ function installStub(fx: any) {
 }
 const REVIEW = { id: 'rev-1', head_sha: HEAD, created_at: '2026-12-20T10:00:00Z', findings: 2, matches_head: true, decision: 'Request changes', rules: 41 };
 const base = () => ({
-  status: { running: null, last: null, review: null, preset: 'standard', estimate: { percent: null }, limits: { running: 0, max: 3 } },
+  status: { running: null, last: null, review: null },
   info: { login: 'secretperson', state: 'OPEN', author: 'someone', head: HEAD, own: false, unavailable: '' },
   start: { started: true, pid: 1, limit: 3 },
   findings: [{ id: 'f1', path: 'a.ts', line: 1, body: 'First finding.\n\n<!-- pr-review:1 review=rev-1 finding=f1 -->' }, { id: 'f2', path: 'b.ts', line: 2, body: 'Second finding.' }]

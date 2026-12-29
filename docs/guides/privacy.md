@@ -29,7 +29,6 @@ Only if you add the helper or an AI:
 | AI suggestions for comments, and two backups made by `./install` | `~/.local/share/ai-pr-review/` | See below |
 | Your preferences, including the folders of your repositories, when you use the helper | `~/.config/ai-pr-review/settings.json` | Until you delete it |
 | Records of AI review runs and of replies you sent | `~/.local/state/ai-pr-review/` | Until you delete them. Reply records older than 7 days go when you next reply |
-| How to start your AI | `~/.config/ai-pr-review/commands.json` | Until you delete it |
 
 An AI suggestion older than 24 hours is deleted the next time an AI job starts or is read. If you stop using AI, old files stay until you delete them.
 
@@ -54,13 +53,13 @@ The helper also keeps [comment numbers](comment-numbers.md) in `~/.local/share/a
 
 Nothing from your comments or code, until you connect a program and press an AI button. The text then goes to that program, which may send it to an AI company, under that company's privacy terms and prices. Other people wrote some of this text, so check that you may share it.
 
-Without a press, a connected program is asked what it can do and, if it makes AI reviews, for its saved ones when you open a pull request. That request holds the pull request's address, and the repository folder if you set one.
+Without a press, a connected program is asked what it can do and, if it makes AI reviews, for its saved ones when you open a pull request. That request holds the pull request's address.
 
 ![When you press Improve with AI, the extension sends your comment to the helper, which starts your AI on your account. The suggestion comes back and you decide whether to use it. An agent you connect edits pending comments directly.](../images/improve-with-ai.svg)
 
 | Button | What it sends |
 |---|---|
-| Run AI review | Your review request and the pull request's address. Claude Code, Codex or your own review command runs as you set it up, in the repository folder if you set one, so what it reads and sends depends on your settings |
+| Run AI review | Your review request and the pull request's address. Claude Code or Codex runs as you set it up, so what it reads and sends depends on your settings |
 | Improve with AI | The comment, your **What should change?** note, what you type in the request box and [how your comments should sound](settings.md#how-your-comments-should-sound). The Claude Code and Codex adapters add the changed code, read with `gh` |
 | Draft reply with AI, Check changes with AI | The thread with usernames and the pull request's address. The Claude Code and Codex adapters then add the changes and commits, read with `gh`. Draft reply also sends the notes you typed in the reply box and how your comments should sound. With the helper's AI command, both send the code and commit messages too |
 

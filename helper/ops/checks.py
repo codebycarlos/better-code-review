@@ -2,7 +2,7 @@
 already red on the base branch). The extension labels GitHub's own rows with it and draws no list of its own.
 
 It reads GitHub through `gh` and nothing else: no git, no model, no write. Chrome starts the helper afresh for each message, so the
-60-second cache is a small file in <state folder>/extension/cache, not memory. A gh that is missing, signed out or offline is a normal
+60-second cache is a small file in <state folder>/cache, not memory. A gh that is missing, signed out or offline is a normal
 reply with `unavailable` set, never an error (the page then gets no labels).
 
     pr_checks {owner, repo, pr}
@@ -24,10 +24,9 @@ import re
 import shutil
 import subprocess
 import time
-from pathlib import Path
 
 from ops import SHA, HostError
-from ops import start
+from ops import pull, store
 
 CALLERS = {"pr_checks": ("github", "extension")}
 TIMEOUT = 20
@@ -52,7 +51,7 @@ def allowed(msg, op):
 
 def run_gh(args):
     """(stdout, first line of stderr, exit code). Raises RuntimeError when gh cannot start at all."""
-    path = start.search_path()
+    path = pull.search_path()
     exe = shutil.which("gh", path=path)
     if not exe:
         raise RuntimeError("gh is not installed")
@@ -77,7 +76,7 @@ def gh_json(args):
 
 def cache_file(name, key):
     digest = hashlib.sha256(key.encode("utf-8")).hexdigest()[:24]
-    return Path(start.folder()) / "cache" / ("%s-%s.json" % (name, digest))
+    return store.state_folder() / "cache" / ("%s-%s.json" % (name, digest))
 
 
 def cache_read(name, key, ttl=None):
@@ -142,7 +141,7 @@ def dicts(value):
 
 
 def target_of(msg):
-    owner, repo, pr, _ = start.target(msg)
+    owner, repo, pr = pull.target(msg)
     return "%s/%s" % (owner, repo), str(pr)
 
 

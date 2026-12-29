@@ -830,7 +830,7 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
       checks: flags.check ? toCheck().length : 0,
       moved,
       pushedSinceComments: !!f && f.newer_commits > 0,
-      newCommits: isOpen() && data()!.commands === 'ok' && moved && since!.since_command ? { count: since!.new_commits, forced: since!.force_pushed === true } : null
+      newCommits: isOpen() && moved && since!.since_command ? { count: since!.new_commits, forced: since!.force_pushed === true } : null
     };
   };
 
@@ -899,12 +899,12 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
   // another tab or a session may have saved a draft while you were away
   document.addEventListener('visibilitychange', () => { if (!document.hidden) loadAt = Math.min(loadAt, Date.now()); });
   function aboutNow(now: PrrReplyData) {
-    if (read.data !== now) read = { data: now, about: JSON.stringify([now.state, now.commands, now.comments]) };
+    if (read.data !== now) read = { data: now, about: JSON.stringify([now.state, now.ai, now.comments]) };
     return PRR.anchors.head() + read.about;
   }
   async function load(now: PrrReplyData) {
     const flags = R.flags(), mine = ++loads;
-    if (now.state !== 'open' || !(on.draft || flags.check || now.commands === 'ok')) return;
+    if (now.state !== 'open' || !(on.draft || flags.check || now.ai === 'on')) return;
     const ids = submitted().concat(waiting()).map((r) => r.id).slice(0, 100);
     const [drafts, found] = await Promise.all([
       on.draft ? PRR.block.ask(op().REPLY_DRAFTS, place()) : null,

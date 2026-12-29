@@ -49,9 +49,6 @@ export const WrongSignIn = row('not-reviewed', { ok: true }, { login: 'alex' });
 export const Reviewing = row('reviewing', { ok: true, running: { stage: 'Checking the conventions', done: 3, of: 12, quiet_seconds: 20, can_stop: true } });
 export const Failed = row('failed', last('failed', { reason: 'Ran out of AI plan usage.' }));
 export const Stopped = row('stopped', last('stopped'));
-export const Unreadable = row('unreadable', last('unreadable'));
-export const SavedNoReview = row('no-review', last('no_review', { answer: 'I could not find the pull request.' }));
-export const Cancelled = row('cancelled', last('cancelled'));
 export const NewCommits = row('new-commits', { ok: true, review: { ...review, matches_head: false } });
 export const Partial = row('partial', { ...last('partial', { reason: 'The security check did not run.' }), review });
 export const SomeCommentsAdded = row('result', { ok: true, review, comments: { added: 8, skipped: 0, failed: 6, total: 14 } });
@@ -64,7 +61,6 @@ export const NeverConnected = row('not-reviewed', { ok: true, ai: 'none', comman
 export const NeverConnectedWithSavedReview = row('reviewed', { ok: true, ai: 'none', commands: 'none', review });
 export const AiNotAnswering = row('not-reviewed', { ok: true, ai: 'silent' });
 export const NoReviewCommand = row('not-reviewed', { ok: true, commands: 'missing' });
-export const BrokenCommandsFile = row('not-reviewed', { ok: true, commands: 'broken' });
 
 export const ActionsOpen = {
   ...row('failed', last('failed', { reason: 'Ran out of AI plan usage.' })),

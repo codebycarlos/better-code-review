@@ -14,7 +14,6 @@
     <p id="off-note" class="prrui-notice opt-banner" role="status" data-consent hidden>Better Code Review is off, so nothing is added to GitHub. These preferences still save. Turn it on from the toolbar icon.</p>
 
     <p id="helper-warn" class="prrui-notice opt-banner" role="status" hidden>The helper needs attention. <a href="#h-helper">Open Helper</a></p>
-    <p id="setup-broken" class="prrui-notice opt-banner" role="status" hidden></p>
 
     
     <section class="opt-block" aria-labelledby="g-general">
@@ -73,14 +72,6 @@
           <button type="submit" id="folder-save" class="prrui-btn" data-kind="primary">Save</button>
         </div>
       </form>
-      <div id="folder-prompt-block" hidden>
-      <p id="folder-prompt-help" class="opt-muted opt-small">Or give this prompt to your AI coding tool, and it fills in the folders in the <a href="#h-file">settings file</a>.</p>
-      <pre id="folder-prompt" class="opt-cmd opt-wrap" tabindex="0" aria-label="Prompt for your AI coding tool"></pre>
-      <div class="opt-actions">
-        <p id="folder-prompt-said" class="opt-saved" role="status" aria-live="polite"></p>
-        <button type="button" id="folder-prompt-copy" class="prrui-btn">Copy prompt</button>
-      </div>
-      </div>
         </div>
       </section>
       <section class="opt-item" aria-labelledby="h-github">
@@ -121,7 +112,7 @@
       <section class="opt-item" aria-labelledby="h-ai">
         <div class="opt-top"><h3 id="h-ai" class="opt-name" tabindex="-1">Your AI</h3><p id="value-ai" class="opt-value">Checking…</p></div>
         <div id="panel-ai" class="opt-panel">
-          <p class="opt-muted opt-small">Powers the AI buttons on GitHub, through the <a href="#h-helper">helper</a>. <a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/connect-your-own-reviewer.md" target="_blank" rel="noopener">Your own review command</a>, if you set one up, runs the reviews instead.</p>
+          <p class="opt-muted opt-small">Powers the AI buttons on GitHub, through the <a href="#h-helper">helper</a>.</p>
           <p id="ai-needs-helper" hidden>To connect an AI, first <a href="#h-helper">add the helper</a>.</p>
           <div id="ai-row" hidden>
             <p id="ai-who"></p>
@@ -211,21 +202,6 @@
       <p id="file-said" class="opt-saved" role="status" aria-live="polite"></p>
         </div>
       </section>
-      <section id="advanced" class="opt-item opt-advanced" hidden>
-      <h3 id="h-reviewer" class="opt-name" tabindex="-1">Your own reviewer</h3>
-      <p class="opt-muted opt-small">Optional: use your own program for AI reviews.</p>
-      <div id="setup">
-        <p id="setup-why"></p>
-      </div>
-      <p><code>review</code> is your program that does an AI review, as a line in <code>~/.config/ai-pr-review/commands.json</code>. Put your own full path in:</p>
-      <code id="commands-json" class="opt-cmd">{
-  "review": ["/path/to/your-reviewer", "--pr", "{pr}", "--out", "{file}", "--since={since}"]
-}</code>
-      <div class="opt-actions">
-        <button type="button" id="commands-copy" class="prrui-btn">Copy commands</button>
-      </div>
-      <p class="opt-muted opt-small"><a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/connect-your-own-reviewer.md" target="_blank" rel="noopener">How to write a reviewer</a></p>
-    </section>
     </details>
     <section class="opt-block" aria-labelledby="g-data">
       <h2 id="g-data" class="opt-group-title">Data</h2>

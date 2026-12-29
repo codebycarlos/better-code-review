@@ -16,7 +16,7 @@ Install the helper again if your `PATH` or `CODEX_HOME` changes. Uninstalling it
 
 ## Reviews
 
-Codex gets your review request and runs as you set it up, with your config, rules and skills, in your local copy of the repository if you set its folder. The adapter turns what it finds into comments on your pending review and never submits it.
+Codex gets your review request and runs as you set it up, with your config, rules and skills. It isn't told where your local copy of the repository is. The adapter turns what it finds into comments on your pending review and never submits it.
 
 Your config must let Codex read the pull request, which usually means network access for `gh`.
 

@@ -23,11 +23,8 @@ def shape(**properties):
 SCHEMA = shape(reviewed={"type": "boolean"}, problem=TEXT, summary=TEXT, findings={"type": "array", "items": shape(
     path=TEXT, side={"type": "string", "enum": ["RIGHT", "LEFT"]}, line={"type": "integer"}, title=TEXT, body=TEXT,
     convention=TEXT)})
-ASKED = ("Better Code Review started this review. Do not post, submit or send anything on GitHub. Return what you found "
-         "as the structured answer, and Better Code Review adds each finding to the person's pending review. For each "
-         "finding give the file's path, the line number (side RIGHT for a line of the new file, LEFT for a removed line) "
-         "and the comment to post. convention is the name of the written rule it breaks, or empty. If you could not read "
-         "the change, set reviewed to false and say why in problem.")
+ASKED = ("Better Code Review started this review. Do not post, submit or send anything on GitHub. Better Code Review adds "
+         "what you find to the person's pending review.")
 
 
 def plain(text, limit):
@@ -90,9 +87,7 @@ def review(review_id, lock_fd):
     request = given.get("instructions") or "Please do a PR review of " + url
     if since:
         request += "\n\nReview only the commits after " + since + "."
-    folder = given["pr"].get("folder")
-    cwd = folder if folder and os.path.isdir(folder) else str(DATA)
-    answer = run_review(request + "\n\n" + ASKED, SCHEMA, cwd, float(config()["review_minutes"]) * 60, lock_fd)
+    answer = run_review(request + "\n\n" + ASKED, SCHEMA, str(DATA), float(config()["review_minutes"]) * 60, lock_fd)
     if not answer.get("reviewed"):
         raise Failure(("Codex could not review this. " + plain(answer.get("problem", ""), 150)).strip()[:200])
     reviews.progress(review_id, "Adding comments")

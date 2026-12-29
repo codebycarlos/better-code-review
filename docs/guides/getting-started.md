@@ -27,7 +27,7 @@ Next, read [Checking comments](checking-comments.md). If the pull request is you
 | Add | To get |
 |---|---|
 | The [helper](#install-the-helper) | Counts of comments to address, submitted conversations and every file in the progress bar |
-| The helper and [an AI](#connect-an-ai) | AI reviews, better wording, answers about a comment, reply drafts and Check changes with AI |
+| The helper and [an AI](#connect-an-ai) | AI reviews, better wording, reply drafts and Check changes with AI |
 
 ## Install the helper
 
@@ -49,8 +49,6 @@ In Preferences, under **Your AI**:
 - **[Claude Code](../../helper/adapters/claude/README.md):** choose it and press **Connect**.
 - **[Codex](../../helper/adapters/codex/README.md):** read its page first, then choose it and press **Connect**. It is untested with real Codex.
 - **Any other AI:** choose **Other**, press **Copy prompt** and paste it into your AI coding tool. It writes an adapter and tells you the name to type. The code runs on your computer, so read it first.
-
-For AI reviews alone, you can use [your own reviewer command](connect-your-own-reviewer.md) instead.
 
 ## Tools for your AI agent
 

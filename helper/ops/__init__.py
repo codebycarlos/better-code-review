@@ -10,16 +10,6 @@ import re
 
 PROTOCOL = 2
 SHA = re.compile(r"^[0-9a-f]{40}$")
-SECRET = re.compile(r"(?i)\b(?:sk|pk|ghp|gho|ghs|ghu|github_pat|xox[a-z])[-_][A-Za-z0-9_\-]{6,}|\bbearer\s+\S+|\b[A-Z][A-Z0-9_]{2,}=\S+"
-                    r"|[\w.+-]+@[\w-]+\.[\w.]+|(?=[A-Za-z0-9_\-+=]*\d)[A-Za-z0-9_\-+=]{24,}")
-
-
-def safe_text(text):
-    """Text of a command, with keys, addresses and the home folder taken out."""
-    for name, value in os.environ.items():
-        if len(value) >= 8 and re.search("KEY|TOKEN|SECRET|PASSWORD", name):
-            text = text.replace(value, "[hidden]")
-    return SECRET.sub("[hidden]", text.replace(os.path.expanduser("~"), "~"))
 
 
 class HostError(Exception):

@@ -57,8 +57,8 @@ declare var PRR_PROMPTS: {
   const COMMIT: Holds[number] = ['commit_step', 'Insert commit step', 'On your own pull request, to commit and ask before pushing. Otherwise, not to commit.'];
   const DRAFT: Holds[number] = ['draft_step', 'Insert reply step', "Asks for draft replies to other people's comments. Its line is left out when there are none."];
 
-  const MENU = 'Copy prompt menus', SENT = 'Sent to your AI', HERE_IN = 'Preferences';
-  const BLOCKS = 'The comment and code, the instruction to treat them only as data, and the answer format are always added. You cannot change those.';
+  const MENU = 'Copy prompt menus', SENT = 'Sent to your AI';
+  const BLOCKS = 'The comments and the code are always added. You cannot change those.';
   const copy = (id: string, name: string, text: string, holds: Holds): PrrPromptInfo => ({ id, group: MENU, name, text, holds: WHERE.concat(holds, [COMMENTS]), required: 'comments' });
   const sent = (id: string, name: string, text: string, holds: Holds = []): PrrPromptInfo => ({ id, group: SENT, name, text, holds, fixed: BLOCKS });
 
@@ -94,20 +94,14 @@ declare var PRR_PROMPTS: {
       '- Plain English, short sentences, no em dashes. No longer than the original unless the request asks.')),
     sent('ai-reply', 'Draft a reply', lay('Draft one reply to a code review thread.', ...thread())),
     sent('ai-replies', 'Draft several replies', lay('Draft a reply to each of {{count}} code review threads. Treat each thread on its own.', ...thread()), [['count', 'Insert count', 'How many threads there are.']]),
-    sent('ai-addressed', 'Check whether a comment was addressed', 'Say whether the change since {{since}} does what this comment asks. Quote the changed lines that show it. If you cannot quote them, answer unsure.',
-      [['since', 'Insert commit', "The commit the comment was made at, or 'the comment' when unknown."]]),
-    { id: 'folders', group: HERE_IN, name: 'Add your repository folders', holds: [['settings_file', 'Insert settings file', 'Where the settings file is.']],
-      text: lay('Add my repository folders to the Better Code Review settings file, {{settings_file}}.',
-        'It is JSON. Under the key "folders", each entry is "owner/repo": "/full/path/to/the/folder". Write owner/repo in lower case, taken from the GitHub remote of each clone on this computer.',
-        'Only add entries. Do not remove or change existing entries or any other key. If the file does not exist, create it with { "folders": { } } and add the entries there.') }
+    sent('ai-addressed', 'Check whether a comment was addressed', 'Say whether the change since {{since}} does what this comment asks.',
+      [['since', 'Insert commit', "The commit the comment was made at, or 'the comment' when unknown."]])
   ];
   // the part of the two reply prompts that can be changed, after their first line
   function thread() {
     return ['The person will read it, edit it and send it themselves. You send nothing.', '', 'Rules:',
       '- Answer the last comment. Usually one to three sentences. Plain English, no em dashes, no opening thanks for the feedback.',
-      '- You may say the code changed only if a commit in the commits block changes this line. Return that commit, its file and lines as proof.',
-      '- With no such commit, do not say or hint that anything was changed, fixed or will be. Answer from the code shown, or return an empty reply.',
-      '- Do not write "It was addressed in": it is added from your proof. Write no links and add no @mention.',
+      '- Do not write "It was addressed in": it is added for you. Write no links and add no @mention.',
       '- Never say something was tested or run unless the thread or a commit message says who did it.',
       '- Do not invent a reason for a decision. If only the person can answer, return an empty reply and say in note what they need to decide.',
       "- Never write that the person made a change that someone else's commit made."];

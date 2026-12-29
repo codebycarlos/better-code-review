@@ -2,7 +2,6 @@
 permissions. What it finds goes into your pending review, which is never submitted by this code."""
 import hashlib
 import json
-import os
 import re
 
 import checks
@@ -29,11 +28,8 @@ def shape(**properties):
 SCHEMA = shape(reviewed={"type": "boolean"}, problem=TEXT, summary=TEXT, findings={"type": "array", "items": shape(
     path=TEXT, side={"type": "string", "enum": ["RIGHT", "LEFT"]}, line={"type": "integer"}, title=TEXT, body=TEXT,
     convention=TEXT)})
-ASKED = ("Better Code Review started this review. Do not post, submit or send anything on GitHub. Return what you found "
-         "as the structured answer, and Better Code Review adds each finding to the person's pending review. For each "
-         "finding give the file's path, the line number (side RIGHT for a line of the new file, LEFT for a removed line) "
-         "and the comment to post. convention is the name of the written rule it breaks, or empty. If you could not read "
-         "the change, set reviewed to false and say why in problem.")
+ASKED = ("Better Code Review started this review. Do not post, submit or send anything on GitHub. Better Code Review adds "
+         "what you find to the person's pending review.")
 
 
 def plain(text, limit):
@@ -182,11 +178,9 @@ def review(review_id):
     request = given.get("instructions") or "Please do a PR review of " + url
     if since:
         request += "\n\nReview only the commits after " + since + "."
-    folder = given["pr"].get("folder")
-    cwd = folder if folder and os.path.isdir(folder) else str(DATA)
     args = [find("claude"), "-p", "--no-session-persistence", "--output-format", "stream-json", "--verbose",
             "--json-schema", json.dumps(SCHEMA), "--append-system-prompt", ASKED]
-    _, result, err = run_claude(args, request, cwd, reviews.limit_seconds() + 30, group=False)
+    _, result, err = run_claude(args, request, str(DATA), reviews.limit_seconds() + 30, group=False)
     answer = structured(result, err)
     if not answer.get("reviewed"):
         raise Failure(("Claude could not review this. " + plain(answer.get("problem", ""), 150)).strip()[:200])

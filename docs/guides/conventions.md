@@ -6,14 +6,14 @@ A convention is something your team has agreed about its code, such as "A name t
 
 ## How it works
 
-Your reviewer (the AI you connected, or your own review command) finds the conventions and applies them. It decides where they live. The extension and the helper never look for them.
+The AI you connected finds the conventions and applies them. It decides where they live. The extension and the helper never look for them.
 
-The reviewer reports two things with a review, and the extension shows them:
+It reports two things with a review, and the extension shows them:
 
 - **On a comment:** the convention it rests on, in a **Convention** box.
 - **For the review:** how many were checked, that there are none, or that they could not be read. The AI review row under **Reviewers** shows this.
 
-To build your own reviewer, see [what a review holds](../reviewer-contract.md).
+To connect another AI, see [the adapter interface](../../interface/INTERFACE.md).
 
 ## Where your AI finds them
 

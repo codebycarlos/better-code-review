@@ -22,7 +22,7 @@ import shutil
 import subprocess
 
 from ops import SHA, HostError
-from ops import start
+from ops import pull
 
 CALLERS = {"github_info": ("github", "extension"), "github_signed_in": ("extension",)}
 LOGIN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{0,38}(\[bot\])?$")
@@ -38,7 +38,7 @@ def allowed(msg, op):
 
 def gh(args):
     """The text gh prints, or raises RuntimeError with one line saying why not."""
-    path = start.search_path()
+    path = pull.search_path()
     exe = shutil.which("gh", path=path)
     if not exe:
         raise RuntimeError("gh is not installed")
@@ -60,7 +60,7 @@ def clean_login(value):
 
 def github_info(msg):
     allowed(msg, "github_info")
-    owner, repo, pr, _ = start.target(msg)
+    owner, repo, pr = pull.target(msg)
     out = {"login": "", "state": "", "author": "", "head": "", "own": False, "unavailable": ""}
     try:
         out["login"] = clean_login(gh(["api", "user", "--jq", ".login"]))

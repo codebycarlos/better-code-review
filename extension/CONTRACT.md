@@ -54,7 +54,7 @@ Sent with `chrome.runtime.sendMessage`. The service worker ignores any other ext
 
 For `row.op`:
 
-- The worker drops any `prompt` or `folder` in `fields` and sets its own.
+- The worker drops any `prompt` in `fields` and sets its own.
 - A GitHub tab may ask only about the pull request it shows, except for `comment_save` and `reply_draft_save`.
 - `pr_comments` with `cached: true` returns `last` (the last read of that pull request, or `null`) and `data`, and asks no helper.
 - For a GitHub tab, `review_status` and `pr_comments` replies also carry `ai`, the state of the connected AI. With none, `commands` of `review_status` is `none`.
@@ -99,7 +99,7 @@ A pending comment keeps the marker of the review that added it, so its conventio
 1. Only reviews whose `state` is `done` count. With none, `pick` is `""` and `review` is `null`.
 2. The newest one (`created_at`) made at `head` wins. With none, the newest one wins and `pick_matches_head` is `false`.
 
-`commands.json` with a `review` command runs AI reviews through the helper. Without one, the worker (`lib/reviews.ts`) uses the connected AI. The page is shown the newer of the picks from the helper and the connected AI.
+The worker (`lib/reviews.ts`) runs AI reviews with the connected AI. The page is shown the newer of the picks from the helper and the connected AI.
 
 ### Reply shapes
 
@@ -111,12 +111,12 @@ A pending comment keeps the marker of the review that added it, so its conventio
 
 | Field | Holds |
 |---|---|
-| `running` | `null`, or `{stage, stage_key, done, of, started_at, elapsed_seconds, quiet_seconds, message, can_stop}`. `stage` is the review's `progress.text`, `done` and `of` its `progress.done` and `total` (`null` when not given), `message` the review's own line, or `""`. `can_stop`: `cancel_review` can stop it |
-| `last` | `null`, or how the newest run ended: `{state, headline, reason, not_added, checks, log_tail, started_at, finished_at, answer}`. `state` is `cancelled`, `failed`, `stopped` (the review says `stopped`, `reason` is its `message`), `no_review` (the command ended well and saved nothing), `unreadable` (the run's own file was left out, `reason` is `<file>: <why>`) or `partial` (a check failed, `reason` names it). `answer` (at most 20 000 characters) and `reason` have secrets hidden and the home folder written `~` |
+| `running` | `null`, or `{stage, stage_key, done, of, started_at, elapsed_seconds, quiet_seconds, message, can_stop}`. `stage` is the review's `progress.text`, `done` and `of` its `progress.done` and `total` (`null` when not given), `message` the review's own line, or `""`. `can_stop`: **Stop** can end it, false for a saved file |
+| `last` | `null`, or how the newest run ended: `{state, headline, reason, not_added, checks, log_tail, started_at, finished_at}`. `state` is `failed`, `stopped` (the review says `stopped`, `reason` is its `message`) or `partial` (a check failed, `reason` names it). |
 | `review` | `null`, or the picked review: `{id, head_sha, created_at, findings, matches_head, decision, rules, message}`. `message` is the review's own line, or `""` |
 | `comments` | `null`, or how adding that review's comments went: `{state (partial or done), reason, added, skipped, failed, total}`. `reason` is the `why` of the first comment not added, as written. `skipped` counts `already_there`. `total` is `added` plus `failed` |
 | `unreadable` | As above |
-| `commands`, `limits` | `commands` as in `hello`, `limits {running, max}` |
+| `commands` | Added by the worker: `ok`, `missing` (the connected AI makes no reviews) or `none` (no AI is connected) |
 
 `get_review` sends `review` (the header below), `verdict {decision, counts}` (`counts` is empty), `findings[]` (a finding the reviewer could not add to GitHub has `not_added: true`), `next`, `total`, `left_out` (findings left out for a mistake) and on the first page `coverage[]` of `{path, read, reason_not_read}` (at most 200 000 bytes) when the review has `files`.
 
@@ -191,13 +191,10 @@ Sent with `chrome.runtime.sendNativeMessage` as `{"v": 2, "op": "...", "caller":
 
 | `op` | Request | Reply |
 |---|---|---|
-| `hello` | none | `protocol`, `extension_version` (from `extension/manifest.json`; `host_version` holds the same), `commands` (`ok`, `missing` or `broken`, for `~/.config/ai-pr-review/commands.json`), `tools {gh, python3}` (true or false), `ais` (the AIs found on this computer: `claude`, `codex` and the names of the person's own adapters). `shared` lists the shared fields the helper keeps, so the extension sends no field an older helper would refuse |
-| `list_reviews` | `owner`, `repo`, `pr`, optional `head` (the 40-character sha on the page). Or, from `extension` only, `board: true` and optional `fresh` | See [Reply shapes](#reply-shapes) and [Which review is picked](#which-review-is-picked). With `board`: `cards[]`, one for each reviewed pull request, `checked_at` and `error` |
+| `hello` | none | `protocol`, `extension_version` (from `extension/manifest.json`; `host_version` holds the same), `tools {gh, python3}` (true or false), `ais` (the AIs found on this computer: `claude`, `codex` and the names of the person's own adapters). `shared` lists the shared fields the helper keeps, so the extension sends no field an older helper would refuse |
+| `list_reviews` | `owner`, `repo`, `pr`, optional `head` (the 40-character sha on the page). | See [Reply shapes](#reply-shapes) and [Which review is picked](#which-review-is-picked) |
 | `get_review` | `review_id`, or `review_key` (the key a marker holds, at most 200 characters) with `owner`, `repo` and `pr` when no id is given, and `offset` (from 0) | See [Reply shapes](#reply-shapes) |
 | `pending_comments` | `owner`, `repo`, `pr`, `review_id`, optional `fresh` (skip the 20-second keep) | `key` (the review's), `total` (every comment in your pending review, AI or not), `comments[]` of `{finding, comment_id, comment_node_id, path, line, body}`, and `others[]` of the same with `review` (its review's key) when a marker names another review (at most 400). `body` is left out once the bodies pass 600 000 bytes. When gh could not be read: `key`, an empty `comments` and `unavailable` (a reason) |
-| `start_review` | `owner`, `repo`, `pr`, `prompt` (at most 65 536 characters), `folder` and optional `since_review: true` (Review new commits with AI: the helper uses the commit of your last submitted review as `{since}`, and none after a force push) | `{started: true}`, or `started: false` with a `reason` (`no-command`, `moved` when the program is not found, `busy-pr`, `busy-total`, `no-clone` when `folder` is not a folder, `github` when GitHub could not be read) and a `message`. The worker adds `prompt` (the saved prompt is not usable) and, with the connected AI, `since` and its own states. Runs the `review` list of `commands.json` in the local clone, with the prompt on stdin and `AI_PR_REVIEW_PR`, `AI_PR_REVIEW_FILE` and sometimes `AI_PR_REVIEW_SINCE` set |
-| `conventions` | none | `repos[]` of `{repo, created_at, state, count, note}` (at most 5, newest first, from the newest review of each repository that says anything) and `running`, a count. `extension` only |
-| `cancel_review` | `owner`, `repo`, `pr` | `cancelled`, and `reason: "not-running"` when there was nothing to stop |
 | `review_status` | `owner`, `repo`, `pr`, optional `head` | See [Reply shapes](#reply-shapes) |
 | `github_info` | `owner`, `repo`, `pr` | `login`, `state` (`OPEN`, `MERGED`, `CLOSED` or empty), `author`, `head`, `own`, `unavailable` |
 | `github_signed_in` | none. `extension` only | `signed_in`: false only when `gh` holds no sign-in for github.com |
@@ -207,7 +204,7 @@ Sent with `chrome.runtime.sendNativeMessage` as `{"v": 2, "op": "...", "caller":
 | `comment_update` | `owner`, `repo`, `pr`, `node_id`, `text`, `seen` | Edits one of the viewer's own pending comments of this pull request in place, only while GitHub still holds `seen`, keeps the hidden mark, reads it back and leaves the status as it is. `updated: true` with `body` (and `message` when the review was submitted at that moment), or `updated: false` with `reason` (`changed`, `submitted`, `gone`, `elsewhere`, `not-yours` or `newer`) and `message`. A second identical request writes nothing. `github` as a failed reply when GitHub could not be reached |
 | `reply_send` | `owner`, `repo`, `pr`, `comment_id`, `last_id`, `text` (at most 65 000 characters), `request_id`, optional `last_body` | Posts one reply in the thread. `sent: true` with `reply_id`, `node_id`, `url`, `thread`, `where` (`thread`, `pending`, `elsewhere`, `unchecked`), `reused`, `message`, and `thread_nodes` (the node ids of the thread) when `where` is `thread`, or `sent: false` with `reason` (`used-id`, `unknown`, `not-found`, `changed`, `pending-review`, `github`, `rejected`) and `message`. Never sends again by itself |
 | `reply_facts` | `owner`, `repo`, `pr`, `comment_ids` (10 at most) | `head`, `viewer`, `repo`, `pr`, `facts` by comment id: the commits since the comment, which change its line or file, and the code near it, or `missing` with the reason |
-| `since_check` | `owner`, `repo`, `pr`, `comment_ids` (100 at most) | `head`, `review` (`sha`, `submitted_at`, or `null`), `force_pushed`, `new_commits`, `comments` by id: `changed`, `history_changed`, `made_at`, `newer_commits`, `newer_reply`, and `since_command` (the `review` command, or the connected AI, can review from a commit). `comment_ids` may be empty |
+| `since_check` | `owner`, `repo`, `pr`, `comment_ids` (100 at most) | `head`, `review` (`sha`, `submitted_at`, or `null`), `force_pushed`, `new_commits`, `comments` by id: `changed`, `history_changed`, `made_at`, `newer_commits`, `newer_reply`, and the worker's `since_command` (the connected AI can review from a commit). `comment_ids` may be empty |
 | `sync.push` | `owner`, `repo`, `pr`, `entries` by comment node id: `{updated_at, fields}`, where `fields` holds `status`, `seen_id` or `draft` as `{v, at, was}` | Writes your changes to the shared copy the AI agent reads. The newest `at` wins for each field, and a draft written without seeing the kept one is joined to it |
 | `sync.pull` | `owner`, `repo`, `pr` | `entries` in the same shape, each field with `by` (`you` or `agent`), and `more` when not all of them fitted |
 

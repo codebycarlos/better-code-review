@@ -65,7 +65,6 @@ class Codex(unittest.TestCase):
         self.assertEqual("Shorter.", self.output("improve", given)["results"][0]["text"])
         asked = (self.home / "asked.txt").read_text()
         self.assertIn('"instructions": "Write it as a question."', asked)
-        self.assertIn("except `instructions`, `request` and `style`", asked)
 
 
 if __name__ == "__main__":

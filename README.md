@@ -92,7 +92,6 @@ Then tell me how to allow the helper in Preferences and connect my AI there.
 - [Comment numbers and links](docs/guides/comment-numbers.md)
 - [Conventions](docs/guides/conventions.md)
 - [Settings](docs/guides/settings.md)
-- [Connect your own reviewer](docs/guides/connect-your-own-reviewer.md)
 - [Approach and scope](docs/scope.md)
 - [Troubleshooting](docs/guides/troubleshooting.md)
 

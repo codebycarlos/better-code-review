@@ -41,7 +41,6 @@ interface PrrRowState {
   paced: boolean;
   reading: boolean;
   readAt: number;
-  answerOpen: boolean;
   copied: string;
   fix?: string;                                 // why it did not work, when Preferences can put it right
   misses: number;
@@ -102,16 +101,6 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
     '.prr-rr-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}'
   ].join('');
 
-  // The answer is drawn in a closed root, so a script of the page cannot read it. Colours and fonts are inherited.
-  const BOX_CSS = '.prr-rr-answer{margin:var(--base-size-4, 4px) 0 0 var(--base-size-28, 28px);white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto;font-family:inherit;color:var(--fgColor-muted,var(--prr-rr-muted))}.prr-rr-answer:focus-visible{outline:2px solid var(--focus-outlineColor,var(--prr-rr-focus));outline-offset:1px}';
-  function boxed(node: Node) {
-    const made = UI.shadow('div', 'prr-rr-box');
-    const style = document.createElement('style');
-    style.textContent = BOX_CSS;
-    made.root.append(style, node);
-    return made.host;
-  }
-
   function addStyle() {
     if (document.getElementById(STYLE_ID)) return;
     const style = document.createElement('style');
@@ -140,7 +129,7 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
   function mount(parent: Element, ctx: PrrRowContext) {
     addStyle();
     const pr = ctx.pr;
-    const state: PrrRowState = { status: null, info: null, started: false, startedIso: '', busy: false, error: '', needDetail: true, infoAsked: false, ticking: false, gone: false, timer: 0, signature: '', said: '', pending: { count: null, unavailable: '' }, pendingFor: '', asked: 0, paced: false, reading: false, readAt: 0, misses: 0, answerOpen: false, copied: '', drawn: '' };
+    const state: PrrRowState = { status: null, info: null, started: false, startedIso: '', busy: false, error: '', needDetail: true, infoAsked: false, ticking: false, gone: false, timer: 0, signature: '', said: '', pending: { count: null, unavailable: '' }, pendingFor: '', asked: 0, paced: false, reading: false, readAt: 0, misses: 0, copied: '', drawn: '' };
     const root = el('div', 'prr-rr');
     root.setAttribute('data-prr-row', 'claude');
     root.hidden = true;
@@ -214,20 +203,13 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
         unread.appendChild(button({ id: 'reread', label: 'Try again', aria: 'Try again: read your comments from GitHub' }, () => readPending()));
         extra.appendChild(unread);
       }
-      // The reviewer's own words, as text and never as markup.
-      if (state.answerOpen && v.answer) {
-        const answer = el('pre', 'prr-rr-answer', v.answer);
-        answer.tabIndex = 0;
-        answer.setAttribute('aria-label', 'The answer');
-        extra.appendChild(boxed(answer));
-      }
       if (state.copied) extra.appendChild(el('p', 'prr-rr-line', state.copied));
       if (state.error) {
         const err = PRR.inline(el('p', 'prr-rr-line prr-rr-error'), state.error);
         err.setAttribute('role', 'alert');
         if (UI.errors) UI.errors.link(err, state.error);
         extra.appendChild(err);
-        if (state.fix && UI.errors && UI.errors.inPreferences(state.fix)) extra.appendChild(button({ id: 'preferences', label: 'Open Preferences', aria: state.fix === 'no-clone' ? 'Open Preferences to set the repository folder' : 'Open Preferences' }, () => act('preferences')));
+        if (state.fix && UI.errors && UI.errors.inPreferences(state.fix)) extra.appendChild(button({ id: 'preferences', label: 'Open Preferences', aria: 'Open Preferences' }, () => act('preferences')));
       }
       if (v.links.length) {
         const list = el('ul', 'prr-rr-links');
@@ -248,7 +230,7 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
 
     // Drawn again only when its own content changes: a poll must not close an open menu.
     function actions(v: PrrView) {
-      const drawn = JSON.stringify([v.direct, v.menu, state.busy, state.answerOpen]);
+      const drawn = JSON.stringify([v.direct, v.menu, state.busy]);
       if (drawn === state.drawn) return;
       state.drawn = drawn;
       if (menu) menu.close(false);
@@ -268,7 +250,7 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
         rerun = press;
       }
       if (!rest.length) return;
-      const made: PrrMenuHandle = UI.menu.build({ kind: 'icon', icon: 'kebab', name: 'AI review options', groups: [{ items: rest.map((item) => ({ label: item.id === 'answer' && state.answerOpen ? 'Hide the answer' : item.label, hint: item.hint, onSelect: () => act(item.id, made.button) })) }] });
+      const made: PrrMenuHandle = UI.menu.build({ kind: 'icon', icon: 'kebab', name: 'AI review options', groups: [{ items: rest.map((item) => ({ label: item.label, hint: item.hint, onSelect: () => act(item.id, made.button) })) }] });
       made.button.classList.add('prr-button-small');
       made.button.style.width = '28px';
       UI.kit.off(made.button, state.busy);
@@ -290,7 +272,7 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
 
     function render() {
       const v = view();
-      const signature = JSON.stringify([v, state.busy, state.error, state.answerOpen, state.copied]);
+      const signature = JSON.stringify([v, state.busy, state.error, state.copied]);
       if (signature === state.signature) return;
       state.signature = signature;
       // what had the focus is remembered until something can take it
@@ -364,7 +346,7 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
           const review = reply.review;
           const key = review ? JSON.stringify([review.id, reply.comments]) : '';
           if (key !== state.pendingFor) {
-            if (!review || state.pendingFor.split(',')[0] !== key.split(',')[0]) { state.pending = { count: null, unavailable: '' }; state.copied = ''; state.answerOpen = false; }
+            if (!review || state.pendingFor.split(',')[0] !== key.split(',')[0]) { state.pending = { count: null, unavailable: '' }; state.copied = ''; }
             state.pendingFor = key;
             readPending();
           }
@@ -468,9 +450,7 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
       if (id === 'copy-refused') return copyRefused();
       if (id === 'since') return startReview(opener, true);
       if (id === 'copy') return copyDetails();
-      if (id === 'answer') { state.answerOpen = !state.answerOpen; return render(); }
-      if (id === 'prompt') return openPreferences('h-prompts');
-      if (id === 'preferences') return openPreferences(state.status?.commands === 'broken' && !state.fix ? 'h-reviewer' : UI.errors.section(state.fix || (state.status && (state.status.fix || state.status.state))));
+      if (id === 'preferences') return openPreferences(UI.errors.section(state.fix || (state.status && (state.status.fix || state.status.state))));
       return startReview(opener);
     }
 

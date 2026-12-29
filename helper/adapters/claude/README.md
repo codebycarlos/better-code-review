@@ -12,7 +12,7 @@ Install the helper again if your `PATH` or `CLAUDE_CONFIG_DIR` changes.
 
 ## Reviews
 
-Claude gets your review request and runs as you set it up, with your plugins, skills, model and permissions, in your local copy of the repository if you set its folder. The adapter turns what it finds into comments on your pending review and never submits it.
+Claude gets your review request and runs as you set it up, with your plugins, skills, model and permissions. It isn't told where your local copy of the repository is. The adapter turns what it finds into comments on your pending review and never submits it.
 
 Nobody is there to approve a prompt, so allow what your review needs, at least reading the pull request: `"Bash(gh pr view:*)"` and `"Bash(gh pr diff:*)"` in `permissions.allow`.
 

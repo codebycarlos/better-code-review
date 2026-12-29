@@ -63,10 +63,6 @@ def share():
     return home() / ".local" / "share" / "ai-pr-review"
 
 
-def state():
-    return home() / ".local" / "state" / "ai-pr-review"
-
-
 def saved_dir():
     return share() / "extension-dir"
 
@@ -102,7 +98,7 @@ def ai_data():
     return home() / ".local" / "share" / "better-code-review"
 
 
-def ai_review_running():
+def review_running():
     code = ("import sys; sys.path.insert(0, sys.argv[1]); import reviews; "
             "sys.exit(3 if any(reviews.alive(p.stem) for p in reviews.FOLDER.glob('*.json')) else 0)")
     return any(subprocess.run([sys.executable, "-B", "-c", code, str(ROOT / "helper" / "adapters" / ai / "helper")],
@@ -127,21 +123,6 @@ def remove_split_install():
         (ai_data() / ai / "host").unlink(missing_ok=True)
         for copy in ("app", "program"):
             shutil.rmtree(ai_data() / ai / copy, ignore_errors=True)
-
-
-def review_running():
-    if ai_review_running():
-        return True
-    living = runpy.run_path(str(ROOT / "helper" / "ops" / "runner.py"))["living"]
-    for path in (state() / "runs").glob("*.json"):
-        try:
-            record = json.loads(path.read_text(encoding="utf-8"))
-            pid = record.get("pid")
-            if record.get("state") in ("running", "stopping") and isinstance(pid, int) and pid > 1 and living(pid, record.get("born")):
-                return True
-        except (OSError, ValueError, AttributeError):
-            continue
-    return False
 
 
 def backup():

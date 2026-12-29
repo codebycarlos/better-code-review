@@ -10,7 +10,7 @@ import json
 
 from ops import HostError, github_comments as gc
 from ops import comments as pending_ops
-from ops import numbers, shared, start, store
+from ops import numbers, pull, shared, store
 
 CALLERS = {"pr_comments": ("github", "extension"), "comment_update": ("github", "extension", "mcp")}
 NODE_MAX = 120

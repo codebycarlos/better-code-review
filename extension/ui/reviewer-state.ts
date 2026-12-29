@@ -15,7 +15,6 @@ interface PrrView {
   notes: string[];
   unread: boolean;
   reload?: boolean;
-  answer?: string;
   hidden?: boolean;
   since?: boolean;
 }
@@ -23,7 +22,7 @@ interface PrrUsing { name: string }
 interface PrrInfo { ok?: boolean; state?: string; own?: boolean; login?: string | null; head?: string | null }
 interface PrrSavedReview { id?: string; head_sha?: string | null; decision?: string; rules?: number; findings?: number; created_at?: string; message?: string | null; matches_head?: boolean | null }
 interface PrrCommentsOutcome { added: number; skipped: number; failed: number; total: number; reason?: string | null }
-interface PrrLastRun { state: string; started_at?: string; finished_at?: string; reason?: string | null; headline?: string | null; answer?: string | null; log_tail?: string | null; partial?: boolean }
+interface PrrLastRun { state: string; started_at?: string; finished_at?: string; reason?: string | null; headline?: string | null; log_tail?: string | null; partial?: boolean }
 interface PrrRunning { message?: string | null; can_stop?: boolean; quiet_seconds: number; done?: number; of?: number; stage?: string }
 interface PrrStatus {
   ok: boolean;
@@ -96,8 +95,6 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
     since: { id: 'since', label: 'Review new commits with AI', aria: 'Review new commits with AI' },
     refused: { id: 'copy-refused', label: 'Copy comments not added' },
     copy: { id: 'copy', label: 'Copy details' },
-    answer: { id: 'answer', label: 'Read the answer' },
-    prompt: { id: 'prompt', label: 'Edit prompt' },
     preferences: { id: 'preferences', label: 'Open Preferences' }
   };
   const FORCED = 'The history changed, so this reviews the whole pull request.';
@@ -186,10 +183,6 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
     switch (last.state) {
       case 'failed': return base('failed', said('The review failed'), { written, direct, menu: [ITEMS.copy] });
       case 'stopped': return base('stopped', said('Stopped'), { written, direct });
-      case 'unreadable': return base('unreadable', said('The review could not be read'), { written, direct });
-      case 'no_review': return base('no-review', 'The AI ran but did not save a review', { reason: 'So no comments were added', direct,
-        answer: str(last.answer), menu: (str(last.answer) ? [ITEMS.answer] : []).concat(ITEMS.prompt) });
-      case 'cancelled': return base('cancelled', 'Review cancelled', { direct });
       default: return null;
     }
   }
@@ -238,7 +231,6 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
 
   const AI = ['review', 'retry', 'rereview', 'since'];
   const NO_REVIEWER = 'No AI reviewer is set up';
-  const UNREADABLE_COMMANDS = 'The commands file cannot be read';
 
   function compute(input?: PrrStateInput | null) {
     const status = input ? input.status : null;
@@ -259,7 +251,7 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
     view.written = view.written.concat(bad.map((u) => clean(u.file + ': ' + u.reason, 300)).filter((line) => !view.written.includes(line)));
     view.notes = notes(info);
     if (status.fix && UI.errors && UI.errors.inPreferences(status.fix) && !view.menu.some((spec) => spec.id === ITEMS.preferences.id)) view.menu = view.menu.concat(ITEMS.preferences);
-    // With nothing saved or running there is nothing to say, unless the commands file needs mending.
+    // With nothing saved or running there is nothing to say.
     view.hidden = !review && !status.running && !input!.started && !bad.length && status.commands === 'missing';
     // With no AI connected the buttons stay: the dialog says one is needed and leads to Preferences.
     if (status.ai !== 'none' && status.commands && status.commands !== 'ok') {
@@ -267,9 +259,8 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
       view.menu = view.menu.filter((spec) => !AI.includes(spec.id));
       if (view.key !== 'reviewing') {
         view.menu = view.menu.concat(ITEMS.preferences);
-        const why = status.commands === 'broken' ? UNREADABLE_COMMANDS : NO_REVIEWER;
-        if (view.key === 'not-reviewed') view.reason = why;
-        else view.notes.unshift(why);
+        if (view.key === 'not-reviewed') view.reason = NO_REVIEWER;
+        else view.notes.unshift(NO_REVIEWER);
       }
     }
     // A review would be posted as the other account, so none starts from here.
@@ -286,11 +277,7 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
 
   // Why a review did not start, by the helper's reason. Actions says the same words.
   const REFUSED: Record<string, string> = {
-    'busy-pr': 'A review of this pull request is already running.',
-    'busy-total': 'Three reviews are already running. Wait for one to finish.',
-    'no-claude': 'The AI reviewer could not be started on this machine.',
-    'no-command': 'No AI reviewer is set up. See Preferences.',
-    'no-clone': 'Set the folder of this repository in Preferences, under Repository folders.'
+    'no-command': 'No AI reviewer is set up. See Preferences.'
   };
 
   // input: { info: { state, own } }, both optional; view: the row's view, when there is one.

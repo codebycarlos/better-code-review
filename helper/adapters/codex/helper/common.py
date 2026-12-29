@@ -143,7 +143,7 @@ def read_answer(child, log, out):
 
 
 def run_review(prompt, schema, cwd, timeout, lock_fd):
-    """Your Codex as you set it up, in the repository's folder if you gave one. It stays in the review's process group."""
+    """Your Codex as you set it up, in the helper's own data folder. It stays in the review's process group."""
     with tempfile.TemporaryDirectory() as temp:
         wanted, out, log = (Path(temp, name) for name in ("schema.json", "answer.json", "log"))
         write_json(wanted, schema)

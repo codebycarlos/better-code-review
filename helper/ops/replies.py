@@ -10,7 +10,7 @@ import re
 import time
 
 from ops import HostError, github_comments as gc
-from ops import start, store, threads
+from ops import pull, store, threads
 
 CALLERS = {"reply_send": ("github", "extension")}
 TEXT_MAX = 65000
@@ -170,7 +170,7 @@ def request_of(msg):
 
 def reply_send(msg):
     allowed(msg, "reply_send")
-    owner, repo, pr, _ = start.target(msg)
+    owner, repo, pr = pull.target(msg)
     slug = "%s/%s" % (owner, repo)
     text, comment, last, request, last_body = request_of(msg)
     digest = hashlib.sha256(json.dumps([slug.lower(), pr, comment, text]).encode("utf-8")).hexdigest()

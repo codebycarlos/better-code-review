@@ -5,7 +5,7 @@
 type OptSettings = Awaited<ReturnType<typeof PRR_SETTINGS.read>>
 type OptFeature = 'improve' | 'draft_reply' | 'check_ai' | 'hide_copilot'
 interface OptHello {
-  v?: number; ok?: boolean; state?: string; detail?: string; host_version?: string; helper?: number; commands?: string; signed_in?: boolean; running?: number
+  v?: number; ok?: boolean; state?: string; detail?: string; host_version?: string; helper?: number; signed_in?: boolean
   tools?: { gh?: boolean; python3?: boolean }
   ais?: string[]
 }
@@ -212,25 +212,6 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     list.replaceChildren(...rows);
   }
 
-
-  // only a file that is there and wrong is worth a banner: one never written is a choice
-  let lastHello: OptHello | null = null;   // drawn again when the connection to an AI is known
-  function setup(hello: OptHello) {
-    lastHello = hello;
-    const review = hello.ok ? hello.commands : 'ok';
-    $('setup').hidden = review === 'ok';
-    say('setup-why', review === 'ok' ? '' : review === 'broken' ? 'The commands file cannot be read, so no AI review can be started.' : connected ? 'AI reviews use the connected AI. To use your own reviewer instead, add its command.' : 'No AI reviewer is set up, so no AI review can be started.');
-    $('advanced').hidden = $('setup').hidden;
-    say('setup-broken', review === 'broken' ? 'The commands file cannot be read. See Advanced.' : '');
-    $('setup-broken').hidden = review !== 'broken';
-    if (review === 'broken') {
-      const link = Object.assign(document.createElement('a'), { textContent: 'Open Advanced', href: '#advanced' });
-      link.addEventListener('click', (event) => { event.preventDefault(); $<HTMLDetailsElement>('more').open = true; $('more').querySelector('summary')!.focus(); });
-      $('setup-broken').append(' ', link);
-    }
-  }
-
-  // The helper's own AI command has its buttons shown once the person agrees to what an AI is sent, and hidden again here.
   // checked: the person asked, so say the result even when nothing changed
   async function helper(checked?: boolean) {
     await lookForHelper();
@@ -314,7 +295,6 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
   let opened = false;
   function helperThere(is: boolean) {
     if (is && !opened) { $<HTMLDetailsElement>('extra').open = true; opened = true; }
-    $('folder-prompt-block').hidden = !is;
     $('file-row').hidden = !is;
     $('ai-needs-helper').hidden = Boolean(chrome.runtime.sendNativeMessage);
     $('ai-form').hidden = !chrome.runtime.sendNativeMessage;
@@ -352,8 +332,6 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
       await findRelease();
       if (platform === 'win') fillHelp(steps(false)); else fillHelp([], true);
       waiting = platform === 'win' ? '' : answered(hello);
-      $('advanced').hidden = true;
-      $('setup-broken').hidden = true;
       $('helper-warn').hidden = !other;
       status = null;
       checklist();
@@ -383,7 +361,6 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     const fine = box.hidden && github === 'ok';
     label(!hello.ok ? (hello.state === 'protocol' ? 'version' : 'failed') : update ? 'update' : fine ? 'connected' : 'attention', hello.ok ? 'Version ' + String(hello.host_version || 'unknown') : '');
     $('helper-warn').hidden = hello.ok! && fine;
-    setup(hello);
   }
 
   async function allowHelper() {
@@ -402,12 +379,6 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
   }
 
   const unsaved = () => Boolean(saved) && (PROMPT_LIST.unsaved() || $('editor').value !== chosen(saved.editor) || $('link').value.trim() !== saved.link || foldersTyped() || $('sounds_like').value.trim() !== saved.sounds_like);
-
-  // the helper counts the running reviews in this answer
-  async function running() {
-    const reply = await callHost('conventions', {});
-    return Boolean(reply.ok && reply.running! > 0);
-  }
 
   const chosen = (editor: string) => (EDITOR.EDITORS[editor as PrrEditorKey] ? editor : '');
   const folderInputs = () => Array.from($('folders').querySelectorAll('input'));
@@ -673,20 +644,19 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
 
   async function start() {
     $('replay-tour').addEventListener('click', replayTour);
-    PROMPT_LIST.draw($('prompts'), $('ai-prompts'), running);
+    PROMPT_LIST.draw($('prompts'), $('ai-prompts'));
     saved = await SETTINGS.read();
     platform = chrome.runtime.getPlatformInfo ? (await chrome.runtime.getPlatformInfo()).os : '';
     fill();
     if (chrome.storage.onChanged) chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && changes[SETTINGS.KEY]) refresh().then(syncFile); });
     window.addEventListener('focus', syncFile);
     $('file-copy').addEventListener('click', () => copy($('file-path').textContent!, 'file-said'));
-    $('folder-prompt-copy').addEventListener('click', () => copy($('folder-prompt').textContent!, 'folder-prompt-said'));
     $('file-open').addEventListener('click', async () => {
       const reply = await callHost(C.op.SETTINGS_OPEN);
       say('file-said', reply.ok ? 'Opened in your editor.' : reply.detail || 'The file could not be opened.', reply.ok ? undefined : 'danger');
     });
     // your-ai.js may have answered already
-    const heard = () => { connected = self.PRR_AI_STATE === 'ready'; values(); checklist(); if (lastHello) setup(lastHello); };
+    const heard = () => { connected = self.PRR_AI_STATE === 'ready'; values(); checklist(); };
     document.addEventListener('prr:ai', heard);
     document.addEventListener('prr:allowed', afterAllowed);
     heard();
@@ -708,7 +678,6 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     asked();
     window.addEventListener('hashchange', asked);
     $('helper-allow').addEventListener('click', allowHelper);
-    $('commands-copy').addEventListener('click', () => copyText($('commands-json').textContent + '\n'));
     SWITCHES.forEach((id) => $(id).addEventListener('change', saveFeature));
     $('all_ai').addEventListener('change', saveAllAi);
     $('editor').addEventListener('change', chooseEditor);

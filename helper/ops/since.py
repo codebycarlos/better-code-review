@@ -10,7 +10,7 @@ import re
 from urllib.parse import quote
 
 from ops import SHA, HostError, github, github_comments as gc
-from ops import start
+from ops import pull
 
 CALLERS = {name: ("github", "extension") for name in ("reply_facts", "since_check")}
 FACTS_MAX = 10
@@ -172,7 +172,7 @@ class Source:
 
 
 def read_pull(msg, most, least=1):
-    owner, repo, pr, _ = start.target(msg)
+    owner, repo, pr = pull.target(msg)
     slug = "%s/%s" % (owner, repo)
     ids = ids_of(msg, most, least)
     try:
@@ -397,9 +397,7 @@ def since_check(msg):
         answers[str(wanted)] = {"changed": found["changed"], "history_changed": found["history_changed"],
                                 "made_at": root.get("original_commit_id") or "", "newer_commits": len(found["commits"]),
                                 "newer_reply": any(c.get("user") != viewer for c in later)}
-    takes_since = any("{since}" in arg for arg in start.commands()[1] or [])
-    return {"head": head, "review": out_review, "force_pushed": pushed, "new_commits": new, "comments": answers,
-            "since_command": takes_since}
+    return {"head": head, "review": out_review, "force_pushed": pushed, "new_commits": new, "comments": answers}
 
 
 OPS = {"reply_facts": reply_facts, "since_check": since_check}

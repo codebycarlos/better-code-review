@@ -18,11 +18,9 @@
 | Copy prompt to address or reword pending comments | Those on the open page | All | No |
 | Improve with AI | No | Yes | Yes |
 | Check changes with AI | No | Yes | Yes |
-| Run or re-run AI review | No | Yes | Yes, or your own `review` command |
-| Review new commits with AI | No | Yes | Yes, with `review_since`, or a command that accepts `{since}` |
+| Run or re-run AI review | No | Yes | Yes |
+| Review new commits with AI | No | Yes | Yes, with `review_since` |
 | From AI review label and Convention box | No | Yes | A saved AI review |
-
-Your own `review` command follows [the reviewer contract](reviewer-contract.md). Its saved reviews count as AI reviews.
 
 ## When you respond to a review
 

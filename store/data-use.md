@@ -54,4 +54,4 @@ The helper is also sent the user's statuses, notes on what to change and drafts,
 
 An AI program the user connects gets the comment or pull request when the user presses an AI button, and may send it to
 its own service. If it makes reviews, it is also asked for its saved ones when a pull request opens. That request holds
-the pull request's address and the folder of the user's local copy of the repository, if they set one.
+the pull request's address.

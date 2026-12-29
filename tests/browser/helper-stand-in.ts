@@ -18,8 +18,8 @@ function install(fx: any) {
     const review = { id: 'rev-1', key: 'k', head_sha: head, created_at: at, summary: '' };
     const row = { id: 'rev-1', owner: 'acme', repo: 'widgets', pr: '42', head_sha: head, created_at: at, findings: f.total ?? findings.length, state: 'done' };
     const replies: Record<string, () => unknown> = {
-      hello: () => ok({ commands: f.status?.commands ?? 'ok' }),
-      review_status: () => ok(Object.assign({ running: null, last: null, review: null, comments: null, unreadable: [], commands: 'ok', limits: { running: 0, max: 3 } }, f.status)),
+      hello: () => ok({}),
+      review_status: () => ok(Object.assign({ running: null, last: null, review: null, comments: null, unreadable: [], commands: 'ok' }, f.status)),
       github_info: () => ok(Object.assign({ login: 'secretperson', state: 'OPEN', author: 'someone', head: f.pageHead ?? f.head, own: false, unavailable: '' }, f.info)),
       list_reviews: () => (msg.board
         ? ok({ error: '', checked_at: at, cards: f.cards ?? [] })

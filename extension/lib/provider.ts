@@ -250,7 +250,7 @@ declare var PRR_PROVIDER: {
     return all;
   }
 
-  // ---- input: a page says what to work on. The folder, the instructions and the style come from Preferences.
+  // ---- input: a page says what to work on. The instructions and the style come from Preferences.
   const pick = (value: any, names: string[]): Record<string, any> => Object.fromEntries(names.filter((name) => value && value[name] !== undefined && value[name] !== null && value[name] !== '').map((name) => [name, value[name]]));
 
   function commentOf(given: unknown) {
@@ -266,9 +266,6 @@ declare var PRR_PROVIDER: {
     const held: Record<string, any> = await root.PRR_SETTINGS.read();
     if (SETTING[job as keyof typeof SETTING] && !held[SETTING[job as keyof typeof SETTING]]) return { refused: no('off') };
     const pr = pick(given && given.pr, ['url', 'head_sha']);
-    const [, owner, repo] = /^https:\/\/github\.com\/([^/]+)\/([^/]+)\/pull\//.exec(String(pr.url)) || [];
-    const folder = owner && held.folders[(owner + '/' + repo).toLowerCase()];
-    if (folder) pr.folder = folder;
     const input: Record<string, any> = { pr };
     if (job === 'review') {
       const request = held.prompts.review ?? root.PRR_PROMPTS.defaults.review;

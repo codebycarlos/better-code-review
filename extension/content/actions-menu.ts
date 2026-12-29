@@ -99,8 +99,7 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
   const fields = (ctx: PrrPageCtx, more?: object) => Object.assign({ owner: ctx.owner, repo: ctx.repo, pr: ctx.pr }, more);
   const comments = (n: number) => UI.kit.plural(n, 'comment', 'comments');
 
-  const UNFINISHED: Record<string, string> = { failed: 'The AI review did not finish.', stopped: 'The AI review stopped.', unreadable: 'The AI review could not be read.',
-    no_review: 'The AI review finished, but saved no review.', cancelled: 'AI review cancelled.' };
+  const UNFINISHED: Record<string, string> = { failed: 'The AI review did not finish.', stopped: 'The AI review stopped.' };
   async function watchReview(ctx: PrrPageCtx): Promise<void> {
     const key = review.key;
     clearTimeout(review.timer);
@@ -123,7 +122,7 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     PRR.block.redrawBar();
     if (!ctx.onFiles) return;
     if (review.running) sayRunning(ctx);
-    else if (reply.last && UNFINISHED[reply.last.state]) say(reply.last.state === 'cancelled' ? 'muted' : 'danger', UNFINISHED[reply.last.state] + ' See Reviewers on the Conversation tab.');
+    else if (reply.last && UNFINISHED[reply.last.state]) say('danger', UNFINISHED[reply.last.state] + ' See Reviewers on the Conversation tab.');
     else if (reply.last && reply.last.state === 'partial') say('warning', 'Reviewed, but not every check ran.', { label: 'Reload page', onSelect: () => location.reload() });
     else say('success', 'AI review finished.', { label: 'Reload page', onSelect: () => location.reload() });
   }
@@ -654,7 +653,7 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     if (asked) { clearTimeout(review.timer); review.key = key; review.running = false; review.watched = false; review.due = null; }
     drawBar(ctx, data);
     // on a first visit whether a review can run is known only later
-    if (!review.watched && data.commands === 'ok') { review.watched = true; watchReview(ctx); }
+    if (!review.watched && data.ai === 'on') { review.watched = true; watchReview(ctx); }
     const widened = drawTrack(ctx, data);
     join(classicBar(ctx));
     watch(!!track);

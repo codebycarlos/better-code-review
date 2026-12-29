@@ -52,7 +52,7 @@ async function load(name: string, { how = 'works', resolved = false, helper = tr
     if (how === 'none') button.remove();
     const answer = (m: any) => {
       if (m.type !== 'row.op') return { ok: false, state: 'no-review' };
-      if (m.op === 'pr_comments') return helper ? { ok: true, viewer: 'me', author: 'sam-k', state: 'open', comments: w.rows.map((r: any) => ({ ...r, resolved: w.resolved })), data: structuredClone(w.needsWork ? Object.fromEntries(w.rows.map((r: any) => [r.node_id, { status: 'improve' }])) : w.kept), commands: 'ok' } : { ok: false, state: 'host-missing', data: {} };
+      if (m.op === 'pr_comments') return helper ? { ok: true, viewer: 'me', author: 'sam-k', state: 'open', comments: w.rows.map((r: any) => ({ ...r, resolved: w.resolved })), data: structuredClone(w.needsWork ? Object.fromEntries(w.rows.map((r: any) => [r.node_id, { status: 'improve' }])) : w.kept), ai: 'on' } : { ok: false, state: 'host-missing', data: {} };
       if (m.op === 'comment_save') { w.kept[m.fields.node_id] = { status: m.fields.status }; return { ok: true, status: m.fields.status }; }
       return { ok: false, state: 'bad-op' };
     };

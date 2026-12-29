@@ -23,7 +23,7 @@ function fake(setup: Record<string, unknown>) {
     if (state.helper === 'absent') return { v: 1, ok: false, state: 'host-missing', data: {} };
     const f = m.fields;
     state.calls.push(m.op);
-    if (m.op === 'pr_comments') return { ok: true, viewer: 'me', author: 'sam-k', state: 'open', comments: JSON.parse(JSON.stringify(state.rows)), data: JSON.parse(JSON.stringify(state.data)), commands: 'ok' };
+    if (m.op === 'pr_comments') return { ok: true, viewer: 'me', author: 'sam-k', state: 'open', comments: JSON.parse(JSON.stringify(state.rows)), data: JSON.parse(JSON.stringify(state.data)), ai: 'on' };
     if (m.op === 'comment_save') {
       const now: any = Object.assign({}, state.data[f.node_id]);
       ['status', 'suggestion', 'asked'].forEach((k) => { if (k in f) now[k] = f[k] || undefined; });

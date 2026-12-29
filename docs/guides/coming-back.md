@@ -38,8 +38,8 @@ The answer is one of: looks addressed, partly addressed, not addressed yet, coul
 
 ## Review only the new commits
 
-This needs the [helper](getting-started.md#install-the-helper) and an AI, or your own review command. When there are commits since your last submitted review, press **Review new commits with AI** under **Reviewers**.
+This needs the [helper](getting-started.md#install-the-helper) and an AI. When there are commits since your last submitted review, press **Review new commits with AI** under **Reviewers**.
 
 After a force push, it reviews the whole pull request again.
 
-If the button is missing, your review command has to accept [`{since}`](../reviewer-contract.md), or your connected AI has to offer [`review_since`](../../interface/INTERFACE.md).
+If the button is missing, your connected AI has to offer [`review_since`](../../interface/INTERFACE.md).

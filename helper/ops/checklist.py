@@ -2,7 +2,7 @@
 import os
 import shutil
 
-from ops import start
+from ops import pull
 
 NAMES = {"claude": "Claude Code", "codex": "Codex"}
 ADAPTERS = "~/.local/share/better-code-review/adapters"
@@ -10,7 +10,7 @@ ADAPTERS = "~/.local/share/better-code-review/adapters"
 
 def ais():
     """The AIs on this computer: claude and codex by their commands, any other by its adapter."""
-    found = [name for name in NAMES if shutil.which(name, path=start.search_path())]
+    found = [name for name in NAMES if shutil.which(name, path=pull.search_path())]
     folder = os.path.expanduser(ADAPTERS)
     for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
         own = os.path.join(folder, name, "adapter")

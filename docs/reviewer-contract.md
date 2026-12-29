@@ -245,52 +245,6 @@ The row counts them: 8 of 14 comments were added. The total is `added` plus `not
 
 If you changed the text when you added it, save the new text in `body`.
 
-## Starting from Chrome
-
-Skip this part if you start your reviewer yourself. Otherwise, write the command in `~/.config/ai-pr-review/commands.json`:
-
-```json
-{
-  "review": ["/path/to/your-reviewer", "--pr", "{pr}", "--out", "{file}", "--since={since}"]
-}
-```
-
-Each command is a list: the program (a full path is safest), then its arguments. It starts without a shell. Without `review`, Run AI review uses the AI connected in Preferences.
-
-### Placeholders
-
-The extension replaces these inside any argument of `review`:
-
-| Placeholder | Replaced with |
-|---|---|
-| `{pr}` | The address of the pull request |
-| `{file}` | The full path where the review must be written |
-| `{since}` | The commit to start after |
-
-When there is no commit to start after, every argument that contains `{since}` is dropped, so write `--since={since}` as one argument. Other text in braces stays as it is.
-
-### What a review gets
-
-| Where | What |
-|---|---|
-| Standard input | The prompt from Preferences, as plain text. The user can change it, so do not depend on its words |
-| Working folder | The user’s local copy of the repository. It can be on another branch and hold unsaved work, so change nothing in it |
-| `AI_PR_REVIEW_PR` | The address of the pull request, ready for `pr` |
-| `AI_PR_REVIEW_FILE` | The full path of the file to save. Its folder exists, and the file does not |
-| `AI_PR_REVIEW_SINCE` | Only for Review new commits with AI: the commit to start after, ready for `since_sha` |
-
-The last three are environment variables.
-
-### What the extension expects
-
-- **Save to the path you are given.**
-- **The review ends when the program ends.** If the file is still `running` then, the row says the AI review ended early.
-- **No file.** The row says the AI ran but did not save a review. Read the answer shows the last 20,000 characters the program printed.
-- **Stop** asks the program and everything it started to end (SIGTERM). Save `stopped` then, if you can. After 10 seconds the extension ends them by force. It does the same when a review has run for 45 minutes. End any program that starts its own session yourself: the extension cannot find it.
-- **Limits.** One review of a pull request at a time, and three in all.
-- **Nobody can answer questions.** Do not ask any.
-- **The program must exist.** When the first item of `review` is not found, nothing starts and the row says: The AI reviewer has moved or was removed. Install it again.
-
 ## Versions
 
 - `format` is a whole number. It goes up only when an old reader would get something wrong: a required field is added, or a field or word is removed or changes its meaning.

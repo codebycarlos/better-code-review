@@ -195,7 +195,7 @@ async function draw(root: HTMLElement) {
     }
     // at.unread: GitHub could not be asked, so only what the page shows is counted
     if (message.op === PRR.contract.op.PR_COMMENTS && at.unread) return { ok: false, state: 'host-error' };
-    if (message.op === PRR.contract.op.PR_COMMENTS) return { ok: true, viewer: 'you', author: own ? 'you' : 'sam-k', state: at.state || 'open', comments: rows, data: marks, commands: 'ok' };
+    if (message.op === PRR.contract.op.PR_COMMENTS) return { ok: true, viewer: 'you', author: own ? 'you' : 'sam-k', state: at.state || 'open', comments: rows, data: marks, ai: 'on' };
     // at.files: every changed file, as only the helper knows them
     if (message.op === PRR.contract.op.PR_FILES && at.files && !alone) return { ok: true, files: at.files };
     if (message.op === PRR.contract.op.COMMENT_SAVE && list.some((c) => c.saveFails)) return { ok: false, state: 'host-error' };

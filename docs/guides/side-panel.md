@@ -18,7 +18,7 @@ The pull requests you have something unfinished on, newest first:
 
 - Pending comments, with how many are marked Needs work or Ready
 - Replies you have written and not sent
-- An AI review by your connected AI, until you open the pull request after it ends. Reviews by your own `review` command are not listed
+- An AI review by your connected AI, until you open the pull request after it ends
 
 <img src="../images/side-panel.png" width="360" alt="The side panel with one unfinished pull request above an inbox of pull requests that need you.">
 

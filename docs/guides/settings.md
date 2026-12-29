@@ -18,9 +18,7 @@ The editor that **Open in editor** uses: VS Code, Cursor, Zed or JetBrains. For 
 
 ## Repository folders
 
-The full path of each repository on your computer, such as `/home/you/code/widgets`. **Open in editor** and [your own review command](connect-your-own-reviewer.md) need it.
-
-With the helper, you can press **Copy prompt** and have your AI coding tool fill in the folders.
+The full path of each repository on your computer, such as `/home/you/code/widgets`. **Open in editor** needs it.
 
 ## GitHub buttons
 

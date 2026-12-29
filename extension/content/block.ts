@@ -16,10 +16,10 @@ interface PrrThreadRow {
 }
 interface PrrBlockData {
   threads?: PrrThreadRow[]; own?: boolean;   // missing with an older helper, or none
-  viewer: string | null; author: string | null; state: string; comments: PrrBlockRow[]; data: Record<string, PrrKeptShown>; commands?: string;
+  viewer: string | null; author: string | null; state: string; comments: PrrBlockRow[]; data: Record<string, PrrKeptShown>; ai?: string;
   partial?: boolean; unread?: boolean; loading?: boolean;
 }
-interface PrrBlockReply extends Partial<PrrBlockData>, PrrKeptShown {
+interface PrrBlockReply extends Partial<Omit<PrrBlockData, 'ai'>>, PrrKeptShown {
   ok: boolean; detail?: string; unavailable?: unknown; last?: PrrBlockData | null; pending?: number; facts?: PrrFacts; message?: string; head?: string; sent?: boolean; url?: string; conflict?: unknown;
 }
 type PrrFit = Generator<'read' | 'write', void, void>;     // each yield says what the next step does; the first one reads
@@ -136,7 +136,7 @@ interface Prr {
         ai: false, thread: p.issue ? '' : threads.get(card!) || 'page-' + (p.nodeId || p.id || at), resolved: !!A.resolve.state(cardOf(p))?.resolved, path: p.issue ? '' : C.pathOf(p.comment) || '', line: typeof line === 'number' ? line : (line && (line as { line?: number }).line) || null };
     });
     const author = document.querySelector('.gh-header-meta .author, [data-testid="issue-pr-title-metadata"] a');
-    return { viewer: me, author: author ? author.textContent!.trim() : '', state: A.unfinished.closed() ? 'closed' : 'open', comments, data: {}, commands: 'missing', partial: true };
+    return { viewer: me, author: author ? author.textContent!.trim() : '', state: A.unfinished.closed() ? 'closed' : 'open', comments, data: {}, partial: true };
   }
 
   // a failed read is tried again soon, and after each further failure a little later
@@ -160,7 +160,7 @@ interface Prr {
       // a failed read keeps what was read before: an empty page reading would look like lost marks
       const got = !!data;
       if (!got && held.key === key && !held.data!.partial) data = Object.assign({}, held.data);
-      else if (!got) data = Object.assign(fromPage(B.onPage()), { data: reply.data || {}, commands: reply.commands || 'missing' });
+      else if (!got) data = Object.assign(fromPage(B.onPage()), { data: reply.data || {} });
       // either way not every comment was read, and the page says so. With no helper that is how it always is.
       data!.unread = !got && reply.state !== 'host-missing';
       // saved while this was on its way: GitHub's answer may be the older one

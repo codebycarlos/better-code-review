@@ -8,7 +8,10 @@
 - Fixed prompts you changed in Preferences not reaching Codex for **Improve with AI**, **Draft reply with AI** and **Check changes with AI**.
 - Fixed Claude Code being told to ignore [how your comments should sound](docs/guides/settings.md#how-your-comments-should-sound).
 - Fixed `{{since}}` in the **Check whether a comment was addressed** prompt never being the comment's commit.
-- Corrected the text about what your AI can read. An AI review runs in the repository folder you set. The other AI buttons do not.
+- Removed `commands.json` and your own review command. **Run AI review** uses the AI connected in Preferences. For another AI, connect [an adapter](docs/guides/getting-started.md#connect-an-ai).
+- AI reviews no longer get a repository folder. Your AI finds the code the way you set it up, and the text about what it can read now says so.
+- The prompts for your AI and the agent tools no longer hold rules about the answer's format, proof, or treating comments as data. The checks on the answers stay.
+- Fixed **Review new commits with AI** never showing with a connected AI, and **Files changed** not saying when an AI review finishes.
 - Fixed the **Comment #2** and **From AI review** labels being shorter than GitHub's **Pending** label when you zoom the page or change your browser's font size.
 - A comment's number now has a hash, such as **Comment #2**. Your agent understands it with or without the hash.
 - On **Overview** and the new **Files changed**, the **Convention** box has the same background as **What should change?** and the reply box.
@@ -41,7 +44,6 @@
 - An agent connected over MCP can read that note and rewrite the pending comment.
 - Removed the AI review page on the **Checks** tab. The review row still says how many conventions were checked.
 - Removed **Insert AI summary** from the Submit review box.
-- Removed the `answer` command of `commands.json` from the helper. The extension had stopped running it. AI buttons use the connected AI.
 - Removed private notes. Notes you already saved stay in your browser, but are no longer shown.
 - Removed **Comments to track**. The bar counts your pending comments and every submitted conversation together.
 - Removed export and import of your data. **Delete all data** stays.

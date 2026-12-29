@@ -168,8 +168,6 @@ const ROW_OPS = [C.op.START_REVIEW, C.op.CANCEL_REVIEW, C.op.REVIEW_STATUS, C.op
   C.op.PR_SEEN, C.op.REPLY_SEND, C.op.REPLY_DRAFTS, C.op.REPLY_DRAFT_SAVE, C.op.REPLY_FACTS, C.op.CHANGES_CHECK,
   C.op.SYNC_PULL];
 
-const folderOf = (held: any, fields: any) => held.folders[(fields.owner + '/' + fields.repo).toLowerCase()] || '';
-
 // What you keep is answered here, from this browser's storage, with or without the helper.
 const KEPT: Record<string, (fields: any) => unknown> = { [C.op.COMMENT_SAVE]: (fields) => KEEP.save(fields), [C.op.REPLY_DRAFTS]: (fields) => KEEP.drafts(fields), [C.op.REPLY_DRAFT_SAVE]: (fields) => KEEP.saveDraft(fields),
   [C.op.PR_SEEN]: (fields) => self.PRR_SEEN.update(fields) };
@@ -270,7 +268,7 @@ function otherPage(fields: any, sender: chrome.runtime.MessageSender) {
 const REVIEW_OPS = new Map<string, 'cancel' | 'status' | 'get'>([[C.op.CANCEL_REVIEW, 'cancel'], [C.op.REVIEW_STATUS, 'status'], [C.op.GET_REVIEW, 'get']]);
 async function sendOp(op: string, given: unknown, caller: string): Promise<any> {
   const fields: Record<string, any> = Object.assign({}, given && typeof given === 'object' ? given : {});
-  delete fields.prompt; delete fields.folder; delete fields.instructions; delete fields.saved;
+  delete fields.prompt; delete fields.instructions; delete fields.saved;
   if (Object.prototype.hasOwnProperty.call(KEPT, op)) return kept(op, fields);
   if (op === C.op.PR_COMMENTS) {
     if (fields.cached === true) return lastRead(fields);
@@ -280,37 +278,29 @@ async function sendOp(op: string, given: unknown, caller: string): Promise<any> 
     return withKept(op, fields, reply);
   }
   if (op === C.op.START_REVIEW) {
-    await syncSettings();      // folders added to the settings file count at once
-    const held = await SETTINGS.read();
-    const request = held.prompts.review ?? PRR_PROMPTS.defaults.review!;
-    const problem = PRR_PROMPTS.error('review', request);
-    if (problem) return { v: C.version, ok: true, started: false, reason: 'prompt', message: problem };
+    await syncSettings();      // an edit to the settings file counts at once
     const { owner, repo, pr } = fields;
     if (!/^[A-Za-z0-9_][A-Za-z0-9._-]{0,99}$/.test(String(owner)) || !/^(?!\.\.?$)[A-Za-z0-9_.][A-Za-z0-9._-]{0,99}$/.test(String(repo)) || !/^[0-9]{1,9}$/.test(String(pr))) {
       return bad('bad-message', 'owner, repo and pr are needed');
     }
-    const url = 'https://github.com/' + owner + '/' + repo + '/pull/' + pr;
-    const run = hostFor({ owner, repo, pr, prompt: PRR_PROMPTS.fill(request, { pr_url: url }), folder: folderOf(held, fields) }, caller);
-    return Object.assign({ v: C.version }, await self.PRR_REVIEWS.start({ owner, repo, pr }, fields.since_review === true, run));
+    return Object.assign({ v: C.version }, await self.PRR_REVIEWS.start({ owner, repo, pr }, fields.since_review === true, hostFor({ owner, repo, pr }, caller)));
   }
   const reviewing = REVIEW_OPS.get(op);
   if (reviewing) return Object.assign({ v: C.version }, await self.PRR_REVIEWS[reviewing](fields, hostFor(fields, caller)));
   const reply = await callHost(op, fields, caller);
-  if (op === C.op.CHANGES_CHECK && reply.ok && !(await self.PRR_REVIEWS.hasCommand(hostFor(fields, caller)))) {
+  if (op === C.op.CHANGES_CHECK && reply.ok) {
     const ai = await self.PRR_PROVIDER.hello(false);
     if (ai.state === 'ready') reply.since_command = ai.jobs.includes('review_since');
   }
   return withKept(op, fields, reply);
 }
 
-// The replies a page draws its AI controls from also say whether an AI is connected. Whether a review can run is
-// the helper's to say: with no connection, a command of its own counts as an AI once the person has asked for its buttons.
+// The replies a page draws its AI controls from also say whether an AI is connected.
 const AI_FIELD: Record<string, string> = { [C.op.REVIEW_STATUS]: 'commands', [C.op.PR_COMMENTS]: '' };
 async function withAi(op: string, reply: any) {
   if (!Object.prototype.hasOwnProperty.call(AI_FIELD, op)) return reply;
-  let ai = reply.ai || await self.PRR_PROVIDER.gate();
+  const ai = reply.ai || await self.PRR_PROVIDER.gate();
   const field = AI_FIELD[op];
-  if (field === 'commands' && ai === 'none' && reply[field] === 'ok') ai = 'on';
   return Object.assign({}, reply, { ai }, ai === 'none' && field ? { [field]: 'none' } : {});
 }
 

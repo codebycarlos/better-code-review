@@ -1,9 +1,9 @@
-"""review_status: what is running for a pull request, how the last run ended, and the review to show."""
+"""review_status: what the saved reviews of a pull request say is running, how the last one ended, and the review to show."""
 import calendar
 import os
 import time
 
-from ops import HostError, read_report, review_path, review_store, safe_text, start
+from ops import HostError, pull, read_report, review_path, review_store
 
 CALLERS = {"review_status": ("github", "extension")}
 QUIET_DEAD_SECONDS = 2 * 60 * 60
@@ -30,16 +30,16 @@ def quiet(name):
         return 0
 
 
-def running_reply(started_at, data, name, can_stop=False):
+def running_reply(started_at, data, name):
     progress = data.get("progress") or {}
     return {"stage": progress.get("text", ""), "stage_key": "", "done": progress.get("done"), "of": progress.get("total"),
             "started_at": started_at, "elapsed_seconds": max(0, int(time.time() - seconds(started_at))), "quiet_seconds": quiet(name),
-            "message": data.get("message", ""), "can_stop": can_stop}
+            "message": data.get("message", ""), "can_stop": False}
 
 
-def ended(state, headline, reason="", at="", started="", answer=""):
+def ended(state, headline, reason="", at=""):
     return {"state": state, "headline": headline, "reason": reason, "not_added": 0, "checks": [], "log_tail": [],
-            "started_at": started, "finished_at": at, "answer": answer}
+            "started_at": "", "finished_at": at}
 
 
 def comments_of(data):
@@ -54,52 +54,11 @@ def comments_of(data):
             "skipped": count("already_there"), "failed": failed, "total": added + failed}
 
 
-def own_fault(record, unreadable):
-    """Why the file the run was told to write was left out of its pull request's reviews, or ""."""
-    file = record["name"] + ".json"
-    listed = next(("%s: %s" % (file, u["reason"]) for u in unreadable if u["file"] == file), "")
-    path = os.path.join(str(review_store().reviews_folder()), file)
-    if listed or not os.path.isfile(path):
-        return listed
-    try:
-        saved = review_store().load(path)["pr"]
-    except review_store().ReviewError as err:
-        return "%s: %s" % (file, err)
-    owner, repo, pr = review_store().URL.match(saved).groups()
-    ours = "%s/%s/%d" % (record.get("owner"), record.get("repo"), record.get("pr", 0))
-    return "" if ("%s/%s/%d" % (owner, repo, int(pr))).lower() == ours.lower() else "%s: it names another pull request" % file
-
-
-def run_state(stem, rows, unreadable=()):
-    """(running, last): what is running for a pull request and how the newest run ended. `rows` are its reviews, newest first."""
-    record = start.read_record(stem)
+def run_state(rows):
+    """(running, last): whether the newest saved review is still running, or how it ended when that was not a review. `rows` are newest first."""
     running = last = None
     newest = load(rows[0]) if rows else {}
-    if record and start.alive(record):
-        data = next((load(r) for r in rows if r["id"] == record["name"]), {})
-        running = running_reply(record["started_at"], data, record["name"], can_stop=True)
-    elif record and (not rows or rows[0]["id"] == record["name"] or seconds(record["started_at"]) >= seconds(rows[0]["created_at"])):
-        own = next((load(r) for r in rows if r["id"] == record["name"]), None)
-        fault = "" if own is not None else own_fault(record, unreadable)
-        at, begun = record.get("finished_at", ""), record.get("started_at", "")
-        answer = safe_text(record.get("answer", ""))
-        if record.get("state") in ("cancelled", "stopping"):
-            last = ended("cancelled", "AI review cancelled", at=at, started=begun)
-        elif record.get("state") == "timeout":
-            last = ended("failed", "The AI review failed", "It ran for 45 minutes and was stopped.", at, begun, answer)
-        elif fault:
-            last = ended("unreadable", "The review could not be read", fault, at, begun, answer)
-        elif own and own.get("state") == "stopped":
-            last = ended("stopped", "Stopped", own.get("message", ""), at, begun, answer)
-        elif own and own.get("state") == "failed":
-            last = ended("failed", "The AI review failed", own.get("message", ""), at, begun, answer)
-        elif own and own.get("state") == "running":
-            last = ended("failed", "The AI review ended early", "", at, begun, answer)
-        elif own is None and record.get("exit_code") == 0:
-            last = ended("no_review", "The AI review finished, but saved no review, so no comments were added.", "", at, begun, answer)
-        elif own is None:
-            last = ended("failed", "The AI review failed", answer.strip().splitlines()[-1][:200] if answer.strip() else "", at, begun, answer)
-    if running is None and last is None and newest:
+    if newest:
         name = rows[0]["id"]
         if newest.get("state") == "running":
             if quiet(name) > QUIET_DEAD_SECONDS:
@@ -116,10 +75,10 @@ def run_state(stem, rows, unreadable=()):
 def review_status(msg):
     if not isinstance(msg, dict) or msg.get("caller") not in CALLERS["review_status"]:
         raise HostError("not-allowed", "review_status is not open to this caller.")
-    owner, repo, pr, stem = start.target(msg)
+    owner, repo, pr = pull.target(msg)
     unreadable = []
     rows = review_store().list_reviews("%s/%s" % (owner, repo), pr, unreadable=unreadable)
-    running, last = run_state(stem, rows, unreadable)
+    running, last = run_state(rows)
     done = [r for r in rows if r["state"] == "done"]
     review = comments = None
     if done:
@@ -133,9 +92,7 @@ def review_status(msg):
         comments = comments_of(data)
         if skipped and last is None and running is None:
             last = ended("partial", "Reviewed, but this check did not run", ", ".join(c["name"] for c in skipped)[:200], at=row["created_at"])
-    state = start.commands()[0]
-    return {"running": running, "last": last, "review": review, "comments": comments, "unreadable": unreadable, "commands": state,
-            "limits": {"running": start.running_count(), "max": start.MAX_AT_ONCE}}
+    return {"running": running, "last": last, "review": review, "comments": comments, "unreadable": unreadable}
 
 
 OPS = {"review_status": review_status}

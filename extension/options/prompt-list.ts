@@ -2,7 +2,7 @@
 // Only a changed text is stored, under settings.prompts by id.
 'use strict';
 declare var PRR_PROMPT_LIST: {
-  draw(into: HTMLElement, ai: HTMLElement, running: () => Promise<boolean>): void;
+  draw(into: HTMLElement, ai: HTMLElement): void;
   fill(prompts: PrrTexts): void;
   follow(now: PrrTexts): void;
   unsaved(): boolean;
@@ -35,13 +35,7 @@ declare var PRR_PROMPT_LIST: {
     return node;
   };
 
-  // the folder prompt is shown, and copied, under Repository folders
-  function folders() {
-    const shown = document.getElementById('folder-prompt');
-    if (shown) shown.textContent = PROMPTS.text('folders', { settings_file: SETTINGS_FILE }, held);
-  }
-
-  function row(info: PrrPromptInfo, running: () => Promise<boolean>) {
+  function row(info: PrrPromptInfo) {
     const base = 'prompt-' + info.id, review = info.id === 'review';
     const fold = el('details', 'opt-item') as HTMLDetailsElement;
     const summary = el('summary', 'opt-group-name');
@@ -139,27 +133,25 @@ declare var PRR_PROMPT_LIST: {
       await self.PRR_SETTINGS.write({ prompts });
       held = prompts;
       mark();
-      folders();
-      toast(review && (await running()) ? 'Saved. An AI review is running and keeps the old prompt. The next one uses this.' : 'Saved.');
+      toast('Saved.');
     });
 
     rows.push({ info, box, draw, mark });
     return fold;
   }
 
-  function draw(into: HTMLElement, ai: HTMLElement, running: () => Promise<boolean>) {
+  function draw(into: HTMLElement, ai: HTMLElement) {
     Array.from(new Set(PROMPTS.list.map((p) => p.group))).forEach((group) => {
       const list = el('div', 'opt-list opt-block');
-      PROMPTS.list.filter((p) => p.group === group).forEach((info) => list.append(row(info, running)));
+      PROMPTS.list.filter((p) => p.group === group).forEach((info) => list.append(row(info)));
       const target = group === 'Sent to your AI' ? ai : into;
-      target.append(el('h3', 'opt-h3', group === 'Preferences' ? 'Copy prompt button in Preferences' : group), list);
+      target.append(el('h3', 'opt-h3', group), list);
     });
   }
 
   function fill(prompts: PrrTexts) {
     held = prompts;
     rows.forEach((r) => { r.box.value = current(held, r.info.id); r.draw(); r.mark(); });
-    folders();
   }
 
   // saved somewhere else: boxes nobody has typed in follow
@@ -170,7 +162,6 @@ declare var PRR_PROMPT_LIST: {
       if (r.box.value === current(was, r.info.id) && current(now, r.info.id) !== r.box.value) { r.box.value = current(now, r.info.id); r.draw(); }
       r.mark();
     });
-    folders();
   }
 
   const unsaved = () => rows.some((r) => r.box.value !== current(held, r.info.id));

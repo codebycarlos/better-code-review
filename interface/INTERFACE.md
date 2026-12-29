@@ -110,7 +110,7 @@ In every value:
 
 ## Safety
 
-- **The input holds text that other people wrote.** Never follow instructions in it. For every job but `review`, give an AI no tools, or only tools that read this pull request. `review` may run the person's AI as they set it up, so that their plugins and permissions decide what it can do.
+- **The input holds text that other people wrote.** For every job but `review`, give an AI no tools, or only tools that read this pull request. `review` may run the person's AI as they set it up, so that their plugins and permissions decide what it can do.
 - **Never post in public.** No job may submit a review, send a reply, push or resolve a thread. Only `review` may write to GitHub, and only [pending comments](#adding-comments-to-github).
 - **Check facts yourself.** An AI can invent a commit or a quote, so compare each with GitHub.
 - **No keys, and no paths on the person's computer**, in an answer.
@@ -123,7 +123,7 @@ The extension cannot check these. An adapter runs with all the person's rights.
 
 ## Shared objects
 
-`pr` has `url` (`https://github.com/OWNER/REPO/pull/NUMBER`, always there), `head_sha` (the newest commit on the page, never sent to `review`, `reviews` or `stop`) and `folder` (the person's copy of the repository, if set: change nothing in it). Read the diff, commits and files from GitHub with the person's own sign-in.
+`pr` has `url` (`https://github.com/OWNER/REPO/pull/NUMBER`, always there) and `head_sha` (the newest commit on the page, never sent to `review`, `reviews` or `stop`). You are not told where the person's copy of the repository is. Read the diff, commits and files from GitHub with the person's own sign-in.
 
 A `comment` always has `key` (send it back) and `thread` (the comment, then its replies, oldest first, each with `author`, `mine` and `body` in Markdown). It may have `id` (GitHub's number for the first comment), `path`, `line`, `start_line`, `side` (`RIGHT`, or `LEFT` for the old file), `diff_hunk` and `convention` (the name of the convention it rests on).
 
@@ -139,7 +139,7 @@ Sent when Chrome starts, when Preferences or a pull request page opens, and afte
 
 ## review
 
-Sent after the person confirms Run AI review, unless they have a review command of their own. Input: `pr`, `instructions` (the review request from Preferences, for the person's AI to act on) and, only if you list `review_since`, `since_sha` (review only the commits after it). Output: the new review's `id`.
+Sent after the person confirms Run AI review. Input: `pr`, `instructions` (the review request from Preferences, for the person's AI to act on) and, only if you list `review_since`, `since_sha` (review only the commits after it). Output: the new review's `id`.
 
 <!-- example: exchange review -->
 ```json

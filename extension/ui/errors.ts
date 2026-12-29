@@ -35,10 +35,10 @@ interface PrrUi { errors: PrrErrors }
     'bad-op': UNKNOWN
   };
   // what only Preferences can put right
-  const IN_PREFERENCES = ['none', 'no-clone', 'no-command', 'permission', 'missing', 'version', 'off', 'setup', 'unsupported'];
+  const IN_PREFERENCES = ['none', 'no-command', 'permission', 'missing', 'version', 'off', 'setup', 'unsupported'];
   const inPreferences = (state?: unknown) => IN_PREFERENCES.includes(String(state));
   // and the heading there that it is under
-  const section = (state?: unknown) => (state === 'no-clone' ? 'h-folder' : state === 'host-missing' ? 'h-helper' : 'h-ai');
+  const section = (state?: unknown) => (state === 'host-missing' ? 'h-helper' : 'h-ai');
   // a connected AI's failure comes with its own sentence
   const PROVIDERS = ['none', 'permission', 'missing', 'version', 'off', 'setup', 'unsupported', 'failed', 'timeout', 'crash', 'form'];
   const shared = self.PRR || {};

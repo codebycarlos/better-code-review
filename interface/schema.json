@@ -190,7 +190,7 @@
     "pr": {
       "type": "object",
       "required": ["url"],
-      "properties": {"url": {"$ref": "#/definitions/pr_url"}, "head_sha": {"$ref": "#/definitions/sha"}, "folder": {"type": "string", "minLength": 1}}
+      "properties": {"url": {"$ref": "#/definitions/pr_url"}, "head_sha": {"$ref": "#/definitions/sha"}}
     },
     "message": {
       "type": "object",

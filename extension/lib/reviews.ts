@@ -1,18 +1,16 @@
-// The service worker's AI review. A person's own reviewer command (commands.json) is run by the helper, and wins. With
-// none, the connected AI makes and keeps the review (lib/provider.js), and its answers are turned into the shapes the pages
-// already draw. Reviews saved by a command show either way.
+// The service worker's AI review. The connected AI makes and keeps the review (lib/provider.js), and its answers are turned into
+// the shapes the pages already draw. A review file saved in the helper's folder shows too.
 // One load passes `once`, so the AI is asked for its reviews one time for the whole load, not again for every page.
 type PrrReviewsOnce = { made?: Promise<any> };
 type PrrHostCall = (name: string, more?: object) => Promise<any>;
 interface PrrReviewFields { owner?: string; repo?: string; pr?: string | number; head?: string; review_id?: string; review_key?: string; part?: string; offset?: number }
 declare var PRR_REVIEWS: {
-  hasCommand(host: PrrHostCall): Promise<boolean>;
   command(): Promise<'none' | 'missing' | 'ok'>;
   list(fields: PrrReviewFields, host: PrrHostCall, once?: PrrReviewsOnce): Promise<any>;
   get(fields: PrrReviewFields, host: PrrHostCall, once?: PrrReviewsOnce): Promise<any>;
   status(fields: PrrReviewFields, host: PrrHostCall): Promise<any>;
   start(fields: PrrReviewFields, sinceReview: unknown, host: PrrHostCall): Promise<any>;
-  cancel(fields: PrrReviewFields, host: PrrHostCall): Promise<any>;
+  cancel(fields: PrrReviewFields): Promise<any>;
   follow(fields: PrrReviewFields, watched: boolean): Promise<void>;
 };
 (function (root: typeof globalThis) {
@@ -51,12 +49,6 @@ declare var PRR_REVIEWS: {
     return ai.state === 'ready' ? { name: ai.name } : null;
   }
 
-  // whether the helper has a reviewer command to run: a broken file counts, so that the helper says what is wrong with it
-  async function hasCommand(host: PrrHostCall) {
-    const got = await host('hello');
-    return !!(got.ok && got.commands && got.commands !== 'missing');
-  }
-
   const done = (reviews: any[]) => reviews.filter((r) => r.state === 'done');
   const pick = (reviews: any[], head: string) => done(reviews).find((r) => r.head_sha === head) || done(reviews)[0] || null;
   const rowOf = (r: any) => ({ id: r.id, head_sha: r.head_sha, created_at: r.created_at, findings: r.findings.length, state: r.state });
@@ -70,7 +62,7 @@ declare var PRR_REVIEWS: {
   }
   const follow = async (fields: PrrReviewFields, watched: boolean) => note(fields, await made(fields), watched);
 
-  // the newer of the two: the AI's reviews, or the ones a reviewer command saved
+  // the newer of the two: the AI's reviews, or the files in the helper's folder
   async function list(fields: PrrReviewFields, host: PrrHostCall, once?: PrrReviewsOnce): Promise<any> {
     const [own, saved] = await Promise.all([madeOnce(fields, once), host('list_reviews')]);
     const picked = pick(own.reviews, String(fields.head || ''));
@@ -125,7 +117,7 @@ declare var PRR_REVIEWS: {
     const headline = ({ partial: 'Reviewed, but a check did not run', failed: 'The review failed', stopped: 'Stopped' } as Record<string, string>)[state];
     const reason = state === 'partial' ? skipped.map((c: any) => c.name + (c.note ? ': ' + c.note : '')).join(', ').slice(0, 200) : r.message || '';
     return { state, headline, reason, not_added: 0, checks: [], log_tail: (r.details || '').split('\n').filter(Boolean).slice(-20),
-      started_at: r.created_at, finished_at: r.updated_at || r.created_at, answer: '' };
+      started_at: r.created_at, finished_at: r.updated_at || r.created_at };
   }
 
   function commentsOf(r: any) {
@@ -138,10 +130,9 @@ declare var PRR_REVIEWS: {
   }
 
   async function status(fields: PrrReviewFields, host: PrrHostCall): Promise<any> {
-    // the helper's answer: its command's runs, and the decision and last run of the reviews it saved
+    // the helper's answer: the files in its folder
     const saved = await host('review_status');
-    const commanded = !!(saved.ok && saved.commands && saved.commands !== 'missing');
-    if (saved.ok && (saved.running || (commanded && (saved.review || saved.last)))) return saved;
+    if (saved.ok && saved.running) return saved;
     const own = await made(fields);
     await note(fields, own, true);
     const head = String(fields.head || '');
@@ -159,12 +150,11 @@ declare var PRR_REVIEWS: {
     const lost = broke(own.failed) ? [{ file: 'Review', reason: own.failed!.detail || '' }] : [];
     return { ok: true, running: running ? runningOf(running) : null, last: own.reviews.length ? lastOf(own.reviews[0]) : before.last || null,
       review: review || before.review || null, comments: picked ? commentsOf(picked) : before.comments || null,
-      unreadable: unreadOf(own).concat(lost, before.unreadable || []), fix: lost.length ? own.failed!.state : '', commands: commanded ? saved.commands : await command(), using: commanded ? null : await using() };
+      unreadable: unreadOf(own).concat(lost, before.unreadable || []), fix: lost.length ? own.failed!.state : '', commands: await command(), using: await using() };
   }
 
-  // ---- what a page starts or stops. `host` carries the prompt and the repository folder for the helper's command.
+  // ---- what a page starts or stops.
   async function start(fields: PrrReviewFields, sinceReview: unknown, host: PrrHostCall): Promise<any> {
-    if (await hasCommand(host)) return host('start_review', sinceReview ? { since_review: true } : {});
     const ai = await root.PRR_PROVIDER.hello(false);
     const refused = (reason?: string, message?: string) => ({ ok: true, started: false, reason, message });
     if (ai.state !== 'ready') return refused('no-command', ai.detail);
@@ -172,7 +162,7 @@ declare var PRR_REVIEWS: {
     const given: { pr: { url: string }; since_sha?: string } = { pr: { url: urlOf(fields) } };
     if (sinceReview) {
       if (!ai.jobs.includes('review_since')) return refused('since', ONLY_WHOLE);
-      // as with a command: from your last submitted review, and the whole pull request when there is none or after a force push
+      // from your last submitted review, and the whole pull request when there is none or after a force push
       const since = await host('since_check', { comment_ids: [] });
       if (since.ok) {
         if (since.review && !since.force_pushed) given.since_sha = since.review.sha;
@@ -191,9 +181,7 @@ declare var PRR_REVIEWS: {
     return refused(got.state, got.state === 'off' ? 'AI review is switched off in Preferences.' : got.detail);
   }
 
-  async function cancel(fields: PrrReviewFields, host: PrrHostCall): Promise<any> {
-    const stopped = await host('cancel_review');
-    if (stopped.ok && stopped.cancelled) return stopped;
+  async function cancel(fields: PrrReviewFields): Promise<any> {
     const own = await made(fields);
     const running = own.reviews.find((r) => r.state === 'running');
     // with the list unread, nobody can say there was nothing to stop
@@ -202,5 +190,5 @@ declare var PRR_REVIEWS: {
     return got.ok ? { ok: true, cancelled: true } : got;
   }
 
-  root.PRR_REVIEWS = { hasCommand, command, list, get, status, start, cancel, follow };
+  root.PRR_REVIEWS = { command, list, get, status, start, cancel, follow };
 })(typeof self === 'undefined' ? globalThis : self);

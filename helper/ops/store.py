@@ -40,15 +40,6 @@ def reviews_folder():
     return Path(os.path.expanduser("~/.local/share/ai-pr-review/reviews"))
 
 
-def review_folders():
-    """Where reviews are saved: the helper's own folder, then each adapter's."""
-    samples = Path(os.path.expanduser("~/.local/share/better-code-review"))
-    try:
-        return [reviews_folder()] + sorted(p / "reviews" for p in samples.iterdir())
-    except OSError:
-        return [reviews_folder()]
-
-
 def state_folder():
     return Path(os.path.expanduser("~/.local/state/ai-pr-review"))
 
