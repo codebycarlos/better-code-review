@@ -38,10 +38,10 @@
     <ul>
       <li>the pull request’s address, title, description, commit messages and ticket points</li>
       <li>comments, replies and usernames</li>
-      <li>related code and the folder of your clone</li>
+      <li>related code and the repository folder you set</li>
       <li>your questions, notes and style instructions</li>
     </ul>
-    <p>Only your own review command runs in your clone and can read the code there. The Claude Code and Codex adapters do not: they read the title, description and changed code with <code>gh</code>.</p>
+    <p>If you set the repository folder, an AI review runs in it, so your AI can read your local copy of the code. Improve with AI, Draft reply with AI and Check changes with AI do not run there: the Claude Code and Codex adapters send your AI the comments, the changed code and, for the last two, the commits, read with <code>gh</code>.</p>
     <div id="choice" class="con-actions">
       <a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/privacy.md" target="_blank" rel="noopener">Privacy policy</a>
       <button type="button" id="not-now" class="prrui-btn">Not now</button>

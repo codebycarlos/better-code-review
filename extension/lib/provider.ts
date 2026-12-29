@@ -284,7 +284,9 @@ declare var PRR_PROVIDER: {
       if (job === 'improve' || job === 'reply') Object.assign(input, pick(given, ['request']));
       // the person's wording for this job, or the default, as Preferences shows it
       const prompt = { improve: 'ai-improve', reply: input.comments.length > 1 ? 'ai-replies' : 'ai-reply', check: 'ai-addressed' }[job as 'improve' | 'reply' | 'check'];
-      input.instructions = root.PRR_PROMPTS.text(prompt, { count: String(input.comments.length), since: 'the comment' }, held.prompts);
+      // a check is of one comment, and the helper says which commit that was made at
+      const made = input.comments.length === 1 ? String(given.comments[0].made_at) : '';
+      input.instructions = root.PRR_PROMPTS.text(prompt, { count: String(input.comments.length), since: /^[0-9a-f]{40}$/.test(made) ? made : 'the comment' }, held.prompts);
       if ((job === 'improve' || job === 'reply') && held.sounds_like) input.style = held.sounds_like;
     }
     return RULES.input(job, input) ? { input } : { refused: no('bad-message') };

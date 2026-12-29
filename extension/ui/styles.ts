@@ -83,12 +83,14 @@ button:focus-visible, .prr-textarea:focus-visible, .prr-input:focus-visible, .pr
 .prr-tag-new { flex: none; align-self: center; padding: 0 var(--base-size-8, 8px); border: 1px solid var(--borderColor-accent-emphasis, #0969da); border-radius: 2em; font-size: 12px; font-weight: 500; line-height: 18px; color: var(--fgColor-default, #1f2328); white-space: nowrap; }
 
 span.prr-label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--base-size-4, 4px); vertical-align: middle; }
-.prr-label-named { display: inline-flex; align-items: center; white-space: nowrap; }
 .prr-label-ai, .prr-label-number { display: inline-flex; align-items: center; gap: var(--base-size-4, 4px); box-sizing: border-box; padding: 0 var(--base-size-6, 6px); border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: 2em; font-size: var(--text-body-size-small, 12px); font-weight: 500; line-height: 18px; color: var(--fgColor-muted, #59636e); white-space: nowrap; }
 .prr-label-ai svg { width: 12px; height: 12px; fill: currentColor; }
-/* 24px to press, in a header row that keeps the height of its 20px labels */
-:host(.prr-copy-link) { position: relative; display: inline-flex; flex: none; margin-block: -2px; }
-:host(.prr-copy-link) .prr-button { width: 24px; height: 24px; }
+/* inside the number's label, which stays the height of the others: 16px to look at, 24px to press */
+:host(.prr-copy-link) { position: relative; display: inline-flex; flex: none; margin-right: -4px; }
+:host(.prr-copy-link) .prr-button { position: relative; width: 16px; height: 16px; border: 0; border-radius: 50%; }
+:host(.prr-copy-link) .prr-button::before { content: ""; position: absolute; inset: -4px; }
+:host(.prr-copy-link) .prr-button svg { width: 12px; height: 12px; }
+:host(.prr-copy-link) .prr-button:focus-visible { outline-offset: -1px; }
 :host(.prr-copy-link) .prr-button[data-done] { color: var(--fgColor-success, #1a7f37); }
 .prr-convention, .prr-change { border-top: 1px solid var(--borderColor-default, #d1d9e0); }
 .prr-convention-head { display: flex; align-items: center; gap: var(--base-size-8, 8px); box-sizing: border-box; width: 100%; min-height: 37px; margin: 0; padding: var(--base-size-4, 4px) var(--base-size-16, 16px); border: 0; background: var(--bgColor-muted, #f6f8fa); color: inherit; font: inherit; font-weight: 600; text-align: left; }
@@ -125,6 +127,10 @@ ${MD}
 .prr-change > :not(.prr-change-head) { margin: var(--base-size-4, 4px) var(--prr-right, var(--base-size-16, 16px)) 0 var(--prr-left, var(--base-size-16, 16px)); }
 .prr-change > :empty:not([role="status"]), .prr-change > [hidden] { display: none; }
 .prr-change textarea { height: 100px; padding: 8px 12px; line-height: 21px; resize: vertical; }
+.prr-change textarea::placeholder { color: var(--fgColor-muted, #59636e); opacity: 1; }
+/* empty and unused: the size of GitHub's unopened reply box */
+.prr-change[data-shut] .prr-tabs { display: none; }
+.prr-change[data-shut] textarea { height: 30px; min-height: 0; padding: 4px var(--base-size-8, 8px); line-height: 22px; resize: none; overflow: hidden; cursor: text; }
 /* beside that field its words are the instruction, so the AI box shows no field of its own */
 .prr-ai-box:has(~ .prr-change) .prr-ai .prr-line { display: none; }
 .prr-actions > .prr-lead { margin-right: auto; }
@@ -369,6 +375,8 @@ a.prr-finish-review:hover { text-decoration: none; }
 :host(.prr-block.prr-thread.prr-split) .prr-actions { order: -1; margin: 0 auto 0 0; }
 :host(.prr-block.prr-thread.prr-split.prr-after-cancel) .prr-actions { order: 0; }
 :host(.prr-block.prr-thread.prr-under-input) { margin-top: var(--base-size-8, 8px); }
+/* out to the edges of the reply box's own padding (overlay.css) */
+:host(.prr-block.prr-thread.prr-under-input) > .prr-change { margin: var(--base-size-4, 4px) calc(var(--base-size-16, 16px) * -1) 0; }
 :host(.prr-block.prr-thread.prr-inrow) .prr-actions .prr-button { height: 32px; }
 .prr-footer :is(.prr-short, .prr-copy .prr-button) { min-width: 32px; padding: 0 var(--base-size-8, 8px); }
 .prr-footer :is(.prr-short, .prr-copy .prr-button) > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

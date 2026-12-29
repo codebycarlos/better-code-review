@@ -17,10 +17,9 @@
 
 /* "AI review" beside the author of a comment; everything under the comment is in its own shadow root (ui/styles.js) */
 span.prr-label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--base-size-4, 4px); vertical-align: middle; }
-.prr-label-named { display: inline-flex; align-items: center; white-space: nowrap; }
 .prr-label-ai, .prr-label-number { display: inline-flex; align-items: center; gap: var(--base-size-4, 4px); box-sizing: border-box; padding: 0 var(--base-size-6, 6px); border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: 2em; font-size: var(--text-body-size-small, 12px); font-weight: 500; line-height: 18px; color: var(--fgColor-muted, #59636e); white-space: nowrap; }
 /* the new pages' own labels have a fixed height, where a classic one is its line and borders: the two differ when the page is zoomed */
-.prr-label-primer > .prr-label-ai, .prr-label-primer .prr-label-number { height: var(--base-size-20, 20px); line-height: 1; }
+.prr-label-primer > .prr-label-ai, .prr-label-primer > .prr-label-number { height: var(--base-size-20, 20px); line-height: 1; }
 .prr-label-ai svg { width: 12px; height: 12px; fill: currentColor; }
 
 /* Classic Files changed: GitHub's toolbar, which holds our tracker and buttons (join() in actions-menu.ts).
@@ -52,16 +51,23 @@ html[data-prr-bar~="mini"] .js-reviews-toggle .Button-trailingAction { margin-in
 [data-prr-foot] { box-sizing: border-box; width: 100%; flex-wrap: wrap; justify-content: flex-end; gap: var(--base-size-8, 8px); }
 [data-prr-foot] > [class*="CompactCommentInputContainer__"], [data-prr-foot] > textarea { flex: 1 0 100%; order: -3; }
 .form-actions[data-prr-foot] { display: flex; align-items: center; }
-/* GitHub's new pages paint the reply box in this colour and What should change? takes it, so the convention over them does too */
-[data-testid="review-thread"] .prr-block { --prr-well: var(--bgColor-inset, #f6f8fa); }
-/* a thread with our row says which of its two boxes is posted: the classic reply row, or the outermost of React's reply boxes. The same band as
+/* Overview paints the reply box in this colour and What should change? takes it, so the convention over them does too */
+[data-testid="review-thread"]:not(:has(#react-issue-comment-composer)) .prr-block { --prr-well: var(--bgColor-inset, #f6f8fa); }
+/* a thread with our row says which of its two boxes is the reply: the classic reply row, or the outermost of React's reply boxes. The same band as
    .prr-convention-head and .prr-change-head (ui/styles.ts). It lies on the box's top border, so it runs past the box's padding and moves nothing in it */
 :is(.js-line-comments, .js-inline-comments-container, .review-thread-component):has(.prr-thread) .review-thread-reply:has(.inline-comment-form-container),
 :is(.js-line-comments, .js-inline-comments-container, .review-thread-component):has(.prr-thread) .inline-comment-form-container:not(.review-thread-reply *),
 :is([class*="composer__"], #react-issue-comment-composer):has(.prr-thread):not(:is([class*="composer__"], #react-issue-comment-composer, .inline-comment-form-container) *) { position: relative; border-top: 39px solid transparent !important; }
 :is(.js-line-comments, .js-inline-comments-container, .review-thread-component):has(.prr-thread) .review-thread-reply:has(.inline-comment-form-container)::before,
 :is(.js-line-comments, .js-inline-comments-container, .review-thread-component):has(.prr-thread) .inline-comment-form-container:not(.review-thread-reply *)::before,
-:is([class*="composer__"], #react-issue-comment-composer):has(.prr-thread):not(:is([class*="composer__"], #react-issue-comment-composer, .inline-comment-form-container) *)::before { content: "Reply · Posted to GitHub"; position: absolute; inset: -39px 0 auto; box-sizing: border-box; height: 39px; padding: var(--base-size-8, 8px) var(--base-size-16, 16px); overflow: hidden; border: solid var(--borderColor-default, #d1d9e0); border-width: 1px 0; background: var(--bgColor-muted, #f6f8fa); color: var(--fgColor-default, #1f2328); font: 600 14px/21px -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; text-align: left; white-space: nowrap; text-overflow: ellipsis; }
+:is([class*="composer__"], #react-issue-comment-composer):has(.prr-thread):not(:is([class*="composer__"], #react-issue-comment-composer, .inline-comment-form-container) *)::before { content: "Reply"; position: absolute; inset: -39px 0 auto; box-sizing: border-box; height: 39px; padding: var(--base-size-8, 8px) var(--base-size-16, 16px); overflow: hidden; border: solid var(--borderColor-default, #d1d9e0); border-width: 1px 0; background: var(--bgColor-muted, #f6f8fa); color: var(--fgColor-default, #1f2328); font: 600 14px/21px -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; text-align: left; white-space: nowrap; text-overflow: ellipsis; }
+/* Files changed, and classic Conversation: the unopened reply is laid out like What should change? under it, one line on the card's
+   own background with no avatar. Opened, it is GitHub's again */
+:is(.js-line-comments, .js-inline-comments-container, .review-thread-component):has(.prr-thread) .review-thread-reply:has(.review-thread-reply-button):not(.open, :has(.inline-comment-form-container.open)),
+#react-issue-comment-composer:has(.prr-thread):has(> [class*="CompactCommentInputContainer__"]) { padding: var(--base-size-12, 12px) var(--base-size-16, 16px) !important; background: var(--bgColor-default, #fff) !important; }
+:is(.js-line-comments, .js-inline-comments-container, .review-thread-component):has(.prr-thread) .review-thread-reply:has(.review-thread-reply-button):not(.open, :has(.inline-comment-form-container.open)) :is(img, .avatar) { display: none !important; }
+:is(.js-line-comments, .js-inline-comments-container, .review-thread-component):has(.prr-thread) .review-thread-reply:has(.review-thread-reply-button):not(.open, :has(.inline-comment-form-container.open)) :has(.review-thread-reply-button) { flex: 1 1 auto; width: 100%; margin: 0; padding: 0; }
+:is(.js-line-comments, .js-inline-comments-container, .review-thread-component):has(.prr-thread) .review-thread-reply:has(.review-thread-reply-button):not(.open, :has(.inline-comment-form-container.open)) .review-thread-reply-button { display: block; box-sizing: border-box; width: 100%; height: 32px; min-height: 0; margin: 0; padding: 0 var(--base-size-8, 8px); border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: var(--borderRadius-medium, 6px); background: var(--bgColor-default, #fff); box-shadow: none; color: var(--fgColor-muted, #59636e); font-size: 14px; font-weight: 400; line-height: 30px; text-align: left; }
 /* GitHub's Resolve form with its button covered leaves no row of its own */
 form.js-resolvable-timeline-thread-form:has([data-prr-covered]) { display: none !important; }
 

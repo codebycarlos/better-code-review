@@ -30,7 +30,7 @@ interface PrrReplySince {
   comments: Record<string, { newer_commits: number; newer_reply?: boolean; changed?: boolean } | undefined>;
 }
 interface PrrReplyFacts {
-  id: string | number; path?: string; line?: number | null; start_line?: number | null; diff_hunk?: string; missing?: string; notes?: string;
+  id: string | number; path?: string; line?: number | null; start_line?: number | null; diff_hunk?: string; made_at?: string; missing?: string; notes?: string;
   thread: { author?: string | null; body?: string | null }[]; commits?: PrrCommit[]; history_changed?: boolean; last_id?: number;
 }
 interface PrrReplyFactsReply { ok: boolean; facts: Record<string, PrrReplyFacts | undefined>; viewer?: string | null; head: string; message?: string }
@@ -102,7 +102,7 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
   const only = (results: PrrReplyAnswer[], key: string): PrrReplyAnswer => results.find((r) => r.key === key) || { error: 'The AI gave no answer for this comment. Try again.' } as PrrReplyAnswer;
   // a comment as the adapter takes it, from what the helper read about its thread
   function commentFrom(key: string, facts: PrrReplyFacts, viewer?: string | null) {
-    const out: { key: string; start_line?: number | null; [field: string]: unknown; thread: { author: string; mine: boolean; body: string }[] } = { key, id: facts.id, path: facts.path, line: facts.line, diff_hunk: facts.diff_hunk,
+    const out: { key: string; start_line?: number | null; [field: string]: unknown; thread: { author: string; mine: boolean; body: string }[] } = { key, id: facts.id, path: facts.path, line: facts.line, made_at: facts.made_at, diff_hunk: facts.diff_hunk,
       thread: facts.thread.map((c) => ({ author: c.author || 'unknown', mine: !!viewer && c.author === viewer, body: c.body || '' })) };
     if (facts.line) out.start_line = facts.start_line;
     return out;

@@ -9,7 +9,7 @@ You need the [helper](getting-started.md#install-the-helper) and one of these:
 
 ## How your AI reviews
 
-Claude Code or Codex gets your [review request](#write-your-review-prompt) and runs as you set it up, with your plugins, skills, models and permission settings. It runs in your clone if you set its [folder](settings.md#repository-folders). How the review is done is up to your setup. Better Code Review only turns the findings into pending comments, and asks your AI not to post anything itself. It does not limit your AI's tools, so what it can do is what your settings allow.
+Claude Code or Codex gets your [review request](#write-your-review-prompt) and runs as you set it up, with your plugins, skills, models and permission settings. It runs in your local copy of the repository if you set its [folder](settings.md#repository-folders). How the review is done is up to your setup. Better Code Review only turns the findings into pending comments, and asks your AI not to post anything itself. It does not limit your AI's tools, so what it can do is what your settings allow.
 
 ## Let your AI read the pull request
 

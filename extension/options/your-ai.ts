@@ -110,8 +110,8 @@ declare var PRR_AI_OFFERS: { name: string; jobs: string[] } | undefined;
     tell(ai);
   }
 
-  const SHARED = ['When you press an AI button, the program you choose gets what that button needs. This can include the pull request’s address, title, description, commit messages and ticket points; comments, replies and usernames; related code and the folder of your clone; and your questions, notes and style instructions.',
-    'Only your own review command runs in your clone and can read the code there. The Claude Code and Codex adapters do not: they read the title, description and changed code with gh.',
+  const SHARED = ['When you press an AI button, the program you choose gets what that button needs. This can include the pull request’s address, title, description, commit messages and ticket points; comments, replies and usernames; related code and the repository folder you set; and your questions, notes and style instructions.',
+    'If you set the repository folder, an AI review runs in it, so your AI can read your local copy of the code. Improve with AI, Draft reply with AI and Check changes with AI do not run there: the Claude Code and Codex adapters send your AI the comments, the changed code and, for the last two, the commits, read with gh.',
     'The program may send all this to an AI company, whose terms then apply.',
     'AI features use your own AI account and may cost extra.',
     'If you set up the helper, opening a pull request fetches its comments with your gh sign-in.',

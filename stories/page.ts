@@ -137,9 +137,9 @@ export const file = (path: string, ...comments: HTMLElement[]) => el('section', 
 // A review thread as GitHub cards it: its comments, the Reply button and, for who may resolve it, the Resolve conversation row
 export function thread(comments: HTMLElement[], { resolve, reply }: { resolve?: boolean; reply?: boolean } = {}) {
   comments.forEach((c) => { if (c.story) c.story.thread = 't' + comments[0].story.id; });
-  return el('div', { class: 'gh-thread js-resolvable-timeline-thread-container' }, ...comments,
-    reply ? el('div', { class: 'review-thread-reply gh-reply' }, el('span', { class: 'gh-avatar', 'aria-hidden': 'true' }),
-      el('div', { class: 'inline-comment-form-container' }, el('button', { type: 'button', class: 'btn gh-btn gh-reply-button' }, 'Reply\u2026'))) : null,
+  return el('div', { class: 'gh-thread js-line-comments js-resolvable-timeline-thread-container' }, ...comments,
+    reply ? el('div', { class: 'review-thread-reply gh-reply' }, el('span', { class: 'gh-avatar avatar', 'aria-hidden': 'true' }),
+      el('div', { class: 'inline-comment-form-container' }, el('button', { type: 'button', class: 'btn gh-btn gh-reply-button review-thread-reply-button' }, 'Reply\u2026'))) : null,
     resolve ? el('div', { class: 'gh-resolve' }, el('form', { class: 'gh-resolve-form js-resolvable-timeline-thread-form' }, el('button', { type: 'button', class: 'btn btn-sm gh-btn gh-btn-small' }, 'Resolve conversation'))) : null);
 }
 

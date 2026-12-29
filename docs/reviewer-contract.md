@@ -274,7 +274,7 @@ When there is no commit to start after, every argument that contains `{since}` i
 | Where | What |
 |---|---|
 | Standard input | The prompt from Preferences, as plain text. The user can change it, so do not depend on its words |
-| Working folder | The user’s clone of the repository. It can be on another branch and hold unsaved work, so change nothing in it |
+| Working folder | The user’s local copy of the repository. It can be on another branch and hold unsaved work, so change nothing in it |
 | `AI_PR_REVIEW_PR` | The address of the pull request, ready for `pr` |
 | `AI_PR_REVIEW_FILE` | The full path of the file to save. Its folder exists, and the file does not |
 | `AI_PR_REVIEW_SINCE` | Only for Review new commits with AI: the commit to start after, ready for `since_sha` |

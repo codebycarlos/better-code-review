@@ -894,7 +894,8 @@ interface Prr {
     }
     // once open, the React reply box has an editor in place of its input
     const typing = Array.from(card.querySelectorAll(COMPOSER)).flatMap((n) => Array.from(n.querySelectorAll('textarea')))[0];
-    const input = card.querySelector('.inline-comment-form-container, ' + INPUT) || typing?.closest('fieldset') || typing;
+    const unopened = Array.from(card.querySelectorAll('.review-thread-reply-button')).find((n) => n.getClientRects().length);
+    const input = unopened || card.querySelector('.inline-comment-form-container, ' + INPUT) || typing?.closest('fieldset') || typing;
     const theirs = input?.getBoundingClientRect(), ours = field.getBoundingClientRect();
     if (!theirs || !theirs.width) return;
     const left = Math.max(0, theirs.left - ours.left), right = Math.max(0, ours.right - theirs.right);

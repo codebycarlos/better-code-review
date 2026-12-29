@@ -38,7 +38,7 @@ Only you see these, except **Resolved**, which resolves the conversation on GitH
 
 ## Say what should change
 
-Mark your own pending comment or reply **Needs work** and a **What should change?** box appears. It saves as you type. With an older helper, the note stays in this browser until you update the helper.
+Mark your own pending comment or reply **Needs work** and a **What should change?** box appears. It's one line until you click it or Tab to it, and folds back if you leave it empty. It saves as you type. With an older helper, the note stays in this browser until you update the helper.
 
 Your note goes into **Copy prompt**, for one comment or all of them. It also goes into [**Improve with AI**](#improve-with-ai), and [your agent](work-with-your-agent.md) can read it and rewrite the comment.
 

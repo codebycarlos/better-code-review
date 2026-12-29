@@ -2,7 +2,13 @@
 
 ## Unreleased
 
-- A copy button beside a comment's number copies its link on GitHub. Paste it to your agent, which finds the comment by its link as well as by its number.
+- A copy button in a comment's **Comment #2** label copies its link on GitHub. Paste it to your agent, which finds the comment by its link as well as by its number.
+- **What should change?** is one line, the size of GitHub's unopened reply box, until you click it or Tab to it. A saved note always shows in full.
+- On **Files changed**, the unopened reply box is as wide as **What should change?**, on the same background and with no avatar.
+- Fixed prompts you changed in Preferences not reaching Codex for **Improve with AI**, **Draft reply with AI** and **Check changes with AI**.
+- Fixed Claude Code being told to ignore [how your comments should sound](docs/guides/settings.md#how-your-comments-should-sound).
+- Fixed `{{since}}` in the **Check whether a comment was addressed** prompt never being the comment's commit.
+- Corrected the text about what your AI can read. An AI review runs in the repository folder you set. The other AI buttons do not.
 - Fixed the **Comment #2** and **From AI review** labels being shorter than GitHub's **Pending** label when you zoom the page or change your browser's font size.
 - A comment's number now has a hash, such as **Comment #2**. Your agent understands it with or without the hash.
 - On **Overview** and the new **Files changed**, the **Convention** box has the same background as **What should change?** and the reply box.
@@ -11,7 +17,7 @@
 - Fixed the side panel staying open on the Preferences tab. It opens there only for the tour, and closes when the tour ends.
 - Preferences is in a new order: general settings, AI, **Advanced**, then your data. The **Conventions** section is gone.
 - A pending comment's status menu no longer offers **Resolved**. GitHub's own **Resolve** stays in view there.
-- The reply box is headed **Reply · Posted to GitHub** on **Overview** and the new **Files changed** too. The heading is now a band like **Convention** and **What should change?**, and all three are the same height.
+- The reply box is headed **Reply** on **Overview** and the new **Files changed** too. The heading is now a band like **Convention** and **What should change?**, and all three are the same height.
 - Opening **Files changed** no longer makes the bar jump. The progress tracker appears once, in its final place, when both your comments and the list of files are known.
 - Fixed **What should change?** and **Cancel** sitting out of line when GitHub's reply editor is open on the new pages.
 - Fixed the reply area's background flickering on **Conversation**. It keeps GitHub's colour.
@@ -23,7 +29,7 @@
 - Every comment has a number that never changes, so you can tell your agent "#1 - address, #2 - reword". It needs the helper. See [Comment numbers](docs/guides/comment-numbers.md).
 - Removed **Ask AI**. **Copy prompt** on a comment, or on a point in a bot's summary, now has a prompt to ask about it, so you carry on the conversation in your own coding tool.
 - Fixed two rows of buttons under an open reply box on classic **Files changed**. Our buttons sit on the left of GitHub's row, and Tab reaches them in the order shown.
-- The thread card's bands run from edge to edge, and a classic reply box is headed **Reply · Posted to GitHub**.
+- The thread card's bands run from edge to edge, and a classic reply box is headed **Reply**.
 - The licence is now MIT with the Commons Clause: you may use, copy and change it, but not sell it.
 - An AI review passes findings whose comment you deleted back to the AI, asking it not to report them again.
 - The built-in review prompts check that the change does what its title and description say.
