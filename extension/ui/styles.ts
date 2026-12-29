@@ -108,7 +108,7 @@ ${MD}
 .prr-footer { display: flex; flex-direction: column; gap: var(--base-size-8, 8px); }
 .prr-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--base-size-8, 8px); }
 /* the field for what should change: one bordered box, its header joined to the text area */
-.prr-change { display: flex; flex-direction: column; gap: 8px; padding-bottom: 8px; overflow: clip; background: var(--bgColor-default, #fff); border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: 6px; }
+.prr-change { display: flex; flex-direction: column; gap: 8px; padding-bottom: 8px; overflow: clip; background: var(--bgColor-muted, #f6f8fa); border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: 6px; }
 .prr-change-head { display: flex; align-items: center; min-height: 37px; padding: 4px 4px 4px 16px; border-bottom: 1px solid var(--borderColor-default, #d1d9e0); background: var(--bgColor-muted, #f6f8fa); }
 .prr-change-head strong { font-size: 14px; font-weight: 600; }
 .prr-change > :not(.prr-change-head) { margin: 0 8px; }
