@@ -10,7 +10,7 @@ The helper includes an MCP server, so your agent can work on your comments direc
 
 Then ask for what you want, with the pull request's link. For example:
 
-> Rewrite my comments marked Needs rewording on this pull request, following my notes.
+> Rewrite my comments marked Needs rewording on this pull request, following my annotations.
 
 A rewrite leaves the comment's status as it is.
 

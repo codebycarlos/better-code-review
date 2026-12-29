@@ -4,7 +4,7 @@ Better Code Review helps you track and act on review comments on GitHub.
 
 ## What Better Code Review helps you do:
 
-- See what's left to do, with a status and notes on every comment.
+- See what's left to do, with a status on every comment and annotations on your own.
 - Turn a review's findings into ordinary comments and threads, on GitHub's own page.
 - Stay in charge. You submit reviews and send replies. An agent you connect can edit pending comments or resolve threads when you ask it to.
 - Work with your own setup: your agent, your plugins, your conventions and your permissions.

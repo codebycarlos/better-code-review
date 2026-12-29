@@ -16,7 +16,7 @@ A solid box is always there and a dashed box is optional. A solid arrow always h
 - **Your AI.** Does the writing and reviewing when you ask, on your own account.
 - **Copy prompt.** Hands a comment to any AI as text to paste, with no helper needed.
 
-## Statuses, notes and drafts
+## Statuses, annotations and drafts
 
 ![The extension and your agent both use a file of statuses and drafts that the helper keeps](images/sync.svg)
 
