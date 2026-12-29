@@ -625,7 +625,22 @@ interface Prr {
     const line = all.filter((r) => r.top > top - r.height / 2);
     return { row, top, at: line.find((r) => r.top === top)!.from, above: all.filter((r) => !line.includes(r)), bottom: Math.max(...line.map((r) => r.bottom)), right: Math.max(...line.map((r) => r.right)) };
   }
+  // GitHub indents a comment's text, but the convention's band runs from edge to edge of the thread
+  function* bleed(node: HTMLElement, root: ShadowRoot): PrrFit {
+    const band = root.querySelector<HTMLElement>('.prr-convention');
+    const card = node.closest('.js-resolvable-timeline-thread-container, .js-inline-comments-container, .js-line-comments, [data-testid="review-thread"]');
+    if (!band || !card) return;
+    yield 'write';
+    band.style.marginInline = '';
+    yield 'read';
+    const outer = card.getBoundingClientRect(), now = band.getBoundingClientRect(), edge = getComputedStyle(card);
+    const l = Math.max(0, now.left - outer.left - parseFloat(edge.borderLeftWidth)), r = Math.max(0, outer.right - parseFloat(edge.borderRightWidth) - now.right);
+    yield 'write';
+    band.style.marginInline = -l + 'px ' + -r + 'px';
+  }
+
   function* fit(node: HTMLElement, root: ShadowRoot): PrrFit {
+    yield* bleed(node, root);
     const held = fitting.get(node), footer = root.querySelector<HTMLElement>('.prr-footer');
     // the field's buttons keep their own row
     if (!held || !footer || root.querySelector('.prr-change')) return;
@@ -727,6 +742,9 @@ interface Prr {
     const theirs = (n: Element) => Array.from(n.querySelectorAll('button, textarea')).filter((c) => !c.closest('[data-prr-block]'));
     let row = button.parentElement!;
     while (row !== composer && theirs(row).length < 2) row = row.parentElement!;
+    // the classic reply form wraps its two buttons in a floated box: the row is the form's actions
+    const actions = row.closest('.form-actions');
+    if (actions && composer.contains(actions)) row = actions as HTMLElement;
     const before = Array.from(row.children).find((n) => !n.matches('[data-prr-block], textarea, [class*="CompactCommentInputContainer__"]') && (n.matches('button') || n.querySelector('button')) && !n.querySelector('textarea'));
     if (!before) return null;
     const isCancel = (n: Element) => (n.textContent || '').trim() === 'Cancel';
@@ -857,7 +875,18 @@ interface Prr {
   function* alignField({ root, card }: PrrBar): PrrFit {
     const field = root.querySelector<HTMLElement>('.prr-change');
     if (!field) return;
+    yield 'write';
+    field.style.marginInline = field.style.flexBasis = '';
     yield 'read';
+    // sharing GitHub's row, the field sits in the form's box: its bands still run from edge to edge of the card
+    if ((field.getRootNode() as ShadowRoot).host.classList.contains('prr-split')) {
+      const outer = card.getBoundingClientRect(), now = field.getBoundingClientRect(), edge = getComputedStyle(card);
+      const l = Math.max(0, now.left - outer.left - parseFloat(edge.borderLeftWidth)), r = Math.max(0, outer.right - parseFloat(edge.borderRightWidth) - now.right);
+      yield 'write';
+      field.style.marginInline = -l + 'px ' + -r + 'px';
+      field.style.flexBasis = 'calc(100% + ' + (l + r) + 'px)';
+      yield 'read';
+    }
     const theirs = card.querySelector('.inline-comment-form-container, [class*="CompactCommentInputContainer__"]')?.getBoundingClientRect(), ours = field.getBoundingClientRect();
     if (!theirs || !theirs.width) return;
     const left = Math.max(0, theirs.left - ours.left), right = Math.max(0, ours.right - theirs.right);

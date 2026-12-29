@@ -47,6 +47,8 @@ html[data-prr-bar~="mini"] .js-reviews-toggle .Button-trailingAction { margin-in
 [data-prr-foot] { flex-wrap: wrap; justify-content: flex-end; gap: var(--base-size-8, 8px); }
 [data-prr-foot] > [class*="CompactCommentInputContainer__"], [data-prr-foot] > textarea { flex: 1 0 100%; order: -3; }
 .form-actions[data-prr-foot] { display: flex; align-items: center; }
+/* a thread with our field says which of its two boxes is posted */
+:is(.js-line-comments, .js-inline-comments-container, .review-thread-component):has(.prr-thread) .inline-comment-form-container::before { content: "Reply · Posted to GitHub"; display: block; margin-bottom: var(--base-size-8, 8px); font-size: 14px; font-weight: 600; }
 /* GitHub's Resolve form with its button covered leaves no row of its own */
 form.js-resolvable-timeline-thread-form:has([data-prr-covered]) { display: none !important; }
 

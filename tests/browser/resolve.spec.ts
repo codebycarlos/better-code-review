@@ -25,7 +25,7 @@ async function load(name: string, { how = 'works', resolved = false, helper = tr
   let html = S.fixture(spec.fixture).replace(/<span data-testid="pending-badge">Pending<\/span>/, '');
   // classic Files changed with the reply form open, as GitHub draws it: a bordered editor, then its two buttons in .form-actions
   if (open) html = html.replace('<div class="inline-comment-form-container"><button type="button" class="review-thread-reply-button">Reply&hellip;</button></div>',
-    '<div class="inline-comment-form-container open"><form class="js-inline-comment-form"><div class="CommentBox" style="border:1px solid #d1d9e0;border-radius:6px"><div class="CommentBox-container" style="margin:4px;border:1px solid #d1d9e0"><textarea style="box-sizing:border-box;width:100%;height:80px;border:0"></textarea></div></div><div class="form-actions" style="margin-top:8px;text-align:right"><button type="button" style="height:32px">Cancel</button><button type="submit" style="height:32px">Add review comment</button></div></form></div>');
+    '<div class="inline-comment-form-container open"><form class="js-inline-comment-form"><div class="CommentBox" style="border:1px solid #d1d9e0;border-radius:6px"><div class="CommentBox-container" style="margin:4px;border:1px solid #d1d9e0"><textarea style="box-sizing:border-box;width:100%;height:80px;border:0"></textarea></div></div><div class="form-actions" style="margin-top:8px;text-align:right"><div class="float-right" style="float:right"><button type="button" style="height:32px">Cancel</button> <div style="display:inline-block"><button type="submit" style="height:32px">Add review comment</button></div></div></div></form></div>');
   await page.route('**/*', (route: any) => (route.request().url() === url ? route.fulfill({ contentType: 'text/html', body: html }) : route.abort()));
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   await page.evaluate(({ how, resolved, helper, spec, pending, needsWork }: any) => {
@@ -135,11 +135,14 @@ for (const open of [false, true]) {
       const buttons = [...inside('.prr-actions button:not([role^="menuitem"])'), ...Array.from(card.querySelectorAll('.form-actions button'))].filter(shown);
       const field = inside('.prr-change')[0] as HTMLElement, style = getComputedStyle(field);
       const reply = card.querySelector('.inline-comment-form-container')!.getBoundingClientRect(), box = inside('.prr-change .prr-editor')[0]!.getBoundingClientRect();
-      return { edges: [box.left - reply.left, box.right - reply.right].map((v) => Math.round(Math.abs(v))), rows: new Set(buttons.map((b) => Math.round(middle(b) / 8))).size, sides: [style.borderLeftWidth, style.borderRightWidth], above: field.getBoundingClientRect().bottom <= Math.min(...buttons.map((b) => b.getBoundingClientRect().top)),
+      const cancel = card.querySelector('.form-actions button');
+      // Tab follows what is seen: our buttons come before GitHub's in the page, as they do on screen
+      const inOrder = !cancel || Array.from(card.querySelectorAll('[data-prr-block]')).some((h) => h.shadowRoot!.querySelector('.prr-actions') && !!(h.compareDocumentPosition(cancel) & Node.DOCUMENT_POSITION_FOLLOWING));
+      return { inOrder, edges: [box.left - reply.left, box.right - reply.right].map((v) => Math.round(Math.abs(v))), rows: new Set(buttons.map((b) => Math.round(middle(b) / 8))).size, sides: [style.borderLeftWidth, style.borderRightWidth], above: field.getBoundingClientRect().bottom <= Math.min(...buttons.map((b) => b.getBoundingClientRect().top)),
         resolve: Array.from(card.querySelectorAll('.resolve-row')).some((n) => n.getBoundingClientRect().height > 0) };
     });
     if (process.env.PRR_SHOTS) await at.page.locator('.review-thread-component').screenshot({ path: path.join(process.env.PRR_SHOTS, 'card-classic-' + (open ? 'open' : 'closed') + '.png') });
-    assert.deepEqual(seen, { edges: [0, 0], rows: 1, sides: ['0px', '0px'], above: true, resolve: false });
+    assert.deepEqual(seen, { inOrder: true, edges: [0, 0], rows: 1, sides: ['0px', '0px'], above: true, resolve: false });
     await at.done();
   });
 }

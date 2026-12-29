@@ -42,7 +42,7 @@ The classic pages use `.review-thread-reply`. On classic Files changed, `.review
 | | Collapsed | Expanded |
 |---|---|---|
 | New pages | One `button`, `CompactCommentInputContainer__`, reading "Write a reply". It is not a text field. | GitHub's editor, then a row with **Cancel** and **Add review comment** |
-| Classic pages | A "Reply…" button | `.inline-comment-form-container` gains `open` and shows `form.js-inline-comment-form`: a bordered `.CommentBox`, then `.form-actions` with **Cancel** and **Add review comment** |
+| Classic pages | A "Reply…" button | `.inline-comment-form-container` gains `open` and shows `form.js-inline-comment-form`: a bordered `.CommentBox`, then `.form-actions` with **Cancel** and **Add review comment**, inside a floated `div.float-right` |
 | Background | `bgColor-inset`, darker than the page in dark mode | Not in a saved page, so check it live |
 
 `tests/browser/resolve.spec.ts` draws the classic expanded box. No saved page or story has the new pages' expanded box, so check it live.

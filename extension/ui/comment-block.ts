@@ -100,8 +100,9 @@ interface PrrUi { commentBlock: PrrCommentBlock }
     const bodyId = id('prr-convention');
     const head = el('button', { type: 'button', class: 'prr-convention-head', 'aria-expanded': String(!closed), 'aria-controls': bodyId },
       icon(closed ? 'closed' : 'open'), word);
+    if (data.place) head.setAttribute('aria-label', 'Convention, ' + data.place);
     const drawn = UI.markdown(text);
-    const words = el('div', {}, drawn);
+    const words = el('div', { id: id('prr-convention-words') }, drawn);
     const body = el('div', { class: 'prr-convention-body', id: bodyId, hidden: closed }, banner(words));
     shorten(words, drawn);
     head.addEventListener('click', () => {
@@ -126,7 +127,7 @@ interface PrrUi { commentBlock: PrrCommentBlock }
     const copy = (pending || waiting || mine) && !(tracked && data.resolved) ? UI.copyPrompt.forComment({ yours: pending || mine, ownPullRequest: data.ownPullRequest, ai: data.aiReview, posted: mine, marked: pending && data.status === 'improve' }, on) : null;
     const ask = (label: string, name: string, run: () => unknown) => {
       const button = UI.kit.button(label, { 'data-act': name }, 'small');
-      button.addEventListener('click', run);
+      button.addEventListener('click', () => { if (button.getAttribute('aria-disabled') !== 'true') run(); });
       return button;
     };
     const status = pending || tracked ? UI.setStatus.build(pending && !data.reply ? { prefix: data.replying ? 'Reply' : undefined, status: data.status, resolved: data.resolved, canResolve: data.canResolve, failed: data.failed, busy: data.busy } : data, on) : null;
@@ -134,7 +135,8 @@ interface PrrUi { commentBlock: PrrCommentBlock }
     const improve = data.improve ? ask('', 'improve-comment', on.improve) : null;
     if (improve) {
       improve.append(UI.kit.icon('sparkle'), el('span', {}, data.improveName || 'Improve with AI'));
-      if (data.improveBusy) (improve as HTMLButtonElement).disabled = true;
+      // not disabled: that would drop the keyboard focus
+      if (data.improveBusy) improve.setAttribute('aria-disabled', 'true');
       improve.classList.add('prr-short');
     }
     const copyName = copy ? copy.menu.button.textContent!.trim() : '';

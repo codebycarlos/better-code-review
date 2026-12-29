@@ -310,7 +310,7 @@ a.prr-finish-review:hover { text-decoration: none; }
 
 /* on the page: the parts under a comment and beside GitHub's top buttons */
 .prr-reply .prr-actions { align-items: center; }
-.prr-reply .prr-button:disabled { opacity: .6; cursor: default; }
+.prr-reply .prr-button:disabled, .prr-footer .prr-button[aria-disabled="true"] { opacity: .6; cursor: default; }
 .prr-check { display: flex; flex-direction: column; gap: var(--base-size-8, 8px); overflow-wrap: anywhere; }
 .prr-check:empty { display: none; }
 .prr-reply { gap: var(--base-size-12, 12px); }
@@ -347,19 +347,22 @@ a.prr-finish-review:hover { text-decoration: none; }
 :host(.prr-block) .prr-note { padding: 0; border: 0; border-radius: 0; background: none; }
 /* the one row of a thread's buttons: in GitHub's Resolve conversation row, or a row that looks like it */
 :host(.prr-block.prr-thread) { margin: 0; padding: var(--base-size-8, 8px) var(--base-size-12, 12px); gap: var(--base-size-8, 8px); }
-:host(.prr-block.prr-thread) .prr-actions { justify-content: flex-end; margin-left: auto; }
-:host(.prr-block.prr-thread.prr-inrow) { padding: 0; margin-left: auto; }
-:host(.prr-block.prr-thread.prr-after-cancel) { margin-left: 0; }
+:host(.prr-block.prr-thread) .prr-actions { justify-content: flex-start; margin-right: auto; }
+:host(.prr-block.prr-thread.prr-inrow) { padding: 0; margin-right: auto; }
 :host(.prr-block.prr-thread.prr-after-cancel.prr-wide) { order: -1; }
 :host(.prr-block.prr-thread) > .prr-change { margin-inline: calc(var(--base-size-12, 12px) * -1); }
 :host(.prr-block.prr-thread) > .prr-ai-box { padding-inline: var(--base-size-4, 4px); }
-:host(.prr-block.prr-thread.prr-ruled) > .prr-change:first-of-type { border-top: 0; }
+:host(.prr-block.prr-thread:is(.prr-ruled, .prr-own)) > div:empty + .prr-change { border-top: 0; margin-top: calc(var(--base-size-8, 8px) * -1); }
+/* a row of our own is a footer strip, like a comment's */
+:host(.prr-block.prr-thread:not(.prr-inrow, .prr-split, .prr-joined)) > .prr-footer { margin: 0 calc(var(--base-size-12, 12px) * -1) calc(var(--base-size-8, 8px) * -1); padding: var(--base-size-8, 8px) var(--base-size-12, 12px); border-top: 1px solid var(--borderColor-default, #d1d9e0); background: var(--bgColor-muted, #f6f8fa); }
+:host(.prr-block.prr-thread:is(.prr-ruled, .prr-own)) > div:empty + .prr-footer { border-top: 0; margin-top: calc(var(--base-size-8, 8px) * -1); }
 /* GitHub's row with more of ours than buttons: each part takes a full line above, and our buttons share GitHub's */
 :host(.prr-block.prr-thread.prr-split) { display: contents; font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; }
 :host(.prr-block.prr-thread.prr-split) > :not(.prr-footer) { order: -2; flex: 0 0 100%; min-width: 0; margin-inline: 0; }
 :host(.prr-block.prr-thread.prr-split) > .prr-footer { display: contents; }
 :host(.prr-block.prr-thread.prr-split) .prr-footer > :not(.prr-actions) { order: -2; flex: 0 0 100%; }
 :host(.prr-block.prr-thread.prr-split) .prr-actions { order: -1; margin: 0 auto 0 0; }
+:host(.prr-block.prr-thread.prr-split.prr-after-cancel) .prr-actions { order: 0; }
 :host(.prr-block.prr-thread.prr-under-input) { margin-top: var(--base-size-8, 8px); }
 :host(.prr-block.prr-thread.prr-inrow) .prr-actions .prr-button { height: 32px; }
 .prr-footer :is(.prr-short, .prr-copy .prr-button) { min-width: 32px; padding: 0 var(--base-size-8, 8px); }
