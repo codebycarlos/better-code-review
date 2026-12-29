@@ -3,9 +3,10 @@
 ## Unreleased
 
 - A copy button beside a comment's number copies its link on GitHub. Paste it to your agent, which finds the comment by its link as well as by its number.
+- Fixed the **Comment #2** and **From AI review** labels being shorter than GitHub's **Pending** label when you zoom the page or change your browser's font size.
 - A comment's number now has a hash, such as **Comment #2**. Your agent understands it with or without the hash.
 - On **Overview** and the new **Files changed**, the **Convention** box has the same background as **What should change?** and the reply box.
-- **Run AI review** shows before you connect an AI. It then says you need one, and **Connect an AI** takes you to **Your AI** in Preferences.
+- **Run AI review** shows before you connect an AI. It then explains how a review works, and **Connect an AI** takes you to **Your AI** in Preferences.
 - **Open Preferences** in an error on GitHub goes to the section that fixes it, in the Preferences tab you already have open if there is one.
 - Fixed the side panel staying open on the Preferences tab. It opens there only for the tour, and closes when the tour ends.
 - Preferences is in a new order: general settings, AI, **Advanced**, then your data. The **Conventions** section is gone.

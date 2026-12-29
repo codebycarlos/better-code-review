@@ -200,6 +200,7 @@ interface PrrAnchorsComments {
   // Our label goes right after the author's name, where GitHub labels its own AI reviewer; without a name, among GitHub's own
   // labels, left of the three dots. False when there is no such place.
   C.placeLabel = function (c, label) {
+    label.classList.toggle('prr-label-primer', c.flavour === 'react');
     const author = c.container.querySelector(c.flavour === 'react' ? 'a[data-testid="avatar-link"]' : '.timeline-comment-header a.author, h3 a.author');
     // the Overview page draws GitHub's Pending pill in a group at the far right, so ours sits left of it there
     const badges = c.container.querySelector('[class*="activityHeader__"] [class*="BadgesGroupContainer__"]');

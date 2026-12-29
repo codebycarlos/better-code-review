@@ -84,7 +84,7 @@ button:focus-visible, .prr-textarea:focus-visible, .prr-input:focus-visible, .pr
 
 span.prr-label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--base-size-4, 4px); vertical-align: middle; }
 .prr-label-named { display: inline-flex; align-items: center; white-space: nowrap; }
-.prr-label-ai, .prr-label-number { display: inline-flex; align-items: center; gap: var(--base-size-4, 4px); padding: 0 7px; border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: 2em; font-size: 12px; font-weight: 500; line-height: 18px; color: var(--fgColor-muted, #59636e); white-space: nowrap; }
+.prr-label-ai, .prr-label-number { display: inline-flex; align-items: center; gap: var(--base-size-4, 4px); box-sizing: border-box; padding: 0 var(--base-size-6, 6px); border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: 2em; font-size: var(--text-body-size-small, 12px); font-weight: 500; line-height: 18px; color: var(--fgColor-muted, #59636e); white-space: nowrap; }
 .prr-label-ai svg { width: 12px; height: 12px; fill: currentColor; }
 /* 24px to press, in a header row that keeps the height of its 20px labels */
 :host(.prr-copy-link) { position: relative; display: inline-flex; flex: none; margin-block: -2px; }

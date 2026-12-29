@@ -8,6 +8,7 @@ const ask = () => ({ title: 'Delete all data?', lines: ['You cannot undo this.']
 
 export const Danger = { render: under, play: () => { UI.confirm.ask(ask()); } };
 export const NeedsAnAi = { render: under, play: async () => { await import('../extension/ui/reviewer-state.js' as string); UI.startReview({ ai: 'none', connect: () => {}, call: () => Promise.resolve({ ok: true }) }); } };
+export const RunAiReview = { render: under, play: async () => { await import('../extension/ui/reviewer-state.js' as string); UI.startReview({ using: { name: 'Claude Code' } as any, call: () => Promise.resolve({ ok: true }) }); } };
 // the dialog takes a press only from a person, so the story hands its own listener one
 export const Running = {
   render: under,

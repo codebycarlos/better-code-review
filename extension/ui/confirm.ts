@@ -1,6 +1,6 @@
 // A native modal <dialog> styled like GitHub's, inside a closed shadow root: the confirmation before a paid review and every
 // other modal of the extension.
-// Contract: PRRUI.confirm = { ask(options) -> Promise<boolean>, mount(parent, ctx) }; options are { title, lines, confirmLabel, cancelLabel, danger, opener, run, runningLabel, content, focus, check, mark }.
+// Contract: PRRUI.confirm = { ask(options) -> Promise<boolean>, mount(parent, ctx) }; options are { title, lines, warning, steps, footnote, wide, confirmLabel, cancelLabel, danger, opener, run, runningLabel, content, focus, check, mark }.
 // content is a node shown under the lines, focus the control in it to start on, check() keeps the dialog open when it returns false,
 // and mark is one more attribute for the host.
 // With run(), the dialog stays open and cannot be closed until it settles, showing runningLabel beside a spinner.
@@ -11,6 +11,9 @@ interface PrrConfirmOptions {
   title?: unknown;
   lines?: unknown[] | null;
   warning?: unknown;              // why it cannot go ahead yet, drawn above the lines
+  steps?: { title: string; items: string[] } | null;     // a numbered list under the lines, in a wider dialog
+  footnote?: unknown;
+  wide?: boolean;
   confirmLabel?: unknown;
   cancelLabel?: unknown;
   danger?: boolean;
@@ -22,7 +25,7 @@ interface PrrConfirmOptions {
   check?: (() => unknown) | null;
   mark?: string | null;
 }
-interface PrrConfirmReady { title: string; lines: string[]; warning: string; confirmLabel: string; cancelLabel: string; danger: boolean; run: (() => unknown) | null; runningLabel: string; content: Node | null }
+interface PrrConfirmReady { title: string; lines: string[]; warning: string; steps: { title: string; items: string[] } | null; footnote: string; wide: boolean; confirmLabel: string; cancelLabel: string; danger: boolean; run: (() => unknown) | null; runningLabel: string; content: Node | null }
 interface PrrConfirm {
   ask(given: PrrConfirmOptions): Promise<boolean>;
   say(message: string, tone?: 'success' | 'error'): boolean;
@@ -47,7 +50,9 @@ interface PrrUi { confirm: PrrConfirm }
     'dialog[open]{display:flex;flex-direction:column}',
     '@media (max-width:767px) and (pointer:coarse){dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:var(--borderRadius-large, 12px) var(--borderRadius-large, 12px) 0 0}}',
     '.head{display:flex;align-items:flex-start;gap:var(--base-size-8, 8px);padding:var(--base-size-8, 8px) var(--base-size-8, 8px) var(--base-size-8, 8px) var(--base-size-16, 16px);border-bottom:1px solid var(--borderColor-muted,var(--c-border))}',
-    'h2{flex:1;margin:0;padding:var(--base-size-8, 8px) 0;font-size:14px;font-weight:600;line-height:1.5;overflow-wrap:anywhere}',
+    'h2{flex:1;margin:0;padding:var(--base-size-8, 8px) 0;font-size:14px;font-weight:600;line-height:1.5;text-wrap:balance;overflow-wrap:anywhere}',
+    'dialog.wide{width:640px}.body{text-wrap:pretty}.wide .body{display:flex;flex-direction:column;gap:var(--base-size-16, 16px)}.wide .body p{margin:0}',
+    'h3{margin:0 0 var(--base-size-8, 8px);font-size:14px;font-weight:600;line-height:1.5}ol{margin:0;padding-left:var(--base-size-24, 24px)}li+li{margin-top:var(--base-size-8, 8px)}.body .footnote{color:var(--fgColor-muted,var(--c-muted));font-size:12px}',
     '.body{min-height:0;overflow:auto;padding:var(--base-size-16, 16px)}.body p{margin:0 0 var(--base-size-8, 8px);overflow-wrap:anywhere;white-space:pre-wrap}.body p:last-child{margin-bottom:0}',
     '.warning{display:flex;gap:var(--base-size-8, 8px);margin:0;padding:var(--base-size-12, 12px);border:1px solid var(--borderColor-attention-muted,var(--c-warn-border));border-radius:var(--borderRadius-medium, 6px);background:var(--bgColor-attention-muted,var(--c-warn-bg))}.warning svg{flex:none;margin-top:3px;fill:var(--fgColor-attention,var(--c-warn))}',
     '.note{margin:0;padding:0 var(--base-size-16, 16px) var(--base-size-16, 16px);overflow-wrap:anywhere}.note:empty{display:none}.note[data-tone="error"]{color:var(--fgColor-danger,var(--c-danger))}',
@@ -93,6 +98,7 @@ interface PrrUi { confirm: PrrConfirm }
     const dialog = node('dialog');
     if (!options.content || options.danger) dialog.setAttribute('role', 'alertdialog');
     dialog.setAttribute('aria-labelledby', TITLE_ID);
+    if (options.wide) dialog.classList.add('wide');
     const title = node('h2', '', options.title);
     title.id = TITLE_ID;
     const body = node('div', 'body');
@@ -103,6 +109,13 @@ interface PrrUi { confirm: PrrConfirm }
       warning.append(UI.kit.icon('alert'), node('span', '', options.warning));
       lines.unshift(warning);
     }
+    if (options.steps) {
+      const steps = node('div'), list = node('ol');
+      list.append(...options.steps.items.map((item) => node('li', '', item)));
+      steps.append(node('h3', '', options.steps.title), list);
+      lines.push(steps);
+    }
+    if (options.footnote) lines.push(node('p', 'footnote', options.footnote));
     const described = lines.map((made, at) => { made.id = BODY_ID + '-' + at; body.appendChild(made); return made.id; });
     if (described.length) dialog.setAttribute('aria-describedby', described.join(' '));
     if (options.content) body.appendChild(options.content);
@@ -168,6 +181,9 @@ interface PrrUi { confirm: PrrConfirm }
       title: String(given.title ?? 'Run an AI review of this pull request?'),
       lines: (given.lines ?? []).map(String),
       warning: given.warning ? String(given.warning) : '',
+      steps: given.steps ?? null,
+      footnote: given.footnote ? String(given.footnote) : '',
+      wide: given.wide === true || !!given.steps,
       confirmLabel: String(given.confirmLabel ?? 'Run AI review'),
       cancelLabel: String(given.cancelLabel ?? 'Cancel'),
       danger: given.danger === true,

@@ -307,12 +307,24 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
   // The one way the Reviewers row, the Copy prompt menu and the Checks tab start an AI review. null when the answer is no.
   async function start({ call, info, using, view, opener, ask = true, words, going, ai, connect }: PrrStartOptions): Promise<PrrStarted | null> {
     if (ai === 'none' && connect) {
-      if (await UI.confirm.ask({ title: 'Run an AI review of this pull request?', warning: 'You need to connect an AI first. The review can\u2019t run without it.', confirmLabel: 'Connect an AI', opener })) connect();
+      if (await UI.confirm.ask({
+        title: 'Run an AI review of this pull request?',
+        warning: 'Connect an AI to run a review',
+        lines: ['AI review uses Claude Code or Codex on your computer, with your own account.'],
+        steps: { title: 'How it works', items: [
+          'Your AI gets your review request from Preferences, so it can use your own plugin or skill.',
+          'It reads the pull request.',
+          'Its findings are added as pending comments. You edit or delete them, then submit the review yourself.'
+        ] },
+        // not "plan": Claude Code and Codex can also run on an API key
+        footnote: 'Each review counts towards your AI account\u2019s usage.',
+        confirmLabel: 'Connect an AI', opener
+      })) connect();
       return null;
     }
     if (ask) {
       const lines = confirmLines({ info, using }, view);
-      if (!(await UI.confirm.ask({ title: 'Run an AI review of this pull request?', lines, confirmLabel: 'Run AI review', opener }))) return null;
+      if (!(await UI.confirm.ask({ title: 'Run an AI review of this pull request?', lines, wide: true, confirmLabel: 'Run AI review', opener }))) return null;
     }
     if (going) going();
     const reply = await call();
