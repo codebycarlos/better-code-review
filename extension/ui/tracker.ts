@@ -29,9 +29,9 @@ interface PrrUi { tracker: PrrTracker }
   if (UI.tracker) return;
   const { el, icon, button } = UI.kit;
 
-  // widest first: the most cells, and the width they take together (0: 14px or 10px each)
+  // widest first: the most cells, and the least width of each (14px or 10px). The bar never narrows for having fewer items
   const PLANS: Record<PrrTrackerSize, [cells: number, width: number, each: number]> = {
-    full: [24, 136, 14], close: [24, 136, 10], mid: [12, 136, 0], small: [8, 80, 0], tight: [5, 48, 0], mini: [5, 32, 0], bare: [5, 32, 0]
+    full: [24, 136, 14], close: [24, 136, 10], mid: [12, 136, 0], small: [8, 80, 0], tight: [5, 60, 0], mini: [5, 60, 0], bare: [5, 48, 0]
   };
   const SIZES = Object.keys(PLANS) as PrrTrackerSize[];
   const SETS = {
@@ -257,7 +257,7 @@ interface PrrUi { tracker: PrrTracker }
       const [max, width, each] = PLANS[size], n = shown ? shown.items.length : 0;
       per = Math.max(1, Math.ceil(n / max));
       const count = shown ? Math.ceil(n / per) : max, words = shown ? shown.words : FILES;
-      track.style.minWidth = Math.max(width, count * each) + 'px';
+      track.style.minWidth = Math.max(width, max * each) + 'px';
       const short = !['full', 'close', 'mid'].includes(size);
       label.textContent = size === 'bare' && n ? shown!.done + '/' + n : !n ? (short && words === SETS.pending ? 'none pending' : words.none) : short ? words.short : words.label;
       track.setAttribute('aria-label', capital(n ? words.label : words.none));
