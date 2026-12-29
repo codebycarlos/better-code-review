@@ -278,7 +278,7 @@ Pick a name of up to 40 lower-case letters, numbers and underscores, such as `my
 ~/.local/share/better-code-review/adapters/my_adapter/adapter
 ```
 
-In Preferences, under **Your AI**, choose **Other**, type the name and press **Connect**. `claude` and `codex` are taken.
+In Preferences, under **Your AI**, choose **Other**, type the name and press **Connect**. `claude` is taken.
 
 ## Test it
 

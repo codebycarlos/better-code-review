@@ -1,6 +1,6 @@
 # What is an adapter?
 
-An adapter is the small program that connects your AI to Better Code Review. [Claude Code](../helper/adapters/claude/README.md) and [Codex](../helper/adapters/codex/README.md) (untried with the real program) come with the helper, so you only need this page to use another AI.
+An adapter is the small program that connects your AI to Better Code Review. [Claude Code](../helper/adapters/claude/README.md) comes with the helper, so you only need this page to use another AI.
 
 ![The extension works on GitHub pages by itself. An optional helper adds more counts and passes requests to your AI. Its MCP server gives your agent tools.](../docs/images/how-it-works.svg)
 

@@ -99,7 +99,6 @@
               <label class="opt-label" for="ai-kind">Which AI do you use?</label>
               <select id="ai-kind" class="opt-input">
                 <option value="claude">Claude Code</option>
-                <option value="codex">Codex</option>
                 <option value="other">Other</option>
               </select>
             </div>
@@ -107,13 +106,9 @@
               <p>Press <b>Connect</b>. The helper runs Claude Code on this computer.</p>
               <p class="opt-muted opt-small">You need the <a href="#h-helper">helper</a> installed, with <code>gh</code> and Claude Code signed in. <a href="https://github.com/codebycarlos/better-code-review/tree/main/helper/adapters/claude" target="_blank" rel="noopener">More about it</a></p>
             </div>
-            <div id="ai-codex" class="opt-field" hidden>
-              <p>Press <b>Connect</b>. The helper runs Codex on this computer.</p>
-              <p class="opt-muted opt-small">You need the helper installed, with <code>gh</code> and the Codex command line signed in. Nobody has tried this with real Codex yet, and Codex may be able to read other files on your computer. <a href="https://github.com/codebycarlos/better-code-review/tree/main/helper/adapters/codex" target="_blank" rel="noopener">More about it</a></p>
-            </div>
             <div id="ai-other" class="opt-field" hidden>
               <div id="ai-prompt-row" class="opt-row opt-prompt-row">
-                <p id="ai-prompt-help">The helper comes with adapters for Claude Code and Codex. For another AI, paste this prompt into your AI agent, and it writes one. You can change it under AI prompts.</p>
+                <p id="ai-prompt-help">The helper comes with an adapter for Claude Code. For another AI, paste this prompt into your AI agent, and it writes one. You can change it under AI prompts.</p>
               </div>
               <label class="opt-label" for="ai-name">Adapter name</label>
               <input id="ai-name" class="opt-input" type="text" spellcheck="false" autocomplete="off" aria-describedby="ai-status">

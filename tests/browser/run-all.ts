@@ -66,7 +66,7 @@ function step(name: string, command: string, args: string[], options: import('no
 const testsIn = (folder: string, pattern: RegExp): string[] => fs.readdirSync(path.join(PLUGIN, 'tests', folder)).filter((f: string) => pattern.test(f)).sort().map((f: string) => path.join(PLUGIN, 'tests', folder, f));
 function suites() {
   return { specs: testsIn('browser', /\.spec\.ts$/), unit: testsIn('unit', /\.test\.cts$/),
-    python: testsIn('helper', /^test-.*\.py$/).concat(path.join(PLUGIN, 'helper', 'adapters', 'claude', 'tests', 'test_claude.py'), path.join(PLUGIN, 'helper', 'adapters', 'codex', 'tests', 'test_codex.py')) };
+    python: testsIn('helper', /^test-.*\.py$/).concat(path.join(PLUGIN, 'helper', 'adapters', 'claude', 'tests', 'test_claude.py')) };
 }
 
 // a skip means a test did not run, and node still exits 0

@@ -30,7 +30,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 HOST_NAME = "com.better_code_review.helper"
-BUILT_IN = ("claude", "codex")
+BUILT_IN = ("claude",)
 GUIDE = ("INTERFACE.md", "check_adapter.py", "rules.py", "schema.json")
 MARKER = ".pr-review-extension-copy"
 COMMAND_MARK = "# Written by the AI PR review ./install."
@@ -169,7 +169,7 @@ def install_helper():
     path = os.pathsep.join(dict.fromkeys(os.environ.get("PATH", "/usr/bin:/bin").split(os.pathsep)))
     launcher = staged / "launcher"
     accounts = "".join("%s=%s; export %s\n" % (name, shlex.quote(os.environ[name]), name)
-                       for name in ("CLAUDE_CONFIG_DIR", "CODEX_HOME") if os.environ.get(name))
+                       for name in ("CLAUDE_CONFIG_DIR",) if os.environ.get(name))
     launcher.write_text('#!/bin/sh\n# Chrome starts native hosts with a short PATH. This is the PATH ./install saw.\nPATH=%s\nexport PATH\n%s'
                         'exec %s "$(dirname "$0")/helper/host.py" "$@"\n'
                         % (shlex.quote(path), accounts,
@@ -379,7 +379,7 @@ def own_home():
 
 
 def agent_tools(launcher=None):
-    """Adds the helper's mcp mode to Claude Code and Codex, or with no launcher takes it off."""
+    """Adds the helper's mcp mode to Claude Code, or with no launcher takes it off."""
     if not own_home():
         return
     tools = runpy.run_path(str(ROOT / "helper" / "mcp_register.py"))

@@ -38,7 +38,7 @@ In beta. You need Google Chrome.
 - [Open the file in your editor](docs/guides/checking-comments.md#open-the-file), in the copy of the repository it finds
 - [Jump between the files](docs/guides/checking-comments.md#jump-between-unviewed-files) you haven't viewed
 - [Step through](docs/guides/replying.md#see-how-many-are-left) your pending comments and every submitted conversation
-- [Work with your agent](docs/guides/work-with-your-agent.md): an agent such as Claude Code or Codex can read your comments and rewrite pending ones
+- [Work with your agent](docs/guides/work-with-your-agent.md): an agent such as Claude Code can read your comments and rewrite pending ones
 - [Point your agent at a comment](docs/guides/comment-numbers.md): say its number, such as "#1 - address, #2 - reword", or copy its link
 
 ### If you also connect your AI
@@ -70,14 +70,13 @@ This needs the helper. The AI runs on your own account, so its limits, prices an
 In Preferences, under **Your AI**, choose one and press **Connect**:
 
 - [Claude Code](helper/adapters/claude/README.md)
-- [Codex](helper/adapters/codex/README.md). Untested with real Codex, and it may be able to read other files on your computer. Read its page first.
 - **Other.** [Get your AI coding tool to write an adapter](docs/guides/getting-started.md#connect-an-ai), or [write one yourself](interface/INTERFACE.md).
 
 ### Set up the helper and AI with your AI agent
 
 Install the extension from the Chrome Web Store first.
 
-Paste this into your AI coding tool. It sets up Claude Code. For Codex, change `--ai claude` to `--ai codex`.
+Paste this into your AI coding tool. It sets up Claude Code.
 
 ```text
 Set up Better Code Review on this computer.

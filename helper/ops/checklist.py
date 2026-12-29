@@ -4,12 +4,12 @@ import shutil
 
 from ops import pull
 
-NAMES = {"claude": "Claude Code", "codex": "Codex"}
+NAMES = {"claude": "Claude Code"}
 ADAPTERS = "~/.local/share/better-code-review/adapters"
 
 
 def ais():
-    """The AIs on this computer: claude and codex by their commands, any other by its adapter."""
+    """The AIs on this computer: claude by its command, any other by its adapter."""
     found = [name for name in NAMES if shutil.which(name, path=pull.search_path())]
     folder = os.path.expanduser(ADAPTERS)
     for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:

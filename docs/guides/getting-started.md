@@ -36,7 +36,7 @@ The helper runs on macOS and Linux only for now; Windows is coming soon. The ext
 You need Python 3 and the [GitHub command line tool](https://cli.github.com), signed in with `gh auth login`.
 
 1. Open Preferences. Under **Helper**, press **Allow the helper** and allow what Chrome asks.
-2. Choose your AI: Claude Code, Codex, another AI or none.
+2. Choose your AI: Claude Code, another AI or none.
 3. Press **Copy command** and run the command in a terminal. It downloads this version of the helper, checks the download against its SHA-256 and installs it.
 4. If you chose an AI, [connect it](#connect-an-ai).
 
@@ -47,12 +47,11 @@ If there is no download for your version, Preferences shows a command that insta
 In Preferences, under **Your AI**:
 
 - **[Claude Code](../../helper/adapters/claude/README.md):** choose it and press **Connect**.
-- **[Codex](../../helper/adapters/codex/README.md):** read its page first, then choose it and press **Connect**. It is untested with real Codex.
 - **Any other AI:** choose **Other**, press **Copy prompt** and paste it into your AI coding tool. It writes an adapter and tells you the name to type. The code runs on your computer, so read it first.
 
 ## Tools for your AI agent
 
-Installing the helper also connects Claude Code and Codex, if you have them. If you add one later, run the install command again. See [Work with your agent](work-with-your-agent.md) for what it can then do.
+Installing the helper also connects Claude Code, if you have it. If you add it later, run the install command again. See [Work with your agent](work-with-your-agent.md) for what it can then do.
 
 For another agent, add a local (stdio) MCP server. Its command is the full path to `.local/share/ai-pr-review/helper/<version>/launcher` in your home folder (not `~`), and its argument is `mcp`. Change the path after each helper update.
 

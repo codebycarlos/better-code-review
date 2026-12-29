@@ -11,7 +11,7 @@ A solid box is always there and a dashed box is optional. A solid arrow always h
 
 - **Extension.** Adds the review tools to GitHub pages. It works on its own.
 - **Helper.** Connects the extension and your agent to GitHub and your AI. It runs on your computer, started by Chrome or by your agent with the `mcp` command, and opens no network port.
-- **Adapter.** Lets the helper talk to one AI. Adapters for Claude and Codex come with it (Codex is untested with the real program), and your agent can write one for another AI.
+- **Adapter.** Lets the helper talk to one AI. An adapter for Claude comes with it, and your agent can write one for another AI.
 - **MCP server.** Gives your agent tools for your comments. It is part of the helper.
 - **Your AI.** Does the writing and reviewing when you ask, on your own account.
 - **Copy prompt.** Hands a comment to any AI as text to paste, with no helper needed.

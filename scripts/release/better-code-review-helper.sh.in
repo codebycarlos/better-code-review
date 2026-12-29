@@ -2,7 +2,7 @@
 # Installs, updates or removes the Better Code Review helper, version @VERSION@. macOS and Linux.
 #
 #   sh better-code-review-helper.sh                        install or update
-#   sh better-code-review-helper.sh --ai claude            also check that Claude Code is here (or codex, or none)
+#   sh better-code-review-helper.sh --ai claude            also check that Claude Code is here (or none)
 #   sh better-code-review-helper.sh --extension-id ID      for a copy of the extension with another ID
 #   sh better-code-review-helper.sh --uninstall            remove the helper; your reviews, comments and conventions are kept
 #
@@ -21,7 +21,7 @@ fail() {
 }
 
 usage() {
-  echo "Usage: sh better-code-review-helper.sh [--ai claude|codex|none] [--extension-id ID] | --uninstall"
+  echo "Usage: sh better-code-review-helper.sh [--ai claude|none] [--extension-id ID] | --uninstall"
 }
 
 fetch() {
@@ -59,7 +59,7 @@ main() {
         shift 2 ;;
       --ai)
         [ $# -ge 2 ] || fail "$(usage)" 2
-        case $2 in claude | codex | none) ai=$2 ;; *) fail "$(usage)" 2 ;; esac
+        case $2 in claude | none) ai=$2 ;; *) fail "$(usage)" 2 ;; esac
         shift 2 ;;
       --uninstall)
         remove=yes
@@ -90,7 +90,7 @@ main() {
   else
     python3 "$work/files/install" --extension-id "$id"
     case $ai in
-      claude | codex)
+      claude)
         command -v "$ai" >/dev/null 2>&1 || echo "The helper is installed and works without an AI. The $ai command was not found. To use AI features, install it and sign in, then open Preferences, then Your AI." ;;
     esac
   fi

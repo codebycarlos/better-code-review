@@ -12,7 +12,6 @@
 - The tour and the AI review guide show how to use AI review in three steps.
 - Removed the divider line to the left of the progress bar.
 - The progress bar keeps the same width when you switch between comments and files.
-- Fixed prompts you changed in Preferences not reaching Codex for **Improve with AI**, **Draft reply with AI** and **Check changes with AI**.
 - Fixed Claude Code being told to ignore [how your comments should sound](docs/guides/settings.md#how-your-comments-should-sound).
 - Fixed `{{since}}` in the **Check whether a comment was addressed** prompt never being the comment's commit.
 - Removed `commands.json` and your own review command. **Run AI review** uses the AI connected in Preferences. For another AI, connect [an adapter](docs/guides/getting-started.md#connect-an-ai).
@@ -30,7 +29,7 @@
 - A pending comment's status menu no longer offers **Resolved**. GitHub's own **Resolve** stays in view there.
 - Opening **Files changed** no longer makes the bar jump. The progress tracker appears once, in its final place, when both your comments and the list of files are known.
 - Fixed the reply area's background flickering on **Conversation**. It keeps GitHub's colour.
-- **Run AI review** now runs your own Claude Code or Codex with your review request, so your plugins, skills and permission settings decide how the review is done. The built-in review and its sample conventions are gone. Your settings must allow your AI to read the pull request.
+- **Run AI review** now runs your own Claude Code with your review request, so your plugins, skills and permission settings decide how the review is done. The built-in review and its sample conventions are gone. Your settings must allow your AI to read the pull request.
 - Better Code Review no longer chooses a model or effort. Your AI's own settings do.
 - With the helper and an AI connected, the AI buttons show on GitHub without a further press.
 - Tidied **Your AI** and the helper's install steps in Preferences.

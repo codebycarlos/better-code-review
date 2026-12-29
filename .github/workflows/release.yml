@@ -51,7 +51,7 @@ jobs:
           export BETTER_CODE_REVIEW_ARCHIVE="$PWD/release/better-code-review-helper.tar.gz"
           sh release/better-code-review-helper.sh
           test -x "$(ls "$HOME"/.local/share/ai-pr-review/helper/*/launcher)"
-          for ai in claude codex; do
+          for ai in claude; do
             test -n "$(ls "$HOME"/.local/share/ai-pr-review/helper/*/helper/adapters/$ai/helper/adapter.py)"
           done
           sh release/better-code-review-helper.sh --uninstall

@@ -4,8 +4,7 @@ import subprocess
 
 NAME = "better-code-review"
 # tool -> (arguments before the name, to add; to remove)
-TOOLS = {"claude": (["mcp", "add", "--scope", "user"], ["mcp", "remove", "--scope", "user"]),
-         "codex": (["mcp", "add"], ["mcp", "remove"])}
+TOOLS = {"claude": (["mcp", "add", "--scope", "user"], ["mcp", "remove", "--scope", "user"])}
 
 
 def run(args):

@@ -191,7 +191,7 @@ Sent with `chrome.runtime.sendNativeMessage` as `{"v": 2, "op": "...", "caller":
 
 | `op` | Request | Reply |
 |---|---|---|
-| `hello` | none | `protocol`, `extension_version` (from `extension/manifest.json`; `host_version` holds the same), `tools {gh, python3}` (true or false), `ais` (the AIs found on this computer: `claude`, `codex` and the names of the person's own adapters). `shared` lists the shared fields the helper keeps, so the extension sends no field an older helper would refuse |
+| `hello` | none | `protocol`, `extension_version` (from `extension/manifest.json`; `host_version` holds the same), `tools {gh, python3}` (true or false), `ais` (the AIs found on this computer: `claude` and the names of the person's own adapters). `shared` lists the shared fields the helper keeps, so the extension sends no field an older helper would refuse |
 | `list_reviews` | `owner`, `repo`, `pr`, optional `head` (the 40-character sha on the page). | See [Reply shapes](#reply-shapes) and [Which review is picked](#which-review-is-picked) |
 | `get_review` | `review_id`, or `review_key` (the key a marker holds, at most 200 characters) with `owner`, `repo` and `pr` when no id is given, and `offset` (from 0) | See [Reply shapes](#reply-shapes) |
 | `pending_comments` | `owner`, `repo`, `pr`, `review_id`, optional `fresh` (skip the 20-second keep) | `key` (the review's), `total` (every comment in your pending review, AI or not), `comments[]` of `{finding, comment_id, comment_node_id, path, line, body}`, and `others[]` of the same with `review` (its review's key) when a marker names another review (at most 400). `body` is left out once the bodies pass 600 000 bytes. When gh could not be read: `key`, an empty `comments` and `unavailable` (a reason) |

@@ -6,7 +6,7 @@ JSON on stdin and reads length-prefixed JSON from stdout. The helper reads saved
 ~/.local/share/ai-pr-review/reviews) and never returns pr.diff. The requests are in
 extension/CONTRACT.md; each module of ops/ holds the requests of one job, and OPS below collects them.
 
-A request for your AI (interface/INTERFACE.md) is passed to an adapter program: one in adapters/ for Claude or Codex,
+A request for your AI (interface/INTERFACE.md) is passed to an adapter program: one in adapters/ for Claude,
 or your own in ~/.local/share/better-code-review/adapters/<name>/adapter.
 """
 import importlib
@@ -29,7 +29,7 @@ from ops import checklist, pull, shared  # noqa: E402
 
 MAX_REPLY = 1000 * 1000                      # Chrome refuses a reply over 1 MB
 MAX_AI_REQUEST = 16 * 1000 * 1000            # what goes to an adapter may be far larger than the helper's own requests
-BUILT_IN = ("claude", "codex")
+BUILT_IN = ("claude",)
 TOOLS = ("gh", "python3")
 
 

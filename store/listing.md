@@ -45,7 +45,7 @@ HOW TO USE AI REVIEW
 2. Your AI reads the pull request, using your own plugins and skills.
 3. Its findings are added as pending comments. You edit or delete them, then submit the review yourself.
 
-AI features need the helper. It comes ready for Claude Code, and for Codex (untested). Your AI coding tool can write an adapter for any other AI.
+AI features need the helper. It comes ready for Claude Code. Your AI coding tool can write an adapter for any other AI.
 The AI runs on your own subscription or API account, so its limits, prices and privacy terms apply.
 
 YOUR DATA

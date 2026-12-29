@@ -18,8 +18,7 @@ Your AI runs as you set it up, including your models and permission settings. It
 
 The review runs with nobody there to approve a permission prompt, so anything your settings don't already allow is refused.
 
-- **Claude Code:** allow it to read pull requests. For example, add `"Bash(gh pr view:*)"` and `"Bash(gh pr diff:*)"` to `permissions.allow` in `~/.claude/settings.json`.
-- **Codex:** its settings must let it run `gh` with network access. See the [Codex adapter](../../helper/adapters/codex/README.md#reviews).
+With Claude Code, allow it to read pull requests. For example, add `"Bash(gh pr view:*)"` and `"Bash(gh pr diff:*)"` to `permissions.allow` in `~/.claude/settings.json`.
 
 ## Start a review
 

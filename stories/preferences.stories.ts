@@ -29,7 +29,6 @@ export const HelperNotInstalled = row('helper', { helper: 'missing' });
 export const HelperNoDownloadYet = row('helper', { helper: 'missing', release: 'no' });
 export const HelperDownloadNotKnown = row('helper', { helper: 'missing', release: 'unknown' });
 const chooseAi = (id: string) => (page: Document) => page.getElementById('helper-ai-' + id)!.click();
-export const HelperWithCodex = row('helper', { helper: 'missing' }, chooseAi('codex'));
 export const HelperWithAnotherAi = row('helper', { helper: 'missing' }, chooseAi('other'));
 export const HelperWithNoAi = row('helper', { helper: 'missing' }, chooseAi('none'));
 export const HelperJustInstalled = row('helper', { helper: 'arrives' }, (page: Document) => {
@@ -56,8 +55,8 @@ export const PromptChanged = row('prompt-reply-one', { stored: { 'prr.settings':
 export const PromptRefused = row('prompt-improve', {}, (page: Document, view: any) => type(page, view, 'prompt-improve', 'Reword {{comment}}'));
 export const Sounds = row('sounds');
 export const Features = row('features');
-export const FeaturesPartlyOffered = row('features', { ai: { said: { state: 'ready', id: 'codex', name: 'Codex', version: '1.0.0', jobs: ['improve', 'reply'] } } });
-export const FeaturesNoneOffered = row('features', { ai: { said: { state: 'ready', id: 'codex', name: 'Codex', version: '1.0.0', jobs: ['review'] } } });
+export const FeaturesPartlyOffered = row('features', { ai: { said: { state: 'ready', id: 'my_ai', name: 'My AI', version: '1.0.0', jobs: ['improve', 'reply'] } } });
+export const FeaturesNoneOffered = row('features', { ai: { said: { state: 'ready', id: 'my_ai', name: 'My AI', version: '1.0.0', jobs: ['review'] } } });
 export const FeaturesAiNotAnswering = row('features', { ai: { said: { state: 'timeout', id: 'claude', detail: 'The AI did not answer in time. Try again.' } } });
 export const GitHubButtons = row('github');
 export const Editor = row('editor');
@@ -87,14 +86,13 @@ const ready = { state: 'ready', id: 'claude', name: 'Claude', version: '1.0.0', 
 const choose = (page: Document, id: string) => { const list = page.getElementById('ai-kind') as HTMLSelectElement; list.value = id; list.dispatchEvent(new (page.defaultView as any).Event('change', { bubbles: true })); };
 
 export const YourAiNone = yourAi({});
-export const YourAiCodex = yourAi({ name: 'Codex' });
 export const YourAiOther = row('ai', { ai: {} }, (page: Document) => { choose(page, 'other'); });
 export const YourAiOtherPromptCopied = row('ai', { ai: {} }, (page: Document) => { choose(page, 'other'); page.getElementById('ai-prompt')!.click(); });
 export const YourAiConnecting = yourAi({ name: 'Claude', press: true, hold: true });
 export const YourAiConnected = yourAi({ said: ready });
 // Chrome draws the list of names itself, so this shows another one picked while the first is connected
-export const YourAiChoosingAnother = yourAi({ said: ready, name: 'Codex' });
+export const YourAiChoosingAnother = yourAi({ said: ready, name: 'my_ai' });
 export const YourAiNotAllowed = yourAi({ name: 'Claude', press: true, refused: true });
-export const YourAiNotFound = yourAi({ said: { state: 'missing', id: 'codex' } });
-export const YourAiWrongVersion = yourAi({ said: { state: 'version', id: 'codex', detail: 'Update your AI connection or the extension, so that they match.' } });
+export const YourAiNotFound = yourAi({ said: { state: 'missing', id: 'claude' } });
+export const YourAiWrongVersion = yourAi({ said: { state: 'version', id: 'claude', detail: 'Update your AI connection or the extension, so that they match.' } });
 export const YourAiNotAnswering = yourAi({ said: { state: 'timeout', id: 'claude', detail: 'The AI did not answer in time. Try again.' } });

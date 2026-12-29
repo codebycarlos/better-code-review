@@ -6,7 +6,7 @@ Say [what should change](checking-comments.md#say-what-should-change) with annot
 
 ## With the helper
 
-The helper includes an MCP server, so your agent can work on your comments directly. Anything you can do with the extension's UI, your agent can also do. [Install the helper](getting-started.md#install-the-helper) and it connects Claude Code and Codex for you. For another agent, see [Tools for your AI agent](getting-started.md#tools-for-your-ai-agent).
+The helper includes an MCP server, so your agent can work on your comments directly. Anything you can do with the extension's UI, your agent can also do. [Install the helper](getting-started.md#install-the-helper) and it connects Claude Code for you. For another agent, see [Tools for your AI agent](getting-started.md#tools-for-your-ai-agent).
 
 Then ask for what you want, with the pull request's link. For example:
 

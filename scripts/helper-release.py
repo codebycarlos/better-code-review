@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds the two files of a helper release: python3 scripts/helper-release.py [folder]
 
-better-code-review-helper.tar.gz holds what ./install --extension-id reads and the Claude and Codex connections, and nothing else.
+better-code-review-helper.tar.gz holds what ./install --extension-id reads and the Claude connection, and nothing else.
 better-code-review-helper.sh is the file people download: it holds the archive's SHA-256."""
 import base64
 import gzip
@@ -58,14 +58,6 @@ FILES = (
     "helper/adapters/claude/helper/review.py",
     "helper/adapters/claude/helper/reviews.py",
     "helper/adapters/claude/helper/runner.py",
-    "helper/adapters/codex/helper/adapter.py",
-    "helper/adapters/codex/helper/checks.py",
-    "helper/adapters/codex/helper/common.py",
-    "helper/adapters/codex/helper/jobs.py",
-    "helper/adapters/codex/helper/pulls.py",
-    "helper/adapters/codex/helper/review.py",
-    "helper/adapters/codex/helper/reviews.py",
-    "helper/adapters/codex/helper/threads.py",
 )
 
 

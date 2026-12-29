@@ -12,7 +12,7 @@ declare var PRR_AI_OFFERS: { name: string; jobs: string[] } | undefined;
   const send = (type: string, more?: object) => new Promise<YourAiReply | null | undefined>((resolve) => {
     chrome.runtime.sendMessage(Object.assign({ v: C.version, type }, more), (reply: YourAiReply) => resolve(chrome.runtime.lastError ? null : reply));
   });
-  const NAMES: Record<string, string> = { claude: 'Claude Code', codex: 'Codex' };
+  const NAMES: Record<string, string> = { claude: 'Claude Code' };
   const shownName = (id: string) => NAMES[id] || id;
   const PROVIDERS = 'https://github.com/codebycarlos/better-code-review/tree/main/helper/adapters';
 
@@ -25,7 +25,7 @@ declare var PRR_AI_OFFERS: { name: string; jobs: string[] } | undefined;
   }
 
   // the AIs listed by name; any other is typed as an adapter name
-  const KINDS = ['claude', 'codex', 'other'];
+  const KINDS = ['claude', 'other'];
   const chosen = () => $<HTMLSelectElement>('ai-kind').value;
   const other = () => chosen() === 'other';
   function kind(id: string) {
@@ -100,7 +100,7 @@ declare var PRR_AI_OFFERS: { name: string; jobs: string[] } | undefined;
   }
 
   const SHARED = ['When you press an AI button, the program you choose gets what that button needs. This can include the pull request’s address, title, description, commit messages and ticket points; comments, replies and usernames; related code; and your questions, notes and style instructions.',
-    'An AI review starts your AI with your own settings, and those decide what it can read. The Claude Code and Codex adapters give it your review request and the pull request’s address. For Improve with AI, Draft reply with AI and Check changes with AI, they send the comments, the changed code and, for the last two, the commits, read with gh.',
+    'An AI review starts your AI with your own settings, and those decide what it can read. The Claude Code adapter gives it your review request and the pull request’s address. For Improve with AI, Draft reply with AI and Check changes with AI, it sends the comments, the changed code and, for the last two, the commits, read with gh.',
     'The program may send all this to an AI company, whose terms then apply.',
     'AI features use your own AI account and may cost extra.',
     'If you set up the helper, opening a pull request fetches its comments with your gh sign-in.',

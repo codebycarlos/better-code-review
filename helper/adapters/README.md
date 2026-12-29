@@ -1,9 +1,8 @@
 # Adapters
 
-An adapter connects the Better Code Review Helper to one AI. Two are built in:
+An adapter connects the Better Code Review Helper to one AI. One is built in:
 
 - [Claude Code](https://github.com/codebycarlos/better-code-review/tree/main/helper/adapters/claude)
-- [Codex](https://github.com/codebycarlos/better-code-review/tree/main/helper/adapters/codex). Nobody has tried it with real Codex yet.
 
 The helper and its adapters run on macOS and Linux only for now; Windows is coming soon.
 
@@ -12,7 +11,7 @@ To use another AI, open Preferences and, under **Your AI**, choose **Other** and
 ## Requirements
 
 - Your adapter is one program at `~/.local/share/better-code-review/adapters/<name>/adapter`. Updating the helper keeps it.
-- `<name>` has up to 40 lower-case letters, numbers and underscores. `claude` and `codex` are taken.
+- `<name>` has up to 40 lower-case letters, numbers and underscores. `claude` is taken.
 - The file is executable (`chmod +x`) and starts with a line such as `#!/usr/bin/env python3`.
 - It reads one request on standard input and writes one answer on standard output. Each is a 4-byte length in the computer's byte order, then that many bytes of JSON.
 - Every answer has `"interface": 1`. Print nothing else on standard output.

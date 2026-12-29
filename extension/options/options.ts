@@ -31,7 +31,6 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
   // the AIs the helper can run, with what each needs
   const AIS = {
     claude: { name: 'Claude Code', needs: 'You also need Claude Code, signed in.' },
-    codex: { name: 'Codex', needs: 'You also need the Codex command line, signed in. Nobody has tried it with real Codex yet, and it may be able to read other files on your computer.' },
     other: { name: 'Another AI', needs: 'After you install the helper, choose Other under Your AI and press Copy prompt. Your AI coding tool then writes the adapter.' },
     none: { name: 'No AI', needs: '' }
   };
@@ -202,7 +201,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     else if (github === 'signed-out') rows.push(item(false, 'GitHub not signed in', [{ text: 'Run this in a terminal, then press Check again.' }, { cmd: 'gh auth login' }]));
     else rows.push(item(false, 'GitHub command line tool (gh) not installed', [{ text: 'Reviews and comments need it. Install it, sign in, then press Check again.' }, { cmd: 'brew install gh' }, { cmd: 'gh auth login' },
       { link: 'Without Homebrew, get it from cli.github.com', href: 'https://cli.github.com' }]));
-    const names = (ais || []).map((id) => (id === 'claude' || id === 'codex' ? AIS[id].name : id)).join(', ');
+    const names = (ais || []).map((id) => (id === 'claude' ? AIS[id].name : id)).join(', ');
     if (self.PRR_AI_OFFERS) rows.push(item(true, 'AI connected: ' + self.PRR_AI_OFFERS.name));
     else if (names) rows.push(optional('AI: none connected (optional). Found: ' + names));
     // an older helper does not say which AIs it found
