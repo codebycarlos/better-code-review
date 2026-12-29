@@ -133,3 +133,4 @@ details.opt-item > .opt-panel { padding-left: calc(var(--base-size-16, 16px) + v
 .opt-holds { display: flex; flex-direction: column; gap: var(--base-size-8, 8px); margin: 0; padding: 0; list-style: none; }
 .opt-holds li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--base-size-8, 8px); }
 .opt-holds li > span { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+#folder-prompt-block:not([hidden]) { display: flex; flex-direction: column; gap: var(--base-size-8, 8px); }
