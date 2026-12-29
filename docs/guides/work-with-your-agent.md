@@ -6,7 +6,7 @@ Mark a pending comment **Needs work** and say [what should change](checking-comm
 
 ## With the helper
 
-The helper includes an MCP server, so your agent can work on your comments directly. [Install the helper](getting-started.md#install-the-helper) and it connects Claude Code and Codex for you. For another agent, see [Tools for your AI agent](getting-started.md#tools-for-your-ai-agent).
+The helper includes an MCP server, so your agent can work on your comments directly. Anything you can do to your comments in the extension, your agent can do too. [Install the helper](getting-started.md#install-the-helper) and it connects Claude Code and Codex for you. For another agent, see [Tools for your AI agent](getting-started.md#tools-for-your-ai-agent).
 
 Then ask for what you want, with the pull request's link. For example:
 
