@@ -147,7 +147,7 @@ export function thread(comments: HTMLElement[], { resolve, reply }: { resolve?: 
 // The top of the pull request as GitHub draws it, for content/actions-menu.js to add to. sticky: the Files changed bar.
 // options: own, state, reviewed, offers, improve, preview, unsent (the Conversation tab), more (rows not drawn: 'waiting' | 'ai' | a status or null of a pending comment).
 export function top(options: TopOptions = {}) {
-  const title = el('h1', {}, 'Send the event only after the guard passes #42');
+  const title = el('h1', {}, 'Keep the cart total right #42');
   const node = options.sticky
     ? el('div', { class: 'pr-toolbar gh-toolbar gh-sticky' }, title, el('div', { class: 'diffbar-item' }, el('button', { type: 'button', class: 'btn btn-sm gh-btn gh-btn-small js-reviews-toggle', style: 'background:#238636;border-color:#238636;color:#fff;gap:6px' }, 'Submit review', el('span', { style: 'padding:0 6px;border-radius:10px;background:#0003' }, '2'), el('span', { 'aria-hidden': 'true' }, '▾'))))
     : el('div', { class: 'gh-header-show' }, el('div', { class: 'gh-toolbar' }, title, el('div', { class: 'gh-header-actions gh-toolbar' }, el('button', { type: 'button', class: 'btn btn-sm gh-btn gh-btn-small' }, 'Code'))));
@@ -163,7 +163,7 @@ async function draw(root: HTMLElement) {
   const byNode = new Map(list.map((c) => ['c' + c.id, c]));
   // ?alone: the extension with no helper and no AI, for the pictures of what it does by itself
   const alone = extensionAlone();
-  if (alone) list.forEach((c) => { c.aiReview = false; c.convention = null; c.draft = false; c.check = undefined; });
+  if (alone) list.forEach((c) => { c.aiReview = false; c.convention = null; c.ai = undefined; c.draft = false; c.check = undefined; });
   const head = root.querySelector<HTMLElement>('[data-story-top]');
   const at: TopOptions = (head && head.story) || {};
   const own = at.own !== undefined ? at.own : list.some((c) => c.ownPullRequest);

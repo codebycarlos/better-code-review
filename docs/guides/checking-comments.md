@@ -2,7 +2,10 @@
 
 Check your pending comments before you submit your review.
 
-![A pending comment with the From AI review label, a Convention box, Copy prompt and Status: Ready.](../images/comment.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/comment-dark.png">
+  <img src="../images/comment-light.png" width="800" alt="A pending comment with the From AI review label, a Convention box, Copy prompt and Status: Ready.">
+</picture>
 
 ## Copy prompt
 
@@ -32,7 +35,10 @@ Each thread has a status, at the end of its bottom row. Each of your pending com
 | Pending | **Draft**: where it starts. **Needs rewording**: you want better wording. **Ready**: you are happy to submit it. |
 | Submitted | [**Open**, **Addressed** or **Resolved**](replying.md#mark-what-you-have-addressed) |
 
-![The status menu on a pending comment, with Draft, Needs rewording and Ready.](../images/status-menu.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/status-menu-dark.png">
+  <img src="../images/status-menu-light.png" width="800" alt="The status menu on a pending comment, with Draft, Needs rewording and Ready.">
+</picture>
 
 Only you see these, except **Resolved**, which resolves the conversation on GitHub for everyone.
 
@@ -46,13 +52,19 @@ With the keyboard, Tab to the comment and press Enter to choose sentences with t
 
 Annotations go into **Copy prompt**, for one comment or all of them. They also go into [**Improve with AI**](#improve-with-ai), and [your agent](work-with-your-agent.md) can read them and rewrite the comment. After an AI suggestion, earlier annotations are still sent as feedback to keep following.
 
-![A pending comment with some of its words highlighted by an annotation.](../images/annotations.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/annotations-dark.png">
+  <img src="../images/annotations-light.png" width="800" alt="A pending comment with some of its words highlighted by an annotation.">
+</picture>
 
 ## Move between your comments
 
 **Files changed** has a progress bar at the top.
 
-![The progress bar of pending comments, with arrows to move between them.](../images/progress.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/progress-dark.png">
+  <img src="../images/progress-light.png" width="800" alt="The progress bar of pending comments, with arrows to move between them.">
+</picture>
 
 - **The bar** has a cell for each comment: green for Ready, yellow for Needs rewording. Hover over a cell to see the comment, or press it to go there.
 - **The arrows** go to the previous and next comment.
@@ -64,7 +76,10 @@ The comment side counts your pending comments. With the [helper](getting-started
 
 Switch the progress bar to files and the arrows jump between the files you haven't viewed, including any changed since you viewed them. It uses GitHub's own **Viewed** marks. Without the [helper](getting-started.md#install-the-helper), this works when the page holds every file.
 
-![The progress bar showing files, with arrows to the next one not viewed.](../images/files-viewed-bar.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/files-viewed-bar-dark.png">
+  <img src="../images/files-viewed-bar-light.png" width="800" alt="The progress bar showing files, with arrows to the next one not viewed.">
+</picture>
 
 ## Comments you haven't submitted
 
@@ -76,13 +91,19 @@ The side panel lists the pull requests where you have pending comments. If a car
 
 Select the three dots on a comment, then **Open in** to open the file in your [editor](settings.md#editor). This needs the [helper](getting-started.md#install-the-helper), which finds your copy of the repository. The item is hidden without it.
 
-![The three dots menu on a comment.](../images/comment-menu.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/comment-menu-dark.png">
+  <img src="../images/comment-menu-light.png" width="800" alt="The three dots menu on a comment.">
+</picture>
 
 ## Submit your review
 
 Use GitHub's own **Submit review**. If you use statuses, a line tells you how many pending comments aren't marked Ready.
 
-![The Submit review box warning that comments are not marked Ready.](../images/submit-check.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/submit-check-dark.png">
+  <img src="../images/submit-check-light.png" width="800" alt="The Submit review box warning that comments are not marked Ready.">
+</picture>
 
 ## Improve with AI
 
@@ -93,7 +114,10 @@ This needs the [helper](getting-started.md#install-the-helper) and an AI connect
 3. Read the suggestion, and edit it if you want.
 4. Press **Edit comment with this** (**Edit reply with this** on a reply), then **Update comment** or **Save** under GitHub's box.
 
-![An AI suggestion under a comment, with Edit comment with this.](../images/improve.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/improve-dark.png">
+  <img src="../images/improve-light.png" width="800" alt="An AI suggestion under a comment, with Edit comment with this.">
+</picture>
 
 A comment with annotations has an **Improve with AI** button under it, which starts straight away using them.
 

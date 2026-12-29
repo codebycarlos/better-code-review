@@ -5,7 +5,10 @@ There are two ways to tell your agent which comment you mean:
 - **Say its number.** Every comment on a pull request gets one, shown in its header as **Comment #2**. It's quickest when you have several comments to go through.
 - **Paste its link.** Press the copy button on the **Comment #2** label to copy the comment's link in one click, then paste it into your AI chat. It's handy for one comment, because the link also says which pull request it's on.
 
-![A pending comment whose header has a Comment #1 label.](../images/comment-number.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/comment-number-dark.png">
+  <img src="../images/comment-number-light.png" width="800" alt="A pending comment whose header has a Comment #1 label.">
+</picture>
 
 You need [the helper](getting-started.md#install-the-helper) and an agent connected to it. See [Work with your agent](work-with-your-agent.md).
 

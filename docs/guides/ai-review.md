@@ -30,13 +30,19 @@ A review stops after 45 minutes.
 
 ## Follow the progress
 
-![The AI review row while a review runs, with a Stop button.](../images/review-running.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/review-running-dark.png">
+  <img src="../images/review-running-light.png" width="800" alt="The AI review row while a review runs, with a Stop button.">
+</picture>
 
 **Still running** means there has been no update for 10 minutes. Wait, or press **Stop**.
 
 ## Read the result
 
-![The AI review row after a review, with 2 pending comments.](../images/review-row.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/review-row-dark.png">
+  <img src="../images/review-row-light.png" width="800" alt="The AI review row after a review, with 2 pending comments.">
+</picture>
 
 The comments are in **Files changed**, where the arrows at the top [move between them](checking-comments.md#move-between-your-comments).
 

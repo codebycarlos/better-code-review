@@ -2,11 +2,17 @@
 
 Select the extension's icon in Chrome to open the side panel.
 
-<img src="../images/panel.png" width="360" alt="The side panel with the name, the Preferences button and the reviews not yet submitted.">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/panel-dark.png">
+  <img src="../images/panel-light.png" width="360" alt="The side panel with the name, the Preferences button and the reviews not yet submitted.">
+</picture>
 
-The switch turns the extension on or off. Everything else is in **Preferences**, the gear button beside it.
+Every setting is in **Preferences**, the gear button at the top.
 
-![Choose your editor and what shows on GitHub.](../images/preferences.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/preferences-dark.png">
+  <img src="../images/preferences-light.png" width="800" alt="Choose your editor and what shows on GitHub.">
+</picture>
 
 ## Editor
 
@@ -18,7 +24,10 @@ The editor that **Open in editor** uses: VS Code, Cursor, Zed or JetBrains. For 
 
 **Hide GitHub Copilot** hides Copilot's buttons, menu items, chat panel and banners. It is on by default.
 
-![The GitHub buttons setting in Preferences, with Hide GitHub Copilot.](../images/hide-copilot.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/hide-copilot-dark.png">
+  <img src="../images/hide-copilot-light.png" width="800" alt="The GitHub buttons setting in Preferences, with Hide GitHub Copilot.">
+</picture>
 
 ## Customise copy prompts
 

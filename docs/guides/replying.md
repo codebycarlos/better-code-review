@@ -9,7 +9,10 @@ For when people, or a review bot, left comments on your pull request.
 3. [Set the status](#mark-what-you-have-addressed) of each comment you have dealt with.
 4. Reply to each comment yourself, use **Prompt to draft N replies** in the same menu, or [draft replies with AI](#draft-a-reply-with-ai).
 
-![The Copy prompt menu with Prompt to address 3 comments and Prompt to draft 3 replies.](../images/copy-prompt.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/copy-prompt-dark.png">
+  <img src="../images/copy-prompt-light.png" width="800" alt="The Copy prompt menu with Prompt to address 3 comments and Prompt to draft 3 replies.">
+</picture>
 
 For one thread, use the **Copy prompt** at the end of it.
 
@@ -25,7 +28,10 @@ At the end of each thread, choose a status:
 
 To unresolve, choose **Open** or **Addressed**.
 
-![The status menu on a submitted conversation, with Open, Addressed and Resolved.](../images/status-submitted.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/status-submitted-dark.png">
+  <img src="../images/status-submitted-light.png" width="800" alt="The status menu on a submitted conversation, with Open, Addressed and Resolved.">
+</picture>
 
 Replying does not change the status. If someone replies after you choose **Addressed**, the thread gets a **New reply** tag.
 
@@ -33,13 +39,19 @@ Replying does not change the status. If someone replies after you choose **Addre
 
 Some review bots fold extra points inside one long summary. The extension lists them, each with its own **Copy prompt**, to address the point or to ask about it.
 
-![A list of further points in a review summary, each with a Copy prompt button.](../images/summary-points.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/summary-points-dark.png">
+  <img src="../images/summary-points-light.png" width="800" alt="A list of further points in a review summary, each with a Copy prompt button.">
+</picture>
 
 ## See how many are left
 
 This needs the [helper](getting-started.md#install-the-helper).
 
-![The progress bar of submitted conversations, showing which are still open, addressed or resolved.](../images/submitted-progress-bar.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/submitted-progress-bar-dark.png">
+  <img src="../images/submitted-progress-bar-light.png" width="800" alt="The progress bar of submitted conversations, showing which are still open, addressed or resolved.">
+</picture>
 
 On your own pull request, the bar in **Files changed** shows how many comments are Addressed (purple) or Resolved (green). The arrows go to the next one still to address.
 
@@ -54,7 +66,10 @@ This needs the [helper](getting-started.md#install-the-helper) and an AI connect
 3. Edit the draft, or press **Improve with AI** to reword it.
 4. Press **Reply** to send it.
 
-![A draft reply under a comment, with its Reply button.](../images/reply-draft.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/reply-draft-dark.png">
+  <img src="../images/reply-draft-light.png" width="800" alt="A draft reply under a comment, with its Reply button.">
+</picture>
 
 ## Draft every reply
 

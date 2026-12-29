@@ -90,6 +90,13 @@ function python(env: NodeJS.ProcessEnv) {
   return ran;
 }
 
+// the README and docs show only the pictures npm run pictures makes, and all of them
+function pictures(env: NodeJS.ProcessEnv) {
+  const ran = step('docs pictures', process.execPath, [path.join(PLUGIN, 'scripts', 'docs-pictures.ts'), '--check'], { cwd: PLUGIN, env });
+  console.log('docs pictures: ' + (ran.ok ? ran.out.trim() : 'failed'));
+  return ran;
+}
+
 function main(argv: string[]) {
   const file = path.join(os.tmpdir(), LOCK_NAME);
   const got = lock(file);
@@ -110,7 +117,7 @@ function main(argv: string[]) {
   const ran: { name: string; ok: boolean; out: string }[] = [];
   if (!only('python') && !argv.includes('--unit-and-python')) ran.push(nodeTests('browser specs', files.specs, env));
   if (!only('python') && !only('specs')) ran.push(nodeTests('unit tests', files.unit, env));
-  if (!only('specs')) ran.push(...python(env));
+  if (!only('specs')) ran.push(...python(env), pictures(env));
   const failed = ran.filter((r) => !r.ok).map((r) => r.name);
   console.log(failed.length ? 'FAILED: ' + failed.join(', ') : 'all passed');
   return failed.length ? 1 : 0;

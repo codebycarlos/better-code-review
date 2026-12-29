@@ -6,7 +6,7 @@ Runs Better Code Review's AI features with Claude Code. Every job uses your Clau
 
 1. [Install the helper](../../../docs/guides/getting-started.md#install-the-helper). It includes this adapter.
 2. Install [Claude Code](https://code.claude.com) and sign in. You also need `gh` signed in.
-3. In Preferences, open **Add more (optional)**, then **Your AI**, and press **Connect** for Claude Code.
+3. In Preferences, open **AI (optional)** and press **Connect** for Claude Code.
 
 Install the helper again if your `PATH` or `CLAUDE_CONFIG_DIR` changes.
 

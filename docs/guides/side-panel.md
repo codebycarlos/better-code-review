@@ -4,13 +4,16 @@ Lists your unfinished work, then the pull requests GitHub says need you.
 
 To open or close it, select the extension icon in the toolbar or press Alt+Shift+R. Before Chrome 141, the shortcut only opens it.
 
-The switch at the top turns the extension on or off on GitHub. The gear button opens [Preferences](settings.md).
+The gear button at the top opens [Preferences](settings.md).
 
 ## Tour
 
 A tour with made-up data opens in its own tab when you first turn the extension on. Each step has a working example to try. To see it again, open Preferences and press **Take the tour**.
 
-<img src="../images/tour.png" width="720" alt="The first step of the tour: Copy prompt under an example comment.">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/tour-dark.png">
+  <img src="../images/tour-light.png" width="800" alt="The first step of the tour: Copy prompt under an example comment.">
+</picture>
 
 ## Not submitted yet
 
@@ -20,7 +23,10 @@ The pull requests you have something unfinished on, newest first:
 - Replies you have written and not sent
 - An AI review by your connected AI, until you open the pull request after it ends
 
-<img src="../images/side-panel.png" width="360" alt="The side panel with one unfinished pull request above an inbox of pull requests that need you.">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/side-panel-dark.png">
+  <img src="../images/side-panel-light.png" width="360" alt="The side panel with one unfinished pull request above an inbox of pull requests that need you.">
+</picture>
 
 Only pull requests you have opened in this browser are listed. If you submit or delete a review somewhere else, open the pull request to update the list.
 

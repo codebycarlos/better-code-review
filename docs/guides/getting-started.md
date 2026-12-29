@@ -4,7 +4,7 @@ You need Google Chrome. GitHub Enterprise is not supported.
 
 ## Install
 
-1. Install Better Code Review from the [Chrome Web Store](../../README.md#quick-start).
+1. Install Better Code Review from the [Chrome Web Store](../../README.md#install).
 2. On the page that opens, press **Agree and turn on**. If you closed the page, press **Read and turn on** in the side panel.
 
 ## Try it

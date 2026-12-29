@@ -8,67 +8,106 @@ The pull requests are made up.
 
 Jump between your comments. The bar stays with you as you scroll.
 
-<img src="images/progress.png" width="700" alt="Move between comments">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/progress-dark.png">
+  <img src="images/progress-light.png" width="800" alt="Move between comments">
+</picture>
 
 ### Comment statuses
 
 Each of your pending comments is marked Draft, Needs rewording or Ready.
 
-<img src="images/comment.png" width="700" alt="Comment statuses">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/comment-dark.png">
+  <img src="images/comment-light.png" width="800" alt="Comment statuses">
+</picture>
 
 ### Set status
 
-<img src="images/status-menu.png" width="700" alt="Set status">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/status-menu-dark.png">
+  <img src="images/status-menu-light.png" width="800" alt="Set status">
+</picture>
 
 ### Copy prompt
 
 For your coding tool, for one comment or all of them. Without the helper, "all" means those on the open page.
 
-<img src="images/copy-prompt.png" width="700" alt="Copy prompt">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/copy-prompt-dark.png">
+  <img src="images/copy-prompt-light.png" width="800" alt="Copy prompt">
+</picture>
 
 ### Points hidden in a summary
 
 Bring out the points a review bot tucked into its summary.
 
-<img src="images/summary-points.png" width="700" alt="Points hidden in a summary">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/summary-points-dark.png">
+  <img src="images/summary-points-light.png" width="800" alt="Points hidden in a summary">
+</picture>
 
 ### Changes since my review
 
-<img src="images/changes-since.png" width="700" alt="Changes since my review">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/changes-since-dark.png">
+  <img src="images/changes-since-light.png" width="800" alt="Changes since my review">
+</picture>
 
 ### Before you submit
 
 A warning appears when a comment isn't marked Ready.
 
-<img src="images/submit-check.png" width="700" alt="Before you submit">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/submit-check-dark.png">
+  <img src="images/submit-check-light.png" width="800" alt="Before you submit">
+</picture>
 
 ### Unfinished review warning
 
 A reminder of comments you have not submitted.
 
-<img src="images/finish-warning.png" width="700" alt="Unfinished review warning">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/finish-warning-dark.png">
+  <img src="images/finish-warning-light.png" width="800" alt="Unfinished review warning">
+</picture>
 
 ### Hide GitHub Copilot
 
-<img src="images/hide-copilot.png" width="700" alt="Hide GitHub Copilot">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/hide-copilot-dark.png">
+  <img src="images/hide-copilot-light.png" width="800" alt="Hide GitHub Copilot">
+</picture>
 
 ### Side panel
 
 Your unfinished reviews, with your GitHub inbox under them.
 
-<img src="images/side-panel.png" width="360" alt="Side panel">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/side-panel-dark.png">
+  <img src="images/side-panel-light.png" width="360" alt="Side panel">
+</picture>
 
 ### Side panel top
 
-<img src="images/panel.png" width="360" alt="Side panel top">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/panel-dark.png">
+  <img src="images/panel-light.png" width="360" alt="Side panel top">
+</picture>
 
 ### Tour
 
-<img src="images/tour.png" width="720" alt="Tour">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/tour-dark.png">
+  <img src="images/tour-light.png" width="800" alt="Tour">
+</picture>
 
 ### Preferences
 
-<img src="images/preferences.png" width="700" alt="Preferences">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/preferences-dark.png">
+  <img src="images/preferences-light.png" width="800" alt="Preferences">
+</picture>
 
 ## With the helper and your own AI
 
@@ -76,29 +115,44 @@ Your unfinished reviews, with your GitHub inbox under them.
 
 Pick up the replies waiting for you.
 
-<img src="images/coming-back.png" width="700" alt="Coming back to a review">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/coming-back-dark.png">
+  <img src="images/coming-back-light.png" width="800" alt="Coming back to a review">
+</picture>
 
 ### Improve with AI
 
 Get a clearer wording and decide whether to use it.
 
-<img src="images/improve.png" width="700" alt="Improve with AI">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/improve-dark.png">
+  <img src="images/improve-light.png" width="800" alt="Improve with AI">
+</picture>
 
 ### AI review
 
 Run it from under Reviewers.
 
-<img src="images/review-row.png" width="340" alt="AI review">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/review-row-dark.png">
+  <img src="images/review-row-light.png" width="340" alt="AI review">
+</picture>
 
 ### Draft a reply with AI
 
 Edit the draft before you send it.
 
-<img src="images/reply-draft.png" width="700" alt="Draft a reply with AI">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/reply-draft-dark.png">
+  <img src="images/reply-draft-light.png" width="800" alt="Draft a reply with AI">
+</picture>
 
 ### Check a change with AI
 
 See whether a new commit dealt with your comment.
 
-<img src="images/looks-addressed.png" width="700" alt="Check a change with AI">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/looks-addressed-dark.png">
+  <img src="images/looks-addressed-light.png" width="800" alt="Check a change with AI">
+</picture>
 

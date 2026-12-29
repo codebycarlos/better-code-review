@@ -7,7 +7,7 @@ export default { title: '5a/5 Submit review', parameters: { ui: ['submit-check']
 const UI = self.PRRUI;
 
 // GitHub's box is a stand-in; the line about pending comments is the extension's own
-const at = ({ improve = 0, ready = 0, pending = 20 }) => () => {
+const at = ({ improve = 0, ready = 0, pending = 3 }) => () => {
   const check = UI.submitCheck.build({ pending, ready, improve });
   const box = el('section', { class: 'gh-dialog gh-box', 'aria-label': 'Finish your review' }, ...[
     el('h2', {}, 'Finish your review'),
@@ -20,4 +20,4 @@ const at = ({ improve = 0, ready = 0, pending = 20 }) => () => {
 };
 
 export const NotAllReady = { render: at({ ready: 1, improve: 1 }) };
-export const AllReady = { render: at({ ready: 20 }) };
+export const AllReady = { render: at({ ready: 3 }) };

@@ -8,7 +8,10 @@ On the **Conversation** tab of an open pull request, press **View changes since 
 
 There is no link when nothing is new, or when the branch was rewritten (rebase, amend or squash) after your review.
 
-![The View changes since my review link on your newest review.](../images/changes-since.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/changes-since-dark.png">
+  <img src="../images/changes-since-light.png" width="800" alt="The View changes since my review link on your newest review.">
+</picture>
 
 ## See the changes since a comment
 
@@ -32,7 +35,10 @@ This needs the [helper](getting-started.md#install-the-helper) and an AI connect
 
 Once there is a newer commit or reply, press **Check changes with AI** at the end of a thread you started. To check every comment, choose it from the **Copy prompt** menu.
 
-![A posted comment with an AI answer saying it looks addressed.](../images/looks-addressed.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/looks-addressed-dark.png">
+  <img src="../images/looks-addressed-light.png" width="800" alt="A posted comment with an AI answer saying it looks addressed.">
+</picture>
 
 The answer is one of: looks addressed, partly addressed, not addressed yet, could not tell. Only you see it.
 

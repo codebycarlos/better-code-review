@@ -1,109 +1,160 @@
-# Better Code Review
+<h1 align="center">
+  <img src="extension/icons/icon.svg" width="56" alt=""><br>
+  Better Code Review
+</h1>
 
-A Chrome extension that helps you with code review on GitHub. Today it is mostly about review comments.
-[See what each feature looks like](docs/screenshots.md).
+<p align="center">
+  Stay on top of GitHub review comments:<br>
+  see what's dealt with, what needs work and what changed since you looked.
+</p>
 
-![Files changed with a progress bar of ready comments and arrows to move between them. A comment from an AI review shows its convention and a suggested rewording.](docs/images/progress.png)
+<p align="center">
+  <a href="#install"><b>Install</b></a> ·
+  <a href="#with-the-extension-alone">Extension alone</a> ·
+  <a href="#with-the-helper">With the helper</a> ·
+  <a href="docs/screenshots.md">Screenshots</a> ·
+  <a href="#docs">Docs</a>
+</p>
 
-## Quick start
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/hero-dark.png">
+  <img src="docs/images/readme/hero-light.png" width="880" alt="Files changed on a made-up pull request, with a progress bar of comments, arrows to move between them, and a pending comment marked Ready.">
+</picture>
+</p>
 
-In beta. You need Google Chrome.
+## Install
 
 1. Install Better Code Review from the [Chrome Web Store][store].
 2. On the page that opens, press **Agree and turn on**.
 3. Open a pull request on github.com.
-4. Press the **Copy prompt** icon under a line comment and paste it into your coding tool. It needs no setup.
+
+The extension is free and in beta. There is no account to make, and [no server or analytics](docs/guides/privacy.md).
 
 <!-- TODO: replace with the Chrome Web Store listing URL. This is the only place it goes. -->
 [store]: https://CHROME-WEB-STORE-LISTING-URL
 
-## Features
+## With the extension alone
 
-### What you get when you install it
+Green pictures show what you get from the Chrome Web Store, with nothing else to set up.
 
-- [Mark each comment](docs/guides/checking-comments.md#set-status) Draft, Needs rewording or Ready before you submit
-- [Annotate your own comment](docs/guides/checking-comments.md#say-what-should-change) to say what should change, and copy it all as a prompt
-- [Step through your pending comments](docs/guides/checking-comments.md#move-between-your-comments) and see how many are ready
-- [Open the changes](docs/guides/coming-back.md#see-the-changes-since-your-review) since your review from the review itself, or since one comment
-- [Copy a prompt](docs/guides/replying.md#address-the-comments-first) that asks your coding tool to address one comment, all of them, or [a point in a bot's summary](docs/guides/replying.md#points-inside-a-summary)
-- [Ask follow-up questions about a comment](docs/guides/checking-comments.md#ask-about-a-comment) in your coding tool, with a copied prompt
-- [Mark a conversation Addressed](docs/guides/replying.md#mark-what-you-have-addressed), private to you and separate from GitHub's Resolved, and spot new replies to it
-- [Change every prompt](docs/guides/settings.md#prompts): what you copy and what each AI button asks. Nothing is hidden, and each has a reset
-- [Get a warning](docs/guides/checking-comments.md#submit-your-review) if you finish a review with comments not marked Ready
-- [See your unfinished pull requests](docs/guides/side-panel.md#not-submitted-yet) and GitHub inbox in a side panel
-- [Hide Copilot](docs/guides/settings.md#github-buttons)
+### You lose track of which comments are finished
 
-### If you add the helper
+Mark each pending comment [Draft, Needs rewording or Ready](docs/guides/checking-comments.md#set-status). A progress bar [steps you through them](docs/guides/checking-comments.md#move-between-your-comments), and you get [a warning](docs/guides/checking-comments.md#submit-your-review) if you go to submit before they are all Ready.
 
-- [Open the file in your editor](docs/guides/checking-comments.md#open-the-file), in the copy of the repository it finds
-- [Jump between the files](docs/guides/checking-comments.md#jump-between-unviewed-files) you haven't viewed
-- [Step through](docs/guides/replying.md#see-how-many-are-left) your pending comments and every submitted conversation
-- [Work with your agent](docs/guides/work-with-your-agent.md): an agent such as Claude Code can read your comments and rewrite pending ones
-- [Point your agent at a comment](docs/guides/comment-numbers.md): say its number, such as "#1 - address, #2 - reword", or copy its link
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/track-dark.png">
+  <img src="docs/images/readme/track-light.png" width="880" alt="The status menu with Draft, Needs rewording and Ready, beside a Finish your review box warning that some comments are not marked Ready.">
+</picture>
+</p>
 
-### If you also connect your AI
+### A comment isn't right yet, and you know why
 
-- [Improve the wording](docs/guides/checking-comments.md#improve-with-ai) of a comment
-- [Run an AI review](docs/guides/ai-review.md#read-the-result)
-- [Check if a comment was addressed](docs/guides/coming-back.md#check-if-a-comment-was-addressed)
-- [Draft replies](docs/guides/replying.md#draft-a-reply-with-ai)
+Highlight part of it, or press the pencil for the whole text, and [add an annotation](docs/guides/checking-comments.md#say-what-should-change) with the fix you want. **Copy prompt** gathers your annotations into a prompt for your coding tool. Others on the pull request don't see them.
 
-The [feature matrix](docs/feature-matrix.md) has every feature and its limits.
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/annotate-dark.png">
+  <img src="docs/images/readme/annotate-light.png" width="880" alt="Some words of a pending comment are highlighted, with a box asking What should change?">
+</picture>
+</p>
 
-## Optional: add the helper
+### Your pull request comes back with a pile of comments
 
-The helper is a small program on your computer. You need it for two separate things:
+[Copy one prompt](docs/guides/replying.md#address-the-comments-first) that asks your coding tool to address every comment on the open page, or only one. Points a review bot [folded into its summary](docs/guides/replying.md#points-inside-a-summary) get their own. Then mark each conversation [Addressed](docs/guides/replying.md#mark-what-you-have-addressed), which only you see. If someone replies later, it gets a **New reply** tag.
 
-- **Features that need no AI.** It reads the whole pull request, not only what's on the open page, so you can step through every comment and unviewed file and copy a prompt for all of them. It also lets your coding agent work with your comments.
-- **Every AI button.** Improve with AI, AI review and reply drafts reach your AI through the helper.
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/address-dark.png">
+  <img src="docs/images/readme/address-light.png" width="880" alt="The Copy prompt menu offering to address 3 comments or draft 3 replies, beside a list of points found in a review summary.">
+</picture>
+</p>
 
-Everything else works without it. It runs on macOS and Linux only for now; Windows is coming soon. To install it, you need Python 3 and the [GitHub command line tool](https://cli.github.com), signed in with `gh auth login`.
+### The author pushed again, and you've forgotten where you were
 
-In Preferences, under **Helper**, press **Allow the helper** and [follow the steps](docs/guides/getting-started.md#install-the-helper).
+Open [only the changes since your review](docs/guides/coming-back.md#see-the-changes-since-your-review), or since one comment. The [side panel](docs/guides/side-panel.md) lists the reviews you haven't submitted.
 
-![The extension works on GitHub pages by itself. An optional helper adds more counts and passes requests to your AI. Its MCP server gives your agent tools.](docs/images/how-it-works.svg)
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/since-dark.png">
+  <img src="docs/images/readme/since-light.png" width="880" alt="A review on the Conversation tab with a link, View changes since my review.">
+</picture>
+</p>
 
-## Optional: add your AI
+You can also [edit every prompt](docs/guides/settings.md#prompts) and [hide Copilot](docs/guides/settings.md#github-buttons).
 
-This needs the helper. The AI runs on your own account, so its limits, prices and privacy terms apply.
+## With the helper
 
-In Preferences, under **Your AI**, choose one and press **Connect**:
+The helper is a small, optional download that runs on your computer. Some of what it adds needs no AI. The rest runs on your own AI account.
 
-- [Claude Code](helper/adapters/claude/README.md)
-- **Other.** [Get your AI coding tool to write an adapter](docs/guides/getting-started.md#connect-an-ai), or [write one yourself](interface/INTERFACE.md).
+| | Extension | + Helper | + Your AI |
+|---|:---:|:---:|:---:|
+| Statuses, annotations, changes since your review | ✓ | ✓ | ✓ |
+| Copy prompt | Open page | Whole pull request | Whole pull request |
+| [Step through the comments left to address](docs/guides/replying.md#see-how-many-are-left) | | ✓ | ✓ |
+| [Open a file in your editor](docs/guides/checking-comments.md#open-the-file) | | ✓ | ✓ |
+| AI review, rewording, reply drafts and checks | | | ✓ |
 
-### Set up the helper and AI with your AI agent
+The [feature matrix](docs/feature-matrix.md) has every feature. The amber pictures below need the helper and your AI.
 
-Install the extension from the Chrome Web Store first.
+### You want a first pass before you read it yourself
 
-Paste this into your AI coding tool. It sets up Claude Code.
+[Run an AI review](docs/guides/ai-review.md) from under **Reviewers**. Your AI uses the plugins and skills you already have, and its findings arrive as pending comments, with the [convention](docs/guides/conventions.md) behind a finding when there is one. You edit or delete them, then submit.
 
-```text
-Set up Better Code Review on this computer.
-1. Run: curl -fsSL https://github.com/codebycarlos/better-code-review/releases/latest/download/better-code-review-helper.sh | sh -s -- --ai claude
-2. Check that gh auth status succeeds.
-Then tell me how to allow the helper in Preferences and connect my AI there.
-```
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/ai-review-dark.png">
+  <img src="docs/images/readme/ai-review-light.png" width="880" alt="The AI review row showing 2 pending comments, beside a comment labelled From AI review with its convention.">
+</picture>
+</p>
+
+### Your comment is correct but reads badly
+
+[Improve with AI](docs/guides/checking-comments.md#improve-with-ai) suggests a rewording under the comment. Nothing changes until you accept it.
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/improve-dark.png">
+  <img src="docs/images/readme/improve-light.png" width="880" alt="An AI suggestion under a pending comment, with a box for how to rewrite it and a button, Edit comment with this.">
+</picture>
+</p>
+
+### You're chasing whether each comment was dealt with
+
+[Check changes with AI](docs/guides/coming-back.md#check-if-a-comment-was-addressed) says whether new commits addressed your comment. On your own pull request, [draft a reply](docs/guides/replying.md#draft-a-reply-with-ai), edit it, then send it yourself.
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/follow-dark.png">
+  <img src="docs/images/readme/follow-light.png" width="880" alt="An AI check saying a comment looks addressed, beside a draft reply that is not sent until you press Reply.">
+</picture>
+</p>
+
+### Add the helper
+
+It runs on macOS and Linux; Windows is coming soon. You need Python 3 and the [GitHub command line tool](https://cli.github.com), signed in with `gh auth login`.
+
+1. In Preferences, under **Helper**, press **Allow the helper**.
+2. Choose your AI, or none, then copy the command and run it in a terminal.
+3. For the AI features, choose your AI again under **Your AI** and press **Connect**.
+
+The [setup guide](docs/guides/getting-started.md#install-the-helper) has the detail.
+
+### Choose your AI
+
+The helper reaches your AI through a small program called an [adapter](interface/README.md). [Claude Code](helper/adapters/claude/README.md) is the one built in today, and more will come.
+
+To use another, [get your coding tool to write the adapter](docs/guides/getting-started.md#connect-an-ai), or [write it yourself](interface/INTERFACE.md). Your AI's own limits, prices and terms apply.
 
 ## Docs
 
-- [Getting started](docs/guides/getting-started.md)
-- [Work with your agent](docs/guides/work-with-your-agent.md)
-- [Comment numbers and links](docs/guides/comment-numbers.md)
-- [Conventions](docs/guides/conventions.md)
-- [Settings](docs/guides/settings.md)
-- [Approach and scope](docs/scope.md)
-- [Troubleshooting](docs/guides/troubleshooting.md)
+[Getting started](docs/guides/getting-started.md) · [Work with your agent](docs/guides/work-with-your-agent.md) · [Settings](docs/guides/settings.md) · [Privacy](docs/guides/privacy.md) · [Troubleshooting](docs/guides/troubleshooting.md) · [Approach and scope](docs/scope.md)
 
-## Install by hand
+Found a bug or have an idea? [Open an issue](https://github.com/codebycarlos/better-code-review/issues/new/choose).
 
-If you can't use the Chrome Web Store, download [better-code-review.zip](https://github.com/codebycarlos/better-code-review/releases/latest/download/better-code-review.zip), unzip it, turn on **Developer mode** on `chrome://extensions` and press **Load unpacked**. You have to update this copy yourself.
-
-## Feedback
-
-Found a bug or have an idea? [Open an issue](https://github.com/codebycarlos/better-code-review/issues/new/choose), or use the links at the foot of the side panel.
-
-## Development
+<details>
+<summary>Work on the code</summary>
 
 ```sh
 npm install
@@ -113,18 +164,15 @@ npm run typecheck
 npm test
 npm run local       # installs the helper and extension from here
 npm run storybook
-npm run compare     # pictures of changed stories, against main
-npm run pictures    # retakes the docs pictures
+npm run pictures    # retakes every picture here and in docs/
 ```
 
-The pre-push hook runs the full test suite, including the browser tests that CI skips. Skip it once with `git push --no-verify`.
+See [testing](docs/testing.md) and [changing the UI](CONTRIBUTING-UI.md).
 
-See [docs/testing.md](docs/testing.md) for what to test, and [CONTRIBUTING-UI.md](CONTRIBUTING-UI.md) for design changes.
+</details>
 
 ## Licence
 
-[MIT](LICENSE). Copyright 2026 Carlos Vieira.
+[MIT](LICENSE). Copyright 2026 Carlos Vieira. See the [terms of use](TERMS.md).
 
-## Terms and privacy
-
-Use it at your own risk. This is an independent project. It is not made or endorsed by GitHub. GitHub is a trademark of GitHub, Inc. Read the [terms of use](TERMS.md) and the [privacy page](docs/guides/privacy.md).
+This is an independent project, not made or endorsed by GitHub. GitHub is a trademark of GitHub, Inc.
