@@ -2,7 +2,7 @@
 
 ## Without the helper
 
-Mark a pending comment **Needs work** and say [what should change](checking-comments.md#say-what-should-change). Then press [**Copy prompt**](checking-comments.md#copy-prompt) and paste it into your coding tool. You make the edits on GitHub yourself.
+Mark a pending comment **Needs work** and say [what should change](checking-comments.md#say-what-should-change). Then press [**Copy prompt**](checking-comments.md#copy-prompt) and paste it into your coding tool.
 
 ## With the helper
 
