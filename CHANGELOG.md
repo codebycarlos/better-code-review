@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Preferences names the model and effort your AI runs, and so does the step before an AI review. The Codex adapter now defaults to `gpt-6-luna` at low effort.
+- With the helper and an AI connected, the AI buttons show on GitHub without a further press.
+- Tidied **Your AI**, the settings file and the helper's install steps in Preferences.
 - Fixed two rows of buttons under an open reply box on classic **Files changed**. Our buttons sit on the left of GitHub's row, and Tab reaches them in the order shown.
 - The thread card's bands run from edge to edge, and a classic reply box is headed **Reply · Posted to GitHub**.
 - The licence is now MIT with the Commons Clause: you may use, copy and change it, but not sell it.

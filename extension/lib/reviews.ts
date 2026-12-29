@@ -45,6 +45,12 @@ declare var PRR_REVIEWS: {
     return ai.state === 'ready' && !ai.jobs.includes('review') ? 'missing' : 'ok';
   }
 
+  // the connected AI and the model its adapter says it runs, for the confirm step
+  async function using() {
+    const ai = await root.PRR_PROVIDER.hello(false);
+    return ai.state === 'ready' && ai.model ? { name: ai.name, model: ai.model } : null;
+  }
+
   // whether the helper has a reviewer command to run: a broken file counts, so that the helper says what is wrong with it
   async function hasCommand(host: PrrHostCall) {
     const got = await host('hello');
@@ -153,7 +159,7 @@ declare var PRR_REVIEWS: {
     const lost = broke(own.failed) ? [{ file: 'Review', reason: own.failed!.detail || '' }] : [];
     return { ok: true, running: running ? runningOf(running) : null, last: own.reviews.length ? lastOf(own.reviews[0]) : before.last || null,
       review: review || before.review || null, comments: picked ? commentsOf(picked) : before.comments || null,
-      unreadable: unreadOf(own).concat(lost, before.unreadable || []), fix: lost.length ? own.failed!.state : '', commands: commanded ? saved.commands : await command() };
+      unreadable: unreadOf(own).concat(lost, before.unreadable || []), fix: lost.length ? own.failed!.state : '', commands: commanded ? saved.commands : await command(), using: commanded ? null : await using() };
   }
 
   // ---- what a page starts or stops. `host` carries the prompt and the repository folder for the helper's command.

@@ -310,7 +310,7 @@ async function withAi(op: string, reply: any) {
   if (!Object.prototype.hasOwnProperty.call(AI_FIELD, op)) return reply;
   let ai = reply.ai || await self.PRR_PROVIDER.gate();
   const field = AI_FIELD[op];
-  if (field === 'commands' && ai === 'none' && reply[field] === 'ok' && await SWITCH.helperAiAgreed()) ai = 'on';
+  if (field === 'commands' && ai === 'none' && reply[field] === 'ok') ai = 'on';
   return Object.assign({}, reply, { ai }, ai === 'none' && field ? { [field]: 'none' } : {});
 }
 

@@ -44,7 +44,7 @@ Shows whether the helper works and [how to install it](getting-started.md#instal
 
 ## Your AI
 
-Choose your AI and press **Connect**. This needs the [helper](getting-started.md#install-the-helper). See [Connect an AI](getting-started.md#connect-an-ai).
+Choose your AI and press **Connect**. This needs the [helper](getting-started.md#install-the-helper). See [Connect an AI](getting-started.md#connect-an-ai). Once connected, it names the model and effort the AI runs. They come from the adapter, not your AI's own settings. To change them, see the [Claude](../../helper/adapters/claude/README.md#settings) or [Codex](../../helper/adapters/codex/README.md) adapter.
 
 For an AI that is not listed, choose **Other**, press **Copy prompt** and paste the prompt into your AI coding tool. It writes the program that connects your AI.
 

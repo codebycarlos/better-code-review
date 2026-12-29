@@ -26,7 +26,7 @@ Change the files in [prompts](prompts) in a clone of this repository, then run `
 
 ## Settings
 
-In `~/.local/share/better-code-review/codex/config.json`: `model`, `codex` (the full path of the program) and `review_minutes` (45).
+In `~/.local/share/better-code-review/codex/config.json`: `model` (`gpt-6-luna`), `effort` (`low`), `codex` (the full path of the program) and `review_minutes` (45).
 
 ## Tests
 

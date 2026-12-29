@@ -130,7 +130,7 @@ A `comment` always has `key` (send it back) and `thread` (the comment, then its 
 
 ## hello
 
-Sent when Chrome starts, when Preferences or a pull request page opens, and after `unsupported`. Input is `{}`. Do not start an AI. Output: `name` (up to 60), `version` (yours, up to 30), `jobs` (`review` and `review_since` count only when `reviews` is listed too) and, if the person must fix something first, `problem` (up to 200).
+Sent when Chrome starts, when Preferences or a pull request page opens, and after `unsupported`. Input is `{}`. Do not start an AI. Output: `name` (up to 60), `version` (yours, up to 30), `jobs` (`review` and `review_since` count only when `reviews` is listed too) optionally `model` (up to 60: the model and effort you run jobs with, as the person should read it, such as `Sonnet, low effort`; shown in Preferences and before a review starts, so leave it out if you cannot be sure) and, if the person must fix something first, `problem` (up to 200).
 
 <!-- example: output hello -->
 ```json

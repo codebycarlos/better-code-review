@@ -233,12 +233,6 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
   }
 
   // The helper's own AI command has its buttons shown once the person agrees to what an AI is sent, and hidden again here.
-  async function offerHelperAi(usable: boolean) {
-    const agreed = await self.PRR_SWITCH.helperAiAgreed();
-    say('helper-ai', (agreed ? 'Hide' : 'Show') + ' the helper’s AI buttons on GitHub');
-    $('helper-ai').hidden = !usable;
-  }
-
   // checked: the person asked, so say the result even when nothing changed
   async function helper(checked?: boolean) {
     await lookForHelper();
@@ -259,22 +253,19 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     } catch (e) { /* offline: the steps then name both ways */ }
   }
 
-  // the steps to install or update the helper: from this version's release, or from the code while there is none
+  // the steps to install or update the helper from this version's release
   function steps(update: boolean): OptLine[] {
     if (platform === 'win') return [{ text: WINDOWS }];
     const id = chrome.runtime.id;
     const watching = { text: 'This page notices when it is done.' };
     if (release === 'no') {
-      return [{ text: update ? 'The update is not ready yet. Try again later. Installed from the code? Run:' : 'There is no download for this version yet. Until there is, this command gets the code with Git and installs the helper. Run it in a terminal:' },
-        { cmd: update ? 'git pull && ./install' : 'git clone ' + REPO + '.git && cd better-code-review && ./install --extension-id ' + id },
-        watching];
+      return [{ text: update ? 'The update is not ready yet. Try again later.' : 'There is no download for this version yet. Try again later.' }];
     }
     const other = id === (C.storeId || C.keyId) ? '' : ' --extension-id ' + id;
     const lines: OptLine[] = [{ text: 'Chrome cannot install it for you, so run this one command in a terminal. It downloads this version of the helper, checks the download and installs it.' },
       { cmd: 'curl -fsSL ' + download() + ' | sh' + (other && ' -s --' + other) },
       watching];
     if (update) lines.unshift({ text: 'To update the helper, run the command again.' });
-    if (release === 'unknown') lines.push({ link: 'If there is no download yet, install it from the code', href: HELPER_GUIDE });
     return lines;
   }
 
@@ -366,7 +357,6 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
       waiting = platform === 'win' ? '' : answered(hello);
       $('advanced').hidden = true;
       $('setup-broken').hidden = true;
-      $('helper-ai').hidden = true;
       $('helper-warn').hidden = !other;
       status = null;
       checklist();
@@ -397,14 +387,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     label(!hello.ok ? (hello.state === 'protocol' ? 'version' : 'failed') : update ? 'update' : fine ? 'connected' : 'attention', hello.ok ? 'Version ' + String(hello.host_version || 'unknown') : '');
     $('helper-warn').hidden = hello.ok! && fine;
     setup(hello);
-    await offerHelperAi(hello.ok! && hello.commands === 'ok');
   }
-
-  const HELPER_AI = ['When you press an AI button, the program in your commands file gets what that button needs. This can include the pull request’s address, commit messages, comments, replies, usernames, related code, and your questions, notes, review prompt and style instructions.',
-    'Only your own review command runs in your clone and can read the code there. The built-in Claude Code and Codex reviewers do not: they read the title, description and changed code with gh.',
-    'The program may send all this to an AI company, whose terms then apply.',
-    'With the helper, opening a pull request fetches its comments with your gh sign-in.',
-    'Other people wrote some of this text. Check that you are allowed to share it.'];
 
   async function allowHelper() {
     // Chrome asks only while a person's own click still counts
@@ -737,11 +720,6 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     asked();
     window.addEventListener('hashchange', asked);
     $('helper-allow').addEventListener('click', allowHelper);
-    $('helper-ai').addEventListener('click', async () => {
-      if (await self.PRR_SWITCH.helperAiAgreed()) { await self.PRR_SWITCH.hideHelperAi(); await offerHelperAi(true); return; }
-      const yes = await self.PRRUI.confirm.ask({ title: 'Use the helper’s AI?', lines: HELPER_AI, confirmLabel: 'Agree', opener: $('helper-ai'), run: () => self.PRR_SWITCH.agreeHelperAi() });
-      if (yes) await offerHelperAi(true);
-    });
     $('commands-copy').addEventListener('click', () => copyText($('commands-json').textContent + '\n'));
     SWITCHES.forEach((id) => $(id).addEventListener('change', saveFeature));
     $('all_ai').addEventListener('change', saveAllAi);

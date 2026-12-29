@@ -74,7 +74,7 @@
         </div>
       </form>
       <div id="folder-prompt-block" hidden>
-      <p id="folder-prompt-help" class="opt-muted opt-small">Or give this prompt to your AI coding tool, and it fills in the folders in the <a href="#h-file">settings file</a>. That needs the <a href="#h-helper">helper</a>.</p>
+      <p id="folder-prompt-help" class="opt-muted opt-small">Or give this prompt to your AI coding tool, and it fills in the folders in the <a href="#h-file">settings file</a>.</p>
       <pre id="folder-prompt" class="opt-cmd opt-wrap" tabindex="0" aria-label="Prompt for your AI coding tool"></pre>
       <div class="opt-actions">
         <p id="folder-prompt-said" class="opt-saved" role="status" aria-live="polite"></p>
@@ -127,7 +127,6 @@
       <p id="helper-status" class="opt-muted" role="status" aria-live="polite" tabindex="-1" hidden></p>
           <p id="helper-about" class="opt-muted opt-small">Optional. The extension works without it. This small program adds a count of comments left to address, submitted conversations and every file in the progress bar. It also lets you connect an AI. <a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/getting-started.md#install-the-helper" target="_blank" rel="noopener">How to install it</a></p>
           <button type="button" id="helper-allow" class="prrui-btn" hidden>Allow the helper</button>
-          <button type="button" id="helper-ai" class="prrui-btn" hidden>Show the helper’s AI buttons on GitHub</button>
           <ul id="helper-checks" class="opt-checklist" aria-label="Helper status" hidden></ul>
       <div id="helper-help" class="opt-help" hidden></div>
       <button type="button" id="recheck" class="prrui-btn">Check again</button>
@@ -136,19 +135,21 @@
       <section class="opt-item" aria-labelledby="h-ai">
         <div class="opt-top"><h3 id="h-ai" class="opt-name" tabindex="-1">Your AI</h3><p id="value-ai" class="opt-value">Checking…</p></div>
         <div id="panel-ai" class="opt-panel">
-          <p class="opt-muted">Connect your AI to use <b>Improve with AI</b> and <b>Ask AI</b>. If it can, it also runs AI reviews, drafts replies and checks what was addressed. It all works through the <a href="#h-helper">helper</a>. <a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/connect-your-own-reviewer.md" target="_blank" rel="noopener">Your own review command</a>, if you set one up, runs the reviews instead.</p>
+          <p class="opt-muted opt-small">Powers the AI buttons on GitHub, through the <a href="#h-helper">helper</a>. <a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/connect-your-own-reviewer.md" target="_blank" rel="noopener">Your own review command</a>, if you set one up, runs the reviews instead.</p>
           <p id="ai-needs-helper" hidden>To connect an AI, first <a href="#h-helper">add the helper</a>.</p>
-          <div id="ai-row" class="opt-row" hidden>
-            <span><span id="ai-who"></span> <span class="prrui-pill">Connected</span></span>
-            <button type="button" id="ai-change" class="prrui-btn">Change</button>
+          <div id="ai-row" hidden>
+            <p id="ai-who"></p>
+            <p id="ai-model" class="opt-muted opt-small" hidden></p>
           </div>
           <form id="ai-form" novalidate>
-            <fieldset class="opt-set">
-              <legend class="opt-label">Which AI do you use?</legend>
-              <label class="opt-check"><input type="radio" name="ai-kind" id="ai-kind-claude" checked> Claude Code</label>
-              <label class="opt-check"><input type="radio" name="ai-kind" id="ai-kind-codex"> Codex</label>
-              <label class="opt-check"><input type="radio" name="ai-kind" id="ai-kind-other"> Other</label>
-            </fieldset>
+            <div id="ai-pick" class="opt-field">
+              <label class="opt-label" for="ai-kind">Which AI do you use?</label>
+              <select id="ai-kind" class="opt-input">
+                <option value="claude">Claude Code</option>
+                <option value="codex">Codex</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
             <div id="ai-claude" class="opt-field">
               <p>Press <b>Connect</b>. The helper runs Claude Code on this computer.</p>
               <p class="opt-muted opt-small">You need the <a href="#h-helper">helper</a> installed, with <code>gh</code> and Claude Code signed in. <a href="https://github.com/codebycarlos/better-code-review/tree/main/helper/adapters/claude" target="_blank" rel="noopener">More about it</a></p>
@@ -166,6 +167,7 @@
               <p class="opt-muted opt-small">This is the name of your adapter’s folder. <a href="https://github.com/codebycarlos/better-code-review/tree/main/helper/adapters" target="_blank" rel="noopener">About adapters</a></p>
             </div>
             <div class="opt-actions">
+              <button type="button" id="ai-change" class="prrui-btn" hidden>Change</button>
               <button type="button" id="ai-disconnect" class="prrui-btn" hidden>Disconnect</button>
               <button type="submit" id="ai-connect" class="prrui-btn" data-kind="primary" aria-describedby="ai-status">Connect</button>
             </div>
@@ -216,14 +218,11 @@
         <div class="opt-top"><h3 id="h-file" class="opt-name" tabindex="-1">Settings file</h3><p id="value-file" class="opt-value">Looking for the helper</p></div>
         <div id="panel-file" class="opt-panel">
       <p class="opt-muted opt-small">Your preferences are saved in this browser. With the helper, you can also keep them in a file. <a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/settings.md#settings-file" target="_blank" rel="noopener">The keys it can hold</a></p>
-      <div id="file-row" class="opt-step" hidden><code id="file-path">~/.config/ai-pr-review/settings.json</code><button type="button" id="file-copy" class="prrui-btn" aria-label="Copy path of the settings file">Copy path</button></div>
+      <div id="file-row" class="opt-step" hidden><code id="file-path">~/.config/ai-pr-review/settings.json</code><span class="opt-both"><button type="button" id="file-copy" class="prrui-btn" aria-label="Copy path of the settings file">Copy path</button><button type="button" id="file-open" class="prrui-btn" hidden>Open settings file</button></span></div>
       <p id="file-status" class="opt-muted opt-small" role="status"></p>
       <ul id="file-problems" class="opt-error" hidden></ul>
       <div id="file-pending"></div>
-      <div class="opt-actions">
-        <p id="file-said" class="opt-saved" role="status" aria-live="polite"></p>
-        <button type="button" id="file-open" class="prrui-btn" hidden>Open settings file</button>
-      </div>
+      <p id="file-said" class="opt-saved" role="status" aria-live="polite"></p>
         </div>
       </section>
     </details>

@@ -1,7 +1,7 @@
 // The "Your AI" row in Preferences. Chrome is asked for native messaging from the Connect click, and nowhere else.
 // What an adapter says reaches the page only through textContent.
 'use strict';
-interface YourAi { state: string; id: string; name: string; version: string; jobs: string[]; problem?: string; detail?: string }
+interface YourAi { state: string; id: string; name: string; version: string; jobs: string[]; model?: string; problem?: string; detail?: string }
 interface YourAiReply { ai?: YourAi; detail?: string }
 declare var PRR_AI_STATE: string | undefined;
 // set only while a hello has succeeded: a failed one says nothing about what the AI offers
@@ -9,9 +9,6 @@ declare var PRR_AI_OFFERS: { name: string; jobs: string[] } | undefined;
 (function () {
   const C = self.PRR_CONTRACT;
   const $ = <T extends HTMLElement = HTMLInputElement>(id: string) => document.getElementById(id) as T;
-  // only the jobs a button on GitHub sends to a connection: add one here when its button is wired
-  const DOES: Record<string, string> = { improve: 'improve a comment', ask: 'answer a question', reply: 'draft a reply', check: 'check what was addressed', review: 'run an AI review' };
-
   const send = (type: string, more?: object) => new Promise<YourAiReply | null | undefined>((resolve) => {
     chrome.runtime.sendMessage(Object.assign({ v: C.version, type }, more), (reply: YourAiReply) => resolve(chrome.runtime.lastError ? null : reply));
   });
@@ -31,23 +28,20 @@ declare var PRR_AI_OFFERS: { name: string; jobs: string[] } | undefined;
     '5. Tell me who receives my code, and the name to type in Preferences, under Your AI.'].join('\n');
 
   function words(ai: YourAi) {
-    if (ai.state === 'ready') {
-      const jobs = ai.jobs.map((job) => DOES[job]).filter(Boolean);
-      return 'Connected to ' + ai.name + ', version ' + ai.version + '. ' + (jobs.length ? 'It can: ' + jobs.join(', ') + '.' : 'It offers nothing the buttons on GitHub use yet.') + (ai.problem ? ' ' + ai.problem : '');
-    }
+    if (ai.state === 'ready') return ai.problem || '';
     if (ai.state === 'none') return '';
     if (ai.state === 'missing') return 'Not found. The helper has no adapter for ' + shownName(ai.id) + '. Install the helper first, then press Connect again.';
     if (ai.state === 'version') return 'Wrong version. ' + ai.detail;
     return ai.detail;
   }
 
-  // the AIs with a radio button of their own; any other is typed as an adapter name
+  // the AIs listed by name; any other is typed as an adapter name
   const KINDS = ['claude', 'codex', 'other'];
-  const chosen = () => KINDS.find((one) => $('ai-kind-' + one).checked)!;
+  const chosen = () => $<HTMLSelectElement>('ai-kind').value;
   const other = () => chosen() === 'other';
   function kind(id: string) {
     const shown = KINDS.includes(id) ? id : 'other';
-    $('ai-kind-' + shown).checked = true;
+    $<HTMLSelectElement>('ai-kind').value = shown;
     KINDS.forEach((one) => { $('ai-' + one).hidden = one !== shown; });
   }
 
@@ -77,8 +71,13 @@ declare var PRR_AI_OFFERS: { name: string; jobs: string[] } | undefined;
   let connection: YourAi | null = null;
   function form(on: boolean) {
     $('ai-row').hidden = on;
-    if (!on) $('ai-who').textContent = connection!.name + ' ' + connection!.version;
-    $('ai-form').querySelector('fieldset')!.hidden = !on;
+    if (!on) {
+      $('ai-who').textContent = connection!.name + ' ' + connection!.version;
+      $('ai-model').textContent = 'Model: ' + connection!.model;
+      $('ai-model').hidden = !connection!.model;
+    }
+    $('ai-change').hidden = on;
+    $('ai-pick').hidden = !on;
     $('ai-connect').hidden = !on;
     if (on) kind(chosen()); else KINDS.forEach((one) => { $('ai-' + one).hidden = true; });
   }
@@ -173,7 +172,7 @@ declare var PRR_AI_OFFERS: { name: string; jobs: string[] } | undefined;
     try { await navigator.clipboard.writeText(PROMPT); } catch (e) { done = false; }
     self.PRRUI.toast.show(done ? 'Prompt copied.' : 'Could not copy. Try again.', done ? 'success' : 'error');
   });
-  KINDS.forEach((one) => $('ai-kind-' + one).addEventListener('change', () => kind(one)));
+  $('ai-kind').addEventListener('change', () => kind(chosen()));
   // the AI chosen while installing the helper, unless one is connected already
   document.addEventListener('prr:pick-ai', (event) => {
     if (connection && connection.state === 'ready') return;
@@ -189,7 +188,7 @@ declare var PRR_AI_OFFERS: { name: string; jobs: string[] } | undefined;
   });
   $('ai-change').addEventListener('click', () => {
     form(true);
-    $('ai-kind-' + chosen()).focus();
+    $('ai-kind').focus();
   });
   const agreedToRead = () => self.PRR_SWITCH.agreed().then(gate);
   self.PRR_SWITCH.watch(agreedToRead);

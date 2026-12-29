@@ -197,7 +197,6 @@ test('with no helper the row offers one command, then connects by itself', { ski
     const command = () => page.locator('#helper-help code').allInnerTexts();
     const install = 'curl -fsSL ' + release() + ' | sh';
     assert.deepEqual(await command(), [install]);
-    assert.equal(await page.getByRole('link', { name: 'If there is no download yet' }).count(), 1, 'GitHub could not be asked');
     await page.getByRole('radio', { name: 'Another AI' }).check();
     assert.deepEqual(await command(), [install]);
     assert.match(await page.locator('#helper-help').innerText(), /press Copy prompt/);

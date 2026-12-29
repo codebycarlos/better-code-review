@@ -386,7 +386,7 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
     async function startReview(opener?: Element | null, since?: boolean) {
       const going = () => { state.busy = true; state.error = ''; state.fix = ''; state.copied = ''; render(); };
       const fields = since ? Object.assign(target(), { since_review: true }) : target();
-      const done = await UI.startReview({ call: () => ctx.call('start_review', fields), info: state.info, view: since ? Object.assign({}, view(), { since: true }) : view(), opener, words, going });
+      const done = await UI.startReview({ call: () => ctx.call('start_review', fields), info: state.info, using: state.status && state.status.using, view: since ? Object.assign({}, view(), { since: true }) : view(), opener, words, going });
       if (!done) return;
       state.busy = false;
       if (!done.started) { state.error = done.words; state.fix = done.reason; }

@@ -4,6 +4,7 @@
 With no argument it reads one request from Chrome. With --run ID it runs that review.
 The helper talks to GitHub. Codex gets text and returns JSON.
 """
+import re
 import json
 import os
 import signal
@@ -17,11 +18,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import jobs  # noqa: E402
 import review  # noqa: E402
 import reviews  # noqa: E402
-from common import NAME, VERSION, Failure, cancel, find, gh  # noqa: E402
+from common import NAME, VERSION, Failure, cancel, config, find, gh  # noqa: E402
 
 
 def hello(given):
     answer = {"name": NAME, "version": VERSION, "jobs": ["review", "review_since", "reviews", "stop"] + list(jobs.NAMES)}
+    one = config()
+    if one["model"]:
+        name = re.sub(r"^gpt-([0-9.]+)-([a-z]+)$", lambda m: "GPT-%s %s" % (m[1], m[2].capitalize()), one["model"])
+        answer["model"] = (name + (", %s effort" % one["effort"] if one["effort"] else ""))[:60]
     try:
         find("codex")
         gh(["auth", "token", "--hostname", "github.com"], timeout=5)

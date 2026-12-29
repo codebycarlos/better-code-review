@@ -267,7 +267,8 @@
         "name": {"type": "string", "minLength": 1, "maxLength": 60},
         "version": {"type": "string", "minLength": 1, "maxLength": 30},
         "jobs": {"type": "array", "items": {"type": "string", "minLength": 1}},
-        "problem": {"type": "string", "minLength": 1, "maxLength": 200}
+        "problem": {"type": "string", "minLength": 1, "maxLength": 200},
+        "model": {"type": "string", "minLength": 1, "maxLength": 60}
       }
     },
     "review_input": {

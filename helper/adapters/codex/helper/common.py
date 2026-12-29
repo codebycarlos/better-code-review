@@ -52,7 +52,7 @@ def write_json(path, value):
 
 
 def config():
-    return dict({"review_minutes": 45, "model": "", "codex": ""}, **(read_json(DATA / "config.json") or {}))
+    return dict({"review_minutes": 45, "model": "gpt-6-luna", "effort": "low", "codex": ""}, **(read_json(DATA / "config.json") or {}))
 
 
 def search_path():
@@ -131,6 +131,8 @@ def run_codex(prompt, schema, timeout, lock_fd=None):
             args += ["-c", setting]
         if config()["model"]:
             args += ["--model", config()["model"]]
+        if config()["effort"]:
+            args += ["-c", 'model_reasoning_effort="%s"' % config()["effort"]]
         env = dict({k: os.environ[k] for k in KEEP if k in os.environ}, PATH=search_path())
         with open(log, "w") as said:
             try:

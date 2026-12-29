@@ -8,9 +8,6 @@ interface PrrSwitch {
   agree(): Promise<void>;
   aiAgreed(): Promise<boolean>;
   agreeAi(): Promise<void>;
-  helperAiAgreed(): Promise<boolean>;
-  agreeHelperAi(): Promise<void>;
-  hideHelperAi(): Promise<void>;
   read(): Promise<boolean>;
   write(on: boolean): Promise<void>;
   watch(fn: (on: boolean) => void): void;
@@ -29,7 +26,6 @@ declare var PRR_SWITCH: PrrSwitch;
   const CONSENT = 'prr.consent', CONSENT_VERSION = 1;
   const AI_CONSENT = 'prr.consent.ai', AI_CONSENT_VERSION = 1;
   // the helper's own command is agreed to apart from Your AI, so Disconnect there does not leave it behind
-  const HELPER_CONSENT = 'prr.consent.helperAi';
   const S = (root.PRR_SWITCH = { KEY, value: null } as PrrSwitch);
 
   // An extension that is reloaded or reinstalled leaves this copy running in open tabs, with every chrome.* call failing.
@@ -66,9 +62,6 @@ declare var PRR_SWITCH: PrrSwitch;
   S.agree = () => chrome.storage.local.set({ [CONSENT]: answer(CONSENT_VERSION) });
   S.aiAgreed = () => get(AI_CONSENT).then((said) => !!said && (said as PrrConsent).version === AI_CONSENT_VERSION);
   S.agreeAi = () => chrome.storage.local.set({ [AI_CONSENT]: answer(AI_CONSENT_VERSION) });
-  S.helperAiAgreed = () => get(HELPER_CONSENT).then((said) => !!said && (said as PrrConsent).version === AI_CONSENT_VERSION);
-  S.agreeHelperAi = () => chrome.storage.local.set({ [HELPER_CONSENT]: answer(AI_CONSENT_VERSION) });
-  S.hideHelperAi = () => chrome.storage.local.remove(HELPER_CONSENT);
 
   // Resolves true (on) or false (off) and keeps the answer in value. Consent that cannot be read counts as not given.
   S.read = () => Promise.all([get(KEY), S.agreed()]).then(([stored, agreed]) => (S.value = agreed && stored !== false));

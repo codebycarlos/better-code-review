@@ -19,6 +19,7 @@ interface PrrView {
   hidden?: boolean;
   since?: boolean;
 }
+interface PrrUsing { name: string; model: string }
 interface PrrInfo { ok?: boolean; state?: string; own?: boolean; login?: string | null; head?: string | null }
 interface PrrSavedReview { id?: string; head_sha?: string | null; decision?: string; rules?: number; findings?: number; created_at?: string; message?: string | null; matches_head?: boolean | null }
 interface PrrCommentsOutcome { added: number; skipped: number; failed: number; total: number; reason?: string | null }
@@ -29,6 +30,7 @@ interface PrrStatus {
   state?: string;
   detail?: string;
   ai?: string;
+  using?: PrrUsing | null;
   fix?: string;
   commands?: string;
   running?: PrrRunning | null;
@@ -50,6 +52,7 @@ interface PrrStateInput {
 }
 interface PrrStartReply { ok?: boolean; started?: boolean; reason?: string; message?: string; state?: string; detail?: string }
 interface PrrStartOptions {
+  using?: PrrUsing | null;
   call: () => Promise<PrrStartReply>;
   info?: PrrInfo | null;
   view?: Partial<PrrView>;
@@ -61,7 +64,7 @@ interface PrrStartOptions {
 type PrrStarted = { started: true; words?: undefined; reason?: undefined } | { started: false; words: string; reason?: string };
 interface PrrReviewerState {
   compute(input?: PrrStateInput | null): PrrView;
-  confirmLines(input?: { info?: PrrInfo | null }, view?: Partial<PrrView>): string[];
+  confirmLines(input?: { info?: PrrInfo | null; using?: PrrUsing | null }, view?: Partial<PrrView>): string[];
   mount(): { update(): void; destroy(): void };
 }
 interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted | null>; reviewerState: PrrReviewerState }
@@ -291,10 +294,10 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
   };
 
   // input: { info: { state, own } }, both optional; view: the row's view, when there is one.
-  function confirmLines(input: { info?: PrrInfo | null } = {}, view: Partial<PrrView> = {}) {
+  function confirmLines(input: { info?: PrrInfo | null; using?: PrrUsing | null } = {}, view: Partial<PrrView> = {}) {
     const info = infoOf(input);
     const state = info ? str(info.state).toUpperCase() : '';
-    const lines = ['This starts your AI reviewer.'];
+    const lines = [input.using ? 'This starts ' + str(input.using.name) + ' on this computer. Model: ' + str(input.using.model) + '.' : 'This starts your AI reviewer.'];
     if (view.since) lines.push('It reviews only the commits since the last review.');
     if (view.key === 'reviewed') lines.push('Nothing has changed since the last review.');
     lines.push('The comments are added to your pending review. Nothing is submitted.');
@@ -302,9 +305,9 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
   }
 
   // The one way the Reviewers row, the Copy prompt menu and the Checks tab start an AI review. null when the answer is no.
-  async function start({ call, info, view, opener, ask = true, words, going }: PrrStartOptions): Promise<PrrStarted | null> {
+  async function start({ call, info, using, view, opener, ask = true, words, going }: PrrStartOptions): Promise<PrrStarted | null> {
     if (ask) {
-      const lines = confirmLines({ info }, view);
+      const lines = confirmLines({ info, using }, view);
       if (!(await UI.confirm.ask({ title: 'Run an AI review of this pull request?', lines, confirmLabel: 'Run AI review', opener }))) return null;
     }
     if (going) going();

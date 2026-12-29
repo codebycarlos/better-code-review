@@ -33,14 +33,15 @@ function chromeStub(helper: string, version: number, stored: Stored, host: Recor
     if (keys == null) return { ...stored };
     return Object.fromEntries(([] as string[]).concat(keys).filter((key) => key in stored).map((key) => [key, stored[key]]));
   };
+  const choose = (page: Document, id: string) => { const list = page.getElementById('ai-kind') as HTMLSelectElement; list.value = id; list.dispatchEvent(new (page.defaultView as any).Event('change', { bubbles: true })); };
   // the "Your AI" row: `said` answers hello and connect, `name` is typed in, `press` presses Connect
   const said = (ai && ai.said) || { state: 'none' };
   if (ai) {
     const act = setInterval(() => {
       if (document.documentElement.dataset.ready !== 'true') return;
       clearInterval(act);
-      if (ai.name === 'Codex') document.getElementById('ai-kind-codex')!.click();
-      else if (ai.name && ai.name !== 'Claude') { document.getElementById('ai-kind-other')!.click(); (document.getElementById('ai-name') as HTMLInputElement).value = ai.name; }
+      if (ai.name === 'Codex') choose(document, 'codex');
+      else if (ai.name && ai.name !== 'Claude') { choose(document, 'other'); (document.getElementById('ai-name') as HTMLInputElement).value = ai.name; }
       if (ai.press) document.getElementById('ai-connect')!.click();
     }, 50);
   }
