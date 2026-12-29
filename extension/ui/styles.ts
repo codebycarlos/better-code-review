@@ -87,6 +87,8 @@ span.prr-label { display: inline-flex; flex-wrap: wrap; align-items: center; gap
 .prr-label-ai svg { width: 12px; height: 12px; fill: currentColor; }
 .prr-convention, .prr-change { border-top: 1px solid var(--borderColor-default, #d1d9e0); }
 .prr-convention-head { display: flex; align-items: center; gap: var(--base-size-8, 8px); box-sizing: border-box; width: 100%; min-height: 37px; margin: 0; padding: var(--base-size-4, 4px) var(--base-size-16, 16px); border: 0; background: var(--bgColor-muted, #f6f8fa); color: inherit; font: inherit; font-weight: 600; text-align: left; }
+/* set in overlay.css on the new pages; the header lies on it */
+.prr-convention { background: var(--prr-well, none); }
 button.prr-convention-head { cursor: pointer; }
 .prr-convention-body { padding: var(--base-size-12, 12px) var(--base-size-16, 16px); border-top: 1px solid var(--borderColor-default, #d1d9e0); overflow-wrap: anywhere; }
 .prr-banner { display: flex; gap: var(--base-size-12, 12px); padding: var(--base-size-12, 12px); border: 1px solid var(--borderColor-accent-muted, #54aeff66); border-radius: var(--borderRadius-medium, 6px); background: var(--bgColor-accent-muted, #ddf4ff); }

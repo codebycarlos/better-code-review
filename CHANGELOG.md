@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A comment's number now has a hash, such as **Comment #2**. Your agent understands it with or without the hash.
+- On **Overview** and the new **Files changed**, the **Convention** box has the same background as **What should change?** and the reply box.
 - **Run AI review** shows before you connect an AI. It then says you need one, and **Connect an AI** takes you to **Your AI** in Preferences.
 - **Open Preferences** in an error on GitHub goes to the section that fixes it, in the Preferences tab you already have open if there is one.
 - Fixed the side panel staying open on the Preferences tab. It opens there only for the tour, and closes when the tour ends.
@@ -16,7 +18,7 @@
 - Better Code Review no longer chooses a model or effort. Your AI's own settings do.
 - With the helper and an AI connected, the AI buttons show on GitHub without a further press.
 - Tidied **Your AI**, the settings file and the helper's install steps in Preferences.
-- Every comment has a number that never changes, so you can tell your agent "1 - address, 2 - reword". It needs the helper. See [Comment numbers](docs/guides/comment-numbers.md).
+- Every comment has a number that never changes, so you can tell your agent "#1 - address, #2 - reword". It needs the helper. See [Comment numbers](docs/guides/comment-numbers.md).
 - Removed **Ask AI**. **Copy prompt** on a comment, or on a point in a bot's summary, now has a prompt to ask about it, so you carry on the conversation in your own coding tool.
 - Fixed two rows of buttons under an open reply box on classic **Files changed**. Our buttons sit on the left of GitHub's row, and Tab reaches them in the order shown.
 - The thread card's bands run from edge to edge, and a classic reply box is headed **Reply · Posted to GitHub**.

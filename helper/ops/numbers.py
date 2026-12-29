@@ -1,4 +1,4 @@
-"""The number of each comment on a pull request, so you can name one to your AI agent: "1 - address, 2 - reword".
+"""The number of each comment on a pull request, so you can name one to your AI agent: "#1 - address, #2 - reword".
 
 Kept in the shared folder, in a file of its own for each pull request, keyed by GitHub node id. A number is never given
 twice: the entry of a deleted comment stays, and `next` only goes up. A file that cannot be read is an error, not a fresh start.

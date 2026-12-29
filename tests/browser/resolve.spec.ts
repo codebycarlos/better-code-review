@@ -98,7 +98,7 @@ for (const name of Object.keys(PAGES)) {
     assert.ok(await at.focused());
     // the helper's number, still in the header once resolved and after GitHub draws the header again
     const number = at.page.locator('.prr-label-number').first();
-    assert.equal(await number.innerText(), 'Comment 4');
+    assert.equal(await number.innerText(), 'Comment #4');
     await number.evaluate((n: Element) => n.closest('.prr-label')!.remove());
     await number.waitFor();
     assert.equal(await at.github.isVisible(), false);

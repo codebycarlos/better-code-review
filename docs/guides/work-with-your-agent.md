@@ -16,7 +16,7 @@ A rewrite leaves the comment's status as it is.
 
 Every comment has a number in its header, so you can also go through them one by one:
 
-> 1 - address, 2 - reword, 3 - draft a reply saying we'll do it later
+> #1 - address, #2 - reword, #3 - draft a reply saying we'll do it later
 
 See [Comment numbers](comment-numbers.md) for more examples.
 

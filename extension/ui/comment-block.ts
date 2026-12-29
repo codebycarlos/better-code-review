@@ -57,7 +57,7 @@ interface PrrUi { commentBlock: PrrCommentBlock }
 
   // "Comment 2" rather than "#2", which GitHub reads as an issue. One node, so content/anchors places both labels together.
   function label(data: PrrCommentData) {
-    const number = data.number ? el('span', { class: 'prr-label-number' }, 'Comment ' + data.number) : null;
+    const number = data.number ? el('span', { class: 'prr-label-number' }, 'Comment #' + data.number) : null;
     const ai = data.aiReview && data.kind !== 'quiet' ? el('span', { class: 'prr-label-ai' }, icon('hubot'), 'From AI review') : null;
     return number || ai ? el('span', { class: 'prr-label' }, number, number && ai ? ' ' : null, ai) : null;
   }
