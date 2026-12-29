@@ -67,8 +67,8 @@ declare var PRR_TRACKING: {
   function stateIn(data: PrrTrackingData, row: PrrTrackingRow, thread: PrrTrackingRow[]): PrrTrackingState {
     const markOf = (r: PrrTrackingRow) => data.data[r.node_id] || {}, marks = thread.map(markOf);
     if (row.pending) {
-      // it may be kept on another comment of the thread. On a submitted one of yours it is left from before you submitted that one
-      const mark = [row].concat(thread.filter((r) => r.pending || !r.mine)).map(markOf).find((m) => m.status === 'improve' || m.status === 'ready');
+      // each pending comment of yours has its own. Another's pending one may be kept anywhere in the thread
+      const mark = (row.mine ? [row] : [row].concat(thread.filter((r) => r.pending || !r.mine))).map(markOf).find((m) => m.status === 'improve' || m.status === 'ready');
       return mark ? { status: mark.status as PrrTrackStatus, done: mark.status === 'ready', newReply: false } : NONE;
     }
     if (row.resolved) return { status: 'resolved', done: true, newReply: false };

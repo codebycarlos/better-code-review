@@ -25,7 +25,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from ops import PROTOCOL, HostError  # noqa: E402
 import ops  # noqa: E402
-from ops import checklist, start  # noqa: E402
+from ops import checklist, shared, start  # noqa: E402
 
 MAX_REPLY = 1000 * 1000                      # Chrome refuses a reply over 1 MB
 MAX_AI_REQUEST = 16 * 1000 * 1000            # what goes to an adapter may be far larger than the helper's own requests
@@ -55,7 +55,8 @@ def hello(msg):
     return {"protocol": PROTOCOL, "host_version": version, "extension_version": version,
             "commands": start.commands()[0],
             "tools": {name: bool(shutil.which(name, path=start.search_path())) for name in TOOLS},
-            "ais": checklist.ais()}
+            "ais": checklist.ais(),
+            "shared": list(shared.FIELDS)}
 
 
 def collect_ops():

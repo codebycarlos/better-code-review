@@ -8,7 +8,7 @@
 // GitHub's Unresolve, then the status to keep: null for Open, or 'addressed'. Without on.resolve or canResolve Resolved is disabled.
 type PrrStatusName = 'improve' | 'ready' | 'addressed';
 type PrrThreadStatus = PrrStatusName | 'open' | 'resolved';
-interface PrrStatusData { status?: string | null; posted?: boolean; submitted?: boolean; resolved?: boolean; canResolve?: boolean; failed?: boolean; newReply?: boolean; busy?: boolean; reply?: { status?: string | null } }
+interface PrrStatusData { status?: string | null; posted?: boolean; submitted?: boolean; resolved?: boolean; canResolve?: boolean; failed?: boolean; newReply?: boolean; busy?: boolean; prefix?: string; reply?: { status?: string | null } }
 interface PrrStatusOn { set(status: PrrStatusName | null): void; setReply?: ((status: PrrStatusName | null) => void) | null; resolve?: (() => void) | null; unresolve?: ((status: PrrStatusName | null) => void) | null }
 interface PrrSetStatus {
   WORDS: Record<PrrThreadStatus, string>;
@@ -73,7 +73,7 @@ interface PrrUi { setStatus: PrrSetStatus }
       if (chosen) groups.push({ items: [{ label: 'Clear status', onSelect: () => on.setReply!(null) }] });
     }
     const done = status === 'resolved';
-    const menu = UI.menu.build({ label: status ? 'Status: ' + WORDS[status] : 'Set status', icon: done ? 'check' : null, dot: done ? null : status,
+    const menu = UI.menu.build({ label: status ? (data.prefix || 'Status') + ': ' + WORDS[status] : 'Set status', icon: done ? 'check' : null, dot: done ? null : status,
       menuName: 'Set status', header: data.busy ? 'Waiting for GitHub' : null, groups });
     menu.button.classList.add('prr-button-small');
     menu.button.setAttribute('data-act', 'status');

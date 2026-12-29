@@ -290,8 +290,10 @@ interface Prr {
     const rest = thread.filter((r) => r !== first && !(r.pending && !r.mine));
     const reply = !whole && row !== first;
     const convention = conventionOf(first);
-    return { id: reply ? row.id : first.id, mine: !!first.mine, path: first.path, line: first.line, old: first.old, earlier: first.earlier, author: first.author, body: first.body || '',
-      replies: rest.map((r) => ({ author: r.author, body: r.body || '', about: reply && r === row, pending: r.pending })), about: reply, convention: convention ? convention.title : '' };
+    // what you said should change, on each pending comment of yours that needs work
+    const wish = (r: PrrBlockRow) => (fielded(data, r) && (data.data[r.node_id] || {}).request) || '';
+    return { id: reply ? row.id : first.id, request: wish(first), mine: !!first.mine, path: first.path, line: first.line, old: first.old, earlier: first.earlier, author: first.author, body: first.body || '',
+      replies: rest.map((r) => ({ author: r.author, body: r.body || '', about: reply && r === row, pending: r.pending, request: wish(r) })), about: reply, convention: convention ? convention.title : '' };
   }
   function promptText(ctx: PrrPageCtx, data: PrrBlockData, kind: string, rows: PrrBlockRow[], prompts?: Record<string, string>) {
     if (!rows.length) throw new Error('nothing to copy');
@@ -362,10 +364,10 @@ interface Prr {
   document.addEventListener('visibilitychange', () => { if (!document.hidden && synced) sync(); });
 
   async function save(ctx: PrrPageCtx, row: { node_id: string }, fields: object) {
-    agentChanged.delete(row.node_id);
+    if (!('request' in fields)) agentChanged.delete(row.node_id);
     const reply = await B.ask(PRR.contract.op.COMMENT_SAVE, Object.assign({ owner: ctx.owner, repo: ctx.repo, pr: ctx.pr, node_id: row.node_id }, fields));
     if (reply.ok) {
-      const value = { status: reply.status || undefined, seen_id: reply.seen_id || undefined, suggestion: reply.suggestion || undefined, asked: reply.asked || undefined, ai: reply.ai || undefined };
+      const value = { status: reply.status || undefined, seen_id: reply.seen_id || undefined, suggestion: reply.suggestion || undefined, asked: reply.asked || undefined, ai: reply.ai || undefined, request: reply.request || undefined };
       // before the first read lands, what is drawn is the early data
       [held.data, last.data, early.data].forEach((data) => { if (data) data.data[row.node_id] = value; });
       saves.set(row.node_id, { at: ++saved, value });
@@ -404,26 +406,44 @@ interface Prr {
       ownPullRequest: own(data), file: !!row.path, place: row.path ? row.path + ((row.line as number) > 0 ? ' line ' + row.line : '') : '', editor: editor || 'editor', conventionClosed: foldedShut };
     if (kind === 'earlier') view.aiReview = false;
     if (PRR.reply) Object.assign(view, PRR.reply.footer(row));
-    view.improve = canImprove(row);
+    view.replying = !!row.pending && threadOf(data, row)[0] !== row;
+    offerImprove(view, data, row);
     return view;
   }
-  // Improve with AI shows on every pending comment of yours, until its box is open
-  const canImprove = (row: PrrBlockRow) => !!(row.pending && row.mine && PRR.ai && PRR.ai.flags().improve && !PRR.ai.box(row.node_id));
+  // your pending comment or reply that needs work has a field for what should change
+  const fielded = (data: PrrBlockData, row: PrrBlockRow) => !!(row.pending && row.mine && B.statusOf(data, row) === 'improve');
+  // Improve with AI shows on every pending comment of yours, until its box is open. Beside the field it stays, to rewrite
+  function offerImprove(view: PrrCommentData, data: PrrBlockData, row: PrrBlockRow) {
+    const offered = !!(row.pending && row.mine && PRR.ai && PRR.ai.flags().improve);
+    const field = offered && fielded(data, row), stage = field ? PRR.ai.stage(row.node_id) : '';
+    view.improve = offered && (field || !PRR.ai.box(row.node_id));
+    view.improveName = stage.includes('suggested') ? 'Rewrite with AI' : undefined;
+    view.improveBusy = stage.includes('running');
+  }
+  const fields = new Map<string, PrrChangeBox>();      // node id -> its field, moved into each new block so the caret stays
+  function changeField(ctx: PrrPageCtx, data: PrrBlockData, row: PrrBlockRow, place: string) {
+    let made = fields.get(row.node_id);
+    const value = (data.data[row.node_id] || {}).request || '';
+    if (!made) {
+      made = UI.changeBox.build({ place, value, save: (text) => B.save(ctx, row, { request: text }) });
+      fields.set(row.node_id, made);
+    } else made.update(value);
+    return made.root;
+  }
 
   // The latest comment of the thread that is on the page: a reply GitHub has not drawn yet has not been seen
   function seenIn(thread: PrrBlockRow[]) {
     const shown = B.onPage().filter((p) => { const row = match(last.data!, p); return !!row && thread.some((r) => r.node_id === row.node_id); });
     return self.PRR_MARKS.latest(shown.map((p) => ({ id: p.id, pending: C.isPending(p.comment) }))) || self.PRR_MARKS.latest(thread);
   }
-  // A pending comment's status is saved on it and on your other pending comments of the thread, which has one row of buttons for
-  // them all; a submitted thread's on its first submitted comment. The same kind of status elsewhere in the thread is cleared, or
-  // it would show in its place.
+  // A pending comment's status is saved on it alone; a submitted thread's on its first submitted comment. The same kind of status
+  // elsewhere in the thread is cleared, or it would show in its place.
   async function saveStatus(ctx: PrrPageCtx, row: PrrBlockRow, status: PrrStatusName | null) {
     const data = last.data!, thread = threadOf(data, row), on = row.pending ? row : thread.find((r) => !r.pending) || row;
     let reply = await save(ctx, on, status === 'addressed' ? { status, seen_id: seenIn(thread) } : { status });
-    for (const other of thread) {
+    // a pending comment's status is its own
+    for (const other of row.pending ? [] : thread) {
       if (!reply.ok) break;
-      if (row.pending && other.pending && other.mine) { if (other.node_id !== on.node_id) reply = await save(ctx, other, { status }); continue; }
       const kept = (data.data[other.node_id] || {}).status;
       if (reply.ok && other.node_id !== on.node_id && kept && (kept !== 'addressed') === row.pending) reply = await save(ctx, other, { status: null });
     }
@@ -445,7 +465,7 @@ interface Prr {
       draft: () => PRR.reply.draft(row.node_id),
       check: () => PRR.reply.check(row.node_id),
       showCheck: () => PRR.reply.reopenCheck(row.node_id),
-      improve: () => PRR.ai.openImprove(row.node_id),
+      improve: () => (last.data && fielded(last.data, row) ? PRR.ai.rewrite(row.node_id) : PRR.ai.openImprove(row.node_id)),
       copy: (k: PrrCopyKind) => B.copy(ctx, k, (fresh) => fresh.comments.filter((r) => r.node_id === row.node_id)),
       conventionToggled: (shut: boolean) => { foldedShut = shut; self.PRR_SETTINGS.foldConvention(shut); },
       set: async (status: PrrStatusName | null) => {
@@ -456,7 +476,6 @@ interface Prr {
         const root = rootOf();
         const button = root && root.querySelector<HTMLElement>('[data-act="status"]');
         if (button) button.focus();
-        if (status === 'improve' && row.pending && row.mine && PRR.ai && PRR.ai.open && PRR.ai.flags().improve) PRR.ai.open(row.node_id, 'improve');
       }
     };
   }
@@ -466,18 +485,23 @@ interface Prr {
     const view = viewOf(data, row, kind);
     const said = el('div', {});
     const handlers = handlersFor(ctx, row, said, () => (drawn.get(row.node_id) || {}).root);
-    const footer = threaded ? null : UI.commentBlock.footer(view, handlers);
-    // one order at every width: the buttons, the convention, then the panels
-    const parts: (HTMLElement | null | undefined)[] = [footer && footer.root, UI.commentBlock.convention(view, handlers), said];
-    if (!threaded) tellUnsaved(row, said);
-    if (agentChanged.has(row.node_id)) parts.push(UI.commentBlock.agent());
-    if (PRR.reply) parts.push(PRR.reply.box(row.node_id));
-    if (PRR.ai) parts.push(PRR.ai.box(row.node_id));
+    const mine = !!(row.pending && row.mine);
+    // each pending comment of yours has its own buttons, wherever it is in its thread
+    const footer = threaded && !mine ? null : UI.commentBlock.footer(view, handlers);
+    const changed = agentChanged.has(row.node_id);
+    const field = fielded(data, row) ? changeField(ctx, data, row, view.place || '') : null;
+    const buttons = footer && footer.root, convention = UI.commentBlock.convention(view, handlers);
+    const ai = PRR.ai && PRR.ai.box(row.node_id), reply = PRR.reply && PRR.reply.box(row.node_id);
+    // one order at every width: the buttons, the convention, then the panels. With the field, the suggestion stands above it and
+    // the buttons on a row of their own below it
+    const parts: (HTMLElement | null | undefined)[] = field ? [ai, field, buttons, convention, said, reply] : [buttons, convention, said, reply, ai];
+    if (!threaded || mine) tellUnsaved(row, said);
+    if (changed && !mine) parts.splice(3, 0, UI.commentBlock.agent());
     const { host: node, root: shadow } = UI.shadow('div', 'prr-block', ...parts);
     if (p.container.closest('[data-testid="review-thread"]')) node.classList.add('prr-in-thread');
     if (p.issue) node.classList.add('prr-in-comment');
     node.dataset.prrBlock = String(row.node_id);
-    return { node, root: shadow, empty: !parts.some((part) => part && (part !== said || said.firstChild)), label: UI.commentBlock.label(view), said };
+    return { node, root: shadow, empty: !parts.some((part) => part && (part !== said || said.firstChild)), label: mine && changed ? UI.commentBlock.agentLabel() : UI.commentBlock.label(view), said };
   }
 
   // GitHub indents a comment's text and reactions under the author's name. The block goes at the end of the last indented part, so
@@ -589,7 +613,8 @@ interface Prr {
   }
   function* fit(node: HTMLElement, root: ShadowRoot): PrrFit {
     const held = fitting.get(node), footer = root.querySelector<HTMLElement>('.prr-footer');
-    if (!held || !footer) return;
+    // the field's buttons keep their own row
+    if (!held || !footer || root.querySelector('.prr-change')) return;
     const actions = footer.querySelector(':scope > .prr-actions');
     const line = lastLine(held.comment!);
     const buttons = actions ? (Array.from(actions.children) as HTMLElement[]).filter((n) => n.offsetWidth) : [];
@@ -938,16 +963,20 @@ interface Prr {
   const resolving = new Set<string>(), refused = new Map<string, boolean>();     // threads GitHub is being asked about, and those it did not change, as they were
   // The buttons are the last comment's, the status is the thread's. A posted comment of yours anywhere in the thread gives it
   // Set status, and Check with AI checks that comment
-  function paintBar(ctx: PrrPageCtx, data: PrrBlockData, card: Element, p: PrrOnPage, row: PrrBlockRow, kind: PrrKind, theirs: ReturnType<typeof A.resolve.state>): PrrFit | null {
+  function paintBar(ctx: PrrPageCtx, data: PrrBlockData, card: Element, p: PrrOnPage, last_: PrrBlockRow, lastKind: PrrKind, theirs: ReturnType<typeof A.resolve.state>): PrrFit | null {
+    const rows = threadOf(data, last_);
+    // a pending comment of yours has its buttons under it: the thread's row is the conversation's, and a new thread has none
+    const own_ = !!(last_.pending && last_.mine);
+    if (own_ && rows[0]!.pending) { dropBar(card); return null; }
+    const row = own_ ? rows[0]! : last_, kind = own_ ? B.kinds(data).get(row.node_id)! : lastKind;
     const view = viewOf(data, row, kind);
-    const rows = threadOf(data, row);
     const footers = PRR.reply ? rows.map((r) => [r, PRR.reply.footer(r)] as const) : [];
     const checked = (footers.find(([, f]) => f.check) || [])[0];
     view.posted = footers.some(([, f]) => f.posted);
     view.check = !!checked;
     const shut = (footers.find(([, f]) => f.shut) || [])[0];
     view.shut = !!shut;
-    view.improve = canImprove(row);
+    offerImprove(view, data, row);
     // GitHub's button says whether the thread is resolved; without one, the helper or the page's own mark does
     const thread = rows[0]!.thread;
     view.submitted = !!thread && !rows[0]!.pending;
@@ -958,18 +987,11 @@ interface Prr {
     if (theirs && refused.get(thread) !== theirs.resolved) refused.delete(thread);
     if (!view.submitted) view.posted = false;
     view.newReply = !row.pending && self.PRR_TRACKING.stateOf(data, row).newReply;
-    // the conversation keeps its status while your reply in it is pending, and the reply has its own choices
-    const asked = view.submitted && row.pending && row.mine ? rows[0]! : null;
-    if (asked) {
-      view.reply = { status: view.status };
-      view.status = B.statusOf(data, asked);
-      view.newReply = self.PRR_TRACKING.stateOf(data, asked).newReply;
-    }
     view.canResolve = !!theirs;
     view.failed = refused.has(thread);
     view.busy = resolving.has(thread);
     if (!ctx.onFiles) plainReply(card);
-    const signature = JSON.stringify([view.newReply, view.submitted, view.resolved, view.canResolve, view.failed, view.busy, thread, row.node_id, kind, row.ai, view.place, view.improve, view.status, view.reply, view.posted, checked && checked.node_id, shut && shut.node_id, own(data), editor, PRR.reply && PRR.reply.sig(row)]);
+    const signature = JSON.stringify([view.newReply, view.submitted, view.resolved, view.canResolve, view.failed, view.busy, thread, row.node_id, kind, row.ai, view.place, view.improve, view.status, view.posted, checked && checked.node_id, shut && shut.node_id, own(data), editor, PRR.reply && PRR.reply.sig(row)]);
     let bar = bars.get(card);
     if (!bar || !bar.node.isConnected || bar.signature !== signature) {
       // by its action first: the words of the status button change with the status
@@ -980,7 +1002,6 @@ interface Prr {
       tellUnsaved(row, said);
       const drawnRoot = () => (bars.get(card) || {}).root;
       const handlers = handlersFor(ctx, row, said, drawnRoot);
-      if (asked) Object.assign(handlers, { setReply: handlers.set, set: handlersFor(ctx, asked, said, drawnRoot).set });
       const change = async (want: boolean, status: PrrStatusName | null) => {
         if (resolving.has(thread)) return;
         resolving.add(thread);
@@ -1053,9 +1074,11 @@ interface Prr {
       const key = row.node_id, kind = kinds.get(key)!;
       const card = cards[at];
       if (card) threads.set(card, { p, row, kind });
-      const signature = JSON.stringify([kind, row.ai, conventionOf(row), data!.data[key] || null, !!card, agentChanged.has(key), own(data!), editor, !!(PRR.ai && PRR.ai.box(key)), PRR.reply && PRR.reply.sig(row)]);
+      const signature = JSON.stringify([kind, row.ai, conventionOf(row), Object.assign({}, data!.data[key], { request: undefined }), !!card, PRR.ai && PRR.ai.stage(key), agentChanged.has(key), own(data!), editor, !!(PRR.ai && PRR.ai.box(key)), PRR.reply && PRR.reply.sig(row)]);
       const had = drawn.get(key);
       seen.add(key);
+      const typed = fields.get(key);
+      if (typed) typed.update((data!.data[key] || {}).request || '');
       if (had && (had.node.isConnected || had.empty) && had.signature === signature) { const fitted = tend(p, had, spots[at]!); if (fitted) fits.push(fitted); return; }
       const active = had && had.root.activeElement as HTMLElement | null;     // an AI box moves into the new block and keeps the focus
       const act = active && active.getAttribute('data-act');

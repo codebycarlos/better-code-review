@@ -12,7 +12,7 @@ from ops import HostError, ai_jobs, github_comments as gc
 from ops import comments as pending_ops
 from ops import start, store
 
-CALLERS = {"pr_comments": ("github", "extension"), "comment_update": ("github", "extension")}
+CALLERS = {"pr_comments": ("github", "extension"), "comment_update": ("github", "extension", "mcp")}
 NODE_MAX = 120
 BODY_MAX = 65536
 HUNK_MAX = 6000
@@ -195,7 +195,7 @@ def refused(reason, message=None):
 
 
 def comment_update(msg):
-    """Puts `text` in place of one pending comment of yours, when GitHub still holds `seen`, and calls it Ready."""
+    """Puts `text` in place of one pending comment of yours, when GitHub still holds `seen`. Its status stays as it is."""
     allowed(msg, "comment_update")
     slug, pr = pending_ops.target(msg)
     node = node_of(msg)
@@ -223,7 +223,7 @@ def comment_update(msg):
                     raise
         except gc.GitHubError as err:
             raise HostError("github", "GitHub could not be reached. Your text is kept. (%s)" % str(err)[:120])
-    out = {"updated": True, "node_id": node, "body": text, "status": "ready"}
+    out = {"updated": True, "node_id": node, "body": text}
     try:
         state, body = on_github(node, slug, pr)
         if state == "submitted":

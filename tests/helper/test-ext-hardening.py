@@ -86,7 +86,7 @@ class TestEveryRequestIsAllowListed(Sandbox):
             table = getattr(module, "CALLERS", None)
             self.assertIsInstance(table, dict, "%s has no CALLERS table" % module.__name__)
             self.assertIn(name, table, "%s has no CALLERS entry for %s" % (module.__name__, name))
-            self.assertTrue(table[name] and set(table[name]) <= {"github", "extension"}, "%s: %r" % (name, table[name]))
+            self.assertTrue(table[name] and set(table[name]) <= {"github", "extension"} | ({"mcp"} if name == "comment_update" else set()), "%s: %r" % (name, table[name]))
 
     def test_every_request_refuses_an_unknown_caller_before_it_reads_anything(self):
         for name in ext_host.OPS:

@@ -17,9 +17,9 @@ import tempfile
 from ops import HostError
 
 # "note" is no longer used; it stays so that notes saved by an earlier version are not dropped from the file
-FIELDS = ("status", "seen_id", "note", "draft")
+FIELDS = ("status", "seen_id", "note", "draft", "request", "rewritten")
 STATUSES = ("improve", "ready", "addressed")
-NOTE_MAX, DRAFT_MAX = 4000, 65000
+NOTE_MAX, DRAFT_MAX, REQUEST_MAX = 4000, 65000, 2000     # request: what you said should change in a pending comment
 FILE_MAX = 4 * 1024 * 1024
 REPLY_MAX = 900 * 1000                       # Chrome refuses a reply over 1 MB
 ENTRIES_MAX = 2000
@@ -51,7 +51,7 @@ def valid(name, value):
         return value is None or value in STATUSES
     if name == "seen_id":
         return value is None or (isinstance(value, str) and re.fullmatch(r"[0-9]{1,15}", value) is not None)
-    limit = NOTE_MAX if name == "note" else DRAFT_MAX
+    limit = {"note": NOTE_MAX, "request": REQUEST_MAX}.get(name, DRAFT_MAX)
     return isinstance(value, str) and len(value) <= limit
 
 

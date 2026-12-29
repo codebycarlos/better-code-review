@@ -6,12 +6,12 @@ type PrrSyncEntries = Record<string, { updated_at?: string; fields: Record<strin
 type PrrSyncSend = (op: 'sync.push' | 'sync.pull', fields: Record<string, unknown>) => Promise<{ ok: boolean; entries?: PrrSyncEntries }>;
 declare var PRR_SYNC: {
   // `agent` names the fields an agent changed in this run, as "<node id> <field>"
-  run(where: PrrWhere, send: PrrSyncSend): Promise<{ changed: boolean; agent: string[] }>;
+  run(where: PrrWhere, send: PrrSyncSend, takes?: (name: string) => Promise<boolean>): Promise<{ changed: boolean; agent: string[] }>;
 };
 (function (root: typeof globalThis) {
   'use strict';
-  const NAMES = ['status', 'seen_id', 'draft'];
-  const empty = (name: string) => (name === 'draft' ? '' : null);
+  const NAMES = ['status', 'seen_id', 'draft', 'request'];
+  const empty = (name: string) => (name === 'draft' || name === 'request' ? '' : null);
   type Values = Record<string, Record<string, string | null>>;
 
   async function local(where: PrrWhere) {
@@ -19,12 +19,13 @@ declare var PRR_SYNC: {
     const held = (await chrome.storage.local.get(key))[key] as { comments?: Record<string, PrrKeptEntry> } | undefined;
     const out: Record<string, { at?: string; values: Record<string, string | null> }> = {};
     Object.entries((held && held.comments) || {}).forEach(([node, e]) => {
-      out[node] = { at: e.updated_at, values: { status: e.status || null, seen_id: e.seen_id || null, draft: e.draft ? e.draft.text : '' } };
+      out[node] = { at: e.updated_at, values: { status: e.status || null, seen_id: e.seen_id || null, draft: e.draft ? e.draft.text : '', request: e.request || '' } };
     });
     return out;
   }
 
-  async function run(where: PrrWhere, send: PrrSyncSend) {
+  // `takes` says whether the helper knows a field: an older one refuses a whole push that has a field it does not know
+  async function run(where: PrrWhere, send: PrrSyncSend, takes?: (name: string) => Promise<boolean>) {
     const baseKey = 'prr.sync.' + root.PRR_KEEP.keyOf(where).slice(root.PRR_KEEP.PREFIX.length);
     const base = ((await chrome.storage.local.get(baseKey))[baseKey] || {}) as Values;
     const before = await local(where);
@@ -39,6 +40,12 @@ declare var PRR_SYNC: {
         (entries[node] = entries[node] || { updated_at: at, fields: {} }).fields[name] = { v, at, was: was(node, name) };
       });
     });
+    if (Object.values(entries).some((e) => e.fields.request) && takes && !(await takes('request'))) {
+      for (const [node, entry] of Object.entries(entries)) {   // left for after the helper is updated
+        delete entry.fields.request;
+        if (!Object.keys(entry.fields).length) delete entries[node];
+      }
+    }
     const ids = { owner: where.owner, repo: where.repo, pr: where.pr };
     if (Object.keys(entries).length && !(await send('sync.push', Object.assign({ entries }, ids))).ok) return { changed: false, agent: [] };
     for (const [node, entry] of Object.entries(entries)) {   // the helper has these now
@@ -60,6 +67,7 @@ declare var PRR_SYNC: {
           const at = Object.assign({ node_id: node }, ids);
           try {
             if (name === 'draft') await root.PRR_KEEP.saveDraft(Object.assign(at, { text: theirs.v || '', was: here || '' }));
+            else if (name === 'request') await root.PRR_KEEP.save(Object.assign(at, { request: theirs.v || '' }));
             else if (name === 'status') await root.PRR_KEEP.save(Object.assign(at, { status: theirs.v }));
             else if (mine(await local(where), node, 'status') === 'addressed') await root.PRR_KEEP.save(Object.assign(at, { status: 'addressed', seen_id: theirs.v }));
           } catch (e) { continue; }
@@ -67,6 +75,13 @@ declare var PRR_SYNC: {
           if (theirs.by === 'agent') agent.push(node + ' ' + name);
         }
         (base[node] = base[node] || {})[name] = theirs.v;
+      }
+      // an agent rewrote the comment on GitHub: nothing to keep here, only to say so, once
+      const rewritten = entry.fields.rewritten;
+      if (rewritten && rewritten.v !== (base[node] || {}).rewritten) {
+        (base[node] = base[node] || {}).rewritten = rewritten.v;
+        changed = true;
+        agent.push(node + ' rewritten');
       }
     }
     await root.PRR_KEEP.put({ [baseKey]: base });

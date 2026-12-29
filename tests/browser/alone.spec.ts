@@ -37,11 +37,29 @@ test('with no helper: status, Next and Previous, Copy prompt and Open in editor'
   await page.route('**/*', (route: import('playwright').Route) => (route.request().url() === URL ? route.fulfill({ contentType: 'text/html', body: html('light') }) : route.abort()));
   await page.goto(URL, { waitUntil: 'domcontentloaded' });
 
-  const first = page.locator('.prr-thread').first();
+  // a pending comment's buttons are under it
+  const first = page.locator('.prr-block').first();
   await first.getByRole('button', { name: /Set status/ }).click();
+  await first.locator('[role^=menuitem]', { hasText: 'Needs work' }).click();
+  // the field saves itself, stays through Ready and comes back with Needs work
+  const field = first.getByRole('textbox', { name: /What should change/ });
+  await field.fill('Say what to do first');
+  await field.blur();
+  await first.getByText('Saved', { exact: true }).waitFor({ state: 'attached' });
+  await first.getByRole('button', { name: /Status: Needs work/ }).click();
+  await first.locator('[role^=menuitem]', { hasText: 'Ready' }).last().click();
+  await field.waitFor({ state: 'detached' });
+  await first.getByRole('button', { name: /Status: Ready/ }).click();
+  await first.locator('[role^=menuitem]', { hasText: 'Needs work' }).click();
+  assert.strictEqual(await field.inputValue(), 'Say what to do first');
+  await first.getByRole('button', { name: /Copy prompt/ }).click();
+  await first.locator('[role^=menuitem]', { hasText: 'Address this comment' }).click();
+  await page.waitForTimeout(300);
+  assert.match(await page.evaluate(() => navigator.clipboard.readText()), /What I want changed: Say what to do first/);
+  await first.getByRole('button', { name: /Status: Needs work/ }).click();
   await first.locator('[role^=menuitem]', { hasText: 'Ready' }).last().click();
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await first.getByRole('button', { name: 'Status: Ready' }).waitFor();
+  await first.getByRole('button', { name: /^Status: Ready/ }).waitFor();
   // Finish your review needs no helper: GitHub's page says how many are pending
   await page.locator('.prr-finish-review').waitFor();
   await first.getByRole('button', { name: /Copy prompt/ }).click();

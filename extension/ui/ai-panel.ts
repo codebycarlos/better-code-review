@@ -3,6 +3,7 @@
 // improve(state, on) and ask(state, on) -> an element. The states are written beside each builder.
 interface PrrAiProblem { tone?: string; text: string; button?: 'retry' | 'update' | 'improve' | 'copy' | 'prefs' | null; ended?: boolean }
 interface PrrAiImproveState {
+  reply?: boolean;
   instruction?: string | null;
   running?: boolean;
   progress?: string | null;
@@ -101,7 +102,7 @@ interface PrrUi { aiPanel: PrrAiPanel }
     const box = el('div', { class: 'prr-note prr-ai', role: 'group', 'aria-labelledby': titleId });
     const suggested = state.text != null && !state.updated;
     const title = suggested ? 'AI suggestion' : 'Improve this comment';
-    box.append(head(title, titleId, suggested ? 'Your comment has not changed yet' : '', on));
+    box.append(head(title, titleId, suggested ? 'Your ' + (state.reply ? 'reply' : 'comment') + ' has not changed yet' : '', on));
     // the box's own button starts the same request, so the notice does not repeat it
     const retrying = !!state.problem && state.problem.button === 'retry';
     const shown = retrying ? Object.assign({}, state.problem, { button: null }) : state.problem;
@@ -112,7 +113,7 @@ interface PrrUi { aiPanel: PrrAiPanel }
       return box;
     }
     if (shown) box.append(problem(shown, on));
-    const writing = 'AI is writing a suggestion' + (state.progress ? ', ' + state.progress : '') + '. You can carry on.';
+    const writing = suggested ? 'AI is rewriting it\u2026' : 'AI is writing a suggestion' + (state.progress ? ', ' + state.progress : '') + '. You can carry on.';
     const instruct = (go: string) => line({ shown: suggested, label: suggested ? 'What should change?' : 'Tell the AI what to change', placeholder: 'For example: friendlier', value: state.instruction,
       at: 'instruction', go, typed: on.instruction, submit: on.start, blocked: state.running });
     if (suggested) {
@@ -131,8 +132,11 @@ interface PrrUi { aiPanel: PrrAiPanel }
       const ended = !!state.problem && !!state.problem.ended;
       const undo = state.undo ? press('Undo', 'undo', on.undoFresh) : null;
       if (undo || !ended) box.append(el('div', { class: 'prr-actions' }, undo,
-        ended ? null : press('Put in comment box', 'update', on.update, 'primary', { 'aria-disabled': state.sending ? 'true' : null })));
-      box.append(el('hr', { class: 'prr-divider' }), instruct('Rewrite'));
+        ended ? null : press(state.reply ? 'Edit reply with this' : 'Edit comment with this', 'update', on.update, 'primary', { 'aria-disabled': state.sending ? 'true' : null })));
+      // beside the field, its text and the AI button do this instead (styles.ts)
+      const again = instruct('Rewrite');
+      again.classList.add('prr-again');
+      box.append(el('hr', { class: 'prr-divider prr-again' }), again);
     } else if (state.running) box.append(working(writing, on));
     else box.append(instruct(retrying ? 'Try again' : 'Improve with AI'));
     return box;

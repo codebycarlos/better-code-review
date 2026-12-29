@@ -182,12 +182,17 @@ async function kept(op: string, fields: any) {
 // The page asks for this with `sync.pull`: your changes are pushed, then the agent's are pulled into this browser. One run at a
 // time for each pull request, so two tabs do not write over each other.
 const syncing = new Map<string, Promise<object>>();
+let sharedFields: unknown[] | null = null;   // the fields the helper shares, asked for until it names them
+async function helperTakes(name: string) {
+  if (!sharedFields || !sharedFields.includes(name)) sharedFields = (await callHost(C.op.HELLO, {})).shared as unknown[] || null;
+  return !!sharedFields && sharedFields.includes(name);
+}
 async function sync(fields: any, caller: string) {
   try {
     const key = KEEP.keyOf(fields);
     let run = syncing.get(key);
     if (!run) {
-      run = self.PRR_SYNC.run(fields, (op, more) => callHost(op, more, caller)).finally(() => syncing.delete(key));
+      run = self.PRR_SYNC.run(fields, (op, more) => callHost(op, more, caller), helperTakes).finally(() => syncing.delete(key));
       syncing.set(key, run);
     }
     return Object.assign({ v: C.version, ok: true }, await run);
@@ -199,7 +204,7 @@ async function sync(fields: any, caller: string) {
 async function withKept(op: string, fields: any, reply: any) {
   try {
     if (op === C.op.PR_COMMENTS) return Object.assign({}, reply, { data: await KEEP.shown(fields) });
-    if (op === C.op.COMMENT_UPDATE && reply.ok && reply.updated) await KEEP.save(Object.assign({}, fields, { status: 'ready', suggestion: null, note: undefined, ai: undefined }));
+    if (op === C.op.COMMENT_UPDATE && reply.ok && reply.updated) await KEEP.save(Object.assign({}, fields, { suggestion: null, note: undefined, ai: undefined }));
     if (op === C.op.REPLY_SEND && reply.ok && Array.isArray(reply.thread_nodes)) {
       for (const node_id of reply.thread_nodes) await KEEP.saveDraft(Object.assign({}, fields, { node_id, text: '', was: fields.text }));   // a newer draft stays
     }

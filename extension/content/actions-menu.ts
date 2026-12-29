@@ -390,7 +390,8 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
   }
 
   const notReadyRows = (data: PrrPageData) => pendingRows(data).filter((r) => statusOf(data, r) !== 'ready');
-  const copyFor = (ctx: PrrPageCtx, kind: string) => PRR.block.copy(ctx, kind === 'general' ? 'address' : kind, kind === 'mine' || kind === 'mine-words' ? notReadyRows : kind === 'address' ? (data: PrrPageData) => PRR.block.toAddress(data).filter((r) => data.partial || r.thread) : kind === 'general' ? (data: PrrPageData) => PRR.block.toAddress(data).filter((r) => !r.thread) : PRR.block.toDraft);
+  const needsWorkRows = (data: PrrPageData) => pendingRows(data).filter((r) => statusOf(data, r) === 'improve');
+  const copyFor = (ctx: PrrPageCtx, kind: string) => PRR.block.copy(ctx, kind === 'general' ? 'address' : kind, kind === 'mine' ? notReadyRows : kind === 'mine-words' ? needsWorkRows : kind === 'address' ? (data: PrrPageData) => PRR.block.toAddress(data).filter((r) => data.partial || r.thread) : kind === 'general' ? (data: PrrPageData) => PRR.block.toAddress(data).filter((r) => !r.thread) : PRR.block.toDraft);
   const menuOpen = () => !!bar && bar.parts.some((part) => part.querySelector('[aria-expanded="true"]'));
 
   function drawBar(ctx: PrrPageCtx, data: PrrPageData) {
@@ -406,8 +407,8 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     const offers: Partial<ReturnType<PrrReplyApi['offers']>> = PRR.reply ? PRR.reply.offers() : {};
     // GitHub's own count, which holds without the helper; never on the Overview layout
     const unsent = ctx.onConversation && PRR.seen && !(A.layout && A.layout.kind() === 'preview') ? PRR.seen.pending() : 0;
-    const toWork = notReadyRows(data).length;
-    const want = JSON.stringify([general, ctx.onFiles, toWork, mineToAnswer, toAddress, review.running, data.state, !!data.loading, !!(data.partial || data.unread), improve, colleague, offers, unsent]);
+    const toWork = notReadyRows(data).length, toReword = pendingRows(data).filter((r) => statusOf(data, r) === 'improve').length;
+    const want = JSON.stringify([general, ctx.onFiles, toWork, toReword, mineToAnswer, toAddress, review.running, data.state, !!data.loading, !!(data.partial || data.unread), improve, colleague, offers, unsent]);
     // Overview's bar: GitHub fills it after ours are there, and ours stay before its Submit review
     const astray = !!bar && !!slot.before && (!!slot.lead || !!H.overviewBar(slot.parent as Element)) && bar.host.nextSibling !== slot.before;
     if (bar && bar.host.isConnected && bar.host.parentNode === slot.parent && !astray && (signature === want || (menuOpen() && !(bar.early && !data.loading)))) return;
@@ -421,12 +422,13 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     const { drafts, checks } = offers;
     // what the AI does to every comment at once
     const ai: PrrMenuItem[] = [];
-    if (improve != null) ai.push(improve
-      ? { label: 'Improve comments with AI', count: improve, hint: 'Suggests wording for each one you marked Needs work', onSelect: improveAll }
-      : { label: 'Improve comments with AI', hint: 'Set a comment to Needs work first', disabled: true });
+    // with some marked, it stands with them below; with none, it says how to get there
+    const marked = needsWorkRows(data).length;
+    const improveItem: PrrMenuItem | undefined = improve ? { label: improve === 1 ? 'Improve this with AI' : 'Improve these with AI', hint: 'Suggests new wording for you to check', onSelect: improveAll } : undefined;
+    if (improve === 0) ai.push({ label: 'Improve comments with AI', hint: 'Set a comment to Needs work first', disabled: true });
     if (drafts) ai.push({ label: 'Draft replies with AI', count: drafts, hint: 'You check and send each one', onSelect: () => PRR.reply.draftAll() });
     if (checks) ai.push({ label: 'Check changes with AI', count: checks, hint: 'Reads the new commits. Posts nothing.', onSelect: checkAll });
-    const copy = UI.copyPrompt.forAll({ waiting: mineToAnswer, address: toAddress, general, mine: toWork, partial: !!(data.partial || data.unread), ai }, { copy: (kind) => copyFor(ctx, kind),
+    const copy = UI.copyPrompt.forAll({ waiting: mineToAnswer, address: toAddress, general, mine: toWork, marked, improve: improveItem, partial: !!(data.partial || data.unread), ai }, { copy: (kind) => copyFor(ctx, kind),
       failed: () => say('danger', UI.notice.WORDS.copy) });
     // in a header or a bar it is its icon and caret alone
     if (copy) {

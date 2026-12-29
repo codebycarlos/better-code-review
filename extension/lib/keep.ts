@@ -1,4 +1,4 @@
-// What you keep on a comment (status, waiting suggestion, AI check and unsent draft) in chrome.storage.local,
+// What you keep on a comment (status, what should change, waiting suggestion, AI check and unsent draft) in chrome.storage.local,
 // one entry per pull request. Every write holds one lock, shared by the worker and the extension's pages, so two tabs never
 // write over each other.
 interface PrrWhere { owner?: unknown; repo?: unknown; pr?: unknown; node_id?: unknown }
@@ -6,7 +6,7 @@ interface PrrAsked { job: string; question: string }
 interface PrrAiCheck { answer: string; why: string; sha: string }
 interface PrrDraft { text: string; at: string }
 // `seen_id` goes with Addressed: the number of the latest comment in the thread when it was marked (lib/marks.ts).
-interface PrrKeptShown { status?: string | null; seen_id?: string | null; suggestion?: string | null; asked?: PrrAsked | null; ai?: PrrAiCheck | null }
+interface PrrKeptShown { status?: string | null; seen_id?: string | null; suggestion?: string | null; asked?: PrrAsked | null; ai?: PrrAiCheck | null; request?: string | null }
 // `note`: a private note saved by an earlier version. It is no longer shown, and is left where it is.
 interface PrrKeptEntry extends PrrKeptShown { note?: string; status_at?: string; draft?: PrrDraft; updated_at?: string }
 // `was` is what the writer believes is kept: a write made from older words is refused, and the reply carries the newer ones.
@@ -34,10 +34,10 @@ declare var PRR_KEEP: {
   const FULL = 'Your drafts have used all the space the extension has. Remove some drafts, or delete your data in Preferences.';
   const STATUSES = ['improve', 'ready', 'addressed'];
   const AI_ANSWERS = ['addressed', 'partly', 'not_addressed', 'unsure'];
-  const DRAFT_MAX = 65000, WHY_MAX = 300;
+  const DRAFT_MAX = 65000, WHY_MAX = 300, REQUEST_MAX = 2000;
   const NODE = /^[A-Za-z0-9_+\/=:.-]{1,120}$/;
   const OWNER = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,99}$/, REPO = /^(?!\.\.?$)[A-Za-z0-9_.][A-Za-z0-9._-]{0,99}$/;
-  const SHOWN = ['status', 'seen_id', 'suggestion', 'asked', 'ai'];
+  const SHOWN = ['status', 'seen_id', 'suggestion', 'asked', 'ai', 'request'];
 
   class Refused extends Error {
     declare state: string;
@@ -118,6 +118,7 @@ declare var PRR_KEEP: {
     if (young.status && !young.seen_id) delete out.seen_id;   // it belongs to the older status
     const both = (x: string, y: string) => (('\n\n' + x + '\n\n').includes('\n\n' + y + '\n\n') ? x : x + '\n\n' + y);
     if (old.note && young.note) out.note = both(young.note, old.note);
+    if (old.request && young.request) out.request = both(young.request, old.request).slice(0, REQUEST_MAX);
     if (old.draft && young.draft) out.draft = { text: both(young.draft.text, old.draft.text), at: young.draft.at };
     return out;
   }
@@ -156,13 +157,14 @@ declare var PRR_KEEP: {
     seen_id: (v) => v === null || (typeof v === 'string' && /^[0-9]{1,15}$/.test(v)),
     suggestion: (v) => v === null || (typeof v === 'string' && NODE.test(v)),
     asked: (v) => v === null || (isObject(v) && typeof v.job === 'string' && NODE.test(v.job) && typeof v.question === 'string' && v.question.length <= 2000),
-    ai: (v) => v === null || isAi(v)
+    ai: (v) => v === null || isAi(v),
+    request: (v) => v === null || (typeof v === 'string' && v.length <= REQUEST_MAX)
   };
 
   // A status (null clears it), the waiting suggestion, the last question to the AI or the last AI check.
   async function save(fields: PrrSaveFields) {
     const names = SHOWN.filter((name) => fields && fields[name as keyof PrrSaveFields] !== undefined);
-    if (!names.length) refuse('status, suggestion, asked or ai is needed');
+    if (!names.length) refuse('status, suggestion, asked, ai or request is needed');
     names.forEach((name) => { if (!VALID[name](fields[name as keyof PrrSaveFields])) refuse(name + ' is not usable'); });
     if (fields.seen_id && fields.status !== 'addressed') refuse('seen_id goes with the status addressed');
     const entry = await change(fields, (held) => names.forEach((name) => {
@@ -176,6 +178,7 @@ declare var PRR_KEEP: {
     if (entry.suggestion) out.suggestion = entry.suggestion;
     if (entry.asked) out.asked = entry.asked;
     if (entry.ai) out.ai = entry.ai;
+    if (entry.request) out.request = entry.request;
     return out;
   }
 

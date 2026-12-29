@@ -78,6 +78,7 @@ type Reaction = [emoji: string, count: number];
 export interface CommentOptions {
   kind?: 'pending' | 'waiting' | 'posted' | 'quiet'; aiReview?: boolean; convention?: typeof CONVENTION | null; status?: string | null; author?: string; when?: string;
   body?: string; nitpick?: boolean; file?: boolean; ownPullRequest?: boolean; check?: unknown; draft?: unknown; ai?: { improve?: boolean; ask?: boolean };
+  request?: string; saveFails?: boolean; rewrite?: 'running' | 'suggested'; agentChanged?: boolean;
   under?: () => Element | null; copy?: false | (() => Promise<boolean>); reactions?: Reaction[]; react?: boolean;
 }
 type Drawn = CommentOptions & { id: number; mine: boolean; pending: boolean; author: string; body: string; thread?: string };
@@ -181,7 +182,9 @@ async function draw(root: HTMLElement) {
     review: 'r1', thread: c.thread || 't' + c.id, resolved: c.kind === 'quiet', path: c.file ? PATH : '', line: c.file ? 12 : null
   })).concat(more);
   const marks = Object.fromEntries(list.map((c) => ['c' + c.id, c.status]).concat(more.map((r) => [r.node_id, r.status]))
-    .filter(([, status]) => status).map(([id, status]) => [id, { status }]));
+    .filter(([, status]) => status).map(([id, status]) => [id, { status }])) as Record<string, { status: unknown; request?: string }>;
+  list.forEach((c) => { if (c.request && marks['c' + c.id]) marks['c' + c.id].request = c.request; });
+  const changedByAgent = list.filter((c) => c.agentChanged).map((c) => 'c' + c.id + ' rewritten');
   (self as { PRR_SETTINGS: unknown }).PRR_SETTINGS = { track: async () => at.track || null, setTrack: async () => {}, watch() {}, conventionShut: async () => false, foldConvention: async () => {}, read: async () => ({ hide_copilot: true, codespace_menu: true, editor: 'zed', link: '', folders: { 'acme/widgets': '/home/you/code/widgets' } }) };
   (self.chrome.runtime as { sendMessage: unknown }).sendMessage = async (message: { type?: string; op?: string; fields: { status?: string; note?: string } }) => {
     if (message.type === PRR.contract.message.LOAD) {
@@ -194,6 +197,8 @@ async function draw(root: HTMLElement) {
     if (message.op === PRR.contract.op.PR_COMMENTS) return { ok: true, viewer: 'you', author: own ? 'you' : 'sam-k', state: at.state || 'open', comments: rows, data: marks, commands: 'ok' };
     // at.files: every changed file, as only the helper knows them
     if (message.op === PRR.contract.op.PR_FILES && at.files && !alone) return { ok: true, files: at.files };
+    if (message.op === PRR.contract.op.SYNC_PULL) return { ok: true, changed: !!changedByAgent.length, agent: changedByAgent.splice(0) };
+    if (message.op === PRR.contract.op.COMMENT_SAVE && list.some((c) => c.saveFails)) return { ok: false, state: 'host-error' };
     if (message.op === PRR.contract.op.COMMENT_SAVE) return { ok: true, status: message.fields.status || undefined };
     return { ok: true };
   };
@@ -202,16 +207,17 @@ async function draw(root: HTMLElement) {
   const copies = () => (list.every((c) => c.copy !== false) ? Promise.resolve() : Promise.reject(new Error('blocked')));
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { write: copies, writeText: copies } });
   const nothing = () => {};
-  const extra = (name: 'under') => (id: string) => { const c = byNode.get(id); return c && c[name] ? c[name]!() : null; };
+  const extra = (name: 'under') => (id: string) => { const c = byNode.get(id); return c && !c.rewrite && c[name] ? c[name]!() : null; };
   const boxes = new Map();
   const box = extra('under');
   PRR.reply = {
     offers: () => at.offers || {}, footer: (row: { node_id: string }) => { const c: Partial<Drawn> = byNode.get(row.node_id) || {}; return { posted: c.kind === 'posted', draft: c.draft !== undefined ? c.draft : !alone && c.kind === 'waiting' && !c.under, check: !!c.check }; },
     box: (id: string) => { if (!boxes.has(id)) boxes.set(id, box(id)); return boxes.get(id); },
-    sig: () => '', draft: nothing, check: nothing, refresh: nothing, reset: nothing, remove: nothing
+    sig: () => '', draft: nothing, check: nothing, synced: nothing, refresh: nothing, reset: nothing, remove: nothing
   } as unknown as Prr['reply'];
   const flags = () => ({ improve: list.some((c) => c.ai && c.ai.improve), ask: list.some((c) => c.ai && c.ai.ask) });
-  PRR.ai = { box: () => null, notReady: () => '', flags: () => (at.improve != null ? { improve: true } : flags()), marked: () => at.improve, improveAll: nothing, open: nothing, openImprove: nothing, openAsk: nothing, refresh: nothing, reset: nothing } as unknown as Prr['ai'];
+  const suggestions = new Map(list.filter((c) => c.rewrite).map((c) => ['c' + c.id, c.under!()]));
+  PRR.ai = { stage: (id: string) => (byNode.get(id) || {} as Partial<Drawn>).rewrite || '', rewrite: nothing, box: (id: string) => suggestions.get(id) || null, notReady: () => '', flags: () => (at.improve != null ? { improve: true } : flags()), marked: () => at.improve, improveAll: nothing, open: nothing, openImprove: nothing, openAsk: nothing, refresh: nothing, reset: nothing } as unknown as Prr['ai'];
   // at.preview: the Overview preview. A story's address is not a pull request's, so the product cannot tell the layout itself
   PRR.anchors.layout = (at.preview ? { kind: () => 'preview' } : undefined) as Prr['anchors']['layout'];
   // at.unsent: the Conversation tab, with that many comments not submitted
@@ -224,6 +230,12 @@ async function draw(root: HTMLElement) {
   // the stories have no redraw loop: read and draw again, so what the saved review adds (the convention box) is drawn
   await PRR.block.refresh();
   await PRR.block.apply(ctx);
+  // the agent's change comes with the first sync, which the stories' loop does not redraw for
+  if (list.some((c) => c.agentChanged)) {
+    document.dispatchEvent(new Event('visibilitychange'));
+    await new Promise((done) => setTimeout(done, 100));
+    await PRR.block.apply(ctx);
+  }
   root.dataset.storyDrawn = 'true';
 }
 

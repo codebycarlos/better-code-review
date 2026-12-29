@@ -3,6 +3,7 @@
 // data: { kind: 'pending' | 'waiting' | 'posted' | 'quiet', aiReview, convention: { title, text, url, source }, conventionClosed, status,
 //         ownPullRequest, file, editor }. 'quiet' is a resolved comment, one you spoke last on, or a status bot's.
 interface PrrCommentData {
+  replying?: boolean; improveName?: string; improveBusy?: boolean;
   kind: 'pending' | 'waiting' | 'posted' | 'quiet';
   aiReview?: unknown;
   convention?: { title: string; url?: string; source?: string; text?: string | null } | null;
@@ -40,6 +41,7 @@ interface PrrCommentOn extends PrrCopyOn {
   conventionToggled?: ((closed: boolean) => void) | null;
 }
 interface PrrCommentBlock {
+  agentLabel(): HTMLElement;
   label(data: PrrCommentData): HTMLSpanElement | null;
   agent(): HTMLDivElement;
   convention(data: PrrCommentData, on?: { conventionToggled?: ((closed: boolean) => void) | null } | null): HTMLDivElement | null;
@@ -124,22 +126,23 @@ interface PrrUi { commentBlock: PrrCommentBlock }
     if (tracked && data.resolved) data = { ...data, improve: null, check: null, shut: null, draft: null };
     // your own pull request: a conversation where you spoke last still has code to change
     const mine = !!data.ownPullRequest && data.kind === 'posted' && !!(data.submitted || (data.posted && data.aiReview));
-    const copy = (pending || waiting || mine) && !(tracked && data.resolved) ? UI.copyPrompt.forComment({ yours: pending || mine, ownPullRequest: data.ownPullRequest, ai: data.aiReview, posted: mine }, on) : null;
+    const copy = (pending || waiting || mine) && !(tracked && data.resolved) ? UI.copyPrompt.forComment({ yours: pending || mine, ownPullRequest: data.ownPullRequest, ai: data.aiReview, posted: mine, marked: pending && data.status === 'improve' }, on) : null;
     const ask = (label: string, name: string, run: () => unknown) => {
       const button = UI.kit.button(label, { 'data-act': name }, 'small');
       button.addEventListener('click', run);
       return button;
     };
-    const status = pending || tracked ? UI.setStatus.build(pending && !data.reply ? { status: data.status, resolved: data.resolved, canResolve: data.canResolve, failed: data.failed, busy: data.busy } : data, on) : null;
+    const status = pending || tracked ? UI.setStatus.build(pending && !data.reply ? { prefix: data.replying ? 'Reply' : undefined, status: data.status, resolved: data.resolved, canResolve: data.canResolve, failed: data.failed, busy: data.busy } : data, on) : null;
     // the footer draws these two as their icons alone (styles.ts), so each says its name on hover too
     const improve = data.improve ? ask('', 'improve-comment', on.improve) : null;
     if (improve) {
-      improve.append(UI.kit.icon('sparkle'), el('span', {}, 'Improve with AI'));
+      improve.append(UI.kit.icon('sparkle'), el('span', {}, data.improveName || 'Improve with AI'));
+      if (data.improveBusy) (improve as HTMLButtonElement).disabled = true;
       improve.classList.add('prr-short');
     }
     const copyName = copy ? copy.menu.button.textContent!.trim() : '';
     const row = el('div', { class: 'prr-actions' }, copy && UI.kit.tip(copy.root, copyName, true), waiting && data.draft ? ask(data.saved ? 'Show reply draft' : 'Draft reply with AI', 'draft', on.draft) : null,
-      improve && UI.kit.tip(improve, 'Improve with AI', true),
+      improve && UI.kit.tip(improve, data.improveName || 'Improve with AI', true),
       data.check ? ask('Check changes with AI', 'check', on.check) : null,
       data.shut ? ask('Show AI check', 'check-show', on.showCheck) : null, 
       // the tag says why the status is worth a look, so the two go to a new line together
@@ -152,5 +155,8 @@ interface PrrUi { commentBlock: PrrCommentBlock }
     return { root: foot, copy, status };
   }
 
-  UI.commentBlock = { label, agent, convention, footer };
+  // in the comment's header, beside your name, once an agent rewrote it or set its status
+  const agentLabel = () => el('span', { class: 'prr-label-ai' }, icon('hubot'), 'Changed by agent');
+
+  UI.commentBlock = { label, agent, agentLabel, convention, footer };
 })(self);

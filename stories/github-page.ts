@@ -5,6 +5,7 @@ import type { CommentOptions, TopOptions } from './page.ts';
 
 export type Layout = 'classic' | 'new' | 'conversation' | 'overview';
 import { VARIANT_CSS } from './variants.ts';
+import { code } from './sample-code';
 import '../extension/content/tidy-github.css';
 
 const CSS = VARIANT_CSS + `
@@ -65,12 +66,11 @@ const bar = (layout: Layout) => (layout === 'classic'
   : '<section class="stickyHeader__story gh-bar"><div class="gh-view">' + VIEW + '</div><span class="hide-viewed-progress__story">2 / 5 viewed</span>' +
     '<button type="button" class="btn btn-sm gh-btn gh-btn-small ReviewMenuButton__story" style="background:#238636;border-color:#238636;color:#fff;gap:6px"><span class="submitTextFull__story">Submit review</span><span class="submitTextShort__story">Review</span><span style="padding:0 6px;border-radius:10px;background:#0003">2</span><span aria-hidden="true">▾</span></button></section>');
 
-const line = (layout: Layout, n: number, text: string) => {
+const line = (layout: Layout, n: number) => {
   const cell = layout === 'new' ? { 'data-diff-cell': '' } : {};
-  return el('tr', { class: 'diffLineRow__story' }, el('td', { ...cell, class: 'blob-num' }, String(n)), el('td', { ...cell, class: 'blob-code' }, text));
+  return el('tr', { class: 'diffLineRow__story' }, el('td', { ...cell, class: 'blob-num' }, String(n)), el('td', { ...cell, class: 'blob-code', style: 'white-space:pre-wrap' }, ...code(n)));
 };
-const CODE = ['const item = cart.find(id);', 'const price = item.price;', 'total += price * item.count;', 'return total;'];
-const lines = (layout: Layout, from: number, count: number) => Array.from({ length: count }, (_, i) => line(layout, from + i, CODE[i % CODE.length]));
+const lines = (layout: Layout, from: number, count: number) => Array.from({ length: count }, (_, i) => line(layout, from + i));
 
 // One file of the diff, with a comment after every few lines. comments: the options page.js's comment() takes, or a list of them for a conversation.
 type Placed = CommentOptions | CommentOptions[];

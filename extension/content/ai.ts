@@ -4,6 +4,7 @@ type PrrAiKind = 'improve' | 'ask';
 type PrrAiFlags = Record<PrrAiKind, boolean>;
 type PrrAiTarget = string | { container?: Element; node_id?: string };
 interface PrrImprove {
+  reply?: boolean;
   instruction: string; running: boolean; job: { id: string; state?: string; wanted: Set<string> } | null;
   text: string | null; original: string | null; based: string | null | undefined; fresh: string | null; freshBased?: string | null | undefined;
   asked?: string | null | undefined; undo: Partial<PrrImprove> | null; problem: PrrAiProblem | null;
@@ -13,7 +14,7 @@ interface PrrAsk {
   question: string; asked: string; answers: { question: string; answer: string; job?: string | null }[];
   running: boolean; job: { id: string; state?: string } | null; problem: PrrAiProblem | null; token: number;
 }
-interface PrrAiHeld { improve: PrrImprove | null; ask: PrrAsk | null; node: HTMLElement | null; said: { node: HTMLElement; say(words: string): void } | null; body?: HTMLElement; fresh?: boolean }
+interface PrrAiHeld { stage?: string; improve: PrrImprove | null; ask: PrrAsk | null; node: HTMLElement | null; said: { node: HTMLElement; say(words: string): void } | null; body?: HTMLElement; fresh?: boolean }
 interface PrrAiTaken { node: string; state: PrrImprove; stale: () => boolean; based?: string }
 interface PrrAiOut { key: string; thread: { author: string; mine: boolean; body: string }[]; id?: number; path?: string; line?: number; side?: string; diff_hunk?: string; convention?: string }
 interface PrrAiResult { ok: boolean; state?: string; detail?: string; output?: { results: { key: string; text?: string; error?: string }[] } }
@@ -27,6 +28,8 @@ interface Prr {
     marked(): number;
     improveAll(): Promise<void>;
     openImprove(node: string): void;
+    stage(node: string): string;
+    rewrite(node: string): void;
     open(p: PrrAiTarget | null | undefined, kind: string): void;
     openAsk(node: string): void;
     refresh(context: PrrPageCtx): Promise<void>;
@@ -49,7 +52,7 @@ interface Prr {
     submitted: 'This comment is no longer pending. Nothing was changed.',
     gone: 'This comment is no longer on the page. Your text is kept.',
     changed: 'Your comment changed since this suggestion, so nothing was changed.',
-    unknown: 'Your comment may have changed since this suggestion, so check it first. Press Put in comment box again to replace it.'
+    unknown: 'Your comment may have changed since this suggestion, so check it first. Press Edit comment with this again to replace it.'
   };
 
   let on: PrrAiFlags = { improve: false, ask: false }, available: PrrAiFlags = { improve: false, ask: false }, askedAt = 0, ctx: PrrPageCtx | null = null;
@@ -76,6 +79,17 @@ interface Prr {
     return at && ((at.improve && !at.improve.hidden && flags.improve) || (at.ask && flags.ask)) ? at.node : null;
   };
 
+  // what the footer beside the field shows of the request: '', 'running', 'suggested' or both
+  P.stage = function (node: string) {
+    const state = held.get(node)?.improve;
+    if (!state || state.hidden) return '';
+    return (state.running ? 'running' : '') + (state.text != null && !state.updated ? 'suggested' : '');
+  };
+  P.rewrite = function (node: string) {
+    P.openImprove(node);
+    start([node]);
+  };
+
   // ---- drawing ------------------------------------------------------------------------------------------------------------------
 
   function draw(node: string) {
@@ -91,7 +105,10 @@ interface Prr {
     const where = at.node.getRootNode() as Document | ShadowRoot;
     const active = where.activeElement as HTMLElement | null;
     const focused = active && at.node.contains(active) ? [active.closest<HTMLElement>('[data-kind]')!.dataset.kind, active.dataset.at] : null;
-    const flags = P.flags();
+    const flags = P.flags(), stage = P.stage(node), row = rowOf(node);
+    const moved = at.stage !== stage;
+    at.stage = stage;
+    if (at.improve) at.improve.reply = !!row && PRR.block.state().data!.comments.find((r) => r.thread && r.thread === row.thread) !== row && !!row.thread;
     const parts: HTMLElement[] = [];
     if (at.improve && !at.improve.hidden && flags.improve) parts.push(wrap('improve', UI.aiPanel.improve(at.improve, improveHandlers(node))));
     if (at.ask && flags.ask) parts.push(wrap('ask', UI.aiPanel.ask(at.ask, askHandlers(node))));
@@ -101,7 +118,7 @@ interface Prr {
       UI.aiPanel.keep(old || el('div', {}), part, at[kind]!, (was, now) => (was as HTMLInputElement).value !== (now as HTMLInputElement).value);
     });
     at.body!.replaceChildren(...parts);
-    if (at.fresh || !parts.length || !at.node.isConnected) { at.fresh = !parts.length; PRR.block.redraw(); }
+    if (moved || at.fresh || !parts.length || !at.node.isConnected) { at.fresh = !parts.length; PRR.block.redraw(); }
     if (focused) {
       const box = at.body!.querySelector('[data-kind="' + focused[0] + '"]');
       const next = box && (box.querySelector<HTMLElement>('[data-at="' + focused[1] + '"]') || box.querySelector<HTMLElement>('input, textarea, button:not([data-at="close"])'));
@@ -216,7 +233,21 @@ interface Prr {
   }
 
   // One press, one job: for one comment, or for every marked one.
-  async function start(nodes: string[], progress?: string) {
+  // what you said should change: the field under a comment that needs work
+  const wished = (node: string) => {
+    const row = rowOf(node);
+    return (row && PRR.block.statusOf(data()!, row) === 'improve' && savedOf(node).request) || '';
+  };
+  async function start(nodes: string[], progress?: string): Promise<void> {
+    // a request is about its own comment, so one with something to change goes alone
+    if (nodes.length > 1) {
+      const alone = nodes.filter(wished);
+      if (alone.length) {
+        const rest = nodes.filter((node) => !alone.includes(node));
+        await Promise.all(alone.map((node) => start([node], progress)).concat(rest.length ? [start(rest, progress)] : []));
+        return;
+      }
+    }
     const taken: PrrAiTaken[] = [];
     nodes.forEach((node) => {
       const at = entry(node);
@@ -259,7 +290,7 @@ interface Prr {
     if (!wanted.length) return;
     const asked = wanted.map(({ one }) => one);
     const input: { pr: object; comments: PrrAiOut[]; request?: string } = { pr, comments: wanted.map(({ out }) => out) };
-    const wish = nodes.length === 1 ? asked[0]!.state.instruction.trim() : '';
+    const wish = asked.length === 1 ? asked[0]!.state.instruction.trim() || wished(asked[0]!.node).trim() : '';
     if (wish) input.request = wish;
     const reply = await send('improve', { input });
     if (!reply.ok) { asked.forEach((one) => { if (!one.stale()) stop(one, failure(reply)); }); return; }
@@ -384,7 +415,7 @@ interface Prr {
 
   const boxOpen = (comment: PrrPageComment) => Array.from(comment.container.querySelectorAll('textarea')).some((t) => t.checkVisibility({ visibilityProperty: true }));
   const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
-  // Ready is set only once GitHub holds the text. Once its box has closed: saved, cancelled, or saved as something else.
+  // Followed until GitHub's box has closed: saved, cancelled, or saved as something else. Only you say a comment is Ready.
   async function watch(node: string, state: PrrImprove, sent: string, old: string) {
     const shown = state.updated;
     const stale = () => !live(node, 'improve', state) || state.updated !== shown;
@@ -407,8 +438,6 @@ interface Prr {
       } else {
         held.get(node)!.improve = null;
         forget(node);
-        // for the thread, as its buttons do: Needs work may be kept on another of your pending comments in it
-        if (row && lines(row.body) === lines(sent)) await PRR.block.saveStatus(ctx!, row, 'ready');
         draw(node);
       }
       PRR.block.redraw();
