@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Annotations** replace the **What should change?** box: select words in your pending comment to say what should change. The convention is a closed bubble under the comment, and the **Reply** and **Convention** headers are gone.
 - Removed the divider line to the left of the progress bar.
 - The progress bar keeps the same width when you switch between comments and files.
 - **Copy link** in a comment's three-dot menu copies its link on GitHub. Paste it to your agent, which finds the comment by its link as well as by its number.

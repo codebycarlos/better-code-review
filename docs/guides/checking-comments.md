@@ -38,11 +38,13 @@ Only you see these, except **Resolved**, which resolves the conversation on GitH
 
 ## Say what should change
 
-Mark your own pending comment or reply **Needs work** and a **What should change?** box appears. It's one line until you click it or Tab to it, and folds back if you leave it empty. It saves as you type. With an older helper, the note stays in this browser until you update the helper.
+Add annotations to your own pending comment or reply to say what should change. Select words in the comment, press **Annotate**, type what you want, then press Enter. The words are highlighted and the comment is set to **Needs work**. Select a highlight to edit or delete its annotation. Only you and your agent see annotations.
 
-Your note goes into **Copy prompt**, for one comment or all of them. It also goes into [**Improve with AI**](#improve-with-ai), and [your agent](work-with-your-agent.md) can read it and rewrite the comment.
+With the keyboard, Tab to the comment and press Enter to choose sentences with the arrow keys, or press Cmd+A (Ctrl+A on Windows and Linux) to annotate the whole comment.
 
-![A pending comment marked Needs work, with a What should change? box holding a note.](../images/what-should-change.png)
+Annotations go into **Copy prompt**, for one comment or all of them. They also go into [**Improve with AI**](#improve-with-ai), and [your agent](work-with-your-agent.md) can read them and rewrite the comment. After an AI suggestion, earlier annotations are still sent as feedback to keep following.
+
+![A pending comment with some of its words highlighted by an annotation.](../images/annotations.png)
 
 ## Move between your comments
 
@@ -91,6 +93,6 @@ This needs the [helper](getting-started.md#install-the-helper) and an AI connect
 
 ![An AI suggestion under a comment, with Edit comment with this.](../images/improve.png)
 
-On a comment marked **Needs work**, **Improve with AI** starts straight away, using your **What should change?** note.
+A comment with annotations has an **Improve with AI** button under it, which starts straight away using them.
 
 To improve several at once, mark each one **Needs work**. Then open the **Copy prompt** menu at the top and choose **Improve these with AI**.

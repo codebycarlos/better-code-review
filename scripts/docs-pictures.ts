@@ -20,7 +20,7 @@ const card: ShotOptions = { from: 'section.file' };
 const only: ShotOptions = { alone: true };
 const onlyCard: ShotOptions = { ...card, ...only };
 const SHOTS: [name: string, title: string, story: string, opts?: ShotOptions][] = [
-  ['what-should-change', '5a/3 What should change', 'Filled', card],
+  ['annotations', '5a/3 Annotations', 'Highlighted', card],
   ['files-viewed-bar', '5a/4 Tracker', 'FilesViewed', only],
   ['status-submitted', '5a/1 Status', 'OpenMenu', only],
   ['submitted-progress-bar', '5a/4 Tracker', 'CommentsToAddress'],

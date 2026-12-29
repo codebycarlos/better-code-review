@@ -451,6 +451,9 @@ interface Prr {
       } else {
         held.get(node)!.improve = null;
         forget(node);
+        // the annotations were about the old text: they stay, as earlier feedback for the agent
+        const asked = savedOf(node).request;
+        if (asked) await PRR.block.save(ctx!, { node_id: node }, { request: self.PRRUI.annotate.retire(asked) });
         draw(node);
       }
       PRR.block.redraw();

@@ -10,7 +10,7 @@ Check every change to comment UI in each view:
 
 - [ ] Files changed, with the reply box collapsed
 - [ ] Files changed, with the reply box expanded, both empty and with text in it
-- [ ] Files changed, on your own pending comment set to **Needs work**, so **What should change?** shows, with the reply box collapsed and expanded
+- [ ] Files changed, on your own pending comment with an annotation on it, with the reply box collapsed and expanded
 - [ ] Overview, with all of the above
 
 In each one:
@@ -46,13 +46,13 @@ The classic pages use `.review-thread-reply`. On classic Files changed, `.review
 
 `tests/browser/resolve.spec.ts` draws the classic expanded box. No saved page or story has the new pages' expanded box, so check it live.
 
-GitHub never closes its reply box when it loses focus. The new pages close it on **Cancel**, and the classic ones on **Cancel**, or on Escape while it is empty. **What should change?** has no Cancel, so it goes back to one line when you leave it empty.
+GitHub never closes its reply box when it loses focus. The new pages close it on **Cancel**, and the classic ones on **Cancel**, or on Escape while it is empty.
 
-On **Files changed**, `overlay.css` lays the collapsed box out like **What should change?**: 32px high, 16px from each side, on the card's own background, with no avatar. The expanded box is GitHub's own. On **Overview** both are GitHub's own.
+On **Files changed**, `overlay.css` lays the collapsed box out 32px high, 16px from each side, on the card's own background, with no avatar. The expanded box is GitHub's own. On **Overview** both are GitHub's own.
 
 ## What goes wrong
 
-- **Two rows of buttons.** Our buttons join GitHub's row, through `inComposer()` and `inReply()`, with or without **What should change?**: the field sits above the row. AI's buttons move into the same row. A visible `form.js-resolvable-timeline-thread-form` is a row of its own, so `overlay.css` hides it where our status menu holds **Resolved**.
+- **Two rows of buttons.** Our buttons join GitHub's row, through `inComposer()` and `inReply()`, and whatever else we draw sits above the row. AI's buttons move into the same row. A visible `form.js-resolvable-timeline-thread-form` is a row of its own, so `overlay.css` hides it where our status menu holds **Resolved**.
 - **A box in a box.** GitHub's thread, its article and its editor are already bordered. Our card adds separators and header bars inside them, never a second border.
 - **Boxes that touch.** On new Files changed, the collapsed box has only 8px of padding (`p-2`), in its own colour. Any gap below that must come from us.
 - **Different widths.** Our block and GitHub's reply box each have their own side padding. Measure GitHub's box in each view rather than using one fixed inset.

@@ -14,7 +14,7 @@ On the github.com pull requests you open: comments, usernames, code and your own
 
 | What | Where | How long |
 |---|---|---|
-| Statuses, the number of the latest comment you had seen when you marked a thread **Addressed**, unsent drafts, **What should change?** notes, whether the progress bar shows files or comments, and settings, including your prompts | Chrome's storage for this extension | Until you remove it |
+| Statuses, the number of the latest comment you had seen when you marked a thread **Addressed**, unsent drafts, annotations, whether the progress bar shows files or comments, and settings, including your prompts | Chrome's storage for this extension | Until you remove it |
 | For each pull request with something unfinished: its repository, number, title, your pending comments' count and ids, and your GitHub login, for the [side panel](side-panel.md) | Chrome's storage for this extension | Until you remove it |
 | What you agreed to, and when | Chrome's storage for this extension | Until you remove it |
 | Your inbox: each pull request's repository, number, title, author and why it is listed | Chrome's memory for this extension | Until you close Chrome or reload the extension |
@@ -47,7 +47,7 @@ The helper also keeps [comment numbers](comment-numbers.md) in `~/.local/share/a
 - **Open in editor** looks at the names and git remotes of the folders in your home folder. That stays on your computer.
 - If the helper is missing or out of date, opening Preferences asks GitHub whether this version has a download, without your sign-in.
 - When you open a pull request, the helper asks GitHub for its comments, facts, and files with your Viewed marks, using your `gh` sign-in, without a press. The side panel also asks `gh` whether you are signed in.
-- Your statuses, drafts and **What should change?** notes are copied to `~/.local/share/ai-pr-review/shared/` on your computer, where an AI agent you connect to the helper can read and change them. A log there keeps what the agent changed, with the old text. What the agent reads goes to its AI company.
+- Your statuses, drafts and annotations are copied to `~/.local/share/ai-pr-review/shared/` on your computer, where an AI agent you connect to the helper can read and change them. A log there keeps what the agent changed, with the old text. What the agent reads goes to its AI company.
 - An AI agent you connect can also resolve or reopen a conversation itself.
 
 ## What goes to an AI
@@ -61,7 +61,7 @@ Without a press, a connected program is asked what it can do and, if it makes AI
 | Button | What it sends |
 |---|---|
 | Run AI review | Your review request and the pull request's address. Your AI runs as you set it up, so what it reads and sends depends on your settings |
-| Improve with AI | The comment, your **What should change?** note, what you type in the request box and [how your comments should sound](settings.md#how-your-comments-should-sound). The Claude Code and Codex adapters add the changed code, read with `gh` |
+| Improve with AI | The comment, your annotations, what you type in the request box and [how your comments should sound](settings.md#how-your-comments-should-sound). The Claude Code and Codex adapters add the changed code, read with `gh` |
 | Draft reply with AI, Check changes with AI | The thread with usernames and the pull request's address. The Claude Code and Codex adapters then add the changes and commits, read with `gh`. Draft reply also sends the notes you typed in the reply box and how your comments should sound. With the helper's AI command, both send the code and commit messages too |
 
 You can [turn off](settings.md#ai-features) every one except AI review, and disconnect your AI under **Your AI**.

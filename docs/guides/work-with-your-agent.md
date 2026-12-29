@@ -2,7 +2,7 @@
 
 ## Without the helper
 
-Mark a pending comment **Needs work** and say [what should change](checking-comments.md#say-what-should-change). Then press [**Copy prompt**](checking-comments.md#copy-prompt) and paste it into your coding tool.
+Say [what should change](checking-comments.md#say-what-should-change) with annotations on a pending comment. Then press [**Copy prompt**](checking-comments.md#copy-prompt) and paste it into your coding tool.
 
 ## With the helper
 
@@ -28,9 +28,9 @@ See [Comment numbers and links](comment-numbers.md) for more examples.
 
 | Tool | What it does |
 |---|---|
-| `list_comments` | Reads every comment on a pull request, with its status, unsent draft and your **What should change?** note |
+| `list_comments` | Reads every comment on a pull request, with its status, unsent draft and your annotations |
 | `get_comment` | Reads one comment, with the code around it |
-| `set_status` | Sets a status, which only you and your agent see. Can also set or clear your **What should change?** note |
+| `set_status` | Sets a status, which only you and your agent see. Can also set or clear your annotations |
 | `update_pending_comment` | Rewrites one of your own pending comments on GitHub. Its status stays as it is |
 | `write_draft` | Writes or removes an unsent reply draft |
 | `set_resolved` | Resolves or reopens a conversation on GitHub straight away, for everyone |

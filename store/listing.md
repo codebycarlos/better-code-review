@@ -19,7 +19,7 @@ Mark where each comment stands and see what is left before you submit. The helpe
 
 WHAT YOU GET WHEN YOU INSTALL IT
 • Mark each pending comment Needs work or Ready, with a warning before you submit
-• Note what should change on your own pending comment, and copy it as a prompt
+• Annotate your own pending comment to say what should change, and copy it as a prompt
 • See how many comments are ready, and step through them when the page shows them all
 • Open the changes since your review or a comment in one click, and spot new replies
 • Copy a prompt that asks your coding tool to address a comment, or those on the open page

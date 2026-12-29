@@ -68,7 +68,7 @@
         "ui/kit.js",
         "ui/markdown.js",
         "ui/styles.js",
-        "ui/textbox.js", "ui/change-box.js",
+        "ui/textbox.js", "ui/annotate.js",
         "ui/menu.js",
         "ui/notice.js",
         "ui/copy-prompt.js",

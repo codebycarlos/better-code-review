@@ -62,6 +62,6 @@ Placeholders such as `{{comments}}` are filled in when the prompt is used. Write
 
 ## Your data
 
-Your preferences, statuses, **What should change?** notes and unsent drafts are kept in this browser, and removing the extension deletes them.
+Your preferences, statuses, annotations and unsent drafts are kept in this browser, and removing the extension deletes them.
 
 **Delete all data** clears this browser, including your preferences.

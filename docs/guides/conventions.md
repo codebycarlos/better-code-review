@@ -10,7 +10,7 @@ The AI you connected finds the conventions and applies them. It decides where th
 
 It reports two things with a review, and the extension shows them:
 
-- **On a comment:** the convention it rests on, in a **Convention** box.
+- **On a comment:** the convention it rests on, in a blue bubble under the comment, closed until you open it.
 - **For the review:** how many were checked, that there are none, or that they could not be read. The AI review row under **Reviewers** shows this.
 
 To connect another AI, see [the adapter interface](../../interface/INTERFACE.md).

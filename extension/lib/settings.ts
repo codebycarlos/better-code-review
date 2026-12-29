@@ -70,8 +70,8 @@ declare var PRR_SETTINGS: {
   // Whether you last shut a convention box under a comment: the next ones are drawn the same way
   const SHUT = 'prr.convention.shut';
   async function conventionShut() {
-    if (gone()) return false;
-    try { return (await chrome.storage.local.get(SHUT))[SHUT] === true; } catch (e) { return false; }
+    if (gone()) return true;
+    try { return (await chrome.storage.local.get(SHUT))[SHUT] !== false; } catch (e) { return true; }
   }
   async function foldConvention(shut: unknown) {
     if (gone()) return ;

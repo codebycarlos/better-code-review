@@ -99,24 +99,20 @@ interface PrrUi { commentBlock: PrrCommentBlock }
   function convention(data: PrrCommentData, on?: { conventionToggled?: ((closed: boolean) => void) | null } | null) {
     const held = data.aiReview && data.kind !== 'quiet' ? data.convention : null;
     if (!held) return null;
-    const word = el('span', {}, 'Convention');
-    const text = explanation(held);
-    const banner = (...more: (Node | null)[]) => el('div', { class: 'prr-banner' }, icon('book'),
-      el('div', { class: 'prr-banner-words' }, el('p', { class: 'prr-convention-name' }, UI.markdown.inline(el('strong'), held.title)), ...more, UI.kit.from(held.url, held.source)));
-    if (!text) return el('div', { class: 'prr-convention' }, el('div', { class: 'prr-convention-head' }, word), el('div', { class: 'prr-convention-body' }, banner()));
+    const text = explanation(held), link = UI.kit.from(held.url, held.source);
+    const name = () => [icon('book'), UI.markdown.inline(el('strong', { class: 'prr-convention-name' }), held.title), el('span', { class: 'prr-convention-private' }, 'Only visible to you')];
+    if (!text && !link) return el('div', { class: 'prr-convention' }, el('div', { class: 'prr-convention-head' }, ...name()));
     const closed = !!data.conventionClosed;
     const bodyId = id('prr-convention');
-    const head = el('button', { type: 'button', class: 'prr-convention-head', 'aria-expanded': String(!closed), 'aria-controls': bodyId },
-      icon(closed ? 'closed' : 'open'), word);
-    if (data.place) head.setAttribute('aria-label', 'Convention, ' + data.place);
-    const drawn = UI.markdown(text);
-    const words = el('div', { id: id('prr-convention-words') }, drawn);
-    const body = el('div', { class: 'prr-convention-body', id: bodyId, hidden: closed }, banner(words));
-    shorten(words, drawn);
+    const head = el('button', { type: 'button', class: 'prr-convention-head', 'aria-expanded': String(!closed), 'aria-controls': bodyId }, ...name(), icon('down'));
+    if (data.place) head.setAttribute('aria-describedby', head.appendChild(el('span', { class: 'prr-sr', id: id('prr-convention-place') }, data.place)).id);
+    const drawn = text ? UI.markdown(text) : null;
+    const words = drawn ? el('div', { id: id('prr-convention-words') }, drawn) : null;
+    const body = el('div', { class: 'prr-convention-body', id: bodyId, hidden: closed }, words, link);
+    if (words) shorten(words, drawn!);
     head.addEventListener('click', () => {
       body.hidden = !body.hidden;
       head.setAttribute('aria-expanded', String(!body.hidden));
-      head.firstChild!.replaceWith(icon(body.hidden ? 'closed' : 'open'));
       if (on && on.conventionToggled) on.conventionToggled(body.hidden);
     });
     return el('div', { class: 'prr-convention' }, head, body);
@@ -149,11 +145,12 @@ interface PrrUi { commentBlock: PrrCommentBlock }
     }
     const copyName = copy ? copy.menu.button.textContent!.trim() : '';
     const row = el('div', { class: 'prr-actions' }, copy && UI.kit.tip(copy.root, copyName, true), waiting && data.draft ? ask(data.saved ? 'Show reply draft' : 'Draft reply with AI', 'draft', on.draft) : null,
-      improve && UI.kit.tip(improve, data.improveName || 'Improve with AI', true),
       data.check ? ask('Check changes with AI', 'check', on.check) : null,
       data.shut ? ask('Show AI check', 'check-show', on.showCheck) : null, 
       // the tag says why the status is worth a look, so the two go to a new line together
-      status && status.tag ? el('span', { class: 'prr-status-new' }, status.tag, status.root) : status && status.root);
+      status && status.tag ? el('span', { class: 'prr-status-new' }, status.tag, status.root) : status && status.root,
+      // after the status, which leads the row, so it sits on the right
+      improve && UI.kit.tip(improve, data.improveName || 'Improve with AI', true));
     // every comment has the same buttons, so each name ends with its comment's place
     if (data.place) row.querySelectorAll('button:not([role^="menuitem"])').forEach((button) => {
       button.setAttribute('aria-label', (button.getAttribute('aria-label') || button.textContent || 'Copy prompt') + ', ' + data.place);

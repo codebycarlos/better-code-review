@@ -46,22 +46,12 @@ html[data-prr-bar~="mini"] .js-reviews-toggle .Button-trailingAction { margin-in
 [class*="StickyHeaderSlotBar"] > .prr-page-actions { flex: none; margin-left: auto; }
 
 /* GitHub's reply box on a thread, with our buttons in it (block.ts): the input on a full line, then one row of buttons */
-/* full width: GitHub's row may be only as wide as its buttons, and our field is laid out across it */
+/* full width: GitHub's row may be only as wide as its buttons, and our messages are laid out across it */
 [data-prr-foot] { box-sizing: border-box; width: 100%; flex-wrap: wrap; justify-content: flex-end; gap: var(--base-size-8, 8px); }
 [data-prr-foot] > [class*="CompactCommentInputContainer__"], [data-prr-foot] > textarea { flex: 1 0 100%; order: -3; }
 .form-actions[data-prr-foot] { display: flex; align-items: center; }
-/* Overview paints the reply box in this colour and What should change? takes it, so the convention over them does too */
-[data-testid="review-thread"]:not(:has(#react-issue-comment-composer)) .prr-block { --prr-well: var(--bgColor-inset, #f6f8fa); }
-/* a thread with our row says which of its two boxes is the reply: the classic reply row, or the outermost of React's reply boxes. The same band as
-   .prr-convention-head and .prr-change-head (ui/styles.ts). It lies on the box's top border, so it runs past the box's padding and moves nothing in it */
-:is(.js-line-comments, .js-inline-comments-container, .review-thread-component):has(.prr-thread) .review-thread-reply:has(.inline-comment-form-container),
-:is(.js-line-comments, .js-inline-comments-container, .review-thread-component):has(.prr-thread) .inline-comment-form-container:not(.review-thread-reply *),
-:is([class*="composer__"], #react-issue-comment-composer):has(.prr-thread):not(:is([class*="composer__"], #react-issue-comment-composer, .inline-comment-form-container) *) { position: relative; border-top: 39px solid transparent !important; }
-:is(.js-line-comments, .js-inline-comments-container, .review-thread-component):has(.prr-thread) .review-thread-reply:has(.inline-comment-form-container)::before,
-:is(.js-line-comments, .js-inline-comments-container, .review-thread-component):has(.prr-thread) .inline-comment-form-container:not(.review-thread-reply *)::before,
-:is([class*="composer__"], #react-issue-comment-composer):has(.prr-thread):not(:is([class*="composer__"], #react-issue-comment-composer, .inline-comment-form-container) *)::before { content: "Reply"; position: absolute; inset: -39px 0 auto; box-sizing: border-box; height: 39px; padding: var(--base-size-8, 8px) var(--base-size-16, 16px); overflow: hidden; border: solid var(--borderColor-default, #d1d9e0); border-width: 1px 0; background: var(--bgColor-muted, #f6f8fa); color: var(--fgColor-default, #1f2328); font: 600 14px/21px -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; text-align: left; white-space: nowrap; text-overflow: ellipsis; }
-/* Files changed, and classic Conversation: the unopened reply is laid out like What should change? under it, one line on the card's
-   own background with no avatar. Opened, it is GitHub's again */
+/* Files changed, and classic Conversation: the unopened reply is one line on the card's own
+   background with no avatar. Opened, it is GitHub's again */
 :is(.js-line-comments, .js-inline-comments-container, .review-thread-component):has(.prr-thread) .review-thread-reply:has(.review-thread-reply-button):not(.open, :has(.inline-comment-form-container.open)),
 #react-issue-comment-composer:has(.prr-thread):has(> [class*="CompactCommentInputContainer__"]) { padding: var(--base-size-12, 12px) var(--base-size-16, 16px) !important; background: var(--bgColor-default, #fff) !important; }
 :is(.js-line-comments, .js-inline-comments-container, .review-thread-component):has(.prr-thread) .review-thread-reply:has(.review-thread-reply-button):not(.open, :has(.inline-comment-form-container.open)) :is(img, .avatar) { display: none !important; }
@@ -74,3 +64,9 @@ form.js-resolvable-timeline-thread-form:has([data-prr-covered]) { display: none 
 [data-prr-covered] { display: none !important; }
 /* the row of a covered Resolve with nothing else in it leaves no gap above ours */
 [data-prr-emptied]:has([data-prr-covered]) { margin-block: 0 !important; padding-block: 0 !important; }
+
+/* annotations on your pending comment (ui/annotate.ts): the Pending label's yellow */
+mark.prr-mark { padding: 0; background: var(--bgColor-attention-muted, #fff8c5); color: inherit; border-bottom: 2px solid var(--borderColor-attention-emphasis, #9a6700); cursor: pointer; }
+mark.prr-mark:hover, mark.prr-mark:focus-visible { background: var(--bgColor-attention-muted, #fff8c5); text-decoration: underline; }
+[data-prr-annotatable]:focus-visible, mark.prr-mark:focus-visible { outline: 2px solid var(--focus-outlineColor, #0969da); outline-offset: 2px; }
+[data-prr-picking] { display: none !important; }

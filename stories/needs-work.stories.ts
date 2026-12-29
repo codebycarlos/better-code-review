@@ -1,46 +1,40 @@
-// The "What should change?" field on your own pending comments and replies marked Needs work.
+// Annotations on your own pending comments: highlighted words, or the whole comment, and what should change.
 import '../extension/ui/ai-panel.js';
-import { screen, comment, file, thread, top, el, press, seen } from './page.ts';
+import { screen, comment, file, thread, top, press, seen } from './page.ts';
 import type { CommentOptions } from './page.ts';
 
-export default { title: '5a/3 What should change', parameters: { ui: ['change-box', 'textbox', 'markdown', 'comment-block', 'ai-panel', 'copy-prompt'] } };
+export default { title: '5a/3 Annotations', parameters: { ui: ['annotate', 'markdown', 'comment-block', 'ai-panel', 'copy-prompt'] } };
 
-const UI = self.PRRUI;
-const WANTED = 'Say what the reader should do first, then why. Keep it to two sentences.';
+const WANTED = '- Whole comment: Say what the reader should do first, then why.';
 const AI = { improve: true };
 const needs = (options: CommentOptions = {}) => comment({ status: 'improve', ai: AI, ...options });
 const one = (options: CommentOptions = {}) => () => screen('change', file('src/cart/total.ts', needs(options)));
-const pair = (first: CommentOptions, second: CommentOptions) => () => screen('change', file('src/cart/total.ts',
-  thread([needs(first), needs({ convention: null, aiReview: false, body: 'Same for the discount lookup.', ...second })], { reply: true, resolve: true })));
 
-const type = (words: string) => async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-  const field = await seen(canvasElement, '.prr-change textarea') as HTMLTextAreaElement;
-  field.focus();
-  field.value = words;
-  field.dispatchEvent(new Event('input', { bubbles: true }));
+// Cmd+A or Enter on the comment's own text
+const on = (key: string, meta = false) => async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+  const body = await seen(canvasElement, '[data-prr-annotatable]') as HTMLElement;
+  body.focus();
+  body.dispatchEvent(new KeyboardEvent('keydown', { key, metaKey: meta, bubbles: true }));
 };
 const narrow = { globals: { viewport: { value: 'narrow' } } };
 const dark = { globals: { theme: 'dark' } };
-const suggestion = () => el('div', { class: 'prr-ai-box' }, el('div', { 'data-kind': 'improve' }, UI.aiPanel.improve(
-  { text: '`find` can return nothing here. Check for that before reading the price.', instruction: '' } as any,
-  Object.fromEntries(['instruction', 'text', 'start', 'retry', 'improve', 'cancel', 'update', 'dismiss', 'close', 'useFresh'].map((n) => [n, () => {}])) as any)));
 
-export const Empty = { render: one() };
-export const Filled = { render: one({ request: WANTED }) };
-export const Typing = { render: one(), play: type(WANTED) };
-export const Preview = { render: one({ request: 'Name `find`, and say what happens when it finds nothing.' }), play: press('.prr-change [role="tab"]:last-of-type') };
+export const None = { render: one() };
+export const Highlighted = { render: one({ request: '- "the next line reads its price": Say which line, and what to check first.' }) };
+export const HighlightEditor = { ...Highlighted, play: press('mark[data-prr-ann]') };
+export const WholeComment = { render: one({ request: WANTED }) };
+export const Editing = { render: one(), play: on('a', true) };
+export const PickingSentences = { render: one(), play: on('Enter') };
 export const SaveFailed = { render: one({ saveFails: true }), play: async (context: { canvasElement: HTMLElement }) => {
-  await type(WANTED)(context);
-  (await seen(context.canvasElement, '.prr-change textarea') as HTMLTextAreaElement).blur();
+  await on('a', true)(context);
+  const field = await seen(context.canvasElement, '.prr-ann-editor textarea') as HTMLTextAreaElement;
+  field.value = 'Shorter.';
+  field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
 } };
-export const AiRewriteSuggested = { render: one({ request: WANTED, rewrite: 'suggested', under: suggestion }) };
 export const WithoutAi = { render: one({ request: WANTED, ai: undefined }) };
-export const NewThread = { render: () => screen('change', file('src/cart/total.ts', thread([needs({ request: WANTED })], { reply: true }))) };
 export const PendingReply = { render: () => screen('change', file('src/cart/total.ts', thread([
   comment({ kind: 'posted', when: 'yesterday', convention: null }), needs({ aiReview: false, convention: null, body: 'Still happens on an empty cart.', request: WANTED })],
   { reply: true, resolve: true }))) };
-export const TwoPendingInOneThread = { render: pair({ request: WANTED }, {}) };
-export const CopyMenu = { render: one({ request: WANTED }), play: press('.prr-copy button') };
 export const BulkMenu = { render: () => screen('change', top({ own: false, improve: true, more: ['improve', 'improve'] }), file('src/cart/total.ts', needs({ request: WANTED }))),
   play: async (context: { canvasElement: HTMLElement }) => {
     await seen(context.canvasElement, '.prr-page-actions .prr-copy button');
@@ -49,4 +43,3 @@ export const BulkMenu = { render: () => screen('change', top({ own: false, impro
   } };
 export const Narrow = { ...narrow, render: one({ request: WANTED }) };
 export const Dark = { ...dark, render: one({ request: WANTED }) };
-export const DarkSaveFailed = { ...dark, ...SaveFailed };

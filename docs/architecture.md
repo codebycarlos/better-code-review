@@ -33,7 +33,7 @@ The extension saves these in Chrome. The helper keeps a second copy in a file, b
 |---|---|---|---|
 | Set a status, or resolve a thread | Yes | When you choose it | Yes |
 | Write a draft | Yes | Yes | Yes |
-| Say what should change in a pending comment | Yes | Saves it | Reads it |
+| Annotate a pending comment | Yes | Saves it | Reads it |
 | Rewrite your own pending comment | Yes | When you choose it | Yes |
 
 The last column covers only the helper's tools. Your agent may reach GitHub in other ways, such as by running commands, which its own permission settings control.
