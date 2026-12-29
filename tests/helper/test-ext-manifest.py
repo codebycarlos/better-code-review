@@ -166,7 +166,7 @@ class TestSources(unittest.TestCase):
         modules = {p.stem for p in (PLUGIN / "helper" / "ops").glob("*.py") if p.stem != "__init__"}
         self.assertEqual(modules, {"checks", "comments", "conventions", "files", "github", "reviews", "start", "status", "threads",
                                    "store", "github_comments", "runner",
-                                   "replies", "since", "settings_file", "checklist", "shared"})
+                                   "replies", "since", "settings_file", "checklist", "shared", "numbers"})
         for name in ("hello", "list_reviews", "get_review", "pending_comments",
                      "conventions", "start_review", "cancel_review", "review_status", "github_info", "pr_checks", 
                      "pr_comments", "pr_files",

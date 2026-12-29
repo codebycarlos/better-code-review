@@ -135,6 +135,42 @@ class ToolTest(Base):
         fields = shared.pull(PR)["entries"]["PRRC_c"]["fields"]
         self.assertEqual((fields["request"]["by"], fields["request"]["v"]), ("agent", ""))
 
+    def test_a_comment_keeps_its_number_and_no_other_comment_gets_it(self):
+        def row(node, at, **more):
+            return dict(FOUND["comments"][1], node_id=node, id=at, created_at="2020-01-0%dT00:00:00Z" % at, thread=node, **more)
+        first, second, third = row("PRRC_1", 1), row("PRRC_2", 2, pending=True), row("PRRC_3", 3)
+        now = []
+        copy = lambda slug, pr: {"comments": json.loads(json.dumps(now))}
+
+        def both():
+            page = mcp.threads.pr_comments(dict(PR, caller="github"))["comments"]
+            agent = self.call("list_comments")["comments"]
+            self.assertEqual([c["number"] for c in page], [c["number"] for c in agent])
+            return {c["node_id"]: c["number"] for c in page}
+        with mock.patch.object(mcp.threads, "read_all", copy):
+            now[:] = [second, first]
+            self.assertEqual(both(), {"PRRC_1": 1, "PRRC_2": 2})
+            now[:] = [first]
+            both()
+            now[:] = [third, first]
+            self.assertEqual(both(), {"PRRC_1": 1, "PRRC_3": 3})
+            for number, words in ((2, "no longer"), (9, "There is no comment 9")):
+                with self.assertRaisesRegex(mcp.Refused, words):
+                    self.call("get_comment", id=number)
+            now[:] = [third, first, dict(second, pending=False)]
+            self.assertEqual(both()["PRRC_2"], 2)
+            self.call("set_status", id=2, status="ready", last_comment_id=2)
+            self.call("write_draft", id="3", text="hello", version=None)
+            entries = shared.pull(PR)["entries"]
+            self.assertEqual((set(entries), entries["PRRC_2"]["fields"]["status"]["v"]), ({"PRRC_2", "PRRC_3"}, "ready"))
+            path = Path(shared.folder()) / "acme+widgets+7.numbers.json"
+            path.write_text("{")
+            self.assertNotIn("number", mcp.threads.pr_comments(dict(PR, caller="github"))["comments"][0])
+            self.assertEqual(self.call("get_comment", id="PRRC_2")["status"], "ready")
+            with self.assertRaisesRegex(mcp.Refused, "cannot be read"):
+                self.call("get_comment", id=2)
+            self.assertEqual(path.read_text(), "{")
+
     def test_resolve_and_reopen_one_conversation(self):
         sent = []
 

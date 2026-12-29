@@ -10,7 +10,7 @@ import json
 
 from ops import HostError, github_comments as gc
 from ops import comments as pending_ops
-from ops import start, store
+from ops import numbers, shared, start, store
 
 CALLERS = {"pr_comments": ("github", "extension"), "comment_update": ("github", "extension", "mcp")}
 NODE_MAX = 120
@@ -145,6 +145,10 @@ def pr_comments(msg):
         found = read_all(slug, pr)
     except Exception as err:   # no gh, not signed in, offline: the page's own comments are used
         return {"unavailable": ("%s: %s" % (type(err).__name__, err))[:200]}
+    try:
+        numbers.give(shared.where(msg), found["comments"])
+    except (HostError, OSError):   # the comments are shown without numbers
+        pass
     cut = fit(found["comments"])
     if cut:
         found["truncated"] = cut
