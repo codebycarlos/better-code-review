@@ -221,17 +221,11 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
     list.replaceChildren(...rows);
   }
 
-  // Said once: the helper keeps a copy on disk. Nothing new is agreed to, so it only has to be dismissed.
-  const SHARED_SEEN = 'prr.shared-note';
-  async function sharedNote(hello: OptHello) {
-    $('shared-note').hidden = !hello.ok || !!(await chrome.storage.local.get(SHARED_SEEN))[SHARED_SEEN];
-  }
 
   // only a file that is there and wrong is worth a banner: one never written is a choice
   let lastHello: OptHello | null = null;   // drawn again when the connection to an AI is known
   function setup(hello: OptHello) {
     lastHello = hello;
-    sharedNote(hello);
     const review = hello.ok ? hello.commands : 'ok';
     $('setup').hidden = review === 'ok';
     say('setup-why', review === 'ok' ? '' : review === 'broken' ? 'The commands file cannot be read, so no AI review can be started.' : connected ? 'AI reviews use the connected AI. To use your own reviewer instead, add its command.' : 'No AI reviewer is set up, so no AI review can be started.');
@@ -729,13 +723,6 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
 
   async function start() {
     $('replay-tour').addEventListener('click', replayTour);
-    const close = self.PRRUI.kit.button('Got it', { id: 'shared-note-close' });
-    close.addEventListener('click', () => {
-      chrome.storage.local.set({ [SHARED_SEEN]: true });
-      $('shared-note').hidden = true;
-      $('h-editor').focus();
-    });
-    $('shared-note').append(close);
     PROMPT_LIST.draw($('prompts'), $('ai-prompts'), running);
     saved = await SETTINGS.read();
     platform = chrome.runtime.getPlatformInfo ? (await chrome.runtime.getPlatformInfo()).os : '';

@@ -50,8 +50,6 @@ html { background: var(--prr-bg); }
 .opt-advanced > * + * { margin-top: var(--base-size-12, 12px); }
 #commands-json { white-space: pre-wrap; overflow-wrap: break-word; }
 .opt-panel > .prrui-btn { align-self: flex-end; }
-#shared-note:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--base-size-8, 8px); }
-#shared-note p { margin: 0; flex: 1 1 240px; }
 .opt-banner { margin: 0 0 var(--base-size-16, 16px); }
 #value-sounds { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .opt-input {

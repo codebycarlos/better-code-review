@@ -41,7 +41,6 @@ export const HelperNeedsUpdateNoDownloadYet = row('helper', { helper: 'behind', 
 export const HelperForAnotherCopy = row('helper', { helper: 'other-copy' });
 export const HelperOnWindows = row('helper', { helper: 'windows' });
 export const SignedOut = preferences({ helper: 'signed-out' }, { parameters: { sections: ['helper-warn'] } });
-export const SavedOnThisComputer = preferences({}, { parameters: { sections: ['shared-note'] } });
 export const NotAgreed = preferences({ stored: { 'prr.consent': null, 'prr.consent.ai': null } }, { parameters: { sections: ['off-note'] } });
 export const SwitchedOff = preferences({ stored: { 'prr.enabled': false } }, { parameters: { sections: ['off-note'] } });
 export const NoReviewer = preferences({ helper: 'no-reviewer' }, { parameters: { sections: ['setup'] } });
