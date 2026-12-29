@@ -21,7 +21,6 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
   const el = PRR.el;
   const $ = <T extends HTMLElement = HTMLInputElement>(id: string) => document.getElementById(id) as T;
   const TROUBLE = 'https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/troubleshooting.md';
-  const SOUNDS_LIMIT = 3000;
   const AI_FEATURES = ['improve', 'ask', 'draft_reply', 'check_ai'] as const;
   const SWITCHES: OptFeature[] = [...AI_FEATURES, 'hide_copilot'];
   const FEATURES = {
@@ -452,11 +451,6 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
     say('value-conventions', !rows.length ? 'No AI review yet' : (rows.length > 1 ? rows[0].repo + ': ' : '') + conventionLine(rows[0]));
   }
 
-  function countSounds() {
-    const length = $('sounds_like').value.length;
-    say('sounds-count', length.toLocaleString('en-GB') + ' of ' + SOUNDS_LIMIT.toLocaleString('en-GB'));
-  }
-
   const unsaved = () => Boolean(saved) && (PROMPT_LIST.unsaved() || $('editor').value !== chosen(saved.editor) || $('link').value.trim() !== saved.link || foldersTyped() || $('sounds_like').value.trim() !== saved.sounds_like);
 
   async function running() {
@@ -590,15 +584,12 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
     linkRow();
     drawFolders();
     PROMPT_LIST.fill(saved.prompts);
-    countSounds();
     values();
   }
 
   async function saveSounds(event: Event) {
     event.preventDefault();
     const text = $('sounds_like').value.trim();
-    // text saved under the older, longer limit can be over it
-    if (text.length > SOUNDS_LIMIT) { say('sounds-saved', 'Too long to save. Shorten it first.'); return; }
     await SETTINGS.write({ sounds_like: text });
     saved.sounds_like = text;
     values();
@@ -680,7 +671,6 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
     SWITCHES.forEach((id) => { saved[id] = now[id]; $(id).checked = now[id]; });
     PROMPT_LIST.follow(now.prompts);
     saved.prompts = now.prompts;
-    if ($('sounds_like').value.trim() === saved.sounds_like && now.sounds_like !== saved.sounds_like) { saved.sounds_like = $('sounds_like').value = now.sounds_like; countSounds(); }
     if ($('editor').value === chosen(saved.editor) && $('link').value.trim() === saved.link) {
       Object.assign(saved, { editor: now.editor, link: now.link });
       $('editor').value = chosen(now.editor);
@@ -765,7 +755,6 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
     $('all_ai').addEventListener('change', saveAllAi);
     $('editor').addEventListener('change', chooseEditor);
     $('delete-data').addEventListener('click', deleteData);
-    $('sounds_like').addEventListener('input', countSounds);
     const savers: Record<string, (event: Event) => unknown> = { editor: saveEditor, folder: saveFolder, sounds: saveSounds };
     Object.keys(savers).forEach((key) => $(key + '-form').addEventListener('submit', savers[key]));
     $('sounds-form').addEventListener('input', () => say('sounds-saved', ''));

@@ -285,7 +285,7 @@ declare var PRR_PROVIDER: {
       // the person's wording for this job, or the default, as Preferences shows it
       const prompt = { improve: 'ai-improve', ask: 'ai-ask', reply: input.comments.length > 1 ? 'ai-replies' : 'ai-reply', check: 'ai-addressed' }[job as 'improve' | 'ask' | 'reply' | 'check'];
       input.instructions = root.PRR_PROMPTS.text(prompt, { count: String(input.comments.length), since: 'the comment' }, held.prompts);
-      if ((job === 'improve' || job === 'reply') && held.sounds_like) input.style = held.sounds_like.slice(0, 4000);
+      if ((job === 'improve' || job === 'reply') && held.sounds_like) input.style = held.sounds_like;
     }
     return RULES.input(job, input) ? { input } : { refused: no('bad-message') };
   }

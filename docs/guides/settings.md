@@ -81,11 +81,11 @@ Preferences and the file update each other. If both changed, the file wins. To a
 
 | Key | Value |
 |---|---|
-| `prompts` | `{ "id": "text" }` for the [prompts](#prompts) you changed, up to 4000 characters each. The ids are in the [JSON schema](../settings.schema.json) |
+| `prompts` | `{ "id": "text" }` for the [prompts](#prompts) you changed. The ids are in the [JSON schema](../settings.schema.json) |
 | `editor` | `"vscode"`, `"cursor"`, `"zed"`, `"jetbrains"`, `"custom"` or `""` |
 | `link` | Your link pattern for `"custom"`, with `{path}`. Up to 500 characters |
 | `folders` | `{ "owner/repo": "/full/path" }`, with `owner/repo` in lower case |
-| `sounds_like` | [How your comments should sound](#how-your-comments-should-sound), up to 3000 characters |
+| `sounds_like` | [How your comments should sound](#how-your-comments-should-sound) |
 | `improve`, `ask`, `draft_reply`, `check_ai` | `true` or `false` |
 | `hide_copilot` | `true` or `false` |
 

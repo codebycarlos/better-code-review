@@ -6,7 +6,7 @@
     "prompts": {
       "type": "object",
       "propertyNames": { "enum": ["address-one", "address-many", "reply-one", "reply-many", "improve", "mine-one", "mine-many", "mine-words-one", "mine-words-many", "review", "ai-improve", "ai-ask", "ai-reply", "ai-replies", "ai-addressed", "folders"] },
-      "additionalProperties": { "type": "string", "maxLength": 4000 }
+      "additionalProperties": { "type": "string" }
     },
     "editor": {
       "enum": [
@@ -34,8 +34,7 @@
       }
     },
     "sounds_like": {
-      "type": "string",
-      "maxLength": 3000
+      "type": "string"
     },
     "improve": {
       "type": "boolean"

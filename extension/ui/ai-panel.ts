@@ -72,7 +72,7 @@ interface PrrUi { aiPanel: PrrAiPanel }
 
   // one text input and its button, which Enter presses too
   function line({ label, placeholder, value, at, go, typed, submit, blocked, shown }: { label: string; placeholder: string; value?: string | null; at: string; go: string; typed: (value: string) => void; submit: () => void; blocked?: boolean; shown?: boolean }) {
-    const input = el('input', { type: 'text', class: 'prr-input', 'aria-label': shown ? null : label, placeholder, 'data-at': at, autocomplete: 'off', maxlength: '2000' });
+    const input = el('input', { type: 'text', class: 'prr-input', 'aria-label': shown ? null : label, placeholder, 'data-at': at, autocomplete: 'off' });
     input.value = value || '';
     input.addEventListener('input', () => typed(input.value));
     const button = UI.kit.button(go, { type: 'submit', 'data-at': at + '-go', 'aria-disabled': blocked ? 'true' : null }, 'small');

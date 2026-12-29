@@ -76,7 +76,6 @@ test('the AI review prompt: each message, the preview, save, reset and the saved
     for (const name of ['pr_ulr', 'PR_URL']) {
       await says('{{pr_url}} {{' + name + '}}', '{{' + name + '}} is not a placeholder. The only one is {{pr_url}}. To send it as plain text, write \\{{' + name + '}}.');
     }
-    await says('{{pr_url}}' + 'a'.repeat(3993), 'The prompt is too long by 3 characters. Shorten it, then save.');
     await says('/review {{pr_url}}', 'The prompt cannot start with /. Start with a word.');
     await says('{{pr_url}} \u0007', 'The prompt has a hidden character that cannot be sent. Retype that part.');
     await (page as any).click('#prompt-review-save');
@@ -94,7 +93,6 @@ test('the AI review prompt: each message, the preview, save, reset and the saved
     await box.fill('');
     await (page as any).click('#prompt-review-insert-pr_url');
     assert.equal(await box.inputValue(), '{{pr_url}}');
-    assert.equal(await (page as any).locator('#prompt-review-count').innerText(), '10 / 4,000');
 
     const real = sb.host;
     sb.host = (msg) => (msg.op === 'conventions' ? Object.assign(real(msg), { running: 1 }) : real(msg));
@@ -126,9 +124,7 @@ test('the AI review prompt: each message, the preview, save, reset and the saved
     assert.equal(await (second as any).locator('#value-sounds').textContent(), 'For Improve with AI and Draft reply');
     await toggle(second, 'sounds');
     assert.equal(await (second as any).locator('#sounds-help').innerText(), 'Describe how you write, for example “Short and friendly. Say why it matters.” It is saved on your computer and sent to your AI when it writes for you.');
-    assert.equal(await (second as any).locator('#sounds_like').getAttribute('maxlength'), '3000');
     await (second as any).fill('#sounds_like', 'Short and friendly.');
-    assert.equal(await (second as any).locator('#sounds-count').innerText(), '19 of 3,000');
     await (second as any).click('#sounds-save');
     await (second as any).waitForFunction(() => document.getElementById('value-sounds')!.textContent === 'Short and friendly.');
     await toggle(second, 'features');

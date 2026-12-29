@@ -73,8 +73,6 @@ declare var PRR_PROMPT_LIST: {
     box.setAttribute('aria-describedby', described.join(' '));
     panel.append(box);
 
-    const count = el('span', 'opt-muted opt-small', '');
-    count.id = base + '-count';
     if (info.holds.length) {
       const list = el('ul', 'opt-holds');
       info.holds.forEach(([hold, insert, meaning]) => {
@@ -89,7 +87,7 @@ declare var PRR_PROMPT_LIST: {
       });
       panel.append(list, line('', 'opt-muted opt-small', 'To write a placeholder as plain text, put \\ before it.'));
     }
-    panel.append(count, problemLine);
+    panel.append(problemLine);
 
     const preview = el('div', 'opt-preview'), sent = el('div', '', '');
     if (review) {
@@ -107,7 +105,6 @@ declare var PRR_PROMPT_LIST: {
 
     const draw = () => {
       const text = box.value, problem = PROMPTS.error(info.id, text);
-      count.textContent = text.length.toLocaleString('en-GB') + ' / ' + PROMPTS.LIMIT.toLocaleString('en-GB');
       problemLine.textContent = problem;
       box.setAttribute('aria-invalid', String(Boolean(problem)));
       if (review) {

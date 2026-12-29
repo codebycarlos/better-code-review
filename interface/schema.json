@@ -275,7 +275,7 @@
       "required": ["pr"],
       "properties": {
         "pr": {"$ref": "#/definitions/pr"},
-        "instructions": {"type": "string", "minLength": 1, "maxLength": 12000},
+        "instructions": {"type": "string", "minLength": 1, "maxLength": 65536},
         "since_sha": {"$ref": "#/definitions/sha"}
       }
     },
@@ -289,9 +289,9 @@
       "properties": {
         "pr": {"$ref": "#/definitions/pr"},
         "comments": {"type": "array", "items": {"$ref": "#/definitions/comment"}, "minItems": 1, "maxItems": 50},
-        "request": {"type": "string", "minLength": 1, "maxLength": 2000},
-        "instructions": {"type": "string", "minLength": 1, "maxLength": 12000},
-        "style": {"type": "string", "minLength": 1, "maxLength": 4000}
+        "request": {"type": "string", "minLength": 1, "maxLength": 65536},
+        "instructions": {"type": "string", "minLength": 1, "maxLength": 65536},
+        "style": {"type": "string", "minLength": 1, "maxLength": 65536}
       }
     },
     "ask_input": {
@@ -300,9 +300,9 @@
       "properties": {
         "pr": {"$ref": "#/definitions/pr"},
         "comments": {"type": "array", "items": {"$ref": "#/definitions/comment"}, "minItems": 1, "maxItems": 50},
-        "request": {"type": "string", "minLength": 1, "maxLength": 2000},
-        "instructions": {"type": "string", "minLength": 1, "maxLength": 12000},
-        "style": {"type": "string", "minLength": 1, "maxLength": 4000}
+        "request": {"type": "string", "minLength": 1, "maxLength": 65536},
+        "instructions": {"type": "string", "minLength": 1, "maxLength": 65536},
+        "style": {"type": "string", "minLength": 1, "maxLength": 65536}
       }
     },
     "comments_output": {"type": "object", "required": ["results"], "properties": {"results": {"type": "array", "items": {"type": "object"}}}},

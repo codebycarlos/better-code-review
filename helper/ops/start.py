@@ -16,7 +16,7 @@ from ops import HostError, read_json, review_store, runner
 CALLERS = {"start_review": ("github", "extension"), "cancel_review": ("github", "extension")}
 MAX_AT_ONCE = 3
 STOPPING_SECONDS = 30
-PROMPT_MAX = 12000
+PROMPT_MAX = 65536
 PLACEHOLDER = re.compile(r"\{(pr|file|since)\}")
 NAME = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9._-]{0,99}$")
 REPO = re.compile(r"^(?!\.\.?$)[A-Za-z0-9_.][A-Za-z0-9._-]{0,99}$")

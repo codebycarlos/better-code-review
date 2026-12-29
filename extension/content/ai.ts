@@ -535,7 +535,7 @@ interface Prr {
 
   async function question(node: string) {
     const state = held.get(node) && held.get(node)!.ask;
-    const words = state ? state.question.trim().slice(0, 2000) : '';
+    const words = state ? state.question.trim() : '';
     if (!state || state.running || !words) return;
     const token = ++state.token;
     const stale = () => !live(node, 'ask', state) || state.token !== token;

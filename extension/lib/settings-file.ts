@@ -48,7 +48,7 @@ declare var PRR_SETTINGS_FILE: {
     }
     if (has('editor')) take('editor', EDITORS.includes(held.editor) ? '' : 'Use "vscode", "cursor", "zed", "jetbrains", "custom" or "".');
     if (has('link')) take('link', text(held.link, 500) || (held.link ? root.PRR_EDITOR.patternProblem(held.link) : ''));
-    if (has('sounds_like')) take('sounds_like', text(held.sounds_like, 3000));
+    if (has('sounds_like')) take('sounds_like', typeof held.sounds_like === 'string' ? '' : 'Use text in quotes.');
     SWITCHES.forEach((key) => { if (has(key)) take(key, typeof held[key] === 'boolean' ? '' : 'Use true or false.'); });
     if (has('folders')) {
       const bad = !isObject(held.folders) ? 'Use { "owner/repo": "/full/path" }.' : Object.keys(held.folders).map((repo) => {

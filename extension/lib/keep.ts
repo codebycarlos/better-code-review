@@ -34,7 +34,7 @@ declare var PRR_KEEP: {
   const FULL = 'Your drafts have used all the space the extension has. Remove some drafts, or delete your data in Preferences.';
   const STATUSES = ['improve', 'ready', 'addressed'];
   const AI_ANSWERS = ['addressed', 'partly', 'not_addressed', 'unsure'];
-  const DRAFT_MAX = 65000, WHY_MAX = 300, REQUEST_MAX = 2000;
+  const DRAFT_MAX = 65000, WHY_MAX = 300, REQUEST_MAX = DRAFT_MAX;
   const NODE = /^[A-Za-z0-9_+\/=:.-]{1,120}$/;
   const OWNER = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,99}$/, REPO = /^(?!\.\.?$)[A-Za-z0-9_.][A-Za-z0-9._-]{0,99}$/;
   const SHOWN = ['status', 'seen_id', 'suggestion', 'asked', 'ai', 'request'];

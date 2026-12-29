@@ -84,7 +84,7 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
       const pr: { url: string; head_sha?: string } = { url: 'https://github.com/' + ctx!.owner + '/' + ctx!.repo + '/pull/' + ctx!.pr };
       const sha = head || PRR.anchors.head();
       if (/^[0-9a-f]{40}$/.test(sha)) pr.head_sha = sha;
-      return message(job, { input: Object.assign({ pr, comments }, request ? { request: request.slice(0, 2000) } : {}) });
+      return message(job, { input: Object.assign({ pr, comments }, request ? { request } : {}) });
     },
     cancel: (job: string | null) => message('cancel', { job }),
     // {results} or {problem}, or null once `stopped()` turns true
