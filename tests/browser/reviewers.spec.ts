@@ -29,14 +29,7 @@ function installStub(fx: any) {
     else if (msg.op === 'hello') reply = ok({});
     else if (msg.op === 'review_status') reply = ok(copy(f.status));
     else if (msg.op === 'github_info') reply = ok(copy(f.info));
-    else if (msg.op === 'start_review') {
-      reply = ok(copy(f.start));
-      if (reply.started) f.status.running = { stage: 'reading the pull request', stage_key: 'reading', done: null, of: null, started_at: '2026-12-20T10:00:00Z', can_stop: true, elapsed_seconds: 1 };
-    } else if (msg.op === 'cancel_review') {
-      f.status.running = null;
-      f.status.last = { state: 'stopped', reason: '', started_at: new Date(Date.now() - 1000).toISOString().slice(0, 19) + 'Z', finished_at: '', log_tail: [] };
-      reply = ok({ cancelled: true });
-    } else if (msg.op === 'get_review') {
+    else if (msg.op === 'get_review') {
       reply = ok({ review: { id: 'rev-1', key: 'k', head_sha: 'a'.repeat(40), title: 'T' }, verdict: { decision: 'Request changes', counts: {} }, findings: f.findings, next: null, total: f.findings.length, skipped: 0 });
     } else if (msg.op === 'list_reviews') {
       reply = ok({ pick: f.status.review ? 'rev-1' : '', reviews: f.status.review ? [{ id: 'rev-1', owner: 'acme', repo: 'widgets', pr: '42', head_sha: 'a'.repeat(40), created_at: '2026-12-20T10:00:00Z', findings: 2 }] : [] });
@@ -44,12 +37,25 @@ function installStub(fx: any) {
     else reply = bad('bad-op', msg.op);
     setTimeout(() => cb(reply), 5);
   }) as any);
+  // the connected AI: it makes one review, which runs until the spec says otherwise
+  chrome.runtime.connectNative = (() => {
+    const heard: any[] = [];
+    return {
+      onMessage: { addListener: (one: any) => heard.push(one) }, onDisconnect: { addListener() {} }, disconnect() {},
+      postMessage({ job, input }: any) {
+        const f = self.__fx;
+        self.__calls.push({ op: job, at: Date.now(), fields: input });
+        if (job === 'review') f.made = [{ format: 1, id: 'made-1', pr: input.pr.url, head_sha: 'a'.repeat(40), created_at: new Date().toISOString().slice(0, 19) + 'Z', state: 'running', findings: [] }];
+        const output = ({ hello: { name: 'Test AI', version: '1', jobs: ['review', 'reviews', 'stop'] }, review: { id: 'made-1' }, reviews: { reviews: f.made ?? [] }, stop: {} } as any)[job];
+        setTimeout(() => heard.forEach((one) => one({ interface: 1, ok: true, output })), 5);
+      }
+    } as any;
+  }) as any;
 }
 const REVIEW = { id: 'rev-1', head_sha: HEAD, created_at: '2026-12-20T10:00:00Z', findings: 2, matches_head: true, decision: 'Request changes', rules: 41 };
 const base = () => ({
   status: { running: null, last: null, review: null },
   info: { login: 'secretperson', state: 'OPEN', author: 'someone', head: HEAD, own: false, unavailable: '' },
-  start: { started: true, pid: 1, limit: 3 },
   findings: [{ id: 'f1', path: 'a.ts', line: 1, body: 'First finding.\n\n<!-- pr-review:1 review=rev-1 finding=f1 -->' }, { id: 'f2', path: 'b.ts', line: 2, body: 'Second finding.' }]
 });
 
@@ -64,10 +70,9 @@ async function session(scheme: any, shape?: any, options?: any) {
   const page = await H.open(ctx, PR_URL, given.html ?? H.fixture('classic-conversation.html'));
   const calls = (op: any) => worker.evaluate((name: any) => self.__calls.filter((c: any) => c.op === name).map((c: any) => ({ op: c.op, caller: c.caller, at: c.at, fields: c.fields })), op);
   const all = () => worker.evaluate(() => self.__calls.map((c: any) => ({ op: c.op, caller: c.caller, at: c.at })));
-  const set = (change: any) => worker.evaluate((c: any) => { Object.assign(self.__fx.status, c); }, change);
   const poke = () => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   if (given.row !== false) await page.waitForSelector(ROW + ' .prr-rr-state', { timeout: 10000 });
-  return { ctx, worker, page, calls, all, set, poke };
+  return { ctx, worker, page, calls, all, poke };
 }
 const MENU = ROW + ' .prr-rr-menu button.prr-button';
 async function choose(s: any, label: string) {
@@ -107,7 +112,7 @@ test('a script on the page cannot start a review: only a real click or key does'
     await openDialog(s);
     await s.page.evaluate(() => document.querySelector('[data-prr-confirm]')!.dispatchEvent(new MouseEvent('click', { bubbles: true })));
     assert.equal(await s.page.locator('[data-prr-confirm]').count(), 1, 'a script cannot reach the buttons in the closed shadow root');
-    assert.equal((await s.calls('start_review')).length, 0);
+    assert.equal((await s.calls('review')).length, 0);
   } finally { await s.ctx.close(); }
 });
 
@@ -118,11 +123,11 @@ test('confirming starts one review for this pull request, shows the stage and of
     await s.page.keyboard.press('Tab');
     await s.page.keyboard.press('Enter');
     await until(s.page, () => (document.querySelector('[data-prr-row="claude"]') as HTMLElement)!.dataset.prrState === 'reviewing');
-    const started = await s.calls('start_review');
+    const started = await s.calls('review');
     assert.equal(started.length, 1);
-    assert.deepEqual([started[0].fields.owner, started[0].fields.repo, started[0].fields.pr, started[0].caller], ['acme', 'widgets', '42', 'github']);
+    assert.deepEqual(started[0].fields.pr, { url: PR_URL }, 'the address only: no folder');
     assert.match(await stateText(s), /^Reviewing… /);
-    await s.set({ running: { stage: 'reviewers reading (2 of 5 done)', stage_key: 'reviewers', done: 2, of: 5, started_at: '', can_stop: true, elapsed_seconds: 40 } });
+    await s.worker.evaluate(() => { self.__fx.made[0].progress = { text: 'reviewers reading (2 of 5 done)', done: 2, total: 5 }; });
     await s.poke();
     await until(s.page, () => document.querySelector('[data-prr-row="claude"] .prr-rr-state')!.textContent.includes('2 of 5'));
     assert.equal(await stateText(s), 'Reviewing… reviewers reading (2 of 5 done)');
