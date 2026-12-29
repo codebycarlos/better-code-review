@@ -178,29 +178,16 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     help(row, lines);
     return row;
   }
-  // nothing to fix, so no alert mark
-  function optional(name: string) {
-    const row = el('li'), head = el('p', 'opt-check-head');
-    head.append(el('span', 'prrui-sr', 'Optional: '), el('span', '', name));
-    row.appendChild(head);
-    help(row, [{ link: 'Connect your AI', href: '#h-ai' }]);
-    return row;
-  }
   function checklist() {
     const list = $('helper-checks');
     list.hidden = !status;
     if (!status) { list.replaceChildren(); return; }
-    const { github, ais } = status;
+    const { github } = status;
     const rows = [item(true, 'Connected to Chrome')];
     if (github === 'ok') rows.push(item(true, 'GitHub signed in'));
     else if (github === 'signed-out') rows.push(item(false, 'GitHub not signed in', [{ text: 'Run this in a terminal, then press Check again.' }, { cmd: 'gh auth login' }]));
     else rows.push(item(false, 'GitHub command line tool (gh) not installed', [{ text: 'Reviews and comments need it. Install it, sign in, then press Check again.' }, { cmd: 'brew install gh' }, { cmd: 'gh auth login' },
       { link: 'Without Homebrew, get it from cli.github.com', href: 'https://cli.github.com' }]));
-    const names = (ais || []).map((id) => (id === 'claude' ? AIS[id].name : id)).join(', ');
-    if (self.PRR_AI_OFFERS) rows.push(item(true, 'AI connected: ' + self.PRR_AI_OFFERS.name));
-    else if (names) rows.push(optional('AI: none connected (optional). Found: ' + names));
-    // an older helper does not say which AIs it found
-    else if (ais) rows.push(optional('AI: none connected (optional)'));
     list.replaceChildren(...rows);
   }
 

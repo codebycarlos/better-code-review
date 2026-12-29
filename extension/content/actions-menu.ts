@@ -467,12 +467,14 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
   function matchGithub(slot: PrrPlace, parts: HTMLElement[], host: HTMLElement) {
     // the Conversation header has nothing to stand before: ours go last, beside GitHub's last button
     const near = !slot.before ? Array.from((slot.parent as Element).querySelectorAll('button, summary')).filter((node) => node.getClientRects().length).pop()
-      : (slot.before as Element).matches('button') ? slot.before as Element : (slot.before as Element).querySelector('button, summary');
+      : [slot.before as Element, ...(slot.before as Element).querySelectorAll('button, summary')].find((node) => node.matches('button, summary') && node.getClientRects().length);
+    // GitHub's buttons in classic Files changed are all small
+    const tools = (slot.parent as Element).matches('.pr-review-tools');
     const theirs = near && near.getBoundingClientRect();
     // Overview's bar is empty before you scroll: ours are small there from the start
     const empty = !near && !!H.overviewBar(slot.parent as Element);
-    if (!empty && (!theirs || !theirs.height)) return;
-    if (empty || theirs!.height < 30) {
+    if (!empty && !tools && (!theirs || !theirs.height)) return;
+    if (empty || tools || theirs!.height < 30) {
       parts.flatMap((part) => [part, ...part.querySelectorAll('.prr-button')])
         .filter((node) => node.classList.contains('prr-button')).forEach((node) => node.classList.add('prr-button-small'));
     }

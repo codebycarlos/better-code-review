@@ -2,7 +2,7 @@
 
 Select the extension's icon in Chrome to open the side panel.
 
-<img src="../images/panel.png" width="360" alt="The side panel with the name, the Preferences button, the switch and the reviews not yet submitted.">
+<img src="../images/panel.png" width="360" alt="The side panel with the name, the Preferences button and the reviews not yet submitted.">
 
 The switch turns the extension on or off. Everything else is in **Preferences**, the gear button beside it.
 

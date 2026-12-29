@@ -13,7 +13,6 @@ export const On = { ...panel(), parameters: { sections: ['prr-head', 'status', '
 export const NotAgreed = { ...panel({ stored: { 'prr.consent': null, 'prr.consent.ai': null } }), parameters: { sections: ['consent'] } };
 export const NotSubmitted = panel({ stored: unsent });
 export const NotSubmittedNoHelper = panel({ helper: 'missing', stored: unsent });
-export const Off = panel({ stored: { 'prr.enabled': false } });
 export const NoHelper = { ...panel({ helper: 'missing' }), parameters: { sections: ['problem'] } };
 export const NoHelperOfferDismissed = panel({ helper: 'missing', stored: { 'prr.ai.setupDismissed': true } });
 export const DifferentVersion = panel({ helper: 'old' });

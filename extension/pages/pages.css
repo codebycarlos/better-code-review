@@ -1,0 +1,12 @@
+body { margin: 0; background: var(--prr-bg); color: var(--prr-fg); font: 14px/1.5 var(--prr-font); }
+main { box-sizing: border-box; max-width: 768px; margin: 0 auto; padding: var(--base-size-24, 24px) var(--base-size-16, 16px); overflow-wrap: anywhere; }
+h1 { font-size: 24px; }
+h2 { font-size: 20px; margin-top: var(--base-size-32, 32px); }
+h3 { font-size: 16px; }
+a { color: var(--prr-accent); }
+a:focus-visible { outline: 2px solid var(--prr-focus); outline-offset: 2px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: var(--base-size-8, 8px); border: 1px solid var(--prr-border); text-align: left; vertical-align: top; }
+blockquote { margin: 0; padding-left: var(--base-size-16, 16px); border-left: 4px solid var(--prr-border); color: var(--prr-fg-muted); }
+code { font-family: var(--prr-mono); font-size: 12px; }
+img { display: block; max-width: 100%; }

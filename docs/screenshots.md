@@ -58,9 +58,9 @@ Your unfinished reviews, with your GitHub inbox under them.
 
 <img src="images/side-panel.png" width="360" alt="Side panel">
 
-### On/off switch and Preferences
+### Side panel top
 
-<img src="images/panel.png" width="360" alt="On/off switch and Preferences">
+<img src="images/panel.png" width="360" alt="Side panel top">
 
 ### Tour
 

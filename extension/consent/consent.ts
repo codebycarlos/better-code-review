@@ -7,16 +7,10 @@
   const done = (focus: boolean) => {
     $('not-now').hidden = $('agree').hidden = true;
     $('done').hidden = false;
-    // agreed earlier and switched off since: the heading must not say it is on, and the way back is here
-    return S.read().then((on: boolean) => {
-      document.title = $('title').textContent = 'Better Code Review is ' + (on ? 'on' : 'off');
-      $('turn-on-row').hidden = on;
-      $('next').hidden = !on;
-      if (focus) $('title').focus();
-    });
+    document.title = $('title').textContent = 'Better Code Review is on';
+    if (focus) $('title').focus();
   };
-  $('agree').addEventListener('click', () => Promise.resolve(S.agree()).then(() => S.write(true)).then(() => done(true)).then(() => chrome.tabs.create({ url: chrome.runtime.getURL('tour/tour.html') })));
-  $('turn-on').addEventListener('click', () => Promise.resolve(S.write(true)).then(() => done(true)));
+  $('agree').addEventListener('click', () => Promise.resolve(S.agree()).then(() => done(true)).then(() => chrome.tabs.create({ url: chrome.runtime.getURL('tour/tour.html') })));
   if (/Mac/.test(navigator.platform)) $('shortcut').textContent = 'Option+Shift+R';
   $('not-now').addEventListener('click', () => window.close());
   S.agreed().then((agreed: boolean) => { if (agreed) done(false); });

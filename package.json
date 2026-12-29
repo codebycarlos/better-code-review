@@ -8,7 +8,7 @@
     "storybook": "npm run build && storybook dev -p 6006 --no-open",
     "build-storybook": "npm run build && storybook build",
     "compare": "node scripts/compare-stories.cts",
-    "build": "node scripts/build.mjs",
+    "build": "node scripts/build.mjs && python3 scripts/make-pages.py",
     "typecheck": "node scripts/typecheck.mjs",
     "test": "node tests/browser/run-all.ts",
     "store:zip": "python3 scripts/package.py store/dist/better-code-review.zip",

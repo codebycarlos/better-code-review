@@ -15,7 +15,7 @@ interface PrrUi { errors: PrrErrors }
   const UNKNOWN = 'Could not do that. Reload the page and try again.';
   const GUIDE = 'https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/getting-started.md';
   const RELOADED = 'Reload this page to finish the update.';
-  const SWITCHED_OFF = 'Better Code Review is switched off. Switch it on from the toolbar icon.';
+  const NOT_ON = 'Better Code Review is not turned on yet. Open the side panel to turn it on.';
   const OTHER_COPY = 'The helper is set up for a different copy of this extension. Preferences, under Helper, has the steps.';
   const VERSIONS = 'This needs a newer helper. To update it, open Preferences, then Helper.';
   const WORDS: Record<string, string> = {
@@ -54,7 +54,7 @@ interface PrrUi { errors: PrrErrors }
       return contract.protocolWords ? (contract.protocolWords as (given: unknown) => string)(given) : VERSIONS;
     }
     if (detail && PROVIDERS.includes(state)) return detail;
-    if (state === 'not-allowed') return /switched off/i.test(detail) ? SWITCHED_OFF : UNKNOWN;
+    if (state === 'not-allowed') return /not turned on/i.test(detail) ? NOT_ON : UNKNOWN;
     if (state === 'host-missing' && /forbidden/i.test(detail)) return OTHER_COPY;
     const reloaded = state === 'host-error' && /extension was reloaded/i.test(detail);
     if (reloaded) return RELOADED;

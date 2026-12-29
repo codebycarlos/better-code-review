@@ -332,16 +332,16 @@ function answer(msg: any, caller: string, sendResponse: (reply?: unknown) => voi
   return false;
 }
 
-const SWITCHED_OFF = 'Better Code Review is switched off.';
+const NOT_ON = 'Better Code Review is not turned on yet.';
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   // Only our own pages and content scripts.
   if (sender.id !== chrome.runtime.id || !msg || msg.v !== C.version) return false;
   const caller = callerOf(sender);
   if (caller === 'extension') return answer(msg, caller, sendResponse, sender);
-  // A GitHub tab is answered only while the switch is on: the content scripts ask nothing while it is off, and this holds if one does.
+  // A GitHub tab is answered only once the person has agreed: the content scripts ask nothing before that, and this holds if one does.
   SWITCH.read().then((on) => {
     if (on) { answer(msg, caller, sendResponse, sender); }
-    else sendResponse(bad('not-allowed', SWITCHED_OFF));
+    else sendResponse(bad('not-allowed', NOT_ON));
   });
   return true;
 });

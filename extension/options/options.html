@@ -11,7 +11,7 @@
   <main class="opt-main">
     <h1 class="opt-h1">Preferences</h1>
 
-    <p id="off-note" class="prrui-notice opt-banner" role="status" data-consent hidden>Better Code Review is off, so nothing is added to GitHub. These preferences still save. Turn it on from the toolbar icon.</p>
+    <p id="off-note" class="prrui-notice opt-banner" role="status" data-consent hidden></p>
 
     <p id="helper-warn" class="prrui-notice opt-banner" role="status" hidden>The helper needs attention. <a href="#h-helper">Open Helper</a></p>
 
@@ -56,30 +56,28 @@
       </section>
       </div>
     </section>
-    <details id="copy-prompts" class="opt-list opt-block opt-fold">
-      <summary class="opt-group-name"><svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg><span id="g-prompts">Customise copy prompts</span></summary>
-      <div class="opt-fold-body">
-        <p class="opt-muted opt-small opt-lede">The words each Copy prompt button copies. You can change them.</p>
-        <div id="prompts"></div>
-      </div>
-    </details>
-    <details id="extra" class="opt-list opt-block opt-fold">
-      <summary class="opt-group-name"><svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg><span id="g-ai">AI (optional)</span></summary>
-      <p class="opt-muted opt-small opt-fold-lede">Everything above works on its own. The helper is a small program that adds more, and it lets you connect an AI.</p>
+    <section class="opt-block" aria-labelledby="g-helper">
+      <h2 id="g-helper" class="opt-group-title">Helper (optional)</h2>
+      <div class="opt-list">
       <section class="opt-item" aria-labelledby="h-helper">
         <div class="opt-top">
-          <div class="opt-title"><h3 id="h-helper" class="opt-name" tabindex="-1">Helper</h3><span id="helper-label" class="prrui-pill prrui-state" role="status"></span></div>
+          <div class="opt-title"><h3 id="h-helper" class="opt-name" tabindex="-1">Status</h3><span id="helper-label" class="prrui-pill prrui-state" role="status"></span></div>
           <p id="value-helper" class="opt-value"></p>
         </div>
         <div id="panel-helper" class="opt-panel">
       <p id="helper-status" class="opt-muted" role="status" aria-live="polite" tabindex="-1" hidden></p>
-          <p id="helper-about" class="opt-muted opt-small">Optional. The extension works without it. This small program adds a count of comments left to address, submitted conversations and every file in the progress bar. It also lets you connect an AI. <a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/getting-started.md#install-the-helper" target="_blank" rel="noopener">How to install it</a></p>
+          <p id="helper-about" class="opt-muted opt-small">Optional. The extension works without it. This small program adds Open in editor, a count of comments left to address, submitted conversations and every file in the progress bar. It is also how you connect an AI. <a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/getting-started.md#install-the-helper" target="_blank" rel="noopener">How to install it</a></p>
           <button type="button" id="helper-allow" class="prrui-btn" hidden>Allow the helper</button>
           <ul id="helper-checks" class="opt-checklist" aria-label="Helper status" hidden></ul>
       <div id="helper-help" class="opt-help" hidden></div>
       <button type="button" id="recheck" class="prrui-btn">Check again</button>
         </div>
       </section>
+      </div>
+    </section>
+    <details id="extra" class="opt-list opt-block opt-fold">
+      <summary class="opt-group-name"><svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg><span id="g-ai">AI (optional)</span></summary>
+      <p class="opt-muted opt-small opt-fold-lede">Connect an AI to rewrite comments, draft replies and check changes. It needs the <a href="#h-helper">helper</a>.</p>
       <section class="opt-item" aria-labelledby="h-ai">
         <div class="opt-top"><h3 id="h-ai" class="opt-name" tabindex="-1">Your AI</h3><p id="value-ai" class="opt-value">Checking…</p></div>
         <div id="panel-ai" class="opt-panel">
@@ -142,6 +140,13 @@
         <div id="ai-prompts"></div>
       </div>
     </details>
+    <details id="copy-prompts" class="opt-list opt-block opt-fold">
+      <summary class="opt-group-name"><svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg><span id="g-prompts">Customise copy prompts</span></summary>
+      <div class="opt-fold-body">
+        <p class="opt-muted opt-small opt-lede">The words each Copy prompt button copies. You can change them.</p>
+        <div id="prompts"></div>
+      </div>
+    </details>
     <div class="opt-list opt-block">
       <section class="opt-item" aria-labelledby="h-tour">
         <div class="opt-top"><h3 id="h-tour" class="opt-name" tabindex="-1">Tour</h3><p class="opt-value">See what the extension adds to a pull request</p></div>
@@ -167,9 +172,10 @@
     <p class="opt-feedback">
       <span id="version" class="opt-muted"></span>
       <a href="https://github.com/codebycarlos/better-code-review#readme" target="_blank" rel="noopener">Guide</a>
-      <a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/privacy.md" target="_blank" rel="noopener">Privacy</a>
+      <a href="../pages/privacy.html" target="_blank">Privacy</a>
       <a href="https://github.com/codebycarlos/better-code-review/issues/new?template=feedback.yml" target="_blank" rel="noopener">Give feedback</a>
       <a id="report-bug" href="https://github.com/codebycarlos/better-code-review/issues/new?template=bug.yml" target="_blank" rel="noopener">Report a bug</a>
+      <a href="../pages/terms.html" target="_blank">Terms of use</a>
     </p>
   </main>
   <script src="../lib/protocol.js"></script>

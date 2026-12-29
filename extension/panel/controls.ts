@@ -1,29 +1,18 @@
-// The top and foot of the side panel: the on/off switch, what has to be put right if anything does, Preferences, the AI offer and the links.
+// The top and foot of the side panel: the consent button, what has to be put right if anything does, Preferences, the AI offer and the links.
 // what the panel reads from the helper's answers
 interface PanelReply { v?: number; ok?: boolean; tools?: { gh?: boolean }; signed_in?: boolean }
 (function () {
   'use strict';
   const S = self.PRR_SWITCH;
   const $ = <T extends HTMLElement = HTMLInputElement>(id: string) => document.getElementById(id) as T;
-  const button = $('switch'), status = $('status'), preferences = $('preferences');
-  const OFF = 'Better Code Review is off, so nothing is added to GitHub. This panel still works.';
+  const status = $('status'), preferences = $('preferences');
 
-  function show(on: boolean) {
-    button.setAttribute('aria-checked', String(on));
-    S.agreed().then((agreed: boolean) => {
-      // until the person agrees there is nothing to switch
-      button.hidden = !agreed;
-      $('consent').hidden = agreed;
-      status.textContent = on && agreed ? '' : agreed ? OFF : 'Not turned on yet. Read what it uses, then turn it on.';
-    });
+  // until the person agrees, the one thing to do here is read and turn on
+  function show(agreed: boolean) {
+    $('consent').hidden = agreed;
+    status.textContent = agreed ? '' : 'Not turned on yet. Read what it uses, then turn it on.';
   }
   $('consent').addEventListener('click', () => window.open('../consent/consent.html', '_blank', 'noopener'));
-  // a button, so Space and Enter press it; the service worker and every GitHub tab hear the change from storage
-  button.addEventListener('click', () => {
-    const next = button.getAttribute('aria-checked') !== 'true';
-    show(next);
-    S.write(next).catch(() => S.read().then(show));
-  });
   S.watch((on: boolean) => { show(on); if (!on) { $('your-ai').hidden = true; return; } check(); offer(); });
   S.ready.then(show).then(() => { document.documentElement.dataset.ready = 'true'; });
 
@@ -40,7 +29,7 @@ interface PanelReply { v?: number; ok?: boolean; tools?: { gh?: boolean }; signe
     $('helper').replaceChildren(...parts);
     $('flash').hidden = false;
   }
-  // the switch works with no helper
+  // the panel works with no helper
   function ask(op: string, then: (reply: PanelReply) => void) {
     try {
       C.ask({ op, caller: 'extension' }, (reply: PanelReply | undefined) => {
@@ -89,10 +78,10 @@ interface PanelReply { v?: number; ok?: boolean; tools?: { gh?: boolean }; signe
       offer();
     });
   }
-  // Nothing is offered before the person has agreed, or while the extension is off.
+  // Nothing is offered before the person has agreed.
   function offer() {
-    if (chrome.runtime.sendMessage) Promise.all([S.agreed(), S.read(), new Promise<Record<string, unknown>>((done) => chrome.storage.local.get(DISMISSED, done as (got: { [key: string]: unknown }) => void))]).then(([agreed, on, got]) => {
-      if (agreed && on && !(got && got[DISMISSED])) chrome.runtime.sendMessage({ v: C.version, type: 'ai.hello' }, (reply) => { $('your-ai').hidden = !(reply && reply.ai && (helperOffer || reply.ai.state === 'none')); });
+    if (chrome.runtime.sendMessage) Promise.all([S.agreed(), new Promise<Record<string, unknown>>((done) => chrome.storage.local.get(DISMISSED, done as (got: { [key: string]: unknown }) => void))]).then(([agreed, got]) => {
+      if (agreed && !(got && got[DISMISSED])) chrome.runtime.sendMessage({ v: C.version, type: 'ai.hello' }, (reply) => { $('your-ai').hidden = !(reply && reply.ai && (helperOffer || reply.ai.state === 'none')); });
     });
   }
   offer();

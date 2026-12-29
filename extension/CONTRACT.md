@@ -32,7 +32,7 @@ A failed reply has a `state` from this table and a `detail` of at most 200 chara
 | `storage-full` | The write would pass the storage limit. Nothing was saved |
 | `bad-op` | The receiver does not know the request. From the helper, the service worker passes it on as `protocol` |
 | `protocol` | The other side speaks another contract version. `helper` is the helper's |
-| `not-allowed` | The request is not open to this [`caller`](#rules-for-the-helper-requests), or a GitHub tab asked while the extension is switched off |
+| `not-allowed` | The request is not open to this [`caller`](#rules-for-the-helper-requests), or a GitHub tab asked before the person agreed to turn the extension on |
 | `finding-missing` | The review has no finding with that id. Nothing sends it now |
 | `no-place` | The finding has no file and line. Nothing sends it now |
 | `refused` | The AI action is switched off, or the tab shows another pull request |

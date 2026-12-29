@@ -133,7 +133,7 @@ interface PrrUi { reason(text: string): HTMLElement; reviews: { mount(host: HTML
       remove.appendChild(icon(X));
       remove.type = 'button';
       remove.dataset.key = 'remove ' + key;
-      remove.title = 'Remove from this list. Notes and replies are kept.';
+      remove.title = 'Remove from this list. It comes back when you open the pull request again.';
       remove.setAttribute('aria-label', 'Remove ' + name + ' from this list');
       remove.addEventListener('click', async () => {
         const at = cards!.findIndex((one) => keyOf(one.owner, one.repo, one.pr) === key);

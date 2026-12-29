@@ -9,4 +9,3 @@ const consent = (stored?: Record<string, unknown>) => ({
 });
 
 export const BeforeYouAgree = consent({ 'prr.consent': null, 'prr.consent.ai': null });
-export const SwitchedOff = consent({ 'prr.enabled': false });

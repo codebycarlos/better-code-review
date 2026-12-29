@@ -64,7 +64,7 @@ interface Prr { loop: PrrLoop }
     gate.layout = layout;
     gate.closed = off ? true : quiet !== null;
     gate.state = off ? (PRR.flag.on === false ? 'off' : '') : said[0];
-    gate.detail = off ? 'switched off from the toolbar icon' : said[1];
+    gate.detail = off ? 'not turned on yet' : said[1];
     return was !== gate.closed;
   }
 

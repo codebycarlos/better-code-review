@@ -1,15 +1,13 @@
-// The on/off switch and what the person has agreed to. Nothing is on until they agree on the consent page; after that it is on unless switched off.
+// What the person has agreed to. Nothing is on until they agree on the consent page; turning the extension off is Chrome's job.
 // The service worker, the content scripts (at document_start, so the flag is usually read before they draw) and the extension's own pages load this file.
 interface PrrConsent { version: number; at: string }
 interface PrrSwitch {
-  KEY: string;
   value: boolean | null;
   agreed(): Promise<boolean>;
   agree(): Promise<void>;
   aiAgreed(): Promise<boolean>;
   agreeAi(): Promise<void>;
   read(): Promise<boolean>;
-  write(on: boolean): Promise<void>;
   watch(fn: (on: boolean) => void): void;
   ready: Promise<boolean>;
   gone(): boolean;
@@ -21,11 +19,10 @@ declare var PRR_SWITCH: PrrSwitch;
 (function (root: typeof globalThis) {
   'use strict';
   if (root.PRR_SWITCH) return;
-  const KEY = 'prr.enabled';
   // raise a version when what is read or sent changes, so the person is asked again
   const CONSENT = 'prr.consent', CONSENT_VERSION = 1;
   const AI_CONSENT = 'prr.consent.ai', AI_CONSENT_VERSION = 1;
-  const S = (root.PRR_SWITCH = { KEY, value: null } as PrrSwitch);
+  const S = (root.PRR_SWITCH = { value: null } as PrrSwitch);
 
   // An extension that is reloaded or reinstalled leaves this copy running in open tabs, with every chrome.* call failing.
   // gone() tells, and runs what onGone() was given once, so the old copy can go quiet.
@@ -62,16 +59,14 @@ declare var PRR_SWITCH: PrrSwitch;
   S.aiAgreed = () => get(AI_CONSENT).then((said) => !!said && (said as PrrConsent).version === AI_CONSENT_VERSION);
   S.agreeAi = () => chrome.storage.local.set({ [AI_CONSENT]: answer(AI_CONSENT_VERSION) });
 
-  // Resolves true (on) or false (off) and keeps the answer in value. Consent that cannot be read counts as not given.
-  S.read = () => Promise.all([get(KEY), S.agreed()]).then(([stored, agreed]) => (S.value = agreed && stored !== false));
-
-  S.write = (on: boolean) => chrome.storage.local.set({ [KEY]: on === true });
+  // Resolves true once the person has agreed, and keeps the answer in value. Consent that cannot be read counts as not given.
+  S.read = () => S.agreed().then((agreed) => (S.value = agreed));
 
   // fn(on) runs each time the flag or the consent changes, in every tab, page and worker of the extension
   S.watch = function (fn: (on: boolean) => void) {
     if (S.gone()) return;
     chrome.storage.onChanged.addListener((changes, area) => {
-      if (area === 'local' && (KEY in changes || CONSENT in changes)) S.read().then(fn);
+      if (area === 'local' && CONSENT in changes) S.read().then(fn);
     });
   };
 

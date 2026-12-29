@@ -22,7 +22,7 @@ const row = (name: string, options?: object, act?: (page: Document, view: any) =
   })
 });
 
-export const Ready = preferences({ height: 2500 }, { parameters: { sections: ['g-general', 'g-ai', 'g-data', 'opt-feedback', 'report-bug'] }, play: inPage(() => {}) });
+export const Ready = preferences({ height: 2500 }, { parameters: { sections: ['g-general', 'g-helper', 'g-ai', 'g-data', 'opt-feedback', 'report-bug'] }, play: inPage(() => {}) });
 export const NoHelper = preferences({ helper: 'missing' });
 export const DifferentVersion = preferences({ helper: 'old' });
 export const HelperNotInstalled = row('helper', { helper: 'missing' });
@@ -41,7 +41,6 @@ export const HelperForAnotherCopy = row('helper', { helper: 'other-copy' });
 export const HelperOnWindows = row('helper', { helper: 'windows' });
 export const SignedOut = preferences({ helper: 'signed-out' }, { parameters: { sections: ['helper-warn'] } });
 export const NotAgreed = preferences({ stored: { 'prr.consent': null, 'prr.consent.ai': null } }, { parameters: { sections: ['off-note'] } });
-export const SwitchedOff = preferences({ stored: { 'prr.enabled': false } }, { parameters: { sections: ['off-note'] } });
 export const NoReviewer = preferences({ helper: 'no-reviewer' }, { parameters: { sections: ['setup'] } });
 
 export const YourAi = preferences({ ai: { said: { state: 'ready', name: 'Claude', version: '1.0.0', jobs: ['review'] } } }, { parameters: { sections: ['h-ai'] } });
