@@ -1,14 +1,17 @@
-# Comment numbers
+# Comment numbers and links
 
-Every comment on a pull request gets a number, shown in its header as **Comment #2**. Use it to tell your agent which comment you mean.
+There are two ways to tell your agent which comment you mean:
 
-![A pending comment whose header has a Comment #1 label.](../images/comment-number.png)
+- **Say its number.** Every comment on a pull request gets one, shown in its header as **Comment #2**. It's quickest when you have several comments to go through.
+- **Copy its link.** Press the copy button beside the number and paste the link into your message. It's handy for one comment, because the link also says which pull request it's on.
+
+![A pending comment whose header has a Comment #1 label with a copy button beside it.](../images/comment-number.png)
 
 You need [the helper](getting-started.md#install-the-helper) and an agent connected to it. See [Work with your agent](work-with-your-agent.md).
 
 ## Examples
 
-Start with the pull request's link, so your agent knows where to look. After that, the numbers are enough. You can leave out the `#`. The words are yours: your agent reads them as it would any other request.
+To use numbers, start with the pull request's link, so your agent knows where to look. After that, the numbers are enough. You can leave out the `#`. The words are yours: your agent reads them as it would any other request.
 
 ### Go through a review you received
 
@@ -41,6 +44,12 @@ Your agent can only rewrite your own pending comments.
 Is comment #3 on https://github.com/octocat/hello-world/pull/42 right? Check the code before you answer.
 ```
 
+Or paste the comment's link:
+
+```text
+Is this right? https://github.com/octocat/hello-world/pull/42#discussion_r1234567890
+```
+
 ### Compare or group comments
 
 ```text
@@ -63,7 +72,7 @@ Address every open comment except #4 and #7.
 
 ## Limits
 
-- **Numbers are private to your computer.** A colleague can see different ones, so don't use them in comments on GitHub. There, `#2` links to issue or pull request 2.
+- **Numbers are private to your computer.** A colleague can see different ones, so don't use them in comments on GitHub. There, `#2` links to issue or pull request 2. To point a colleague at a comment, send its link. They can't open a link to a pending comment until you submit your review.
 - Review summaries have no number. Neither do comments after the first 100 in one conversation.
 - Deleting `~/.local/share/ai-pr-review/shared/` starts the numbers again.
 
@@ -74,4 +83,5 @@ Address every open comment except #4 and #7.
 | No number on a comment | Check that the helper is [installed and up to date](getting-started.md#install-the-helper), then reload the page. A new comment gets its number the next time the helper reads the pull request |
 | "Comment #2 is no longer on this pull request." | The comment was deleted. Use another number |
 | "There is no comment #9 on this pull request." | Check the number, and that your agent has the right pull request |
+| "The comment in that link is not on this pull request." | The comment was deleted, or the link was shortened. Copy it again |
 | "The comment numbers of this pull request cannot be read." | The numbers file is damaged. Your agent can still find a comment if you describe it or quote it. To start the numbers again, delete the pull request's `.numbers.json` file in `~/.local/share/ai-pr-review/shared/` |

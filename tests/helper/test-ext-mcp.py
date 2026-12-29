@@ -76,6 +76,14 @@ class ToolTest(Base):
         self.assertEqual((fields["request"]["by"], fields["request"]["v"]), ("agent", ""))
 
 
+    def test_a_comment_is_found_by_its_number_or_its_link(self):
+        page = "https://github.com/acme/Widgets/pull/7"
+        for wanted in (2, "2", "#2", page + "#discussion_r12", page + "/files#r12", page + "/changes?w=1#r12"):
+            self.assertEqual(mcp.call("get_comment", dict(PR, id=wanted))["id"], "PRRC_b", wanted)
+        for wrong in (page + "#issuecomment-12", page + "#discussion_r99", page.replace("7", "8") + "#discussion_r12"):
+            with self.assertRaises(mcp.Refused):
+                mcp.call("get_comment", dict(PR, id=wrong))
+
     def test_resolve_and_reopen_one_conversation(self):
         sent = []
 

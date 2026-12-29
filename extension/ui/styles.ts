@@ -83,8 +83,13 @@ button:focus-visible, .prr-textarea:focus-visible, .prr-input:focus-visible, .pr
 .prr-tag-new { flex: none; align-self: center; padding: 0 var(--base-size-8, 8px); border: 1px solid var(--borderColor-accent-emphasis, #0969da); border-radius: 2em; font-size: 12px; font-weight: 500; line-height: 18px; color: var(--fgColor-default, #1f2328); white-space: nowrap; }
 
 span.prr-label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--base-size-4, 4px); vertical-align: middle; }
+.prr-label-named { display: inline-flex; align-items: center; white-space: nowrap; }
 .prr-label-ai, .prr-label-number { display: inline-flex; align-items: center; gap: var(--base-size-4, 4px); padding: 0 7px; border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: 2em; font-size: 12px; font-weight: 500; line-height: 18px; color: var(--fgColor-muted, #59636e); white-space: nowrap; }
 .prr-label-ai svg { width: 12px; height: 12px; fill: currentColor; }
+/* 24px to press, in a header row that keeps the height of its 20px labels */
+:host(.prr-copy-link) { position: relative; display: inline-flex; flex: none; margin-block: -2px; }
+:host(.prr-copy-link) .prr-button { width: 24px; height: 24px; }
+:host(.prr-copy-link) .prr-button[data-done] { color: var(--fgColor-success, #1a7f37); }
 .prr-convention, .prr-change { border-top: 1px solid var(--borderColor-default, #d1d9e0); }
 .prr-convention-head { display: flex; align-items: center; gap: var(--base-size-8, 8px); box-sizing: border-box; width: 100%; min-height: 37px; margin: 0; padding: var(--base-size-4, 4px) var(--base-size-16, 16px); border: 0; background: var(--bgColor-muted, #f6f8fa); color: inherit; font: inherit; font-weight: 600; text-align: left; }
 /* set in overlay.css on the new pages; the header lies on it */

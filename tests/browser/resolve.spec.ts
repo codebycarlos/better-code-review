@@ -20,7 +20,7 @@ test.after(async () => { await browser?.close(); });
 async function load(name: string, { how = 'works', resolved = false, helper = true, pending = false, open = false, needsWork = false, dark = false, width = 1300 } = {}) {
   browser ??= await S.playwright.chromium.launch({ executablePath: S.chromePath, headless: true });
   const spec = PAGES[name], url = 'https://github.com/acme/widgets/pull/42' + spec.suffix;
-  const page = await (await browser.newContext({ viewport: { width, height: 900 }, colorScheme: dark ? 'dark' : 'light' })).newPage();
+  const page = await (await browser.newContext({ viewport: { width, height: 900 }, colorScheme: dark ? 'dark' : 'light', permissions: ['clipboard-read', 'clipboard-write'] })).newPage();
   page.setDefaultTimeout(8000);
   let html = S.fixture(spec.fixture).replace(/<span data-testid="pending-badge">Pending<\/span>/, '');
   // classic Files changed with the reply form open, as GitHub draws it: a bordered editor, then its two buttons in .form-actions
@@ -99,6 +99,9 @@ for (const name of Object.keys(PAGES)) {
     // the helper's number, still in the header once resolved and after GitHub draws the header again
     const number = at.page.locator('.prr-label-number').first();
     assert.equal(await number.innerText(), 'Comment #4');
+    await at.page.getByRole('button', { name: 'Copy link' }).first().click();
+    await at.page.locator('.prr-copy-link [data-done]').first().waitFor();
+    assert.match(await at.page.evaluate(() => navigator.clipboard.readText()), /^https:\/\/github\.com\/acme\/widgets\/pull\/42#discussion_r\d+$/);
     await number.evaluate((n: Element) => n.closest('.prr-label')!.remove());
     await number.waitFor();
     assert.equal(await at.github.isVisible(), false);

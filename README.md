@@ -38,7 +38,7 @@ In beta. You need Google Chrome.
 - [Jump between the files](docs/guides/checking-comments.md#jump-between-unviewed-files) you haven't viewed
 - [Step through](docs/guides/replying.md#see-how-many-are-left) your pending comments and every submitted conversation
 - [Work with your agent](docs/guides/work-with-your-agent.md): Claude Code or Codex can read your comments and rewrite pending ones
-- [Name comments by number](docs/guides/comment-numbers.md), such as "#1 - address, #2 - reword", when you talk to your agent
+- [Point your agent at a comment](docs/guides/comment-numbers.md): say its number, such as "#1 - address, #2 - reword", or copy its link
 
 ### If you also connect your AI
 
@@ -89,7 +89,7 @@ Then tell me how to allow the helper in Preferences and connect my AI there.
 
 - [Getting started](docs/guides/getting-started.md)
 - [Work with your agent](docs/guides/work-with-your-agent.md)
-- [Comment numbers](docs/guides/comment-numbers.md)
+- [Comment numbers and links](docs/guides/comment-numbers.md)
 - [Conventions](docs/guides/conventions.md)
 - [Settings](docs/guides/settings.md)
 - [Connect your own reviewer](docs/guides/connect-your-own-reviewer.md)

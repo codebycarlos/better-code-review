@@ -40,6 +40,7 @@ interface Prr {
     ask(op: string, fields: object): Promise<PrrBlockReply>;
     onPage(): PrrOnPage[];
     kinds(data: PrrBlockData): Map<string, PrrKind>;
+    linkTo(ctx: PrrPageCtx, row: { id: number | string; thread?: unknown }): string;
     copy(ctx: PrrPageCtx, kind: string, pick: (data: PrrBlockData) => PrrBlockRow[]): Promise<boolean>;
     toAddress(data: PrrBlockData): PrrBlockRow[];
     waiting(data: PrrBlockData): PrrBlockRow[];
@@ -396,6 +397,9 @@ interface Prr {
     } catch (e) { host({ tone: 'danger', text: (e as Error).message }); }
   }
 
+  // the same address as GitHub's own Copy link, on the Conversation tab, which draws every comment
+  B.linkTo = (ctx, row) => 'https://github.com/' + ctx.owner + '/' + ctx.repo + '/pull/' + ctx.pr + '#' + (row.thread ? 'discussion_r' : 'issuecomment-') + row.id;
+
   // what the buttons for a comment are drawn from
   function viewOf(data: PrrBlockData, row: PrrBlockRow, kind: PrrKind) {
     const view: PrrCommentData = { kind: kind === 'earlier' ? 'quiet' : kind, aiReview: !!row.ai, number: row.number, convention: conventionOf(row), status: B.statusOf(data, row),
@@ -496,7 +500,7 @@ interface Prr {
 
   // In a thread the buttons are in the thread's own row, so the comment's block holds everything else
   function build(ctx: PrrPageCtx, data: PrrBlockData, p: PrrOnPage, row: PrrBlockRow, kind: PrrKind, threaded: boolean, barred: boolean) {
-    const view = viewOf(data, row, kind);
+    const view = Object.assign(viewOf(data, row, kind), { link: B.linkTo(ctx, row) });
     const said = el('div', {});
     const handlers = handlersFor(ctx, row, said, () => (drawn.get(row.node_id) || {}).root);
     const mine = !!(row.pending && row.mine);

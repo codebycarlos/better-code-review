@@ -8,6 +8,8 @@ interface PrrCommentData {
   aiReview?: unknown;
   /** from the helper, never worked out here; missing without it */
   number?: number;
+  /** the comment's address on GitHub */
+  link?: string;
   convention?: { title: string; url?: string; source?: string; text?: string | null } | null;
   conventionClosed?: unknown;
   status?: string | null;
@@ -53,11 +55,29 @@ interface PrrUi { commentBlock: PrrCommentBlock }
   'use strict';
   const UI = (root.PRRUI = root.PRRUI || {});
   if (UI.commentBlock) return;
-  const { el, icon, id } = UI.kit;
+  const { el, icon, id, button, tip, announcer } = UI.kit;
+
+  // A press on GitHub's own icon: a check mark for a moment, and the words said out loud
+  function copyLink(link: string) {
+    const NAME = 'Copy link', said = announcer();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const press = button(icon('copy'), { 'aria-label': NAME }, 'icon', 'quiet');
+    const box = tip(press, NAME, true), words = box.querySelector('.prr-tip')!;
+    press.addEventListener('click', async () => {
+      const done = await navigator.clipboard.writeText(link).then(() => true, () => false);
+      clearTimeout(timer);
+      words.textContent = done ? 'Copied' : 'Could not copy the link';
+      press.replaceChildren(icon(done ? 'check' : 'copy'));
+      press.toggleAttribute('data-done', done);
+      said.say(words.textContent);
+      timer = setTimeout(() => { words.textContent = NAME; press.replaceChildren(icon('copy')); press.removeAttribute('data-done'); }, 2000);
+    });
+    return UI.shadow('span', 'prr-copy-link', box, said.node).host;
+  }
 
   // "Comment 2" rather than "#2", which GitHub reads as an issue. One node, so content/anchors places both labels together.
   function label(data: PrrCommentData) {
-    const number = data.number ? el('span', { class: 'prr-label-number' }, 'Comment #' + data.number) : null;
+    const number = data.number ? el('span', { class: 'prr-label-named' }, el('span', { class: 'prr-label-number' }, 'Comment #' + data.number), data.link ? copyLink(data.link) : null) : null;
     const ai = data.aiReview && data.kind !== 'quiet' ? el('span', { class: 'prr-label-ai' }, icon('hubot'), 'From AI review') : null;
     return number || ai ? el('span', { class: 'prr-label' }, number, number && ai ? ' ' : null, ai) : null;
   }

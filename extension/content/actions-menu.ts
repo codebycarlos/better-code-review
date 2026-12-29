@@ -380,9 +380,8 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
       say('muted', 'GitHub has not loaded ' + row.path + ' yet.', { label: 'Try again', onSelect: () => go(row, ++latest, focus, '') });
       return;
     }
-    const hash = '#' + (row.thread ? 'discussion_r' : 'issuecomment-') + row.id;
     say('muted', hidden ? 'This comment is hidden on this page.' : row.path ? 'This comment is on an older version of the code.' : 'This comment is on the Conversation tab.',
-      { label: 'See it on Conversation', onSelect: () => location.assign('/' + ctx!.owner + '/' + ctx!.repo + '/pull/' + ctx!.pr + hash) });
+      { label: 'See it on Conversation', onSelect: () => location.assign(PRR.block.linkTo(ctx!, row)) });
   }
 
   function forget() {

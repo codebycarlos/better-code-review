@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A copy button beside a comment's number copies its link on GitHub. Paste it to your agent, which finds the comment by its link as well as by its number.
 - A comment's number now has a hash, such as **Comment #2**. Your agent understands it with or without the hash.
 - On **Overview** and the new **Files changed**, the **Convention** box has the same background as **What should change?** and the reply box.
 - **Run AI review** shows before you connect an AI. It then says you need one, and **Connect an AI** takes you to **Your AI** in Preferences.
