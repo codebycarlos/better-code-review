@@ -452,8 +452,9 @@ interface Prr {
     made.update(requested(data, key));
     made.bind(p.bodyEl as HTMLElement | null);
     const reactions = Array.from(p.container.querySelectorAll(REACTIONS)).find((n) => n.getClientRects().length);
-    if (reactions) { if (made.pencil.parentNode !== reactions) reactions.append(made.pencil); }
-    else if (p.bodyEl && !made.pencil.isConnected) p.bodyEl.after(made.pencil);
+    // with no reactions, or until GitHub draws them, it is in our block, under the convention
+    const line = reactions || made.root;
+    if (made.pencil.parentNode !== line) line.append(made.pencil);
   }
   function forgetAnnotations(key: string) {
     const made = annotations.get(key);
@@ -600,7 +601,8 @@ interface Prr {
   // Our buttons share the line of GitHub's reaction buttons when there is room. Nothing of GitHub's is touched and the block stays
   // where it is in the page: it is pulled up by the measured distance, and the footer starts after the last reaction. With no
   // reaction row, something between it and the block, or too little room, the block keeps its own line.
-  const REACTIONS = '[role="toolbar"][aria-label="Reactions"], .comment-reactions';
+  // the React page's label goes on: "Reactions for sam's comment, ..."
+  const REACTIONS = '[role="toolbar"][aria-label^="Reactions"], .comment-reactions';
   const fitting = new WeakMap<Element, { comment: Element | null; text?: Element | null; footer: Element | null; row: Element | null }>();   // block -> its comment, and what is watched for it
   // Only what changed size is fitted again: what is near the screen a frame later (a fit inside the observer's own call is reported
   // as a ResizeObserver loop), and the rest once the sizes have settled, so a window being dragged stays smooth.

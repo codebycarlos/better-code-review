@@ -1,10 +1,10 @@
 // Annotations on your pending comment: select words in its text, or press Enter on it, and say what should change. They are
 // kept as the comment's one `request` string, written out as lines an agent can read, so nothing else that stores or sends it
-// changes. Text saved before annotations is one annotation on the whole comment.
+// changes.
 // parse(value) -> { list, earlier }, write(list, earlier) -> value, retire(value) -> value with every annotation moved to earlier.
-// build({ place, value, save }) -> { root, bind(body), update(value), detach() }. root holds the whole-comment annotations and
-// sits in our block; highlights are drawn in the comment's own text, with the editor and sentence picker right after it.
-interface PrrAnnotation { quote: string | null; nth: number; says: string }
+// build({ place, value, save }) -> { root, bind(body), update(value), pencil, detach() }. pencil annotates all of the text. root holds
+// what is announced and sits in our block; highlights are drawn in the comment's own text, with the editor and sentence picker right after it.
+interface PrrAnnotation { quote: string; nth: number; says: string }
 interface PrrAnnotateData { place?: string; value: string; save(text: string, was: string): Promise<boolean | { conflict: string }> }
 interface PrrAnnotateHandle { root: HTMLElement; bind(body: HTMLElement | null): void; update(value: string): void; pencil: HTMLElement; detach(): void }
 interface PrrAnnotate {
@@ -21,7 +21,7 @@ interface PrrUi { annotate: PrrAnnotate }
   if (UI.annotate) return;
 
   const EARLIER = 'Earlier feedback, keep following it.';
-  const LINE = /^- (?:(Whole comment)|("(?:[^"\\]|\\.)*")(?: \((\d+)\))?): (.*)$/;
+  const LINE = /^- ("(?:[^"\\]|\\.)*")(?: \((\d+)\))?: (.*)$/;
 
   function parse(value?: string | null) {
     const list: PrrAnnotation[] = [], earlier: PrrAnnotation[] = [];
@@ -31,17 +31,16 @@ interface PrrUi { annotate: PrrAnnotate }
     for (const line of text.split('\n')) {
       const found = LINE.exec(line);
       if (found) {
-        last = { quote: found[1] ? null : JSON.parse(found[2]!) as string, nth: Number(found[3] || 1), says: found[4]! };
+        last = { quote: JSON.parse(found[1]!) as string, nth: Number(found[2] || 1), says: found[3]! };
         into.push(last);
       } else if (line === EARLIER) { into = earlier; last = null; }
       else if (last && line.startsWith('  ')) last.says += '\n' + line.slice(2);
-      else if (line.trim()) return { list: [{ quote: null, nth: 1, says: text }], earlier: [] };
     }
     return { list, earlier };
   }
 
   function write(list: PrrAnnotation[], earlier: PrrAnnotation[] = []) {
-    const line = (a: PrrAnnotation) => '- ' + (a.quote === null ? 'Whole comment' : JSON.stringify(a.quote) + (a.nth > 1 ? ' (' + a.nth + ')' : '')) + ': ' + a.says.replace(/\n/g, '\n  ');
+    const line = (a: PrrAnnotation) => '- ' + JSON.stringify(a.quote) + (a.nth > 1 ? ' (' + a.nth + ')' : '') + ': ' + a.says.replace(/\n/g, '\n  ');
     return [list.map(line).join('\n'), earlier.length ? EARLIER + '\n' + earlier.map(line).join('\n') : ''].filter(Boolean).join('\n\n');
   }
 
@@ -54,7 +53,7 @@ interface PrrUi { annotate: PrrAnnotate }
 
   // where the nth copy of the quote is in the text, or null once the text no longer holds it
   function rangeOf(text: string, a: PrrAnnotation): [number, number] | null {
-    if (a.quote === null || !a.quote) return null;
+    if (!a.quote) return null;
     let at = -1;
     for (let n = 0; n < a.nth; n++) { at = text.indexOf(a.quote, at + 1); if (at < 0) return null; }
     return [at, at + a.quote.length];
@@ -164,14 +163,15 @@ interface PrrUi { annotate: PrrAnnotate }
       pressing = true;
       document.addEventListener('mouseup', () => setTimeout(() => { pressing = false; }), { once: true, capture: true });
     });
-    const said = announcer(), whole = el('div', { class: 'prr-ann-whole' }), failed = el('p', { class: 'prr-ann-failed', role: 'alert' });
-    const box = el('div', { class: 'prr-ann' }, whole, failed, said.node);
+    const said = announcer(), failed = el('p', { class: 'prr-ann-failed', role: 'alert' });
+    const box = el('div', { class: 'prr-ann' }, failed, said.node);
     const at = data.place ? ', ' + data.place : '';
-    // one press annotates the whole comment; it sits beside GitHub's reaction buttons
+    // a shortcut for selecting all of the text; it sits beside GitHub's reaction buttons
     const pencil = button('', { 'data-act': 'annotate-comment', 'aria-label': 'Annotate whole comment' + at }, 'small');
     pencil.append(UI.kit.icon('pencil'));
-    pencil.addEventListener('click', () => { annotate(null); });
-    const pen = UI.shadow('div', 'prr-ann-pen', UI.kit.tip(pencil, 'Annotate whole comment'));
+    pencil.addEventListener('click', () => annotate());
+    holdOpen(pencil);
+    const pen = UI.shadow('div', 'prr-ann-pen', UI.kit.tip(pencil, 'Annotate whole comment', true));
 
     async function save(change: (list: PrrAnnotation[]) => PrrAnnotation[]) {
       let was = value;
@@ -235,15 +235,8 @@ interface PrrUi { annotate: PrrAnnotate }
     }
     function paint() {
       const { list } = parse(value);
-      whole.replaceChildren(...list.filter((a) => a.quote === null).map((a) => {
-        const press = el('button', { type: 'button', class: 'prr-ann-all', 'data-act': 'annotation' }, el('strong', {}, 'Whole comment:'), ' ' + a.says);
-        press.addEventListener('click', () => editor(a, [a]));
-        holdOpen(press);
-        return press;
-      }));
       if (!body) return;
       unpaint();
-      body.toggleAttribute('data-prr-whole', !!open?.about && open.about.quote === null);
       const text = body.textContent || '';
       const drawn = current ? list.filter((a) => !hidden.concat(current!).some((r) => same(a, r))).concat(current) : list.filter((a) => !hidden.some((r) => same(a, r)));
       drawn.forEach((a, n) => { const range = rangeOf(text, a); if (range) mark(range[0], range[1], a, n); });
@@ -272,8 +265,8 @@ interface PrrUi { annotate: PrrAnnotate }
       const field = el('textarea', { rows: '3', 'aria-labelledby': heading, 'aria-describedby': help });
       field.value = a.says || replaces.map((r) => r.says).join('\n');
       const cancel = button('Cancel', null, 'small'), keepIt = button('Save', null, 'small', 'primary'), remove = button('Delete', null, 'small', 'danger');
-      const dialog = el('div', { class: 'prr-ann-editor', role: 'dialog', 'aria-label': (a.quote === null ? 'Annotation on the whole comment' : 'Annotation on “' + a.quote + '”') + at },
-        el('label', { id: heading }, a.quote === null ? 'What should change overall?' : 'What should change?'), field,
+      const dialog = el('div', { class: 'prr-ann-editor', role: 'dialog', 'aria-label': 'Annotation on “' + a.quote + '”' + at },
+        el('label', { id: heading }, 'What should change?'), field,
         el('p', { class: 'prr-ann-help', id: help }, 'Enter saves. Esc cancels.'),
         el('div', { class: 'prr-ann-buttons' }, exists ? remove : null, el('span', { class: 'prr-ann-gap' }), cancel, keepIt));
       const { host } = UI.shadow('div', 'prr-ann-host', dialog);
@@ -286,10 +279,10 @@ interface PrrUi { annotate: PrrAnnotate }
         const drop = deleting || (keepText && !says && exists);
         if (drop || (keepText && says && !(exists && says === a.says))) {
           const made = { quote: a.quote, nth: a.nth, says };
-          current = drop || made.quote === null ? null : made;
+          current = drop ? null : made;
           hidden = replaces;
           const ok = await save((list) => list.filter((x) => !replaces.some((r) => same(x, r))).concat(drop ? [] : [made]));
-          if (!ok) { finished = false; current = a.quote === null ? null : a; return false; }
+          if (!ok) { finished = false; current = a; return false; }
           said.say(drop ? 'Annotation deleted.' : 'Annotation saved.');
         }
         if (stay) return true;
@@ -306,7 +299,7 @@ interface PrrUi { annotate: PrrAnnotate }
       });
       // a press elsewhere keeps what was typed
       dialog.addEventListener('focusout', () => setTimeout(() => { if (!pressing && host.isConnected && document.activeElement !== host && document.hasFocus()) done(true); }));
-      current = a.quote === null ? null : a;
+      current = a;
       hidden = replaces;
       if (before?.host.isConnected) before.host.replaceWith(host); else after(host);
       open = { host, about: a, focus: () => field.focus(), done: (keepText, stay) => done(keepText, false, false, stay) };
@@ -314,16 +307,15 @@ interface PrrUi { annotate: PrrAnnotate }
       field.focus();
     }
 
-    // a new annotation on start..end of the text, taking in any it touches, or on the whole comment
-    function annotate(start: number | null, end = 0) {
+    // a new annotation on start..end of the text, taking in any it touches; with no range, on all of it, in place of every other
+    async function annotate(range?: [number, number]) {
+      // what is being typed is saved first, so that it is taken in too
+      if (open && (await open.done(true, true)) === false) return;
       if (!body) return;
       const text = body.textContent || '', { list } = parse(value);
-      if (start === null) {
-        const had = list.find((a) => a.quote === null);
-        return editor(had || { quote: null, nth: 1, says: '' }, had ? [had] : []);
-      }
-      const touched = list.filter((a) => { const r = rangeOf(text, a); return r && r[0] < end && r[1] > start!; });
-      touched.forEach((a) => { const r = rangeOf(text, a)!; start = Math.min(start!, r[0]); end = Math.max(end, r[1]); });
+      let [start, end] = range || [0, text.length];
+      const touched = range ? list.filter((a) => { const r = rangeOf(text, a); return r && r[0] < end && r[1] > start; }) : list;
+      if (range) touched.forEach((a) => { const r = rangeOf(text, a)!; start = Math.min(start, r[0]); end = Math.max(end, r[1]); });
       const made = quoted(text, start, end);
       if (!made) return;
       const had = touched.length === 1 && touched[0]!.quote === made.quote && touched[0]!.nth === made.nth ? touched[0]! : null;
@@ -342,7 +334,7 @@ interface PrrUi { annotate: PrrAnnotate }
         for (const part of new Segmenter('en', { granularity: 'sentence' }).segment(line)) if (part.segment.trim()) sentences.push([from + part.index, from + part.index + part.segment.trimEnd().length]);
         from += line.length + 1;
       }
-      if (!sentences.length) return annotate(null);
+      if (!sentences.length) return;
       const options = sentences.map(([s, e]) => el('div', { role: 'option', class: 'prr-ann-option', tabindex: '-1', 'aria-selected': 'false' }, text.slice(s, e)));
       let here = 0, anchor = 0;
       const move = (to: number, extend: boolean) => {
@@ -354,8 +346,7 @@ interface PrrUi { annotate: PrrAnnotate }
       const choose = () => {
         const first = Math.min(anchor, here), last = Math.max(anchor, here);
         shut();
-        if (first === 0 && last === options.length - 1 && options.length > 1) annotate(null);
-        else annotate(sentences[first]![0], sentences[last]![1]);
+        annotate([sentences[first]![0], sentences[last]![1]]);
       };
       const cancel = button('Cancel', null, 'small');
       cancel.addEventListener('click', () => { shut(); home(); });
@@ -387,7 +378,7 @@ interface PrrUi { annotate: PrrAnnotate }
     const onKey = (e: KeyboardEvent) => {
       if (e.target !== body) return;
       if (e.key === 'Enter') pick();
-      else if (e.key.toLowerCase() === 'a' && (e.metaKey || e.ctrlKey)) annotate(null);
+      else if (e.key.toLowerCase() === 'a' && (e.metaKey || e.ctrlKey)) annotate();
       else return;
       e.preventDefault();
       e.stopPropagation();
@@ -399,7 +390,7 @@ interface PrrUi { annotate: PrrAnnotate }
       unpaint();
       bodies.delete(body);
       body.removeEventListener('keydown', onKey);
-      ['tabindex', 'role', 'aria-label', 'data-prr-annotatable', 'data-prr-whole'].forEach((name) => body!.removeAttribute(name));
+      ['tabindex', 'role', 'aria-label', 'data-prr-annotatable'].forEach((name) => body!.removeAttribute(name));
       body = null;
     }
     function bind(next: HTMLElement | null) {
@@ -412,7 +403,7 @@ interface PrrUi { annotate: PrrAnnotate }
       body = next;
       if (!body) return;
       listen();
-      bodies.set(body, (start, end) => annotate(start, end));
+      bodies.set(body, (start, end) => annotate([start, end]));
       body.addEventListener('keydown', onKey);
       body.tabIndex = 0;
       body.setAttribute('role', 'group');

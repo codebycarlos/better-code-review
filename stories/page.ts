@@ -68,10 +68,11 @@ function reactions(list: Reaction[], react?: boolean) {
   const chips = list.map(([emoji, count]) => el('button', { type: 'button', class: 'gh-reaction', 'aria-haspopup': 'false' }, emoji + ' ' + count));
   const add = el('button', { type: 'button', class: 'gh-reaction', 'aria-haspopup': 'true', 'aria-label': 'Add or remove reactions' }, '\u263a');
   if (react) {
-    return el('div', { class: 'd-flex flex-column gap-2' }, el('div', { class: 'ReactionViewerContainer__story' },
-      el('div', { role: 'toolbar', 'aria-label': 'Reactions', class: 'gh-reactions' }, add, ...chips)));
+    return el('div', { class: 'ReactionViewerContainer__story' },
+      el('div', { role: 'toolbar', 'aria-label': "Reactions for you's comment, Dec 1, 2026, 10:00 AM", class: 'gh-reactions' }, add, ...chips));
   }
-  return el('div', { class: 'edit-comment-hide' }, el('div', { class: 'comment-reactions js-reactions-container gh-reactions' }, ...(list.length ? [add, ...chips] : [])));
+  return el('div', { class: 'edit-comment-hide' }, el('div', { class: 'comment-reactions js-reactions-container d-flex' },
+    el('form', { class: 'js-pick-reaction' }, el('div', { class: 'js-comment-reactions-options gh-reactions' }, ...(list.length ? [add, ...chips] : [])))));
 }
 
 type Reaction = [emoji: string, count: number];
@@ -109,7 +110,7 @@ export function comment(options: CommentOptions = {}) {
   const dots = el('details', { class: 'gh-dots' }, el('summary', { 'aria-label': 'Comment actions', 'aria-haspopup': 'menu' }, icon('kebab')),
     el('details-menu' as 'div', { class: 'gh-menu', role: 'menu' }, ...(mine ? ['Edit', 'Delete'] : ['Copy link', 'Quote reply'])
       .map((label) => el('button', { type: 'button', class: 'dropdown-item', role: 'menuitem' }, label))));
-  const text = () => body.split('\n\n').map((line) => el('p', {}, ...words(line)));
+  const text = () => body.split('\n\n').flatMap((line, n) => [n ? '\n' : '', el('p', {}, ...words(line))]);
   const name = () => [el('span', { class: 'gh-avatar', 'aria-hidden': 'true' }), el('a', { class: 'author' }, author),
     el('span', { class: 'prr-muted' }, data.when || 'now')];
   if (data.react) {
@@ -117,8 +118,8 @@ export function comment(options: CommentOptions = {}) {
       el('div', { class: 'ReviewThreadInnerContainer__story' }, el('div', { class: 'gh-head', 'data-testid': 'comment-header' },
         el('button', { type: 'button', class: 'gh-kebab', 'data-testid': 'comment-header-hamburger', 'aria-haspopup': 'true', 'aria-label': 'Actions' }, icon('kebab')),
         el('h3', {}, ...name(), pending ? el('span', { class: 'Label gh-pending', 'data-testid': 'pending-badge' }, 'Pending') : null))),
-      el('div', { class: 'ReviewThreadWrapper__story' }, el('div', { class: 'BodyHTMLContainer__story' }, el('div', {}, el('div', { class: 'markdown-body gh-body' }, ...text()))),
-        data.reactions ? reactions(data.reactions, true) : null));
+      el('div', { class: 'ReviewThreadWrapper__story' }, el('div', { class: 'BodyHTMLContainer__story' }, el('div', {}, el('div', { class: 'markdown-body gh-body' }, ...text())),
+        data.reactions ? reactions(data.reactions, true) : null)));
     node.story = { ...data, id, mine, pending, author, body };
     return node;
   }

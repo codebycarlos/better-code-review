@@ -88,12 +88,12 @@ test('overview: what is added under a comment stays above reactions GitHub draws
   await at.page.locator('[data-prr-block]').first().waitFor({ state: 'attached' });
   const order = await at.page.evaluate(() => {
     const html = document.querySelector('[class*="BodyHTMLContainer__"]')!;
-    html.insertAdjacentHTML('beforeend', '<div role="toolbar" aria-label="Reactions"><button type="button">React</button></div>');
+    html.insertAdjacentHTML('beforeend', '<div role="toolbar" aria-label="Reactions for me\'s comment"><button type="button">React</button></div>');
     return Array.from(html.children).map((n) => (n.hasAttribute('data-prr-block') ? 'ours' : n.classList.contains('markdown-body') ? 'text' : n.getAttribute('role')));
   });
-  assert.deepEqual(order.filter(Boolean), ['text', 'ours', 'toolbar']);
-  // the pencil waits under the text, then moves into the reaction row
-  await at.page.locator('[role="toolbar"][aria-label="Reactions"] > .prr-ann-pen').waitFor({ state: 'attached', timeout: 5000 });
+  assert.deepEqual(order, ['text', 'ours', 'toolbar']);
+  // the pencil waits in our block, then moves into the reaction row
+  await at.page.locator('[role="toolbar"][aria-label^="Reactions"] > .prr-ann-pen').waitFor({ state: 'attached', timeout: 5000 });
   await at.done();
 });
 

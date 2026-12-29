@@ -5,6 +5,7 @@
 - Messages such as a failed save now appear as a banner next to what you did, and stay until you close them. Small successes such as Copied or Saved are said by the button itself. The notice on an old tab after an update has a Refresh button.
 
 - Hovering or focusing an annotation shows what it says.
+- A pencil beside GitHub's reaction button annotates the whole comment, in place of its other annotations.
 - On Overview, the convention sits under the comment's text, above the reaction button.
 - **Annotations** replace the **What should change?** box: select words in your pending comment to say what should change. The convention is a closed bubble under the comment, and the **Reply** and **Convention** headers are gone.
 - Pending comment statuses are now **Draft**, **Needs rewording** (was **Needs work**) and **Ready**. A pending comment starts as **Draft**, and its status can't be cleared.

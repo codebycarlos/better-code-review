@@ -38,7 +38,9 @@ Only you see these, except **Resolved**, which resolves the conversation on GitH
 
 ## Say what should change
 
-Add annotations to your own pending comment or reply to say what should change. Select words in the comment, press **Annotate**, type what you want, then press Enter. One selection makes one annotation, and the words stay highlighted while you type. The comment is set to **Needs rewording**. Select a highlight to edit or delete its annotation. Only you and your agent see annotations.
+Add annotations to your own pending comment or reply to say what should change. Select words in the comment, press the pencil, type what you want, then press Enter. One selection makes one annotation, and the words stay highlighted while you type. The comment is set to **Needs rewording**. Select a highlight to edit or delete its annotation. Only you and your agent see annotations.
+
+To annotate the whole comment, press the pencil beside its reactions. It replaces the annotations already there with one, and keeps what they say.
 
 With the keyboard, Tab to the comment and press Enter to choose sentences with the arrow keys, or press Cmd+A (Ctrl+A on Windows and Linux) to annotate the whole comment.
 

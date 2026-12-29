@@ -34,6 +34,7 @@
 
 - [A fake clock still needs real frames](fake-clock-still-needs-real-frames.md)
 - [Our fixture was tidier than GitHub](fixtures-hid-a-see-through-toolbar.md)
+- [The reaction row's label was longer on GitHub](fixture-label-was-shorter-than-githubs.md)
 - [The flaky menu test had found a real bug](flaky-menu-test-was-a-real-bug.md)
 - [With no browser installed, the tests passed](skipped-tests-looked-like-a-pass.md)
 - [Wait for the thing you are about to check](wait-for-the-thing-you-check.md)

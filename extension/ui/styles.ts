@@ -125,8 +125,6 @@ ${MD}
 .prr-actions [data-act="improve-comment"] .prr-icon { color: var(--fgColor-attention, #9a6700); }
 .prr-ann-tip { box-sizing: border-box; width: max-content; max-width: 320px; padding: var(--base-size-8, 8px) var(--base-size-12, 12px); border-radius: var(--borderRadius-medium, 6px); background: var(--bgColor-emphasis, #25292e); color: var(--fgColor-onEmphasis, #fff); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (forced-colors: active) { .prr-ann-tip { border: 1px solid CanvasText; } }
-.prr-ann-whole { display: flex; flex-direction: column; align-items: flex-start; gap: var(--base-size-4, 4px); }
-.prr-ann-all { min-height: 24px; margin: var(--base-size-4, 4px) 0; padding: var(--base-size-4, 4px) var(--base-size-8, 8px); border: 1px solid var(--borderColor-attention-emphasis, #9a6700); border-radius: var(--borderRadius-medium, 6px); background: var(--bgColor-attention-muted, #fff8c5); color: inherit; font: inherit; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; cursor: pointer; }
 .prr-ann-failed { margin: 0; color: var(--fgColor-danger, #d1242f); }
 .prr-ann-failed:empty { display: none; }
 .prr-ann-editor, .prr-ann-picker { display: flex; flex-direction: column; gap: var(--base-size-8, 8px); margin: var(--base-size-8, 8px) 0; padding: var(--base-size-12, 12px); border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: var(--borderRadius-medium, 6px); background: var(--bgColor-default, #ffffff); }
@@ -389,7 +387,7 @@ a.prr-finish-review:hover { text-decoration: none; }
 :host(.prr-block.prr-thread.prr-joined) { position: relative; z-index: 1; padding-top: 0; padding-bottom: 0; pointer-events: none; }
 :host(.prr-block.prr-thread.prr-joined) > * { pointer-events: auto; width: max-content; margin-left: auto; }
 :host(.prr-ann-pen) { display: inline-flex; vertical-align: middle; margin-inline: var(--base-size-4, 4px); pointer-events: auto; }
-.prr-ann-pen .prr-button, :host(.prr-ann-pen) .prr-button { min-width: 28px; min-height: 26px; padding: 0; border-radius: 100px; justify-content: center; }
+:host(.prr-ann-pen) .prr-button { min-width: 28px; min-height: 26px; padding: 0; border-radius: 100px; justify-content: center; }
 /* beside GitHub's reactions the block overlaps their line, so only what it draws takes the pointer */
 :host(.prr-block.prr-beside) { pointer-events: none; }
 :host(.prr-block.prr-beside) > * { pointer-events: auto; }

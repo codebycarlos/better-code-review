@@ -73,6 +73,5 @@ mark.prr-mark-on { background: var(--bgColor-attention-muted, #fff8c5); border-b
 /* a whole piece of inline code is marked to its edges, or its padding reads as a gap between two highlights */
 code[data-prr-ann-code] { background: var(--bgColor-attention-muted, #fff8c5); border-bottom: 2px solid var(--borderColor-attention-emphasis, #9a6700); }
 code[data-prr-ann-code] > mark.prr-mark { border-bottom: 0; }
-[data-prr-whole] { background: var(--bgColor-attention-muted, #fff8c5); }
 [data-prr-annotatable]:focus-visible, mark.prr-mark:focus-visible { outline: 2px solid var(--focus-outlineColor, #0969da); outline-offset: 2px; }
 [data-prr-picking] { display: none !important; }

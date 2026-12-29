@@ -38,7 +38,8 @@ TOOLS = [
     tool("get_comment", "One comment with its status, unsent draft and diff hunk.", ID, list(ID)),
     tool("set_status", "Sets one comment's status, which only the user and you see. Nothing changes on GitHub. A pending comment of the user's is draft, "
          "improve (Needs rewording) or ready; a submitted one is none (Open) or addressed. On a pending comment of the user's, "
-         "`change_request` also sets what should change (empty clears it): only when they ask.",
+         "`change_request` also sets what should change (empty clears it), one line for each annotation: "
+         "- \"words copied from the comment\": what should change. Only when they ask.",
          dict(ID, status={"type": "string", "enum": ["none", "draft", "improve", "ready", "addressed"]}, last_comment_id=LAST,
               change_request={"type": "string"}),
          list(ID) + ["status", "last_comment_id"]),

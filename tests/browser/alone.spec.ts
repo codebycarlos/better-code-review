@@ -17,7 +17,7 @@ const comment = (id: any, words: string) => `<div class="js-comment-container js
 const [SHELL, INNER] = H.fixture('classic-conversation.html').replace('<title>Synthetic conversation page</title>', '<title>Count the basket once by sam · Pull Request #42 · acme/widgets</title>').split('<div id="repo-content-pjax-container">');
 const html = (scheme: any) => {
   const inner = INNER.split('</body>')[0].replace(/<\/div>\s*$/, '');
-  const threads = comment(9003, 'First comment') + '<div style="height:900px"></div>' + comment(9006, 'Second comment. Call <code>sum()</code> once. Then stop.') + '<div style="height:900px"></div>';
+  const threads = comment(9003, 'First comment</p>\n<ul>\n<li>Call <code>sum()</code> once</li>\n</ul>\n<pre><code>total = 1\n\nreturn total\n</code></pre>\n<p>Then stop.') + '<div style="height:900px"></div>' + comment(9006, 'Second comment. Call <code>sum()</code> once. Then stop.') + '<div style="height:900px"></div>';
   return SHELL.replace('data-color-mode="dark"', `data-color-mode="${scheme}"`) + '<div id="repo-content-pjax-container">' + inner.replace('SECRET-DESC-TEXT</p></div>\n    </div>', 'SECRET-DESC-TEXT</p></div>\n    </div>' + threads) + '</div></body></html>';
 };
 const shoot = async (page: import('playwright').Page, name: string) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
@@ -39,24 +39,24 @@ test('with no helper: it draws, a status stays after a reload, Copy prompt works
 
   // a new pending thread's buttons are in its one row
   const first = page.locator('.prr-block').filter({ has: page.getByRole('button', { name: /Copy prompt/ }) }).first();
-  // Cmd+A on your comment annotates all of it: it is saved, sets Needs rewording and goes with the prompt
+  // Cmd+A on your comment selects all of it, as the pencil does: the annotation is saved, sets Needs rewording and goes with the prompt
   const text = page.getByRole('group', { name: /Your comment/ }).first();
   await text.focus();
   await page.keyboard.press('ControlOrMeta+a');
   const field = page.getByRole('textbox', { name: /What should change/ });
   await field.fill('Say what to do first');
   await field.press('Enter');
-  await page.getByRole('button', { name: /Whole comment: Say what to do first/ }).waitFor();
+  await page.getByRole('button', { name: /^First comment[^]*Then stop\. Annotation: Say what to do first/ }).waitFor();
   await first.getByRole('button', { name: /Status: Needs rewording/ }).waitFor();
   await first.getByRole('button', { name: /Copy prompt/ }).click();
   await first.locator('[role^=menuitem]', { hasText: 'Address this comment' }).click();
   await page.waitForTimeout(300);
-  assert.match(await page.evaluate(() => navigator.clipboard.readText()), /Whole comment: Say what to do first/);
+  assert.match(await page.evaluate(() => navigator.clipboard.readText()), /- "First comment.*Then stop\.": Say what to do first/);
   await first.getByRole('button', { name: /Status: Needs rewording/ }).click();
   await first.locator('[role^=menuitem]', { hasText: 'Ready' }).last().click();
   await page.reload({ waitUntil: 'domcontentloaded' });
   await first.getByRole('button', { name: /^Status: Ready/ }).waitFor();
-  await page.getByRole('button', { name: /Whole comment: Say what to do first/ }).waitFor();
+  await page.getByRole('button', { name: /^First comment[^]*Then stop\. Annotation: Say what to do first/ }).waitFor();
   // Finish your review needs no helper: GitHub's page says how many are pending
   await page.locator('.prr-finish-review').waitFor();
   await first.getByRole('button', { name: /Copy prompt/ }).click();

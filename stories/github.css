@@ -33,6 +33,7 @@ body { margin: 0; background: var(--bgColor-default); }
 .gh-body { padding: 8px 0; }
 .gh-body p { margin: 0 0 8px; overflow-wrap: anywhere; }
 .gh-body p:last-child { margin: 0; }
+.comment-reactions.d-flex { display: flex; }
 .gh-reactions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .gh-reaction { height: 26px; min-width: 26px; padding: 0 8px; border: 1px solid var(--borderColor-default); border-radius: 100px; background: none; color: var(--fgColor-muted); font: 12px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
 .gh-kebab { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--fgColor-muted); }
