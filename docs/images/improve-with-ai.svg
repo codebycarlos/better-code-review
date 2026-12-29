@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 880" width="1280" height="880" role="img" aria-labelledby="t d">
 <title id="t">When you press Improve with AI</title>
-<desc id="d">Step 1: you press the button and the extension sends your comment and your request. Step 2: the Better Code Review Helper on your computer starts the AI you chose. Step 3: your AI, such as Claude or Codex, suggests a clearer wording using your account. Step 4: the extension shows the suggestion and you decide whether to use it. </desc>
+<desc id="d">Step 1: you press the button and the extension sends your comment and your request. Step 2: the Better Code Review Helper on your computer starts the AI you chose. Step 3: your AI, such as Claude or Codex, suggests a clearer wording using your account. Step 4: the extension shows the suggestion and you decide whether to use it. An agent you connect edits pending comments directly, without this step. </desc>
 <style>
 text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;fill:#1f2328}
 .bg{fill:#ffffff}.m{fill:#59636e}.b{font-weight:600}
@@ -43,8 +43,9 @@ text{fill:#f0f6fc}.bg{fill:#0d1117}.m{fill:#9198a1}
 <rect x="62" y="512" width="764" height="206" rx="16" class="g"/>
 <text x="88" y="560" font-size="32" class="b" text-anchor="start">4. You decide</text>
 <text x="88" y="596" font-size="26" class="m" text-anchor="start">The extension shows the suggestion</text>
-<text x="88" y="642" font-size="26" class="" text-anchor="start">Your comment changes only if you use it.</text>
-<text x="88" y="694" font-size="26" class="b tg" text-anchor="start">You are always the one who submits</text>
+<text x="88" y="638" font-size="26" class="" text-anchor="start">With this button, your comment changes only if you use it.</text>
+<text x="88" y="670" font-size="26" class="" text-anchor="start">An agent you connect edits pending comments directly.</text>
+<text x="88" y="706" font-size="26" class="b tg" text-anchor="start">You are always the one who submits</text>
 <text x="962" y="662" font-size="26" class="m" text-anchor="start">The answer comes</text>
 <text x="962" y="694" font-size="26" class="m" text-anchor="start">back the same way</text>
 <text x="640" y="786" font-size="26" class="m" text-anchor="middle">You choose which AI the helper uses.</text>

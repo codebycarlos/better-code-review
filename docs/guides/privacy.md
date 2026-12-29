@@ -36,7 +36,7 @@ An AI suggestion older than 24 hours is deleted the next time an AI job starts o
 ## What goes to GitHub
 
 - The side panel asks `github.com/pulls/inbox` for the pull requests that need you, with your browser's GitHub sign-in: when you open it, come back to it after two minutes or press **Refresh**.
-- A comment changes only when you press a button such as **Update comment**, **Reply** or **Delete**, or when an agent you connected rewrites one of your pending comments. An AI review adds comments to your pending review. Only you can submit it.
+- A comment changes only when you press a button such as **Update comment**, **Reply** or **Delete**, or when an agent you connected rewrites one of your pending comments. An AI review adds comments to your pending review.
 - Choosing **Resolved** as a status presses GitHub's own **Resolve conversation** button, and everyone can see it. Choosing **Open** or **Addressed** on a resolved thread unresolves it. Other statuses are not sent to GitHub.
 - Comments added by an AI review can end with a mark that holds ids. It shows only in the comment's source.
 - **Report a bug** opens a GitHub form filled in with the extension version, Chrome version, operating system and the names of failed checks. Nothing is posted until you submit it.
@@ -54,7 +54,7 @@ Nothing from your comments or code, until you connect a program and press an AI 
 
 Without a press, a connected program is asked what it can do and, if it makes AI reviews, for its saved ones when you open a pull request. That request holds the pull request's address, and the folder of your clone if you set one.
 
-![When you press Improve with AI, the extension sends your comment to the helper, which starts your AI on your account. The suggestion comes back and you decide whether to use it.](../images/improve-with-ai.svg)
+![When you press Improve with AI, the extension sends your comment to the helper, which starts your AI on your account. The suggestion comes back and you decide whether to use it. An agent you connect edits pending comments directly.](../images/improve-with-ai.svg)
 
 | Button | What it sends |
 |---|---|
