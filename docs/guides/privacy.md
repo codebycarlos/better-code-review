@@ -33,6 +33,8 @@ Only if you add the helper or an AI:
 
 An AI suggestion older than 24 hours is deleted the next time an AI job starts or is read. If you stop using AI, old files stay until you delete them.
 
+The helper also keeps [comment numbers](comment-numbers.md) in `~/.local/share/ai-pr-review/shared/`, in one file for each pull request, until you delete them. The file's name holds the repository and pull request number, and the file holds only comment ids and their numbers.
+
 ## What goes to GitHub
 
 - The side panel asks `github.com/pulls/inbox` for the pull requests that need you, with your browser's GitHub sign-in: when you open it, come back to it after two minutes or press **Refresh**.

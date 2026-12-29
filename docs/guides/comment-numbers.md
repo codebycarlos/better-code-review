@@ -1,0 +1,75 @@
+# Comment numbers
+
+Every comment on a pull request gets a number, shown in its header as **Comment 2**. Use it to tell your agent which comment you mean.
+
+You need [the helper](getting-started.md#install-the-helper) and an agent connected to it. See [Work with your agent](work-with-your-agent.md).
+
+## Examples
+
+Start with the pull request's link, so your agent knows where to look. After that, the numbers are enough. The words are yours: your agent reads them as it would any other request.
+
+### Go through a review you received
+
+```text
+Go through the comments on https://github.com/octocat/hello-world/pull/42
+
+1 - address
+2 - draft a reply saying we'll do this in a follow-up
+3 - explain what they mean, don't change anything
+5 - already done, mark it addressed
+```
+
+Your agent changes code only if it is running in your copy of the repository. It saves reply drafts for you to read and send.
+
+### Tidy your own review before you submit it
+
+```text
+On https://github.com/octocat/hello-world/pull/42
+
+1 - reword, it sounds harsh
+2 - make it shorter and add an example
+4 - mark as ready
+```
+
+Your agent can only rewrite your own pending comments.
+
+### Ask about one comment
+
+```text
+Is comment 3 on https://github.com/octocat/hello-world/pull/42 right? Check the code before you answer.
+```
+
+### Compare or group comments
+
+```text
+Do comments 2 and 6 ask for the same thing? If so, fix both in one commit.
+```
+
+### Leave some out
+
+```text
+Address every open comment except 4 and 7.
+```
+
+## How numbers work
+
+- The first time the helper reads a pull request, it numbers the comments from oldest to newest. Later comments get the next number.
+- Numbers follow age, not place on the page, so comment 4 can be above comment 1.
+- Replies, pending comments and general comments get numbers too.
+- A number stays the same when you reload, edit the comment or submit your review.
+- A deleted comment's number is never used again. If you delete comment 2, comment 3 is still comment 3.
+
+## Limits
+
+- **Numbers are private to your computer.** A colleague can see different ones, so don't use them in comments on GitHub.
+- Review summaries have no number. Neither do comments after the first 100 in one conversation.
+- Deleting `~/.local/share/ai-pr-review/shared/` starts the numbers again.
+
+## If something goes wrong
+
+| What you see | What to do |
+|---|---|
+| No number on a comment | Check that the helper is [installed and up to date](getting-started.md#install-the-helper), then reload the page. A new comment gets its number the next time the helper reads the pull request |
+| "Comment 2 is no longer on this pull request." | The comment was deleted. Use another number |
+| "There is no comment 9 on this pull request." | Check the number, and that your agent has the right pull request |
+| "The comment numbers of this pull request cannot be read." | Your agent can still find a comment if you describe it or quote it |

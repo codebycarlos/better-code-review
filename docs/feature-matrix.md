@@ -52,5 +52,6 @@ Your own `review` command follows [the reviewer contract](reviewer-contract.md).
 | Delete your data | Yes | Yes | No |
 | Settings file | No | Yes | No |
 | Tools for your AI agent | No | Yes | An agent |
+| [A number on every comment](guides/comment-numbers.md), to name it to your agent | No | Yes | No |
 
 You can switch off Improve with AI, Ask AI, Draft reply with AI and Check changes with AI in Preferences.
