@@ -126,7 +126,7 @@ test('confirming starts one review for this pull request, shows the stage and of
     const started = await s.calls('review');
     assert.equal(started.length, 1);
     assert.deepEqual(started[0].fields.pr, { url: PR_URL }, 'the address only: no folder');
-    assert.match(await stateText(s), /^Reviewing… /);
+    assert.match(await stateText(s), /^Reviewing…/);
     await s.worker.evaluate(() => { self.__fx.made[0].progress = { text: 'reviewers reading (2 of 5 done)', done: 2, total: 5 }; });
     await s.poke();
     await until(s.page, () => document.querySelector('[data-prr-row="claude"] .prr-rr-state')!.textContent.includes('2 of 5'));
