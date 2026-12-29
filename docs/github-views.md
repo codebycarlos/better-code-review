@@ -53,5 +53,6 @@ The classic pages use `.review-thread-reply`. On classic Files changed, `.review
 - **A box in a box.** GitHub's thread, its article and its editor are already bordered. Our card adds separators and header bars inside them, never a second border.
 - **Boxes that touch.** On new Files changed, the collapsed box has only 8px of padding (`p-2`), in its own colour. Any gap below that must come from us.
 - **Different widths.** Our block and GitHub's reply box each have their own side padding. Measure GitHub's box in each view rather than using one fixed inset.
+- **Late moves.** When GitHub's reply box opens or closes, `block.ts` moves our row inside a `MutationObserver` callback, before the browser paints. Never put a wait or the redraw loop's debounce in front of that move.
 - **Moved nodes.** Insert beside GitHub's elements or restyle them. `block.ts` does not move them.
 - **Focus.** On new Files changed, a thread is `aria-hidden` until you enter it. `follow()` keeps our controls out of the Tab order until then.

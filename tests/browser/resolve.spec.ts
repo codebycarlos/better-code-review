@@ -151,3 +151,40 @@ for (const open of [false, true]) {
     await at.done();
   });
 }
+
+// What is painted right after GitHub opens or closes its reply box is already the final layout: nothing jumps a moment later
+for (const removed of [false, true]) {
+  test('classic: opening and cancelling a reply moves the card once' + (removed ? ', with the box taken out of the page' : ''), { skip: S.skip }, async () => {
+    const at = await load('classic', { pending: true, needsWork: true, open: true });
+    await at.page.addStyleTag({ content: '.inline-comment-form-container:not(.open) form { display: none; }' });
+    await at.page.locator('.prr-change textarea').waitFor();
+    const seen = await at.page.evaluate(async (removed: boolean) => {
+      const card = document.querySelector('.review-thread-component')!, box = card.querySelector('.inline-comment-form-container')!, form = box.querySelector('form')!, cancel = form.querySelector('.form-actions button')!;
+      const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+      // a message sent from a frame arrives once that frame is painted
+      const painted = () => new Promise((done) => requestAnimationFrame(() => { const channel = new MessageChannel(); channel.port1.onmessage = done; channel.port2.postMessage(0); }));
+      const look = () => {
+        const top = card.getBoundingClientRect().top, note = card.querySelector('.prr-thread')?.shadowRoot!.querySelector('.prr-change');
+        const y = (n?: Element | null) => (n?.getClientRects().length ? Math.round(n.getBoundingClientRect().top - top) : null);
+        return JSON.stringify({ card: Math.round(card.getBoundingClientRect().height), note: y(note), cancel: y(cancel) });
+      };
+      const turn = async (open: boolean) => {
+        if (removed) { if (open) box.append(form); else form.remove(); }
+        box.classList.toggle('open', open);
+        const looks: string[] = [];
+        for (const from = performance.now(); performance.now() - from < 700;) { await painted(); looks.push(look()); }
+        const settled = looks[looks.length - 1]!;
+        return { settled: JSON.parse(settled), wrong: looks.filter((l) => l !== settled).length, painted: [...new Set(looks)] };
+      };
+      await wait(600);
+      await turn(false);
+      return { open: await turn(true), cancel: await turn(false) };
+    }, removed);
+    if (process.env.PRR_SHOTS) console.log(JSON.stringify(seen));
+    assert.ok(seen.open.settled.note !== null && seen.open.settled.cancel > seen.open.settled.note, 'the note is above Cancel');
+    assert.ok(seen.cancel.settled.note !== null && seen.cancel.settled.cancel === null, 'the note stays after Cancel');
+    assert.equal(seen.open.wrong, 0, 'opened: ' + seen.open.painted.join(' then '));
+    assert.equal(seen.cancel.wrong, 0, 'cancelled: ' + seen.cancel.painted.join(' then '));
+    await at.done();
+  });
+}

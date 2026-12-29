@@ -999,11 +999,26 @@ interface Prr {
     watcher.observe(document.documentElement, { subtree: true, attributeFilter: ['aria-hidden'] });
     watcher.observe(bar.root, { subtree: true, childList: true });
     sizes.observe(bar.card);
+    replies.observe(bar.card, { subtree: true, childList: true, attributeFilter: ['class'] });
     follow(bar.node, bar.root);
     if (placed) placed();
     yield 'read';
     yield* settleBar(bar, at);
   }
+
+  // Opening or cancelling GitHub's reply box changes the row ours belongs in, and may hide ours or take it away with the box. An
+  // observer is called before the browser paints, so ours is moved here, at once: the next pass would show the wrong place first.
+  // Nothing here may wait.
+  const BOX = '.inline-comment-form-container', CONTROLS = 'button, textarea';
+  const replies = new MutationObserver((changes) => {
+    if (away || PRR.isOff() || self.PRR_SWITCH?.gone()) return;
+    const touched = changes.filter((m) => (m.type === 'attributes' ? (m.target as Element).matches(BOX) :
+      !PRR.loop.own(m) && [...m.addedNodes, ...m.removedNodes].some((n) => n.nodeType === 1 && ((n as Element).matches(CONTROLS) || !!(n as Element).querySelector(CONTROLS)))));
+    if (!touched.length) return;
+    // a thread GitHub drew again as a whole is left to the next pass
+    const due = [...bars.values()].filter((bar) => bar.card.isConnected && bar.p && bar.p.container.isConnected && touched.some((m) => bar.card.contains(m.target)));
+    together(due.map((bar) => placeBar(bar, bar.p!)));
+  });
 
   function dropBar(card: Element) {
     const bar = bars.get(card);
