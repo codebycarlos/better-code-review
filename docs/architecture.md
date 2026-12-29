@@ -9,10 +9,12 @@ A solid box is always there and a dashed box is optional. A solid arrow always h
 
 ## The parts
 
-- **Extension.** Adds the buttons, statuses, notes and drafts to GitHub pages.
-- **Helper.** A program on your computer that talks to GitHub and to your AI. Chrome starts it when needed, and your agent can start it with the `mcp` command. It opens no network port.
-- **Adapter.** The part of the helper that talks to one AI. It comes with Claude and Codex (untested with the real Codex). For another AI, ask your agent to write one.
-- **Copy prompt.** Copies a prompt to paste into any AI. Works without the helper.
+- **Extension.** Adds the review tools to GitHub pages. It works on its own.
+- **Helper.** Connects the extension and your agent to GitHub and your AI. It runs on your computer, started by Chrome or by your agent with the `mcp` command, and opens no network port.
+- **Adapter.** Lets the helper talk to one AI. Adapters for Claude and Codex come with it (Codex is untested with the real program), and your agent can write one for another AI.
+- **MCP server.** Gives your agent tools for your comments. It is part of the helper.
+- **Your AI.** Does the writing and reviewing when you ask, on your own account.
+- **Copy prompt.** Hands a comment to any AI as text to paste, with no helper needed.
 
 ## Statuses, notes and drafts
 

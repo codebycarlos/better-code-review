@@ -17,7 +17,7 @@ const comment = (id: any, words: string) => `<div class="js-comment-container js
 const [SHELL, INNER] = H.fixture('classic-conversation.html').replace('<title>Synthetic conversation page</title>', '<title>Count the basket once by sam · Pull Request #42 · acme/widgets</title>').split('<div id="repo-content-pjax-container">');
 const html = (scheme: any) => {
   const inner = INNER.split('</body>')[0].replace(/<\/div>\s*$/, '');
-  const threads = comment(9003, 'First comment') + '<div style="height:900px"></div>' + comment(9006, 'Second comment') + '<div style="height:900px"></div>';
+  const threads = comment(9003, 'First comment') + '<div style="height:900px"></div>' + comment(9006, 'Second comment. Call <code>sum()</code> once. Then stop.') + '<div style="height:900px"></div>';
   return SHELL.replace('data-color-mode="dark"', `data-color-mode="${scheme}"`) + '<div id="repo-content-pjax-container">' + inner.replace('SECRET-DESC-TEXT</p></div>\n    </div>', 'SECRET-DESC-TEXT</p></div>\n    </div>' + threads) + '</div></body></html>';
 };
 const shoot = async (page: import('playwright').Page, name: string) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
@@ -39,7 +39,7 @@ test('with no helper: it draws, a status stays after a reload, Copy prompt works
 
   // a new pending thread's buttons are in its one row
   const first = page.locator('.prr-block').filter({ has: page.getByRole('button', { name: /Copy prompt/ }) }).first();
-  // Cmd+A on your comment annotates all of it: it is saved, sets Needs work and goes with the prompt
+  // Cmd+A on your comment annotates all of it: it is saved, sets Needs rewording and goes with the prompt
   const text = page.getByRole('group', { name: /Your comment/ }).first();
   await text.focus();
   await page.keyboard.press('ControlOrMeta+a');
@@ -47,12 +47,12 @@ test('with no helper: it draws, a status stays after a reload, Copy prompt works
   await field.fill('Say what to do first');
   await field.press('Enter');
   await page.getByRole('button', { name: /Whole comment: Say what to do first/ }).waitFor();
-  await first.getByRole('button', { name: /Status: Needs work/ }).waitFor();
+  await first.getByRole('button', { name: /Status: Needs rewording/ }).waitFor();
   await first.getByRole('button', { name: /Copy prompt/ }).click();
   await first.locator('[role^=menuitem]', { hasText: 'Address this comment' }).click();
   await page.waitForTimeout(300);
   assert.match(await page.evaluate(() => navigator.clipboard.readText()), /Whole comment: Say what to do first/);
-  await first.getByRole('button', { name: /Status: Needs work/ }).click();
+  await first.getByRole('button', { name: /Status: Needs rewording/ }).click();
   await first.locator('[role^=menuitem]', { hasText: 'Ready' }).last().click();
   await page.reload({ waitUntil: 'domcontentloaded' });
   await first.getByRole('button', { name: /^Status: Ready/ }).waitFor();
@@ -65,4 +65,62 @@ test('with no helper: it draws, a status stays after a reload, Copy prompt works
   assert.match(await page.evaluate(() => navigator.clipboard.readText()), /First comment/);
 
   assert.deepStrictEqual(errors, []);
+});
+
+test('one selection over two sentences is one annotation, lit while its field is open', { skip: H.skip }, async (t: import('node:test').TestContext) => {
+  const ctx = await H.launch('dark');
+  t.after(() => ctx.close());
+  const page = await ctx.newPage();
+  await page.route('**/*', (route: import('playwright').Route) => (route.request().url() === URL ? route.fulfill({ contentType: 'text/html', body: html('dark') }) : route.abort()));
+  await page.goto(URL, { waitUntil: 'domcontentloaded' });
+  await page.locator('.prr-block').nth(1).waitFor({ state: 'attached' });
+  const body = page.locator('#discussion_r9006 .comment-body');
+  const marks = body.locator('mark[data-prr-ann]');
+  const annotate = async (from: string, to: string, says: string) => {
+    await body.evaluate((n: Element, [a, b]: string[]) => {
+      const walk = document.createTreeWalker(n, NodeFilter.SHOW_TEXT), range = document.createRange();
+      for (let node = walk.nextNode() as Text | null, started = false; node; node = walk.nextNode() as Text | null) {
+        if (!started && node.data.includes(a!)) { range.setStart(node, node.data.indexOf(a!)); started = true; }
+        if (started && node.data.includes(b!)) { range.setEnd(node, node.data.indexOf(b!) + b!.length); break; }
+      }
+      document.getSelection()!.removeAllRanges();
+      document.getSelection()!.addRange(range);
+    }, [from, to]);
+    await page.getByRole('button', { name: 'Annotate' }).click();
+    const field = page.getByRole('textbox', { name: /What should change/ });
+    await field.waitFor();
+    assert.ok(await body.locator('mark.prr-mark-on').count(), 'the words stay lit while the field is open');
+    await field.fill(says);
+    await field.press('Enter');
+    await field.waitFor({ state: 'detached' });
+  };
+  const pieces = () => marks.evaluateAll((all: Element[]) => [...new Set(all.map((m) => m.getAttribute('data-prr-ann')))]);
+
+  const of = (says: string) => body.locator(`mark[title="Annotation: ${says}"]`);
+  const lit = (says: string) => page.waitForFunction((title: string) => !!document.querySelector(`mark.prr-mark-on[title="${title}"]`), 'Annotation: ' + says);
+
+  await annotate('comment.', 'once.', 'Shorter');
+  assert.equal((await pieces()).length, 1, 'one selection, one annotation, however many text nodes it crosses');
+  assert.ok(await marks.count() > 1);
+  await annotate('Then', 'stop', 'Drop it');
+  assert.equal((await pieces()).length, 2);
+
+  // another annotation pressed: the field stays open and its words are swapped
+  const field = page.getByRole('textbox', { name: /What should change/ });
+  await of('Shorter').first().click();
+  await field.waitFor();
+  await of('Drop it').hover();
+  await page.mouse.down();
+  await page.waitForTimeout(100);
+  assert.equal(await field.count(), 1);
+  await page.mouse.up();
+  await lit('Drop it');
+  assert.equal(await field.inputValue(), 'Drop it');
+
+  // deleting the first takes all of its pieces with it
+  await of('Shorter').first().click();
+  await lit('Shorter');
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await page.waitForFunction(() => document.querySelectorAll('#discussion_r9006 mark[data-prr-ann]').length === 1);
+  assert.equal(await marks.innerText(), 'Then stop');
 });

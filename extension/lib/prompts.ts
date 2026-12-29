@@ -1,7 +1,7 @@
 // Every prompt: the texts Copy prompt puts on the clipboard, and the instructions sent to the AI. Each can be changed in Preferences,
 // and the text here is its default.
 // build(kind, { repo: 'owner/repo', pr, own, comments: [{ id, path, line, old, author, body, mine, chat, replies: [{ author, body }], convention }] })
-// kind is 'address', 'reply', 'ask' (one comment), 'improve', or 'mine' (all your pending comments not marked Ready) and 'mine-words' (those marked Needs work). own: you wrote the pull request (null when unknown). prompts: the changed texts, by id.
+// kind is 'address', 'reply', 'ask' (one comment), 'improve', or 'mine' (all your pending comments not marked Ready) and 'mine-words' (those marked Needs rewording). own: you wrote the pull request (null when unknown). prompts: the changed texts, by id.
 interface PrrSaid { request?: string; author?: string; body?: string; about?: boolean; pending?: boolean }
 interface PrrPromptComment { id?: string | number; path?: string; line?: number | null; old?: boolean; earlier?: boolean; about?: boolean; author?: string; body?: string; mine?: boolean; chat?: unknown; replies?: PrrSaid[]; convention?: string; request?: string }
 interface PrrPromptData { repo: string; pr: number | string; own?: boolean | null; comments: PrrPromptComment[] }

@@ -17,7 +17,7 @@ Check your pending comments before you submit your review.
 
 The prompt includes the thread, and its convention. You can change the wording in Preferences, under [**Prompts**](settings.md#prompts).
 
-The **Copy prompt** at the top of the pull request has a prompt to address all your pending comments and replies not marked Ready, and one to reword those marked Needs work. On your own pull request, it also covers the comments still to address.
+The **Copy prompt** at the top of the pull request has a prompt to address all your pending comments and replies not marked Ready, and one to reword those marked Needs rewording. On your own pull request, it also covers the comments still to address.
 
 ## Ask about a comment
 
@@ -25,20 +25,20 @@ To ask follow-up questions about a comment or finding, choose **Prompt to ask ab
 
 ## Set status
 
-Each thread has an optional status, at the end of its bottom row. Each of your pending comments and replies has its own.
+Each thread has a status, at the end of its bottom row. Each of your pending comments and replies has its own. A pending one starts as **Draft**, and its status can't be cleared. On a submitted thread the status is optional.
 
 | Your comment is | Choose from |
 |---|---|
-| Pending | **Needs work**: you want better wording. **Ready**: you are happy to submit it. |
+| Pending | **Draft**: where it starts. **Needs rewording**: you want better wording. **Ready**: you are happy to submit it. |
 | Submitted | [**Open**, **Addressed** or **Resolved**](replying.md#mark-what-you-have-addressed) |
 
-![The status menu on a pending comment, with Needs work and Ready.](../images/status-menu.png)
+![The status menu on a pending comment, with Draft, Needs rewording and Ready.](../images/status-menu.png)
 
 Only you see these, except **Resolved**, which resolves the conversation on GitHub for everyone.
 
 ## Say what should change
 
-Add annotations to your own pending comment or reply to say what should change. Select words in the comment, press **Annotate**, type what you want, then press Enter. The words are highlighted and the comment is set to **Needs work**. Select a highlight to edit or delete its annotation. Only you and your agent see annotations.
+Add annotations to your own pending comment or reply to say what should change. Select words in the comment, press **Annotate**, type what you want, then press Enter. One selection makes one annotation, and the words stay highlighted while you type. The comment is set to **Needs rewording**. Select a highlight to edit or delete its annotation. Only you and your agent see annotations.
 
 With the keyboard, Tab to the comment and press Enter to choose sentences with the arrow keys, or press Cmd+A (Ctrl+A on Windows and Linux) to annotate the whole comment.
 
@@ -52,7 +52,7 @@ Annotations go into **Copy prompt**, for one comment or all of them. They also g
 
 ![The progress bar of pending comments, with arrows to move between them.](../images/progress.png)
 
-- **The bar** has a cell for each comment: green for Ready, yellow for Needs work. Hover over a cell to see the comment, or press it to go there.
+- **The bar** has a cell for each comment: green for Ready, yellow for Needs rewording. Hover over a cell to see the comment, or press it to go there.
 - **The arrows** go to the previous and next comment.
 - **The file and comment switch** swaps the bar between comments and files. With files chosen, the arrows go to the files you have not viewed, including any that changed since you viewed them.
 
@@ -95,4 +95,4 @@ This needs the [helper](getting-started.md#install-the-helper) and an AI connect
 
 A comment with annotations has an **Improve with AI** button under it, which starts straight away using them.
 
-To improve several at once, mark each one **Needs work**. Then open the **Copy prompt** menu at the top and choose **Improve these with AI**.
+To improve several at once, mark each one **Needs rewording**. Then open the **Copy prompt** menu at the top and choose **Improve these with AI**.

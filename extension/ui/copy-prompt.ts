@@ -78,8 +78,8 @@ interface PrrUi { copyPrompt: PrrCopyPrompt }
     const marked = data.marked || 0, both = (n: number) => (data.partial ? 'pending comments and replies' : plural(n, 'comment or reply', 'comments and replies'));
     if (mine) groups.push({ title: 'My ' + (data.partial ? both(mine) : plural(mine, 'pending comment or reply', 'pending comments and replies')) + ' not marked Ready',
       items: [['mine', mine === 1 ? 'Prompt to address this comment' : 'Prompt to address these', HINT]] });
-    // rewording is for what you marked Needs work, with what you said should change
-    if (marked) groups.push({ title: 'My ' + both(marked) + ' marked Needs work',
+    // rewording is for what you marked Needs rewording, with what you said should change
+    if (marked) groups.push({ title: 'My ' + both(marked) + ' marked Needs rewording',
       items: [['mine-words', marked === 1 ? 'Prompt to reword this comment' : 'Prompt to reword these', 'Copies text to paste into your AI coding tool, with what you said should change']],
       actions: data.improve ? [data.improve] : [] });
     if (items.length) groups.push({ title: open ? 'Comments to address' : 'Comments waiting for you', items });

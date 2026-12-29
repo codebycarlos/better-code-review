@@ -12,7 +12,7 @@ Jump between your comments. The bar stays with you as you scroll.
 
 ### Comment statuses
 
-Each of your comments shows whether it needs work or is ready.
+Each of your pending comments is marked Draft, Needs rewording or Ready.
 
 <img src="images/comment.png" width="700" alt="Comment statuses">
 
@@ -38,7 +38,7 @@ Bring out the points a review bot tucked into its summary.
 
 ### Before you submit
 
-A warning appears when a comment still needs work.
+A warning appears when a comment isn't marked Ready.
 
 <img src="images/submit-check.png" width="700" alt="Before you submit">
 

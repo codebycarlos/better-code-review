@@ -2,7 +2,7 @@
 // (or what the page alone says, `partial`) and what you marked, and touches neither the page nor the storage.
 // Your pending comments and every submitted conversation. `set` says which of the two the list holds, or both.
 type PrrTrackSet = 'pending' | 'address' | 'all';
-type PrrTrackStatus = 'open' | 'addressed' | 'replied' | 'resolved' | 'improve' | 'ready';
+type PrrTrackStatus = 'open' | 'addressed' | 'replied' | 'resolved' | 'draft' | 'improve' | 'ready';
 interface PrrTrackingRow {
   id: number | string; node_id: string; author: string; mine: boolean; pending: boolean; resolved: boolean; thread?: string;
   outdated?: boolean; ai?: unknown; path?: string; line?: number | null; old?: boolean; hunk?: string;
@@ -29,10 +29,9 @@ declare var PRR_TRACKING: {
 };
 (function (root: typeof globalThis) {
   'use strict';
-  const WORDS = { open: 'Open', addressed: 'Addressed', replied: 'Replied', resolved: 'Resolved', improve: 'Needs work', ready: 'Ready', newReply: 'New reply' };
+  const WORDS = { open: 'Open', addressed: 'Addressed', replied: 'Replied', resolved: 'Resolved', draft: 'Draft', improve: 'Needs rewording', ready: 'Ready', newReply: 'New reply' };
   // these post reports, not review comments
   const BOTS = /^(github-actions|vercel|netlify|codecov|codecov-commenter|linear|sonarcloud|dependabot|renovate|changeset-bot)(\[bot\])?$/i;
-  const NONE: PrrTrackingState = { status: null, done: false, newReply: false };
 
   // GitHub's own answer, or the names when there is none. Two empty names are two unknown people, not the same one.
   const isOwn = (data: { viewer: string | null; author: string | null; own?: boolean }) =>
@@ -63,13 +62,13 @@ declare var PRR_TRACKING: {
     return { lastMine: !!sent.length && sent[sent.length - 1]!.mine, other: others.length ? others[others.length - 1]!.id : null };
   }
 
-  // Where one comment stands. A pending comment has no status until you choose one. A submitted one shares its conversation's.
+  // Where one comment stands. A pending comment is a draft until you say otherwise: nothing is stored for that. A submitted one shares its conversation's.
   function stateIn(data: PrrTrackingData, row: PrrTrackingRow, thread: PrrTrackingRow[]): PrrTrackingState {
     const markOf = (r: PrrTrackingRow) => data.data[r.node_id] || {}, marks = thread.map(markOf);
     if (row.pending) {
       // each pending comment of yours has its own. Another's pending one may be kept anywhere in the thread
       const mark = (row.mine ? [row] : [row].concat(thread.filter((r) => r.pending || !r.mine))).map(markOf).find((m) => m.status === 'improve' || m.status === 'ready');
-      return mark ? { status: mark.status as PrrTrackStatus, done: mark.status === 'ready', newReply: false } : NONE;
+      return { status: mark ? mark.status as PrrTrackStatus : 'draft', done: mark?.status === 'ready', newReply: false };
     }
     if (row.resolved) return { status: 'resolved', done: true, newReply: false };
     const mark = marks.find((m) => m.status === 'addressed');

@@ -116,7 +116,16 @@ interface PrrUi { annotate: PrrAnnotate }
 
   function build(data: PrrAnnotateData): PrrAnnotateHandle {
     let value = data.value, body: HTMLElement | null = null, painted = '';
-    let open: { host: HTMLElement; done(keepText: boolean): Promise<void> | void } | null = null;
+    let open: { host: HTMLElement; about?: PrrAnnotation; focus?(): void; done(keepText: boolean, stay?: boolean): Promise<boolean> | void } | null = null;
+    // the annotation the editor is on, highlighted while you write it, and those it takes the place of
+    let current: PrrAnnotation | null = null, hidden: PrrAnnotation[] = [];
+    // text nodes split to draw highlights, joined again after, or one highlight breaks up at every old cut
+    let cuts: [Text, Text][] = [], pressing = false, turns = 0;
+    // a press on a highlight must not close the editor first, or switching annotations closes and reopens it
+    const holdOpen = (node: Node) => node.addEventListener('mousedown', () => {
+      pressing = true;
+      document.addEventListener('mouseup', () => setTimeout(() => { pressing = false; }), { once: true, capture: true });
+    });
     const said = announcer(), whole = el('div', { class: 'prr-ann-whole' }), failed = el('p', { class: 'prr-ann-failed', role: 'alert' });
     const box = el('div', { class: 'prr-ann' }, whole, failed, said.node);
     const at = data.place ? ', ' + data.place : '';
@@ -139,9 +148,14 @@ interface PrrUi { annotate: PrrAnnotate }
     const marks = () => (body ? Array.from(body.querySelectorAll<HTMLElement>('mark[data-prr-ann]')) : []);
     function unpaint() {
       marks().forEach((mark) => mark.replaceWith(...Array.from(mark.childNodes)));
+      body?.querySelectorAll('[data-prr-ann-code]').forEach((code) => code.removeAttribute('data-prr-ann-code'));
+      cuts.reverse().forEach(([head, tail]) => { if (head.nextSibling === tail) { head.appendData(tail.data); tail.remove(); } });
+      cuts = [];
       painted = '';
     }
-    function mark(start: number, end: number, a: PrrAnnotation) {
+    const cut = (node: Text, at: number) => { const tail = node.splitText(at); cuts.push([node, tail]); return tail; };
+    // one annotation is one highlight, however many text nodes it crosses: its pieces light up together
+    function mark(start: number, end: number, a: PrrAnnotation, of: number) {
       const walk = document.createTreeWalker(body!, NodeFilter.SHOW_TEXT);
       const parts: [Text, number, number][] = [];
       for (let node = walk.nextNode() as Text | null, seen = 0; node && seen < end; node = walk.nextNode() as Text | null) {
@@ -150,11 +164,19 @@ interface PrrUi { annotate: PrrAnnotate }
         seen += node.length;
       }
       parts.forEach(([node, from, to], n) => {
-        const text = from ? node.splitText(from) : node;
-        if (to - from < text.length) text.splitText(to - from);
-        const m = el('mark', { class: 'prr-mark', 'data-prr-ann': '' });
+        const text = from ? cut(node, from) : node;
+        if (to - from < text.length) cut(text, to - from);
+        const m = el('mark', { class: a === current ? 'prr-mark prr-mark-on' : 'prr-mark', 'data-prr-ann': String(of) });
+        const code = text.parentElement!.closest('code');
+        if (code && code.textContent === text.data) code.setAttribute('data-prr-ann-code', '');
         text.replaceWith(m);
         m.append(text);
+        const light = (on: boolean) => marks().filter((x) => x.dataset.prrAnn === String(of)).forEach((x) => x.classList.toggle('prr-mark-hot', on));
+        m.addEventListener('mouseenter', () => light(true));
+        m.addEventListener('mouseleave', () => light(false));
+        m.addEventListener('focus', () => light(true));
+        m.addEventListener('blur', () => light(false));
+        holdOpen(m);
         const edit = (e: Event) => { e.preventDefault(); e.stopPropagation(); editor(a, [a]); };
         m.addEventListener('click', (e) => { if (!pill) edit(e); });
         m.title = 'Annotation: ' + a.says;
@@ -170,12 +192,15 @@ interface PrrUi { annotate: PrrAnnotate }
       whole.replaceChildren(...list.filter((a) => a.quote === null).map((a) => {
         const press = el('button', { type: 'button', class: 'prr-ann-all', 'data-act': 'annotation' }, el('strong', {}, 'Whole comment:'), ' ' + a.says);
         press.addEventListener('click', () => editor(a, [a]));
+        holdOpen(press);
         return press;
       }));
       if (!body) return;
       unpaint();
+      body.toggleAttribute('data-prr-whole', !!open?.about && open.about.quote === null);
       const text = body.textContent || '';
-      list.forEach((a) => { const range = rangeOf(text, a); if (range) mark(range[0], range[1], a); });
+      const drawn = current ? list.filter((a) => !hidden.concat(current!).some((r) => same(a, r))).concat(current) : list.filter((a) => !hidden.some((r) => same(a, r)));
+      drawn.forEach((a, n) => { const range = rangeOf(text, a); if (range) mark(range[0], range[1], a, n); });
       painted = value;
     }
 
@@ -186,12 +211,16 @@ interface PrrUi { annotate: PrrAnnotate }
       open.host.remove();
       open = null;
       if (body) body.removeAttribute('data-prr-picking');
+      if (current || hidden.length) { current = null; hidden = []; paint(); }
     }
 
     // the editor for one annotation: `replaces` are those it takes the place of when saved
     async function editor(a: PrrAnnotation, replaces: PrrAnnotation[]) {
-      if (open) await open.done(true);
-      if (!body) return;
+      if (open?.about && same(open.about, a)) { open.focus!(); return; }
+      const before = open, turn = ++turns;
+      // an editor already open is saved and stays up until the new one takes its place
+      if (before && (await before.done(true, true)) === false) return;
+      if (!body || turn !== turns) return;
       const exists = replaces.length === 1 && replaces[0] === a;
       const heading = id('prr-ann'), help = id('prr-ann-help');
       const field = el('textarea', { rows: '3', 'aria-labelledby': heading, 'aria-describedby': help });
@@ -204,19 +233,23 @@ interface PrrUi { annotate: PrrAnnotate }
       const { host } = UI.shadow('div', 'prr-ann-host', dialog);
       keep(host);
       let finished = false;
-      const done = async (keepText: boolean, focus = false, deleting = false) => {
-        if (finished) return;
+      const done = async (keepText: boolean, focus = false, deleting = false, stay = false) => {
+        if (finished) return true;
         finished = true;
         const says = field.value.trim();
         const drop = deleting || (keepText && !says && exists);
         if (drop || (keepText && says && !(exists && says === a.says))) {
           const made = { quote: a.quote, nth: a.nth, says };
+          current = drop || made.quote === null ? null : made;
+          hidden = replaces;
           const ok = await save((list) => list.filter((x) => !replaces.some((r) => same(x, r))).concat(drop ? [] : [made]));
-          if (!ok) { finished = false; return; }
+          if (!ok) { finished = false; current = a.quote === null ? null : a; return false; }
           said.say(drop ? 'Annotation deleted.' : 'Annotation saved.');
         }
+        if (stay) return true;
         shut();
         if (focus) { const first = marks().find((m) => m.getAttribute('aria-label') === a.quote + ' Annotation: ' + says); if (first) first.focus(); else home(); }
+        return true;
       };
       cancel.addEventListener('click', () => done(false, true));
       keepIt.addEventListener('click', () => done(true, true));
@@ -226,9 +259,12 @@ interface PrrUi { annotate: PrrAnnotate }
         else if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); done(true, true); }
       });
       // a press elsewhere keeps what was typed
-      dialog.addEventListener('focusout', () => setTimeout(() => { if (host.isConnected && document.activeElement !== host && document.hasFocus()) done(true); }));
-      open = { host, done: (keepText) => done(keepText) };
-      after(host);
+      dialog.addEventListener('focusout', () => setTimeout(() => { if (!pressing && host.isConnected && document.activeElement !== host && document.hasFocus()) done(true); }));
+      current = a.quote === null ? null : a;
+      hidden = replaces;
+      if (before?.host.isConnected) before.host.replaceWith(host); else after(host);
+      open = { host, about: a, focus: () => field.focus(), done: (keepText, stay) => done(keepText, false, false, stay) };
+      paint();
       field.focus();
     }
 
@@ -317,7 +353,7 @@ interface PrrUi { annotate: PrrAnnotate }
       unpaint();
       bodies.delete(body);
       body.removeEventListener('keydown', onKey);
-      ['tabindex', 'role', 'aria-label', 'data-prr-annotatable'].forEach((name) => body!.removeAttribute(name));
+      ['tabindex', 'role', 'aria-label', 'data-prr-annotatable', 'data-prr-whole'].forEach((name) => body!.removeAttribute(name));
       body = null;
     }
     function bind(next: HTMLElement | null) {

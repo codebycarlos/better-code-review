@@ -14,7 +14,7 @@ Start with **Copy prompt**. It needs no setup.
 1. On a pull request, open **Files changed**.
 2. Write a comment and choose **Start a review**.
 3. At the end of the thread, press the **Copy prompt** icon and paste into your AI coding tool.
-4. Press **Set status** to mark the comment.
+4. Press the status button, which starts as **Draft**, to mark the comment.
 5. In the row at the top, use the arrows to move between your comments.
 6. Submit your review with GitHub's own button.
 

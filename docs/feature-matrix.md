@@ -7,7 +7,7 @@
 
 | Feature | Without the helper | With the helper | Uses your AI |
 |---|---|---|---|
-| Mark pending comments Needs work or Ready | Yes | Yes | No |
+| Mark pending comments Draft, Needs rewording or Ready | Yes | Yes | No |
 | Annotations on your pending comments | Yes | Yes | No |
 | Your agent rewrites a pending comment | No | Yes | An agent |
 | Step through your pending comments | When the page shows them all | Yes | No |

@@ -67,6 +67,12 @@ form.js-resolvable-timeline-thread-form:has([data-prr-covered]) { display: none 
 
 /* annotations on your pending comment (ui/annotate.ts): the Pending label's yellow */
 mark.prr-mark { padding: 0; background: var(--bgColor-attention-muted, #fff8c5); color: inherit; border-bottom: 2px solid var(--borderColor-attention-emphasis, #9a6700); cursor: pointer; }
-mark.prr-mark:hover, mark.prr-mark:focus-visible { background: var(--bgColor-attention-muted, #fff8c5); text-decoration: underline; }
+mark.prr-mark-hot, mark.prr-mark:focus-visible { background: var(--bgColor-attention-muted, #fff8c5); text-decoration: underline; }
+/* the annotation the editor is on */
+mark.prr-mark-on { background: var(--bgColor-attention-muted, #fff8c5); border-bottom-color: var(--fgColor-attention, #9a6700); box-shadow: 0 0 0 1px var(--borderColor-attention-emphasis, #9a6700); }
+/* a whole piece of inline code is marked to its edges, or its padding reads as a gap between two highlights */
+code[data-prr-ann-code] { background: var(--bgColor-attention-muted, #fff8c5); border-bottom: 2px solid var(--borderColor-attention-emphasis, #9a6700); }
+code[data-prr-ann-code] > mark.prr-mark { border-bottom: 0; }
+[data-prr-whole] { background: var(--bgColor-attention-muted, #fff8c5); }
 [data-prr-annotatable]:focus-visible, mark.prr-mark:focus-visible { outline: 2px solid var(--focus-outlineColor, #0969da); outline-offset: 2px; }
 [data-prr-picking] { display: none !important; }

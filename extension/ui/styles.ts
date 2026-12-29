@@ -48,8 +48,8 @@ p { margin: 0; }
 .prr-menu-item:where(:not(:disabled, [aria-disabled="true"])):active { background: var(--control-transparent-bgColor-active, #818b9833); }
 .prr-tab:hover { color: var(--fgColor-default, #1f2328); }
 .prr-tab:active { background: var(--control-transparent-bgColor-active, #818b9833); }
-button.prr-convention-head:hover { background: var(--control-transparent-bgColor-hover, #818b981a); }
-button.prr-convention-head:active { background: var(--control-transparent-bgColor-active, #818b9833); }
+/* the whole heading is the control: its title is underlined, with no band across the box */
+button.prr-convention-head:hover .prr-convention-name { text-decoration: underline; text-underline-offset: 3px; }
 button:focus-visible, .prr-textarea:focus-visible, .prr-input:focus-visible, .prr-answer a:focus-visible { outline: 2px solid var(--focus-outlineColor, #0969da); outline-offset: -2px; }
 .prr-button-primary:focus-visible { outline-offset: 2px; }
 
@@ -77,6 +77,7 @@ button:focus-visible, .prr-textarea:focus-visible, .prr-input:focus-visible, .pr
 @media (prefers-color-scheme: dark) { .prr-dot-improve { background: var(--borderColor-attention-emphasis, #9e6a03); } }
 .prr-dot-addressed { background: var(--borderColor-done-emphasis, #8250df); }
 .prr-dot-ready { background: var(--borderColor-success-emphasis, #1f883d); }
+.prr-dot-draft { box-sizing: border-box; border: 2px dashed var(--fgColor-muted, #59636e); }
 .prr-dot-open { box-sizing: border-box; border: 2px solid var(--fgColor-muted, #59636e); }
 .prr-state-done { display: inline-flex; align-items: center; align-self: center; gap: var(--base-size-4, 4px); font-size: 12px; font-weight: 500; line-height: 20px; color: var(--fgColor-success, #1a7f37); white-space: nowrap; }
 .prr-button[data-status="resolved"] > .prr-icon:first-child { color: var(--fgColor-success, #1a7f37); }
@@ -86,6 +87,12 @@ span.prr-label { display: inline-flex; flex-wrap: wrap; align-items: center; gap
 .prr-label-ai, .prr-label-number { display: inline-flex; align-items: center; gap: var(--base-size-4, 4px); box-sizing: border-box; padding: 0 var(--base-size-6, 6px); border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: 2em; font-size: var(--text-body-size-small, 12px); font-weight: 500; line-height: 18px; color: var(--fgColor-muted, #59636e); white-space: nowrap; }
 .prr-label-ai svg { width: 12px; height: 12px; fill: currentColor; }
 /* inside the number's label, which stays the height of the others: 16px to look at, 24px to press */
+:host(.prr-copy-link) { position: relative; display: inline-flex; flex: none; margin-right: -4px; }
+:host(.prr-copy-link) .prr-button { position: relative; width: 16px; height: 16px; border: 0; border-radius: 50%; }
+:host(.prr-copy-link) .prr-button::before { content: ""; position: absolute; inset: -4px; }
+:host(.prr-copy-link) .prr-button svg { width: 12px; height: 12px; }
+:host(.prr-copy-link) .prr-button:focus-visible { outline-offset: -1px; }
+:host(.prr-copy-link) .prr-button[data-done] { color: var(--fgColor-success, #1a7f37); }
 .prr-convention { margin: var(--base-size-8, 8px) 0; border: 1px solid var(--borderColor-accent-muted, #54aeff66); border-radius: var(--borderRadius-large, 12px); background: var(--bgColor-accent-muted, #ddf4ff); }
 .prr-convention-head { display: flex; align-items: center; gap: var(--base-size-8, 8px); box-sizing: border-box; width: 100%; min-height: 40px; margin: 0; padding: var(--base-size-8, 8px) var(--base-size-12, 12px); border: 0; border-radius: inherit; background: none; color: inherit; font: inherit; text-align: left; }
 button.prr-convention-head { cursor: pointer; }

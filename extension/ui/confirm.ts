@@ -72,6 +72,9 @@ interface PrrUi { confirm: PrrConfirm }
     'button:where(:not([aria-disabled="true"])):hover{background:var(--button-default-bgColor-hover,var(--c-btn-hover))}',
     'button:where(:not([aria-disabled="true"])):active{background:var(--button-default-bgColor-active,var(--c-btn-active))}',
     'button.x{display:inline-flex;align-items:center;justify-content:center;width:32px;padding:0;border-color:transparent;background:transparent;color:var(--fgColor-muted,var(--c-muted))}',
+    // the rule above outranks the plain button's hover, so the invisible button has its own
+    'button.x:where(:not([aria-disabled="true"])):hover{background:var(--control-transparent-bgColor-hover,#818b981a);color:var(--fgColor-default,var(--c-fg))}',
+    'button.x:where(:not([aria-disabled="true"])):active{background:var(--control-transparent-bgColor-active,#818b9833);color:var(--fgColor-default,var(--c-fg))}',
     'button.go{border-color:var(--button-primary-borderColor-rest,transparent);background:var(--button-primary-bgColor-rest,var(--c-green));color:#fff}',
     'button.go:where(:not([aria-disabled="true"])):hover{background:var(--button-primary-bgColor-hover,var(--c-green-hover))}',
     'button.go:where(:not([aria-disabled="true"])):active{background:var(--button-primary-bgColor-active,var(--c-green-active))}',

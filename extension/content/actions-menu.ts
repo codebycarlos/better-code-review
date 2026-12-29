@@ -426,7 +426,7 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     // with some marked, it stands with them below; with none, it says how to get there
     const marked = needsWorkRows(data).length;
     const improveItem: PrrMenuItem | undefined = improve ? { label: improve === 1 ? 'Improve this with AI' : 'Improve these with AI', hint: 'Suggests new wording for you to check', onSelect: improveAll } : undefined;
-    if (improve === 0) ai.push({ label: 'Improve comments with AI', hint: 'Set a comment to Needs work first', disabled: true });
+    if (improve === 0) ai.push({ label: 'Improve comments with AI', hint: 'Set a comment to Needs rewording first', disabled: true });
     if (drafts) ai.push({ label: 'Draft replies with AI', count: drafts, hint: 'You check and send each one', onSelect: () => PRR.reply.draftAll() });
     if (checks) ai.push({ label: 'Check changes with AI', count: checks, hint: 'Reads the new commits. Posts nothing.', onSelect: checkAll });
     const copy = UI.copyPrompt.forAll({ waiting: mineToAnswer, address: toAddress, general, mine: toWork, marked, improve: improveItem, partial: !!(data.partial || data.unread), ai }, { copy: (kind) => copyFor(ctx, kind),

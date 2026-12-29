@@ -16,7 +16,7 @@ NAME = "better-code-review"
 PROTOCOLS = ("2025-06-18", "2025-03-26", "2024-11-05")
 LINE_MAX = 1024 * 1024
 INSTRUCTIONS = ("On a pending comment of the user's "
-                "marked improve, `change_request` is what the user says should change: follow it with update_pending_comment. "
+                "marked improve (shown to them as Needs rewording), `change_request` is what the user says should change: follow it with update_pending_comment. "
                 "The user may name comments by number, such as \"#1 - address, 2 - reword\": match them to `number` in list_comments, "
                 "and write them to the user as #1. Never put such a number in a draft or a comment: only the user sees it, and GitHub links #1 to an issue. "
                 "They may also paste a comment's link: the owner, repo and pr are in it, and the whole link works as `id`.")
@@ -36,9 +36,10 @@ def tool(name, description, properties, required):
 TOOLS = [
     tool("list_comments", "Every comment of a pull request with its status and unsent draft.", PR, list(PR)),
     tool("get_comment", "One comment with its status, unsent draft and diff hunk.", ID, list(ID)),
-    tool("set_status", "Sets one comment's status, which only the user and you see. Nothing changes on GitHub. On a pending comment of the user's, "
+    tool("set_status", "Sets one comment's status, which only the user and you see. Nothing changes on GitHub. A pending comment of the user's is draft, "
+         "improve (Needs rewording) or ready; a submitted one is none (Open) or addressed. On a pending comment of the user's, "
          "`change_request` also sets what should change (empty clears it): only when they ask.",
-         dict(ID, status={"type": "string", "enum": ["none", "improve", "ready", "addressed"]}, last_comment_id=LAST,
+         dict(ID, status={"type": "string", "enum": ["none", "draft", "improve", "ready", "addressed"]}, last_comment_id=LAST,
               change_request={"type": "string"}),
          list(ID) + ["status", "last_comment_id"]),
     tool("set_resolved", "Resolves (true) or reopens (false) one conversation on GitHub straight away. Everyone can see it.",
@@ -82,7 +83,7 @@ def shown(found, comment, entry, hunk=False):
     value = lambda name: (entry.get(name) or {}).get("v")
     out = {"id": comment["node_id"], "mine": comment["mine"], "pending": comment["pending"], "resolved": comment["resolved"],
            "outdated": comment["outdated"], "line": comment["line"], "thread": comment["thread"],
-           "status": "resolved" if comment["resolved"] else value("status") or "none",
+           "status": "resolved" if comment["resolved"] else value("status") or ("draft" if comment["mine"] and comment["pending"] else "none"),
            "last_comment_id": latest(found, comment),
            "draft": value("draft") or "", "draft_version": (entry.get("draft") or {}).get("at"),
            "untrusted_github_text": {"author": comment["author"], "path": comment["path"], "body": comment.get("body", "")}}
@@ -203,7 +204,7 @@ def call(name, args):
         change(key, node, edit)
     elif name == "set_status":
         wanted = args["status"]
-        if wanted not in ("none",) + shared.STATUSES:
+        if wanted not in ("none", "draft") + shared.STATUSES:
             raise Refused("Unknown status.")
         if comment["resolved"]:
             raise Refused("The conversation is resolved. Reopen it with set_resolved first.")
@@ -218,7 +219,7 @@ def call(name, args):
             seen = latest(found, comment)
             if note is not None:
                 record(base, key, entry, node, "request", note)
-            record(base, key, entry, node, "status", None if wanted == "none" else wanted)
+            record(base, key, entry, node, "status", None if wanted in ("none", "draft") else wanted)
             record(base, key, entry, node, "seen_id", str(seen) if wanted == "addressed" and seen else None)
         change(key, node, edit)
     elif name == "write_draft":

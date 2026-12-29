@@ -87,7 +87,7 @@ async function main() {
     await p.setViewportSize({ width: 1280, height: 800 });
     await p.waitForTimeout(1500);
     await mark(p, 0, 'Ready');
-    await mark(p, 1, 'Needs work');
+    await mark(p, 1, 'Needs rewording');
     await p.evaluate(() => window.scrollTo(0, 0));
     await p.mouse.move(0, 0);
     await p.evaluate(() => (document.activeElement as HTMLElement)?.blur());

@@ -1,6 +1,6 @@
 // The side panel tour. Each step is a small live demo: the real components, holding invented data in memory. Nothing is stored or sent.
 // `uses` names the builders a step draws with; tests/browser/tour.spec.ts fails when a step stops calling one.
-interface PrrTourStep { title: string; body: string; note?: string; try: string; where: string; uses: string[]; draw(scene: PrrTourScene): void }
+interface PrrTourStep { title: string; body: string; steps?: string[]; note?: string; try: string; where: string; uses: string[]; draw(scene: PrrTourScene): void }
 interface PrrTourScene { panel(): ShadowRoot; github(): HTMLElement; say(words: string): void; after(ms: number, run: () => void): void; stop(run: () => void): void }
 interface PrrTourMounted { go(step: number): void; destroy(): void }
 interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: { end(): void; start?: number }): PrrTourMounted } }
@@ -200,7 +200,7 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
 
   const STEPS: PrrTourStep[] = [
     {
-      title: 'Start with Copy prompt', body: 'Press the Copy prompt icon under a comment, then paste it into your coding tool to fix the code. You can also mark the comment Needs work or Ready.', note: 'A short tour of the tools added to GitHub pull requests. They work straight away, apart from the optional extras it points out.',
+      title: 'Start with Copy prompt', body: 'Press the Copy prompt icon under a comment, then paste it into your coding tool to fix the code. You can also mark the comment Needs rewording or Ready.', note: 'A short tour of the tools added to GitHub pull requests. They work straight away, apart from the optional extras it points out.',
       try: 'Copy a prompt, then set a status.', where: FILES, uses: ['commentBlock.footer'],
       draw: oneComment
     },
@@ -226,7 +226,12 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
       draw: (s) => lists(s, UNFINISHED, [[row(42, TITLE, 'sam-k'), ...OTHERS], CONFLICT, []])
     },
     {
-      title: 'Optional: run an AI review', body: 'Everything so far works without AI. If you connect one, it can read the pull request and add pending comments for you to check.', note: 'Set it up in Preferences. To start without it, open a pull request on GitHub. Replay this from Preferences at any time. The progress bar on your own pull request is an extra that needs the optional helper.',
+      title: 'Optional: run an AI review', body: 'Everything so far works without AI. To use it for a review:',
+      steps: [
+        'The extension sends your review request to your AI through the helper. You can change its wording in Preferences.',
+        'Your AI reads the pull request, using your own plugins and skills.',
+        'Its findings are added as pending comments. You edit or delete them, then submit the review yourself.'
+      ], note: 'Set it up in Preferences. To start without it, open a pull request on GitHub. Replay this from Preferences at any time. The progress bar on your own pull request is an extra that needs the optional helper.',
       try: 'Press Run AI review and confirm. It can be stopped while it runs.', where: 'On GitHub, Conversation, under Reviewers', uses: ['reviewerRow.mount'],
       draw: reviewer
     }
@@ -241,6 +246,7 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
     const skip = el('button', { type: 'button', class: 'tour-control tour-link' }, 'Skip tour');
     const heading = el('h2', { class: 'tour-title', tabindex: '-1' });
     const body = el('p', { class: 'tour-lead' });
+    const list = el('ol', { class: 'tour-lead' });
     const small = el('p', { class: 'tour-muted' });
     const hint = el('p', { class: 'tour-try' });
     const where = el('p', { class: 'tour-muted tour-where' });
@@ -250,7 +256,7 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
     const bar = el('div', { class: 'tour-bar' }, el('span', { class: 'tour-muted' }, 'Example data. Nothing is saved or sent.'), reset);
     const back = el('button', { type: 'button', class: 'tour-control' }, 'Back');
     const next = el('button', { type: 'button', class: 'tour-control tour-main' });
-    const root = el('section', { class: 'tour', 'aria-label': 'Tour' }, el('div', { class: 'tour-top' }, count, skip), heading, body, small, hint, where, bar,
+    const root = el('section', { class: 'tour', 'aria-label': 'Tour' }, el('div', { class: 'tour-top' }, count, skip), heading, body, list, small, hint, where, bar,
       el('hr', { class: 'tour-divider' }), el('div', { class: 'tour-box' }, stage), said, el('div', { class: 'tour-foot' }, back, next));
     parent.replaceChildren(root);
 
@@ -296,6 +302,8 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
       heading.textContent = step.title;
       heading.setAttribute('aria-label', 'Step ' + (at + 1) + ' of ' + STEPS.length + ': ' + step.title);
       body.textContent = step.body;
+      list.replaceChildren(...(step.steps ?? []).map((one) => el('li', {}, one)));
+      list.hidden = !step.steps;
       small.textContent = step.note ?? '';
       small.hidden = !step.note;
       hint.textContent = 'Try it: ' + step.try;

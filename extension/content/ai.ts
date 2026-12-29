@@ -244,7 +244,7 @@ interface Prr {
   }
 
   // One press, one job: for one comment, or for every marked one.
-  // what you said should change: the field under a comment that needs work
+  // what you said should change: the field under a comment that needs rewording
   const wished = (node: string) => {
     const row = rowOf(node);
     return (row && PRR.block.statusOf(data()!, row) === 'improve' && savedOf(node).request) || '';

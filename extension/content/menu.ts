@@ -30,7 +30,7 @@ interface Prr { menu: PrrPageMenu }
     pencil: ['M11.013 1.427a1.75 1.75 0 0 1 2.474 0l1.086 1.086a1.75 1.75 0 0 1 0 2.474l-8.61 8.61c-.21.21-.47.364-.756.445l-3.251.93a.75.75 0 0 1-.927-.928l.929-3.25c.081-.286.235-.547.445-.758l8.61-8.61Zm.176 4.823L9.75 4.81l-6.286 6.287a.253.253 0 0 0-.064.108l-.558 1.953 1.953-.558a.253.253 0 0 0 .108-.064Zm1.238-3.763a.25.25 0 0 0-.354 0L10.811 3.75l1.439 1.44 1.263-1.263a.25.25 0 0 0 0-.354Z'],
     question: ['M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.92 6.085h.001a.749.749 0 1 1-1.342-.67c.169-.339.436-.701.849-.977C6.845 4.16 7.369 4 8 4a2.756 2.756 0 0 1 1.637.525c.503.377.863.965.863 1.725 0 .448-.115.83-.329 1.15-.205.307-.47.513-.692.662-.109.072-.22.138-.313.195l-.006.004a6.24 6.24 0 0 0-.26.16.952.952 0 0 0-.276.245.75.75 0 0 1-1.248-.832c.184-.264.42-.489.692-.661.103-.067.207-.132.313-.195l.007-.004c.1-.061.182-.11.258-.161a.969.969 0 0 0 .277-.245C8.96 6.514 9 6.427 9 6.25a.612.612 0 0 0-.262-.525A1.27 1.27 0 0 0 8 5.5c-.369 0-.595.09-.74.187a1.01 1.01 0 0 0-.34.398ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z']
   };
-  const KEY_ICONS = { improve: 'pencil', ask: 'question', note: 'comment', editor: 'code', link: 'copy' };
+  const KEY_ICONS = { improve: 'pencil', ask: 'question', note: 'comment', editor: 'code' };
   const M = (PRR.menu = { problem: '' } as PrrPageMenu);
 
   function report(detail: string) {
@@ -159,13 +159,6 @@ interface Prr { menu: PrrPageMenu }
     return node;
   }
 
-  // GitHub offers "Copy link" itself on a submitted comment, so ours would be a second one
-  function itemsFor(hit: Parameters<typeof PRR.actions.items>[0], menu: Element): PrrMenuEntry[] {
-    const theirs = Array.from(menu.querySelectorAll('[role="menuitem"], .dropdown-item, clipboard-copy'))
-      .some((n) => !n.closest(OURS) && /^copy link$/i.test((n.textContent || '').trim()));
-    return PRR.actions.items(hit).filter((item: PrrMenuEntry) => !(theirs && item.key === 'link'));
-  }
-
   function syncReact(menu: Element) {
     const button = C.menuButton(menu);
     const mine = Array.from(menu.querySelectorAll<HTMLElement>(OURS));
@@ -180,8 +173,7 @@ interface Prr { menu: PrrPageMenu }
       report('the three-dot menu of comment ' + (hit.comment.id || hit.comment.nodeId) + ' has no item to copy');
       return;
     }
-    const items = itemsFor(hit, menu);
-    if (!items.length) { mine.forEach((n) => n.remove()); return; }
+    const items: PrrMenuEntry[] = PRR.actions.items(hit);
     const want = hit.finding.id + '\u0003' + shape(items);
     const intact = mine.length === items.length + 1 && mine[0]!.dataset.prrSignature === want && inARow(mine);
     if (intact) { mine.filter((n) => n.classList.contains(ITEM)).forEach((n, i) => relabelReact(n, items[i]!)); mended(); return; }
@@ -245,8 +237,7 @@ interface Prr { menu: PrrPageMenu }
     const template = theirs.find((n) => !n.classList.contains('menu-item-danger')) || theirs[0] || null;
     // GitHub fetches its own items on the first open. Ours do not wait for them: they go in at once, in GitHub's default classes, and
     // are drawn again from a real sibling when the fetch lands (the observer calls this again, and the signature differs).
-    const items = itemsFor(hit, menu);
-    if (!items.length) { mine.forEach((n) => n.remove()); return; }
+    const items: PrrMenuEntry[] = PRR.actions.items(hit);
     const want = hit.finding.id + '\u0003' + shape(items) + '\u0003' + (template ? template.className : '');
     const intact = mine.length === items.length + 1 && mine[0]!.dataset.prrSignature === want && mine[0] === menu.firstElementChild && inARow(mine);
     if (intact) {

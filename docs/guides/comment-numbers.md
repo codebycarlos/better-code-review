@@ -3,7 +3,7 @@
 There are two ways to tell your agent which comment you mean:
 
 - **Say its number.** Every comment on a pull request gets one, shown in its header as **Comment #2**. It's quickest when you have several comments to go through.
-- **Copy its link.** Choose **Copy link** from the comment's three-dot menu and paste the link into your message. It's handy for one comment, because the link also says which pull request it's on.
+- **Paste its link.** Press the copy button on the **Comment #2** label to copy the comment's link in one click, then paste it into your AI chat. It's handy for one comment, because the link also says which pull request it's on.
 
 ![A pending comment whose header has a Comment #1 label.](../images/comment-number.png)
 

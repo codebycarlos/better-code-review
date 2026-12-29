@@ -18,7 +18,7 @@ Better Code Review adds code review tools to GitHub pull requests, mostly around
 Mark where each comment stands and see what is left before you submit. The helper and AI are optional.
 
 WHAT YOU GET WHEN YOU INSTALL IT
-• Mark each pending comment Needs work or Ready, with a warning before you submit
+• Mark each pending comment Draft, Needs rewording or Ready, with a warning before you submit
 • Annotate your own pending comment to say what should change, and copy it as a prompt
 • See how many comments are ready, and step through them when the page shows them all
 • Open the changes since your review or a comment in one click, and spot new replies
@@ -40,6 +40,11 @@ IF YOU ALSO CONNECT YOUR AI
 • Run an AI review with your own AI setup, and get its findings as pending comments to check
 • Draft replies, and check if a comment was addressed
 • Review only new commits
+HOW TO USE AI REVIEW
+1. The extension sends your review request to your AI through the helper. You can change its wording in Preferences.
+2. Your AI reads the pull request, using your own plugins and skills.
+3. Its findings are added as pending comments. You edit or delete them, then submit the review yourself.
+
 AI features need the helper. It comes ready for Claude Code, and for Codex (untested). Your AI coding tool can write an adapter for any other AI.
 The AI runs on your own subscription or API account, so its limits, prices and privacy terms apply.
 

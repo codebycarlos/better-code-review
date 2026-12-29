@@ -51,7 +51,7 @@ interface PrrUi { reason(text: string): HTMLElement; reviews: { mount(host: HTML
   function unfinished(c: PrrSeenCard) {
     const lines: (string | false | 0 | undefined)[][] = [];
     if (c.pending) {
-      const marks = [c.improve && c.improve + ' marked Needs work', c.ready && c.ready + ' marked Ready'].filter(Boolean);
+      const marks = [c.improve && c.improve + ' marked Needs rewording', c.ready && c.ready + ' marked Ready'].filter(Boolean);
       lines.push([many(c.pending, 'pending comment', 'pending comments'), ...marks]);
     }
     const kept = [c.drafts && many(c.drafts, 'unsent reply', 'unsent replies')].filter(Boolean);

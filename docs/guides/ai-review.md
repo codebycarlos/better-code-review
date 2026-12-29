@@ -4,9 +4,15 @@
 
 You need the [helper](getting-started.md#install-the-helper) and an AI connected under **Your AI** in Preferences.
 
+## How to use it
+
+1. The extension sends your [review request](#write-your-review-prompt) to your AI through the helper. You can change its wording in Preferences.
+2. Your AI reads the pull request, using your own plugins and skills.
+3. Its findings are added as pending comments. You edit or delete them, then submit the review yourself.
+
 ## How your AI reviews
 
-Your AI gets your [review request](#write-your-review-prompt) and runs as you set it up, with your plugins, skills, models and permission settings. It isn't told where your local copy of the repository is: it finds the code as your setup lets it. How the review is done is up to your setup. Better Code Review only turns the findings into pending comments, and the default request asks your AI not to post anything itself. It does not limit your AI's tools, so what it can do is what your settings allow.
+Your AI runs as you set it up, including your models and permission settings. It isn't told where your local copy of the repository is: it finds the code as your setup lets it. How the review is done is up to your setup. Better Code Review only turns the findings into pending comments, and the default request asks your AI not to post anything itself. It does not limit your AI's tools, so what it can do is what your settings allow.
 
 ## Let your AI read the pull request
 

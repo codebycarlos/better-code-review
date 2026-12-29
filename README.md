@@ -21,7 +21,7 @@ In beta. You need Google Chrome.
 
 ### What you get when you install it
 
-- [Mark each comment](docs/guides/checking-comments.md#set-status) Needs work or Ready before you submit
+- [Mark each comment](docs/guides/checking-comments.md#set-status) Draft, Needs rewording or Ready before you submit
 - [Annotate your own comment](docs/guides/checking-comments.md#say-what-should-change) to say what should change, and copy it all as a prompt
 - [Step through your pending comments](docs/guides/checking-comments.md#move-between-your-comments) and see how many are ready
 - [Open the changes](docs/guides/coming-back.md#see-the-changes-since-your-review) since your review from the review itself, or since one comment

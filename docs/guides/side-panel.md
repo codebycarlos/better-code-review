@@ -16,7 +16,7 @@ A tour with made-up data starts when you first turn the extension on. Each step 
 
 The pull requests you have something unfinished on, newest first:
 
-- Pending comments, with how many are marked Needs work or Ready
+- Pending comments, with how many are marked Needs rewording or Ready
 - Replies you have written and not sent
 - An AI review by your connected AI, until you open the pull request after it ends
 

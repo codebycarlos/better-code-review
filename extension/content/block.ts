@@ -282,7 +282,7 @@ interface Prr {
   const threadOf = <R extends { thread?: string }>(data: { comments: R[] }, row: R) => self.PRR_TRACKING.threadOf(data.comments, row);
   B.statusOf = (data, row) => {
     const { status } = self.PRR_TRACKING.stateOf(data as PrrTrackingData, row as PrrTrackingRow);
-    return status === 'open' || status === 'replied' || status === 'resolved' ? null : status;
+    return status === 'improve' || status === 'ready' || status === 'addressed' ? status : null;     // a draft is nothing saved
   };
 
   function entry(data: PrrBlockData, row: PrrBlockRow, whole: boolean) {
@@ -292,7 +292,7 @@ interface Prr {
     const rest = thread.filter((r) => r !== first && !(r.pending && !r.mine));
     const reply = !whole && row !== first;
     const convention = conventionOf(first);
-    // what you said should change, on each pending comment of yours that needs work
+    // what you said should change, on each pending comment of yours marked Needs rewording
     const wish = (r: PrrBlockRow) => (r.pending && r.mine && B.statusOf(data, r) === 'improve' && requested(data, r.node_id)) || '';
     return { id: reply ? row.id : first.id, request: wish(first), mine: !!first.mine, path: first.path, line: first.line, old: first.old, earlier: first.earlier, author: first.author, body: first.body || '',
       replies: rest.map((r) => ({ author: r.author, body: r.body || '', about: reply && r === row, pending: r.pending, request: wish(r) })), about: reply, convention: convention ? convention.title : '' };
@@ -442,7 +442,7 @@ interface Prr {
       made = UI.annotate.build({ place, value: requested(data, key), save: async (text, was) => {
         const reply = await save(ctx, row, { request: text, request_was: was }) as PrrBlockReply & { conflict?: string };
         if (reply.conflict !== undefined) return { conflict: reply.conflict };
-        // an annotated comment needs work: that is what sends it to AI
+        // an annotated comment needs rewording: that is what sends it to AI
         if (reply.ok && text && B.statusOf(last.data!, row) !== 'improve') await saveStatus(ctx, row, 'improve');
         if (reply.ok) B.redraw();
         return reply.ok;
@@ -519,7 +519,7 @@ interface Prr {
 
   // In a thread the buttons are in the thread's own row, so the comment's block holds everything else
   function build(ctx: PrrPageCtx, data: PrrBlockData, p: PrrOnPage, row: PrrBlockRow, kind: PrrKind, threaded: boolean) {
-    const view = viewOf(data, row, kind);
+    const view = Object.assign(viewOf(data, row, kind), { link: B.linkTo(ctx, row) });
     const said = el('div', {});
     const handlers = handlersFor(ctx, row, said, () => (drawn.get(row.node_id) || {}).root);
     const footer = threaded ? null : UI.commentBlock.footer(view, handlers);
@@ -585,7 +585,7 @@ interface Prr {
     follow(node, root);
     release(node);
     const footer = root.querySelector('.prr-footer');
-    fitting.set(node, { comment: p.container, footer, row: null });
+    fitting.set(node, { comment: p.container, text: p.bodyEl, footer, row: null });
     sizes.observe(p.container);
     if (footer) sizes.observe(footer);
     return fit(node, root);
@@ -595,7 +595,7 @@ interface Prr {
   // where it is in the page: it is pulled up by the measured distance, and the footer starts after the last reaction. With no
   // reaction row, something between it and the block, or too little room, the block keeps its own line.
   const REACTIONS = '[role="toolbar"][aria-label="Reactions"], .comment-reactions';
-  const fitting = new WeakMap<Element, { comment: Element | null; footer: Element | null; row: Element | null }>();   // block -> its comment, and what is watched for it
+  const fitting = new WeakMap<Element, { comment: Element | null; text?: Element | null; footer: Element | null; row: Element | null }>();   // block -> its comment, and what is watched for it
   // Only what changed size is fitted again: what is near the screen a frame later (a fit inside the observer's own call is reported
   // as a ResizeObserver loop), and the rest once the sizes have settled, so a window being dragged stays smooth.
   const SETTLE_MS = 150;
@@ -647,7 +647,22 @@ interface Prr {
     const line = all.filter((r) => r.top > top - r.height / 2);
     return { row, top, at: line.find((r) => r.top === top)!.from, above: all.filter((r) => !line.includes(r)), bottom: Math.max(...line.map((r) => r.bottom)), right: Math.max(...line.map((r) => r.right)) };
   }
+  // A convention's box has the edges of the comment's text, on every page. Where the block is wider than the text, as on
+  // Overview, the box is inset by the difference, and never touches the card.
+  function* inset(node: HTMLElement, root: ShadowRoot): PrrFit {
+    const held = fitting.get(node), box = root.querySelector<HTMLElement>('.prr-convention');
+    if (!box || !held?.text?.getClientRects().length || !node.offsetWidth) return;
+    const style = getComputedStyle(held.text), text = held.text.getBoundingClientRect(), own = node.getBoundingClientRect();
+    const start = text.left + parseFloat(style.paddingLeft), card = held.comment!.getBoundingClientRect().right;
+    let end = text.right - parseFloat(style.paddingRight);
+    if (card - end < 4) end = card - 16;
+    yield 'write';
+    box.style.marginLeft = Math.max(0, start - own.left) + 'px';
+    box.style.marginRight = Math.max(0, own.right - end) + 'px';
+    yield 'read';
+  }
   function* fit(node: HTMLElement, root: ShadowRoot): PrrFit {
+    yield* inset(node, root);
     const held = fitting.get(node), footer = root.querySelector<HTMLElement>('.prr-footer');
     if (!held || !footer) return;
     const actions = footer.querySelector(':scope > .prr-actions');
@@ -1312,10 +1327,6 @@ interface Prr {
         had.said.replaceChildren(note);
       });
     } });
-    list.push({ key: 'link', label: 'Copy link', run: () => navigator.clipboard.writeText(B.linkTo(ctx!, row)).catch(() => {
-      const had = drawn.get(row.node_id);
-      if (had) had.said.replaceChildren(UI.notice.build({ tone: 'error', text: 'Could not copy the link.' }).root);
-    }) });
     return list;
   } };
 })(self.PRR);

@@ -29,7 +29,6 @@ export const CopyFailed = { render: one({ copy: false }), play: press(COPY, ITEM
 export const SetStatusMenu = { render: one({}), play: press(STATUS) };
 export const StatusImprove = { render: one({ status: 'improve' }) };
 export const StatusReady = { render: one({ status: 'ready' }) };
-export const SetStatusMenuWithClear = { render: one({ status: 'ready' }), play: press(STATUS) };
 export const ThreeDots = { render: one({}), play: press(DOTS) };
 export const CommentOnNoFile = { render: one({ file: false, convention: null }, ''), play: press(DOTS) };
 export const WaitingOnYourPullRequest = { render: one({ kind: 'waiting', ownPullRequest: true, when: '2 hours ago' }) };
