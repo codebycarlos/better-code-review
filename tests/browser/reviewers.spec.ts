@@ -167,7 +167,7 @@ test('never connected: nothing about AI is drawn on the pull request', { skip },
   } finally { await s.ctx.close(); }
 });
 
-test('a finished review shows no verdict label, the pending comments link, the conventions count and a Re-run AI review button', { skip }, async () => {
+test('a finished review shows no verdict label, the pending comments link and a Re-run AI review button', { skip }, async () => {
   const s = await session('light', (fx: any) => { fx.status.review = REVIEW; fx.total = 2; });
   try {
     await until(s.page, () => document.querySelector('[data-prr-row="claude"] a.prr-rr-link'));
@@ -176,7 +176,7 @@ test('a finished review shows no verdict label, the pending comments link, the c
     const links = s.page.locator(ROW + ' a.prr-rr-link');
     assert.deepEqual(await links.allInnerTexts(), ['2 pending comments']);
     assert.equal(await links.first().getAttribute('href'), '/acme/widgets/pull/42/files');
-    assert.equal(await s.page.locator(ROW + ' .prr-rr-count').innerText(), 'Checked 41 conventions');
+    assert.doesNotMatch(await s.page.locator(ROW).innerText(), /conventions/);
     await shoot(s, 'reviewed', 'light');
     await shoot(s, 'reviewed', 'dark');
     assert.equal(await s.page.locator(MENU).count(), 0, 'nothing else to put in a menu');

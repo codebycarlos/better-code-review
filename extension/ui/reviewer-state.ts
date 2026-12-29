@@ -114,7 +114,6 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
     const out: PrrViewLink[] = [];
     const count = input.pending ? input.pending.count : null;
     if (count! > 0) out.push({ text: noun(count!, 'pending comment', 'pending comments'), href: prefix + '/files' });
-    if (review.rules! > 0) out.push({ text: 'Checked ' + noun(review.rules!, 'convention', 'conventions') });
     return out;
   }
 

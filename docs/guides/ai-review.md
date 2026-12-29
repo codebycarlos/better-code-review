@@ -23,7 +23,7 @@ You can run three reviews at once, one for each pull request. A review stops aft
 
 ## Read the result
 
-![The AI review row after a review, with 2 pending comments and Checked 12 conventions.](../images/review-row.png)
+![The AI review row after a review, with 2 pending comments.](../images/review-row.png)
 
 The comments are in **Files changed**, where the arrows at the top [move between them](checking-comments.md#move-between-your-comments).
 
