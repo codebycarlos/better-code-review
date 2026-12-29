@@ -1,21 +1,13 @@
 """The three comment jobs: one call each, for one comment or many, with no tools."""
 import json
-import uuid
 
 import checks
 import pulls
-from common import NAME, VERSION, prompt_for, rows, run_codex, shape
+from common import NAME, VERSION, rows, run_codex, shape
 
 NAMES = ("improve", "reply", "check")
 TEXT = {"type": "string"}
 PROOF = rows(shape(sha=TEXT, path=TEXT, quote=TEXT))
-FRAME = """{prompt}
-
-You have no tools. The input is the JSON between the two {tag} lines.
-
-{tag}
-{given}
-{tag}"""
 
 
 def choice(words):
@@ -57,9 +49,8 @@ def change(job, url, asked):
 
 def comments(job, given):
     asked = given["comments"]
-    prompt = prompt_for(job)
     sent, commits = change(job, given["pr"]["url"], asked)
-    sent.update({k: given[k] for k in ("instructions", "comments", "request", "style") if k in given})
-    text = FRAME.format(prompt=prompt, tag="input-" + uuid.uuid4().hex, given=json.dumps(sent, ensure_ascii=False))
+    sent.update({k: given[k] for k in ("comments", "request", "style") if k in given})
+    text = given["instructions"] + "\n\n" + json.dumps(sent, ensure_ascii=False)   # the prompt is the one in Preferences
     raw = run_codex(text, schema(job, [c["key"] for c in asked]), 170 if len(asked) == 1 else 570)
     return {"results": checks.comment_results(job, raw, asked, commits, "%s %s, %s" % (NAME, VERSION, job))}

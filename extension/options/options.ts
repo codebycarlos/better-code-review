@@ -106,8 +106,6 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
 
   function values() {
     say('value-editor', EDITOR.EDITORS[saved.editor as PrrEditorKey] ? 'Open in ' + EDITOR.nameOf(saved.editor) : 'Not set. You are asked on first use');
-    const count = Object.keys(saved.folders).length;
-    say('value-folder', count === 1 ? '1 folder set' : count ? count + ' folders set' : 'None set. Open in editor asks for one');
     say('value-sounds', saved.sounds_like || 'For Improve with AI and Draft reply');
     say('value-github', saved.hide_copilot ? 'Copilot hidden' : 'As GitHub shows them');
     features();
@@ -295,7 +293,6 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
   let opened = false;
   function helperThere(is: boolean) {
     if (is && !opened) { $<HTMLDetailsElement>('extra').open = true; opened = true; }
-    $('file-row').hidden = !is;
     $('ai-needs-helper').hidden = Boolean(chrome.runtime.sendNativeMessage);
     $('ai-form').hidden = !chrome.runtime.sendNativeMessage;
   }
@@ -378,47 +375,10 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     if ($('helper-allow').hidden) $($('helper-status').hidden ? 'h-helper' : 'helper-status').focus();
   }
 
-  const unsaved = () => Boolean(saved) && (PROMPT_LIST.unsaved() || $('editor').value !== chosen(saved.editor) || $('link').value.trim() !== saved.link || foldersTyped() || $('sounds_like').value.trim() !== saved.sounds_like);
+  const unsaved = () => Boolean(saved) && (PROMPT_LIST.unsaved() || $('editor').value !== chosen(saved.editor) || $('link').value.trim() !== saved.link || $('sounds_like').value.trim() !== saved.sounds_like);
 
   const chosen = (editor: string) => (EDITOR.EDITORS[editor as PrrEditorKey] ? editor : '');
-  const folderInputs = () => Array.from($('folders').querySelectorAll('input'));
-  const foldersTyped = () => folderInputs().some((input) => input.value.trim() !== saved.folders[input.dataset.repo!]) || Boolean($('new-repo').value.trim() || $('new-folder').value.trim());
   const linkRow = () => { $('link-row').hidden = $('editor-save').hidden = $('editor').value !== 'custom'; };
-
-  function drawFolders() {
-    $('folders-note').hidden = !Object.keys(saved.folders).length;
-    $('folders').replaceChildren(...Object.keys(saved.folders).sort().map((repo, at) => {
-      const row = el('div', 'opt-field');
-      const label = el('label', 'opt-label', repo);
-      const input = el('input', 'opt-input');
-      label.htmlFor = input.id = 'folder-' + at;
-      input.type = 'text';
-      input.spellcheck = false;
-      input.dataset.repo = repo;
-      input.value = saved.folders[repo];
-      const line = el('div', 'opt-step'), remove = el('button', 'prrui-btn', 'Remove');
-      remove.type = 'button';
-      remove.setAttribute('aria-label', 'Remove ' + repo);
-      remove.addEventListener('click', () => removeFolder(repo));
-      line.append(input, remove);
-      row.append(label, line);
-      return row;
-    }));
-  }
-
-  // at once, keeping what is typed in the other folders
-  async function removeFolder(repo: string) {
-    const folders = Object.assign({}, (await SETTINGS.read()).folders);
-    delete folders[repo];
-    const typed = folderInputs().map((input) => [input.dataset.repo, input.value]);
-    await SETTINGS.write({ folders });
-    saved.folders = folders;
-    drawFolders();
-    folderInputs().forEach((input) => { const held = typed.find(([name]) => name === input.dataset.repo); if (held) input.value = held[1]!; });
-    values();
-    toast('Removed ' + repo + '.');
-    $('new-repo').focus();
-  }
 
   // a listed editor saves as it is chosen; a custom link is text, so it waits for Save
   async function chooseEditor() {
@@ -440,44 +400,6 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     toast('Saved.');
   }
 
-  async function saveFolder(event: Event) {
-    event.preventDefault();
-    const folders: Record<string, string> = {};
-    const added = $('new-repo').value.trim().toLowerCase(), where = $('new-folder').value.trim();
-    let problem: string | false = '', wrong: HTMLInputElement | null = null;
-    const fields = folderInputs().concat($<HTMLInputElement>('new-repo'), $<HTMLInputElement>('new-folder'));
-    fields.forEach((input) => { input.removeAttribute('aria-invalid'); input.removeAttribute('aria-describedby'); });
-    folderInputs().forEach((input) => {
-      const value = input.value.trim();
-      if (!value) return;
-      const bad = !problem && EDITOR.folderProblem(value);
-      if (bad) { problem = input.dataset.repo + ': ' + bad; wrong = input; }
-      folders[input.dataset.repo!] = value;
-    });
-    if (added || where) {
-      const named = /^[a-z0-9._-]+\/[a-z0-9._-]+$/.test(added);
-      const bad = !problem && (named ? EDITOR.folderProblem(where) : 'Give the repository as owner/repo.');
-      if (bad) { problem = named ? added + ': ' + bad : bad; wrong = $<HTMLInputElement>(named ? 'new-folder' : 'new-repo'); }
-      folders[added] = where;
-    }
-    say('folder-error', problem);
-    if (problem) { wrong!.setAttribute('aria-invalid', 'true'); wrong!.setAttribute('aria-describedby', 'folder-error'); wrong!.focus(); return; }
-    // a folder added from GitHub since this page was opened stays: only what was changed here is applied
-    const next = Object.assign({}, (await SETTINGS.read()).folders);
-    folderInputs().forEach((input) => {
-      const repo = input.dataset.repo!, value = input.value.trim();
-      if (value === saved.folders[repo]) return;
-      if (value) next[repo] = value; else delete next[repo];
-    });
-    if (added) next[added] = where;
-    await SETTINGS.write({ folders: next });
-    saved.folders = next;
-    $('new-repo').value = $('new-folder').value = '';
-    drawFolders();
-    values();
-    toast('Saved.');
-  }
-
   // ---- your data
   // the page starts again from nothing, then says what happened
   const DELETED = 'prr.deleted';
@@ -485,8 +407,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     self.PRRUI.confirm.ask({
       title: 'Delete all data?',
       lines: ['Deletes your statuses, drafts and preferences from this browser. You cannot undo it.',
-        'Nothing on GitHub changes. You will be asked to agree again before anything is sent to an AI.',
-        'The settings file on your computer is not deleted, and your preferences come back from it.'],
+        'Nothing on GitHub changes. You will be asked to agree again before anything is sent to an AI.'],
       confirmLabel: 'Delete all data', danger: true, runningLabel: 'Deleting\u2026',
       opener: $('delete-data'),
       run: async () => {
@@ -504,7 +425,6 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     $('editor').value = chosen(saved.editor);
     SWITCHES.forEach((id) => { $(id).checked = saved[id]; });
     linkRow();
-    drawFolders();
     PROMPT_LIST.fill(saved.prompts);
     values();
   }
@@ -539,59 +459,6 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     toast('Saved.');
   }
 
-  // ---- the settings file, which the helper reads and writes
-  const askHost = (op: string, fields: object) => callHost(op, fields);
-  const FILE_SAYS: Record<PrrFileState['status'], [string, string]> = {
-    ok: ['In step', ''],
-    none: ['Needs the helper', 'The file needs the helper. Until you install it, your preferences are kept in this browser only.'],
-    old: ['Needs a newer helper', 'Your helper is older than this extension and cannot use the file. Update it under Helper. Your preferences are kept in this browser.'],
-    newer: ['Needs a newer extension', C.protocolWords({ helper: C.version + 1 })],
-    invalid: ['Not used', 'The file has a mistake, so it is not used and not changed. Correct it, then come back to this page.'],
-    failed: ['Not working', 'The helper could not read or write the file. Your preferences are kept in this browser.']
-  };
-  const heldName = (key: string) => (key === 'link' ? 'editor link' : PROMPT_LIST.label(key.slice(8)));
-
-  let fileNeeds = '';
-  function showFile(state: PrrFileState) {
-    const pending = Object.entries(state.pending || {}) as [string, string][];
-    const [value, sentence] = FILE_SAYS[state.status];
-    // something to answer or put right is not left behind a closed row. Once: you may close it again
-    const needs = JSON.stringify([pending, state.problems || []]);
-    if (needs !== fileNeeds && (pending.length || (state.problems || []).length)) $<HTMLDetailsElement>('more').open = true;
-    fileNeeds = needs;
-    say('value-file', pending.length ? 'Waiting for your answer' : value);
-    const skipped = state.skipped && state.skipped.length ? 'Your helper is too old to save these to the file: ' + state.skipped.join(', ') + '. Update it under Helper.' : '';
-    say('file-status', sentence || skipped || (state.declined && state.declined.length ? 'Not used from the file: ' + state.declined.map(heldName).join(', ') + '. Change it in the file to be asked again.' : ''),
-      state.status === 'invalid' ? 'danger' : undefined);
-    if (state.shown) $('file-path').textContent = state.shown;
-    $('file-open').hidden = state.status !== 'ok' && state.status !== 'invalid';
-    $('file-problems').replaceChildren(...(state.problems || []).map((problem) => el('li', '', problem)));
-    $('file-problems').hidden = !(state.problems || []).length;
-    $('file-pending').replaceChildren(...pending.map(([key, text]) => {
-      const box = el('div', 'opt-step'), look = el('button', 'prrui-btn', 'Review');
-      look.type = 'button';
-      look.setAttribute('aria-label', 'Review the new ' + heldName(key) + ' from the settings file');
-      look.addEventListener('click', async () => {
-        const yes = await self.PRRUI.confirm.ask(key !== 'link'
-          ? { title: 'Use the ' + heldName(key) + ' in the settings file?', lines: [key === 'prompts.review' ? 'It tells your AI what to do in an AI review. Cancel keeps your prompt.' : 'Prompts tell your AI what to do. Cancel keeps your prompt.', text], confirmLabel: 'Use this prompt', opener: look }
-          : { title: 'Use the editor link in the settings file?', lines: ['Open in editor opens this link on your computer. Cancel keeps what you have.', text], confirmLabel: 'Use this link', opener: look });
-        showFile(await self.PRR_SETTINGS_FILE.answer(askHost, key, text, Boolean(yes)));
-        // the button goes once it is answered
-        if (!look.isConnected && document.activeElement === document.body) show('h-file');
-        await refresh();
-      });
-      box.append(el('span', '', 'The file has a new ' + heldName(key) + '.'), look);
-      return box;
-    }));
-  }
-
-  const syncFile = async () => { if (!wiping) showFile(await self.PRR_SETTINGS_FILE.sync(askHost)); };
-
-  async function copy(text: string, said: string) {
-    try { await navigator.clipboard.writeText(text); say(said, 'Copied.'); }
-    catch (e) { say(said, 'Could not copy. Select the text instead.', 'danger'); }
-  }
-
   // saved somewhere else while this page is open: fields nobody has typed in follow
   async function refresh() {
     const now = await SETTINGS.read();
@@ -603,17 +470,6 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
       $('editor').value = chosen(now.editor);
       $('link').value = now.link;
       linkRow();
-    }
-    if (JSON.stringify(now.folders) !== JSON.stringify(saved.folders)) {
-      const typed = folderInputs().filter((input) => input.value.trim() !== saved.folders[input.dataset.repo!]).map((input) => [input.dataset.repo, input.value]);
-      const focused = document.activeElement && (document.activeElement as HTMLElement).dataset.repo;
-      saved.folders = now.folders;
-      drawFolders();
-      folderInputs().forEach((input) => {
-        const held = typed.find(([repo]) => repo === input.dataset.repo);
-        if (held) input.value = held[1]!;
-        if (input.dataset.repo === focused) input.focus();
-      });
     }
     values();
   }
@@ -648,13 +504,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     saved = await SETTINGS.read();
     platform = chrome.runtime.getPlatformInfo ? (await chrome.runtime.getPlatformInfo()).os : '';
     fill();
-    if (chrome.storage.onChanged) chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && changes[SETTINGS.KEY]) refresh().then(syncFile); });
-    window.addEventListener('focus', syncFile);
-    $('file-copy').addEventListener('click', () => copy($('file-path').textContent!, 'file-said'));
-    $('file-open').addEventListener('click', async () => {
-      const reply = await callHost(C.op.SETTINGS_OPEN);
-      say('file-said', reply.ok ? 'Opened in your editor.' : reply.detail || 'The file could not be opened.', reply.ok ? undefined : 'danger');
-    });
+    if (chrome.storage.onChanged) chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && changes[SETTINGS.KEY]) refresh(); });
     // your-ai.js may have answered already
     const heard = () => { connected = self.PRR_AI_STATE === 'ready'; values(); checklist(); };
     document.addEventListener('prr:ai', heard);
@@ -682,16 +532,15 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     $('all_ai').addEventListener('change', saveAllAi);
     $('editor').addEventListener('change', chooseEditor);
     $('delete-data').addEventListener('click', deleteData);
-    const savers: Record<string, (event: Event) => unknown> = { editor: saveEditor, folder: saveFolder, sounds: saveSounds };
+    const savers: Record<string, (event: Event) => unknown> = { editor: saveEditor, sounds: saveSounds };
     Object.keys(savers).forEach((key) => $(key + '-form').addEventListener('submit', savers[key]));
     $('sounds-form').addEventListener('input', () => say('sounds-saved', ''));
-    $('recheck').addEventListener('click', () => { helper(true); syncFile(); });
+    $('recheck').addEventListener('click', () => { helper(true); });
     window.addEventListener('beforeunload', (event) => { if (!wiping && unsaved()) event.preventDefault(); });
     document.documentElement.dataset.ready = 'true';
     await helper();
     // what the helper said may have drawn that heading, or moved it off the screen
     if (wanted && [document.body, $(wanted)].includes(document.activeElement as HTMLElement)) show(wanted);
-    await syncFile();
     setInterval(again, AGAIN_MS);
     document.addEventListener('visibilitychange', again);
     if (sessionStorage.getItem(DELETED)) {

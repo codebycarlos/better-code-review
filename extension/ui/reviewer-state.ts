@@ -297,13 +297,13 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
       if (await UI.confirm.ask({
         title: 'Run an AI review of this pull request?',
         warning: 'Connect an AI to run a review',
-        lines: ['AI review uses Claude Code or Codex on your computer, with your own account.'],
+        lines: ['AI review uses your AI on your computer, with your own account.'],
         steps: { title: 'How it works', items: [
           'Your AI gets your review request from Preferences, so it can use your own plugin or skill.',
           'It reads the pull request.',
           'Its findings are added as pending comments. You edit or delete them, then submit the review yourself.'
         ] },
-        // not "plan": Claude Code and Codex can also run on an API key
+        // not "plan": an AI can also run on an API key
         footnote: 'Each review counts towards your AI account\u2019s usage.',
         confirmLabel: 'Connect an AI', opener
       })) connect();

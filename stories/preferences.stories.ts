@@ -22,7 +22,7 @@ const row = (name: string, options?: object, act?: (page: Document, view: any) =
   })
 });
 
-export const Ready = preferences({ height: 2500 }, { parameters: { sections: ['g-general', 'g-ai', 'g-advanced', 'g-data', 'opt-feedback', 'report-bug'] }, play: inPage(() => {}) });
+export const Ready = preferences({ height: 2500 }, { parameters: { sections: ['g-general', 'g-ai', 'g-data', 'opt-feedback', 'report-bug'] }, play: inPage(() => {}) });
 export const NoHelper = preferences({ helper: 'missing' });
 export const DifferentVersion = preferences({ helper: 'old' });
 export const HelperNotInstalled = row('helper', { helper: 'missing' });
@@ -50,6 +50,8 @@ export const Prompt = row('prompt-review');
 export const Prompts = preferences({ height: 2500 }, { parameters: { sections: ['g-prompts'] }, play: inPage(() => {}) });
 export const PromptCopy = row('prompt-address-many');
 export const PromptSentToAi = row('prompt-ai-reply');
+export const PromptNewCommits = row('prompt-review-since');
+export const PromptAdapter = row('prompt-adapter');
 export const PromptChanged = row('prompt-reply-one', { stored: { 'prr.settings': { prompts: { 'reply-one': 'Draft a short reply.\n\n{{comments}}' } } } });
 export const PromptRefused = row('prompt-improve', {}, (page: Document, view: any) => type(page, view, 'prompt-improve', 'Reword {{comment}}'));
 export const Sounds = row('sounds');
@@ -59,10 +61,6 @@ export const FeaturesNoneOffered = row('features', { ai: { said: { state: 'ready
 export const FeaturesAiNotAnswering = row('features', { ai: { said: { state: 'timeout', id: 'claude', detail: 'The AI did not answer in time. Try again.' } } });
 export const GitHubButtons = row('github');
 export const Editor = row('editor');
-export const Folders = row('folder', { stored: { 'prr.settings': { folders: { 'acme/widgets': '/home/you/code/widgets' } } } });
-export const SettingsFile = row('file');
-export const SettingsFileInvalid = row('file', { host: { problem: 'It is not valid JSON: line 3, column 5.' } });
-export const SettingsFileNewPrompt = row('file', { host: { data: { prompts: { review: 'Review {{pr_url}} for security problems.' } } } });
 export const Helper = row('helper');
 export const HelperAiConnected = row('helper', { ai: { said: { state: 'ready', id: 'claude', name: 'Claude Code', version: '1.0.0', jobs: ['improve'] } } });
 export const HelperSignedOut = row('helper', { helper: 'signed-out' });
@@ -80,11 +78,6 @@ export const EditorLinkRefused = row('editor', {}, (page: Document, view: any) =
   type(page, view, 'link', 'myeditor://open');
   page.getElementById('editor-save')!.click();
 });
-export const FolderRefused = row('folder', {}, (page: Document, view: any) => {
-  type(page, view, 'new-repo', 'widgets');
-  type(page, view, 'new-folder', '/home/you/code/widgets');
-  page.getElementById('folder-save')!.click();
-});
 
 export const YourData = row('data');
 // The "Your AI" row, open, in each of its states
@@ -97,7 +90,6 @@ export const YourAiNone = yourAi({});
 export const YourAiCodex = yourAi({ name: 'Codex' });
 export const YourAiOther = row('ai', { ai: {} }, (page: Document) => { choose(page, 'other'); });
 export const YourAiOtherPromptCopied = row('ai', { ai: {} }, (page: Document) => { choose(page, 'other'); page.getElementById('ai-prompt')!.click(); });
-export const Advanced = row('file', { helper: 'no-reviewer' });
 export const YourAiConnecting = yourAi({ name: 'Claude', press: true, hold: true });
 export const YourAiConnected = yourAi({ said: ready });
 // Chrome draws the list of names itself, so this shows another one picked while the first is connected

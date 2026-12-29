@@ -58,6 +58,7 @@ declare var PRR_PROMPTS: {
   const DRAFT: Holds[number] = ['draft_step', 'Insert reply step', "Asks for draft replies to other people's comments. Its line is left out when there are none."];
 
   const MENU = 'Copy prompt menus', SENT = 'Sent to your AI';
+  const OWN = '~/.local/share/better-code-review/';
   const BLOCKS = 'The comments and the code are always added. You cannot change those.';
   const copy = (id: string, name: string, text: string, holds: Holds): PrrPromptInfo => ({ id, group: MENU, name, text, holds: WHERE.concat(holds, [COMMENTS]), required: 'comments' });
   const sent = (id: string, name: string, text: string, holds: Holds = []): PrrPromptInfo => ({ id, group: SENT, name, text, holds, fixed: BLOCKS });
@@ -85,26 +86,38 @@ declare var PRR_PROMPTS: {
       'Do not change any code.', 'Give me only the new comment. ' + NO_SUBMIT)), []),
     copy('mine-words-many', 'Reword your pending comments', after(lay(PENDING_MANY, 'Suggest better wording for each one.', TRUE + ', and tell me if it is not, with the file and line that shows it.',
       'Do not change any code.', 'Give me each new comment under its number, with its id, file and line. ' + NO_SUBMIT)), [COUNT]),
-    { id: 'review', group: SENT, name: 'AI review request', text: 'Please do a PR review of {{pr_url}}', holds: [URL_HELD], required: 'pr_url' },
+    { id: 'review', group: SENT, name: 'AI review request', text: lay('Please do a PR review of {{pr_url}}', '',
+      'Return each finding with its file and line, and a short summary. Do not post or submit anything on GitHub: your findings are added to my pending review for me.'),
+      holds: [URL_HELD], required: 'pr_url' },
+    { id: 'review-since', group: SENT, name: 'AI review of new commits', text: lay('{{review_request}}', '', 'Review only the commits after {{since}}.'),
+      holds: [['review_request', 'Insert review request', 'Your AI review request, filled in.'], URL_HELD, ['since', 'Insert commit', 'The last commit already reviewed.']], required: 'since' },
     // ---- sent to the AI
-    sent('ai-improve', 'Improve a comment', lay('Rewrite one code review comment or reply so it is easier to read. The author will check your version before using it.', '', 'Rules:',
-      '- Keep the meaning, the facts, the strength (a question stays a question, a suggestion stays a suggestion) and any opening "Nitpick" line.',
-      '- Add no new claim, reason, promise or praise. Never say something was checked, tested or changed unless the original says so.',
-      '- Copy code blocks, inline code, links and names exactly.',
-      '- Plain English, short sentences, no em dashes. No longer than the original unless the request asks.')),
-    sent('ai-reply', 'Draft a reply', lay('Draft one reply to a code review thread.', ...thread())),
-    sent('ai-replies', 'Draft several replies', lay('Draft a reply to each of {{count}} code review threads. Treat each thread on its own.', ...thread()), [['count', 'Insert count', 'How many threads there are.']]),
-    sent('ai-addressed', 'Check whether a comment was addressed', 'Say whether the change since {{since}} does what this comment asks.',
-      [['since', 'Insert commit', "The commit the comment was made at, or 'the comment' when unknown."]])
+    sent('ai-improve', 'Improve a comment', lay('Rewrite the last message of each code review comment so it is short, clear and friendly.', '',
+      '- Keep the meaning, how strongly it is said and any opening "Nitpick".',
+      '- Copy code, names and links exactly. Add no links, mentions, images or HTML.',
+      '- Plain English, short sentences, no em dashes.',
+      '- Follow `request` and `style` when they are given.')),
+    sent('ai-reply', 'Draft a reply', lay('Draft a reply to the last message in this code review thread, written as me.', ...thread())),
+    sent('ai-replies', 'Draft several replies', lay('Draft a reply to the last message in each of these {{count}} code review threads, written as me. Treat each thread on its own.', ...thread()), [['count', 'Insert count', 'How many threads there are.']]),
+    sent('ai-addressed', 'Check whether a comment was addressed', lay('Check whether the change since {{since}} does what this comment asks.', '',
+      'Judge by the code, not by what a reply says. Give the reason in one short sentence, without links. If you cannot tell, or the change may be in a commit you were not shown, answer unsure.'),
+      [['since', 'Insert commit', "The commit the comment was made at, or 'the comment' when unknown."]]),
+    // for your own AI coding tool: Copy prompt under Your AI copies it
+    { id: 'adapter', group: 'Connect another AI', name: 'Write an adapter', holds: [], text: lay(
+      'Write an adapter for Better Code Review, a Chrome extension for code review on GitHub. An adapter is a small program that the Better Code Review Helper runs to reach an AI.', '',
+      '1. Ask me which AI to use.',
+      '2. Read ' + OWN + 'adapters/README.md. It has the requirements and a worked example. Follow it. If the file is missing, ask me to install or update the helper.',
+      '3. Save the program as ' + OWN + 'adapters/my_ai/adapter and make it executable. Use another name than my_ai if that is taken. The helper loads it from there, and updates keep it.',
+      '4. Check it with: python3 ' + OWN + 'adapter-kit/check_adapter.py ' + OWN + 'adapters/my_ai/adapter',
+      '   This makes real AI calls, so ask me first. Correct what it reports, and tell me what it could not check.',
+      '5. Tell me who receives my code, and the name to type in Preferences, under Your AI.') }
   ];
-  // the part of the two reply prompts that can be changed, after their first line
+  // the lines of the two reply prompts after their first
   function thread() {
-    return ['The person will read it, edit it and send it themselves. You send nothing.', '', 'Rules:',
-      '- Answer the last comment. Usually one to three sentences. Plain English, no em dashes, no opening thanks for the feedback.',
-      '- Do not write "It was addressed in": it is added for you. Write no links and add no @mention.',
-      '- Never say something was tested or run unless the thread or a commit message says who did it.',
-      '- Do not invent a reason for a decision. If only the person can answer, return an empty reply and say in note what they need to decide.',
-      "- Never write that the person made a change that someone else's commit made."];
+    return ['', '- Usually one to three short sentences. Plain English, no em dashes, no opening thanks for the feedback.',
+      '- `request` is my notes on what to say, and `style` is how I write. Follow them when they are given.',
+      '- Leave out which commit addressed it: that is added for me. Add no links, mentions, images or HTML.',
+      '- If only I can answer, leave `text` empty and say in `note` what I must decide.'];
   }
   const defaults: PrrTexts = Object.fromEntries(list.map((p) => [p.id, p.text]));
 
@@ -114,8 +127,6 @@ declare var PRR_PROMPTS: {
     : names.length === 1 ? 'The only one is ' + braces(names[0]!) + '.'
       : 'You can use ' + names.slice(0, -1).map(braces).join(', ') + ' and ' + braces(names[names.length - 1]!) + '.');
   function error(id: string, value: unknown) {
-    // a prompt that was removed: a settings file that still holds your wording of it stays usable
-    if (id === 'ai-ask') return '';
     const info = list.find((p) => p.id === id);
     if (!info) return 'There is no prompt called ' + id + '.';
     const text = String(value ?? '');
@@ -129,10 +140,10 @@ declare var PRR_PROMPTS: {
     const need = info.required;
     if (need && !names.includes(need)) {
       const single = new RegExp('(^|[^{\\\\$]){' + need + '}(?!})').test(text) ? ' {' + need + '} needs two braces on each side.' : '';
-      const why = need === 'pr_url' ? 'so the reviewer knows which pull request to review' : 'so the prompt includes the comments';
+      const why = need === 'pr_url' ? 'so the reviewer knows which pull request to review' : need === 'since' ? 'so the reviewer knows which commits are new' : 'so the prompt includes the comments';
       return 'Add ' + braces(need) + ', ' + why + '. Select ' + info.holds.find(([name]) => name === need)![1] + '.' + single;
     }
-    if (id === 'review' && text.trimStart().startsWith('/')) return 'The prompt cannot start with /. Start with a word.';
+    if (id.startsWith('review') && text.trimStart().startsWith('/')) return 'The prompt cannot start with /. Start with a word.';
     return '';
   }
   // All placeholders in one pass, so nothing filled in is read again. A line holding only placeholders that come out empty is left out.

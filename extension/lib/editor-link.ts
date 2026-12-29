@@ -1,12 +1,11 @@
 // The link that opens a file of your copy of a repository in your editor. The path comes from a GitHub page, so it is checked
-// and encoded here; the pattern and the folder come from Preferences.
+// and encoded here; the pattern comes from Preferences and the folder from the helper.
 type PrrEditorKey = 'vscode' | 'cursor' | 'zed' | 'jetbrains' | 'custom';
 interface PrrEditorTarget { editor: string; link?: string; folder?: unknown; path?: unknown; line?: unknown }
 declare var PRR_EDITOR: {
   EDITORS: Record<PrrEditorKey, { name: string; pattern: string }>;
   patternProblem(pattern: unknown): string;
-  folderProblem(folder: unknown): string;
-  missing(settings: { editor: string; link?: string }, folder: unknown): boolean;
+  missing(settings: { editor: string; link?: string }): boolean;
   nameOf(editor: string): string;
   build(target: PrrEditorTarget): string;
 };
@@ -33,7 +32,7 @@ declare var PRR_EDITOR: {
   const clean = (folder: unknown) => String(folder || '').trim().replace(/\\/g, '/').replace(/\/+$/, '');
   function folderProblem(folder: unknown) {
     const text = clean(folder);
-    if (!/^(\/|[A-Za-z]:(\/|$))/.test(text)) return 'Give the full path of the folder, such as /home/you/code/project.';
+    if (!/^(\/|[A-Za-z]:(\/|$))/.test(text)) return 'This folder path cannot be used.';
     if (text.split('/').includes('..') || /[\u0000-\u001f]/.test(text)) return 'This folder path cannot be used.';
     return '';
   }
@@ -44,10 +43,10 @@ declare var PRR_EDITOR: {
   const encode = (path: string) => path.split('/').map((part, at) => (at < 2 && /^[A-Za-z]:$/.test(part) ? part : encodeURIComponent(part))).join('/');
 
   const nameOf = (editor: string) => (EDITORS[editor as PrrEditorKey] ? EDITORS[editor as PrrEditorKey].name : '');
-  // What still has to be asked before a link can be made: true when the editor or this repository's folder is missing.
-  function missing(settings: { editor: string; link?: string }, folder: unknown) {
+  // true when the editor still has to be asked for
+  function missing(settings: { editor: string; link?: string }) {
     const editor = settings.editor;
-    return !EDITORS[editor as PrrEditorKey] || (editor === 'custom' && !!patternProblem(settings.link)) || !!folderProblem(folder);
+    return !EDITORS[editor as PrrEditorKey] || (editor === 'custom' && !!patternProblem(settings.link));
   }
 
   function build({ editor, link, folder, path, line }: PrrEditorTarget) {
@@ -63,5 +62,5 @@ declare var PRR_EDITOR: {
     return pattern.replace(/\{path\}|\{line\}/g, (word) => (word === '{path}' ? full : String(at)));
   }
 
-  root.PRR_EDITOR = { EDITORS, patternProblem, folderProblem, missing, nameOf, build };
+  root.PRR_EDITOR = { EDITORS, patternProblem, missing, nameOf, build };
 })(self);

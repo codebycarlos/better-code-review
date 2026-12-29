@@ -46,7 +46,7 @@ Sent with `chrome.runtime.sendMessage`. The service worker ignores any other ext
 | `type` | Request | Reply |
 |---|---|---|
 | `review.load` | `owner`, `repo`, `pr` (strings), `head` (the 40-character sha on the page, or `""`), optional `fresh: true` (skip the 20-second keep and read GitHub now), optional `keys[]` (the review keys in the page's comment markers) | `review_id` (the review file the helper chose), `review` (see [The review header](#the-review-header)), `verdict {decision, counts}`, `findings[]`, `left_out` and `coverage[]` (as in `get_review`), `stale`, `pending_unavailable` (why GitHub's comment ids could not be read, or `""`), and `older[]` when an [earlier review](#earlier-reviews) was loaded |
-| `row.op` | `op` (one of `start_review`, `cancel_review`, `review_status`, `github_info`, `get_review`, `pending_comments`, `pr_checks`, `pr_comments`, `pr_files`, `comment_save`, `comment_update`, `reply_send`, `reply_drafts`, `reply_draft_save`, `pr_seen`, `reply_facts`, `since_check`, `sync.pull`), `fields` | The reply to that `op`. Any other `op` gets `bad-op` |
+| `row.op` | `op` (one of `start_review`, `cancel_review`, `review_status`, `github_info`, `get_review`, `pending_comments`, `pr_checks`, `pr_comments`, `pr_files`, `find_checkouts`, `comment_save`, `comment_update`, `reply_send`, `reply_drafts`, `reply_draft_save`, `pr_seen`, `reply_facts`, `since_check`, `sync.pull`), `fields` | The reply to that `op`. Any other `op` gets `bad-op` |
 | `open.options` | optional `section`, the id of a heading, such as `h-ai` | none. Opens Preferences, or the tab it is already in, at that heading |
 | `inbox.read` | optional `force: true` (the **Refresh** button). Extension pages only | `inbox`, see [The inbox](#the-inbox) |
 | `ai.running` | none. Extension pages only | none. Reads the running AI reviews again for the side panel |
@@ -155,7 +155,7 @@ The page's comments are matched to those in `pr_comments` by node id or `r<id>`,
 
 ### The menu items
 
-In the comment's three-dot menu, while it is open: `Improve with AI` (your pending comment) and `Open in <editor>` (a comment on a file). The first shows only when that AI action is available. Class `prr-menu-item`, with `data-prr-item` (`improve`, `editor` or `miss`), and one divider of class `prr-menu-divider`.
+In the comment's three-dot menu, while it is open: `Improve with AI` (your pending comment) and `Open in <editor>` (a comment on a file). The first shows only when that AI action is available, the second only with the helper. Class `prr-menu-item`, with `data-prr-item` (`improve`, `editor` or `miss`), and one divider of class `prr-menu-divider`.
 
 - GitHub's Comments side panel gets no items.
 - On the React page the menu is `ul[role="menu"]` in `#__primerPortalRoot__`, and the items sit in a group before GitHub's last group. On the classic markup it is `details-menu[role="menu"]`, and they are the first items.
@@ -199,6 +199,7 @@ Sent with `chrome.runtime.sendNativeMessage` as `{"v": 2, "op": "...", "caller":
 | `github_info` | `owner`, `repo`, `pr` | `login`, `state` (`OPEN`, `MERGED`, `CLOSED` or empty), `author`, `head`, `own`, `unavailable` |
 | `github_signed_in` | none. `extension` only | `signed_in`: false only when `gh` holds no sign-in for github.com |
 | `pr_checks` | `owner`, `repo`, `pr` | `base`, `head`, `checks[]` of `{name, workflow, state (failed, cancelled, pending, passed or skipped), link, inherited, note}` (failed first), `counts`, `unavailable`, `cached`. `inherited` is true when the same check also failed on the base branch. Kept 60 seconds |
+| `find_checkouts` | `owner`, `repo`, `pr` | `folders[]`: the full path of each clone in your home folder with this repository as a git remote. Kept for a week in the state folder, and checked before each use |
 | `pr_comments` | `owner`, `repo`, `pr` | `viewer`, `author`, `own` (the pull request is yours), `state` (lower case), `threads[]` (see [Conversations](#conversations)), `comments[]` (every review and issue comment: `id`, `node_id`, `author`, `mine`, `pending`, `created_at`, `body`, `ai` (your own comment with our hidden mark), `review` and `finding` (from that mark), `hunk` (the end of its diff hunk), `number` (kept on this computer for this pull request, never given to another comment; missing when it could not be saved or the helper is older), `thread`, `resolved`, `path`, `line`, `earlier` (`line` is the original one), `old` (the left side), `outdated`). Past 600 000 bytes a comment has `body_cut: true` in place of `body`, and `truncated` counts them. When GitHub could not be read: `unavailable`. The worker adds `data` (what you keep, by `node_id`) |
 | `pr_files` | `owner`, `repo`, `pr` | `head` and `files[]` of `{path, state, additions, deletions}`: every changed file, in GitHub's order, with your own **Viewed** mark (`viewed`, `unviewed`, or `changed` for a file that changed after you marked it). Or only `unavailable` (a reason), when GitHub could not be read or the list is not whole |
 | `comment_update` | `owner`, `repo`, `pr`, `node_id`, `text`, `seen` | Edits one of the viewer's own pending comments of this pull request in place, only while GitHub still holds `seen`, keeps the hidden mark, reads it back and leaves the status as it is. `updated: true` with `body` (and `message` when the review was submitted at that moment), or `updated: false` with `reason` (`changed`, `submitted`, `gone`, `elsewhere`, `not-yours` or `newer`) and `message`. A second identical request writes nothing. `github` as a failed reply when GitHub could not be reached |
@@ -233,23 +234,6 @@ Sent with `chrome.runtime.sendNativeMessage` as `{"v": 2, "op": "...", "caller":
 - The service worker answers `review-unreadable` for a review whose pages repeat, never end (200 pages) or lack `findings`.
 - Two requests change GitHub: `comment_update` edits your own pending comment (also the MCP tool `update_pending_comment`, which then leaves its status as it is), and `reply_send` posts one public reply, only from a real press of Reply (the page checks `event.isTrusted`). The extension never adds, restores or removes a comment by itself.
 - A new request is a new module of `helper/ops/`, collected in `helper/host.py`. A new `state` raises the contract version only if an old extension would misread it.
-
-## The settings file
-
-`~/.config/ai-pr-review/settings.json` holds what Preferences holds, up to 64 KB. These three requests are open to `extension` only.
-
-| `op` | Request | Reply |
-|---|---|---|
-| `settings_read` | none | `path`, `shown` (the path written from `~`), `exists`, `rev` (changes with the bytes of the file, `""` when there is none), `data` (the file's JSON object, every key kept), `problem` (`""`, or why the file cannot be used) |
-| `settings_write` | `values` (each known key of the right type), `rev` | As `settings_read`, with `written`, and `skipped[]` when a key was not known. Keys not in `values` are kept. Nothing is written when the file has a `problem` or its `rev` differs |
-| `settings_open` | none | none. Opens the file in the default editor, first making an empty one if there is none |
-
-`lib/settings-file.ts` checks each value and brings the file and the browser together. It runs in Preferences, and in the service worker when a setting changes, before an AI review, and at most every five minutes while pull requests are read.
-
-- What changed on one side since they last agreed is copied to the other. The file wins when both changed. `folders` are compared one repository at a time, and `prompts` one prompt at a time.
-- `prompts` holds only the prompts you changed, by id (`lib/prompts.ts`).
-- A new prompt or `link` from the file waits until you accept it in Preferences. A waiting prompt is named `prompts.<id>`.
-- A file with any bad value changes nothing and is not written.
 
 ## What the page shows (stamps on `<html>`)
 

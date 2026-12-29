@@ -1,8 +1,8 @@
-// Asked the first time a file is opened in an editor: which editor, and where your copy of this repository is. It is the
-// extension's one modal, with fields.
-// Contract: PRRUI.editorSetup.ask({ repo, editor, link, folder, opener }) -> Promise<{ editor, link, folder } | null>
-interface PrrEditorGiven { repo: string; editor?: string | null; link?: string | null; folder?: string | null; opener?: HTMLElement | null }
-interface PrrEditorChoice { editor: string; link: string; folder: string }
+// Asked the first time a file is opened in an editor: which editor. The helper finds your copy of the
+// repository. It is the extension's one modal, with fields.
+// Contract: PRRUI.editorSetup.ask({ editor, link, opener }) -> Promise<{ editor, link } | null>
+interface PrrEditorGiven { editor?: string | null; link?: string | null; opener?: HTMLElement | null }
+interface PrrEditorChoice { editor: string; link: string }
 interface PrrEditorSetup { ask(given: PrrEditorGiven): Promise<PrrEditorChoice | null> }
 interface PrrUi { editorSetup: PrrEditorSetup }
 
@@ -42,26 +42,22 @@ interface PrrUi { editorSetup: PrrEditorSetup }
     select.value = EDITOR.EDITORS[given.editor as PrrEditorKey] ? given.editor! : 'vscode';
     const link = node('input', { type: 'text', name: 'link', spellcheck: 'false', autocomplete: 'off', placeholder: 'myeditor://open?file={path}&line={line}' });
     link.value = given.link || '';
-    const folder = node('input', { type: 'text', name: 'folder', spellcheck: 'false', autocomplete: 'off', placeholder: '/home/you/code/project' });
-    folder.value = given.folder || '';
-    const linkRow = field('Link that opens a file', link, 'Write {path} where the file goes and {line} where the line number goes.');
-    const folderRow = field('Folder of ' + given.repo + ' on this computer', folder, 'The full path. You can change these in Preferences.');
+    const linkRow = field('Link that opens a file', link, 'Write {path} where the file goes and {line} where the line number goes. You can change this in Preferences.');
     const custom = () => { linkRow.row.hidden = select.value !== 'custom'; };
-    select.addEventListener('change', () => { custom(); linkRow.say(''); folderRow.say(''); });
+    select.addEventListener('change', () => { custom(); linkRow.say(''); });
     custom();
     const saved = await UI.confirm.ask({
       title: 'Open in your editor', confirmLabel: 'Save and open', mark: 'data-prr-editor-setup',
-      content: node('div', { class: 'fields' }, field('Editor', select).row, linkRow.row, folderRow.row),
-      opener: given.opener, focus: given.editor ? folder : select,
+      content: node('div', { class: 'fields' }, field('Editor', select).row, linkRow.row),
+      opener: given.opener, focus: select,
       check: () => {
-        const found: [ReturnType<typeof field>, string][] = [[linkRow, select.value === 'custom' ? EDITOR.patternProblem(link.value) : ''], [folderRow, EDITOR.folderProblem(folder.value)]];
-        found.forEach(([one, problem]) => one.say(problem || ''));
-        const bad = found.find(([, problem]) => problem);
-        if (bad) bad[0].control.focus();
-        return !bad;
+        const problem = select.value === 'custom' ? EDITOR.patternProblem(link.value) : '';
+        linkRow.say(problem);
+        if (problem) link.focus();
+        return !problem;
       }
     });
-    return saved ? { editor: select.value, link: link.value.trim(), folder: folder.value.trim() } : null;
+    return saved ? { editor: select.value, link: link.value.trim() } : null;
   }
 
   UI.editorSetup = { ask };

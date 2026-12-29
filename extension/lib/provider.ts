@@ -268,11 +268,16 @@ declare var PRR_PROVIDER: {
     const pr = pick(given && given.pr, ['url', 'head_sha']);
     const input: Record<string, any> = { pr };
     if (job === 'review') {
-      const request = held.prompts.review ?? root.PRR_PROMPTS.defaults.review;
-      const problem = root.PRR_PROMPTS.error('review', request);
-      if (problem) return { refused: no('setup', problem) };
-      input.instructions = root.PRR_PROMPTS.fill(request, { pr_url: pr.url });
       Object.assign(input, pick(given, ['since_sha']));
+      const values: PrrTexts = { pr_url: pr.url };
+      // a review of new commits has a prompt of its own, which can hold this one
+      for (const id of input.since_sha ? ['review', 'review-since'] : ['review']) {
+        const request = held.prompts[id] ?? root.PRR_PROMPTS.defaults[id];
+        const problem = root.PRR_PROMPTS.error(id, request);
+        if (problem) return { refused: no('setup', problem) };
+        input.instructions = root.PRR_PROMPTS.fill(request, values);
+        Object.assign(values, { review_request: input.instructions, since: input.since_sha });
+      }
     }
     if (job === 'stop') Object.assign(input, pick(given, ['id']));
     if (LIMITED.includes(job)) {

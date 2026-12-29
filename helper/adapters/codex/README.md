@@ -22,9 +22,9 @@ Your config must let Codex read the pull request, which usually means network ac
 
 The other jobs run with tools and web search off, using the model your config names.
 
-## Change a prompt
+## Prompts
 
-Change the files in [prompts](prompts) in a clone of this repository, then run `./install` from it. An update replaces the installed copy.
+This adapter has none. It sends the ones in [Preferences](../../../docs/guides/settings.md#prompts), and you can change them all.
 
 ## Settings
 

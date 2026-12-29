@@ -16,6 +16,11 @@ We also keep a few small conveniences.
 - It works with any review tool, plugin or skill, not just one.
 - GitHub and your agent do the work. We bring the controls into GitHub's review experience.
 
+## Where things live
+- Every prompt and setting lives in Preferences, and you can change every prompt.
+- The extension works on its own. The helper does what a browser can't, such as running your AI or opening a file in your editor. It keeps no prompts or settings.
+- How a review is done belongs to your AI's plugins and skills. We add no method of our own.
+
 ## What we leave to your agent
 
 - How a review is done.
@@ -25,7 +30,6 @@ We also keep a few small conveniences.
 ## Examples of things we've steered away from
 
 - Choosing AI models. A review may use several agents and models, so your plugin or skill decides.
-- Deciding how a review is done, such as steps, rules or prompts, apart from the one that starts the review.
 - Giving your AI access to your code.
 - Tracking AI cost or usage limits.
 - Our own version of suggested changes. GitHub's still show.

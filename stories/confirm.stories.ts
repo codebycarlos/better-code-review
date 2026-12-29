@@ -36,5 +36,5 @@ export const SaidInTheDialog = said('Copied.', 'success');
 export const FailedInTheDialog = said('Could not save. Try again.', 'error');
 export const LineBreaksKept = {
   render: under,
-  play: () => { UI.confirm.ask({ title: 'Use the AI review prompt in this file?', lines: ['Cancel keeps your prompt.', 'Review the change.\n\n1. Read the tests.\n2. Read the code.\n   Start with the largest file.'], confirmLabel: 'Use this prompt' }); }
+  play: () => { UI.confirm.ask({ title: 'Use this AI review prompt?', lines: ['Cancel keeps your prompt.', 'Review the change.\n\n1. Read the tests.\n2. Read the code.\n   Start with the largest file.'], confirmLabel: 'Use this prompt' }); }
 };

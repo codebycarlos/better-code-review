@@ -17,7 +17,7 @@ interface PrrThreadRow {
 interface PrrBlockData {
   threads?: PrrThreadRow[]; own?: boolean;   // missing with an older helper, or none
   viewer: string | null; author: string | null; state: string; comments: PrrBlockRow[]; data: Record<string, PrrKeptShown>; ai?: string;
-  partial?: boolean; unread?: boolean; loading?: boolean;
+  partial?: boolean; unread?: boolean; alone?: boolean; loading?: boolean;
 }
 interface PrrBlockReply extends Partial<Omit<PrrBlockData, 'ai'>>, PrrKeptShown {
   ok: boolean; detail?: string; unavailable?: unknown; last?: PrrBlockData | null; pending?: number; facts?: PrrFacts; message?: string; head?: string; sent?: boolean; url?: string; conflict?: unknown;
@@ -163,6 +163,7 @@ interface Prr {
       else if (!got) data = Object.assign(fromPage(B.onPage()), { data: reply.data || {} });
       // either way not every comment was read, and the page says so. With no helper that is how it always is.
       data!.unread = !got && reply.state !== 'host-missing';
+      data!.alone = reply.state === 'host-missing';
       // saved while this was on its way: GitHub's answer may be the older one
       saves.forEach((s, node) => { if (s.at > before) data!.data[node] = s.value; });
       // asked before a reset: it is not kept
@@ -373,28 +374,34 @@ interface Prr {
   }
   B.save = async (ctx: PrrPageCtx, row: { node_id: string }, fields: object) => (await save(ctx, row, fields)).ok;
   const EDITOR = self.PRR_EDITOR;
-  const repoOf = (ctx: PrrPageCtx) => (ctx.owner + '/' + ctx.repo).toLowerCase();
-  // The first time, asks for the editor and this repository's folder; after that the link opens at once.
-  async function openInEditor(ctx: PrrPageCtx, row: PrrBlockRow, opener: HTMLElement | null, host: (said: PrrNoticeData, link?: HTMLAnchorElement) => void) {
+  // Asks for the editor the first time. The helper finds your copy of the repository, so nothing is typed.
+  async function openInEditor(ctx: PrrPageCtx, row: PrrBlockRow, opener: HTMLElement | null, host: (said: PrrNoticeData, links?: HTMLAnchorElement[]) => void) {
     try {
       let settings = await self.PRR_SETTINGS.read();
-      let folder = settings.folders[repoOf(ctx)] || '';
-      if (EDITOR.missing(settings, folder)) {
-        const chosen = await UI.editorSetup.ask({ repo: ctx.owner + '/' + ctx.repo, editor: settings.editor, link: settings.link, folder, opener });
+      if (EDITOR.missing(settings)) {
+        const chosen = await UI.editorSetup.ask({ editor: settings.editor, link: settings.link, opener });
         if (!chosen) return;
-        folder = chosen.folder;
-        // read again: another tab may have saved a folder while the dialog was open
-        const latest = await self.PRR_SETTINGS.read();
-        await self.PRR_SETTINGS.write({ editor: chosen.editor, link: chosen.link, folders: Object.assign({}, latest.folders, { [repoOf(ctx)]: folder }) });
+        await self.PRR_SETTINGS.write(chosen);
         settings = await self.PRR_SETTINGS.read();
         editor = EDITOR.nameOf(settings.editor);
         B.redraw();
       }
-      const url = EDITOR.build({ editor: settings.editor, link: settings.link, folder, path: row.path, line: row.line });
-      const link = el('a', { href: url }, 'Open again');
-      host({ tone: 'success', text: 'Opening in ' + EDITOR.nameOf(settings.editor) + '.' }, link);
+      const repo = ctx.owner + '/' + ctx.repo;
+      const slow = setTimeout(() => host({ tone: 'muted', text: 'Looking for your copy of ' + repo + '\u2026' }), 400);
+      const reply = await B.ask(PRR.contract.op.FIND_CHECKOUTS, { owner: ctx.owner, repo: ctx.repo, pr: ctx.pr }) as PrrBlockReply & { folders?: string[] };
+      clearTimeout(slow);
+      if (!reply.ok) { host({ tone: 'error', text: UI.errors.words(reply) }); return; }
+      const folders = reply.folders || [];
+      if (!folders.length) { host({ tone: 'warning', text: 'No copy of ' + repo + ' was found in your home folder. Clone it, then try again.' }); return; }
+      const url = (folder: string) => EDITOR.build({ editor: settings.editor, link: settings.link, folder, path: row.path, line: row.line });
+      if (folders.length > 1) {
+        host({ tone: 'muted', text: 'You have ' + folders.length + ' copies of ' + repo + '. Open the file in:' }, folders.map((folder) => el('a', { href: url(folder) }, folder)));
+        return;
+      }
+      const link = el('a', { href: url(folders[0]!) }, 'Open again');
+      host({ tone: 'success', text: 'Opening in ' + EDITOR.nameOf(settings.editor) + '.' }, [link]);
       link.click();
-    } catch (e) { host({ tone: 'danger', text: (e as Error).message }); }
+    } catch (e) { host({ tone: 'error', text: (e as Error).message }); }
   }
 
   // the same address as GitHub's own Copy link, on the Conversation tab, which draws every comment
@@ -1332,14 +1339,15 @@ interface Prr {
     const list = [];
     const flags: Partial<PrrAiFlags> = PRR.ai ? PRR.ai.flags() : {};
     if (flags.improve && row.pending && row.mine) list.push({ key: 'improve', label: 'Improve with AI', run: () => PRR.ai.openImprove(row.node_id) });
-    if (row.path) list.push({ key: 'editor', label: 'Open in ' + (editor || 'editor'), run: () => {
-      openInEditor(ctx!, row, document.activeElement as HTMLElement | null, (said, link) => {
+    // the helper finds your copy of the repository, so without it there is nothing to open
+    if (row.path && last.data && !last.data.alone) list.push({ key: 'editor', label: 'Open in ' + (editor || 'editor'), run: () => {
+      openInEditor(ctx!, row, document.activeElement as HTMLElement | null, (said, links = []) => {
         const had = drawn.get(row.node_id);
         if (!had) return;
         if (!had.node.isConnected) { const p = pageOf(row.node_id); if (p) together([place(p, had.node, had.root)]); }
-        const dismiss = said.tone === 'success' ? { label: 'Dismiss', onSelect: () => note.remove() } : null;
+        const dismiss = links.length ? { label: 'Dismiss', onSelect: () => note.remove() } : null;
         const note = UI.notice.build(Object.assign({ action: dismiss }, said)).root;
-        if (link) note.querySelector('p')!.append(' ', link);
+        links.forEach((link) => note.querySelector('p')!.append(links.length > 1 ? el('br') : ' ', link));
         had.said.replaceChildren(note);
       });
     } });

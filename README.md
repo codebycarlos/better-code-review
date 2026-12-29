@@ -28,16 +28,17 @@ In beta. You need Google Chrome.
 - [Copy a prompt](docs/guides/replying.md#address-the-comments-first) that asks your coding tool to address one comment, all of them, or [a point in a bot's summary](docs/guides/replying.md#points-inside-a-summary)
 - [Ask follow-up questions about a comment](docs/guides/checking-comments.md#ask-about-a-comment) in your coding tool, with a copied prompt
 - [Mark a conversation Addressed](docs/guides/replying.md#mark-what-you-have-addressed), private to you and separate from GitHub's Resolved, and spot new replies to it
-- [Open the file in your editor](docs/guides/checking-comments.md#open-the-file)
+- [Change every prompt](docs/guides/settings.md#prompts): what you copy and what each AI button asks. Nothing is hidden, and each has a reset
 - [Get a warning](docs/guides/checking-comments.md#submit-your-review) if you finish a review with comments not marked Ready
 - [See your unfinished pull requests](docs/guides/side-panel.md#not-submitted-yet) and GitHub inbox in a side panel
 - [Hide Copilot](docs/guides/settings.md#github-buttons)
 
 ### If you add the helper
 
+- [Open the file in your editor](docs/guides/checking-comments.md#open-the-file), in the copy of the repository it finds
 - [Jump between the files](docs/guides/checking-comments.md#jump-between-unviewed-files) you haven't viewed
 - [Step through](docs/guides/replying.md#see-how-many-are-left) your pending comments and every submitted conversation
-- [Work with your agent](docs/guides/work-with-your-agent.md): Claude Code or Codex can read your comments and rewrite pending ones
+- [Work with your agent](docs/guides/work-with-your-agent.md): an agent such as Claude Code or Codex can read your comments and rewrite pending ones
 - [Point your agent at a comment](docs/guides/comment-numbers.md): say its number, such as "#1 - address, #2 - reword", or copy its link
 
 ### If you also connect your AI
@@ -76,7 +77,7 @@ In Preferences, under **Your AI**, choose one and press **Connect**:
 
 Install the extension from the Chrome Web Store first.
 
-Paste this into Claude Code or Codex. For Codex, change `--ai claude` to `--ai codex`.
+Paste this into your AI coding tool. It sets up Claude Code. For Codex, change `--ai claude` to `--ai codex`.
 
 ```text
 Set up Better Code Review on this computer.

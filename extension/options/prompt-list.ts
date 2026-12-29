@@ -6,23 +6,16 @@ declare var PRR_PROMPT_LIST: {
   fill(prompts: PrrTexts): void;
   follow(now: PrrTexts): void;
   unsaved(): boolean;
-  label(id: string): string;
 };
 (function () {
   const PROMPTS = self.PRR_PROMPTS;
   const el = PRR.el;
   const toast = (text: string) => self.PRRUI.toast.show(text);
   const EXAMPLE = 'https://github.com/owner/repo/pull/123';
-  const SETTINGS_FILE = '~/.config/ai-pr-review/settings.json';
   let held: PrrTexts = {};          // the changed prompts, as saved
   const rows: { info: PrrPromptInfo; box: HTMLTextAreaElement; draw(): void; mark(): void }[] = [];
 
   const current = (prompts: PrrTexts, id: string) => prompts[id] ?? PROMPTS.defaults[id]!;
-  const label = (id: string) => {
-    if (id === 'review') return 'AI review prompt';
-    const info = PROMPTS.list.find((p) => p.id === id);
-    return 'prompt “' + (info ? info.name : id) + '”';
-  };
 
   function button(id: string, text: string, kind?: string) {
     const node = self.PRRUI.kit.button(text, { id, class: 'prrui-btn' });
@@ -57,7 +50,7 @@ declare var PRR_PROMPT_LIST: {
     const described = [base + '-error'];
 
     if (review) {
-      panel.append(line(base + '-help', 'opt-muted', 'Your request to the AI reviewer, sent each time you start an AI review. The reviewer may add its own instructions. Its comments wait in your pending review until you submit it.'));
+      panel.append(line(base + '-help', 'opt-muted', 'Your request to the AI reviewer, sent each time you start an AI review. Its comments wait in your pending review until you submit it.'));
       described.unshift(base + '-help');
     }
     if (info.fixed) {
@@ -144,7 +137,7 @@ declare var PRR_PROMPT_LIST: {
     Array.from(new Set(PROMPTS.list.map((p) => p.group))).forEach((group) => {
       const list = el('div', 'opt-list opt-block');
       PROMPTS.list.filter((p) => p.group === group).forEach((info) => list.append(row(info)));
-      const target = group === 'Sent to your AI' ? ai : into;
+      const target = group === 'Copy prompt menus' ? into : ai;
       target.append(el('h3', 'opt-h3', group), list);
     });
   }
@@ -166,5 +159,5 @@ declare var PRR_PROMPT_LIST: {
 
   const unsaved = () => rows.some((r) => r.box.value !== current(held, r.info.id));
 
-  self.PRR_PROMPT_LIST = { draw, fill, follow, unsaved, label };
+  self.PRR_PROMPT_LIST = { draw, fill, follow, unsaved };
 })();

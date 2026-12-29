@@ -1,12 +1,12 @@
 # AI review
 
-**Run AI review** asks your own Claude Code or Codex to review the pull request, then adds what it finds to your **pending** review. Nobody else sees the comments until you submit.
+**Run AI review** asks your own AI to review the pull request, then adds what it finds to your **pending** review. Nobody else sees the comments until you submit.
 
 You need the [helper](getting-started.md#install-the-helper) and an AI connected under **Your AI** in Preferences.
 
 ## How your AI reviews
 
-Claude Code or Codex gets your [review request](#write-your-review-prompt) and runs as you set it up, with your plugins, skills, models and permission settings. It isn't told where your local copy of the repository is: it finds the code as your setup lets it. How the review is done is up to your setup. Better Code Review only turns the findings into pending comments, and asks your AI not to post anything itself. It does not limit your AI's tools, so what it can do is what your settings allow.
+Your AI gets your [review request](#write-your-review-prompt) and runs as you set it up, with your plugins, skills, models and permission settings. It isn't told where your local copy of the repository is: it finds the code as your setup lets it. How the review is done is up to your setup. Better Code Review only turns the findings into pending comments, and the default request asks your AI not to post anything itself. It does not limit your AI's tools, so what it can do is what your settings allow.
 
 ## Let your AI read the pull request
 
@@ -37,13 +37,17 @@ The comments are in **Files changed**, where the arrows at the top [move between
 
 ## Write your review prompt
 
-In **Preferences**, under **Prompts**, open **AI review request**. The default is:
+In **Preferences**, under **AI prompts**, open **AI review request**. The default is:
 
 ```
 Please do a PR review of {{pr_url}}
+
+Return each finding with its file and line, and a short summary. Do not post or submit anything on GitHub: your findings are added to my pending review for me.
 ```
 
-Keep `{{pr_url}}`, which becomes the link to the pull request. Add your own words, for example "Look hardest at the tests."
+Keep `{{pr_url}}`, which becomes the link to the pull request. Change the rest as you like, for example to name the skill or plugin to use, or to add "Look hardest at the tests." Nothing else is added to it.
+
+A review of [only the new commits](coming-back.md#review-only-the-new-commits) uses the **AI review of new commits** prompt, which holds your review request and one more line. You can change that too.
 
 ## When something goes wrong
 

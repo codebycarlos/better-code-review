@@ -17,9 +17,10 @@ To use another AI, open Preferences and, under **Your AI**, choose **Other** and
 - It reads one request on standard input and writes one answer on standard output. Each is a 4-byte length in the computer's byte order, then that many bytes of JSON.
 - Every answer has `"interface": 1`. Print nothing else on standard output.
 - It must answer `hello` with its name, version and jobs. List only the jobs that work.
-- The request holds text other people wrote. Never post anything in public.
+- Send your AI the `instructions` from the request and the data, with no prompt of your own. People change prompts in Preferences.
+- Never post anything in public.
 
-Follow all of `~/.local/share/better-code-review/adapter-kit/INTERFACE.md`: the jobs, fields, limits and safety rules.
+Follow all of `~/.local/share/better-code-review/adapter-kit/INTERFACE.md`: the jobs, fields and limits.
 
 ## Worked example
 

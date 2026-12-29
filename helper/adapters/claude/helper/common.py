@@ -13,6 +13,7 @@ from pathlib import Path
 # Copying this folder to make your own? Change this one word.
 
 NAME = "Claude"
+VERSION = "0.2.0"
 ROOT = Path(__file__).resolve().parent.parent
 DATA = Path(os.path.expanduser("~/.local/share/better-code-review/claude"))
 DEFAULTS = {"review_minutes": 45}
@@ -24,15 +25,6 @@ class Failure(Exception):
     def __init__(self, message, code="failed"):
         super().__init__(message)
         self.code = code
-
-
-def manifest():
-    return json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-
-
-def label(skill):
-    one = manifest()
-    return "%s %s, %s" % (one["name"], one["version"], skill)
 
 
 def read_json(path, default=None):
@@ -115,7 +107,7 @@ def claude_args(tools, settings, schema=None):
 
 
 def run_claude(args, prompt, cwd, timeout, group=True):
-    """Returns (init event, result event, standard error). Either event may be empty."""
+    """Returns (result event, standard error). The event may be empty."""
     env = dict(os.environ, PATH=search_path())
     try:
         child = subprocess.Popen(args, cwd=cwd, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -132,19 +124,15 @@ def run_claude(args, prompt, cwd, timeout, group=True):
             child.kill()
         child.communicate()
         raise Failure("Claude took too long. Try again with fewer comments.")
-    init, result = {}, {}
+    result = {}
     for line in out.split("\n"):
         try:
             event = json.loads(line)
         except ValueError:
             continue
-        if not isinstance(event, dict):
-            continue
-        if event.get("type") == "system" and event.get("subtype") == "init":
-            init = event
-        elif event.get("type") == "result":
+        if isinstance(event, dict) and event.get("type") == "result":
             result = event
-    return init, result, err
+    return result, err
 
 
 def claude_failure(result, err):

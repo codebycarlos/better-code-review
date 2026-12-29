@@ -16,17 +16,6 @@ declare var PRR_AI_OFFERS: { name: string; jobs: string[] } | undefined;
   const shownName = (id: string) => NAMES[id] || id;
   const PROVIDERS = 'https://github.com/codebycarlos/better-code-review/tree/main/helper/adapters';
 
-  // for a person's own AI tool, which writes the adapter for it
-  const OWN = '~/.local/share/better-code-review/';
-  const PROMPT = ['Write an adapter for Better Code Review, a Chrome extension for code review on GitHub. An adapter is a small program that the Better Code Review Helper runs to reach an AI.',
-    '',
-    '1. Ask me which AI to use.',
-    '2. Read ' + OWN + 'adapters/README.md. It has the requirements and a worked example. Follow it. If the file is missing, ask me to install or update the helper.',
-    '3. Save the program as ' + OWN + 'adapters/my_ai/adapter and make it executable. Use another name than my_ai if that is taken. The helper loads it from there, and updates keep it.',
-    '4. Check it with: python3 ' + OWN + 'adapter-kit/check_adapter.py ' + OWN + 'adapters/my_ai/adapter',
-    '   This makes real AI calls, so ask me first. Correct what it reports, and tell me what it could not check.',
-    '5. Tell me who receives my code, and the name to type in Preferences, under Your AI.'].join('\n');
-
   function words(ai: YourAi) {
     if (ai.state === 'ready') return ai.problem || '';
     if (ai.state === 'none') return '';
@@ -167,7 +156,7 @@ declare var PRR_AI_OFFERS: { name: string; jobs: string[] } | undefined;
   $('ai-prompt-row').append(copyPrompt);
   copyPrompt.addEventListener('click', async () => {
     let done = true;
-    try { await navigator.clipboard.writeText(PROMPT); } catch (e) { done = false; }
+    try { await navigator.clipboard.writeText(self.PRR_PROMPTS.text('adapter', {}, (await self.PRR_SETTINGS.read()).prompts)); } catch (e) { done = false; }
     self.PRRUI.toast.show(done ? 'Prompt copied.' : 'Could not copy. Try again.', done ? 'success' : 'error');
   });
   $('ai-kind').addEventListener('change', () => kind(chosen()));

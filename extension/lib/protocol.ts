@@ -8,7 +8,7 @@ declare var PRR_CONTRACT: Readonly<{
   version: number;
   oldest: number;
   message: Readonly<Record<'LOAD' | 'ROW_OP' | 'OPEN_OPTIONS' | 'INBOX' | 'AI_RUNNING', string>>;
-  op: Readonly<Record<'HELLO' | 'LIST_REVIEWS' | 'GET_REVIEW' | 'PR_SEEN' | 'PENDING_COMMENTS' | 'START_REVIEW' | 'CANCEL_REVIEW' | 'REVIEW_STATUS' | 'GITHUB_INFO' | 'PR_CHECKS' | 'PR_COMMENTS' | 'PR_FILES' | 'COMMENT_SAVE' | 'COMMENT_UPDATE' | 'REPLY_SEND' | 'REPLY_DRAFTS' | 'REPLY_DRAFT_SAVE' | 'REPLY_FACTS' | 'CHANGES_CHECK' | 'SETTINGS_READ' | 'SETTINGS_WRITE' | 'SETTINGS_OPEN' | 'SYNC_PUSH' | 'SYNC_PULL', string>>;
+  op: Readonly<Record<'HELLO' | 'LIST_REVIEWS' | 'GET_REVIEW' | 'PR_SEEN' | 'PENDING_COMMENTS' | 'START_REVIEW' | 'CANCEL_REVIEW' | 'REVIEW_STATUS' | 'GITHUB_INFO' | 'PR_CHECKS' | 'PR_COMMENTS' | 'PR_FILES' | 'COMMENT_SAVE' | 'COMMENT_UPDATE' | 'REPLY_SEND' | 'REPLY_DRAFTS' | 'REPLY_DRAFT_SAVE' | 'REPLY_FACTS' | 'CHANGES_CHECK' | 'FIND_CHECKOUTS' | 'SYNC_PUSH' | 'SYNC_PULL', string>>;
   state: readonly string[];
   OUTDATED: readonly string[];
   hostName: string;
@@ -58,7 +58,7 @@ declare var PRR_CONTRACT: Readonly<{
                          PR_COMMENTS: 'pr_comments', PR_FILES: 'pr_files', COMMENT_SAVE: 'comment_save',
                          COMMENT_UPDATE: 'comment_update',
                          REPLY_SEND: 'reply_send', REPLY_DRAFTS: 'reply_drafts', REPLY_DRAFT_SAVE: 'reply_draft_save', REPLY_FACTS: 'reply_facts', CHANGES_CHECK: 'since_check',
-                         SETTINGS_READ: 'settings_read', SETTINGS_WRITE: 'settings_write', SETTINGS_OPEN: 'settings_open',
+                         FIND_CHECKOUTS: 'find_checkouts',
                          SYNC_PUSH: 'sync.push', SYNC_PULL: 'sync.pull' }),
     // Every failed reply carries one of these in `state`.
     state: Object.freeze(['host-missing', 'host-error', 'no-review', 'review-missing', 'review-unreadable', 'bad-message', 'bad-op', 'protocol',

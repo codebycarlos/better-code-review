@@ -42,13 +42,12 @@
 | Mark a conversation Open or Addressed (private to you) | Where GitHub shows its Resolve button | Yes | No |
 | Mark a conversation Resolved (everyone sees it) | Where GitHub shows its Resolve button | Where GitHub shows its Resolve button | No |
 | New reply tag on an Addressed conversation | For replies on the open page | Yes | No |
-| Open in your editor | Yes | Yes | No |
+| Open in your editor | No | Yes | No |
 | Side panel | Yes | Yes | No |
-| Change the wording of prompts | Yes | Yes | No |
+| [Change every prompt](guides/settings.md#prompts), including what each AI button asks | Yes | Yes | No |
 | Hide GitHub Copilot | Yes | Yes | No |
 | Whether a failed check also fails on the base branch | No | Yes | No |
 | Delete your data | Yes | Yes | No |
-| Settings file | No | Yes | No |
 | Tools for your AI agent | No | Yes | An agent |
 | [A number and a copy link button on every comment](guides/comment-numbers.md), to point your agent at it | No | Yes | No |
 

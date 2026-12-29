@@ -1,12 +1,12 @@
-"""The five short jobs: one call each, to the plugin's own skill, with no tools."""
+"""The three comment jobs: one call each, for one comment or many, with no tools."""
 import json
 import tempfile
 
 import checks
 import pulls
-from common import ROOT, Failure, claude_args, label, manifest, run_claude, structured
+from common import NAME, VERSION, claude_args, run_claude, structured
 
-SETTINGS = {"disableAllHooks": True, "disableSkillShellExecution": True}
+SETTINGS = {"disableAllHooks": True}
 
 
 def text(limit=None):
@@ -29,35 +29,24 @@ def comments_schema(job, keys):
     required = ["key", "text"]
     if job == "reply":
         fields.update(view={"enum": ["agrees", "disagrees", "unsure"]}, note=text(300), proof=rows(PROOF, maxItems=10))
-        required.append("view")
+        required += ["view", "proof"]
     if job == "check":
         fields.update(answer={"enum": list(checks.ANSWERS)}, proof=rows(PROOF, maxItems=10))
-        required.append("answer")
+        required += ["answer", "proof"]
     return shape(["results"], results=rows(shape(required, **fields), minItems=len(keys), maxItems=len(keys)))
 
 
-def call(skill, given, schema, timeout):
-    name = label(skill)
-    command = "%s:%s" % (manifest()["name"], skill)
-    if not (ROOT / "skills" / skill / "SKILL.md").is_file():
-        raise Failure("%s: the skill file is missing." % name)
-    args = claude_args("", SETTINGS, schema) + [
-        "--plugin-dir", str(ROOT), "--system-prompt",
-        "You do one text job and you have no tools."]
+def call(prompt, given, schema, timeout):
+    """The prompt is the one in Preferences. The input holds only data."""
+    args = claude_args("", SETTINGS, schema) + ["--system-prompt", prompt]
     with tempfile.TemporaryDirectory() as empty:
-        init, result, err = run_claude(args, "/%s %s" % (command, json.dumps(given, ensure_ascii=False)), empty, timeout)
-    if init and command not in init.get("slash_commands", []) + init.get("skills", []):
-        raise Failure("%s: Claude did not load the skill." % name)
-    answer = structured(result, err)
-    if not init:
-        raise Failure("%s: Claude did not say that it loaded the skill." % name)
-    return answer
+        return structured(*run_claude(args, json.dumps(given, ensure_ascii=False), empty, timeout))
 
 
 def comments(job, given):
     url = given["pr"]["url"]
     asked = given["comments"]
-    sent = {k: given[k] for k in ("instructions", "comments", "request", "style") if k in given}
+    sent = {k: given[k] for k in ("comments", "request", "style") if k in given}
     files = pulls.parse(pulls.diff(url))
     paths = {c.get("path") for c in asked}
     if job == "improve" and None not in paths:
@@ -77,5 +66,5 @@ def comments(job, given):
             room -= len(body)
             listed.append({"sha": one["sha"], "title": one["title"], "diff": body if room >= 0 else "(too large to show)"})
         sent["commits"] = listed[::-1]
-    raw = call(job, sent, comments_schema(job, [c["key"] for c in asked]), 170 if len(asked) == 1 else 570)
-    return {"results": checks.comment_results(job, raw, asked, commits, label(job))}
+    raw = call(given["instructions"], sent, comments_schema(job, [c["key"] for c in asked]), 170 if len(asked) == 1 else 570)
+    return {"results": checks.comment_results(job, raw, asked, commits, "%s %s, %s" % (NAME, VERSION, job))}

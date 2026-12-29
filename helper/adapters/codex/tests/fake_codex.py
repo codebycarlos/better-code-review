@@ -10,5 +10,5 @@ asked = sys.stdin.read()
 finding = {"path": "src/basket.ts", "side": "RIGHT", "line": 2, "title": "Only the last price counts",
            "body": "`total` is replaced, not added to.", "convention": ""}
 with open(args[args.index("--output-last-message") + 1], "w") as handle:
-    json.dump({"results": [{"key": "c1", "text": "Shorter."}]} if "You improve review comments" in asked else
+    json.dump({"results": [{"key": "c1", "text": "Shorter."}]} if "Write it as a question." in asked else
               {"reviewed": True, "problem": "", "summary": "One bug.", "findings": [finding]}, handle)

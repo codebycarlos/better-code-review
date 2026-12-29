@@ -17,7 +17,7 @@ To connect another AI, see [the adapter interface](../../interface/INTERFACE.md)
 
 ## Where your AI finds them
 
-Claude Code and Codex find conventions the way you set them up, such as in `AGENTS.md`, `CLAUDE.md`, a skill or a plugin.
+Your AI finds conventions the way you set it up, such as in `AGENTS.md`, `CLAUDE.md`, a skill or a plugin.
 
 ## Write one
 

@@ -102,6 +102,7 @@ async function main() {
       if (opts.whole) {
         const height = await page.evaluate(() => {
           const frame = document.querySelector('iframe')!;
+          frame.style.height = '0';      // else a short page is as tall as its frame
           const tall = frame.contentDocument!.documentElement.scrollHeight;
           frame.style.height = tall + 'px';
           return Math.ceil(frame.getBoundingClientRect().top * 2 + tall);

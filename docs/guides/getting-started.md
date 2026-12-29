@@ -70,4 +70,4 @@ If you installed the extension from a clone too, `./install --rollback` puts bac
 2. If you have the helper, run `curl -fsSL https://github.com/codebycarlos/better-code-review/releases/latest/download/better-code-review-helper.sh | sh -s -- --uninstall`, or `./install --uninstall` in a clone.
 3. Remove the extension on `chrome://extensions`.
 
-Your AI reviews, comments and backups stay in `~/.local/share/ai-pr-review`, and your reviewer command in `~/.config/ai-pr-review`.
+Your AI reviews, comments and backups stay in `~/.local/share/ai-pr-review`.

@@ -14,7 +14,7 @@ On the github.com pull requests you open: comments, usernames, code and your own
 
 | What | Where | How long |
 |---|---|---|
-| Statuses, the number of the latest comment you had seen when you marked a thread **Addressed**, unsent drafts, **What should change?** notes, whether the progress bar shows files or comments, and settings, including the folders of your repositories | Chrome's storage for this extension | Until you remove it |
+| Statuses, the number of the latest comment you had seen when you marked a thread **Addressed**, unsent drafts, **What should change?** notes, whether the progress bar shows files or comments, and settings, including your prompts | Chrome's storage for this extension | Until you remove it |
 | For each pull request with something unfinished: its repository, number, title, your pending comments' count and ids, and your GitHub login, for the [side panel](side-panel.md) | Chrome's storage for this extension | Until you remove it |
 | What you agreed to, and when | Chrome's storage for this extension | Until you remove it |
 | Your inbox: each pull request's repository, number, title, author and why it is listed | Chrome's memory for this extension | Until you close Chrome or reload the extension |
@@ -27,7 +27,7 @@ Only if you add the helper or an AI:
 | The answer and reason from **Check changes with AI** | Chrome's storage for this extension | Until you remove it |
 | AI reviews | `~/.local/share/ai-pr-review/reviews/`, or `~/.local/share/better-code-review/` for the Claude Code and Codex adapters | Until you delete them |
 | AI suggestions for comments, and two backups made by `./install` | `~/.local/share/ai-pr-review/` | See below |
-| Your preferences, including the folders of your repositories, when you use the helper | `~/.config/ai-pr-review/settings.json` | Until you delete it |
+| Where your copies of a repository are, once you use **Open in editor** | `~/.local/state/ai-pr-review/cache/` | Until you delete it. It is looked up again after a week |
 | Records of AI review runs and of replies you sent | `~/.local/state/ai-pr-review/` | Until you delete them. Reply records older than 7 days go when you next reply |
 
 An AI suggestion older than 24 hours is deleted the next time an AI job starts or is read. If you stop using AI, old files stay until you delete them.
@@ -37,13 +37,14 @@ The helper also keeps [comment numbers](comment-numbers.md) in `~/.local/share/a
 ## What goes to GitHub
 
 - The side panel asks `github.com/pulls/inbox` for the pull requests that need you, with your browser's GitHub sign-in: when you open it, come back to it after two minutes or press **Refresh**.
-- A comment changes only when you press a button such as **Update comment**, **Reply** or **Delete**, or when an agent you connected rewrites one of your pending comments. An AI review adds comments to your pending review. Your AI is asked not to post anything itself, but it runs with your own permissions.
+- A comment changes only when you press a button such as **Update comment**, **Reply** or **Delete**, or when an agent you connected rewrites one of your pending comments. An AI review adds comments to your pending review. The default review prompt asks your AI not to post anything itself, but it runs with your own permissions.
 - Choosing **Resolved** as a status presses GitHub's own **Resolve conversation** button, and everyone can see it. Choosing **Open** or **Addressed** on a resolved thread unresolves it. Other statuses are not sent to GitHub.
 - Comments added by an AI review can end with a mark that holds ids. It shows only in the comment's source.
 - **Report a bug** opens a GitHub form filled in with the extension version, Chrome version, operating system and the names of failed checks. Nothing is posted until you submit it.
 
 ### If you add the helper
 
+- **Open in editor** looks at the names and git remotes of the folders in your home folder. That stays on your computer.
 - If the helper is missing or out of date, opening Preferences asks GitHub whether this version has a download, without your sign-in.
 - When you open a pull request, the helper asks GitHub for its comments, facts, and files with your Viewed marks, using your `gh` sign-in, without a press. The side panel also asks `gh` whether you are signed in.
 - Your statuses, drafts and **What should change?** notes are copied to `~/.local/share/ai-pr-review/shared/` on your computer, where an AI agent you connect to the helper can read and change them. A log there keeps what the agent changed, with the old text. What the agent reads goes to its AI company.
@@ -59,7 +60,7 @@ Without a press, a connected program is asked what it can do and, if it makes AI
 
 | Button | What it sends |
 |---|---|
-| Run AI review | Your review request and the pull request's address. Claude Code or Codex runs as you set it up, so what it reads and sends depends on your settings |
+| Run AI review | Your review request and the pull request's address. Your AI runs as you set it up, so what it reads and sends depends on your settings |
 | Improve with AI | The comment, your **What should change?** note, what you type in the request box and [how your comments should sound](settings.md#how-your-comments-should-sound). The Claude Code and Codex adapters add the changed code, read with `gh` |
 | Draft reply with AI, Check changes with AI | The thread with usernames and the pull request's address. The Claude Code and Codex adapters then add the changes and commits, read with `gh`. Draft reply also sends the notes you typed in the reply box and how your comments should sound. With the helper's AI command, both send the code and commit messages too |
 
@@ -69,7 +70,7 @@ You can [turn off](settings.md#ai-features) every one except AI review, and disc
 
 ## Deleting your data
 
-Removing the extension on `chrome://extensions` deletes what Chrome holds for it. To delete what the helper and adapters saved, delete `~/.local/share/ai-pr-review/`, `~/.local/state/ai-pr-review/`, `~/.config/ai-pr-review/` and, once the helper is uninstalled, `~/.local/share/better-code-review/`.
+Removing the extension on `chrome://extensions` deletes what Chrome holds for it. To delete what the helper and adapters saved, delete `~/.local/share/ai-pr-review/`, `~/.local/state/ai-pr-review/`, `~/.config/ai-pr-review/` (where earlier versions kept your preferences) and, once the helper is uninstalled, `~/.local/share/better-code-review/`.
 
 ## Who receives data
 

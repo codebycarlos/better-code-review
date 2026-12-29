@@ -23,8 +23,6 @@ def shape(**properties):
 SCHEMA = shape(reviewed={"type": "boolean"}, problem=TEXT, summary=TEXT, findings={"type": "array", "items": shape(
     path=TEXT, side={"type": "string", "enum": ["RIGHT", "LEFT"]}, line={"type": "integer"}, title=TEXT, body=TEXT,
     convention=TEXT)})
-ASKED = ("Better Code Review started this review. Do not post, submit or send anything on GitHub. Better Code Review adds "
-         "what you find to the person's pending review.")
 
 
 def plain(text, limit):
@@ -84,10 +82,7 @@ def review(review_id, lock_fd):
     head = pulls.view(url)["headRefOid"]
     reviews.save(review_id, head_sha=head)
     since = given.get("since_sha")
-    request = given.get("instructions") or "Please do a PR review of " + url
-    if since:
-        request += "\n\nReview only the commits after " + since + "."
-    answer = run_review(request + "\n\n" + ASKED, SCHEMA, str(DATA), float(config()["review_minutes"]) * 60, lock_fd)
+    answer = run_review(given["instructions"], SCHEMA, str(DATA), float(config()["review_minutes"]) * 60, lock_fd)
     if not answer.get("reviewed"):
         raise Failure(("Codex could not review this. " + plain(answer.get("problem", ""), 150)).strip()[:200])
     reviews.progress(review_id, "Adding comments")

@@ -59,12 +59,12 @@ class Codex(unittest.TestCase):
         self.assertIn("<!-- pr-review:1 review=%s finding=f1 match=" % review_id, github["comments"][0])
         self.assertNotIn("event", " ".join(sum(github["mutations"], [])).lower())
 
-    def test_a_prompt_changed_in_preferences_reaches_codex_as_the_persons_own_words(self):
+    def test_codex_gets_the_prompt_from_preferences_and_the_data_and_no_other_wording(self):
         comments = [{"key": "c1", "path": "src/basket.ts", "thread": [{"author": "me", "body": "Please fix the total."}]}]
         given = {"pr": {"url": URL}, "comments": comments, "instructions": "Write it as a question."}
         self.assertEqual("Shorter.", self.output("improve", given)["results"][0]["text"])
         asked = (self.home / "asked.txt").read_text()
-        self.assertIn('"instructions": "Write it as a question."', asked)
+        self.assertTrue(asked.startswith("Write it as a question.\n\n{"), asked[:80])
 
 
 if __name__ == "__main__":

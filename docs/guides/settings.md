@@ -16,9 +16,7 @@ The switch turns the extension on or off. Everything else is in **Preferences**,
 
 The editor that **Open in editor** uses: VS Code, Cursor, Zed or JetBrains. For another editor, write a link pattern with `{path}` and `{line}`, such as `myeditor://open?file={path}&line={line}`, then press **Save**.
 
-## Repository folders
-
-The full path of each repository on your computer, such as `/home/you/code/widgets`. **Open in editor** needs it.
+**Open in editor** needs the [helper](getting-started.md#install-the-helper). It finds your copy of the repository by its git remote, so there is no folder to type. If you have several copies, it lists them and you choose one.
 
 ## GitHub buttons
 
@@ -38,7 +36,7 @@ Shows whether the helper works and [how to install it](getting-started.md#instal
 
 Choose your AI and press **Connect**. This needs the [helper](getting-started.md#install-the-helper). See [Connect an AI](getting-started.md#connect-an-ai). Your AI's own settings choose the model.
 
-For an AI that is not listed, choose **Other**, press **Copy prompt** and paste the prompt into your AI coding tool. It writes the program that connects your AI.
+For an AI that is not listed, choose **Other**, press **Copy prompt** and paste the prompt into your AI coding tool. It writes the program that connects your AI. You can [change that prompt](#prompts) too.
 
 ## AI features
 
@@ -56,45 +54,14 @@ Describe your style, for example "Short and friendly. Say why it matters." **Imp
 
 ## Prompts
 
+**You can change every prompt.** That covers what each **Copy prompt** button copies, what each AI button asks your AI to do, the AI review request and the prompt that writes an adapter for another AI. The helper adds no wording of its own, so what you read here is all your AI is asked.
+
 Open a prompt under **Customise copy prompts** or **AI prompts** to edit it, then press **Save**. **Reset to default** brings back the original.
 
 Placeholders such as `{{comments}}` are filled in when the prompt is used. Write `\{{comments}}` to keep the braces as text.
 
-## Settings file
-
-With the helper installed, you or your AI coding tool can also edit your preferences in a file:
-
-```
-~/.config/ai-pr-review/settings.json
-```
-
-Preferences and the file update each other. If both changed, the file wins. To apply a change in the file at once, open Preferences.
-
-| Key | Value |
-|---|---|
-| `prompts` | `{ "id": "text" }` for the [prompts](#prompts) you changed. The ids are in the [JSON schema](../settings.schema.json) |
-| `editor` | `"vscode"`, `"cursor"`, `"zed"`, `"jetbrains"`, `"custom"` or `""` |
-| `link` | Your link pattern for `"custom"`, with `{path}`. Up to 500 characters |
-| `folders` | `{ "owner/repo": "/full/path" }`, with `owner/repo` in lower case |
-| `sounds_like` | [How your comments should sound](#how-your-comments-should-sound) |
-| `improve`, `ask`, `draft_reply`, `check_ai` | `true` or `false` |
-| `hide_copilot` | `true` or `false` |
-
-For example:
-
-```json
-{
-  "editor": "zed",
-  "folders": { "acme/widgets": "/home/you/code/widgets" },
-  "improve": false
-}
-```
-
-- To use a new prompt or `link` from the file, press **Review** in Preferences and accept it.
-- If any value is wrong, the whole file is ignored until you correct it. Preferences says what is wrong.
-
 ## Your data
 
-Your statuses, **What should change?** notes and unsent drafts are kept in this browser, and removing the extension deletes them.
+Your preferences, statuses, **What should change?** notes and unsent drafts are kept in this browser, and removing the extension deletes them.
 
-**Delete all data** clears this browser, including your preferences. If you have a [settings file](#settings-file), your preferences come back from it, so delete that file first to reset them.
+**Delete all data** clears this browser, including your preferences.

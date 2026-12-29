@@ -84,13 +84,6 @@ def gh(args, timeout=60):
     return ran.stdout.decode("utf-8", "replace").replace("\r\n", "\n")
 
 
-def prompt_for(job):
-    try:
-        return (ROOT / "prompts" / (job + ".md")).read_text(encoding="utf-8").strip()
-    except OSError:
-        raise Failure("The prompt file for this is missing. Install the helper again.", "setup")
-
-
 def shape(**properties):
     """An object as Codex wants it described: every field is required and no other is allowed."""
     return {"type": "object", "properties": properties, "required": list(properties), "additionalProperties": False}

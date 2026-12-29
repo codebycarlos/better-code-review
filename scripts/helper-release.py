@@ -28,6 +28,7 @@ FILES = (
     "helper/mcp_register.py",
     "helper/ops/__init__.py",
     "helper/ops/checklist.py",
+    "helper/ops/checkouts.py",
     "helper/ops/checks.py",
     "helper/ops/comments.py",
     "helper/ops/files.py",
@@ -37,7 +38,6 @@ FILES = (
     "helper/ops/pull.py",
     "helper/ops/replies.py",
     "helper/ops/reviews.py",
-    "helper/ops/settings_file.py",
     "helper/ops/shared.py",
     "helper/ops/since.py",
     "helper/ops/status.py",
@@ -49,7 +49,6 @@ FILES = (
     "interface/check_adapter.py",
     "interface/rules.py",
     "interface/schema.json",
-    "helper/adapters/claude/.claude-plugin/plugin.json",
     "helper/adapters/claude/LICENSE",
     "helper/adapters/claude/helper/adapter.py",
     "helper/adapters/claude/helper/checks.py",
@@ -59,9 +58,6 @@ FILES = (
     "helper/adapters/claude/helper/review.py",
     "helper/adapters/claude/helper/reviews.py",
     "helper/adapters/claude/helper/runner.py",
-    "helper/adapters/claude/skills/check/SKILL.md",
-    "helper/adapters/claude/skills/improve/SKILL.md",
-    "helper/adapters/claude/skills/reply/SKILL.md",
     "helper/adapters/codex/helper/adapter.py",
     "helper/adapters/codex/helper/checks.py",
     "helper/adapters/codex/helper/common.py",
@@ -70,9 +66,6 @@ FILES = (
     "helper/adapters/codex/helper/review.py",
     "helper/adapters/codex/helper/reviews.py",
     "helper/adapters/codex/helper/threads.py",
-    "helper/adapters/codex/prompts/check.md",
-    "helper/adapters/codex/prompts/improve.md",
-    "helper/adapters/codex/prompts/reply.md",
 )
 
 

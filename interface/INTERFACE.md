@@ -2,7 +2,7 @@
 
 An **adapter** is an optional program on your computer that adds AI features to Better Code Review, a Chrome extension for code review on GitHub. For each request the extension starts the adapter, sends one message and reads one answer.
 
-This page is for the AI tool you ask to build one. People can start with [What is an adapter?](README.md). [`schema.json`](schema.json) has every field and limit. To change what the Claude adapter does, edit its [skills](../helper/adapters/claude/SKILLS.md) instead.
+This page is for the AI tool you ask to build one. People can start with [What is an adapter?](README.md). [`schema.json`](schema.json) has every field and limit. To change what an AI is asked, edit the prompts in Preferences instead.
 
 | Job | Where the person meets it |
 |---|---|
@@ -139,7 +139,7 @@ Sent when Chrome starts, when Preferences or a pull request page opens, and afte
 
 ## review
 
-Sent after the person confirms Run AI review. Input: `pr`, `instructions` (the review request from Preferences, for the person's AI to act on) and, only if you list `review_since`, `since_sha` (review only the commits after it). Output: the new review's `id`.
+Sent after the person confirms Run AI review. Input: `pr`, `instructions` (the review request from Preferences, for the person's AI to act on) and, only if you list `review_since`, `since_sha` (the review is of the commits after it, and `instructions` already says so). Output: the new review's `id`.
 
 <!-- example: exchange review -->
 ```json
@@ -222,7 +222,7 @@ Input: `pr` and the review's `id`. Answer once the review and everything it star
 
 `improve`, `reply` and `check` share one shape. Input: `pr`, `instructions`, `comments` (1 to 50), `request` (what the person typed, sometimes there for `improve` and `reply`) and `style` (how they like to sound, sometimes there for `improve` and `reply`). Output: `results`, one per comment.
 
-`instructions` is the prompt for this job from **Prompts** in Preferences. Give it to your AI, and add your own lines only for the answer's format and your safety rules. It never holds the comments. For a comment you could not do, send its `key` and an `error`.
+`instructions` is the prompt for this job from **Prompts** in Preferences. Give it to your AI with the data, and add no wording of your own: the person can read and change every prompt in Preferences. It never holds the comments. For a comment you could not do, send its `key` and an `error`.
 
 | Field | Used by | Meaning |
 |---|---|---|

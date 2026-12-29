@@ -266,7 +266,7 @@
     },
     "review_input": {
       "type": "object",
-      "required": ["pr"],
+      "required": ["pr", "instructions"],
       "properties": {
         "pr": {"$ref": "#/definitions/pr"},
         "instructions": {"type": "string", "minLength": 1, "maxLength": 65536},
@@ -279,7 +279,7 @@
     "stop_input": {"type": "object", "required": ["pr", "id"], "properties": {"pr": {"$ref": "#/definitions/pr"}, "id": {"$ref": "#/definitions/id"}}},
     "comments_input": {
       "type": "object",
-      "required": ["pr", "comments"],
+      "required": ["pr", "comments", "instructions"],
       "properties": {
         "pr": {"$ref": "#/definitions/pr"},
         "comments": {"type": "array", "items": {"$ref": "#/definitions/comment"}, "minItems": 1, "maxItems": 50},

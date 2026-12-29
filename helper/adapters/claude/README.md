@@ -16,9 +16,11 @@ Claude gets your review request and runs as you set it up, with your plugins, sk
 
 Nobody is there to approve a prompt, so allow what your review needs, at least reading the pull request: `"Bash(gh pr view:*)"` and `"Bash(gh pr diff:*)"` in `permissions.allow`.
 
-## Change a skill
+The other jobs run with no tools, on the comments and changed code they are given.
 
-See [SKILLS.md](SKILLS.md).
+## Prompts
+
+This adapter has none. It sends the ones in [Preferences](../../../docs/guides/settings.md#prompts), and you can change them all.
 
 ## Settings
 
@@ -33,5 +35,5 @@ Uninstalling the helper keeps your saved reviews. Delete `~/.local/share/better-
 From the top of the repository, at no cost:
 
 ```
-python3 helper/adapters/claude/tests/test_plugin.py
+python3 helper/adapters/claude/tests/test_claude.py
 ```

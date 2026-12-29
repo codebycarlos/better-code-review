@@ -30,7 +30,7 @@
         <div id="panel-editor" class="opt-panel">
       <form id="editor-form" novalidate>
         <label for="editor" class="opt-hide">Editor</label>
-        <p id="editor-help" class="opt-muted opt-small">“Open in editor”, in a comment’s three-dot menu, opens the file with a link your editor understands.</p>
+        <p id="editor-help" class="opt-muted opt-small">“Open in editor”, in a comment’s three-dot menu, opens the file in your copy of the repository. It needs the <a href="#h-helper">helper</a>, which finds that copy by its GitHub address.</p>
         <select id="editor" class="opt-input" aria-describedby="editor-help editor-error">
           <option value="">Not set. You are asked on first use</option>
           <option value="vscode">VS Code</option>
@@ -47,29 +47,6 @@
         <p id="editor-error" class="opt-error" role="alert"></p>
         <div class="opt-actions">
           <button type="submit" id="editor-save" class="prrui-btn" data-kind="primary">Save</button>
-        </div>
-      </form>
-        </div>
-      </section>
-      <section class="opt-item" aria-labelledby="h-folder">
-        <div class="opt-top"><h3 id="h-folder" class="opt-name" tabindex="-1">Repository folders</h3><p id="value-folder" class="opt-value"></p></div>
-        <div id="panel-folder" class="opt-panel">
-      <form id="folder-form" novalidate>
-        <p class="opt-muted opt-small"><b>Open in editor</b> needs to know where your copy of a repository is. Give the full path.</p>
-        <div id="folders"></div>
-        <p id="folders-note" class="opt-muted opt-small" hidden><b>Remove</b> takes a folder off this list. Your files are not touched.</p>
-        <fieldset class="opt-set">
-          <legend class="opt-label">Add a repository</legend>
-          <div class="opt-pair">
-            <div><label for="new-repo">Repository, as owner/repo</label>
-              <input id="new-repo" class="opt-input" type="text" spellcheck="false" autocomplete="off" placeholder="owner/repo"></div>
-            <div><label for="new-folder">Its folder</label>
-              <input id="new-folder" class="opt-input" type="text" spellcheck="false" autocomplete="off" placeholder="/home/you/code/project"></div>
-          </div>
-        </fieldset>
-        <p id="folder-error" class="opt-error" role="alert"></p>
-        <div class="opt-actions">
-          <button type="submit" id="folder-save" class="prrui-btn" data-kind="primary">Save</button>
         </div>
       </form>
         </div>
@@ -136,7 +113,7 @@
             </div>
             <div id="ai-other" class="opt-field" hidden>
               <div id="ai-prompt-row" class="opt-row opt-prompt-row">
-                <p id="ai-prompt-help">The helper comes with adapters for Claude Code and Codex. For another AI, paste this prompt into your AI agent, and it writes one.</p>
+                <p id="ai-prompt-help">The helper comes with adapters for Claude Code and Codex. For another AI, paste this prompt into your AI agent, and it writes one. You can change it under AI prompts.</p>
               </div>
               <label class="opt-label" for="ai-name">Adapter name</label>
               <input id="ai-name" class="opt-input" type="text" spellcheck="false" autocomplete="off" aria-describedby="ai-status">
@@ -185,23 +162,9 @@
       </section>
       <div class="opt-item opt-fold-body">
         <h3 id="h-prompts" class="opt-name" tabindex="-1">AI prompts</h3>
-        <p class="opt-muted opt-small">Text in double braces is filled in when the prompt is used.</p>
+        <p class="opt-muted opt-small">Everything your AI is asked to do is here, and you can change all of it. Text in double braces is filled in when the prompt is used.</p>
         <div id="ai-prompts"></div>
       </div>
-    </details>
-    <details id="more" class="opt-list opt-block opt-fold">
-      <summary class="opt-group-name"><svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg><span id="g-advanced">Advanced</span></summary>
-      <section class="opt-item" aria-labelledby="h-file">
-        <div class="opt-top"><h3 id="h-file" class="opt-name" tabindex="-1">Settings file</h3><p id="value-file" class="opt-value">Looking for the helper</p></div>
-        <div id="panel-file" class="opt-panel">
-      <p class="opt-muted opt-small">Your preferences are saved in this browser. With the helper, you can also keep them in a file. <a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/settings.md#settings-file" target="_blank" rel="noopener">The keys it can hold</a></p>
-      <div id="file-row" class="opt-step" hidden><code id="file-path">~/.config/ai-pr-review/settings.json</code><span class="opt-both"><button type="button" id="file-copy" class="prrui-btn" aria-label="Copy path of the settings file">Copy path</button><button type="button" id="file-open" class="prrui-btn" hidden>Open settings file</button></span></div>
-      <p id="file-status" class="opt-muted opt-small" role="status"></p>
-      <ul id="file-problems" class="opt-error" hidden></ul>
-      <div id="file-pending"></div>
-      <p id="file-said" class="opt-saved" role="status" aria-live="polite"></p>
-        </div>
-      </section>
     </details>
     <section class="opt-block" aria-labelledby="g-data">
       <h2 id="g-data" class="opt-group-title">Data</h2>
@@ -235,7 +198,6 @@
   <script src="../lib/keep.js"></script>
   <script src="../lib/data.js"></script>
   <script src="../lib/editor-link.js"></script>
-  <script src="../lib/settings-file.js"></script>
   <script src="../lib/off-note.js"></script>
   <script src="../lib/feedback.js"></script>
   <script src="prompt-list.js"></script>

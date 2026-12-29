@@ -22,8 +22,6 @@ function chromeStub(helper: string, version: number, stored: Stored, host: Recor
     if (absent() || helper === 'other-copy') return undefined;
     const v = helper === 'old' ? version - 1 : version;
     if (message.op === 'hello') return { v, ok: true, host_version: helper === 'behind' ? '1.9' : '2.0', tools: { gh: helper !== 'no-gh' }, ais: helper === 'no-ai' ? [] : ['claude'] };
-    if (message.op === 'settings_read') return { v, ok: true, path: '/home/you/.config/ai-pr-review/settings.json', shown: '~/.config/ai-pr-review/settings.json', exists: true, rev: '1', data: {}, problem: '', ...host };
-    if (message.op === 'settings_write') return { v, ok: true, written: true };
     if (message.op === 'github_signed_in') return { v, ok: true, signed_in: helper !== 'signed-out' };
     return { v, ok: true, repos: [], running: 0, ...host };
   };

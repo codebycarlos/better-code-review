@@ -70,7 +70,7 @@ The side panel lists the pull requests where you have pending comments. If a car
 
 ## Open the file
 
-Select the three dots on a comment, then **Open in** to open the file in your [editor](settings.md#editor).
+Select the three dots on a comment, then **Open in** to open the file in your [editor](settings.md#editor). This needs the [helper](getting-started.md#install-the-helper), which finds your copy of the repository. The item is hidden without it.
 
 ![The three dots menu on a comment.](../images/comment-menu.png)
 

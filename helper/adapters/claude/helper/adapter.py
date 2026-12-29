@@ -12,15 +12,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import jobs  # noqa: E402
 import reviews  # noqa: E402
-from common import NAME, ROOT, Failure, find, gh, kill_children, manifest  # noqa: E402
+from common import NAME, VERSION, Failure, find, gh, kill_children  # noqa: E402
 
 SHORT = ("improve", "reply", "check")
 
 
 def hello(given):
-    has = lambda skill: (ROOT / "skills" / skill / "SKILL.md").is_file()
-    offered = ["review", "review_since", "reviews", "stop"] + [s for s in SHORT if has(s)]
-    answer = {"name": NAME, "version": manifest()["version"], "jobs": offered}
+    answer = {"name": NAME, "version": VERSION, "jobs": ["review", "review_since", "reviews", "stop"] + list(SHORT)}
     try:
         find("claude")
         gh(["auth", "token", "--hostname", "github.com"], timeout=5)

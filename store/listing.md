@@ -24,24 +24,23 @@ WHAT YOU GET WHEN YOU INSTALL IT
 • Open the changes since your review or a comment in one click, and spot new replies
 • Copy a prompt that asks your coding tool to address a comment, or those on the open page
 • Mark a conversation Addressed (private to you), separate from GitHub's Resolved
-• Open files in your editor
+• Change every prompt, including what each AI button asks
 • See your unfinished pull requests and GitHub inbox in the side panel
 • Hide GitHub Copilot buttons (on by default)
 
 IF YOU ADD THE HELPER
 • Step through the comments left to address
 • Jump between every file you haven't viewed, including ones changed since you viewed them
-• Keep settings in a file
+• Open files in your editor
 • Let your AI agent read your comments and notes, and rewrite pending ones
 The helper is a small free program that reads GitHub for the extension and keeps a copy of your statuses, notes and drafts in a file. Add it from Preferences. It needs Python 3 and the GitHub command line tool (gh).
 
 IF YOU ALSO CONNECT YOUR AI
 • Improve the wording of a comment
-• Ask about a comment
 • Run an AI review with your own AI setup, and get its findings as pending comments to check
 • Draft replies, and check if a comment was addressed
 • Review only new commits
-AI features need the helper. It works with Claude Code. Codex support is untested. You can write an adapter for another AI.
+AI features need the helper. It comes ready for Claude Code, and for Codex (untested). Your AI coding tool can write an adapter for any other AI.
 The AI runs on your own subscription or API account, so its limits, prices and privacy terms apply.
 
 YOUR DATA

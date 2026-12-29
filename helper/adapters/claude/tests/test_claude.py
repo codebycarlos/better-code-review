@@ -1,4 +1,4 @@
-"""Run: python3 helper/adapters/claude/tests/test_plugin.py. Fake claude and gh, a throwaway HOME, no network."""
+"""Run: python3 helper/adapters/claude/tests/test_claude.py. Fake claude and gh, a throwaway HOME, no network."""
 import json
 import shutil
 import struct

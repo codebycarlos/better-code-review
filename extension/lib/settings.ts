@@ -1,13 +1,13 @@
 // The extension's own settings, in chrome.storage.local.
 interface PrrSettingsValues {
-  prompts: Record<string, string>; editor: string; link: string; folders: Record<string, string>; sounds_like: string;
+  prompts: Record<string, string>; editor: string; link: string; sounds_like: string;
   improve: boolean; draft_reply: boolean; check_ai: boolean;
   hide_copilot: boolean;
 }
 type PrrTrack = 'files' | 'comments';
 declare var PRR_SETTINGS: {
   KEY: string;
-  DEFAULTS: Omit<PrrSettingsValues, 'folders' | 'prompts'>;
+  DEFAULTS: Omit<PrrSettingsValues, 'prompts'>;
   read(): Promise<PrrSettingsValues>;
   write(changes: Partial<PrrSettingsValues>): Promise<void>;
   watch(fn: () => void): void;
@@ -20,7 +20,7 @@ declare var PRR_SETTINGS: {
   'use strict';
   const KEY = 'prr.settings';
 
-  // folders: 'owner/repo' in lower case -> the folder of your copy of it. prompts: id -> your text. Both hold strings only
+  // prompts: id -> your text. It holds strings only
   const strings = (held: unknown) => Object.fromEntries(Object.entries(held && typeof held === 'object' ? held : {}).filter(([, value]) => typeof value === 'string')) as Record<string, string>;
 
   // true in a copy left behind by a reload: nothing is read or written, and nothing waiting on it goes on
@@ -32,7 +32,7 @@ declare var PRR_SETTINGS: {
       chrome.storage.local.get(KEY, (got) => {
         const held = ((got && got[KEY]) || {}) as Record<string, unknown>;
         const str = (value: unknown, other: string) => (typeof value === 'string' ? value : other);
-        resolve({ prompts: strings(held.prompts), editor: str(held.editor, ''), link: str(held.link, ''), folders: strings(held.folders),
+        resolve({ prompts: strings(held.prompts), editor: str(held.editor, ''), link: str(held.link, ''),
           sounds_like: str(held.sounds_like, ''), improve: held.improve !== false,
           draft_reply: held.draft_reply !== false, check_ai: held.check_ai !== false,
           hide_copilot: held.hide_copilot !== false });
