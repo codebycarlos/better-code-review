@@ -151,7 +151,7 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
     const saved = Math.round((Date.now() - run.quiet_seconds * 1000) / 60000) * 60000;
     if (run.quiet_seconds >= QUIET_SECONDS) return base('reviewing', 'Still running', { reason: 'Last update at ' + clock(saved), direct, written });
     const count = Number.isInteger(run.done) && Number.isInteger(run.of) && !str(run.stage).includes(run.done + ' of ' + run.of) ? ', ' + run.done + ' of ' + run.of : '';
-    return base('reviewing', 'Reviewing… ' + clean(run.stage, 80) + count, { direct, written });
+    return base('reviewing', ('Reviewing… ' + clean(run.stage, 80)).trim() + count, { direct, written });
   }
 
   function isStale(review: PrrSavedReview, head: string) {
@@ -240,7 +240,7 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
     const info = infoOf(input!);
     let view: PrrView;
     if (status.running) view = running(status);
-    else if (input!.started) view = base('reviewing', 'Reviewing… starting');
+    else if (input!.started) view = base('reviewing', 'Reviewing…');
     else view = ended(status, info, input!);
     const review = status.review;
     view.links = view.links.concat(links(review, input!));

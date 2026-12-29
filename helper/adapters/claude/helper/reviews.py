@@ -128,7 +128,7 @@ def new(given, head):
     review_id = "%s:%d:%s" % (slug.replace("/", ":").replace("-", "."), number, uuid.uuid4().hex[:12])
     review_id = review_id[-120:].lstrip(":.")
     review = {"format": 1, "id": review_id, "pr": given["pr"]["url"], "head_sha": head, "created_at": now(),
-              "updated_at": now(), "state": "running", "findings": [], "progress": {"text": "Starting"}}
+              "updated_at": now(), "state": "running", "findings": [], "progress": {"text": ""}}
     record, job = paths(review_id)[:2]
     write_json(job, dict(given, id=review_id))
     remember(review_id, os.getpid())

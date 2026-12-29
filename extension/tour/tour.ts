@@ -139,7 +139,7 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
       if (op !== 'review_status') return { ok: true };
       if (done >= 0 && (done += 2) > 12) { done = -1; review = REVIEW; }
       return { ok: true, ai: 'ready', commands: 'ok', review, last: started && done < 0 ? { started_at: started } : undefined,
-        running: done < 0 ? undefined : { stage: 'Reading the pull request', quiet_seconds: 1, can_stop: true } };
+        running: done < 0 ? undefined : { stage: '', quiet_seconds: 1, can_stop: true } };
     };
     // the row's links lead to pages of the made-up pull request
     const open = () => scene.say('On GitHub this opens Files changed of pull request #42.');

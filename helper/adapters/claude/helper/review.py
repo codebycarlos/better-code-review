@@ -169,7 +169,7 @@ def add_comments(review_id, url, head, found):
 def review(review_id):
     given = read_json(reviews.paths(review_id)[1])
     url = given["pr"]["url"]
-    reviews.progress(review_id, "Reading the pull request")
+    reviews.progress(review_id, "")
     head = pulls.view(url)["headRefOid"]
     reviews.save(review_id, head_sha=head)
     since = given.get("since_sha")
