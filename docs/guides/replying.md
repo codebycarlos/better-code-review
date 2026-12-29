@@ -25,6 +25,8 @@ At the end of each thread, choose a status:
 
 To unresolve, choose **Open** or **Addressed**.
 
+![The status menu on a submitted conversation, with Open, Addressed and Resolved.](../images/status-submitted.png)
+
 Replying does not change the status. If someone replies after you choose **Addressed**, the thread gets a **New reply** tag.
 
 ## Points inside a summary
@@ -36,6 +38,8 @@ Some review bots fold extra points inside one long summary. The extension lists 
 ## See how many are left
 
 This needs the [helper](getting-started.md#install-the-helper).
+
+![The progress bar of submitted conversations, showing which are still open, addressed or resolved.](../images/submitted-progress-bar.png)
 
 On your own pull request, the bar in **Files changed** shows how many comments are Addressed (purple) or Resolved (green). The arrows go to the next one still to address.
 

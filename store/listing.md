@@ -19,20 +19,21 @@ Mark where each comment stands and see what is left before you submit. The helpe
 
 WHAT YOU GET WHEN YOU INSTALL IT
 • Mark each pending comment Needs work or Ready, with a warning before you submit
+• Note what should change on your own pending comment, and copy it as a prompt
 • See how many comments are ready, and step through them when the page shows them all
-• See what changed since your review or a comment, and spot new replies
+• Open the changes since your review or a comment in one click, and spot new replies
 • Copy a prompt that asks your coding tool to address a comment, or those on the open page
-• Mark a conversation Addressed (private to you) or Resolved (on GitHub), where GitHub shows its button
+• Mark a conversation Addressed (private to you), separate from GitHub's Resolved
 • Open files in your editor
 • See your unfinished pull requests and GitHub inbox in the side panel
 • Hide GitHub Copilot buttons (on by default)
 
 IF YOU ADD THE HELPER
 • Step through the comments left to address
-• Track every file you have viewed
+• Jump between every file you haven't viewed, including ones changed since you viewed them
 • Keep settings in a file
-• Give your AI agent tools for your comments and drafts
-The helper is a small free program that reads GitHub for the extension and keeps a copy of your statuses and drafts in a file. Add it from Preferences. It needs macOS or Linux, Python 3 and the GitHub command line tool (gh).
+• Let your AI agent read your comments and notes, and rewrite pending ones
+The helper is a small free program that reads GitHub for the extension and keeps a copy of your statuses, notes and drafts in a file. Add it from Preferences. It needs macOS or Linux, Python 3 and the GitHub command line tool (gh).
 
 IF YOU ALSO CONNECT YOUR AI
 • Improve the wording of a comment
@@ -44,7 +45,7 @@ AI features need the helper. It works with Claude Code. Codex support is unteste
 The AI runs on your own subscription or API account, so its limits, prices and privacy terms apply.
 
 YOUR DATA
-The extension has no server, analytics or adverts. It reads nothing on GitHub until you agree. When you press an AI button, the text goes to the AI you connected. When you open a pull request, your provider is also asked for its saved reviews, with the pull request's address. Nothing is posted, edited or deleted on GitHub unless you press a button for it, except that an AI agent you connect can resolve or reopen a conversation.
+The extension has no server, analytics or adverts. It reads nothing on GitHub until you agree. When you press an AI button, the text goes to the AI you connected. When you open a pull request, your provider is also asked for its saved reviews, with the pull request's address. Nothing is posted, edited or deleted on GitHub unless you press a button for it, except that an AI agent you connect can resolve or reopen a conversation, or rewrite your own pending comments.
 
 TERMS
 This is an independent project, not made or endorsed by GitHub. It comes with no guarantees, and you use it at your own risk.

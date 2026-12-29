@@ -177,7 +177,7 @@ In the comment's three-dot menu, while it is open: `Improve with AI` (your pendi
 
 | `op` | Request | Reply |
 |---|---|---|
-| `comment_save` | `owner`, `repo`, `pr`, `node_id`, and `status` (`improve`, `ready`, `addressed` or empty), `seen_id` (only with `addressed`: the number of the latest comment in the thread, see `lib/marks.ts`), `suggestion` (the Improve job whose answer waits, or null), `asked` (`{job, question}` or null) or `ai` (`{answer, why, sha}` or null) | The saved entry. `request` (at most 2 000 characters) is what you said should change in a pending comment; no tool of the MCP server writes it |
+| `comment_save` | `owner`, `repo`, `pr`, `node_id`, and `status` (`improve`, `ready`, `addressed` or empty), `seen_id` (only with `addressed`: the number of the latest comment in the thread, see `lib/marks.ts`), `suggestion` (the Improve job whose answer waits, or null), `asked` (`{job, question}` or null) or `ai` (`{answer, why, sha}` or null) | The saved entry. `request` (at most 2 000 characters) is what you said should change in a pending comment; the MCP tool `set_status` can also set it. `request_was` refuses the save, replying `conflict` with the kept words, when another tab saved since. |
 | `reply_drafts` | `owner`, `repo`, `pr` | `drafts`: `{node_id: {text, at}}` |
 | `reply_draft_save` | `owner`, `repo`, `pr`, `node_id`, `text` (at most 65 000 characters, empty removes), `was` (the draft the writer believes is kept) | `node_id`, `saved`. If the kept draft is neither `was` nor `text`, it is not written: `saved` is false and `conflict` is the kept draft |
 | `sync.pull` | `owner`, `repo`, `pr` | `changed`, and `agent`, the fields an AI agent changed as `<node id> <field>`. Runs the helper's `sync.push`, then its `sync.pull` (`lib/sync.ts`) |
@@ -237,7 +237,7 @@ Sent with `chrome.runtime.sendNativeMessage` as `{"v": 2, "op": "...", "caller":
 - Chrome refuses a reply over 1 MB. `get_review` stops a page at 600 000 bytes (`REVIEW_EXT_PAGE_BYTES` changes it for tests). `next` is the offset of the next page, `null` on the last.
 - The helper reads a request of at most 1 MB. A larger one gets `bad-message` and the helper stops. One that is not JSON, or is nested too deep, gets `bad-message` and the helper carries on.
 - The service worker answers `review-unreadable` for a review whose pages repeat, never end (200 pages) or lack `findings`.
-- Two requests change GitHub: `comment_update` edits your own pending comment (also the MCP tool `update_pending_comment`, which then stores the shared field `rewritten` so the extension says an agent changed it), and `reply_send` posts one public reply, only from a real press of Reply (the page checks `event.isTrusted`). The extension never adds, restores or removes a comment by itself.
+- Two requests change GitHub: `comment_update` edits your own pending comment (also the MCP tool `update_pending_comment`, which then leaves its status as it is), and `reply_send` posts one public reply, only from a real press of Reply (the page checks `event.isTrusted`). The extension never adds, restores or removes a comment by itself.
 - A new request is a new module of `helper/ops/`, collected in `helper/host.py`. A new `state` raises the contract version only if an old extension would misread it.
 
 ## The settings file

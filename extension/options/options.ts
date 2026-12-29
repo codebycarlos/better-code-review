@@ -102,7 +102,7 @@ interface OptLine { cmd?: string; link?: string; download?: string; href?: strin
     const on = can.filter((id) => saved[id]).map((id) => FEATURES[id][1]);
     $('features-form').hidden = !connected;
     $('features-later').hidden = connected;
-    say('value-features', !connected ? 'Needs an AI'
+    say('value-features', !connected ? 'No AI connected'
       : !can.length ? self.PRR_AI_OFFERS!.name + ' offers none of them'
         : !some && on.length === can.length ? 'All on' : on.length ? 'On: ' + on.join(', ') : 'All off');
   }

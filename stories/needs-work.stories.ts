@@ -34,7 +34,6 @@ export const SaveFailed = { render: one({ saveFails: true }), play: async (conte
   (await seen(context.canvasElement, '.prr-change textarea') as HTMLTextAreaElement).blur();
 } };
 export const AiRewriteSuggested = { render: one({ request: WANTED, rewrite: 'suggested', under: suggestion }) };
-export const ChangedByAgent = { render: one({ request: WANTED, agentChanged: true }) };
 export const WithoutAi = { render: one({ request: WANTED, ai: undefined }) };
 export const PendingReply = { render: () => screen('change', file('src/cart/total.ts', thread([
   comment({ kind: 'posted', when: 'yesterday', convention: null }), needs({ aiReview: false, convention: null, body: 'Still happens on an empty cart.', request: WANTED })],

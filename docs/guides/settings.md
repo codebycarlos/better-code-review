@@ -26,13 +26,15 @@ With the helper, you can press **Copy prompt** and have your AI coding tool fill
 
 **Hide GitHub Copilot** hides Copilot's buttons, menu items, chat panel and banners. It is on by default.
 
+![The GitHub buttons setting in Preferences, with Hide GitHub Copilot.](../images/hide-copilot.png)
+
 ## Copy prompts
 
 The text each **Copy prompt** button copies. See [Prompts](#prompts).
 
 ## Your data
 
-Your statuses and unsent drafts are kept in this browser, and removing the extension deletes them.
+Your statuses, **What should change?** notes and unsent drafts are kept in this browser, and removing the extension deletes them.
 
 **Delete all data** clears this browser, including your preferences. If you have a [settings file](#settings-file), your preferences come back from it, so delete that file first to reset them.
 

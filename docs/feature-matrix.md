@@ -5,9 +5,11 @@
 
 ## When you review
 
-| Feature | Without the helper | With the helper | Needs an AI |
+| Feature | Without the helper | With the helper | Uses your AI |
 |---|---|---|---|
 | Mark pending comments Needs work or Ready | Yes | Yes | No |
+| What should change? note on your pending comments | Yes | Yes | No |
+| Your agent rewrites a pending comment | No | Yes | An agent |
 | Step through your pending comments | When the page shows them all | Yes | No |
 | Step through files you haven't viewed | When the page holds every file | Yes | No |
 | Finish your review | Yes | Yes | No |
@@ -24,7 +26,7 @@ Your own `review` command follows [the reviewer contract](reviewer-contract.md).
 
 ## When you respond to a review
 
-| Feature | Without the helper | With the helper | Needs an AI |
+| Feature | Without the helper | With the helper | Uses your AI |
 |---|---|---|---|
 | Step through comments to address | No | Yes | No |
 | Copy prompt for one comment | Yes | Yes | No |
@@ -36,7 +38,7 @@ Your own `review` command follows [the reviewer contract](reviewer-contract.md).
 
 ## Both
 
-| Feature | Without the helper | With the helper | Needs an AI |
+| Feature | Without the helper | With the helper | Uses your AI |
 |---|---|---|---|
 | Mark a conversation Open or Addressed (private to you) | Where GitHub shows its Resolve button | Yes | No |
 | Mark a conversation Resolved (everyone sees it) | Where GitHub shows its Resolve button | Where GitHub shows its Resolve button | No |
@@ -50,6 +52,5 @@ Your own `review` command follows [the reviewer contract](reviewer-contract.md).
 | Delete your data | Yes | Yes | No |
 | Settings file | No | Yes | No |
 | Tools for your AI agent | No | Yes | An agent |
-| **Changed by agent** label | No | Yes | An agent |
 
 You can switch off Improve with AI, Ask AI, Draft reply with AI and Check changes with AI in Preferences.

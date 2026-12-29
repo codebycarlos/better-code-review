@@ -76,13 +76,6 @@ declare var PRR_SYNC: {
         }
         (base[node] = base[node] || {})[name] = theirs.v;
       }
-      // an agent rewrote the comment on GitHub: nothing to keep here, only to say so, once
-      const rewritten = entry.fields.rewritten;
-      if (rewritten && rewritten.v !== (base[node] || {}).rewritten) {
-        (base[node] = base[node] || {}).rewritten = rewritten.v;
-        changed = true;
-        agent.push(node + ' rewritten');
-      }
     }
     await root.PRR_KEEP.put({ [baseKey]: base });
     return { changed, agent };

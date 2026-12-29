@@ -126,8 +126,14 @@ class ToolTest(Base):
             with self.assertRaises(mcp.Refused):
                 self.call("update_pending_comment", id="PRRC_b", text="x", body_seen="ok")
         self.assertEqual(out["status"], "improve")
+        self.push("status", "ready", at=shared.now(), node="PRRC_c")
+        with mock.patch.object(mcp.threads, "read_all", lambda slug, pr: json.loads(json.dumps(found))), \
+                mock.patch.object(mcp.threads, "comment_update", lambda msg: done):
+            self.assertEqual(self.call("update_pending_comment", id="PRRC_c", text="better", body_seen="bad")["status"], "ready")
+            out = self.call("set_status", id="PRRC_c", status="ready", change_request="", last_comment_id=13)
+        self.assertEqual(out["status"], "ready")
         fields = shared.pull(PR)["entries"]["PRRC_c"]["fields"]
-        self.assertEqual((fields["rewritten"]["by"], fields["request"]["by"]), ("agent", "you"))
+        self.assertEqual((fields["request"]["by"], fields["request"]["v"]), ("agent", ""))
 
     def test_resolve_and_reopen_one_conversation(self):
         sent = []

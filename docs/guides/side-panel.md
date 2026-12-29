@@ -34,7 +34,7 @@ The **×** icon takes a card off the list and keeps your replies. It comes back 
 | **Needs action** | Your own pull request is stuck, for example on merge conflicts |
 | **Ready to merge** | Your own pull request can be merged |
 
-This comes from [GitHub's inbox](https://github.com/pulls/inbox), using this browser's GitHub sign-in. It covers pull requests updated in the last month, without team requests or drafts. For replies to your comments on someone else's pull request, see [Coming back to a review](coming-back.md#see-which-conversations-need-another-look).
+This comes from [GitHub's inbox](https://github.com/pulls/inbox), using this browser's GitHub sign-in. It covers pull requests updated in the last month, without team requests or drafts. For replies to your comments on someone else's pull request, see [Coming back to a review](coming-back.md).
 
 A pull request with unfinished work stays in the first list, labelled with its Inbox section.
 

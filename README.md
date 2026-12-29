@@ -21,26 +21,27 @@ In beta. You need Google Chrome.
 ### What you get when you install it
 
 - [Mark each comment](docs/guides/checking-comments.md#set-status) Needs work or Ready before you submit
+- [Note what should change](docs/guides/checking-comments.md#say-what-should-change) on your own comment, and copy it all as a prompt
 - [Step through your pending comments](docs/guides/checking-comments.md#move-between-your-comments) and see how many are ready
-- [See what changed](docs/guides/coming-back.md) since your review, or since one comment
+- [Open the changes](docs/guides/coming-back.md#see-the-changes-since-your-review) since your review from the review itself, or since one comment
 - [Copy a prompt](docs/guides/replying.md#address-the-comments-first) that asks your coding tool to address one comment, all of them, or [a point in a bot's summary](docs/guides/replying.md#points-inside-a-summary)
-- Mark a conversation Open, Addressed (private to you) or Resolved (on GitHub), and spot new replies
-- [Open the file in your editor](docs/guides/settings.md#editor)
-- Get a warning if you finish a review with comments not marked Ready
-- [See your unfinished pull requests](docs/guides/side-panel.md) and GitHub inbox in a side panel
-- Hide Copilot
+- [Mark a conversation Addressed](docs/guides/replying.md#mark-what-you-have-addressed), private to you and separate from GitHub's Resolved, and spot new replies to it
+- [Open the file in your editor](docs/guides/checking-comments.md#open-the-file)
+- [Get a warning](docs/guides/checking-comments.md#submit-your-review) if you finish a review with comments not marked Ready
+- [See your unfinished pull requests](docs/guides/side-panel.md#not-submitted-yet) and GitHub inbox in a side panel
+- [Hide Copilot](docs/guides/settings.md#github-buttons)
 
 ### If you add the helper
 
-- Track every file you have viewed
-- Step through your pending comments and every submitted conversation
-- Give Claude Code or Codex [tools](docs/guides/getting-started.md#tools-for-your-ai-agent) for your comments and drafts
+- [Jump between the files](docs/guides/checking-comments.md#jump-between-unviewed-files) you haven't viewed
+- [Step through](docs/guides/replying.md#see-how-many-are-left) your pending comments and every submitted conversation
+- [Work with your agent](docs/guides/work-with-your-agent.md): Claude Code or Codex can read your comments and rewrite pending ones
 
 ### If you also connect your AI
 
 - [Improve the wording](docs/guides/checking-comments.md#improve-with-ai) of a comment
 - [Ask AI about a comment](docs/guides/checking-comments.md#ask-ai-about-a-comment)
-- [Run an AI review](docs/guides/ai-review.md)
+- [Run an AI review](docs/guides/ai-review.md#read-the-result)
 - [Check if a comment was addressed](docs/guides/coming-back.md#check-if-a-comment-was-addressed)
 - [Draft replies](docs/guides/replying.md#draft-a-reply-with-ai)
 
@@ -48,7 +49,12 @@ The [feature matrix](docs/feature-matrix.md) has every feature and its limits.
 
 ## Optional: add the helper
 
-The helper is a small program on your computer. You need macOS or Linux, Python 3 and the [GitHub command line tool](https://cli.github.com), signed in with `gh auth login`.
+The helper is a small program on your computer. You need it for two separate things:
+
+- **Features that need no AI.** It reads the whole pull request, not only what's on the open page, so you can step through every comment and unviewed file and copy a prompt for all of them. It also lets your coding agent work with your comments.
+- **Every AI button.** Improve with AI, Ask AI, AI review and reply drafts reach your AI through the helper.
+
+Everything else works without it. To install it, you need macOS or Linux, Python 3 and the [GitHub command line tool](https://cli.github.com), signed in with `gh auth login`.
 
 In Preferences, under **Helper**, press **Allow the helper** and [follow the steps](docs/guides/getting-started.md#install-the-helper).
 
@@ -66,19 +72,21 @@ In Preferences, under **Your AI**, choose one and press **Connect**:
 
 ### Set up the helper and AI with your AI agent
 
+Install the extension from the Chrome Web Store first.
+
 Paste this into Claude Code or Codex. For Codex, change `--ai claude` to `--ai codex`.
 
 ```text
 Set up Better Code Review on this computer.
-1. Ask me to install Better Code Review from the Chrome Web Store, and wait until I have.
-2. Download https://github.com/codebycarlos/better-code-review/releases/latest/download/better-code-review-helper.sh and run it with: sh better-code-review-helper.sh --ai claude
-3. Check that gh auth status succeeds.
+1. Download https://github.com/codebycarlos/better-code-review/releases/latest/download/better-code-review-helper.sh and run it with: sh better-code-review-helper.sh --ai claude
+2. Check that gh auth status succeeds.
 Then tell me how to allow the helper in Preferences and connect my AI there.
 ```
 
 ## Docs
 
 - [Getting started](docs/guides/getting-started.md)
+- [Work with your agent](docs/guides/work-with-your-agent.md)
 - [Conventions](docs/guides/conventions.md)
 - [Settings](docs/guides/settings.md)
 - [Connect your own reviewer](docs/guides/connect-your-own-reviewer.md)

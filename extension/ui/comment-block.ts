@@ -41,9 +41,7 @@ interface PrrCommentOn extends PrrCopyOn {
   conventionToggled?: ((closed: boolean) => void) | null;
 }
 interface PrrCommentBlock {
-  agentLabel(): HTMLElement;
   label(data: PrrCommentData): HTMLSpanElement | null;
-  agent(): HTMLDivElement;
   convention(data: PrrCommentData, on?: { conventionToggled?: ((closed: boolean) => void) | null } | null): HTMLDivElement | null;
   footer(data: PrrCommentData, on: PrrCommentOn): { root: HTMLDivElement; copy: PrrCopyDropdown | null; status: ReturnType<PrrSetStatus['build']> | null } | null;
 }
@@ -56,9 +54,6 @@ interface PrrUi { commentBlock: PrrCommentBlock }
   const { el, icon, id } = UI.kit;
 
   const label = (data: PrrCommentData) => (data.aiReview && data.kind !== 'quiet' ? el('span', { class: 'prr-label-ai' }, icon('hubot'), 'From AI review') : null);
-
-  // shown where an AI agent you connected set the status, note or draft
-  const agent = () => el('div', {}, el('span', { class: 'prr-label-ai' }, icon('hubot'), 'Changed by agent'));
 
   // two texts that differ only in backticks, case or the closing full stop say the same thing
   const bare = (words: string) => words.replace(/[`*]/g, '').trim().replace(/[.:;]+$/, '').toLowerCase();
@@ -155,8 +150,5 @@ interface PrrUi { commentBlock: PrrCommentBlock }
     return { root: foot, copy, status };
   }
 
-  // in the comment's header, beside your name, once an agent rewrote it or set its status
-  const agentLabel = () => el('span', { class: 'prr-label-ai' }, icon('hubot'), 'Changed by agent');
-
-  UI.commentBlock = { label, agent, agentLabel, convention, footer };
+  UI.commentBlock = { label, convention, footer };
 })(self);

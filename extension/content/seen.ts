@@ -29,7 +29,9 @@ interface Prr { seen: { read(ctx: PrrPageCtx): void; pending(): number } }
     // another tab of this pull request has seen a different count
     const record = changes[recordKey(loginNow(), ctx)];
     if (record) state(recordKey(loginNow(), ctx), (record.newValue && (record.newValue as { pending: number }).pending) as number);
-    if (!changes['prr.comments.' + (ctx.owner + '/' + ctx.repo).toLowerCase() + '#' + ctx.pr]) return;
+    const kept = changes['prr.comments.' + (ctx.owner + '/' + ctx.repo).toLowerCase() + '#' + ctx.pr];
+    if (!kept) return;
+    PRR.block.kept(((kept.newValue || {}) as { comments?: Record<string, { request?: string }> }).comments || {});
     keptChanges += 1;
     PRR.loop.schedule();
   });

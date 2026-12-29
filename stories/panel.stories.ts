@@ -9,7 +9,7 @@ const panel = (options?: object) => ({
 });
 const unsent = { 'prr.login': 'sam', 'prr.seen.sam acme/widgets#42': { schema: 1, login: 'sam', owner: 'acme', repo: 'widgets', pr: '42', title: 'Keep the cart total right', pending: 2, ids: [], kept: 0, seen: Date.now() } };
 
-export const On = { ...panel(), parameters: { sections: ['prr-head', 'status', 'reviews', 'inbox', 'prr-foot'] } };
+export const On = { ...panel(), parameters: { sections: ['prr-head', 'status', 'reviews', 'inbox', 'prr-agent', 'prr-foot'] } };
 export const NotAgreed = { ...panel({ stored: { 'prr.consent': null, 'prr.consent.ai': null } }), parameters: { sections: ['consent'] } };
 export const NotSubmitted = panel({ stored: unsent });
 export const NotSubmittedNoHelper = panel({ helper: 'missing', stored: unsent });

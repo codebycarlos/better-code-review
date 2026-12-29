@@ -50,6 +50,7 @@ interface Prr {
     saveStatus(ctx: PrrPageCtx, row: PrrBlockRow, status: PrrStatusName | null): Promise<unknown>;
     redraw(): void;
     redrawBar(): void;
+    kept(comments: Record<string, { request?: string }>): void;
     focusBack(commentId: string, name: string): void;
     apply(ctx: PrrPageCtx): Promise<{ comments: number; blocks: number; loading?: boolean }>;
     hit(node: Node): PrrHit | null;
@@ -85,7 +86,6 @@ interface Prr {
   let owed = false;         // a read waits until somebody looks at the tab
   let seeking = false;       // the comments are being read again for one the last read did not know
   const SYNC_MS = 15000;
-  const agentChanged = new Set<string>();   // node ids an AI agent changed since the page was opened or you changed them
   let synced = '', syncTimer: ReturnType<typeof setTimeout> | number = 0;
   const vanished = new Map<string, number>();  // node id -> when its going from the page last had the comments read again
 
@@ -350,12 +350,10 @@ interface Prr {
       if (mine !== turn) return;
       if (reply.ok && reply.changed) {
         const fields = (reply.agent || []).map((one) => one.split(' ') as [string, string]);
-        fields.forEach(([node]) => agentChanged.add(node));
         if (PRR.reply) PRR.reply.synced(fields.filter(([, name]) => name === 'draft').map(([node]) => node));
         await B.refresh();
         if (mine !== turn) return;
         PRR.loop.schedule();
-        new Set(fields.map(([node]) => node)).forEach((node) => announce(node, 'Changed by agent'));
       }
     }
     clearTimeout(syncTimer);
@@ -364,9 +362,8 @@ interface Prr {
   document.addEventListener('visibilitychange', () => { if (!document.hidden && synced) sync(); });
 
   async function save(ctx: PrrPageCtx, row: { node_id: string }, fields: object) {
-    if (!('request' in fields)) agentChanged.delete(row.node_id);
     const reply = await B.ask(PRR.contract.op.COMMENT_SAVE, Object.assign({ owner: ctx.owner, repo: ctx.repo, pr: ctx.pr, node_id: row.node_id }, fields));
-    if (reply.ok) {
+    if (reply.ok && (reply as { conflict?: string }).conflict === undefined) {
       const value = { status: reply.status || undefined, seen_id: reply.seen_id || undefined, suggestion: reply.suggestion || undefined, asked: reply.asked || undefined, ai: reply.ai || undefined, request: reply.request || undefined };
       // before the first read lands, what is drawn is the early data
       [held.data, last.data, early.data].forEach((data) => { if (data) data.data[row.node_id] = value; });
@@ -425,7 +422,10 @@ interface Prr {
     let made = fields.get(row.node_id);
     const value = (data.data[row.node_id] || {}).request || '';
     if (!made) {
-      made = UI.changeBox.build({ place, value, save: (text) => B.save(ctx, row, { request: text }) });
+      made = UI.changeBox.build({ place, value, save: async (text, was) => {
+        const reply = await save(ctx, row, { request: text, request_was: was }) as PrrBlockReply & { conflict?: string };
+        return reply.conflict === undefined ? reply.ok : { conflict: reply.conflict };
+      } });
       fields.set(row.node_id, made);
     } else made.update(value);
     return made.root;
@@ -460,6 +460,14 @@ interface Prr {
     said.replaceChildren(box);
   }
 
+  // another tab saved (content/seen.js hears it): a field nobody is typing in follows it
+  B.kept = function (comments: Record<string, { request?: string }>) {
+    fields.forEach((field, node) => {
+      const value = (comments[node] || {}).request || '';
+      [held.data, last.data, early.data].forEach((data) => { if (data && data.data[node]) data.data[node]!.request = value || undefined; });
+      field.update(value);
+    });
+  };
   function handlersFor(ctx: PrrPageCtx, row: PrrBlockRow, said: HTMLElement, rootOf: () => ShadowRoot | undefined) {
     return {
       draft: () => PRR.reply.draft(row.node_id),
@@ -488,7 +496,6 @@ interface Prr {
     const mine = !!(row.pending && row.mine);
     // each pending comment of yours has its own buttons, wherever it is in its thread
     const footer = threaded && !mine ? null : UI.commentBlock.footer(view, handlers);
-    const changed = agentChanged.has(row.node_id);
     const field = fielded(data, row) ? changeField(ctx, data, row, view.place || '') : null;
     const buttons = footer && footer.root, convention = UI.commentBlock.convention(view, handlers);
     const ai = PRR.ai && PRR.ai.box(row.node_id), reply = PRR.reply && PRR.reply.box(row.node_id);
@@ -496,12 +503,11 @@ interface Prr {
     // the buttons on a row of their own below it
     const parts: (HTMLElement | null | undefined)[] = field ? [ai, field, buttons, convention, said, reply] : [buttons, convention, said, reply, ai];
     if (!threaded || mine) tellUnsaved(row, said);
-    if (changed && !mine) parts.splice(3, 0, UI.commentBlock.agent());
     const { host: node, root: shadow } = UI.shadow('div', 'prr-block', ...parts);
     if (p.container.closest('[data-testid="review-thread"]')) node.classList.add('prr-in-thread');
     if (p.issue) node.classList.add('prr-in-comment');
     node.dataset.prrBlock = String(row.node_id);
-    return { node, root: shadow, empty: !parts.some((part) => part && (part !== said || said.firstChild)), label: mine && changed ? UI.commentBlock.agentLabel() : UI.commentBlock.label(view), said };
+    return { node, root: shadow, empty: !parts.some((part) => part && (part !== said || said.firstChild)), label: UI.commentBlock.label(view), said };
   }
 
   // GitHub indents a comment's text and reactions under the author's name. The block goes at the end of the last indented part, so
@@ -1074,7 +1080,7 @@ interface Prr {
       const key = row.node_id, kind = kinds.get(key)!;
       const card = cards[at];
       if (card) threads.set(card, { p, row, kind });
-      const signature = JSON.stringify([kind, row.ai, conventionOf(row), Object.assign({}, data!.data[key], { request: undefined }), !!card, PRR.ai && PRR.ai.stage(key), agentChanged.has(key), own(data!), editor, !!(PRR.ai && PRR.ai.box(key)), PRR.reply && PRR.reply.sig(row)]);
+      const signature = JSON.stringify([kind, row.ai, conventionOf(row), Object.assign({}, data!.data[key], { request: undefined }), !!card, PRR.ai && PRR.ai.stage(key), own(data!), editor, !!(PRR.ai && PRR.ai.box(key)), PRR.reply && PRR.reply.sig(row)]);
       const had = drawn.get(key);
       seen.add(key);
       const typed = fields.get(key);
@@ -1142,15 +1148,6 @@ interface Prr {
   // the Actions bar and the strip alone, from the last data read
   B.redrawBar = function () { if (!away && PRR.pageActions) PRR.pageActions.draw(last.ctx, last.data); };
   const pageOf = (id: string) => (last.data ? B.onPage().find((p) => { const row = match(last.data!, p); return !!row && row.node_id === id; }) : null);
-  function announce(id: string, words: string) {
-    const had = drawn.get(id);
-    if (!had) return;
-    const p = had.node.isConnected ? null : pageOf(id);
-    if (p) together([place(p, had.node, had.root)]);
-    const said = UI.kit.announcer();
-    had.said.replaceChildren(said.node);
-    said.say(words);
-  }
   // after a box closes or the block is redrawn: the block's button of that name, or else the comment's three dots
   B.focusBack = function (commentId: string, name: string) {
     const had = drawn.get(commentId);
@@ -1234,7 +1231,7 @@ interface Prr {
     if (PRR.reply) PRR.reply.remove();
     if (PRR.pageActions) PRR.pageActions.remove();
   };
-  B.reset = function () { clearTimeout(syncTimer); synced = ''; agentChanged.clear(); turn++; reading = null; seeking = false; early = { key: '', data: null }; B.remove(); held = { key: '', at: 0, data: null }; reviewKey = ''; findings = new Map(); reviewed = false; current = false; clearTimeout(retry); clearTimeout(leaving); leaving = 0; going.clear(); failures = 0; stuck = owed = false; saves.clear(); refused.clear(); unsaved.clear(); unmatched.clear(); vanished.clear(); last = { ctx: null, data: null }; if (PRR.ai) PRR.ai.reset(); if (PRR.reply) PRR.reply.reset(); };
+  B.reset = function () { clearTimeout(syncTimer); synced = ''; turn++; reading = null; seeking = false; early = { key: '', data: null }; B.remove(); held = { key: '', at: 0, data: null }; reviewKey = ''; findings = new Map(); reviewed = false; current = false; clearTimeout(retry); clearTimeout(leaving); leaving = 0; going.clear(); failures = 0; stuck = owed = false; saves.clear(); refused.clear(); unsaved.clear(); unmatched.clear(); vanished.clear(); last = { ctx: null, data: null }; if (PRR.ai) PRR.ai.reset(); if (PRR.reply) PRR.reply.reset(); };
 
   // ---- the three-dot menu ---------------------------------------------------------------------------------------------------------
 

@@ -10,7 +10,7 @@ interface PrrKeptShown { status?: string | null; seen_id?: string | null; sugges
 // `note`: a private note saved by an earlier version. It is no longer shown, and is left where it is.
 interface PrrKeptEntry extends PrrKeptShown { note?: string; status_at?: string; draft?: PrrDraft; updated_at?: string }
 // `was` is what the writer believes is kept: a write made from older words is refused, and the reply carries the newer ones.
-interface PrrSaveFields extends PrrKeptShown { owner?: unknown; repo?: unknown; pr?: unknown; node_id?: unknown }
+interface PrrSaveFields extends PrrKeptShown { owner?: unknown; repo?: unknown; pr?: unknown; node_id?: unknown; request_was?: string }
 declare var PRR_KEEP: {
   PREFIX: string;
   CLEARED: string;
@@ -21,7 +21,7 @@ declare var PRR_KEEP: {
   locked<T>(work: () => T | Promise<T>): Promise<T>;
   put(items: Record<string, unknown>, limit?: number): Promise<void>;
   shown(where: PrrWhere): Promise<Record<string, PrrKeptShown>>;
-  save(fields: PrrSaveFields): Promise<PrrKeptShown & { node_id: string; status: string | null }>;
+  save(fields: PrrSaveFields): Promise<PrrKeptShown & { node_id: string; status: string | null; conflict?: string }>;
   drafts(where: PrrWhere): Promise<{ drafts: Record<string, PrrDraft> }>;
   saveDraft(fields: PrrWhere & { text?: unknown; was?: unknown }): Promise<{ node_id: string; saved: boolean; conflict?: string }>;
   used(): Promise<number>;
@@ -167,18 +167,24 @@ declare var PRR_KEEP: {
     if (!names.length) refuse('status, suggestion, asked, ai or request is needed');
     names.forEach((name) => { if (!VALID[name](fields[name as keyof PrrSaveFields])) refuse(name + ' is not usable'); });
     if (fields.seen_id && fields.status !== 'addressed') refuse('seen_id goes with the status addressed');
-    const entry = await change(fields, (held) => names.forEach((name) => {
+    let conflict: string | null = null;
+    const entry = await change(fields, (held) => {
+      // another tab saved other words since these were read
+      if (typeof fields.request_was === 'string' && (held.request || '') !== fields.request_was && (held.request || '') !== (fields.request || '')) { conflict = held.request || ''; return; }
+      names.forEach((name) => {
       if (name === 'status' && (held.status || null) !== fields.status) { held.status_at = now(); delete held.seen_id; }
       if (name === 'seen_id' && (held.seen_id || null) !== fields.seen_id) held.status_at = now();   // marked again after a newer reply
       const value = name === 'ai' && fields.ai ? { answer: fields.ai.answer, why: fields.ai.why, sha: fields.ai.sha } : fields[name as keyof PrrSaveFields];
       if (value) (held as Record<string, unknown>)[name] = value; else delete (held as Record<string, unknown>)[name];
-    }));
-    const out: PrrKeptShown & { node_id: string; status: string | null } = { node_id: fields.node_id as string, status: entry.status || null };
+      });
+    });
+    const out: PrrKeptShown & { node_id: string; status: string | null; conflict?: string } = { node_id: fields.node_id as string, status: entry.status || null };
     if (entry.seen_id) out.seen_id = entry.seen_id;
     if (entry.suggestion) out.suggestion = entry.suggestion;
     if (entry.asked) out.asked = entry.asked;
     if (entry.ai) out.ai = entry.ai;
     if (entry.request) out.request = entry.request;
+    if (conflict !== null) out.conflict = conflict;
     return out;
   }
 

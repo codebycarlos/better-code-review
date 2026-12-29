@@ -49,7 +49,7 @@ For AI reviews alone, you can use [your own reviewer command](connect-your-own-r
 
 ## Tools for your AI agent
 
-Installing the helper also connects Claude Code and Codex, if you have them. If you add one later, run the install command again. Your agent can then read your comments, statuses and drafts, set a status, write a draft, and resolve or reopen a conversation on GitHub.
+Installing the helper also connects Claude Code and Codex, if you have them. If you add one later, run the install command again. See [Work with your agent](work-with-your-agent.md) for what it can then do.
 
 For another agent, add a local (stdio) MCP server. Its command is the full path to `.local/share/ai-pr-review/helper/<version>/launcher` in your home folder (not `~`), and its argument is `mcp`. Change the path after each helper update.
 

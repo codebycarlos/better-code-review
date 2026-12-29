@@ -14,7 +14,7 @@ Without any extra software:
 6. Submit the review with GitHub's own button. The status menu then has "Open", "Addressed" and "Resolved". "Addressed" stays in the browser. "Resolved" presses GitHub's own "Resolve conversation" button.
 7. Click the toolbar icon to open the side panel: unfinished reviews and your inbox.
 
-Some features need a helper that you install yourself: counting the comments to address on your own pull request, the full list of viewed files, reply drafts and checking changes with AI. When a pull request opens, it reads comments, which conversations are resolved, and the changed files with your "Viewed" marks, using your GitHub command line sign-in. It changes something on GitHub only when you press a button for it, such as "Reply", or when an AI agent you connected resolves or reopens a conversation.
+Some features need a helper that you install yourself: counting the comments to address on your own pull request, jumping to any file you haven't viewed, reply drafts and checking changes with AI. When a pull request opens, it reads comments, which conversations are resolved, and the changed files with your "Viewed" marks, using your GitHub command line sign-in. It changes something on GitHub only when you press a button for it, such as "Reply", or when an AI agent you connected resolves or reopens a conversation, or rewrites one of your pending comments.
 It runs on macOS or Linux, with Python 3 and the GitHub command line tool. This route also needs Git and Node 22.13 or later:
 1. Run "gh auth login".
 2. In the extension's Preferences, under "Helper", press "Allow the helper".

@@ -119,7 +119,7 @@ test('the AI review prompt: each message, the preview, save, reset and the saved
 
     // no program is registered for the test's AI, and the row says what that means for the features
     await (second as any).waitForFunction(() => document.getElementById('value-ai')!.textContent === 'Not found');
-    assert.equal(await (second as any).locator('#value-features').textContent(), 'Needs an AI');
+    assert.equal(await (second as any).locator('#value-features').textContent(), 'No AI connected');
     // from here as if it answered
     await (second as any).evaluate(() => { self.PRR_AI_STATE = 'ready'; document.dispatchEvent(new CustomEvent('prr:ai')); });
     assert.equal(await (second as any).locator('#value-features').textContent(), 'All on');

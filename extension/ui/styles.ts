@@ -108,12 +108,11 @@ ${MD}
 .prr-footer { display: flex; flex-direction: column; gap: var(--base-size-8, 8px); }
 .prr-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--base-size-8, 8px); }
 /* the field for what should change: one bordered box, its header joined to the text area */
-.prr-change { display: flex; flex-direction: column; gap: 8px; overflow: clip; background: var(--bgColor-default, #fff); border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: 6px; }
+.prr-change { display: flex; flex-direction: column; gap: 8px; padding-bottom: 8px; overflow: clip; background: var(--bgColor-default, #fff); border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: 6px; }
 .prr-change-head { display: flex; align-items: center; min-height: 37px; padding: 4px 4px 4px 16px; border-bottom: 1px solid var(--borderColor-default, #d1d9e0); background: var(--bgColor-muted, #f6f8fa); }
 .prr-change-head strong { font-size: 14px; font-weight: 600; }
 .prr-change > :not(.prr-change-head) { margin: 0 8px; }
-.prr-change > :not(.prr-change-head):last-child { margin-bottom: 8px; }
-.prr-change > :empty, .prr-change > [hidden] { display: none; }
+.prr-change > :empty:not([role="status"]), .prr-change > [hidden] { display: none; }
 .prr-change textarea { height: 100px; padding: 8px 12px; line-height: 21px; resize: vertical; }
 .prr-ai-box:has(~ .prr-change) .prr-again { display: none; }
 .prr-change + .prr-footer { display: flex; flex-direction: column; align-items: flex-end; margin-top: 8px; }

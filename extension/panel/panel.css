@@ -62,7 +62,7 @@ body { min-width: 0; overflow-x: hidden; }
 .prr-flash p { margin: 0; }
 .prr-flash svg { flex: none; margin-top: 1px; color: var(--prr-attention); }
 .prr-problem code { padding: 1px var(--base-size-4, 4px); font: 12px var(--prr-mono); background: var(--prr-bg-inset); border-radius: var(--prr-radius); }
-.prr-problem a, .prr-offer a, .prr-links a { color: var(--prr-accent); }
+.prr-problem a, .prr-offer a, .prr-links a, .prr-agent a { color: var(--prr-accent); }
 .prr-offer { display: flex; align-items: center; justify-content: space-between; gap: var(--base-size-8, 8px); margin-top: var(--base-size-24, 24px); padding: var(--base-size-4, 4px) var(--base-size-4, 4px) var(--base-size-4, 4px) var(--base-size-8, 8px); font-size: 12px; background: var(--prr-bg-subtle); border-radius: var(--prr-radius); }
 .prr-foot { margin-top: var(--base-size-24, 24px); font-size: 12px; color: var(--prr-fg-muted); }
 .prr-foot p { margin: var(--base-size-8, 8px) 0 0; }

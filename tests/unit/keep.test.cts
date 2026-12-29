@@ -170,3 +170,11 @@ test('the bar keeps files or comments, and Delete all data removes it', async ()
   assert.equal(await page.PRR_SETTINGS.track(), null);
   assert.deepEqual(plain(page.chrome.storage.local.held), {});
 });
+
+test('a note saved from older words is refused', async () => {
+  const keep = context(storage()).PRR_KEEP;
+  const at = { owner: 'a', repo: 'b', pr: '1', node_id: 'PRRC_a' };
+  await keep.save({ ...at, request: 'theirs' });
+  const late = await keep.save({ ...at, request: 'mine', request_was: '' });
+  assert.deepStrictEqual([late.conflict, late.request], ['theirs', 'theirs']);
+});

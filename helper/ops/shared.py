@@ -17,7 +17,7 @@ import tempfile
 from ops import HostError
 
 # "note" is no longer used; it stays so that notes saved by an earlier version are not dropped from the file
-FIELDS = ("status", "seen_id", "note", "draft", "request", "rewritten")
+FIELDS = ("status", "seen_id", "note", "draft", "request")
 STATUSES = ("improve", "ready", "addressed")
 NOTE_MAX, DRAFT_MAX, REQUEST_MAX = 4000, 65000, 2000     # request: what you said should change in a pending comment
 FILE_MAX = 4 * 1024 * 1024

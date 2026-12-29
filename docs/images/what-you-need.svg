@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" width="1280" height="800" role="img" aria-labelledby="t d">
 <title id="t">What do I need?</title>
-<desc id="d">Extension only: statuses, prompts to copy, and changes since your review. Add the helper: comments left to address, every submitted conversation, every file you have viewed, and tools for your AI agent. Add your AI, through the same helper: improve wording, ask about a comment, run an AI review, draft replies, check if a comment was addressed, and review only the new commits. AI features use your own account and may cost extra.</desc>
+<desc id="d">Extension only: statuses, prompts to copy, and changes since your review. Add the helper: comments left to address, every submitted conversation, jumps to any unviewed file, and tools for your AI agent. Add your AI, through the same helper: improve wording, ask about a comment, run an AI review, draft replies, check if a comment was addressed, and review only the new commits. AI features use your own account and may cost extra.</desc>
 <style>
 text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;fill:#1f2328}
 .bg{fill:#ffffff}.m{fill:#59636e}.b{font-weight:600}
@@ -35,7 +35,7 @@ text{fill:#f0f6fc}.bg{fill:#0d1117}.m{fill:#9198a1}
 <path class="ln" d="M684 281l8 8l15 -17"/>
 <text x="722" y="290" font-size="27">Every submitted conversation</text>
 <path class="ln" d="M684 323l8 8l15 -17"/>
-<text x="722" y="332" font-size="27">Every file you have viewed</text>
+<text x="722" y="332" font-size="27">Jump to any unviewed file</text>
 <path class="ln" d="M684 365l8 8l15 -17"/>
 <text x="722" y="374" font-size="27">Tools for your AI agent (MCP)</text>
 <rect x="40" y="420" width="1200" height="240" rx="16" class="a o"/>

@@ -11,7 +11,7 @@ Shows the side panel that lists the user's unfinished reviews and their GitHub p
 ## storage
 
 ```text
-Saves comment statuses, unsent drafts, settings, AI check answers, the list of unfinished reviews and the user's consent in the browser.
+Saves comment statuses, notes on what to change, unsent drafts, settings, AI check answers, the list of unfinished reviews and the user's consent in the browser.
 ```
 
 ## nativeMessaging (optional)
@@ -20,7 +20,7 @@ Not granted at install. The extension asks for it when the user presses **Allow 
 an AI program.
 
 ```text
-Optional. Lets the extension talk to programs the user installs on their own computer: a helper that reads pull requests, and changes comments when the user asks, with the user's GitHub command line sign-in, and an AI program the user chooses. Requested only when the user presses a button.
+Optional. Lets the extension talk to programs the user installs on their own computer: a helper that reads pull requests, and changes comments when the user asks, including through an AI agent they connect, with the user's GitHub command line sign-in, and an AI program the user chooses. Requested only when the user presses a button.
 ```
 
 ## Host permission: https://github.com/*

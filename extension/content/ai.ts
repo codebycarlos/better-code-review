@@ -238,6 +238,8 @@ interface Prr {
     const row = rowOf(node);
     return (row && PRR.block.statusOf(data()!, row) === 'improve' && savedOf(node).request) || '';
   };
+  // beside the field the instruction line is hidden, so an older instruction does not count
+  const noted = (node: string) => { const row = rowOf(node); return !!row && PRR.block.statusOf(data()!, row) === 'improve'; };
   async function start(nodes: string[], progress?: string): Promise<void> {
     // a request is about its own comment, so one with something to change goes alone
     if (nodes.length > 1) {
@@ -290,7 +292,7 @@ interface Prr {
     if (!wanted.length) return;
     const asked = wanted.map(({ one }) => one);
     const input: { pr: object; comments: PrrAiOut[]; request?: string } = { pr, comments: wanted.map(({ out }) => out) };
-    const wish = asked.length === 1 ? asked[0]!.state.instruction.trim() || wished(asked[0]!.node).trim() : '';
+    const wish = asked.length === 1 ? (noted(asked[0]!.node) ? wished(asked[0]!.node) : asked[0]!.state.instruction).trim() : '';
     if (wish) input.request = wish;
     const reply = await send('improve', { input });
     if (!reply.ok) { asked.forEach((one) => { if (!one.stale()) stop(one, failure(reply)); }); return; }

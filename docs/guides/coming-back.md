@@ -8,6 +8,8 @@ On the **Conversation** tab of an open pull request, press **View changes since 
 
 There is no link when nothing is new, or when the branch was rewritten (rebase, amend or squash) after your review.
 
+![The View changes since my review link on your newest review.](../images/changes-since.png)
+
 ## See the changes since a comment
 
 On the **Conversation** tab, open the three-dot menu of a comment you posted and choose **View changes since this comment**. Replies do not have it, and the same limits apply.
