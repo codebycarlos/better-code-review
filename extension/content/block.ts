@@ -489,19 +489,18 @@ interface Prr {
   }
 
   // In a thread the buttons are in the thread's own row, so the comment's block holds everything else
-  function build(ctx: PrrPageCtx, data: PrrBlockData, p: PrrOnPage, row: PrrBlockRow, kind: PrrKind, threaded: boolean) {
+  function build(ctx: PrrPageCtx, data: PrrBlockData, p: PrrOnPage, row: PrrBlockRow, kind: PrrKind, threaded: boolean, barred: boolean) {
     const view = viewOf(data, row, kind);
     const said = el('div', {});
     const handlers = handlersFor(ctx, row, said, () => (drawn.get(row.node_id) || {}).root);
     const mine = !!(row.pending && row.mine);
-    // each pending comment of yours has its own buttons, wherever it is in its thread
-    const footer = threaded && !mine ? null : UI.commentBlock.footer(view, handlers);
+    // each pending comment of yours has its own buttons, but the last of a new thread's are the thread's row
+    const footer = threaded && (!mine || barred) ? null : UI.commentBlock.footer(view, handlers);
     const field = fielded(data, row) ? changeField(ctx, data, row, view.place || '') : null;
     const buttons = footer && footer.root, convention = UI.commentBlock.convention(view, handlers);
     const ai = PRR.ai && PRR.ai.box(row.node_id), reply = PRR.reply && PRR.reply.box(row.node_id);
-    // one order at every width: the buttons, the convention, then the panels. With the field, the suggestion stands above it and
-    // the buttons on a row of their own below it
-    const parts: (HTMLElement | null | undefined)[] = field ? [ai, field, buttons, convention, said, reply] : [buttons, convention, said, reply, ai];
+    // one order everywhere: the buttons are last. With the field, the suggestion stands above it
+    const parts: (HTMLElement | null | undefined)[] = field ? [ai, field, convention, said, reply, buttons] : [convention, said, reply, ai, buttons];
     if (!threaded || mine) tellUnsaved(row, said);
     const { host: node, root: shadow } = UI.shadow('div', 'prr-block', ...parts);
     if (p.container.closest('[data-testid="review-thread"]')) node.classList.add('prr-in-thread');
@@ -634,7 +633,8 @@ interface Prr {
       const need = buttons.reduce((sum, n) => sum + Math.ceil(n.getBoundingClientRect().width), 8 * (buttons.length - 1));
       const under = node.previousElementSibling.getBoundingClientRect().bottom - line.bottom;
       // only the padding under the reactions may lie between them and the block, and the actions must be the footer's top
-      room = under >= 0 && under <= 16 && box.right - line.right - 8 >= need &&
+      const all = Array.from(root.children) as HTMLElement[];
+      room = !all.slice(0, all.indexOf(footer)).some((n) => n.offsetHeight) && under >= 0 && under <= 16 && box.right - line.right - 8 >= need &&
         // an earlier line of wrapped reactions must not end up right over the buttons
         line.above.every((r) => line.top - r.bottom >= 8 || box!.right - need - r.right >= 8) && !(Array.from(footer.children) as HTMLElement[]).some((n) => n !== actions && n.offsetHeight);
     }
@@ -971,9 +971,9 @@ interface Prr {
   // Set status, and Check with AI checks that comment
   function paintBar(ctx: PrrPageCtx, data: PrrBlockData, card: Element, p: PrrOnPage, last_: PrrBlockRow, lastKind: PrrKind, theirs: ReturnType<typeof A.resolve.state>): PrrFit | null {
     const rows = threadOf(data, last_);
-    // a pending comment of yours has its buttons under it: the thread's row is the conversation's, and a new thread has none
-    const own_ = !!(last_.pending && last_.mine);
-    if (own_ && rows[0]!.pending) { dropBar(card); return null; }
+    // in a submitted conversation your pending reply keeps its own buttons, and the thread's row is the conversation's.
+    // A new thread's row is its last comment's
+    const own_ = !!(last_.pending && last_.mine && !rows[0]!.pending);
     const row = own_ ? rows[0]! : last_, kind = own_ ? B.kinds(data).get(row.node_id)! : lastKind;
     const view = viewOf(data, row, kind);
     const footers = PRR.reply ? rows.map((r) => [r, PRR.reply.footer(r)] as const) : [];
@@ -1031,10 +1031,10 @@ interface Prr {
       if (shut) handlers.showCheck = handlersFor(ctx, shut, said, drawnRoot).showCheck;
       const footer = UI.commentBlock.footer(view, handlers);
       if (!footer) return null;
-      const { host: node, root } = UI.shadow('div', 'prr-block', footer.root, said);
+      const { host: node, root } = UI.shadow('div', 'prr-block', said, footer.root);
       node.classList.add('prr-thread');
       node.dataset.prrBlock = String(row.node_id);
-      bar = { node, root, card, signature, id: row.node_id, offers: !!view.canResolve && !view.failed && !!root.querySelector('[data-act="status"]') };
+      bar = { node, root, card, signature, id: row.node_id, offers: !!view.canResolve && !!root.querySelector('[data-act="status"]') };
       // it may stand in GitHub's reply form, which saves on Cmd+Enter: what is typed in a box of ours is not for it
       ['keydown', 'keyup', 'keypress'].forEach((type) => node.addEventListener(type, (e) => { if ((e.composedPath()[0] as Element).matches('textarea, input')) e.stopPropagation(); }));
       bars.set(card, bar);
@@ -1074,13 +1074,16 @@ interface Prr {
     const fits: PrrFit[] = [];
     // all found before anything is drawn: each look over the page holds until the page changes
     const cards = pages.map(cardOf), rows = pages.map((p) => match(data!, p)), spots = pages.map((p, at) => (rows[at] ? spotOf(p) : null));
+    const lastOf = new Map<Element, PrrBlockRow>();
+    cards.forEach((card, at) => { if (card && rows[at]) lastOf.set(card, rows[at]!); });
     pages.forEach((p, at) => {
       const row = rows[at];
       if (!row) return;
       const key = row.node_id, kind = kinds.get(key)!;
       const card = cards[at];
       if (card) threads.set(card, { p, row, kind });
-      const signature = JSON.stringify([kind, row.ai, conventionOf(row), Object.assign({}, data!.data[key], { request: undefined }), !!card, PRR.ai && PRR.ai.stage(key), own(data!), editor, !!(PRR.ai && PRR.ai.box(key)), PRR.reply && PRR.reply.sig(row)]);
+      const barred = !!(card && row.pending && row.mine && lastOf.get(card) === row && threadOf(data!, row)[0]!.pending);
+      const signature = JSON.stringify([barred, kind, row.ai, conventionOf(row), Object.assign({}, data!.data[key], { request: undefined }), !!card, PRR.ai && PRR.ai.stage(key), own(data!), editor, !!(PRR.ai && PRR.ai.box(key)), PRR.reply && PRR.reply.sig(row)]);
       const had = drawn.get(key);
       seen.add(key);
       const typed = fields.get(key);
@@ -1091,7 +1094,7 @@ interface Prr {
       const shown = !!had && !!had.root.querySelector('.prr-more[aria-expanded="true"]');
       if (had) { release(had.node); had.node.remove(); if (had.label) had.label.remove(); }
       p.container.querySelectorAll('[data-prr-block]:not(.prr-thread), .prr-label-ai').forEach((n) => n.remove());
-      const made = build(ctx, data!, p, row, kind, !!card);
+      const made = build(ctx, data!, p, row, kind, !!card, barred);
       // with no convention, footer or note there is nothing to put under the comment
       if (!made.empty) fits.push(place(p, made.node, made.root, spots[at]!));
       if (made.label) C.placeLabel(p.comment, made.label);
@@ -1112,7 +1115,7 @@ interface Prr {
     A.resolve.coverAll(Array.from(bars, ([card, bar]) => {
       const drafting = writing.some((d) => card.contains(d.node)), display = drafting ? 'none' : '';
       if (bar.node.style.display !== display) bar.node.style.display = display;
-      return [card, bar.offers && !drafting];
+      return [card, bar.offers];
     }));
     together(barFits);
     const shown = [...drawn.values(), ...bars.values()].filter((d) => d.node.isConnected);

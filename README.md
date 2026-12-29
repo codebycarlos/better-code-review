@@ -3,7 +3,7 @@
 A Chrome extension that helps you work through code review comments on GitHub.
 [See what each feature looks like](docs/screenshots.md).
 
-![Files changed with a progress bar of ready comments, arrows to move between them, and a comment marked Needs work.](docs/images/progress.png)
+![Files changed with a progress bar of ready comments and arrows to move between them. A comment from an AI review shows its convention and a suggested rewording.](docs/images/progress.png)
 
 ## Quick start
 

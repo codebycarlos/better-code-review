@@ -255,7 +255,7 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
   function commentsSide(ctx: PrrPageCtx, data: PrrPageData): PrrTrackerData['comments'] {
     const now = self.PRR_TRACKING.track(data, { wholeDiff: ctx.wholeDiff, files: data.partial ? [] : PRR.trackFiles.order(ctx, data.comments) });
     // read from the page alone, or not to the end, your pending comments are only sure when GitHub counts as many
-    const sure = !data.loading && ((!data.partial && !data.unread) || (now.set === 'pending' && now.items.length === A.unfinished.total()));
+    const sure = !data.loading && !data.unread && (!data.partial || (now.set === 'pending' && now.items.length === A.unfinished.total()));
     const set = sure ? now.set : null;
     tracked = set ? now.items : [];
     // every comment was read and there is none to track: that is a count too

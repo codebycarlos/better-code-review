@@ -19,7 +19,7 @@ interface PrrAnchorsResolve {
   covered(button: Element): boolean;
   /** whether the page lays the button out, covered by us or not */
   there(button: Element): boolean;
-  /** presses GitHub's button. True only once the page shows the change; on false GitHub's button is back */
+  /** presses GitHub's button. True only once the page shows the change; GitHub's button stays covered either way */
   change(asked: PrrResolveChange): Promise<boolean>;
 }
 (function (PRR: Prr) {
@@ -101,7 +101,7 @@ interface PrrAnchorsResolve {
     const from = place();
     const say = speaker();
     if (at.resolved !== asked.want) {
-      if (at.button.disabled) { R.cover(card, false); return false; }
+      if (at.button.disabled) { say.say(asked.want ? 'Not resolved.' : 'Not unresolved.'); return false; }
       busy.add(card);
       try {
         at.button.click();
@@ -112,7 +112,6 @@ interface PrrAnchorsResolve {
           if (Date.now() >= end) {
             const now = asked.card();
             if (!now || !now.isConnected) return false;
-            R.cover(now, false);
             keepFocus(asked);
             say.say(asked.want ? 'Not resolved.' : 'Not unresolved.');
             return false;

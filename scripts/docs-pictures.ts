@@ -13,8 +13,8 @@ const OUT = path.join(ROOT, 'docs', 'images');
 const SITE = 'https://stories.test/';
 const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 
-// file name, story title, story, then: width, fixed height, the element the picture starts at, a button to press
-interface ShotOptions { from?: string; press?: string; height?: number; width?: number; whole?: boolean; alone?: boolean; above?: number }
+// file name, story title, story, then: width, fixed height, the element the picture starts at and the one it ends at, a button to press
+interface ShotOptions { from?: string; to?: string; press?: string; height?: number; width?: number; whole?: boolean; alone?: boolean; above?: number }
 const card: ShotOptions = { from: 'section.file' };
 // no helper and no AI: the pictures under "Only the extension"
 const only: ShotOptions = { alone: true };
@@ -37,7 +37,7 @@ const SHOTS: [name: string, title: string, story: string, opts?: ShotOptions][] 
   ['looks-addressed', '6 and 7/Replies and coming back', 'LooksAddressed'],
   ['panel', 'Side panel page', 'NotSubmittedNoHelper', { width: 360, height: 520 }],
   ['preferences', 'Preferences', 'NoHelper', { whole: true }],
-  ['progress', 'New features/Next and previous comment', 'NewPendingScrolled', { height: 336, alone: true }],
+  ['progress', 'New features/Next and previous comment', 'NewPendingAi', { to: '.gh-comment', from: '.gh-bar, [class*="Toolbar"], [class*="toolbar"]' }],
   ['reply-draft', '6 and 7/Replies and coming back', 'Draft'],
   ['review-row', 'Reviewers row', 'Reviewed', { width: 340 }],
   ['review-running', 'Reviewers row', 'Reviewing', { width: 340 }],
@@ -48,7 +48,7 @@ const SHOTS: [name: string, title: string, story: string, opts?: ShotOptions][] 
 ];
 
 // runs in the page: the top and bottom of everything drawn, inside shadow roots and frames too
-function edges(from?: string) {
+function edges([from, to]: (string | undefined)[]) {
   let top = Infinity, bottom = 0;
   const walk = (root: ParentNode, offset: number) => {
     for (const node of root.querySelectorAll('*')) {
@@ -65,7 +65,8 @@ function edges(from?: string) {
   };
   walk(document.querySelector('#storybook-root')!, 0);
   const start = from && document.querySelector(from);
-  return { top: start ? start.getBoundingClientRect().top : top, bottom };
+  const end = to && document.querySelector(to);
+  return { top: start ? start.getBoundingClientRect().top : top, bottom: end ? end.getBoundingClientRect().bottom : bottom };
 }
 
 async function main() {
@@ -109,7 +110,7 @@ async function main() {
       }
       let clip: { x: number; y: number; width: number; height: number } | undefined;
       if (!opts.height && !opts.whole) {
-        const { top, bottom } = await page.evaluate(edges, opts.from);
+        const { top, bottom } = await page.evaluate(edges, [opts.from, opts.to]);
         const y = Math.max(0, Math.floor(top) - 16);
         clip = { x: 0, y, width, height: Math.ceil(bottom) + 16 - y };
       }

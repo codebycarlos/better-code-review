@@ -201,6 +201,13 @@ interface PrrAnchorsComments {
   // labels, left of the three dots. False when there is no such place.
   C.placeLabel = function (c, label) {
     const author = c.container.querySelector(c.flavour === 'react' ? 'a[data-testid="avatar-link"]' : '.timeline-comment-header a.author, h3 a.author');
+    // the Overview page draws GitHub's Pending pill in a group at the far right, so ours sits left of it there
+    const badges = c.container.querySelector('[class*="activityHeader__"] [class*="BadgesGroupContainer__"]');
+    if (badges) {
+      badges.prepend(label);
+      label.style.margin = '0';
+      return true;
+    }
     if (author) {
       (author.parentElement!.tagName === 'STRONG' ? author.parentElement! : author).after(label);
       label.style.margin = '0 var(--base-size-4, 4px)';

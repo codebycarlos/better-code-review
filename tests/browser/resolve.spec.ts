@@ -95,20 +95,15 @@ for (const name of Object.keys(PAGES)) {
     await at.done();
   });
 
-  test(name + ': when nothing changes the status stays and GitHub\'s button is back', { skip: S.skip }, async () => {
+  test(name + ': when nothing changes the status stays and Resolved can be tried again', { skip: S.skip }, async () => {
     const at = await load(name, { how: 'ignored' });
     await at.shows('Open');
     await at.choose('Resolved');
-    await at.github.waitFor({ state: 'visible' });
-    await at.page.waitForTimeout(300);
+    await at.page.getByText('Not resolved.').first().waitFor({ state: 'attached' });
     assert.equal(await at.status.innerText(), 'Status: Open');
-    assert.ok(await at.github.isVisible());
-    assert.ok(await at.focused());
-    assert.equal(await at.said(), 'Not resolved.');
-    assert.equal(await at.page.locator('.prr-notice').count(), 0);
+    assert.equal(await at.github.isVisible(), false, 'GitHub\'s button is never shown beside ours');
     await at.status.click();
-    // GitHub's own button is back, so ours offers no second one
-    assert.deepEqual(await at.page.locator('[role="menuitemradio"] .prr-menu-label').allInnerTexts(), ['Open', 'Addressed']);
+    assert.deepEqual(await at.page.locator('[role="menuitemradio"] .prr-menu-label').allInnerTexts(), ['Open', 'Addressed', 'Resolved']);
     await at.done();
   });
 

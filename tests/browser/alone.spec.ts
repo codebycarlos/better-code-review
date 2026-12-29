@@ -38,14 +38,14 @@ test('with no helper: status, Next and Previous, Copy prompt and Open in editor'
   await page.goto(URL, { waitUntil: 'domcontentloaded' });
 
   // a pending comment's buttons are under it
-  const first = page.locator('.prr-block').first();
+  const first = page.locator('.prr-block').filter({ has: page.getByRole('button', { name: /Copy prompt/ }) }).first();
   await first.getByRole('button', { name: /Set status/ }).click();
   await first.locator('[role^=menuitem]', { hasText: 'Needs work' }).click();
   // the field saves itself, stays through Ready and comes back with Needs work
-  const field = first.getByRole('textbox', { name: /What should change/ });
+  const field = page.getByRole('textbox', { name: /What should change/ }).first();
   await field.fill('Say what to do first');
   await field.blur();
-  await first.getByText('Saved', { exact: true }).waitFor({ state: 'attached' });
+  await page.getByText('Saved', { exact: true }).first().waitFor({ state: 'attached' });
   await first.getByRole('button', { name: /Status: Needs work/ }).click();
   await first.locator('[role^=menuitem]', { hasText: 'Ready' }).last().click();
   await field.waitFor({ state: 'detached' });
