@@ -38,7 +38,7 @@ export function product() {
     PRR.contract = self.PRR_CONTRACT;
     PRR.config.shadowMode = 'open';
     PRR.isOff = () => false;
-    PRR.loop = PRR.loop || { watch() {}, schedule() {}, register() {} };
+    PRR.loop = PRR.loop || { watch() {}, schedule() {}, register() {}, own: () => false };
     await import('../extension/lib/prompts.js' as string);
     await import('../extension/lib/tracking.js' as string);
     await import('../extension/lib/editor-link.js' as string);
