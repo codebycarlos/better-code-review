@@ -1,6 +1,7 @@
 {
   "name": "better-code-review",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE",
   "description": "Development only. The extension has no dependencies; its build only blanks out TypeScript types.",
   "type": "module",
   "scripts": {

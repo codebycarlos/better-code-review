@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The licence is now MIT with the Commons Clause: you may use, copy and change it, but not sell it.
+- An AI review passes findings whose comment you deleted back to the AI, asking it not to report them again.
+- The built-in review prompts check that the change does what its title and description say.
 - Install the helper with one command, copied from Preferences.
 - The tour and the welcome page start with **Copy prompt**, which needs no setup.
 - Mark your own pending comment **Needs work** to say what should change. The note goes into **Copy prompt** and **Improve with AI**.

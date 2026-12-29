@@ -19,6 +19,7 @@ class Package(unittest.TestCase):
                 names = set(zipped.namelist())
                 manifest = json.loads(zipped.read("manifest.json"))
         self.assertNotIn("key", manifest)
+        self.assertIn("LICENSE", names)
         self.assertFalse(names & {"CONTRACT.md", "package.json", "preview.js", "icons/icon.svg"})
         scripts = [name for entry in manifest["content_scripts"] for name in entry["js"] + entry.get("css", [])]
         for name in scripts + list(manifest["icons"].values()) + ["sw.js", "consent/consent.html", "options/options.html", "panel/panel.html"]:

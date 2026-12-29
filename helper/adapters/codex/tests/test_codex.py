@@ -101,6 +101,17 @@ class Codex(unittest.TestCase):
         self.assertEqual("already_there", self.ended()["findings"][0]["comment"]["result"])
         self.assertEqual(1, len(self.github()["comments"]))
 
+    def test_a_deleted_finding_is_passed_to_the_next_review(self):
+        self.fake(answer={"summary": "", "findings": [FINDING]})
+        self.start()
+        self.ended()
+        (self.home / "github.json").write_text(json.dumps(dict(self.github(), comments=[])))
+        self.start()
+        self.ended()
+        prompt = self.call()["prompt"]
+        self.assertIn("Do not report these points again", prompt)
+        self.assertIn(FINDING["title"], prompt)
+
 
 if __name__ == "__main__":
     unittest.main()

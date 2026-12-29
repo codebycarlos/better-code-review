@@ -31,7 +31,9 @@ Next, read [Checking comments](checking-comments.md). If the pull request is you
 
 ## Install the helper
 
-You need macOS or Linux, Python 3 and the [GitHub command line tool](https://cli.github.com), signed in with `gh auth login`.
+The helper runs on macOS and Linux only for now; Windows is coming soon. The extension without it works anywhere Chrome does.
+
+You need Python 3 and the [GitHub command line tool](https://cli.github.com), signed in with `gh auth login`.
 
 1. Open Preferences. Under **Helper**, press **Allow the helper** and allow what Chrome asks.
 2. Choose your AI: Claude Code, Codex, another AI or none.

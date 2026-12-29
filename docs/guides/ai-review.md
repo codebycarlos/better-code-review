@@ -7,6 +7,12 @@ You need the [helper](getting-started.md#install-the-helper) and one of these:
 - an AI connected under **Your AI** in Preferences
 - your own [`review` command](connect-your-own-reviewer.md), which is used first if you have both
 
+## What the AI sees
+
+The built-in Claude Code and Codex reviews send the AI the diff, the title and description, your conventions and your review request, plus the findings you deleted from earlier reviews so they aren't raised again. The AI is given no access to the codebase or GitHub. Codex may still [read files on your computer](../../helper/adapters/codex/README.md).
+
+For a review that can read the codebase, use your own [`review` command](connect-your-own-reviewer.md), or ask your own coding agent to review the pull request. The agent does best with access to GitHub and a checkout of the repository.
+
 ## Start a review
 
 Under **Reviewers** on the pull request, press **Run AI review**, then confirm.

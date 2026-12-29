@@ -58,7 +58,7 @@ Without a press, a connected program is asked what it can do and, if it makes AI
 
 | Button | What it sends |
 |---|---|
-| Run AI review | Your prompt, the pull request's address and the folder of your clone. Only your own review command runs in your clone and can read the code there. The Claude Code and Codex adapters do not: they read the title, description and changed code with `gh` |
+| Run AI review | Your prompt, the pull request's address and the folder of your clone. Only your own review command runs in your clone and can read the code there. The Claude Code and Codex adapters do not: they read the title, description and changed code with `gh`, and send the AI your deleted findings from earlier reviews too |
 | Ask AI | The comment and its replies with usernames, your question, the file path, the changes and code around the line as GitHub has them, and the comment's convention |
 | Improve with AI | The comment, your **What should change?** note, what you type in the request box and [how your comments should sound](settings.md#how-your-comments-should-sound) |
 | Draft reply with AI, Check changes with AI | The thread with usernames and the pull request's address. The Claude adapter then reads the changes and commits with `gh`. Draft reply also sends the notes you typed in the reply box and how your comments should sound. With the helper's AI command, both send the code and commit messages too |

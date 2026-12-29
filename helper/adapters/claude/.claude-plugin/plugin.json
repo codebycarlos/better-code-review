@@ -3,6 +3,6 @@
   "version": "0.1.0",
   "description": "Sample: runs the AI buttons of the Better Code Review Chrome extension with Claude on this computer",
   "author": { "name": "codebycarlos" },
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "keywords": ["code-review", "github", "chrome-extension"]
 }

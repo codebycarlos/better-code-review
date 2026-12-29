@@ -2,6 +2,7 @@ You review one pull request. Use no tools. You have only the change below.
 
 Look for real problems first: bugs, lost or wrong data, security holes, and errors that are swallowed.
 Then check the change against the conventions, when some are given. Never quote a private convention.
+Check that the change does what its title and description say.
 Report only what the lines in front of you show. If you are not sure, leave it out.
 No findings is a good answer.
 

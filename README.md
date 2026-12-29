@@ -3,6 +3,8 @@
 A Chrome extension that helps you work through code review comments on GitHub.
 [See what each feature looks like](docs/screenshots.md).
 
+The extension works anywhere Chrome does. The optional helper runs on macOS and Linux only for now; Windows is coming soon.
+
 ![Files changed with a progress bar of ready comments and arrows to move between them. A comment from an AI review shows its convention and a suggested rewording.](docs/images/progress.png)
 
 ## Quick start
@@ -55,7 +57,7 @@ The helper is a small program on your computer. You need it for two separate thi
 - **Features that need no AI.** It reads the whole pull request, not only what's on the open page, so you can step through every comment and unviewed file and copy a prompt for all of them. It also lets your coding agent work with your comments.
 - **Every AI button.** Improve with AI, Ask AI, AI review and reply drafts reach your AI through the helper.
 
-Everything else works without it. To install it, you need macOS or Linux, Python 3 and the [GitHub command line tool](https://cli.github.com), signed in with `gh auth login`.
+Everything else works without it. It runs on macOS and Linux only for now; Windows is coming soon. To install it, you need Python 3 and the [GitHub command line tool](https://cli.github.com), signed in with `gh auth login`.
 
 In Preferences, under **Helper**, press **Allow the helper** and [follow the steps](docs/guides/getting-started.md#install-the-helper).
 
@@ -121,7 +123,7 @@ See [docs/testing.md](docs/testing.md) for what to test, and [CONTRIBUTING-UI.md
 
 ## Licence
 
-[MIT](LICENSE). Copyright 2026 Carlos Vieira.
+[MIT with the Commons Clause](LICENSE): you may use, copy and change it, but not sell it, or a product or service whose value comes substantially from it. Copyright 2026 Carlos Vieira.
 
 ## Terms and privacy
 

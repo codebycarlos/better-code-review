@@ -12,7 +12,7 @@ Install the helper again if your `PATH` or `CLAUDE_CONFIG_DIR` changes.
 
 ## Reviews
 
-Claude sees the change, its title and description, your instructions and your conventions. It gets no repository, tests or tools. A review adds comments to your pending review and never submits it.
+Claude sees the change, its title and description, your instructions, your conventions and the findings you deleted from earlier reviews. It gets no repository, tests or tools. A review adds comments to your pending review and never submits it.
 
 ## Conventions
 

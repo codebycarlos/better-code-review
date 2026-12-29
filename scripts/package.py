@@ -32,6 +32,7 @@ def build(out, keep_key=False):
                 zipped.writestr(name, json.dumps(manifest, indent=2) + "\n")
             else:
                 zipped.write(EXT / name, name)
+        zipped.write(EXT.parent / "LICENSE", "LICENSE")
 
 
 if __name__ == "__main__":

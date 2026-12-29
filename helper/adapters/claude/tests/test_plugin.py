@@ -98,6 +98,16 @@ class Reviews(Base):
         self.assertNotEqual(review_id, newest["id"])
         self.assertEqual("already_there", newest["findings"][0]["comment"]["result"])
 
+    def test_a_deleted_finding_is_passed_to_the_next_review(self):
+        self.finding()
+        self.review()
+        github = json.loads((self.home / "github.json").read_text())
+        (self.home / "github.json").write_text(json.dumps(dict(github, comments=[])))
+        self.review()
+        prompt = self.calls()[-1]["prompt"]
+        self.assertIn("Do not report these points again", prompt)
+        self.assertIn("Total is overwritten", prompt)
+
     def repo(self, **files):
         (self.home / "repo.json").write_text(json.dumps({name + ".md": text for name, text in files.items()}))
 
