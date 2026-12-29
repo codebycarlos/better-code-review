@@ -496,11 +496,12 @@ interface Prr {
     const mine = !!(row.pending && row.mine);
     // each pending comment of yours has its own buttons, but the last of a new thread's are the thread's row
     const footer = threaded && (!mine || barred) ? null : UI.commentBlock.footer(view, handlers);
-    const field = fielded(data, row) ? changeField(ctx, data, row, view.place || '') : null;
+    // the field of a new thread's last comment is in the thread's row, below GitHub's reply box
+    const field = !barred && fielded(data, row) ? changeField(ctx, data, row, view.place || '') : null;
     const buttons = footer && footer.root, convention = UI.commentBlock.convention(view, handlers);
-    const ai = PRR.ai && PRR.ai.box(row.node_id), reply = PRR.reply && PRR.reply.box(row.node_id);
-    // one order everywhere: the buttons are last. With the field, the suggestion stands above it
-    const parts: (HTMLElement | null | undefined)[] = field ? [ai, field, convention, said, reply, buttons] : [convention, said, reply, ai, buttons];
+    const ai = !barred || !fielded(data, row) ? PRR.ai && PRR.ai.box(row.node_id) : null, reply = PRR.reply && PRR.reply.box(row.node_id);
+    // one order everywhere: the field comes after what is said and any reply, with its suggestion above it, and the buttons are last
+    const parts: (HTMLElement | null | undefined)[] = [convention, said, reply, ai, field, buttons];
     if (!threaded || mine) tellUnsaved(row, said);
     const { host: node, root: shadow } = UI.shadow('div', 'prr-block', ...parts);
     if (p.container.closest('[data-testid="review-thread"]')) node.classList.add('prr-in-thread');
@@ -750,15 +751,18 @@ interface Prr {
     const resolves = Array.from(card.querySelectorAll('button')).filter((b) => PRR.anchors.header.resolveButton(b) === b && A.resolve.there(b));
     // the reply box's own Resolve comes before an icon button in the card's heading
     const resolve = resolves.find((b) => b.closest(COMPOSER)) || resolves[0];
-    const inside = resolve && inComposer(resolve);
+    // a row with the field in it is a row of its own, under GitHub's: never beside its buttons
+    const field = !!bars.get(card)?.root.querySelector('.prr-change');
+    const inside = !field && resolve && inComposer(resolve);
     if (inside) return inside;
     // a Resolve row still shown is the bottom row, below the reply form
-    const replying = !resolve || A.resolve.covered(resolve) || card.querySelector(COMPOSER) ? inReply(card, p) : null;
+    const replying = field ? null : !resolve || A.resolve.covered(resolve) || card.querySelector(COMPOSER) ? inReply(card, p) : null;
     if (replying) return replying;
     if (resolve) {
       let row: Element = resolve;
       while (row.parentElement !== card && row.getBoundingClientRect().width < card.clientWidth - 40) row = row.parentElement!;
       // with GitHub's button covered and nothing else in its row, ours is a row of its own
+      if (field) return { after: row };
       if (A.resolve.covered(resolve) && !Array.from(row.querySelectorAll('button, input, textarea, select, summary, a[href]')).some((n) => n.getClientRects().length)) return { after: row };
       return { after: row, row, resolve };
     }
@@ -997,7 +1001,8 @@ interface Prr {
     view.failed = refused.has(thread);
     view.busy = resolving.has(thread);
     if (!ctx.onFiles) plainReply(card);
-    const signature = JSON.stringify([view.newReply, view.submitted, view.resolved, view.canResolve, view.failed, view.busy, thread, row.node_id, kind, row.ai, view.place, view.improve, view.status, view.posted, checked && checked.node_id, shut && shut.node_id, own(data), editor, PRR.reply && PRR.reply.sig(row)]);
+    const fields_ = !own_ && !!(row.pending && row.mine) && !!rows[0]!.pending && fielded(data, row);
+    const signature = JSON.stringify([fields_ && [PRR.ai && PRR.ai.stage(row.node_id), !!(PRR.ai && PRR.ai.box(row.node_id))], view.newReply, view.submitted, view.resolved, view.canResolve, view.failed, view.busy, thread, row.node_id, kind, row.ai, view.place, view.improve, view.status, view.posted, checked && checked.node_id, shut && shut.node_id, own(data), editor, PRR.reply && PRR.reply.sig(row)]);
     let bar = bars.get(card);
     if (!bar || !bar.node.isConnected || bar.signature !== signature) {
       // by its action first: the words of the status button change with the status
@@ -1031,7 +1036,8 @@ interface Prr {
       if (shut) handlers.showCheck = handlersFor(ctx, shut, said, drawnRoot).showCheck;
       const footer = UI.commentBlock.footer(view, handlers);
       if (!footer) return null;
-      const { host: node, root } = UI.shadow('div', 'prr-block', said, footer.root);
+      const field = fields_ ? changeField(ctx, data, row, view.place || '') : null;
+      const { host: node, root } = UI.shadow('div', 'prr-block', said, fields_ ? PRR.ai && PRR.ai.box(row.node_id) : null, field, footer.root);
       node.classList.add('prr-thread');
       node.dataset.prrBlock = String(row.node_id);
       bar = { node, root, card, signature, id: row.node_id, offers: !!view.canResolve && !!root.querySelector('[data-act="status"]') };
@@ -1043,7 +1049,8 @@ interface Prr {
       fitting.set(node, { comment: null, footer: drawnFooter, row: null });
       sizes.observe(drawnFooter!);
       return placeBar(bar, p, () => {
-        if (had) { const again = Array.from(root.querySelectorAll('button')).find((b) => (act ? b.getAttribute('data-act') === act : b.textContent === active)); if (again) again.focus({ preventScroll: true }); }
+        if (had && had.matches('textarea')) (had as HTMLElement).focus({ preventScroll: true });
+        else if (had) { const again = Array.from(root.querySelectorAll('button')).find((b) => (act ? b.getAttribute('data-act') === act : b.textContent === active)); if (again) again.focus({ preventScroll: true }); }
       });
     }
     return placeBar(bar, p);

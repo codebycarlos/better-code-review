@@ -35,6 +35,7 @@ export const SaveFailed = { render: one({ saveFails: true }), play: async (conte
 } };
 export const AiRewriteSuggested = { render: one({ request: WANTED, rewrite: 'suggested', under: suggestion }) };
 export const WithoutAi = { render: one({ request: WANTED, ai: undefined }) };
+export const NewThread = { render: () => screen('change', file('src/cart/total.ts', thread([needs({ request: WANTED })], { reply: true }))) };
 export const PendingReply = { render: () => screen('change', file('src/cart/total.ts', thread([
   comment({ kind: 'posted', when: 'yesterday', convention: null }), needs({ aiReview: false, convention: null, body: 'Still happens on an empty cart.', request: WANTED })],
   { reply: true, resolve: true }))) };
