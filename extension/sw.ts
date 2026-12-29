@@ -363,15 +363,12 @@ function panelSetup() {
   chrome.sidePanel.setOptions({ enabled: false }).catch(() => {});
   chrome.tabs.query({}).then((tabs) => tabs.forEach(panelForTab)).catch(() => {});
 }
-const prefsTabs = new Set<number>(); // turned off once per visit, so a tour opened on Preferences stays open
 function panelForTab(tab?: chrome.tabs.Tab) {
   if (!chrome.sidePanel || !tab || tab.id == null) return;
   if ((tab.url || tab.pendingUrl || '').startsWith(chrome.runtime.getURL('options/options.html'))) {
-    if (!prefsTabs.has(tab.id)) chrome.sidePanel.setOptions({ tabId: tab.id, enabled: false }).catch(() => {});
-    prefsTabs.add(tab.id);
+    chrome.sidePanel.setOptions({ tabId: tab.id, enabled: false }).catch(() => {});
     return;
   }
-  prefsTabs.delete(tab.id);
   chrome.sidePanel.setOptions({ tabId: tab.id, path: PANEL_PAGE + '?tab=' + tab.id, enabled: true }).catch(() => {});
 }
 chrome.runtime.onInstalled.addListener(panelSetup);

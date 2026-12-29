@@ -1,6 +1,11 @@
 /* The tour's own frame and the stand-in for GitHub's page. The components inside bring their own styles: none are written here. */
 .tour { display: flex; flex-direction: column; gap: var(--base-size-8, 8px); min-width: 0; }
 .tour p, .tour h2 { margin: 0; }
+/* the tour has a tab of its own: words beside the example where there is room */
+.tour-page { box-sizing: border-box; max-width: 1040px; margin: 0 auto; padding: var(--base-size-24, 24px) var(--base-size-16, 16px); }
+.tour-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--base-size-24, 24px); align-items: start; margin: var(--base-size-8, 8px) 0; }
+@media (min-width: 800px) { .tour-cols { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); } }
+.tour-col { display: flex; flex-direction: column; gap: var(--base-size-12, 12px); min-width: 0; }
 .tour-top, .tour-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--base-size-8, 8px); }
 .tour-top { justify-content: space-between; }
 .tour-foot { justify-content: space-between; }
@@ -14,7 +19,6 @@
 .tour-said { padding: var(--base-size-8, 8px) var(--base-size-12, 12px); border: 1px solid var(--prr-accent); border-radius: var(--borderRadius-medium, 6px); background: var(--prr-accent-bg); color: var(--prr-fg); font-size: 14px; font-weight: 600; }
 .tour-said:empty { display: none; }
 .tour-muted { color: var(--prr-fg-muted); font-size: 12px; }
-.tour-divider { width: 100%; margin: var(--base-size-4, 4px) 0; border: 0; border-top: 1px solid var(--prr-border); }
 .tour-box { border: 1px solid var(--prr-border); border-radius: var(--borderRadius-medium, 6px); }
 .tour-stage { padding: var(--base-size-12, 12px); min-height: 240px; min-width: 0; }
 .tour-scene { display: block; min-width: 0; }
@@ -24,8 +28,6 @@
 .tour-control.tour-link { border-color: transparent; background: none; color: var(--prr-accent); }
 .tour-control:focus-visible { outline: 2px solid var(--prr-focus); outline-offset: 2px; }
 .tour-panel { padding: 0; }
-/* the tour takes the panel's place: its lists keep drawing underneath, and set their own hidden */
-.prr-main.tour-on > :not(.prr-head, #tour) { display: none !important; }
 
 .tour-github {
   --bgColor-default: var(--prr-bg); --bgColor-muted: var(--prr-bg-subtle); --bgColor-neutral-muted: var(--tour-neutral); --bgColor-attention-muted: var(--prr-attention-bg); --bgColor-danger-muted: var(--prr-danger-bg);

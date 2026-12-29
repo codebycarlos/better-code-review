@@ -134,7 +134,8 @@ declare var PRR_PROMPT_LIST: {
   }
 
   function draw(into: HTMLElement, ai: HTMLElement) {
-    Array.from(new Set(PROMPTS.list.map((p) => p.group))).forEach((group) => {
+    // the adapter prompt is only copied, under Your AI
+    Array.from(new Set(PROMPTS.list.filter((p) => p.id !== 'adapter').map((p) => p.group))).forEach((group) => {
       const list = el('div', 'opt-list opt-block');
       PROMPTS.list.filter((p) => p.group === group).forEach((info) => list.append(row(info)));
       const target = group === 'Copy prompt menus' ? into : ai;

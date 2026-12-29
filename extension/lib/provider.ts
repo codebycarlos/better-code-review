@@ -289,7 +289,7 @@ declare var PRR_PROVIDER: {
       // a check is of one comment, and the helper says which commit that was made at
       const made = input.comments.length === 1 ? String(given.comments[0].made_at) : '';
       input.instructions = root.PRR_PROMPTS.text(prompt, { count: String(input.comments.length), since: /^[0-9a-f]{40}$/.test(made) ? made : 'the comment' }, held.prompts);
-      if ((job === 'improve' || job === 'reply') && held.sounds_like) input.style = held.sounds_like;
+      if (job === 'improve' || job === 'reply') input.style = root.PRR_PROMPTS.text('ai-voice', {}, held.prompts);
     }
     return RULES.input(job, input) ? { input } : { refused: no('bad-message') };
   }

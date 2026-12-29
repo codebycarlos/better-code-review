@@ -41,7 +41,7 @@ IF YOU ALSO CONNECT YOUR AI
 • Draft replies, and check if a comment was addressed
 • Review only new commits
 HOW TO USE AI REVIEW
-1. The extension sends your review request to your AI through the helper. You can change its wording in Preferences.
+1. The extension sends your review request to your AI through a downloadable helper. You can change its wording in Preferences.
 2. Your AI reads the pull request, using your own plugins and skills.
 3. Its findings are added as pending comments. You edit or delete them, then submit the review yourself.
 

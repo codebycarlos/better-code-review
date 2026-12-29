@@ -8,10 +8,6 @@ The switch turns the extension on or off. Everything else is in **Preferences**,
 
 ![Choose your editor and what shows on GitHub.](../images/preferences.png)
 
-## Tour
-
-**Take the tour** shows the [tour](side-panel.md#tour) again.
-
 ## Editor
 
 The editor that **Open in editor** uses: VS Code, Cursor, Zed or JetBrains. For another editor, write a link pattern with `{path}` and `{line}`, such as `myeditor://open?file={path}&line={line}`, then press **Save**.
@@ -48,9 +44,9 @@ Turn each one on or off, or use **All AI features** for all of them:
 
 You can't change a switch if your AI doesn't offer that feature.
 
-## How your comments should sound
+## Make it sound human
 
-Describe your style, for example "Short and friendly. Say why it matters." **Improve with AI** and reply drafts follow it. AI reviews do not.
+A built-in prompt under **AI prompts**, added to **Improve with AI** and **Draft reply**. Change it to describe how you write, or reset it.
 
 ## Prompts
 
@@ -59,6 +55,10 @@ Describe your style, for example "Short and friendly. Say why it matters." **Imp
 Open a prompt under **Customise copy prompts** or **AI prompts** to edit it, then press **Save**. **Reset to default** brings back the original.
 
 Placeholders such as `{{comments}}` are filled in when the prompt is used. Write `\{{comments}}` to keep the braces as text.
+
+## Tour
+
+**Take the tour** shows the [tour](side-panel.md#tour) again.
 
 ## Your data
 

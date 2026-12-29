@@ -6,7 +6,7 @@ You need the [helper](getting-started.md#install-the-helper) and an AI connected
 
 ## How to use it
 
-1. The extension sends your [review request](#write-your-review-prompt) to your AI through the helper. You can change its wording in Preferences.
+1. The extension sends your [review request](#write-your-review-prompt) to your AI through a downloadable helper. You can change its wording in Preferences.
 2. Your AI reads the pull request, using your own plugins and skills.
 3. Its findings are added as pending comments. You edit or delete them, then submit the review yourself.
 

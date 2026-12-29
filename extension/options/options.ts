@@ -98,15 +98,9 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     const on = can.filter((id) => saved[id]).map((id) => FEATURES[id][1]);
     $('features-form').hidden = !connected;
     $('features-later').hidden = connected;
-    say('value-features', !connected ? 'No AI connected'
-      : !can.length ? self.PRR_AI_OFFERS!.name + ' offers none of them'
-        : !some && on.length === can.length ? 'All on' : on.length ? 'On: ' + on.join(', ') : 'All off');
   }
 
   function values() {
-    say('value-editor', EDITOR.EDITORS[saved.editor as PrrEditorKey] ? 'Open in ' + EDITOR.nameOf(saved.editor) : 'Not set. You are asked on first use');
-    say('value-sounds', saved.sounds_like || 'For Improve with AI and Draft reply');
-    say('value-github', saved.hide_copilot ? 'Copilot hidden' : 'As GitHub shows them');
     features();
   }
 
@@ -188,7 +182,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     const row = el('li'), head = el('p', 'opt-check-head');
     head.append(el('span', 'prrui-sr', 'Optional: '), el('span', '', name));
     row.appendChild(head);
-    help(row, [{ link: 'Go to Your AI', href: '#h-ai' }]);
+    help(row, [{ link: 'Connect your AI', href: '#h-ai' }]);
     return row;
   }
   function checklist() {
@@ -374,7 +368,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     if ($('helper-allow').hidden) $($('helper-status').hidden ? 'h-helper' : 'helper-status').focus();
   }
 
-  const unsaved = () => Boolean(saved) && (PROMPT_LIST.unsaved() || $('editor').value !== chosen(saved.editor) || $('link').value.trim() !== saved.link || $('sounds_like').value.trim() !== saved.sounds_like);
+  const unsaved = () => Boolean(saved) && (PROMPT_LIST.unsaved() || $('editor').value !== chosen(saved.editor) || $('link').value.trim() !== saved.link);
 
   const chosen = (editor: string) => (EDITOR.EDITORS[editor as PrrEditorKey] ? editor : '');
   const linkRow = () => { $('link-row').hidden = $('editor-save').hidden = $('editor').value !== 'custom'; };
@@ -420,22 +414,12 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
 
   // the fields as the saved settings have them
   function fill() {
-    ['sounds_like', 'link'].forEach((id) => { $(id).value = saved[id as 'sounds_like' | 'link']; });
+    $('link').value = saved.link;
     $('editor').value = chosen(saved.editor);
     SWITCHES.forEach((id) => { $(id).checked = saved[id]; });
     linkRow();
     PROMPT_LIST.fill(saved.prompts);
     values();
-  }
-
-  async function saveSounds(event: Event) {
-    event.preventDefault();
-    const text = $('sounds_like').value.trim();
-    await SETTINGS.write({ sounds_like: text });
-    saved.sounds_like = text;
-    values();
-    say('sounds-saved', '');
-    toast('Saved.');
   }
 
   async function saveFeature(event: Event) {
@@ -473,28 +457,8 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     values();
   }
 
-  // Several panels can be open at once, some of them hidden, so the request names this tab and only this tab's panel takes it (panel.ts).
-  // Chrome opens the panel only for a press, so open is called before anything is awaited. The time makes every press a new value.
-  let ownTab: number | undefined;
-  const findTab = chrome.tabs.getCurrent().then((tab) => {
-    ownTab = tab && tab.id;
-    // a tour turns this tab's panel on: loading the page again turns it off
-    if (chrome.sidePanel && ownTab !== undefined) return chrome.sidePanel.setOptions({ tabId: ownTab, enabled: false });
-  }).catch(() => { /* replayTour says how */ });
-  async function replayTour() {
-    try {
-      if (ownTab === undefined) await findTab;
-      // not awaited: names this tab's own panel before it loads, so the worker cannot swap it mid-tour
-      chrome.sidePanel.setOptions({ tabId: ownTab!, path: 'panel/panel.html?tab=' + ownTab, enabled: true });
-      const opened = chrome.sidePanel.open({ tabId: ownTab! });
-      chrome.storage.local.set({ 'prr.tour': { tab: ownTab, at: Date.now() } });
-      await opened;
-      toast('The tour is in the side panel.');
-    } catch (e) {
-      // any panel may take this one, as nobody knows which tab the user will open it in
-      chrome.storage.local.set({ 'prr.tour': 'due' });
-      toast('Chrome did not open the side panel. Select the Better Code Review icon in the browser toolbar to start the tour.', 'error');
-    }
+  function replayTour() {
+    chrome.tabs.create({ url: chrome.runtime.getURL('tour/tour.html') });
   }
 
   async function start() {
@@ -531,9 +495,8 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     $('all_ai').addEventListener('change', saveAllAi);
     $('editor').addEventListener('change', chooseEditor);
     $('delete-data').addEventListener('click', deleteData);
-    const savers: Record<string, (event: Event) => unknown> = { editor: saveEditor, sounds: saveSounds };
+    const savers: Record<string, (event: Event) => unknown> = { editor: saveEditor };
     Object.keys(savers).forEach((key) => $(key + '-form').addEventListener('submit', savers[key]));
-    $('sounds-form').addEventListener('input', () => say('sounds-saved', ''));
     $('recheck').addEventListener('click', () => { helper(true); });
     window.addEventListener('beforeunload', (event) => { if (!wiping && unsaved()) event.preventDefault(); });
     document.documentElement.dataset.ready = 'true';

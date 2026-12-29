@@ -92,6 +92,8 @@ declare var PRR_PROMPTS: {
     { id: 'review-since', group: SENT, name: 'AI review of new commits', text: lay('{{review_request}}', '', 'Review only the commits after {{since}}.'),
       holds: [['review_request', 'Insert review request', 'Your AI review request, filled in.'], URL_HELD, ['since', 'Insert commit', 'The last commit already reviewed.']], required: 'since' },
     // ---- sent to the AI
+    { id: 'ai-voice', group: SENT, name: 'Make it sound human', holds: [], fixed: 'Added to Improve with AI and Draft reply.',
+      text: 'Write the way a person talks to a colleague: plain words, short sentences and no filler, praise or stock phrases.' },
     sent('ai-improve', 'Improve a comment', lay('Rewrite the last message of each code review comment so it is short, clear and friendly.', '',
       '- Keep the meaning, how strongly it is said and any opening "Nitpick".',
       '- Copy code, names and links exactly. Add no links, mentions, images or HTML.',

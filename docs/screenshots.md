@@ -64,7 +64,7 @@ Your unfinished reviews, with your GitHub inbox under them.
 
 ### Tour
 
-<img src="images/tour.png" width="360" alt="Tour">
+<img src="images/tour.png" width="720" alt="Tour">
 
 ### Preferences
 

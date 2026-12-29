@@ -85,54 +85,6 @@
   // GitHub is asked only while the panel is on screen: when it opens and when you come back to it
   const look = () => { if (document.visibilityState === 'visible') inbox.load(false); };
   document.addEventListener('visibilitychange', look);
-  // The tour takes the panel's place. It is due after the first agreement and when asked for in Preferences.
-  // Every open panel hears a request, hidden ones too, and the one that takes it removes it. So 'due' is for a panel on screen, and
-  // { tab, at } is for that tab's own panel, which may still be loading.
-  const TOUR = 'prr.tour';
-  const box = document.getElementById('tour')!;
-  const main = box.parentElement!;
-  let tour: PrrTourMounted | null = null;
-  function endTour() {
-    if (!tour) return;
-    tour.destroy();
-    tour = null;
-    box.hidden = true;
-    main.classList.remove('tour-on');
-    look();
-    leavePreferences();
-  }
-  // Preferences has no panel: a tour asked for there closes it at the end
-  async function leavePreferences() {
-    const own = pinned ? await currentTab() : null;
-    if (own && (own.url || '').startsWith(chrome.runtime.getURL('options/options.html'))) chrome.sidePanel.setOptions({ tabId: own.id, enabled: false });
-  }
-  function startTour() {
-    if (chrome.storage.local.remove) chrome.storage.local.remove(TOUR);
-    if (tour) return tour.go(0);
-    main.classList.add('tour-on');
-    box.hidden = false;
-    tour = UI.tour.mount(box, { end: endTour });
-  }
-  async function isMine(asked: unknown) {
-    if (asked === 'due') {
-      // the panel of a tab just left can still call itself visible, so its tab has to be the one in front
-      const own = pinned ? await currentTab() : null;
-      return document.visibilityState === 'visible' && (!pinned || !!own && own.active);
-    }
-    const { tab, at } = (asked || {}) as { tab?: number; at?: number };
-    // Chrome uses tab numbers again, so an old request is nobody's
-    if (!tab || !at || Date.now() - at > 60000) return false;
-    if (pinned) return pinned === tab;
-    // a window's panel stands in only for a tab without one: otherwise Chrome is about to replace it with the tab's
-    const here = await currentTab();
-    return !!here && here.id === tab && !/[?]tab=/.test((await chrome.sidePanel.getOptions({ tabId: tab })).path || '');
-  }
-  const take = async (asked: unknown) => { if (await isMine(asked)) startTour(); };
-  const due = async () => { const stored = await chrome.storage.local.get(TOUR); await take(stored && stored[TOUR]); };
-  chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && changes[TOUR]) take(changes[TOUR].newValue); });
-  document.addEventListener('visibilitychange', due);
-  if (chrome.tabs && chrome.tabs.onActivated) chrome.tabs.onActivated.addListener(due);
-  due();
   // signing in happens in another tab while the panel stays on screen
   if (chrome.tabs && chrome.tabs.onActivated) chrome.tabs.onActivated.addListener(() => { if (inbox.signedOut()) look(); });
   look();

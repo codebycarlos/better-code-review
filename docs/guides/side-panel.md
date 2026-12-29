@@ -8,9 +8,9 @@ The switch at the top turns the extension on or off on GitHub. The gear button o
 
 ## Tour
 
-A tour with made-up data starts when you first turn the extension on. Each step has a working example to try. To see it again, open Preferences and press **Take the tour**.
+A tour with made-up data opens in its own tab when you first turn the extension on. Each step has a working example to try. To see it again, open Preferences and press **Take the tour**.
 
-<img src="../images/tour.png" width="360" alt="The first step of the tour in the side panel: Copy prompt under an example comment.">
+<img src="../images/tour.png" width="720" alt="The first step of the tour: Copy prompt under an example comment.">
 
 ## Not submitted yet
 

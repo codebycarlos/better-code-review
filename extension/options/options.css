@@ -48,7 +48,6 @@ html { background: var(--prr-bg); }
 .opt-panel > .prrui-btn[hidden], .opt-field[hidden] { display: none; }
 .opt-panel > .prrui-btn { align-self: flex-end; }
 .opt-banner { margin: 0 0 var(--base-size-16, 16px); }
-#value-sounds { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .opt-input {
   display: block; width: 100%; min-height: 32px; padding: 5px var(--base-size-12, 12px); font: inherit; color: var(--prr-fg); background: var(--prr-bg);
   border: 1px solid var(--opt-edge); border-radius: var(--prr-radius); line-height: 20px;
@@ -98,8 +97,6 @@ html { background: var(--prr-bg); }
 .opt-preview #preview { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
 .opt-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--base-size-8, 8px); }
 .opt-actions > :first-child:not(button) { margin-right: auto; }
-.opt-saved { margin: 0; font-size: 12px; color: var(--prr-danger); }
-.opt-saved:empty { position: absolute; }
 .opt-field { margin: 0; }
 .opt-field[hidden] { display: none; }
 #ai-claude:not([hidden]) { display: flex; flex-direction: column; gap: var(--base-size-8, 8px); }

@@ -49,7 +49,7 @@ p { margin: 0; }
 .prr-tab:hover { color: var(--fgColor-default, #1f2328); }
 .prr-tab:active { background: var(--control-transparent-bgColor-active, #818b9833); }
 /* the whole heading is the control: its title is underlined, with no band across the box */
-button.prr-convention-head:hover .prr-convention-name { text-decoration: underline; text-underline-offset: 3px; }
+button.prr-convention-head:hover { background: var(--control-transparent-bgColor-hover, #818b981a); }
 button:focus-visible, .prr-textarea:focus-visible, .prr-input:focus-visible, .prr-answer a:focus-visible { outline: 2px solid var(--focus-outlineColor, #0969da); outline-offset: -2px; }
 .prr-button-primary:focus-visible { outline-offset: 2px; }
 

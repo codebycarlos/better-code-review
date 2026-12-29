@@ -1,7 +1,7 @@
-// The side panel tour, a story for each step. The scenes are the real components with invented data.
+// The tour, a story for each step. The scenes are the real components with invented data.
 import base from '../extension/ui/base.css?inline';
 import panel from '../extension/panel/panel.css?inline';
-import tour from '../extension/panel/tour.css?inline';
+import tour from '../extension/tour/tour.css?inline';
 
 const load = async () => {
   self.chrome = self.chrome || {};
@@ -30,22 +30,22 @@ const load = async () => {
   await import('../extension/ui/toast.js' as string);
   await import('../extension/panel/reviews.js' as string);
   await import('../extension/panel/inbox.js' as string);
-  await import('../extension/panel/tour.js' as string);
+  await import('../extension/tour/tour.js' as string);
   return {};
 };
 
-export default { title: 'Side panel/Tour', loaders: [load], parameters: { sections: ['tour'] } };
+export default { title: 'Tour', loaders: [load], parameters: { sections: ['tour'] } };
 
 let shown: { destroy(): void } | null = null;
 const step = (start: number) => () => {
   shown?.destroy();
   const root = document.createElement('div');
-  root.style.cssText = 'max-width:400px';
+  root.style.cssText = 'max-width:1040px';
   const style = document.createElement('style');
   style.setAttribute('data-prr-tour-css', '');
   style.textContent = base + panel + tour;
   const main = document.createElement('main');
-  main.className = 'prr-main';
+  main.className = 'tour-page';
   const box = document.createElement('div');
   box.id = 'tour';
   main.append(box);

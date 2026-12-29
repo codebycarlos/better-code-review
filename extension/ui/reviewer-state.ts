@@ -299,7 +299,7 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
         warning: 'Connect an AI to run a review',
         lines: ['AI review uses your AI on your computer, with your own account.'],
         steps: { title: 'How it works', items: [
-          'The extension sends your review request to your AI through the helper. You can change its wording in Preferences.',
+          'The extension sends your review request to your AI through a downloadable helper. You can change its wording in Preferences.',
           'Your AI reads the pull request, using your own plugins and skills.',
           'Its findings are added as pending comments. You edit or delete them, then submit the review yourself.'
         ] },

@@ -61,8 +61,8 @@ Without a press, a connected program is asked what it can do and, if it makes AI
 | Button | What it sends |
 |---|---|
 | Run AI review | Your review request and the pull request's address. Your AI runs as you set it up, so what it reads and sends depends on your settings |
-| Improve with AI | The comment, your annotations, what you type in the request box and [how your comments should sound](settings.md#how-your-comments-should-sound). The Claude Code adapter adds the changed code, read with `gh` |
-| Draft reply with AI, Check changes with AI | The thread with usernames and the pull request's address. The Claude Code adapter then adds the changes and commits, read with `gh`. Draft reply also sends the notes you typed in the reply box and how your comments should sound. With the helper's AI command, both send the code and commit messages too |
+| Improve with AI | The comment, your annotations, what you type in the request box and the [Make it sound human](settings.md#make-it-sound-human) prompt. The Claude Code adapter adds the changed code, read with `gh` |
+| Draft reply with AI, Check changes with AI | The thread with usernames and the pull request's address. The Claude Code adapter then adds the changes and commits, read with `gh`. Draft reply also sends the notes you typed in the reply box and that prompt. With the helper's AI command, both send the code and commit messages too |
 
 You can [turn off](settings.md#ai-features) every one except AI review, and disconnect your AI under **Your AI**.
 

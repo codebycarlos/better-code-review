@@ -19,14 +19,8 @@
     <section class="opt-block" aria-labelledby="g-general">
       <h2 id="g-general" class="opt-group-title">General</h2>
       <div class="opt-list">
-      <section class="opt-item" aria-labelledby="h-tour">
-        <div class="opt-top"><h3 id="h-tour" class="opt-name" tabindex="-1">Tour</h3><p class="opt-value">See what the extension adds to a pull request</p></div>
-        <div class="opt-panel">
-          <button type="button" id="replay-tour" class="prrui-btn">Take the tour</button>
-        </div>
-      </section>
       <section class="opt-item" aria-labelledby="h-editor">
-        <div class="opt-top"><h3 id="h-editor" class="opt-name" tabindex="-1">Editor</h3><p id="value-editor" class="opt-value"></p></div>
+        <div class="opt-top"><h3 id="h-editor" class="opt-name" tabindex="-1">Editor</h3></div>
         <div id="panel-editor" class="opt-panel">
       <form id="editor-form" novalidate>
         <label for="editor" class="opt-hide">Editor</label>
@@ -52,7 +46,7 @@
         </div>
       </section>
       <section class="opt-item" aria-labelledby="h-github">
-        <div class="opt-top"><h3 id="h-github" class="opt-name" tabindex="-1">GitHub buttons</h3><p id="value-github" class="opt-value"></p></div>
+        <div class="opt-top"><h3 id="h-github" class="opt-name" tabindex="-1">GitHub buttons</h3></div>
         <div id="panel-github" class="opt-panel">
       <fieldset class="opt-set">
         <legend class="opt-label">On GitHub’s pages</legend>
@@ -108,7 +102,7 @@
             </div>
             <div id="ai-other" class="opt-field" hidden>
               <div id="ai-prompt-row" class="opt-row opt-prompt-row">
-                <p id="ai-prompt-help">The helper comes with an adapter for Claude Code. For another AI, paste this prompt into your AI agent, and it writes one. You can change it under AI prompts.</p>
+                <p id="ai-prompt-help">The helper comes with an adapter for Claude Code. For another AI, paste this prompt into your AI agent, and it writes one.</p>
               </div>
               <label class="opt-label" for="ai-name">Adapter name</label>
               <input id="ai-name" class="opt-input" type="text" spellcheck="false" autocomplete="off" aria-describedby="ai-status">
@@ -124,7 +118,7 @@
         </div>
       </section>
       <section class="opt-item" aria-labelledby="h-features">
-        <div class="opt-top"><h3 id="h-features" class="opt-name" tabindex="-1">AI features</h3><p id="value-features" class="opt-value"></p></div>
+        <div class="opt-top"><h3 id="h-features" class="opt-name" tabindex="-1">AI features</h3></div>
         <div id="panel-features" class="opt-panel">
       <p id="features-later" class="opt-muted opt-small">You choose these after you connect an AI.</p>
       <div id="features-form" hidden>
@@ -142,25 +136,20 @@
       </div>
         </div>
       </section>
-      <section class="opt-item" aria-labelledby="h-sounds">
-        <div class="opt-top"><h3 id="h-sounds" class="opt-name" tabindex="-1">How your comments should sound</h3><p id="value-sounds" class="opt-value"></p></div>
-        <div id="panel-sounds" class="opt-panel">
-      <form id="sounds-form" novalidate>
-        <p id="sounds-help" class="opt-muted opt-small">Describe how you write, for example “Short and friendly. Say why it matters.” It is saved on your computer and sent to your AI when it writes for you.</p>
-        <textarea id="sounds_like" class="opt-input opt-prompt" rows="3" aria-labelledby="h-sounds" aria-describedby="sounds-help"></textarea>
-        <div class="opt-actions">
-          <p id="sounds-saved" class="opt-saved" role="status" aria-live="polite"></p>
-          <button type="submit" id="sounds-save" class="prrui-btn" data-kind="primary">Save</button>
-        </div>
-      </form>
-        </div>
-      </section>
       <div class="opt-item opt-fold-body">
         <h3 id="h-prompts" class="opt-name" tabindex="-1">AI prompts</h3>
         <p class="opt-muted opt-small">Everything your AI is asked to do is here, and you can change all of it. Text in double braces is filled in when the prompt is used.</p>
         <div id="ai-prompts"></div>
       </div>
     </details>
+    <div class="opt-list opt-block">
+      <section class="opt-item" aria-labelledby="h-tour">
+        <div class="opt-top"><h3 id="h-tour" class="opt-name" tabindex="-1">Tour</h3><p class="opt-value">See what the extension adds to a pull request</p></div>
+        <div class="opt-panel">
+          <button type="button" id="replay-tour" class="prrui-btn">Take the tour</button>
+        </div>
+      </section>
+    </div>
     <section class="opt-block" aria-labelledby="g-data">
       <h2 id="g-data" class="opt-group-title">Data</h2>
       <div class="opt-list">
