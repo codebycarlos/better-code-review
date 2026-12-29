@@ -268,7 +268,7 @@ async function take(names: string[]) {
 
 // every picture a Markdown page shows, as a path from the top of the repository
 function shown() {
-  const pages = (fs.readdirSync(ROOT, { recursive: true }) as string[]).filter((f) => f.endsWith('.md') && !/(^|\/)(node_modules|\.git|release)\//.test(f));
+  const pages = (fs.readdirSync(ROOT, { recursive: true }) as string[]).filter((f) => f.endsWith('.md') && !/(^|\/)(node_modules|\.git|release|storybook-static)\//.test(f));
   const found = new Map<string, string>();
   for (const from of pages) {
     for (const [, , href] of fs.readFileSync(path.join(ROOT, from), 'utf8').matchAll(/(\]\(|\bsrc=["']|\bsrcset=["'])([^)"'\s]+\.(?:png|jpe?g|gif|webp|svg))\b/gi)) {
