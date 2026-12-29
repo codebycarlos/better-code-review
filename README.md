@@ -124,7 +124,7 @@ See [docs/testing.md](docs/testing.md) for what to test, and [CONTRIBUTING-UI.md
 
 ## Licence
 
-[MIT with the Commons Clause](LICENSE): you may use, copy and change it, but not sell it, or a product or service whose value comes substantially from it. Copyright 2026 Carlos Vieira.
+[MIT](LICENSE). Copyright 2026 Carlos Vieira.
 
 ## Terms and privacy
 

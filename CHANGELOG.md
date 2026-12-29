@@ -38,7 +38,7 @@
 - Removed **Ask AI**. **Copy prompt** on a comment, or on a point in a bot's summary, now has a prompt to ask about it, so you carry on the conversation in your own coding tool.
 - Fixed two rows of buttons under an open reply box on classic **Files changed**. Our buttons sit on the left of GitHub's row, and Tab reaches them in the order shown.
 - The thread card's bands run from edge to edge, and a classic reply box is headed **Reply**.
-- The licence is now MIT with the Commons Clause: you may use, copy and change it, but not sell it.
+- The licence is MIT.
 - An AI review passes findings whose comment you deleted back to the AI, asking it not to report them again.
 - The built-in review prompts check that the change does what its title and description say.
 - Install the helper with one command, copied from Preferences.
