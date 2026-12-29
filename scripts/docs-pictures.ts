@@ -32,6 +32,7 @@ const SHOTS: [name: string, title: string, story: string, opts?: ShotOptions][] 
   ['coming-back', '6 and 7/Replies and coming back', 'ActionsComingBack', { press: '.prr-page-actions .prr-copy > .prr-anchor > button' }],
   ['comment-menu', '5b/1 Improve and Ask AI', 'ThreeDotsWithAi', card],
   ['comment', '5a/1 Comment blocks', 'StatusReady', onlyCard],
+  ['comment-number', '5a/1 Comment blocks', 'YourPendingAiComment', card],
   ['copy-prompt', '5a/2 Top of the pull request', 'CopyPromptForCommentsOnThisPage', { alone: true, press: '.gh-header-actions .prr-copy > .prr-anchor > button' }],
   ['improve', '5b/1 Improve and Ask AI', 'Suggestion', card],
   ['looks-addressed', '6 and 7/Replies and coming back', 'LooksAddressed'],
