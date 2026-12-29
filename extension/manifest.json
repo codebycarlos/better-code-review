@@ -3,7 +3,7 @@
   "name": "Better Code Review",
   "version": "0.1.1",
   "minimum_chrome_version": "116",
-  "description": "Stay on top of GitHub review comments: see what's dealt with, what needs work and what changed since you looked.",
+  "description": "Stay on top of GitHub review comments: see what's dealt with, what needs work and what changed since you looked. In beta.",
   "icons": {
     "16": "icons/icon-16.png",
     "32": "icons/icon-32.png",

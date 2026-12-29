@@ -9,6 +9,10 @@
 </p>
 
 <p align="center">
+  <b>Beta.</b> Things may change while we collect <a href="https://github.com/codebycarlos/better-code-review/issues">your feedback</a>.
+</p>
+
+<p align="center">
   <a href="#install"><b>Install</b></a> ·
   <a href="#with-the-extension-alone">Extension alone</a> ·
   <a href="#with-the-helper">With the helper</a> ·
