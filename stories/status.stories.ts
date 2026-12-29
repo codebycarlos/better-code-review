@@ -11,7 +11,7 @@ const card = (under: HTMLElement) => {
   const { host } = UI.shadow('div', 'prr-block', under);
   host.classList.add('prr-thread');
   return el('div', { class: 'gh-page prr-part' }, el('div', { class: 'gh-column' }, el('section', { class: 'gh-box file' }, el('div', { class: 'gh-file' }, 'src/cart/total.ts'),
-    el('div', { class: 'gh-thread' }, el('div', { class: 'gh-body' }, el('p', {}, 'Could this return early?')), host))));
+    el('div', { class: 'gh-thread' }, el('div', { class: 'gh-body', style: 'padding:0 16px' }, el('p', {}, 'Could this return early?')), host))));
 };
 const foot = (data: Partial<PrrCommentData>) => () => card(UI.commentBlock.footer({ kind: 'posted', submitted: true, canResolve: true, ...data }, on)!.root);
 const STATUS = '[data-act="status"]';
