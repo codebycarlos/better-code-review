@@ -56,28 +56,28 @@ const SHOTS: [name: string, ...story: Story][] = [
   ['tour', 'Tour', 'StartWithCopyPrompt', { width: 1040 }]
 ];
 
-// The README's pictures: stories laid on a backdrop, green for the extension alone and amber for what needs the helper and an AI.
+// The README's pictures: stories laid on a green backdrop.
 // Each panel has its place on the 880 wide backdrop, which ends below the lowest panel, or at `height` to run off the bottom.
 interface Panel { x: number; y: number; story: Story }
-interface Scene { colour: 'green' | 'amber'; height?: number; panels: Panel[] }
+interface Scene { height?: number; panels: Panel[] }
 const WIDE = 880, BELOW = 28;
 const box = (width: number, more?: ShotOptions): ShotOptions => ({ from: 'section.file', crop: 12, width, ...more });
 const page = (width: number, tallest: number): ShotOptions => ({ from: '.gh-header-show', crop: 0, width, tallest, alone: true });
 const SCENES: Record<string, Scene> = {
-  hero: { colour: 'amber', height: 660, panels: [{ x: 72, y: 44, story: ['New features/Next and previous comment', 'ClassicPending', { ...page(768, 634), alone: false }] }] },
-  track: { colour: 'green', panels: [
+  hero: { height: 660, panels: [{ x: 72, y: 44, story: ['New features/Next and previous comment', 'ClassicPending', { ...page(768, 634), alone: false }] }] },
+  track: { panels: [
     { x: 24, y: 28, story: ['5a/1 Comment blocks', 'SetStatusMenu', box(420, only)] },
     { x: 464, y: 110, story: ['5a/5 Submit review', 'NotAllReady', { from: '.gh-box', crop: 6, width: 420, alone: true }] }] },
-  annotate: { colour: 'green', panels: [{ x: 104, y: 36, story: ['5a/3 Annotations', 'HighlightEditor', box(680, only)] }] },
-  address: { colour: 'green', height: 430, panels: [
+  annotate: { panels: [{ x: 104, y: 36, story: ['5a/3 Annotations', 'HighlightEditor', box(680, only)] }] },
+  address: { height: 430, panels: [
     { x: 20, y: 28, story: ['5a/2 Top of the pull request', 'CopyPromptForCommentsOnThisPage', { from: '.gh-page', crop: 0, width: 420, alone: true, tallest: 420, press: '.gh-header-actions .prr-copy > .prr-anchor > button' }] },
     { x: 456, y: 170, story: ['6 and 7/Replies and coming back', 'HiddenPoints', { from: '.prr-ai-box', crop: 8, width: 420 }] }] },
-  since: { colour: 'green', panels: [{ x: 132, y: 40, story: ['New features/Changes since my review', 'OverviewOff', page(648, 270)] }] },
-  'ai-review': { colour: 'amber', panels: [
+  since: { panels: [{ x: 132, y: 40, story: ['New features/Changes since my review', 'OverviewOff', page(648, 270)] }] },
+  'ai-review': { panels: [
     { x: 30, y: 130, story: ['Reviewers row', 'Reviewed', { from: '#storybook-root > *', to: '#storybook-root > *', crop: 0, width: 288 }] },
     { x: 332, y: 28, story: ['5a/1 Comment blocks', 'YourPendingAiComment', box(540)] }] },
-  improve: { colour: 'amber', panels: [{ x: 84, y: 28, story: ['5b/1 Improve with AI', 'Suggestion', box(720)] }] },
-  follow: { colour: 'amber', panels: [
+  improve: { panels: [{ x: 84, y: 28, story: ['5b/1 Improve with AI', 'Suggestion', box(720)] }] },
+  follow: { panels: [
     { x: 24, y: 46, story: ['6 and 7/Replies and coming back', 'LooksAddressed', box(420)] },
     { x: 452, y: 20, story: ['6 and 7/Replies and coming back', 'Draft', box(420)] }] }
 };
@@ -196,10 +196,7 @@ async function shoot(browser: Browser, theme: Theme, [title, story, opts = {}]: 
   } finally { await context.close(); }
 }
 
-const COLOURS = {
-  green: { light: ['#cce3ce', '#e5f1e2', '#c5dfc8', '#b0d5b7'], dark: ['#0f2a19', '#112d1b', '#153822', '#1b472b'] },
-  amber: { light: ['#f3e2be', '#faefd8', '#edd9ad', '#e1c586'], dark: ['#2e220c', '#32250d', '#3f3010', '#5d4517'] }
-};
+const COLOURS = { light: ['#cce3ce', '#e5f1e2', '#c5dfc8', '#b0d5b7'], dark: ['#0f2a19', '#112d1b', '#153822', '#1b472b'] };
 
 // a diff with its words blanked out. The same name always draws the same lines.
 function backdrop(name: string, [, , line, changed]: string[]) {
@@ -217,12 +214,12 @@ function backdrop(name: string, [, , line, changed]: string[]) {
   return `<svg width="${WIDE}" height="700" aria-hidden="true">${bars}</svg>`;
 }
 
-async function compose(browser: Browser, theme: Theme, name: string, { colour, height, panels }: Scene) {
+async function compose(browser: Browser, theme: Theme, name: string, { height, panels }: Scene) {
   const pngs = await Promise.all(panels.map((panel) => shoot(browser, theme, panel.story)));
   // a PNG keeps its size at bytes 16 to 23
   const size = pngs.map((png) => ({ width: png.readUInt32BE(16) / SCALE, height: png.readUInt32BE(20) / SCALE }));
   const tall = height || Math.max(...panels.map((panel, i) => panel.y + size[i]!.height)) + BELOW;
-  const colours = COLOURS[colour][theme];
+  const colours = COLOURS[theme];
   const { context, page } = await open(browser, theme, WIDE, Math.ceil(tall));
   try {
     await page.setContent(`<!doctype html><style>

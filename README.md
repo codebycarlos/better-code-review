@@ -36,7 +36,7 @@ The extension is free and in beta. There is no account to make, and [no server o
 
 ## With the extension alone
 
-Green pictures show what you get from the Chrome Web Store, with nothing else to set up.
+Everything here comes with the Chrome Web Store install, with nothing else to set up.
 
 ### You lose track of which comments are finished
 
@@ -96,7 +96,7 @@ The helper is a small, optional download that runs on your computer. Some of wha
 | [Open a file in your editor](docs/guides/checking-comments.md#open-the-file) | | ✓ | ✓ |
 | AI review, rewording, reply drafts and checks | | | ✓ |
 
-The [feature matrix](docs/feature-matrix.md) has every feature. The amber pictures below need the helper and your AI.
+The [feature matrix](docs/feature-matrix.md) has every feature. The features below need the helper and your AI.
 
 ### You want a first pass before you read it yourself
 
