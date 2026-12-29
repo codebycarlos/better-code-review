@@ -83,6 +83,18 @@ async function load(name: string, { how = 'works', resolved = false, helper = tr
   };
 }
 
+test('overview: what is added under a comment stays above reactions GitHub draws late', { skip: S.skip }, async () => {
+  const at = await load('overview', { pending: true, needsWork: true });
+  await at.page.locator('[data-prr-block]').first().waitFor({ state: 'attached' });
+  const order = await at.page.evaluate(() => {
+    const html = document.querySelector('[class*="BodyHTMLContainer__"]')!;
+    html.insertAdjacentHTML('beforeend', '<div role="toolbar" aria-label="Reactions"><button type="button">React</button></div>');
+    return Array.from(html.children).map((n) => (n.hasAttribute('data-prr-block') ? 'ours' : n.classList.contains('markdown-body') ? 'text' : n.getAttribute('role')));
+  });
+  assert.deepEqual(order, ['text', 'ours', 'toolbar']);
+  await at.done();
+});
+
 for (const name of Object.keys(PAGES)) {
   test(name + ': Resolved presses GitHub\'s button once and shows only when the page confirms', { skip: S.skip }, async () => {
     const at = await load(name);

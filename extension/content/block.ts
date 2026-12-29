@@ -551,8 +551,11 @@ interface Prr {
 
   // the block is always inside its own comment: its last part when the thread has a reply box, else after the text
   function spot(p: PrrOnPage): Element {
-    // the block sits under a review comment's text, and GitHub's reaction buttons under the block
-    for (let n = p.issue ? null : p.container.querySelector(REACTIONS); n && n !== p.container; n = n.parentElement) {
+    // the block sits under a review comment's text, and GitHub's reaction buttons under the block. The React page draws
+    // those late, so there the text itself is the anchor
+    const html = p.issue ? null : p.bodyEl?.closest('[class*="BodyHTMLContainer__"]');
+    const text = html && Array.from(html.children).find((n) => n.contains(p.bodyEl));
+    for (let n = p.issue || text ? null : p.container.querySelector(REACTIONS); n && n !== p.container; n = n.parentElement) {
       let prev = n.previousElementSibling;
       while (prev && prev.matches('[data-prr-block], .prr-ann-host')) prev = prev.previousElementSibling;
       if (prev) return prev;
@@ -563,7 +566,7 @@ interface Prr {
       if (last) return last;
     }
     // a general comment's text is a table cell: the block goes after the table
-    let ref: Element = p.issue ? (p.bodyEl!.tagName === 'TD' && p.bodyEl!.closest('table')) || p.bodyEl! : C.after(p.comment)!;
+    let ref: Element = p.issue ? (p.bodyEl!.tagName === 'TD' && p.bodyEl!.closest('table')) || p.bodyEl! : text || C.after(p.comment)!;
     while (ref.nextElementSibling && ref.nextElementSibling.hasAttribute('data-prr-points')) ref = ref.nextElementSibling;
     return ref;
   }
