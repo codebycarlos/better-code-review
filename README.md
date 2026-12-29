@@ -133,7 +133,7 @@ The [feature matrix](docs/feature-matrix.md) has every feature. The features bel
 
 ### Add the helper
 
-It runs on macOS and Linux; Windows is coming soon. You need Python 3 and the [GitHub command line tool](https://cli.github.com), signed in with `gh auth login`.
+It runs on macOS and Linux only. You need Python 3 and the [GitHub command line tool](https://cli.github.com), signed in with `gh auth login`.
 
 1. In Preferences, under **Helper**, press **Allow the helper**.
 2. Choose your AI, or none, then copy the command and run it in a terminal.

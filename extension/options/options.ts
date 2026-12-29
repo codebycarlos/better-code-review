@@ -35,7 +35,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     none: { name: 'No AI', needs: '' }
   };
   type HelperAi = keyof typeof AIS;
-  const WINDOWS = 'The helper doesn\u2019t work on Windows yet. Everything else does.';
+  const WINDOWS = 'The helper doesn\u2019t work on Windows. Everything else does.';
   const OTHER_COPY = 'The helper is set up for a different copy of this extension.';
   const AGAIN_MS = 3000;
   let platform = '';

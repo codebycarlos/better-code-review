@@ -8,7 +8,7 @@ const page = (unsent: number) => (args: unknown, { globals }: { globals: Record<
   const layout = tabLayout(globals);
   const note = layout === 'overview' ? [el('p', { class: 'gh-note' }, 'With the Overview preview on, nothing is added here. The side panel still counts these comments.')] : [];
   return screen('finish-review', github(layout, { unsent, more: Array(unsent - 1).fill(null) },
-    ...note, el('div', { class: 'gh-timeline' }, comment({ react: layout === 'overview' }))));
+    ...note, el('div', { class: 'gh-timeline' }, comment({ react: true }))));
 };
 
 export const OverviewOff = { render: page(3), globals: { overview: 'off' } };

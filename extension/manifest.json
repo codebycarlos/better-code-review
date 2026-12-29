@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Better Code Review",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "minimum_chrome_version": "116",
   "description": "Stay on top of GitHub review comments: see what's dealt with, what needs work and what changed since you looked.",
   "icons": {

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1
 
 - Messages such as a failed save now appear as a banner next to what you did, and stay until you close them. Small successes such as Copied or Saved are said by the button itself. The notice on an old tab after an update has a Refresh button.
 

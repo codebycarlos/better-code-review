@@ -4,7 +4,7 @@ An adapter connects the Better Code Review Helper to one AI. One is built in:
 
 - [Claude Code](https://github.com/codebycarlos/better-code-review/tree/main/helper/adapters/claude)
 
-The helper and its adapters run on macOS and Linux only for now; Windows is coming soon.
+The helper and its adapters run on macOS and Linux only.
 
 To use another AI, open Preferences and, under **Your AI adapter**, choose **Other** and press **Copy prompt**. Paste it into your AI agent, which writes the adapter.
 
