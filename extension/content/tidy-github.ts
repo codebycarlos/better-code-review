@@ -157,6 +157,13 @@ declare var PRR_TIDY: {
   const VIEW = '.pr-toolbar .diffbar > .flex-auto > .d-flex, section[class*="stickyHeader__"] > :first-child:not(:has(button[class*="ReviewMenuButton"]))';
   const REVIEW = 'button.js-reviews-toggle, button[class*="ReviewMenuButton"]';
   let level = 0, fitted = false, measured = '';
+  // what the bar is to say, null for nothing: GitHub may write <html>'s attributes again as it moves between pages
+  let said: string | null = null;
+  function tell(words: string | null) {
+    said = words;
+    if (page.getAttribute(BAR) === words) return;
+    if (words === null) page.removeAttribute(BAR); else page.setAttribute(BAR, words);
+  }
 
   // The stylesheet knows the view controls, and the parts of the bar, by these marks. GitHub draws its bar again now and then, and
   // the marks have to be there before that is painted.
@@ -196,7 +203,7 @@ declare var PRR_TIDY: {
       level = to;
       const gone = STEPS.slice(0, level);
       const words = (parts.files ? ['files', ...gone] : gone).join(' ');
-      if (page.getAttribute(BAR) !== words) page.setAttribute(BAR, words);
+      tell(words);
       parts.size((SIZES.filter((name) => gone.includes(name)).pop() || 'full') as PrrTrackerSize);
       drawGear();
       if (gear) gear.button.querySelector<SVGElement>('svg:last-child')!.style.display = gone.includes('mini') ? 'none' : '';
@@ -286,7 +293,7 @@ declare var PRR_TIDY: {
     fitted = false;
     level = 0;
     measured = '';
-    page.removeAttribute(BAR);
+    tell(null);
     redrawn.disconnect();
     if (view) view.removeAttribute(VIEWED);
     view = null;
@@ -296,16 +303,16 @@ declare var PRR_TIDY: {
     gear = null;
   }
 
-  // Until the first full draw of Files changed, the bar is laid out as it was last time,
-  // so nothing appears and then goes. It ends with that draw, after HOLD_MS whatever happened, or at once when the extension is off.
+  // Until the first full draw of Files changed, the bar is laid out as it was last time, in this tab or another. With no last
+  // time, GitHub's count of viewed files is left out, as the tracker is about to show it. So nothing appears and then goes. It ends with that draw, after HOLD_MS whatever happened, or at once when the extension is off.
   const FILES = /^\/[^/]+\/[^/]+\/pull\/\d+\/(files|changes)(\/|$)/;
-  let bootTimer: ReturnType<typeof setTimeout> | undefined, keeping = false;
+  let bootTimer: ReturnType<typeof setTimeout> | undefined, keeping = false, arrived = '';
 
   function remembered(): string[] | null {
     try {
-      const got = JSON.parse(sessionStorage.getItem(KEPT) || 'null');
+      const got = JSON.parse(localStorage.getItem(KEPT) || 'null');
       // another width of window lays the bar out another way
-      return got && got.view === innerWidth && Array.isArray(got.gone) ? got.gone.filter((name: unknown) => name === 'files' || STEPS.includes(name as string)) : null;
+      return got && Array.isArray(got.gone) ? got.gone.filter((name: unknown) => name === 'files' || (got.view === innerWidth && STEPS.includes(name as string))) : null;
     } catch (e) { return null; }
   }
 
@@ -316,11 +323,12 @@ declare var PRR_TIDY: {
 
   function hold() {
     unfit();
-    if (!FILES.test(location.pathname)) return;
-    const last = remembered();
-    if (last) level = last.filter((name) => name !== 'files').length;
-    keeping = !!last;
-    page.setAttribute(BAR, (last || []).join(' '));
+    arrived = FILES.test(location.pathname) ? location.pathname : '';
+    if (!arrived) return;
+    const last = remembered() || ['files'];
+    level = last.filter((name) => name !== 'files').length;
+    keeping = true;
+    tell(last.join(' '));
     followView();
     bootTimer = setTimeout(() => {
       if (fitted) release(); else unfit();
@@ -331,13 +339,21 @@ declare var PRR_TIDY: {
   function settle() {
     if (!fitted) { unfit(); return; }
     release();
-    try { sessionStorage.setItem(KEPT, JSON.stringify({ view: innerWidth, gone: page.getAttribute(BAR)!.split(' ').filter(Boolean) })); } catch (e) { /* kept for this page only */ }
+    try { localStorage.setItem(KEPT, JSON.stringify({ view: innerWidth, gone: page.getAttribute(BAR)!.split(' ').filter(Boolean) })); } catch (e) { /* kept for this page only */ }
   }
 
   hold();
-  // Turbo has the new address by the time it draws the new page
+  // Turbo mostly has the new address by the time it draws the new page. Where it does not, or GitHub moves another way, the
+  // first change to the page at the new address does it. Both come before the paint.
   document.addEventListener('turbo:before-render', () => { if (root.PRR_SWITCH.value !== false) hold(); });
-  self.PRR_SWITCH.onGone(unfit);
+  const moves = new MutationObserver(() => {
+    if (root.PRR_SWITCH.value === false) return;
+    if (!FILES.test(location.pathname)) { arrived = ''; if (keeping) unfit(); }
+    else if (location.pathname !== arrived) hold();
+    if (page.getAttribute(BAR) !== said) tell(said);
+  });
+  moves.observe(page, { childList: true, subtree: true, attributeFilter: [BAR] });
+  self.PRR_SWITCH.onGone(() => { moves.disconnect(); unfit(); });
 
   apply();
   root.PRR_TIDY = { fit, unfit, holding: () => keeping, settle, ready: read() };

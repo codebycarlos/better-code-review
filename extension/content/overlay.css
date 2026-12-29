@@ -49,9 +49,14 @@ html[data-prr-bar~="mini"] .js-reviews-toggle .Button-trailingAction { margin-in
 [data-prr-foot] { box-sizing: border-box; width: 100%; flex-wrap: wrap; justify-content: flex-end; gap: var(--base-size-8, 8px); }
 [data-prr-foot] > [class*="CompactCommentInputContainer__"], [data-prr-foot] > textarea { flex: 1 0 100%; order: -3; }
 .form-actions[data-prr-foot] { display: flex; align-items: center; }
-/* a thread with our row says which of its two boxes is posted: the classic reply form, or the outermost of React's reply boxes */
-:is(.js-line-comments, .js-inline-comments-container, .review-thread-component):has(.prr-thread) .inline-comment-form-container::before,
-:is([class*="composer__"], #react-issue-comment-composer):has(.prr-thread):not(:is([class*="composer__"], #react-issue-comment-composer, .inline-comment-form-container) *)::before { content: "Reply · Posted to GitHub"; display: block; flex: 1 0 100%; order: -4; margin-bottom: var(--base-size-8, 8px); font-size: 14px; font-weight: 600; }
+/* a thread with our row says which of its two boxes is posted: the classic reply row, or the outermost of React's reply boxes. The same band as
+   .prr-convention-head and .prr-change-head (ui/styles.ts). It lies on the box's top border, so it runs past the box's padding and moves nothing in it */
+:is(.js-line-comments, .js-inline-comments-container, .review-thread-component):has(.prr-thread) .review-thread-reply:has(.inline-comment-form-container),
+:is(.js-line-comments, .js-inline-comments-container, .review-thread-component):has(.prr-thread) .inline-comment-form-container:not(.review-thread-reply *),
+:is([class*="composer__"], #react-issue-comment-composer):has(.prr-thread):not(:is([class*="composer__"], #react-issue-comment-composer, .inline-comment-form-container) *) { position: relative; border-top: 39px solid transparent !important; }
+:is(.js-line-comments, .js-inline-comments-container, .review-thread-component):has(.prr-thread) .review-thread-reply:has(.inline-comment-form-container)::before,
+:is(.js-line-comments, .js-inline-comments-container, .review-thread-component):has(.prr-thread) .inline-comment-form-container:not(.review-thread-reply *)::before,
+:is([class*="composer__"], #react-issue-comment-composer):has(.prr-thread):not(:is([class*="composer__"], #react-issue-comment-composer, .inline-comment-form-container) *)::before { content: "Reply · Posted to GitHub"; position: absolute; inset: -39px 0 auto; box-sizing: border-box; height: 39px; padding: var(--base-size-8, 8px) var(--base-size-16, 16px); overflow: hidden; border: solid var(--borderColor-default, #d1d9e0); border-width: 1px 0; background: var(--bgColor-muted, #f6f8fa); color: var(--fgColor-default, #1f2328); font: 600 14px/21px -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; text-align: left; white-space: nowrap; text-overflow: ellipsis; }
 /* GitHub's Resolve form with its button covered leaves no row of its own */
 form.js-resolvable-timeline-thread-form:has([data-prr-covered]) { display: none !important; }
 

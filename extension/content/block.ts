@@ -824,7 +824,9 @@ interface Prr {
     const beside = below && (below.matches('button, textarea, input') || below.querySelector('button, textarea, input')) ? below : row;
     const theirs = beside ? painter(beside, node) : null;
     if (!theirs || opaque(theirs) === behind(node.parentElement)) return null;
-    return { colour: opaque(theirs), line: beside === below ? parseFloat(getComputedStyle(theirs).borderTopWidth) || 0 : 0 };
+    // a thick border is the room for our Reply band (overlay.css), not a line
+    const line = beside === below ? parseFloat(getComputedStyle(theirs).borderTopWidth) || 0 : 0;
+    return { colour: opaque(theirs), line: line > 4 ? 0 : line };
   }
   function* surface(node: HTMLElement, card: Element, row?: Element): PrrFit {
     const found = beneath(node, card, row);

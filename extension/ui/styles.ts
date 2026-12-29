@@ -112,7 +112,7 @@ ${MD}
 .prr-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--base-size-8, 8px); }
 /* the field for what should change: a section of the card, its header a bar across it */
 .prr-change { display: flex; flex-direction: column; gap: var(--base-size-8, 8px); padding-bottom: var(--base-size-12, 12px); }
-.prr-change-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--base-size-4, 4px) var(--base-size-8, 8px); min-height: 37px; padding: var(--base-size-4, 4px) var(--base-size-16, 16px); border-bottom: 1px solid var(--borderColor-default, #d1d9e0); background: var(--bgColor-muted, #f6f8fa); }
+.prr-change-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--base-size-4, 4px) var(--base-size-8, 8px); box-sizing: border-box; min-height: 38px; padding: var(--base-size-4, 4px) var(--base-size-16, 16px); border-bottom: 1px solid var(--borderColor-default, #d1d9e0); background: var(--bgColor-muted, #f6f8fa); }
 .prr-change-head strong { font-size: 14px; font-weight: 600; }
 .prr-change-head .prr-muted { font-size: 12px; }
 .prr-change > :not(.prr-change-head) { margin: var(--base-size-4, 4px) var(--prr-right, var(--base-size-16, 16px)) 0 var(--prr-left, var(--base-size-16, 16px)); }

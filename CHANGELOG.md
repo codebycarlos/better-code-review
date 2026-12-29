@@ -7,7 +7,8 @@
 - Fixed the side panel staying open on the Preferences tab. It opens there only for the tour, and closes when the tour ends.
 - Preferences is in a new order: general settings, AI, **Advanced**, then your data. The **Conventions** section is gone.
 - A pending comment's status menu no longer offers **Resolved**. GitHub's own **Resolve** stays in view there.
-- The reply box is headed **Reply · Posted to GitHub** on **Overview** and the new **Files changed** too.
+- The reply box is headed **Reply · Posted to GitHub** on **Overview** and the new **Files changed** too. The heading is now a band like **Convention** and **What should change?**, and all three are the same height.
+- Opening **Files changed** no longer makes the bar jump. The progress tracker appears once, in its final place, when both your comments and the list of files are known.
 - Fixed **What should change?** and **Cancel** sitting out of line when GitHub's reply editor is open on the new pages.
 - Fixed the reply area's background flickering on **Conversation**. It keeps GitHub's colour.
 - Fixed the page jumping when you open or cancel a reply on classic **Files changed**. **What should change?** and our buttons now move with GitHub's box and never vanish for a moment.

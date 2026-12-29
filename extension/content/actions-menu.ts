@@ -288,14 +288,17 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     return { mode: chosen || opened, files, comments };
   }
 
+  function askMode() {
+    if (chosen !== undefined || choosing) return;
+    choosing = true;
+    self.PRR_SETTINGS.track().then((mode) => { if (chosen === undefined) chosen = mode; choosing = false; PRR.block.redrawBar(); });
+  }
+
   // In a host of its own: the copy menu is drawn again far more often, and would take the focus and an open preview with it
   function drawTrack(ctx: PrrPageCtx, data: PrrPageData): boolean {
     const slot = ctx.onFiles && H.stickyBar() ? H.actions() : null;
     if (!slot) { if (track) { track.made.close(); track.host.remove(); } track = null; tracked = []; drawnSet = null; latest++; PRR.trackFiles.rest(); return false; }
-    if (chosen === undefined && !choosing) {
-      choosing = true;
-      self.PRR_SETTINGS.track().then((mode) => { if (chosen === undefined) chosen = mode; choosing = false; PRR.block.redrawBar(); });
-    }
+    askMode();
     const now = trackerData(ctx, data), held = !!track && document.activeElement === track.host;
     if (!track) {
       const made = UI.tracker.build(now, { go: (index, how) => { if (how.mode === 'files') { latest++; PRR.trackFiles.go(index, how); } else goComment(index, how); }, mode: choose });
@@ -640,7 +643,11 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
   P.draw = function (ctx: PrrPageCtx | null, data: PrrPageData | null) {
     if (!ctx || !data || PRR.isOff()) return;
     // the room of the last visit is being kept: ours go in once, when all of it is known
-    if (ctx.onFiles && data.loading && self.PRR_TIDY?.holding()) return;
+    if (ctx.onFiles && self.PRR_TIDY?.holding()) {
+      askMode();
+      const files = PRR.trackFiles.waiting(ctx);
+      if (data.loading || chosen === undefined || files) return;
+    }
     const key = keyOf(ctx);
     if (keptFor !== key) { keptFor = key; opened = null; }
     listen();
@@ -660,7 +667,8 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     if (ctx.onFiles && !data.loading) self.PRR_TIDY?.settle();
   };
   P.remove = function () {
-    self.PRR_TIDY?.unfit();
+    // a page starts with a removal, which leaves the room kept for its first draw; tidy-github.ts gives that up itself
+    if (!self.PRR_TIDY?.holding()) self.PRR_TIDY?.unfit();
     [bar, track].forEach((part) => { if (part) part.host.remove(); });
     if (track) track.made.close();
     PRR.trackFiles.remove();
