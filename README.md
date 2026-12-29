@@ -49,7 +49,7 @@ Mark each pending comment [Draft, Needs rewording or Ready](docs/guides/checking
 </picture>
 </p>
 
-### A comment isn't right yet, and you know why
+### A comment isn't right yet
 
 Highlight part of it, or press the pencil for the whole text, and [add an annotation](docs/guides/checking-comments.md#say-what-should-change) with the fix you want. **Copy prompt** gathers your annotations into a prompt for your coding tool. Others on the pull request don't see them.
 
@@ -88,7 +88,7 @@ You can also [edit every prompt](docs/guides/settings.md#prompts) and [hide Copi
 
 The helper is a small, optional download that runs on your computer. Some of what it adds needs no AI. The rest runs on your own AI account.
 
-| | Extension | + Helper | + Your AI |
+| | Extension | + Helper | + Your AI adapter |
 |---|:---:|:---:|:---:|
 | Statuses, annotations, changes since your review | ✓ | ✓ | ✓ |
 | Copy prompt | Open page | Whole pull request | Whole pull request |
@@ -137,7 +137,7 @@ It runs on macOS and Linux; Windows is coming soon. You need Python 3 and the [G
 
 1. In Preferences, under **Helper**, press **Allow the helper**.
 2. Choose your AI, or none, then copy the command and run it in a terminal.
-3. For the AI features, choose your AI again under **Your AI** and press **Connect**.
+3. For the AI features, choose your AI again under **Your AI adapter** and press **Connect**.
 
 The [setup guide](docs/guides/getting-started.md#install-the-helper) has the detail.
 
@@ -145,7 +145,7 @@ The [setup guide](docs/guides/getting-started.md#install-the-helper) has the det
 
 The helper reaches your AI through a small program called an [adapter](interface/README.md). [Claude Code](helper/adapters/claude/README.md) is the one built in today, and more will come.
 
-To use another, [get your coding tool to write the adapter](docs/guides/getting-started.md#connect-an-ai), or [write it yourself](interface/INTERFACE.md). Your AI's own limits, prices and terms apply.
+To use another, [get your coding tool to write the adapter](docs/guides/getting-started.md#connect-an-ai-adapter), or [write it yourself](interface/INTERFACE.md). Your AI's own limits, prices and terms apply.
 
 ## Docs
 

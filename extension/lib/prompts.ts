@@ -104,7 +104,7 @@ declare var PRR_PROMPTS: {
     sent('ai-addressed', 'Check whether a comment was addressed', lay('Check whether the change since {{since}} does what this comment asks.', '',
       'Judge by the code, not by what a reply says. Give the reason in one short sentence, without links. If you cannot tell, or the change may be in a commit you were not shown, answer unsure.'),
       [['since', 'Insert commit', "The commit the comment was made at, or 'the comment' when unknown."]]),
-    // for your own AI coding tool: Copy prompt under Your AI copies it
+    // for your own AI coding tool: Copy prompt under Your AI adapter copies it
     { id: 'adapter', group: 'Connect another AI', name: 'Write an adapter', holds: [], text: lay(
       'Write an adapter for Better Code Review, a Chrome extension for code review on GitHub. An adapter is a small program that the Better Code Review Helper runs to reach an AI.', '',
       '1. Ask me which AI to use.',
@@ -112,7 +112,7 @@ declare var PRR_PROMPTS: {
       '3. Save the program as ' + OWN + 'adapters/my_ai/adapter and make it executable. Use another name than my_ai if that is taken. The helper loads it from there, and updates keep it.',
       '4. Check it with: python3 ' + OWN + 'adapter-kit/check_adapter.py ' + OWN + 'adapters/my_ai/adapter',
       '   This makes real AI calls, so ask me first. Correct what it reports, and tell me what it could not check.',
-      '5. Tell me who receives my code, and the name to type in Preferences, under Your AI.') }
+      '5. Tell me who receives my code, and the name to type in Preferences, under Your AI adapter.') }
   ];
   // the lines of the two reply prompts after their first
   function thread() {

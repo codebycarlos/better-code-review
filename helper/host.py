@@ -116,7 +116,7 @@ def relay(msg, stdout):
         name = msg.get("ai")
         own = (" If you are adding your own, its program goes at ~/.local/share/better-code-review/adapters/%s/adapter." % name
                if isinstance(name, str) and re.fullmatch(r"[a-z0-9_]{1,40}", name) else "")
-        return send(stdout, failed("missing", "That AI is not set up on this computer. Open Preferences, then Your AI, to choose another." + own))
+        return send(stdout, failed("missing", "That AI is not set up on this computer. Open Preferences, then Your AI adapter, to choose another." + own))
     body = json.dumps({k: v for k, v in msg.items() if k != "ai"}, ensure_ascii=False).encode("utf-8", errors="replace")
     try:
         group = os.name == "posix"

@@ -107,7 +107,7 @@ Use GitHub's own **Submit review**. If you use statuses, a line tells you how ma
 
 ## Improve with AI
 
-This needs the [helper](getting-started.md#install-the-helper) and an AI connected under **Your AI** in Preferences.
+This needs the [helper](getting-started.md#install-the-helper) and an AI adapter connected under **Your AI adapter** in Preferences.
 
 1. On a pending comment, select the three dots, then **Improve with AI**.
 2. Say what to change, for example "friendlier", or leave it empty.

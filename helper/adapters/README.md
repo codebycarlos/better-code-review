@@ -6,7 +6,7 @@ An adapter connects the Better Code Review Helper to one AI. One is built in:
 
 The helper and its adapters run on macOS and Linux only for now; Windows is coming soon.
 
-To use another AI, open Preferences and, under **Your AI**, choose **Other** and press **Copy prompt**. Paste it into your AI agent, which writes the adapter.
+To use another AI, open Preferences and, under **Your AI adapter**, choose **Other** and press **Copy prompt**. Paste it into your AI agent, which writes the adapter.
 
 ## Requirements
 
@@ -80,4 +80,4 @@ Replace `my_ai` with your adapter's name:
 python3 ~/.local/share/better-code-review/adapter-kit/check_adapter.py ~/.local/share/better-code-review/adapters/my_ai/adapter
 ```
 
-The check makes real AI calls, which use your plan or add to your bill. Then type the name in Preferences, under **Your AI**, and press **Connect**.
+The check makes real AI calls, which use your plan or add to your bill. Then type the name in Preferences, under **Your AI adapter**, and press **Connect**.

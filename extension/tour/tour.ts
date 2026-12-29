@@ -139,7 +139,7 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
       if (op !== 'review_status') return { ok: true };
       if (done >= 0 && (done += 2) > 12) { done = -1; review = REVIEW; }
       return { ok: true, ai: 'ready', commands: 'ok', review, last: started && done < 0 ? { started_at: started } : undefined,
-        running: done < 0 ? undefined : { stage: 'Checking the conventions', done, of: 12, quiet_seconds: 1, can_stop: true } };
+        running: done < 0 ? undefined : { stage: 'Reading the pull request', quiet_seconds: 1, can_stop: true } };
     };
     // the row's links lead to pages of the made-up pull request
     const open = () => scene.say('On GitHub this opens Files changed of pull request #42.');
@@ -185,7 +185,7 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
       radio('Comment', false), radio('Approve', false), radio('Request changes', true),
       el('div', { class: 'tour-actions' }, el('span', { class: 'tour-muted' }, '3 pending comments'), send));
     send.addEventListener('click', () => {
-      scene.say('Submitted in this example only. Pull request #42 has left your list.');
+      scene.say('Submitted in this example only.');
       const host = (dialog.getRootNode() as ShadowRoot).host;
       host.remove();
       lists(scene, [], [OTHERS, CONFLICT, []]);

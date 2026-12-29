@@ -31,7 +31,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
   // the AIs the helper can run, with what each needs
   const AIS = {
     claude: { name: 'Claude Code', needs: 'You also need Claude Code, signed in.' },
-    other: { name: 'Another AI', needs: 'After you install the helper, choose Other under Your AI and press Copy prompt. Your AI coding tool then writes the adapter.' },
+    other: { name: 'Another AI adapter', needs: 'After you install the helper, choose Other under Your AI adapter and press Copy prompt. Your AI coding tool then writes the adapter.' },
     none: { name: 'No AI', needs: '' }
   };
   type HelperAi = keyof typeof AIS;
@@ -235,7 +235,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
       const { needs } = AIS[chosenAi];
       help(after, [{ text: 'You need macOS or Linux, Python 3 and the GitHub command line tool (gh), signed in.' + (needs ? ' ' + needs : '') }, ...steps(false)]);
     };
-    set.appendChild(el('legend', 'opt-label', 'Do you also want to connect an AI? (optional)'));
+    set.appendChild(el('legend', 'opt-label', 'Do you also want to connect an AI adapter? (optional)'));
     (Object.keys(AIS) as HelperAi[]).forEach((id) => {
       const label = el('label', 'opt-check'), input = el('input');
       Object.assign(input, { type: 'radio', name: 'helper-ai-kind', id: 'helper-ai-' + id, checked: id === chosenAi });
@@ -330,7 +330,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     fillHelp(lines);
     if (connected && chosenAi !== 'none' && self.PRR_AI_STATE !== 'ready') {
       document.dispatchEvent(new CustomEvent('prr:pick-ai', { detail: chosenAi }));
-      const next = el('a', '', chosenAi === 'other' ? 'Next, connect your AI' : 'Next, connect ' + AIS[chosenAi].name);
+      const next = el('a', '', chosenAi === 'other' ? 'Next, connect your AI adapter' : 'Next, connect ' + AIS[chosenAi].name);
       next.href = '#h-ai';
       next.addEventListener('click', (event) => { event.preventDefault(); show('h-ai'); });
       $('helper-status').append(' ', next);

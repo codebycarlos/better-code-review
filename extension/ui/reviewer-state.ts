@@ -296,7 +296,7 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
     if (ai === 'none' && connect) {
       if (await UI.confirm.ask({
         title: 'Run an AI review of this pull request?',
-        warning: 'Connect an AI to run a review',
+        warning: 'Connect an AI adapter to run a review',
         lines: ['AI review uses your AI on your computer, with your own account.'],
         steps: { title: 'How it works', items: [
           'The extension sends your review request to your AI through a downloadable helper. You can change its wording in Preferences.',
@@ -305,7 +305,7 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
         ] },
         // not "plan": an AI can also run on an API key
         footnote: 'Each review counts towards your AI account\u2019s usage.',
-        confirmLabel: 'Connect an AI', opener
+        confirmLabel: 'Connect an AI adapter', opener
       })) connect();
       return null;
     }

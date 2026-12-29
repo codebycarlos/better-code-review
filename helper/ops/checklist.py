@@ -28,5 +28,5 @@ def lines(github):
              "signed-out": "- GitHub: not signed in. The helper needs this to read your pull requests. Run: gh auth login",
              "no-gh": "- GitHub: not signed in. The helper needs this to read your pull requests. "
                       "Install gh from https://cli.github.com, then run: gh auth login"}[github],
-            "- AI (optional): %s found. To use it, open Preferences, then Your AI, and press Connect." % found if found else
-            "- AI (optional): none found. Everything else works without it. To add one later, open Preferences, then Your AI."]
+            "- AI adapter (optional): %s found. To use it, open Preferences, then Your AI adapter, and press Connect." % found if found else
+            "- AI adapter (optional): none found. Everything else works without it. To add one later, open Preferences, then Your AI adapter."]

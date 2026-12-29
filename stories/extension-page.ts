@@ -32,7 +32,7 @@ function chromeStub(helper: string, version: number, stored: Stored, host: Recor
     return Object.fromEntries(([] as string[]).concat(keys).filter((key) => key in stored).map((key) => [key, stored[key]]));
   };
   const choose = (page: Document, id: string) => { const list = page.getElementById('ai-kind') as HTMLSelectElement; list.value = id; list.dispatchEvent(new (page.defaultView as any).Event('change', { bubbles: true })); };
-  // the "Your AI" row: `said` answers hello and connect, `name` is typed in, `press` presses Connect
+  // the "Your AI adapter" row: `said` answers hello and connect, `name` is typed in, `press` presses Connect
   const said = (ai && ai.said) || { state: 'none' };
   if (ai) {
     const act = setInterval(() => {

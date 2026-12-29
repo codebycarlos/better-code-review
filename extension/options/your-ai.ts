@@ -1,4 +1,4 @@
-// The "Your AI" row in Preferences. Chrome is asked for native messaging from the Connect click, and nowhere else.
+// The "Your AI adapter" row in Preferences. Chrome is asked for native messaging from the Connect click, and nowhere else.
 // What an adapter says reaches the page only through textContent.
 'use strict';
 interface YourAi { state: string; id: string; name: string; version: string; jobs: string[]; problem?: string; detail?: string }
@@ -130,7 +130,7 @@ declare var PRR_AI_OFFERS: { name: string; jobs: string[] } | undefined;
       if (agreed) granted = await request();
       else {
         let asked: Promise<boolean> | null = null;
-        const yes = await self.PRRUI.confirm.ask({ title: 'Connect your AI?', lines: SHARED, confirmLabel: 'Agree and connect', opener: $('ai-connect'),
+        const yes = await self.PRRUI.confirm.ask({ title: 'Connect your AI adapter?', lines: SHARED, confirmLabel: 'Agree and connect', opener: $('ai-connect'),
           run: () => { asked = request(); return Promise.all([asked, self.PRR_SWITCH.agreeAi()]); } });
         if (!yes) return;
         agreed = true;

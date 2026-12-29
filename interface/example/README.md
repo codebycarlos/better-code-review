@@ -11,4 +11,4 @@ A sample with one job and no AI: **Improve with AI** removes extra spaces outsid
    python3 interface/check_adapter.py ~/.local/share/better-code-review/adapters/my_adapter/adapter
    ```
 
-5. In **Your AI**, choose **Other**, type `my_adapter` and press **Connect**.
+5. In **Your AI adapter**, choose **Other**, type `my_adapter` and press **Connect**.

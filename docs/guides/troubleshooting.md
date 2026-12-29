@@ -9,7 +9,7 @@
 | The file button is missing from the progress bar | Install the [helper](getting-started.md#install-the-helper) |
 | There is no **Resolved** in the status menu | The comment is still pending. Use GitHub's own button, or submit your review first |
 | You chose **Resolved** and the status did not change | Use GitHub's own button on the thread |
-| There is no **Improve with AI**, **Draft reply with AI** or **Check changes with AI** | Install the [helper](getting-started.md#install-the-helper), then connect an AI under **Your AI** in Preferences |
+| There is no **Improve with AI**, **Draft reply with AI** or **Check changes with AI** | Install the [helper](getting-started.md#install-the-helper), then connect an AI adapter under **Your AI adapter** in Preferences |
 | One AI button is missing | Its switch may be off. See [AI features](settings.md#ai-features) |
 | This review was saved by a newer version. | [Update](getting-started.md#update) the extension |
 
@@ -21,14 +21,14 @@
 | The install command ends with a 404 error | Your version has no release yet. [Install the helper from the code](getting-started.md#install-the-helper) |
 | The new version does not work for you | Run `./install --rollback`, then press **Reload** on `chrome://extensions` |
 
-## The helper and AI (optional)
+## The helper and AI adapter (optional)
 
 | Message | What to do |
 |---|---|
 | The helper is not installed. | Open Preferences, then **Helper**, and follow the steps. From a clone, run `./install`, then restart Chrome |
 | The helper is set up for a different copy of this extension. | Open Preferences, then **Helper**, and run the command shown |
 | This needs a newer helper. | Open Preferences, then **Helper**, and follow the steps. From a clone, run `git pull && ./install` and press **Reload** on `chrome://extensions` |
-| No AI reviewer is set up. See Preferences. | [Connect an AI](getting-started.md#connect-an-ai) |
+| No AI reviewer is set up. See Preferences. | [Connect an AI adapter](getting-started.md#connect-an-ai-adapter) |
 
 For messages on the AI review row, see [When something goes wrong](ai-review.md#when-something-goes-wrong).
 

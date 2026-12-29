@@ -59,7 +59,7 @@ The bar leaves out general comments, which cannot be resolved. They have their o
 
 ## Draft a reply with AI
 
-This needs the [helper](getting-started.md#install-the-helper) and an AI connected under **Your AI** in Preferences.
+This needs the [helper](getting-started.md#install-the-helper) and an AI adapter connected under **Your AI adapter** in Preferences.
 
 1. Press **Draft reply with AI** at the end of the thread.
 2. Write any notes for the AI in the box, then press **Draft with AI**. The draft replaces your notes.

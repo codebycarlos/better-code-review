@@ -37,9 +37,9 @@ The text each **Copy prompt** button copies. See [Prompts](#prompts).
 
 Shows whether the helper works and [how to install it](getting-started.md#install-the-helper).
 
-## Your AI
+## Your AI adapter
 
-Choose your AI and press **Connect**. This needs the [helper](getting-started.md#install-the-helper). See [Connect an AI](getting-started.md#connect-an-ai). Your AI's own settings choose the model.
+Choose your AI and press **Connect**. This needs the [helper](getting-started.md#install-the-helper). See [Connect an AI adapter](getting-started.md#connect-an-ai-adapter). Your AI's own settings choose the model.
 
 For an AI that is not listed, choose **Other**, press **Copy prompt** and paste the prompt into your AI coding tool. It writes the program that connects your AI. You can [change that prompt](#prompts) too.
 

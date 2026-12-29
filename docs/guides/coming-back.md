@@ -31,7 +31,7 @@ To unresolve, choose **Open** or **Addressed**.
 
 ## Check if a comment was addressed
 
-This needs the [helper](getting-started.md#install-the-helper) and an AI connected under **Your AI** in Preferences.
+This needs the [helper](getting-started.md#install-the-helper) and an AI adapter connected under **Your AI adapter** in Preferences.
 
 Once there is a newer commit or reply, press **Check changes with AI** at the end of a thread you started. To check every comment, choose it from the **Copy prompt** menu.
 

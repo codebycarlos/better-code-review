@@ -133,7 +133,7 @@ declare var PRR_PROMPT_LIST: {
   }
 
   function draw(into: HTMLElement, ai: HTMLElement) {
-    // the adapter prompt is only copied, under Your AI
+    // the adapter prompt is only copied, under Your AI adapter
     Array.from(new Set(PROMPTS.list.filter((p) => p.id !== 'adapter').map((p) => p.group))).forEach((group) => {
       const list = el('div', 'opt-list opt-block');
       PROMPTS.list.filter((p) => p.group === group).forEach((info) => list.append(row(info)));

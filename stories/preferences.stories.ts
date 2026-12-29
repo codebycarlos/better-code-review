@@ -77,7 +77,7 @@ export const EditorLinkRefused = row('editor', {}, (page: Document, view: any) =
 });
 
 export const YourData = row('data');
-// The "Your AI" row, open, in each of its states
+// The "Your AI adapter" row, open, in each of its states
 const yourAi = (ai: object) => preferences({ ai });
 const ready = { state: 'ready', id: 'claude', name: 'Claude', version: '1.0.0', jobs: ['review', 'reviews', 'stop', 'improve', 'reply', 'check'] };
 

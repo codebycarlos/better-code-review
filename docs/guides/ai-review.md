@@ -2,7 +2,7 @@
 
 **Run AI review** asks your own AI to review the pull request, then adds what it finds to your **pending** review. Nobody else sees the comments until you submit.
 
-You need the [helper](getting-started.md#install-the-helper) and an AI connected under **Your AI** in Preferences.
+You need the [helper](getting-started.md#install-the-helper) and an AI adapter connected under **Your AI adapter** in Preferences.
 
 ## How to use it
 
@@ -22,7 +22,7 @@ With Claude Code, allow it to read pull requests. For example, add `"Bash(gh pr 
 
 ## Start a review
 
-Under **Reviewers** on the pull request, press **Run AI review**, then confirm. With no AI connected, press **Connect an AI** there to go to **Your AI** in Preferences.
+Under **Reviewers** on the pull request, press **Run AI review**, then confirm. With no AI connected, press **Connect an AI adapter** there to go to **Your AI adapter** in Preferences.
 
 After the author pushes again, you can [review only the new commits](coming-back.md#review-only-the-new-commits).
 
@@ -70,4 +70,4 @@ A review of [only the new commits](coming-back.md#review-only-the-new-commits) u
 | Reviewed, but not every check ran, or Reviewed, but a check did not run | Read the line under it. Press **Try again** if you need the missing check |
 | 1 of 2 comments were added | Read the reason under it, then choose **Copy comments not added** |
 | Stopped | Press **Try again** |
-| No AI reviewer is set up. See Preferences. | [Connect an AI](getting-started.md#connect-an-ai) |
+| No AI reviewer is set up. See Preferences. | [Connect an AI adapter](getting-started.md#connect-an-ai-adapter) |

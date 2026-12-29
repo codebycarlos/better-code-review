@@ -27,7 +27,7 @@ Next, read [Checking comments](checking-comments.md). If the pull request is you
 | Add | To get |
 |---|---|
 | The [helper](#install-the-helper) | Counts of comments to address, submitted conversations and every file in the progress bar |
-| The helper and [an AI](#connect-an-ai) | AI reviews, better wording, reply drafts and Check changes with AI |
+| The helper and [an AI](#connect-an-ai-adapter) | AI reviews, better wording, reply drafts and Check changes with AI |
 
 ## Install the helper
 
@@ -38,13 +38,13 @@ You need Python 3 and the [GitHub command line tool](https://cli.github.com), si
 1. Open Preferences. Under **Helper**, press **Allow the helper** and allow what Chrome asks.
 2. Choose your AI: Claude Code, another AI or none.
 3. Press **Copy command** and run the command in a terminal. It downloads this version of the helper, checks the download against its SHA-256 and installs it.
-4. If you chose an AI, [connect it](#connect-an-ai).
+4. If you chose an AI, [connect it](#connect-an-ai-adapter).
 
 If there is no download for your version, Preferences shows a command that installs from the code.
 
-## Connect an AI
+## Connect an AI adapter
 
-In Preferences, under **Your AI**:
+In Preferences, under **Your AI adapter**:
 
 - **[Claude Code](../../helper/adapters/claude/README.md):** choose it and press **Connect**.
 - **Any other AI:** choose **Other**, press **Copy prompt** and paste it into your AI coding tool. It writes an adapter and tells you the name to type. The code runs on your computer, so read it first.

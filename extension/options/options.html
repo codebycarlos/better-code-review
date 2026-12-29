@@ -66,7 +66,7 @@
         </div>
         <div id="panel-helper" class="opt-panel">
       <p id="helper-status" class="opt-muted" role="status" aria-live="polite" tabindex="-1" hidden></p>
-          <p id="helper-about" class="opt-muted opt-small">Optional. The extension works without it. This small program adds Open in editor, a count of comments left to address, submitted conversations and every file in the progress bar. It is also how you connect an AI. <a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/getting-started.md#install-the-helper" target="_blank" rel="noopener">How to install it</a></p>
+          <p id="helper-about" class="opt-muted opt-small">Optional. The extension works without it. This small program adds Open in editor, a count of comments left to address, submitted conversations and every file in the progress bar. It is also how you connect an AI adapter. <a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/getting-started.md#install-the-helper" target="_blank" rel="noopener">How to install it</a></p>
           <button type="button" id="helper-allow" class="prrui-btn" hidden>Allow the helper</button>
           <ul id="helper-checks" class="opt-checklist" aria-label="Helper status" hidden></ul>
       <div id="helper-help" class="opt-help" hidden></div>
@@ -76,19 +76,19 @@
       </div>
     </section>
     <details id="extra" class="opt-list opt-block opt-fold">
-      <summary class="opt-group-name"><svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg><span id="g-ai">AI (optional)</span></summary>
-      <p class="opt-muted opt-small opt-fold-lede">Connect an AI to rewrite comments, draft replies and check changes. It needs the <a href="#h-helper">helper</a>.</p>
+      <summary class="opt-group-name"><svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg><span id="g-ai">AI adapter (optional)</span></summary>
+      <p class="opt-muted opt-small opt-fold-lede">Connect an AI adapter to rewrite comments, draft replies and check changes. It needs the <a href="#h-helper">helper</a>.</p>
       <section class="opt-item" aria-labelledby="h-ai">
-        <div class="opt-top"><h3 id="h-ai" class="opt-name" tabindex="-1">Your AI</h3><p id="value-ai" class="opt-value">Checking…</p></div>
+        <div class="opt-top"><h3 id="h-ai" class="opt-name" tabindex="-1">Your AI adapter</h3><p id="value-ai" class="opt-value">Checking…</p></div>
         <div id="panel-ai" class="opt-panel">
           <p class="opt-muted opt-small">Powers the AI buttons on GitHub, through the <a href="#h-helper">helper</a>.</p>
-          <p id="ai-needs-helper" hidden>To connect an AI, first <a href="#h-helper">add the helper</a>.</p>
+          <p id="ai-needs-helper" hidden>To connect an AI adapter, first <a href="#h-helper">add the helper</a>.</p>
           <div id="ai-row" hidden>
             <p id="ai-who"></p>
           </div>
           <form id="ai-form" novalidate>
             <div id="ai-pick" class="opt-field">
-              <label class="opt-label" for="ai-kind">Which AI do you use?</label>
+              <label class="opt-label" for="ai-kind">Which AI adapter do you use?</label>
               <select id="ai-kind" class="opt-input">
                 <option value="claude">Claude Code</option>
                 <option value="other">Other</option>
@@ -118,7 +118,7 @@
       <section class="opt-item" aria-labelledby="h-features">
         <div class="opt-top"><h3 id="h-features" class="opt-name" tabindex="-1">AI features</h3></div>
         <div id="panel-features" class="opt-panel">
-      <p id="features-later" class="opt-muted opt-small">You choose these after you connect an AI.</p>
+      <p id="features-later" class="opt-muted opt-small">You choose these after you connect an AI adapter.</p>
       <div id="features-form" hidden>
       <p class="opt-muted opt-small">Features you turn off are hidden and never run.</p>
       <label class="opt-check"><input type="checkbox" class="opt-switch" role="switch" id="all_ai"> All AI features</label>
