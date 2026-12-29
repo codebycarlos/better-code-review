@@ -11,7 +11,8 @@
 - Fixed **What should change?** and **Cancel** sitting out of line when GitHub's reply editor is open on the new pages.
 - Fixed the reply area's background flickering on **Conversation**. It keeps GitHub's colour.
 - Fixed the page jumping when you open or cancel a reply on classic **Files changed**. **What should change?** and our buttons now move with GitHub's box and never vanish for a moment.
-- Preferences names the model and effort your AI runs, and so does the step before an AI review. The Codex adapter now defaults to `gpt-6-luna` at low effort.
+- **Run AI review** now runs your own Claude Code or Codex with your review request, so your plugins, skills and permission settings decide how the review is done. The built-in review and its sample conventions are gone. Your settings must allow your AI to read the pull request.
+- Better Code Review no longer chooses a model or effort. Your AI's own settings do.
 - With the helper and an AI connected, the AI buttons show on GitHub without a further press.
 - Tidied **Your AI**, the settings file and the helper's install steps in Preferences.
 - Every comment has a number that never changes, so you can tell your agent "1 - address, 2 - reword". It needs the helper. See [Comment numbers](docs/guides/comment-numbers.md).

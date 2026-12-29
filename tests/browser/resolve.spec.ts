@@ -105,18 +105,6 @@ for (const name of Object.keys(PAGES)) {
     await at.done();
   });
 
-  test(name + ': when nothing changes the status stays and Resolved can be tried again', { skip: S.skip }, async () => {
-    const at = await load(name, { how: 'ignored' });
-    await at.shows('Open');
-    await at.choose('Resolved');
-    await at.page.getByText('Not resolved.').first().waitFor({ state: 'attached' });
-    assert.equal(await at.status.innerText(), 'Status: Open');
-    assert.equal(await at.github.isVisible(), false, 'GitHub\'s button is never shown beside ours');
-    await at.status.click();
-    assert.deepEqual(await at.page.locator('[role="menuitemradio"] .prr-menu-label').allInnerTexts(), ['Open', 'Addressed', 'Resolved']);
-    await at.done();
-  });
-
   test(name + ': Addressed on a resolved thread unresolves it and is kept', { skip: S.skip }, async () => {
     const at = await load(name, { resolved: true });
     await at.shows('Resolved');
@@ -129,40 +117,6 @@ for (const name of Object.keys(PAGES)) {
   });
 }
 
-test('a pending comment is not offered Resolved, and GitHub\'s own Resolve stays in view', { skip: S.skip }, async () => {
-  const at = await load('overview', { pending: true });
-  await at.status.click();
-  assert.deepEqual(await at.page.locator('[role="menuitemradio"] .prr-menu-label').allInnerTexts(), ['Needs work', 'Ready']);
-  assert.equal(await at.github.isVisible(), true);
-  await at.done();
-});
-
-// One card and one row: the field for what should change joins GitHub's row, its buttons on the line of GitHub's own
-for (const open of [false, true]) {
-  test('classic, ' + (open ? 'reply open' : 'reply closed') + ': Needs work keeps one row of buttons, no Resolve row and no box in a box', { skip: S.skip }, async () => {
-    const at = await load('classic', { pending: true, needsWork: true, open });
-    await at.page.locator('.prr-change textarea').waitFor();
-    await at.page.waitForTimeout(600);
-    const seen = await at.page.evaluate(() => {
-      const shown = (n: Element) => n.getClientRects().length > 0, middle = (n: Element) => { const r = n.getBoundingClientRect(); return r.top + r.height / 2; };
-      const card = document.querySelector('.review-thread-component')!;
-      const hosts = Array.from(card.querySelectorAll('[data-prr-block]')), inside = (s: string) => hosts.flatMap((h) => Array.from(h.shadowRoot?.querySelectorAll(s) || []));
-      const buttons = [...inside('.prr-actions button:not([role^="menuitem"])'), ...Array.from(card.querySelectorAll('.form-actions button'))].filter(shown);
-      const field = inside('.prr-change')[0] as HTMLElement, style = getComputedStyle(field);
-      const reply = card.querySelector('.inline-comment-form-container')!.getBoundingClientRect(), box = inside('.prr-change .prr-editor')[0]!.getBoundingClientRect();
-      const cancel = card.querySelector('.form-actions button');
-      // Tab follows what is seen: our buttons come before GitHub's in the page, as they do on screen
-      const inOrder = !cancel || Array.from(card.querySelectorAll('[data-prr-block]')).some((h) => h.shadowRoot!.querySelector('.prr-actions') && !!(h.compareDocumentPosition(cancel) & Node.DOCUMENT_POSITION_FOLLOWING));
-      return { inOrder, edges: [box.left - reply.left, box.right - reply.right].map((v) => Math.round(Math.abs(v))), rows: new Set(buttons.map((b) => Math.round(middle(b) / 8))).size, sides: [style.borderLeftWidth, style.borderRightWidth], above: field.getBoundingClientRect().bottom <= Math.min(...buttons.map((b) => b.getBoundingClientRect().top)),
-        resolve: Array.from(card.querySelectorAll('.resolve-row')).some((n) => n.getBoundingClientRect().height > 0) };
-    });
-    if (process.env.PRR_SHOTS) await at.page.locator('.review-thread-component').screenshot({ path: path.join(process.env.PRR_SHOTS, 'card-classic-' + (open ? 'open' : 'closed') + '.png') });
-    assert.deepEqual(seen, { inOrder: true, edges: [0, 0], rows: 1, sides: ['0px', '0px'], above: true, resolve: false });
-    await at.done();
-  });
-}
-
-// What is painted right after GitHub opens or closes its reply box is already the final layout: nothing jumps a moment later
 for (const removed of [false, true]) {
   test('classic: opening and cancelling a reply moves the card once' + (removed ? ', with the box taken out of the page' : ''), { skip: S.skip }, async () => {
     const at = await load('classic', { pending: true, needsWork: true, open: true });

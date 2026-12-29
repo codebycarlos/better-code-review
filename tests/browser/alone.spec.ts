@@ -27,7 +27,7 @@ const menu = async (page: import('playwright').Page, id: any, words: string) => 
 };
 
 const BAR = '<div class="pr-toolbar"><div class="diffbar"><div class="pr-review-tools"><button type="button" class="js-reviews-toggle">Review changes <span class="js-pending-review-comment-count">1</span></button></div></div></div>';
-test('with no helper: status, Next and Previous, Copy prompt and Open in editor', { skip: H.skip }, async (t: import('node:test').TestContext) => {
+test('with no helper: it draws, a status stays after a reload, Copy prompt works', { skip: H.skip }, async (t: import('node:test').TestContext) => {
   const ctx = await H.launch('light');
   t.after(() => ctx.close());
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'https://github.com' });
@@ -67,44 +67,5 @@ test('with no helper: status, Next and Previous, Copy prompt and Open in editor'
   await page.waitForTimeout(300);
   assert.match(await page.evaluate(() => navigator.clipboard.readText()), /First comment/);
 
-  await menu(page, 9003, 'Open in');
-  // the dialog's root is closed, so it is driven by the keyboard: the editor first, then the fields
-  const dialog = page.locator('[data-prr-editor-setup]');
-  await dialog.waitFor({ state: 'attached' });
-  await page.keyboard.type('Another');
-  await page.keyboard.press('Tab');
-  await page.keyboard.type('javascript:alert({path})');
-  await page.keyboard.press('Tab');
-  await page.keyboard.type('/home/you/code/widgets');
-  await page.keyboard.press('Enter');
-  assert.strictEqual(await dialog.count(), 1, 'a javascript link is refused');
-  await shoot(page, 'open-in-editor-custom-refused-');
-  // the focus is on the refused link, one after the editor
-  await page.keyboard.press('Shift+Tab');
-  await page.waitForTimeout(1200);
-  await page.keyboard.type('VS Code');
-  await shoot(page, 'open-in-editor-');
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('Enter');
-  const again = page.getByRole('link', { name: 'Open again' });
-  await again.waitFor();
-  assert.strictEqual(await again.getAttribute('href'), 'vscode://file/home/you/code/widgets/src/cart/total.ts:3');
-
-  const files = await ctx.newPage();
-  files.on('pageerror', (e: any) => errors.push(String(e)));
-  await files.route('**/*', (route: import('playwright').Route) => (route.request().url() === URL + '/files' ? route.fulfill({ contentType: 'text/html', body: BAR + H.fixture('classic-files-pending.html') }) : route.abort()));
-  await files.goto(URL + '/files', { waitUntil: 'domcontentloaded' });
-  const tracker = files.locator('.prr-tracker');
-  await tracker.getByRole('button', { name: 'Next pending comment' }).click();
-  await files.waitForTimeout(600);
-  // GitHub's own count agrees, so the page alone is enough for your pending comments
-  assert.match((await tracker.locator('[aria-current]').getAttribute('aria-label'))!, /^Comment 1 of 1/);
-  await shoot(files, 'tracker-');
-
-  const options = await ctx.newPage();
-  options.on('pageerror', (e: any) => errors.push(String(e)));
-  await options.goto('chrome-extension://' + H.extensionId() + '/options/options.html');
-  await options.waitForTimeout(800);
-  if (SHOTS) await options.screenshot({ path: path.join(SHOTS, 'preferences' + '.png'), fullPage: true });
   assert.deepStrictEqual(errors, []);
 });

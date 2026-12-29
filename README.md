@@ -1,9 +1,7 @@
 # Better Code Review
 
-A Chrome extension that helps you work through code review comments on GitHub.
+A Chrome extension that helps you with code review on GitHub. Today it is mostly about review comments.
 [See what each feature looks like](docs/screenshots.md).
-
-The extension works anywhere Chrome does. The optional helper runs on macOS and Linux only for now; Windows is coming soon.
 
 ![Files changed with a progress bar of ready comments and arrows to move between them. A comment from an AI review shows its convention and a suggested rewording.](docs/images/progress.png)
 
@@ -95,6 +93,7 @@ Then tell me how to allow the helper in Preferences and connect my AI there.
 - [Conventions](docs/guides/conventions.md)
 - [Settings](docs/guides/settings.md)
 - [Connect your own reviewer](docs/guides/connect-your-own-reviewer.md)
+- [Approach and scope](docs/scope.md)
 - [Troubleshooting](docs/guides/troubleshooting.md)
 
 ## Install by hand

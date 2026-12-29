@@ -15,7 +15,7 @@ from pathlib import Path
 NAME = "Claude"
 ROOT = Path(__file__).resolve().parent.parent
 DATA = Path(os.path.expanduser("~/.local/share/better-code-review/claude"))
-DEFAULTS = {"model": "sonnet", "effort": "low", "review_minutes": 45}
+DEFAULTS = {"review_minutes": 45}
 FOLDERS = ("~/.local/bin", "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin")
 PR_URL = re.compile(r"^https://github\.com/([A-Za-z0-9-]+)/([A-Za-z0-9._-]+)/pull/([1-9][0-9]*)$")
 
@@ -105,21 +105,18 @@ def kill_children():
 
 
 def claude_args(tools, settings, schema=None):
-    one = config()
-    args = [find("claude"), "-p", "--model", one["model"], "--restricted", "--strict-mcp-config",
-            "--tools", tools, "--disallowedTools", "mcp__*", "--permission-mode", "dontAsk",
-            "--no-session-persistence", "--output-format", "stream-json", "--verbose",
+    """For the short text jobs. Your own settings choose the model. No tools, MCP servers or hooks are loaded."""
+    args = [find("claude"), "-p", "--strict-mcp-config", "--tools", tools, "--disallowedTools", "mcp__*",
+            "--permission-mode", "dontAsk", "--no-session-persistence", "--output-format", "stream-json", "--verbose",
             "--settings", json.dumps(settings)]
-    if one["effort"]:
-        args += ["--effort", one["effort"]]
     if schema:
         args += ["--json-schema", json.dumps(schema)]
     return args
 
 
-def run_claude(args, prompt, cwd, timeout, extra_env=None, group=True):
+def run_claude(args, prompt, cwd, timeout, group=True):
     """Returns (init event, result event, standard error). Either event may be empty."""
-    env = dict(os.environ, PATH=search_path(), CLAUDE_CODE_DISABLE_ARTIFACT="1", **(extra_env or {}))
+    env = dict(os.environ, PATH=search_path())
     try:
         child = subprocess.Popen(args, cwd=cwd, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                  stderr=subprocess.PIPE, encoding="utf-8", errors="replace", start_new_session=group)

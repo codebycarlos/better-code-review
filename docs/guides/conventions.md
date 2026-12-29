@@ -15,12 +15,9 @@ The reviewer reports two things with a review, and the extension shows them:
 
 To build your own reviewer, see [what a review holds](../reviewer-contract.md).
 
-## Where the bundled adapters look
+## Where your AI finds them
 
-The Claude and Codex adapters read:
-
-- `AGENTS.md`, `CLAUDE.md` and `REVIEW.md` at the top of the pull request's base branch. Each file counts as one convention.
-- `.md` files in a folder on your computer, one convention per file: `~/.local/share/better-code-review/claude/conventions` or `~/.local/share/better-code-review/codex/conventions`.
+Claude Code and Codex find conventions the way you set them up, such as in `AGENTS.md`, `CLAUDE.md`, a skill or a plugin.
 
 ## Write one
 

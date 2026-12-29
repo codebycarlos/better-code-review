@@ -45,10 +45,10 @@ declare var PRR_REVIEWS: {
     return ai.state === 'ready' && !ai.jobs.includes('review') ? 'missing' : 'ok';
   }
 
-  // the connected AI and the model its adapter says it runs, for the confirm step
+  // the connected AI, for the confirm step
   async function using() {
     const ai = await root.PRR_PROVIDER.hello(false);
-    return ai.state === 'ready' && ai.model ? { name: ai.name, model: ai.model } : null;
+    return ai.state === 'ready' ? { name: ai.name } : null;
   }
 
   // whether the helper has a reviewer command to run: a broken file counts, so that the helper says what is wrong with it

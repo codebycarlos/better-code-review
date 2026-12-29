@@ -1,6 +1,6 @@
 # Privacy
 
-Last updated 28 December 2026.
+Last updated 29 December 2026.
 
 Better Code Review has no server, analytics or adverts. We do not receive your data. The helper and AI are optional.
 
@@ -38,7 +38,7 @@ The helper also keeps [comment numbers](comment-numbers.md) in `~/.local/share/a
 ## What goes to GitHub
 
 - The side panel asks `github.com/pulls/inbox` for the pull requests that need you, with your browser's GitHub sign-in: when you open it, come back to it after two minutes or press **Refresh**.
-- A comment changes only when you press a button such as **Update comment**, **Reply** or **Delete**, or when an agent you connected rewrites one of your pending comments. An AI review adds comments to your pending review.
+- A comment changes only when you press a button such as **Update comment**, **Reply** or **Delete**, or when an agent you connected rewrites one of your pending comments. An AI review adds comments to your pending review. Your AI is asked not to post anything itself, but it runs with your own permissions.
 - Choosing **Resolved** as a status presses GitHub's own **Resolve conversation** button, and everyone can see it. Choosing **Open** or **Addressed** on a resolved thread unresolves it. Other statuses are not sent to GitHub.
 - Comments added by an AI review can end with a mark that holds ids. It shows only in the comment's source.
 - **Report a bug** opens a GitHub form filled in with the extension version, Chrome version, operating system and the names of failed checks. Nothing is posted until you submit it.
@@ -60,7 +60,7 @@ Without a press, a connected program is asked what it can do and, if it makes AI
 
 | Button | What it sends |
 |---|---|
-| Run AI review | Your prompt, the pull request's address and the folder of your clone. Only your own review command runs in your clone and can read the code there. The Claude Code and Codex adapters do not: they read the title, description and changed code with `gh`, and send the AI your deleted findings from earlier reviews too |
+| Run AI review | Your review request and the pull request's address. Claude Code, Codex or your own review command runs as you set it up, in your clone if you set its folder, so what it reads and sends depends on your settings |
 | Improve with AI | The comment, your **What should change?** note, what you type in the request box and [how your comments should sound](settings.md#how-your-comments-should-sound) |
 | Draft reply with AI, Check changes with AI | The thread with usernames and the pull request's address. The Claude adapter then reads the changes and commits with `gh`. Draft reply also sends the notes you typed in the reply box and how your comments should sound. With the helper's AI command, both send the code and commit messages too |
 

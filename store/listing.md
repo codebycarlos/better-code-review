@@ -13,7 +13,7 @@ The store takes this from `description` in `extension/manifest.json` (up to 132 
 ## Long description
 
 ```text
-Better Code Review adds code review tools to GitHub pull requests.
+Better Code Review adds code review tools to GitHub pull requests, mostly around review comments for now.
 
 Mark where each comment stands and see what is left before you submit. The helper and AI are optional.
 
@@ -33,12 +33,12 @@ IF YOU ADD THE HELPER
 • Jump between every file you haven't viewed, including ones changed since you viewed them
 • Keep settings in a file
 • Let your AI agent read your comments and notes, and rewrite pending ones
-The helper is a small free program that reads GitHub for the extension and keeps a copy of your statuses, notes and drafts in a file. Add it from Preferences. It needs macOS or Linux, Python 3 and the GitHub command line tool (gh).
+The helper is a small free program that reads GitHub for the extension and keeps a copy of your statuses, notes and drafts in a file. Add it from Preferences. It needs Python 3 and the GitHub command line tool (gh).
 
 IF YOU ALSO CONNECT YOUR AI
 • Improve the wording of a comment
 • Ask about a comment
-• Run an AI review, which adds pending comments for you to check
+• Run an AI review with your own AI setup, and get its findings as pending comments to check
 • Draft replies, and check if a comment was addressed
 • Review only new commits
 AI features need the helper. It works with Claude Code. Codex support is untested. You can write an adapter for another AI.

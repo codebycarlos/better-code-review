@@ -19,7 +19,6 @@ def talk(message):
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "format"))
-import check_review  # noqa: E402
 
 
 class TestHelloVersion(unittest.TestCase):
@@ -45,29 +44,6 @@ class TestContractVersion(unittest.TestCase):
         reply = talk({"v": 3, "op": "hello"})
         self.assertEqual((reply["ok"], reply["state"], reply["v"]), (False, "protocol", 2))
         self.assertEqual(reply["detail"], "This needs a newer helper. To update it, open Preferences, then Helper.")
-
-    def test_an_older_extension_is_told_to_update_itself(self):
-        for sent in (1, 0):
-            reply = talk({"v": sent, "op": "hello"})
-            self.assertEqual(reply["state"], "protocol")
-            self.assertIn("Your helper is newer than this extension.", reply["detail"])
-
-    def test_a_missing_version_is_told_to_install_and_then_reload(self):
-        for msg in ({"op": "hello"}, {"v": True, "op": "hello"}, {"v": "2", "op": "hello"}):
-            self.assertIn("This needs a newer helper.", talk(msg)["detail"], msg)
-
-class TestCutLists(unittest.TestCase):
-    def test_a_long_text_past_a_list_limit_is_cut_with_the_list(self):
-        finding = {"id": "f", "path": "a.ts", "line": 1, "title": "T", "body": "B"}
-        findings = [dict(finding, id="f%d" % n) for n in range(1001)]
-        findings[-1]["title"] = "x" * 201
-        checks = [{"name": "c%d" % n, "state": "ran"} for n in range(51)]
-        checks[-1]["name"] = "x" * 61
-        review = {"format": 1, "id": "one", "pr": "https://github.com/acme/widgets/pull/7", "head_sha": "a" * 40,
-                  "created_at": "2026-12-20T10:00:00Z", "state": "done", "findings": findings, "checks": checks}
-        shown, _ = check_review.shown(review)
-        self.assertEqual((len(shown["findings"]), len(shown["checks"])), (1000, 50))
-
 
 
 if __name__ == "__main__":

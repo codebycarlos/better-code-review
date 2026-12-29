@@ -1,4 +1,4 @@
-// Shared by reply.spec.ts, replies.spec.ts and return.spec.ts: ai-support.js with the reply and coming-back requests added.
+// For reply.spec.ts: ai-support.ts with the reply requests added.
 // Headless only. Nothing here reaches GitHub or an AI.
 'use strict';
 const A = require('./ai-support.ts');

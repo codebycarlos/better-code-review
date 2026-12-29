@@ -12,19 +12,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import jobs  # noqa: E402
 import reviews  # noqa: E402
-from common import NAME, ROOT, Failure, config, find, gh, kill_children, manifest  # noqa: E402
+from common import NAME, ROOT, Failure, find, gh, kill_children, manifest  # noqa: E402
 
 SHORT = ("improve", "reply", "check")
 
 
 def hello(given):
     has = lambda skill: (ROOT / "skills" / skill / "SKILL.md").is_file()
-    offered = (["review", "review_since", "reviews", "stop"] if has("review") else []) + [s for s in SHORT if has(s)]
+    offered = ["review", "review_since", "reviews", "stop"] + [s for s in SHORT if has(s)]
     answer = {"name": NAME, "version": manifest()["version"], "jobs": offered}
-    one = config()
-    model = one["model"].capitalize() if one["model"].isalpha() else one["model"]
-    if model:
-        answer["model"] = ("%s, %s effort" % (model, one["effort"]))[:60]
     try:
         find("claude")
         gh(["auth", "token", "--hostname", "github.com"], timeout=5)

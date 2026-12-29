@@ -19,7 +19,7 @@ interface PrrView {
   hidden?: boolean;
   since?: boolean;
 }
-interface PrrUsing { name: string; model: string }
+interface PrrUsing { name: string }
 interface PrrInfo { ok?: boolean; state?: string; own?: boolean; login?: string | null; head?: string | null }
 interface PrrSavedReview { id?: string; head_sha?: string | null; decision?: string; rules?: number; findings?: number; created_at?: string; message?: string | null; matches_head?: boolean | null }
 interface PrrCommentsOutcome { added: number; skipped: number; failed: number; total: number; reason?: string | null }
@@ -297,7 +297,7 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
   function confirmLines(input: { info?: PrrInfo | null; using?: PrrUsing | null } = {}, view: Partial<PrrView> = {}) {
     const info = infoOf(input);
     const state = info ? str(info.state).toUpperCase() : '';
-    const lines = [input.using ? 'This starts ' + str(input.using.name) + ' on this computer. Model: ' + str(input.using.model) + '.' : 'This starts your AI reviewer.'];
+    const lines = [input.using ? 'This starts ' + str(input.using.name) + ' on this computer with your own settings.' : 'This starts your AI reviewer.'];
     if (view.since) lines.push('It reviews only the commits since the last review.');
     if (view.key === 'reviewed') lines.push('Nothing has changed since the last review.');
     lines.push('The comments are added to your pending review. Nothing is submitted.');

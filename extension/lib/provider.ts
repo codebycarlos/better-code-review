@@ -1,6 +1,6 @@
 // The service worker's side of interface/INTERFACE.md: which provider is connected, what it can do, and one native messaging
 // port for each job. Needs lib/provider-schema.js, lib/provider-rules.js and lib/settings.js.
-interface PrrAiView { state: string; id: string; name: string; version: string; jobs: string[]; model: string; problem: string; detail: string }
+interface PrrAiView { state: string; id: string; name: string; version: string; jobs: string[]; problem: string; detail: string }
 interface PrrJobResult { ok: boolean; state?: string; detail?: string; output?: any; job?: string }
 interface PrrJobRecord { job: string; name: string; ai?: string; pr: string; keys: string[]; state: 'waiting' | 'running' | 'done'; at: number; input?: any; signature?: string; result?: PrrJobResult; cancel?: () => void; read?: boolean; tabs?: number[] }
 declare var PRR_PROVIDER: {
@@ -104,7 +104,7 @@ declare var PRR_PROVIDER: {
   }
 
   // ---- hello: the one cached answer to "is there an AI, and what can it do?"
-  const view = (state: string, extra?: Partial<PrrAiView>): PrrAiView => Object.assign({ state, id: '', name: '', version: '', jobs: [] as string[], model: '', problem: '', detail: WORDS[state] || '' }, extra);
+  const view = (state: string, extra?: Partial<PrrAiView>): PrrAiView => Object.assign({ state, id: '', name: '', version: '', jobs: [] as string[], problem: '', detail: WORDS[state] || '' }, extra);
   let asking: { id: string; promise?: Promise<PrrAiView> } | null = null;      // {id, promise}: one hello at a time
 
   function jobsOf(words: string[]) {
@@ -117,7 +117,7 @@ declare var PRR_PROVIDER: {
   async function ask(id: string): Promise<PrrAiView> {
     const got = await exchange(id, 'hello', {});
     const found = got.ok
-      ? view('ready', { id, name: got.output.name, version: got.output.version, jobs: jobsOf(got.output.jobs), model: got.output.model || '', problem: got.output.problem || '' })
+      ? view('ready', { id, name: got.output.name, version: got.output.version, jobs: jobsOf(got.output.jobs), problem: got.output.problem || '' })
       : view(got.state!, { id, detail: got.detail });
     // a Disconnect or another Connect while this one ran wins
     const now = await get(chrome.storage.local, CONNECTION);

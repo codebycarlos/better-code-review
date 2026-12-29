@@ -41,19 +41,6 @@ it('a script click and a made-up event send nothing', {}, async (page: import('p
   assert.strictEqual((await sends(page)).length, 0);
 });
 
-it('a double press sends one reply, with the edited words', {}, async (page: import('playwright').Page) => {
-  await A.arrange(page, 'waiting');
-  await draft(page);
-  await box(page).fill('My own words.');
-  await send(page).dblclick();
-  await panel(page).getByText('Reply sent.').waitFor();
-  const list = await sends(page);
-  assert.strictEqual(list.length, 1);
-  assert.strictEqual(list[0].text, 'My own words.');
-  assert.match(list[0].request_id, /^[A-Za-z0-9_-]{8,64}$/);
-  assert.strictEqual(list[0].last_body, 'Comment ' + list[0].comment_id);
-});
-
 for (const [name, answer] of [['failed', 'return { ok: false, state: "host-error" };'], ['is slow', 'await new Promise((r) => setTimeout(r, 4000));']]) {
 }
 

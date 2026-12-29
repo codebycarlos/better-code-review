@@ -1,7 +1,7 @@
 // The "Your AI" row in Preferences. Chrome is asked for native messaging from the Connect click, and nowhere else.
 // What an adapter says reaches the page only through textContent.
 'use strict';
-interface YourAi { state: string; id: string; name: string; version: string; jobs: string[]; model?: string; problem?: string; detail?: string }
+interface YourAi { state: string; id: string; name: string; version: string; jobs: string[]; problem?: string; detail?: string }
 interface YourAiReply { ai?: YourAi; detail?: string }
 declare var PRR_AI_STATE: string | undefined;
 // set only while a hello has succeeded: a failed one says nothing about what the AI offers
@@ -73,8 +73,6 @@ declare var PRR_AI_OFFERS: { name: string; jobs: string[] } | undefined;
     $('ai-row').hidden = on;
     if (!on) {
       $('ai-who').textContent = connection!.name + ' ' + connection!.version;
-      $('ai-model').textContent = 'Model: ' + connection!.model;
-      $('ai-model').hidden = !connection!.model;
     }
     $('ai-change').hidden = on;
     $('ai-pick').hidden = !on;

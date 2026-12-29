@@ -4,7 +4,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const S = require('./actions-support.ts');
+const S = require('./harness.ts');
 
 test('submit.js is written with textContent and never presses GitHub\'s own button', () => {
   const code = fs.readFileSync(path.join(S.EXT, 'content', 'submit.js'), 'utf8');

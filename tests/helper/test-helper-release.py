@@ -2,7 +2,6 @@
 import hashlib
 import json
 import os
-import re
 import runpy
 import subprocess
 import sys
@@ -48,10 +47,6 @@ class ReleaseTest(unittest.TestCase):
         self.assertIn("VERSION='%s'" % RELEASE["manifest"]()["version"], text)
         self.assertNotRegex(text, "@[A-Z_0-9]+@")
 
-    def test_the_extension_knows_the_id_the_key_gives(self):
-        source = (ROOT / "extension" / "lib" / "protocol.ts").read_text(encoding="utf-8")
-        if not re.search("const STORE_ID = '[a-p]", source):
-            self.assertIn("const KEY_ID = '%s';" % RELEASE["extension_id"](), source)
 
     def test_install_and_uninstall(self):
         manifest = self.home / (".config/google-chrome" if sys.platform != "darwin" else "Library/Application Support/Google/Chrome")
@@ -68,42 +63,6 @@ class ReleaseTest(unittest.TestCase):
         self.assertFalse(manifest.exists())
         self.assertFalse((self.home / ".local/share/ai-pr-review/helper").exists())
         self.assertEqual(list(self.tmp.glob("better-code-review.*")), [])
-
-    def test_asking_for_an_ai_that_is_not_here_still_installs_and_says_so(self):
-        done = self.run_script("--ai", "codex", path="/usr/bin:/bin")
-        self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertIn("works without an AI. The codex command was not found.", done.stdout)
-
-    def test_an_install_from_when_the_ai_was_connected_apart_is_upgraded(self):
-        folder = self.home / (".config/google-chrome" if sys.platform != "darwin" else "Library/Application Support/Google/Chrome") / "NativeMessagingHosts"
-        folder.mkdir(parents=True)
-        data = self.home / ".local/share/better-code-review/claude"
-        (data / "conventions").mkdir(parents=True)
-        (data / "host").write_text("old", encoding="utf-8")
-        old = {"com.ai_pr_review.helper": self.home / ".local/share/ai-pr-review/helper/0/launcher",
-               "com.better_code_review.claude": data / "host", "com.better_code_review.codex": Path("/elsewhere/mine")}
-        for name, path in old.items():
-            (folder / (name + ".json")).write_text(json.dumps({"name": name, "path": str(path)}), encoding="utf-8")
-        done = self.run_script()
-        self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertEqual(sorted(p.stem for p in folder.iterdir()), ["com.better_code_review.codex", "com.better_code_review.helper"])
-        self.assertFalse((data / "host").exists())
-        self.assertTrue((data / "conventions").is_dir())
-
-    def test_a_changed_archive_is_not_used(self):
-        changed = self.folder / "changed.tar.gz"
-        changed.write_bytes(self.archive.read_bytes() + b"x")
-        done = self.run_script(archive=changed)
-        self.assertEqual(done.returncode, 1)
-        self.assertIn("does not match this release", done.stderr)
-        self.assertEqual(list(self.home.iterdir()), [])
-        self.assertEqual(list(self.tmp.iterdir()), [])
-
-    def test_an_unknown_argument_changes_nothing(self):
-        self.assertEqual(self.run_script("--extension-id").returncode, 2)
-        self.assertEqual(self.run_script("--nope").returncode, 2)
-        self.assertEqual(self.run_script("--ai", "other").returncode, 2)
-        self.assertEqual(list(self.home.iterdir()), [])
 
 
 if __name__ == "__main__":

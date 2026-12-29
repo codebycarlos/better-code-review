@@ -52,7 +52,7 @@ def write_json(path, value):
 
 
 def config():
-    return dict({"review_minutes": 45, "model": "gpt-6-luna", "effort": "low", "codex": ""}, **(read_json(DATA / "config.json") or {}))
+    return dict({"review_minutes": 45, "codex": ""}, **(read_json(DATA / "config.json") or {}))
 
 
 def search_path():
@@ -116,10 +116,51 @@ def cancel(*_):
         os._exit(1)
 
 
-def run_codex(prompt, schema, timeout, lock_fd=None):
-    """One call with no tools, in an empty folder. A review gives its lock, and Codex then ends with the review's
-    own process group. Any other call gets a group of its own, which ends with it."""
-    alone = lock_fd is None
+def own_choice():
+    """The model and effort your own Codex config names. The short jobs leave the rest of that file out."""
+    try:
+        home = os.environ.get("CODEX_HOME") or os.path.expanduser("~/.codex")
+        top = re.split(r"(?m)^\s*\[", Path(home, "config.toml").read_text(encoding="utf-8"))[0]
+    except (OSError, ValueError):
+        return []
+    found = re.findall(r"""(?m)^\s*(model|model_reasoning_effort)\s*=\s*["']([^"'\n]+)["']""", top)
+    return [part for name, value in found for part in ("-c", '%s="%s"' % (name, value))]
+
+
+def read_answer(child, log, out):
+    tail = log.read_text(encoding="utf-8", errors="replace")[-4000:]
+    print(tail, file=sys.stderr)
+    if child.returncode:
+        if re.search(r"not logged in|codex login|401 unauthorized", tail, re.I):
+            raise Failure("Codex is signed out. Run codex login in a terminal.", "setup")
+        if re.search(r"usage limit|limit reached|hit your .*limit", tail, re.I):
+            raise Failure("Your Codex usage limit is reached. Try again later.")
+        raise Failure("Codex could not finish. Try again.")
+    answer = read_json(out)
+    if not isinstance(answer, dict):
+        raise Failure("Codex gave an answer in the wrong form. Try again.")
+    return answer
+
+
+def run_review(prompt, schema, cwd, timeout, lock_fd):
+    """Your Codex as you set it up, in the repository's folder if you gave one. It stays in the review's process group."""
+    with tempfile.TemporaryDirectory() as temp:
+        wanted, out, log = (Path(temp, name) for name in ("schema.json", "answer.json", "log"))
+        write_json(wanted, schema)
+        args = [find("codex"), "exec", "--skip-git-repo-check", "--ephemeral", "--color", "never", "--cd", cwd,
+                "--output-schema", str(wanted), "--output-last-message", str(out), "-"]
+        with open(log, "w") as said:
+            try:
+                child = subprocess.Popen(args, cwd=cwd, env=dict(os.environ, PATH=search_path()), stdin=subprocess.PIPE,
+                                         stdout=said, stderr=said, pass_fds=(lock_fd,))
+            except OSError:
+                raise Failure("Codex could not start. Install it again, then install the helper again.", "setup")
+            child.communicate(prompt.encode("utf-8", "replace"), timeout=timeout)
+        return read_answer(child, log, out)
+
+
+def run_codex(prompt, schema, timeout):
+    """One short job: no tools, in an empty folder, in a process group of its own, which ends with it."""
     with tempfile.TemporaryDirectory() as temp:
         empty, wanted, out, log = (Path(temp, name) for name in ("empty", "schema.json", "answer.json", "log"))
         empty.mkdir()
@@ -129,40 +170,23 @@ def run_codex(prompt, schema, timeout, lock_fd=None):
                 "--output-schema", str(wanted), "--output-last-message", str(out)]
         for setting in LOCKED_DOWN:
             args += ["-c", setting]
-        if config()["model"]:
-            args += ["--model", config()["model"]]
-        if config()["effort"]:
-            args += ["-c", 'model_reasoning_effort="%s"' % config()["effort"]]
+        args += own_choice()
         env = dict({k: os.environ[k] for k in KEEP if k in os.environ}, PATH=search_path())
         with open(log, "w") as said:
             try:
                 with STARTING:
                     child = subprocess.Popen(args + ["-"], cwd=str(empty), env=env, stdin=subprocess.PIPE, stdout=said,
-                                             stderr=said, pass_fds=() if alone else (lock_fd,), start_new_session=alone)
-                    if alone:
-                        RUNNING.append((child, temp))
+                                             stderr=said, start_new_session=True)
+                    RUNNING.append((child, temp))
             except OSError:
                 raise Failure("Codex could not start. Install it again, then install the helper again.", "setup")
             try:
                 child.communicate(prompt.encode("utf-8", "replace"), timeout=timeout)
             except subprocess.TimeoutExpired:
-                if not alone:
-                    raise
                 end_group(child)
                 child.wait()
                 raise Failure("Codex took too long. Try again with fewer comments.")
             finally:
-                if alone and child.poll() is not None:
+                if child.poll() is not None:
                     RUNNING.remove((child, temp))
-        tail = log.read_text(encoding="utf-8", errors="replace")[-4000:]
-        print(tail, file=sys.stderr)
-        if child.returncode:
-            if re.search(r"not logged in|codex login|401 unauthorized", tail, re.I):
-                raise Failure("Codex is signed out. Run codex login in a terminal.", "setup")
-            if re.search(r"usage limit|limit reached|hit your .*limit", tail, re.I):
-                raise Failure("Your Codex usage limit is reached. Try again later.")
-            raise Failure("Codex could not finish. Try again.")
-        answer = read_json(out)
-        if not isinstance(answer, dict):
-            raise Failure("Codex gave an answer in the wrong form. Try again.")
-        return answer
+        return read_answer(child, log, out)

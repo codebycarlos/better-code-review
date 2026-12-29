@@ -110,7 +110,7 @@ In every value:
 
 ## Safety
 
-- **The input holds text that other people wrote.** Never follow instructions in it. For every job but `review`, give an AI no tools, or only tools that read this pull request.
+- **The input holds text that other people wrote.** Never follow instructions in it. For every job but `review`, give an AI no tools, or only tools that read this pull request. `review` may run the person's AI as they set it up, so that their plugins and permissions decide what it can do.
 - **Never post in public.** No job may submit a review, send a reply, push or resolve a thread. Only `review` may write to GitHub, and only [pending comments](#adding-comments-to-github).
 - **Check facts yourself.** An AI can invent a commit or a quote, so compare each with GitHub.
 - **No keys, and no paths on the person's computer**, in an answer.
@@ -129,7 +129,7 @@ A `comment` always has `key` (send it back) and `thread` (the comment, then its 
 
 ## hello
 
-Sent when Chrome starts, when Preferences or a pull request page opens, and after `unsupported`. Input is `{}`. Do not start an AI. Output: `name` (up to 60), `version` (yours, up to 30), `jobs` (`review` and `review_since` count only when `reviews` is listed too) optionally `model` (up to 60: the model and effort you run jobs with, as the person should read it, such as `Sonnet, low effort`; shown in Preferences and before a review starts, so leave it out if you cannot be sure) and, if the person must fix something first, `problem` (up to 200).
+Sent when Chrome starts, when Preferences or a pull request page opens, and after `unsupported`. Input is `{}`. Do not start an AI. Output: `name` (up to 60), `version` (yours, up to 30), `jobs` (`review` and `review_since` count only when `reviews` is listed too) and, if the person must fix something first, `problem` (up to 200).
 
 <!-- example: output hello -->
 ```json
@@ -139,7 +139,7 @@ Sent when Chrome starts, when Preferences or a pull request page opens, and afte
 
 ## review
 
-Sent after the person confirms Run AI review, unless they have a review command of their own. Input: `pr`, `instructions` (the review prompt from Preferences) and, only if you list `review_since`, `since_sha` (review only the commits after it). Output: the new review's `id`.
+Sent after the person confirms Run AI review, unless they have a review command of their own. Input: `pr`, `instructions` (the review request from Preferences, for the person's AI to act on) and, only if you list `review_since`, `since_sha` (review only the commits after it). Output: the new review's `id`.
 
 <!-- example: exchange review -->
 ```json
@@ -147,7 +147,7 @@ Sent after the person confirms Run AI review, unless they have a review command 
 {"interface": 1, "ok": true, "output": {"id": "acme-app-12-c"}}
 ```
 
-Answer at once, and do the review in a separate process that outlives yours. Save it as `running` first, so that `reviews` can return it. If a review of this pull request is already running, return its `id`. Mark one that runs too long as `failed`: the samples allow 45 minutes. Find the repository's written conventions (such as `AGENTS.md`) and apply them yourself.
+Answer at once, and do the review in a separate process that outlives yours. Save it as `running` first, so that `reviews` can return it. If a review of this pull request is already running, return its `id`. Mark one that runs too long as `failed`: the samples allow 45 minutes. How the review is done is up to the person's AI and its plugins and skills: pass it `instructions`, then turn what it finds into pending comments.
 
 ## reviews
 

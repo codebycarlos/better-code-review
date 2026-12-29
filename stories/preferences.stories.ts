@@ -46,7 +46,7 @@ export const SwitchedOff = preferences({ stored: { 'prr.enabled': false } }, { p
 export const NoReviewer = preferences({ helper: 'no-reviewer' }, { parameters: { sections: ['setup'] } });
 export const BrokenCommandsFile = preferences({ host: { commands: 'broken' } }, { parameters: { sections: ['setup-broken'] } });
 
-export const YourAi = preferences({ ai: { said: { state: 'ready', name: 'Claude', version: '1.0.0', model: 'Sonnet, low effort', jobs: ['review'] } } }, { parameters: { sections: ['h-ai'] } });
+export const YourAi = preferences({ ai: { said: { state: 'ready', name: 'Claude', version: '1.0.0', jobs: ['review'] } } }, { parameters: { sections: ['h-ai'] } });
 export const Prompt = row('prompt-review');
 export const Prompts = preferences({ height: 2500 }, { parameters: { sections: ['g-prompts'] }, play: inPage(() => {}) });
 export const PromptCopy = row('prompt-address-many');
@@ -90,7 +90,7 @@ export const FolderRefused = row('folder', {}, (page: Document, view: any) => {
 export const YourData = row('data');
 // The "Your AI" row, open, in each of its states
 const yourAi = (ai: object) => preferences({ ai });
-const ready = { state: 'ready', id: 'claude', name: 'Claude', version: '1.0.0', model: 'Sonnet, low effort', jobs: ['review', 'reviews', 'stop', 'improve', 'reply', 'check'] };
+const ready = { state: 'ready', id: 'claude', name: 'Claude', version: '1.0.0', jobs: ['review', 'reviews', 'stop', 'improve', 'reply', 'check'] };
 
 const choose = (page: Document, id: string) => { const list = page.getElementById('ai-kind') as HTMLSelectElement; list.value = id; list.dispatchEvent(new (page.defaultView as any).Event('change', { bubbles: true })); };
 

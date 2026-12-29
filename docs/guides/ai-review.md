@@ -1,17 +1,22 @@
 # AI review
 
-An AI review reads a pull request and adds comments to your **pending** review. Nobody else sees them until you submit.
+**Run AI review** asks your own Claude Code or Codex to review the pull request, then adds what it finds to your **pending** review. Nobody else sees the comments until you submit.
 
 You need the [helper](getting-started.md#install-the-helper) and one of these:
 
 - an AI connected under **Your AI** in Preferences
 - your own [`review` command](connect-your-own-reviewer.md), which is used first if you have both
 
-## What the AI sees
+## How your AI reviews
 
-The built-in Claude Code and Codex reviews send the AI the diff, the title and description, your conventions and your review request, plus the findings you deleted from earlier reviews so they aren't raised again. The AI is given no access to the codebase or GitHub. Codex may still [read files on your computer](../../helper/adapters/codex/README.md).
+Claude Code or Codex gets your [review request](#write-your-review-prompt) and runs as you set it up, with your plugins, skills, models and permission settings. It runs in your clone if you set its [folder](settings.md#repository-folders). How the review is done is up to your setup. Better Code Review only turns the findings into pending comments, and asks your AI not to post anything itself. It does not limit your AI's tools, so what it can do is what your settings allow.
 
-For a review that can read the codebase, use your own [`review` command](connect-your-own-reviewer.md), or ask your own coding agent to review the pull request. The agent does best with access to GitHub and a checkout of the repository.
+## Let your AI read the pull request
+
+The review runs with nobody there to approve a permission prompt, so anything your settings don't already allow is refused.
+
+- **Claude Code:** allow it to read pull requests. For example, add `"Bash(gh pr view:*)"` and `"Bash(gh pr diff:*)"` to `permissions.allow` in `~/.claude/settings.json`.
+- **Codex:** its settings must let it run `gh` with network access. See the [Codex adapter](../../helper/adapters/codex/README.md#reviews).
 
 ## Start a review
 
@@ -23,7 +28,7 @@ You can run three reviews at once, one for each pull request. A review stops aft
 
 ## Follow the progress
 
-![The AI review row saying Reviewing, Checking the conventions, 3 of 12, with a Stop button.](../images/review-running.png)
+![The AI review row while a review runs, with a Stop button.](../images/review-running.png)
 
 **Still running** means there has been no update for 10 minutes. Wait, or press **Stop**.
 

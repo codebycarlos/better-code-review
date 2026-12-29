@@ -12,21 +12,9 @@ Install the helper again if your `PATH` or `CLAUDE_CONFIG_DIR` changes.
 
 ## Reviews
 
-Claude sees the change, its title and description, your instructions, your conventions and the findings you deleted from earlier reviews. It gets no repository, tests or tools. A review adds comments to your pending review and never submits it.
+Claude gets your review request and runs as you set it up, with your plugins, skills, model and permissions, in your clone if you set its folder. The adapter turns what it finds into comments on your pending review and never submits it.
 
-## Conventions
-
-A review reads `AGENTS.md`, `CLAUDE.md` and `REVIEW.md` from the top of the pull request's base branch.
-
-To add your own, put `.md` files in `~/.local/share/better-code-review/claude/conventions`, one convention per file. Subfolders count and `README.md` does not. Copy a [sample](conventions), or write one:
-
-```markdown
-# Dates carry a time zone
-
-Store and send times with their zone.
-```
-
-A finding or summary that copies six words in a row from your own conventions is left out. Rewording is not caught, so read comments before you submit them.
+Nobody is there to approve a prompt, so allow what your review needs, at least reading the pull request: `"Bash(gh pr view:*)"` and `"Bash(gh pr diff:*)"` in `permissions.allow`.
 
 ## Change a skill
 
@@ -34,11 +22,11 @@ See [SKILLS.md](SKILLS.md).
 
 ## Settings
 
-In `~/.local/share/better-code-review/claude/config.json`: `model` (`sonnet`), `effort` (`low`) and `review_minutes` (45).
+In `~/.local/share/better-code-review/claude/config.json`: `review_minutes` (45).
 
 ## Uninstall
 
-Uninstalling the helper keeps your conventions and saved reviews. Delete `~/.local/share/better-code-review/claude` to remove them.
+Uninstalling the helper keeps your saved reviews. Delete `~/.local/share/better-code-review/claude` to remove them.
 
 ## Tests
 

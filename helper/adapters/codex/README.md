@@ -4,7 +4,7 @@ Runs Better Code Review's AI features with the Codex command line. Your code goe
 
 **Untried with the real program.** It is tested only with a stand-in.
 
-**Codex may be able to read other files on your computer.** It runs in an empty folder with its command tool and web search turned off, but its read-only sandbox does not stop reading. A hostile pull request could try to get file contents into an answer or a pending comment, so read them before you send or submit anything.
+**Codex may be able to read other files on your computer.** Text on a pull request is written by other people, and a hostile one could try to get file contents into an answer or a pending comment, so read them before you send or submit anything.
 
 ## Set up
 
@@ -12,13 +12,15 @@ Runs Better Code Review's AI features with the Codex command line. Your code goe
 2. Install the Codex command line and sign in with `codex login`. You also need `gh` signed in.
 3. In Preferences, open **Add more (optional)**, then **Your AI**, and press **Connect** for Codex.
 
-Install the helper again if your `PATH` or `CODEX_HOME` changes. Uninstalling it keeps your conventions and reviews in `~/.local/share/better-code-review/codex`.
+Install the helper again if your `PATH` or `CODEX_HOME` changes. Uninstalling it keeps your reviews in `~/.local/share/better-code-review/codex`.
 
-A review adds comments to your pending review and never submits it.
+## Reviews
 
-## Conventions
+Codex gets your review request and runs as you set it up, with your config, rules and skills, in your clone if you set its folder. The adapter turns what it finds into comments on your pending review and never submits it.
 
-These work [as they do for Claude Code](../claude/README.md#conventions), but your own go in `~/.local/share/better-code-review/codex/conventions`.
+Your config must let Codex read the pull request, which usually means network access for `gh`.
+
+The other jobs run with tools and web search off, using the model your config names.
 
 ## Change a prompt
 
@@ -26,7 +28,7 @@ Change the files in [prompts](prompts) in a clone of this repository, then run `
 
 ## Settings
 
-In `~/.local/share/better-code-review/codex/config.json`: `model` (`gpt-6-luna`), `effort` (`low`), `codex` (the full path of the program) and `review_minutes` (45).
+In `~/.local/share/better-code-review/codex/config.json`: `codex` (the full path of the program) and `review_minutes` (45).
 
 ## Tests
 

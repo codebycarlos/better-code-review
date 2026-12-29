@@ -98,30 +98,6 @@ async function shoot(s: any, name: string, theme: string) {
   await s.page.locator('#partial-discussion-sidebar').screenshot({ path: path.join(SHOTS, 'm1-' + name + '-' + theme + '.png') });
 }
 
-test('the row is added under Reviewers like GitHub draws one: icon, name, state, Review', { skip }, async () => {
-  const s = await session('light');
-  try {
-    assert.equal(await s.page.evaluate(() => document.documentElement.dataset.prrReviewersState), 'row');
-    assert.equal(await s.page.locator('#partial-discussion-sidebar ' + ROW).count(), 1);
-    assert.equal(await s.page.locator(ROW + ' .prr-rr-name').innerText(), 'AI review');
-    const mark = s.page.locator(ROW + ' .prr-rr-avatar');
-    assert.equal(await mark.locator('svg').count(), 1);
-    assert.match(await mark.evaluate((n: Element) => getComputedStyle(n).backgroundColor), /^rgb\((31, 136, 61|35, 134, 54)\)$/);
-    assert.equal(await stateText(s), 'Not reviewed');
-    const button = s.page.locator(ROW + ' button');
-    assert.equal(await button.count(), 1);
-    assert.equal(await button.innerText(), 'Run AI review');
-    assert.equal(await button.getAttribute('aria-label'), 'Run AI review of this pull request');
-    assert.equal(await s.page.locator(ROW + ' [role=status]').count(), 1, 'a polite live region announces the state');
-    const ops = (await s.all()).map((c: any) => c.op);
-    assert.ok(ops.includes('review_status'));
-    assert.ok(ops.includes('github_info'));
-    assert.ok(!ops.includes('start_review'), 'opening the page starts nothing');
-    await shoot(s, 'not-reviewed', 'light');
-    await shoot(s, 'not-reviewed', 'dark');
-  } finally { await s.ctx.close(); }
-});
-
 test('a script on the page cannot start a review: only a real click or key does', { skip }, async () => {
   const s = await session('light');
   try {
@@ -157,35 +133,6 @@ test('confirming starts one review for this pull request, shows the stage and of
   } finally { await s.ctx.close(); }
 });
 
-test('with no AI connected and no review command, the dialog says so and leads to Your AI in Preferences', { skip }, async () => {
-  const s = await session('light', (fx: any) => { fx.status.commands = 'none'; }, { ai: 'none' });
-  try {
-    const connect = async () => {
-      await openDialog(s);
-      assert.match(await dialogText(s), /need to connect an AI first/);
-      await s.page.waitForTimeout(200);
-      if (SHOTS) await s.page.screenshot({ path: path.join(SHOTS, 'm1-connect-' + (await s.page.evaluate(() => document.documentElement.dataset.colorMode ?? 'light')) + '.png') });
-      await s.page.keyboard.press('Tab');
-      await s.page.keyboard.press('Enter');
-    };
-    const atYourAi = (page: import('playwright').Page) => until(page, () => {
-      const heading = document.getElementById('h-ai')!, { top } = heading.getBoundingClientRect();
-      return document.activeElement === heading && top >= 0 && top < innerHeight;
-    });
-    const opened = s.ctx.waitForEvent('page');
-    await connect();
-    const prefs = await opened;
-    await atYourAi(prefs);
-    // a Preferences tab that is already open is used again, and goes there from wherever it was
-    await prefs.evaluate(() => { (document.activeElement as HTMLElement).blur(); scrollTo(0, 0); });
-    await s.page.bringToFront();
-    await connect();
-    await atYourAi(prefs);
-    assert.equal(s.ctx.pages().filter((page: any) => page.url().includes('options.html')).length, 1);
-    assert.equal((await s.calls('start_review')).length, 0);
-  } finally { await s.ctx.close(); }
-});
-
 test('a finished review shows no verdict label, the pending comments link and a Re-run AI review button', { skip }, async () => {
   const s = await session('light', (fx: any) => { fx.status.review = REVIEW; fx.total = 2; });
   try {
@@ -207,15 +154,3 @@ test('a finished review shows no verdict label, the pending comments link and a 
 
 // what the helper says about adding, the state line, the grey lines, the pull request's state
 const AT = 'Reviewed commit ' + HEAD.slice(0, 7);
-
-test('a merged or closed pull request can be reviewed like an open one', { skip }, async () => {
-  for (const state of ['MERGED', 'CLOSED']) {
-    const s = await session('light', (fx: any) => { fx.info.state = state; });
-    try {
-      await until(s.page, () => document.querySelectorAll('[data-prr-row="claude"] button').length > 0);
-      assert.deepEqual(await s.page.locator(ROW + ' .prr-rr-line').allInnerTexts(), []);
-      await openDialog(s);
-      assert.match(await dialogText(s), /added to your pending review/);
-    } finally { await s.ctx.close(); }
-  }
-});

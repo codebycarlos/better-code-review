@@ -12,7 +12,6 @@ import type { BrowserContext, Route } from 'playwright';
 
 const EXT = path.resolve(__dirname, '..', '..', 'extension');
 const FIXTURES = path.join(__dirname, 'fixtures');
-const PLUGIN_FIXTURES = path.join(__dirname, '..', 'fixtures', 'extension');
 
 function loadPlaywright() {
   const tries: (string | undefined)[] = [process.env.PRR_PLAYWRIGHT, 'playwright', runAll.playwrightDir({}, process.cwd())];
@@ -57,8 +56,6 @@ function copyExtension(opts: { asShipped?: boolean; granted?: boolean } = {}) {
 // github.com resolves nowhere: a page is served by page.route, and the side panel's Inbox never reaches GitHub
 // Writes what a connected AI leaves in storage: 'ready' answers, 'silent' has stopped answering, 'none' was never connected.
 // The hello is dated ahead, so it is never asked for again.
-// what a person agrees to before anything runs, for a context a spec launches itself
-const agree = (ctx: BrowserContext) => ctx.serviceWorkers()[0]!.evaluate(() => chrome.storage.local.set({ 'prr.consent': { version: 1 }, 'prr.consent.ai': { version: 1 } }));
 async function connectAi(ctx: BrowserContext, state = 'ready') {
   await ctx.serviceWorkers()[0]!.evaluate(async (said: string) => {
     await chrome.storage.local.set({ 'prr.consent': { version: 1 }, 'prr.consent.ai': { version: 1 } });
@@ -94,10 +91,9 @@ async function open(ctx: BrowserContext, url: string, html: string) {
 
 const LOOK = '<style>' + fs.readFileSync(path.join(FIXTURES, 'real-page.css'), 'utf8') + '</style>';
 const fixture = (name: string) => fs.readFileSync(path.join(FIXTURES, name), 'utf8').replace('</head>', () => LOOK + '</head>');
-const pluginFixture = (name: string) => fs.readFileSync(path.join(PLUGIN_FIXTURES, name), 'utf8');
 function extensionId() {
   const key = Buffer.from(JSON.parse(fs.readFileSync(path.join(EXT, 'manifest.json'), 'utf8')).key, 'base64');
   return crypto.createHash('sha256').update(key).digest('hex').slice(0, 32).replace(/./g, (c: string) => String.fromCharCode(97 + parseInt(c, 16)));
 }
 
-module.exports = { playwright: pw, chromePath, skip, launch, connectAi, agree, open, fixture, pluginFixture, extensionId, EXT, copyExtension };
+module.exports = { playwright: pw, chromePath, skip, launch, connectAi, open, fixture, extensionId, EXT, copyExtension };

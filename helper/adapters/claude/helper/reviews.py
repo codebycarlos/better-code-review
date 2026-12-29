@@ -150,8 +150,6 @@ def claim(given, head):
 def start(given):
     url = given["pr"]["url"]
     head = given["pr"].get("head_sha") or pulls.view(url)["headRefOid"]
-    if not (ROOT / "skills" / "review" / "SKILL.md").is_file():
-        raise Failure("The review skill file is missing.")
     review_id, fresh = claim(given, head)
     if not fresh:
         return {"id": review_id}
