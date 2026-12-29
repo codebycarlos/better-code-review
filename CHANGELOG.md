@@ -8,6 +8,7 @@
 - An agent connected over MCP can read that note and rewrite the pending comment.
 - Removed the AI review page on the **Checks** tab. The review row still says how many conventions were checked.
 - Removed **Insert AI summary** from the Submit review box.
+- Removed the `answer` command of `commands.json` from the helper. The extension had stopped running it. AI buttons use the connected AI.
 - Removed private notes. Notes you already saved stay in your browser, but are no longer shown.
 - Removed **Comments to track**. The bar counts your pending comments and every submitted conversation together.
 - Removed export and import of your data. **Delete all data** stays.

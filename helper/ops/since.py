@@ -4,11 +4,13 @@ A comment's line is followed through each later commit of the pull request, so `
 line ("line"), only its file ("file") or neither (""). Commits come from GitHub, one call for each. After a force
 push the old positions may be gone: then `changed` is None.
 """
+import base64
 import json
 import re
+from urllib.parse import quote
 
-from ops import SHA, HostError, github_comments as gc
-from ops import ai_jobs, start
+from ops import SHA, HostError, github, github_comments as gc
+from ops import start
 
 CALLERS = {name: ("github", "extension") for name in ("reply_facts", "since_check")}
 FACTS_MAX = 10
@@ -22,6 +24,8 @@ THREAD_MAX = 20
 BODY_MAX = 4000
 CODE_AROUND = 15
 CODE_MAX = 3000
+LINE_CHARS = 500
+FILE_BYTES = 2000000
 FACTS_BYTES = 600000
 
 PULL_COMMITS = (".[] | {sha: .sha, parents: [.parents[].sha], message: .commit.message, author: .author.login, "
@@ -260,17 +264,50 @@ def follow(source, commits, comment, head):
             "file_comment": whole, "old": old_side, "cut": cut}
 
 
+def plain_path(path):
+    return (isinstance(path, str) and 0 < len(path) <= 1000 and not path.startswith("/") and "\\" not in path
+            and all(ord(c) >= 32 for c in path) and all(part not in ("", ".", "..") for part in path.split("/")))
+
+
+def as_lines(data):
+    if data is None or len(data) > FILE_BYTES or b"\0" in data:
+        return None
+    return data.decode("utf-8", "replace").split("\n")
+
+
+def from_github(owner, repo, head, path):
+    try:
+        data = json.loads(github.gh(["api", "repos/%s/%s/contents/%s?ref=%s" % (owner, repo, quote(path), head)]))
+        if not isinstance(data, dict) or data.get("type") != "file" or data.get("encoding") != "base64":
+            return None
+        return as_lines(base64.b64decode(data.get("content") or ""))
+    except (RuntimeError, ValueError, TypeError):
+        return None
+
+
+def numbered(lines, first, count, chars):
+    out, used = [], 0
+    for number in range(first, min(first + count, len(lines) + 1)):
+        text = lines[number - 1]
+        row = "%d| %s" % (number, text if len(text) <= LINE_CHARS else text[:LINE_CHARS] + " [line cut]")
+        used += len(row) + 1
+        if used > chars:
+            break
+        out.append(row)
+    return out
+
+
 def code_now(source, head, path, lines, hunk_line):
-    readable = ai_jobs.plain_path(path) if path else False
+    readable = plain_path(path) if path else False
     if not readable:
         return "", "none"
     owner, repo = source.slug.split("/")
-    found, where = ai_jobs.from_github(owner, repo, head, path), "github"
+    found, where = from_github(owner, repo, head, path), "github"
     if found is None:
         return "", "none"
     first, last = lines or (hunk_line or 1, hunk_line or 1)
     begin = max(1, first - CODE_AROUND)
-    return "\n".join(ai_jobs.numbered(found, begin, last - begin + 1 + CODE_AROUND, CODE_MAX)), where
+    return "\n".join(numbered(found, begin, last - begin + 1 + CODE_AROUND, CODE_MAX)), where
 
 
 def root_of(comments, wanted):

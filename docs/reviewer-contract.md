@@ -251,14 +251,11 @@ Skip this part if you start your reviewer yourself. Otherwise, write the command
 
 ```json
 {
-  "review": ["/path/to/your-reviewer", "--pr", "{pr}", "--out", "{file}", "--since={since}"],
-  "answer": ["/full/path/to/my-ai", "--no-tools"]
+  "review": ["/path/to/your-reviewer", "--pr", "{pr}", "--out", "{file}", "--since={since}"]
 }
 ```
 
 Each command is a list: the program (a full path is safest), then its arguments. It starts without a shell. Without `review`, Run AI review uses the AI connected in Preferences.
-
-The current extension never runs `answer`. Its AI buttons (Improve with AI, Ask AI, Draft reply, Check changes with AI) use [the adapter interface](../interface/INTERFACE.md). The helper would give `answer` only your home folder, `PATH`, language and proxy settings, and variables that start with `ANTHROPIC_`, `CLAUDE_`, `OPENAI_`, `CODEX_`, `GEMINI_`, `MISTRAL_`, `OLLAMA_`, `AZURE_`, `AWS_`, `GOOGLE_`, `VERTEX_`, `CLOUD_ML_`, `CLOUDSDK_` or `XDG_`.
 
 ### Placeholders
 

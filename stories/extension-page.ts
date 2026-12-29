@@ -25,7 +25,7 @@ function chromeStub(helper: string, version: number, stored: Stored, host: Recor
     if (message.op === 'settings_read') return { v, ok: true, path: '/home/you/.config/ai-pr-review/settings.json', shown: '~/.config/ai-pr-review/settings.json', exists: true, rev: '1', data: {}, problem: '', ...host };
     if (message.op === 'settings_write') return { v, ok: true, written: true };
     if (message.op === 'github_signed_in') return { v, ok: true, signed_in: helper !== 'signed-out' };
-    return { v, ok: true, repos: [], running: 0, answer_command: 'ok', ...host };
+    return { v, ok: true, repos: [], running: 0, ...host };
   };
   // storage answers a callback or a promise, as Chrome's does
   const give = (value: unknown, done: Done) => { if (done) done(value); return Promise.resolve(value); };

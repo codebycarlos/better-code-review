@@ -164,13 +164,12 @@ class TestSources(unittest.TestCase):
         sys.path.insert(0, str(PLUGIN / "helper"))
         spec.loader.exec_module(host)
         modules = {p.stem for p in (PLUGIN / "helper" / "ops").glob("*.py") if p.stem != "__init__"}
-        self.assertEqual(modules, {"checks", "comments", "conventions", "files", "github", "reviews", "start", "status", "threads", "ai_jobs",
+        self.assertEqual(modules, {"checks", "comments", "conventions", "files", "github", "reviews", "start", "status", "threads",
                                    "store", "github_comments", "runner",
                                    "replies", "since", "settings_file", "checklist", "shared"})
         for name in ("hello", "list_reviews", "get_review", "pending_comments",
                      "conventions", "start_review", "cancel_review", "review_status", "github_info", "pr_checks", 
                      "pr_comments", "pr_files",
-                     "ai_start", "ai_result", "ai_cancel",
                      "reply_send", "reply_facts", "since_check"):
             self.assertIn(name, host.OPS)
         for name in ("delete_kind", "since", "note", "prompt_text", "all_reviews", "archive", "pr_state"):

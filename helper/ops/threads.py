@@ -8,7 +8,7 @@ and drafts are the extension's own, in chrome.storage.
 """
 import json
 
-from ops import HostError, ai_jobs, github_comments as gc
+from ops import HostError, github_comments as gc
 from ops import comments as pending_ops
 from ops import start, store
 
@@ -144,11 +144,11 @@ def pr_comments(msg):
     try:
         found = read_all(slug, pr)
     except Exception as err:   # no gh, not signed in, offline: the page's own comments are used
-        return {"unavailable": ("%s: %s" % (type(err).__name__, err))[:200], "commands": ai_jobs.command()[0]}
+        return {"unavailable": ("%s: %s" % (type(err).__name__, err))[:200]}
     cut = fit(found["comments"])
     if cut:
         found["truncated"] = cut
-    return dict(found, commands=ai_jobs.command()[0])
+    return found
 
 
 def node_of(msg):

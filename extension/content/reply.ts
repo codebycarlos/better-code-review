@@ -35,7 +35,7 @@ interface PrrReplyFacts {
 }
 interface PrrReplyFactsReply { ok: boolean; facts: Record<string, PrrReplyFacts | undefined>; viewer?: string | null; head: string; message?: string }
 interface PrrReplyAnswer { key: string; text?: string; error?: string; view?: string; proof?: { sha: string; path: string; quote?: string }[]; note?: string; answer?: string }
-interface PrrReplyJob extends PrrAiReply { result?: any }
+interface PrrReplyJob { ok: boolean; state?: string; detail?: string; job?: string; result?: any; [key: string]: any }
 interface PrrReplyOutcome { results?: PrrReplyAnswer[]; problem?: PrrReplyProblem & { unsaved?: boolean } }
 interface PrrReplyDraft extends Omit<PrrDraftState, 'deleted' | 'undo' | 'problem' | 'text'> {
   text: string; drawn: string; undo: string | null; ran: boolean; job: string | null; jobState?: string | null; edited: boolean;

@@ -3,7 +3,7 @@ interface PrrPendingIds { comments: any[]; others: any[]; unavailable: string }
 interface PrrEarlier { review_id: string; review: any; findings: any[] }
 'use strict';
 declare function importScripts(...urls: string[]): void;
-importScripts('lib/protocol.js', 'lib/switch.js', 'lib/settings.js', 'lib/editor-link.js', 'lib/settings-file.js', 'lib/keep.js', 'lib/sync.js', 'lib/seen.js', 'lib/ai-answers.js', 'lib/prompts.js', 'lib/ai-client.js', 'lib/inbox.js',
+importScripts('lib/protocol.js', 'lib/switch.js', 'lib/settings.js', 'lib/editor-link.js', 'lib/settings-file.js', 'lib/keep.js', 'lib/sync.js', 'lib/seen.js', 'lib/ai-answers.js', 'lib/prompts.js', 'lib/inbox.js',
   'lib/provider-schema.js', 'lib/provider-rules.js', 'lib/provider.js', 'lib/reviews.js');
 const C = self.PRR_CONTRACT;
 const SWITCH = self.PRR_SWITCH;
@@ -164,7 +164,7 @@ function callerOf(sender: chrome.runtime.MessageSender) {
 // The AI review row and the page's own surfaces may ask for these, through `row.op`.
 // Some only read: facts from gh and git, or from the saved review.
 const ROW_OPS = [C.op.START_REVIEW, C.op.CANCEL_REVIEW, C.op.REVIEW_STATUS, C.op.GITHUB_INFO, C.op.GET_REVIEW,
-  C.op.PR_CHECKS, C.op.PR_COMMENTS, C.op.PR_FILES, C.op.COMMENT_SAVE, C.op.PENDING_COMMENTS, C.op.COMMENT_UPDATE, C.op.AI_START, C.op.AI_RESULT, C.op.AI_CANCEL,
+  C.op.PR_CHECKS, C.op.PR_COMMENTS, C.op.PR_FILES, C.op.COMMENT_SAVE, C.op.PENDING_COMMENTS, C.op.COMMENT_UPDATE,
   C.op.PR_SEEN, C.op.REPLY_SEND, C.op.REPLY_DRAFTS, C.op.REPLY_DRAFT_SAVE, C.op.REPLY_FACTS, C.op.CHANGES_CHECK,
   C.op.SYNC_PULL];
 
@@ -272,25 +272,9 @@ async function sendOp(op: string, given: unknown, caller: string): Promise<any> 
   const fields: Record<string, any> = Object.assign({}, given && typeof given === 'object' ? given : {});
   delete fields.prompt; delete fields.folder; delete fields.instructions; delete fields.saved;
   if (Object.prototype.hasOwnProperty.call(KEPT, op)) return kept(op, fields);
-  // The page says what to work on; the prompt is written here, and only while that kind of AI action is switched on.
-  if (op === C.op.AI_START) {
-    const held = await SETTINGS.read();
-    const setting = { improve: 'improve', ask: 'ask', reply: 'draft_reply', replies: 'draft_reply', addressed: 'check_ai' }[fields.kind as string];
-    if (setting && !(held as unknown as Record<string, unknown>)[setting]) return bad('refused', 'This AI action is switched off in Preferences.');
-    let made;
-    try { made = PRR_AI.request(fields as PrrAiInput, held.sounds_like, held.prompts); } catch (e) { return bad('bad-message', 'The AI request could not be built.'); }
-    return callHost(op, made, caller);
-  }
-  // with no reviewer command, whether a review can start is the connected AI's to say
-  const orMine = async (reply: any) => {
-    if (!reply.ok || (reply.commands || 'missing') !== 'missing') return;
-    const mine = await self.PRR_REVIEWS.command();
-    if (mine !== 'none') reply.commands = mine;
-  };
   if (op === C.op.PR_COMMENTS) {
     if (fields.cached === true) return lastRead(fields);
     const reply = await callHost(op, fields, caller);
-    await orMine(reply);
     await keepRead(fields, reply);
     if (reply.ok && !reply.unavailable) { try { await KEEP.adopt(fields, reply.comments); } catch (e) { /* it stays under the old id, and moves next time */ } }
     return withKept(op, fields, reply);
@@ -319,9 +303,9 @@ async function sendOp(op: string, given: unknown, caller: string): Promise<any> 
   return withKept(op, fields, reply);
 }
 
-// The replies a page draws its AI controls from also say whether an AI is connected. Whether a review or a reply can run is
+// The replies a page draws its AI controls from also say whether an AI is connected. Whether a review can run is
 // the helper's to say: with no connection, a command of its own counts as an AI once the person has asked for its buttons.
-const AI_FIELD: Record<string, string> = { [C.op.REVIEW_STATUS]: 'commands', [C.op.PR_COMMENTS]: 'commands' };
+const AI_FIELD: Record<string, string> = { [C.op.REVIEW_STATUS]: 'commands', [C.op.PR_COMMENTS]: '' };
 async function withAi(op: string, reply: any) {
   if (!Object.prototype.hasOwnProperty.call(AI_FIELD, op)) return reply;
   let ai = reply.ai || await self.PRR_PROVIDER.gate();

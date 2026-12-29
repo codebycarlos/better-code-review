@@ -27,7 +27,6 @@ FILES = (
     "helper/mcp.py",
     "helper/mcp_register.py",
     "helper/ops/__init__.py",
-    "helper/ops/ai_jobs.py",
     "helper/ops/checklist.py",
     "helper/ops/checks.py",
     "helper/ops/comments.py",

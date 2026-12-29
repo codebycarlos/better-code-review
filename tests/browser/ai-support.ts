@@ -30,21 +30,6 @@ function fake(setup: Record<string, unknown>) {
       state.data[f.node_id] = now;
       return Object.assign({ ok: true, node_id: f.node_id }, now);
     }
-    if (m.op === 'ai_start') {
-      const job = 'job' + (++made);
-      const about = f.kind === 'improve' ? { body: f.body, instruction: f.instruction } : { question: f.question, head: f.head };
-      state.jobs[job] = { kind: f.kind, comment: f.comment, fields: f, reply: { ok: true, job, job_state: 'running', about: JSON.stringify(about), supplied: [] } };
-      return { ok: true, started: true, job, job_state: 'running' };
-    }
-    if (m.op === 'ai_result') {
-      if (f.job) return state.jobs[f.job] ? state.jobs[f.job].reply : { ok: true, job: f.job, job_state: 'gone' };
-      if (f.kind) {
-        const found = (Object.values(state.jobs) as any[]).reverse().find((j) => j.kind === f.kind && j.comment === f.comment);
-        return found ? found.reply : { ok: true, job: null };
-      }
-      return { ok: true, answer_command: state.command };
-    }
-    if (m.op === 'ai_cancel') { Object.assign(state.jobs[f.job].reply, { job_state: 'cancelled' }); return { ok: true }; }
     if (m.op === 'comment_update') {
       state.updates.push(f);
       if (state.update) return state.update;
@@ -70,7 +55,6 @@ function fake(setup: Record<string, unknown>) {
   // value: {comment} for Improve, {answer} for Ask AI; more: for Improve, the whole result of a job that failed
   state.finish = (job: string, value: any, more?: any) => {
     const one = state.jobs[job];
-    if (!one.input) return Object.assign(one.reply, { job_state: 'done', answer: JSON.stringify(value) }, more);
     // for Draft reply: {reply, note, proof}, or {replies: {id: the same}}; for Check: {answer, why, quote}
     const result = (c: any) => {
       if (one.kind === 'reply') {
