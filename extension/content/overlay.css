@@ -35,10 +35,9 @@ span.prr-label { display: inline-flex; flex-wrap: wrap; align-items: center; gap
 /* the newer page's bar may be laid out from its end: what does not fit must run over that end, where tidy-github.ts looks for it */
 section[class*="stickyHeader__"]:has(.prr-tracker-host) { justify-content: flex-start; }
 section[class*="stickyHeader__"] > :has(> .prr-tracker-host) { margin-left: auto; }
-.prr-tracker-host::before, .prr-tracker-host::after { content: ""; width: 1px; height: 20px; background: var(--borderColor-muted, #d1d9e0b3); }
-.prr-tracker-host::before { margin-right: var(--base-size-16, 16px); }
+.prr-tracker-host::after { content: ""; width: 1px; height: 20px; background: var(--borderColor-muted, #d1d9e0b3); }
 .prr-tracker-host::after { margin: 0 var(--base-size-8, 8px) 0 var(--base-size-16, 16px); }
-html[data-prr-bar~="snug"] .prr-tracker-host::before, html[data-prr-bar~="snug"] .prr-tracker-host::after { content: none; }
+html[data-prr-bar~="snug"] .prr-tracker-host::after { content: none; }
 html[data-prr-bar~="tight"] section[data-prr-name="bar"] > [data-prr-part]:has(> .prr-tracker-host) { gap: var(--base-size-4, 4px) !important; }
 html[data-prr-bar~="mini"] .js-reviews-toggle .Button-trailingAction { margin-inline: calc(var(--base-size-4, 4px) * -1); }
 
