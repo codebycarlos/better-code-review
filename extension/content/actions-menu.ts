@@ -409,7 +409,7 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     const toWork = notReadyRows(data).length;
     const want = JSON.stringify([general, ctx.onFiles, toWork, mineToAnswer, toAddress, review.running, data.state, !!data.loading, !!(data.partial || data.unread), improve, colleague, offers, unsent]);
     // Overview's bar: GitHub fills it after ours are there, and ours stay before its Submit review
-    const astray = !!bar && !!slot.before && !!H.overviewBar(slot.parent as Element) && bar.host.nextSibling !== slot.before;
+    const astray = !!bar && !!slot.before && (!!slot.lead || !!H.overviewBar(slot.parent as Element)) && bar.host.nextSibling !== slot.before;
     if (bar && bar.host.isConnected && bar.host.parentNode === slot.parent && !astray && (signature === want || (menuOpen() && !(bar.early && !data.loading)))) return;
     // a menu opened while the page was loading holds only what was known then: it is drawn again, still open
     const wasOpen = !!bar?.copy?.querySelector('[aria-expanded="true"]');

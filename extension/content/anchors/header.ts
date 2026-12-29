@@ -1,6 +1,7 @@
 // Where the extension's page-level buttons and the progress strip go. Each answers null when GitHub's own control is not found,
 // and then nothing is drawn there.
-interface PrrPlace { parent: Node; before: Node | null }
+// lead: before is GitHub's codespace control, which stays beside its review button
+interface PrrPlace { parent: Node; before: Node | null; lead?: boolean }
 interface PrrAnchorsHeader {
   actions(): PrrPlace | null;
   stickyBar(): HTMLElement | null;
@@ -27,6 +28,13 @@ interface PrrAnchorsHeader {
   const H = (PRR.anchors.header = {} as PrrAnchorsHeader);
   const one = (selector: string) => document.querySelector<HTMLElement>(selector);
 
+  const CODESPACE = /review in codespace/i;
+  const beside = (item: Node): PrrPlace => {
+    let node = (item as Element).previousElementSibling;
+    while (node && !CODESPACE.test(node.textContent || '')) node = node.previousElementSibling;
+    return { parent: item.parentNode!, before: node || item, lead: !!node };
+  };
+
   // { parent, before }: before may be null, for the end of parent.
   H.actions = PRR.anchors.kept(function () {
     const overview = !!one('[class*="constrainedHeader"]') && !H.firstFile();
@@ -34,14 +42,14 @@ interface PrrAnchorsHeader {
     const top = overview ? one('[class*="StickyHeaderSlotPersistent"] [class*="StickyHeaderSlotBar"]') : null;
     if (top) {
       const submit = top.querySelector<HTMLElement>('button[class*="ReviewMenuButton"]');
-      return submit ? { parent: submit.parentNode!, before: submit } : { parent: top, before: null };
+      return submit ? beside(submit) : { parent: top, before: null };
     }
     const react = overview ? null : one('button[class*="ReviewMenuButton"]');
-    if (react) return { parent: react.parentNode!, before: react };
+    if (react) return beside(react);
     const classic = one('button.js-reviews-toggle');
     if (classic) {
       const item = classic.closest('.diffbar-item') || classic.parentNode!;
-      return { parent: item.parentNode!, before: item };
+      return beside(item);
     }
     const group = Array.from(document.querySelectorAll<HTMLElement>('[data-component="PH_Actions"]')).find((n) => !n.closest('[class*="stickyHeader__"]'));
     if (!group) {
