@@ -64,9 +64,13 @@ export function product() {
 const words = (line: string) => line.split('`').map((part, i) => (i % 2 ? el('code', {}, part) : part));
 
 // GitHub's emoji reaction row, shaped as on its two pages. With no reaction yet the classic page draws the box empty.
+// Primer's smiley-16, as GitHub draws it on the button
+const SMILEY = '<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Zm3.82 1.636a.75.75 0 0 1 1.038.175l.007.009c.103.118.22.222.35.31.264.178.683.37 1.285.37.602 0 1.02-.192 1.285-.371.13-.088.247-.192.35-.31l.007-.008a.75.75 0 0 1 1.222.87l-.022-.015c.02.013.021.015.021.015v.001l-.001.002-.002.003-.005.007-.014.019a2.066 2.066 0 0 1-.184.213c-.16.166-.338.316-.53.445-.63.418-1.37.638-2.127.629-.946 0-1.652-.308-2.126-.63a3.331 3.331 0 0 1-.715-.657l-.014-.02-.005-.006-.002-.003v-.002h-.001l.613-.432-.614.43a.75.75 0 0 1 .183-1.044ZM12 7a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM5 8a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"></path></svg>';
+
 function reactions(list: Reaction[], react?: boolean) {
   const chips = list.map(([emoji, count]) => el('button', { type: 'button', class: 'gh-reaction', 'aria-haspopup': 'false' }, emoji + ' ' + count));
-  const add = el('button', { type: 'button', class: 'gh-reaction', 'aria-haspopup': 'true', 'aria-label': 'Add or remove reactions' }, '\u263a');
+  const add = el('button', { type: 'button', class: 'gh-reaction', 'aria-haspopup': 'true', 'aria-label': 'Add or remove reactions' });
+  add.innerHTML = SMILEY;
   if (react) {
     return el('div', { class: 'ReactionViewerContainer__story' },
       el('div', { role: 'toolbar', 'aria-label': "Reactions for you's comment, Dec 1, 2026, 10:00 AM", class: 'gh-reactions' }, add, ...chips));
@@ -101,7 +105,7 @@ interface Row {
 // status, author, when, body, nitpick, file, ownPullRequest, check, draft, ai: { improve }, under: () => element,
 // copy: () => Promise<boolean>, reactions: [[emoji, count]] for GitHub's reaction row, react: the new Files changed markup.
 export function comment(options: CommentOptions = {}) {
-  const data: CommentOptions = { kind: 'pending', aiReview: true, convention: CONVENTION, status: null, file: true, ownPullRequest: false, ...options };
+  const data: CommentOptions = { kind: 'pending', aiReview: true, convention: CONVENTION, status: null, file: true, ownPullRequest: false, react: new URLSearchParams(location.search).has('new'), ...options };
   const mine = data.kind === 'pending' || data.kind === 'posted';
   const pending = data.kind === 'pending';
   const author = data.author || (mine ? 'you' : 'sam-k');
@@ -119,7 +123,7 @@ export function comment(options: CommentOptions = {}) {
         el('button', { type: 'button', class: 'gh-kebab', 'data-testid': 'comment-header-hamburger', 'aria-haspopup': 'true', 'aria-label': 'Actions' }, icon('kebab')),
         el('h3', {}, ...name(), pending ? el('span', { class: 'Label gh-pending', 'data-testid': 'pending-badge' }, 'Pending') : null))),
       el('div', { class: 'ReviewThreadWrapper__story' }, el('div', { class: 'BodyHTMLContainer__story' }, el('div', {}, el('div', { class: 'markdown-body gh-body' }, ...text())),
-        data.reactions ? reactions(data.reactions, true) : null)));
+        reactions(data.reactions || [], true))));
     node.story = { ...data, id, mine, pending, author, body };
     return node;
   }

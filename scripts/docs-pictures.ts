@@ -64,7 +64,7 @@ const WIDE = 880, BELOW = 28;
 const box = (width: number, more?: ShotOptions): ShotOptions => ({ from: 'section.file', crop: 12, width, ...more });
 const page = (width: number, tallest: number): ShotOptions => ({ from: '.gh-header-show', crop: 0, width, tallest, alone: true });
 const SCENES: Record<string, Scene> = {
-  hero: { height: 660, panels: [{ x: 72, y: 44, story: ['New features/Next and previous comment', 'ClassicPending', { ...page(768, 634), alone: false }] }] },
+  hero: { height: 660, panels: [{ x: 72, y: 44, story: ['New features/Next and previous comment', 'NewPending', { ...page(768, 634), alone: false }] }] },
   track: { panels: [
     { x: 24, y: 28, story: ['5a/1 Comment blocks', 'SetStatusMenu', box(420, only)] },
     { x: 464, y: 110, story: ['5a/5 Submit review', 'NotAllReady', { from: '.gh-box', crop: 6, width: 420, alone: true }] }] },
@@ -160,7 +160,7 @@ async function shoot(browser: Browser, theme: Theme, [title, story, opts = {}]: 
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.clock.setFixedTime(new Date('2026-01-05T10:00:00Z'));      // so "2 hours ago" never moves on
-    await page.goto(SITE + 'iframe.html?viewMode=story&globals=theme:' + theme + '&id=' + entry.id + (opts.alone ? '&alone=1' : ''));
+    await page.goto(SITE + 'iframe.html?viewMode=story&new=1&globals=files:new;theme:' + theme + '&id=' + entry.id + (opts.alone ? '&alone=1' : ''));
     await page.waitForFunction(() => ['completed', 'finished'].includes((window as Window & { __STORYBOOK_PREVIEW__?: { currentRender?: { phase: string } } }).__STORYBOOK_PREVIEW__?.currentRender?.phase!));
     await settled(page);
     if (opts.press) await page.locator(opts.press).click();
