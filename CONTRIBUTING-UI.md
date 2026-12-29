@@ -6,4 +6,5 @@ Follow the [design standards](docs/ways-of-working.md). Then check:
 - [ ] Buttons are made with `PRRUI.kit.button`, and each action by the one part that draws it.
 - [ ] A new UI state worth looking at has a story.
 - [ ] In `npm run compare`, every changed story changed on purpose.
+- [ ] A change to comment UI is checked in [every GitHub view](docs/github-views.md): Files changed with the reply box collapsed and expanded, a pending comment, and Overview.
 - [ ] You have [run it for real](docs/testing.md#run-every-feature-change-for-real) in Chrome.
