@@ -21,4 +21,10 @@ declare var PRR_FEEDBACK: { idea(): string; bug(failed?: string[]): string };
   };
   const bug = document.getElementById('report-bug') as HTMLAnchorElement | null;
   if (bug && location.protocol === 'chrome-extension:') bug.href = self.PRR_FEEDBACK.bug();
+  // only a store install has update_url, and its id is the listing's id
+  const rate = document.getElementById('rate') as HTMLAnchorElement | null;
+  if (rate && location.protocol === 'chrome-extension:' && 'update_url' in chrome.runtime.getManifest()) {
+    rate.href = 'https://chromewebstore.google.com/detail/' + chrome.runtime.id + '/reviews';
+    rate.hidden = false;
+  }
 })();

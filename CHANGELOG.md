@@ -2,6 +2,8 @@
 
 ## 0.1.1
 
+- A store install links to **Rate in the Chrome Web Store** at the bottom of the side panel and Preferences.
+
 - Messages such as a failed save now appear as a banner next to what you did, and stay until you close them. Small successes such as Copied or Saved are said by the button itself. The notice on an old tab after an update has a Refresh button.
 
 - Hovering or focusing an annotation shows what it says.
