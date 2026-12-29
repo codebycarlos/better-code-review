@@ -123,6 +123,8 @@ ${MD}
 .prr-actions > .prr-lead { margin-right: auto; }
 .prr-actions > :has([data-act="improve-comment"]) { margin-left: auto; }
 .prr-actions [data-act="improve-comment"] .prr-icon { color: var(--fgColor-attention, #9a6700); }
+.prr-ann-tip { box-sizing: border-box; width: max-content; max-width: 320px; padding: var(--base-size-8, 8px) var(--base-size-12, 12px); border-radius: var(--borderRadius-medium, 6px); background: var(--bgColor-emphasis, #25292e); color: var(--fgColor-onEmphasis, #fff); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (forced-colors: active) { .prr-ann-tip { border: 1px solid CanvasText; } }
 .prr-ann-whole { display: flex; flex-direction: column; align-items: flex-start; gap: var(--base-size-4, 4px); }
 .prr-ann-all { min-height: 24px; margin: var(--base-size-4, 4px) 0; padding: var(--base-size-4, 4px) var(--base-size-8, 8px); border: 1px solid var(--borderColor-attention-emphasis, #9a6700); border-radius: var(--borderRadius-medium, 6px); background: var(--bgColor-attention-muted, #fff8c5); color: inherit; font: inherit; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; cursor: pointer; }
 .prr-ann-failed { margin: 0; color: var(--fgColor-danger, #d1242f); }

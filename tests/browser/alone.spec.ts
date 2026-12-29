@@ -96,12 +96,16 @@ test('one selection over two sentences is one annotation, lit while its field is
   };
   const pieces = () => marks.evaluateAll((all: Element[]) => [...new Set(all.map((m) => m.getAttribute('data-prr-ann')))]);
 
-  const of = (says: string) => body.locator(`mark[title="Annotation: ${says}"]`);
-  const lit = (says: string) => page.waitForFunction((title: string) => !!document.querySelector(`mark.prr-mark-on[title="${title}"]`), 'Annotation: ' + says);
+  const of = (says: string) => body.locator(`mark[data-prr-says="${says}"]`);
+  const lit = (says: string) => page.waitForFunction((title: string) => !!document.querySelector(`mark.prr-mark-on[data-prr-says="${title}"]`), says);
 
   await annotate('comment.', 'once.', 'Shorter');
   assert.equal((await pieces()).length, 1, 'one selection, one annotation, however many text nodes it crosses');
   assert.ok(await marks.count() > 1);
+  await of('Shorter').first().hover();
+  await page.locator('.prr-ann-tip-host').getByText('Shorter').waitFor();
+  await page.mouse.move(0, 0);
+  await page.locator('.prr-ann-tip-host').waitFor({ state: 'detached' });
   await annotate('Then', 'stop', 'Drop it');
   assert.equal((await pieces()).length, 2);
 

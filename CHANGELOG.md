@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Hovering or focusing an annotation shows what it says.
 - **Annotations** replace the **What should change?** box: select words in your pending comment to say what should change. The convention is a closed bubble under the comment, and the **Reply** and **Convention** headers are gone.
 - Pending comment statuses are now **Draft**, **Needs rewording** (was **Needs work**) and **Ready**. A pending comment starts as **Draft**, and its status can't be cleared.
 - The **Comment #2** label has a button that copies the comment's link in one click, to paste into an AI chat.

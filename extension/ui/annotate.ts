@@ -105,6 +105,32 @@ interface PrrUi { annotate: PrrAnnotate }
     document.body.append(host);
     pill = { host, run };
   }
+  // what an annotation says, under its highlight on hover or keyboard focus; the pointer may move onto it, and Esc puts it away
+  let tip: HTMLElement | null = null, showing = 0, hiding = 0;
+  function hideTip(now = true) {
+    clearTimeout(showing);
+    clearTimeout(hiding);
+    const away = () => { tip?.remove(); tip = null; };
+    if (now) away(); else hiding = window.setTimeout(away, 150);
+  }
+  function showTip(mark: HTMLElement, says: string, wait: number) {
+    hideTip();
+    showing = window.setTimeout(() => {
+      if (!mark.isConnected) return;
+      const { host } = UI.shadow('div', 'prr-ann-tip-host', el('div', { class: 'prr-ann-tip', 'aria-hidden': 'true' }, says));
+      const rect = mark.getClientRects()[0] || mark.getBoundingClientRect();
+      host.style.position = 'absolute';
+      host.style.zIndex = '100';
+      host.style.top = rect.bottom + window.scrollY + 4 + 'px';
+      host.style.left = Math.max(4, Math.min(rect.left, document.documentElement.clientWidth - 328)) + window.scrollX + 'px';
+      host.addEventListener('mouseenter', () => clearTimeout(hiding));
+      host.addEventListener('mouseleave', () => hideTip(false));
+      document.body.append(host);
+      tip = host;
+    }, wait);
+  }
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideTip(); });
+
   let listening = false;
   function listen() {
     if (listening) return;
@@ -147,6 +173,7 @@ interface PrrUi { annotate: PrrAnnotate }
     const same = (a: PrrAnnotation, b: PrrAnnotation) => a.quote === b.quote && a.nth === b.nth && a.says === b.says;
     const marks = () => (body ? Array.from(body.querySelectorAll<HTMLElement>('mark[data-prr-ann]')) : []);
     function unpaint() {
+      hideTip();
       marks().forEach((mark) => mark.replaceWith(...Array.from(mark.childNodes)));
       body?.querySelectorAll('[data-prr-ann-code]').forEach((code) => code.removeAttribute('data-prr-ann-code'));
       cuts.reverse().forEach(([head, tail]) => { if (head.nextSibling === tail) { head.appendData(tail.data); tail.remove(); } });
@@ -172,14 +199,16 @@ interface PrrUi { annotate: PrrAnnotate }
         text.replaceWith(m);
         m.append(text);
         const light = (on: boolean) => marks().filter((x) => x.dataset.prrAnn === String(of)).forEach((x) => x.classList.toggle('prr-mark-hot', on));
-        m.addEventListener('mouseenter', () => light(true));
-        m.addEventListener('mouseleave', () => light(false));
-        m.addEventListener('focus', () => light(true));
-        m.addEventListener('blur', () => light(false));
+        // none while its editor is open, which already shows the words
+        const peek = (wait: number) => { if (!open?.about || !same(open.about, a)) showTip(m, a.says, wait); };
+        m.addEventListener('mouseenter', () => { light(true); peek(150); });
+        m.addEventListener('mouseleave', () => { light(false); hideTip(false); });
+        m.addEventListener('focus', () => { light(true); if (m.matches(':focus-visible')) peek(0); });
+        m.addEventListener('blur', () => { light(false); hideTip(false); });
         holdOpen(m);
         const edit = (e: Event) => { e.preventDefault(); e.stopPropagation(); editor(a, [a]); };
         m.addEventListener('click', (e) => { if (!pill) edit(e); });
-        m.title = 'Annotation: ' + a.says;
+        m.dataset.prrSays = a.says;
         if (n) return;
         m.setAttribute('role', 'button');
         m.tabIndex = 0;
