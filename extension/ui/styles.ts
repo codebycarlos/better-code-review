@@ -93,7 +93,7 @@ span.prr-label { display: inline-flex; flex-wrap: wrap; align-items: center; gap
 :host(.prr-copy-link) .prr-button svg { width: 12px; height: 12px; }
 :host(.prr-copy-link) .prr-button:focus-visible { outline-offset: -1px; }
 :host(.prr-copy-link) .prr-button[data-done] { color: var(--fgColor-success, #1a7f37); }
-.prr-convention { margin: var(--base-size-8, 8px) 0; border: 1px solid var(--borderColor-accent-muted, #54aeff66); border-radius: var(--borderRadius-large, 12px); background: var(--bgColor-accent-muted, #ddf4ff); }
+.prr-convention { margin: var(--base-size-8, 8px) 0; border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: var(--borderRadius-large, 12px); }
 .prr-convention-head { display: flex; align-items: center; gap: var(--base-size-8, 8px); box-sizing: border-box; width: 100%; min-height: 40px; margin: 0; padding: var(--base-size-8, 8px) var(--base-size-12, 12px); border: 0; border-radius: inherit; background: none; color: inherit; font: inherit; text-align: left; }
 button.prr-convention-head { cursor: pointer; }
 .prr-convention-head > .prr-icon:first-child { flex: none; color: var(--fgColor-accent, #0969da); }

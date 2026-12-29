@@ -1,27 +1,22 @@
-# How conventions work
+# Conventions
+
+Better Code Review doesn't check conventions. Your AI does, and Better Code Review shows you what it reports.
 
 A convention is something your team has agreed about its code, such as "A name that holds a duration says its unit."
 
-[AI reviews](ai-review.md) check pull requests against them.
+## What you see
 
-## How it works
+When your AI writes a pending comment during an [AI review](ai-review.md), it can say the comment is about a convention. That convention then shows in a bubble under the comment, closed until you open it. The bubble is only visible to you.
 
-The AI you connected finds the conventions and applies them. It decides where they live. The extension and the helper never look for them.
+The AI review row under **Reviewers** also shows what your AI reported: how many conventions it checked, that there are none, or that it couldn't read them.
 
-It reports two things with a review, and the extension shows them:
+## Where conventions live
 
-- **On a comment:** the convention it rests on, in a blue bubble under the comment, closed until you open it.
-- **For the review:** how many were checked, that there are none, or that they could not be read. The AI review row under **Reviewers** shows this.
+Wherever your AI already reads them, such as `AGENTS.md`, `CLAUDE.md`, a skill or a plugin. Better Code Review and its helper never look for them.
 
-To connect another AI, see [the adapter interface](../../interface/INTERFACE.md).
+## Writing one
 
-## Where your AI finds them
-
-Your AI finds conventions the way you set it up, such as in `AGENTS.md`, `CLAUDE.md`, a skill or a plugin.
-
-## Write one
-
-Give it a short name, what to do, the reason, and an example.
+If you don't have any yet, give each one a short name, what to do, the reason, and an example.
 
 ````markdown
 # Names say the unit
@@ -47,7 +42,7 @@ Does not apply to: numbers with no unit, such as a count of items.
 
 More are in [`examples/conventions`](../../examples/conventions/README.md).
 
-Two people should be able to read it and agree whether a line of code follows it:
+Two people should be able to read one and agree whether a line of code follows it:
 
 | Hard to check | Easy to check |
 |---|---|
@@ -55,3 +50,5 @@ Two people should be able to read it and agree whether a line of code follows it
 | Handle errors well. | An error message tells the shopper what to do next. |
 
 Leave out anything your formatter or linter checks.
+
+To connect a different AI, see [the adapter interface](../../interface/INTERFACE.md).
