@@ -226,13 +226,13 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
       draw: (s) => lists(s, UNFINISHED, [[row(42, TITLE, 'sam-k'), ...OTHERS], CONFLICT, []])
     },
     {
-      title: 'Optional: run an AI review', body: 'Everything so far works without AI. To use it for a review:',
+      title: 'Optional: run an agent review', body: 'Everything so far works without AI. To use it for a review:',
       steps: [
-        'The extension sends your review request to your AI through a downloadable helper. You can change its wording in Preferences.',
-        'Your AI reads the pull request, using your own plugins and skills.',
+        'The extension sends your review request to your agent through a downloadable helper. You can change its wording in Preferences.',
+        'Your agent reads the pull request, using your own plugins and skills.',
         'Its findings are added as pending comments. You edit or delete them, then submit the review yourself.'
       ], note: 'Set it up in Preferences. To start without it, open a pull request on GitHub. Replay this from Preferences at any time. The progress bar on your own pull request is an extra that needs the optional helper.',
-      try: 'Press Run AI review and confirm. It can be stopped while it runs.', where: 'On GitHub, Conversation, under Reviewers', uses: ['reviewerRow.mount'],
+      try: 'Press Run agent review and confirm. It can be stopped while it runs.', where: 'On GitHub, Conversation, under Reviewers', uses: ['reviewerRow.mount'],
       draw: reviewer
     }
   ];

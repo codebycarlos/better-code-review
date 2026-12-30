@@ -84,8 +84,12 @@ declare var PRR_AI_STATE: string | undefined;
       note((reply && reply.detail) || 'The extension did not answer. Try again.', true);
       return;
     }
-    $('value-ai').textContent = ai.state === 'ready' ? 'Connected to ' + ai.name
-      : ({ none: 'Not connected', missing: 'Not found', version: 'Wrong version', permission: 'Not allowed' } as Record<string, string>)[ai.state] || 'Not answering';
+    const agent = ai.state === 'ready' ? ai.name : '';
+    document.body.dataset.agent = agent;
+    $('prompts-note').textContent = $('prompts-note').textContent!.replace(/^Copy prompt and .+? use the same/, () => 'Copy prompt and ' + (agent || 'your agent') + ' use the same');
+    const review = document.getElementById('h-prompt-review');
+    if (review) review.textContent = agent ? 'Agent review (' + agent + ')' : 'Agent review';
+    $('value-ai').textContent = agent || ({ none: 'No agent connected', missing: 'Not found', version: 'Wrong version', permission: 'Not allowed' } as Record<string, string>)[ai.state] || 'Not answering';
     status(ai);
     $('ai-disconnect').hidden = ai.state === 'none';
     connection = ai;
@@ -97,10 +101,10 @@ declare var PRR_AI_STATE: string | undefined;
     tell(ai);
   }
 
-  const SHARED = ['When you press an AI button, the program you choose gets what that button needs. This can include the pull request’s address, title, description, commit messages and ticket points; comments, replies and usernames; related code; and your questions, notes and style instructions.',
-    'An AI review starts your AI with your own settings, and those decide what it can read. The Claude Code adapter gives it your review request and the pull request’s address. For Improve with AI, Draft reply with AI and Check changes with AI, it sends the comments, the changed code and, for the last two, the commits, read with gh.',
+  const SHARED = ['When you press an agent button, the program you choose gets what that button needs. This can include the pull request’s address, title, description, commit messages and ticket points; comments, replies and usernames; related code; and your questions, notes and style instructions.',
+    'An agent review starts your agent with your own settings, and those decide what it can read. The Claude Code adapter gives it your review request and the pull request’s address. For Reword, Draft reply with AI and Check changes with AI, it sends the comments, the changed code and, for the last two, the commits, read with gh.',
     'The program may send all this to an AI company, whose terms then apply.',
-    'AI features use your own AI account and may cost extra.',
+    'Agent features use your own AI account and may cost extra.',
     'If you set up the helper, opening a pull request fetches its comments with your gh sign-in.',
     'Other people wrote some of this text. Check that you are allowed to share it. You can disconnect at any time.'];
   // read before the click: reading storage during it could lose the click Chrome needs
@@ -128,7 +132,7 @@ declare var PRR_AI_STATE: string | undefined;
       if (agreed) granted = await request();
       else {
         let asked: Promise<boolean> | null = null;
-        const yes = await self.PRRUI.confirm.ask({ title: 'Connect your AI adapter?', lines: SHARED, confirmLabel: 'Agree and connect', opener: $('ai-connect'),
+        const yes = await self.PRRUI.confirm.ask({ title: 'Connect your agent adapter?', lines: SHARED, confirmLabel: 'Agree and connect', opener: $('ai-connect'),
           run: () => { asked = request(); return Promise.all([asked, self.PRR_SWITCH.agreeAi()]); } });
         if (!yes) return;
         agreed = true;

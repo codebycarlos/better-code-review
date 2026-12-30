@@ -21,14 +21,14 @@ declare var PRR_PROVIDER: {
   // every adapter does every job; `review_since` is a review with since_sha
   const KNOWN = ['review', 'review_since', 'reviews', 'stop'].concat(LONG);
   const WORDS: Record<string, string> = {
-    none: 'No AI is connected.',
+    none: 'No agent is connected.',
     permission: 'Chrome has not allowed the connection. Connect again in Preferences.',
     missing: 'The connection was not found on this computer.',
-    crash: 'The AI stopped before it answered. Try again.',
-    timeout: 'The AI did not answer in time. Try again.',
+    crash: 'The agent stopped before it answered. Try again.',
+    timeout: 'The agent did not answer in time. Try again.',
     form: RULES.UNREADABLE,
-    version: 'Update your AI connection or the extension, so that they match.',
-    unsupported: 'The connected AI does not do this.',
+    version: 'Update your agent connection or the extension, so that they match.',
+    unsupported: 'The connected agent does not do this.',
     cancelled: 'Cancelled.',
     lost: 'The answer was lost when the extension restarted. Ask again.',
     'bad-message': 'The request could not be built.',
@@ -70,7 +70,7 @@ declare var PRR_PROVIDER: {
     if (reply.ok !== false || !error || typeof error.code !== 'string' || typeof error.message !== 'string' || !error.message) return no('form');
     const state = ['unsupported', 'version', 'setup', 'missing'].includes(error.code) ? error.code : 'failed';
     const said = Array.from(error.message).slice(0, 200).join('');
-    return no(state, said || WORDS[state] || 'The AI could not do this.');
+    return no(state, said || WORDS[state] || 'The agent could not do this.');
   }
 
   // One job, one port, one answer. Closing the port is how a job is cancelled. `held.cancel` is set while it runs.
@@ -227,11 +227,11 @@ declare var PRR_PROVIDER: {
     return all;
   }
 
-  // ---- input: a page says what to work on. The instructions and the style come from Preferences.
+  // ---- input: a page says what to work on. The instructions come from Preferences.
   const pick = (value: any, names: string[]): Record<string, any> => Object.fromEntries(names.filter((name) => value && value[name] !== undefined && value[name] !== null && value[name] !== '').map((name) => [name, value[name]]));
 
   function commentOf(given: unknown) {
-    const names = ['id', 'path', 'line', 'start_line', 'side', 'diff_hunk', 'convention'];
+    const names = ['id', 'path', 'line', 'start_line', 'side', 'diff_hunk', 'convention', 'annotations'];
     // every key is sent, null when there is nothing
     const out: Record<string, any> = Object.assign(Object.fromEntries(names.map((name) => [name, null])), pick(given, ['key', 'thread', ...names]));
     if (Array.isArray(out.thread)) {
@@ -245,30 +245,27 @@ declare var PRR_PROVIDER: {
     const held: Record<string, any> = await root.PRR_SETTINGS.read();
     const pr: Record<string, any> = Object.assign({ head_sha: null }, pick(given && given.pr, ['url', 'head_sha']));
     const input: Record<string, any> = { pr };
+    // the person's wording for a prompt, or the default, behind the fixed opening line
+    const instructions = (id: string): string | null => (root.PRR_PROMPTS.error(id, held.prompts[id] ?? root.PRR_PROMPTS.defaults[id])
+      ? null : root.PRR_PROMPTS.instruction(id, root.PRR_PROMPTS.values(pr.url), held.prompts));
+    const refuse = (id: string) => ({ refused: no('setup', root.PRR_PROMPTS.error(id, held.prompts[id] ?? root.PRR_PROMPTS.defaults[id])!) });
     if (job === 'review') {
       Object.assign(input, { since_sha: null }, pick(given, ['since_sha']));
-      const values: PrrTexts = { pr_url: pr.url };
-      // a review of new commits has a prompt of its own, which can hold this one
-      for (const id of input.since_sha ? ['review', 'review-since'] : ['review']) {
-        const request = held.prompts[id] ?? root.PRR_PROMPTS.defaults[id];
-        const problem = root.PRR_PROMPTS.error(id, request);
-        if (problem) return { refused: no('setup', problem) };
-        input.instructions = root.PRR_PROMPTS.fill(request, values);
-        Object.assign(values, { review_request: input.instructions, since: input.since_sha });
-      }
+      const text = instructions('review');
+      if (text === null) return refuse('review');
+      input.instructions = text;
     }
     if (job === 'stop') Object.assign(input, pick(given, ['id']));
     if (LONG.includes(job)) {
       input.comments = Array.isArray(given && given.comments) ? given.comments.map(commentOf) : [];
       if (new Set(input.comments.map((c: any) => c.key)).size !== input.comments.length) return { refused: no('bad-message') };
-      Object.assign(input, { request: null, style: null });
-      if (job === 'improve' || job === 'reply') Object.assign(input, pick(given, ['request']));
-      // the person's wording for this job, or the default, as Preferences shows it
-      const prompt = { improve: 'ai-improve', reply: input.comments.length > 1 ? 'ai-replies' : 'ai-reply', check: 'ai-addressed' }[job as 'improve' | 'reply' | 'check'];
-      // a check is of one comment, and the helper says which commit that was made at
-      const made = input.comments.length === 1 ? String(given.comments[0].made_at) : '';
-      input.instructions = root.PRR_PROMPTS.text(prompt, { count: String(input.comments.length), since: /^[0-9a-f]{40}$/.test(made) ? made : 'the comment' }, held.prompts);
-      if (job === 'improve' || job === 'reply') input.style = root.PRR_PROMPTS.text('ai-voice', {}, held.prompts);
+      const many = input.comments.length > 1;
+      const action = ({ improve: 'reword', reply: 'draft-reply', check: 'check' } as Record<string, string>)[job]!;
+      const id = !many ? action : job === 'check' ? 'bulk-check' : 'bulk-marked';
+      const text = instructions(id);
+      if (text === null) return refuse(id);
+      // a run of several says which action its comments are under, as a copied bulk prompt does
+      input.instructions = text + (id === 'bulk-marked' ? '\n\n' + (job === 'improve' ? 'Reword' : 'Draft reply') : id === 'bulk-check' ? '\n\nCheck changes' : '');
     }
     return RULES.input(job, input) ? { input } : { refused: no('bad-message') };
   }

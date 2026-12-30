@@ -65,7 +65,7 @@ async function runWhen(ready: (run: any) => boolean): Promise<any> {
 }
 
 test('explain gets the instructions and comments, and answers each key', async () => {
-  const { results } = await output('explain', { pr: PR, instructions: 'Explain these.', comments: [comment('a')], request: null, style: null });
+  const { results } = await output('explain', { pr: PR, instructions: 'Explain these.', comments: [comment('a')] });
   expect(results).toEqual([{ key: 'a', text: 'The total is replaced, not added to.', error: null }]);
   const prompt = readFileSync(path.join(home, 'prompt.txt'), 'utf8');
   expect(prompt).toStartWith('Explain these.\n\n');
@@ -106,7 +106,7 @@ test('a killed runner takes claude with it, and the run fails', async () => {
 }, 30000);
 
 test('a job ends when claude does, though a program it left holds its output', async () => {
-  const { results } = await output('explain', { pr: PR, instructions: 'leave', comments: [comment('a')], request: null, style: null });
+  const { results } = await output('explain', { pr: PR, instructions: 'leave', comments: [comment('a')] });
   process.kill(Number(readFileSync(path.join(home, 'left.pid'), 'utf8')), 'SIGKILL');
   expect(results).toHaveLength(1);
 }, 15000);

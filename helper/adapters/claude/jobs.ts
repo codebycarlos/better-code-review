@@ -9,7 +9,7 @@ const rows = (items: object, more: Obj = {}) => ({ type: 'array', items, ...more
 
 /** The instructions, then what they are about. */
 export const prompt = (given: Obj): string => given.instructions + '\n\n'
-  + JSON.stringify({ pr: given.pr.url, comments: given.comments, request: given.request ?? undefined, style: given.style ?? undefined });
+  + JSON.stringify({ pr: given.pr.url, comments: given.comments });
 
 function commentsSchema(job: string, keys: string[]) {
   const fields: Obj = { key: { enum: keys }, text: text(), ...(job === 'check' ? { answer: { enum: ANSWERS } } : {}) };

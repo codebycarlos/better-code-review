@@ -20,6 +20,21 @@ declare var PRR_SETTINGS: {
   // prompts: id -> your text. It holds strings only
   const strings = (held: unknown) => Object.fromEntries(Object.entries(held && typeof held === 'object' ? held : {}).filter(([, value]) => typeof value === 'string')) as Record<string, string>;
 
+  // Prompts saved under the ids of earlier versions move to today's: the first changed one in each list wins.
+  const EARLIER: [string, string[]][] = [['draft-reply', ['ai-reply', 'ai-replies', 'reply-one', 'reply-many']],
+    ['reword', ['ai-improve', 'improve', 'mine-words-one', 'mine-words-many']], ['check', ['ai-addressed']], ['address', ['address-one', 'address-many']]];
+  const DROPPED = ['ask-one', 'mine-one', 'mine-many', 'ai-voice', 'review-since'];
+  function moved(prompts: Record<string, string>) {
+    const out = Object.assign({}, prompts);
+    for (const [id, from] of EARLIER) {
+      const first = from.find((old) => old in out);
+      if (first && !(id in out)) out[id] = out[first]!;
+      from.forEach((old) => delete out[old]);
+    }
+    DROPPED.forEach((old) => delete out[old]);
+    return out;
+  }
+
   // true in a copy left behind by a reload: nothing is read or written, and nothing waiting on it goes on
   const gone = () => !!(root.PRR_SWITCH && root.PRR_SWITCH.gone && root.PRR_SWITCH.gone());
 
@@ -29,7 +44,7 @@ declare var PRR_SETTINGS: {
       chrome.storage.local.get(KEY, (got) => {
         const held = ((got && got[KEY]) || {}) as Record<string, unknown>;
         const str = (value: unknown, other: string) => (typeof value === 'string' ? value : other);
-        resolve({ prompts: strings(held.prompts), editor: str(held.editor, ''), link: str(held.link, ''),
+        resolve({ prompts: moved(strings(held.prompts)), editor: str(held.editor, ''), link: str(held.link, ''),
           hide_copilot: held.hide_copilot !== false });
       });
     });

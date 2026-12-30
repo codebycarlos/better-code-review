@@ -113,7 +113,7 @@ function reactions(list: Reaction[], react?: boolean) {
 type Reaction = [emoji: string, count: number];
 export interface CommentOptions {
   kind?: 'pending' | 'waiting' | 'posted' | 'quiet'; aiReview?: boolean; convention?: typeof CONVENTION | null; status?: string | null; author?: string; when?: string;
-  number?: number | null; body?: string; nitpick?: boolean; file?: boolean; ownPullRequest?: boolean; check?: unknown; draft?: unknown; ai?: { improve?: boolean };
+  number?: number | null; body?: string; nitpick?: boolean; file?: boolean; ownPullRequest?: boolean; check?: unknown; draft?: unknown; ai?: { improve?: boolean }; agent?: string;
   request?: string; saveFails?: boolean; rewrite?: 'running' | 'suggested';
   under?: () => Element | null; copy?: false | (() => Promise<boolean>); reactions?: Reaction[]; react?: boolean;
 }
@@ -250,7 +250,10 @@ async function draw(root: HTMLElement) {
   const boxes = new Map();
   const box = extra('under');
   const under = (id: string) => { if (!boxes.has(id)) boxes.set(id, box(id)); return boxes.get(id); };
+  PRR.agentName = list.find((c) => c.agent)?.agent || '';
   PRR.reply = {
+    posted: () => list.filter((c) => c.kind === 'posted').map((c) => 'c' + c.id), openPoints: () => [], busy: () => false, stop: nothing,
+    flags: () => at.offers || {},
     offers: () => at.offers || {}, footer: (row: { node_id: string }) => { const c: Partial<Drawn> = byNode.get(row.node_id) || {}; return { posted: c.kind === 'posted', draft: c.draft !== undefined ? c.draft : !alone && c.kind === 'waiting' && !c.under, check: !!c.check }; },
     box: (id: string) => (improveOf(id) ? null : under(id)),
     sig: () => '', draft: nothing, check: nothing, synced: nothing, refresh: nothing, reset: nothing, remove: nothing

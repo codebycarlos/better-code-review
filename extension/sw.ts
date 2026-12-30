@@ -303,7 +303,7 @@ async function openPreferences(section: unknown) {
 function answer(msg: any, caller: string, sendResponse: (reply?: unknown) => void, sender: chrome.runtime.MessageSender) {
   // the connected AI (lib/provider.js), which checks the sender itself
   if (typeof msg.type === 'string' && msg.type.startsWith('ai.')) {
-    self.PRR_PROVIDER.handle(msg, sender).then((reply) => sendResponse(Object.assign({ v: C.version }, reply)), () => sendResponse(bad('crash', 'The extension could not ask the AI.')));
+    self.PRR_PROVIDER.handle(msg, sender).then((reply) => sendResponse(Object.assign({ v: C.version }, reply)), () => sendResponse(bad('crash', 'The extension could not ask the agent.')));
     return true;
   }
   if (msg.type === C.message.LOAD) {

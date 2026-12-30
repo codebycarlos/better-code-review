@@ -16,7 +16,7 @@ declare var PRR_REVIEWS: {
 (function (root: typeof globalThis) {
   'use strict';
   const DECISION: Record<string, string> = { approve: 'Approve', comment: 'Comment', request_changes: 'Request changes' };
-  const ONLY_WHOLE = 'The connected AI reviews only the whole pull request.';
+  const ONLY_WHOLE = 'The connected agent reviews only the whole pull request.';
   const urlOf = (fields: PrrReviewFields) => 'https://github.com/' + fields.owner + '/' + fields.repo + '/pull/' + fields.pr;
   const named = (fields: PrrReviewFields) => !!(fields && fields.owner && fields.repo && fields.pr);
 
@@ -154,7 +154,7 @@ declare var PRR_REVIEWS: {
     const ai = await root.PRR_PROVIDER.hello(false);
     const refused = (reason?: string, message?: string) => ({ ok: true, started: false, reason, message });
     if (ai.state !== 'ready') return refused('no-command', ai.detail);
-    if (!ai.jobs.includes('review')) return refused('no-command', 'The connected AI does not do this.');
+    if (!ai.jobs.includes('review')) return refused('no-command', 'The connected agent does not do this.');
     const given: { pr: { url: string }; since_sha?: string } = { pr: { url: urlOf(fields) } };
     if (sinceReview) {
       if (!ai.jobs.includes('review_since')) return refused('since', ONLY_WHOLE);

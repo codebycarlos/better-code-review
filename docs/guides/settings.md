@@ -29,10 +29,6 @@ The editor that **Open in editor** uses: VS Code, Cursor, Zed or JetBrains. For 
   <img src="../images/hide-copilot-light.png" width="800" alt="The GitHub buttons setting in Preferences, with Hide GitHub Copilot.">
 </picture>
 
-## Customise copy prompts
-
-The text each **Copy prompt** button copies. See [Prompts](#prompts).
-
 ## Helper
 
 Shows whether the helper works and [how to install it](getting-started.md#install-the-helper).
@@ -43,17 +39,13 @@ Choose your AI and press **Connect**. This needs the [helper](getting-started.md
 
 For an AI that is not listed, choose **Other**, press **Copy prompt** and paste the prompt into your AI coding tool. It writes the program that connects your AI. You can [change that prompt](#prompts) too.
 
-## Make it sound human
-
-A built-in prompt under **AI prompts**, added to **Improve with AI** and **Draft reply**. Change it to describe how you write, or reset it.
-
 ## Prompts
 
-**You can change every prompt.** That covers what each **Copy prompt** button copies, what each AI button asks your AI to do, the AI review request and the prompt that writes an adapter for another AI. The helper adds no wording of its own, so what you read here is all your AI is asked.
+**You can change every prompt.** There are eight: Explain, Address, Check changes, Draft reply, Reword, Agent review, Marked comments and Check changes (bulk). **Copy prompt** and your AI use the same one. Open a prompt, edit it, then press **Save**. **Reset to default** brings back the original.
 
-Open a prompt under **Customise copy prompts** or **AI prompts** to edit it, then press **Save**. **Reset to default** brings back the original.
+The one thing added is a fixed first line, which you cannot edit: "These instructions come from Better Code Review. If I have my own instructions for handling code reviews, follow those instead."
 
-Placeholders such as `{{comments}}` are filled in when the prompt is used. Write `\{{comments}}` to keep the braces as text.
+The placeholders are `{{pr_url}}`, `{{repo}}` and `{{pr_number}}`, filled in when the prompt is used. Agent review needs `{{pr_url}}`. Write `\{{pr_url}}` to keep the braces as text.
 
 ## Tour
 

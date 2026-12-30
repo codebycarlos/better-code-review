@@ -1,4 +1,4 @@
-// The page-level parts: the Copy prompt menu for every waiting comment, and on Files changed the progress tracker in GitHub's bar and moving between comments.
+// The page-level parts: the agent button for every marked comment, and on Files changed the progress tracker in GitHub's bar and moving between comments.
 interface PrrPageActions {
   say(tone: string, text: string, action?: PrrNoticeData['action'], quiet?: boolean): HTMLDivElement;
   unsay(box: Node | null): void;
@@ -99,7 +99,7 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
   const fields = (ctx: PrrPageCtx, more?: object) => Object.assign({ owner: ctx.owner, repo: ctx.repo, pr: ctx.pr }, more);
   const comments = (n: number) => UI.kit.plural(n, 'comment', 'comments');
 
-  const UNFINISHED: Record<string, string> = { failed: 'The AI review did not finish.', stopped: 'The AI review stopped.' };
+  const UNFINISHED: Record<string, string> = { failed: 'The agent review did not finish.', stopped: 'The agent review stopped.' };
   async function watchReview(ctx: PrrPageCtx): Promise<void> {
     const key = review.key;
     clearTimeout(review.timer);
@@ -124,16 +124,11 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     if (review.running) sayRunning(ctx);
     else if (reply.last && UNFINISHED[reply.last.state]) say('danger', UNFINISHED[reply.last.state] + ' See Reviewers on the Conversation tab.');
     else if (reply.last && reply.last.state === 'partial') say('warning', 'Reviewed, but not every check ran.', { label: 'Reload page', onSelect: () => location.reload() });
-    else say('success', 'AI review finished.', { label: 'Reload page', onSelect: () => location.reload() });
+    else say('success', 'Agent review finished.', { label: 'Reload page', onSelect: () => location.reload() });
   }
   // Files changed has no Reviewers row, so the message leads to the one that can stop the review
   function sayRunning(ctx: PrrPageCtx, note?: string) {
-    say('muted', 'AI review running.' + (note ? ' ' + note : ''), { label: 'See Conversation', onSelect: () => location.assign('/' + ctx.owner + '/' + ctx.repo + '/pull/' + ctx.pr) });
-  }
-  // one progress line while the AI works on several comments
-  async function working(words: string, job: () => unknown) {
-    const box = say('muted', words);
-    try { await job(); } finally { P.unsay(box); }
+    say('muted', 'Agent review running.' + (note ? ' ' + note : ''), { label: 'See Conversation', onSelect: () => location.assign('/' + ctx.owner + '/' + ctx.repo + '/pull/' + ctx.pr) });
   }
   P.focus = () => { if (copyButton && copyButton.isConnected) copyButton.focus(); };
   const pendingRows = (data: PrrPageData) => data.comments.filter((r) => r.pending && r.mine);
@@ -392,24 +387,80 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
 
   const notReadyRows = (data: PrrPageData) => pendingRows(data).filter((r) => statusOf(data, r) !== 'ready');
   const needsWorkRows = (data: PrrPageData) => pendingRows(data).filter((r) => statusOf(data, r) === 'improve');
-  const copyFor = (ctx: PrrPageCtx, kind: string) => PRR.block.copy(ctx, kind === 'general' ? 'address' : kind, kind === 'mine' ? notReadyRows : kind === 'mine-words' ? needsWorkRows : kind === 'address' ? (data: PrrPageData) => PRR.block.toAddress(data).filter((r) => data.partial || r.thread) : kind === 'general' ? (data: PrrPageData) => PRR.block.toAddress(data).filter((r) => !r.thread) : PRR.block.toDraft);
+  // every marked comment and what its status asks for: Needs rewording is reworded, To address addressed, To reply drafted.
+  // Draft, Ready, Addressed and Resolved are left out.
+  function planned(data: PrrPageData) {
+    const out: { row: PrrPageRow; action: PrrAction }[] = needsWorkRows(data).map((row) => ({ row, action: 'reword' }));
+    if (data.state !== 'open') return out;
+    const theirs = self.PRR_TRACKING.isOwn(data) ? PRR.block.toAddress(data)
+      : PRR.block.waiting(data).filter((r) => !self.PRR_TRACKING.stateOf(data as PrrTrackingData, r as PrrTrackingRow).done);
+    const answerable = new Set(PRR.block.toDraft(data).map((r) => r.node_id));
+    theirs.forEach((row) => {
+      if (statusOf(data, row) !== 'reply') out.push({ row, action: 'address' });
+      else if (answerable.has(row.node_id)) out.push({ row, action: 'draft-reply' });
+    });
+    return out;
+  }
+  // one row over a bulk run: how many are done, how long it has taken, and Stop. One failure does not stop the others.
+  async function bulk(words: string, nodes: string[], busy: (node: string) => boolean, stop: (node: string) => void, start: () => unknown) {
+    const slot = H.actions();
+    if (!slot) { await start(); return; }
+    const count = el('span', { role: 'status' }), time = el('span', { 'aria-hidden': 'true' });
+    const halt = UI.kit.button('Stop', {}, 'small');
+    const row = UI.shadow('div', 'prr-page-actions', el('p', {}, count, ' ', time, ' ', halt)).host;
+    row.dataset.prrBulk = '';
+    slot.parent.insertBefore(row, slot.before);
+    const began = Date.now();
+    let started = false, stopped = false, said = '';
+    halt.addEventListener('click', () => { stopped = true; nodes.filter(busy).forEach(stop); });
+    Promise.resolve(start()).finally(() => { started = true; });
+    for (;;) {
+      const left = nodes.filter(busy).length, seconds = Math.round((Date.now() - began) / 1000);
+      const now = words + ' \u00b7 ' + (nodes.length - left) + ' of ' + nodes.length + ' done';
+      if (now !== said) count.textContent = said = now;
+      time.textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+      if (stopped || (!left && (started || seconds > 2))) break;
+      await new Promise((done) => setTimeout(done, 500));
+    }
+    row.remove();
+  }
+  const points = () => (PRR.reply ? PRR.reply.openPoints() : []);
+  function agentRows(ctx: PrrPageCtx, data: PrrPageData, agent: string): PrrAgentRow[] {
+    const plan = planned(data), found = points();
+    const of = (action: PrrAction) => plan.filter((one) => one.action === action).map((one) => one.row.node_id);
+    const reword = of('reword'), reply = of('draft-reply'), address = of('address').length + found.length;
+    const marked = reword.length + reply.length + address;
+    const posted = PRR.reply ? PRR.reply.posted() : [];
+    const parts = [address && 'Address ' + address, reply.length && 'Draft reply ' + reply.length, reword.length && 'Reword ' + reword.length].filter(Boolean);
+    const flags: { draft?: boolean; check?: boolean } = PRR.reply ? PRR.reply.flags() : {};
+    // the agent cannot yet address: with anything to address, the row gives the one prompt instead of running part of it
+    const runs = !address && marked && (!reword.length || (PRR.ai && PRR.ai.flags().improve)) && (!reply.length || flags.draft);
+    return [
+      { id: 'marked', label: 'Marked comments', count: data.partial ? null : marked, sub: marked ? parts.join(' \u00b7 ') : 'Nothing is marked for action.',
+        tip: 'Address comments', disabled: !marked, copyOff: !marked,
+        run: runs ? () => bulk(agent + ' is working on the marked comments', reword.concat(reply), (node) => !!(PRR.ai && PRR.ai.improving(node)) || !!PRR.reply?.busy(node),
+          (node) => { PRR.ai?.stop(node); PRR.reply?.stop(node); }, () => Promise.all([reword.length ? PRR.ai.improveAll() : null, reply.length ? PRR.reply.draftAll(reply) : null])) : null,
+        copy: () => PRR.block.copyMarked(ctx, planned, found) },
+      { id: 'check', label: 'Check changes', count: data.partial ? null : posted.length, sub: posted.length ? 'All posted comments' : 'No posted comments to check.',
+        tip: 'Check changes', disabled: !posted.length, copyOff: !posted.length,
+        run: flags.check ? () => bulk(agent + ' is checking changes', posted, (node) => PRR.reply.busy(node), (node) => PRR.reply.stop(node), () => PRR.reply.checkAll(true)) : null,
+        copy: () => PRR.block.copy(ctx, 'bulk-check', (fresh) => fresh.comments.filter((r) => posted.includes(r.node_id))) },
+    ];
+  }
   const menuOpen = () => !!bar && bar.parts.some((part) => part.querySelector('[aria-expanded="true"]'));
 
   function drawBar(ctx: PrrPageCtx, data: PrrPageData) {
     const slot = H.actions();
     if (!slot) { if (bar) bar.host.remove(); bar = null; P.problem = 'no place for our buttons'; return; }
     P.problem = '';
-    const mine = self.PRR_TRACKING.isOwn(data) && data.state === 'open';
-    const mineToAnswer = mine ? PRR.block.toDraft(data).length : 0;
-    const addressRows = mine ? PRR.block.toAddress(data) : [], toAddress = addressRows.length, general = addressRows.filter((r) => !r.thread).length;
-    // null: Improve with AI is off or there is no comment of yours to improve
-    const improve = PRR.ai && PRR.ai.flags().improve && pendingRows(data).length ? PRR.ai.marked() : null;
-    const colleague = !!data.viewer && data.viewer !== data.author && data.state === 'open';
-    const offers: Partial<ReturnType<PrrReplyApi['offers']>> = PRR.reply ? PRR.reply.offers() : {};
+    const agent = PRR.agentName || '';
     // GitHub's own count, which holds without the helper; never on the Overview layout
     const unsent = ctx.onConversation && PRR.seen && !(A.layout && A.layout.kind() === 'preview') ? PRR.seen.pending() : 0;
-    const toWork = notReadyRows(data).length, toReword = pendingRows(data).filter((r) => statusOf(data, r) === 'improve').length;
-    const want = JSON.stringify([general, ctx.onFiles, toWork, toReword, mineToAnswer, toAddress, review.running, data.state, !!data.loading, !!(data.partial || data.unread), improve, colleague, offers, unsent]);
+    const colleague = !!data.viewer && data.viewer !== data.author && data.state === 'open';
+    // nothing of yours to work on or to check: no button
+    const rows = agentRows(ctx, data, agent);
+    const any = pendingRows(data).length || rows.some((r) => !r.disabled);
+    const want = JSON.stringify([ctx.onFiles, agent, any, rows.map((r) => [r.count, r.sub, !!r.run]), review.running, data.state, !!data.loading, !!(data.partial || data.unread), colleague, unsent]);
     // Overview's bar: GitHub fills it after ours are there, and ours stay before its Submit review
     const astray = !!bar && !!slot.before && (!!slot.lead || !!H.overviewBar(slot.parent as Element)) && bar.host.nextSibling !== slot.before;
     if (bar && bar.host.isConnected && bar.host.parentNode === slot.parent && !astray && (signature === want || (menuOpen() && !(bar.early && !data.loading)))) return;
@@ -418,26 +469,8 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     // the focus goes back to the same button of the new bar
     const held = bar && bar.root.activeElement;
     if (bar) bar.host.remove();
-    const improveAll = () => working('Improving ' + comments(improve!) + ' with AI\u2026', () => PRR.ai.improveAll());
-    const checkAll = () => working('Checking ' + UI.kit.plural(checks!, 'change', 'changes') + ' with AI\u2026', () => PRR.reply.checkAll());
-    const { drafts, checks } = offers;
-    // what the AI does to every comment at once
-    const ai: PrrMenuItem[] = [];
-    // with some marked, it stands with them below; with none, it says how to get there
-    const marked = needsWorkRows(data).length;
-    const improveItem: PrrMenuItem | undefined = improve ? { label: improve === 1 ? 'Improve this with AI' : 'Improve these with AI', hint: 'Suggests new wording for you to check', onSelect: improveAll } : undefined;
-    if (improve === 0) ai.push({ label: 'Improve comments with AI', hint: 'Set a comment to Needs rewording first', disabled: true });
-    if (drafts) ai.push({ label: 'Draft replies with AI', count: drafts, hint: 'You check and send each one', onSelect: () => PRR.reply.draftAll() });
-    if (checks) ai.push({ label: 'Check changes with AI', count: checks, hint: 'Reads the new commits. Posts nothing.', onSelect: checkAll });
-    const copy = UI.copyPrompt.forAll({ waiting: mineToAnswer, address: toAddress, general, mine: toWork, marked, improve: improveItem, partial: !!(data.partial || data.unread), ai }, { copy: (kind) => copyFor(ctx, kind),
-      failed: () => say('danger', UI.notice.WORDS.copy) });
-    // in a header or a bar it is its icon and caret alone
-    if (copy) {
-      const face = copy.menu.face;
-      copy.menu.face = (_label, lead) => face('', lead);
-      copy.menu.face('', 'copy');
-      copy.menu.button.setAttribute('aria-label', 'Copy prompt');
-    }
+    const copy = any ? UI.agentMenu.build({ agent, rows, bulk: true, failed: () => say('danger', UI.notice.WORDS.copy),
+      setup: () => self.PRR_SWITCH.send({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS, section: 'h-ai' }) }) : null;
     let finish: HTMLAnchorElement | null = null;
     if (!ctx.onFiles && unsent) {
       const words = comments(unsent).replace(' ', ' pending ');
@@ -445,13 +478,12 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
         title: 'Submit your review to post your ' + words + '.' }, 'Finish your review', el('span', { class: 'prr-count' }, String(unsent)));
     }
     signature = want;
-    copyButton = copy && copy.menu.button;
+    copyButton = copy && copy.button;
     if (!copy && !finish) { bar = null; return; }
-    const copyTip = copy ? UI.kit.tip(copy.root, copy.name, true) : null;
     // a menu that was open while the data changed is drawn again once it shuts
-    copyTip?.addEventListener('toggle', (e) => { if ((e as ToggleEvent).newState === 'closed' && !(e.target as Element).classList.contains('prr-tip')) setTimeout(() => PRR.block.redrawBar()); }, true);
-    const drawn = UI.shadow('div', 'prr-page-actions', copyTip, copy && copy.failed, finish);
-    bar = { early: !!data.loading, host: drawn.host, root: drawn.root, parts: copyTip ? [copyTip] : [], extra: finish, copy: copy && copy.root };
+    copy?.list.addEventListener('toggle', (e) => { if ((e as ToggleEvent).newState === 'closed') setTimeout(() => PRR.block.redrawBar()); });
+    const drawn = UI.shadow('div', 'prr-page-actions', copy && copy.root, copy && copy.failed, finish);
+    bar = { early: !!data.loading, host: drawn.host, root: drawn.root, parts: copy ? [copy.root] : [], extra: finish, copy: copy && copy.root };
     slot.parent.insertBefore(bar.host, slot.before);
     matchGithub(slot, [copy && copy.root, finish].filter(Boolean) as HTMLElement[], bar.host);
     fit(ctx);
@@ -460,7 +492,7 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
       const to = same || copyButton;
       if (to) (to as HTMLElement).focus({ preventScroll: true });
     }
-    if (wasOpen && copy) copy.menu.button.click();
+    if (wasOpen && copy) copy.button.click();
   }
 
   // our buttons take the size of the GitHub button they stand beside, and never touch it
@@ -475,7 +507,7 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     const empty = !near && !!H.overviewBar(slot.parent as Element);
     if (!empty && !tools && (!theirs || !theirs.height)) return;
     if (empty || tools || theirs!.height < 30) {
-      parts.flatMap((part) => [part, ...part.querySelectorAll('.prr-button')])
+      parts.flatMap((part) => [part, ...part.querySelectorAll('.prr-button:not(.prr-agent-copy)')])
         .filter((node) => node.classList.contains('prr-button')).forEach((node) => node.classList.add('prr-button-small'));
     }
     // tidy-github.css spaces the row of classic Files changed

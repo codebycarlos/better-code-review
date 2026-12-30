@@ -2,7 +2,7 @@
 // Only a changed text is stored, under settings.prompts by id.
 'use strict';
 declare var PRR_PROMPT_LIST: {
-  draw(into: HTMLElement, ai: HTMLElement): void;
+  draw(into: HTMLElement): void;
   fill(prompts: PrrTexts): void;
   follow(now: PrrTexts): void;
   unsaved(): boolean;
@@ -33,7 +33,8 @@ declare var PRR_PROMPT_LIST: {
     const summary = el('summary', 'opt-group-name');
     // the same chevron as the rows written in options.html
     summary.appendChild(document.querySelector('svg.opt-chev')!.cloneNode(true));
-    const name = el('span', '', info.name), changed = el('span', 'opt-value', '');
+    const agent = review && document.body.dataset.agent;
+    const name = el('span', '', agent ? info.name + ' (' + agent + ')' : info.name), changed = el('span', 'opt-value', '');
     name.id = 'h-' + base;
     changed.id = base + '-changed';
     summary.append(name, changed);
@@ -49,12 +50,8 @@ declare var PRR_PROMPT_LIST: {
     const described = [base + '-error'];
 
     if (review) {
-      panel.append(line(base + '-help', 'opt-muted', 'Your request to the AI reviewer, sent each time you start an AI review. Its comments wait in your pending review until you submit it.'));
+      panel.append(line(base + '-help', 'opt-muted', 'Your request to the agent reviewer, sent each time you start an agent review. Its comments wait in your pending review until you submit it.'));
       described.unshift(base + '-help');
-    }
-    if (info.fixed) {
-      panel.append(line(base + '-fixed', 'opt-muted opt-small', info.fixed));
-      described.unshift(base + '-fixed');
     }
     box.setAttribute('aria-describedby', described.join(' '));
     panel.append(box);
@@ -78,7 +75,7 @@ declare var PRR_PROMPT_LIST: {
     const preview = el('div', 'opt-preview'), sent = el('div', '', '');
     if (review) {
       sent.id = 'preview';
-      preview.append(el('h3', 'opt-h3', 'What is sent'), sent);
+      preview.append(el('h3', 'opt-h3', 'With a link filled in'), sent);
       panel.append(preview);
     }
 
@@ -94,7 +91,7 @@ declare var PRR_PROMPT_LIST: {
       problemLine.textContent = problem;
       box.setAttribute('aria-invalid', String(Boolean(problem)));
       if (review) {
-        sent.textContent = problem ? '' : PROMPTS.fill(text, { pr_url: EXAMPLE });
+        sent.textContent = problem ? '' : PROMPTS.fill(text, PROMPTS.values(EXAMPLE));
         preview.hidden = Boolean(problem);
       }
     };
@@ -132,14 +129,11 @@ declare var PRR_PROMPT_LIST: {
     return fold;
   }
 
-  function draw(into: HTMLElement, ai: HTMLElement) {
+  function draw(into: HTMLElement) {
+    const list = el('div', 'opt-list opt-block');
     // the adapter prompt is only copied, under Your AI adapter
-    Array.from(new Set(PROMPTS.list.filter((p) => p.id !== 'adapter').map((p) => p.group))).forEach((group) => {
-      const list = el('div', 'opt-list opt-block');
-      PROMPTS.list.filter((p) => p.group === group).forEach((info) => list.append(row(info)));
-      const target = group === 'Copy prompt menus' ? into : ai;
-      target.append(el('h3', 'opt-h3', group), list);
-    });
+    PROMPTS.list.filter((p) => p.id !== 'adapter').forEach((info) => list.append(row(info)));
+    into.append(list);
   }
 
   function fill(prompts: PrrTexts) {

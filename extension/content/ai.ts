@@ -8,15 +8,16 @@ interface PrrImprove {
 }
 interface PrrAiHeld { stage?: string; improve: PrrImprove | null; node: HTMLElement | null; said: { node: HTMLElement; say(words: string): void } | null; body?: HTMLElement; row?: HTMLElement; fresh?: boolean }
 interface PrrAiTaken { node: string; state: PrrImprove; stale: () => boolean }
-interface PrrAiOut { key: string; thread: { author: string; mine: boolean; body: string }[]; id?: number; path?: string; line?: number; side?: string; }
+interface PrrAiOut { key: string; thread: { author: string; mine: boolean; body: string }[]; id?: number; path?: string; line?: number; side?: string; annotations?: string; }
 interface PrrAiResult { ok: boolean; state?: string; detail?: string; output?: { results: { key: string; text?: string; error?: string }[] } }
-interface PrrAiJobReply extends PrrAiResult { job?: string; result?: PrrAiResult; ai?: { state: string; jobs: string[] } }
+interface PrrAiJobReply extends PrrAiResult { job?: string; result?: PrrAiResult; ai?: { state: string; name?: string; jobs: string[] } }
 interface Prr {
   ai: {
     flags(): PrrAiFlags;
     box(node: string): HTMLElement | null;
     provider: { send(type: string, fields?: object): Promise<PrrAiJobReply>; pull(): { url: string; head_sha?: string } };
     marked(): number;
+  stop(node: string): void;
     improveAll(): Promise<void>;
     openImprove(node: string): void;
     stage(node: string): string;
@@ -36,8 +37,8 @@ interface Prr {
   const P = (PRR.ai = {} as Prr['ai']);
   const ASK_AGAIN_MS = 60000;
   const WORDS = {
-    timeout: 'The AI took too long. Your comment has not changed.',
-    unusable: 'The AI\u2019s answer could not be used.',
+    timeout: 'The agent took too long. Your comment has not changed.',
+    unusable: 'The agent\u2019s answer could not be used.',
     lost: 'The answer was lost when the extension restarted. Your comment has not changed.',
     submitted: 'This comment is no longer pending. Nothing was changed.',
     gone: 'This comment is no longer on the page.'
@@ -239,7 +240,7 @@ interface Prr {
       Object.assign(state, { running: true, job: null, problem: null, hidden: false, progress });
       taken.push({ node, state, stale: () => !live(node, state) || state.token !== token });
       draw(node);
-      say(node, 'AI is writing a suggestion');
+      say(node, 'The agent is writing a suggestion');
     });
     if (!taken.length) return;
     const pr = pull();     // read now: another pull request may be open by the time the comments are read
@@ -264,15 +265,15 @@ interface Prr {
       if (row.path) out.path = row.path;
       if (row.line! > 0) out.line = row.line!;
       if (row.path) out.side = row.old ? 'LEFT' : 'RIGHT';
+      const notes = wished(one.node).trim();
+      if (notes) out.annotations = notes;
       ready.push({ one, out });
     }
     // cancelled, or the page was left, while the others were read
     const wanted = ready.filter(({ one }) => !one.stale());
     if (!wanted.length) return;
     const asked = wanted.map(({ one }) => one);
-    const input: { pr: object; comments: PrrAiOut[]; request?: string } = { pr, comments: wanted.map(({ out }) => out) };
-    const wish = asked.length === 1 ? wished(asked[0]!.node).trim() : '';
-    if (wish) input.request = wish;
+    const input = { pr, comments: wanted.map(({ out }) => out) };
     const reply = await send('improve', { input });
     if (!reply.ok) { asked.forEach((one) => { if (!one.stale()) stop(one, failure(reply)); }); return; }
     const job = { id: reply.job!, state: reply.state, wanted: new Set<string>() };
@@ -296,7 +297,7 @@ interface Prr {
       if (!one || one.error) state.problem = { tone: 'error', text: ((one && one.error) || WORDS.unusable) + ' Your comment has not changed.', button: 'retry' };
       else {
         state.text = one.text!;
-        say(node, 'AI suggestion ready');
+        say(node, 'Suggestion ready');
       }
     } else if (result.state === 'cancelled') {
       PRR.block.save(ctx!, { node_id: node }, { suggestion: null });
@@ -351,6 +352,7 @@ interface Prr {
 
   const marked = () => (data() ? data()!.comments.filter((r) => r.pending && r.mine && self.PRR_TRACKING.stateOf(data()!, r).status === 'improve') : []);
   P.marked = () => marked().length;
+  P.stop = (node: string) => cancel(node);
   // one job for all of them, up to the most one request holds at a time
   P.improveAll = async function () {
     const here = ctx;
@@ -413,7 +415,9 @@ interface Prr {
         const state = (r.ok ? r.ai && r.ai.state : r.state) || '';
         if (!['ready', 'none', 'permission'].includes(state)) return;
         const yes = state === 'ready' && r.ai!.jobs.includes('improve');
-        if (yes === available.improve) return;
+        const name = state === 'ready' ? r.ai!.name || '' : '';
+        if (yes === available.improve && name === (PRR.agentName || '')) return;
+        PRR.agentName = name;
         available.improve = yes;
         changed();
         restore();

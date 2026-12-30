@@ -31,7 +31,7 @@ interface PrrPoint { where: string; title: string }
 interface PrrReplyPanel {
   draft(state: PrrDraftState, on: PrrDraftOn): HTMLDivElement;
   check(state: PrrCheckState, on: { dismiss(): void; cancel(): void; again(): void; prefs?(): void }): HTMLDivElement;
-  points<P extends PrrPoint>(list: P[], on: { copy(point: P, kind: PrrCopyKind): boolean | Promise<boolean> }): HTMLDetailsElement;
+  points<P extends PrrPoint>(list: P[], on: { agent?: string; setup?: () => void; copy(point: P, kind: PrrCopyKind): boolean | Promise<boolean>; status(point: P): string | null; set(point: P, status: PrrStatusName | null): Promise<boolean> }): HTMLDetailsElement;
 }
 interface PrrUi { replyPanel: PrrReplyPanel }
 
@@ -55,7 +55,7 @@ interface PrrUi { replyPanel: PrrReplyPanel }
   }
   const link = (href: string, text: string) => el('a', { href, target: '_blank', rel: 'noopener noreferrer' }, text);
 
-  const VIEWS: Record<string, string> = { agrees: 'AI agrees with this comment.', disagrees: 'AI disagrees with this comment.', unsure: 'AI is not sure about this comment.' };
+  const VIEWS: Record<string, string> = { agrees: 'The agent agrees with this comment.', disagrees: 'The agent disagrees with this comment.', unsure: 'The agent is not sure about this comment.' };
   function proofLine(ai: PrrReplyAi) {
     const line = el('p', { class: 'prr-answer' }, ai.view === '' ? '' : VIEWS[ai.view] || VIEWS.unsure);
     if (ai.proof.length) {
@@ -86,16 +86,16 @@ interface PrrUi { replyPanel: PrrReplyPanel }
     }
     box.append(el('div', { class: 'prr-note-head' }, el('span', { class: 'prr-head-words' }, el('strong', { id: titleId }, 'Draft reply'), el('span', { class: 'prr-muted', id: noteId }, 'Not sent until you press Reply')), el('span', { class: 'prr-head-end' }, UI.kit.tip(close, state.sent ? 'Close' : 'Close draft. Your draft is kept.'))));
     if (state.running) {
-      box.append(working(state.improving ? 'AI is improving your reply' : 'AI is drafting a reply', on));
+      box.append(working(state.improving ? 'The agent is improving your reply' : 'The agent is drafting a reply', on));
       if (!state.text) return box;
     }
     if (state.ai) {
       if (state.ai.view !== '' || state.ai.proof.length) box.append(proofLine(state.ai));
       if (state.ai.why) box.append(el('p', { class: 'prr-muted' }, ...coded(state.ai.why)));
-      if (state.ai.note && state.ai.note !== state.ai.why) box.append(el('p', { class: 'prr-muted' }, ...coded('Note from AI: ' + state.ai.note)));
+      if (state.ai.note && state.ai.note !== state.ai.why) box.append(el('p', { class: 'prr-muted' }, ...coded('Note from the agent: ' + state.ai.note)));
     }
     if (state.problem) box.append(problem(state.problem, on.prefs));
-    const area = UI.textbox.build({ labelledby: titleId, describedby: noteId, placeholder: state.canDraft ? 'Write your reply, or notes for the AI.' : 'Write your reply', value: state.text || '' });
+    const area = UI.textbox.build({ labelledby: titleId, describedby: noteId, placeholder: state.canDraft ? 'Write your reply, or notes for the agent.' : 'Write your reply', value: state.text || '' });
     area.field.dataset.at = 'text';
     const off = () => !!state.sending || !area.field.value.trim();
     const send = button(state.sending ? 'Sending' : 'Reply', 'send', (event) => on.send(event, send), 'primary');
@@ -110,9 +110,9 @@ interface PrrUi { replyPanel: PrrReplyPanel }
     const remove = !state.running && (state.text || state.ai) ? button('Delete draft', 'remove', () => on.remove(), null, Object.assign({}, busy)) : null;
     if (remove) remove.classList.add('prr-remove');
     const retry = state.problem ? state.problem.retry : null;
-    const improve = idle && state.canImprove ? button(retry === 'improve' ? 'Try again' : 'Improve with AI', 'improve', () => on.improve(), null, { 'aria-disabled': off() ? 'true' : null }) : null;
+    const improve = idle && state.canImprove ? button(retry === 'improve' ? 'Try again' : 'Reword', 'improve', () => on.improve(), null, { 'aria-disabled': off() ? 'true' : null }) : null;
     if (improve) box.addEventListener('input', (event) => { UI.kit.off(improve, !!state.sending || !(event.target as HTMLTextAreaElement).value.trim()); });
-    const drafting = state.ran ? 'Draft again with AI' : 'Draft with AI';
+    const drafting = state.ran ? 'Draft again' : 'Draft reply';
     const draftWords = (value: string) => (retry === 'draft' ? 'Try again' : drafting + (value.trim() ? ' (replaces text)' : ''));
     const again = idle ? button(draftWords(state.text || ''), 'again', () => on.again(), null, busy) : null;
     if (again) box.addEventListener('input', (event) => { again.textContent = draftWords((event.target as HTMLTextAreaElement).value); });
@@ -123,16 +123,16 @@ interface PrrUi { replyPanel: PrrReplyPanel }
   // {running, problem, answer: {answer, why, sha, old} | null, folded}
   const ANSWERS: Record<string, string> = { addressed: 'Looks addressed.', partly: 'Partly addressed.', not_addressed: 'Not addressed yet.' };
   function check(state: PrrCheckState, on: { dismiss(): void; cancel(): void; again(): void; prefs?(): void }) {
-    const box = el('div', { class: 'prr-note prr-check', role: 'group', 'aria-label': 'AI check of this comment' });
+    const box = el('div', { class: 'prr-note prr-check', role: 'group', 'aria-label': 'Agent check of this comment' });
     const a = state.answer;
     const close = !state.running && (a || state.problem)
       ? UI.kit.button(icon('x'), { 'aria-label': 'Close', 'data-at': 'close' }, 'icon', 'small', 'quiet') : null;
     if (close) close.addEventListener('click', () => on.dismiss());
-    const title = a && a.old ? 'Earlier AI check' : 'AI check';
+    const title = a && a.old ? 'Earlier agent check' : 'Agent check';
     let verdict = '', body: HTMLParagraphElement[] = [];
-    if (state.running) box.append(working('AI is checking what changed', on));
+    if (state.running) box.append(working('The agent is checking what changed', on));
     else if (a) {
-      verdict = ANSWERS[a.answer] || 'AI could not tell.';
+      verdict = ANSWERS[a.answer] || 'The agent could not tell.';
       body = [el('p', { class: a.old ? 'prr-muted' : null }, verdict, ...coded(a.why ? ' ' + a.why : '')),
         el('p', { class: 'prr-muted prr-help' }, 'Checked commit ' + a.sha.slice(0, 7) + '.', a.old ? ' Commits were pushed since this check.' : '')];
     }
@@ -146,14 +146,27 @@ interface PrrUi { replyPanel: PrrReplyPanel }
     return box;
   }
 
-  // [{ where, title }]; on.copy(point) answers true or false
-  function points<P extends PrrPoint>(list: P[], on: { copy(point: P, kind: PrrCopyKind): boolean | Promise<boolean> }) {
+  // [{ where, title }]; on.copy(point) answers true or false. on.status(point) is the point's own status, on.set saves it
+  function points<P extends PrrPoint>(list: P[], on: { agent?: string; setup?: () => void; copy(point: P, kind: PrrCopyKind): boolean | Promise<boolean>; status(point: P): string | null; set(point: P, status: PrrStatusName | null): Promise<boolean> }) {
     const failed = el('div', {});
     const items = list.map((point) => {
-      const copy = UI.copyPrompt.forPoint({ copy: (kind) => on.copy(point, kind), failed: () => failed.replaceChildren(UI.notice.build({ text: UI.notice.WORDS.copy }).root) });
-      copy.menu.button.setAttribute('aria-label', 'Copy prompt, ' + point.where);
-      copy.menu.button.addEventListener('click', () => failed.replaceChildren());
-      return el('li', { class: 'prr-point' }, el('div', { class: 'prr-point-words' }, el('code', {}, point.where), el('span', {}, point.title)), copy.root);
+      const menu = UI.agentMenu.build({ agent: on.agent || '', setup: on.setup, failed: () => failed.replaceChildren(UI.notice.build({ text: UI.notice.WORDS.copy }).root),
+        rows: ([['explain', 'Explain', 'book'], ['address', 'Address', 'check'], ['check', 'Check changes', 'code-review']] as const)
+          .map(([kind, label, icon]) => ({ id: kind, label, icon, copy: () => on.copy(point, kind) })) });
+      menu.button.classList.add('prr-square');
+      menu.button.setAttribute('aria-label', menu.name + ', ' + point.where);
+      menu.button.addEventListener('click', () => failed.replaceChildren());
+      const state = (value: string | null): HTMLElement => {
+        const made = UI.setStatus.build({ submitted: true, point: true, status: value }, { set: async (to) => {
+          if (!(await on.set(point, to))) return;
+          const next = state(to);
+          made.root.replaceWith(next);
+          next.querySelector<HTMLElement>('[data-act="status"]')?.focus();
+        } });
+        made.menu?.button.setAttribute('aria-label', made.menu.button.textContent!.trim() + ', ' + point.where);
+        return made.root;
+      };
+      return el('li', { class: 'prr-point' }, el('div', { class: 'prr-point-words' }, el('code', {}, point.where), el('span', {}, point.title)), state(on.status(point)), menu.root);
     });
     return el('details', { class: 'prr-points' }, el('summary', {}, UI.kit.icon('closed'), plural(list.length, 'more point', 'more points') + ' folded inside this summary'), el('ul', {}, ...items), failed);
   }

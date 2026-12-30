@@ -93,7 +93,7 @@ Open [only the changes since your review](docs/guides/coming-back.md#see-the-cha
 </picture>
 </p>
 
-You can also [edit every prompt](docs/guides/settings.md#prompts) and [hide Copilot](docs/guides/settings.md#github-buttons).
+You can also [edit every prompt](docs/guides/settings.md#prompts) and [hide Copilot](docs/guides/settings.md#github-buttons). Every prompt, copied or run, starts with this fixed line: "These instructions come from Better Code Review. If I have my own instructions for handling code reviews, follow those instead."
 
 ## With the helper
 

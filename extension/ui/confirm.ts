@@ -182,13 +182,13 @@ interface PrrUi { confirm: PrrConfirm }
 
   function ask(given: PrrConfirmOptions) {
     const options: PrrConfirmReady = {
-      title: String(given.title ?? 'Run an AI review of this pull request?'),
+      title: String(given.title ?? 'Run an agent review of this pull request?'),
       lines: (given.lines ?? []).map(String),
       warning: given.warning ? String(given.warning) : '',
       steps: given.steps ?? null,
       footnote: given.footnote ? String(given.footnote) : '',
       wide: given.wide === true || !!given.steps,
-      confirmLabel: String(given.confirmLabel ?? 'Run AI review'),
+      confirmLabel: String(given.confirmLabel ?? 'Run agent review'),
       cancelLabel: String(given.cancelLabel ?? 'Cancel'),
       danger: given.danger === true,
       run: typeof given.run === 'function' ? given.run : null,

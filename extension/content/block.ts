@@ -35,13 +35,15 @@ interface PrrBlockSpot { after: Element; left: string | null; right: string | nu
 interface PrrHit { comment: PrrPageComment; row: PrrBlockRow; finding: { id: string } }
 interface PrrMenuAction { key: string; label: string; run(): void }
 interface Prr {
+  agentName?: string;
   actions: { items(hit: PrrHit): PrrMenuAction[] };
   block: {
     ask(op: string, fields: object): Promise<PrrBlockReply>;
     onPage(): PrrOnPage[];
     kinds(data: PrrBlockData): Map<string, PrrKind>;
     linkTo(ctx: PrrPageCtx, row: { id: number | string; thread?: unknown }): string;
-    copy(ctx: PrrPageCtx, kind: string, pick: (data: PrrBlockData) => PrrBlockRow[]): Promise<boolean>;
+    copy(ctx: PrrPageCtx, kind: PrrPromptKind, pick: (data: PrrBlockData) => PrrBlockRow[]): Promise<boolean>;
+    copyMarked(ctx: PrrPageCtx, plan: (data: PrrBlockData) => { row: PrrBlockRow; action: PrrAction }[], points: PrrPromptComment[]): Promise<boolean>;
     toAddress(data: PrrBlockData): PrrBlockRow[];
     waiting(data: PrrBlockData): PrrBlockRow[];
     /** The waiting ones you have no pending reply in */
@@ -280,7 +282,7 @@ interface Prr {
   const threadOf = <R extends { thread?: string }>(data: { comments: R[] }, row: R) => self.PRR_TRACKING.threadOf(data.comments, row);
   B.statusOf = (data, row) => {
     const { status } = self.PRR_TRACKING.stateOf(data as PrrTrackingData, row as PrrTrackingRow);
-    return status === 'improve' || status === 'ready' || status === 'addressed' ? status : null;     // a draft is nothing saved
+    return status === 'improve' || status === 'ready' || status === 'addressed' || status === 'reply' ? status : null;     // a draft is nothing saved
   };
 
   function entry(data: PrrBlockData, row: PrrBlockRow, whole: boolean) {
@@ -292,22 +294,22 @@ interface Prr {
     const convention = conventionOf(first);
     // what you said should change, on each annotated pending comment of yours
     const wish = (r: PrrBlockRow) => (r.pending && r.mine && requested(data, r.node_id)) || '';
-    return { id: reply ? row.id : first.id, request: wish(first), mine: !!first.mine, path: first.path, line: first.line, old: first.old, earlier: first.earlier, author: first.author, body: first.body || '',
-      replies: rest.map((r) => ({ author: r.author, body: r.body || '', about: reply && r === row, pending: r.pending, request: wish(r) })), about: reply, convention: convention ? convention.title : '' };
+    return { id: reply ? row.id : first.id, annotations: wish(first), mine: !!first.mine, path: first.path, line: first.line, old: first.old, earlier: first.earlier, author: first.author, body: first.body || '',
+      replies: rest.map((r) => ({ author: r.author, body: r.body || '', about: reply && r === row, pending: r.pending, annotations: wish(r) })), about: reply, convention: convention ? convention.title : '' };
   }
-  function promptText(ctx: PrrPageCtx, data: PrrBlockData, kind: string, rows: PrrBlockRow[], prompts?: Record<string, string>) {
+  // Several comments to address, reply to or reword go in the bulk prompt, under a heading for the action.
+  function promptText(ctx: PrrPageCtx, data: PrrBlockData, kind: PrrPromptKind, rows: PrrBlockRow[], prompts?: Record<string, string>) {
     if (!rows.length) throw new Error('nothing to copy');
-    const whole = kind === 'address' || kind === 'reply' || kind === 'ask';
-    // whether you wrote the pull request changes what the prompt asks for
-    const yours = typeof data.own === 'boolean' || (data.viewer && data.author) ? own(data) : null;
-    return self.PRR_PROMPTS.build(kind, { repo: ctx.owner + '/' + ctx.repo, pr: ctx.pr, own: yours, comments: rows.map((r) => {
-      const c = entry(data, r, whole);
+    const whole = kind === 'address' || kind === 'draft-reply' || kind === 'explain';
+    const bulk = rows.length > 1 && (kind === 'address' || kind === 'draft-reply' || kind === 'reword');
+    return self.PRR_PROMPTS.build(bulk ? 'bulk-marked' : kind, { repo: ctx.owner + '/' + ctx.repo, pr: ctx.pr, comments: rows.map((r) => {
+      const c: PrrPromptComment = Object.assign(entry(data, r, whole), bulk ? { action: kind as PrrAction } : {});
       return c.body ? c : Object.assign(c, { body: '(The text of this comment was not loaded.)' });
     }) }, prompts);
   }
-  // `pick` names the rows from a fresh read. The write starts inside the click, so the text may still be on its way.
-  B.copy = async function (ctx: PrrPageCtx, kind: string, pick: (data: PrrBlockData) => PrrBlockRow[]) {
-    const text = Promise.all([read(ctx, true), self.PRR_SETTINGS.read()]).then(([data, held]) => promptText(ctx, data, kind, pick(data), held.prompts));
+  // The write starts inside the click, so the text may still be on its way.
+  async function write(ctx: PrrPageCtx, make: (data: PrrBlockData, prompts: Record<string, string>) => string) {
+    const text = Promise.all([read(ctx, true), self.PRR_SETTINGS.read()]).then(([data, held]) => make(data, held.prompts));
     const plain = async () => navigator.clipboard.writeText(await text);
     try {
       if (window.ClipboardItem && navigator.clipboard.write) {
@@ -316,7 +318,18 @@ interface Prr {
       } else await plain();
       return true;
     } catch (e) { return false; }
-  };
+  }
+  // `pick` names the rows from a fresh read.
+  B.copy = (ctx: PrrPageCtx, kind: PrrPromptKind, pick: (data: PrrBlockData) => PrrBlockRow[]) => write(ctx, (data, prompts) => promptText(ctx, data, kind, pick(data), prompts));
+  // One prompt for every marked comment, a section for each action, the summary points still to address among them.
+  B.copyMarked = (ctx: PrrPageCtx, plan: (data: PrrBlockData) => { row: PrrBlockRow; action: PrrAction }[], points: PrrPromptComment[]) => write(ctx, (data, prompts) => {
+    const comments = plan(data).map(({ row, action }) => {
+      const c: PrrPromptComment = Object.assign(entry(data, row, action !== 'reword'), { action });
+      return c.body ? c : Object.assign(c, { body: '(The text of this comment was not loaded.)' });
+    }).concat(points.map((point) => Object.assign({ action: 'address' as PrrAction }, point)));
+    if (!comments.length) throw new Error('nothing to copy');
+    return self.PRR_PROMPTS.build('bulk-marked', { repo: ctx.owner + '/' + ctx.repo, pr: ctx.pr, comments }, prompts);
+  });
   // Your own pull request: every submitted conversation still open, one a thread, and the general comments waiting for you.
   // Addressed and Resolved are left out, and so are your pending comments: Copy prompt has a group of their own for them.
   B.toAddress = (data: PrrBlockData) => {
@@ -408,9 +421,10 @@ interface Prr {
   // what the buttons for a comment are drawn from
   function viewOf(data: PrrBlockData, row: PrrBlockRow, kind: PrrKind) {
     const view: PrrCommentData = { kind: kind === 'earlier' ? 'quiet' : kind, aiReview: !!row.ai, number: row.number, convention: conventionOf(row), status: B.statusOf(data, row),
-      ownPullRequest: own(data), file: !!row.path, place: row.path ? row.path + ((row.line as number) > 0 ? ' line ' + row.line : '') : '', editor: editor || 'editor' };
+      ownPullRequest: own(data), others: !threadOf(data, row)[0]!.mine, file: !!row.path, place: row.path ? row.path + ((row.line as number) > 0 ? ' line ' + row.line : '') : '', editor: editor || 'editor' };
     if (kind === 'earlier') view.aiReview = false;
     if (PRR.reply) Object.assign(view, PRR.reply.footer(row));
+    view.agent = PRR.agentName || '';
     view.replying = !!row.pending && threadOf(data, row)[0] !== row;
     offerImprove(view, data, row);
     return view;
@@ -486,12 +500,12 @@ interface Prr {
   // elsewhere in the thread is cleared, or it would show in its place.
   async function saveStatus(ctx: PrrPageCtx, row: PrrBlockRow, status: PrrStatusName | null) {
     const data = last.data!, thread = threadOf(data, row), on = row.pending ? row : thread.find((r) => !r.pending) || row;
-    let reply = await save(ctx, on, status === 'addressed' ? { status, seen_id: seenIn(thread) } : { status });
+    let reply = await save(ctx, on, status === 'addressed' || status === 'reply' ? { status, seen_id: seenIn(thread) } : { status });
     // a pending comment's status is its own
     for (const other of row.pending ? [] : thread) {
       if (!reply.ok) break;
       const kept = (data.data[other.node_id] || {}).status;
-      if (reply.ok && other.node_id !== on.node_id && kept && (kept !== 'addressed') === row.pending) reply = await save(ctx, other, { status: null });
+      if (reply.ok && other.node_id !== on.node_id && (kept === 'addressed' || kept === 'reply')) reply = await save(ctx, other, { status: null });
     }
     return reply;
   }
@@ -520,7 +534,8 @@ interface Prr {
       check: () => PRR.reply.check(row.node_id),
       showCheck: () => PRR.reply.reopenCheck(row.node_id),
       improve: () => PRR.ai.rewrite(row.node_id),
-      copy: (k: PrrCopyKind) => B.copy(ctx, k, (fresh) => fresh.comments.filter((r) => r.node_id === row.node_id)),
+      setup: () => self.PRR_SWITCH.send({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS, section: 'h-ai' }),
+      copy: (k: PrrCopyKind) => B.copy(ctx, k as PrrPromptKind, (fresh) => fresh.comments.filter((r) => r.node_id === row.node_id)),
       set: async (status: PrrStatusName | null) => {
         const reply = await saveStatus(ctx, row, status), key = row.thread || row.node_id;
         if (!reply.ok) { unsaved.set(key, reply.state === 'host-error' ? 'Status not saved. Reload the page and try again.' : 'Status not saved. ' + UI.errors.words(reply)); tellUnsaved(row, said); return; }
@@ -1082,7 +1097,7 @@ interface Prr {
     view.failed = refused.has(thread);
     view.busy = resolving.has(thread);
     const target = noted || row;
-    const signature = JSON.stringify([target.node_id, PRR.ai && PRR.ai.stage(target.node_id), !!(PRR.ai && PRR.ai.box(target.node_id)), view.newReply, view.submitted, view.resolved, view.canResolve, view.failed, view.busy, thread, row.node_id, kind, row.ai, view.place, view.improve, view.status, view.posted, checked && checked.node_id, shut && shut.node_id, own(data), editor, PRR.reply && PRR.reply.sig(row)]);
+    const signature = JSON.stringify([target.node_id, PRR.ai && PRR.ai.stage(target.node_id), !!(PRR.ai && PRR.ai.box(target.node_id)), view.newReply, view.submitted, view.resolved, view.canResolve, view.failed, view.busy, thread, row.node_id, kind, row.ai, view.place, view.agent, view.improve, view.status, view.posted, checked && checked.node_id, shut && shut.node_id, own(data), editor, PRR.reply && PRR.reply.sig(row)]);
     let bar = bars.get(card);
     if (!bar || !bar.node.isConnected || bar.signature !== signature) {
       // by its action first: the words of the status button change with the status
@@ -1172,7 +1187,7 @@ interface Prr {
       const card = cards[at];
       if (card) threads.set(card, { p, row, kind });
       annotate(ctx, data!, p, row);
-      const signature = JSON.stringify([kind, row.ai, row.number, conventionOf(row), Object.assign({}, data!.data[key], { request: undefined }), !!card, PRR.ai && PRR.ai.stage(key), own(data!), editor, !!(PRR.ai && PRR.ai.box(key)), PRR.reply && PRR.reply.sig(row)]);
+      const signature = JSON.stringify([kind, row.ai, row.number, conventionOf(row), Object.assign({}, data!.data[key], { request: undefined }), !!card, PRR.ai && PRR.ai.stage(key), own(data!), editor, PRR.agentName, !!(PRR.ai && PRR.ai.box(key)), PRR.reply && PRR.reply.sig(row)]);
       const had = drawn.get(key);
       seen.add(key);
       if (had && (had.node.isConnected || had.empty) && had.signature === signature) { placeButtons(p, key, had.pops, had.root); const fitted = tend(p, had, spots[at]!); if (fitted) fits.push(fitted); return; }
@@ -1338,7 +1353,7 @@ interface Prr {
     const ctx = last.ctx, row = hit.row;
     const list = [];
     const flags: Partial<PrrAiFlags> = PRR.ai ? PRR.ai.flags() : {};
-    if (flags.improve && row.pending && row.mine) list.push({ key: 'improve', label: 'Improve with AI', run: () => PRR.ai.openImprove(row.node_id) });
+    if (flags.improve && row.pending && row.mine) list.push({ key: 'improve', label: 'Reword', run: () => PRR.ai.openImprove(row.node_id) });
     // the helper finds your copy of the repository, so without it there is nothing to open
     if (row.path && last.data && !last.data.alone) list.push({ key: 'editor', label: 'Open in ' + (editor || 'editor'), run: () => {
       openInEditor(ctx!, row, document.activeElement as HTMLElement | null, (said, links = []) => {

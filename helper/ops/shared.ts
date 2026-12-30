@@ -8,7 +8,7 @@ import { HostError } from './index.ts';
 
 // "note" is no longer used; it stays so that notes saved by an earlier version are not dropped
 export const FIELDS: readonly SharedField[] = ['status', 'seen_id', 'note', 'draft', 'request'];
-export const STATUSES: readonly string[] = ['improve', 'ready', 'addressed'];
+export const STATUSES: readonly string[] = ['improve', 'ready', 'addressed', 'reply'];
 const NOTE_MAX = 4000, DRAFT_MAX = 65000, REQUEST_MAX = 65000;     // request: what you said should change in a pending comment
 const SIZE_MAX = 4 * 1024 * 1024;                                 // one pull request's entries
 const REPLY_MAX = 900 * 1000;                                     // Chrome refuses a reply over 1 MB

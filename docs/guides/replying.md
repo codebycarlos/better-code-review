@@ -22,15 +22,16 @@ At the end of each thread, choose a status:
 
 | Status | Meaning |
 |---|---|
-| Open | Still to do |
+| To address | Still to do |
+| To reply | On someone else's comment: you still owe a reply |
 | Addressed | You have dealt with it. Private to you |
 | Resolved | Resolved on GitHub, for everyone |
 
-To unresolve, choose **Open** or **Addressed**.
+To unresolve, choose **To address** or **Addressed**.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/status-submitted-dark.png">
-  <img src="../images/status-submitted-light.png" width="800" alt="The status menu on a submitted conversation, with Open, Addressed and Resolved.">
+  <img src="../images/status-submitted-light.png" width="800" alt="The status menu on a submitted conversation, with To address, Addressed and Resolved.">
 </picture>
 
 Replying does not change the status. If someone replies after you choose **Addressed**, the thread gets a **New reply** tag.

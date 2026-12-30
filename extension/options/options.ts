@@ -25,8 +25,8 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
   // the AIs the helper can run, with what each needs
   const AIS = {
     claude: { name: 'Claude Code', needs: 'You also need Claude Code, signed in.' },
-    other: { name: 'Another AI adapter', needs: 'After you install the helper, choose Other under Your AI adapter and press Copy prompt. Your AI coding tool then writes the adapter.' },
-    none: { name: 'No AI', needs: '' }
+    other: { name: 'Another agent adapter', needs: 'After you install the helper, choose Other under Your agent adapter and press Copy prompt. Your AI coding tool then writes the adapter.' },
+    none: { name: 'No agent', needs: '' }
   };
   type HelperAi = keyof typeof AIS;
   const WINDOWS = 'The helper doesn\u2019t work on Windows. Everything else does.';
@@ -202,7 +202,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
       const { needs } = AIS[chosenAi];
       help(after, [{ text: 'You need macOS or Linux and the GitHub command line tool (gh), signed in.' + (needs ? ' ' + needs : '') }, ...steps(false)]);
     };
-    set.appendChild(el('legend', 'opt-label', 'Do you also want to connect an AI adapter? (optional)'));
+    set.appendChild(el('legend', 'opt-label', 'Do you also want to connect an agent adapter? (optional)'));
     (Object.keys(AIS) as HelperAi[]).forEach((id) => {
       const label = el('label', 'opt-check'), input = el('input');
       Object.assign(input, { type: 'radio', name: 'helper-ai-kind', id: 'helper-ai-' + id, checked: id === chosenAi });
@@ -297,7 +297,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     fillHelp(lines);
     if (connected && chosenAi !== 'none' && self.PRR_AI_STATE !== 'ready') {
       document.dispatchEvent(new CustomEvent('prr:pick-ai', { detail: chosenAi }));
-      const next = el('a', '', chosenAi === 'other' ? 'Next, connect your AI adapter' : 'Next, connect ' + AIS[chosenAi].name);
+      const next = el('a', '', chosenAi === 'other' ? 'Next, connect your agent adapter' : 'Next, connect ' + AIS[chosenAi].name);
       next.href = '#h-ai';
       next.addEventListener('click', (event) => { event.preventDefault(); show('h-ai'); });
       $('helper-status').append(' ', next);
@@ -354,7 +354,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     self.PRRUI.confirm.ask({
       title: 'Delete all data?',
       lines: ['Deletes your statuses, drafts and preferences from this browser. You cannot undo it.',
-        'Nothing on GitHub changes. You will be asked to agree again before anything is sent to an AI.'],
+        'Nothing on GitHub changes. You will be asked to agree again before anything is sent to an agent.'],
       confirmLabel: 'Delete all data', danger: true, runningLabel: 'Deleting\u2026',
       opener: $('delete-data'),
       run: async () => {
@@ -402,7 +402,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
 
   async function start() {
     $('replay-tour').addEventListener('click', replayTour);
-    PROMPT_LIST.draw($('prompts'), $('ai-prompts'));
+    PROMPT_LIST.draw($('prompts'));
     saved = await SETTINGS.read();
     platform = chrome.runtime.getPlatformInfo ? (await chrome.runtime.getPlatformInfo()).os : '';
     fill();

@@ -66,7 +66,7 @@
         </div>
         <div id="panel-helper" class="opt-panel">
       <p id="helper-status" class="opt-muted" role="status" aria-live="polite" tabindex="-1" hidden></p>
-          <p id="helper-about" class="opt-muted opt-small">Optional. The extension works without it. This small program adds Open in editor, a count of comments left to address, submitted conversations and every file in the progress bar. It is also how you connect an AI adapter. <a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/getting-started.md#install-the-helper" target="_blank" rel="noopener">How to install it</a></p>
+          <p id="helper-about" class="opt-muted opt-small">Optional. The extension works without it. This small program adds Open in editor, a count of comments left to address, submitted conversations and every file in the progress bar. It is also how you connect an agent adapter. <a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/getting-started.md#install-the-helper" target="_blank" rel="noopener">How to install it</a></p>
           <button type="button" id="helper-allow" class="prrui-btn" hidden>Allow the helper</button>
           <ul id="helper-checks" class="opt-checklist" aria-label="Helper status" hidden></ul>
       <div id="helper-help" class="opt-help" hidden></div>
@@ -76,19 +76,19 @@
       </div>
     </section>
     <details id="extra" class="opt-list opt-block opt-fold">
-      <summary class="opt-group-name"><svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg><span id="g-ai">AI adapter (optional)</span></summary>
-      <p class="opt-muted opt-small opt-fold-lede">Connect an AI adapter to rewrite comments, draft replies and check changes. It needs the <a href="#h-helper">helper</a>.</p>
+      <summary class="opt-group-name"><svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg><span id="g-ai">Agent adapter (optional)</span></summary>
+      <p class="opt-muted opt-small opt-fold-lede">Connect an agent adapter to rewrite comments, draft replies and check changes. It needs the <a href="#h-helper">helper</a>.</p>
       <section class="opt-item" aria-labelledby="h-ai">
-        <div class="opt-top"><h3 id="h-ai" class="opt-name" tabindex="-1">Your AI adapter</h3><p id="value-ai" class="opt-value">Checking…</p></div>
+        <div class="opt-top"><h3 id="h-ai" class="opt-name" tabindex="-1">Your agent adapter</h3><p id="value-ai" class="opt-value">Checking…</p></div>
         <div id="panel-ai" class="opt-panel">
-          <p class="opt-muted opt-small">Powers the AI buttons on GitHub, through the <a href="#h-helper">helper</a>.</p>
-          <p id="ai-needs-helper" hidden>To connect an AI adapter, first <a href="#h-helper">add the helper</a>.</p>
+          <p class="opt-muted opt-small">Powers the agent buttons on GitHub, through the <a href="#h-helper">helper</a>.</p>
+          <p id="ai-needs-helper" hidden>To connect an agent adapter, first <a href="#h-helper">add the helper</a>.</p>
           <div id="ai-row" hidden>
             <p id="ai-who"></p>
           </div>
           <form id="ai-form" novalidate>
             <div id="ai-pick" class="opt-field">
-              <label class="opt-label" for="ai-kind">Which AI adapter do you use?</label>
+              <label class="opt-label" for="ai-kind">Which agent adapter do you use?</label>
               <select id="ai-kind" class="opt-input">
                 <option value="claude">Claude Code</option>
                 <option value="other">Other</option>
@@ -100,7 +100,7 @@
             </div>
             <div id="ai-other" class="opt-field" hidden>
               <div id="ai-prompt-row" class="opt-row opt-prompt-row">
-                <p id="ai-prompt-help">The helper comes with an adapter for Claude Code. For another AI, paste this prompt into your AI agent, and it writes one.</p>
+                <p id="ai-prompt-help">The helper comes with an adapter for Claude Code. For another agent, paste this prompt into your agent, and it writes one.</p>
               </div>
               <label class="opt-label" for="ai-name">Adapter name</label>
               <input id="ai-name" class="opt-input" type="text" spellcheck="false" autocomplete="off" aria-describedby="ai-status">
@@ -115,16 +115,11 @@
           <p id="ai-status" role="status" aria-live="polite"></p>
         </div>
       </section>
-      <div class="opt-item opt-fold-body">
-        <h3 id="h-prompts" class="opt-name" tabindex="-1">AI prompts</h3>
-        <p class="opt-muted opt-small">Everything your AI is asked to do is here, and you can change all of it. Text in double braces is filled in when the prompt is used.</p>
-        <div id="ai-prompts"></div>
-      </div>
     </details>
     <details id="copy-prompts" class="opt-list opt-block opt-fold">
-      <summary class="opt-group-name"><svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg><span id="g-prompts">Customise copy prompts</span></summary>
+      <summary class="opt-group-name"><svg class="opt-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4"/></svg><span id="g-prompts">Prompts</span></summary>
       <div class="opt-fold-body">
-        <p class="opt-muted opt-small opt-lede">The words each Copy prompt button copies. You can change them.</p>
+        <p id="prompts-note" class="opt-muted opt-small opt-lede">Copy prompt and your agent use the same prompts. One per action, and two for many comments at once. A fixed opening line is added in front of each. You can change all of them. Text in double braces is filled in when the prompt is used.</p>
         <div id="prompts"></div>
       </div>
     </details>

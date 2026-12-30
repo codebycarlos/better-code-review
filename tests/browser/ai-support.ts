@@ -41,7 +41,7 @@ function fake(setup: Record<string, unknown>) {
   };
   const ai = (type: string, m: any) => {
     state.calls.push(type);
-    if (type === 'ai.hello') return { ok: true, ai: { state: state.command === 'ok' ? 'ready' : 'silent', jobs: state.offers || ['improve', 'reply', 'check'] } };
+    if (type === 'ai.hello') return { ok: true, ai: { state: state.command === 'ok' ? 'ready' : 'silent', name: 'Test AI', jobs: state.offers || ['improve', 'reply', 'check'] } };
     if (['ai.improve', 'ai.reply', 'ai.check'].includes(type)) {
       const job = 'job' + (++made);
       state.jobs[job] = { kind: type.slice(3), input: JSON.parse(JSON.stringify(m.input)), reply: { ok: true, job, state: 'running' } };

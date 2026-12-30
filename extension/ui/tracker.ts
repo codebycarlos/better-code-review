@@ -41,7 +41,7 @@ interface PrrUi { tracker: PrrTracker }
   };
   const FILES = { name: 'Files', label: 'files viewed', short: 'viewed', done: 'viewed', none: 'no files', one: 'file', many: 'files', step: 'unviewed file' };
   const STATES: Record<string, [word: string, sentence: string]> = {
-    draft: ['Draft', 'is a draft'], improve: ['Needs rewording', 'needs rewording'], ready: ['Ready', 'is ready'], open: ['Open', 'is open'], addressed: ['Addressed', 'is addressed'], resolved: ['Resolved', 'is resolved'],
+    draft: ['Draft', 'is a draft'], improve: ['Needs rewording', 'needs rewording'], ready: ['Ready', 'is ready'], open: ['To address', 'is to address'], reply: ['To reply', 'needs a reply'], addressed: ['Addressed', 'is addressed'], resolved: ['Resolved', 'is resolved'],
     viewed: ['Viewed', 'is viewed'], unviewed: ['Not viewed', 'is not viewed'], changed: ['Changed since you viewed it', 'has changed since you viewed it']
   };
   const DONE = ['ready', 'addressed', 'resolved', 'viewed'];
@@ -242,7 +242,7 @@ interface PrrUi { tracker: PrrTracker }
 
     // ---- drawing
 
-    const tone = (items: Item[]) => (items.some((item) => item.state === 'improve') ? 'work' : items.every((item) => item.state === 'addressed') ? 'done prr-track-addressed' : items.every((item) => DONE.includes(item.state)) ? 'done' : 'none');
+    const tone = (items: Item[]) => (items.some((item) => item.state === 'improve') ? 'work' : items.every((item) => item.state === 'addressed' && !item.comment?.newReply) ? 'done prr-track-addressed' : items.every((item) => DONE.includes(item.state)) ? 'done' : 'none');
 
     function draw() {
       const key = JSON.stringify([now, size]);

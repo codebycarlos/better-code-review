@@ -46,7 +46,7 @@ interface PrrUi { aiPanel: PrrAiPanel }
     el('span', {}, words), press('Stop', 'cancel', on.cancel));
 
   function problem(held: PrrAiProblem, on: PrrAiImproveOn) {
-    const labels: Record<string, string> = { retry: 'Try again', improve: 'Improve with AI', copy: 'Copy', prefs: 'Open Preferences' };
+    const labels: Record<string, string> = { retry: 'Try again', improve: 'Reword', copy: 'Copy', prefs: 'Open Preferences' };
     const press = async () => {
       const done = await on[held.button!]();
       if (held.button === 'copy') root.querySelector('button')!.textContent = done ? 'Copied' : 'Copy';
@@ -61,7 +61,7 @@ interface PrrUi { aiPanel: PrrAiPanel }
     const titleId = id('prr-ai');
     const box = el('div', { class: 'prr-note prr-ai', role: 'group', 'aria-labelledby': titleId });
     const suggested = state.text != null;
-    box.append(head(suggested ? 'AI suggestion' : 'Improve this comment', titleId, on));
+    box.append(head(suggested ? 'Suggestion' : 'Reword this comment', titleId, on));
     // the box's own button starts the same request, so the notice does not repeat it
     const retrying = !!state.problem && state.problem.button === 'retry';
     const shown = retrying ? Object.assign({}, state.problem, { button: null }) : state.problem;
@@ -70,10 +70,10 @@ interface PrrUi { aiPanel: PrrAiPanel }
     // every button of the box goes in one row at its end, which the footer under the box takes over (content/ai.ts)
     const row = el('div', { class: 'prr-actions', 'data-slot': 'actions' });
     if (state.running) {
-      const words = working('AI is writing a suggestion' + (state.progress ? ', ' + state.progress : '') + '. You can carry on.', on);
+      const words = working('The agent is writing a suggestion' + (state.progress ? ', ' + state.progress : '') + '. You can carry on.', on);
       row.append(words.querySelector('button')!);
       box.append(words);
-    } else if (!suggested || retrying) row.append(press(retrying ? 'Try again' : 'Improve with AI', 'instruction-go', on.improve, 'primary'));
+    } else if (!suggested || retrying) row.append(press(retrying ? 'Try again' : 'Reword', 'instruction-go', on.improve, 'primary'));
     if (row.children.length) box.append(row);
     return box;
   }

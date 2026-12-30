@@ -39,7 +39,7 @@ test('with no helper: it draws, a status stays after a reload, Copy prompt works
 
   // a new pending thread's buttons are in its one row
   const first = page.locator('.prr-block').filter({ has: page.getByRole('button', { name: /^Status:/ }) }).first();
-  const copy = page.locator(".prr-pops").getByRole("button", { name: /^Copy prompt/ }).first();
+  const copy = page.locator(".prr-pops").getByRole("button", { name: /(^Copy prompt| actions)/ }).first();
   // Cmd+A on your comment selects all of it, as the pencil does: the annotation is saved and goes with the prompt
   const text = page.getByRole('group', { name: /Your comment/ }).first();
   await text.focus();
@@ -49,7 +49,7 @@ test('with no helper: it draws, a status stays after a reload, Copy prompt works
   await field.press('Enter');
   await page.getByRole('button', { name: /^First comment[^]*Then stop\. Annotation: Say what to do first/ }).waitFor();
   await copy.click();
-  await page.getByRole('menuitem', { name: 'Prompt to address this comment' }).first().click();
+  await page.locator('.prr-agent:popover-open .prr-agent-copy, .prr-agent-none:popover-open .prr-agent-run').first().click();
   await page.waitForTimeout(300);
   assert.match(await page.evaluate(() => navigator.clipboard.readText()), /- "First comment.*Then stop\.": Say what to do first/);
   await first.getByRole('button', { name: /^Status:/ }).click();
@@ -60,7 +60,7 @@ test('with no helper: it draws, a status stays after a reload, Copy prompt works
   // Finish your review needs no helper: GitHub's page says how many are pending
   await page.locator('.prr-finish-review').waitFor();
   await copy.click();
-  await page.getByRole('menuitem', { name: 'Prompt to address this comment' }).first().click();
+  await page.locator('.prr-agent:popover-open .prr-agent-copy, .prr-agent-none:popover-open .prr-agent-run').first().click();
   await page.waitForTimeout(300);
   assert.match(await page.evaluate(() => navigator.clipboard.readText()), /First comment/);
 

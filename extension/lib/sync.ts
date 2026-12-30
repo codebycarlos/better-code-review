@@ -46,6 +46,19 @@ declare var PRR_SYNC: {
         if (!Object.keys(entry.fields).length) delete entries[node];
       }
     }
+    // To reply is held back the same way, with the seen_id that goes with it, and the helper's older value is not taken
+    const held = new Set<string>();
+    const replying = Object.keys(before).filter((node) => before[node]!.values.status === 'reply' && was(node, 'status') !== 'reply');
+    if (replying.length && takes && !(await takes('reply'))) {
+      for (const node of replying) {
+        held.add(node);
+        const entry = entries[node];
+        if (!entry) continue;
+        delete entry.fields.status;
+        delete entry.fields.seen_id;
+        if (!Object.keys(entry.fields).length) delete entries[node];
+      }
+    }
     const ids = { owner: where.owner, repo: where.repo, pr: where.pr };
     if (Object.keys(entries).length && !(await send('sync.push', Object.assign({ entries }, ids))).ok) return { changed: false, agent: [] };
     for (const [node, entry] of Object.entries(entries)) {   // the helper has these now
@@ -60,7 +73,7 @@ declare var PRR_SYNC: {
       const current = await local(where);
       for (const name of NAMES) {
         const theirs = entry.fields[name];
-        if (!theirs) continue;
+        if (!theirs || (held.has(node) && (name === 'status' || name === 'seen_id'))) continue;
         const here = mine(current, node, name);
         if (here !== theirs.v) {
           if (here !== mine(before, node, name)) continue;   // typed during this run
@@ -69,7 +82,10 @@ declare var PRR_SYNC: {
             if (name === 'draft') await root.PRR_KEEP.saveDraft(Object.assign(at, { text: theirs.v || '', was: here || '' }));
             else if (name === 'request') await root.PRR_KEEP.save(Object.assign(at, { request: theirs.v || '' }));
             else if (name === 'status') await root.PRR_KEEP.save(Object.assign(at, { status: theirs.v }));
-            else if (mine(await local(where), node, 'status') === 'addressed') await root.PRR_KEEP.save(Object.assign(at, { status: 'addressed', seen_id: theirs.v }));
+            else {
+              const status = mine(await local(where), node, 'status');
+              if (status === 'addressed' || status === 'reply') await root.PRR_KEEP.save(Object.assign(at, { status, seen_id: theirs.v }));
+            }
           } catch (e) { continue; }
           changed = true;
           if (theirs.by === 'agent') agent.push(node + ' ' + name);

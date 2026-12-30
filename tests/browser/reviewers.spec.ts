@@ -138,7 +138,7 @@ test('confirming starts one review for this pull request, shows the stage and of
   } finally { await s.ctx.close(); }
 });
 
-test('a finished review shows no verdict label, the pending comments link and a Re-run AI review button', { skip }, async () => {
+test('a finished review shows no verdict label, the pending comments link and a Re-run agent review button', { skip }, async () => {
   const s = await session('light', (fx: any) => { fx.status.review = REVIEW; fx.total = 2; });
   try {
     await until(s.page, () => document.querySelector('[data-prr-row="claude"] a.prr-rr-link'));
@@ -151,7 +151,7 @@ test('a finished review shows no verdict label, the pending comments link and a 
     await shoot(s, 'reviewed', 'light');
     await shoot(s, 'reviewed', 'dark');
     assert.equal(await s.page.locator(MENU).count(), 0, 'nothing else to put in a menu');
-    await s.page.getByRole('button', { name: 'Re-run AI review' }).click();
+    await s.page.getByRole('button', { name: 'Re-run agent review' }).click();
     await s.page.waitForSelector('[data-prr-confirm="open"]', { state: 'attached' });
     assert.match(await dialogText(s), /Nothing has changed since the last review\./);
   } finally { await s.ctx.close(); }

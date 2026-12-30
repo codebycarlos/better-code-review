@@ -97,7 +97,7 @@ async function mutate(query: string, fields: Obj): Promise<Obj> {
   return JSON.parse(await gh(args)).data;
 }
 
-/** Puts the findings in the person's own pending review. It never submits. */
+/** Puts the findings in the person's own pending review. */
 async function addComments(reviewId: string, url: string, found: [Obj, string][]): Promise<void> {
   let seen: Seen;
   try {
@@ -143,7 +143,7 @@ export async function review(reviewId: string): Promise<void> {
   const url: string = given.pr.url;
   reviews.save(reviewId, { head_sha: (await pulls.view(url)).headRefOid });
   const since: string | null = given.since_sha;
-  const answer = (await ask(given.instructions, { schema: SCHEMA, group: false })).structured_output;
+  const answer = (await ask(given.instructions + (since ? `\n\nReview only the commits after ${since}.` : ''), { schema: SCHEMA, group: false })).structured_output;
   if (!answer.reviewed) {
     throw new Failure(('Claude could not review this. ' + String(answer.problem ?? '').trim().slice(0, 150)).trim().slice(0, 200));
   }

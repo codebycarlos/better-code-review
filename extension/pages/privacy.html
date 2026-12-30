@@ -20,7 +20,7 @@
 <table>
 <thead><tr><th>What</th><th>Where</th><th>How long</th></tr></thead>
 <tbody>
-<tr><td>Statuses, the number of the latest comment you had seen when you marked a thread <strong>Addressed</strong>, unsent drafts, annotations, whether the progress bar shows files or comments, and settings, including your prompts</td><td>Chrome's storage for this extension</td><td>Until you remove it</td></tr>
+<tr><td>Statuses, the number of the latest comment you had seen when you marked a thread <strong>Addressed</strong>, unsent drafts, annotations, the statuses of summary points, whether the progress bar shows files or comments, and settings, including your prompts</td><td>Chrome's storage for this extension</td><td>Until you remove it</td></tr>
 <tr><td>For each pull request with something unfinished: its repository, number, title, your pending comments' count and ids, and your GitHub login, for the side panel</td><td>Chrome's storage for this extension</td><td>Until you remove it</td></tr>
 <tr><td>What you agreed to, and when</td><td>Chrome's storage for this extension</td><td>Until you remove it</td></tr>
 <tr><td>Your inbox: each pull request's repository, number, title, author and why it is listed</td><td>Chrome's memory for this extension</td><td>Until you close Chrome or reload the extension</td></tr>
@@ -44,7 +44,7 @@
 <ul>
 <li>The side panel asks <code>github.com/pulls/inbox</code> for the pull requests that need you, with your browser's GitHub sign-in: when you open it, come back to it after two minutes or press <strong>Refresh</strong>.</li>
 <li>A comment changes only when you press a button such as <strong>Update comment</strong>, <strong>Reply</strong> or <strong>Delete</strong>, or when an agent you connected rewrites one of your pending comments. An AI review adds comments to your pending review. The default review prompt asks your AI not to post anything itself, but it runs with your own permissions.</li>
-<li>Choosing <strong>Resolved</strong> as a status presses GitHub's own <strong>Resolve conversation</strong> button, and everyone can see it. Choosing <strong>Open</strong> or <strong>Addressed</strong> on a resolved thread unresolves it. Other statuses are not sent to GitHub.</li>
+<li>Choosing <strong>Resolved</strong> as a status presses GitHub's own <strong>Resolve conversation</strong> button, and everyone can see it. Choosing <strong>To address</strong> or <strong>Addressed</strong> on a resolved thread unresolves it. Other statuses are not sent to GitHub.</li>
 <li>Comments added by an AI review can end with a mark that holds ids. It shows only in the comment's source.</li>
 <li><strong>Report a bug</strong> opens a GitHub form filled in with the extension version, Chrome version, operating system and the names of failed checks. Nothing is posted until you submit it.</li>
 </ul>
@@ -64,7 +64,7 @@
 <thead><tr><th>Button</th><th>What it sends</th></tr></thead>
 <tbody>
 <tr><td>Run AI review</td><td>Your review request and the pull request's address. Your AI runs as you set it up, so what it reads and sends depends on your settings</td></tr>
-<tr><td>Improve with AI</td><td>The comment, your annotations and the Make it sound human prompt. The Claude Code adapter adds the changed code, read with <code>gh</code></td></tr>
+<tr><td>Improve with AI</td><td>The comment, your annotations and the prompt for the job. The Claude Code adapter adds the changed code, read with <code>gh</code></td></tr>
 <tr><td>Draft reply with AI, Check changes with AI</td><td>The thread with usernames and the pull request's address. The Claude Code adapter then adds the changes and commits, read with <code>gh</code>. Draft reply also sends the notes you typed in the reply box and that prompt. With the helper's AI command, both send the code and commit messages too</td></tr>
 </tbody>
 </table>

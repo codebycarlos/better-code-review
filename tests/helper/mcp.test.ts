@@ -89,3 +89,12 @@ test('resolve and reopen one conversation', () => {
   expect(sent).toHaveLength(1);
   expect(sent[0]).toContain('id=PRRT_1');
 });
+
+test("To reply is only for someone else's thread, and setting a status clears it", () => {
+  found = [comment({ node_id: 'PRRC_a', id: 11, author: 'sam', body: 'why?' }), comment({ node_id: 'PRRC_b', id: 12, mine: true, body: 'ok' }),
+    comment({ node_id: 'PRRC_c', id: 13, mine: true, thread: 'PRRT_2', body: 'mine' })];
+  expect(() => call('set_status', { id: 'PRRC_c', status: 'reply', last_comment_id: 13 })).toThrow(mcp.Refused);
+  expect(call('set_status', { id: 'PRRC_a', status: 'reply', last_comment_id: 12 }).status).toBe('reply');
+  expect(call('set_status', { id: 'PRRC_b', status: 'addressed', last_comment_id: 12 }).status).toBe('addressed');
+  expect(call('get_comment', { id: 'PRRC_a' }).status).not.toBe('reply');
+});

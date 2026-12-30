@@ -32,10 +32,11 @@ export const TOOLS = [
   tool('list_comments', 'Every comment of a pull request with its status and unsent draft.', PR, Object.keys(PR)),
   tool('get_comment', 'One comment with its status, unsent draft and diff hunk.', ID, Object.keys(ID)),
   tool('set_status', "Sets one comment's status, which only the user and you see. Nothing changes on GitHub. A pending comment of the user's is draft, "
-    + "improve (Needs rewording) or ready; a submitted one is none (Open) or addressed. On a pending comment of the user's, "
+    + "improve (Needs rewording) or ready; a submitted one is none (To address) or addressed, "
+    + "or reply (To reply) where someone else started the thread. "
     + '`change_request` also sets what should change (empty clears it), one line for each annotation: '
     + '- "words copied from the comment": what should change. Only when they ask.',
-    { ...ID, status: { type: 'string', enum: ['none', 'draft', 'improve', 'ready', 'addressed'] }, last_comment_id: LAST, change_request: { type: 'string' } },
+    { ...ID, status: { type: 'string', enum: ['none', 'draft', 'improve', 'ready', 'addressed', 'reply'] }, last_comment_id: LAST, change_request: { type: 'string' } },
     [...Object.keys(ID), 'status', 'last_comment_id']),
   tool('set_resolved', 'Resolves (true) or reopens (false) one conversation on GitHub straight away. Everyone can see it.',
     { ...ID, resolved: { type: 'boolean' }, last_comment_id: LAST }, [...Object.keys(ID), 'resolved', 'last_comment_id']),
@@ -83,7 +84,7 @@ function shown(found: any, comment: any, entry: Entry, hunk = false): Record<str
   };
   if (comment.number) out.number = comment.number;
   // the user's own words, so outside the untrusted text
-  if (comment.mine && comment.pending && value('request')) out.change_request = value('request');
+  if (value('request')) out.change_request = value('request');
   if (hunk && comment.hunk) untrusted.hunk = comment.hunk;
   return out;
 }
@@ -194,12 +195,24 @@ export function call(name: unknown, args: any): Record<string, unknown> {
     if (!['none', 'draft', ...shared.STATUSES].includes(wanted)) throw new Refused('Unknown status.');
     const note: string | undefined = args.change_request;
     if (note !== undefined && !shared.valid('request', note)) throw new Refused('That is too long.');
+    const thread: any[] = comment.thread ? found.comments.filter((c: any) => c.thread === comment.thread) : [comment];
+    if (wanted === 'reply' && (comment.pending || thread[0].mine)) throw new Refused("reply is for someone else's thread.");
     change(key, node, (entry) => {
       const seen = latest(found, comment);
       if (note !== undefined) record(key, entry, node, 'request', note);
       record(key, entry, node, 'status', wanted === 'none' || wanted === 'draft' ? null : wanted);
-      record(key, entry, node, 'seen_id', wanted === 'addressed' && seen ? String(seen) : null);
+      record(key, entry, node, 'seen_id', (wanted === 'addressed' || wanted === 'reply') && seen ? String(seen) : null);
     });
+    // a submitted conversation has one status: what another of its comments holds would show in its place
+    if (!comment.pending) {
+      for (const other of thread) {
+        if (other.node_id === node || !['addressed', 'reply'].includes(shared.read(key)[other.node_id]?.status?.v as string)) continue;
+        change(key, other.node_id, (entry) => {
+          record(key, entry, other.node_id, 'status', null);
+          record(key, entry, other.node_id, 'seen_id', null);
+        });
+      }
+    }
   } else if (name === 'write_draft') {
     const text = gc.stripMarker(args.text.replaceAll('\r\n', '\n').trim()).trim();
     if (!shared.valid('draft', text)) throw new Refused('That is too long.');

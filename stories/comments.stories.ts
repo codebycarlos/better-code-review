@@ -5,8 +5,8 @@ export default { title: '5a/1 Comment blocks', parameters: { ui: ['comment-block
 
 const one = (options: CommentOptions, path = 'src/cart/total.ts') => () => screen('comment', file(path, comment(options)));
 const DOTS = '[aria-label="Comment actions"]';
-const COPY = '.prr-copy button';
-const ITEM = '.prr-copy [role="menuitem"]';
+const COPY = '.prr-agent-button';
+const ITEM = '.prr-agent-run';
 const STATUS = '.prr-actions > .prr-anchor:last-child button';
 const LONG = ["When a lookup finds nothing, return at once. Don't nest the rest in an if, or force the type with `!`:", '',
   '- An item can leave the cart between two renders.', '- A discount can expire while the page is open.',
@@ -24,10 +24,10 @@ export const ConventionWithALongExplanation = { render: one({ convention: { titl
 export const ConventionWithNoExplanation = { render: one({ convention: { title: 'Return early on missing values', text: '' } }) };
 export const YourTypedComment = { render: one({ aiReview: false, convention: null, body: 'Could this use the helper we already have?' }) };
 export const CopyPromptOnYourComment = { render: one({}), play: press(COPY) };
-// the four buttons together, with AI to offer
+// the buttons together, with an agent connected
 const buttons = one({ ai: { improve: true }, status: 'improve', request: '- "the next line reads its price": Say which line, and what to check first.' });
 export const ButtonsCopyPrompt = { render: buttons, play: press(COPY) };
-export const ButtonsAiActions = { render: buttons, play: press('[data-acts]') };
+export const WithAgent = { render: one({ kind: 'waiting', ownPullRequest: false, agent: 'Claude' }), play: press(COPY) };
 export const Copied = { render: one({}), play: press(COPY, ITEM) };
 export const CopyFailed = { render: one({ copy: false }), play: press(COPY, ITEM) };
 export const SetStatusMenu = { render: one({}), play: press(STATUS) };

@@ -86,13 +86,13 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
   const same = (a: unknown, b: unknown) => str(a).toLowerCase() === str(b).toLowerCase();
 
   const CONTROLS = {
-    review: { id: 'review', label: 'Run AI review', aria: 'Run AI review of this pull request' },
-    retry: { id: 'retry', label: 'Try again', aria: 'Try again: start an AI review of this pull request' },
+    review: { id: 'review', label: 'Run agent review', aria: 'Run agent review of this pull request' },
+    retry: { id: 'retry', label: 'Try again', aria: 'Try again: start an agent review of this pull request' },
     cancel: { id: 'cancel', label: 'Stop', aria: 'Stop the review' }
   };
   const ITEMS = {
-    again: { id: 'rereview', label: 'Re-run AI review' },
-    since: { id: 'since', label: 'Review new commits with AI', aria: 'Review new commits with AI' },
+    again: { id: 'rereview', label: 'Re-run agent review' },
+    since: { id: 'since', label: 'Review new commits', aria: 'Review new commits' },
     refused: { id: 'copy-refused', label: 'Copy comments not added' },
     copy: { id: 'copy', label: 'Copy details' },
     preferences: { id: 'preferences', label: 'Open Preferences' }
@@ -128,7 +128,7 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
   function failure(status: PrrStatus) {
     if (status.state === 'host-error' && /extension was reloaded/i.test(str(status.detail))) return base('unavailable', 'Reload this page to finish the update.', { reload: true });
     if (status.state === 'host-missing' && /forbidden/i.test(str(status.detail))) return base('no-helper', 'The helper is set up for a different copy of this extension', { reload: true });
-    if (status.state === 'host-missing') return base('no-helper', 'Set up the helper to run AI reviews', { reload: true });
+    if (status.state === 'host-missing') return base('no-helper', 'Set up the helper to run agent reviews', { reload: true });
     return base('unavailable', first(status.state === 'protocol' && root.PRR && root.PRR.contract ? (root.PRR.contract.protocolWords as (given: unknown) => string)(status) : '', FAILED_HELPER[status.state!], clean(status.detail, 200), 'Something went wrong. Try again.'), { reload: status.state !== 'not-allowed' });
   }
 
@@ -230,7 +230,7 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
   }
 
   const AI = ['review', 'retry', 'rereview', 'since'];
-  const NO_REVIEWER = 'No AI reviewer is set up';
+  const NO_REVIEWER = 'No agent reviewer is set up';
 
   function compute(input?: PrrStateInput | null) {
     const status = input ? input.status : null;
@@ -268,7 +268,7 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
       if (status.ai === 'none' && view.key === 'not-reviewed') view.hidden = true;
       view.direct = view.direct.filter((spec) => !AI.includes(spec.id));
       view.menu = view.menu.filter((spec) => !AI.includes(spec.id));
-      view.notes.unshift('AI review is unavailable here: `gh` is signed in as ' + info!.login + ', so comments would post from that account. Run `gh auth login` and sign in as ' + input!.pageUser + '.');
+      view.notes.unshift('Agent review is unavailable here: `gh` is signed in as ' + info!.login + ', so comments would post from that account. Run `gh auth login` and sign in as ' + input!.pageUser + '.');
     }
     // with no button to say so, the words do
     if (view.key === 'new-commits' && !view.reason && !view.direct.some((spec) => spec.id === 'since')) view.reason = 'New commits since then';
@@ -277,17 +277,17 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
 
   // Why a review did not start, by the helper's reason. Actions says the same words.
   const REFUSED: Record<string, string> = {
-    'no-command': 'No AI reviewer is set up. See Preferences.'
+    'no-command': 'No agent reviewer is set up. See Preferences.'
   };
 
   // input: { info: { state, own } }, both optional; view: the row's view, when there is one.
   function confirmLines(input: { info?: PrrInfo | null; using?: PrrUsing | null } = {}, view: Partial<PrrView> = {}) {
     const info = infoOf(input);
     const state = info ? str(info.state).toUpperCase() : '';
-    const lines = [input.using ? 'This starts ' + str(input.using.name) + ' on this computer with your own settings.' : 'This starts your AI reviewer.'];
+    const lines = [input.using ? 'This starts ' + str(input.using.name) + ' on this computer with your own settings.' : 'This starts your agent reviewer.'];
     if (view.since) lines.push('It reviews only the commits since the last review.');
     if (view.key === 'reviewed') lines.push('Nothing has changed since the last review.');
-    lines.push('The comments are added to your pending review. Nothing is submitted.');
+    lines.push('The comments are added to your pending review.');
     return lines;
   }
 
@@ -295,29 +295,29 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
   async function start({ call, info, using, view, opener, ask = true, words, going, ai, connect }: PrrStartOptions): Promise<PrrStarted | null> {
     if (ai === 'none' && connect) {
       if (await UI.confirm.ask({
-        title: 'Run an AI review of this pull request?',
-        warning: 'Connect an AI adapter to run a review',
-        lines: ['AI review uses your AI on your computer, with your own account.'],
+        title: 'Run an agent review of this pull request?',
+        warning: 'Connect an agent adapter to run a review.',
+        lines: ['Agent review uses your agent on your computer, with your own account.'],
         steps: { title: 'How it works', items: [
-          'The extension sends your review request to your AI through a downloadable helper. You can change its wording in Preferences.',
-          'Your AI reads the pull request, using your own plugins and skills.',
+          'The extension sends your review request to your agent through a downloadable helper. You can change its wording in Preferences.',
+          'Your agent reads the pull request, using your own plugins and skills.',
           'Its findings are added as pending comments. You edit or delete them, then submit the review yourself.'
         ] },
         // not "plan": an AI can also run on an API key
         footnote: 'Each review counts towards your AI account\u2019s usage.',
-        confirmLabel: 'Connect an AI adapter', opener
+        confirmLabel: 'Connect an agent adapter', opener
       })) connect();
       return null;
     }
     if (ask) {
       const lines = confirmLines({ info, using }, view);
-      if (!(await UI.confirm.ask({ title: 'Run an AI review of this pull request?', lines, wide: true, confirmLabel: 'Run AI review', opener }))) return null;
+      if (!(await UI.confirm.ask({ title: 'Run an agent review' + (using ? ' (' + str(using.name) + ')' : '') + ' of this pull request?', lines, wide: true, confirmLabel: 'Run agent review', opener }))) return null;
     }
     if (going) going();
     const reply = await call();
     if (!reply.ok) return { started: false, reason: (reply as { state?: string }).state, words: (words ?? UI.errors.words)(reply) };
     if (reply.started) return { started: true };
-    return { started: false, reason: reply.reason, words: (reply.message ? clean(reply.message, 300) : REFUSED[reply.reason!]) || 'The AI review did not start.' };
+    return { started: false, reason: reply.reason, words: (reply.message ? clean(reply.message, 300) : REFUSED[reply.reason!]) || 'The agent review did not start.' };
   }
 
   UI.startReview = start;

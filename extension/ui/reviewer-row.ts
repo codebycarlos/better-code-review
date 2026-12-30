@@ -140,7 +140,8 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
     const text = el('div', 'prr-rr-text');
     const line = el('div', 'prr-rr-state');
     const why = el('div');   // the grey line: under the state, above the button when a narrow column wraps it
-    text.append(el('span', 'prr-rr-name', 'AI review'), line, why);
+    const title = el('span', 'prr-rr-name', 'Agent review');
+    text.append(title, line, why);
     const controls = el('div', 'prr-rr-controls');
     main.append(avatar, text, controls);
     const extra = el('div', 'prr-rr-extra');
@@ -218,7 +219,7 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
       }
       v.notes.forEach((note) => extra.appendChild(PRR.inline(el('p', 'prr-rr-line'), note)));
       if (v.key === 'no-helper' && UI.errors) {
-        const help = el('p', 'prr-rr-line', 'The helper is a small program on this computer. It has no AI of its own.');
+        const help = el('p', 'prr-rr-line', 'The helper is a small program on this computer. It has no agent of its own.');
         UI.errors.link(help, 'setup guide');
         extra.appendChild(help);
       }
@@ -240,17 +241,17 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
       // running it again is a button of its own, like GitHub's re-request beside a human reviewer
       const again = v.menu.find((item) => item.id === 'rereview'), rest = v.menu.filter((item) => item !== again);
       if (again) {
-        const press = UI.kit.button(UI.kit.icon('sync'), { 'aria-label': 'Re-run AI review', 'data-act': 'rereview' }, 'small', 'icon', 'quiet');
+        const press = UI.kit.button(UI.kit.icon('sync'), { 'aria-label': 'Re-run agent review', 'data-act': 'rereview' }, 'small', 'icon', 'quiet');
         press.style.width = '28px';
         UI.kit.off(press, state.busy);
         press.addEventListener('click', (event) => { if (event.isTrusted && press.getAttribute('aria-disabled') !== 'true') act('rereview', press); });
         // the focus goes back to it after a redraw, as it does to the menu
-        const holds = UI.shadow('span', 'prr-rr-again', UI.kit.tip(press, 'Re-run AI review'));
+        const holds = UI.shadow('span', 'prr-rr-again', UI.kit.tip(press, 'Re-run agent review'));
         controls.appendChild(holds.host);
         rerun = press;
       }
       if (!rest.length) return;
-      const made: PrrMenuHandle = UI.menu.build({ kind: 'icon', icon: 'kebab', name: 'AI review options', groups: [{ items: rest.map((item) => ({ label: item.label, hint: item.hint, onSelect: () => act(item.id, made.button) })) }] });
+      const made: PrrMenuHandle = UI.menu.build({ kind: 'icon', icon: 'kebab', name: 'Agent review options', groups: [{ items: rest.map((item) => ({ label: item.label, hint: item.hint, onSelect: () => act(item.id, made.button) })) }] });
       made.button.classList.add('prr-button-small');
       made.button.style.width = '28px';
       UI.kit.off(made.button, state.busy);
@@ -280,6 +281,8 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
       root.dataset.prrState = v.key;
       // nothing is drawn before the first answer: with no AI connected there may be nothing to draw at all
       root.hidden = !state.status || Boolean(v.hidden);
+      const named = state.status && state.status.using ? 'Agent review (' + state.status.using.name + ')' : 'Agent review';
+      if (title.textContent !== named) title.textContent = named;
       stateLine(v);
       details(v);
       actions(v);

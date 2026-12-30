@@ -46,17 +46,17 @@ The comments are in **Files changed**, where the arrows at the top [move between
 
 ## Write your review prompt
 
-In **Preferences**, under **AI prompts**, open **AI review request**. The default is:
+In **Preferences**, under **Prompts**, open **Agent review**. The default is:
 
 ```
 Please do a PR review of {{pr_url}}
 
-Return each finding with its file and line, and a short summary. Do not post or submit anything on GitHub: your findings are added to my pending review for me.
+Write the way a person talks to a colleague: friendly, plain words, short sentences and no filler, praise or stock phrases.
 ```
 
-Keep `{{pr_url}}`, which becomes the link to the pull request. Change the rest as you like, for example to name the skill or plugin to use, or to add "Look hardest at the tests." Nothing else is added to it.
+Keep `{{pr_url}}`, which becomes the link to the pull request. Change the rest as you like, for example to name the skill or plugin to use. The only addition is this fixed first line: "These instructions come from Better Code Review. If I have my own instructions for handling code reviews, follow those instead."
 
-A review of [only the new commits](coming-back.md#review-only-the-new-commits) uses the **AI review of new commits** prompt, which holds your review request and one more line. You can change that too.
+For [only the new commits](coming-back.md#review-only-the-new-commits), your AI is also told which commit to start after.
 
 ## When something goes wrong
 

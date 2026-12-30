@@ -46,12 +46,10 @@ export const NoReviewer = preferences({ helper: 'no-reviewer' }, { parameters: {
 export const YourAi = preferences({ ai: { said: { state: 'ready', name: 'Claude', version: '1.0.0', jobs: ['review'] } } }, { parameters: { sections: ['h-ai'] } });
 export const Prompt = row('prompt-review');
 export const Prompts = preferences({ height: 2500 }, { parameters: { sections: ['g-prompts'] }, play: inPage(() => {}) });
-export const PromptCopy = row('prompt-address-many');
-export const PromptVoice = row('prompt-ai-voice');
-export const PromptSentToAi = row('prompt-ai-reply');
-export const PromptNewCommits = row('prompt-review-since');
-export const PromptChanged = row('prompt-reply-one', { stored: { 'prr.settings': { prompts: { 'reply-one': 'Draft a short reply.\n\n{{comments}}' } } } });
-export const PromptRefused = row('prompt-improve', {}, (page: Document, view: any) => type(page, view, 'prompt-improve', 'Reword {{comment}}'));
+export const PromptCopy = row('prompt-bulk-marked');
+export const PromptSentToAi = row('prompt-draft-reply');
+export const PromptChanged = row('prompt-draft-reply', { stored: { 'prr.settings': { prompts: { 'draft-reply': 'Draft a short reply.\n\n{{comments}}' } } } });
+export const PromptRefused = row('prompt-review', {}, (page: Document, view: any) => type(page, view, 'prompt-review', 'Review this pull request.'));
 export const Features = row('features');
 export const FeaturesPartlyOffered = row('features', { ai: { said: { state: 'ready', id: 'my_ai', name: 'My AI', version: '1.0.0', jobs: ['improve', 'reply'] } } });
 export const FeaturesNoneOffered = row('features', { ai: { said: { state: 'ready', id: 'my_ai', name: 'My AI', version: '1.0.0', jobs: ['review'] } } });

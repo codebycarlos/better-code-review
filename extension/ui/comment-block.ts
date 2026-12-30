@@ -2,7 +2,7 @@
 // items behind GitHub's three dots. GitHub's own comment is left as it is.
 // data: { kind: 'pending' | 'waiting' | 'posted' | 'quiet', aiReview, convention: { title, text, url, source }, status,
 //         ownPullRequest, file, editor }. 'quiet' is a resolved comment, one you spoke last on, or a status bot's.
-interface PrrCommentData {
+interface PrrCommentData { others?: boolean; agent?: string;
   replying?: boolean; improveName?: string; improveBusy?: boolean;
   kind: 'pending' | 'waiting' | 'posted' | 'quiet';
   aiReview?: unknown;
@@ -33,6 +33,7 @@ interface PrrCommentData {
   place?: string | null;
 }
 interface PrrCommentOn extends PrrCopyOn {
+  setup?: (() => void) | null;
   draft(): unknown;
   improve(): unknown;
   check(): unknown;
@@ -45,7 +46,7 @@ interface PrrCommentOn extends PrrCopyOn {
 interface PrrCommentBlock {
   label(data: PrrCommentData): HTMLSpanElement | null;
   convention(data: PrrCommentData): HTMLDivElement | null;
-  footer(data: PrrCommentData, on: PrrCommentOn): { root: HTMLDivElement; copy: PrrCopyDropdown | null; status: ReturnType<PrrSetStatus['build']> | null; pops: HTMLElement | null } | null;
+  footer(data: PrrCommentData, on: PrrCommentOn): { root: HTMLDivElement; menu: PrrAgentMenu | null; status: ReturnType<PrrSetStatus['build']> | null; pops: HTMLElement | null } | null;
 }
 interface PrrUi { commentBlock: PrrCommentBlock }
 
@@ -76,7 +77,7 @@ interface PrrUi { commentBlock: PrrCommentBlock }
   // "Comment 2" rather than "#2", which GitHub reads as an issue. One node, so content/anchors places both labels together.
   function label(data: PrrCommentData) {
     const number = data.number ? el('span', { class: 'prr-label-number', title: 'Comment #' + data.number }, 'Comment #' + data.number, data.link ? copyLink(data.link) : null) : null;
-    const ai = data.aiReview && data.kind !== 'quiet' ? el('span', { class: 'prr-label-ai', title: 'From AI review' }, icon('hubot'), 'From AI review') : null;
+    const ai = data.aiReview && data.kind !== 'quiet' ? el('span', { class: 'prr-label-ai', title: 'From agent review' }, icon('hubot'), 'From agent review') : null;
     return number || ai ? el('span', { class: 'prr-label' }, number, number && ai ? ' ' : null, ai) : null;
   }
 
@@ -143,7 +144,6 @@ interface PrrUi { commentBlock: PrrCommentBlock }
     if (tracked && data.resolved) data = { ...data, improve: null, check: null, shut: null, draft: null };
     // your own pull request: a conversation where you spoke last still has code to change
     const mine = !!data.ownPullRequest && data.kind === 'posted' && !!(data.submitted || (data.posted && data.aiReview));
-    const copy = (pending || waiting || mine) && !(tracked && data.resolved) ? UI.copyPrompt.forComment({ yours: pending || mine, ownPullRequest: data.ownPullRequest, ai: data.aiReview, posted: mine }, on) : null;
     const ask = (label: string, name: string, run: () => unknown) => {
       const button = UI.kit.button(label, { 'data-act': name }, 'small');
       button.addEventListener('click', () => { if (button.getAttribute('aria-disabled') !== 'true') run(); });
@@ -152,25 +152,36 @@ interface PrrUi { commentBlock: PrrCommentBlock }
     const status = pending || tracked ? UI.setStatus.build(pending && !data.reply ? { prefix: data.replying ? 'Reply' : undefined, status: data.status, resolved: data.resolved, canResolve: data.canResolve, failed: data.failed, busy: data.busy } : data, on) : null;
     // the status button names itself on hover
     if (status && status.menu) status.menu.button.title = status.menu.button.textContent!.trim();
-    // what AI can do with this comment, behind the one button
-    const ai: PrrMenuItem[] = [];
-    if (data.improve) ai.push({ label: data.improveName || 'Improve with AI', short: 'Improve', icon: 'sparkle', act: 'improve-comment', disabled: !!data.improveBusy, onSelect: () => on.improve() });
-    if (data.draft) ai.push({ label: data.saved ? 'Show reply draft' : 'Draft reply with AI', short: data.saved ? 'Show draft' : 'Draft reply', icon: 'comment', act: 'draft', onSelect: () => on.draft() });
-    if (data.check) ai.push({ label: 'Check changes with AI', short: 'Check changes', icon: 'code-review', act: 'check', onSelect: () => on.check() });
-    const actions = ai.length ? UI.menu.build({ kind: 'bar', icon: 'sparkle', name: 'AI actions', groups: [{ items: ai }] }) : null;
-    // where the focus goes back to after what an item opened is closed
-    if (actions) actions.button.setAttribute('data-acts', ai.map((item) => item.act).join(' '));
-    const row = el('div', { class: 'prr-actions' }, data.shut ? ask('Show AI check', 'check-show', on.showCheck) : null,
+    // every action on this comment, behind the one button: run it with the agent, or copy its prompt
+    const offered = (pending || waiting || mine) && !(tracked && data.resolved);
+    const agent = data.agent || '';
+    const row1 = (id: string, label: string, icon: string, kind: PrrCopyKind, run?: (() => void) | null, disabled?: boolean): PrrAgentRow =>
+      ({ id, label, icon, run: run || null, disabled: !!disabled, copy: () => on.copy(kind) });
+    const rows: PrrAgentRow[] = [];
+    // Reword is for your own pending comment; the rest are for a posted one, or someone else's
+    if (offered && pending) rows.push(row1('improve-comment', 'Reword', 'pencil', 'reword', data.improve ? () => on.improve() : null, data.improveBusy));
+    else if (offered) {
+      rows.push(row1('explain', 'Explain', 'book', 'explain'), row1('address', 'Address', 'check', 'address'),
+        row1('check', 'Check changes', 'code-review', 'check', data.check ? () => on.check() : null));
+      if (!mine) rows.push(row1('draft', data.saved ? 'Show draft' : 'Draft reply', 'comment', 'draft-reply', data.draft ? () => on.draft() : null));
+    }
+    const menu = rows.length ? UI.agentMenu.build({ agent, rows, start: true, setup: on.setup ? () => on.setup!() : null, failed: on.failed }) : null;
+    // where the focus goes back to after what a row opened is closed
+    if (menu) menu.button.setAttribute('data-acts', rows.map((r) => r.id).join(' '));
+    const row = el('div', { class: 'prr-actions' }, data.shut ? ask('Show agent check', 'check-show', on.showCheck) : null,
       // the tag says why the status is worth a look, so the two go to a new line together
       status && status.tag ? el('span', { class: 'prr-status-new' }, status.tag, status.root) : status && status.root);
-    // copy and AI stand beside GitHub's reaction button: content/block.ts places them
-    const pops = copy || actions ? UI.shadow('div', 'prr-pops', copy && copy.root, actions && actions.root) : null;
+    // the agent button stands beside GitHub's reaction button: content/block.ts places it
+    const pops = menu ? UI.shadow('div', 'prr-pops', menu.root) : null;
     // every comment has the same buttons, so each name ends with its comment's place
-    if (data.place) [row, pops && pops.root].forEach((box) => box && box.querySelectorAll('button:not([role^="menuitem"])').forEach((button) => {
-      button.setAttribute('aria-label', (button.getAttribute('aria-label') || button.textContent || 'Copy prompt') + ', ' + data.place);
-    }));
-    const foot = el('div', { class: 'prr-footer' }, copy && copy.failed, row);
-    return { root: foot, copy, status, pops: pops && pops.host };
+    if (data.place) {
+      row.querySelectorAll('button:not([role^="menuitem"])').forEach((button) => {
+        button.setAttribute('aria-label', (button.getAttribute('aria-label') || button.textContent || '') + ', ' + data.place);
+      });
+      menu?.button.setAttribute('aria-label', menu.name + ', ' + data.place);
+    }
+    const foot = el('div', { class: 'prr-footer' }, menu && menu.failed, row);
+    return { root: foot, menu, status, pops: pops && pops.host };
   }
 
   UI.commentBlock = { label, convention, footer };

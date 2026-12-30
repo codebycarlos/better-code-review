@@ -21,11 +21,11 @@ const agrees = { view: 'agrees', proof, why: '' };
 export const DraftWaiting = { render: draft({ running: true }) };
 export const Draft = { render: draft({ text: REPLY, ai: agrees }) };
 export const Disagrees = { render: draft({ text: 'The caller already checks this.', ai: { view: 'disagrees', proof: [], why: '' } }) };
-export const NothingFound = { render: draft({ ai: { view: 'unsure', proof: [], why: 'AI found no change for this comment, so it wrote nothing. Write your reply, or notes for the AI.' } }) };
+export const NothingFound = { render: draft({ ai: { view: 'unsure', proof: [], why: 'The agent found no change for this comment, so it wrote nothing. Write your reply, or notes for the AI.' } }) };
 export const Sending = { render: draft({ text: REPLY, sending: true }) };
 export const Sent = { render: draft({ sent: { message: 'Reply sent.', url: 'https://github.com/acme/widgets/pull/42' } }) };
 export const PendingReview = { render: draft({ text: REPLY, problem: { tone: 'warning', text: 'You have a pending review, so nothing was sent.' } }) };
-export const TookTooLong = { render: draft({ problem: { tone: 'error', text: 'The AI took too long. Try again.', retry: 'draft' } }) };
+export const TookTooLong = { render: draft({ problem: { tone: 'error', text: 'The agent took too long. Try again.', retry: 'draft' } }) };
 export const SavedBySession = { render: draft({ text: REPLY, ran: false }) };
 
 const check = (state: object) => under(() => UI.replyPanel.check(state, on), true);
@@ -44,7 +44,7 @@ export const PostedAddressed = { render: posted('addressed') };
 export const PostedStatusMenu = { render: posted('addressed'), play: press('.prr-actions > .prr-anchor:last-child button') };
 
 const onTop = (options: TopOptions) => () => screen('top', top(options), file('src/cart/total.ts', comment({ kind: 'quiet', convention: null })));
-const openActions = press('.prr-page-actions .prr-copy button');
+const openActions = press('.prr-agent-button[aria-label$=" actions"], .prr-agent-button[aria-label="Copy prompt"]');
 const drafts = { own: true, offers: { drafts: 3, pushedSinceComments: true } };
 const back = { own: false, offers: { checks: 2, moved: true, newCommits: { count: 3 } } };
 export const ActionsWithDrafts = { render: onTop(drafts), play: openActions };
@@ -52,5 +52,5 @@ export const ActionsComingBack = { render: onTop(back), play: openActions };
 
 export const HiddenPoints = { render: () => screen('ai', el('div', { class: 'prr-ai-box' }, UI.replyPanel.points([
   { where: 'src/cart/total.ts:12', title: 'Check the item exists before reading its price.' },
-  { where: 'src/cart/discount.ts:40', title: 'This branch can never run.' }] as unknown as PrrPoint[], { copy: () => Promise.resolve(true) }))),
+  { where: 'src/cart/discount.ts:40', title: 'This branch can never run.' }] as unknown as PrrPoint[], { copy: () => Promise.resolve(true), status: (point) => (point.where.endsWith(':40') ? 'addressed' : null), set: () => Promise.resolve(true) }))),
   play: ({ canvasElement }: { canvasElement: HTMLElement }) => { canvasElement.querySelector('details')!.open = true; } };

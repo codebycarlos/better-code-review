@@ -100,12 +100,12 @@ test('overview: what is added under a comment stays above reactions GitHub draws
 for (const name of Object.keys(PAGES)) {
   test(name + ': Resolved presses GitHub\'s button once and shows only when the page confirms', { skip: S.skip }, async () => {
     const at = await load(name);
-    await at.shows('Open');
+    await at.shows('To address');
     assert.equal(await at.github.isVisible(), false, 'ours stands in for it');
     assert.equal(await at.get('presses'), 0);
     if (process.env.PRR_SHOTS) await at.page.locator(PAGES[name].card).first().screenshot({ path: path.join(process.env.PRR_SHOTS, 'resolve-' + name + '.png') });
     await at.choose('Resolved');
-    assert.equal(await at.status.innerText(), 'Status: Open', 'not before the page says so');
+    assert.equal(await at.status.innerText(), 'Status: To address', 'not before the page says so');
     await at.shows('Resolved');
     assert.equal(await at.get('presses'), 1);
     assert.equal(await at.said(), 'Conversation resolved.');

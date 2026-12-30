@@ -14,7 +14,7 @@ On the github.com pull requests you open: comments, usernames, code and your own
 
 | What | Where | How long |
 |---|---|---|
-| Statuses, the number of the latest comment you had seen when you marked a thread **Addressed**, unsent drafts, annotations, whether the progress bar shows files or comments, and settings, including your prompts | Chrome's storage for this extension | Until you remove it |
+| Statuses, the number of the latest comment you had seen when you marked a thread **Addressed**, unsent drafts, annotations, the statuses of summary points, whether the progress bar shows files or comments, and settings, including your prompts | Chrome's storage for this extension | Until you remove it |
 | For each pull request with something unfinished: its repository, number, title, your pending comments' count and ids, and your GitHub login, for the [side panel](side-panel.md) | Chrome's storage for this extension | Until you remove it |
 | What you agreed to, and when | Chrome's storage for this extension | Until you remove it |
 | Your inbox: each pull request's repository, number, title, author and why it is listed | Chrome's memory for this extension | Until you close Chrome or reload the extension |
@@ -38,7 +38,7 @@ The helper also keeps [comment numbers](comment-numbers.md) in `~/.local/share/a
 
 - The side panel asks `github.com/pulls/inbox` for the pull requests that need you, with your browser's GitHub sign-in: when you open it, come back to it after two minutes or press **Refresh**.
 - A comment changes only when you press a button such as **Update comment**, **Reply** or **Delete**, or when an agent you connected rewrites one of your pending comments. An AI review adds comments to your pending review. The default review prompt asks your AI not to post anything itself, but it runs with your own permissions.
-- Choosing **Resolved** as a status presses GitHub's own **Resolve conversation** button, and everyone can see it. Choosing **Open** or **Addressed** on a resolved thread unresolves it. Other statuses are not sent to GitHub.
+- Choosing **Resolved** as a status presses GitHub's own **Resolve conversation** button, and everyone can see it. Choosing **To address** or **Addressed** on a resolved thread unresolves it. Other statuses are not sent to GitHub.
 - Comments added by an AI review can end with a mark that holds ids. It shows only in the comment's source.
 - **Report a bug** opens a GitHub form filled in with the extension version, Chrome version, operating system and the names of failed checks. Nothing is posted until you submit it.
 
@@ -61,7 +61,7 @@ Without a press, a connected program is asked what it can do and, if it makes AI
 | Button | What it sends |
 |---|---|
 | Run AI review | Your review request and the pull request's address. Your AI runs as you set it up, so what it reads and sends depends on your settings |
-| Improve with AI | The comment, your annotations and the [Make it sound human](settings.md#make-it-sound-human) prompt. The Claude Code adapter adds the changed code, read with `gh` |
+| Improve with AI | The comment, your annotations and the [prompt](settings.md#prompts) for the job. The Claude Code adapter adds the changed code, read with `gh` |
 | Draft reply with AI, Check changes with AI | The thread with usernames and the pull request's address. The Claude Code adapter then adds the changes and commits, read with `gh`. Draft reply also sends the notes you typed in the reply box and that prompt. With the helper's AI command, both send the code and commit messages too |
 
 You can disconnect your AI under **Your AI adapter**.

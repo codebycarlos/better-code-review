@@ -44,7 +44,7 @@ interface PrrUi { reason(text: string): HTMLElement; reviews: { mount(host: HTML
     return line;
   };
 
-  const aiLine = (ai: PrrSeenReview) => 'AI review: ' + (ai.state === 'running' ? 'running' : ai.state === 'failed' ? 'failed' : ai.state === 'stopped' ? 'stopped'
+  const aiLine = (ai: PrrSeenReview) => 'Agent review: ' + (ai.state === 'running' ? 'running' : ai.state === 'failed' ? 'failed' : ai.state === 'stopped' ? 'stopped'
     : ai.findings ? many(ai.findings, 'finding', 'findings') : 'no findings');
 
   // Each line is a list of parts, and a part (a count with its label) never wraps in the middle

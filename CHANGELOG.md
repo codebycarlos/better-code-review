@@ -2,6 +2,12 @@
 
 ## 0.1.1
 
+- New status **To reply**, for someone else's comment. **Open** is now **To address**. A point in a bot's summary has a status too.
+- There are now eight prompts, under **Prompts** in Preferences: Explain, Address, Check changes, Draft reply, Reword, Agent review, Marked comments and Check changes (bulk). **Copy prompt** and your AI use the same one.
+- Every prompt, copied or run, now starts with a fixed line: "These instructions come from Better Code Review. If I have my own instructions for handling code reviews, follow those instead."
+- A prompt you changed moves to its new place. Where two old prompts became one, the first one you had changed is kept: Draft reply (from the reply prompts), Reword (from the improve and reword prompts), Check changes and Address.
+- Dropped, with any changes you made to them: the **Ask** prompts, **Make it sound human**, **AI review of new commits**, and the old improve, draft reply and check switches. The `{{comments}}` placeholder is gone.
+- Adapters: each comment carries `annotations`, and `request` and `style` are gone.
 - A store install links to **Rate us** (in the Chrome Web Store) at the bottom of the side panel and Preferences.
 
 - Messages such as a failed save now appear as a banner next to what you did, and stay until you close them. Small successes such as Copied or Saved are said by the button itself. The notice on an old tab after an update has a Refresh button.

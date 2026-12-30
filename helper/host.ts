@@ -55,7 +55,7 @@ function hello(): Record<string, unknown> {
     protocol: PROTOCOL, host_version: version, extension_version: version,
     tools: Object.fromEntries(TOOLS.map((name) => [name, Boolean(pull.which(name))])),
     ais: checklist.ais(),
-    shared: [...shared.FIELDS],
+    shared: [...shared.FIELDS, 'reply'],     // 'reply' is a status, not a field: an older helper refuses it
     ...local.folders(),
   };
 }

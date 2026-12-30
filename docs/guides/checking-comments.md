@@ -14,9 +14,9 @@ Check your pending comments before you submit your review.
 | Choice | What it asks for |
 |---|---|
 | **Address** | Change the code if the comment is right. If not, say why |
-| **Reply** | Draft a reply to someone else's comment |
+| **Explain** | Explain the comment |
+| **Draft reply** | Draft a reply to someone else's comment |
 | **Reword** | Clearer text for your own pending comment |
-| **Ask** | [Explain it, then answer your questions](#ask-about-a-comment) |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/comment-copy-prompt-dark.png">
@@ -27,10 +27,6 @@ The prompt includes the thread, and its convention. You can change the wording i
 
 The **Copy prompt** at the top of the pull request has a prompt to address all your pending comments and replies not marked Ready, and one to reword those marked Needs rewording. On your own pull request, it also covers the comments still to address.
 
-## Ask about a comment
-
-To ask follow-up questions about a comment or finding, choose **Prompt to ask about this comment** and paste it into your AI coding tool. It explains the comment, then waits for your questions, so you carry on the conversation there.
-
 ## Set status
 
 Each thread has a status, at the end of its bottom row. Each of your pending comments and replies has its own. A pending one starts as **Draft**, and its status can't be cleared. On a submitted thread the status is optional.
@@ -38,14 +34,15 @@ Each thread has a status, at the end of its bottom row. Each of your pending com
 | Your comment is | Choose from |
 |---|---|
 | Pending | **Draft**: where it starts. **Needs rewording**: you want better wording. **Ready**: you are happy to submit it. |
-| Submitted | [**Open**, **Addressed** or **Resolved**](replying.md#mark-what-you-have-addressed) |
+| Submitted, yours | [**To address**, **Addressed** or **Resolved**](replying.md#mark-what-you-have-addressed) |
+| Someone else's | **To address**, **To reply**, **Addressed** or **Resolved** |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/status-menu-dark.png">
   <img src="../images/status-menu-light.png" width="800" alt="The status menu on a pending comment, with Draft, Needs rewording and Ready.">
 </picture>
 
-Only you see these, except **Resolved**, which resolves the conversation on GitHub for everyone.
+A point in a bot's summary can be **To address** or **Addressed**. Only you see these, except **Resolved**, which resolves the conversation on GitHub for everyone.
 
 ## Say what should change
 

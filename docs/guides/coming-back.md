@@ -21,13 +21,13 @@ On the **Conversation** tab, open the three-dot menu of a comment you posted and
 
 | Status | Meaning |
 |---|---|
-| Open | Not dealt with yet |
+| To address | Not dealt with yet |
 | Addressed | You are happy with it. Private to you |
 | Resolved | Resolved on GitHub, for everyone |
 
 If someone replies after you choose **Addressed**, a **New reply** tag appears and the bar counts the conversation as not done.
 
-To unresolve, choose **Open** or **Addressed**.
+To unresolve, choose **To address** or **Addressed**.
 
 ## Check if a comment was addressed
 

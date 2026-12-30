@@ -65,7 +65,7 @@ declare var PRR_RULES: {
     return value;
   }
 
-  const UNREADABLE = 'The AI answered in a form the extension cannot read.';
+  const UNREADABLE = 'The agent answered in a form the extension cannot read.';
 
   // One result of a comment job: the result itself, or {key, error} when it has a mistake.
   function result(job: string, given: any, comment: any): any {
@@ -87,7 +87,7 @@ declare var PRR_RULES: {
     if (!fits(DEFS.comments_output, output)) return null;
     return { results: given.comments.map((comment: any) => {
       const mine = output.results.filter((r: any) => r.key === comment.key);
-      return mine.length === 1 ? result(job, mine[0], comment) : { key: comment.key, error: mine.length ? UNREADABLE : 'The AI did not answer for this comment.' };
+      return mine.length === 1 ? result(job, mine[0], comment) : { key: comment.key, error: mine.length ? UNREADABLE : 'The agent did not answer for this comment.' };
     }) };
   }
 

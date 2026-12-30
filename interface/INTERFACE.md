@@ -145,7 +145,7 @@ Sent when Chrome starts, when Preferences or a pull request page opens, and afte
 
 ## review
 
-Sent after the person confirms Run AI review. Input: `pr`, `instructions` (the review request from Preferences, for the person's AI to act on) and `since_sha` (`null`, or the review is of the commits after it, and `instructions` already says so). Output: the new review's `id`.
+Sent after the person confirms Run AI review. Input: `pr`, `instructions` (the review request from Preferences, for the person's AI to act on) and `since_sha` (`null`, or the review is of the commits after it: tell your AI, as `instructions` does not). Output: the new review's `id`.
 
 <!-- example: exchange review -->
 ```json
@@ -255,9 +255,9 @@ A run whose process died is `failed`, with "Address ended without a result."
 
 ## The comment jobs
 
-`explain`, `improve`, `reply` and `check` answer at once and share one shape. Input: `pr`, `instructions`, `comments` (1 to 50), `request` (what the person typed, or `null`) and `style` (how they like to sound, or `null`). Output: `results`, one per comment.
+`explain`, `improve`, `reply` and `check` answer at once and share one shape. Input: `pr`, `instructions` and `comments` (1 to 50). Each comment carries `annotations`: the person's notes to their AI about it, or `null`. Output: `results`, one per comment.
 
-`instructions` is the prompt for this job from **Prompts** in Preferences. Give it to your AI with the data, and add no wording of your own: the person can read and change every prompt in Preferences. It never holds the comments.
+`instructions` is the prompt for this job from **Prompts** in Preferences. Give it to your AI with the data, and add no wording of your own: the person can read and change every prompt in Preferences. It starts with a fixed line saying the person's own review instructions come first. It never holds the comments.
 
 | Field | Meaning |
 |---|---|
@@ -283,9 +283,8 @@ Rewrite the last entry of `thread`, keeping its meaning and strength.
 ```json
 {"pr": {"url": "https://github.com/acme/app/pull/12", "head_sha": null},
  "instructions": "Rewrite the comment so it is easier to read. Keep its meaning.",
- "comments": [{"key": "a", "id": 1901, "path": "src/basket.ts", "line": 42, "start_line": null, "side": null, "diff_hunk": null, "convention": null,
-   "thread": [{"author": "sam", "mine": true, "body": "I was wondering if maybe `total` should perhaps be reset here?"}]}],
- "request": "shorter", "style": null}
+ "comments": [{"key": "a", "id": 1901, "path": "src/basket.ts", "line": 42, "start_line": null, "side": null, "diff_hunk": null, "convention": null, "annotations": null,
+   "thread": [{"author": "sam", "mine": true, "body": "I was wondering if maybe `total` should perhaps be reset here?"}]}]}
 ```
 
 <!-- example: output improve -->

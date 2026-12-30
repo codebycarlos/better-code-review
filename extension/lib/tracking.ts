@@ -2,7 +2,7 @@
 // (or what the page alone says, `partial`) and what you marked, and touches neither the page nor the storage.
 // Your pending comments and every submitted conversation. `set` says which of the two the list holds, or both.
 type PrrTrackSet = 'pending' | 'address' | 'all';
-type PrrTrackStatus = 'open' | 'addressed' | 'resolved' | 'draft' | 'improve' | 'ready';
+type PrrTrackStatus = 'open' | 'reply' | 'addressed' | 'resolved' | 'draft' | 'improve' | 'ready';
 interface PrrTrackingRow {
   id: number | string; node_id: string; author: string; mine: boolean; pending: boolean; resolved: boolean; thread?: string;
   outdated?: boolean; ai?: unknown; path?: string; line?: number | null; old?: boolean; hunk?: string;
@@ -29,7 +29,7 @@ declare var PRR_TRACKING: {
 };
 (function (root: typeof globalThis) {
   'use strict';
-  const WORDS = { open: 'Open', addressed: 'Addressed', resolved: 'Resolved', draft: 'Draft', improve: 'Needs rewording', ready: 'Ready', newReply: 'New reply' };
+  const WORDS = { open: 'To address', reply: 'To reply', addressed: 'Addressed', resolved: 'Resolved', draft: 'Draft', improve: 'Needs rewording', ready: 'Ready', newReply: 'New reply' };
   // these post reports, not review comments
   const BOTS = /^(github-actions|vercel|netlify|codecov|codecov-commenter|linear|sonarcloud|dependabot|renovate|changeset-bot)(\[bot\])?$/i;
 
@@ -73,10 +73,12 @@ declare var PRR_TRACKING: {
     if (row.resolved) return { status: 'resolved', done: true, newReply: false };
     const mark = marks.find((m) => m.status === 'addressed');
     const { lastMine, other } = talkOf(data, thread);
-    // a reply since you marked it puts it back with what is still to address
+    // a reply since you marked it keeps the status and puts it back with what is still to do
     if (mark) {
-      return !lastMine && root.PRR_MARKS.newReply(mark, [{ id: other }]) ? { status: 'open', done: false, newReply: true } : { status: 'addressed', done: true, newReply: false };
+      const newer = !lastMine && root.PRR_MARKS.newReply(mark, [{ id: other }]);
+      return { status: 'addressed', done: !newer, newReply: newer };
     }
+    if (marks.some((m) => m.status === 'reply')) return { status: 'reply', done: false, newReply: false };
     return { status: 'open', done: false, newReply: false };
   }
   const stateOf = (data: PrrTrackingData, row: PrrTrackingRow) => stateIn(data, row, threadOf(data.comments, row));
