@@ -40,6 +40,14 @@ You need the [GitHub command line tool](https://cli.github.com), signed in with 
 3. Press **Copy command** and run the command in a terminal. It downloads this version of the helper, checks the download against its SHA-256 and installs it.
 4. If you chose an agent, [connect it](#connect-an-agent-adapter).
 
+An agent can do step 3 for you. Paste it the command you copied, after this:
+
+```text
+Run this to install the Better Code Review helper, then tell me what it printed.
+```
+
+The installer asks no questions. Sign in with `gh auth login` yourself first.
+
 ## Connect an agent adapter
 
 In Preferences, under **Your agent adapter**:

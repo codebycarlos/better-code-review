@@ -115,7 +115,7 @@ function find(key: PrKey, found: any, wanted: string | number): any {
   }
   const hit = found.comments.find((c: any) => c.node_id === wanted);
   if (hit) return hit;
-  throw new Refused('No comment with that id on this pull request.');
+  throw new Refused('No comment with that id on this pull request. Call list_comments for the ids.');
 }
 
 /** One conversation, resolved or reopened. */
@@ -184,7 +184,7 @@ export function call(name: unknown, args: any): Record<string, unknown> {
       shared.log({ pr: prName(key), id: node, field: 'resolved', old: was, new: wanted });
     }
   } else if (name === 'update_pending_comment') {
-    if (!(comment.mine && comment.pending)) throw new Refused("Only your user's own pending comments can be changed.");
+    if (!(comment.mine && comment.pending)) throw new Refused("Only your user's own pending comments can be changed. For any other comment, use write_draft.");
     const old = comment.body ?? '';
     const done: any = threads.commentUpdate({ caller: 'mcp', owner: args.owner, repo: args.repo, pr: args.pr,
       node_id: node, text: args.text, seen: args.body_seen });
@@ -193,9 +193,9 @@ export function call(name: unknown, args: any): Record<string, unknown> {
     shared.log({ pr: prName(key), id: node, field: 'body', old, new: done.body });
   } else if (name === 'set_status') {
     const wanted: string = args.status;
-    if (!['none', 'draft', ...shared.STATUSES].includes(wanted)) throw new Refused('Unknown status.');
+    if (!['none', 'draft', ...shared.STATUSES].includes(wanted)) throw new Refused(`Unknown status. Use one of: ${['none', 'draft', ...shared.STATUSES].join(', ')}.`);
     const note: string | undefined = args.change_request;
-    if (note !== undefined && !shared.valid('request', note)) throw new Refused('That is too long.');
+    if (note !== undefined && !shared.valid('request', note)) throw new Refused(`That is too long. The limit is ${shared.REQUEST_MAX} characters.`);
     const thread: any[] = comment.thread ? found.comments.filter((c: any) => c.thread === comment.thread) : [comment];
     if (wanted === 'reply' && (comment.pending || thread[0].mine)) throw new Refused("reply is for someone else's thread.");
     change(key, node, (entry) => {
@@ -216,7 +216,7 @@ export function call(name: unknown, args: any): Record<string, unknown> {
     }
   } else if (name === 'write_draft') {
     const text = gc.stripMarker(args.text.replaceAll('\r\n', '\n').trim()).trim();
-    if (!shared.valid('draft', text)) throw new Refused('That is too long.');
+    if (!shared.valid('draft', text)) throw new Refused(`That is too long. The limit is ${shared.DRAFT_MAX} characters.`);
     change(key, node, (entry) => {
       const held = entry.draft?.v || '';
       if (args.version !== (entry.draft?.at ?? null) && held !== text) throw new Refused('The draft changed since you read it. Read the comment again.');
