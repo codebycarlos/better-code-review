@@ -98,3 +98,17 @@ test("To reply is only for someone else's thread, and setting a status clears it
   expect(call('set_status', { id: 'PRRC_b', status: 'addressed', last_comment_id: 12 }).status).toBe('addressed');
   expect(call('get_comment', { id: 'PRRC_a' }).status).not.toBe('reply');
 });
+
+test('a conversation has one status, and a reply the agent has not read is never marked as seen', () => {
+  found = [comment({ node_id: 'PRRC_a', id: 11, author: 'sam', body: 'why?' }), comment({ node_id: 'PRRC_b', id: 12, mine: true, body: 'ok' })];
+  call('set_status', { id: 'PRRC_a', status: 'addressed', last_comment_id: 12 });
+  expect(call('get_comment', { id: 'PRRC_b' }).status).toBe('addressed');
+  found = [...found, comment({ node_id: 'PRRC_c', id: 13, author: 'sam', body: 'still broken' })];
+  expect(() => call('set_status', { id: 'PRRC_a', status: 'addressed', last_comment_id: 12 })).toThrow(mcp.Refused);
+  expect(call('list_comments').comments.map((c: any) => [c.status, c.new_reply])).toEqual([['none', true], ['none', true], ['none', true]]);
+});
+
+test('a line of inline code in triple backticks opens no code block', () => {
+  expect(gc.closed('```npm test``` fails here')).toBe('```npm test``` fails here');
+  expect(gc.closed('```sh\nnpm test')).toBe('```sh\nnpm test\n```');
+});

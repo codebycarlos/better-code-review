@@ -29,7 +29,7 @@ function tool(name: string, description: string, properties: Record<string, Prop
 }
 
 export const TOOLS = [
-  tool('list_comments', 'Every comment of a pull request with its status.', PR, Object.keys(PR)),
+  tool('list_comments', 'Every comment of a pull request with its status. `new_reply`: someone replied after the conversation was marked addressed.', PR, Object.keys(PR)),
   tool('get_comment', 'One comment with its status and diff hunk.', ID, Object.keys(ID)),
   tool('set_status', "Sets one comment's status, which only the user and you see. Nothing changes on GitHub. A pending comment of the user's is draft, "
     + "improve (Needs editing) or ready; a submitted one is none (To address) or addressed, "
@@ -69,16 +69,36 @@ function latest(found: any, comment: any): number {
   return Math.max(0, ...found.comments.filter((c: any) => (thread ? c.thread === thread : c === comment) && c.id).map((c: any) => c.id));
 }
 
-function shown(found: any, comment: any, entry: Entry, hunk = false): Record<string, unknown> {
-  const value = (name: SharedField) => entry[name]?.v;
+/** Where one comment stands, as the extension shows it: a submitted conversation has one status, from any of its comments. */
+function stateOf(found: any, comment: any, entries: Record<string, Entry>): { status: string; newReply?: boolean } {
+  const own = entries[comment.node_id]?.status?.v;
+  if (comment.resolved) return { status: 'resolved' };
+  if (comment.pending) return { status: own || (comment.mine ? 'draft' : 'none') };
+  const thread: any[] = comment.thread ? found.comments.filter((c: any) => c.thread === comment.thread) : [comment];
+  const marks = thread.map((c) => entries[c.node_id] ?? {});
+  const addressed = marks.find((m) => m.status?.v === 'addressed');
+  if (!addressed) return { status: marks.some((m) => m.status?.v === 'reply') ? 'reply' : 'none' };
+  // the thread's own row knows the end of a very long conversation, which the comments leave out
+  const known = found.threads?.find((t: any) => t.id === comment.thread);
+  const sent = thread.filter((c) => !c.pending);
+  const lastMine: boolean = known ? known.last_mine : Boolean(sent.at(-1)?.mine);
+  const other = Number(known ? known.last_other_id : sent.filter((c) => !c.mine).at(-1)?.id);
+  const seen = Number(addressed.seen_id?.v);
+  return !lastMine && seen > 0 && other > seen ? { status: 'none', newReply: true } : { status: 'addressed' };
+}
+
+function shown(found: any, comment: any, entries: Record<string, Entry>, hunk = false): Record<string, unknown> {
+  const value = (name: SharedField) => entries[comment.node_id]?.[name]?.v;
   const untrusted: Record<string, unknown> = { author: comment.author, path: comment.path, body: comment.body ?? '' };
+  const { status, newReply } = stateOf(found, comment, entries);
   const out: Record<string, unknown> = {
     id: comment.node_id, mine: comment.mine, pending: comment.pending, resolved: comment.resolved,
     outdated: comment.outdated, line: comment.line, thread: comment.thread,
-    status: comment.resolved ? 'resolved' : value('status') || (comment.mine && comment.pending ? 'draft' : 'none'),
+    status,
     last_comment_id: latest(found, comment),
     untrusted_github_text: untrusted,
   };
+  if (newReply) out.new_reply = true;
   if (comment.number) out.number = comment.number;
   // the user's own words, so outside the untrusted text
   if (value('request')) out.change_request = value('request');
@@ -166,7 +186,7 @@ export function call(name: unknown, args: any): Record<string, unknown> {
   const found = github(key);
   if (name === 'list_comments') {
     const entries = shared.read(key);
-    return { comments: found.comments.map((c: any) => shown(found, c, entries[c.node_id] ?? {})) };
+    return { comments: found.comments.map((c: any) => shown(found, c, entries)) };
   }
   const comment = find(key, found, args.id);
   const node: string = comment.node_id;
@@ -188,6 +208,7 @@ export function call(name: unknown, args: any): Record<string, unknown> {
     comment.body = done.body;
     shared.log({ pr: prName(key), id: node, field: 'body', old, new: done.body });
   } else if (name === 'set_status') {
+    if (args.last_comment_id !== latest(found, comment)) throw new Refused('There is a newer reply. Read the comment again.');
     const wanted: string = args.status;
     if (!['none', 'draft', ...shared.STATUSES].includes(wanted)) throw new Refused(`Unknown status. Use one of: ${['none', 'draft', ...shared.STATUSES].join(', ')}.`);
     const note: string | undefined = args.change_request;
@@ -211,7 +232,7 @@ export function call(name: unknown, args: any): Record<string, unknown> {
       }
     }
   }
-  return shown(found, comment, shared.read(key)[node] ?? {}, true);
+  return shown(found, comment, shared.read(key), true);
 }
 
 /** The JSON-RPC reply for one message, or null for a notification. */

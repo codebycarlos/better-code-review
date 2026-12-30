@@ -100,7 +100,8 @@ export function closed(text: string): string {
   let fence = '';
   for (const line of text.split('\n')) {
     const hit = /^ {0,3}(`{3,}|~{3,})([^]*)/.exec(line);
-    if (!hit) continue;
+    // a backtick further along the line makes it inline code, not a fence
+    if (!hit || (!fence && hit[1]![0] === '`' && hit[2]!.includes('`'))) continue;
     if (!fence) fence = hit[1]!;
     else if (hit[1]!.startsWith(fence) && !hit[2]!.trim()) fence = '';
   }

@@ -47,6 +47,8 @@ The user may say "#1 - address, #2 - edit". Match each to `number` in `list_comm
 | `addressed` | Addressed | Dealt with |
 | `resolved` | Resolved | Read only. Change it with `set_resolved` |
 
+A submitted conversation has one status. When someone replies after it was marked `addressed`, it reads `none` with `new_reply`.
+
 Statuses are private to the user and you. Of these tools, only `set_resolved` changes something everyone can see. A rewrite keeps the status.
 
 ## What people ask for
