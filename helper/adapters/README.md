@@ -17,7 +17,7 @@ To use another AI, open Preferences and, under **Your AI adapter**, choose **Oth
 - Every answer has `"interface": 1`. Print nothing else on standard output.
 - It must answer `hello` with its name, version and jobs. List only the jobs that work.
 - Send your AI the `instructions` from the request and the data, with no prompt of your own. People change prompts in Preferences.
-- Never post anything in public.
+- Don't add steps of your own that post or submit. The person's AI setup decides that.
 
 Follow all of `~/.local/share/better-code-review/adapter-kit/INTERFACE.md`: the jobs, fields and limits.
 

@@ -26,8 +26,8 @@ type PrrFit = Generator<'read' | 'write', void, void>;     // each yield says wh
 interface PrrOnPage { id: string; nodeId: string; issue: boolean; container: HTMLElement; bodyEl: HTMLElement | null; comment: PrrPageComment }
 interface PrrBlockFinding { id: string; convention?: string; convention_text?: string; convention_url?: string; convention_source?: string }
 interface PrrReviewSet { ok?: boolean; state?: string; stale?: boolean; review?: { key?: string; matches_head?: boolean } | null; findings?: PrrBlockFinding[]; older?: PrrReviewSet[] }
-interface PrrDrawn { node: HTMLElement; root: ShadowRoot; label: HTMLElement | null; said: HTMLElement; empty: boolean; signature: string }
-interface PrrBar { node: HTMLElement; root: ShadowRoot; card: Element; signature: string; id: string; offers: boolean; p?: PrrOnPage; fitted?: string }
+interface PrrDrawn { node: HTMLElement; root: ShadowRoot; label: HTMLElement | null; said: HTMLElement; empty: boolean; signature: string; pops?: HTMLElement | null }
+interface PrrBar { node: HTMLElement; root: ShadowRoot; card: Element; signature: string; pops?: HTMLElement | null; id: string; offers: boolean; p?: PrrOnPage; fitted?: string }
 // before: ours goes into GitHub's own row, ahead of this. under: below GitHub's reply input, in its box
 interface PrrBarSpot { after: Element; before?: Element; under?: boolean; row?: Element; resolve?: Element; cancelled?: boolean }
 // where our block goes, and the space beside it when GitHub pads the text itself
@@ -449,10 +449,30 @@ interface Prr {
     }
     made.update(requested(data, key));
     made.bind(p.bodyEl as HTMLElement | null);
+  }
+  const ADD = 'summary, [aria-haspopup="true"], [aria-haspopup="menu"], [aria-haspopup="dialog"], [aria-label="Add or remove reactions"]';
+  // Pencil, copy and AI, together after GitHub's add-reaction button and ahead of the reactions, so that no number of them
+  // wraps these away. With no reaction row, copy and AI lead our own buttons.
+  function placeButtons(p: PrrOnPage, key: string | null, pops: HTMLElement | null | undefined, ours: ShadowRoot | null | undefined) {
+    const made = key ? annotations.get(key) : undefined;
     const reactions = Array.from(p.container.querySelectorAll(REACTIONS)).find((n) => n.getClientRects().length);
-    // with no reactions, or until GitHub draws them, it is in our block, under the convention
-    const line = reactions || made.root;
-    if (made.pencil.parentNode !== line) line.append(made.pencil);
+    const row = reactions ? reactions.querySelector('.js-comment-reactions-options') || reactions : ours && ours.querySelector('.prr-actions');
+    const add = reactions && row ? Array.from(row.children).find((n) => !n.matches('.prr-ann-pen, .prr-pops') && (n.matches(ADD) || !!n.querySelector(ADD))) : null;
+    // GitHub's emoji button is not one size on every page
+    const emoji = add && [add, ...add.querySelectorAll('button, summary')].filter((n) => n.matches('button, summary')).map((n) => n.getBoundingClientRect().height).find((h) => h > 0);
+    let after = add || null;
+    [made && made.pencil, pops].forEach((node) => {
+      if (!node) return;
+      if (emoji) node.style.setProperty('--prr-pen', emoji + 'px');
+      // with no reaction row the pencil is in our block, under the convention
+      if (!reactions && made && node === made.pencil) { if (node.parentNode !== made.root) made.root.append(node); return; }
+      if (!row) return;
+      // the pencil's own margin is the gap to the buttons after it
+      if (node === pops) node.style.marginLeft = after && after === made?.pencil ? '0' : '';
+      const next = after ? after.nextSibling : row.firstChild;
+      if (next !== node) row.insertBefore(node, next);
+      after = node;
+    });
   }
   function forgetAnnotations(key: string) {
     const made = annotations.get(key);
@@ -535,7 +555,7 @@ interface Prr {
     if (p.container.closest('[data-testid="review-thread"]')) node.classList.add('prr-in-thread');
     if (p.issue) node.classList.add('prr-in-comment');
     node.dataset.prrBlock = String(row.node_id);
-    return { node, root: shadow, empty: !parts.some((part) => part && (part !== said || said.firstChild)), label: UI.commentBlock.label(view), said };
+    return { node, root: shadow, empty: !parts.some((part) => part && (part !== said || said.firstChild)), label: UI.commentBlock.label(view), said, pops: footer && footer.pops };
   }
 
   // GitHub indents a comment's text and reactions under the author's name. The block goes at the end of the last indented part, so
@@ -645,7 +665,7 @@ interface Prr {
   function lastLine(comment: Element) {
     const row = Array.from(comment.querySelectorAll(REACTIONS)).find((n) => n.getClientRects().length);
     if (!row) return null;
-    const all = Array.from(row.querySelectorAll('button, summary, .prr-ann-pen')).filter((n) => !n.closest('[popover], details-menu'))
+    const all = Array.from(row.querySelectorAll('button, summary, .prr-ann-pen, .prr-pops')).filter((n) => !n.closest('[popover], details-menu'))
       .map((n) => Object.assign(n.getBoundingClientRect(), { from: n })).filter((r) => r.width && r.height);
     if (!all.length) return null;
     const top = Math.max(...all.map((r) => r.top));
@@ -1030,6 +1050,7 @@ interface Prr {
     A.resolve.cover(card, false);
     card.querySelectorAll('[data-prr-foot], [data-prr-emptied]').forEach((n) => { n.removeAttribute('data-prr-foot'); n.removeAttribute('data-prr-emptied'); });
     bar.node.remove();
+    bar.pops?.remove();
     bars.delete(card);
   }
 
@@ -1106,7 +1127,7 @@ interface Prr {
       const { host: node, root } = UI.shadow('div', 'prr-block', said, footer.root);
       node.classList.add('prr-thread');
       node.dataset.prrBlock = String(row.node_id);
-      bar = { node, root, card, signature, id: row.node_id, offers: !!view.canResolve && (view.submitted || view.resolved) && !!root.querySelector('[data-act="status"]') };
+      bar = { node, root, card, signature, pops: footer.pops, id: row.node_id, offers: rows.every((r) => r.pending) || (!!view.canResolve && (view.submitted || view.resolved) && !!root.querySelector('[data-act="status"]')) };
       // it may stand in GitHub's reply form, which saves on Cmd+Enter: what is typed in a box of ours is not for it
       ['keydown', 'keyup', 'keypress'].forEach((type) => node.addEventListener(type, (e) => { if ((e.composedPath()[0] as Element).matches('textarea, input')) e.stopPropagation(); }));
       bars.set(card, bar);
@@ -1114,11 +1135,13 @@ interface Prr {
       const drawnFooter = root.querySelector('.prr-footer');
       fitting.set(node, { comment: null, footer: drawnFooter, row: null });
       sizes.observe(drawnFooter!);
+      placeButtons(pageOf(row.node_id) || p, row.node_id, bar.pops, root);
       return placeBar(bar, p, () => {
         if (had && had.matches('textarea')) (had as HTMLElement).focus({ preventScroll: true });
         else if (had) { const again = Array.from(root.querySelectorAll('button')).find((b) => (act ? b.getAttribute('data-act') === act : b.textContent === active)); if (again) again.focus({ preventScroll: true }); }
       });
     }
+    placeButtons(pageOf(row.node_id) || p, row.node_id, bar.pops, bar.root);
     return placeBar(bar, p);
   }
 
@@ -1157,22 +1180,23 @@ interface Prr {
       const signature = JSON.stringify([kind, row.ai, row.number, conventionOf(row), Object.assign({}, data!.data[key], { request: undefined }), !!card, PRR.ai && PRR.ai.stage(key), own(data!), editor, !!(PRR.ai && PRR.ai.box(key)), PRR.reply && PRR.reply.sig(row)]);
       const had = drawn.get(key);
       seen.add(key);
-      if (had && (had.node.isConnected || had.empty) && had.signature === signature) { const fitted = tend(p, had, spots[at]!); if (fitted) fits.push(fitted); return; }
+      if (had && (had.node.isConnected || had.empty) && had.signature === signature) { placeButtons(p, key, had.pops, had.root); const fitted = tend(p, had, spots[at]!); if (fitted) fits.push(fitted); return; }
       const active = had && had.root.activeElement as HTMLElement | null;     // an AI box moves into the new block and keeps the focus
       const act = active && active.getAttribute('data-act');
       const shown = !!had && !!had.root.querySelector('.prr-more[aria-expanded="true"]');
-      if (had) { release(had.node); had.node.remove(); if (had.label) had.label.remove(); }
+      if (had) { release(had.node); had.node.remove(); had.pops?.remove(); if (had.label) had.label.remove(); }
       p.container.querySelectorAll('[data-prr-block]:not(.prr-thread), .prr-label').forEach((n) => n.remove());
       const made = build(ctx, data!, p, row, kind, !!card);
       // with no convention, footer or note there is nothing to put under the comment
       if (!made.empty) fits.push(place(p, made.node, made.root, spots[at]!));
       if (made.label) C.placeLabel(p.comment, made.label);
       if (shown) { const more = made.root.querySelector<HTMLElement>('.prr-more'); if (more) more.click(); }
-      drawn.set(key, { node: made.node, root: made.root, label: made.label, said: made.said, empty: made.empty, signature });
+      drawn.set(key, { node: made.node, root: made.root, label: made.label, said: made.said, empty: made.empty, signature, pops: made.pops });
+      placeButtons(p, key, made.pops, made.root);
       if (active && active.isConnected && made.node.isConnected && made.root.contains(active)) active.focus({ preventScroll: true });
       else if (act) { const again = made.root.querySelector<HTMLElement>('[data-act="' + act + '"]'); if (again) { if (active!.hasAttribute('data-prr-quiet')) UI.kit.returnFocus(again); else again.focus({ preventScroll: true }); } }
     });
-    drawn.forEach((had, key) => { if (!seen.has(key)) { release(had.node); had.node.remove(); if (had.label) had.label.remove(); drawn.delete(key); forgetAnnotations(key); gone(data!, key); } });
+    drawn.forEach((had, key) => { if (!seen.has(key)) { release(had.node); had.node.remove(); had.pops?.remove(); if (had.label) had.label.remove(); drawn.delete(key); forgetAnnotations(key); gone(data!, key); } });
     together(fits);
     const barFits: PrrFit[] = [];
     // all read before any row is written, or the page is laid out once a thread
@@ -1183,7 +1207,7 @@ interface Prr {
     const writing = [...drawn.values()].filter((d) => d.root.querySelector('.prr-reply:not(.prr-reply-sent)'));
     A.resolve.coverAll(Array.from(bars, ([card, bar]) => {
       const drafting = writing.some((d) => card.contains(d.node)), display = drafting ? 'none' : '';
-      if (bar.node.style.display !== display) bar.node.style.display = display;
+      [bar.node, bar.pops].forEach((n) => { if (n && n.style.display !== display) n.style.display = display; });
       return [card, bar.offers];
     }));
     together(barFits);
@@ -1223,7 +1247,7 @@ interface Prr {
   // after a box closes or the block is redrawn: the block's button of that name, or else the comment's three dots
   B.focusBack = function (commentId: string, name: string) {
     const had = drawn.get(commentId);
-    const find = (at: PrrDrawn | PrrBar | undefined) => (at && at.node.isConnected ? at.root.querySelector<HTMLElement>('[data-act="' + name + '"]:not(:disabled)') : null);
+    const find = (at: PrrDrawn | PrrBar | undefined) => (at && at.node.isConnected ? at.root.querySelector<HTMLElement>('[data-act="' + name + '"]:not(:disabled)') || at.pops?.shadowRoot?.querySelector<HTMLElement>('[data-acts~="' + name + '"]') || null : null);
     let target = find(had) || find(Array.from(bars.values()).find((bar) => bar.id === commentId));
     if (!target) {
       const p = pageOf(commentId);
@@ -1297,7 +1321,7 @@ interface Prr {
   B.reviewEnded = function () { reviewKey = ''; return B.refresh(); };
   B.remove = function () {
     away = true;
-    drawn.forEach((had) => { release(had.node); had.node.remove(); if (had.label) had.label.remove(); });
+    drawn.forEach((had) => { release(had.node); had.node.remove(); had.pops?.remove(); if (had.label) had.label.remove(); });
     drawn.clear();
     Array.from(annotations.keys()).forEach(forgetAnnotations);
     Array.from(bars.keys()).forEach(dropBar);

@@ -1,5 +1,5 @@
 // Retakes every picture in the README and docs/ from the stories on their made-up data, in light and dark, headless.
-// All of them: npm run pictures. Some: npm run pictures -- improve readme/hero
+// All of them, the store's in store/images included: npm run pictures. Some: npm run pictures -- improve readme/hero
 // --check takes nothing: it fails if a page shows a picture that is not made here, or one made here is not shown. npm test runs it.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -22,7 +22,7 @@ const STEADY = ['--disable-gpu', '--disable-partial-raster', '--disable-skia-run
 
 // from and to: the elements the picture starts and ends at. crop: only as wide as `from`, with this much room around it.
 // tallest: where a long story stops. press: a button to press first. whole: the whole page in its frame.
-interface ShotOptions { from?: string; to?: string; crop?: number; tallest?: number; press?: string; height?: number; width?: number; whole?: boolean; alone?: boolean; above?: number }
+interface ShotOptions { from?: string; to?: string; crop?: number; tallest?: number; press?: string; hover?: string; height?: number; width?: number; whole?: boolean; alone?: boolean; above?: number }
 type Story = [title: string, story: string, opts?: ShotOptions];
 const card: ShotOptions = { from: 'section.file' };
 // no helper and no AI: the pictures under "Only the extension"
@@ -38,13 +38,15 @@ const SHOTS: [name: string, ...story: Story][] = [
   ['hide-copilot', 'Preferences', 'GitHubButtons', { height: 128, above: 16 }],
   ['status-menu', '5a/1 Comment blocks', 'SetStatusMenu', onlyCard],
   ['coming-back', '6 and 7/Replies and coming back', 'ActionsComingBack', { press: '.prr-page-actions .prr-copy > .prr-anchor > button' }],
-  ['comment-menu', '5b/1 Improve with AI', 'ThreeDotsWithAi', card],
+  ['comment-menu', '5b/1 Improve with AI', 'CommentMenu', { ...card, to: '.gh-action-menu', hover: '[data-prr-item="editor"]' }],
   ['comment', '5a/1 Comment blocks', 'StatusReady', onlyCard],
   ['comment-number', '5a/1 Comment blocks', 'YourPendingAiComment', card],
+  ['comment-ai', '5a/1 Comment blocks', 'ButtonsAiActions', card],
+  ['comment-copy-prompt', '5a/1 Comment blocks', 'ButtonsCopyPrompt', card],
   ['copy-prompt', '5a/2 Top of the pull request', 'CopyPromptForCommentsOnThisPage', { alone: true, press: '.gh-header-actions .prr-copy > .prr-anchor > button' }],
   ['improve', '5b/1 Improve with AI', 'Suggestion', card],
   ['looks-addressed', '6 and 7/Replies and coming back', 'LooksAddressed'],
-  ['panel', 'Side panel page', 'NotSubmittedNoHelper', { width: 360, height: 520 }],
+  ['panel', 'Side panel page', 'NotSubmittedNoHelper', { width: 360, height: 580 }],
   ['preferences', 'Preferences', 'NoHelper', { whole: true }],
   ['progress', 'New features/Next and previous comment', 'NewPendingAi', { to: '.gh-comment', from: '.gh-bar, [class*="Toolbar"], [class*="toolbar"]' }],
   ['reply-draft', '6 and 7/Replies and coming back', 'Draft'],
@@ -164,6 +166,7 @@ async function shoot(browser: Browser, theme: Theme, [title, story, opts = {}]: 
     await page.waitForFunction(() => ['completed', 'finished'].includes((window as Window & { __STORYBOOK_PREVIEW__?: { currentRender?: { phase: string } } }).__STORYBOOK_PREVIEW__?.currentRender?.phase!));
     await settled(page);
     if (opts.press) await page.locator(opts.press).click();
+    if (opts.hover) await page.locator(opts.hover).hover({ timeout: 5000 });
     // room above a section the story scrolled to, so its heading is not against the edge
     if (opts.above) await page.evaluate((by: number) => document.querySelector('iframe')!.contentWindow!.scrollBy(0, -by), opts.above);
     // a page in a frame fills the picture
@@ -296,4 +299,7 @@ if (unknown.length) {
   console.error('no picture called ' + unknown.join(', ') + '. There are: ' + NAMES.join(', '));
   process.exitCode = 1;
 } else if (asked.includes('--check')) process.exitCode = check() ? 0 : 1;
-else take(asked.length ? asked : NAMES).catch((error) => { console.error(error); process.exitCode = 1; });
+else take(asked.length ? asked : NAMES)
+  // all of them takes the Chrome Web Store's too
+  .then(() => { if (!asked.length) execFileSync(process.execPath, [path.join(ROOT, 'store', 'screenshots.ts')], { stdio: 'inherit' }); })
+  .catch((error) => { console.error(error); process.exitCode = 1; });

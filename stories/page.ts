@@ -17,11 +17,42 @@ export const handlers = {
 };
 
 export const CONVENTION = {
-  title: 'Check a result before using it',
-  text: 'A lookup that can find nothing is checked before its result is read.'
+  title: 'Return early on missing values',
+  text: "When a lookup finds nothing, return at once. Don't nest the rest in an if, or force the type with `!`."
 };
 export const BODY = '`find` returns nothing when the item has left the cart, and the next line reads its price.';
 const PATH = 'src/cart/total.ts';
+// GitHub's own menu on your pending comment on the new pages: Octicon and words, null for a divider
+const MENU: ([string, string] | null)[] = [
+  ['M7.775 3.275a.75.75 0 0 0 1.06 1.06l1.25-1.25a2 2 0 1 1 2.83 2.83l-2.5 2.5a2 2 0 0 1-2.83 0 .75.75 0 0 0-1.06 1.06 3.5 3.5 0 0 0 4.95 0l2.5-2.5a3.5 3.5 0 0 0-4.95-4.95l-1.25 1.25Zm-4.69 9.64a2 2 0 0 1 0-2.83l2.5-2.5a2 2 0 0 1 2.83 0 .75.75 0 0 0 1.06-1.06 3.5 3.5 0 0 0-4.95 0l-2.5 2.5a3.5 3.5 0 0 0 4.95 4.95l1.25-1.25a.75.75 0 0 0-1.06-1.06l-1.25 1.25a2 2 0 0 1-2.83 0Z', 'Copy link'],
+  ['M14.85 3c.63 0 1.15.52 1.14 1.15v7.7c0 .63-.51 1.15-1.15 1.15H1.15C.52 13 0 12.48 0 11.84V4.15C0 3.52.52 3 1.15 3ZM9 11V5H7L5.5 7 4 5H2v6h2V8l1.5 1.92L7 8v3Zm2.99.5L14.5 8H13V5h-2v3H9.5Z', 'Copy Markdown'],
+  ['M1.75 2.5h10.5a.75.75 0 0 1 0 1.5H1.75a.75.75 0 0 1 0-1.5Zm4 5h8.5a.75.75 0 0 1 0 1.5h-8.5a.75.75 0 0 1 0-1.5Zm0 5h8.5a.75.75 0 0 1 0 1.5h-8.5a.75.75 0 0 1 0-1.5ZM2.5 7.75v6a.75.75 0 0 1-1.5 0v-6a.75.75 0 0 1 1.5 0Z', 'Quote reply'],
+  null,
+  ['M8 9.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Z', 'Reference in a new issue'],
+  null,
+  ['M11.013 1.427a1.75 1.75 0 0 1 2.474 0l1.086 1.086a1.75 1.75 0 0 1 0 2.474l-8.61 8.61c-.21.21-.47.364-.756.445l-3.251.93a.75.75 0 0 1-.927-.928l.929-3.25c.081-.286.235-.547.445-.758l8.61-8.61Zm.176 4.823L9.75 4.81l-6.286 6.287a.253.253 0 0 0-.064.108l-.558 1.953 1.953-.558a.253.253 0 0 0 .108-.064Zm1.238-3.763a.25.25 0 0 0-.354 0L10.811 3.75l1.439 1.44 1.263-1.263a.25.25 0 0 0 0-.354Z', 'Edit'],
+  ['M11 1.75V3h2.25a.75.75 0 0 1 0 1.5H2.75a.75.75 0 0 1 0-1.5H5V1.75C5 .784 5.784 0 6.75 0h2.5C10.216 0 11 .784 11 1.75ZM4.496 6.675l.66 6.6a.25.25 0 0 0 .249.225h5.19a.25.25 0 0 0 .249-.225l.66-6.6a.75.75 0 0 1 1.492.149l-.66 6.6A1.748 1.748 0 0 1 10.595 15h-5.19a1.75 1.75 0 0 1-1.741-1.575l-.66-6.6a.75.75 0 1 1 1.492-.15ZM6.5 1.75V3h3V1.75a.25.25 0 0 0-.25-.25h-2.5a.25.25 0 0 0-.25.25Z', 'Delete'],
+  null,
+  ['M0 1.75C0 .784.784 0 1.75 0h12.5C15.216 0 16 .784 16 1.75v9.5A1.75 1.75 0 0 1 14.25 13H8.06l-2.573 2.573A1.458 1.458 0 0 1 3 14.543V13H1.75A1.75 1.75 0 0 1 0 11.25Zm1.75-.25a.25.25 0 0 0-.25.25v9.5c0 .138.112.25.25.25h2a.75.75 0 0 1 .75.75v2.19l2.72-2.72a.749.749 0 0 1 .53-.22h6.5a.25.25 0 0 0 .25-.25v-9.5a.25.25 0 0 0-.25-.25Zm7 2.25v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 9a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z', 'Report content']
+];
+function openMenu(button: HTMLElement) {
+  const doc = button.ownerDocument;
+  let portal = doc.getElementById('__primerPortalRoot__');
+  if (!portal) { portal = el('div', { id: '__primerPortalRoot__' }); doc.body.append(portal); }
+  const items = MENU.map((item) => {
+    if (!item) return el('li', { class: 'dropdown-divider', role: 'separator', 'data-component': 'ActionList.Divider' });
+    const visual = el('span', { 'data-component': 'ActionList.LeadingVisual' });
+    visual.innerHTML = '<svg class="octicon" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="' + item[0] + '"/></svg>';
+    return el('li', { class: 'dropdown-item gh-action', role: 'menuitem', tabindex: '-1', ...(item[1] === 'Delete' ? { 'data-variant': 'danger' } : {}) },
+      el('div', { class: 'gh-action-row' }, visual, el('span', { 'data-component': 'ActionList.Item.Label' }, item[1])));   // GitHub wraps each row too
+  });
+  const box = button.getBoundingClientRect(), view = doc.defaultView!;
+  const menu = el('ul', { class: 'gh-menu gh-action-menu', role: 'menu', 'aria-labelledby': button.id }, ...items);
+  menu.style.top = box.bottom + view.scrollY + 4 + 'px';
+  menu.style.right = doc.documentElement.clientWidth - box.right + 'px';
+  portal.replaceChildren(menu);
+  PRR.menu?.refresh();   // the stories have no page loop to notice the new menu
+}
 let number = 0;
 
 let loaded: Promise<void> | null = null;
@@ -88,7 +119,7 @@ export interface CommentOptions {
 }
 type Drawn = CommentOptions & { id: number; mine: boolean; pending: boolean; author: string; body: string; thread?: string };
 export interface TopOptions {
-  sticky?: boolean; own?: boolean; state?: string; reviewed?: boolean; offers?: Record<string, unknown>; improve?: boolean; preview?: boolean; unsent?: number; unread?: boolean;
+  sticky?: boolean; own?: boolean; state?: string; reviewed?: boolean; editor?: string; offers?: Record<string, unknown>; improve?: boolean; preview?: boolean; unsent?: number; unread?: boolean;
   oneRow?: boolean; files?: PrrTrackerFile[]; track?: PrrTrackerMode;
   more?: (string | null | { posted: true; outdated?: boolean; resolved?: boolean })[];
 }
@@ -120,11 +151,13 @@ export function comment(options: CommentOptions = {}) {
   if (data.react) {
     const node = el('div', { class: 'gh-comment ReviewThreadContainer__story', id: 'r' + id, 'data-marker-navigation-comment-id': 'c' + id },
       el('div', { class: 'ReviewThreadInnerContainer__story' }, el('div', { class: 'gh-head', 'data-testid': 'comment-header' },
-        el('button', { type: 'button', class: 'gh-kebab', 'data-testid': 'comment-header-hamburger', 'aria-haspopup': 'true', 'aria-label': 'Actions' }, icon('kebab')),
+        el('button', { type: 'button', class: 'gh-kebab', id: 'kebab' + id, 'data-testid': 'comment-header-hamburger', 'aria-haspopup': 'true', 'aria-label': 'Actions' }, icon('kebab')),
         el('h3', {}, ...name(), pending ? el('span', { class: 'Label gh-pending', 'data-testid': 'pending-badge' }, 'Pending') : null))),
       el('div', { class: 'ReviewThreadWrapper__story' }, el('div', { class: 'BodyHTMLContainer__story' }, el('div', {}, el('div', { class: 'markdown-body gh-body' }, ...text())),
         reactions(data.reactions || [], true))));
     node.story = { ...data, id, mine, pending, author, body };
+    const kebab = node.querySelector<HTMLElement>('.gh-kebab')!;
+    kebab.addEventListener('click', () => openMenu(kebab));
     return node;
   }
   const node = el('div', { class: 'gh-comment' + (pending ? ' js-pending-review-comment' : ''), id: 'r' + id },
@@ -191,7 +224,7 @@ async function draw(root: HTMLElement) {
   const marks = Object.fromEntries(list.map((c) => ['c' + c.id, c.status]).concat(more.map((r) => [r.node_id, r.status]))
     .filter(([, status]) => status).map(([id, status]) => [id, { status }])) as Record<string, { status: unknown; request?: string }>;
   list.forEach((c) => { if (c.request && marks['c' + c.id]) marks['c' + c.id].request = c.request; });
-  (self as { PRR_SETTINGS: unknown }).PRR_SETTINGS = { track: async () => at.track || null, setTrack: async () => {}, watch() {}, read: async () => ({ hide_copilot: true, codespace_menu: true, editor: 'zed', link: '' }) };
+  (self as { PRR_SETTINGS: unknown }).PRR_SETTINGS = { track: async () => at.track || null, setTrack: async () => {}, watch() {}, read: async () => ({ hide_copilot: true, codespace_menu: true, editor: at.editor || 'vscode', link: '' }) };
   (self.chrome.runtime as { sendMessage: unknown }).sendMessage = async (message: { type?: string; op?: string; fields: { status?: string; note?: string } }) => {
     if (message.type === PRR.contract.message.LOAD) {
       if (at.reviewed === false) return { ok: false };

@@ -73,3 +73,11 @@ nav[class*="UnderlineNav"] { display: flex; flex-wrap: wrap; gap: 8px; padding: 
 .gh-reaction:has(svg) { display: inline-flex; align-items: center; justify-content: center; width: 26px; padding: 0; }
 .gh-comment { color: var(--fgColor-default); }
 .ReactionViewerContainer__story { margin-bottom: 8px; }
+/* the new pages' three-dot menu */
+.gh-action-menu { margin: 0; font: 14px/20px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; padding: 8px; list-style: none; border-radius: 12px; }
+.gh-menu .gh-action { box-sizing: border-box; padding: 6px 8px; border-radius: 6px; white-space: nowrap; }
+.gh-action-row { display: flex; gap: 8px; align-items: center; }
+.gh-action [data-component="ActionList.LeadingVisual"] { display: flex; color: var(--fgColor-muted); }
+.gh-action[data-variant="danger"], .gh-action[data-variant="danger"] [data-component="ActionList.LeadingVisual"] { color: var(--fgColor-danger); }
+.gh-action-menu li.dropdown-divider { list-style: none; }
+.gh-action:hover { background: var(--control-transparent-bgColor-hover, rgba(129,139,152,.15)); }

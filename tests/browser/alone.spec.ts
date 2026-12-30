@@ -38,7 +38,8 @@ test('with no helper: it draws, a status stays after a reload, Copy prompt works
   await page.goto(URL, { waitUntil: 'domcontentloaded' });
 
   // a new pending thread's buttons are in its one row
-  const first = page.locator('.prr-block').filter({ has: page.getByRole('button', { name: /Copy prompt/ }) }).first();
+  const first = page.locator('.prr-block').filter({ has: page.getByRole('button', { name: /^Status:/ }) }).first();
+  const copy = page.locator(".prr-pops").getByRole("button", { name: /^Copy prompt/ }).first();
   // Cmd+A on your comment selects all of it, as the pencil does: the annotation is saved, sets Needs rewording and goes with the prompt
   const text = page.getByRole('group', { name: /Your comment/ }).first();
   await text.focus();
@@ -48,8 +49,8 @@ test('with no helper: it draws, a status stays after a reload, Copy prompt works
   await field.press('Enter');
   await page.getByRole('button', { name: /^First comment[^]*Then stop\. Annotation: Say what to do first/ }).waitFor();
   await first.getByRole('button', { name: /Status: Needs rewording/ }).waitFor();
-  await first.getByRole('button', { name: /Copy prompt/ }).click();
-  await first.locator('[role^=menuitem]', { hasText: 'Address this comment' }).click();
+  await copy.click();
+  await page.getByRole('menuitem', { name: 'Prompt to address this comment' }).first().click();
   await page.waitForTimeout(300);
   assert.match(await page.evaluate(() => navigator.clipboard.readText()), /- "First comment.*Then stop\.": Say what to do first/);
   await first.getByRole('button', { name: /Status: Needs rewording/ }).click();
@@ -59,8 +60,8 @@ test('with no helper: it draws, a status stays after a reload, Copy prompt works
   await page.getByRole('button', { name: /^First comment[^]*Then stop\. Annotation: Say what to do first/ }).waitFor();
   // Finish your review needs no helper: GitHub's page says how many are pending
   await page.locator('.prr-finish-review').waitFor();
-  await first.getByRole('button', { name: /Copy prompt/ }).click();
-  await first.locator('[role^=menuitem]', { hasText: 'Address this comment' }).click();
+  await copy.click();
+  await page.getByRole('menuitem', { name: 'Prompt to address this comment' }).first().click();
   await page.waitForTimeout(300);
   assert.match(await page.evaluate(() => navigator.clipboard.readText()), /First comment/);
 
@@ -124,7 +125,7 @@ test('one selection over two sentences is one annotation, lit while its field is
   // deleting the first takes all of its pieces with it
   await of('Shorter').first().click();
   await lit('Shorter');
-  await page.getByRole('button', { name: 'Delete annotation', exact: true }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
   await page.waitForFunction(() => document.querySelectorAll('#discussion_r9006 mark[data-prr-ann]').length === 1);
   assert.equal(await marks.innerText(), 'Then stop');
 });

@@ -45,7 +45,7 @@ interface PrrCommentOn extends PrrCopyOn {
 interface PrrCommentBlock {
   label(data: PrrCommentData): HTMLSpanElement | null;
   convention(data: PrrCommentData): HTMLDivElement | null;
-  footer(data: PrrCommentData, on: PrrCommentOn): { root: HTMLDivElement; copy: PrrCopyDropdown | null; status: ReturnType<PrrSetStatus['build']> | null } | null;
+  footer(data: PrrCommentData, on: PrrCommentOn): { root: HTMLDivElement; copy: PrrCopyDropdown | null; status: ReturnType<PrrSetStatus['build']> | null; pops: HTMLElement | null } | null;
 }
 interface PrrUi { commentBlock: PrrCommentBlock }
 
@@ -75,8 +75,8 @@ interface PrrUi { commentBlock: PrrCommentBlock }
 
   // "Comment 2" rather than "#2", which GitHub reads as an issue. One node, so content/anchors places both labels together.
   function label(data: PrrCommentData) {
-    const number = data.number ? el('span', { class: 'prr-label-number', title: 'Label: Comment #' + data.number }, 'Comment #' + data.number, data.link ? copyLink(data.link) : null) : null;
-    const ai = data.aiReview && data.kind !== 'quiet' ? el('span', { class: 'prr-label-ai', title: 'Label: From AI review' }, icon('hubot'), 'From AI review') : null;
+    const number = data.number ? el('span', { class: 'prr-label-number', title: 'Comment #' + data.number }, 'Comment #' + data.number, data.link ? copyLink(data.link) : null) : null;
+    const ai = data.aiReview && data.kind !== 'quiet' ? el('span', { class: 'prr-label-ai', title: 'From AI review' }, icon('hubot'), 'From AI review') : null;
     return number || ai ? el('span', { class: 'prr-label' }, number, number && ai ? ' ' : null, ai) : null;
   }
 
@@ -150,30 +150,27 @@ interface PrrUi { commentBlock: PrrCommentBlock }
       return button;
     };
     const status = pending || tracked ? UI.setStatus.build(pending && !data.reply ? { prefix: data.replying ? 'Reply' : undefined, status: data.status, resolved: data.resolved, canResolve: data.canResolve, failed: data.failed, busy: data.busy } : data, on) : null;
-    // GitHub's own pills say "Label: Pending" on hover, so ours do the same
+    // the status button names itself on hover
     if (status && status.menu) status.menu.button.title = status.menu.button.textContent!.trim();
-    // the footer draws these two as their icons alone (styles.ts), so each says its name on hover too
-    const improve = data.improve ? ask('', 'improve-comment', on.improve) : null;
-    if (improve) {
-      improve.append(UI.kit.icon('sparkle'), el('span', {}, data.improveName || 'Improve with AI'));
-      // not disabled: that would drop the keyboard focus
-      if (data.improveBusy) improve.setAttribute('aria-disabled', 'true');
-      improve.classList.add('prr-short');
-    }
-    const copyName = copy ? copy.menu.button.textContent!.trim() : '';
-    const row = el('div', { class: 'prr-actions' }, copy && UI.kit.tip(copy.root, copyName, true), waiting && data.draft ? ask(data.saved ? 'Show reply draft' : 'Draft reply with AI', 'draft', on.draft) : null,
-      data.check ? ask('Check changes with AI', 'check', on.check) : null,
-      data.shut ? ask('Show AI check', 'check-show', on.showCheck) : null, 
+    // what AI can do with this comment, behind the one button
+    const ai: PrrMenuItem[] = [];
+    if (data.improve) ai.push({ label: data.improveName || 'Improve with AI', short: 'Improve', icon: 'sparkle', act: 'improve-comment', disabled: !!data.improveBusy, onSelect: () => on.improve() });
+    if (waiting && data.draft) ai.push({ label: data.saved ? 'Show reply draft' : 'Draft reply with AI', short: data.saved ? 'Show draft' : 'Draft reply', icon: 'comment', act: 'draft', onSelect: () => on.draft() });
+    if (data.check) ai.push({ label: 'Check changes with AI', short: 'Check changes', icon: 'code-review', act: 'check', onSelect: () => on.check() });
+    const actions = ai.length ? UI.menu.build({ kind: 'bar', icon: 'sparkle', name: 'AI actions', groups: [{ items: ai }] }) : null;
+    // where the focus goes back to after what an item opened is closed
+    if (actions) actions.button.setAttribute('data-acts', ai.map((item) => item.act).join(' '));
+    const row = el('div', { class: 'prr-actions' }, data.shut ? ask('Show AI check', 'check-show', on.showCheck) : null,
       // the tag says why the status is worth a look, so the two go to a new line together
-      status && status.tag ? el('span', { class: 'prr-status-new' }, status.tag, status.root) : status && status.root,
-      // after the status, which leads the row, so it sits on the right
-      improve && UI.kit.tip(improve, data.improveName || 'Improve with AI', true));
+      status && status.tag ? el('span', { class: 'prr-status-new' }, status.tag, status.root) : status && status.root);
+    // copy and AI stand beside GitHub's reaction button: content/block.ts places them
+    const pops = copy || actions ? UI.shadow('div', 'prr-pops', copy && copy.root, actions && actions.root) : null;
     // every comment has the same buttons, so each name ends with its comment's place
-    if (data.place) row.querySelectorAll('button:not([role^="menuitem"])').forEach((button) => {
+    if (data.place) [row, pops && pops.root].forEach((box) => box && box.querySelectorAll('button:not([role^="menuitem"])').forEach((button) => {
       button.setAttribute('aria-label', (button.getAttribute('aria-label') || button.textContent || 'Copy prompt') + ', ' + data.place);
-    });
+    }));
     const foot = el('div', { class: 'prr-footer' }, copy && copy.failed, row);
-    return { root: foot, copy, status };
+    return { root: foot, copy, status, pops: pops && pops.host };
   }
 
   UI.commentBlock = { label, convention, footer };

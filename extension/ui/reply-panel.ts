@@ -156,7 +156,6 @@ interface PrrUi { replyPanel: PrrReplyPanel }
     const failed = el('div', {});
     const items = list.map((point) => {
       const copy = UI.copyPrompt.forPoint({ copy: (kind) => on.copy(point, kind), failed: () => failed.replaceChildren(UI.notice.build({ text: UI.notice.WORDS.copy }).root) });
-      copy.menu.button.classList.add('prr-button-small');
       copy.menu.button.setAttribute('aria-label', 'Copy prompt, ' + point.where);
       copy.menu.button.addEventListener('click', () => failed.replaceChildren());
       return el('li', { class: 'prr-point' }, el('div', { class: 'prr-point-words' }, el('code', {}, point.where), el('span', {}, point.title)), copy.root);

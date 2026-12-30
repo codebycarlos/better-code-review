@@ -59,6 +59,13 @@ Highlight part of it, or press the pencil for the whole text, and [add an annota
 
 <p align="center">
 <picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/comment-copy-prompt-dark.png">
+  <img src="docs/images/comment-copy-prompt-light.png" width="800" alt="The Copy prompt choices open on a comment, with the react, annotate, copy prompt and AI buttons.">
+</picture>
+</p>
+
+<p align="center">
+<picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/annotate-dark.png">
   <img src="docs/images/readme/annotate-light.png" width="880" alt="Some words of a pending comment are highlighted, with a box asking What should change?">
 </picture>
@@ -119,6 +126,13 @@ The [feature matrix](docs/feature-matrix.md) has every feature. The features bel
 
 <p align="center">
 <picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/comment-ai-dark.png">
+  <img src="docs/images/comment-ai-light.png" width="800" alt="The AI choices open on a comment, with the react, annotate, copy prompt and AI buttons.">
+</picture>
+</p>
+
+<p align="center">
+<picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/improve-dark.png">
   <img src="docs/images/readme/improve-light.png" width="880" alt="An AI suggestion under a pending comment, with a box for how to rewrite it and a button, Edit comment with this.">
 </picture>
@@ -126,7 +140,7 @@ The [feature matrix](docs/feature-matrix.md) has every feature. The features bel
 
 ### You're chasing whether each comment was dealt with
 
-[Check changes with AI](docs/guides/coming-back.md#check-if-a-comment-was-addressed) says whether new commits addressed your comment. On your own pull request, [draft a reply](docs/guides/replying.md#draft-a-reply-with-ai), edit it, then send it yourself.
+The AI button beside a comment's emoji button has [Check changes](docs/guides/coming-back.md#check-if-a-comment-was-addressed), which says whether new commits addressed your comment. On your own pull request, [draft a reply](docs/guides/replying.md#draft-a-reply-with-ai), edit it, then send it yourself.
 
 <p align="center">
 <picture>
@@ -168,7 +182,7 @@ npm run typecheck
 npm test
 npm run local       # installs the helper and extension from here
 npm run storybook
-npm run pictures    # retakes every picture here and in docs/
+npm run pictures    # retakes every picture here, in docs/ and in store/
 ```
 
 See [testing](docs/testing.md) and [changing the UI](CONTRIBUTING-UI.md).

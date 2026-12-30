@@ -29,7 +29,7 @@ export const CommentChangedSince = { render: failed('warning', 'Your comment cha
 export const ReviewSubmitted = { render: failed('warning', 'Your review was submitted. Nothing was written.', 'copy', suggested) };
 export const CommentGone = { render: failed('warning', 'This comment is no longer on GitHub. Your text is kept.', 'copy', suggested) };
 
-export const ThreeDotsWithAi = { render: () => screen('ai', file('src/cart/total.ts', comment({ ai: { improve: true } }))), play: press('[aria-label="Comment actions"]') };
+export const CommentMenu = { render: () => screen('ai', file('src/cart/total.ts', comment())), play: press('[aria-label="Actions"]') };
 
 const onTop = (improve: any) => () => screen('top', top({ own: false, improve, more: ['ai', 'ai'] }), file('src/cart/total.ts', comment({ aiReview: false, convention: null })));
 const openActions = press('.prr-page-actions .prr-copy button');

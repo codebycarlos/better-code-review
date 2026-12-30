@@ -4,19 +4,24 @@ Check your pending comments before you submit your review.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/comment-dark.png">
-  <img src="../images/comment-light.png" width="800" alt="A pending comment with the From AI review label, a Convention box, Copy prompt and Status: Ready.">
+  <img src="../images/comment-light.png" width="800" alt="A pending comment with the From AI review label, a Convention box, the pencil and copy buttons, and Status: Ready.">
 </picture>
 
 ## Copy prompt
 
-**Copy prompt** copies a prompt to paste into your AI coding tool. On a comment, the choices are:
+**Copy prompt** copies a prompt to paste into your AI coding tool. On a comment, it is the button beside the emoji button. The choices are:
 
 | Choice | What it asks for |
 |---|---|
-| Prompt to address this comment | Change the code if the comment is right. If not, say why |
-| Prompt to draft a reply | Draft a reply to someone else's comment |
-| Prompt to reword this comment | Clearer text for your own pending comment |
-| Prompt to ask about this comment | [Explain it, then answer your questions](#ask-about-a-comment) |
+| **Address** | Change the code if the comment is right. If not, say why |
+| **Reply** | Draft a reply to someone else's comment |
+| **Reword** | Clearer text for your own pending comment |
+| **Ask** | [Explain it, then answer your questions](#ask-about-a-comment) |
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/comment-copy-prompt-dark.png">
+  <img src="../images/comment-copy-prompt-light.png" width="800" alt="The Copy prompt choices open on a comment, with the react, annotate, copy prompt and AI buttons.">
+</picture>
 
 The prompt includes the thread, and its convention. You can change the wording in Preferences, under [**Prompts**](settings.md#prompts).
 
@@ -119,6 +124,11 @@ This needs the [helper](getting-started.md#install-the-helper) and an AI adapter
   <img src="../images/improve-light.png" width="800" alt="An AI suggestion under a comment, with Edit comment with this.">
 </picture>
 
-A comment with annotations has an **Improve with AI** button under it, which starts straight away using them.
+On a comment with annotations, press the AI button beside the copy button, then **Improve**. It starts straight away using them.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/comment-ai-dark.png">
+  <img src="../images/comment-ai-light.png" width="800" alt="The AI choices open on a comment, with the react, annotate, copy prompt and AI buttons.">
+</picture>
 
 To improve several at once, mark each one **Needs rewording**. Then open the **Copy prompt** menu at the top and choose **Improve these with AI**.

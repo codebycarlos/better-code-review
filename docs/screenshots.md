@@ -38,6 +38,20 @@ For your coding tool, for one comment or all of them. Without the helper, "all" 
   <img src="images/copy-prompt-light.png" width="800" alt="Copy prompt">
 </picture>
 
+### Buttons on a comment
+
+Copy prompt and the AI actions, beside the emoji button.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/comment-copy-prompt-dark.png">
+  <img src="images/comment-copy-prompt-light.png" width="800" alt="The Copy prompt choices open on a comment, with the react, annotate, copy prompt and AI buttons.">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/comment-ai-dark.png">
+  <img src="images/comment-ai-light.png" width="800" alt="The AI choices open on a comment, with the react, annotate, copy prompt and AI buttons.">
+</picture>
+
 ### Points hidden in a summary
 
 Bring out the points a review bot tucked into its summary.

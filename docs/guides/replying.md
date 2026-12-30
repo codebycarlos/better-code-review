@@ -14,7 +14,7 @@ For when people, or a review bot, left comments on your pull request.
   <img src="../images/copy-prompt-light.png" width="800" alt="The Copy prompt menu with Prompt to address 3 comments and Prompt to draft 3 replies.">
 </picture>
 
-For one thread, use the **Copy prompt** at the end of it.
+For one thread, use the copy button beside the emoji button on its comment.
 
 ## Mark what you have addressed
 
@@ -61,7 +61,7 @@ The bar leaves out general comments, which cannot be resolved. They have their o
 
 This needs the [helper](getting-started.md#install-the-helper) and an AI adapter connected under **Your AI adapter** in Preferences.
 
-1. Press **Draft reply with AI** at the end of the thread.
+1. On the comment, press the AI button beside the emoji button, then **Draft reply**.
 2. Write any notes for the AI in the box, then press **Draft with AI**. The draft replaces your notes.
 3. Edit the draft, or press **Improve with AI** to reword it.
 4. Press **Reply** to send it.

@@ -11,8 +11,9 @@ test.after(async () => { if (browser) await browser.close(); });
 const it = (name: any, setup: any, run: any) => test(name, { skip: S.skip, timeout: 60000 }, async () => A.withPage(await launch(), setup, run));
 
 const panel = (page: import('playwright').Page) => page.locator('.prr-reply').first();
-const draftButton = (page: import('playwright').Page) => page.getByRole('button', { name: 'Draft reply with AI' }).first();
-const startDraft = async (page: import('playwright').Page) => { await draftButton(page).click(); await panel(page).getByRole('button', { name: 'Draft with AI' }).click(); };
+const aiActions = (page: import('playwright').Page) => page.getByRole('button', { name: /^AI actions/ }).first();
+const draftButton = (page: import('playwright').Page) => page.getByRole('menuitem', { name: 'Draft reply with AI' }).first();
+const startDraft = async (page: import('playwright').Page) => { await aiActions(page).click(); await draftButton(page).click(); await panel(page).getByRole('button', { name: 'Draft with AI' }).click(); };
 const send = (page: import('playwright').Page) => panel(page).getByRole('button', { name: 'Reply', exact: true });
 const box = (page: import('playwright').Page) => panel(page).getByPlaceholder('Write your reply');
 const sends = (page: import('playwright').Page) => page.evaluate(() => window.fake.sends);

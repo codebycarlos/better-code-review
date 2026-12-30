@@ -82,4 +82,4 @@ Helps people do code review on GitHub pull requests: keep track of their review 
 | Screenshots, in this order | `screenshot-1-progress.png`, `screenshot-4-side-panel.png`, `screenshot-3-copy-prompt.png`, `screenshot-5-what-you-need.png`, `screenshot-2-how-it-works.png` |
 | Small promo tile | `promo-tile-440x280.png` |
 
-`npm run store:images` retakes the screenshots and the tile from the built extension. Screenshots 2 and 5 come from the SVGs in `docs/images/`.
+`npm run pictures` retakes these with every other picture; `npm run store:images` retakes only these, from the built extension. Screenshots 2 and 5 come from the SVGs in `docs/images/`.

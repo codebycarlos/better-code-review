@@ -15,7 +15,7 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
   const row = (pr: number, title: string, author: string, reason = '') => ({ owner: 'acme', repo: 'widgets', pr, title, author, reason });
   const TITLE = 'Keep the cart total right';
   const BODY = '`find` returns nothing when the item has left the cart, and the next line reads its price.';
-  const CONVENTION = { title: 'Check a result before using it', text: 'A lookup that can find nothing is checked before its result is read.' };
+  const CONVENTION = { title: 'Return early on missing values', text: "When a lookup finds nothing, return at once. Don't nest the rest in an if, or force the type with `!`." };
   const NAMES = ['Comment on src/cart/total.ts, line 12', 'Comment on src/cart/total.ts, line 18', 'Comment on src/cart/total.ts, line 22'];
   const WORDS = [BODY, 'A negative quantity lowers the total.', 'Delivery is added here and again in the summary.'];
   const LINES: [number, string][] = [[12, 'return item.price + delivery;'], [18, 'total += item.price * item.quantity;'], [22, 'return total + delivery;']];
@@ -109,7 +109,7 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
       const set = (value: string | null) => { state.status = value; draw('[data-act="status"]'); changed(); };
       const on = { copy, set, unresolve: set, resolve: () => { set('resolved'); scene.say('On GitHub this resolves the conversation for everyone.'); } } as unknown as PrrCommentOn;
       const foot = UI.commentBlock.footer(data, on)!;
-      const parts: (Node | null)[] = [foot.root];
+      const parts: (Node | null)[] = [foot.pops, foot.root];
       const host = shadowed('prr-block', el('strong', {}, 'jo-lee'), words(body), ...parts.filter(Boolean) as Node[]);
       slot.replaceChildren(host);
       const to = focus && (focus === '[data-act="status"]' ? foot.status!.menu!.button : host.shadowRoot!.querySelector<HTMLElement>(focus));

@@ -171,7 +171,10 @@ interface PrrUi { annotate: PrrAnnotate }
     pencil.append(UI.kit.icon('pencil'));
     pencil.addEventListener('click', () => annotate());
     holdOpen(pencil);
-    const pen = UI.shadow('div', 'prr-ann-pen', UI.kit.tip(pencil, 'Annotate whole comment', true));
+    const tipped = UI.kit.tip(pencil, 'Annotate', true);
+    // GitHub's emoji tooltip beside it opens above, except on Files changed
+    tipped.classList.toggle('prr-tip-above', !/\/pull\/\d+\/(files|changes)/.test(location.pathname));
+    const pen = UI.shadow('div', 'prr-ann-pen', tipped);
 
     async function save(change: (list: PrrAnnotation[]) => PrrAnnotation[]) {
       let was = value;
@@ -264,7 +267,7 @@ interface PrrUi { annotate: PrrAnnotate }
       const heading = id('prr-ann'), help = id('prr-ann-help');
       const field = el('textarea', { rows: '3', 'aria-labelledby': heading, 'aria-describedby': help });
       field.value = a.says || replaces.map((r) => r.says).join('\n');
-      const cancel = button('Cancel', null, 'small'), keepIt = button('Save', null, 'small', 'primary'), remove = button('Delete annotation', null, 'small', 'danger');
+      const cancel = button('Cancel', null, 'small'), keepIt = button('Save', null, 'small', 'primary'), remove = button('Delete', null, 'small', 'danger');
       const dialog = el('div', { class: 'prr-ann-editor', role: 'dialog', 'aria-label': 'Annotation on “' + a.quote + '”' + at },
         el('label', { id: heading }, 'What should change?'), field,
         el('p', { class: 'prr-ann-help', id: help }, 'Enter saves. Esc cancels.'),

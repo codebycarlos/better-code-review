@@ -32,13 +32,18 @@ tr.inline-comments>td{padding:8px 16px;white-space:normal;font:14px/1.5 -apple-s
 .Label{margin-left:8px;padding:0 8px;border:1px solid var(--borderColor-attention-emphasis);border-radius:2em;font-size:12px;font-weight:500;color:var(--fgColor-attention)}
 .comment-body{padding:8px 16px} .comment-body p{margin:0} code{font:12px ui-monospace,Menlo,monospace;background:var(--bgColor-neutral-muted);padding:2px 5px;border-radius:6px}
 .Counter{margin-left:4px;padding:0 6px;border-radius:2em;background:rgb(255 255 255/.2);font-size:12px}
-form.js-comment-update,summary{display:none}`;
+form.js-comment-update,summary{display:none}
+.comment-reactions{padding:0 16px 8px} .js-comment-reactions-options{display:flex;gap:6px;align-items:center}
+.react{width:28px;height:28px;padding:0;display:grid;place-items:center;border-radius:50%;border:1px solid var(--borderColor-muted);background:var(--bgColor-muted);color:var(--fgColor-muted)}
+.review-thread-component{max-width:780px} .review-thread-reply{padding:4px 0} .top{padding-block:8px!important} h1{margin-block:8px!important} .reply{width:100%;text-align:left;padding:5px 12px;font:inherit;color:var(--fgColor-muted);background:var(--bgColor-default);border:1px solid var(--borderColor-default);border-radius:6px}`;
 
 const line = (n: number, code: string, add = true) => `<tr${add ? ' class="add"' : ''}><td class="blob-num" data-line-number="${n}">${n}</td><td class="blob-code">${code}</td></tr>`;
-const comment = (id: number, html: string, raw: string) => `<tr class="inline-comments"><td colspan="2"><div class="js-comment-container review-thread-component"><div class="review-comment js-comment js-pending-review-comment is-pending js-comment-container" id="r${id}">
+// GitHub's add-reaction button: the extension's buttons stand beside it
+const REACT = '<div class="comment-reactions js-reactions-container"><div class="js-comment-reactions-options"><button type="button" class="react" aria-haspopup="true" aria-label="Add or remove reactions"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Zm3.82 1.636a.75.75 0 0 1 1.038.175l.007.009c.103.118.22.222.35.31.264.178.683.37 1.285.37.602 0 1.02-.192 1.285-.371.13-.088.247-.192.35-.31l.007-.008a.75.75 0 0 1 1.222.87l-.022-.015c.02.013.021.015.021.015v.001l-.001.002-.002.003-.005.007-.014.019a2.066 2.066 0 0 1-.184.213c-.16.166-.338.316-.53.445-.63.418-1.37.638-2.127.629-.946 0-1.652-.308-2.126-.63a3.331 3.331 0 0 1-.715-.657l-.014-.02-.005-.006-.002-.003v-.002h-.001l.613-.432-.614.43a.75.75 0 0 1 .183-1.044ZM12 7a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM5 8a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"></path></svg></button></div></div>';
+const comment = (id: number, html: string, raw: string) => `<tr class="inline-comments"><td colspan="2"><div class="js-resolvable-timeline-thread-container review-thread-component"><div class="review-comment js-comment js-pending-review-comment is-pending js-comment-container" id="r${id}">
 <div class="timeline-comment-header"><h3><div><strong>${LOGIN}</strong><span class="Label Label--warning">Pending</span></div></h3></div>
-<div class="edit-comment-hide"><div class="comment-body markdown-body js-comment-body">${html}</div></div>
-<form class="js-comment-update"><textarea name="body">${raw}</textarea></form></div></div></td></tr>`;
+<div class="edit-comment-hide"><div class="comment-body markdown-body js-comment-body">${html}</div>${REACT}</div>
+<form class="js-comment-update"><textarea name="body">${raw}</textarea></form></div><div class="review-thread-reply"><div class="inline-comment-form-container"><button type="button" class="reply">Reply...</button></div></div></div></td></tr>`;
 const file = (name: string, rows: string) => `<div class="file js-file" data-tagsearch-path="${name}"><div class="file-header js-file-header" data-path="${name}"><div class="file-info">${name}</div></div><div class="js-file-content"><table class="diff-table"><tbody>${rows}</tbody></table></div></div>`;
 
 const HTML = `<!doctype html><html lang="en" data-color-mode="light" data-light-theme="light" data-dark-theme="dark"><head><meta charset="utf-8"><title>${TITLE}</title><meta name="user-login" content="${LOGIN}"><style>${CSS}</style></head><body>
@@ -47,19 +52,28 @@ const HTML = `<!doctype html><html lang="en" data-color-mode="light" data-light-
 <nav class="tabnav-tabs" aria-label="Pull request tabs"><a class="tabnav-tab" href="/acme/parcels/pull/128">Conversation</a><a class="tabnav-tab" href="/acme/parcels/pull/128/commits">Commits</a><a class="tabnav-tab selected" href="/acme/parcels/pull/128/files">Files changed</a></nav>
 <div class="pr-toolbar"><div class="diffbar"><div class="diffbar-item"><button type="button" class="js-reviews-toggle">Review changes <span class="Counter js-pending-review-comment-count">2</span></button></div></div></div>
 <div id="files" class="diff-view js-diff-container">
-${file('src/pricing/bands.ts', line(11, 'export function priceFor(weight: number) {', false) + line(12, '  const band = BANDS.find((b) =&gt; weight &lt;= b.upTo);') + line(13, '  return band.pence;') +
-  comment(5000001, '<p><code>find</code> returns nothing when the parcel is over the top band. Could this say so instead of throwing?</p>', '`find` returns nothing when the parcel is over the top band. Could this say so instead of throwing?') + line(14, '}', false))}
-${file('src/pricing/label.ts', line(4, "import { priceFor } from './bands';", false) + line(5, 'const total = priceFor(parcel.weight) / 100;') +
+${file('src/pricing/bands.ts', line(12, '  const band = BANDS.find((b) =&gt; weight &lt;= b.upTo);') + line(13, '  return band.pence;') +
+  comment(5000001, '<p><code>find</code> returns nothing when the parcel is over the top band. Could this say so instead of throwing?</p>', '`find` returns nothing when the parcel is over the top band. Could this say so instead of throwing?'))}
+${file('src/pricing/label.ts', line(5, 'const total = priceFor(parcel.weight) / 100;') +
   comment(5000002, '<p>Keep money in whole pence until it is shown.</p>', 'Keep money in whole pence until it is shown.') + line(6, 'return `£${total}`;', false))}
 ${file('src/pricing/bands.test.ts', line(1, "import { priceFor } from './bands';"))}
 </div></div></body></html>`;
 
-// status is set with the extension's own menu, as a person would
-async function mark(p: Page, nth: number, status: string) {
-  const block = p.locator('.prr-block').nth(nth);
-  await block.getByRole('button', { name: /status/i }).click();
-  await block.getByRole('menuitemradio', { name: new RegExp('^' + status) }).or(block.getByRole('menuitem', { name: new RegExp('^' + status) })).first().click();
-  await p.waitForTimeout(600);
+// stands in for the helper, inside the service worker or an extension page, so it can use nothing from outside itself
+function helper(login: string) {
+  const row = (id: number, body: string, path: string, line: number) => ({ id, node_id: String(id), author: login, mine: true, pending: true, body, ai: false, thread: 't' + id, resolved: false, path, line, number: id - 5000000 });
+  const comments = [row(5000001, '`find` returns nothing when the parcel is over the top band. Could this say so instead of throwing?', 'src/pricing/bands.ts', 13),
+    row(5000002, 'Keep money in whole pence until it is shown.', 'src/pricing/label.ts', 5)];
+  (chrome.runtime as any).sendNativeMessage = (_name: string, msg: any, done: (reply: unknown) => void) => {
+    const replies: Record<string, object> = {
+      hello: {}, settings: { features: [] }, 'sync.push': {}, 'sync.pull': { entries: {}, more: false },
+      pr_comments: { viewer: login, author: 'sample-author', state: 'open', comments, ai: 'on' },
+      pending_comments: { key: 'k', comments, total: comments.length },
+      review_status: { running: null, last: null, review: null, comments: null, unreadable: [], commands: 'ok' },
+      list_reviews: { reviews: [], pick: '', pick_matches_head: false, unreadable: [], cards: [], error: '', checked_at: '' }
+    };
+    setTimeout(() => done(replies[msg.op] ? { v: 2, ok: true, ...replies[msg.op] } : { v: 2, ok: false, state: 'bad-op' }), 5);
+  };
 }
 const shot = (p: Page, name: string) => p.screenshot({ path: path.join(OUT, name + '.png'), animations: 'disabled' });
 const uri = (png: Buffer) => 'data:image/png;base64,' + png.toString('base64');
@@ -79,22 +93,27 @@ async function seed(login: string) {
 
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
-  // no helper and no AI: nothing answers the extension's native messages, as on a computer with only the extension
-  const ctx = await H.launch('light', 'none');
+  // as set up: a helper answers and an AI adapter is connected
+  const ctx = await H.launch('light', 'ready');
   try {
     const worker = ctx.serviceWorkers()[0];
+    await worker.evaluate(helper, LOGIN);
+    // statuses and annotations are the extension's own to keep
+    await worker.evaluate(async () => {
+      const keep = (self as any).PRR_KEEP, at = { owner: 'acme', repo: 'parcels', pr: '128' };
+      await keep.save({ ...at, node_id: '5000001', status: 'ready' });
+      await keep.save({ ...at, node_id: '5000002', status: 'improve', request: '- "until it is shown": Say where it is turned into pounds.' });
+    });
     const p: Page = await H.open(ctx, URL_ + '/files', HTML);
     await p.setViewportSize({ width: 1280, height: 800 });
     await p.waitForTimeout(1500);
-    await mark(p, 0, 'Ready');
-    await mark(p, 1, 'Needs rewording');
     await p.evaluate(() => window.scrollTo(0, 0));
     await p.mouse.move(0, 0);
     await p.evaluate(() => (document.activeElement as HTMLElement)?.blur());
     await p.waitForTimeout(4000);
     await shot(p, 'screenshot-1-progress');
 
-    await p.locator('.prr-block').first().getByRole('button', { name: /^Copy prompt/ }).click();
+    await p.locator('#r5000001').getByRole('button', { name: /^Copy prompt/ }).click();
     await p.waitForTimeout(400);
     await shot(p, 'screenshot-3-copy-prompt');
     await p.keyboard.press('Escape');
@@ -106,6 +125,7 @@ async function main() {
     const beside = await p.screenshot();
     const panel = await ctx.newPage();
     await panel.setViewportSize({ width: 400, height: 800 });
+    await panel.addInitScript(helper, LOGIN);   // the panel asks the helper itself
     await panel.goto('chrome-extension://' + H.extensionId() + '/panel/panel.html');
     await panel.waitForTimeout(1500);
     const side = await panel.screenshot();

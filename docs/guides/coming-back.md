@@ -33,7 +33,7 @@ To unresolve, choose **Open** or **Addressed**.
 
 This needs the [helper](getting-started.md#install-the-helper) and an AI adapter connected under **Your AI adapter** in Preferences.
 
-Once there is a newer commit or reply, press **Check changes with AI** at the end of a thread you started. To check every comment, choose it from the **Copy prompt** menu.
+Once there is a newer commit or reply, press the AI button beside the emoji button on a comment in a thread you started, then **Check changes**. To check every comment, choose it from the **Copy prompt** menu.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/looks-addressed-dark.png">

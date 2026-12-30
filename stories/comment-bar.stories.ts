@@ -38,7 +38,7 @@ export const NewPending = { render: page(PENDING), ...react };
 export const NewPendingScrolled = { render: page(PENDING), play: moved, ...react };
 export const NewPendingDark = { render: page(PENDING), globals: { files: 'new', ...dark } };
 export const NewPendingNarrow = { render: page(PENDING), globals: { files: 'new', ...narrow } };
-export const NewPendingHero = { render: page([{ status: 'improve' }, { status: 'ready' }, {}]), ...react };
+export const NewPendingHero = { render: page([{ status: 'improve', ai: { improve: true }, request: '- "the next line reads its price": Say which line, and what to check first.' }, { status: 'ready' }, {}]), ...react };
 // the README's picture: an AI review's comment, with a better wording offered under it
 const SUGGESTION = '`find` can return nothing when the item has left the cart. Could you check for that before reading its price?';
 const noop = Object.fromEntries(['instruction', 'text', 'start', 'retry', 'improve', 'cancel', 'update', 'dismiss', 'close', 'useFresh'].map((n) => [n, () => {}]));

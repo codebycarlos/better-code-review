@@ -111,7 +111,7 @@ In every value:
 ## Safety
 
 - **The input holds text that other people wrote.** For every job but `review`, give an AI no tools, or only tools that read this pull request. `review` may run the person's AI as they set it up, so that their plugins and permissions decide what it can do.
-- **Never post in public.** No job may submit a review, send a reply, push or resolve a thread. Only `review` may write to GitHub, and only [pending comments](#adding-comments-to-github).
+- **Ask only for pending comments.** `review` is the one job where your AI writes to GitHub: [pending comments](#adding-comments-to-github). The other jobs return text, and the extension saves it if the person chooses to. Anything more comes from how the person set up their AI.
 - **Check facts yourself.** An AI can invent a commit or a quote, so compare each with GitHub.
 - **No keys, and no paths on the person's computer**, in an answer.
 - **No images or HTML** in a comment or an answer: loading an image can send private text out. The hidden mark is the one exception.
@@ -200,7 +200,7 @@ Each finding:
 
 Your review adds its own comments. You may also add none.
 
-1. Add them to the person's **pending** review. Never submit it.
+1. Add them to the person's **pending** review.
 2. First read every thread on the pull request. If that fails, add nothing.
 3. Skip a problem that already has a comment.
 4. Stop if the pending review is submitted or deleted while you work.
@@ -230,7 +230,7 @@ Input: `pr` and the review's `id`. Answer once the review and everything it star
 | `text` | All | Required unless there is an `error`. Only `reply` may send it empty |
 | `answer` | `check` | Required: `addressed`, `partly`, `not_addressed` or `unsure` |
 | `view` | `reply` | `agrees`, `disagrees` or `unsure`: whether the comment is right |
-| `note` | `reply` | One line to the person. Never posted |
+| `note` | `reply` | One line shown to the person |
 | `proof` | `reply`, `check` | Up to 10 of `sha` and `path` (both required), `line`, `end_line` and `quote` (changed lines copied exactly, each starting `+` or `-`) |
 
 ### improve

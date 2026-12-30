@@ -15,3 +15,5 @@ export const Many = { render: on(MANY) };
 export const NarrowCard = { render: narrow(MANY) };
 export const NewPageAFew = { render: on(FEW, { react: true }) };
 export const NewPageNarrowCard = { render: narrow(MANY, { react: true }) };
+// all eight in a card barely wider than the comment's header: the three buttons stay beside GitHub's own
+export const EightReactionsNarrowest = { render: () => el('div', { class: 'gh-narrow', style: 'max-width: 340px' }, on(MANY)()) };

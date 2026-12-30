@@ -1,14 +1,14 @@
 import { screen, comment, file, thread, el, press } from './page.ts';
 import type { CommentOptions } from './page.ts';
 
-export default { title: '5a/1 Comment blocks', parameters: { ui: ['comment-block', 'set-status', 'copy-prompt', 'markdown', 'menu'] } };
+export default { title: '5a/1 Comment blocks', parameters: { ui: ['comment-block', 'set-status', 'copy-prompt', 'markdown', 'menu', 'annotate'] } };
 
 const one = (options: CommentOptions, path = 'src/cart/total.ts') => () => screen('comment', file(path, comment(options)));
 const DOTS = '[aria-label="Comment actions"]';
 const COPY = '.prr-copy button';
 const ITEM = '.prr-copy [role="menuitem"]';
 const STATUS = '.prr-actions > .prr-anchor:last-child button';
-const LONG = ['Read the result of a lookup only after you know it found something:', '',
+const LONG = ["When a lookup finds nothing, return at once. Don't nest the rest in an if, or force the type with `!`:", '',
   '- An item can leave the cart between two renders.', '- A discount can expire while the page is open.',
   '- A price list loads after the first paint.', '', 'Return early, or show the empty state. Do not fall back to zero: a total of zero looks right and is wrong.', '',
   '```', 'const item = cart.find(id);', 'if (!item) return;', '```', '', 'The same holds for `get` on a map.', '', 'Tests cover the empty case.', '', 'See the cart guide.'].join('\n');
@@ -20,10 +20,14 @@ export const NumberNarrow = { globals: { viewport: { value: 'narrow' } }, render
 export const NumberDark = { globals: { theme: 'dark' }, render: one({}) };
 export const Nitpick = { render: one({ nitpick: true }) };
 export const ConventionOpen = { render: one({}), play: press('.prr-convention button') };
-export const ConventionWithALongExplanation = { render: one({ convention: { title: 'Check a result before using it', text: LONG } }) };
-export const ConventionWithNoExplanation = { render: one({ convention: { title: 'Check a result before using it', text: '' } }) };
+export const ConventionWithALongExplanation = { render: one({ convention: { title: 'Return early on missing values', text: LONG } }) };
+export const ConventionWithNoExplanation = { render: one({ convention: { title: 'Return early on missing values', text: '' } }) };
 export const YourTypedComment = { render: one({ aiReview: false, convention: null, body: 'Could this use the helper we already have?' }) };
 export const CopyPromptOnYourComment = { render: one({}), play: press(COPY) };
+// the four buttons together, with AI to offer
+const buttons = one({ ai: { improve: true }, status: 'improve', request: '- "the next line reads its price": Say which line, and what to check first.' });
+export const ButtonsCopyPrompt = { render: buttons, play: press(COPY) };
+export const ButtonsAiActions = { render: buttons, play: press('[data-acts]') };
 export const Copied = { render: one({}), play: press(COPY, ITEM) };
 export const CopyFailed = { render: one({ copy: false }), play: press(COPY, ITEM) };
 export const SetStatusMenu = { render: one({}), play: press(STATUS) };

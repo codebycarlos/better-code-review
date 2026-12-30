@@ -183,14 +183,16 @@ ${MD}
 .prr-divider { align-self: stretch; margin: var(--base-size-4, 4px) 0; border: 0; border-top: 1px solid var(--borderColor-default, #d1d9e0); }
 .prr-reply .prr-actions .prr-remove { margin-right: auto; border-color: transparent; background: transparent; color: var(--fgColor-danger, #d1242f); }
 .prr-tip-anchor { position: relative; display: inline-flex; flex: none; }
-.prr-tip { position: absolute; right: 100%; top: 50%; translate: 0 -50%; z-index: 1; margin-right: var(--base-size-4, 4px); padding: var(--base-size-4, 4px) var(--base-size-8, 8px); border-radius: var(--borderRadius-medium, 6px); background: var(--bgColor-emphasis, #25292e); color: var(--fgColor-onEmphasis, #fff); font-size: 12px; white-space: nowrap; visibility: hidden; }
+.prr-tip { position: absolute; right: 100%; top: 50%; translate: 0 -50%; z-index: 1; margin-right: var(--base-size-4, 4px); padding: var(--base-size-4, 4px) var(--base-size-8, 8px); border-radius: var(--borderRadius-medium, 6px); background: var(--bgColor-emphasis, #25292e); color: var(--fgColor-onEmphasis, #fff); font-size: 12px; line-height: 1.5; white-space: nowrap; visibility: hidden; }
 /* A tooltip that only hides still widens the bar it hangs off, and fit() then drops the button */
 .prr-tip:not(:popover-open) { display: none; }
 .prr-tip:popover-open { border: 0; overflow: visible; width: max-content; height: max-content; }
 /* reaches over the gap, so the pointer can move onto the tooltip */
 .prr-tip::after { content: ""; position: absolute; top: 0; bottom: 0; left: 100%; width: var(--base-size-4, 4px); }
-.prr-tip-anchor:hover .prr-tip, .prr-tip-anchor:has(:focus-visible:not([data-prr-quiet])) .prr-tip { visibility: visible; }
-.prr-tip-anchor[data-prr-hushed] .prr-tip { visibility: hidden; }
+/* GitHub's own timing: a short wait, then a fade */
+.prr-tip-anchor:hover .prr-tip, .prr-tip-anchor:has(:focus-visible:not([data-prr-quiet])) .prr-tip { visibility: visible; animation: prr-tip-in .1s ease-in .1s both; }
+@keyframes prr-tip-in { from { opacity: 0; } }
+.prr-tip-anchor[data-prr-hushed] .prr-tip, .prr-tip-anchor:has(> [aria-expanded="true"]) .prr-tip { visibility: hidden; animation: none; }
 button[data-prr-quiet]:focus-visible { outline: none; }
 @media (forced-colors: active) { .prr-tip, .prr-tip:popover-open { border: 1px solid CanvasText; } }
 .prr-head-words { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--base-size-8, 8px); min-width: 0; }
@@ -262,6 +264,8 @@ a.prr-finish-review:hover { text-decoration: none; }
 .prr-track-arrows .prr-button-icon { width: 28px; padding: 0; color: var(--fgColor-default, #1f2328); }
 .prr-tip-below .prr-tip { inset: 100% auto auto 50%; translate: -50% 0; margin: var(--base-size-4, 4px) 0 0; }
 .prr-tip-below .prr-tip::after { inset: auto 0 100%; width: auto; height: var(--base-size-4, 4px); }
+.prr-tip-above .prr-tip { inset: auto auto 100% 50%; margin: 0 0 var(--base-size-4, 4px); }
+.prr-tip-above .prr-tip::after { inset: 100% 0 auto; }
 .prr-tracker:is([data-size="tight"], [data-size="mini"], [data-size="bare"]), .prr-tracker:is([data-size="tight"], [data-size="mini"], [data-size="bare"]) .prr-track-arrows { gap: var(--base-size-4, 4px); }
 .prr-tracker:is([data-size="tight"], [data-size="mini"], [data-size="bare"]) .prr-track-mode { padding: 0 var(--base-size-4, 4px); }
 .prr-tracker:is([data-size="mini"], [data-size="bare"]) .prr-track-arrows .prr-button-icon { width: 24px; }
@@ -342,11 +346,13 @@ a.prr-finish-review:hover { text-decoration: none; }
 .prr-point + .prr-point { border-top: 1px solid var(--borderColor-muted, #d1d9e0b3); }
 .prr-point-words { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
 .prr-point-words { flex: 1 1 220px; }
+.prr-point .prr-anchor > .prr-tip-anchor > .prr-button { width: 32px; min-width: 32px; height: 32px; padding: 0; justify-content: center; border-radius: var(--borderRadius-medium, 6px); border: 1px solid var(--borderColor-default, #d1d9e0); background: var(--button-default-bgColor-rest, #f6f8fa); color: var(--fgColor-muted, #59636e); }
+.prr-point .prr-anchor > .prr-tip-anchor > .prr-button:hover { background: var(--button-default-bgColor-hover, #eff2f5); }
 .prr-reply .prr-note-head { flex-wrap: nowrap; align-items: center; }
 .prr-reply .prr-note-head strong { flex: none; white-space: nowrap; }
 :host(.prr-block) { display: flex; flex-direction: column; gap: var(--base-size-12, 12px); margin: var(--base-size-8, 8px) 0; font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; text-align: left; white-space: normal; }
 :host(.prr-block) > * { margin-top: 0; margin-bottom: 0; }
-:host(.prr-block) > :empty { display: none; }
+:host(.prr-block) > :empty:not(.prr-pops) { display: none; }
 /* a line only screen readers hear takes no room */
 :host(.prr-block) > :has(> .prr-sr:only-child) { position: absolute; }
 :host(.prr-block) .prr-button { height: 28px; font-size: 12px; }
@@ -357,7 +363,7 @@ a.prr-finish-review:hover { text-decoration: none; }
 /* under a comment the block is part of its card: sections from edge to edge, a line between them, no box of their own */
 :host(.prr-block:not(.prr-thread):not([data-prr-points])) { margin: var(--base-size-8, 8px) 0 0; gap: 0; }
 :host(.prr-block:not(.prr-thread):not([data-prr-points])) > .prr-convention { margin-bottom: var(--base-size-8, 8px); }
-:host(.prr-block:not(.prr-thread):not([data-prr-points])) > div:not(.prr-convention, .prr-footer, .prr-ann) { padding: var(--base-size-8, 8px) var(--base-size-16, 16px); border-top: 1px solid var(--borderColor-default, #d1d9e0); }
+:host(.prr-block:not(.prr-thread):not([data-prr-points])) > div:not(.prr-convention, .prr-footer, .prr-ann, .prr-pops) { padding: var(--base-size-8, 8px) var(--base-size-16, 16px); border-top: 1px solid var(--borderColor-default, #d1d9e0); }
 :host(.prr-block:not(.prr-thread)) > .prr-footer { padding: var(--base-size-12, 12px) var(--base-size-16, 16px); border-top: 1px solid var(--borderColor-default, #d1d9e0); background: var(--bgColor-muted, #f6f8fa); }
 :host(.prr-block) .prr-note { padding: 0; border: 0; border-radius: 0; background: none; }
 /* the one row of a thread's buttons: in GitHub's Resolve conversation row, or a row that looks like it */
@@ -387,8 +393,20 @@ a.prr-finish-review:hover { text-decoration: none; }
 :host(.prr-block.prr-thread.prr-joined) { position: relative; z-index: 1; padding-top: 0; padding-bottom: 0; pointer-events: none; }
 :host(.prr-block.prr-thread.prr-joined) > * { pointer-events: auto; width: max-content; margin-left: auto; }
 :host(.prr-ann-pen) { display: inline-flex; vertical-align: middle; margin-inline: var(--base-size-4, 4px); pointer-events: auto; }
-:host(.prr-ann-pen) .prr-button { width: 26px; min-width: 26px; height: 26px; min-height: 26px; padding: 0; border-radius: 100px; justify-content: center; border-color: var(--borderColor-muted, #d1d9e0b3); background: var(--bgColor-muted, #f6f8fa); color: var(--fgColor-muted, #59636e); box-shadow: none; }
-:host(.prr-ann-pen) .prr-button:hover { border-color: var(--borderColor-default, #d1d9e0); color: var(--fgColor-accent, #0969da); }
+:host(.prr-ann-pen) .prr-button { width: var(--prr-pen, 26px); min-width: var(--prr-pen, 26px); height: var(--prr-pen, 26px); min-height: var(--prr-pen, 26px); padding: 0; border-radius: 100px; justify-content: center; border-color: var(--borderColor-muted, #d1d9e0b3); background: var(--button-default-bgColor-rest, #f6f8fa); color: var(--fgColor-muted, #59636e); box-shadow: none; }
+::host(.prr-ann-pen) .prr-button:hover { background: var(--button-default-bgColor-hover, #eff2f5); }
+:host(.prr-pops) { display: inline-flex; align-items: center; gap: var(--base-size-8, 8px); vertical-align: middle; margin-inline: var(--base-size-4, 4px); pointer-events: auto; }
+:host(.prr-block:not(.prr-thread)) > .prr-pops { align-self: flex-start; margin: var(--base-size-8, 8px) 0; }
+:host(.prr-pops) .prr-copy { display: inline-flex; }
+:host(.prr-pops) .prr-anchor > .prr-tip-anchor > .prr-button { width: var(--prr-pen, 26px); min-width: var(--prr-pen, 26px); height: var(--prr-pen, 26px); min-height: var(--prr-pen, 26px); padding: 0; border-radius: 100px; justify-content: center; border-color: var(--borderColor-muted, #d1d9e0b3); background: var(--button-default-bgColor-rest, #f6f8fa); color: var(--fgColor-muted, #59636e); box-shadow: none; }
+:host(.prr-pops) .prr-anchor > .prr-tip-anchor > .prr-button:hover { background: var(--button-default-bgColor-hover, #eff2f5); }
+.prr-menu.prr-menu-bar { min-width: 0; padding: var(--base-size-4, 4px); border-radius: 8px; }
+.prr-menu-bar:popover-open { display: flex; gap: 2px; animation: prr-pop .18s cubic-bezier(.2, .9, .3, 1.3); }
+.prr-menu-bar .prr-menu-group { flex-direction: row; }
+.prr-menu-bar .prr-menu-item { width: auto; flex-direction: row; align-items: center; gap: 6px; min-height: var(--base-size-32, 32px); padding: 6px 10px; white-space: nowrap; }
+.prr-menu-bar .prr-menu-hint { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@keyframes prr-pop { from { opacity: 0; transform: translateY(6px) scale(.6); } }
+@media (prefers-reduced-motion: reduce) { .prr-menu-bar:popover-open { animation: none; } }
 /* beside GitHub's reactions the block overlaps their line, so only what it draws takes the pointer */
 :host(.prr-block.prr-beside) { pointer-events: none; }
 :host(.prr-block.prr-beside) > * { pointer-events: auto; }
@@ -413,7 +431,7 @@ a.prr-finish-review:hover { text-decoration: none; }
       const at = anchor.getBoundingClientRect(), below = anchor.classList.contains('prr-tip-below');
       const clamp = (n: number, size: number, max: number) => Math.max(4, Math.min(n, max - size - 4));
       const left = below ? at.left + (at.width - tip.offsetWidth) / 2 : at.left - tip.offsetWidth - 4;
-      const top = below ? at.bottom + 4 : at.top + (at.height - tip.offsetHeight) / 2;
+      const top = anchor.classList.contains('prr-tip-above') ? at.top - tip.offsetHeight - 4 : below ? at.bottom + 4 : at.top + (at.height - tip.offsetHeight) / 2;
       Object.assign(tip.style, { left: clamp(left, tip.offsetWidth, document.documentElement.clientWidth) + 'px', top: top + 'px' });
     };
     ['pointerover', 'focusin'].forEach((type) => shadow.addEventListener(type, (event) => {

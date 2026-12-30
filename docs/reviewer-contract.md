@@ -193,7 +193,7 @@ Accepted, not shown.
 
 The reviewer adds them. The extension never adds, restores or removes one by itself. A reviewer may also add nothing.
 
-Add comments to the user’s own pending review, so that only they see them. Never submit it. A closed or merged pull request takes comments like an open one.
+Add comments to the user’s own pending review, so that only they see them. A closed or merged pull request takes comments like an open one.
 
 ### The hidden mark
 

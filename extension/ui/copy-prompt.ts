@@ -19,15 +19,15 @@ interface PrrUi { copyPrompt: PrrCopyPrompt }
   if (UI.copyPrompt) return;
   const { el, announcer, plural } = UI.kit;
 
-  function dropdown(groups: PrrCopyGroup[], on: PrrCopyOn, label = 'Copy prompt', more: PrrMenuItem[] = []) {
+  function dropdown(groups: PrrCopyGroup[], on: PrrCopyOn, label = 'Copy prompt', more: PrrMenuItem[] = [], kind?: string) {
     const items = groups.flatMap((group) => group.items);
     const said = announcer();
     const failed = el('div', {});
     let timer: number | ReturnType<typeof setTimeout> = 0;
     // one component everywhere: the written-out button and its dropdown, also with one choice
     const menu: PrrCopyMenu = UI.menu.build({
-      label, icon: 'copy',
-      groups: [...groups.map((group) => ({ title: group.title, items: [...group.items.map(([kind, label, hint]) => ({ label, hint, onSelect: () => run(kind) }) as PrrMenuItem), ...(group.actions || [])] })), { title: 'All at once', items: more }]
+      label, icon: 'copy', kind, name: kind ? label : undefined,
+      groups: [...groups.map((group) => ({ title: group.title, items: [...group.items.map(([kind, label, hint]) => ({ label, hint, ...SHORT[kind], onSelect: () => run(kind) }) as PrrMenuItem), ...(group.actions || [])] })), { title: 'All at once', items: more }]
     });
     const rest = () => menu.face(label, 'copy');
     async function run(kind: PrrCopyKind) {
@@ -51,6 +51,8 @@ interface PrrUi { copyPrompt: PrrCopyPrompt }
     return { name: label, root: el('span', { class: 'prr-copy' }, menu.root, said.node), failed, menu, groups: groups.map((group) => ({ ...group, title: group.title || label })), run };
   }
 
+  const SHORT: Partial<Record<PrrCopyKind, { short: string; icon: string }>> = { address: { short: 'Address', icon: 'code-review' }, reply: { short: 'Reply', icon: 'comment' }, improve: { short: 'Reword', icon: 'pencil' }, ask: { short: 'Ask', icon: 'info' } };
+
   const HINT = 'Copies text to paste into your AI coding tool, to fix the code';
 
   const REWORD = 'Copies text to paste into your AI coding tool, to reword';
@@ -62,7 +64,7 @@ interface PrrUi { copyPrompt: PrrCopyPrompt }
     if (!data.yours) items.push(['reply', 'Prompt to draft a reply', 'Copies text to paste into your AI coding tool, to draft a reply']);
     else if (!data.posted) items.push(['improve', 'Prompt to reword this comment', data.marked ? 'Copies text to paste into your AI coding tool, with what you said should change' : REWORD + ' the comment']);
     items.push(['ask', 'Prompt to ask about this comment', ASK]);
-    return dropdown([{ items }], on);
+    return dropdown([{ items }], on, 'Copy prompt', [], 'bar');
   }
 
   // Beside GitHub's top buttons, and in the sticky row: your comments not marked Ready (`mine`), and on your own pull request
@@ -88,7 +90,7 @@ interface PrrUi { copyPrompt: PrrCopyPrompt }
   }
 
   // a point folded inside a bot's summary
-  const forPoint = (on: PrrCopyOn) => dropdown([{ items: [['address', 'Prompt to address this point', HINT], ['ask', 'Prompt to ask about this point', ASK]] }], on);
+  const forPoint = (on: PrrCopyOn) => dropdown([{ items: [['address', 'Prompt to address this point', HINT], ['ask', 'Prompt to ask about this point', ASK]] }], on, 'Copy prompt', [], 'bar');
 
   UI.copyPrompt = { forComment, forAll, forPoint };
 })(self);

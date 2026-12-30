@@ -6,7 +6,7 @@ Better Code Review helps you track and act on review comments on GitHub.
 
 - See what's left to do, with a status on every comment and annotations on your own.
 - Turn a review's findings into ordinary comments and threads, on GitHub's own page.
-- Stay in charge. You submit reviews and send replies. An agent you connect can edit pending comments or resolve threads when you ask it to.
+- Stay in charge. You decide what your agent does with your review.
 - Work with your own setup: your agent, your plugins, your conventions and your permissions.
 
 We also keep a few small conveniences.
@@ -26,6 +26,7 @@ We also keep a few small conveniences.
 - How a review is done.
 - Access to GitHub, your codebase and your ticket tracker. Give your agent these for better results.
 - A long back-and-forth. Copy a prompt and carry on in your terminal.
+- What happens after an action. You have a lot of leeway here: customise the skill or plugin you use for code reviews, and your AI handles each action your way. Submitting a review is outside our scope, so our prompts don't ask for it. If you want your agent to submit, set it up to.
 
 ## Examples of things we've steered away from
 
