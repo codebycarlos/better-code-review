@@ -18,7 +18,7 @@ const BODY_MAX = 65536;
 const HUNK_MAX = 6000;
 const SUBMITTED_SAME_MOMENT = 'Your review was submitted at the same moment, so this edit is public.';
 const PAGES_MAX = 30;
-const BODIES_MAX_BYTES = 600_000;
+const REPLY_MAX_BYTES = 950_000;        // Chrome refuses a reply over 1 MB
 
 const COMMENT = 'id databaseId createdAt body diffHunk author{login} viewerDidAuthor pullRequestReview{state}';
 // the end of a thread longer than one page of its comments, to know who spoke last
@@ -122,24 +122,28 @@ export function readAll(slug: string, pr: number) {
   return { viewer, author, own, state, comments: out, threads: rows };
 }
 
+const size = (value: unknown): number => Buffer.byteLength(JSON.stringify(value));
+
 /** Leaves out what would take the reply past what Chrome accepts; no row is dropped. Bodies come first and hunks get what
  *  is left. A row whose body was left out says so with `body_cut`. Returns how many there are. */
-function fit(rows: CommentRow[]): number {
-  let used = 0, cut = 0;
+function fit(reply: { comments: CommentRow[] }): number {
+  const rows = reply.comments;
+  // everything but the bodies and hunks, with room for a body_cut on every row
+  let used = size({ ...reply, comments: rows.map(({ body, hunk, ...rest }) => ({ ...rest, body_cut: true })) }), cut = 0;
   for (const one of rows) {
-    const size = Buffer.byteLength(one.body ?? '');
-    if (used + size > BODIES_MAX_BYTES) {
+    const add = size({ body: one.body });
+    if (used + add > REPLY_MAX_BYTES) {
       delete one.body;
       one.body_cut = true;
       cut++;
     } else {
-      used += size;
+      used += add;
     }
   }
   for (const one of rows) {
-    const size = Buffer.byteLength(one.hunk ?? '');
-    if (used + size > BODIES_MAX_BYTES) delete one.hunk;
-    else used += size;
+    const add = size({ hunk: one.hunk });
+    if (used + add > REPLY_MAX_BYTES) delete one.hunk;
+    else used += add;
   }
   return cut;
 }
@@ -156,7 +160,7 @@ function prComments(msg: Msg): Record<string, unknown> {
   try {
     numbers.give(shared.where(msg), found.comments);
   } catch { /* the comments are shown without numbers */ }
-  const cut = fit(found.comments);
+  const cut = fit(found);
   if (cut) found.truncated = cut;
   return found;
 }

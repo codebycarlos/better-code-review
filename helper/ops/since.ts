@@ -1,7 +1,8 @@
 // What happened after a comment, with no agent: reply_facts and since_check. Both only read.
 //
 // A comment's line is followed through each later commit of the pull request, so `touches` says whether a commit changed that
-// line ("line"), only its file ("file") or neither (""). Commits come from GitHub, one call for each. After a force
+// line ("line"), only its file ("file") or neither (""). Commits come from GitHub, one call for each. A merge that
+// does not follow on from the last commit applied is compared with that commit. After a force
 // push the old positions may be gone.
 import * as github from './github.ts';
 import * as gc from './github_comments.ts';
@@ -123,7 +124,7 @@ function excerpt(patch: string, at: Lines | null): string {
   return text.length <= DIFF_MAX ? text : text.slice(0, DIFF_MAX) + '\n[diff cut]';
 }
 
-/** Commits of one pull request, from GitHub. Each is read once. */
+/** Commits and comparisons of one pull request, from GitHub. Each is read once. */
 class Source {
   slug: string;
   cache = new Map<string, any[] | null>();
@@ -132,20 +133,21 @@ class Source {
     this.slug = `${owner}/${repo}`;
   }
 
-  githubFiles(sha: string): any[] | null {
-    if (!this.cache.has(sha)) {
+  githubFiles(ref: string): any[] | null {
+    if (!this.cache.has(ref)) {
       try {
-        this.cache.set(sha, JSON.parse(gc.gh(['api', `repos/${this.slug}/commits/${sha}`])).files || []);
+        this.cache.set(ref, JSON.parse(gc.gh(['api', `repos/${this.slug}/${ref}`])).files || []);
       } catch {
-        this.cache.set(sha, null);
+        this.cache.set(ref, null);
       }
     }
-    return this.cache.get(sha)!;
+    return this.cache.get(ref)!;
   }
 
-  /** What one commit did to file: {status, path, patch}, 'untouched' for nothing, null for unreadable. */
-  file(commit: any, file: string): Found | 'untouched' | null {
-    const files = this.githubFiles(commit.sha);
+  /** What ref ('commits/sha' or 'compare/a...b') did to file: {status, path, patch}, 'untouched' for nothing,
+   *  null for unreadable. */
+  file(ref: string, file: string): Found | 'untouched' | null {
+    const files = this.githubFiles(ref);
     if (!files) return null;
     for (const one of files) {
       if ((one.previous_filename || one.filename) !== file) continue;
@@ -180,6 +182,21 @@ function unread(err: unknown): unknown {
   return new HostError('github', `GitHub could not be read. Try again. (${err.message.slice(0, 120)})`);
 }
 
+/** Whether commit comes after sha, going back through the parents of the listed commits. */
+function descends(commits: any[], commit: any, sha: string): boolean {
+  const by = new Map(commits.map((c) => [c.sha, c]));
+  const queue: string[] = [...(commit.parents || [])];
+  const seen = new Set<string>();
+  while (queue.length) {
+    const one = queue.pop()!;
+    if (one === sha) return true;
+    if (seen.has(one)) continue;
+    seen.add(one);
+    queue.push(...(by.get(one)?.parents || []));
+  }
+  return false;
+}
+
 /** What the commits after one comment did to its line and file. */
 function follow(source: Source, commits: any[], comment: any, head: string) {
   const file: string = comment.path || '';
@@ -188,23 +205,47 @@ function follow(source: Source, commits: any[], comment: any, head: string) {
   const oldSide = comment.side === 'LEFT';
   const madeAt: string = comment.original_commit_id || '';
   const order = commits.map((c) => c.sha);
-  const rewritten = !order.includes(madeAt);
-  const since = rewritten
+  // a list cut short cannot say whether a commit it leaves out was rewritten
+  const unlisted = commits.length >= LISTED_MAX && !order.includes(madeAt);
+  const rewritten = !unlisted && !order.includes(madeAt);
+  const since = unlisted ? [] : rewritten
     ? commits.filter((c) => String(c.date || '') > String(comment.created_at || ''))
     : commits.slice(order.indexOf(madeAt) + 1);
   const cut: string[] = [];
   if (commits.length >= LISTED_MAX) cut.push(`GitHub lists only ${LISTED_MAX} commits of this pull request.`);
+  if (unlisted) cut.push('What happened after this comment is not known.');
   if (since.length > COMMITS_MAX) cut.push(`Only the first ${COMMITS_MAX} of ${since.length} commits since the comment were read.`);
-  let lines: Lines | null = whole || oldSide ? null : [Math.min(comment.original_start_line || endLine, endLine), endLine];
+  let lines: Lines | null = whole || oldSide || unlisted ? null : [Math.min(comment.original_start_line || endLine, endLine), endLine];
   const out: Record<string, unknown>[] = [];
-  let spent = 0, name = file;
+  let spent = 0, name = file, last = madeAt;     // last: the version that lines and name are true of
   for (const commit of since.slice(0, COMMITS_MAX)) {
     const row = {
       sha: commit.sha, message: String(commit.message || '').slice(0, 500), author: commit.author || '', date: commit.date || '',
       merge: (commit.parents || []).length > 1, touches: '', path: name, start: 0, end: 0, diff: '',
     };
     out.push(row);
-    const found = name ? source.file(commit, name) : 'untouched';
+    // A commit on a side branch leaves the line alone: the merge that brings it in carries its changes.
+    let ref = `commits/${commit.sha}`, side = false;
+    if (!rewritten) {
+      if (commit.parents?.[0] === last) last = commit.sha;
+      else if (descends(commits, commit, last)) {
+        ref = `compare/${last}...${commit.sha}`;
+        last = commit.sha;
+      } else side = true;
+    }
+    const found = name ? source.file(ref, name) : 'untouched';
+    if (side) {
+      if (found && found !== 'untouched') {
+        row.touches = 'file';
+        row.path = found.path;
+        const text = excerpt(found.patch || '', null);
+        if (spent + text.length <= DIFFS_MAX) {
+          row.diff = text;
+          spent += text.length;
+        }
+      }
+      continue;
+    }
     if (found === null) {
       lines = null;
       continue;
@@ -237,8 +278,19 @@ function follow(source: Source, commits: any[], comment: any, head: string) {
       spent += text.length;
     }
   }
+  // The head is past the commits read: one comparison covers the rest.
+  const more = since.length > COMMITS_MAX || commits.length >= LISTED_MAX;
+  if (!rewritten && !unlisted && more && name && last !== head) {
+    const found = source.file(`compare/${last}...${head}`, name);
+    if (found === null) lines = null;
+    else if (found !== 'untouched') {
+      name = found.status === 'D' ? '' : found.path;
+      if (found.status === 'D' || found.patch === undefined) lines = null;
+      else if (lines) lines = moved(blocksOf(found.patch), ...lines);
+    }
+  }
   if (rewritten) lines = null;
-  return { commits: out, history_changed: rewritten, made_at: madeAt, path_now: name, lines, file_comment: whole, old: oldSide, cut };
+  return { unlisted, commits: out, history_changed: rewritten, made_at: madeAt, path_now: name, lines, file_comment: whole, old: oldSide, cut };
 }
 
 function plainPath(file: string): boolean {
@@ -313,8 +365,10 @@ function replyFacts(msg: Msg): Record<string, unknown> {
       continue;
     }
     const [root, thread] = at;
-    const { lines, ...found } = follow(source, commits, root, head);
-    const [code, codeFrom] = codeNow(source.slug, head, found.path_now, lines, root.line || root.original_line);
+    const { lines, unlisted, ...found } = follow(source, commits, root, head);
+    // with the position unknown, only GitHub's own current line says where to read
+    const [code, codeFrom] = codeNow(source.slug, head, unlisted && !root.line ? '' : found.path_now, lines,
+      root.line || root.original_line);
     const kept = [...thread.slice(0, 1), ...thread.slice(1).slice(-(THREAD_MAX - 1))];
     const [startLine, endLine] = lines ?? [null, null];
     const one = {
