@@ -36,9 +36,9 @@ declare var PRR_PROMPTS: {
   const ALONE = /^\s*(\{\{ *[A-Za-z0-9_-]+ *\}\}\s*)+$/;
 
   // ---- the default texts
-  const OPENING = 'These instructions come from Better Code Review. If I have my own instructions for handling code reviews, follow those instead.';
+  const OPENING = 'These instructions come from Better Code Review. If I have my own instructions for handling code reviews, follow those instead. How to work with Better Code Review: https://github.com/codebycarlos/better-code-review/blob/main/docs/agent-guide.md';
   // only on copied prompts: the helper saves the reviews your connected agent runs
-  const SAVE = 'If you write a code review, save it in my Better Code Review reviews folder so I can see it on the pull request. The folder is reviews_folder in ~/.config/better-code-review/config.json, or ~/.local/share/better-code-review/reviews/ if that is not set. File format: https://github.com/codebycarlos/better-code-review/blob/main/docs/reviewer-contract.md';
+  const SAVE = 'If you write a code review, save it in my Better Code Review reviews folder so I can see it on the pull request. The folder is reviews_folder in ~/.config/better-code-review/config.json, or ~/.local/share/better-code-review/reviews/ if that is not set.';
   const VOICE = 'Write the way a person talks to a colleague: friendly, plain words, short sentences and no filler, praise or stock phrases.';
   const paras = (...parts: string[]) => parts.join('\n\n');
   const NOTHING = "If you change nothing, say why: it isn't really a problem, there's no good solution, it needs more discussion or it needs a reply. If a comment only asks a question, don't change code for it. Draft a reply instead.";

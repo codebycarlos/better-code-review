@@ -15,7 +15,8 @@ const LINE_MAX = 1024 * 1024;
 const INSTRUCTIONS = '`change_request` holds the user\'s notes to you on a comment, theirs or not: follow them in whatever they ask. On their pending comment it says what should change: follow it with update_pending_comment. '
   + 'The user may name comments by number, such as "#1 - address, 2 - reword": match them to `number` in list_comments, '
   + 'and write them to the user as #1. Never put such a number in a draft or a comment: only the user sees it, and GitHub links #1 to an issue. '
-  + 'They may also paste a comment\'s link: the owner, repo and pr are in it, and the whole link works as `id`.';
+  + 'They may also paste a comment\'s link: the owner, repo and pr are in it, and the whole link works as `id`. '
+  + 'Guide to working with Better Code Review: https://github.com/codebycarlos/better-code-review/blob/main/docs/agent-guide.md';
 
 type Property = { type: string | string[]; description?: string; enum?: string[] };
 

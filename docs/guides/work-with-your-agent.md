@@ -24,6 +24,8 @@ For a single comment, you can copy its link with the button on its **Comment #2*
 
 See [Comment numbers and links](comment-numbers.md) for more examples.
 
+Every prompt and the MCP server point your agent to the [guide for agents](../agent-guide.md).
+
 ## What it can do
 
 | Tool | What it does |
