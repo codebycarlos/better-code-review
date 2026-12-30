@@ -64,7 +64,7 @@ function revert(msg: Msg): Record<string, unknown> {
   }
   // a failed revert is aborted, which would take staged work with it
   if (!git(folder, ['diff', '--cached', '--quiet']).ok) return failed('You have staged changes. Commit or stash them first.');
-  // the push below must publish the reverts and nothing else
+  // the push below must publish only the reverts and the run's own commits
   for (const url of at[2]) {
     const fetched = git(folder, ['fetch', '-q', url, `refs/heads/${at[1]}`]);
     if (!fetched.ok) return failed(fetched.err);
