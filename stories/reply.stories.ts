@@ -11,7 +11,7 @@ const REPLY = 'Good catch. It now returns early when the item has left the cart.
 
 const under = (node: () => HTMLElement, mine?: boolean) => () => {
   const box = () => { const part = node(); return el('div', { class: 'prr-ai-box' }, el('div', { 'data-kind': part.classList.contains('prr-check') ? 'check' : 'draft' }, part)); };
-  const card = comment(mine ? { kind: 'posted', under: box } : { kind: 'waiting', aiReview: false, convention: null, author: 'sam-k', under: box });
+  const card = comment(mine ? { kind: 'posted', under: box } : { kind: 'waiting', aiReview: false, convention: null, author: 'sam-k', draft: true, ownPullRequest: true, under: box });
   return screen('ai', file('src/cart/total.ts', card));
 };
 const draft = (state: object) => under(() => UI.replyPanel.draft({ canDraft: true, ran: true, text: '', ...state }, on as unknown as PrrDraftOn));
@@ -25,7 +25,7 @@ export const TookTooLong = { render: draft({ problem: { tone: 'error', text: 'Th
 export const SavedBySession = { render: draft({ text: REPLY, ran: false }) };
 
 const check = (state: object) => under(() => UI.replyPanel.check(state, on), true);
-const said = (answer: string, why: string, old?: boolean) => ({ answer: { answer, why, sha: HEAD, old } });
+const said = (answer: string, why: string, old?: boolean) => ({ answer: { answer, why, sha: HEAD, old, title: 'Return early when the item has gone', url: 'https://github.com/acme/widgets/commit/' + HEAD } });
 export const CheckWaiting = { render: check({ running: true }) };
 export const LooksAddressed = { render: check(said('addressed', 'The guard now runs first.')) };
 export const PartlyAddressed = { render: check(said('partly', 'One of the two callers is guarded.')) };
