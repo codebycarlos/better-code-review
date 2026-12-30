@@ -81,7 +81,12 @@ declare var PRR_SYNC: {
           const at = Object.assign({ node_id: node }, ids);
           try {
             if (name === 'request') await root.PRR_KEEP.save(Object.assign(at, { request: theirs.v || '' }));
-            else if (name === 'status') await root.PRR_KEEP.save(Object.assign(at, { status: theirs.v }));
+            else if (name === 'status') {
+              // a new status drops the kept seen_id, so theirs goes in the same write unless it was marked again during this run
+              const seen = entry.fields.seen_id;
+              const keep = seen && seen.v && (theirs.v === 'addressed' || theirs.v === 'reply') && mine(current, node, 'seen_id') === mine(before, node, 'seen_id');
+              await root.PRR_KEEP.save(Object.assign(at, { status: theirs.v }, keep ? { seen_id: seen.v } : {}));
+            }
             else {
               const status = mine(await local(where), node, 'status');
               if (status === 'addressed' || status === 'reply') await root.PRR_KEEP.save(Object.assign(at, { status, seen_id: theirs.v }));

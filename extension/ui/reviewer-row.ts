@@ -4,6 +4,7 @@ type PrrRowReply = PrrStatus & PrrStartReply & {
   total?: number;
   unavailable?: unknown;
   cancelled?: boolean;
+  latest?: string;                              // the id of the agent's newest run
   findings?: PrrRowFinding[];
   next?: number | null;
 };
@@ -26,10 +27,12 @@ interface PrrRowState {
   info: PrrRowReply | null;
   started: boolean;
   startedIso: string;
+  startedId: string;
   busy: boolean;
   error: string;
   needDetail: boolean;
   infoAsked: boolean;
+  infoMisses: number;
   ticking: boolean;
   gone: boolean;
   timer: number | ReturnType<typeof setTimeout>;
@@ -129,7 +132,7 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
   function mount(parent: Element, ctx: PrrRowContext) {
     addStyle();
     const pr = ctx.pr;
-    const state: PrrRowState = { status: null, info: null, started: false, startedIso: '', busy: false, error: '', needDetail: true, infoAsked: false, ticking: false, gone: false, timer: 0, signature: '', said: '', pending: { count: null, unavailable: '' }, pendingFor: '', asked: 0, paced: false, reading: false, readAt: 0, misses: 0, copied: '', drawn: '' };
+    const state: PrrRowState = { status: null, info: null, started: false, startedIso: '', startedId: '', busy: false, error: '', needDetail: true, infoAsked: false, infoMisses: 0, ticking: false, gone: false, timer: 0, signature: '', said: '', pending: { count: null, unavailable: '' }, pendingFor: '', asked: 0, paced: false, reading: false, readAt: 0, misses: 0, copied: '', drawn: '' };
     const root = el('div', 'prr-rr');
     root.setAttribute('data-prr-row', 'claude');
     root.hidden = true;
@@ -338,6 +341,9 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
       const reply = await ctx.call('github_info', target());
       if (state.gone) return;
       state.info = reply;
+      // without it there is no wrong-account warning, so a failed read is asked again, a few times
+      if (reply.ok) state.infoMisses = 0;
+      else if (++state.infoMisses < 3) state.infoAsked = false;
       render();
     }
 
@@ -346,7 +352,8 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
       if (next.running) state.started = false;
       // a review started elsewhere makes an old start error wrong
       if (next.running && !wasRunning) { state.error = ''; state.fix = ''; }
-      const finishedSince = next.last ? next.last.started_at! >= state.startedIso : false;
+      // a whole review leaves no `last`, so the run started here is also known by its id
+      const finishedSince = (next.last ? next.last.started_at! >= state.startedIso : false) || Boolean(state.startedId && next.latest === state.startedId);
       if (ctx.ended && !next.running && (wasRunning || (state.started && finishedSince))) ctx.ended();
       if (state.started) { if (finishedSince) state.started = false; }
       if (wasRunning) { if (!next.running) { state.needDetail = true; state.infoAsked = false; } }
@@ -395,12 +402,15 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
     async function startReview(opener?: Element | null, since?: boolean) {
       const going = () => { state.busy = true; state.error = ''; state.fix = ''; state.copied = ''; render(); };
       const fields = since ? Object.assign(target(), { since_review: true }) : target();
-      const done = await UI.startReview({ call: () => ctx.call('start_review', fields), info: state.info, using: state.status && state.status.using, view: since ? Object.assign({}, view(), { since: true }) : view(), opener, words, going, ai: state.status?.ai, connect: () => openPreferences('h-ai') });
+      let id = '';
+      const call = async () => { const reply = await ctx.call('start_review', fields); id = String((reply as { id?: unknown }).id ?? ''); return reply; };
+      const done = await UI.startReview({ call, info: state.info, using: state.status && state.status.using, view: since ? Object.assign({}, view(), { since: true }) : view(), opener, words, going, ai: state.status?.ai, connect: () => openPreferences('h-ai') });
       if (!done) return;
       state.busy = false;
       if (!done.started) { state.error = done.words; state.fix = done.reason; }
       else {
         state.started = true;
+        state.startedId = id;
         state.startedIso = new Date(Date.now() - SOON_MS).toISOString().slice(0, 19) + 'Z';
         state.needDetail = true;
         schedule();

@@ -159,7 +159,7 @@ declare var PRR_REVIEWS: {
     const newest = own.reviews[0];
     const theirRun = !newest || Math.max(at(before.review?.created_at), at(before.last?.finished_at)) > at(newest.created_at);
     const theirReview = !review || at(before.review?.created_at) > at(review.created_at);
-    return { ok: true, running: running ? runningOf(running) : null, last: theirRun ? before.last || null : lastOf(newest),
+    return { ok: true, running: running ? runningOf(running) : null, latest: own.reviews[0] && own.reviews[0].id, last: theirRun ? before.last || null : lastOf(newest),
       review: (theirReview ? before.review : review) || null, comments: (theirReview ? before.comments : commentsOf(picked)) || null,
       unreadable: unreadOf(own).concat(lost, before.unreadable || []), fix: lost.length ? own.failed!.state : '', commands: await command(), using: await using() };
   }

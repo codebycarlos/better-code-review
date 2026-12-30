@@ -84,6 +84,8 @@ interface Prr { reviewers: { row(): PrrRow | null } }
         mounted.host = PRR.el('div', 'prr-rr-host');
         mounted.row = UI.reviewerRow.mount(mounted.host, context(page!));
       }
+      // Back and Forward can restore a cached copy of the row, which has no listeners
+      document.querySelectorAll('.prr-rr-host').forEach((other) => { if (other !== mounted.host) other.remove(); });
       place(A.reviewers.mountPoint(found.elements[0]!));
       mounted.row!.redraw();
       // A submitted or deleted comment changes the pending comments the page draws: the row then reads GitHub again.
