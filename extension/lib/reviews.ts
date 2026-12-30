@@ -31,6 +31,11 @@ declare var PRR_REVIEWS: {
   // the provider answered and said it went wrong. An AI that is not there or not answering is not mentioned on GitHub.
   const broke = (failed?: PrrJobResult) => !!failed && ['failed', 'setup', 'version', 'form'].includes(failed.state!);
 
+  // no agent is connected, or its adapter is gone: asking again will not help
+  const gone = (failed: PrrJobResult) => failed.state === 'none' || failed.state === 'missing';
+  // the pull requests whose agent review was running at the last read
+  const working = new Set<string>();
+
   const madeOnce = (fields: PrrReviewFields, once?: PrrReviewsOnce): ReturnType<typeof made> => (once ? (once.made ||= made(fields)) : made(fields));
 
   async function command(): Promise<'none' | 'missing' | 'ok'> {
@@ -52,7 +57,8 @@ declare var PRR_REVIEWS: {
 
   // tells the side panel's list about the newest run
   async function note(fields: PrrReviewFields, own: { reviews: any[]; failed?: PrrJobResult }, watched: boolean) {
-    if (!root.PRR_SEEN || !named(fields) || own.failed) return;
+    if (!root.PRR_SEEN || !named(fields) || (own.failed && !gone(own.failed))) return;
+    // with nobody left to ask, a card must not go on saying a review is running
     const r = own.reviews[0];
     await root.PRR_SEEN.review(fields as PrrWhere, r ? { id: r.id, state: r.state, findings: (r.findings || []).length } : null, watched).catch(() => {});
   }
@@ -128,11 +134,15 @@ declare var PRR_REVIEWS: {
   async function status(fields: PrrReviewFields, host: PrrHostCall): Promise<any> {
     // the helper's answer: the files in its folder
     const saved = await host('review_status');
-    if (saved.ok && saved.running) return saved;
     const own = await made(fields);
+    const running = own.reviews.find((r) => r.state === 'running');
+    // a run that is not the agent's own: only the helper knows of it
+    if (saved.ok && saved.running && !running) return saved;
+    // one missed read says nothing about a run that was going: the row keeps what it shows
+    if (own.failed && !gone(own.failed) && working.has(urlOf(fields))) return own.failed;
+    if (running) working.add(urlOf(fields)); else working.delete(urlOf(fields));
     await note(fields, own, true);
     const head = String(fields.head || '');
-    const running = own.reviews.find((r) => r.state === 'running');
     const picked = pick(own.reviews, head);
     const review = picked && { id: picked.id, head_sha: picked.head_sha, created_at: picked.created_at, findings: (picked.findings || []).length,
       matches_head: head ? picked.head_sha === head : null, decision: DECISION[picked.verdict] || '',
@@ -144,8 +154,13 @@ declare var PRR_REVIEWS: {
     if (!saved.ok && !own.reviews.length && (await root.PRR_PROVIDER.hello(false)).state !== 'ready') return broke(own.failed) ? own.failed : saved;
     // reviews that could not be read say so: the row would otherwise look as if there were none
     const lost = broke(own.failed) ? [{ file: 'Review', reason: own.failed!.detail || '' }] : [];
-    return { ok: true, running: running ? runningOf(running) : null, last: own.reviews.length ? lastOf(own.reviews[0]) : before.last || null,
-      review: review || before.review || null, comments: picked ? commentsOf(picked) : before.comments || null,
+    // as list() does, the newer of the agent's review and the helper's file is the one shown
+    const at = (stamp?: string) => Date.parse(stamp || '') || 0;
+    const newest = own.reviews[0];
+    const theirRun = !newest || Math.max(at(before.review?.created_at), at(before.last?.finished_at)) > at(newest.created_at);
+    const theirReview = !review || at(before.review?.created_at) > at(review.created_at);
+    return { ok: true, running: running ? runningOf(running) : null, last: theirRun ? before.last || null : lastOf(newest),
+      review: (theirReview ? before.review : review) || null, comments: (theirReview ? before.comments : commentsOf(picked)) || null,
       unreadable: unreadOf(own).concat(lost, before.unreadable || []), fix: lost.length ? own.failed!.state : '', commands: await command(), using: await using() };
   }
 
@@ -181,7 +196,7 @@ declare var PRR_REVIEWS: {
     const own = await made(fields);
     const running = own.reviews.find((r) => r.state === 'running');
     // with the list unread, nobody can say there was nothing to stop
-    if (!running) return broke(own.failed) ? own.failed : { ok: true, cancelled: false };
+    if (!running) return own.failed || { ok: true, cancelled: false };
     const got = await root.PRR_PROVIDER.begin('stop', { pr: { url: urlOf(fields) }, id: running.id });
     return got.ok ? { ok: true, cancelled: true } : got;
   }
