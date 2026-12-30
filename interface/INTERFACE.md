@@ -161,7 +161,7 @@ Sent when a pull request page opens, after `review` and `stop`, and every 5 seco
 
 <!-- example: output reviews -->
 ```json
-{"reviews": [{"format": 2, "id": "acme-app-12-a", "pr": "https://github.com/acme/app/pull/12",
+{"reviews": [{"version": 1, "id": "acme-app-12-a", "pr": "https://github.com/acme/app/pull/12",
   "head_sha": "4f1c2ab09d3e5f6789a0b1c2d3e4f5061728394a", "created_at": "2026-01-15T10:30:00Z", "state": "done",
   "findings": [{"id": "f1", "body": "`total` is never reset, so the second basket starts with the first one's price.",
     "title": null, "path": null, "line": null, "start_line": null, "side": null, "comment": null,
@@ -173,7 +173,7 @@ Every field below is required, except `can_stop`. Where there is nothing, send `
 
 | Field | Meaning |
 |---|---|
-| `format` | `2` |
+| `version` | `1` |
 | `id` | Different for every review: letters, digits and `. _ : / # @ + -`, up to 120, no `-` at either end and no `--` |
 | `pr` | The same address as `pr.url` |
 | `head_sha` | The commit reviewed |

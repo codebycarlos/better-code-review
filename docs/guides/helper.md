@@ -17,7 +17,7 @@ In Preferences, under **Helper**, you can [set your own reviews folder](settings
 
 ## Reviews
 
-The helper watches each review it starts, and shows it as running, failed or stopped. Each review is one JSON file in the reviews folder. A tool of your own can save one there in [format 2](../reviewer-contract.md).
+The helper watches each review it starts, and shows it as running, failed or stopped. Each review is one JSON file in the reviews folder. A tool of your own can save one there, as the [reviewer contract](../reviewer-contract.md) describes.
 
 ## The log
 

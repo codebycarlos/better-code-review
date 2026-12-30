@@ -13,7 +13,7 @@ type Held = { v: string | null; at: string; by: 'you' | 'agent' };
 type Entry = Partial<Record<SharedField, Held>>;
 type Entries = Record<string, Entry>;
 
-/** A review file in format 2 (format/review.schema.json), after review_format.shown. */
+/** A review file (format/review.schema.json), after review_format.shown. */
 type ReviewFinding = {
   id: string; body: string; title: string | null; path: string | null; line: number | null; start_line: number | null;
   side: 'LEFT' | 'RIGHT' | null;
@@ -21,7 +21,7 @@ type ReviewFinding = {
   comment: Record<string, unknown> | null;
 };
 type ReviewFile = {
-  format: number; id: string; pr: string | null; head_sha: string; created_at: string; state: string; findings: ReviewFinding[] | null;
+  version: number; id: string; pr: string | null; head_sha: string; created_at: string; state: string; findings: ReviewFinding[] | null;
   verdict: string | null; summary: string | null;
   files: { total: number | null; not_read: { path: string; why: string | null }[] | null } | null;
   [name: string]: unknown;

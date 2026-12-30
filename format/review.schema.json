@@ -1,9 +1,9 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "Review file, format 2",
+  "title": "Review file, version 1",
   "type": "object",
   "required": [
-    "format",
+    "version",
     "id",
     "pr",
     "head_sha",
@@ -23,9 +23,9 @@
     "details"
   ],
   "properties": {
-    "format": {
-      "const": 2,
-      "description": "The version of this format."
+    "version": {
+      "const": 1,
+      "description": "The version of the review file."
     },
     "id": {
       "type": "string",

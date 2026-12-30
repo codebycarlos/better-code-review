@@ -5,7 +5,7 @@ Any program can be the reviewer: a script, a coding agent or a CI job, in any la
 - The **reviewer** reads the pull request, saves one JSON file, and may add comments to GitHub.
 - The **extension** reads that file and draws it on the pull request.
 
-This is format 2. Every field on this page is required. Where there is nothing, write `null`: never leave a field out, and never write empty text or an empty list.
+Each file has `"version": 1`. Every field on this page is required. Where there is nothing, write `null`: never leave a field out, and never write empty text or an empty list.
 
 ## The smallest review
 
@@ -13,7 +13,7 @@ Save this as `~/.local/share/better-code-review/reviews/acme-app-12-a.json`:
 
 ```json
 {
-  "format": 2,
+  "version": 1,
   "id": "acme-app-12-a",
   "pr": "https://github.com/acme/app/pull/12",
   "head_sha": "4f1c2ab09d3e5f6789a0b1c2d3e4f5061728394a",
@@ -78,7 +78,7 @@ It looks when a pull request page opens and when the user comes back to its tab.
 
 | Field | Type | What the extension does with it |
 |---|---|---|
-| `format` | `2` | Decides whether it can read the file |
+| `version` | `1` | Decides whether it can read the file |
 | `id` | id | Connects comments on GitHub to this file. Different for every review: of two files with the same `id`, only one is used |
 | `pr` | text | The address of the pull request, exactly `https://github.com/OWNER/REPO/pull/NUMBER`. Capital letters do not matter. It can be `null`, for a branch that is not pushed: the file is valid and shows on no pull request |
 | `head_sha` | full commit id, 40 characters | Shows which commit was reviewed, and how many came after it |
@@ -262,8 +262,8 @@ If you changed the text when you added it, save the new text in `body`.
 
 ## Versions
 
-- `format` is a whole number. It goes up only when an old reader would get something wrong: a field is added that cannot be left out, or a field or word is removed or changes its meaning.
-- A file with a newer format is left out: “This review was saved by a newer version. Update the extension to see it.”
+- `version` is a whole number. It goes up only when an old reader would get something wrong: a field is added that cannot be left out, or a field or word is removed or changes its meaning.
+- A file with a newer version is left out: “This review was saved by a newer version. Update the extension to see it.”
 - The number in the hidden mark is separate. Every version stays recognised.
 
 ## Examples

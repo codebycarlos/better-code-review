@@ -81,9 +81,9 @@
     },
     "review": {
       "type": "object",
-      "required": ["format", "id", "pr", "head_sha", "created_at", "state", "findings", "message", "progress", "since_sha", "summary", "verdict", "checks", "conventions", "files", "updated_at", "details", "ticket"],
+      "required": ["version", "id", "pr", "head_sha", "created_at", "state", "findings", "message", "progress", "since_sha", "summary", "verdict", "checks", "conventions", "files", "updated_at", "details", "ticket"],
       "properties": {
-        "format": {"const": 2},
+        "version": {"const": 1},
         "id": {"$ref": "#/definitions/id"},
         "pr": {"type": ["string", "null"], "minLength": 1, "maxLength": 300, "pattern": "^https://github\\.com/[A-Za-z0-9-]+/[A-Za-z0-9._-]+/pull/[1-9][0-9]*$", "description": "Write https://github.com/OWNER/REPO/pull/NUMBER."},
         "head_sha": {"$ref": "#/definitions/sha"},

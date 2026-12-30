@@ -9,7 +9,7 @@ type Schema = {
 export const SCHEMA = schema as unknown as Schema;
 export const MAX_BYTES = 5 * 1024 * 1024;
 const NAMES: Record<string, string> = { object: 'an object', array: 'a list', string: 'text', integer: 'a whole number' };
-const FORMAT = SCHEMA.properties!.format!.const as number;
+const VERSION = SCHEMA.properties!.version!.const as number;
 
 export type Place = (string | number)[];
 export type Problem = [at: Place, kind: 'wrong' | 'long' | 'unknown', message: string];
@@ -69,7 +69,7 @@ function* walk(s: Schema, value: unknown, at: Place = []): Generator<Problem> {
     }
     for (const [name, item] of Object.entries(object)) {
       if (Object.hasOwn(known, name)) yield* walk(known[name]!, item, [...at, name]);
-      else yield [[...at, name], 'unknown', `is not a field of format ${FORMAT}`];
+      else yield [[...at, name], 'unknown', `is not a field of version ${VERSION}`];
     }
   }
 }
@@ -169,8 +169,8 @@ function spare(at: Place): number {
  *  Text and lists that are too long are cut. A mistake shows as null where the format allows null. Else a finding with it
  *  is left out, and a mistake in any other required field makes the whole file unreadable. */
 export function shown(review: Obj): [ReviewFile, string[]] {
-  const version = review.format;
-  if (fits('integer', version) && (version as number) > FORMAT) throw new Unreadable('newer');
+  const version = review.version;
+  if (fits('integer', version) && (version as number) > VERSION) throw new Unreadable('newer');
   const bad = new Set<number>(), leftOut: string[] = [], nulls: Place[] = [];
   // the findings whose place in the change has a mistake, each with whether its path does
   const misplaced = new Map<number, boolean>();

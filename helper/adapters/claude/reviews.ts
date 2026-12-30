@@ -91,7 +91,7 @@ function claim(request: Obj, head: string): [string, boolean] {
       .run(id, url.toLowerCase(), 'running', JSON.stringify({ ...request, id }), time);
     remember(id, process.pid);
     writeAtomic(file(id), {
-      format: 2, id, pr: url, head_sha: head, created_at: time, updated_at: time, state: 'running', findings: null, progress: null,
+      version: 1, id, pr: url, head_sha: head, created_at: time, updated_at: time, state: 'running', findings: null, progress: null,
       message: null, since_sha: null, summary: null, verdict: null, checks: null, conventions: null, files: null, ticket: null, details: null,
     });
     return [id, true];

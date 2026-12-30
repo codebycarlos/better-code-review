@@ -6,7 +6,7 @@ function finding(over: object) {
   return { id: 'f1', body: 'Fix it.', title: null, path: null, line: null, start_line: null, side: null, convention: null, comment: null, ...over };
 }
 const good = {
-  format: 2, message: null, progress: null, since_sha: null, summary: null, verdict: null, checks: null, conventions: null,
+  version: 1, message: null, progress: null, since_sha: null, summary: null, verdict: null, checks: null, conventions: null,
   files: null, ticket: null, updated_at: null, details: null, id: 'r1', pr: 'https://github.com/o/r/pull/1', head_sha: 'a'.repeat(40), created_at: '2026-01-01T00:00:00Z', state: 'done',
   findings: [finding({})],
 };
@@ -25,19 +25,19 @@ test('a bad finding and a bad optional part are left out, long text is cut', () 
   expect(left.length).toBe(2);
 });
 
-test('a bad or missing value shows as null, and format 1 is not read', () => {
+test('a bad or missing value shows as null, and version 0 is not read', () => {
   const [review, left] = read({ ...good, summary: '', checks: [], findings: [finding({ title: 7 })], details: undefined });
   expect([review.summary, review.checks, review.details, review.findings![0]!.title]).toEqual([null, null, null, null]);
   expect(left.length).toBe(4);
   expect(read({ ...good, findings: [] })[0].findings).toBeNull();
   expect(read({ ...good, pr: null })).toEqual([{ ...good, pr: null }, []]);
   expect(() => read({ ...good, pr: 'x' })).toThrow(Unreadable);
-  expect(() => read({ ...good, format: 1 })).toThrow('format must be 2');
+  expect(() => read({ ...good, version: 0 })).toThrow('version must be 1');
 });
 
-test('a bad required field, a newer format or a broken file is unreadable', () => {
+test('a bad required field, a newer version or a broken file is unreadable', () => {
   expect(() => read({ ...good, state: 'odd' })).toThrow(Unreadable);
-  expect(() => read({ ...good, format: 9 })).toThrow('newer');
+  expect(() => read({ ...good, version: 9 })).toThrow('newer');
   expect(() => read({ ...good, extra: '\ud800' })).toThrow('half of an emoji');
   expect(() => parse(new TextEncoder().encode('[1]'))).toThrow('one object');
 });

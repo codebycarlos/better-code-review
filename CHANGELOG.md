@@ -31,7 +31,7 @@ This version has a new helper and no data migration: uninstall the old helper, t
 - You can choose the reviews folder. It writes a log, with **Open logs** in Preferences.
 - **Delete all data** clears the helper's copy too.
 - Removed `install --rollback` and the adapter checker.
-- Review files use format 2.
+- Review files have `"version": 1`.
 - Windows is not supported.
 
 ### Adapters
