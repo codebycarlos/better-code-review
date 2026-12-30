@@ -417,20 +417,26 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     slot.parent.insertBefore(row, slot.before);
     PRR.block.redrawBar();
     let started = false, stopped = false, said = '', done = 0;
+    // until start() is over, a comment it has not reached yet is not busy either: only one seen at work counts
+    const seen = new Set<string>();
+    const finished = () => {
+      nodes.filter(busy).forEach((node) => seen.add(node));
+      return nodes.filter((node) => !busy(node) && (started || seen.has(node))).length;
+    };
     let stops: Promise<unknown[]> = Promise.resolve([]);
     halt.addEventListener('click', () => {
       if (stopped) return;
-      stopped = true; done = nodes.length - nodes.filter(busy).length;
+      stopped = true; done = finished();
       halt.setAttribute('aria-disabled', 'true');
       PRR.agent?.halt();
       stops = Promise.all(nodes.filter(busy).map(stop));
     });
     Promise.resolve(start()).finally(() => { started = true; });
     for (;;) {
-      const left = nodes.filter(busy).length, seconds = Math.round((Date.now() - began) / 1000);
-      const now = words + ' \u00b7 ' + (nodes.length - left) + ' of ' + nodes.length + ' done';
+      const ready = finished();
+      const now = words + ' \u00b7 ' + ready + ' of ' + nodes.length + ' done';
       if (now !== said) count.textContent = said = now;
-      if (stopped || (!left && (started || seconds > 2))) break;
+      if (stopped || (started && ready === nodes.length)) break;
       await new Promise((next) => setTimeout(next, 500));
     }
     if (stopped) count.textContent = 'Stopping\u2026';
@@ -446,12 +452,14 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     close.addEventListener('click', () => { row.remove(); failures = 0; PRR.block.redrawBar(); copyButton?.focus(); });
     time.remove();
     spinner.remove();
+    const held = drawn.root.activeElement === halt;
     halt.replaceWith(close);
+    if (held) close.focus();
     count.textContent = summary;
     PRR.block.redrawBar();
   }
   const points = () => (PRR.reply ? PRR.reply.openPoints() : []);
-  function agentRows(ctx: PrrPageCtx, data: PrrPageData, agent: string): PrrAgentRow[] {
+  function agentRows(ctx: PrrPageCtx, data: PrrPageData, agent: string): { rows: PrrAgentRow[]; ids: unknown[] } {
     const plan = planned(data), found = points();
     const of = (action: PrrAction) => plan.filter((one) => one.action === action).map((one) => one.row.node_id);
     const edit = of('reword'), reply = of('draft-reply'), pointKeys: string[] = PRR.reply ? PRR.reply.openPointKeys() : [], address = of('address').length + pointKeys.length;
@@ -465,7 +473,7 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     // while a bulk run is on, or an Address run it would need, neither row runs
     const taken = !!agent && (bulking || (!!address && !!PRR.agent?.addressing()));
     const runs = addressable && marked && (!edit.length || (PRR.ai && PRR.ai.flags().improve)) && (!reply.length || flags.draft);
-    return [
+    const rows: PrrAgentRow[] = [
       { id: 'marked', label: 'Marked comments', count: data.partial ? null : marked, sub: marked ? parts.join(' \u00b7 ') : 'Nothing is marked for action.',
         tip: 'Address comments', disabled: !marked || taken, why: taken ? agent + ' is already running' : null, copyOff: !marked,
         run: runs ? () => bulk(agent + ' is working on the marked comments', edit.concat(reply, toAddress), (node) => !!PRR.agent?.busy(node), (node) => PRR.agent.stop(node),
@@ -478,6 +486,8 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
           (node) => PRR.reply.failed(node) || !!PRR.agent?.failed(node)) : null,
         copy: () => PRR.block.copy(ctx, 'bulk-check', (fresh) => fresh.comments.filter((r) => posted.includes(r.node_id)), PRR.reply.openPoints(true)) },
     ];
+    // the comments the rows act on: the same counts can stand for other comments
+    return { rows, ids: [edit, reply, toAddress, posted] };
   }
   const menuOpen = () => !!bar && bar.parts.some((part) => part.querySelector('[aria-expanded="true"]'));
 
@@ -490,9 +500,9 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     const unsent = ctx.onConversation && PRR.seen && !(A.layout && A.layout.kind() === 'preview') ? PRR.seen.pending() : 0;
     const colleague = !!data.viewer && data.viewer !== data.author && data.state === 'open';
     // nothing of yours to work on or to check: no button
-    const rows = agentRows(ctx, data, agent);
+    const { rows, ids } = agentRows(ctx, data, agent);
     const any = pendingRows(data).length || rows.some((r) => !r.disabled);
-    const want = JSON.stringify([ctx.onFiles, agent, any, rows.map((r) => [r.count, r.sub, !!r.run, r.disabled]), failures, review.running, data.state, !!data.loading, !!(data.partial || data.unread), colleague, unsent]);
+    const want = JSON.stringify([ctx.onFiles, agent, any, rows.map((r) => [r.count, r.sub, !!r.run, r.disabled]), ids, failures, review.running, data.state, !!data.loading, !!(data.partial || data.unread), colleague, unsent]);
     // Overview's bar: GitHub fills it after ours are there, and ours stay before its Submit review
     const astray = !!bar && !!slot.before && (!!slot.lead || !!H.overviewBar(slot.parent as Element)) && bar.host.nextSibling !== slot.before;
     if (bar && bar.host.isConnected && bar.host.parentNode === slot.parent && !astray && (signature === want || (menuOpen() && !(bar.early && !data.loading)))) return;
@@ -613,8 +623,11 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     return node === document.body ? null : node;
   }
   function lower(height: number) {
-    const sticky = H.stickyBar(), key = [height, !!joined, sticky && (track || joined) ? foot(sticky) : 0].join(' ');
-    if (offset && offset.key === key) return;
+    const sticky = H.stickyBar();
+    // GitHub can draw the file headers or the file tree later, so they are looked for before the rules are kept
+    const head = stuck(document.querySelector(H.fileHeads)), tree = stuck(document.querySelector(TREE));
+    const key = [height, !!joined, sticky && (track || joined) ? foot(sticky) : 0, !!head].join(' ');
+    if (offset && offset.key === key && offset.tree === tree) return;
     if (offset) { offset.style.remove(); if (offset.tree) offset.tree.removeAttribute('data-prr-under'); }
     offset = null;
     if (!height && !joined && !track) return;
@@ -622,14 +635,12 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     // From where our rows really end, not from GitHub's own offset: that is never under 60px and comes a frame late.
     // With neither a tracker nor a marked toolbar, GitHub's offset stands unless its bar has outgrown it.
     const lands = (top: number) => (sticky && (track || joined) ? foot(sticky) : Math.max(top, sticky ? foot(sticky) : 0)) + height;
-    const head = stuck(document.querySelector(H.fileHeads));
     const top = head && parseFloat(getComputedStyle(head).top);
     if (head && !Number.isNaN(top)) rules.push(H.fileHeads + ' { top: ' + lands(top!) + 'px !important; }');
     // a stuck header is drawn square and over its file's side lines, or the code behind shows in its round corners and along its edges
     // named twice, so that no later rule of GitHub's for ::before ties with it
     if (head && joined) rules.push(H.fileHeads + ' { container-type: scroll-state; }',
       '@container scroll-state(stuck: top) { ' + H.fileHeads + H.fileHeads + '::before { content: ""; display: block; position: absolute; z-index: -1; box-sizing: border-box; inset: 0 -1px -1px; border: solid var(--borderColor-default, #d1d9e0); border-width: 0 1px 1px; background: inherit; } }');
-    const tree = stuck(document.querySelector(TREE));
     const at = tree ? getComputedStyle(tree) : null;
     if (at && !Number.isNaN(parseFloat(at.top))) {
       tree!.setAttribute('data-prr-under', '');
@@ -639,7 +650,7 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     style.setAttribute('data-prr-offset', '');
     style.textContent = rules.join('\n');
     document.head.append(style);
-    offset = { key, style, tree: at ? tree : null };
+    offset = { key, style, tree };
   }
 
   // Files changed: tidy-github.ts keeps GitHub's bar one row and says what gives way for it.
