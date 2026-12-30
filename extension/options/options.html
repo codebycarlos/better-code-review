@@ -74,22 +74,21 @@
         <dl class="opt-facts">
           <dt>Version</dt><dd id="card-version"></dd>
           <dt>Install folder</dt><dd><code id="card-install"></code></dd>
-          <dt>Log file</dt><dd><code id="card-log"></code></dd>
+          <dt>Log file</dt><dd><code id="card-log"></code> <button type="button" id="open-logs" class="prrui-btn opt-inline">Open logs</button></dd>
         </dl>
-        <form id="reviews-form">
+        <form id="reviews-form" class="opt-reviews">
           <label for="reviews-folder">Reviews folder</label>
           <p id="reviews-about" class="opt-muted opt-small">Tell your coding agent to save its reviews here, so the extension can show them on the pull request. Each review uses <a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/reviewer-contract.md" target="_blank" rel="noopener">this file format</a>.</p>
-          <div class="opt-row">
-            <input type="text" id="reviews-folder" class="opt-input" aria-describedby="reviews-about reviews-help" autocomplete="off" spellcheck="false">
-            <button type="submit" class="prrui-btn">Save</button>
-            <button type="button" id="reviews-default" class="prrui-btn">Use default</button>
-          </div>
+          <input type="text" id="reviews-folder" class="opt-input" aria-describedby="reviews-about reviews-help" autocomplete="off" spellcheck="false">
           <p id="reviews-help" class="opt-muted opt-small">A full path, or one starting with ~/. Changing it moves nothing.</p>
+          <div class="opt-row opt-actions">
+            <button type="button" id="reviews-default" class="prrui-btn">Use default</button>
+            <button type="submit" class="prrui-btn">Save</button>
+          </div>
         </form>
-        <button type="button" id="open-logs" class="prrui-btn">Open logs</button>
         <p id="card-note" class="opt-muted opt-small" role="status"></p>
       </div>
-      <button type="button" id="recheck" class="prrui-btn">Check again</button>
+      <div class="opt-row opt-actions"><button type="button" id="recheck" class="prrui-btn">Check again</button></div>
         </div>
       </section>
       </div>
