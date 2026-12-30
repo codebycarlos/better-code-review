@@ -63,14 +63,6 @@ interface PrrUi { tracker: PrrTracker }
   // files not viewed and comments still to address come first; the arrows go through all of them once none is left
   const skips = (of: Side) => (of.mode === 'files' || of.words === SETS.address) && of.items.some(left);
 
-  const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [['year', 31536000], ['month', 2592000], ['week', 604800], ['day', 86400], ['hour', 3600], ['minute', 60]];
-  function age(created?: string) {
-    const seconds = created ? (Date.now() - Date.parse(created)) / 1000 : NaN;
-    if (Number.isNaN(seconds)) return '';
-    const unit = UNITS.find(([, size]) => seconds >= size);
-    return unit ? new Intl.RelativeTimeFormat('en-GB', { numeric: 'auto' }).format(-Math.floor(seconds / unit[1]), unit[0]) : 'just now';
-  }
-
   // the size of a file's change, as GitHub draws it: the two numbers and five squares
   function change({ additions, deletions }: PrrTrackerFile) {
     if (additions == null || deletions == null) return null;
@@ -166,7 +158,7 @@ interface PrrUi { tracker: PrrTracker }
     // its number never goes to a line without the word
     const where = (item: Item) => (item.where ? el('span', { class: 'prr-track-where' }, item.where.replace(/, line (?=\d+$)/, ', line\u00a0')) : null);
     const who = ({ comment }: Item) => (comment!.author || comment!.when || comment!.created || comment!.newReply ? el('span', { class: 'prr-track-who' }, comment!.author ? el('strong', {}, comment!.author) : null,
-      comment!.when || comment!.created ? el('span', { class: 'prr-muted' }, comment!.when || age(comment!.created)) : null, comment!.newReply ? el('span', { class: 'prr-tag-new' }, 'New reply') : null) : null);
+      comment!.when || comment!.created ? el('span', { class: 'prr-muted' }, comment!.when || UI.kit.age(comment!.created)) : null, comment!.newReply ? el('span', { class: 'prr-tag-new' }, 'New reply') : null) : null);
 
     function row(item: Item, index: number) {
       const made = button(null, { class: 'prr-track-row', 'aria-current': index === shown!.at ? 'true' : null }, 'quiet');

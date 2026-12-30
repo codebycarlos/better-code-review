@@ -18,7 +18,7 @@ const load = async () => {
   return {};
 };
 
-const review = { id: 'r1', head_sha: 'a1b2c3d4e5', created_at: '2026-01-02T10:05:00Z', decision: 'Request changes', rules: 12, findings: 3, matches_head: true };
+const review = { id: 'r1', head_sha: 'a1b2c3d4e5', created_at: new Date(Date.now() - 3 * 86400000).toISOString(), decision: 'Request changes', rules: 12, findings: 3, matches_head: true };
 const last = (state: string, more?: object) => ({ ok: true, last: { state, started_at: '2026-01-02T10:00:00Z', finished_at: '2026-01-02T10:06:00Z', ...more } });
 
 const row = (state: string, status: object | null, info?: object) => ({

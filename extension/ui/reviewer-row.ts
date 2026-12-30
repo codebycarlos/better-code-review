@@ -178,14 +178,35 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
       return a;
     }
 
+    // when the review ran and the commit it read, linked to GitHub
+    function stamped(into: HTMLElement, stamp: PrrViewStamp, lead: string) {
+      const when = new Date(stamp.at);
+      into.appendChild(document.createTextNode(lead));
+      if (!Number.isNaN(when.getTime())) {
+        const time = el('time', '', UI.kit.age(stamp.at));
+        time.dateTime = when.toISOString();
+        time.title = when.toLocaleString('en-GB', { dateStyle: 'long', timeStyle: 'short' });
+        into.append(' ', time);
+      }
+      const hash = stamp.sha.slice(0, 7);
+      const a = link({ text: hash, href: '/' + pr.owner + '/' + pr.repo + '/commit/' + stamp.sha }) as HTMLAnchorElement;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.setAttribute('aria-label', 'Commit ' + hash + ', opens in a new tab');
+      into.append(' \u00b7 ', a);
+    }
+
     function stateLine(v: PrrView) {
       line.replaceChildren();
       // each state that is not a plain "nothing yet" has its own icon, so none looks like Not reviewed
       const mark = ({ failed: 'alert', unreadable: 'alert', partial: 'alert', 'no-review': 'alert', unavailable: 'alert', 'no-helper': 'alert', stopped: 'x', cancelled: 'x' } as Record<string, string>)[v.key];
       if (mark && UI.kit) line.appendChild(UI.kit.icon(mark)).style.marginRight = '4px';
-      if (v.key !== 'reviewed') { PRR.inline(line, v.text); return; }
-      line.appendChild(document.createTextNode(v.pill ? v.text + ': ' : v.text));
+      const own = v.stamp && v.text === 'Reviewed' ? v.stamp : null;
+      if (own) stamped(line, own, v.text);
+      if (v.key !== 'reviewed') { if (!own) PRR.inline(line, v.text); return; }
+      if (!own) line.appendChild(document.createTextNode(v.text));
       if (!v.pill) return;
+      line.appendChild(document.createTextNode(': '));
       const pill = el('span', 'prr-rr-pill', v.pill.text);
       pill.dataset.tone = v.pill.tone;
       line.appendChild(pill);
@@ -194,7 +215,8 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
     function details(v: PrrView) {
       extra.replaceChildren();
       why.replaceChildren();
-      if (v.commit) why.appendChild(el('div', 'prr-rr-line')).appendChild(UI.shadow('div', 'prr-block', UI.resultBox.commits([v.commit])).host);
+      // the words already say something else, so the stamp has its own line
+      if (v.stamp && v.text !== 'Reviewed') stamped(why.appendChild(el('p', 'prr-rr-line')), v.stamp, 'Reviewed');
       if (v.reason && v.reason !== state.error) why.appendChild(PRR.inline(el('p', 'prr-rr-line'), v.reason));
       v.written.forEach((words) => why.appendChild(el('p', 'prr-rr-line', words)));
       // under the words: beside the name it would not fit a narrow sidebar

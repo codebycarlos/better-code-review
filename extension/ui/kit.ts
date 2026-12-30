@@ -16,6 +16,7 @@ interface PrrKit {
   tip(part: HTMLElement, name: string, below?: boolean): HTMLSpanElement;
   plural(n: number, one: string, many: string): string;
   from(url?: string | null, source?: string | null): HTMLElement | null;
+  age(created?: string): string;
 }
 interface PrrUi { kit: PrrKit }
 
@@ -146,5 +147,13 @@ interface PrrUi { kit: PrrKit }
     return el('p', { class: 'prr-from' }, source ? 'From ' : null, link || source);
   }
 
-  UI.kit = { el, icon, button, off, once, announcer, id, plural, returnFocus, hushTip, tip, from };
+  const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [['year', 31536000], ['month', 2592000], ['week', 604800], ['day', 86400], ['hour', 3600], ['minute', 60]];
+  function age(created?: string) {
+    const seconds = created ? (Date.now() - Date.parse(created)) / 1000 : NaN;
+    if (Number.isNaN(seconds)) return '';
+    const unit = UNITS.find(([, size]) => seconds >= size);
+    return unit ? new Intl.RelativeTimeFormat('en-GB', { numeric: 'auto' }).format(-Math.floor(seconds / unit[1]), unit[0]) : 'just now';
+  }
+
+  UI.kit = { el, icon, button, off, once, announcer, id, plural, returnFocus, hushTip, tip, from, age };
 })(self);

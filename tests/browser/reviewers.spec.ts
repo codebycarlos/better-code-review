@@ -52,7 +52,7 @@ function installStub(fx: any) {
     } as any;
   }) as any;
 }
-const REVIEW = { id: 'rev-1', head_sha: HEAD, created_at: '2026-12-20T10:00:00Z', findings: 2, matches_head: true, decision: 'Request changes', rules: 41 };
+const REVIEW = { id: 'rev-1', head_sha: HEAD, created_at: new Date(Date.now() - 3 * 86400000).toISOString(), findings: 2, matches_head: true, decision: 'Request changes', rules: 41 };
 const base = () => ({
   status: { running: null, last: null, review: null },
   info: { login: 'secretperson', state: 'OPEN', author: 'someone', head: HEAD, own: false, unavailable: '' },
@@ -145,8 +145,8 @@ test('a finished review shows no verdict label, the pending comments link and a 
     assert.equal(await stateText(s), AT);
     assert.equal(await s.page.locator(ROW + ' .prr-rr-pill:visible').count(), 0);
     const links = s.page.locator(ROW + ' a.prr-rr-link');
-    assert.deepEqual(await links.allInnerTexts(), ['2 pending comments']);
-    assert.equal(await links.first().getAttribute('href'), '/acme/widgets/pull/42/files');
+    assert.deepEqual(await links.allInnerTexts(), ['aaaaaaa', '2 pending comments']);
+    assert.equal(await links.last().getAttribute('href'), '/acme/widgets/pull/42/files');
     assert.doesNotMatch(await s.page.locator(ROW).innerText(), /conventions/);
     await shoot(s, 'reviewed', 'light');
     await shoot(s, 'reviewed', 'dark');
@@ -158,4 +158,4 @@ test('a finished review shows no verdict label, the pending comments link and a 
 });
 
 // what the helper says about adding, the state line, the grey lines, the pull request's state
-const AT = 'Reviewed commit ' + HEAD.slice(0, 7);
+const AT = 'Reviewed 3 days ago · ' + HEAD.slice(0, 7);

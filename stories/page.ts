@@ -250,7 +250,7 @@ async function draw(root: HTMLElement) {
   const boxes = new Map();
   const box = extra('under');
   const under = (id: string) => { if (!boxes.has(id)) boxes.set(id, box(id)); return boxes.get(id); };
-  PRR.agentName = list.find((c) => c.agent)?.agent || '';
+  PRR.agentName = alone ? '' : list.find((c) => c.agent)?.agent || 'Claude';
   PRR.reply = {
     posted: () => list.filter((c) => c.kind === 'posted').map((c) => 'c' + c.id), openPoints: () => [], openPointKeys: () => [], busy: () => false, stop: nothing,
     flags: () => at.offers || {},

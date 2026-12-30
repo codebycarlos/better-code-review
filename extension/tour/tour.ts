@@ -124,7 +124,7 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
       diffLine(11, 'const item = find(cart, id);'), diffLine(12, 'return item.price + delivery;', true), comment(scene, fresh()));
   }
 
-  const REVIEW = { id: 'r1', head_sha: 'a1b2c3d4e5', created_at: '2026-01-05T10:00:00Z', decision: 'Request changes', rules: 12, findings: 3, matches_head: true };
+  const REVIEW = { id: 'r1', head_sha: 'a1b2c3d4e5', created_at: new Date(Date.now() - 3 * 86400000).toISOString(), decision: 'Request changes', rules: 12, findings: 3, matches_head: true };
   // a helper that lives in this page: a run started here finishes on its own after a few checks, and can be stopped
   function reviewer(scene: PrrTourScene) {
     const slot = el('div', { class: 'tour-reviewers' });

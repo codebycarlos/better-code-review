@@ -358,7 +358,7 @@ a.prr-finish-review:hover { text-decoration: none; }
 :host(.prr-block[data-prr-points]) { margin: 0 var(--base-size-16, 16px) var(--base-size-16, 16px); }
 /* under a comment the block is part of its card: sections from edge to edge, a line between them, no box of their own */
 :host(.prr-block:not(.prr-thread):not([data-prr-points])) { margin: var(--base-size-8, 8px) 0 0; gap: 0; }
-:host(.prr-block:not(.prr-thread):not([data-prr-points])) > .prr-convention { margin-bottom: var(--base-size-8, 8px); }
+:host(.prr-block:not(.prr-thread):not([data-prr-points])) > .prr-convention, :host(.prr-block:not(.prr-thread):not([data-prr-points])) .prr-result-box { margin-bottom: var(--base-size-8, 8px); }
 :host(.prr-block:not(.prr-thread):not([data-prr-points])) > div:not(.prr-convention, .prr-footer, .prr-ann, .prr-pops) { padding: var(--base-size-8, 8px) var(--base-size-16, 16px); border-top: 1px solid var(--borderColor-default, #d1d9e0); }
 :host(.prr-block:not(.prr-thread)) > .prr-footer { padding: var(--base-size-12, 12px) var(--base-size-16, 16px); border-top: 1px solid var(--borderColor-default, #d1d9e0); background: var(--bgColor-muted, #f6f8fa); }
 :host(.prr-block) .prr-note { padding: 0; border: 0; border-radius: 0; background: none; }
@@ -447,7 +447,7 @@ a.prr-finish-review:hover { text-decoration: none; }
 .prr-result-head.prr-result-done > .prr-icon { fill: var(--fgColor-success, #1a7f37); }
 .prr-result-head.prr-result-bad > .prr-icon { fill: var(--fgColor-danger, #d1242f); }
 .prr-result-head.prr-result-info > .prr-icon { fill: var(--fgColor-muted, #59636e); }
-.prr-result-box > p, .prr-result-box > details { margin: var(--base-size-8, 8px) 0 0; }
+.prr-result-box > * + p, .prr-result-box > * + details { margin: var(--base-size-8, 8px) 0 0; }
 .prr-result-box .prr-working > .prr-result-time { margin-left: auto; color: var(--fgColor-muted, #59636e); font-variant-numeric: tabular-nums; }
 .prr-result-box .prr-working > .prr-result-time + .prr-button { margin-left: 0; }
 .prr-commit-title { display: block; font-weight: 600; color: var(--fgColor-default, #1f2328); text-decoration: none; }

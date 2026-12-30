@@ -2,7 +2,7 @@
 // Contract: PRRUI.reviewerState = { compute(input), confirmLines(input, view), mount() }, and mount does nothing.
 interface PrrControl { id: string; label: string; aria?: string; hint?: string }
 interface PrrViewLink { text: string; href?: string }
-interface PrrViewCommit { hash: string; title: string; url: string; description?: string | null }
+interface PrrViewStamp { sha: string; at: string }
 interface PrrView {
   key: string;
   text: string;
@@ -13,7 +13,7 @@ interface PrrView {
   reason: string;
   written: string[];
   links: PrrViewLink[];
-  commit?: PrrViewCommit;
+  stamp?: PrrViewStamp;
   notes: string[];
   unread: boolean;
   reload?: boolean;
@@ -195,21 +195,20 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
     const comments = status.comments;
     const told = comments ? outcome(comments) : null;
     const written = review.message ? [clean(review.message, 200)] : [];
-    const sha = str(review.head_sha).slice(0, 7);
-    const commit = (review as { commit?: PrrViewCommit | null }).commit || undefined;      // drawn as the commit block, under the words
-    const at = commit ? 'Reviewed commit' : sha ? 'Reviewed commit ' + sha : 'Reviewed';
+    const stamp = str(review.head_sha) ? { sha: str(review.head_sha), at: str(review.created_at) } : undefined;
+    const at = 'Reviewed';
     const menu = [ITEMS.again];
     // Missing comments stay said after new commits.
     if (isStale(review, head)) {
       const reason = comments && comments.failed > 0 ? told!.text! : input.newCommits && input.newCommits.forced ? FORCED : '';
-      return base('new-commits', at, { reason, direct: input.newCommits ? [ITEMS.since] : [], menu, links: changesLink(review, input), written, commit });
+      return base('new-commits', at, { reason, direct: input.newCommits ? [ITEMS.since] : [], menu, links: changesLink(review, input), written, stamp });
     }
     const partial = partOf(status, review);
     if (partial && !(comments && comments.failed > 0)) {
       return base('partial', first(clean(partial.headline, 120), 'Reviewed, but not every check ran'), { reason: clean(partial.reason, 200), menu, direct: [CONTROLS.retry], written });
     }
-    if (told) return base('result', told.text ?? at, { reason: told.reason, written, menu, commit });
-    return base('reviewed', at, { reason: review.findings === 0 ? 'No problems found' : '', menu, written, commit });
+    if (told) return base('result', told.text ?? at, { reason: told.reason, written, menu, stamp });
+    return base('reviewed', at, { reason: review.findings === 0 ? 'No problems found' : '', menu, written, stamp });
   }
 
   function ended(status: PrrStatus, info: PrrInfo | null, input: PrrStateInput) {
