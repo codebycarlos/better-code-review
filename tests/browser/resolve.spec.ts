@@ -182,11 +182,11 @@ for (const dark of [false, true]) {
     const emoji = await look(at.page.getByRole('button', { name: 'Add or remove reactions' }));
     for (const button of await buttons.all()) {
       assert.deepEqual(await look(button), emoji);
-      const fill = () => button.evaluate((n: Element) => getComputedStyle(n).backgroundImage);
+      const fill = () => button.evaluate((n: Element) => getComputedStyle(n).backgroundColor);
       await at.page.mouse.move(0, 0);
-      assert.equal(await fill(), 'none');
+      const rest = await fill();
       await button.hover();
-      assert.match(await fill(), /gradient/);
+      assert.notEqual(await fill(), rest);
       if (process.env.PRR_SHOTS) await at.page.locator('[role="toolbar"][aria-label^="Reactions"]').screenshot({ path: path.join(process.env.PRR_SHOTS, 'buttons-' + (dark ? 'dark-' : 'light-') + (await buttons.evaluateAll((all: Element[]) => all.findIndex((n) => n.matches(':hover')))) + '.png') });
     }
     await at.done();

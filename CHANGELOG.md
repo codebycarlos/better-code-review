@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Pills and the round buttons now look the same on Files changed as on the Overview page, and every pill has the same tooltip.
 - The box for an annotation is headed **Annotate**.
 - Every agent action now gets the annotations from the whole thread, and the fixed first line tells your agent to take them into account.
 

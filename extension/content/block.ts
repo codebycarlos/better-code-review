@@ -473,13 +473,12 @@ interface Prr {
     const add = reactions && row ? Array.from(row.children).find((n) => !n.matches('.prr-ann-pen, .prr-pops') && (n.matches(ADD) || !!n.querySelector(ADD))) : null;
     // GitHub's emoji button is not one size on every page
     const emoji = add && [add, ...add.querySelectorAll('button, summary')].find((n) => n.matches('button, summary') && n.getBoundingClientRect().height > 0);
-    // nor one colour: copied at rest, so that a hover is not taken for it
-    const look = emoji && !emoji.matches(':hover, :focus-visible, [aria-expanded="true"], [open] > summary') ? getComputedStyle(emoji) : null;
+    // Files changed fills this button differently from the Overview page, so it takes the Overview's look (overlay.css)
+    emoji?.setAttribute('data-prr-react', '');
     let after = add || null;
     [made && made.pencil, pops].forEach((node) => {
       if (!node) return;
       if (emoji) node.style.setProperty('--prr-pen', emoji.getBoundingClientRect().height + 'px');
-      if (look) Object.entries({ bg: look.backgroundColor, border: look.borderTopColor, fg: look.color }).forEach(([name, value]) => node.style.setProperty('--prr-react-' + name, value));
       // with no reaction row the pencil is in our block, under the convention
       if (!reactions && made && node === made.pencil) { if (node.parentNode !== made.root) made.root.append(node); return; }
       if (!row) return;
@@ -1188,6 +1187,16 @@ interface Prr {
     return placeBar(bar, p);
   }
 
+  // Files changed gives GitHub's Pending pill only a title, so it gets the tooltip the Overview page shows
+  function pendingTip(p: PrrOnPage) {
+    const label = C.pendingLabel(p.comment);
+    const titled = label && (label.matches('[title]') ? label : label.querySelector('[title]') || (label.parentElement!.matches('[title]') ? label.parentElement : null));
+    if (!titled || !/pending/i.test(titled.getAttribute('title')!)) return;
+    titled.setAttribute('data-prr-title', titled.getAttribute('title')!);
+    titled.removeAttribute('title');
+    UI.commentBlock.pillTip(titled, 'This review comment is pending');
+  }
+
   // what GitHub drew again around an unchanged block: the label put back, the block moved back under its comment
   function tend(p: PrrOnPage, had: PrrDrawn, at: PrrBlockSpot): PrrFit | null {
     if (had.label && !had.label.isConnected) C.placeLabel(p.comment, had.label);
@@ -1222,6 +1231,7 @@ interface Prr {
       const card = cards[at];
       if (card) threads.set(card, { p, row, kind });
       annotate(ctx, data!, p, row);
+      pendingTip(p);
       const signature = JSON.stringify([kind, row.ai, row.number, conventionOf(row), Object.assign({}, data!.data[key], { request: undefined }), !!card, own(data!), editor, PRR.agentName, PRR.reply && PRR.reply.sig(row), PRR.agent && PRR.agent.sig(key), !!(PRR.agent && PRR.agent.addressing()), !!(PRR.reply && PRR.reply.flags().check)]);
       const had = drawn.get(key);
       seen.add(key);
@@ -1372,6 +1382,12 @@ interface Prr {
   B.remove = function () {
     away = true;
     drawn.forEach((had) => { release(had.node); had.node.remove(); had.result?.remove(); had.pops?.remove(); if (had.label) had.label.remove(); });
+    document.querySelectorAll('[data-prr-title]').forEach((n) => {
+      n.setAttribute('title', n.getAttribute('data-prr-title')!);
+      ['data-prr-title', 'data-prr-tip', 'tabindex'].forEach((name) => n.removeAttribute(name));
+    });
+    document.querySelectorAll('.prr-pill-tip').forEach((n) => n.remove());
+    document.querySelectorAll('[data-prr-react]').forEach((n) => n.removeAttribute('data-prr-react'));
     drawn.clear();
     Array.from(annotations.keys()).forEach(forgetAnnotations);
     Array.from(bars.keys()).forEach(dropBar);

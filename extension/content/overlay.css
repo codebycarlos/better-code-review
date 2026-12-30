@@ -21,6 +21,11 @@ span.prr-label { display: inline-flex; flex-wrap: wrap; align-items: center; gap
 /* the new pages' own labels have a fixed height, where a classic one is its line and borders: the two differ when the page is zoomed */
 .prr-label-primer > .prr-label-ai, .prr-label-primer > .prr-label-number { height: var(--base-size-20, 20px); line-height: 1; }
 .prr-label-ai svg { width: 12px; height: 12px; fill: currentColor; }
+/* drawn and timed like .prr-tip in ui/styles.ts */
+.prr-pill-tip { position: fixed; inset: auto; margin: 0; border: 0; overflow: visible; width: max-content; max-width: 250px; padding: var(--base-size-4, 4px) var(--base-size-8, 8px); border-radius: var(--borderRadius-medium, 6px); background: var(--bgColor-emphasis, #25292e); color: var(--fgColor-onEmphasis, #fff); font-size: 12px; font-weight: 400; line-height: 1.5; text-align: center; animation: prr-pill-tip-in .1s ease-in .1s both; }
+.prr-pill-tip::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: var(--base-size-4, 4px); }
+@keyframes prr-pill-tip-in { from { opacity: 0; } }
+@media (forced-colors: active) { .prr-pill-tip { border: 1px solid CanvasText; } }
 
 /* Classic Files changed: GitHub's toolbar, which holds our tracker and buttons (join() in actions-menu.ts).
    GitHub paints the bar, draws its line and squeezes the badge and title in only once it calls the bar stuck, which can come
@@ -75,3 +80,8 @@ code[data-prr-ann-code] { background: var(--bgColor-attention-muted, #fff8c5); b
 code[data-prr-ann-code] > mark.prr-mark { border-bottom: 0; }
 [data-prr-annotatable]:focus-visible, mark.prr-mark:focus-visible { outline: 2px solid var(--focus-outlineColor, #0969da); outline-offset: 2px; }
 [data-prr-picking] { display: none !important; }
+
+/* GitHub's add-reaction button, drawn as on the Overview page (CONTRIBUTING-UI.md, "Two GitHub pages") */
+[data-prr-react] { background-color: var(--button-default-bgColor-rest, #f6f8fa) !important; border: 1px solid var(--button-default-borderColor-rest, #d1d9e0) !important; color: var(--fgColor-muted, #59636e) !important; }
+[data-prr-react]:hover, [data-prr-react][aria-expanded="true"] { background-color: var(--button-default-bgColor-hover, #eff2f5) !important; }
+[data-prr-react]:active { background-color: var(--button-default-bgColor-active, #e6eaef) !important; }

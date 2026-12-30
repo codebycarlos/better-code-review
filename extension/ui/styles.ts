@@ -390,8 +390,9 @@ a.prr-finish-review:hover { text-decoration: none; }
 :host(.prr-block.prr-thread.prr-joined) > * { pointer-events: auto; width: max-content; margin-left: auto; }
 :host(.prr-ann-pen) { display: inline-flex; vertical-align: middle; margin-inline: var(--base-size-4, 4px); pointer-events: auto; }
 /* The pencil and the agent button: one look, GitHub's emoji button. content/block.ts copies that button's colours */
-:host .prr-button.prr-react { width: var(--prr-pen, 26px); min-width: var(--prr-pen, 26px); height: var(--prr-pen, 26px); min-height: var(--prr-pen, 26px); padding: 0; border-radius: 100px; justify-content: center; border-color: var(--prr-react-border, var(--borderColor-default, #d1d9e0)); background-color: var(--prr-react-bg, transparent); color: var(--prr-react-fg, var(--fgColor-muted, #59636e)); box-shadow: none; }
-:host .prr-button.prr-react:hover, :host .prr-button.prr-react:active, :host .prr-button.prr-react[aria-expanded="true"] { background-color: var(--prr-react-bg, transparent); background-image: linear-gradient(var(--control-transparent-bgColor-hover, #818b981a), var(--control-transparent-bgColor-hover, #818b981a)); }
+:host .prr-button.prr-react { width: var(--prr-pen, 26px); min-width: var(--prr-pen, 26px); height: var(--prr-pen, 26px); min-height: var(--prr-pen, 26px); padding: 0; border-radius: 100px; justify-content: center; border-color: var(--button-default-borderColor-rest, #d1d9e0); background-color: var(--button-default-bgColor-rest, #f6f8fa); color: var(--fgColor-muted, #59636e); box-shadow: none; }
+:host .prr-button.prr-react:hover, :host .prr-button.prr-react[aria-expanded="true"] { background-color: var(--button-default-bgColor-hover, #eff2f5); }
+:host .prr-button.prr-react:active { background-color: var(--button-default-bgColor-active, #e6eaef); }
 :host(.prr-pops) { display: inline-flex; align-items: center; gap: var(--base-size-8, 8px); vertical-align: middle; margin-inline: var(--base-size-4, 4px); pointer-events: auto; }
 :host(.prr-block:not(.prr-thread)) > .prr-pops { align-self: flex-start; margin: var(--base-size-8, 8px) 0; }
 :host(.prr-pops) .prr-agent-anchor { display: inline-flex; }

@@ -48,6 +48,8 @@ interface PrrCommentOn extends PrrCopyOn {
   unresolve?: PrrStatusOn['unresolve'];
 }
 interface PrrCommentBlock {
+  /** the dark tooltip on a pill in GitHub's page, ours or GitHub's own */
+  pillTip(pill: Element, words: string): void;
   label(data: PrrCommentData): HTMLSpanElement | null;
   convention(data: PrrCommentData): HTMLDivElement | null;
   footer(data: PrrCommentData, on: PrrCommentOn): { root: HTMLDivElement; menu: PrrAgentMenu | null; status: ReturnType<PrrSetStatus['build']> | null; pops: HTMLElement | null } | null;
@@ -78,10 +80,57 @@ interface PrrUi { commentBlock: PrrCommentBlock }
     return UI.shadow('span', 'prr-copy-link', box, said.node).host;
   }
 
+  // One tooltip for every pill, drawn like GitHub's own on the Overview page. The pills sit in GitHub's page and not in a
+  // shadow root, so kit.tip cannot reach them.
+  const TIPPED = '[data-prr-tip]';
+  let shown: { pill: Element; box: HTMLElement } | null = null;
+  function hideTip() {
+    if (!shown) return;
+    shown.pill.removeAttribute('aria-describedby');
+    shown.box.remove();
+    shown = null;
+  }
+  function showTip(event: Event) {
+    const from = event.target instanceof Element ? event.target : null;
+    if (from && shown && shown.box.contains(from)) return;
+    // the copy button inside the number pill has a tooltip of its own
+    const pill = from && !from.closest('.prr-copy-link') ? from.closest(TIPPED) : null;
+    if (!pill) { if (from && shown) hideTip(); return; }
+    if (shown && shown.pill === pill) return;
+    hideTip();
+    const box = el('div', { class: 'prr-pill-tip', role: 'tooltip', id: id('prr-pill-tip') }, pill.getAttribute('data-prr-tip')!);
+    box.popover = 'manual';
+    document.body.append(box);
+    box.showPopover();
+    const at = pill.getBoundingClientRect();
+    const left = Math.max(4, Math.min(at.left + (at.width - box.offsetWidth) / 2, document.documentElement.clientWidth - box.offsetWidth - 4));
+    const above = at.top - box.offsetHeight - 4;
+    Object.assign(box.style, { left: left + 'px', top: (above < 4 ? at.bottom + 4 : above) + 'px' });
+    pill.setAttribute('aria-describedby', box.id);
+    shown = { pill, box };
+  }
+  function leaveTip(event: Event) {
+    const to = (event as MouseEvent).relatedTarget;
+    if (shown && !(to instanceof Node && (shown.pill.contains(to) || shown.box.contains(to)))) hideTip();
+  }
+  document.addEventListener('pointerover', showTip);
+  document.addEventListener('focusin', showTip);
+  document.addEventListener('pointerout', leaveTip);
+  document.addEventListener('focusout', leaveTip);
+  document.addEventListener('keydown', (event) => { if (event.key === 'Escape') hideTip(); }, true);
+  window.addEventListener('scroll', hideTip, { capture: true, passive: true });
+
+  function pillTip(pill: Element, words: string) {
+    pill.setAttribute('data-prr-tip', words);
+    pill.setAttribute('tabindex', '0');
+  }
+
   // "Comment 2" rather than "#2", which GitHub reads as an issue. One node, so content/anchors places both labels together.
   function label(data: PrrCommentData) {
-    const number = data.number ? el('span', { class: 'prr-label-number', title: 'Comment #' + data.number }, 'Comment #' + data.number, data.link ? copyLink(data.link) : null) : null;
-    const ai = data.aiReview && data.kind !== 'quiet' ? el('span', { class: 'prr-label-ai', title: 'From agent review' }, icon('hubot'), 'From agent review') : null;
+    const number = data.number ? el('span', { class: 'prr-label-number' }, 'Comment #' + data.number, data.link ? copyLink(data.link) : null) : null;
+    const ai = data.aiReview && data.kind !== 'quiet' ? el('span', { class: 'prr-label-ai' }, icon('hubot'), 'From agent review') : null;
+    if (number) pillTip(number, 'Your agent knows this comment as #' + data.number);
+    if (ai) pillTip(ai, 'This comment came from an agent review');
     return number || ai ? el('span', { class: 'prr-label' }, number, number && ai ? ' ' : null, ai) : null;
   }
 
@@ -193,5 +242,5 @@ interface PrrUi { commentBlock: PrrCommentBlock }
     return { root: foot, menu, status, pops: pops && pops.host };
   }
 
-  UI.commentBlock = { label, convention, footer };
+  UI.commentBlock = { label, convention, footer, pillTip };
 })(self);
