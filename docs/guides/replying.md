@@ -4,17 +4,19 @@ For when people, or a review bot, left comments on your pull request.
 
 ## Address the comments first
 
-1. At the top of the pull request, press **Copy prompt**, then **Prompt to address N comments**. Paste it into your coding tool.
-2. The tool checks each comment against the code, then changes the code or tells you why not. It asks before it pushes.
+1. At the top of the pull request, open the agent button and choose **Marked comments**. With no agent connected, this copies a prompt to paste into your AI coding tool.
+2. Your agent checks each comment against the code, then changes the code or tells you why not.
 3. [Set the status](#mark-what-you-have-addressed) of each comment you have dealt with.
-4. Reply to each comment yourself, use **Prompt to draft N replies** in the same menu, or [draft replies with AI](#draft-a-reply-with-ai).
+4. Reply to each comment yourself, or [draft a reply](#draft-a-reply).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/copy-prompt-dark.png">
-  <img src="../images/copy-prompt-light.png" width="800" alt="The Copy prompt menu with Prompt to address 3 comments and Prompt to draft 3 replies.">
+  <img src="../images/copy-prompt-light.png" width="800" alt="The menu at the top of a pull request.">
 </picture>
 
-For one thread, use the copy button beside the emoji button on its comment.
+For one thread, choose **Address** from the button beside the emoji button on its comment.
+
+A connected agent commits and pushes what it changes. Press **Stop** to stop it. If it had already committed, you are asked whether to revert the commit.
 
 ## Mark what you have addressed
 
@@ -38,11 +40,11 @@ Replying does not change the status. If someone replies after you choose **Addre
 
 ## Points inside a summary
 
-Some review bots fold extra points inside one long summary. The extension lists them, each with its own **Copy prompt**, to address the point or to ask about it.
+Some review bots fold extra points inside one long summary. The extension lists them, each with its own button to explain it, address it or check the changes.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/summary-points-dark.png">
-  <img src="../images/summary-points-light.png" width="800" alt="A list of further points in a review summary, each with a Copy prompt button.">
+  <img src="../images/summary-points-light.png" width="800" alt="A list of further points in a review summary, each with its own button.">
 </picture>
 
 ## See how many are left
@@ -56,25 +58,22 @@ This needs the [helper](getting-started.md#install-the-helper).
 
 On your own pull request, the bar in **Files changed** shows how many comments are Addressed (purple) or Resolved (green). The arrows go to the next one still to address.
 
-The bar leaves out general comments, which cannot be resolved. They have their own item in the **Copy prompt** menu.
+The bar leaves out general comments, which cannot be resolved. **Marked comments** includes them.
 
-## Draft a reply with AI
+## Draft a reply
 
-This needs the [helper](getting-started.md#install-the-helper) and an AI adapter connected under **Your AI adapter** in Preferences.
+This needs the [helper](getting-started.md#install-the-helper) and an [agent adapter](getting-started.md#connect-an-agent-adapter).
 
-1. On the comment, press the AI button beside the emoji button, then **Draft reply**.
-2. Write any notes for the AI in the box, then press **Draft with AI**. The draft replaces your notes.
-3. Edit the draft, or press **Improve with AI** to reword it.
-4. Press **Reply** to send it.
+On someone else's comment, press the agent button, then **Draft reply**. The draft is saved as a pending reply, which only you can see. Edit it if you need to, then submit your review to send it.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/reply-draft-dark.png">
-  <img src="../images/reply-draft-light.png" width="800" alt="A draft reply under a comment, with its Reply button.">
+  <img src="../images/reply-draft-light.png" width="800" alt="A draft reply under a comment.">
 </picture>
 
-## Draft every reply
+To draft several at once, mark them **To reply**, then choose **Marked comments** from the button at the top.
 
-This also needs the helper and an AI. After you push, open the **Copy prompt** menu at the top and choose **Draft replies with AI**. Each draft waits under its own comment, for you to check and send.
+**Explain**, on the same button, shows an explanation that only you can see.
 
 ## Messages when you reply
 
@@ -82,6 +81,5 @@ This also needs the helper and an AI. After you push, open the **Copy prompt** m
 |---|---|
 | Added to your pending review. Others see it when you submit. | Submit your review when you are ready |
 | You already have a pending reply here. | Edit or submit the pending reply |
-| GitHub did not answer. | Check the thread before you send it again |
-| We could not confirm it was sent. | Check the thread before you try again |
-| GitHub refused the reply, so nothing was sent. | Check that you can comment on this pull request |
+| GitHub did not answer, so nothing was added. | Try again |
+| GitHub did not confirm the reply. | Look at the thread before you try again |

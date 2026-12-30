@@ -503,7 +503,7 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
       setup: () => self.PRR_SWITCH.send({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS, section: 'h-ai' }) }) : null;
     if (copy && failures) {
       copy.button.querySelector('.prr-icon:last-child')?.before(el('span', { class: 'prr-bulk-failed' }, failures + ' failed'));
-      copy.button.setAttribute('aria-label', (agent || 'AI') + ' actions, ' + failures + ' failed');
+      copy.button.setAttribute('aria-label', (agent || 'Agent') + ' actions, ' + failures + ' failed');
     }
     let finish: HTMLAnchorElement | null = null;
     if (!ctx.onFiles && unsent) {

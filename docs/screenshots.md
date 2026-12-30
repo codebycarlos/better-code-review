@@ -40,16 +40,16 @@ For your coding tool, for one comment or all of them. Without the helper, "all" 
 
 ### Buttons on a comment
 
-Copy prompt and the AI actions, beside the emoji button.
+Copy prompt and the agent actions, beside the emoji button.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/comment-copy-prompt-dark.png">
-  <img src="images/comment-copy-prompt-light.png" width="800" alt="The Copy prompt choices open on a comment, with the react, annotate, copy prompt and AI buttons.">
+  <img src="images/comment-copy-prompt-light.png" width="800" alt="The Copy prompt choices open on a comment, with the react, annotate and agent buttons.">
 </picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/comment-ai-dark.png">
-  <img src="images/comment-ai-light.png" width="800" alt="The AI choices open on a comment, with the react, annotate, copy prompt and AI buttons.">
+  <img src="images/comment-ai-light.png" width="800" alt="The agent choices open on a comment, with the react, annotate and agent buttons.">
 </picture>
 
 ### Points hidden in a summary
@@ -123,7 +123,7 @@ Your unfinished reviews, with your GitHub inbox under them.
   <img src="images/preferences-light.png" width="800" alt="Preferences">
 </picture>
 
-## With the helper and your own AI
+## With the helper and your own agent
 
 ### Coming back to a review
 
@@ -134,39 +134,39 @@ Pick up the replies waiting for you.
   <img src="images/coming-back-light.png" width="800" alt="Coming back to a review">
 </picture>
 
-### Improve with AI
+### Reword
 
 Get a clearer wording and decide whether to use it.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/improve-dark.png">
-  <img src="images/improve-light.png" width="800" alt="Improve with AI">
+  <img src="images/improve-light.png" width="800" alt="Reword">
 </picture>
 
-### AI review
+### Agent review
 
 Run it from under Reviewers.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/review-row-dark.png">
-  <img src="images/review-row-light.png" width="340" alt="AI review">
+  <img src="images/review-row-light.png" width="340" alt="Agent review">
 </picture>
 
-### Draft a reply with AI
+### Draft a reply
 
 Edit the draft before you send it.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/reply-draft-dark.png">
-  <img src="images/reply-draft-light.png" width="800" alt="Draft a reply with AI">
+  <img src="images/reply-draft-light.png" width="800" alt="Draft a reply">
 </picture>
 
-### Check a change with AI
+### Check changes
 
 See whether a new commit dealt with your comment.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/looks-addressed-dark.png">
-  <img src="images/looks-addressed-light.png" width="800" alt="Check a change with AI">
+  <img src="images/looks-addressed-light.png" width="800" alt="Check changes">
 </picture>
 

@@ -1,4 +1,4 @@
-// Service worker: the only place that talks to the helper and to the connected AI. A content script never reaches it any other way.
+// Service worker: the only place that talks to the helper and to the connected agent. A content script never reaches it any other way.
 interface PrrPendingIds { comments: any[]; others: any[]; unavailable: string }
 interface PrrEarlier { review_id: string; review: any; findings: any[] }
 'use strict';
@@ -45,7 +45,7 @@ function pickedReview(list: any) {
   return list.reviews.find((r: any) => r && r.id === list.pick) || null;
 }
 
-// The helper's answer about your pending comments, for the cards and for the AI review row: one gh read per 20 seconds, and one
+// The helper's answer about your pending comments, for the cards and for the agent review row: one gh read per 20 seconds, and one
 // for both when they ask at once. `fresh` skips the kept answer: the side panel and the row show what GitHub holds now.
 function pendingReply(fields: any, fresh: boolean | undefined, caller: string): Promise<any> {
   const key = fields.owner + '/' + fields.repo + '#' + fields.pr + '@' + fields.review_id;
@@ -169,7 +169,7 @@ function callerOf(sender: chrome.runtime.MessageSender) {
   return sender.url && sender.url.indexOf('chrome-extension://' + chrome.runtime.id + '/') === 0 ? 'extension' : 'github';
 }
 
-// The AI review row and the page's own surfaces may ask for these, through `row.op`.
+// The agent review row and the page's own surfaces may ask for these, through `row.op`.
 // Some only read: facts from gh and git, or from the saved review.
 const ROW_OPS = [C.op.START_REVIEW, C.op.CANCEL_REVIEW, C.op.REVIEW_STATUS, C.op.GITHUB_INFO, C.op.GET_REVIEW,
   C.op.PR_CHECKS, C.op.PR_COMMENTS, C.op.PR_FILES, C.op.COMMENT_SAVE, C.op.PENDING_COMMENTS, C.op.COMMENT_UPDATE,
@@ -230,7 +230,7 @@ async function lastRead(fields: any) {
 }
 async function keepRead(fields: any, reply: any) {
   if (!reply.ok || reply.unavailable) return;
-  // only the latest few are kept: session storage is small, and AI answers need room in it
+  // only the latest few are kept: session storage is small, and agent answers need room in it
   try {
     const key = lastKey(fields), order = 'prr.lasts';
     const held: string[] = (await chrome.storage.session.get(order))[order] as string[] || [];
@@ -249,7 +249,7 @@ function otherPage(fields: any, sender: chrome.runtime.MessageSender) {
   return !at || (at[1] + '/' + at[2] + '#' + at[3]).toLowerCase() !== (fields.owner + '/' + fields.repo + '#' + fields.pr).toLowerCase();
 }
 
-// A page never supplies a prompt, a path or a setting: those come from this browser's storage. An AI review is started with
+// A page never supplies a prompt, a path or a setting: those come from this browser's storage. An agent review is started with
 // the pull request's name and nothing else of the page's.
 const REVIEW_OPS = new Map<string, 'cancel' | 'status' | 'get'>([[C.op.CANCEL_REVIEW, 'cancel'], [C.op.REVIEW_STATUS, 'status'], [C.op.GET_REVIEW, 'get']]);
 async function sendOp(op: string, given: unknown, caller: string): Promise<any> {
@@ -298,7 +298,7 @@ async function sendOp(op: string, given: unknown, caller: string): Promise<any> 
   return applied;
 };
 
-// The replies a page draws its AI controls from also say whether an AI is connected.
+// The replies a page draws its agent controls from also say whether an agent is connected.
 const AI_FIELD: Record<string, string> = { [C.op.REVIEW_STATUS]: 'commands', [C.op.PR_COMMENTS]: '' };
 async function withAi(op: string, reply: any) {
   if (!Object.prototype.hasOwnProperty.call(AI_FIELD, op)) return reply;
@@ -319,7 +319,7 @@ async function openPreferences(section: unknown) {
 
 // Answers one message. True when the reply comes later.
 function answer(msg: any, caller: string, sendResponse: (reply?: unknown) => void, sender: chrome.runtime.MessageSender) {
-  // the connected AI (lib/provider.js), which checks the sender itself
+  // the connected agent (lib/provider.js), which checks the sender itself
   if (typeof msg.type === 'string' && msg.type.startsWith('ai.')) {
     self.PRR_PROVIDER.handle(msg, sender).then((reply) => sendResponse(Object.assign({ v: C.version }, reply)), () => sendResponse(bad('crash', 'The extension could not ask the agent.')));
     return true;
@@ -348,7 +348,7 @@ function answer(msg: any, caller: string, sendResponse: (reply?: unknown) => voi
     return true;
   }
   if (msg.type === C.message.AI_RUNNING) {
-    // the side panel asks while a card says an AI review is running: the answers land in the list it reads
+    // the side panel asks while a card says an agent review is running: the answers land in the list it reads
     if (caller !== 'extension') { sendResponse(bad('not-allowed', 'Only the side panel may ask for this.')); return false; }
     self.PRR_SEEN.running().then((cards) => Promise.all(cards.map((card) => self.PRR_REVIEWS.follow(card, false))))
       .then(() => sendResponse({ v: C.version, ok: true }), (e) => sendResponse(bad('storage', e)));

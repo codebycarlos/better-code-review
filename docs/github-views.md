@@ -52,7 +52,7 @@ On **Files changed**, `overlay.css` lays the collapsed box out 32px high, 16px f
 
 ## What goes wrong
 
-- **Two rows of buttons.** Our buttons join GitHub's row, through `inComposer()` and `inReply()`, and whatever else we draw sits above the row. AI's buttons move into the same row. A visible `form.js-resolvable-timeline-thread-form` is a row of its own, so `overlay.css` hides it where our status menu holds **Resolved**.
+- **Two rows of buttons.** Our buttons join GitHub's row, through `inComposer()` and `inReply()`, and whatever else we draw sits above the row. The agent button moves into the same row. A visible `form.js-resolvable-timeline-thread-form` is a row of its own, so `overlay.css` hides it where our status menu holds **Resolved**.
 - **A box in a box.** GitHub's thread, its article and its editor are already bordered. Our card adds separators and header bars inside them, never a second border.
 - **Boxes that touch.** On new Files changed, the collapsed box has only 8px of padding (`p-2`), in its own colour. Any gap below that must come from us.
 - **Different widths.** Our block and GitHub's reply box each have their own side padding. Measure GitHub's box in each view rather than using one fixed inset.

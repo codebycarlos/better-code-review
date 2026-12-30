@@ -1,5 +1,5 @@
 // What the stories share: an invented pull request (acme/widgets) in a stand-in for GitHub's page. The comments are GitHub-shaped
-// markup, and content/block.js finds them there and places the AI review label and its block, as it does on github.com.
+// markup, and content/block.js finds them there and places the agent review label and its block, as it does on github.com.
 import { seen } from './seen.ts';
 export { seen };
 const UI = self.PRRUI;
@@ -198,7 +198,7 @@ async function draw(root: HTMLElement) {
   const PRR = self.PRR;
   const list = [...root.querySelectorAll<HTMLElement>('.gh-comment')].map((node): Drawn => node.story);
   const byNode = new Map(list.map((c) => ['c' + c.id, c]));
-  // ?alone: the extension with no helper and no AI, for the pictures of what it does by itself
+  // ?alone: the extension with no helper and no agent, for the pictures of what it does by itself
   const alone = extensionAlone();
   if (alone) list.forEach((c) => { c.aiReview = false; c.convention = null; c.ai = undefined; c.draft = false; c.check = undefined; });
   const head = root.querySelector<HTMLElement>('[data-story-top]');
@@ -260,7 +260,7 @@ async function draw(root: HTMLElement) {
   } as unknown as Prr['reply'];
   const flags = () => ({ improve: list.some((c) => c.ai && c.ai.improve) });
   const suggestions = new Map(list.filter((c) => c.rewrite).map((c) => ['c' + c.id, c.under!()]));
-  // the AI panel under a comment, whose buttons content/ai.js moves into the comment's row
+  // the agent panel under a comment, whose buttons content/ai.js moves into the comment's row
   const improveOf = (id: string): Element | null => (suggestions.get(id) || under(id))?.querySelector('[data-kind="improve"]') || null;
   PRR.ai = { stage: (id: string) => (byNode.get(id) || {} as Partial<Drawn>).rewrite || '', rewrite: nothing, box: (id: string) => suggestions.get(id) || (improveOf(id) ? under(id) : null), improving: (id: string) => !!improveOf(id), actions: (id: string) => { const slot = improveOf(id)?.querySelector('[data-slot="actions"]'); return slot ? el('div', { class: 'prr-ai-actions', 'data-kind': 'improve' }, ...slot.childNodes) : null; }, notReady: () => '', flags: () => (at.improve != null ? { improve: true } : flags()), marked: () => at.improve, improveAll: nothing, open: nothing, openImprove: nothing, refresh: nothing, reset: nothing } as unknown as Prr['ai'];
   // at.preview: the Overview preview. A story's address is not a pull request's, so the product cannot tell the layout itself

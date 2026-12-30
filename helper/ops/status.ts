@@ -75,7 +75,7 @@ function runState(rows: ReviewRow[]): [Record<string, unknown> | null, Record<st
   const newest: any = rows[0] ? load(rows[0]) : {};
   if (newest.state === 'running') return [runningReply(newest.created_at, newest, rows[0]!.id), null];
   if (newest.state === 'stopped') return [null, ended('stopped', 'Stopped', newest.message ?? '', newest.created_at)];
-  if (newest.state === 'failed') return [null, ended('failed', 'The AI review failed', newest.message ?? '', newest.created_at)];
+  if (newest.state === 'failed') return [null, ended('failed', 'The agent review failed', newest.message ?? '', newest.created_at)];
   return [null, null];
 }
 

@@ -4,28 +4,30 @@ Check your pending comments before you submit your review.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/comment-dark.png">
-  <img src="../images/comment-light.png" width="800" alt="A pending comment with the From AI review label, a Convention box, the pencil and copy buttons, and Status: Ready.">
+  <img src="../images/comment-light.png" width="800" alt="A pending comment with the From agent review label, a Convention box, the pencil and agent buttons, and Status: Ready.">
 </picture>
 
-## Copy prompt
+## Run or copy a prompt
 
-**Copy prompt** copies a prompt to paste into your AI coding tool. On a comment, it is the button beside the emoji button. The choices are:
+Each comment has one button beside the emoji button. With an [agent connected](getting-started.md#connect-an-agent-adapter), press a row to run it, or the copy icon beside it to copy its prompt. With no agent, it is a copy button: press a row, then paste into your AI coding tool.
 
-| Choice | What it asks for |
+| On | Choices |
 |---|---|
-| **Address** | Change the code if the comment is right. If not, say why |
-| **Explain** | Explain the comment |
-| **Draft reply** | Draft a reply to someone else's comment |
-| **Reword** | Clearer text for your own pending comment |
+| Your pending comment | **Reword**: clearer text |
+| Your posted comment | **Explain**, **Address** (change the code if the comment is right, or say why not), **Check changes** |
+| Someone else's comment | **Explain**, **Address**, **Check changes**, **Draft reply** |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/comment-copy-prompt-dark.png">
-  <img src="../images/comment-copy-prompt-light.png" width="800" alt="The Copy prompt choices open on a comment, with the react, annotate, copy prompt and AI buttons.">
+  <img src="../images/comment-copy-prompt-light.png" width="800" alt="The choices open on a comment's button.">
 </picture>
 
-The prompt includes the thread, and its convention. You can change the wording in Preferences, under [**Prompts**](settings.md#prompts).
+The prompt includes the thread and its convention. You can change the wording in Preferences, under [**Prompts**](settings.md#prompts).
 
-The **Copy prompt** at the top of the pull request has a prompt to address all your pending comments and replies not marked Ready, and one to reword those marked Needs rewording. On your own pull request, it also covers the comments still to address.
+The button at the top of the pull request has two rows:
+
+- **Marked comments:** reword those marked **Needs rewording**, draft replies to those marked **To reply**, and address those still to address.
+- **Check changes:** every posted comment.
 
 ## Set status
 
@@ -50,7 +52,7 @@ Annotations are notes to your agent. Add them to any comment or reply, yours or 
 
 To annotate the whole comment, press the pencil beside its reactions. It replaces the annotations already there with one, and keeps what they say.
 
-With the keyboard, Tab to the comment and press Enter to choose sentences with the arrow keys, or press Cmd+A (Ctrl+A on Windows and Linux) to annotate the whole comment.
+With the keyboard, Tab to the comment and press Enter to choose sentences with the arrow keys, or press Cmd+A (Ctrl+A on Linux) to annotate the whole comment.
 
 Whatever sends a comment to your agent sends its annotations too: every agent action, **Copy prompt** and [your agent](work-with-your-agent.md) over MCP. Adding one doesn't change the comment's status.
 
@@ -107,22 +109,17 @@ Use GitHub's own **Submit review**. If you use statuses, a line tells you how ma
   <img src="../images/submit-check-light.png" width="800" alt="The Submit review box warning that comments are not marked Ready.">
 </picture>
 
-## Improve with AI
+## Reword
 
-This needs the [helper](getting-started.md#install-the-helper) and an AI adapter connected under **Your AI adapter** in Preferences.
+This needs the [helper](getting-started.md#install-the-helper) and an [agent adapter](getting-started.md#connect-an-agent-adapter).
 
-On a pending comment, select the three dots, then **Improve with AI**. To say what should change, [add annotations](#say-what-should-change) first.
+On a pending comment, press the agent button, then **Reword**, or select the three dots, then **Reword**. To say what should change, [add annotations](#say-what-should-change) first.
+
+The new wording is saved to your pending comment at once. Press **Undo** to put the old text back.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/improve-dark.png">
-  <img src="../images/improve-light.png" width="800" alt="An AI suggestion under a comment.">
+  <img src="../images/improve-light.png" width="800" alt="A reworded comment.">
 </picture>
 
-On a comment with annotations, press the AI button beside the copy button, then **Improve**. It starts straight away using them.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../images/comment-ai-dark.png">
-  <img src="../images/comment-ai-light.png" width="800" alt="The AI choices open on a comment, with the react, annotate, copy prompt and AI buttons.">
-</picture>
-
-To improve several at once, mark each one **Needs rewording**. Then open the **Copy prompt** menu at the top and choose **Improve these with AI**.
+To reword several at once, mark each one **Needs rewording**. Then open the button at the top and choose **Marked comments**.

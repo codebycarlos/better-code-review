@@ -120,6 +120,8 @@ declare var PRR_PROVIDER: {
     const id = connection && idOf(connection.id);
     if (!id) return view('none');
     if (!(await allowed())) return view('permission', { id });
+    // connected under older wording: nothing runs until the person agrees again, which Connect asks for
+    if (!(await root.PRR_SWITCH.aiAgreed())) return view('permission', { id, detail: 'What agent buttons do has changed. Press Connect in Preferences to agree.' });
     const cached = await get(chrome.storage.local, HELLO);
     if (!fresh && cached && cached.id === id && Date.now() - cached.at < (cached.state === 'ready' ? HELLO_MS : FAILED_MS)) { const { at, ...rest } = cached; return rest; }
     if (!asking || asking.id !== id) {

@@ -4,10 +4,10 @@ export default { title: 'To approve' };
 
 // In reading order: the story, its name and the one thing to decide.
 const ROWS = [
-  ["5a-1-comment-blocks--your-pending-ai-comment", "Your pending AI comment", "Is the header, convention box and button row right?"],
+  ["5a-1-comment-blocks--your-pending-ai-comment", "Your pending agent comment", "Is the header, convention box and button row right?"],
   ["5a-1-comment-blocks--nitpick", "Nitpick", "Is plain text on the first line enough to mark a nitpick?"],
   ["5a-1-comment-blocks--convention-closed", "Convention closed", "Is the closed row clear about what it holds?"],
-  ["5a-1-comment-blocks--your-typed-comment", "Your typed comment", "Should a comment you typed look the same, without the AI label?"],
+  ["5a-1-comment-blocks--your-typed-comment", "Your typed comment", "Should a comment you typed look the same, without the agent label?"],
   ["5a-1-comment-blocks--copy-prompt-on-your-comment", "Copy prompt on your comment", "Are the two choices and their wording right?"],
   ["5a-1-comment-blocks--copied", "Copied", "Is the button label changing enough of a confirmation?"],
   ["5a-1-comment-blocks--copy-failed", "Copy failed", "Is this the right place for the failure message?"],
@@ -16,9 +16,9 @@ const ROWS = [
   ["5a-1-comment-blocks--status-ready", "Status: Ready", "Is a green dot a clear mark for Ready?"],
   ["5a-1-comment-blocks--three-dots", "Three dots", "Are the private items clearly separate from GitHub's?"],
   ["5a-1-comment-blocks--comment-on-no-file", "Comment with no file", "Is it right to hide Open in editor here?"],
-  ["5a-1-comment-blocks--waiting-on-your-pull-request", "Waiting on your pull request", "Are the copy and AI buttons enough beside the emoji button?"],
+  ["5a-1-comment-blocks--waiting-on-your-pull-request", "Waiting on your pull request", "Are the copy and agent buttons enough beside the emoji button?"],
   ["5a-1-comment-blocks--waiting-on-your-pull-request-copy-prompt", "Copy prompt on your pull request", "Is Prompt to address this comment the right first choice?"],
-  ["5a-1-comment-blocks--waiting-on-colleagues-pull-request", "Waiting on a colleague's pull request", "Are the copy and AI buttons the right two?"],
+  ["5a-1-comment-blocks--waiting-on-colleagues-pull-request", "Waiting on a colleague's pull request", "Are the copy and agent buttons the right two?"],
   ["5a-1-comment-blocks--three-dots-on-someone-elses", "Three dots on someone else's", "Are these the right items?"],
   ["5a-1-comment-blocks--your-posted-comment", "Your posted comment", "Is a status worth setting on a comment you have posted?"],
   ["5a-1-status--open-menu", "Status of a submitted comment", "Are Open, Addressed and Resolved clear?"],
@@ -29,7 +29,7 @@ const ROWS = [
   ["5a-2-top-of-the-pull-request--copy-prompt-for-one-comment", "Copy prompt for one", "Is the singular wording right?"],
   ["5a-2-top-of-the-pull-request--nothing-waiting", "Nothing waiting", "Should the button disappear, as here?"],
   ["5a-2-top-of-the-pull-request--merged", "Merged", "Is removing the button right?"],
-  ["5a-2-top-of-the-pull-request--actions-with-ai-comments", "Copy prompt menu with AI", "Are the groups and their hints right?"],
+  ["5a-2-top-of-the-pull-request--actions-with-ai-comments", "Copy prompt menu with agent", "Are the groups and their hints right?"],
   ["5a-4-tracker--pending-comments", "Tracker, your pending comments", "Is it clear how many are ready and which need work?"],
   ["5a-4-tracker--files-viewed", "Tracker, files", "Is it clear what is left to view?"],
   ["5a-4-tracker--comments-to-address", "Tracker, your own pull request", "Are the words right for comments to address?"],

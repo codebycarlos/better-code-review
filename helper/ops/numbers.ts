@@ -1,4 +1,4 @@
-// The number of each comment on a pull request, so you can name one to your AI agent: "#1 - address, #2 - reword".
+// The number of each comment on a pull request, so you can name one to your agent: "#1 - address, #2 - reword".
 //
 // Kept in the database, keyed by GitHub node id. A number is never given twice: the row of a deleted comment stays.
 import { db, tx } from '../db.ts';

@@ -39,7 +39,7 @@ export const NewPendingScrolled = { render: page(PENDING), play: moved, ...react
 export const NewPendingDark = { render: page(PENDING), globals: { files: 'new', ...dark } };
 export const NewPendingNarrow = { render: page(PENDING), globals: { files: 'new', ...narrow } };
 export const NewPendingHero = { render: page([{ status: 'improve', ai: { improve: true }, request: '- "the next line reads its price": Say which line, and what to check first.' }, { status: 'ready' }, {}]), ...react };
-// the README's picture: an AI review's comment, reworded in place
+// the README's picture: an agent review's comment, reworded in place
 const reworded = () => self.PRRUI.resultBox.box({ title: 'Reworded', tone: 'done', undo: true }, { undo: () => {} });
 export const NewPendingAi = { render: page([{ under: reworded }, { status: 'ready' }, { status: 'improve' }]), ...react };
 export const NewToAddress = { render: page(TO_ADDRESS, { own: true }), ...react };

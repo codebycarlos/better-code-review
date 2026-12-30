@@ -31,17 +31,19 @@ The editor that **Open in editor** uses: VS Code, Cursor, Zed or JetBrains. For 
 
 ## Helper
 
-Shows whether the helper works and [how to install it](getting-started.md#install-the-helper).
+Shows whether the helper works and [how to install it](getting-started.md#install-the-helper). Once installed, it also shows its version, install folder and log file, with **Open logs**.
 
-## Your AI adapter
+Under **Reviews folder** you can keep agent reviews in a folder of your own: type a full path, or one starting with `~/`, and press **Save**. **Use default** goes back. Changing it moves nothing.
 
-Choose your AI and press **Connect**. This needs the [helper](getting-started.md#install-the-helper). See [Connect an AI adapter](getting-started.md#connect-an-ai-adapter). Your AI's own settings choose the model.
+## Your agent adapter
 
-For an AI that is not listed, choose **Other**, press **Copy prompt** and paste the prompt into your AI coding tool. It writes the program that connects your AI. You can [change that prompt](#prompts) too.
+Choose your agent and press **Connect**. This needs the [helper](getting-started.md#install-the-helper). See [Connect an agent adapter](getting-started.md#connect-an-agent-adapter). Your agent's own settings choose the model.
+
+For an agent that is not listed, choose **Other**, press **Copy prompt** and paste the prompt into your AI coding tool. It writes the program that connects your agent. You can [change that prompt](#prompts) too.
 
 ## Prompts
 
-**You can change every prompt.** There are eight: Explain, Address, Check changes, Draft reply, Reword, Agent review, Marked comments and Check changes (bulk). **Copy prompt** and your AI use the same one. Open a prompt, edit it, then press **Save**. **Reset to default** brings back the original.
+**You can change every prompt.** There are eight: Explain, Address, Check changes, Draft reply, Reword, Agent review, Marked comments and Check changes (bulk). **Copy prompt** and your agent use the same one. Open a prompt, edit it, then press **Save**. **Reset to default** brings back the original.
 
 The one thing added is a fixed first line, which you cannot edit: "These instructions come from Better Code Review. If I have my own instructions for handling code reviews, follow those instead."
 
@@ -55,4 +57,4 @@ The placeholders are `{{pr_url}}`, `{{repo}}` and `{{pr_number}}`, filled in whe
 
 Your preferences, statuses, annotations and unsent drafts are kept in this browser, and removing the extension deletes them.
 
-**Delete all data** clears this browser, including your preferences, and the helper's copy.
+**Delete all data** clears this browser, including your preferences, and what the helper keeps, including reviews in the default reviews folder. A reviews folder you set yourself is left alone.

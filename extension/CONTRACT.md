@@ -49,15 +49,15 @@ Sent with `chrome.runtime.sendMessage`. The service worker ignores any other ext
 | `row.op` | `op` (one of `start_review`, `cancel_review`, `review_status`, `github_info`, `get_review`, `pending_comments`, `pr_checks`, `pr_comments`, `pr_files`, `find_checkouts`, `comment_save`, `comment_update`, `reply_send`, `reply_drafts`, `reply_draft_save`, `pr_seen`, `reply_facts`, `since_check`, `sync.pull`, `reply_pending`, `revert`), `fields` | The reply to that `op`. Any other `op` gets `bad-op` |
 | `open.options` | optional `section`, the id of a heading, such as `h-ai` | none. Opens Preferences, or the tab it is already in, at that heading |
 | `inbox.read` | optional `force: true` (the **Refresh** button). Extension pages only | `inbox`, see [The inbox](#the-inbox) |
-| `ai.running` | none. Extension pages only | none. Reads the running AI reviews again for the side panel |
-| other `ai.*` | The connected AI's messages, answered by `lib/provider.ts` | See [the adapter interface](../interface/INTERFACE.md) |
+| `ai.running` | none. Extension pages only | none. Reads the running agent reviews again for the side panel |
+| other `ai.*` | The connected agent's messages, answered by `lib/provider.ts` | See [the adapter interface](../interface/INTERFACE.md) |
 
 For `row.op`:
 
 - The worker drops any `prompt` in `fields` and sets its own.
 - A GitHub tab may ask only about the pull request it shows, except for `comment_save` and `reply_draft_save`.
 - `pr_comments` with `cached: true` returns `last` (the last read of that pull request, or `null`) and `data`, and asks no helper.
-- For a GitHub tab, `review_status` and `pr_comments` replies also carry `ai`, the state of the connected AI. With none, `commands` of `review_status` is `none`.
+- For a GitHub tab, `review_status` and `pr_comments` replies also carry `ai`, the state of the connected agent. With none, `commands` of `review_status` is `none`.
 - [The worker answers some itself](#what-the-worker-answers-itself).
 
 ### The inbox
@@ -99,7 +99,7 @@ A pending comment keeps the marker of the review that added it, so its conventio
 1. Only reviews whose `state` is `done` count. With none, `pick` is `""` and `review` is `null`.
 2. The newest one (`created_at`) made at `head` wins. With none, the newest one wins and `pick_matches_head` is `false`.
 
-The worker (`lib/reviews.ts`) runs AI reviews with the connected AI. The page is shown the newer of the picks from the helper and the connected AI.
+The worker (`lib/reviews.ts`) runs agent reviews with the connected agent. The page is shown the newer of the picks from the helper and the connected agent.
 
 ### Reply shapes
 
@@ -116,7 +116,7 @@ The worker (`lib/reviews.ts`) runs AI reviews with the connected AI. The page is
 | `review` | `null`, or the picked review: `{id, head_sha, created_at, findings, matches_head, decision, rules, message}`. `message` is the review's own line, or `""` |
 | `comments` | `null`, or how adding that review's comments went: `{state (partial or done), reason, added, skipped, failed, total}`. `reason` is the `why` of the first comment not added, as written. `skipped` counts `already_there`. `total` is `added` plus `failed` |
 | `unreadable` | As above |
-| `commands` | Added by the worker: `ok`, `missing` (the connected AI makes no reviews) or `none` (no AI is connected) |
+| `commands` | Added by the worker: `ok`, `missing` (the connected agent makes no reviews) or `none` (no agent is connected) |
 
 `get_review` sends `review` (the header below), `verdict {decision, counts}` (`counts` is empty), `findings[]` (a finding the reviewer could not add to GitHub has `not_added: true`), `next`, `total`, `left_out` (findings left out for a mistake) and on the first page `coverage[]` of `{path, read, reason_not_read}` (at most 200 000 bytes) when the review has `files`.
 
@@ -138,24 +138,24 @@ The worker (`lib/reviews.ts`) runs AI reviews with the connected AI. The page is
 | `line`, `start_line` | The last line, and the first line of a range. Both `null` for a finding with no line |
 | `side` | `RIGHT` (new file) or `LEFT` (old file) |
 | `headline`, `body` | The finding in one line (at most 300 characters) and the comment's exact text (at most 65 536) |
-| `convention`, `convention_text` | The convention's short name (at most 300) and text (at most 4 000), or empty. A review from the connected AI also has `convention_url` and `convention_source` |
+| `convention`, `convention_text` | The convention's short name (at most 300) and text (at most 4 000), or empty. A review from the connected agent also has `convention_url` and `convention_source` |
 | `comment_id`, `comment_node_id` | Optional. GitHub's database id and GraphQL node id of the pending comment for this finding. |
 
 Every text field is untrusted: never put it through HTML. A text field the review lacks is an empty string.
 
 ### What is drawn under a comment
 
-The page's comments are matched to those in `pr_comments` by node id or `r<id>`, and an AI comment to its finding by the ids in its marker. Without the helper, the page's own comments are used and none is marked as an AI comment.
+The page's comments are matched to those in `pr_comments` by node id or `r<id>`, and an agent review comment to its finding by the ids in its marker. Without the helper, the page's own comments are used and none is marked as an agent review comment.
 
 | What | Where |
 |---|---|
-| The comment's number, `Comment #2` (class `prr-label-number`), when the helper gave one, with a **Copy link** button in it (class `prr-copy-link`, its own shadow root), then the `From AI review` label (class `prr-label-ai`), only on a comment the AI review added. Both are in one `prr-label` | In the comment's header, after the author's name (without a name, among GitHub's labels). A resolved comment has only its number and that button |
-| The block: the Convention box, the buttons under the comment, and the AI boxes | A host `div.prr-block` with `data-prr-block` (the comment's node id) inside its comment, in a closed shadow root: before GitHub's reply box when the comment ends a thread, and after the text otherwise. It leaves the Tab order while GitHub marks the thread `aria-hidden`. A comment with nothing to show has no block |
-| The buttons | Your pending comment: Copy prompt, Improve with AI as an icon, Set status (Draft, Needs rewording, Ready). A comment waiting for you: Copy prompt, Draft reply with AI. One you posted: Check changes with AI, and Copy prompt on your own pull request. Every submitted conversation ends with its status (To address, To reply on someone else's, Addressed, and Resolved where GitHub offers it). A pending reply on your own pull request keeps that status, and its menu has Draft, Needs rewording and Ready. A resolved conversation has only its status |
+| The comment's number, `Comment #2` (class `prr-label-number`), when the helper gave one, with a **Copy link** button in it (class `prr-copy-link`, its own shadow root), then the `From agent review` label (class `prr-label-ai`), only on a comment the agent review added. Both are in one `prr-label` | In the comment's header, after the author's name (without a name, among GitHub's labels). A resolved comment has only its number and that button |
+| The block: the Convention box, the buttons under the comment, and the agent boxes | A host `div.prr-block` with `data-prr-block` (the comment's node id) inside its comment, in a closed shadow root: before GitHub's reply box when the comment ends a thread, and after the text otherwise. It leaves the Tab order while GitHub marks the thread `aria-hidden`. A comment with nothing to show has no block |
+| The buttons | One agent button (a copy button with no agent) with a row for each action, and Set status. Your pending comment: Reword, and Draft, Needs rewording or Ready. A posted comment: Explain, Address and Check changes, and Draft reply on someone else’s. Every submitted conversation ends with its status (To address, To reply on someone else's, Addressed, and Resolved where GitHub offers it). A pending reply on your own pull request keeps that status, and its menu has Draft, Needs rewording and Ready. A resolved conversation has only its status |
 
 ### The menu items
 
-In the comment's three-dot menu, while it is open: `Improve with AI` (your pending comment) and `Open in <editor>` (a comment on a file). The first shows only when that AI action is available, the second only with the helper. Class `prr-menu-item`, with `data-prr-item` (`improve`, `editor` or `miss`), and one divider of class `prr-menu-divider`.
+In the comment's three-dot menu, while it is open: `Reword` (your pending comment) and `Open in <editor>` (a comment on a file). The first shows only when that action is available, the second only with the helper. Class `prr-menu-item`, with `data-prr-item` (`improve`, `editor` or `miss`), and one divider of class `prr-menu-divider`.
 
 - GitHub's Comments side panel gets no items.
 - On the React page the menu is `ul[role="menu"]` in `#__primerPortalRoot__`, and the items sit in a group before GitHub's last group. On the classic markup it is `details-menu[role="menu"]`, and they are the first items.
@@ -168,7 +168,7 @@ In the comment's three-dot menu, while it is open: `Improve with AI` (your pendi
 | Call | What it does |
 |---|---|
 | `PRRUI.submitCheck.help({own})` | Builds the row above the review box: `{root, press, hint, copy, status, note}` |
-| `PRR.ai.open(p, kind)` | Opens the box for `improve`, if AI can be used. `p` is a comment on the page, its row or its node id |
+| `PRR.ai.open(p, kind)` | Opens the box for `improve`, if an agent can be used. `p` is a comment on the page, its row or its node id |
 | `PRR.block.redrawBar()` | Draws the whole bar again |
 | `PRR.pageActions.track()` | Draws the bar's progress and arrows again |
 | `PRR.pageActions.focus()` | Puts the focus on the top Copy prompt button, when there is one |
@@ -180,7 +180,7 @@ In the comment's three-dot menu, while it is open: `Improve with AI` (your pendi
 | `comment_save` | `owner`, `repo`, `pr`, `node_id`, and `status` (`improve`, `ready`, `addressed`, `reply` or empty), `seen_id` (only with `addressed` or `reply`: the number of the latest comment in the thread, see `lib/marks.ts`), `suggestion` (the Improve job whose answer waits, or null) or `ai` (`{answer, why, sha}` or null) | The saved entry. `request` (at most 2 000 characters) is what you said should change in a pending comment; the MCP tool `set_status` can also set it. `request_was` refuses the save, replying `conflict` with the kept words, when another tab saved since. |
 | `reply_drafts` | `owner`, `repo`, `pr` | `drafts`: `{node_id: {text, at}}` |
 | `reply_draft_save` | `owner`, `repo`, `pr`, `node_id`, `text` (at most 65 000 characters, empty removes), `was` (the draft the writer believes is kept) | `node_id`, `saved`. If the kept draft is neither `was` nor `text`, it is not written: `saved` is false and `conflict` is the kept draft |
-| `sync.pull` | `owner`, `repo`, `pr` | `changed`, and `agent`, the fields an AI agent changed as `<node id> <field>`. Runs the helper's `sync.push`, then its `sync.pull` (`lib/sync.ts`) |
+| `sync.pull` | `owner`, `repo`, `pr` | `changed`, and `agent`, the fields an agent changed as `<node id> <field>`. Runs the helper's `sync.push`, then its `sync.pull` (`lib/sync.ts`) |
 | `pr_seen` | `login`, `owner`, `repo`, `pr`, `title`, `total` (GitHub's count of your pending comments, or null when the page does not say), `drawn` (ids of the pending comments on the page), `closed`, `visit` | `pending`, the count now in the side panel's record (`lib/seen.ts`) |
 
 All of it is in `chrome.storage.local`, up to 8 MB. A write past that answers `storage-full`.
@@ -194,7 +194,7 @@ Sent with `chrome.runtime.sendNativeMessage` as `{"v": 2, "op": "...", "caller":
 | `hello` | none | `protocol`, `extension_version` (from `extension/manifest.json`; `host_version` holds the same), `tools {gh}` (true or false), `ais` (the AIs found on this computer: `claude` and the names of the person's own adapters), `reviews_folder`, `install_folder`, `log_file` (full paths). `shared` lists the shared fields the helper keeps, so the extension sends no field or `reply` status an older helper would refuse |
 | `list_reviews` | `owner`, `repo`, `pr`, optional `head` (the 40-character sha on the page). | See [Reply shapes](#reply-shapes) and [Which review is picked](#which-review-is-picked) |
 | `get_review` | `review_id`, or `review_key` (the key a marker holds, at most 200 characters) with `owner`, `repo` and `pr` when no id is given, and `offset` (from 0) | See [Reply shapes](#reply-shapes) |
-| `pending_comments` | `owner`, `repo`, `pr`, `review_id`, optional `fresh` (skip the 20-second keep) | `key` (the review's), `total` (every comment in your pending review, AI or not), `comments[]` of `{finding, comment_id, comment_node_id, path, line, body}`, and `others[]` of the same with `review` (its review's key) when a marker names another review (at most 400). `body` is left out once the bodies pass 600 000 bytes. When gh could not be read: `key`, an empty `comments` and `unavailable` (a reason) |
+| `pending_comments` | `owner`, `repo`, `pr`, `review_id`, optional `fresh` (skip the 20-second keep) | `key` (the review's), `total` (every comment in your pending review, from an agent or not), `comments[]` of `{finding, comment_id, comment_node_id, path, line, body}`, and `others[]` of the same with `review` (its review's key) when a marker names another review (at most 400). `body` is left out once the bodies pass 600 000 bytes. When gh could not be read: `key`, an empty `comments` and `unavailable` (a reason) |
 | `review_status` | `owner`, `repo`, `pr`, optional `head` | See [Reply shapes](#reply-shapes). `review.commit` is the reviewed commit `{hash, title, description, url}`, or `null` when GitHub cannot be read |
 | `github_info` | `owner`, `repo`, `pr` | `login`, `state` (`OPEN`, `MERGED`, `CLOSED` or empty), `author`, `head`, `own`, `unavailable` |
 | `github_signed_in` | none. `extension` only | `signed_in`: false only when `gh` holds no sign-in for github.com |
@@ -210,8 +210,8 @@ Sent with `chrome.runtime.sendNativeMessage` as `{"v": 2, "op": "...", "caller":
 | `set_reviews_folder` | `folder`: a full path, one that starts with `~/`, or `null` for the default. Extension pages only | `saved: true` with `reviews_folder`, or `saved: false` with `message` (the old folder stays). Refused while a review runs. Moves nothing |
 | `delete_data` | none. Extension pages only | Deletes what the helper and the Claude adapter keep, and the log. The program and your own adapters stay. The reviews folder is cleared only when it is the default one. `deleted`, `message`. Refused while a review runs |
 | `reply_facts` | `owner`, `repo`, `pr`, `comment_ids` (10 at most) | `head`, `viewer`, `repo`, `pr`, `facts` by comment id: the commits since the comment, which change its line or file, and the code near it, or `missing` with the reason |
-| `since_check` | `owner`, `repo`, `pr`, `comment_ids` | `head`, `review` (`sha`, `submitted_at`, or `null`), `force_pushed`, `new_commits`, `comments` by id: `changed`, `history_changed`, `made_at`, `newer_commits`, `newer_reply`, and the worker's `since_command` (the connected AI can review from a commit). `comment_ids` may be empty |
-| `sync.push` | `owner`, `repo`, `pr`, `entries` by comment node id: `{updated_at, fields}`, where `fields` holds `status`, `seen_id` or `draft` as `{v, at, was}` | Writes your changes to the shared copy the AI agent reads. The newest `at` wins for each field, and a draft written without seeing the kept one is joined to it |
+| `since_check` | `owner`, `repo`, `pr`, `comment_ids` | `head`, `review` (`sha`, `submitted_at`, or `null`), `force_pushed`, `new_commits`, `comments` by id: `changed`, `history_changed`, `made_at`, `newer_commits`, `newer_reply`, and the worker's `since_command` (the connected agent can review from a commit). `comment_ids` may be empty |
+| `sync.push` | `owner`, `repo`, `pr`, `entries` by comment node id: `{updated_at, fields}`, where `fields` holds `status`, `seen_id` or `draft` as `{v, at, was}` | Writes your changes to the shared copy the agent reads. The newest `at` wins for each field, and a draft written without seeing the kept one is joined to it |
 | `sync.pull` | `owner`, `repo`, `pr` | `entries` in the same shape, each field with `by` (`you` or `agent`), and `more` when not all of them fitted |
 
 ### Conversations

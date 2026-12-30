@@ -18,21 +18,21 @@ We also keep a few small conveniences.
 
 ## Where things live
 - Every prompt and setting lives in Preferences, and you can change every prompt.
-- The extension works on its own. The helper does what a browser can't, such as running your AI or opening a file in your editor. It keeps no prompts or settings.
-- How a review is done belongs to your AI's plugins and skills. We add no method of our own.
+- The extension works on its own. The helper does what a browser can't, such as running your agent or opening a file in your editor. It keeps no prompts or settings.
+- How a review is done belongs to your agent's plugins and skills. We add no method of our own.
 
 ## What we leave to your agent
 
 - How a review is done.
 - Access to GitHub, your codebase and your ticket tracker. Give your agent these for better results.
 - A long back-and-forth. Copy a prompt and carry on in your terminal.
-- What happens after an action. You have a lot of leeway here: customise the skill or plugin you use for code reviews, and your AI handles each action your way. Submitting a review is outside our scope, so our prompts don't ask for it. If you want your agent to submit, set it up to.
+- What happens after an action. You have a lot of leeway here: customise the skill or plugin you use for code reviews, and your agent handles each action your way. Submitting a review is outside our scope, so our prompts don't ask for it. If you want your agent to submit, set it up to.
 
 ## Examples of things we've steered away from
 
-- Choosing AI models. A review may use several agents and models, so your plugin or skill decides.
-- Giving your AI access to your code.
-- Tracking AI cost or usage limits.
+- Choosing models. A review may use several agents and models, so your plugin or skill decides.
+- Giving your agent access to your code.
+- Tracking cost or usage limits.
 - Our own version of suggested changes. GitHub's still show.
 
 ## Before adding a feature

@@ -1,7 +1,7 @@
 import '../extension/ui/result-box.js';
 import { screen, comment, file, el, press, top } from './page.ts';
 
-export default { title: '5b/1 Improve with AI', parameters: { ui: ['result-box', 'confirm'] } };
+export default { title: '5b/1 Reword', parameters: { ui: ['result-box', 'confirm'] } };
 
 const UI = self.PRRUI;
 const nothing = () => {};

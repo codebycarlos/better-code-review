@@ -60,7 +60,7 @@ Highlight part of it, or press the pencil for the whole text, and [add an annota
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/comment-copy-prompt-dark.png">
-  <img src="docs/images/comment-copy-prompt-light.png" width="800" alt="The Copy prompt choices open on a comment, with the react, annotate, copy prompt and AI buttons.">
+  <img src="docs/images/comment-copy-prompt-light.png" width="800" alt="The Copy prompt choices open on a comment, with the react, annotate and agent buttons.">
 </picture>
 </p>
 
@@ -78,7 +78,7 @@ Highlight part of it, or press the pencil for the whole text, and [add an annota
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/address-dark.png">
-  <img src="docs/images/readme/address-light.png" width="880" alt="The Copy prompt menu offering to address 3 comments or draft 3 replies, beside a list of points found in a review summary.">
+  <img src="docs/images/readme/address-light.png" width="880" alt="The menu at the top of a pull request, beside a list of points found in a review summary.">
 </picture>
 </p>
 
@@ -97,73 +97,73 @@ You can also [edit every prompt](docs/guides/settings.md#prompts) and [hide Copi
 
 ## With the helper
 
-The helper is a small, optional download that runs on your computer. Some of what it adds needs no AI. The rest runs on your own AI account.
+The helper is a small, optional download that runs on your computer. Some of what it adds needs no agent. The rest runs on your own AI account.
 
-| | Extension | + Helper | + Your AI adapter |
+| | Extension | + Helper | + Your agent adapter |
 |---|:---:|:---:|:---:|
 | Statuses, annotations, changes since your review | ✓ | ✓ | ✓ |
 | Copy prompt | Open page | Whole pull request | Whole pull request |
 | [Step through the comments left to address](docs/guides/replying.md#see-how-many-are-left) | | ✓ | ✓ |
 | [Open a file in your editor](docs/guides/checking-comments.md#open-the-file) | | ✓ | ✓ |
-| AI review, rewording, reply drafts and checks | | | ✓ |
+| Agent review, rewording, fixes, reply drafts and checks | | | ✓ |
 
-The [feature matrix](docs/feature-matrix.md) has every feature. The features below need the helper and your AI.
+The [feature matrix](docs/feature-matrix.md) has every feature. The features below need the helper and your agent.
 
 ### You want a first pass before you read it yourself
 
-[Run an AI review](docs/guides/ai-review.md) from under **Reviewers**. Your AI uses the plugins and skills you already have, and its findings arrive as pending comments, with the [convention](docs/guides/conventions.md) behind a finding when there is one. You edit or delete them, then submit.
+[Run an agent review](docs/guides/ai-review.md) from under **Reviewers**. Your agent uses the plugins and skills you already have, and its findings arrive as pending comments, with the [convention](docs/guides/conventions.md) behind a finding when there is one. You edit or delete them, then submit.
 
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/ai-review-dark.png">
-  <img src="docs/images/readme/ai-review-light.png" width="880" alt="The AI review row showing 2 pending comments, beside a comment labelled From AI review with its convention.">
+  <img src="docs/images/readme/ai-review-light.png" width="880" alt="The agent review row showing 2 pending comments, beside a comment labelled From agent review with its convention.">
 </picture>
 </p>
 
 ### Your comment is correct but reads badly
 
-[Improve with AI](docs/guides/checking-comments.md#improve-with-ai) suggests a rewording under the comment.
+[Reword](docs/guides/checking-comments.md#reword) saves clearer wording to your pending comment, and you can undo it.
 
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/comment-ai-dark.png">
-  <img src="docs/images/comment-ai-light.png" width="800" alt="The AI choices open on a comment, with the react, annotate, copy prompt and AI buttons.">
+  <img src="docs/images/comment-ai-light.png" width="800" alt="The agent choices open on a comment, with the react, annotate and agent buttons.">
 </picture>
 </p>
 
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/improve-dark.png">
-  <img src="docs/images/readme/improve-light.png" width="880" alt="An AI suggestion under a pending comment.">
+  <img src="docs/images/readme/improve-light.png" width="880" alt="A reworded pending comment.">
 </picture>
 </p>
 
 ### You're chasing whether each comment was dealt with
 
-The AI button beside a comment's emoji button has [Check changes](docs/guides/coming-back.md#check-if-a-comment-was-addressed), which says whether new commits addressed your comment. On your own pull request, [draft a reply](docs/guides/replying.md#draft-a-reply-with-ai), edit it, then send it yourself.
+The agent button beside a comment's emoji button has [Check changes](docs/guides/coming-back.md#check-if-a-comment-was-addressed), which says whether new commits addressed it. It can also [address](docs/guides/replying.md#address-the-comments-first) a comment, or [draft a reply](docs/guides/replying.md#draft-a-reply), saved as a pending reply.
 
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/follow-dark.png">
-  <img src="docs/images/readme/follow-light.png" width="880" alt="An AI check saying a comment looks addressed, beside a draft reply that is not sent until you press Reply.">
+  <img src="docs/images/readme/follow-light.png" width="880" alt="An agent check saying a comment looks addressed, beside a draft reply.">
 </picture>
 </p>
 
 ### Add the helper
 
-It runs on macOS and Linux only. You need the [GitHub command line tool](https://cli.github.com), signed in with `gh auth login`.
+It runs on macOS and Linux only. First install the [GitHub CLI](https://cli.github.com) and sign in with `gh auth login`.
 
 1. In Preferences, under **Helper**, press **Allow the helper**.
-2. Choose your AI, or none, then copy the command and run it in a terminal.
-3. For the AI features, choose your AI again under **Your AI adapter** and press **Connect**.
+2. Choose your agent, or none, then copy the command and run it in a terminal.
+3. For the agent features, choose your agent again under **Your agent adapter** and press **Connect**.
 
 The [setup guide](docs/guides/getting-started.md#install-the-helper) has the detail.
 
-### Choose your AI
+### Choose your agent
 
-The helper reaches your AI through a small program called an [adapter](interface/README.md). [Claude Code](helper/adapters/claude/README.md) is the one built in today, and more will come.
+The helper reaches your agent through a small program called an [adapter](interface/README.md). [Claude Code](helper/adapters/claude/README.md) is the one built in today, and more will come.
 
-To use another, [get your coding tool to write the adapter](docs/guides/getting-started.md#connect-an-ai-adapter), or [write it yourself](interface/INTERFACE.md). Your AI's own limits, prices and terms apply.
+To use another, [get your coding tool to write the adapter](docs/guides/getting-started.md#connect-an-agent-adapter), or [write it yourself](interface/INTERFACE.md). Your agent's own limits, prices and terms apply.
 
 ## Docs
 
@@ -193,4 +193,4 @@ See [testing](docs/testing.md) and [changing the UI](CONTRIBUTING-UI.md).
 
 [MIT](LICENSE). Copyright 2026 Carlos Vieira. See the [terms of use](TERMS.md).
 
-This is an independent project, not made or endorsed by GitHub. GitHub is a trademark of GitHub, Inc.
+This is an independent project, not made or endorsed by GitHub. GitHub is a trademark of GitHub, Inc. It is also not affiliated with or endorsed by Anthropic.

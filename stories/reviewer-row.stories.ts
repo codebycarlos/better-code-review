@@ -1,4 +1,4 @@
-// The AI review row in every state, drawn by its own files from answers a helper could give.
+// The agent review row in every state, drawn by its own files from answers a helper could give.
 import { seen } from './seen.ts';
 export default { title: 'Reviewers row', parameters: { ui: ['reviewer-row'] } };
 
@@ -47,7 +47,7 @@ export const NoHelper = row('no-helper', { ok: false, state: 'host-missing' });
 export const HelperNotAnswering = row('unavailable', { ok: false, state: 'host-error' });
 export const WrongSignIn = row('not-reviewed', { ok: true }, { login: 'alex' });
 export const Reviewing = row('reviewing', { ok: true, running: { stage: '', quiet_seconds: 20, can_stop: true } });
-export const Failed = row('failed', last('failed', { reason: 'Ran out of AI plan usage.' }));
+export const Failed = row('failed', last('failed', { reason: 'Ran out of plan usage.' }));
 export const Stopped = row('stopped', last('stopped'));
 export const NewCommits = row('new-commits', { ok: true, review: { ...review, matches_head: false } });
 export const Partial = row('partial', { ...last('partial', { reason: 'The security check did not run.' }), review });
@@ -56,13 +56,13 @@ export const Reviewed = row('reviewed', { ok: true, review });
 export const NotReviewed = row('not-reviewed', { ok: true }, { state: 'MERGED', own: true });
 export const AllAlreadyThere = row('result', { ok: true, review, comments: { added: 0, skipped: 9, failed: 0, total: 9 } });
 export const MergedReviewed = row('reviewed', { ok: true, review }, { state: 'MERGED' });
-// never connected: the button stays, and its dialog says an AI is needed (Confirm dialog, NeedsAnAi)
+// never connected: the button stays, and its dialog says an agent is needed (Confirm dialog, NeedsAnAi)
 export const NeverConnected = row('not-reviewed', { ok: true, ai: 'none', commands: 'none' });
 export const NeverConnectedWithSavedReview = row('reviewed', { ok: true, ai: 'none', commands: 'none', review });
 export const AiNotAnswering = row('not-reviewed', { ok: true, ai: 'silent' });
 export const NoReviewCommand = row('not-reviewed', { ok: true, commands: 'missing' });
 
 export const ActionsOpen = {
-  ...row('failed', last('failed', { reason: 'Ran out of AI plan usage.' })),
+  ...row('failed', last('failed', { reason: 'Ran out of plan usage.' })),
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => (await seen(canvasElement, '.prr-rr-menu')).shadowRoot!.querySelector<HTMLElement>('button[aria-haspopup]')!.click()
 };

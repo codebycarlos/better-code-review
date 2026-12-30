@@ -1,8 +1,8 @@
 # Privacy
 
-Last updated 29 December 2026.
+Last updated 30 December 2026.
 
-Better Code Review has no server, analytics or adverts. We do not receive your data. The helper and AI are optional.
+Better Code Review has no server, analytics or adverts. We do not receive your data. The helper and agents are optional.
 
 Nothing is read on GitHub until you press **Agree and turn on** after install.
 
@@ -20,26 +20,22 @@ On the github.com pull requests you open: comments, usernames, code and your own
 | Your inbox: each pull request's repository, number, title, author and why it is listed | Chrome's memory for this extension | Until you close Chrome or reload the extension |
 | The last read of your 10 latest pull requests, if you use the helper: comments, their authors and files | Chrome's memory for this extension | Until you close Chrome or reload the extension |
 
-Only if you add the helper or an AI:
+Only if you add the helper or an agent:
 
 | What | Where | How long |
 |---|---|---|
-| The answer and reason from **Check changes with AI** | Chrome's storage for this extension | Until you remove it |
-| AI reviews | `~/.local/share/better-code-review/reviews/`, or `~/.local/share/better-code-review/` for the Claude Code adapter | Until you delete them |
-| AI suggestions for comments | `~/.local/share/ai-pr-review/` | See below |
-| Where your copies of a repository are, once you use **Open in editor** | `~/.local/state/ai-pr-review/cache/` | Until you delete it. It is looked up again after a week |
-| Records of AI review runs | `~/.local/state/ai-pr-review/` | Until you delete them |
-
-An AI suggestion older than 24 hours is deleted the next time an AI job starts or is read. If you stop using AI, old files stay until you delete them.
-
-The helper also keeps [comment numbers](comment-numbers.md) in `~/.local/share/ai-pr-review/shared/`, in one file for each pull request, until you delete them. The file's name holds the repository and pull request number, and the file holds only comment ids and their numbers.
+| Explanations and the answers from **Check changes** | Chrome's storage for this extension, and `~/.local/share/better-code-review/helper.db` | Until you dismiss or delete them |
+| A copy of your statuses, drafts and annotations, [comment numbers](comment-numbers.md), and a log of what your agent changed, with the old text | `~/.local/share/better-code-review/helper.db` | Until you delete them |
+| What each **Address** and agent review run was asked and what came of it, and where your copies of a repository are | `~/.local/share/better-code-review/helper.db` | Until you delete them |
+| Agent reviews | `~/.local/share/better-code-review/reviews/`, or the reviews folder you set | Until you delete them |
+| The [helper's log](helper.md#the-log): requests and errors, never comment text, prompts, code or tokens | `~/.local/state/ai-pr-review/helper.log` | Starts again at 1 MB, keeping one older file |
 
 ## What goes to GitHub
 
 - The side panel asks `github.com/pulls/inbox` for the pull requests that need you, with your browser's GitHub sign-in: when you open it, come back to it after two minutes or press **Refresh**.
-- A comment changes only when you press a button such as **Update comment**, **Reply** or **Delete**, or when an agent you connected rewrites one of your pending comments. An AI review adds comments to your pending review. The default review prompt asks your AI not to post anything itself, but it runs with your own permissions.
+- A comment changes only when you press a button such as **Update comment**, **Reply** or **Delete**, or an agent button, or when an agent you connected rewrites one of your pending comments. **Reword** saves the new text to your pending comment, and **Draft reply** saves a pending reply, as soon as your agent answers. An agent review adds comments to your pending review. **Address** changes code in your copy of the repository, commits it and pushes it. Your agent runs with your own permissions.
 - Choosing **Resolved** as a status presses GitHub's own **Resolve conversation** button, and everyone can see it. Choosing **To address** or **Addressed** on a resolved thread unresolves it. Other statuses are not sent to GitHub.
-- Comments added by an AI review can end with a mark that holds ids. It shows only in the comment's source.
+- Comments added by an agent review can end with a mark that holds ids. It shows only in the comment's source.
 - **Report a bug** opens a GitHub form filled in with the extension version, Chrome version, operating system and the names of failed checks. Nothing is posted until you submit it.
 
 ### If you add the helper
@@ -47,34 +43,37 @@ The helper also keeps [comment numbers](comment-numbers.md) in `~/.local/share/a
 - **Open in editor** looks at the names and git remotes of the folders in your home folder. That stays on your computer.
 - If the helper is missing or out of date, opening Preferences asks GitHub whether this version has a download, without your sign-in.
 - When you open a pull request, the helper asks GitHub for its comments, facts, and files with your Viewed marks, using your `gh` sign-in, without a press. The side panel also asks `gh` whether you are signed in.
-- Your statuses, drafts and annotations are copied to `~/.local/share/ai-pr-review/shared/` on your computer, where an AI agent you connect to the helper can read and change them. A log there keeps what the agent changed, with the old text. What the agent reads goes to its AI company.
-- An AI agent you connect can also resolve or reopen a conversation itself.
+- Your statuses, drafts and annotations are copied to the helper on your computer, where an agent you connect to it can read and change them. What the agent reads goes to its AI company.
+- An agent you connect can also resolve or reopen a conversation itself.
 
-## What goes to an AI
+## What goes to your agent
 
-Nothing from your comments or code, until you connect a program and press an AI button. The text then goes to that program, which may send it to an AI company, under that company's privacy terms and prices. Other people wrote some of this text, so check that you may share it.
+Nothing from your comments or code, until you connect an agent and press an agent button. The text then goes to your agent, which may send it to an AI company, under that company's privacy terms and prices. Other people wrote some of this text, so check that you may share it.
 
-Without a press, a connected program is asked what it can do and, if it makes AI reviews, for its saved ones when you open a pull request. That request holds the pull request's address.
+Without a press, a connected adapter is asked what it can do and, if it runs agent reviews, for its saved ones when you open a pull request. That request holds the pull request's address.
 
-![When you press Improve with AI, the extension sends your comment to the helper, which starts your AI on your account. The suggestion comes back and you decide whether to use it. An agent you connect edits pending comments directly.](../images/improve-with-ai.svg)
+![When you press Reword, the extension sends your comment to the helper, which starts your agent on your account. The new wording is saved to your pending comment, and you can undo it.](../images/improve-with-ai.svg)
 
 | Button | What it sends |
 |---|---|
-| Run AI review | Your review request and the pull request's address. Your AI runs as you set it up, so what it reads and sends depends on your settings |
-| Improve with AI | The comment, your annotations and the [prompt](settings.md#prompts) for the job. The Claude Code adapter adds the changed code, read with `gh` |
-| Draft reply with AI, Check changes with AI | The thread with usernames and the pull request's address. The Claude Code adapter then adds the changes and commits, read with `gh`. Draft reply also sends the notes you typed in the reply box and that prompt. With the helper's AI command, both send the code and commit messages too |
+| Run agent review | Your review prompt and the pull request's address |
+| Reword, Explain, Draft reply, Check changes, Address | The pull request's address, the [prompt](settings.md#prompts) for the job, and the comment with its thread, usernames, file, lines, the changed lines around it and your annotations |
 
-You can disconnect your AI under **Your AI adapter**.
+Your agent runs as you set it up, so what else it reads and sends depends on your settings.
+
+You can disconnect your agent under **Your agent adapter**.
 
 **Copy prompt** only copies text.
 
 ## Deleting your data
 
-Removing the extension on `chrome://extensions` deletes what Chrome holds for it. To delete what the helper and adapters saved, delete `~/.local/share/ai-pr-review/`, `~/.local/state/ai-pr-review/`, `~/.config/ai-pr-review/` (where earlier versions kept your preferences) and, once the helper is uninstalled, `~/.local/share/better-code-review/`.
+Removing the extension on `chrome://extensions` deletes what Chrome holds for it. **Delete all data** in Preferences also deletes what the helper keeps, including its log, and the reviews in the default reviews folder. A reviews folder you set yourself is left alone.
+
+To delete everything by hand, delete `~/.local/share/ai-pr-review/`, `~/.local/state/ai-pr-review/`, `~/.config/better-code-review/`, `~/.config/ai-pr-review/` (where earlier versions kept your preferences), your own reviews folder if you set one and, once the helper is uninstalled, `~/.local/share/better-code-review/`.
 
 ## Who receives data
 
-GitHub, the program you connect and whatever AI company that program uses. Nobody else.
+GitHub, the agent you connect and whatever AI company it uses. Nobody else.
 
 ## Limited Use
 

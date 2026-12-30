@@ -41,7 +41,7 @@ https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/privacy
 | The clipboard is written, not read | `writeText` and `write` calls only |
 | No analytics, remote scripts or `eval` | No such calls; `content_security_policy` in the manifest |
 
-## What the helper and an AI get
+## What the helper and an agent get
 
 If the user installs the helper, it reads GitHub with their `gh` sign-in each time they open a pull request, without a press:
 
@@ -50,8 +50,8 @@ If the user installs the helper, it reads GitHub with their `gh` sign-in each ti
 | Comments, who started each conversation and spoke last, and whether it is resolved (`helper/ops/threads.ts`) | In Chrome's memory, until Chrome closes or the extension reloads |
 | Every changed file with the user's own Viewed mark (`helper/ops/files.ts`) | Not kept |
 
-The helper is also sent the user's statuses, notes on what to change and drafts, and saves them in a file under `~/.local/share/ai-pr-review/shared/`.
+The helper is also sent the user's statuses, notes on what to change and drafts, and saves them in `~/.local/share/better-code-review/helper.db`.
 
-An AI program the user connects gets the comment or pull request when the user presses an AI button, and may send it to
+An agent the user connects gets the comment or pull request when the user presses an agent button, and may send it to
 its own service. If it makes reviews, it is also asked for its saved ones when a pull request opens. That request holds
 the pull request's address.

@@ -21,7 +21,7 @@ declare var PRR_SWITCH: PrrSwitch;
   if (root.PRR_SWITCH) return;
   // raise a version when what is read or sent changes, so the person is asked again
   const CONSENT = 'prr.consent', CONSENT_VERSION = 1;
-  const AI_CONSENT = 'prr.consent.ai', AI_CONSENT_VERSION = 1;
+  const AI_CONSENT = 'prr.consent.ai', AI_CONSENT_VERSION = 2;
   const S = (root.PRR_SWITCH = { value: null } as PrrSwitch);
 
   // An extension that is reloaded or reinstalled leaves this copy running in open tabs, with every chrome.* call failing.

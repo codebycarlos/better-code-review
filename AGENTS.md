@@ -16,4 +16,4 @@ Regenerating the screenshots means all of them: `docs/images/`, `docs/images/rea
 
 ## The helper only passes messages
 
-The helper carries the person's request and its data to their AI. Their AI changes the code with its own permissions: the helper needs no write access to the repository.
+The helper carries the person's request and its data to their agent. Their agent changes the code with its own permissions: the helper needs no write access to the repository.

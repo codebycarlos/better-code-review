@@ -93,7 +93,7 @@ async function seed(login: string) {
 
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
-  // as set up: a helper answers and an AI adapter is connected
+  // as set up: a helper answers and an agent adapter is connected
   const ctx = await H.launch('light', 'ready');
   try {
     const worker = ctx.serviceWorkers()[0];

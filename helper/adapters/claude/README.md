@@ -1,18 +1,18 @@
 # Claude Code
 
-Runs Better Code Review's AI features with Claude Code. Every job uses your Claude usage.
+Runs Better Code Review's agent buttons with Claude Code. Every job uses your Claude usage.
 
 ## Set up
 
 1. [Install the helper](../../../docs/guides/getting-started.md#install-the-helper). It includes this adapter.
 2. Install [Claude Code](https://code.claude.com) and sign in. You also need `gh` signed in.
-3. In Preferences, open **AI adapter (optional)** and press **Connect** for Claude Code.
+3. In Preferences, go to **Your agent adapter** and press **Connect** for Claude Code.
 
 Install the helper again if your `PATH` or `CLAUDE_CONFIG_DIR` changes.
 
 ## Reviews
 
-Claude gets your review request and runs as you set it up, with your plugins, skills, model and permissions, in auto permission mode. It isn't told where your local copy of the repository is. The adapter turns what it finds into comments on your pending review and never submits it.
+Claude gets your review request and runs as you set it up, with your plugins, skills, model and permissions, in auto permission mode. It isn't told where your local copy of the repository is. The adapter turns what it finds into comments on your pending review.
 
 Stop ends Claude and everything it started. A background program that moved to its own process group and lost its parent is not found, and keeps running. A run whose process died shows as failed.
 

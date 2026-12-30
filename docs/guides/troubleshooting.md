@@ -9,17 +9,17 @@
 | The file button is missing from the progress bar | Install the [helper](getting-started.md#install-the-helper) |
 | There is no **Resolved** in the status menu | The comment is still pending. Use GitHub's own button, or submit your review first |
 | You chose **Resolved** and the status did not change | Use GitHub's own button on the thread |
-| There is no **Improve with AI**, **Draft reply with AI** or **Check changes with AI** | Install the [helper](getting-started.md#install-the-helper), then connect an AI adapter under **Your AI adapter** in Preferences |
+| The agent button only copies, or there is no **Reword** in the three dots menu | Install the [helper](getting-started.md#install-the-helper), then [connect an agent adapter](getting-started.md#connect-an-agent-adapter) |
 | This review was saved by a newer version. | [Update](getting-started.md#update) the extension |
 
 ## When you install
 
 | Problem | What to do |
 |---|---|
-| "An AI review is running. Wait for it to finish, or stop it." | Press **Stop** on the AI review row, or wait. Then run the install command again |
+| "An agent review is running. Wait for it to finish, or stop it." | Press **Stop** on the agent review row, or wait. Then run the install command again |
 | The install command ends with a 404 error | Your version has no release yet. Try again later |
 
-## The helper and AI adapter (optional)
+## The helper and agent adapter (optional)
 
 See also [The helper](helper.md).
 
@@ -28,17 +28,21 @@ See also [The helper](helper.md).
 | The helper is not installed. | Open Preferences, then **Helper**, and follow the steps, then restart Chrome |
 | The helper is set up for a different copy of this extension. | Open Preferences, then **Helper**, and run the command shown |
 | This needs a newer helper. | Open Preferences, then **Helper**, and follow the steps |
-| No AI reviewer is set up. See Preferences. | [Connect an AI adapter](getting-started.md#connect-an-ai-adapter) |
+| No agent reviewer is set up. See Preferences. | [Connect an agent adapter](getting-started.md#connect-an-agent-adapter) |
 
-For messages on the AI review row, see [When something goes wrong](ai-review.md#when-something-goes-wrong).
+For messages on the agent review row, see [When something goes wrong](ai-review.md#when-something-goes-wrong).
 
-## When AI helps with a comment
+## When an agent helps with a comment
 
 | Message | What to do |
 |---|---|
-| The AI is not signed in. | Open a terminal and sign in to your AI command |
-| The comment changed, so nothing was saved. | Ask for a new suggestion |
-| Your review was submitted. Nothing was written. | Copy the suggestion and edit the posted comment |
+| Claude is signed out. | Run `claude` in a terminal and type `/login` |
+| Claude was refused permission to run a command. | Allow it in your Claude settings, then try again |
+| Your Claude usage limit is reached. | Try again later |
+| GitHub is signed out. | Run `gh auth login` in a terminal |
+| The agent did not answer in time. | Try again |
+| The comment changed, so nothing was saved. | Run it again |
+| Your review was submitted. Nothing was written. | Edit the posted comment yourself |
 | Your review was submitted at the same moment, so this edit is public. | Check the comment on GitHub |
 
 For reply messages, see [Replying](replying.md#messages-when-you-reply).

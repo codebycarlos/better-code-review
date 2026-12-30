@@ -1,6 +1,6 @@
 # The helper
 
-The helper is a small program on your computer that the extension starts for what a web page cannot do, such as reading your saved reviews and running your AI adapter. It needs [`gh`](https://cli.github.com), signed in with `gh auth login`.
+The helper is a small program on your computer that the extension starts for what a web page cannot do, such as reading your saved reviews and running your agent adapter. It needs [`gh`](https://cli.github.com), signed in with `gh auth login`.
 
 To install it, see [Install the helper](getting-started.md#install-the-helper).
 
@@ -9,15 +9,19 @@ To install it, see [Install the helper](getting-started.md#install-the-helper).
 | What | Where |
 |---|---|
 | The program | `~/.local/share/ai-pr-review/helper/<version>/` |
-| AI reviews | `~/.local/share/better-code-review/reviews/`, unless you set another reviews folder |
+| Agent reviews | `~/.local/share/better-code-review/reviews/`, unless you set another reviews folder |
 | What the helper keeps, such as statuses, drafts and comment numbers | `~/.local/share/better-code-review/helper.db` |
 | The log | `~/.local/state/ai-pr-review/helper.log` |
 
-A reviews folder of your own must be a full path or start with `~/`. You cannot change it while a review runs. Changing it moves no files.
+In Preferences, under **Helper**, you can [set your own reviews folder](settings.md#helper) and **Open logs**. You cannot change the folder while a review runs.
+
+## Reviews
+
+The helper watches each review it starts, and shows it as running, failed or stopped. Each review is one JSON file in the reviews folder. A tool of your own can save one there in [format 2](../reviewer-contract.md).
 
 ## The log
 
-The log holds one line for each request: the time, the version, the request, the pull request, how long it took and whether it failed. It can also hold where in the program an error happened, and what your AI adapter said went wrong. It does not hold comment text, prompts, code or tokens. Only you can read it, and it starts again at 1 MB, keeping one older file.
+The log holds one line for each request: the time, the version, the request, the pull request, how long it took and whether it failed. It can also hold where in the program an error happened, and what your agent adapter said went wrong. It does not hold comment text, prompts, code or tokens. Only you can read it, and it starts again at 1 MB, keeping one older file.
 
 ## Troubleshooting
 
@@ -27,6 +31,8 @@ The log holds one line for each request: the time, the version, the request, the
 | The helper is set up for a different copy of this extension. | Run the command that Preferences shows under **Helper** |
 | This needs a newer helper. | [Update](getting-started.md#update) the helper |
 | GitHub is not signed in | Run `gh auth login` in a terminal |
+| An agent review is running. Wait for it to finish, or stop it. | Press **Stop** on the agent review row, or wait |
+| Claude is signed out. | Run `claude` in a terminal and type `/login` |
 | Something else fails | Read the log |
 
 ## Remove the helper

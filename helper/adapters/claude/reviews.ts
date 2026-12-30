@@ -7,7 +7,7 @@ import { closeSync, mkdirSync, openSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { db, tx } from '../../db.ts';
 import { now } from '../../ops/shared.ts';
-import { readJson, writeAtomic } from '../../ops/store.ts';
+import { readJson, reviewsFolder, writeAtomic } from '../../ops/store.ts';
 import { dataDir } from './common.ts';
 import { born, end } from './processes.ts';
 import * as pulls from './pulls.ts';
@@ -15,8 +15,7 @@ import * as pulls from './pulls.ts';
 type Obj = Record<string, any>;
 type Run = { pid: number | null; born: string | null };
 
-export const folder = (): string => path.join(dataDir(), 'reviews');
-const file = (id: string, end = '.json'): string => path.join(folder(), id + end);
+const file = (id: string): string => path.join(reviewsFolder(), id + '.json');
 const readReview = (id: string): Obj | null => readJson<Obj>(file(id));
 const runOf = (id: string): Run | null => db().query<Run, [string]>('SELECT pid, born FROM adapter_job WHERE id = ?').get(id);
 export const given = (id: string): Obj => JSON.parse(db().query<{ data: string }, [string]>('SELECT data FROM adapter_job WHERE id = ?').get(id)!.data);
@@ -53,13 +52,13 @@ function checked(review: Obj): Obj {
   return save(review.id, { state: 'failed', message: 'The review ended without a result. Run it again.' }) ?? readReview(review.id) ?? review;
 }
 
-/** This pull request's reviews, newest first. */
+/** The reviews this adapter made of this pull request, newest first. Others can put files in the folder: those are not its own. */
 function every(url: string): Obj[] {
   let names: string[] = [];
   try {
-    names = [...new Bun.Glob('*.json').scanSync({ cwd: folder() })];
+    names = [...new Bun.Glob('*.json').scanSync({ cwd: reviewsFolder() })];
   } catch { /* none yet */ }
-  return names.map((name) => readReview(name.slice(0, -5)))
+  return names.map((name) => name.slice(0, -5)).filter(runOf).map(readReview)
     .filter((r): r is Obj => !!r && typeof r === 'object' && String(r.pr ?? '').toLowerCase() === url.toLowerCase())
     .map(checked)
     .sort((a, b) => (`${b.created_at}\0${b.id}` > `${a.created_at}\0${a.id}` ? 1 : -1));
@@ -79,13 +78,14 @@ export function listing(url: string): Obj {
 /** [id, new]: the review running for this pull request, or a new one. One transaction, so there is only ever one. */
 function claim(request: Obj, head: string): [string, boolean] {
   const url: string = request.pr.url;
-  mkdirSync(folder(), { recursive: true });
+  mkdirSync(reviewsFolder(), { recursive: true, mode: 0o700 });
   return tx((): [string, boolean] => {
     const running = every(url).find((r) => r.state === 'running');
     if (running) return [running.id, false];
     const [slug, number] = pulls.target(url);
-    const id = `${slug.replaceAll('/', ':').replaceAll('-', '.')}:${number}:${randomUUID().replaceAll('-', '').slice(0, 12)}`
-      .slice(-120).replace(/^[:.]+/, '');
+    // the helper reads only names of letters, digits, . _ and -
+    const id = `${slug.replaceAll('/', '_')}_${number}_${randomUUID().replaceAll('-', '').slice(0, 12)}`
+      .slice(-120).replace(/^[.-]+/, '');
     const time = now();
     db().query('INSERT INTO adapter_job (id, pr, state, data, updated_at) VALUES (?, ?, ?, ?, ?)')
       .run(id, url.toLowerCase(), 'running', JSON.stringify({ ...request, id }), time);
@@ -123,7 +123,11 @@ export async function start(request: Obj): Promise<Obj> {
   const url = request.pr.url;
   const head = request.pr.head_sha || (await pulls.view(url)).headRefOid;
   const [id, fresh] = claim(request, head);
-  if (fresh) launch(id, file(id, '.log'));
+  if (fresh) {
+    const logs = path.join(dataDir(), 'logs');      // not in the reviews folder, which can be the person's own
+    mkdirSync(logs, { recursive: true });
+    launch(id, path.join(logs, id + '.log'));
+  }
   return { id };
 }
 

@@ -1,16 +1,16 @@
 # Conventions
 
-Better Code Review doesn't check conventions. Your AI does, and Better Code Review shows you what it reports.
+Better Code Review doesn't check conventions. Your agent does, and Better Code Review shows you what it reports.
 
 ## What you see
 
-During an [AI review](ai-review.md), your AI can say that a pending comment is about a convention. The convention then shows in a bubble under the comment, closed until you open it. The bubble is only visible to you.
+During an [agent review](ai-review.md), your agent can say that a pending comment is about a convention. The convention then shows in a bubble under the comment, closed until you open it. The bubble is only visible to you.
 
-The AI review row under **Reviewers** also shows whether your AI checked any conventions.
+The agent review row under **Reviewers** also shows whether your agent checked any conventions.
 
-## How your AI reports it
+## How your agent reports it
 
-Your AI adapter adds a `convention` to the finding behind the comment:
+Your agent adapter adds a `convention` to the finding behind the comment:
 
 ```json
 {"id": "f1",

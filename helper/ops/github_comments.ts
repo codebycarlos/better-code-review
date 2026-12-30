@@ -1,6 +1,6 @@
 // The viewer's own pending review comments, through gh: read them, edit one. Nothing here adds or submits.
 //
-// A comment the AI review added holds a hidden mark: <!-- pr-review:1 review=ID finding=ID match=KEY -->. The last one wins.
+// A comment the agent review added holds a hidden mark: <!-- pr-review:1 review=ID finding=ID match=KEY -->. The last one wins.
 // An edit keeps it. A mark with another version is named, and its comment is never edited.
 import * as github from './github.ts';
 

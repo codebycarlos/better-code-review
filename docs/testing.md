@@ -17,8 +17,8 @@ Only these have automated tests:
 - Opening and cancelling a reply moves the card once.
 - Preferences saves.
 - The helper installs, and agrees on a version with the extension.
-- An AI review starts and shows its results, using a stand-in.
-- Nothing submits or sends by itself: the extension, helper, MCP tools and AI adapters.
+- An agent review starts and shows its results, using a stand-in.
+- Nothing submits or sends by itself: the extension, helper, MCP tools and agent adapters.
 - The release is packaged.
 
 Add a test only for a new core flow, or when the owner asks. Small UI changes and one-off bug fixes get none.

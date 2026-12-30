@@ -1,4 +1,4 @@
-// What happened after a comment, with no AI: reply_facts and since_check. Both only read.
+// What happened after a comment, with no agent: reply_facts and since_check. Both only read.
 //
 // A comment's line is followed through each later commit of the pull request, so `touches` says whether a commit changed that
 // line ("line"), only its file ("file") or neither (""). Commits come from GitHub, one call for each. After a force

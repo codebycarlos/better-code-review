@@ -16,7 +16,7 @@ Check each UI change in light, dark, dark high contrast and a narrow window.
 
 ## Wording
 
-Say "AI review" and "convention". Name an AI company only where the user chooses one. Keep text short and plain.
+Say "agent review" and "convention", and "agent" rather than "AI". Name an AI company only where the user chooses one. Keep text short and plain.
 
 ## GitHub actions
 

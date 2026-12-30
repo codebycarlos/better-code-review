@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""An adapter with no AI: Improve with AI tidies the spaces in a comment. It says it cannot do the other jobs."""
+"""An adapter with no agent behind it: Reword tidies the spaces in a comment. It says it cannot do the other jobs."""
 import json
 import re
 import struct

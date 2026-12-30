@@ -1,20 +1,53 @@
 # Changelog
 
-## 0.1.1
+## 0.2.0 beta
+
+This version has a new helper and no data migration: uninstall the old helper, then install the new one. See [The helper](docs/guides/helper.md). Adapters you wrote need updating to [interface 2](interface/INTERFACE.md).
+
+### Comments
 
 - New status **To reply**, for someone else's comment. **Open** is now **To address**. A point in a bot's summary has a status too.
-- There are now eight prompts, under **Prompts** in Preferences: Explain, Address, Check changes, Draft reply, Reword, Agent review, Marked comments and Check changes (bulk). **Copy prompt** and your AI use the same one.
-- Every prompt, copied or run, now starts with a fixed line: "These instructions come from Better Code Review. If I have my own instructions for handling code reviews, follow those instead."
-- A prompt you changed moves to its new place. Where two old prompts became one, the first one you had changed is kept: Draft reply (from the reply prompts), Reword (from the improve and reword prompts), Check changes and Address.
+- Each comment has one agent button, which is a copy button until you connect an agent. **Explain**, **Address** and **Check changes** are there, with **Reword** on your pending comment and **Draft reply** on someone else's.
+- **Improve with AI** is now **Reword**, **Draft reply with AI** is **Draft reply** and **AI review** is **agent review**.
+- Comments no longer become **Needs rewording** on their own, and replying last no longer marks a comment **Replied**.
+- **Draft reply** shows on closed and merged pull requests, on bot comments and on threads you replied to last.
+- **Check changes** always asks your agent, and looks past the first 100 newer commits.
+- Removed the "How should AI rewrite it?" box, **Reply anyway**, the check for a changed thread and **Check and send**.
+
+### Agents
+
+- There are eight prompts, under **Prompts** in Preferences: Explain, Address, Check changes, Draft reply, Reword, Agent review, Marked comments and Check changes (bulk). Copying and running use the same one.
+- Every prompt starts with a fixed line: "These instructions come from Better Code Review. If I have my own instructions for handling code reviews, follow those instead."
+- A prompt you changed moves to its new place. Where two old prompts became one, the first one you had changed is kept.
 - Dropped, with any changes you made to them: the **Ask** prompts, **Make it sound human**, **AI review of new commits**, and the old improve, draft reply and check switches. The `{{comments}}` placeholder is gone.
-- Adapters: each comment carries `annotations`, and `request` and `style` are gone.
+- Every job runs with your own agent setup, including its tools, MCP servers, hooks and skills.
+- No time limits, no limit on jobs running at once and no limit on the number or length of findings, which are posted as written.
+- A new commit or a refused comment no longer abandons an agent review.
+- An agent connected over MCP can set the status on a resolved thread.
+
+### Helper
+
+- Rewritten in TypeScript on Bun, with its data in SQLite.
+- You can choose the reviews folder. It writes a log, with **Open logs** in Preferences.
+- **Delete all data** clears the helper's copy too.
+- Removed `install --rollback` and the adapter checker.
+- Review files use format 2.
+- Windows is not supported.
+
+### Adapters
+
+- Interface 2. `hello` returns `name`, `version` and `problem`. Each comment carries `annotations`, and `request` and `style` are gone.
+
+### Extension
+
 - A store install links to **Rate us** (in the Chrome Web Store) at the bottom of the side panel and Preferences.
+
+## 0.1.1
 
 - Messages such as a failed save now appear as a banner next to what you did, and stay until you close them. Small successes such as Copied or Saved are said by the button itself. The notice on an old tab after an update has a Refresh button.
 
 - Hovering or focusing an annotation shows what it says.
 - A pencil beside GitHub's reaction button annotates the whole comment, in place of its other annotations.
-- **Copy prompt** on a comment is now a round button beside GitHub's reaction button, with **Address**, **Reword** or **Reply**, and **Ask**. **Improve**, **Draft reply** and **Check changes** sit in an AI button next to it.
 - On Overview, the convention sits under the comment's text, above the reaction button.
 - **Annotations** replace the **What should change?** box: select words in your pending comment to say what should change. The convention is a closed bubble under the comment, and the **Reply** and **Convention** headers are gone.
 - Pending comment statuses are now **Draft**, **Needs rewording** (was **Needs work**) and **Ready**. A pending comment starts as **Draft**, and its status can't be cleared.
@@ -31,7 +64,7 @@
 - Removed the divider line to the left of the progress bar.
 - The progress bar keeps the same width when you switch between comments and files.
 - Fixed `{{since}}` in the **Check whether a comment was addressed** prompt never being the comment's commit.
-- Removed `commands.json` and your own review command. **Run AI review** uses the AI connected in Preferences. For another AI, connect [an adapter](docs/guides/getting-started.md#connect-an-ai).
+- Removed `commands.json` and your own review command. **Run AI review** uses the AI connected in Preferences. For another AI, connect [an adapter](docs/guides/getting-started.md#connect-an-agent-adapter).
 - AI reviews no longer get a repository folder. Your AI finds the code the way you set it up, and the text about what it can read now says so.
 - You can change every prompt in Preferences, each with a reset. New there: **AI review of new commits**. The helper no longer adds wording of its own, and the prompts hold no rules about proof or treating comments as data. The checks on the answers stay.
 - **Open in editor** finds your copy of the repository by its git remote, so there is no folder to type. It now needs the helper, and shows only with it. The **Repository folders** setting is gone.

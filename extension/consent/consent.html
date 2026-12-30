@@ -20,7 +20,7 @@
         <li>On a line comment, press the <strong>Copy prompt</strong> icon and paste it into your coding tool. There is nothing else to set up.</li>
         <li>Press <span id="shortcut">Alt+Shift+R</span> to open the side panel, with your unfinished work and inbox.</li>
         <li>To turn it off, open Extensions (the puzzle icon) in Chrome’s toolbar, then Manage extensions.</li>
-        <li>Optional: <a href="../options/options.html#helper" target="_blank" rel="noopener">add the helper or an AI</a>. The helper shows how many comments are left to address.</li>
+        <li>Optional: <a href="../options/options.html#helper" target="_blank" rel="noopener">add the helper or connect an agent</a>. The helper shows how many comments are left to address.</li>
       </ol>
       <p><a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/getting-started.md" target="_blank" rel="noopener">Read the getting started guide</a></p>
       <p><a href="https://github.com/pulls" class="prrui-btn" data-kind="primary">Open your pull requests</a></p>
@@ -32,21 +32,22 @@
     <p>On the pull requests you open on github.com: comments, usernames, code and your own username. In the side panel: your GitHub inbox, with your browser’s sign-in. It does not read passwords, tokens or cookies. If you set up the helper, opening a pull request fetches its comments with your <code>gh</code> sign-in.</p>
     <h2>Where it is kept</h2>
     <p>Your statuses, annotations, drafts and settings are saved in this browser. We do not receive them.</p>
-    <h2>If you connect an AI adapter later (optional)</h2>
-    <p>Everything above works without AI. AI help is off until you connect an AI adapter program on this computer, such as Claude Code. When you then press an AI button, that program gets what the button needs, and may send it to an AI company. This can include:</p>
+    <h2>If you connect an agent adapter later (optional)</h2>
+    <p>Everything above works without AI. Agent buttons are off until you connect an agent adapter on this computer, such as the one for Claude Code. When you then press an agent button, that program gets what the button needs, and may send it to an AI company. This can include:</p>
     <ul>
       <li>the pull request’s address, title, description, commit messages and ticket points</li>
       <li>comments, replies and usernames</li>
       <li>related code</li>
-      <li>your questions, annotations and style instructions</li>
+      <li>your annotations and prompts</li>
     </ul>
-    <p>An AI review starts your AI with your own settings, and those decide what it can read. The Claude Code adapter gives it your review request and the pull request’s address. For Improve with AI, Draft reply with AI and Check changes with AI, it sends the comments, the changed code and, for the last two, the commits, read with <code>gh</code>.</p>
+    <p>An agent review starts your agent with your own settings, and those decide what it can read. The Claude Code adapter gives it your review request and the pull request’s address. For the other buttons, it sends the comments and your prompt, and Claude reads what else it needs, as your settings allow.</p>
+    <p>Address changes code in your copy of the repository, then commits and pushes it. Reword and Draft reply save to GitHub as soon as the agent answers.</p>
     <div id="choice" class="con-actions">
       <a href="../pages/privacy.html" target="_blank">Privacy policy</a>
       <button type="button" id="not-now" class="prrui-btn">Not now</button>
       <button type="button" id="agree" class="prrui-btn" data-kind="primary">Agree and turn on</button>
     </div>
-    <p class="con-note">This is an independent project. It is not made or endorsed by GitHub. GitHub is a trademark of GitHub, Inc.</p>
+    <p class="con-note">This is an independent project. It is not made or endorsed by GitHub. GitHub is a trademark of GitHub, Inc. It is not affiliated with or endorsed by Anthropic.</p>
   </main>
   <script src="../lib/switch.js"></script>
   <script src="consent.js"></script>

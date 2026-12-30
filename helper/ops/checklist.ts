@@ -32,6 +32,6 @@ export function lines(github: 'ok' | 'signed-out' | 'no-gh'): string[] {
         + 'Install gh from https://cli.github.com, then run: gh auth login',
     }[github],
     found
-      ? `- AI adapter (optional): ${found} found. To use it, open Preferences, then Your AI adapter, and press Connect.`
-      : '- AI adapter (optional): none found. Everything else works without it. To add one later, open Preferences, then Your AI adapter.'];
+      ? `- Agent adapter (optional): ${found} found. To use it, open Preferences, then Your agent adapter, and press Connect.`
+      : '- Agent adapter (optional): none found. Everything else works without it. To add one later, open Preferences, then Your agent adapter.'];
 }

@@ -3,7 +3,7 @@
 There are two ways to tell your agent which comment you mean:
 
 - **Say its number.** Every comment on a pull request gets one, shown in its header as **Comment #2**. It's quickest when you have several comments to go through.
-- **Paste its link.** Press the copy button on the **Comment #2** label to copy the comment's link in one click, then paste it into your AI chat. It's handy for one comment, because the link also says which pull request it's on.
+- **Paste its link.** Press the copy button on the **Comment #2** label to copy the comment's link in one click, then paste it into your agent's chat. It's handy for one comment, because the link also says which pull request it's on.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/comment-number-dark.png">
@@ -77,7 +77,7 @@ Address every open comment except #4 and #7.
 
 - **Numbers are private to your computer.** A colleague can see different ones, so don't use them in comments on GitHub. There, `#2` links to issue or pull request 2. To point a colleague at a comment, send its link. They can't open a link to a pending comment until you submit your review.
 - Review summaries have no number. Neither do comments after the first 100 in one conversation.
-- Deleting `~/.local/share/ai-pr-review/shared/` starts the numbers again.
+- **Delete all data** in Preferences starts the numbers again.
 
 ## If something goes wrong
 
@@ -87,4 +87,3 @@ Address every open comment except #4 and #7.
 | "Comment #2 is no longer on this pull request." | The comment was deleted. Use another number |
 | "There is no comment #9 on this pull request." | Check the number, and that your agent has the right pull request |
 | "The comment in that link is not on this pull request." | The comment was deleted, or the link was shortened. Copy it again |
-| "The comment numbers of this pull request cannot be read." | The numbers file is damaged. Your agent can still find a comment if you describe it or quote it. To start the numbers again, delete the pull request's `.numbers.json` file in `~/.local/share/ai-pr-review/shared/` |

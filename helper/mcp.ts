@@ -1,4 +1,4 @@
-// The helper's `mcp` mode: a stdio MCP server for your own AI agent.
+// The helper's `mcp` mode: a stdio MCP server for your own agent.
 //
 // It gives the agent what you can do in the extension, one comment at a time: read comments with their status and draft; set
 // a status and what should change; resolve or reopen a conversation on GitHub; write a draft. The tools are this fixed list.

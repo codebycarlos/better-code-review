@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" width="1280" height="800" role="img" aria-labelledby="t d">
 <title id="t">What do I need?</title>
-<desc id="d">Extension only: statuses, prompts to copy, and changes since your review. Add the helper: comments left to address, every submitted conversation, jumps to any unviewed file, and tools for your AI agent. Add your AI, through the same helper: improve wording, run an AI review, draft replies, check if a comment was addressed, and review only the new commits. AI features use your own account and may cost extra.</desc>
+<desc id="d">Extension only: statuses, prompts to copy, and changes since your review. Add the helper: comments left to address, every submitted conversation, jumps to any unviewed file, and tools for the agent you work in. Add an agent, through the same helper: improve wording, run an agent review, draft replies, check if a comment was addressed, and review only the new commits. Agent features use your own account and may cost extra.</desc>
 <style>
 text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;fill:#1f2328}
 .bg{fill:#ffffff}.m{fill:#59636e}.b{font-weight:600}
@@ -20,7 +20,7 @@ text{fill:#f0f6fc}.bg{fill:#0d1117}.m{fill:#9198a1}
 <text x="640" y="96" font-size="28" class="m" text-anchor="middle">Start with the extension. Add the rest only if you want it.</text>
 <rect x="40" y="118" width="588" height="282" rx="16" class="g"/>
 <text x="70" y="166" font-size="34" class="b">Extension</text>
-<text x="70" y="204" font-size="26" class="b tg">No AI, nothing else to install</text>
+<text x="70" y="204" font-size="26" class="b tg">No agent, nothing else to install</text>
 <path class="ln" d="M72 239l8 8l15 -17"/>
 <text x="110" y="248" font-size="27">Statuses and progress</text>
 <path class="ln" d="M72 281l8 8l15 -17"/>
@@ -29,7 +29,7 @@ text{fill:#f0f6fc}.bg{fill:#0d1117}.m{fill:#9198a1}
 <text x="110" y="332" font-size="27">Changes since your review</text>
 <rect x="652" y="118" width="588" height="282" rx="16" class="h o"/>
 <text x="682" y="166" font-size="34" class="b">Extension + helper</text>
-<text x="682" y="204" font-size="26" class="b th">Optional. No AI</text>
+<text x="682" y="204" font-size="26" class="b th">Optional. No agent</text>
 <path class="ln" d="M684 239l8 8l15 -17"/>
 <text x="722" y="248" font-size="27">Comments left to address</text>
 <path class="ln" d="M684 281l8 8l15 -17"/>
@@ -37,28 +37,28 @@ text{fill:#f0f6fc}.bg{fill:#0d1117}.m{fill:#9198a1}
 <path class="ln" d="M684 323l8 8l15 -17"/>
 <text x="722" y="332" font-size="27">Jump to any unviewed file</text>
 <path class="ln" d="M684 365l8 8l15 -17"/>
-<text x="722" y="374" font-size="27">Tools for your AI agent (MCP)</text>
+<text x="722" y="374" font-size="27">Tools for your agent (MCP)</text>
 <rect x="40" y="420" width="1200" height="240" rx="16" class="a o"/>
-<text x="70" y="468" font-size="34" class="b">Extension + helper + your AI</text>
+<text x="70" y="468" font-size="34" class="b">Extension + helper + agent</text>
 <text x="70" y="506" font-size="26" class="b ta">Optional. Everything</text>
 <path class="ln" d="M72 541l8 8l15 -17"/>
-<text x="110" y="550" font-size="27">Improve the wording of a comment</text>
+<text x="110" y="550" font-size="27">Reword a comment</text>
 <path class="ln" d="M72 583l8 8l15 -17"/>
-<text x="110" y="592" font-size="27">Run an AI review</text>
+<text x="110" y="592" font-size="27">Run an agent review</text>
 <path class="ln" d="M684 541l8 8l15 -17"/>
 <text x="722" y="550" font-size="27">Draft replies for you to check</text>
 <path class="ln" d="M684 583l8 8l15 -17"/>
 <text x="722" y="592" font-size="27">Check if a comment was addressed</text>
 <path class="ln" d="M684 625l8 8l15 -17"/>
 <text x="722" y="634" font-size="27">Review only the new commits</text>
-<text x="640" y="698" font-size="26" class="m" text-anchor="middle">AI features use your own AI account and may cost extra.</text>
+<text x="640" y="698" font-size="26" class="m" text-anchor="middle">Agent features use your own AI account and may cost extra.</text>
 <g font-size="21">
 <rect x="374" y="726" width="40" height="24" rx="5" class="g k"/>
 <text x="424" y="745">Extension</text>
 <rect x="549" y="726" width="40" height="24" rx="5" class="h o k"/>
 <text x="599" y="745">Helper and its tools</text>
 <rect x="835" y="726" width="40" height="24" rx="5" class="a o k"/>
-<text x="885" y="745">AI</text>
+<text x="885" y="745">Agent</text>
 <rect x="356" y="762" width="40" height="24" rx="5" class="box k"/>
 <text x="406" y="781">Solid box: always there</text>
 <rect x="672" y="762" width="40" height="24" rx="5" class="box o k"/>

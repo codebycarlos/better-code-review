@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 880" width="1280" height="880" role="img" aria-labelledby="t d">
-<title id="t">When you press Improve with AI</title>
-<desc id="d">Step 1: you press the button and the extension sends your comment and your request. Step 2: the Better Code Review Helper on your computer starts the AI you chose. Step 3: your AI, such as Claude, suggests a clearer wording using your account. Step 4: the extension shows the suggestion and you decide whether to use it. An agent you connect edits pending comments directly, without this step. </desc>
+<title id="t">When you press Reword</title>
+<desc id="d">Step 1: you press the button and the extension sends your comment and your request. Step 2: the Better Code Review Helper on your computer starts the agent you chose. Step 3: your agent, such as Claude, writes a clearer wording using your account. Step 4: the new wording is saved to your pending comment, and you can undo it. </desc>
 <style>
 text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;fill:#1f2328}
 .bg{fill:#ffffff}.m{fill:#59636e}.b{font-weight:600}
@@ -16,7 +16,7 @@ text{fill:#f0f6fc}.bg{fill:#0d1117}.m{fill:#9198a1}
 .ln{stroke:#9198a1}.hd{fill:#9198a1}}
 </style>
 <rect x="0" y="0" width="1280" height="880" rx="0" class="bg"/>
-<text x="640" y="70" font-size="44" class="b" text-anchor="middle">When you press “Improve with AI”</text>
+<text x="640" y="70" font-size="44" class="b" text-anchor="middle">When you press “Reword”</text>
 <rect x="36" y="106" width="828" height="638" rx="16" class="zone"/>
 <text x="62" y="148" font-size="26" class="b m" text-anchor="start">On your computer</text>
 <rect x="62" y="172" width="336" height="262" rx="16" class="g"/>
@@ -25,30 +25,30 @@ text{fill:#f0f6fc}.bg{fill:#0d1117}.m{fill:#9198a1}
 <text x="88" y="302" font-size="26" class="" text-anchor="start">Sends your</text>
 <text x="88" y="336" font-size="26" class="" text-anchor="start">comment and</text>
 <text x="88" y="370" font-size="26" class="" text-anchor="start">your request</text>
-<text x="88" y="410" font-size="26" class="b tg" text-anchor="start">Runs no AI</text>
+<text x="88" y="410" font-size="26" class="b tg" text-anchor="start">Runs no agent</text>
 <rect x="490" y="172" width="336" height="262" rx="16" class="h o"/>
 <text x="516" y="220" font-size="32" class="b" text-anchor="start">2. It is passed on</text>
 <text x="516" y="256" font-size="26" class="m" text-anchor="start">Helper (optional)</text>
 <text x="516" y="302" font-size="26" class="" text-anchor="start">Better Code</text>
 <text x="516" y="336" font-size="26" class="" text-anchor="start">Review Helper,</text>
-<text x="516" y="370" font-size="26" class="" text-anchor="start">which runs no AI</text>
-<text x="516" y="410" font-size="26" class="b th" text-anchor="start">Starts your AI</text>
+<text x="516" y="370" font-size="26" class="" text-anchor="start">which runs no agent</text>
+<text x="516" y="410" font-size="26" class="b th" text-anchor="start">Starts your agent</text>
 <rect x="944" y="172" width="300" height="262" rx="16" class="a o"/>
-<text x="970" y="220" font-size="32" class="b" text-anchor="start">3. Your AI writes</text>
-<text x="970" y="256" font-size="26" class="m" text-anchor="start">Optional: your AI</text>
+<text x="970" y="220" font-size="32" class="b" text-anchor="start">3. Your agent writes</text>
+<text x="970" y="256" font-size="26" class="m" text-anchor="start">Optional: your agent</text>
 <text x="970" y="302" font-size="26" class="" text-anchor="start">Claude…</text>
-<text x="970" y="336" font-size="26" class="" text-anchor="start">suggests clearer</text>
+<text x="970" y="336" font-size="26" class="" text-anchor="start">writes clearer</text>
 <text x="970" y="370" font-size="26">wording</text>
 <text x="970" y="410" font-size="26" class="b ta" text-anchor="start">Uses your account</text>
 <rect x="62" y="512" width="764" height="206" rx="16" class="g"/>
 <text x="88" y="560" font-size="32" class="b" text-anchor="start">4. You decide</text>
-<text x="88" y="596" font-size="26" class="m" text-anchor="start">The extension shows the suggestion</text>
+<text x="88" y="596" font-size="26" class="m" text-anchor="start">The new wording is saved</text>
 <text x="88" y="638" font-size="26" class="" text-anchor="start">With this button, your comment changes only if you use it.</text>
 <text x="88" y="670" font-size="26" class="" text-anchor="start">An agent you connect edits pending comments directly.</text>
 <text x="88" y="706" font-size="26" class="b tg" text-anchor="start">You are always the one who submits</text>
 <text x="962" y="662" font-size="26" class="m" text-anchor="start">The answer comes</text>
 <text x="962" y="694" font-size="26" class="m" text-anchor="start">back the same way</text>
-<text x="640" y="786" font-size="26" class="m" text-anchor="middle">You choose which AI the helper uses.</text>
+<text x="640" y="786" font-size="26" class="m" text-anchor="middle">You choose which agent the helper uses.</text>
 <path class="ln d" d="M404 303L470 303"/><path class="hd" d="M484 303l-18 -10v20z"/>
 <path class="ln d" d="M832 303L924 303"/><path class="hd" d="M938 303l-18 -10v20z"/>
 <path class="ln d" d="M1094 440L1094 615L846 615"/><path class="hd" d="M832 615l18 -10v20z"/>
@@ -58,7 +58,7 @@ text{fill:#f0f6fc}.bg{fill:#0d1117}.m{fill:#9198a1}
 <rect x="549" y="808" width="40" height="24" rx="5" class="h o k"/>
 <text x="599" y="827">Helper and its tools</text>
 <rect x="835" y="808" width="40" height="24" rx="5" class="a o k"/>
-<text x="885" y="827">AI</text>
+<text x="885" y="827">Agent</text>
 <rect x="197" y="844" width="40" height="24" rx="5" class="box k"/>
 <text x="247" y="863">Solid box: always there</text>
 <rect x="513" y="844" width="40" height="24" rx="5" class="box o k"/>

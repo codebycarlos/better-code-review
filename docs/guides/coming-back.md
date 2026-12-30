@@ -31,20 +31,20 @@ To unresolve, choose **To address** or **Addressed**.
 
 ## Check if a comment was addressed
 
-This needs the [helper](getting-started.md#install-the-helper) and an AI adapter connected under **Your AI adapter** in Preferences.
+This needs the [helper](getting-started.md#install-the-helper) and an [agent adapter](getting-started.md#connect-an-agent-adapter).
 
-Once there is a newer commit or reply, press the AI button beside the emoji button on a comment in a thread you started, then **Check changes**. To check every comment, choose it from the **Copy prompt** menu.
+Once there is a newer commit or reply, press the agent button beside the emoji button on a comment, then **Check changes**. To check every posted comment, choose it from the button at the top.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/looks-addressed-dark.png">
-  <img src="../images/looks-addressed-light.png" width="800" alt="A posted comment with an AI answer saying it looks addressed.">
+  <img src="../images/looks-addressed-light.png" width="800" alt="A posted comment with an agent answer saying it looks addressed.">
 </picture>
 
-The answer is one of: looks addressed, partly addressed, not addressed yet, could not tell. Only you see it.
+The answer is one of: looks addressed, partly addressed, not addressed yet, unsure. Only you see it.
 
 ## Review only the new commits
 
-This needs the [helper](getting-started.md#install-the-helper) and an AI. When there are commits since your last submitted review, press **Review new commits with AI** under **Reviewers**.
+This needs the [helper](getting-started.md#install-the-helper) and an agent adapter. When there are commits since your last submitted review, press **Review new commits** under **Reviewers**.
 
 After a force push, it reviews the whole pull request again.
 

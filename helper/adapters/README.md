@@ -1,12 +1,12 @@
 # Adapters
 
-An adapter connects the Better Code Review Helper to one AI. One is built in:
+An adapter connects the Better Code Review Helper to one agent. One is built in:
 
 - [Claude Code](https://github.com/codebycarlos/better-code-review/tree/main/helper/adapters/claude)
 
 The helper and its adapters run on macOS and Linux only.
 
-To use another AI, open Preferences and, under **Your AI adapter**, choose **Other** and press **Copy prompt**. Paste it into your AI agent, which writes the adapter.
+To use another agent, open Preferences and, under **Your agent adapter**, choose **Other** and press **Copy prompt**. Paste it into your agent, which writes the adapter.
 
 ## Requirements
 
@@ -15,19 +15,19 @@ To use another AI, open Preferences and, under **Your AI adapter**, choose **Oth
 - The file is executable (`chmod +x`) and starts with a line such as `#!/usr/bin/env python3`.
 - It reads one request on standard input and writes one answer on standard output. Each is a 4-byte length in the computer's byte order, then that many bytes of JSON.
 - Every answer has `"interface": 2`. Print nothing else on standard output.
-- It must answer `hello` with your AI's name, its version and `problem` (or `null`), and do every job.
-- Send your AI the `instructions` from the request and the data, with no prompt of your own. People change prompts in Preferences.
-- Don't add steps of your own that post or submit. The person's AI setup decides that.
+- It must answer `hello` with your agent's name, its version and `problem` (or `null`), and do every job.
+- Send your agent the `instructions` from the request and the data, with no prompt of your own. People change prompts in Preferences.
+- Don't add steps of your own that post or submit. The person's own setup decides that.
 
 Follow all of `~/.local/share/better-code-review/adapter-kit/INTERFACE.md`: the jobs, fields and limits.
 
 ## Worked example
 
-This one has no AI: **Improve with AI** removes extra spaces, and it says it cannot do the rest. Change each job to ask your AI.
+This one has no agent behind it: **Reword** removes extra spaces, and it says it cannot do the rest. Change each job to ask your agent.
 
 ````python
 #!/usr/bin/env python3
-"""An adapter with no AI: Improve with AI tidies the spaces in a comment. It says it cannot do the other jobs."""
+"""An adapter with no agent behind it: Reword tidies the spaces in a comment. It says it cannot do the other jobs."""
 import json
 import re
 import struct
@@ -81,4 +81,4 @@ except Exception as err:  # the person must always get an answer
 
 ## Connect it
 
-Type the name in Preferences, under **Your AI adapter**, and press **Connect**.
+Type the name in Preferences, under **Your agent adapter**, and press **Connect**.

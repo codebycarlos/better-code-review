@@ -1,48 +1,56 @@
 # Architecture
 
-Better Code Review is a Chrome extension. A helper program and an AI are optional.
+Better Code Review is a Chrome extension. A helper program and an agent are optional.
 
-In the diagrams, green is the extension, blue is the helper and what it provides, purple is AI, and grey is outside this project.
-A solid box is always there and a dashed box is optional. A solid arrow always happens and a dashed one needs an optional part. A shaded background shows a place or group.
+In the diagrams, green is the extension, blue is the helper and what it provides, purple is AI, and grey is outside this project. Dashed boxes and arrows are optional.
 
 ![The extension works with GitHub on its own. An optional helper talks to GitHub and to an optional AI, and has an MCP server for your agent.](images/architecture.svg)
+
+To install it, see [Getting started](guides/getting-started.md).
 
 ## The parts
 
 - **Extension.** Adds the review tools to GitHub pages. It works on its own.
-- **Helper.** Connects the extension and your agent to GitHub and your AI. It runs on your computer, started by Chrome or by your agent with the `mcp` command, and opens no network port.
-- **Adapter.** Lets the helper talk to one AI. An adapter for Claude comes with it, and your agent can write one for another AI.
-- **MCP server.** Gives your agent tools for your comments. It is part of the helper.
-- **Your AI.** Does the writing and reviewing when you ask, on your own account.
-- **Copy prompt.** Hands a comment to any AI as text to paste, with no helper needed.
+- **[Helper](guides/helper.md).** A program on your computer that does what a web page can't. It uses your `gh` sign-in, is started by Chrome or by your agent with the `mcp` command, and opens no network port.
+- **Agent adapter.** A program the helper runs to do what the agent buttons ask, on your own account. It has all your rights. One for Claude comes with the helper and uses auto permission mode. To use another agent, see [the adapter interface](../interface/INTERFACE.md).
+- **MCP server.** Part of the helper, giving the agent you work in [tools for your comments](guides/work-with-your-agent.md).
+- **Copy prompt.** Copies a comment as text to paste into any agent, without the helper.
 
 ## Statuses, annotations and drafts
 
-![The extension and your agent both use a file of statuses and drafts that the helper keeps](images/sync.svg)
+![The extension and your agent share the helper's copy of your statuses, annotations and drafts](images/sync.svg)
 
-The extension saves these in Chrome. The helper keeps a second copy in a file, because your agent can't read Chrome's storage.
+The extension saves these in Chrome. The helper keeps a second copy, because your agent can't read Chrome's storage. The two sync while a pull request page is open. The later change is kept, except that two drafts written separately are joined.
+
+## Where things are kept
+
+| What | Where |
+|---|---|
+| The extension's data | `chrome.storage.local` |
+| The helper's data, including the Claude adapter's settings and jobs | One SQLite database, `~/.local/share/better-code-review/helper.db` |
+| Review files (JSON), the Claude adapter's included | The reviews folder, `~/.local/share/better-code-review/reviews/` unless you set another |
+| Your own adapters | `~/.local/share/better-code-review/adapters/<name>/adapter` |
+
+[The helper guide](guides/helper.md) covers its folders, log and removal. See also the [review file format](reviewer-contract.md).
 
 ## What leaves your computer
 
 | Goes to | What is sent | When |
 |---|---|---|
-| GitHub | Requests to load the pull request, threads you resolve, comments you send, and pending comments your agent rewrites | When you use the page, or ask your agent to |
-| Your AI provider | The comments and the code they are about | When you press an AI button, paste a prompt or ask your agent |
+| GitHub | Requests to load pull requests, comments and replies, threads resolved or reopened, pending comments added or rewritten, and commits from Address or Revert | When you use the page, or an agent acts for you |
+| Your AI provider | Your prompt, comments, annotations and any code the agent reads | When you press an agent button, paste a prompt or ask your agent |
 
 ## Who can do what
 
 | Action | You | Extension | Agent |
 |---|---|---|---|
-| Set a status, or resolve a thread | Yes | When you choose it | Yes |
+| Set a status | Yes | When you choose it, or after Address | Yes |
+| Resolve a thread | Yes | When you choose it | Yes |
 | Write a draft | Yes | Yes | Yes |
-| Annotate a pending comment | Yes | Saves it | Reads it |
+| Annotate a comment | Yes | Saves it | When you ask |
 | Rewrite your own pending comment | Yes | When you choose it | Yes |
 
-The last column covers only the helper's tools. Your agent may reach GitHub in other ways, such as by running commands, which its own permission settings control.
-
-## Setup
-
-![Install the extension and you are done. Optionally, add the helper and choose an AI or none.](images/setup.svg)
+The last column is the agent you work in, using the helper's tools. It may reach GitHub in other ways, such as by running commands, which its own permission settings control.
 
 ## Versions
 

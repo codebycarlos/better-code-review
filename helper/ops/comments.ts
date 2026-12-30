@@ -53,7 +53,7 @@ function addBodies(reply: unknown, bodies: [Record<string, unknown>, string][]):
   }
 }
 
-/** The key a review's comments are marked with. A review the connected AI keeps has no file here: its id is its key. */
+/** The key a review's comments are marked with. A review the connected agent keeps has no file here: its id is its key. */
 export function keyNamed(reviewId: unknown): string {
   try {
     const file = reviewPath(reviewId);

@@ -46,7 +46,7 @@ Save this as `~/.local/share/better-code-review/reviews/acme-app-12-a.json`:
 }
 ```
 
-Open that pull request. Under Reviewers, the AI review row says Reviewed commit 4f1c2ab. Any `null` above can hold a value instead.
+Open that pull request. Under Reviewers, the agent review row says Reviewed commit 4f1c2ab. Any `null` above can hold a value instead.
 
 `format/review.schema.json` is a JSON Schema for your editor or tests.
 
@@ -54,7 +54,7 @@ Open that pull request. Under Reviewers, the AI review row says Reviewed commit 
 
 | Rule | Detail |
 |---|---|
-| Folder | `~/.local/share/better-code-review/reviews/`. Create it if it is missing |
+| Folder | `~/.local/share/better-code-review/reviews/`, or the [reviews folder](guides/settings.md#helper) set in Preferences. Create it if it is missing |
 | Name | Letters, digits, `.`, `_` and `-`, up to 120 characters, then `.json`. It starts with a letter, a digit or `_`, and any other name is ignored. It need not match `id` |
 | One file | One review of one pull request. A new review is a new file |
 | Size | 5 MB at most, in UTF-8 |
@@ -78,8 +78,8 @@ It looks when a pull request page opens and when the user comes back to its tab.
 
 | Field | Type | What the extension does with it |
 |---|---|---|
-| `format` | `1` | Decides whether it can read the file |
-| `id` | id | Connects comments on GitHub to this file. Different for every review |
+| `format` | `2` | Decides whether it can read the file |
+| `id` | id | Connects comments on GitHub to this file. Different for every review: of two files with the same `id`, only one is used |
 | `pr` | text | The address of the pull request, exactly `https://github.com/OWNER/REPO/pull/NUMBER`. Capital letters do not matter. It can be `null`, for a branch that is not pushed: the file is valid and shows on no pull request |
 | `head_sha` | full commit id, 40 characters | Shows which commit was reviewed, and how many came after it |
 | `created_at` | UTC time, such as `2026-01-15T10:30:00Z` | Decides which review is newest. Set it at the start and do not change it |
@@ -230,7 +230,7 @@ All three values follow the rules for an id. The extension finds marks with this
 ```
 
 - Read the parts in any order, and ignore names you do not know. If there are two marks, the last one counts.
-- A comment with a mark gets the From AI review label, even when its review file is gone or the version is unknown. An unknown version is never edited.
+- A comment with a mark gets the From agent review label, even when its review file is gone or the version is unknown. An unknown version is never edited.
 - The extension removes the mark from what it shows or copies, and keeps it when the user edits a comment.
 - Anyone can type a mark, so the extension edits only the user’s own pending comments of the pull request on the page.
 

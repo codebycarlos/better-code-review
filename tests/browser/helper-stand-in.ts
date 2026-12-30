@@ -39,7 +39,7 @@ function install(fx: any) {
 
 // what review_status puts under running, last, review and comments when there is something to say
 const running = (over?: object) => ({ stage: '', stage_key: '', done: null, of: null, started_at: '2026-12-20T10:00:00Z', elapsed_seconds: 0, quiet_seconds: 0, message: '', can_stop: true, ...over });
-const last = (over?: object) => ({ state: 'failed', headline: 'The AI review failed', reason: '', not_added: 0, checks: [], log_tail: [], started_at: '', finished_at: '', answer: '', ...over });
+const last = (over?: object) => ({ state: 'failed', headline: 'The agent review failed', reason: '', not_added: 0, checks: [], log_tail: [], started_at: '', finished_at: '', answer: '', ...over });
 const review = (over?: object) => ({ id: 'rev-1', head_sha: '', created_at: '2026-12-20T10:00:00Z', findings: 0, matches_head: null, decision: 'comment', rules: null, message: '', ...over });
 const comments = (over?: object) => ({ state: 'done', reason: '', added: 0, skipped: 0, failed: 0, total: 0, ...over });
 

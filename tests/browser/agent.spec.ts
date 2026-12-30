@@ -69,7 +69,7 @@ test('Stop after a commit offers Revert, which undoes it', { skip: S.skip, timeo
 
 test('Marked comments addresses every marked comment in one run, with one row', { skip: S.skip, timeout: 60000 }, async () => A.withPage(await launch(), {}, async (page: import('playwright').Page) => {
   await A.arrange(page, 'waiting');
-  await page.getByRole('button', { name: 'Test AI actions', exact: true }).click();
+  await page.getByRole('button', { name: 'Test agent actions', exact: true }).click();
   await page.locator('[data-item="marked"]').click();
   await page.waitForFunction(() => (window as any).fake.run);
   await page.locator('[data-prr-bulk]').getByText('is working on the marked comments').waitFor();
@@ -141,10 +141,10 @@ test('Stop while the run is starting stops it once it has an id', { skip: S.skip
 
 test('Bulk Stop during startup stops the run before it says so', { skip: S.skip, timeout: 60000 }, async () => A.withPage(await launch(), {}, async (page: Page) => {
   await prepare(page, 'ai.address');
-  await page.getByRole('button', { name: 'Test AI actions', exact: true }).click();
+  await page.getByRole('button', { name: 'Test agent actions', exact: true }).click();
   await page.locator('[data-item="marked"]').click();
   await held(page);
-  await page.getByRole('button', { name: 'Stop Test AI' }).click();
+  await page.getByRole('button', { name: 'Stop Test agent' }).click();
   await page.clock.runFor(1000);
   assert.equal(await page.locator('[data-prr-bulk]').getByText(/Stopped\./).count(), 0);
   await release(page);

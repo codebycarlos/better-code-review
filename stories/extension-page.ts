@@ -17,7 +17,7 @@ function chromeStub(helper: string, version: number, stored: Stored, host: Recor
   };
   // 'arrives' is not installed until the story says that it is
   const absent = () => helper === 'missing' || helper === 'windows' || (helper === 'arrives' && !document.documentElement.dataset.helperThere);
-  stored = Object.assign({ 'prr.consent': { version: 1 }, 'prr.consent.ai': { version: 1 } }, stored);
+  stored = Object.assign({ 'prr.consent': { version: 1 }, 'prr.consent.ai': { version: 2 } }, stored);
   const answer = (message: Message) => {
     if (absent() || helper === 'other-copy') return undefined;
     const v = helper === 'old' ? version - 1 : version;
@@ -32,7 +32,7 @@ function chromeStub(helper: string, version: number, stored: Stored, host: Recor
     return Object.fromEntries(([] as string[]).concat(keys).filter((key) => key in stored).map((key) => [key, stored[key]]));
   };
   const choose = (page: Document, id: string) => { const list = page.getElementById('ai-kind') as HTMLSelectElement; list.value = id; list.dispatchEvent(new (page.defaultView as any).Event('change', { bubbles: true })); };
-  // the "Your AI adapter" row: `said` answers hello and connect, `name` is typed in, `press` presses Connect
+  // the "Your agent adapter" row: `said` answers hello and connect, `name` is typed in, `press` presses Connect
   const said = (ai && ai.said) || { state: 'none' };
   if (ai) {
     const act = setInterval(() => {

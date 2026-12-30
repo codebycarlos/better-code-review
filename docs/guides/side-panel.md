@@ -21,7 +21,7 @@ The pull requests you have something unfinished on, newest first:
 
 - Pending comments, with how many are marked Needs rewording or Ready
 - Replies you have written and not sent
-- An AI review by your connected AI, until you open the pull request after it ends
+- An agent review by your connected agent, until you open the pull request after it ends
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/side-panel-dark.png">

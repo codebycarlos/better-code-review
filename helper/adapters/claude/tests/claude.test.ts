@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { listReviews } from '../../../ops/store.ts';
 
 const HERE = import.meta.dirname;
 const URL = 'https://github.com/acme/app/pull/12';
@@ -51,6 +52,15 @@ test('a review shows its results as pending comments and never submits', async (
   const github = JSON.parse(readFileSync(path.join(home, 'github.json'), 'utf8'));
   expect(github.comments[0]).toContain(`<!-- pr-review:1 review=${id} finding=f1 match=`);
   expect(github.mutations.flat().join(' ').toLowerCase()).not.toContain('event');
+}, 30000);
+
+test('a review is saved in the chosen reviews folder, where the helper reads it', async () => {
+  const folder = path.join(home, 'mine');
+  mkdirSync(path.join(home, '.config', 'better-code-review'), { recursive: true });
+  writeFileSync(path.join(home, '.config', 'better-code-review', 'config.json'), JSON.stringify({ reviews_folder: folder }));
+  const { id } = await output('review', { pr: PR, instructions: 'Review ' + URL, since_sha: null });
+  for (let n = 0; n < 200 && (await output('reviews', { pr: PR })).reviews[0].state === 'running'; n++) await Bun.sleep(100);
+  expect(listReviews({ folder })).toMatchObject([{ id, state: 'done' }]);
 }, 30000);
 
 /** The newest Address run, once `ready` says so. */

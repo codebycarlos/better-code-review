@@ -4,7 +4,7 @@
 // never returns pr.diff. The requests are in extension/CONTRACT.md; each module of ops/ holds the requests of one job, and
 // OPS below collects them.
 //
-// A request for your AI (interface/INTERFACE.md) is passed to an adapter program: the built-in one for Claude, or your own
+// A request for your agent (interface/INTERFACE.md) is passed to an adapter program: the built-in one for Claude, or your own
 // in ~/.local/share/better-code-review/adapters/<name>/adapter.
 import { spawn } from 'node:child_process';
 import path from 'node:path';
@@ -179,7 +179,7 @@ function adapter(name: unknown): string[] | null {
 
 const failed = (code: string, message: string) => ({ ok: false, error: { code, message }, interface: 2 });
 
-/** Hands one AI request to its adapter and passes the answer back. Closing our input closes the adapter's, which cancels. */
+/** Hands one agent request to its adapter and passes the answer back. Closing our input closes the adapter's, which cancels. */
 async function relay(msg: Msg, read: Read): Promise<void> {
   const { ai: name, ...request } = msg;
   const command = adapter(name);
@@ -188,7 +188,7 @@ async function relay(msg: Msg, read: Read): Promise<void> {
     record(msg, started, 'error missing');
     const own = typeof name === 'string' && ADAPTER_NAME.test(name)
       ? ` If you are adding your own, its program goes at ~/.local/share/better-code-review/adapters/${name}/adapter.` : '';
-    return send(failed('missing', 'That AI is not set up on this computer. Open Preferences, then Your AI adapter, to choose another.' + own));
+    return send(failed('missing', 'That agent is not set up on this computer. Open Preferences, then Your agent adapter, to choose another.' + own));
   }
   let reply: any;
   try {
@@ -217,7 +217,7 @@ async function relay(msg: Msg, read: Read): Promise<void> {
     reply = JSON.parse((await output(size)).toString('utf8'));
   } catch (err) {
     trace(err);
-    reply = failed('failed', 'Your AI did not answer. Try again.');
+    reply = failed('failed', 'Your agent did not answer. Try again.');
   }
   // not the details: they can hold code
   record(msg, started, reply?.ok === false ? `error ${`${reply.error?.code}: ${reply.error?.message}`.slice(0, 2000)}` : 'ok');

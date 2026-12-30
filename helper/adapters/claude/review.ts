@@ -1,4 +1,4 @@
-// One AI review. Your Claude gets your review request and runs as you set it up, with your plugins, skills and
+// One agent review. Your Claude gets your review request and runs as you set it up, with your plugins, skills and
 // permissions. What it finds goes into your pending review, which is never submitted by this code.
 import { createHash } from 'node:crypto';
 import { ask, Failure, gh } from './common.ts';
