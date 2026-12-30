@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "acme-app-12-a",
   "pr": "https://github.com/acme/app/pull/12",
   "head_sha": "4f1c2ab09d3e5f6789a0b1c2d3e4f5061728394a",
@@ -8,16 +8,40 @@
   "findings": [
     {
       "id": "f1",
-      "body": "`total` is never reset, so the second basket starts with the first one's price."
+      "body": "`total` is never reset, so the second basket starts with the first one's price.",
+      "title": null,
+      "path": null,
+      "line": null,
+      "start_line": null,
+      "side": null,
+      "convention": null,
+      "comment": null
     }
   ],
+  "message": null,
+  "progress": null,
+  "since_sha": null,
+  "summary": null,
+  "verdict": null,
+  "checks": null,
   "conventions": {
     "state": "used",
+    "count": null,
+    "note": null,
     "list": [
       {
         "title": "Names say the unit",
-        "state": "passed"
+        "state": "passed",
+        "section": null,
+        "text": null,
+        "source": null,
+        "url": null,
+        "findings": null
       }
     ]
-  }
+  },
+  "files": null,
+  "ticket": null,
+  "updated_at": null,
+  "details": null
 }

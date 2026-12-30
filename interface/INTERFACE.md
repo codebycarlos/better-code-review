@@ -101,7 +101,7 @@ For a failure, `message` is one plain sentence, up to 200 characters, that says 
 
 In every value:
 
-- Leave out what you do not know. `null` and empty text are mistakes, unless a table allows them.
+- In a review, send every field, and write `null` where there is nothing: see [reviews](#reviews). In the other answers, leave out what you do not know. There, `null` and empty text are mistakes, unless a table allows them.
 - Unknown fields are ignored. An unknown word in a list of choices is a mistake.
 - Text is plain unless a table says Markdown.
 - Paths start at the top of the repository, use `/` and do not begin with it.
@@ -153,24 +153,26 @@ Sent when a pull request page opens, after `review` and `stop`, and every 5 seco
 
 <!-- example: output reviews -->
 ```json
-{"reviews": [{"format": 1, "id": "acme-app-12-a", "pr": "https://github.com/acme/app/pull/12",
+{"reviews": [{"format": 2, "id": "acme-app-12-a", "pr": "https://github.com/acme/app/pull/12",
   "head_sha": "4f1c2ab09d3e5f6789a0b1c2d3e4f5061728394a", "created_at": "2026-01-15T10:30:00Z", "state": "done",
   "findings": [{"id": "f1", "body": "`total` is never reset, so the second basket starts with the first one's price.",
-    "convention": {"title": "Reset state when clearing", "source": "AGENTS.md", "url": "https://github.com/acme/app/blob/main/AGENTS.md"}}]}]}
+    "title": null, "path": null, "line": null, "start_line": null, "side": null, "comment": null,
+    "convention": {"title": "Reset state when clearing", "text": null, "source": "AGENTS.md", "url": "https://github.com/acme/app/blob/main/AGENTS.md"}}],
+  "message": null, "progress": null, "since_sha": null, "summary": null, "verdict": null, "checks": null, "conventions": null, "files": null, "ticket": null, "updated_at": null, "details": null}]}
 ```
 
-A review needs the first seven fields:
+Every field below is required, except `can_stop`. Where there is nothing, send `null`, for lists and objects too: never a missing field, empty text or an empty list. This also holds inside `convention`, `comment`, `checks`, `conventions`, `files` and `ticket`. Only the first six fields can never be `null`.
 
 | Field | Meaning |
 |---|---|
-| `format` | `1` |
+| `format` | `2` |
 | `id` | Different for every review: letters, digits and `. _ : / # @ + -`, up to 120, no `-` at either end and no `--` |
 | `pr` | The same address as `pr.url` |
 | `head_sha` | The commit reviewed |
 | `created_at` | When it started. Decides which is newest |
 | `state` | `running`, `done`, `failed` or `stopped` |
-| `findings` | Up to 1,000, most useful first. May be empty |
-| `updated_at`, `progress` | The last sign of life while running. `progress` has `text` (required) and the numbers `done` and `total` |
+| `findings` | Up to 1,000, most useful first. `null` when there are none |
+| `updated_at`, `progress` | The last sign of life while running. `progress` has the numbers `done` and `total` |
 | `can_stop` | `false` hides Stop |
 | `message`, `details` | One sentence, always given for `failed`, and the text behind Read details |
 | `since_sha` | Only commits after this one were reviewed |
@@ -180,16 +182,16 @@ A review needs the first seven fields:
 | `files` | `total`, and `not_read`: rows of `path` and `why` |
 | `ticket` | `state` (`read`, `none` or `not_read`), `title`, `url`, `answer` (does the change do what the ticket asks) and `points`, each with `text`, `state` (`met`, `partly`, `missing` or `unsure`) and `note` |
 
-A mistake in a required field drops the whole review, and the row says why. A mistake in one finding or one optional field drops only that. Return a review whose process died as `failed`. After 2 hours an unfinished review is shown as failed. Say `done` only after your comments are added.
+A mistake in one of the first six fields, or `findings` that is not a list or `null`, drops the whole review, and the row says why. A bad value in a field that can be `null` shows as `null`. A missing or bad `path`, `line`, `start_line` or `side`, or one that does not match the others, keeps the finding and sets `line`, `start_line` and `side` to `null`; a good `path` stays. A finding with any other mistake is dropped. Return a review whose process died as `failed`. After 2 hours an unfinished review is shown as failed. Say `done` only after your comments are added.
 
 Each finding:
 
 | Field | Meaning |
 |---|---|
-| `id` | Required. Unique in the review. `_summary` is reserved |
-| `body` | Required. Markdown: the exact comment you added, without the hidden mark |
-| `title`, `path`, `line`, `start_line`, `side` | All optional. No `path` means the whole pull request |
-| `convention` | The one broken: `title` (required), `text`, `source` and `url` (`https://`) |
+| `id` | Never `null`. Unique in the review. `_summary` is reserved |
+| `body` | Never `null`. Markdown: the exact comment you added, without the hidden mark |
+| `title`, `path`, `line`, `start_line`, `side` | Each a value or `null`. A `null` `path` means the whole pull request. A `line` needs `path` and `side` (`RIGHT` or `LEFT`) |
+| `convention` | The one broken: `title` (never `null`), `text`, `source` and `url` (`https://`) |
 | `comment` | `result` (`added`, `already_there` or `not_added`), `why`, `id` (GitHub's `fullDatabaseId`) and `node_id` (its GraphQL `id`). Send both ids, or the comment may get no label |
 
 `source` is a short label such as `AGENTS.md`, never a path on the person's computer. The comment shows "From AGENTS.md" under the convention, linked to `url` if you give one.

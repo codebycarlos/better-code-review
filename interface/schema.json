@@ -38,153 +38,193 @@
     "path": {"type": "string", "minLength": 1, "maxLength": 1000, "pattern": "^[^/]", "description": "A path does not start with /."},
     "finding": {
       "type": "object",
-      "required": ["id", "body"],
+      "required": ["id", "body", "title", "path", "line", "start_line", "side", "convention", "comment"],
       "properties": {
         "id": {"$ref": "#/definitions/id"},
         "body": {"type": "string", "minLength": 1, "maxLength": 65536},
-        "title": {"type": "string", "minLength": 1, "maxLength": 200},
-        "path": {"$ref": "#/definitions/path"},
-        "line": {"type": "integer", "minimum": 1},
-        "start_line": {"type": "integer", "minimum": 1},
-        "side": {"enum": ["RIGHT", "LEFT"]},
+        "title": {"type": ["string", "null"], "minLength": 1, "maxLength": 200},
+        "path": {"type": ["string", "null"], "minLength": 1, "maxLength": 1000, "pattern": "^[^/]", "description": "A path does not start with /."},
+        "line": {"type": ["integer", "null"], "minimum": 1},
+        "start_line": {"type": ["integer", "null"], "minimum": 1},
+        "side": {"enum": ["RIGHT", "LEFT", null]},
         "convention": {
-          "type": "object",
-          "required": ["title"],
+          "type": ["object", "null"],
+          "required": ["title", "text", "url", "source"],
           "properties": {
             "title": {"type": "string", "minLength": 1, "maxLength": 200},
-            "text": {"type": "string", "minLength": 1, "maxLength": 4000},
-            "url": {"type": "string", "minLength": 1, "maxLength": 2000, "pattern": "^https://", "description": "Start it with https://."},
-            "source": {"type": "string", "minLength": 1, "maxLength": 100, "pattern": "^(?![/~\\\\]|[A-Za-z]:|file:)", "description": "A short name such as AGENTS.md, not a path on your computer."}
+            "text": {"type": ["string", "null"], "minLength": 1, "maxLength": 4000},
+            "url": {"type": ["string", "null"], "minLength": 1, "maxLength": 2000, "pattern": "^https://", "description": "Start it with https://."},
+            "source": {
+              "type": ["string", "null"],
+              "minLength": 1,
+              "maxLength": 100,
+              "pattern": "^(?![/~\\\\]|[A-Za-z]:|file:)",
+              "description": "A short name such as AGENTS.md, not a path on your computer."
+            }
           }
         },
         "comment": {
-          "type": "object",
-          "required": ["result"],
+          "type": ["object", "null"],
+          "required": ["result", "id", "node_id", "why"],
           "properties": {
             "result": {"enum": ["added", "already_there", "not_added"]},
-            "id": {"type": "integer", "minimum": 1},
-            "node_id": {"type": "string", "minLength": 1},
-            "why": {"type": "string", "minLength": 1, "maxLength": 200}
+            "id": {"type": ["integer", "null"], "minimum": 1, "description": "GitHub's number for the comment."},
+            "node_id": {"type": ["string", "null"], "minLength": 1, "description": "GitHub's GraphQL id for the comment."},
+            "why": {"type": ["string", "null"], "minLength": 1, "maxLength": 200}
           }
         }
       },
-      "dependencies": {"line": ["path"], "start_line": ["line"]}
-    },
-    "ticket": {
-      "type": "object",
-      "required": ["state"],
-      "properties": {
-        "state": {"enum": ["read", "none", "not_read"]},
-        "title": {"type": "string", "minLength": 1, "maxLength": 300},
-        "url": {"type": "string", "minLength": 1, "maxLength": 2000, "pattern": "^https://", "description": "Start it with https://."},
-        "answer": {"type": "string", "minLength": 1, "maxLength": 1000},
-        "points": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "required": ["text", "state"],
-            "properties": {
-              "text": {"type": "string", "minLength": 1, "maxLength": 500},
-              "state": {"enum": ["met", "partly", "missing", "unsure"]},
-              "note": {"type": "string", "minLength": 1, "maxLength": 300}
-            }
-          },
-          "maxItems": 100
-        }
-      }
+      "dependencies": {"line": ["path", "side"], "start_line": ["line"], "side": ["line"]}
     },
     "review": {
       "type": "object",
-      "required": ["format", "id", "pr", "head_sha", "created_at", "state", "findings"],
+      "required": ["format", "id", "pr", "head_sha", "created_at", "state", "findings", "message", "progress", "since_sha", "summary", "verdict", "checks", "conventions", "files", "updated_at", "details", "ticket"],
       "properties": {
-        "format": {"const": 1},
+        "format": {"const": 2},
         "id": {"$ref": "#/definitions/id"},
-        "pr": {"$ref": "#/definitions/pr_url"},
+        "pr": {"type": ["string", "null"], "minLength": 1, "maxLength": 300, "pattern": "^https://github\\.com/[A-Za-z0-9-]+/[A-Za-z0-9._-]+/pull/[1-9][0-9]*$", "description": "Write https://github.com/OWNER/REPO/pull/NUMBER."},
         "head_sha": {"$ref": "#/definitions/sha"},
         "created_at": {"$ref": "#/definitions/time"},
         "state": {"enum": ["running", "done", "failed", "stopped"]},
-        "findings": {"type": "array", "maxItems": 1000, "items": {"$ref": "#/definitions/finding"}},
-        "message": {"type": "string", "minLength": 1, "maxLength": 200},
+        "findings": {"type": ["array", "null"], "maxItems": 1000, "items": {"$ref": "#/definitions/finding"}, "minItems": 1},
+        "message": {"type": ["string", "null"], "minLength": 1, "maxLength": 200},
         "progress": {
-          "type": "object",
-          "required": ["text"],
-          "properties": {
-            "text": {"type": "string", "minLength": 1, "maxLength": 80, "description": "What is happening now."},
-            "done": {"type": "integer", "minimum": 0},
-            "total": {"type": "integer", "minimum": 1}
-          }
+          "type": ["object", "null"],
+          "properties": {"done": {"type": "integer", "minimum": 0}, "total": {"type": "integer", "minimum": 1}},
+          "description": "How far a running review is.",
+          "required": ["done", "total"]
         },
-        "since_sha": {"$ref": "#/definitions/sha"},
-        "summary": {"type": "string", "minLength": 1, "maxLength": 4000},
-        "verdict": {"enum": ["approve", "comment", "request_changes"]},
+        "since_sha": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "pattern": "^[0-9a-f]{40}$",
+          "description": "Send the full 40-character commit id in small letters."
+        },
+        "summary": {"type": ["string", "null"], "minLength": 1, "maxLength": 4000},
+        "verdict": {"enum": ["approve", "comment", "request_changes", null]},
         "checks": {
-          "type": "array",
+          "type": ["array", "null"],
           "maxItems": 50,
           "items": {
             "type": "object",
-            "required": ["name", "state"],
+            "required": ["name", "state", "note", "findings"],
             "properties": {
               "name": {"type": "string", "minLength": 1, "maxLength": 60, "description": "Any name. It is shown as written."},
               "state": {
                 "enum": ["ran", "skipped", "failed"],
                 "description": "skipped: there was nothing to check. failed: it should have run and did not."
               },
-              "note": {"type": "string", "minLength": 1, "maxLength": 300, "description": "One line under the name."},
-              "findings": {"type": "array", "maxItems": 1000, "items": {"type": "string"}, "description": "The ids of the findings it led to."}
+              "note": {"type": ["string", "null"], "minLength": 1, "maxLength": 300, "description": "One line under the name."},
+              "findings": {
+                "type": ["array", "null"],
+                "maxItems": 1000,
+                "items": {"type": "string"},
+                "description": "The ids of the findings it led to.",
+                "minItems": 1
+              }
             }
-          }
+          },
+          "minItems": 1
         },
         "conventions": {
-          "type": "object",
-          "required": ["state"],
+          "type": ["object", "null"],
+          "required": ["state", "count", "note", "list"],
           "properties": {
             "state": {"enum": ["used", "none", "not_loaded"], "description": "none: not set up. not_loaded: set up, but could not be read."},
-            "count": {"type": "integer", "minimum": 0, "description": "How many were checked."},
-            "note": {"type": "string", "minLength": 1, "maxLength": 300, "description": "One line. For not_loaded, why."},
+            "count": {"type": ["integer", "null"], "minimum": 0, "description": "How many were checked."},
+            "note": {"type": ["string", "null"], "minLength": 1, "maxLength": 300, "description": "One line. For not_loaded, why."},
             "list": {
-              "type": "array",
+              "type": ["array", "null"],
               "maxItems": 1000,
               "items": {
                 "type": "object",
-                "required": ["title", "state"],
+                "required": ["title", "state", "section", "text", "url", "source", "findings"],
                 "properties": {
                   "title": {"type": "string", "minLength": 1, "maxLength": 200, "description": "The convention in a few words."},
                   "state": {"enum": ["followed", "broken", "not_applicable", "tool"], "description": "tool: a tool checks it, not the reviewer."},
-                  "section": {"type": "string", "minLength": 1, "maxLength": 100, "description": "The heading it sits under."},
-                  "text": {"type": "string", "minLength": 1, "maxLength": 4000, "description": "The explanation."},
-                  "url": {"type": "string", "minLength": 1, "maxLength": 2000, "pattern": "^https://", "description": "Start it with https://."},
-                  "source": {"type": "string", "minLength": 1, "maxLength": 100, "pattern": "^(?![/~\\\\]|[A-Za-z]:|file:)", "description": "A short name such as AGENTS.md, not a path on your computer."},
-                  "findings": {"type": "array", "maxItems": 1000, "items": {"type": "string"}, "description": "The ids of the findings it led to."}
+                  "section": {"type": ["string", "null"], "minLength": 1, "maxLength": 100, "description": "The heading it sits under."},
+                  "text": {"type": ["string", "null"], "minLength": 1, "maxLength": 4000, "description": "The explanation."},
+                  "url": {
+                    "type": ["string", "null"],
+                    "minLength": 1,
+                    "maxLength": 2000,
+                    "pattern": "^https://",
+                    "description": "Start it with https://."
+                  },
+                  "source": {
+                    "type": ["string", "null"],
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "pattern": "^(?![/~\\\\]|[A-Za-z]:|file:)",
+                    "description": "A short name such as AGENTS.md, not a path on your computer."
+                  },
+                  "findings": {
+                    "type": ["array", "null"],
+                    "maxItems": 1000,
+                    "items": {"type": "string"},
+                    "description": "The ids of the findings it led to.",
+                    "minItems": 1
+                  }
                 }
               },
-              "description": "Each convention and how it came out."
+              "description": "Each convention and how it came out.",
+              "minItems": 1
             }
           }
         },
         "files": {
-          "type": "object",
-          "required": [],
+          "type": ["object", "null"],
+          "required": ["total", "not_read"],
           "properties": {
-            "total": {"type": "integer", "minimum": 0, "description": "How many files the pull request changes."},
+            "total": {"type": ["integer", "null"], "minimum": 0, "description": "How many files the pull request changes."},
             "not_read": {
-              "type": "array",
+              "type": ["array", "null"],
               "maxItems": 3000,
               "items": {
                 "type": "object",
-                "required": ["path"],
+                "required": ["path", "why"],
                 "properties": {
                   "path": {"type": "string", "minLength": 1, "maxLength": 1000, "description": "The file.", "pattern": "^[^/]"},
-                  "why": {"type": "string", "minLength": 1, "maxLength": 200, "description": "Why it was not read."}
+                  "why": {"type": ["string", "null"], "minLength": 1, "maxLength": 200, "description": "Why it was not read."}
                 }
               },
-              "description": "Files the reviewer did not read."
+              "description": "Files the reviewer did not read.",
+              "minItems": 1
             }
           }
         },
-        "updated_at": {"$ref": "#/definitions/time"},
-        "can_stop": {"type": "boolean"},
-        "details": {"type": "string", "minLength": 1, "maxLength": 20000},
-        "ticket": {"$ref": "#/definitions/ticket"}
+        "updated_at": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$",
+          "description": "Write a time like 2026-01-15T10:30:00Z."
+        },
+        "details": {"type": ["string", "null"], "minLength": 1, "maxLength": 20000},
+        "ticket": {
+          "type": ["object", "null"],
+          "required": ["state", "title", "url", "answer", "points"],
+          "properties": {
+            "state": {"enum": ["read", "none", "not_read"]},
+            "title": {"type": ["string", "null"], "minLength": 1, "maxLength": 300},
+            "url": {"type": ["string", "null"], "minLength": 1, "maxLength": 2000, "pattern": "^https://", "description": "Start it with https://."},
+            "answer": {"type": ["string", "null"], "minLength": 1, "maxLength": 1000},
+            "points": {
+              "type": ["array", "null"],
+              "items": {
+                "type": "object",
+                "required": ["text", "state", "note"],
+                "properties": {
+                  "text": {"type": "string", "minLength": 1, "maxLength": 500},
+                  "state": {"enum": ["met", "partly", "missing", "unsure"]},
+                  "note": {"type": ["string", "null"], "minLength": 1, "maxLength": 300}
+                }
+              },
+              "maxItems": 100,
+              "minItems": 1
+            }
+          }
+        },
+        "can_stop": {"type": "boolean"}
       }
     },
     "pr": {

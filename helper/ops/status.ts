@@ -32,7 +32,7 @@ function quiet(name: string): number {
 function runningReply(startedAt: string, data: any, name: string): Record<string, unknown> {
   const progress = data.progress || {};
   return {
-    stage: progress.text ?? '', stage_key: '', done: progress.done ?? null, of: progress.total ?? null, started_at: startedAt,
+    stage: '', stage_key: '', done: progress.done ?? null, of: progress.total ?? null, started_at: startedAt,
     elapsed_seconds: Math.max(0, Math.floor(Date.now() / 1000) - seconds(startedAt)), quiet_seconds: quiet(name),
     message: data.message ?? '', can_stop: false,
   };

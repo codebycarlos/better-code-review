@@ -51,14 +51,14 @@ declare var PRR_REVIEWS: {
 
   const done = (reviews: any[]) => reviews.filter((r) => r.state === 'done');
   const pick = (reviews: any[], head: string) => done(reviews).find((r) => r.head_sha === head) || done(reviews)[0] || null;
-  const rowOf = (r: any) => ({ id: r.id, head_sha: r.head_sha, created_at: r.created_at, findings: r.findings.length, state: r.state });
+  const rowOf = (r: any) => ({ id: r.id, head_sha: r.head_sha, created_at: r.created_at, findings: (r.findings || []).length, state: r.state });
   const unreadOf = (own: { unread: string[] }) => own.unread.map((reason) => ({ file: 'Review', reason }));
 
   // tells the side panel's list about the newest run
   async function note(fields: PrrReviewFields, own: { reviews: any[]; failed?: PrrJobResult }, watched: boolean) {
     if (!root.PRR_SEEN || !named(fields) || own.failed) return;
     const r = own.reviews[0];
-    await root.PRR_SEEN.review(fields as PrrWhere, r ? { id: r.id, state: r.state, findings: r.findings.length } : null, watched).catch(() => {});
+    await root.PRR_SEEN.review(fields as PrrWhere, r ? { id: r.id, state: r.state, findings: (r.findings || []).length } : null, watched).catch(() => {});
   }
   const follow = async (fields: PrrReviewFields, watched: boolean) => note(fields, await made(fields), watched);
 
@@ -88,8 +88,8 @@ declare var PRR_REVIEWS: {
   }
 
   function page(r: any) {
-    return { ok: true, review: header(r), verdict: { decision: DECISION[r.verdict] || '', counts: {} }, findings: r.findings.map(findingOf),
-      next: null, total: r.findings.length, left_out: 0,
+    return { ok: true, review: header(r), verdict: { decision: DECISION[r.verdict] || '', counts: {} }, findings: (r.findings || []).map(findingOf),
+      next: null, total: (r.findings || []).length, left_out: 0,
       coverage: r.files ? notRead(r).map((f) => ({ path: f.path, read: false, reason_not_read: f.why || '' })) : undefined };
   }
 
@@ -104,7 +104,7 @@ declare var PRR_REVIEWS: {
 
   function runningOf(r: any) {
     const progress = r.progress || {};
-    return { stage: progress.text || 'Starting', done: progress.done, of: progress.total, started_at: r.created_at,
+    return { stage: '', done: progress.done, of: progress.total, started_at: r.created_at,
       elapsed_seconds: seconds(r.created_at), quiet_seconds: r.updated_at ? seconds(r.updated_at) : 0, message: '', can_stop: r.can_stop !== false };
   }
 
@@ -121,7 +121,7 @@ declare var PRR_REVIEWS: {
   }
 
   function commentsOf(r: any) {
-    const results = r ? r.findings.map((f: any) => f.comment).filter(Boolean) : [];
+    const results = r ? (r.findings || []).map((f: any) => f.comment).filter(Boolean) : [];
     if (!results.length) return null;
     const count = (name: string) => results.filter((c: any) => c.result === name).length;
     const added = count('added'), failed = count('not_added');
@@ -138,7 +138,7 @@ declare var PRR_REVIEWS: {
     const head = String(fields.head || '');
     const running = own.reviews.find((r) => r.state === 'running');
     const picked = pick(own.reviews, head);
-    const review = picked && { id: picked.id, head_sha: picked.head_sha, created_at: picked.created_at, findings: picked.findings.length,
+    const review = picked && { id: picked.id, head_sha: picked.head_sha, created_at: picked.created_at, findings: (picked.findings || []).length,
       matches_head: head ? picked.head_sha === head : null, decision: DECISION[picked.verdict] || '',
       rules: picked.conventions && picked.conventions.count, message: picked.message || '' };
     // a page left over from before an update can start nothing, AI or not

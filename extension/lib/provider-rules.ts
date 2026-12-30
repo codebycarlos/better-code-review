@@ -18,11 +18,15 @@ declare var PRR_RULES: {
   const deref = (schema: PrrSchemaNode): PrrSchemaNode => (schema.$ref ? DEFS[schema.$ref.split('/').pop()!] : schema);
   const size = (text: string) => Array.from(text).length;
 
+  const kindOf = (schema: PrrSchemaNode) => (Array.isArray(schema.type) ? schema.type[0] : schema.type);
+  const nullable = (schema: PrrSchemaNode) => (Array.isArray(schema.type) && schema.type.includes('null')) || !!(schema.enum && schema.enum.includes(null));
+
   // Whether a value has no mistake against a schema. Unknown fields are ignored.
   function fits(given: PrrSchemaNode, value: any): boolean {
     const schema = deref(given);
-    if (value === null || value === undefined) return false;
-    const kind = schema.type;
+    if (value === null) return nullable(schema);
+    if (value === undefined) return false;
+    const kind = kindOf(schema);
     if (kind === 'object' && !isObject(value)) return false;
     if (kind === 'array' && !Array.isArray(value)) return false;
     if (kind === 'string' && typeof value !== 'string') return false;
@@ -41,7 +45,7 @@ declare var PRR_RULES: {
     }
     if (kind === 'object') {
       if ((schema.required || []).some((name) => !has(value, name))) return false;
-      if (Object.entries(schema.dependencies || {}).some(([name, needs]) => has(value, name) && needs.some((other) => !has(value, other)))) return false;
+      if (Object.entries(schema.dependencies || {}).some(([name, needs]) => (value[name] ?? null) !== null && needs.some((other) => (value[other] ?? null) === null))) return false;
       return Object.entries(schema.properties || {}).every(([name, one]) => !has(value, name) || fits(one, value[name]));
     }
     return true;
@@ -50,11 +54,12 @@ declare var PRR_RULES: {
   // A copy with the known fields only, and only the first part of what is over its limit.
   function trim(given: PrrSchemaNode, value: any): any {
     const schema = deref(given);
-    if (schema.type === 'string' && typeof value === 'string' && !schema.pattern && has(schema, 'maxLength') && size(value) > schema.maxLength!) {
+    const kind = kindOf(schema);
+    if (kind === 'string' && typeof value === 'string' && !schema.pattern && has(schema, 'maxLength') && size(value) > schema.maxLength!) {
       return Array.from(value).slice(0, schema.maxLength).join('');
     }
-    if (schema.type === 'array' && Array.isArray(value)) return value.slice(0, schema.maxItems).map((item) => trim(schema.items!, item));
-    if (schema.type === 'object' && isObject(value) && schema.properties) {
+    if (kind === 'array' && Array.isArray(value)) return value.slice(0, schema.maxItems).map((item) => trim(schema.items!, item));
+    if (kind === 'object' && isObject(value) && schema.properties) {
       return Object.fromEntries(Object.entries(schema.properties).filter(([name]) => has(value, name)).map(([name, one]) => [name, trim(one, value[name])]));
     }
     return value;
@@ -84,29 +89,61 @@ declare var PRR_RULES: {
     }) };
   }
 
+  // A copy where each field that may be null is there, and is null when it is missing or has a mistake.
+  function nulled(given: PrrSchemaNode, value: any): any {
+    const schema = deref(given);
+    if (Array.isArray(value)) return value.map((item) => nulled(schema.items!, item));
+    if (!isObject(value) || !schema.properties) return value;
+    const out: Record<string, any> = Object.assign({}, value);
+    for (const [name, one] of Object.entries(schema.properties)) {
+      if (has(out, name)) out[name] = nulled(one, out[name]);
+      if (nullable(deref(one)) && !fits(one, out[name])) out[name] = null;
+    }
+    return out;
+  }
+
+  // A mistake in a finding's place in the change keeps the finding and drops its lines, as the helper does.
+  function placed(one: any) {
+    const right = (name: string) => has(one, name) && fits(DEFS.finding.properties![name], one[name]);
+    const bad = !['path', 'line', 'start_line', 'side'].every(right)
+      || (one.line !== null && (one.path === null || one.side === null))
+      || (one.line === null && (one.start_line !== null || one.side !== null))
+      || (one.start_line !== null && one.start_line >= one.line);
+    return bad ? Object.assign({}, one, { path: right('path') ? one.path : null, line: null, start_line: null, side: null }) : one;
+  }
+
   function finding(given: object, seen: Set<string>) {
-    const one = trim(DEFS.finding, given);
+    const one = nulled(DEFS.finding, placed(trim(DEFS.finding, given)));
     if (!fits(DEFS.finding, one) || one.id === '_summary' || seen.has(one.id)) return null;
-    if (has(one, 'start_line') && one.start_line >= one.line) return null;
     seen.add(one.id);
     return one;
   }
 
-  // One review: {review}, or {why} when a required field has a mistake.
+  // One review: {review}, or {why} when a field that cannot be null has a mistake.
   function review(given: any, url: string): { why: string; review?: undefined } | { why?: undefined; review: any } {
     const schema = DEFS.review;
-    const one = trim(Object.assign({}, schema, { properties: Object.assign({}, schema.properties, { findings: { type: 'array', maxItems: 1000, items: {} } }) }), given);
-    const wrong: string[] = schema.required.filter((name: string) => !has(one, name) || (name !== 'findings' && !fits(schema.properties[name], one[name])));
-    if (!Array.isArray(one.findings) && !wrong.includes('findings')) wrong.push('findings');
+    // the findings are held to their shape one by one, after the rest
+    const whole = Object.assign({}, schema, { properties: Object.assign({}, schema.properties, { findings: { type: ['array', 'null'], maxItems: 1000, items: {} } }) });
+    const trimmed = trim(whole, given);
+    const list = isObject(trimmed) && Array.isArray(trimmed.findings) ? trimmed.findings : null;
+    const one = nulled(whole, trimmed);
+    // null is a branch that is not pushed; anything else that is not an address is a mistake
+    const unaddressed = !isObject(trimmed) || !fits(schema.properties.pr, trimmed.pr);
+    const wrong: string[] = schema.required.filter((name: string) => name !== 'findings' && !nullable(deref(schema.properties[name])) && !fits(schema.properties[name], one[name]));
+    if (unaddressed) wrong.push('pr');
+    if (!list && !(isObject(given) && given.findings === null)) wrong.push('findings');
     if (wrong.length) return { why: 'A review could not be read: its ' + wrong.join(', ') + ' is missing or wrong.' };
+    if (one.pr === null) return { review: null };
     if (one.pr.toLowerCase() !== url.toLowerCase()) return { why: 'A review of another pull request was left out.' };
     const seen = new Set<string>();
-    one.findings = one.findings.map((f: unknown) => (isObject(f) ? finding(f, seen) : null)).filter(Boolean);
-    for (const name of Object.keys(one)) {
-      if (!schema.required.includes(name) && !fits(schema.properties[name], one[name])) delete one[name];
-    }
+    const kept = (list || []).map((f: unknown) => (isObject(f) ? finding(f, seen) : null)).filter(Boolean);
+    one.findings = kept.length ? kept : null;
+    if (has(one, 'can_stop') && !fits(schema.properties.can_stop, one.can_stop)) delete one.can_stop;
     const rows = (one.checks || []).concat((one.conventions && one.conventions.list) || []);
-    for (const row of rows) if (row.findings) row.findings = row.findings.filter((id: string) => seen.has(id));
+    for (const row of rows) {
+      const ids = (row.findings || []).filter((id: string) => seen.has(id));
+      row.findings = ids.length ? ids : null;
+    }
     return { review: one };
   }
 
@@ -116,6 +153,7 @@ declare var PRR_RULES: {
     for (const raw of output.reviews) {
       const got = review(raw, given.pr.url);
       if (got.why) { unread.push(got.why); continue; }
+      if (!got.review) continue;
       if (ids.has(got.review.id)) continue;
       ids.add(got.review.id);
       out.push(got.review);

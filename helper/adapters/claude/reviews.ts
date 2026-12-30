@@ -79,15 +79,15 @@ export function save(id: string, changes: Obj): Obj | null {
     const review = readReview(id);
     if (!review || review.state !== 'running') return null;
     Object.assign(review, changes, { updated_at: now() });
-    if (review.state !== 'running') delete review.progress;
+    if (review.state !== 'running') review.progress = null;
     writeAtomic(file(id), review);
     db().query('UPDATE adapter_job SET state = ?, updated_at = ? WHERE id = ?').run(review.state, review.updated_at, id);
     return review;
   });
 }
 
-export function progress(id: string, text: string, done?: number, total?: number): void {
-  save(id, { progress: { text: text.slice(0, 80), ...(total ? { done, total } : {}) } });
+export function progress(id: string, done: number, total: number): void {
+  save(id, { progress: { done, total } });
 }
 
 /** A review still marked running whose process is gone becomes failed. */
@@ -133,7 +133,10 @@ function claim(request: Obj, head: string): [string, boolean] {
     db().query('INSERT INTO adapter_job (id, pr, state, data, updated_at) VALUES (?, ?, ?, ?, ?)')
       .run(id, url.toLowerCase(), 'running', JSON.stringify({ ...request, id }), time);
     remember(id, process.pid);
-    writeAtomic(file(id), { format: 1, id, pr: url, head_sha: head, created_at: time, updated_at: time, state: 'running', findings: [], progress: { text: '' } });
+    writeAtomic(file(id), {
+      format: 2, id, pr: url, head_sha: head, created_at: time, updated_at: time, state: 'running', findings: null, progress: null,
+      message: null, since_sha: null, summary: null, verdict: null, checks: null, conventions: null, files: null, ticket: null, details: null,
+    });
     return [id, true];
   });
 }

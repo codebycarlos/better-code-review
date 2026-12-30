@@ -1,0 +1,15 @@
+[
+  {"name": "good lines", "given": {"path": "a.ts", "line": 5, "start_line": 3, "side": "LEFT"}, "shown": ["a.ts", 5, 3, "LEFT"]},
+  {"name": "file only", "given": {"path": "a.ts", "line": null, "start_line": null, "side": null}, "shown": ["a.ts", null, null, null]},
+  {"name": "no side", "given": {"path": "a.ts", "line": 5, "start_line": null, "side": null}, "shown": ["a.ts", null, null, null]},
+  {"name": "bad side", "given": {"path": "a.ts", "line": 5, "start_line": null, "side": "UP"}, "shown": ["a.ts", null, null, null]},
+  {"name": "side without line", "given": {"path": "a.ts", "line": null, "start_line": null, "side": "LEFT"}, "shown": ["a.ts", null, null, null]},
+  {"name": "bad line", "given": {"path": "a.ts", "line": "5", "start_line": null, "side": "RIGHT"}, "shown": ["a.ts", null, null, null]},
+  {"name": "line without path", "given": {"path": null, "line": 5, "start_line": null, "side": "RIGHT"}, "shown": [null, null, null, null]},
+  {"name": "bad path", "given": {"path": "/a.ts", "line": 5, "start_line": null, "side": "RIGHT"}, "shown": [null, null, null, null]},
+  {"name": "long path", "given": {"path": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "line": 5, "start_line": null, "side": "RIGHT"}, "shown": [null, null, null, null]},
+  {"name": "start after line", "given": {"path": "a.ts", "line": 5, "start_line": 9, "side": "RIGHT"}, "shown": ["a.ts", null, null, null]},
+  {"name": "start without line", "given": {"path": "a.ts", "line": null, "start_line": 2, "side": null}, "shown": ["a.ts", null, null, null]},
+  {"name": "bad start", "given": {"path": "a.ts", "line": 5, "start_line": 0, "side": "RIGHT"}, "shown": ["a.ts", null, null, null]},
+  {"name": "missing start_line", "given": {"path": "a.ts", "line": 5, "side": "RIGHT"}, "shown": ["a.ts", null, null, null]}
+]

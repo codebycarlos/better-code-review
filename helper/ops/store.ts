@@ -119,7 +119,7 @@ export function loadCounted(file: string): [ReviewFile, number] {
     const parsed = reviewFormat.parse(raw);
     const written = reviewFormat.items(parsed, 'findings').length;
     const [review] = reviewFormat.shown(parsed);
-    return [review, written - review.findings.length];
+    return [review, written - (review.findings?.length ?? 0)];
   } catch (err) {
     if (err instanceof reviewFormat.Unreadable) {
       if (err.message === 'newer') throw new ReviewError('This review was saved by a newer version. Update the extension to see it.');
@@ -149,30 +149,30 @@ const VERDICTS: Record<string, string> = { approve: 'Approve', comment: 'Comment
 
 /** A checked review in the shape the requests read. */
 export function shaped(data: ReviewFile): Report {
-  const [, owner, repo, pr] = URL_OF_PR.exec(data.pr)!;
+  const [, owner = '', repo = '', pr = 0] = URL_OF_PR.exec(data.pr ?? '') ?? [];
   const findings: ReportFinding[] = [];
   const comments: Report['comments'] = [];
   for (const found of data.findings ?? []) {
-    const convention = found.convention ?? {};
+    const convention = found.convention;
     const finding = {
       id: found.id, headline: found.title || '', path: found.path || '', line: found.line ?? null, start_line: found.start_line ?? null,
-      convention: convention.title || '', convention_text: convention.text || '', convention_url: convention.url || '',
+      convention: convention?.title || '', convention_text: convention?.text || '', convention_url: convention?.url || '',
     };
     findings.push(finding);
     comments.push({
       finding: found.id, body: found.body || '', path: finding.path, line: finding.line, start_line: finding.start_line,
-      side: found.side || 'RIGHT', comment: found.comment ?? null,
+      side: found.side ?? '', comment: found.comment ?? null,
     });
   }
   const report: Report = {
-    meta: { owner: owner!, repo: repo!, pr: Number(pr), head_sha: data.head_sha.toLowerCase(), base_sha: '', title: '' },
+    meta: { owner, repo, pr: Number(pr), head_sha: data.head_sha.toLowerCase(), base_sha: '', title: '' },
     review_key: data.id, created_at: data.created_at, state: data.state,
     verdict: { decision: VERDICTS[data.verdict ?? ''] ?? '', counts: {} },
     findings, comments, summary: { text: data.summary || '' }, shared: data,
   };
   if (data.files && Object.keys(data.files).length) {
     const unread = (data.files.not_read ?? []).map((f) => ({ path: f.path, read: false, reason_not_read: f.why || '' }));
-    report.coverage = { files: unread, total: data.files.total };
+    report.coverage = { files: unread, total: data.files.total ?? undefined };
   }
   return report;
 }
@@ -221,8 +221,8 @@ export function listReviews({ repo, pr, folder, unreadable }:
       }
       continue;
     }
-    const hit = URL_OF_PR.exec(data.pr)!;
-    if (!wanted(hit)) continue;
+    const hit = data.pr === null ? null : URL_OF_PR.exec(data.pr)!;
+    if (!hit || !wanted(hit)) continue;     // a branch that is not pushed is under no pull request
     rows.push({
       id: path.basename(file).slice(0, -5), repo: `${hit[1]}/${hit[2]}`, pr: Number(hit[3]), head_sha: data.head_sha.toLowerCase(),
       created_at: data.created_at, state: data.state, key: data.id, verdict: VERDICTS[data.verdict ?? ''] ?? '',

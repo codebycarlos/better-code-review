@@ -2,7 +2,7 @@
 import schema from '../../format/review.schema.json' with { type: 'json' };
 
 type Schema = {
-  type?: string; const?: unknown; enum?: string[]; minimum?: number; minLength?: number; maxLength?: number; maxItems?: number;
+  type?: string | string[]; const?: unknown; enum?: (string | null)[]; minimum?: number; minLength?: number; maxLength?: number; maxItems?: number;
   pattern?: string; description?: string; items?: Schema; properties?: Record<string, Schema>; required?: string[];
   dependencies?: Record<string, string[]>;
 };
@@ -20,6 +20,9 @@ export class Unreadable extends Error {}
 
 const isObject = (value: unknown): value is Obj => typeof value === 'object' && value !== null && !Array.isArray(value);
 
+const kindOf = (s: Schema): string | undefined => (Array.isArray(s.type) ? s.type[0] : s.type);
+const nullable = (s: Schema): boolean => Boolean((Array.isArray(s.type) && s.type.includes('null')) || s.enum?.includes(null));
+
 function fits(kind: string, value: unknown): boolean {
   if (kind === 'integer') return Number.isInteger(value);
   if (kind === 'object') return isObject(value);
@@ -32,7 +35,8 @@ const lengthOf = (text: string): number => [...text].length;
 
 /** Each problem with a value: its place (names and positions), wrong, long or unknown, and the message. */
 function* walk(s: Schema, value: unknown, at: Place = []): Generator<Problem> {
-  const kind = s.type;
+  if (value === null && nullable(s)) return;
+  const kind = kindOf(s);
   if (kind && !fits(kind, value)) {
     yield [at, 'wrong', 'must be ' + NAMES[kind]];
     return;
@@ -42,12 +46,13 @@ function* walk(s: Schema, value: unknown, at: Place = []): Generator<Problem> {
   if (kind === 'integer' && s.minimum !== undefined && (value as number) < s.minimum) yield [at, 'wrong', `must be ${s.minimum} or more`];
   if (kind === 'string') {
     const text = value as string;
-    if (lengthOf(text) < (s.minLength ?? 0)) yield [at, 'wrong', 'is empty. Leave it out instead'];
+    if (lengthOf(text) < (s.minLength ?? 0)) yield [at, 'wrong', 'is empty. Write null instead'];
     else if (s.pattern && !new RegExp(s.pattern).test(text)) yield [at, 'wrong', 'is not in the right form. ' + (s.description ?? '')];
     if (s.maxLength !== undefined && lengthOf(text) > s.maxLength) yield [at, 'long', `is longer than ${s.maxLength} characters`];
   }
   if (kind === 'array') {
     const list = value as unknown[];
+    if (!list.length && nullable(s)) yield [at, 'wrong', 'is empty. Write null instead'];
     if (s.maxItems !== undefined && list.length > s.maxItems) yield [at, 'long', `has more than ${s.maxItems} entries`];
     for (const [n, item] of list.entries()) yield* walk(s.items!, item, [...at, n]);
   }
@@ -59,7 +64,7 @@ function* walk(s: Schema, value: unknown, at: Place = []): Generator<Problem> {
     }
     for (const [name, needs] of Object.entries(s.dependencies ?? {})) {
       for (const other of needs) {
-        if (Object.hasOwn(object, name) && !Object.hasOwn(object, other)) yield [at, 'wrong', `has ${name} but no ${other}`];
+        if ((object[name] ?? null) !== null && (object[other] ?? null) === null) yield [at, 'wrong', `has ${name} but no ${other}`];
       }
     }
     for (const [name, item] of Object.entries(object)) {
@@ -88,7 +93,7 @@ function* beyondSchema(review: Obj): Generator<Problem> {
     }
     const first = f.start_line, last = f.line;
     if (fits('integer', first) && fits('integer', last) && (first as number) >= (last as number)) {
-      yield [['findings', n, 'start_line'], 'wrong', 'must be before line. Leave it out for one line'];
+      yield [['findings', n, 'start_line'], 'wrong', 'must be before line. Write null for one line'];
     }
     if (typeof f.body === 'string' && f.body.includes('<!-- pr-review:')) {
       yield [['findings', n, 'body'], 'wrong', 'holds the hidden mark. Add the mark only on GitHub'];
@@ -146,32 +151,69 @@ export function parse(raw: Uint8Array): Obj {
   return review;
 }
 
+const POSITION = ['path', 'line', 'start_line', 'side'];
+
+/** The deepest part of a place that may be null, as its length. 0 when there is none; never above a finding. */
+function spare(at: Place): number {
+  let s: Schema | undefined = SCHEMA, found = 0;
+  for (const [n, step] of at.entries()) {
+    s = typeof step === 'number' ? s?.items : s?.properties?.[step];
+    if (!s) break;
+    if (nullable(s) && !(at[0] === 'findings' && at.length > 1 && n < 2)) found = n + 1;
+  }
+  return found;
+}
+
 /** [review, left out] from a parsed file, changed in place to the way it is shown. Throws Unreadable.
  *
- *  Text and lists that are too long are cut. A finding with a mistake is left out, and so is an optional part with one.
- *  A mistake in a required field makes the whole file unreadable. */
+ *  Text and lists that are too long are cut. A mistake shows as null where the format allows null. Else a finding with it
+ *  is left out, and a mistake in any other required field makes the whole file unreadable. */
 export function shown(review: Obj): [ReviewFile, string[]] {
   const version = review.format;
   if (fits('integer', version) && (version as number) > FORMAT) throw new Unreadable('newer');
-  const bad = new Set<number>(), parts = new Set<string>(), leftOut: string[] = [];
+  const bad = new Set<number>(), leftOut: string[] = [], nulls: Place[] = [];
+  // the findings whose place in the change has a mistake, each with whether its path does
+  const misplaced = new Map<number, boolean>();
+  const holderOf = (at: Place): any => at.slice(0, -1).reduce((holder: any, step) => holder?.[step], review);
   for (const [at, kind, message] of problems(review)) {
     if (kind === 'unknown') continue;
+    const last = at[at.length - 1]!;
+    // a mistake in a finding's place keeps the finding and drops its lines. A path is never cut: it would name another file
+    if (at[0] === 'findings' && (at.length === 3 ? POSITION.includes(last as string) : at.length === 2 && /^has \w+ but no /.test(message))) {
+      misplaced.set(at[1] as number, misplaced.get(at[1] as number) || last === 'path');
+      leftOut.push(`${place(at)} ${message}`);
+      continue;
+    }
     if (kind === 'long') {
-      let holder: any = review;
-      for (const step of at.slice(0, -1)) holder = holder?.[step];
-      const last = at[at.length - 1]!;
-      if (holder?.[last] === undefined) continue;     // inside a part of a list that has already been cut off
+      const holder = holderOf(at), value = holder?.[last];
+      if (value === undefined || value === null) continue;     // inside a part of a list that has already been cut off
       const limit = Number(/\d+/.exec(message)![0]);
-      const value = holder[last];
       holder[last] = typeof value === 'string' ? [...value].slice(0, limit).join('') : value.slice(0, limit);
       continue;
     }
-    if (at[0] === 'findings' && at.length > 1) bad.add(at[1] as number);
-    else if (!at.length || SCHEMA.required!.includes(at[0] as string)) throw new Unreadable(`${place(at)} ${message}`);
-    else parts.add(at[0] as string);
+    // null means a branch that is not pushed; a wrong or missing address is still a mistake
+    const depth = at[0] === 'pr' ? 0 : spare(at);
+    // an empty list of findings means what null means
+    if (at.length === 1 && at[0] === 'findings' && !(Array.isArray(review.findings) && !review.findings.length)) {
+      throw new Unreadable(`${place(at)} ${message}`);
+    }
+    if (depth) nulls.push(at.slice(0, depth));
+    else if (at[0] === 'findings' && at.length > 1) bad.add(at[1] as number);
+    else throw new Unreadable(`${place(at)} ${message}`);
     leftOut.push(`${place(at)} ${message}`);
   }
-  review.findings = (review.findings as unknown[]).filter((_, n) => !bad.has(n));
-  for (const name of parts) delete review[name];
+  // after every check, so that each problem is found in the file as written
+  for (const at of nulls) {
+    const holder = holderOf(at);
+    if (holder) holder[at[at.length - 1]!] = null;
+  }
+  for (const [n, path] of misplaced) {
+    const finding = (review.findings as unknown[])[n];
+    if (isObject(finding)) Object.assign(finding, { line: null, start_line: null, side: null }, path ? { path: null } : {});
+  }
+  if (Array.isArray(review.findings)) {
+    const kept = review.findings.filter((_, n) => !bad.has(n));
+    review.findings = kept.length ? kept : null;
+  }
   return [review as ReviewFile, leftOut];
 }

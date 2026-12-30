@@ -45,7 +45,7 @@ function installStub(fx: any) {
       postMessage({ job, input }: any) {
         const f = self.__fx;
         self.__calls.push({ op: job, at: Date.now(), fields: input });
-        if (job === 'review') f.made = [{ format: 1, id: 'made-1', pr: input.pr.url, head_sha: 'a'.repeat(40), created_at: new Date().toISOString().slice(0, 19) + 'Z', state: 'running', findings: [] }];
+        if (job === 'review') f.made = [{ format: 2, id: 'made-1', pr: input.pr.url, head_sha: 'a'.repeat(40), created_at: new Date().toISOString().slice(0, 19) + 'Z', state: 'running', findings: null, message: null, progress: null, since_sha: null, summary: null, verdict: null, checks: null, conventions: null, files: null, ticket: null, updated_at: null, details: null }];
         const output = ({ hello: { name: 'Test AI', version: '1', jobs: ['review', 'reviews', 'stop'] }, review: { id: 'made-1' }, reviews: { reviews: f.made ?? [] }, stop: {} } as any)[job];
         setTimeout(() => heard.forEach((one) => one({ interface: 1, ok: true, output })), 5);
       }
@@ -127,10 +127,10 @@ test('confirming starts one review for this pull request, shows the stage and of
     assert.equal(started.length, 1);
     assert.deepEqual(started[0].fields.pr, { url: PR_URL }, 'the address only: no folder');
     assert.match(await stateText(s), /^Reviewing…/);
-    await s.worker.evaluate(() => { self.__fx.made[0].progress = { text: 'reviewers reading (2 of 5 done)', done: 2, total: 5 }; });
+    await s.worker.evaluate(() => { self.__fx.made[0].progress = { done: 2, total: 5 }; });
     await s.poke();
     await until(s.page, () => document.querySelector('[data-prr-row="claude"] .prr-rr-state')!.textContent.includes('2 of 5'));
-    assert.equal(await stateText(s), 'Reviewing… reviewers reading (2 of 5 done)');
+    assert.equal(await stateText(s), 'Reviewing… 2 of 5');
     assert.equal(await s.page.locator(ROW + ' button').innerText(), 'Stop');
     assert.equal(await s.page.locator(ROW + ' button').getAttribute('aria-label'), 'Stop the review');
     await shoot(s, 'reviewing', 'light');

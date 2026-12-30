@@ -32,7 +32,8 @@ test('one bad field keeps the whole push out', () => {
   expect(shared.OPS['sync.pull']!(pr).entries).toEqual({});
 });
 
-const review = { format: 1, id: 'r1', pr: 'https://github.com/o/r/pull/1', head_sha: 'a'.repeat(40), created_at: '2026-01-01T00:00:00Z', state: 'done', findings: [] };
+const review = { format: 2, id: 'r1', pr: 'https://github.com/o/r/pull/1', head_sha: 'a'.repeat(40), created_at: '2026-01-01T00:00:00Z', state: 'done', findings: null,
+  message: null, progress: null, since_sha: null, summary: null, verdict: null, checks: null, conventions: null, files: null, ticket: null, updated_at: null, details: null };
 
 test('the reviews folder is the default until set, and a bad one is refused', () => {
   expect(store.reviewsFolder()).toBe(store.defaultReviewsFolder());

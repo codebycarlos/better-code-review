@@ -111,7 +111,7 @@ The worker (`lib/reviews.ts`) runs AI reviews with the connected AI. The page is
 
 | Field | Holds |
 |---|---|
-| `running` | `null`, or `{stage, stage_key, done, of, started_at, elapsed_seconds, quiet_seconds, message, can_stop}`. `stage` is the review's `progress.text`, `done` and `of` its `progress.done` and `total` (`null` when not given), `message` the review's own line, or `""`. `can_stop`: **Stop** can end it, false for a saved file |
+| `running` | `null`, or `{stage, stage_key, done, of, started_at, elapsed_seconds, quiet_seconds, message, can_stop}`. `stage` is `""` for a saved review, `done` and `of` its `progress.done` and `total` (`null` when not given), `message` the review's own line, or `""`. `can_stop`: **Stop** can end it, false for a saved file |
 | `last` | `null`, or how the newest run ended: `{state, headline, reason, not_added, checks, log_tail, started_at, finished_at}`. `state` is `failed`, `stopped` (the review says `stopped`, `reason` is its `message`) or `partial` (a check failed, `reason` names it). |
 | `review` | `null`, or the picked review: `{id, head_sha, created_at, findings, matches_head, decision, rules, message}`. `message` is the review's own line, or `""` |
 | `comments` | `null`, or how adding that review's comments went: `{state (partial or done), reason, added, skipped, failed, total}`. `reason` is the `why` of the first comment not added, as written. `skipped` counts `already_there`. `total` is `added` plus `failed` |

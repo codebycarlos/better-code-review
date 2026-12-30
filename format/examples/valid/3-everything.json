@@ -1,57 +1,79 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "acme-app-12-c",
   "pr": "https://github.com/acme/app/pull/12",
   "head_sha": "4f1c2ab09d3e5f6789a0b1c2d3e4f5061728394a",
   "created_at": "2026-01-15T10:30:00Z",
   "state": "done",
-  "message": "GitHub refused 1 comment.",
   "findings": [
     {
       "id": "basket-total",
+      "body": "`total` is never reset, so the second basket starts with the first one's price.\n\nCould `clear()` set it to 0?",
       "title": "The total is never reset",
       "path": "src/basket.ts",
       "line": 42,
       "start_line": 40,
-      "body": "`total` is never reset, so the second basket starts with the first one's price.\n\nCould `clear()` set it to 0?",
+      "side": "RIGHT",
+      "convention": null,
       "comment": {
-        "result": "added"
+        "result": "added",
+        "id": null,
+        "node_id": null,
+        "why": null
       }
     },
     {
       "id": "price-name",
+      "body": "Is this pence or pounds? `priceInPence` would say it.",
       "title": "Price has no unit",
       "path": "src/price.ts",
       "line": 7,
+      "start_line": null,
       "side": "RIGHT",
-      "body": "Is this pence or pounds? `priceInPence` would say it.",
       "convention": {
         "title": "Names say the unit",
         "text": "A number that has a unit carries the unit in its name.",
+        "source": null,
         "url": "https://example.com/guide#units"
       },
       "comment": {
-        "result": "already_there"
+        "result": "already_there",
+        "id": null,
+        "node_id": null,
+        "why": null
       }
     },
     {
       "id": "old-test",
+      "body": "This was the only test of a refund. Is it covered somewhere else?",
       "title": "The refund test was removed",
       "path": "test/refund.test.ts",
       "line": 18,
+      "start_line": null,
       "side": "LEFT",
-      "body": "This was the only test of a refund. Is it covered somewhere else?",
+      "convention": null,
       "comment": {
         "result": "not_added",
+        "id": null,
+        "node_id": null,
         "why": "GitHub refused it."
       }
     },
     {
       "id": "no-voucher",
+      "body": "The ticket asks for vouchers, and nothing here adds them.",
       "title": "Vouchers are not in this change",
-      "body": "The ticket asks for vouchers, and nothing here adds them."
+      "path": null,
+      "line": null,
+      "start_line": null,
+      "side": null,
+      "convention": null,
+      "comment": null
     }
   ],
+  "message": "GitHub refused 1 comment.",
+  "progress": null,
+  "since_sha": null,
   "summary": "The basket works. One total is wrong after a clear, and vouchers are missing.",
   "verdict": "request_changes",
   "checks": [
@@ -66,6 +88,7 @@
     {
       "name": "Bugs",
       "state": "ran",
+      "note": null,
       "findings": [
         "basket-total",
         "old-test"
@@ -74,17 +97,21 @@
     {
       "name": "Accessibility",
       "state": "skipped",
-      "note": "No screens changed."
+      "note": "No screens changed.",
+      "findings": null
     },
     {
       "name": "Security",
       "state": "failed",
-      "note": "It took too long."
+      "note": "It took too long.",
+      "findings": null
     }
   ],
   "conventions": {
     "state": "used",
-    "count": 12
+    "count": 12,
+    "note": null,
+    "list": null
   },
   "files": {
     "total": 5,
@@ -103,7 +130,8 @@
     "points": [
       {
         "text": "A shopper can empty the basket",
-        "state": "met"
+        "state": "met",
+        "note": null
       },
       {
         "text": "Vouchers are removed too",
@@ -111,5 +139,7 @@
         "note": "No change adds it."
       }
     ]
-  }
+  },
+  "updated_at": null,
+  "details": null
 }

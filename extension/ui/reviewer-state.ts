@@ -150,7 +150,7 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
     const direct = run.can_stop === true ? [CONTROLS.cancel] : [];
     const saved = Math.round((Date.now() - run.quiet_seconds * 1000) / 60000) * 60000;
     if (run.quiet_seconds >= QUIET_SECONDS) return base('reviewing', 'Still running', { reason: 'Last update at ' + clock(saved), direct, written });
-    const count = Number.isInteger(run.done) && Number.isInteger(run.of) && !str(run.stage).includes(run.done + ' of ' + run.of) ? ', ' + run.done + ' of ' + run.of : '';
+    const count = Number.isInteger(run.done) && Number.isInteger(run.of) && !str(run.stage).includes(run.done + ' of ' + run.of) ? (str(run.stage) ? ', ' : ' ') + run.done + ' of ' + run.of : '';
     return base('reviewing', ('Reviewing… ' + clean(run.stage, 80)).trim() + count, { direct, written });
   }
 

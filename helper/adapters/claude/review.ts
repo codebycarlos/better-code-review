@@ -40,11 +40,13 @@ function findingsOf(raw: Obj, files: pulls.File[]): [Obj, string][] {
   }
   return [...merged].map(([where, one], index) => {
     const [path, side, line] = JSON.parse(where);
-    const finding: Obj = { id: `f${index + 1}`, body: one.body };
+    const finding: Obj = {
+      id: `f${index + 1}`, body: one.body, title: null, path: null, line: null, start_line: null, side: null, convention: null, comment: null,
+    };
     if (path && (side === 'RIGHT' || side === 'LEFT') && Number.isInteger(line) && line > 0) Object.assign(finding, { path, side, line });
     const [title, convention] = ['title', 'convention'].map((name) => String(one[name] ?? '').trim().slice(0, 200));
     if (title) finding.title = title;
-    if (convention) finding.convention = { title: convention };
+    if (convention) finding.convention = { title: convention, text: null, source: null, url: null };
     let match = '';
     const hit = lines.get(where);
     if (hit) {
@@ -82,12 +84,12 @@ async function readThreads(url: string): Promise<Seen> {
   return { id: first!.id, state: first!.state, pending, marks };
 }
 
-function ids(comment: Obj): Obj {
+function posted(result: 'added' | 'already_there', comment: Obj): Obj {
   const number = String(comment.fullDatabaseId || '');
-  return { ...(comment.id ? { node_id: comment.id } : {}), ...(/^[0-9]+$/.test(number) ? { id: Number(number) } : {}) };
+  return { result, id: /^[0-9]+$/.test(number) ? Number(number) : null, node_id: comment.id || null, why: null };
 }
 
-const notAdded = (why: string) => ({ result: 'not_added', why: why.slice(0, 200) });
+const notAdded = (why: string) => ({ result: 'not_added', id: null, node_id: null, why: why.slice(0, 200) });
 
 async function mutate(query: string, fields: Obj): Promise<Obj> {
   const args = ['api', 'graphql', '-f', 'query=' + query];
@@ -108,10 +110,10 @@ async function addComments(reviewId: string, url: string, found: [Obj, string][]
   for (const [n, [finding, match]] of found.entries()) {
     const marked = seen.marks.get(match);
     if (marked) {
-      finding.comment = { ...ids(marked), result: 'already_there' };
+      finding.comment = posted('already_there', marked);
       continue;
     }
-    reviews.progress(reviewId, 'Adding comments', n, found.length);
+    reviews.progress(reviewId, n, found.length);
     if (!stopped) {
       try {
         const current: Seen = pending ? await readThreads(url) : seen;
@@ -128,10 +130,10 @@ async function addComments(reviewId: string, url: string, found: [Obj, string][]
     const body = `${finding.body}\n\n<!-- pr-review:1 review=${reviewId} finding=${finding.id} match=${match} -->`;
     try {
       const data = await mutate(ADD, { review: pending, body, path: finding.path, line: finding.line, side: finding.side });
-      finding.comment = { ...ids(data.addPullRequestReviewThread.thread.comments.nodes[0]), result: 'added' };
+      finding.comment = posted('added', data.addPullRequestReviewThread.thread.comments.nodes[0]);
     } catch {
       const there = await readThreads(url).then((s) => s.marks.get(match), () => undefined);
-      finding.comment = there ? { ...ids(there), result: 'added' } : notAdded('GitHub refused it.');
+      finding.comment = there ? posted('added', there) : notAdded('GitHub refused it.');
     }
   }
 }
@@ -139,19 +141,17 @@ async function addComments(reviewId: string, url: string, found: [Obj, string][]
 export async function review(reviewId: string): Promise<void> {
   const given = reviews.given(reviewId);
   const url: string = given.pr.url;
-  reviews.progress(reviewId, '');
   reviews.save(reviewId, { head_sha: (await pulls.view(url)).headRefOid });
   const since: string | undefined = given.since_sha;
   const answer = await ask(given.instructions, SCHEMA, [], false);
   if (!answer.reviewed) {
     throw new Failure(('Claude could not review this. ' + String(answer.problem ?? '').trim().slice(0, 150)).trim().slice(0, 200));
   }
-  reviews.progress(reviewId, 'Adding comments');
   const found = findingsOf(answer, pulls.parse(await pulls.diff(url)));
   await addComments(reviewId, url, found.filter(([, match]) => match));
-  const done: Obj = { state: 'done', findings: found.map(([finding]) => finding) };
-  const summary = String(answer.summary ?? '').trim();
-  if (summary) done.summary = summary;
+  const done: Obj = {
+    state: 'done', findings: found.length ? found.map(([finding]) => finding) : null, summary: String(answer.summary ?? '').trim().slice(0, 4000) || null,
+  };
   if (since) {
     done.since_sha = since;
     done.message = `Claude was asked to review only the commits after ${since.slice(0, 7)}.`;
