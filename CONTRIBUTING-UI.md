@@ -22,6 +22,10 @@ Then check:
 - [ ] A change to comment UI passes the [GitHub views checklist](docs/github-views.md#checklist).
 - [ ] You have [run it for real](docs/testing.md#run-every-feature-change-for-real) in Chrome.
 
+## Tooltips
+
+Only the first tooltip waits. With one already up, or just gone, the next shows at once. A tooltip timed in code takes its wait from `UI.kit.tipIn` and calls `UI.kit.tipOut` when it goes.
+
 ## Two GitHub pages
 
 GitHub styles some things differently on the Overview (Conversation) page and on Files changed. Follow the Overview page, and restyle Files changed to match. This covers what we add and GitHub's own controls that sit beside it, such as the add-reaction button and the Pending label's tooltip.

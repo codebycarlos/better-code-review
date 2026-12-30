@@ -148,6 +148,7 @@ code, pre { font-family: var(--prr-mono); }
 /* the name of an icon button, on hover and on keyboard focus */
 .prr-tip-anchor { position: relative; display: inline-flex; flex: none; }
 .prr-tip { position: absolute; right: 100%; top: 50%; translate: 0 -50%; z-index: 1; margin-right: var(--base-size-4, 4px); padding: var(--base-size-4, 4px) var(--base-size-8, 8px); border-radius: var(--borderRadius-medium, 6px); background: #25292e; color: #fff; font-size: 12px; font-weight: 400; white-space: nowrap; visibility: hidden; }
-.prr-tip-anchor:hover .prr-tip, .prr-tip-anchor:has(:focus-visible) .prr-tip { visibility: visible; }
+.prr-tip-anchor:hover .prr-tip, .prr-tip-anchor:has(:focus-visible) .prr-tip { visibility: visible; animation: prr-tip-in .1s ease-in .1s both; }
+@keyframes prr-tip-in { from { opacity: 0; } }
 .prr-tip-anchor[data-prr-hushed] .prr-tip { visibility: hidden; }
 @media (forced-colors: active) { .prr-tip { border: 1px solid CanvasText; } }

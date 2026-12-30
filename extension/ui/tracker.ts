@@ -127,6 +127,7 @@ interface PrrUi { tracker: PrrTracker }
       if (!opener) return;
       const from = opener, inside = pop.contains(active());
       opener = null;
+      UI.kit.tipOut();
       if (inside) { hushed = true; UI.kit.returnFocus(from); hushed = false; }
       pop.hidePopover();
       pop.replaceChildren();
@@ -172,6 +173,7 @@ interface PrrUi { tracker: PrrTracker }
       clearTimeout(timer);
       if (opener === cell || !cell.isConnected || !shown) return;
       close();
+      UI.kit.tipIn(0, cell);
       const { items, words } = shown, [from, to] = range(cell), item = items[from]!;
       const name = to - from > 1 ? capital(words.many) + ' ' + (from + 1) + ' to ' + to : capital(words.one) + ' ' + (from + 1) + ' of ' + items.length;
       const card = el('div', { class: 'prr-track-card' });
@@ -200,7 +202,7 @@ interface PrrUi { tracker: PrrTracker }
 
     // one set of listeners for every cell
     const cellOf = (event: Event) => (event.target as Element).closest<HTMLElement>('.prr-track-cell');
-    cells.addEventListener('pointerover', (event) => { const cell = cellOf(event); if (cell && event.pointerType !== 'touch') later(150, () => show(cell)); });
+    cells.addEventListener('pointerover', (event) => { const cell = cellOf(event); if (cell && event.pointerType !== 'touch') later(UI.kit.tipIn(150, cell) ? 0 : 150, () => show(cell)); });
     cells.addEventListener('focusin', (event) => { const cell = cellOf(event); if (cell && !hushed && cell.matches(':focus-visible')) show(cell); });
     cells.addEventListener('click', (event) => {
       const cell = cellOf(event);
@@ -226,7 +228,7 @@ interface PrrUi { tracker: PrrTracker }
       event.preventDefault();
       rows[Math.max(0, Math.min(i + by, rows.length - 1))]!.focus();
     });
-    track.addEventListener('pointerleave', () => later(300, () => { if (!pop.contains(active()) && !(opener && opener.matches(':focus-visible'))) close(); }));
+    track.addEventListener('pointerleave', () => { if (!opener) UI.kit.tipOut(); later(300, () => { if (!pop.contains(active()) && !(opener && opener.matches(':focus-visible'))) close(); }); });
     pop.addEventListener('pointerenter', () => clearTimeout(timer));
     pop.addEventListener('pointerover', () => clearTimeout(timer));
     track.addEventListener('focusout', (event) => { if (opener && event.relatedTarget && !track.contains(event.relatedTarget as Node)) close(); });
