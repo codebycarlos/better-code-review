@@ -25,7 +25,7 @@ interface PrrUi { setStatus: PrrSetStatus }
   const { el, icon, id } = UI.kit;
   const WORDS: Record<PrrThreadStatus, string> = { draft: 'Draft', improve: 'Needs editing', ready: 'Ready', open: 'To address', reply: 'To reply', addressed: 'Addressed', resolved: 'Resolved' };
   const HINTS: Record<PrrThreadStatus, string | null> = {
-    draft: null, improve: 'You want better wording', ready: 'You are happy to submit your review with it',
+    draft: null, improve: 'You want to change it', ready: 'You are happy to submit your review with it',
     open: null, reply: 'Private to you', addressed: 'Private to you', resolved: 'Everyone sees this on GitHub'
   };
 

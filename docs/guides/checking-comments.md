@@ -35,7 +35,7 @@ Each thread has a status, at the end of its bottom row. Each of your pending com
 
 | Your comment is | Choose from |
 |---|---|
-| Pending | **Draft**: where it starts. **Needs editing**: you want better wording. **Ready**: you are happy to submit it. |
+| Pending | **Draft**: where it starts. **Needs editing**: you want to change it. **Ready**: you are happy to submit it. |
 | Submitted, yours | [**To address**, **Addressed** or **Resolved**](replying.md#mark-what-you-have-addressed) |
 | Someone else's | **To address**, **To reply**, **Addressed** or **Resolved** |
 
