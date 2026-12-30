@@ -3,7 +3,7 @@
 // GitHub draws the list, the states and the links. Nothing here repeats them.
 // <html data-prr-check-notes-state> is idle, no-anchor, loading, none, on or message; data-prr-check-notes-count is the labelled rows.
 // A page that is not a Checks tab gets the state and nothing else.
-interface PrrCheckNoteRow { inherited: boolean; note: string }
+interface PrrCheckNoteRow { inherited: boolean | null; note: string }
 interface PrrSuiteAt { box: Element | null; head: Element | null; title: Element | null }
 interface Prr { checkNotes: { count(): number } }
 interface PrrCheckNotesReply { ok: boolean; state?: string; unavailable?: string; base?: unknown; checks?: ({ state: string; inherited: unknown; note: unknown; link: unknown } | null)[] }
@@ -37,13 +37,13 @@ interface PrrCheckNotesReply { ok: boolean; state?: string; unavailable?: string
       return reply ? reply : failure;
     } catch (e) { return failure; }
   }
-  // "<run>/<job>" -> {inherited, note} for each failed check the helper could compare with the base branch.
+  // "<run>/<job>" -> {inherited, note} for each failed check. inherited is null where the helper could not compare it with the base branch.
   function indexOf(reply: PrrCheckNotesReply) {
     const out = new Map<string, PrrCheckNoteRow>();
     (Array.isArray(reply.checks) ? reply.checks : []).forEach((c) => {
-      if (!c || c.state !== 'failed' || typeof c.inherited !== 'boolean') return;
+      if (!c || c.state !== 'failed') return;
       const at = K.jobKey(c.link);
-      if (at) out.set(at, { inherited: c.inherited, note: typeof c.note === 'string' ? c.note : '' });
+      if (at) out.set(at, { inherited: typeof c.inherited === 'boolean' ? c.inherited : null, note: typeof c.note === 'string' ? c.note : '' });
     });
     return out;
   }
@@ -70,6 +70,8 @@ interface PrrCheckNotesReply { ok: boolean; state?: string; unavailable?: string
   }
   function lineText(rows: PrrCheckNoteRow[]) {
     const n = rows.length, also = rows.filter((r) => r.inherited).length, on = ' on ' + (base || 'the base branch');
+    const passes = rows.filter((r) => r.inherited === false).length;
+    if (!also && passes < n) return passes + ' of ' + n + ' failed checks ' + (passes === 1 ? 'passes' : 'pass') + on;
     if (!also) return (n === 1 ? 'The failed check passes' : 'All ' + n + ' failed checks pass') + on;
     if (also < n) return also + ' of ' + n + ' failed checks also fail' + on;
     return (n === 1 ? 'The failed check also fails' : 'All ' + n + ' failed checks also fail') + on;
@@ -88,13 +90,13 @@ interface PrrCheckNotesReply { ok: boolean; state?: string; unavailable?: string
     K.jobs(list).forEach((link: Element) => {
       const row = found!.get(K.jobKey(link.getAttribute('href')));
       if (!row) return;
-      label(link, row, kept);
+      if (row.inherited !== null) label(link, row, kept);
       const suite: PrrSuiteAt = K.suiteOf(link);
       if (!suite.head) return;
       if (!suites.has(suite.box)) suites.set(suite.box, { suite, rows: [] });
       suites.get(suite.box)!.rows.push(row);
     });
-    suites.forEach(({ suite, rows }) => line(suite, rows, kept));
+    suites.forEach(({ suite, rows }) => { if (rows.some((r) => r.inherited !== null)) line(suite, rows, kept); });
     document.querySelectorAll('[' + OURS + ']').forEach((n) => { if (!kept.has(n)) n.remove(); });
   }
 

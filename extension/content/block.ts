@@ -1265,7 +1265,14 @@ interface Prr {
       if (inPops) refocus(made.pops, inPops);
       else if (active && active.isConnected && made.node.isConnected && made.root.contains(active)) active.focus({ preventScroll: true });
       else if (place_ >= 0) likeIt(active!, made.root, made.result)[place_]?.focus({ preventScroll: true });
-      else if (act) { const again = made.root.querySelector<HTMLElement>('[data-act="' + act + '"]') || made.result?.shadowRoot!.querySelector<HTMLElement>('[data-act="' + act + '"]'); if (again) { if (active!.hasAttribute('data-prr-quiet')) UI.kit.returnFocus(again); else again.focus({ preventScroll: true }); } }
+      else if (act) {
+        // a result box's next state may not have the button that was focused (Stop): its first button, or else the comment's
+        const inResult = !!had!.result && active!.getRootNode() === had!.result.shadowRoot;
+        const again = made.root.querySelector<HTMLElement>('[data-act="' + act + '"]') || made.result?.shadowRoot!.querySelector<HTMLElement>('[data-act="' + act + '"]')
+          || (inResult ? made.result?.shadowRoot!.querySelector<HTMLElement>('button') : null);
+        if (again) { if (active!.hasAttribute('data-prr-quiet')) UI.kit.returnFocus(again); else again.focus({ preventScroll: true }); }
+        else if (inResult) B.focusBack(key, 'ai');
+      }
     });
     drawn.forEach((had, key) => { if (!seen.has(key)) { release(had.node); had.node.remove(); had.result?.remove(); had.pops?.remove(); if (had.label) had.label.remove(); drawn.delete(key); forgetAnnotations(key); gone(data!, key); } });
     together(fits);
