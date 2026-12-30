@@ -1,14 +1,11 @@
 // The invented file the story diffs show, src/cart/total.ts. Long enough that no story repeats a line, and coloured with
 // GitHub's own syntax tokens, so it follows the theme.
-const SOURCE = `import type { Basket, Line, Product } from './types';
+const SOURCE = `import type { Line, Product } from './types';
 
-export function total(cart: Basket, ids: string[]): number {
-  let sum = 0;
-  for (const id of ids) {
-    const item = cart.find((line) => line.id === id);
-    sum += item.price * item.count;
-  }
-  return sum;
+// What one item in the cart comes to
+export function itemTotal(cart: Line[], id: string): number {
+  const item = cart.find((line) => line.id === id);
+  return item.price * item.count;
 }
 
 // Money is kept in pence, so that adding never drifts.

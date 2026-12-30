@@ -68,11 +68,11 @@ const page = (width: number, tallest: number): ShotOptions => ({ from: '.gh-head
 const SCENES: Record<string, Scene> = {
   hero: { height: 930, panels: [{ x: 72, y: 44, story: ['New features/Next and previous comment', 'NewPendingHero', { ...page(768, 904), alone: false }] }] },
   track: { panels: [
-    { x: 24, y: 28, story: ['5a/1 Comment blocks', 'SetStatusMenu', box(420, only)] },
-    { x: 464, y: 110, story: ['5a/5 Submit review', 'NotAllReady', { from: '.gh-box', crop: 6, width: 420, alone: true }] }] },
-  annotate: { panels: [{ x: 104, y: 36, story: ['5a/3 Annotations', 'HighlightEditor', box(680, only)] }] },
+    { x: 24, y: 28, story: ['5a/1 Comment blocks', 'SetStatusMenu', box(420)] },
+    { x: 464, y: 110, story: ['5a/5 Submit review', 'NotAllReady', { from: '.gh-box', crop: 6, width: 420 }] }] },
+  annotate: { panels: [{ x: 104, y: 36, story: ['5a/3 Annotations', 'HighlightEditor', box(680)] }] },
   address: { height: 430, panels: [
-    { x: 20, y: 28, story: ['5a/2 Top of the pull request', 'CopyPromptForCommentsOnThisPage', { from: '.gh-page', crop: 0, width: 420, alone: true, tallest: 420, press: '.gh-header-actions .prr-agent-button' }] },
+    { x: 20, y: 28, story: ['5a/2 Top of the pull request', 'CopyPromptForCommentsOnThisPage', { from: '.gh-page', crop: 0, width: 420, tallest: 420, press: '.gh-header-actions .prr-agent-button' }] },
     { x: 456, y: 170, story: ['6 and 7/Replies and coming back', 'HiddenPoints', { from: '.prr-ai-box', crop: 8, width: 420 }] }] },
   since: { panels: [{ x: 132, y: 40, story: ['New features/Changes since my review', 'OverviewOff', page(648, 270)] }] },
   'ai-review': { panels: [

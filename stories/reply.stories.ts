@@ -47,6 +47,6 @@ export const ActionsWithDrafts = { render: onTop(drafts), play: openActions };
 export const ActionsComingBack = { render: () => screen('top', top(back), file('src/cart/total.ts', ...[1, 2].map(() => comment({ kind: 'posted', convention: null })))), play: openActions };
 
 export const HiddenPoints = { render: () => screen('ai', el('div', { class: 'prr-ai-box' }, UI.replyPanel.points([
-  { where: 'src/cart/total.ts:12', title: 'Check the item exists before reading its price.' },
+  { where: 'src/cart/total.ts:6', title: 'Check the item exists before reading its price.' },
   { where: 'src/cart/discount.ts:40', title: 'This branch can never run.' }] as unknown as PrrPoint[], { copy: () => Promise.resolve(true), status: (point) => (point.where.endsWith(':40') ? 'addressed' : null), set: () => Promise.resolve(true) }))),
   play: ({ canvasElement }: { canvasElement: HTMLElement }) => { canvasElement.querySelector('details')!.open = true; } };

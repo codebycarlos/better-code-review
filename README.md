@@ -60,7 +60,7 @@ Highlight part of it, or press the pencil for the whole text, and [add an annota
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/comment-copy-prompt-dark.png">
-  <img src="docs/images/comment-copy-prompt-light.png" width="800" alt="The Copy prompt choices open on a comment, with the react, annotate and agent buttons.">
+  <img src="docs/images/comment-copy-prompt-light.png" width="800" alt="The agent menu open on a comment, showing Reword and a button to copy its prompt.">
 </picture>
 </p>
 

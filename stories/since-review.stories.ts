@@ -22,10 +22,10 @@ const story = (commit: string, more?: object, entry?: string) => ({
   render: () => {
     let meta = document.querySelector('meta[name="user-login"]') as HTMLMetaElement;
     if (!meta) meta = document.head.appendChild(Object.assign(document.createElement('meta'), { name: 'user-login' }));
-    meta.content = 'sam';
+    meta.content = 'you';
     const root = document.createElement('div');
     root.style.cssText = 'max-width:760px;padding:16px';
-    root.innerHTML = pullData() + (entry || review(1, 'sam', commit));
+    root.innerHTML = pullData() + (entry || review(1, 'you', commit));
     // the pass reads the whole page, so the story is in it before the pass runs
     queueMicrotask(() => self.PRR.sinceReview.draw({ owner: 'acme', repo: 'widgets', pr: '42', onConversation: true } as PrrPageContext));
     return root;
@@ -34,6 +34,6 @@ const story = (commit: string, more?: object, entry?: string) => ({
 
 export const NewCommits = story(OLD);
 export const NewCommitsNarrow = story(OLD, { globals: { viewport: { value: 'narrow' } } });
-export const CommentMenu = story(OLD, {}, reviewWith(1, 'sam', OLD, thread(comment(5, 'sam'), 'e'.repeat(64)).replace('<details>', '<details open>')));
+export const CommentMenu = story(OLD, {}, reviewWith(1, 'you', OLD, thread(comment(5, 'you'), 'e'.repeat(64)).replace('<details>', '<details open>')));
 export const NothingNew = story(HEAD);
 export const BranchRewritten = story('');
