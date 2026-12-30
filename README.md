@@ -55,7 +55,7 @@ Mark each pending comment [Draft, Needs editing or Ready](docs/guides/checking-c
 
 ### A comment isn't right yet
 
-Highlight part of it, or press the pencil for the whole text, and [add an annotation](docs/guides/checking-comments.md#say-what-should-change) with the fix you want. **Copy prompt** gathers your annotations into a prompt for your coding tool. Others on the pull request don't see them.
+Highlight part of it, or press the highlighter for the whole text, and [add an annotation](docs/guides/checking-comments.md#say-what-should-change) with the fix you want. **Copy prompt** gathers your annotations into a prompt for your coding tool. Others on the pull request don't see them.
 
 <p align="center">
 <picture>

@@ -4,7 +4,7 @@ Check your pending comments before you submit your review.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/comment-dark.png">
-  <img src="../images/comment-light.png" width="800" alt="A pending comment with the From agent review label, a Convention box, the pencil and agent buttons, and Status: Ready.">
+  <img src="../images/comment-light.png" width="800" alt="A pending comment with the From agent review label, a Convention box, the annotate and agent buttons, and Status: Ready.">
 </picture>
 
 ## Run or copy a prompt
@@ -48,9 +48,9 @@ A point in a bot's summary can be **To address** or **Addressed**. Only you see 
 
 ## Say what should change
 
-Annotations are notes to your agent. Add them to any comment or reply, yours or someone else's. Select words in the comment, press the pencil, type what you want, then press Enter. One selection makes one annotation, and the words stay highlighted while you type. Select a highlight to edit or delete its annotation. Only you and your agent see annotations.
+Annotations are notes to your agent. Add them to any comment or reply, yours or someone else's. Select words in the comment, press the highlighter, type what you want, then press Enter. One selection makes one annotation, and the words stay highlighted while you type. Select a highlight to edit or delete its annotation. Only you and your agent see annotations.
 
-To annotate the whole comment, press the pencil beside its reactions. It replaces the annotations already there with one, and keeps what they say.
+To annotate the whole comment, press the highlighter beside its reactions. It replaces the annotations already there with one, and keeps what they say.
 
 With the keyboard, Tab to the comment and press Enter to choose sentences with the arrow keys, or press Cmd+A (Ctrl+A on Linux) to annotate the whole comment.
 

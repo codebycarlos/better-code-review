@@ -104,7 +104,7 @@ interface PrrUi { annotate: PrrAnnotate }
     hidePill();
     const run = () => { hidePill(); selection.removeAllRanges(); open(start, end); };
     const press = button('', { 'data-act': 'annotate', 'aria-label': 'Annotate selection', title: 'Annotate selection' }, 'small', 'primary');
-    press.append(UI.kit.icon('pencil'));
+    press.append(UI.kit.icon('marker'));
     press.addEventListener('mousedown', (e) => e.preventDefault());
     press.addEventListener('click', run);
     const { host } = UI.shadow('div', 'prr-ann-pill', press);
@@ -169,7 +169,7 @@ interface PrrUi { annotate: PrrAnnotate }
     // a shortcut for selecting all of the text; it sits beside GitHub's reaction buttons
     const pencil = button('', { 'data-act': 'annotate-comment', 'aria-label': 'Annotate whole comment' + at }, 'small');
     pencil.classList.add('prr-react');
-  pencil.append(UI.kit.icon('pencil'));
+  pencil.append(UI.kit.icon('marker'));
     pencil.addEventListener('click', () => annotate());
     holdOpen(pencil);
     const tipped = UI.kit.tip(pencil, 'Annotate', true);

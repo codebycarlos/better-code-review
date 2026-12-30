@@ -59,11 +59,23 @@ interface PrrUi { kit: PrrKit }
     return made;
   }
 
+  // a highlighter is not an Octicon, so it is drawn with a stroke: [path, what fills it]
+  const DRAWN: Record<string, [string, string][]> = {
+    marker: [['M9.67 1.79l3.54 3.54-4.6 4.6-2.12.7-2.12-2.12.7-2.12Z', 'none'], ['M4.37 8.51l2.12 2.12-1.7 1.7-3.04-1.2Z', 'currentColor'], ['M8.5 14.25h5.75', 'none']],
+  };
+
   function icon(name: string) {
     const ns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(ns, 'svg');
     Object.entries({ class: 'prr-icon', viewBox: '0 0 16 16', width: '16', height: '16', 'aria-hidden': 'true', focusable: 'false' }).forEach(([n, v]) => svg.setAttribute(n, v));
-    PATHS[name].forEach((d) => { const path = document.createElementNS(ns, 'path'); path.setAttribute('d', d); svg.appendChild(path); });
+    (PATHS[name] || []).forEach((d) => { const path = document.createElementNS(ns, 'path'); path.setAttribute('d', d); svg.appendChild(path); });
+    (DRAWN[name] || []).forEach(([d, fill]) => {
+      const path = document.createElementNS(ns, 'path');
+      path.setAttribute('d', d);
+      // inline, since .prr-icon fills every path
+      path.style.cssText = `fill: ${fill}; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round`;
+      svg.append(path);
+    });
     return svg;
   }
 
