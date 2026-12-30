@@ -86,6 +86,7 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
     root.append(el('style', {}, UI.styles + ':host > :not(style) ~ :not(style) { margin-top: var(--base-size-8, 8px); }'
       + '.tour-acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--base-size-8, 8px); margin-top: var(--base-size-8, 8px); }'
       + '.tour-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--base-size-8, 8px); }'), ...children);
+    UI.liftTips(root);
     return host;
   };
 

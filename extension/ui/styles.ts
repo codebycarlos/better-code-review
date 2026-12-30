@@ -3,7 +3,7 @@
 // from this computer, and a script of the page must not read them. Every aria id stays inside one root.
 // Contract: PRRUI.styles is the CSS; PRRUI.shadow(tag, className, ...children) -> { host, root }.
 type PrrShadow = (tag: string, className: string, ...children: (Node | string | null | false | undefined)[]) => { host: HTMLElement; root: ShadowRoot };
-interface PrrUi { styles: string; shadow: PrrShadow }
+interface PrrUi { styles: string; shadow: PrrShadow; liftTips(shadow: ShadowRoot): void }
 
 (function (root: typeof globalThis) {
   'use strict';
@@ -306,6 +306,7 @@ a.prr-finish-review:hover { text-decoration: none; }
 .prr-button[aria-pressed="true"] .prr-count { background: transparent; }
 .prr-menu-item:focus { outline: 2px solid Highlight; outline-offset: -2px; }
 .prr-dot { box-sizing: border-box; border: 2px solid CanvasText; }
+.prr-dot-draft { border-style: dashed; }
 .prr-dot-ready, .prr-dot-addressed, .prr-dot-reply { background: CanvasText; }
 .prr-track-cell::before, .prr-dot.prr-track-none { forced-color-adjust: none; background: GrayText; }
 .prr-track-cell.prr-track-done::before, .prr-dot.prr-track-done { forced-color-adjust: none; background: CanvasText; }
@@ -483,6 +484,7 @@ a.prr-finish-review:hover { text-decoration: none; }
       }
     }));
   }
+  UI.liftTips = liftTips;     // for a shadow root made without UI.shadow
   UI.shadow = function (tag: string, className: string, ...children: (Node | string | null | false | undefined)[]) {
     const PRR = root.PRR;
     const host = document.createElement(tag);

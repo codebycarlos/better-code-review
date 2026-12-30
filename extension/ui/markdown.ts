@@ -11,11 +11,12 @@ interface PrrUi { markdown: PrrMarkdown }
   const UI = (root.PRRUI = root.PRRUI || {});
   if (UI.markdown as PrrMarkdown | undefined) return;
   const MAX = 20000;
-  const FENCE = /^\s*(`{3,}|~{3,})/;
+  // a backtick run with another backtick later on the line is inline code, not a fence
+  const FENCE = /^\s*(`{3,}(?=[^`]*$)|~{3,})/;
   const ITEM = /^(\s*)([-*+]|\d{1,3}[.)])\s+(.*)$/;
   const HEADING = /^#{1,6}\s+(.*)$/;
   // 1-2 code, 3 bold, 4-5 emphasis, 6-7 link
-  const INLINE = /(`+)([^`\n](?:[^\n]*?[^`\n])??)\1(?!`)|\*\*([^\n]+?)\*\*(?!\*)|(?<![\w*])\*([^\s*](?:[^*\n]*[^\s*])?)\*(?![\w*])|(?<!\w)_([^\s_](?:[^_\n]*[^\s_])?)_(?!\w)|\[([^\]\n]{1,300})\]\(([^\s()]{1,2000})\)/g;
+  const INLINE = /(`+)([^`\n](?:[^\n]*?[^`\n])??)\1(?!`)|\*\*([^\n]+?)\*\*(?!\*)|(?<![\w*])\*([^\s*](?:[^*\n]*[^\s*])?)\*(?![\w*])|(?<!\w)_([^\s_](?:[^_\n]*[^\s_])?)_(?!\w)|\[([^\]\n]{1,300})\]\(((?:[^\s()]|\([^\s()]*\)){1,2000})\)/g;
   const ROW = /^\s*\|.*\|\s*$/;
   const RULE = /^\s*\|[\s:|-]*-[\s:|-]*\|\s*$/;
   const make = <K extends keyof HTMLElementTagNameMap>(tag: K, text?: string | null) => { const node = document.createElement(tag); if (text != null) node.textContent = text; return node; };
