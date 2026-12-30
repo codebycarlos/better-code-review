@@ -193,7 +193,29 @@ export function top(options: TopOptions = {}) {
   return node;
 }
 
-async function draw(root: HTMLElement) {
+// A story that drives a state: `answer` replies to some of the messages itself (undefined leaves one to the stand-in below),
+// and `real` draws with content/reply.js, ai.js and agent.js in place of their stand-ins.
+export interface Sent { type?: string; op?: string; fields: any; job?: string }
+export type Answer = (message: Sent, rows: { id: number; node_id: string; pending: boolean; resolved: boolean; body: string }[]) => unknown;
+type Wired = HTMLElement & { answer?: Answer; real?: boolean };
+export const wired = (root: HTMLElement, answer: Answer, real = false) => Object.assign(root as Wired, { answer, real });
+
+let parts: object | null = null;
+async function realParts() {
+  const PRR = self.PRR as unknown as Record<string, unknown>;
+  const chrome = self.chrome as unknown as { storage?: unknown };
+  chrome.storage = chrome.storage || { local: { get: async () => ({}), set: async () => {} } };
+  delete PRR.reply; delete PRR.ai; delete PRR.agent;
+  if (!parts) {
+    await import('../extension/content/reply.js' as string);
+    await import('../extension/content/ai.js' as string);
+    await import('../extension/content/agent.js' as string);
+    parts = { reply: PRR.reply, ai: PRR.ai, agent: PRR.agent };
+  }
+  Object.assign(PRR, parts);
+}
+
+async function draw(root: Wired) {
   await product();
   const PRR = self.PRR;
   const list = [...root.querySelectorAll<HTMLElement>('.gh-comment')].map((node): Drawn => node.story);
@@ -226,6 +248,8 @@ async function draw(root: HTMLElement) {
   list.forEach((c) => { if (c.request && marks['c' + c.id]) marks['c' + c.id].request = c.request; });
   (self as { PRR_SETTINGS: unknown }).PRR_SETTINGS = { track: async () => at.track || null, setTrack: async () => {}, watch() {}, read: async () => ({ hide_copilot: true, codespace_menu: true, editor: at.editor || 'vscode', link: '' }) };
   (self.chrome.runtime as { sendMessage: unknown }).sendMessage = async (message: { type?: string; op?: string; fields: { status?: string; note?: string } }) => {
+    const said = root.answer && await root.answer(message as Sent, rows);
+    if (said !== undefined) return said;
     if (message.type === PRR.contract.message.LOAD) {
       if (at.reviewed === false) return { ok: false };
       return { ok: true, review: { key: 'r1' }, older: [], findings: list.filter((c) => c.convention)
@@ -250,6 +274,7 @@ async function draw(root: HTMLElement) {
   const boxes = new Map();
   const box = extra('under');
   const under = (id: string) => { if (!boxes.has(id)) boxes.set(id, box(id)); return boxes.get(id); };
+  delete (PRR as unknown as { agent?: unknown }).agent;
   PRR.agentName = alone ? '' : list.find((c) => c.agent)?.agent || 'Claude';
   PRR.reply = {
     posted: () => list.filter((c) => c.kind === 'posted').map((c) => 'c' + c.id), openPoints: () => [], openPointKeys: () => [], busy: () => false, stop: nothing,
@@ -263,6 +288,7 @@ async function draw(root: HTMLElement) {
   // the agent panel under a comment, whose buttons content/ai.js moves into the comment's row
   const improveOf = (id: string): Element | null => (suggestions.get(id) || under(id))?.querySelector('[data-kind="improve"]') || null;
   PRR.ai = { stage: (id: string) => (byNode.get(id) || {} as Partial<Drawn>).rewrite || '', rewrite: nothing, box: (id: string) => suggestions.get(id) || (improveOf(id) ? under(id) : null), improving: (id: string) => !!improveOf(id), actions: (id: string) => { const slot = improveOf(id)?.querySelector('[data-slot="actions"]'); return slot ? el('div', { class: 'prr-ai-actions', 'data-kind': 'improve' }, ...slot.childNodes) : null; }, notReady: () => '', flags: () => (at.improve != null ? { improve: true } : flags()), marked: () => at.improve, improveAll: nothing, open: nothing, openImprove: nothing, refresh: nothing, reset: nothing } as unknown as Prr['ai'];
+  if (root.real) { PRR.agentName = ''; await realParts(); }
   // at.preview: the Overview preview. A story's address is not a pull request's, so the product cannot tell the layout itself
   PRR.anchors.layout = (at.preview ? { kind: () => 'preview' } : undefined) as Prr['anchors']['layout'];
   // at.unsent: the Conversation tab, with that many comments not submitted

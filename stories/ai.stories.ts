@@ -1,6 +1,8 @@
 import '../extension/ui/result-box.js';
-import { screen, comment, file, el, press, top } from './page.ts';
+import { screen, comment, file, el, press, top, seen } from './page.ts';
 
+import { live, one, facts, finished, drawn, click, until, saidYes, HEAD } from './live.ts';
+import type { Answer } from './page.ts';
 export default { title: '5b/1 Reword', parameters: { ui: ['result-box', 'confirm'] } };
 
 const UI = self.PRRUI;
@@ -37,3 +39,83 @@ const onTop = (improve: any) => () => screen('top', top({ own: false, improve, m
 const openActions = press('.prr-page-actions .prr-agent-button');
 export const ActionsWithImprove = { render: onTop(3), play: openActions };
 export const ActionsNothingMarked = { render: onTop(0), play: openActions };
+
+// what goes wrong, reached through content/agent.js itself
+type Play = { canvasElement: HTMLElement };
+const starts = (kind: string) => async ({ canvasElement }: Play) => { const node = await drawn(canvasElement); await self.PRR.agent.start(kind, [node]); };
+const failing = (kind: 'reword' | 'explain', answer: Answer) => ({ render: one(kind === 'reword' ? { kind: 'pending' } : { kind: 'waiting' }, answer), play: starts(kind) });
+const stopped: Answer = (message, rows) => {
+  if (message.op === 'reply_facts') return facts(message, rows);
+  if (message.type === 'ai.improve' || message.type === 'ai.explain') return { ok: false, state: 'host-error', detail: 'The agent stopped before it answered.' };
+  return undefined;
+};
+
+export const CouldNotReadComment = failing('explain', (message, rows) => (message.op === 'reply_facts' ? facts(message, rows, 'This comment was deleted on GitHub.') : undefined));
+export const CouldNotReword = failing('reword', stopped);
+export const CouldNotExplain = failing('explain', stopped);
+
+// the review was submitted, or the words removed, after the page was drawn
+const changed = (change: object) => {
+  let now = false;
+  return {
+    render: one({ kind: 'pending' }, (message, rows) => (message.op === 'pr_comments' && now
+      ? { ok: true, viewer: 'you', author: 'sam-k', state: 'open', data: {}, ai: 'on', comments: rows.map((r) => ({ ...r, ...change })) } : undefined)),
+    play: async ({ canvasElement }: Play) => { const node = await drawn(canvasElement); now = true; await self.PRR.agent.start('reword', [node]); now = false; }
+  };
+};
+export const RewordNoLongerPending = changed({ pending: false });
+export const RewordCommentEmpty = changed({ body: '' });
+
+const AFTER = '`find` can return nothing here. Could you check for that before reading the price?';
+export const CouldNotUndo = {
+  render: one({ kind: 'pending' }, (message, rows) => {
+    const node = rows[0]!.node_id;
+    if (message.type === 'ai.improve') return { ok: true, job: 'j1', state: 'queued' };
+    if (message.type === 'ai.job') return finished([{ key: node, text: AFTER }], { [node]: { ok: true, updated: true, body: AFTER } });
+    if (message.op === 'comment_update') return { ok: false, message: 'The comment has changed on GitHub since it was reworded.' };
+    return undefined;
+  }),
+  play: async ({ canvasElement }: Play) => { await starts('reword')({ canvasElement }); await click(canvasElement, '[data-act="undo-result"]'); }
+};
+
+// the agent is told to stop and carries on
+const stillRunning = { id: 'run1', state: 'running', results: [], commits: [] };
+let sent = false;
+export const CouldNotStop = {
+  loaders: [async () => { sent = false; return {}; }],
+  render: () => live('stop', (message, rows) => {
+    if (message.op === 'reply_facts') return facts(message, rows);
+    if (message.type === 'ai.address') { sent = true; return { ok: true, output: { id: 'run1' } }; }
+    if (message.type === 'ai.addresses') return { ok: true, output: { runs: sent ? [stillRunning] : [] } };
+    if (message.type === 'ai.stop') return { ok: true };
+    return undefined;
+  }, top({ own: true }), file('src/cart/total.ts', comment({ kind: 'waiting', ownPullRequest: true, convention: null }))),
+  play: async ({ canvasElement }: Play) => {
+    await drawn(canvasElement);
+    await click(await seen(canvasElement, '.gh-header-actions') as HTMLElement, '.prr-agent-button');
+    await click(canvasElement, '[data-item="marked"]');
+    // once the run has started: stopping before then only calls it off
+    await until(() => sent);
+    await new Promise((next) => setTimeout(next, 100));
+    await click(canvasElement, 'button[aria-label="Stop Claude"]');
+  }
+};
+
+// Stop after a commit, then a revert that does not apply
+let asked = false;
+export const CouldNotRevert = {
+  loaders: [async () => { asked = false; return {}; }],
+  render: one({ kind: 'waiting', ownPullRequest: true }, (message, rows) => {
+    if (message.op === 'reply_facts') return facts(message, rows);
+    if (message.type === 'ai.address') return { ok: true, output: { id: 'run2' } };
+    if (message.type === 'ai.stop') { asked = true; return { ok: true }; }
+    if (message.type === 'ai.addresses') return { ok: true, output: { runs: asked ? [{ id: 'run2', state: 'stopped', results: [], commits: [{ ...COMMIT, hash: HEAD }], folder: '/home/you/code/widgets' }] : [] } };
+    if (message.op === 'revert') return { ok: false, message: 'A later commit changed the same lines, so it cannot be reverted by itself.' };
+    return undefined;
+  }),
+  play: async ({ canvasElement }: Play) => {
+    const node = await drawn(canvasElement);
+    await self.PRR.agent.address([node]);
+    await saidYes((self as unknown as { PRRUI: { confirm: Parameters<typeof saidYes>[0] } }).PRRUI.confirm, () => click(canvasElement, '[data-act="stop-agent"]'));
+  }
+};

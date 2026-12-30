@@ -44,7 +44,9 @@ failed.sections![1]!.failed = true;
 
 // `cards` null is a list that is still being read, and so is an `inbox` of null. `off` shows the line for the switch.
 type Card = PrrSeenCard;
-const show = (cards: Card[] | null, inbox: object | null = waiting, { off = false } = {}) => () => {
+// `fails` names the call on the list that throws
+const show = (cards: Card[] | null, inbox: object | null = waiting, { off = false, fails = '' } = {}) => () => {
+  const failing = (name: string) => { if (fails === name) throw new Error(name); };
   const root = document.createElement('div');
   root.style.cssText = 'max-width:360px';
   const style = document.createElement('style');
@@ -73,9 +75,9 @@ const show = (cards: Card[] | null, inbox: object | null = waiting, { off = fals
     open: () => {},
     inbox: second,
     currentUrl: async () => 'https://github.com/acme/widgets/pull/42',
-    load: () => (left === null ? new Promise(() => {}) : Promise.resolve(left)),
-    remove: async (gone: Card) => { last = left; left = left!.filter((c: Card) => c !== gone); },
-    restore: async () => { left = last; }
+    load: async () => { failing('load'); return left === null ? new Promise<Card[]>(() => {}) : left; },
+    remove: async (gone: Card) => { failing('remove'); last = left; left = left!.filter((c: Card) => c !== gone); },
+    restore: async () => { failing('restore'); left = last; }
   });
   second.load(false);
   return root;
@@ -101,3 +103,9 @@ export const AskedToSlowDown = { render: show(first, { ...waiting, state: 'offli
 export const GitHubChanged = { render: show(first, { state: 'changed', sections: null }) };
 export const OneSectionFailed = { render: show(first, failed) };
 export const ExtensionOff = { render: show(first, waiting, { off: true }) };
+
+type Play = { canvasElement: HTMLElement };
+const click = async (canvas: HTMLElement, selector: string) => ((await seen(canvas, selector)) as HTMLElement).click();
+export const CouldNotRemove = { render: show(several, waiting, { fails: 'remove' }), play: async ({ canvasElement }: Play) => { await click(canvasElement, '.prrv-remove'); } };
+export const CouldNotPutBack = { render: show(several, waiting, { fails: 'restore' }), play: async ({ canvasElement }: Play) => { await click(canvasElement, '.prrv-remove'); await click(canvasElement, 'button[aria-label^="Undo removing"]'); } };
+export const UnfinishedReviewsUnreadable = { render: show(several, waiting, { fails: 'load' }) };

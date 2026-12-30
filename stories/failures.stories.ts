@@ -8,12 +8,12 @@ const load = async () => {
   return {};
 };
 
-const failed = (state: string) => ({
+const failed = (state: string, detail?: string) => ({
   loaders: [load],
   parameters: { failure: state },
   render: () => {
     const UI = self.PRRUI;
-    const made = UI.shadow('div', 'prr-block', UI.notice.build({ text: UI.errors.words({ state }) }).root);
+    const made = UI.shadow('div', 'prr-block', UI.notice.build({ text: UI.errors.words({ state, detail }) }).root);
     made.host.style.maxWidth = '480px';
     return made.host;
   }
@@ -35,3 +35,8 @@ export const HeadMoved = failed('head-moved');
 export const GitHub = failed('github');
 export const Storage = failed('storage');
 export const StorageFull = failed('storage-full');
+
+// what Chrome or the helper says decides these words
+export const HelperSetUpForAnotherCopy = failed('host-missing', 'Access to the specified native messaging host is forbidden.');
+export const ReloadToFinishTheUpdate = failed('host-error', 'The extension was reloaded.');
+export const NotTurnedOn = failed('not-allowed', 'Better Code Review is not turned on.');

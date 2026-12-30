@@ -2,6 +2,7 @@
 // parameters.sections names the parts of the page a story shows, and parameters.says the line it ends on.
 import { extensionPage, inPage } from './extension-page.ts';
 
+import { saidYes } from './live.ts';
 export default { title: 'Preferences' };
 
 const preferences = (options: object = {}, more: object = {}) => ({
@@ -92,3 +93,15 @@ export const YourAiNotAllowed = yourAi({ name: 'Claude', press: true, refused: t
 export const YourAiNotFound = yourAi({ said: { state: 'missing', id: 'claude' } });
 export const YourAiWrongVersion = yourAi({ said: { state: 'version', id: 'claude', detail: 'Update your agent connection or the extension, so that they match.' } });
 export const YourAiNotAnswering = yourAi({ said: { state: 'timeout', id: 'claude', detail: 'The agent did not answer in time. Try again.' } });
+
+// what the helper answers when it cannot do what was asked
+const fails = (name: string, host: object, id: string) => row(name, { host }, async (page: Document) => {
+  while (page.getElementById('helper-card')!.hidden) await new Promise((next) => setTimeout(next, 50));
+  page.getElementById(id)!.click();
+});
+export const LogWouldNotOpen = fails('helper', { log_file: '/home/you/.better-code-review/helper.log', opened: false, path: '/home/you/.better-code-review/helper.log' }, 'open-logs');
+export const ReviewsFolderNotSaved = fails('helper', { log_file: '/home/you/.better-code-review/helper.log', saved: false }, 'reviews-default');
+export const DataNotDeleted = row('data', { host: { deleted: false } }, async (page: Document, view: Window) => {
+  while (page.getElementById('helper-card')!.hidden) await new Promise((next) => setTimeout(next, 50));
+  await saidYes((view as typeof window & { PRRUI: { confirm: Parameters<typeof saidYes>[0] } }).PRRUI.confirm, () => page.getElementById('delete-data')!.click());
+});

@@ -2,6 +2,8 @@ import '../extension/ui/reply-panel.js';
 import { screen, comment, file, el, press, top, seen } from './page.ts';
 import type { TopOptions } from './page.ts';
 
+import { one, facts, finished, drawn, click, type, until } from './live.ts';
+import type { Answer, Sent as Message } from './page.ts';
 export default { title: '6 and 7/Replies and coming back', parameters: { ui: ['reply-panel'] } };
 
 const UI = self.PRRUI;
@@ -50,3 +52,58 @@ export const HiddenPoints = { render: () => screen('ai', el('div', { class: 'prr
   { where: 'src/cart/total.ts:6', title: 'Check the item exists before reading its price.' },
   { where: 'src/cart/discount.ts:40', title: 'This branch can never run.' }] as unknown as PrrPoint[], { copy: () => Promise.resolve(true), status: (point) => (point.where.endsWith(':40') ? 'addressed' : null), set: () => Promise.resolve(true) }))),
   play: ({ canvasElement }: { canvasElement: HTMLElement }) => { canvasElement.querySelector('details')!.open = true; } };
+
+// what goes wrong, reached through content/reply.js itself
+type Play = { canvasElement: HTMLElement };
+const theirs = { kind: 'waiting' as const, draft: true };
+const open = async (canvas: HTMLElement) => { const node = await drawn(canvas); self.PRR.reply.draft(node); };
+
+const saving = (answer: () => object) => ({
+  render: one(theirs, (message) => (message.op === 'reply_draft_save' ? answer() : undefined)),
+  play: async ({ canvasElement }: Play) => { await open(canvasElement); await type(canvasElement, 'Good catch. I will check for that.'); }
+});
+let conflicts = 0;
+export const DraftChangedInAnotherTab = saving(() => (conflicts++ % 2 ? { ok: true } : { ok: true, conflict: 'I can add a test for the empty cart too.' }));
+export const DraftNotSaved = saving(() => ({ ok: false, state: 'host-error' }));
+
+export const AnswerNotSaved = {
+  render: one({ kind: 'posted' }, (message, rows) => {
+    if (message.op === 'reply_facts') return facts(message, rows);
+    if (message.type === 'ai.check') return { ok: true, job: 'j1', state: 'queued' };
+    if (message.type === 'ai.job') return finished([{ key: rows[0]!.node_id, answer: 'yes', text: 'The empty cart is now checked.' }]);
+    if (message.op === 'comment_save') return { ok: false, state: 'host-error' };
+    return undefined;
+  }),
+  play: async ({ canvasElement }: Play) => { const node = await drawn(canvasElement); await self.PRR.reply.check(node); }
+};
+
+// the thread is resolved on GitHub after the box was opened
+let resolved = false;
+export const ThreadCanNoLongerBeRepliedTo = {
+  render: one(theirs, (message, rows) => {
+    if (message.op !== 'pr_comments') return undefined;
+    return { ok: true, viewer: 'you', author: 'sam-k', state: 'open', data: {}, ai: 'on', comments: rows.map((r) => ({ ...r, resolved })) };
+  }),
+  loaders: [async () => { resolved = false; return {}; }],
+  play: async ({ canvasElement }: Play) => { await open(canvasElement); resolved = true; await click(canvasElement, '[data-at="again"]'); }
+};
+
+const GONE = 'This comment was deleted on GitHub.';
+const unread: Answer = (message: Message, rows) => (message.op === 'reply_facts' ? facts(message, rows, GONE) : undefined);
+export const CommentUnreadWhenDrafting = {
+  render: one(theirs, unread),
+  play: async ({ canvasElement }: Play) => { await open(canvasElement); await click(canvasElement, '[data-at="again"]'); }
+};
+export const CommentUnreadWhenRewording = {
+  render: one(theirs, unread),
+  play: async ({ canvasElement }: Play) => {
+    await open(canvasElement);
+    await type(canvasElement, 'good catch will fix');
+    await until(() => self.PRR.reply.flags().improve);
+    await click(canvasElement, '[data-at="improve"]');
+  }
+};
+export const CommentUnreadWhenChecking = {
+  render: one({ kind: 'posted' }, unread),
+  play: async ({ canvasElement }: Play) => { const node = await drawn(canvasElement); await self.PRR.reply.check(node); }
+};
