@@ -67,7 +67,7 @@ Highlight part of it, or press the pencil for the whole text, and [add an annota
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/annotate-dark.png">
-  <img src="docs/images/readme/annotate-light.png" width="880" alt="Some words of a pending comment are highlighted, with a box asking What should change?">
+  <img src="docs/images/readme/annotate-light.png" width="880" alt="Some words of a pending comment are highlighted, with a box headed Annotate">
 </picture>
 </p>
 

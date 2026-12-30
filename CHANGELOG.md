@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The box for an annotation is headed **Annotate**.
+- Every agent action now gets the annotations from the whole thread, and the fixed first line tells your agent to take them into account.
+
 ## 0.2.0 beta
 
 This version has a new helper and no data migration: uninstall the old helper, then install the new one. See [The helper](docs/guides/helper.md). Adapters you wrote need updating to [interface 2](interface/INTERFACE.md). To use an agent again, press **Connect** under **Your agent adapter** in Preferences, and agree again.

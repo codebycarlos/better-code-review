@@ -270,7 +270,7 @@ interface PrrUi { annotate: PrrAnnotate }
       field.value = a.says || replaces.map((r) => r.says).join('\n');
       const cancel = button('Cancel', null, 'small'), keepIt = button('Save', null, 'small', 'primary'), remove = button('Delete', null, 'small', 'danger');
       const dialog = el('div', { class: 'prr-ann-editor', role: 'dialog', 'aria-label': 'Annotation on “' + a.quote + '”' + at },
-        el('label', { id: heading }, 'What should change?'), field,
+        el('label', { id: heading }, 'Annotate'), field,
         el('p', { class: 'prr-ann-help', id: help }, 'Enter saves. Esc cancels.'),
         el('div', { class: 'prr-ann-buttons' }, exists ? remove : null, el('span', { class: 'prr-ann-gap' }), cancel, keepIt));
       const { host } = UI.shadow('div', 'prr-ann-host', dialog);

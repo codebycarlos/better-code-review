@@ -136,7 +136,8 @@ interface Prr { agent?: any }
         if (Number(row.id) > 0) out.id = Number(row.id);
         if (row.path) { out.path = row.path; out.side = row.old ? 'LEFT' : 'RIGHT'; }
         if (row.line > 0) out.line = row.line;
-        const notes = String(savedOf(node).request || '').trim();
+        const thread = row.thread ? data().comments.filter((r: any) => r.thread === row.thread) : [row];
+        const notes = thread.map((r: any) => String(savedOf(r.node_id).request || '').trim()).filter(Boolean).join('\n\n');
         if (notes) out.annotations = notes;
         list.push(out); keys.push(node); items[node] = { node_id: node, seen: row.body };
       });

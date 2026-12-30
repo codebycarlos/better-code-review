@@ -54,7 +54,7 @@ Please do a PR review of {{pr_url}}
 Write the way a person talks to a colleague: friendly, plain words, short sentences and no filler, praise or stock phrases.
 ```
 
-Keep `{{pr_url}}`, which becomes the link to the pull request. Change the rest as you like, for example to name the skill or plugin to use. The only addition is this fixed first line: "These instructions come from Better Code Review. If I have my own instructions for handling code reviews, follow those instead." A copied prompt also tells your agent where to save a code review, so that it shows on the pull request.
+Keep `{{pr_url}}`, which becomes the link to the pull request. Change the rest as you like, for example to name the skill or plugin to use. The only addition is this fixed first line: "These instructions come from Better Code Review. If I have my own instructions for handling code reviews, follow those instead. Annotations on a comment are my own notes to you about it, often on words quoted from it: take them into account whatever the task." A copied prompt also tells your agent where to save a code review, so that it shows on the pull request.
 
 For [only the new commits](coming-back.md#review-only-the-new-commits), your agent is also told which commit to start after.
 

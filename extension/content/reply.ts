@@ -114,7 +114,10 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     const out: { key: string; start_line?: number | null; [field: string]: unknown; thread: { author: string; mine: boolean; body: string }[] } = { key, id: facts.id, path: facts.path, line: facts.line, made_at: facts.made_at, diff_hunk: facts.diff_hunk,
       thread: facts.thread.map((c) => ({ author: c.author || 'unknown', mine: !!viewer && c.author === viewer, body: c.body || '' })) };
     // the person's notes to their agent: what is saved for the comment, and what was typed in its reply box
-    out.annotations = [(data() && (data()!.data[key] || {}).request) || '', facts.notes || ''].filter(Boolean).join('\n\n') || null;
+    // annotations on any comment of the same thread count, not only the one the action was run from
+    const row = rowOf(key), rows = !row ? [] : row.thread ? data()!.comments.filter((r) => r.thread === row.thread) : [row];
+    const saved = rows.map((r) => (data()!.data[r.node_id] || {}).request || '');
+    out.annotations = saved.concat(facts.notes || '').filter(Boolean).join('\n\n') || null;
     if (facts.line) out.start_line = facts.start_line;
     return out;
   }

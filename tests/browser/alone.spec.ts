@@ -44,7 +44,7 @@ test('with no helper: it draws, a status stays after a reload, Copy prompt works
   const text = page.getByRole('group', { name: /Your comment/ }).first();
   await text.focus();
   await page.keyboard.press('ControlOrMeta+a');
-  const field = page.getByRole('textbox', { name: /What should change/ });
+  const field = page.getByRole('textbox', { name: /Annotate/ });
   await field.fill('Say what to do first');
   await field.press('Enter');
   await page.getByRole('button', { name: /^First comment[^]*Then stop\. Annotation: Say what to do first/ }).waitFor();
@@ -87,7 +87,7 @@ test('one selection over two sentences is one annotation, lit while its field is
       document.getSelection()!.addRange(range);
     }, [from, to]);
     await page.getByRole('button', { name: 'Annotate selection' }).click();
-    const field = page.getByRole('textbox', { name: /What should change/ });
+    const field = page.getByRole('textbox', { name: /Annotate/ });
     await field.waitFor();
     assert.ok(await body.locator('mark.prr-mark-on').count(), 'the words stay lit while the field is open');
     await field.fill(says);
@@ -110,7 +110,7 @@ test('one selection over two sentences is one annotation, lit while its field is
   assert.equal((await pieces()).length, 2);
 
   // another annotation pressed: the field stays open and its words are swapped
-  const field = page.getByRole('textbox', { name: /What should change/ });
+  const field = page.getByRole('textbox', { name: /Annotate/ });
   await of('Shorter').first().click();
   await field.waitFor();
   await of('Drop it').hover();
