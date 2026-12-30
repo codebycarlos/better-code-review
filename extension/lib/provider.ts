@@ -134,7 +134,9 @@ declare var PRR_PROVIDER: {
 
   // what a GitHub page is told: 'none' draws nothing about AI, 'silent' is connected but not answering
   async function gate(): Promise<'on' | 'none' | 'silent'> {
-    const { state } = await hello(false);
+    // GitHub's answer is not held for a slow hello: after a moment the last one is used, and this one still updates it
+    const last = async () => { await new Promise((next) => setTimeout(next, 300)); return (await get(chrome.storage.local, HELLO)) || { state: 'silent' }; };
+    const { state } = await Promise.race([hello(false), last()]);
     return state === 'ready' ? 'on' : state === 'none' ? 'none' : 'silent';
   }
 
@@ -327,6 +329,8 @@ declare var PRR_PROVIDER: {
       const tabs = one.tabs || [], started = from.tab !== undefined && tabs.includes(from.tab);
       if (!from.own && !started && (!from.pr || prOf(one.pr) !== from.pr)) return no('not-allowed');
       if (type === 'cancel') {
+        // one comment of a job for several was stopped: the job runs on, and nothing is saved for that one
+        if (msg.key) { if (one.apply && one.apply.items) delete one.apply.items[msg.key]; return { ok: true }; }
         if (started) one.tabs = tabs.filter((tab) => tab !== from.tab);
         // another tab that asked for the same job still waits for it
         if (one.state !== 'done' && !(started && one.tabs!.length)) cancel(one);

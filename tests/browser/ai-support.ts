@@ -55,6 +55,7 @@ function fake(setup: Record<string, unknown>) {
     if (type === 'ai.stop') { const run = (window as any).fake.run; if (run && run.state === 'running') run.state = 'stopped'; return { ok: true, output: {} }; }
     if (type === 'ai.addresses') return { ok: true, output: { runs: (window as any).fake.run ? [(window as any).fake.run] : [] } };
     if (type === 'ai.job') return found ? found.reply : { ok: false, state: 'lost' };
+    if (type === 'ai.cancel' && found && m.key) { if (found.save) delete found.save.items[m.key]; return { ok: true }; }
     if (type === 'ai.cancel' && found) { Object.assign(found.reply, { state: 'done', result: { ok: false, state: 'cancelled' } }); return { ok: true }; }
     return { ok: false, state: 'bad-message' };
   };

@@ -6,14 +6,15 @@ interface Prr { agent?: any }
   'use strict';
   const PRR: any = self.PRR, UI: any = self.PRRUI;
   const POLL_MS = 500, RUN_POLL_MS = 5000, APPLIED = 'prr.addressApplied', DISMISSED = 'prr.addressDismissed';
+  const TRIED = 'prr.addressTried', REVERTED = 'prr.addressReverted', GIVE_UP = 5;
   const boxes = new Map<string, any>();      // comment or point id -> what its box shows
   const points = new Map<string, any>();     // summary points the page drew: id -> {title, more, path, line, author}
 
-  let ctx: PrrPageCtx | null = null, run: { id: string; started: number; timer?: number; nodes: string[] } | null = null, looked = '', addressing = false, halts = 0;
+  let ctx: PrrPageCtx | null = null, run: { id: string; started: number; timer?: number; nodes: string[]; fails?: number } | null = null, looked = '', lookFails = 0, addressing = false, halts = 0;
   // Stop pressed before the run has an id waits for it; `halting` is the stop in flight
   let starting: { stop: boolean; done: Promise<boolean>; end(stopped: boolean): void } | null = null, halting: Promise<boolean> | null = null;
   const jobbed = new Set<string>();      // comments whose Address run is saved, so a reload finds it
-  const outcomes = new Map<string, Promise<any>>();      // run and comment -> what applying its result said, tried once a page
+  const outcomes = new Map<string, Promise<any>>();      // run and comment -> what applying its result said, tried once a page, or by its button
   const WORKING: Record<string, [string, string]> = { reword: ['Edit', 'is editing this'], draft: ['Draft reply', 'is drafting a reply'], explain: ['Explain', 'is explaining this'],
     address: ['Address', 'is addressing this'], check: ['Check changes', 'is checking what changed'] };
   const JOBS: Record<string, string> = { reword: 'improve', draft: 'reply', explain: 'explain', check: 'check' };
@@ -89,7 +90,8 @@ interface Prr { agent?: any }
     if (at && at.kind === 'address' && at.run) locked(() => add(DISMISSED, at.run.id + ' ' + node));
     if (points.has(node) && savedOf(node).ai && (!at || at.kind === 'check')) { delete savedOf(node).ai; save(node, { ai: null }); }
     // the answer is saved, so it is cleared there too
-    if (savedOf(node).explain && (!at || at.kind === 'explain')) { delete savedOf(node).explain; save(node, { explain: null }); }
+    // saving a job drops `explain` from the page's copy, so a dismissed explanation is cleared whatever the copy holds
+    if (at ? at.kind === 'explain' : savedOf(node).explain) { delete savedOf(node).explain; save(node, { explain: null }); }
     redraw();
     if (PRR.block.focusBack) PRR.block.focusBack(node, 'ai');
   }
@@ -131,7 +133,7 @@ interface Prr { agent?: any }
         if (!row || !row.pending || !row.mine) { put(node, { title: 'Edit', tone: 'bad', error: 'This comment is no longer pending. Nothing was changed.' }); return; }
         if (typeof row.body !== 'string' || !row.body) { put(node, { title: 'Edit', tone: 'bad', error: 'The comment could not be read. Reload the page and try again.' }); return; }
         const earlier = (row.thread ? data().comments.filter((r: any) => r.thread === row.thread && r.node_id !== node && !(r.pending && !r.mine)) : [])
-          .map((r: any) => ({ author: r.author, mine: !!r.mine, body: r.body || '' }));
+          .map((r: any) => ({ author: r.author || 'unknown', mine: !!r.mine, body: r.body || '' }));
         const out: any = { key: node, thread: earlier.concat({ author: row.author, mine: true, body: row.body }) };
         if (Number(row.id) > 0) out.id = Number(row.id);
         if (row.path) { out.path = row.path; out.side = row.old ? 'LEFT' : 'RIGHT'; }
@@ -167,6 +169,8 @@ interface Prr { agent?: any }
     const save_ = kind === 'check' ? undefined : place({ items: made.items });
     const sent = await send(JOBS[kind]!, { input: { pr: prInput(made.head), comments: list }, save: save_ });
     if (!sent.ok) return fail(live(), words(sent));
+    // Stop was pressed on some while the job was being started: nothing is saved for those
+    list.forEach((one: any) => { if (!live().includes(one.key)) send('cancel', { job: sent.job, key: one.key }); });
     live().forEach((node) => { boxes.get(node).job = sent.job; boxes.get(node).seen = made.items[node] && made.items[node].seen; save(node, { job: kind + ':' + sent.job }); });
     if (!live().length) { send('cancel', { job: sent.job }); return; }
     await follow(kind, sent.job, live(), made.head);
@@ -205,10 +209,11 @@ interface Prr { agent?: any }
       const sha = head || PRR.anchors.head();
       const ai = { answer: one.answer, why: String(one.text || ''), sha, ...PRR.reply.commitWords(messages.get(sha)) };
       save(node, { ai });
+      announce(agentName() + ' check: ' + checked(ai).verdict);
       return put(node, checked(ai));
     }
     if (!one.text) return fail('The agent gave no ' + (kind === 'draft' ? 'reply.' : 'answer.'));
-    if (kind === 'explain') return put(node, explained(one.text));
+    if (kind === 'explain') { announce('Explanation ready'); return put(node, explained(one.text)); }
     if (kind === 'draft') {
       if (applied && applied.ok && applied.added) {
         boxes.delete(node);
@@ -255,13 +260,21 @@ interface Prr { agent?: any }
     const over = (state: () => object) => { mine.forEach((node) => { if (busy(node)) put(node, state()); }); starting = null; addressing = false; redraw(); mineStarting.end(true); };
     const failed = (error: string) => over(() => failure('address', error));
     const boxed = new Map(mine.map((node) => [node, boxes.get(node)]));
+    const at = ctx!;
+    const moved = () => mine.some((node) => boxes.get(node) !== boxed.get(node));
+    const left = (stopped: boolean) => { if (starting === mineStarting) starting = null; mineStarting.end(stopped); };
     const made: any = await comments(mine);
     // another pull request is on the page now: these comments must not be sent for it
-    if (mine.some((node) => boxes.get(node) !== boxed.get(node))) { if (starting === mineStarting) starting = null; return mineStarting.end(true); }
+    if (moved()) return left(true);
     if (mineStarting.stop) return over(unchanged);
     if (made.problem) return failed(made.problem);
     if (!made.list.length) return failed('No comment could be read.');
     const reply = await send('address', { input: { pr: prInput(made.head), comments: made.list } });
+    // the page moved on while the run was starting: it is saved on the pull request it was started for
+    if (moved()) {
+      if (reply.ok) mine.forEach((node) => PRR.block.save(at, { node_id: node }, { job: 'address:' + reply.output.id }));
+      return left(!reply.ok);
+    }
     if (!reply.ok) return failed(words(reply));
     run = { id: reply.output.id, started: Date.now(), nodes: mine };
     mine.forEach((node) => { jobbed.add(node); save(node, { job: 'address:' + run!.id }); });
@@ -280,8 +293,17 @@ interface Prr { agent?: any }
     if (found) await show(found);
     if (!run || run.id !== id) return;
     clearTimeout(run.timer);
+    run.fails = found ? 0 : (run.fails || 0) + 1;
+    if (!found && (run.fails >= GIVE_UP || ['none', 'permission', 'missing'].includes(reply.state))) return lose(reply.ok ? agentName() + ' no longer lists this run.' : words(reply));
     if (!found || found.state === 'running') run.timer = window.setTimeout(poll, document.hidden ? RUN_POLL_MS * 3 : RUN_POLL_MS);
     else { run = null; addressing = false; redraw(); }
+  }
+
+  // The agent stopped answering: the spinners end. The saved job stays, so a reload looks for the run again.
+  function lose(why: string) {
+    run!.nodes.forEach((node) => { if (busy(node) && boxes.get(node).kind === 'address') put(node, failure('address', why)); });
+    run = null; addressing = false;
+    redraw();
   }
 
   // once after the page's comments are read: what was running before a reload is picked up again
@@ -303,7 +325,13 @@ interface Prr { agent?: any }
       follow(kind, id, nodes, '');
     });
     const reply = await send('addresses', { input: { pr: prInput() } });
-    if (!reply.ok) return;
+    if (looked !== at) return;
+    if (!reply.ok) {
+      // a saved run may still be going: ask again, a few times
+      if (ran.size && ++lookFails < GIVE_UP) setTimeout(() => { if (looked === at) { looked = ''; look(); } }, RUN_POLL_MS);
+      return;
+    }
+    if (addressing) return;
     const last = reply.output.runs.slice().sort((a: any, b: any) => String(b.created_at).localeCompare(String(a.created_at)))[0];
     if (!last) return;
     const nodes = (ran.get(last.id) || []).filter((node) => !boxes.has(node)), started = Date.parse(last.created_at) || Date.now();
@@ -320,13 +348,15 @@ interface Prr { agent?: any }
       error: result.error || null, details: result.error ? found.details : null, text: result.note || null };
   }
 
-  // What a result changes is applied once, whatever page reads it, and marked only after it worked: a failed one is
-  // tried again after a reload, or with the box's button
-  const apply = (found: any, result: any, row: any) => locked(async () => {
+  // What a result changes is applied once, whatever page reads it, and marked only after it worked. A reply is saved
+  // without a press only the first time: a failed one is tried again only with the box's button
+  const apply = (found: any, result: any, row: any, pressed?: boolean) => locked(async () => {
     const node = result.key, mark = found.id + ' ' + node;
     if ((await list(APPLIED)).includes(mark)) return {};
     let said: any = {};
     if (result.outcome !== 'addressed' && result.reply && row) {
+      if (!pressed && (await list(TRIED)).includes(mark)) return { text: result.reply, small: 'Not saved on GitHub.', retry: 'Save as pending reply' };
+      await add(TRIED, mark);
       const sent = await PRR.block.ask(PRR.contract.op.REPLY_PENDING, place({ comment_id: row.id, text: result.reply }));
       // the draft stays in the box until it is saved
       if (!sent.ok || !sent.added) return { text: result.reply, error: sent.reason === 'pending-reply' ? 'You already have a pending reply here.' : words(sent), retry: 'Save as pending reply' };
@@ -338,23 +368,28 @@ interface Prr { agent?: any }
   });
 
   async function show(found: any, restored: string[] = []) {
-    const closed = await list(DISMISSED);
+    const closed = await list(DISMISSED), reverted = (await list(REVERTED)).includes(found.id);
+    // a newer job's box on the comment is not this run's to replace
+    const other = (node: string) => !!(boxes.get(node) && boxes.get(node).kind !== 'address');
     for (const result of found.results) {
       const node = result.key, row = rowOf(node), mark = found.id + ' ' + node;
       if (!row && !points.has(node)) continue;
       if (run && !run.nodes.includes(node)) run.nodes.push(node);
+      if (other(node)) continue;
       if (closed.includes(mark)) { boxes.delete(node); continue; }
+      if (reverted) { boxes.set(node, revertedBox(found)); continue; }
       boxes.set(node, Object.assign(addressed(found, result), !row && result.outcome !== 'addressed' && result.reply ? { text: result.reply } : {}));
       if (result.error) continue;
       if (!outcomes.has(mark)) outcomes.set(mark, apply(found, result, row));
       const said = await outcomes.get(mark);
       const at = boxes.get(node);
-      if (at) Object.assign(at, said, said.retry ? { again: () => { outcomes.delete(mark); show(found); } } : {});
+      if (at && at.kind === 'address') Object.assign(at, said, said.retry ? { again: () => { outcomes.set(mark, apply(found, result, row, true)); show(found); } } : {});
     }
     if (found.state !== 'running') {
       const nodes = new Set((run && run.id === found.id ? run.nodes : []).concat(restored, found.results.map((r: any) => r.key)));
       nodes.forEach((node) => {
-        if (jobbed.delete(node)) save(node, { job: null });
+        // a newer job saved on the comment keeps its place
+        if (jobbed.delete(node) && !(other(node) && busy(node))) save(node, { job: null });
         const box = boxes.get(node);
         if (!box || box.kind !== 'address' || !box.running) return;
         if (closed.includes(found.id + ' ' + node)) { boxes.delete(node); return; }
@@ -377,8 +412,11 @@ interface Prr { agent?: any }
       delete savedOf(node).job;
       save(node, { job: null });
       put(node, { tone: 'info', title: 'Stopped. Nothing changed' });
-      // a job for several comments runs on while one of them still wants it
-      if (box.job && !Array.from(boxes.values()).some((other) => other.running && other.job === box.job)) send('cancel', { job: box.job });
+      // a job for several comments runs on while one of them still wants it, and saves nothing for this one
+      if (box.job) {
+        send('cancel', { job: box.job, key: node });
+        if (!Array.from(boxes.values()).some((other) => other.running && other.job === box.job)) send('cancel', { job: box.job });
+      }
       return Promise.resolve(true);
     }
     if (starting) { starting.stop = true; return starting.done; }
@@ -393,7 +431,7 @@ interface Prr { agent?: any }
       const found = reply.ok && reply.output.runs.find((r: any) => r.id === id);
       if (!found || found.state === 'running') {
         // still working: its box and Stop stay, and the poll carries on
-        announce('Couldn\u2019t stop. ' + agentName() + ' is still working.');
+        announce('Couldn\u2019t stop. ' + (reply.ok ? agentName() + ' is still working.' : agentName() + ' could not be reached.'));
         redraw();
         return false;
       }
@@ -418,12 +456,14 @@ interface Prr { agent?: any }
     if (!revertIt) redraw();
   }
 
+  const revertedBox = (found: any, commits?: any[]) => ({ kind: 'address', run: found, running: false, tone: 'done', title: 'Reverted', commits });
   async function revert(found: any) {
     const reply = await PRR.block.ask(PRR.contract.op.REVERT, place({ folder: found.folder, commits: found.commits.map((c: any) => c.hash) }));
     const done = reply.ok && reply.reverted;
+    if (done) await locked(() => add(REVERTED, found.id));
     boxes.forEach((box, node) => {
       if (!box.run || box.run.id !== found.id) return;
-      boxes.set(node, done ? { kind: 'address', running: false, tone: 'done', title: 'Reverted', commits: reply.commits }
+      boxes.set(node, done ? revertedBox(found, reply.commits)
         : { kind: 'address', run: found, running: false, tone: 'bad', title: 'Couldn\u2019t revert', commits: found.commits, error: reply.message || words(reply), details: reply.details });
     });
     if (done) announce('Reverted');
@@ -455,7 +495,7 @@ interface Prr { agent?: any }
     point: (key: string, point: object) => points.set(key, point),
     failed: (node: string) => !!(boxes.get(node) && boxes.get(node).tone === 'bad'),
     addressing: () => addressing,
-    open(next: PrrPageCtx) { if (!ctx || ctx.owner !== next.owner || ctx.repo !== next.repo || ctx.pr !== next.pr) { boxes.clear(); points.clear(); if (run) clearTimeout(run.timer); run = null; addressing = false; looked = ''; jobbed.clear(); outcomes.clear(); } ctx = next; },
+    open(next: PrrPageCtx) { if (!ctx || ctx.owner !== next.owner || ctx.repo !== next.repo || ctx.pr !== next.pr) { boxes.clear(); points.clear(); if (run) clearTimeout(run.timer); run = null; addressing = false; looked = ''; lookFails = 0; jobbed.clear(); outcomes.clear(); } ctx = next; },
     look,
   };
 })();
