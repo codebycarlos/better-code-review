@@ -434,12 +434,15 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     const parts = [address && 'Address ' + address, reply.length && 'Draft reply ' + reply.length, reword.length && 'Reword ' + reword.length].filter(Boolean);
     const flags: { draft?: boolean; check?: boolean } = PRR.reply ? PRR.reply.flags() : {};
     // the agent cannot yet address: with anything to address, the row gives the one prompt instead of running part of it
-    const runs = !address && marked && (!reword.length || (PRR.ai && PRR.ai.flags().improve)) && (!reply.length || flags.draft);
+    // summary points have no agent run yet, so a plan holding one is copied instead
+    const addressable = !address || (!found.length && !!PRR.agent && !!flags.check && !PRR.agent.addressing());
+    const toAddress = of('address');
+    const runs = addressable && marked && (!reword.length || (PRR.ai && PRR.ai.flags().improve)) && (!reply.length || flags.draft);
     return [
       { id: 'marked', label: 'Marked comments', count: data.partial ? null : marked, sub: marked ? parts.join(' \u00b7 ') : 'Nothing is marked for action.',
         tip: 'Address comments', disabled: !marked, copyOff: !marked,
-        run: runs ? () => bulk(agent + ' is working on the marked comments', reword.concat(reply), (node) => !!(PRR.ai && PRR.ai.improving(node)) || !!PRR.reply?.busy(node),
-          (node) => { PRR.ai?.stop(node); PRR.reply?.stop(node); }, () => Promise.all([reword.length ? PRR.ai.improveAll() : null, reply.length ? PRR.reply.draftAll(reply) : null])) : null,
+        run: runs ? () => bulk(agent + ' is working on the marked comments', reword.concat(reply, toAddress), (node) => !!PRR.agent?.busy(node) || !!(PRR.ai && PRR.ai.improving(node)) || !!PRR.reply?.busy(node),
+          (node) => { if (toAddress.includes(node)) PRR.agent.stop(node); else { PRR.ai?.stop(node); PRR.reply?.stop(node); } }, () => Promise.all([reword.length ? PRR.ai.improveAll() : null, reply.length ? PRR.reply.draftAll(reply) : null, toAddress.length ? PRR.agent.address(toAddress) : null])) : null,
         copy: () => PRR.block.copyMarked(ctx, planned, found) },
       { id: 'check', label: 'Check changes', count: data.partial ? null : posted.length, sub: posted.length ? 'All posted comments' : 'No posted comments to check.',
         tip: 'Check changes', disabled: !posted.length, copyOff: !posted.length,

@@ -173,7 +173,7 @@ function callerOf(sender: chrome.runtime.MessageSender) {
 // Some only read: facts from gh and git, or from the saved review.
 const ROW_OPS = [C.op.START_REVIEW, C.op.CANCEL_REVIEW, C.op.REVIEW_STATUS, C.op.GITHUB_INFO, C.op.GET_REVIEW,
   C.op.PR_CHECKS, C.op.PR_COMMENTS, C.op.PR_FILES, C.op.COMMENT_SAVE, C.op.PENDING_COMMENTS, C.op.COMMENT_UPDATE,
-  C.op.PR_SEEN, C.op.REPLY_SEND, C.op.REPLY_DRAFTS, C.op.REPLY_DRAFT_SAVE, C.op.REPLY_FACTS, C.op.CHANGES_CHECK,
+  C.op.PR_SEEN, C.op.REPLY_SEND, C.op.REPLY_PENDING, C.op.REVERT, C.op.REPLY_DRAFTS, C.op.REPLY_DRAFT_SAVE, C.op.REPLY_FACTS, C.op.CHANGES_CHECK,
   C.op.FIND_CHECKOUTS, C.op.SYNC_PULL];
 
 // What you keep is answered here, from this browser's storage, with or without the helper.

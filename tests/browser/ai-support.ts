@@ -42,12 +42,17 @@ function fake(setup: Record<string, unknown>) {
   const ai = (type: string, m: any) => {
     state.calls.push(type);
     if (type === 'ai.hello') return { ok: true, ai: { state: state.command === 'ok' ? 'ready' : 'silent', name: 'Test AI', jobs: state.offers || ['improve', 'reply', 'check'] } };
-    if (['ai.improve', 'ai.reply', 'ai.check'].includes(type)) {
+    if (['ai.improve', 'ai.reply', 'ai.check', 'ai.explain'].includes(type)) {
       const job = 'job' + (++made);
       state.jobs[job] = { kind: type.slice(3), input: JSON.parse(JSON.stringify(m.input)), reply: { ok: true, job, state: 'running' } };
       return { ok: true, job, state: 'running' };
     }
     const found = state.jobs[m.job];
+    if (type === 'ai.address') {
+      (window as any).fake.run = { id: 'run1', created_at: new Date().toISOString(), state: 'running', progress: {}, message: null, details: null, folder: '/tmp/x', results: [], commits: [], keys: m.input.comments.map((c: any) => c.key) };
+      return { ok: true, output: { id: 'run1' } };
+    }
+    if (type === 'ai.addresses') return { ok: true, output: { runs: (window as any).fake.run ? [(window as any).fake.run] : [] } };
     if (type === 'ai.job') return found ? found.reply : { ok: false, state: 'lost' };
     if (type === 'ai.cancel' && found) { Object.assign(found.reply, { state: 'done', result: { ok: false, state: 'cancelled' } }); return { ok: true }; }
     return { ok: false, state: 'bad-message' };

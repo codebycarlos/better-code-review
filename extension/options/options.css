@@ -128,3 +128,7 @@ details.opt-item > .opt-panel { padding-left: calc(var(--base-size-16, 16px) + v
 
 /* a heading a link leads to is not against the edge */
 [id^="h-"] { scroll-margin-top: var(--base-size-16, 16px); }
+
+/* the helper card: where it is and what it keeps */
+.opt-facts { display: grid; grid-template-columns: max-content 1fr; gap: var(--base-size-4, 4px) var(--base-size-16, 16px); margin: var(--base-size-16, 16px) 0; }
+.opt-facts dd { margin: 0; overflow-wrap: anywhere; }

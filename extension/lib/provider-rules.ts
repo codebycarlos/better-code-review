@@ -174,7 +174,7 @@ declare var PRR_RULES: {
     if (!isObject(value)) return null;
     if (job === 'hello') return hello(value);
     if (job === 'reviews') return reviews(value, given);
-    if (job === 'improve' || job === 'reply' || job === 'check') return comments(job, value, given);
+    if (job === 'improve' || job === 'reply' || job === 'check' || job === 'explain') return comments(job, value, given);
     const schema = DEFS[SCHEMA.jobs[job].output];
     const out = trim(schema, value);
     return fits(schema, out) ? out : null;

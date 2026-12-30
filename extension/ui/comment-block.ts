@@ -28,6 +28,8 @@ interface PrrCommentData { others?: boolean; agent?: string;
   draft?: unknown;
   saved?: unknown;
   improve?: unknown;
+  canAgent?: unknown;
+  addressing?: unknown;
   check?: unknown;
   shut?: unknown;
   place?: string | null;
@@ -37,6 +39,8 @@ interface PrrCommentOn extends PrrCopyOn {
   draft(): unknown;
   improve(): unknown;
   check(): unknown;
+  explain?: () => unknown;
+  address?: () => unknown;
   showCheck(): unknown;
   set(status: PrrStatusName | null): void;
   setReply?: PrrStatusOn['setReply'];
@@ -161,7 +165,8 @@ interface PrrUi { commentBlock: PrrCommentBlock }
     // Reword is for your own pending comment; the rest are for a posted one, or someone else's
     if (offered && pending) rows.push(row1('improve-comment', 'Reword', 'pencil', 'reword', data.improve ? () => on.improve() : null, data.improveBusy));
     else if (offered) {
-      rows.push(row1('explain', 'Explain', 'book', 'explain'), row1('address', 'Address', 'check', 'address'),
+      rows.push(row1('explain', 'Explain', 'book', 'explain', data.canAgent && on.explain ? () => on.explain!() : null),
+        row1('address', 'Address', 'check', 'address', data.canAgent && !data.addressing && on.address ? () => on.address!() : null),
         row1('check', 'Check changes', 'code-review', 'check', data.check ? () => on.check() : null));
       if (!mine) rows.push(row1('draft', data.saved ? 'Show draft' : 'Draft reply', 'comment', 'draft-reply', data.draft ? () => on.draft() : null));
     }

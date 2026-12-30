@@ -2,6 +2,7 @@
 // Reply is the one thing here that others see. It goes only from a real press of that button, and is never sent again by itself.
 interface Prr { reply: PrrReplyApi }
 interface PrrReplyApi {
+  comment(key: string, facts: any, viewer?: string | null): any;
   flags(): PrrReplyFlags;
   footer(row: PrrBlockRow): { draft: boolean; saved: boolean; posted: boolean; check: boolean; shut: boolean };
   sig(row: PrrBlockRow): string;
@@ -112,6 +113,7 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     if (facts.line) out.start_line = facts.start_line;
     return out;
   }
+  R.comment = commentFrom;
   const place = (more?: object) => Object.assign({ owner: ctx!.owner, repo: ctx!.repo, pr: ctx!.pr }, more);
   const data = (): PrrReplyData | null => PRR.block.state().data;
   const back = (node: string, name: string) => { if (PRR.block.focusBack) PRR.block.focusBack(node, name); };

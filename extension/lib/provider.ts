@@ -17,9 +17,9 @@ declare var PRR_PROVIDER: {
   const CONNECTION = 'prr.ai', HELLO = 'prr.ai.hello', JOBS = 'prr.ai.jobs';
   const HELLO_MS = 60000, KEPT = 10;
   const FAILED_MS = 2000;                 // a failed check is asked again soon, so that Try again can work
-  const LONG = ['improve', 'reply', 'check'];
+  const LONG = ['improve', 'reply', 'check', 'explain'];
   // every adapter does every job; `review_since` is a review with since_sha
-  const KNOWN = ['review', 'review_since', 'reviews', 'stop'].concat(LONG);
+  const KNOWN = ['review', 'review_since', 'reviews', 'stop', 'address', 'addresses'].concat(LONG);
   const WORDS: Record<string, string> = {
     none: 'No agent is connected.',
     permission: 'Chrome has not allowed the connection. Connect again in Preferences.',
@@ -256,16 +256,16 @@ declare var PRR_PROVIDER: {
       input.instructions = text;
     }
     if (job === 'stop') Object.assign(input, pick(given, ['id']));
-    if (LONG.includes(job)) {
+    if (LONG.includes(job) || job === 'address') {
       input.comments = Array.isArray(given && given.comments) ? given.comments.map(commentOf) : [];
       if (new Set(input.comments.map((c: any) => c.key)).size !== input.comments.length) return { refused: no('bad-message') };
       const many = input.comments.length > 1;
-      const action = ({ improve: 'reword', reply: 'draft-reply', check: 'check' } as Record<string, string>)[job]!;
+      const action = ({ improve: 'reword', reply: 'draft-reply', check: 'check', explain: 'explain', address: 'address' } as Record<string, string>)[job]!;
       const id = !many ? action : job === 'check' ? 'bulk-check' : 'bulk-marked';
       const text = instructions(id);
       if (text === null) return refuse(id);
       // a run of several says which action its comments are under, as a copied bulk prompt does
-      input.instructions = text + (id === 'bulk-marked' ? '\n\n' + (job === 'improve' ? 'Reword' : 'Draft reply') : id === 'bulk-check' ? '\n\nCheck changes' : '');
+      input.instructions = text + (id === 'bulk-marked' ? '\n\n' + (({ improve: 'Reword', address: 'Address' } as Record<string, string>)[job] || 'Draft reply') : id === 'bulk-check' ? '\n\nCheck changes' : '');
     }
     return RULES.input(job, input) ? { input } : { refused: no('bad-message') };
   }
@@ -333,7 +333,7 @@ declare var PRR_PROVIDER: {
       const jobs = Object.values(await records()).filter((one) => prOf(one.pr) === pr).sort((a, b) => b.at - a.at);
       return { ok: true, jobs: jobs.map((one) => ({ job: one.job, name: one.name, state: one.state, keys: one.keys })) };
     }
-    if (type !== 'review' && type !== 'reviews' && type !== 'stop' && !LONG.includes(type)) return no('bad-message');
+    if (type !== 'review' && type !== 'reviews' && type !== 'stop' && type !== 'address' && type !== 'addresses' && !LONG.includes(type)) return no('bad-message');
     return run(type, msg.input, from);
   }
 

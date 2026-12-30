@@ -97,7 +97,7 @@
         "content/anchors/unfinished.js",
         "content/anchors/timeline.js",
         "lib/loop.js",
-        "content/ai.js", "content/reply.js",
+        "content/ai.js", "content/reply.js", "content/agent.js", "content/agent.js",
         "content/github-box.js",
         "content/block.js",
         "content/seen.js",

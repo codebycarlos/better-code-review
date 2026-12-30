@@ -70,6 +70,24 @@
           <button type="button" id="helper-allow" class="prrui-btn" hidden>Allow the helper</button>
           <ul id="helper-checks" class="opt-checklist" aria-label="Helper status" hidden></ul>
       <div id="helper-help" class="opt-help" hidden></div>
+      <div id="helper-card" hidden>
+        <dl class="opt-facts">
+          <dt>Version</dt><dd id="card-version"></dd>
+          <dt>Install folder</dt><dd><code id="card-install"></code></dd>
+          <dt>Log file</dt><dd><code id="card-log"></code></dd>
+        </dl>
+        <form id="reviews-form">
+          <label for="reviews-folder">Reviews folder</label>
+          <div class="opt-row">
+            <input type="text" id="reviews-folder" class="opt-input" aria-describedby="reviews-help" autocomplete="off" spellcheck="false">
+            <button type="submit" class="prrui-btn">Save</button>
+            <button type="button" id="reviews-default" class="prrui-btn">Use default</button>
+          </div>
+          <p id="reviews-help" class="opt-muted opt-small">A full path, or one starting with ~/. Changing it moves nothing.</p>
+        </form>
+        <button type="button" id="open-logs" class="prrui-btn">Open logs</button>
+        <p id="card-note" class="opt-muted opt-small" role="status"></p>
+      </div>
       <button type="button" id="recheck" class="prrui-btn">Check again</button>
         </div>
       </section>

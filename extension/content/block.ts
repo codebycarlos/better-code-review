@@ -293,7 +293,7 @@ interface Prr {
     const reply = !whole && row !== first;
     const convention = conventionOf(first);
     // what you said should change, on each annotated pending comment of yours
-    const wish = (r: PrrBlockRow) => (r.pending && r.mine && requested(data, r.node_id)) || '';
+    const wish = (r: PrrBlockRow) => requested(data, r.node_id);
     return { id: reply ? row.id : first.id, annotations: wish(first), mine: !!first.mine, path: first.path, line: first.line, old: first.old, earlier: first.earlier, author: first.author, body: first.body || '',
       replies: rest.map((r) => ({ author: r.author, body: r.body || '', about: reply && r === row, pending: r.pending, annotations: wish(r) })), about: reply, convention: convention ? convention.title : '' };
   }
@@ -425,6 +425,8 @@ interface Prr {
     if (kind === 'earlier') view.aiReview = false;
     if (PRR.reply) Object.assign(view, PRR.reply.footer(row));
     view.agent = PRR.agentName || '';
+    view.canAgent = !!(PRR.agent && PRR.reply.flags().check && !PRR.agent.busy(row.node_id));
+    view.addressing = !!(PRR.agent && PRR.agent.addressing());
     view.replying = !!row.pending && threadOf(data, row)[0] !== row;
     offerImprove(view, data, row);
     return view;
@@ -441,14 +443,13 @@ interface Prr {
     const theirs = ai && PRR.ai.actions(node);
     if (theirs) actions.append(theirs);
   }
-  // node id -> the annotations on your pending comment, kept so an open editor outlives a redraw
+  // node id -> the annotations on a comment, yours or another's, kept so an open editor outlives a redraw
   const annotations = new Map<string, PrrAnnotateHandle>();
   const requested = (data: PrrBlockData, node: string) => (data.data[node] || {}).request || '';
   const annotated = (data: PrrBlockData, row: PrrBlockRow) => !!(row.pending && row.mine && UI.annotate.parse(requested(data, row.node_id)).list.length);
   function annotate(ctx: PrrPageCtx, data: PrrBlockData, p: PrrOnPage, row: PrrBlockRow) {
     const key = row.node_id;
     let made = annotations.get(key);
-    if (!(row.pending && row.mine)) return forgetAnnotations(key);
     if (!made) {
       const place = row.path ? row.path + ((row.line as number) > 0 ? ' line ' + row.line : '') : '';
       made = UI.annotate.build({ place, value: requested(data, key), save: async (text, was) => {
@@ -532,6 +533,8 @@ interface Prr {
     return {
       draft: () => PRR.reply.draft(row.node_id),
       check: () => PRR.reply.check(row.node_id),
+      explain: () => PRR.agent.explain(row.node_id),
+      address: () => PRR.agent.address([row.node_id]),
       showCheck: () => PRR.reply.reopenCheck(row.node_id),
       improve: () => PRR.ai.rewrite(row.node_id),
       setup: () => self.PRR_SWITCH.send({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS, section: 'h-ai' }),
@@ -559,7 +562,7 @@ interface Prr {
     oneRow(footer, ai, row.node_id);
     // one order everywhere: what is said, then any reply and AI's suggestion, and the buttons are last
     const notes = annotations.get(row.node_id);
-    const parts: (HTMLElement | null | undefined)[] = [convention, notes && notes.root, said, reply, ai, buttons];
+    const parts: (HTMLElement | null | undefined)[] = [convention, notes && notes.root, said, reply, ai, PRR.agent && PRR.agent.box(row.node_id), buttons];
     if (!threaded) tellUnsaved(row, said);
     const { host: node, root: shadow } = UI.shadow('div', 'prr-block', ...parts);
     if (p.container.closest('[data-testid="review-thread"]')) node.classList.add('prr-in-thread');
@@ -1097,7 +1100,7 @@ interface Prr {
     view.failed = refused.has(thread);
     view.busy = resolving.has(thread);
     const target = noted || row;
-    const signature = JSON.stringify([target.node_id, PRR.ai && PRR.ai.stage(target.node_id), !!(PRR.ai && PRR.ai.box(target.node_id)), view.newReply, view.submitted, view.resolved, view.canResolve, view.failed, view.busy, thread, row.node_id, kind, row.ai, view.place, view.agent, view.improve, view.status, view.posted, checked && checked.node_id, shut && shut.node_id, own(data), editor, PRR.reply && PRR.reply.sig(row)]);
+    const signature = JSON.stringify([target.node_id, PRR.ai && PRR.ai.stage(target.node_id), !!(PRR.ai && PRR.ai.box(target.node_id)), view.newReply, view.submitted, view.resolved, view.canResolve, view.failed, view.busy, thread, row.node_id, kind, row.ai, view.place, view.agent, view.improve, view.canAgent, view.addressing, PRR.agent && PRR.agent.sig(row.node_id), view.status, view.posted, checked && checked.node_id, shut && shut.node_id, own(data), editor, PRR.reply && PRR.reply.sig(row)]);
     let bar = bars.get(card);
     if (!bar || !bar.node.isConnected || bar.signature !== signature) {
       // by its action first: the words of the status button change with the status
@@ -1187,7 +1190,7 @@ interface Prr {
       const card = cards[at];
       if (card) threads.set(card, { p, row, kind });
       annotate(ctx, data!, p, row);
-      const signature = JSON.stringify([kind, row.ai, row.number, conventionOf(row), Object.assign({}, data!.data[key], { request: undefined }), !!card, PRR.ai && PRR.ai.stage(key), own(data!), editor, PRR.agentName, !!(PRR.ai && PRR.ai.box(key)), PRR.reply && PRR.reply.sig(row)]);
+      const signature = JSON.stringify([kind, row.ai, row.number, conventionOf(row), Object.assign({}, data!.data[key], { request: undefined }), !!card, PRR.ai && PRR.ai.stage(key), own(data!), editor, PRR.agentName, !!(PRR.ai && PRR.ai.box(key)), PRR.reply && PRR.reply.sig(row), PRR.agent && PRR.agent.sig(key), !!(PRR.agent && PRR.agent.addressing()), !!(PRR.reply && PRR.reply.flags().check)]);
       const had = drawn.get(key);
       seen.add(key);
       if (had && (had.node.isConnected || had.empty) && had.signature === signature) { placeButtons(p, key, had.pops, had.root); const fitted = tend(p, had, spots[at]!); if (fitted) fits.push(fitted); return; }
@@ -1309,6 +1312,7 @@ interface Prr {
     if (PRR.pageActions) PRR.pageActions.draw(ctx, data);
     if (PRR.ai) PRR.ai.refresh(ctx);
     if (PRR.reply && !data.loading) PRR.reply.refresh(ctx);
+    if (PRR.agent && !data.loading) { PRR.agent.open(ctx); PRR.agent.look(); }
     return data.loading ? Object.assign({ loading: true }, done) : done;
   };
   // A resolved thread must leave the unresolved count at once, so the comments are read again. GitHub's button is only listened to.

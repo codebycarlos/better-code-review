@@ -46,13 +46,13 @@ A point in a bot's summary can be **To address** or **Addressed**. Only you see 
 
 ## Say what should change
 
-Add annotations to your own pending comment or reply to say what should change. Select words in the comment, press the pencil, type what you want, then press Enter. One selection makes one annotation, and the words stay highlighted while you type. Select a highlight to edit or delete its annotation. Only you and your agent see annotations.
+Annotations are notes to your agent. Add them to any comment or reply, yours or someone else's. Select words in the comment, press the pencil, type what you want, then press Enter. One selection makes one annotation, and the words stay highlighted while you type. Select a highlight to edit or delete its annotation. Only you and your agent see annotations.
 
 To annotate the whole comment, press the pencil beside its reactions. It replaces the annotations already there with one, and keeps what they say.
 
 With the keyboard, Tab to the comment and press Enter to choose sentences with the arrow keys, or press Cmd+A (Ctrl+A on Windows and Linux) to annotate the whole comment.
 
-Annotations go into **Copy prompt**, for one comment or all of them. They also go into [**Improve with AI**](#improve-with-ai), and [your agent](work-with-your-agent.md) can read them and rewrite the comment.
+Whatever sends a comment to your agent sends its annotations too: every agent action, **Copy prompt** and [your agent](work-with-your-agent.md) over MCP. Adding one doesn't change the comment's status.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/annotations-dark.png">

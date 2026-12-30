@@ -7,6 +7,8 @@ type OptFeature = 'hide_copilot'
 interface OptHello {
   v?: number; ok?: boolean; state?: string; detail?: string; host_version?: string; helper?: number; signed_in?: boolean
   tools?: { gh?: boolean }
+  reviews_folder?: string; install_folder?: string; log_file?: string
+  saved?: boolean; opened?: boolean; path?: string; message?: string; deleted?: boolean
   ais?: string[]
 }
 interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
@@ -158,6 +160,27 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     list.replaceChildren(...rows);
   }
 
+  // where the helper is and what it keeps, from its hello
+  function helperCard(hello: OptHello | null) {
+    $('helper-card').hidden = !hello;
+    if (!hello) return;
+    $('card-version').textContent = hello.host_version || 'Unknown';
+    $('card-install').textContent = hello.install_folder || 'Unknown';
+    $('card-log').textContent = hello.log_file || 'Unknown';
+    if (document.activeElement !== $('reviews-folder')) $('reviews-folder').value = hello.reviews_folder || '';
+  }
+  async function openLogs() {
+    const reply = await callHost('open_logs', {});
+    say('card-note', reply.opened ? 'Opened the log.' : 'Could not open the log. It is at ' + (reply.path || $('card-log').textContent) + '.');
+  }
+  // null is the default folder. A refused folder leaves the old one in use.
+  async function setReviewsFolder(folder: string | null) {
+    const reply = await callHost('set_reviews_folder', { folder });
+    if (!reply.saved) { say('card-note', reply.message || 'Could not save the reviews folder.', 'error'); return; }
+    $('reviews-folder').value = reply.reviews_folder || '';
+    say('card-note', 'Saved. Nothing already there was moved.');
+  }
+
   // checked: the person asked, so say the result even when nothing changed
   async function helper(checked?: boolean) {
     await lookForHelper();
@@ -187,7 +210,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
       return [{ text: update ? 'The update is not ready yet. Try again later.' : 'There is no download for this version yet. Try again later.' }];
     }
     const other = id === (C.storeId || C.keyId) ? '' : ' --extension-id ' + id;
-    const lines: OptLine[] = [{ text: 'Chrome cannot install it for you, so run this one command in a terminal. It downloads this version of the helper, checks the download and installs it.' },
+    const lines: OptLine[] = [{ text: 'The helper needs the GitHub command line tool (gh), signed in with gh auth login.' }, { text: 'Chrome cannot install it for you, so run this one command in a terminal. It downloads this version of the helper, checks the download and installs it.' },
       { cmd: 'curl -fsSL ' + download() + ' | sh' + (other && ' -s --' + other) },
       watching];
     if (update) lines.unshift({ text: 'To update the helper, run the command again.' });
@@ -280,6 +303,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
       $('helper-warn').hidden = !other;
       status = null;
       checklist();
+      helperCard(null);
       return;
     }
     const update = hello.state === 'protocol' && !newer(hello);
@@ -289,6 +313,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     if (hello.ok && github === 'ok' && (await callHost('github_signed_in', {})).signed_in === false) github = 'signed-out';
     status = hello.ok ? { github, ais: hello.ais } : null;
     checklist();
+    helperCard(hello.ok ? hello : null);
     if (update) { await findRelease(); lines.push(...steps(true)); }
     // the first line is the status, so the box below does not say it again
     const connected = hello.ok && !update && was ? 'The helper is connected.' : '';
@@ -353,11 +378,19 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
   function deleteData() {
     self.PRRUI.confirm.ask({
       title: 'Delete all data?',
-      lines: ['Deletes your statuses, drafts and preferences from this browser. You cannot undo it.',
+      lines: ['Deletes your statuses, drafts and preferences from this browser' + (status ? ', and what the helper keeps on this computer' : '') + '. You cannot undo it.',
         'Nothing on GitHub changes. You will be asked to agree again before anything is sent to an agent.'],
       confirmLabel: 'Delete all data', danger: true, runningLabel: 'Deleting\u2026',
       opener: $('delete-data'),
       run: async () => {
+        // the helper goes first: if it refuses, nothing is deleted
+        let left = '';
+        if (status) {
+          const reply = await callHost('delete_data', {});
+          if (!reply.deleted) { banner(reply.message || 'The helper could not delete its data. Try again.', 'error', 'data'); return; }
+          left = reply.message || '';
+        }
+        sessionStorage.setItem(DELETED + '.note', left);
         try { await DATA.deleteAll(); } catch (e) { banner('Could not delete your data. Try again.', 'error', 'data'); return; }
         sessionStorage.setItem(DELETED, '1');
         wiping = true;
@@ -433,6 +466,9 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     SWITCHES.forEach((id) => $(id).addEventListener('change', saveFeature));
     $('editor').addEventListener('change', chooseEditor);
     $('delete-data').addEventListener('click', deleteData);
+    $('open-logs').addEventListener('click', openLogs);
+    $('reviews-form').addEventListener('submit', (event) => { event.preventDefault(); setReviewsFolder($('reviews-folder').value.trim()); });
+    $('reviews-default').addEventListener('click', () => { setReviewsFolder(null); });
     const savers: Record<string, (event: Event) => unknown> = { editor: saveEditor };
     Object.keys(savers).forEach((key) => $(key + '-form').addEventListener('submit', savers[key]));
     $('recheck').addEventListener('click', () => { helper(true); });
@@ -446,7 +482,8 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     if (sessionStorage.getItem(DELETED)) {
       sessionStorage.removeItem(DELETED);
       show('h-data');
-      banner('All data deleted.', 'success', 'data');
+      banner(sessionStorage.getItem(DELETED + '.note') || 'All data deleted.', 'success', 'data');
+      sessionStorage.removeItem(DELETED + '.note');
     }
   }
 

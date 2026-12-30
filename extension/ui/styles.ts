@@ -434,6 +434,19 @@ a.prr-finish-review:hover { text-decoration: none; }
 /* the triangle has 4px of nothing at either side */
 :host(.prr-page-actions:is([data-size="mini"], [data-size="bare"])) .prr-button > .prr-icon + .prr-icon { margin-inline: calc(var(--base-size-4, 4px) * -1); }
 .prr-page-said:empty { display: none; }
+/* one commit block everywhere (content/agent.ts) */
+.prr-commits { list-style: none; margin: var(--base-size-8, 8px) 0 0; padding: 0; }
+.prr-commit { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--base-size-8, 8px); padding: var(--base-size-8, 8px) 0; }
+.prr-commit-text { min-width: 0; overflow-wrap: anywhere; }
+.prr-commit a:focus-visible { outline: 2px solid var(--focus-outlineColor, #0969da); outline-offset: 2px; }
+.prr-commit-description { margin: var(--base-size-4, 4px) 0 0; white-space: pre-line; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.prr-commit-open { flex: none; }
+/* the result of an agent action, under its comment */
+.prr-result-box { border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: var(--borderRadius-medium, 6px); padding: var(--base-size-8, 8px) var(--base-size-12, 12px); margin-block: var(--base-size-8, 8px); }
+.prr-result-head { display: flex; align-items: center; gap: var(--base-size-8, 8px); margin: 0; }
+.prr-result-head button:last-child { margin-left: auto; }
+.prr-result-private { font-size: var(--text-body-size-small, 12px); font-weight: 400; color: var(--fgColor-muted, #59636e); }
+.prr-result-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 `;
   // Tooltips go in the top layer: GitHub's sticky bars cover or clip anything that is not
   function liftTips(shadow: ShadowRoot) {
