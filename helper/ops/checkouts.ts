@@ -3,7 +3,8 @@
 //     find_checkouts {owner, repo, pr}
 //         folders      the full path of each clone in your home folder that has the repository as a git remote. Often one, maybe none
 //
-// It reads folder names and `.git/config`, and nothing else. The look is short: a few levels deep, for a few seconds. What it
+// It reads folder names and `.git/config`, and nothing else. The look is short: a few levels deep, for a few seconds (once
+// more for the folders macOS asks about). What it
 // finds is kept for a week, and a folder that has gone since is looked for again.
 import { closeSync, openSync, readSync, readdirSync } from 'node:fs';
 import path from 'node:path';
@@ -74,10 +75,10 @@ function findCheckouts(msg: Msg): Record<string, unknown> {
   const repo = `${owner}/${name}`.toLowerCase();
   const kept = (cacheRead('checkouts', repo, KEEP)?.folders ?? []) as string[];
   if (kept.length && kept.every((folder) => isClone(folder, repo))) return { folders: kept };
-  const until = performance.now() + SECONDS * 1000;
+  const until = () => performance.now() + SECONDS * 1000;
   const asks = process.platform === 'darwin' ? ASKS : [];
-  let found = search([home()], repo, [...SKIP, ...asks], until);
-  if (!found.length) found = search(asks.map((one) => path.join(home(), one)), repo, SKIP, until);
+  let found = search([home()], repo, [...SKIP, ...asks], until());
+  if (!found.length) found = search(asks.map((one) => path.join(home(), one)), repo, SKIP, until()); // its own seconds: the first look may have used all of its own
   if (found.length) cacheWrite('checkouts', repo, { folders: found });
   return { folders: found };
 }

@@ -107,7 +107,8 @@ declare var PRR_PROMPTS: {
   const one = (text: unknown) => clean(text).replace(/\s+/g, ' ');
   // other people's text goes deeper than any label, so it cannot pass for one
   const quote = (text: string) => text.split('\n').map((line) => (line ? '     ' + line : '')).join('\n');
-  const INVISIBLE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\u{e0000}-\u{e007f}]/gu;
+  // a zero width joiner between two emoji makes them one, so it stays there
+  const INVISIBLE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u200b\u200c\u200e\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\u{e0000}-\u{e007f}]|(?<![\p{Extended_Pictographic}\p{Emoji_Modifier}\ufe0f])\u200d|\u200d(?!\p{Extended_Pictographic})/gu;
   const COMMENT = /<!--[\s\S]*?-->/g;
   // what GitHub does not show is not pasted into a session; our own hidden mark is not worth a word
   function shown(text: unknown) {
