@@ -8,11 +8,11 @@ The gear button at the top opens [Preferences](settings.md).
 
 ## Tour
 
-A tour with made-up data opens in its own tab when you first turn the extension on. Each step has a working example to try. To see it again, open Preferences and press **Take the tour**.
+A tour with made-up data opens in its own tab when you first turn the extension on. It shows what you can do with an agent connected, and each step has one thing to try. To see it again, open Preferences and press **Take the tour**.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/tour-dark.png">
-  <img src="../images/tour-light.png" width="800" alt="The first step of the tour: Copy prompt under an example comment.">
+  <img src="../images/tour-light.png" width="800" alt="The first step of the tour: the Run agent review button.">
 </picture>
 
 ## Not submitted yet

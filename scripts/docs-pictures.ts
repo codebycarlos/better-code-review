@@ -55,7 +55,7 @@ const SHOTS: [name: string, ...story: Story][] = [
   ['side-panel', 'Side panel', 'Listed', { width: 360 }],
   ['submit-check', '5a/5 Submit review', 'NotAllReady', only],
   ['summary-points', '6 and 7/Replies and coming back', 'HiddenPoints'],
-  ['tour', 'Tour', 'StartWithCopyPrompt', { width: 1040 }]
+  ['tour', 'Tour', 'RunAnAgentReview', { width: 1040 }]
 ];
 
 // The README's pictures: stories laid on a green backdrop.

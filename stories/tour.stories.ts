@@ -21,6 +21,8 @@ const load = async () => {
   await import('../extension/ui/set-status.js' as string);
   await import('../extension/ui/comment-block.js' as string);
   await import('../extension/ui/tracker.js' as string);
+  await import('../extension/ui/result-box.js' as string);
+  await import('../extension/ui/reply-panel.js' as string);
   await import('../extension/ui/submit-check.js' as string);
   await import('../extension/ui/confirm.js' as string);
   await import('../extension/ui/errors.js' as string);
@@ -57,9 +59,10 @@ const step = (start: number) => () => {
   return root;
 };
 
-export const StartWithCopyPrompt = { render: step(0) };
-export const WorkThroughTheRest = { render: step(1) };
-export const SubmitWhenYouAreReady = { render: step(2) };
-export const RespondToAReview = { render: step(3) };
-export const FindYourNextReview = { render: step(4) };
-export const RunAnAiReview = { render: step(5) };
+export const RunAnAgentReview = { render: step(0) };
+export const RewordAComment = { render: step(1) };
+export const FillTheProgressBar = { render: step(2) };
+export const FinalCheck = { render: step(3) };
+export const AnswerAReview = { render: step(4) };
+export const AllAtOnce = { render: step(5) };
+export const FindYourNextReview = { render: step(6) };
