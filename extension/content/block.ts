@@ -166,7 +166,7 @@ interface Prr {
       data!.unread = !got && reply.state !== 'host-missing';
       data!.alone = reply.state === 'host-missing';
       // saved while this was on its way: GitHub's answer may be the older one
-      saves.forEach((s, node) => { if (s.at > before) data!.data[node] = s.value; });
+      saves.forEach((s, node) => { if (s.at > before) data!.data[node] = Object.assign({}, data!.data[node], s.value); });
       // asked before a reset: it is not kept
       if (mine !== turn) return data!;
       const first = held.key !== key;
@@ -374,9 +374,12 @@ interface Prr {
   async function save(ctx: PrrPageCtx, row: { node_id: string }, fields: object) {
     const reply = await B.ask(PRR.contract.op.COMMENT_SAVE, Object.assign({ owner: ctx.owner, repo: ctx.repo, pr: ctx.pr, node_id: row.node_id }, fields));
     if (reply.ok && (reply as { conflict?: string }).conflict === undefined) {
-      const value = { status: reply.status || undefined, seen_id: reply.seen_id || undefined, suggestion: reply.suggestion || undefined, ai: reply.ai || undefined, request: reply.request || undefined };
+      const value: PrrKeptShown = Object.assign({}, saves.get(row.node_id)?.value, { status: reply.status || undefined, seen_id: reply.seen_id || undefined, suggestion: reply.suggestion || undefined, ai: reply.ai || undefined, request: reply.request || undefined });
+      // the reply does not carry these two: they are as sent, and left alone when not sent
+      const sent = fields as Record<string, unknown>;
+      ['job', 'explain'].forEach((name) => { if (sent[name] !== undefined) (value as Record<string, unknown>)[name] = sent[name] || undefined; });
       // before the first read lands, what is drawn is the early data
-      [held.data, last.data, early.data].forEach((data) => { if (data) data.data[row.node_id] = value; });
+      [held.data, last.data, early.data].forEach((data) => { if (data) data.data[row.node_id] = Object.assign({}, data.data[row.node_id], value); });
       saves.set(row.node_id, { at: ++saved, value });
     }
     return reply;
@@ -402,7 +405,9 @@ interface Prr {
       if (!reply.ok) { host({ tone: 'error', text: UI.errors.words(reply) }); return; }
       const folders = reply.folders || [];
       if (!folders.length) { host({ tone: 'warning', text: 'No copy of ' + repo + ' was found in your home folder. Clone it, then try again.' }); return; }
-      const url = (folder: string) => EDITOR.build({ editor: settings.editor, link: settings.link, folder, path: row.path, line: row.line });
+      // a removed line is numbered in the old file: its hunk says which line of the new one to open
+      const line = !row.old ? row.line : row.hunk ? Math.ceil(self.PRR_TRACKING.lineIn(row as PrrTrackingRow)) : null;
+      const url = (folder: string) => EDITOR.build({ editor: settings.editor, link: settings.link, folder, path: row.path, line });
       if (folders.length > 1) {
         host({ tone: 'muted', text: 'You have ' + folders.length + ' copies of ' + repo + '. Open the file in:' }, folders.map((folder) => el('a', { href: url(folder) }, folder)));
         return;
@@ -525,7 +530,7 @@ interface Prr {
   B.kept = function (comments: Record<string, { request?: string }>) {
     annotations.forEach((_, node) => {
       const value = (comments[node] || {}).request || '';
-      [held.data, last.data, early.data].forEach((data) => { if (data && data.data[node]) data.data[node]!.request = value || undefined; });
+      [held.data, last.data, early.data].forEach((data) => { if (data && (data.data[node] || value)) (data.data[node] ||= {}).request = value || undefined; });
     });
     B.redraw();
   };
@@ -582,6 +587,11 @@ interface Prr {
     if (!button) return;
     if (had.hasAttribute('data-prr-quiet')) UI.kit.returnFocus(button); else button.focus({ preventScroll: true });
   }
+
+  // a control with no data-act is found again by its kind, class and link, and its place among those like it
+  const like = (n: Element) => [n.localName, n.classList[0], n.getAttribute('href')].join(' ');
+  const likeIt = (of: Element, block: ShadowRoot, result: HTMLElement | null | undefined) =>
+    [block, result?.shadowRoot].flatMap((root) => Array.from(root?.querySelectorAll<HTMLElement>('a[href], button, summary') || [])).filter((n) => like(n) === like(of));
 
   // after GitHub's reaction row when that follows our block, else right after the block
   function placeResult(p: PrrOnPage, node: HTMLElement, result: HTMLElement | null | undefined) {
@@ -1093,7 +1103,7 @@ interface Prr {
   const resolving = new Set<string>(), refused = new Map<string, boolean>();     // threads GitHub is being asked about, and those it did not change, as they were
   // The buttons are the last comment's, the status is the thread's. A posted comment of yours anywhere in the thread gives it
   // Set status, and Check with AI checks that comment
-  function paintBar(ctx: PrrPageCtx, data: PrrBlockData, card: Element, p: PrrOnPage, last_: PrrBlockRow, lastKind: PrrKind, theirs: ReturnType<typeof A.resolve.state>): PrrFit | null {
+  function paintBar(ctx: PrrPageCtx, data: PrrBlockData, card: Element, p: PrrOnPage, last_: PrrBlockRow, lastKind: PrrKind, theirs: ReturnType<typeof A.resolve.state>, onPage: Map<string, PrrOnPage>): PrrFit | null {
     const rows = threadOf(data, last_);
     // in a submitted conversation your pending reply keeps its own buttons, and the thread's row is the conversation's.
     // A new thread's row is its last comment's
@@ -1172,14 +1182,14 @@ interface Prr {
       const drawnFooter = root.querySelector('.prr-footer');
       fitting.set(node, { comment: null, footer: drawnFooter, row: null });
       sizes.observe(drawnFooter!);
-      placeButtons(pageOf(row.node_id) || p, row.node_id, bar.pops, root);
+      placeButtons(onPage.get(row.node_id) || p, row.node_id, bar.pops, root);
       if (inPops) refocus(bar.pops, inPops);
       return placeBar(bar, p, () => {
         if (had && had.matches('textarea')) (had as HTMLElement).focus({ preventScroll: true });
         else if (had) { const again = Array.from(root.querySelectorAll('button')).find((b) => (act ? b.getAttribute('data-act') === act : b.textContent === active)); if (again) again.focus({ preventScroll: true }); }
       });
     }
-    placeButtons(pageOf(row.node_id) || p, row.node_id, bar.pops, bar.root);
+    placeButtons(onPage.get(row.node_id) || p, row.node_id, bar.pops, bar.root);
     return placeBar(bar, p);
   }
 
@@ -1237,18 +1247,24 @@ interface Prr {
       const inPops = had?.pops?.shadowRoot?.activeElement as HTMLElement | null | undefined;
       const act = active && active.getAttribute('data-act');
       const shown = !!had && !!had.root.querySelector('.prr-more[aria-expanded="true"]');
+      const opened = !!had && !!had.root.querySelector('.prr-convention-head[aria-expanded="true"]');
+      const details = !!had?.result?.shadowRoot!.querySelector('details[open]');
+      const place_ = had && active && !act ? likeIt(active, had.root, had.result).indexOf(active) : -1;
       if (had) { release(had.node); had.node.remove(); had.result?.remove(); had.pops?.remove(); if (had.label) had.label.remove(); }
       p.container.querySelectorAll('[data-prr-block]:not(.prr-thread), .prr-label').forEach((n) => n.remove());
       const made = build(ctx, data!, p, row, kind, !!card);
       // with no convention, footer or note there is nothing to put under the comment
       if (!made.empty) fits.push(place(p, made.node, made.root, spots[at]!));
       if (made.label) C.placeLabel(p.comment, made.label);
+      if (opened) made.root.querySelector<HTMLElement>('button.prr-convention-head')?.click();
+      if (details) made.result?.shadowRoot!.querySelector('details')?.setAttribute('open', '');
       if (shown) { const more = made.root.querySelector<HTMLElement>('.prr-more'); if (more) more.click(); }
       if (!made.empty) placeResult(p, made.node, made.result);
       drawn.set(key, { node: made.node, root: made.root, result: made.result, label: made.label, said: made.said, empty: made.empty, signature, pops: made.pops });
       placeButtons(p, key, made.pops, made.root);
       if (inPops) refocus(made.pops, inPops);
       else if (active && active.isConnected && made.node.isConnected && made.root.contains(active)) active.focus({ preventScroll: true });
+      else if (place_ >= 0) likeIt(active!, made.root, made.result)[place_]?.focus({ preventScroll: true });
       else if (act) { const again = made.root.querySelector<HTMLElement>('[data-act="' + act + '"]') || made.result?.shadowRoot!.querySelector<HTMLElement>('[data-act="' + act + '"]'); if (again) { if (active!.hasAttribute('data-prr-quiet')) UI.kit.returnFocus(again); else again.focus({ preventScroll: true }); } }
     });
     drawn.forEach((had, key) => { if (!seen.has(key)) { release(had.node); had.node.remove(); had.result?.remove(); had.pops?.remove(); if (had.label) had.label.remove(); drawn.delete(key); forgetAnnotations(key); gone(data!, key); } });
@@ -1256,7 +1272,10 @@ interface Prr {
     const barFits: PrrFit[] = [];
     // all read before any row is written, or the page is laid out once a thread
     const states = new Map(Array.from(threads.keys(), (card) => [card, A.resolve.state(card)]));
-    threads.forEach((last, card) => { const fitted = paintBar(ctx, data!, card, last.p, last.row, last.kind, states.get(card)!); if (fitted) barFits.push(fitted); });
+    // where each comment is, found once for all the rows: a search of the page for each thread stalls a long pull request
+    const onPage = new Map<string, PrrOnPage>();
+    rows.forEach((row, at) => { if (row && !onPage.has(row.node_id)) onPage.set(row.node_id, pages[at]!); });
+    threads.forEach((last, card) => { const fitted = paintBar(ctx, data!, card, last.p, last.row, last.kind, states.get(card)!, onPage); if (fitted) barFits.push(fitted); });
     bars.forEach((bar, card) => { if (!threads.has(card)) dropBar(card); });
     A.resolve.coverAll(Array.from(bars, ([card, bar]) => [card, bar.offers]));
     together(barFits);

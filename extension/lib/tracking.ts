@@ -26,6 +26,8 @@ declare var PRR_TRACKING: {
   isNote(data: PrrTrackingData, thread: PrrTrackingRow[]): boolean;
   stateOf(data: PrrTrackingData, row: PrrTrackingRow): PrrTrackingState;
   track<R extends PrrTrackingRow>(data: PrrTrackingData<R>, options?: PrrTrackingOptions): PrrTracking<R>;
+  /** a comment's line as the new file counts it */
+  lineIn(row: PrrTrackingRow): number;
 };
 (function (root: typeof globalThis) {
   'use strict';
@@ -131,5 +133,5 @@ declare var PRR_TRACKING: {
     return { set, items, done: items.filter((one) => one.done).length };
   }
 
-  root.PRR_TRACKING = { WORDS, isOwn, isNote, threadOf, stateOf, track };
+  root.PRR_TRACKING = { WORDS, isOwn, isNote, threadOf, stateOf, track, lineIn };
 })(self);
