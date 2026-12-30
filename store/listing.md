@@ -33,7 +33,7 @@ IF YOU ADD THE HELPER
 • Jump between every file you haven't viewed, including ones changed since you viewed them
 • Open files in your editor
 • Let the agent you work in read your comments and annotations, and rewrite pending ones
-The helper is a small free program that reads GitHub for the extension and keeps a copy of your statuses, annotations and drafts in a file. Add it from Preferences. It runs on Mac and Linux and needs the GitHub command line tool (gh). Installing it also adds it to Claude Code, if you have it.
+The helper is a small free program that reads GitHub for the extension and keeps a copy of your statuses and annotations in a file. Add it from Preferences. It runs on Mac and Linux and needs the GitHub command line tool (gh). Installing it also adds it to Claude Code, if you have it.
 
 IF YOU ALSO CONNECT YOUR AGENT
 • Edit a comment

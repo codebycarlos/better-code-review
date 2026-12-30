@@ -14,7 +14,7 @@ On pull requests you open: comments, usernames, code and your own username. On e
 
 | What | Where | How long |
 |---|---|---|
-| Statuses, drafts, annotations, settings and prompts, the latest comment you had seen when you marked a thread **Addressed** or **To reply**, and what you agreed to, and when | Chrome's storage for this extension | Until you remove the extension or delete all data |
+| Statuses, annotations, settings and prompts, the latest comment you had seen when you marked a thread **Addressed** or **To reply**, and what you agreed to, and when | Chrome's storage for this extension | Until you remove the extension or delete all data |
 | For each pull request with something unfinished: its repository, number, title, your pending comments' count and ids, and your GitHub login, for the [side panel](side-panel.md) | Chrome's storage for this extension | Until a visit finds nothing unfinished, or you delete all data. Removing a card only hides it |
 | Your inbox: each pull request's repository, number, title, author and why it is listed | Chrome's memory for this extension | Until you close Chrome or reload the extension |
 | The last read of your 10 latest pull requests, if you use the helper: comments, their authors and files | Chrome's memory for this extension | Until you close Chrome or reload the extension |
@@ -26,7 +26,7 @@ Only if you add the helper or an agent:
 |---|---|---|
 | Explanations and the answers from **Check changes** | Chrome's storage for this extension | Until you dismiss or delete them |
 | Recent agent answers | Chrome's memory for this extension | Until you close Chrome or reload the extension |
-| Your statuses, drafts, annotations and [comment numbers](comment-numbers.md); what your agent changed, with the old text; your pending comments and checks as last read; what each **Address** and agent review run was asked, and each **Address** result; where your copies of a repository are | `~/.local/share/better-code-review/helper.db` | Until you delete them |
+| Your statuses, annotations and [comment numbers](comment-numbers.md); what your agent changed, with the old text; your pending comments and checks as last read; what each **Address** and agent review run was asked, and each **Address** result; where your copies of a repository are | `~/.local/share/better-code-review/helper.db` | Until you delete them |
 | Logs of Claude Code runs | `~/.local/share/better-code-review/claude/` | Until you delete them |
 | Agent reviews | `~/.local/share/better-code-review/reviews/`, or the reviews folder you set | Until you delete them |
 | The [helper's log](helper.md#the-log): requests, errors and your adapter's error messages. The helper does not add comment text, prompts, code or tokens | `~/.local/state/ai-pr-review/helper.log` | Starts again at 1 MB, keeping one older file |
@@ -44,7 +44,7 @@ Only if you add the helper or an agent:
 - **Open in editor** looks, when you press it, at the names and git remotes of the folders in your home folder. That stays on your computer.
 - If the helper is missing or out of date, opening Preferences asks GitHub whether this version has a download, without your sign-in.
 - When you open a pull request, the helper asks GitHub for its comments, facts, and files with your Viewed marks, using your `gh` sign-in, without a press. The side panel also asks `gh` whether you are signed in.
-- Installing the helper also adds it to Claude Code, if you have it. Claude Code, or any agent you add it to, can then read a pull request's comments with your statuses, drafts and annotations, and change them, without a press in the extension. It can also resolve or reopen a conversation. What it reads goes to its AI company.
+- Installing the helper also adds it to Claude Code, if you have it. Claude Code, or any agent you add it to, can then read a pull request's comments with your statuses and annotations, and change them, without a press in the extension. It can also resolve or reopen a conversation. What it reads goes to its AI company.
 
 ## What goes to your agent
 

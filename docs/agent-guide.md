@@ -21,11 +21,10 @@ The helper's MCP server is called `better-code-review`.
 
 | Tool | What it does |
 |---|---|
-| `list_comments` | The comments on a pull request, with number, status, unsent draft and annotations. Leaves out review summaries and any comment after the first 100 in a conversation |
+| `list_comments` | The comments on a pull request, with number, status and annotations. Leaves out review summaries and any comment after the first 100 in a conversation |
 | `get_comment` | One comment, with the code around it |
 | `set_status` | Sets a status. With `change_request`, sets or clears the annotations |
 | `update_pending_comment` | Rewrites one of the user's pending comments on GitHub |
-| `write_draft` | Writes or removes an unsent reply draft |
 | `set_resolved` | Resolves or reopens a conversation on GitHub |
 
 Read a comment before you change it: the tools that write ask for what you last saw, such as `body_seen` or `last_comment_id`, so nobody's newer words are lost.
@@ -34,7 +33,7 @@ If the tools are missing, work from the prompt the user pasted, and use `gh` to 
 
 ## Comment numbers
 
-The user may say "#1 - address, #2 - edit". Match each to `number` in `list_comments`. Write them to the user as #1, but never put a number in a draft or a comment. Only the user sees the numbers, and GitHub links #1 to an issue. A pasted comment link works as the `id`.
+The user may say "#1 - address, #2 - edit". Match each to `number` in `list_comments`. Write them to the user as #1, but never put a number in a reply or a comment. Only the user sees the numbers, and GitHub links #1 to an issue. A pasted comment link works as the `id`.
 
 ## Statuses
 
@@ -54,9 +53,9 @@ Statuses are private to the user and you. Of these tools, only `set_resolved` ch
 
 | They say | Do |
 |---|---|
-| Address | Deal with the comment in the code. If you change nothing, say why. A comment that only asks a question gets a draft reply. Then commit and push |
+| Address | Deal with the comment in the code. If you change nothing, say why. A comment that only asks a question gets a pending reply, which the user sends by submitting their review. Then commit and push |
 | Edit | Rewrite the pending comment with `update_pending_comment`, following their annotations |
-| Draft reply | Write it with `write_draft` |
+| Draft reply | Write a reply and save it as a pending reply on the thread. Never post it |
 | Explain | Say what the comment means and whether it holds. Change nothing |
 | Check changes | Say whether the code now deals with the comment |
 

@@ -20,14 +20,14 @@ const load = async () => {
 
 export default { title: 'Side panel', loaders: [load] };
 
-const card = (pr: string | number, title: string, more?: object) => ({ owner: 'acme', repo: 'widgets', pr, title, pending: 0, improve: 0, ready: 0, notes: 0, drafts: 0, ...more }) as unknown as PrrSeenCard;
+const card = (pr: string | number, title: string, more?: object) => ({ owner: 'acme', repo: 'widgets', pr, title, pending: 0, improve: 0, ready: 0, notes: 0, ...more }) as unknown as PrrSeenCard;
 const several = [
   card('42', 'Keep the cart total right', { pending: 5, improve: 1, ready: 2 }),
   card('43', 'Add a discount for large orders', { notes: 2 }),
-  card('44', 'Show prices with two decimals', { pending: 1, drafts: 1 })
+  card('44', 'Show prices with two decimals', { pending: 1 })
 ];
 const long = [
-  card('1284', 'Retry the order upload when the server says it is busy, and keep the order of items in packages/checkout/src/basket/queue', { pending: 12, improve: 3, ready: 9, notes: 4, drafts: 2 })
+  card('1284', 'Retry the order upload when the server says it is busy, and keep the order of items in packages/checkout/src/basket/queue', { pending: 12, improve: 3, ready: 9, notes: 4 })
 ];
 
 const row = (pr: string | number, title: string, more?: object) => ({ owner: 'acme', repo: 'widgets', pr, title, author: '', reason: '', ...more });

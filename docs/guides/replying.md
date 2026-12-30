@@ -66,13 +66,6 @@ This needs the [helper](getting-started.md#install-the-helper) and an [agent ada
 
 On someone else's comment, press the agent button, then **Draft reply**. The draft is saved as a pending reply, which only you can see. Edit it if you need to, then submit your review to send it.
 
-A draft your agent saved for you, for example [over MCP](work-with-your-agent.md), appears under the comment. Press **Reply** to send it. If you have a pending review, it joins that instead.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../images/reply-draft-dark.png">
-  <img src="../images/reply-draft-light.png" width="800" alt="A saved draft under a comment, with Reply and Draft again buttons.">
-</picture>
-
 To draft several, mark them **To reply**, then choose **Marked comments** at the top.
 
 **Explain**, on the same button, shows an explanation that only you can see.

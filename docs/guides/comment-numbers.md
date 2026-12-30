@@ -27,7 +27,7 @@ Go through the comments on https://github.com/octocat/hello-world/pull/42
 #5 - already done, mark it addressed
 ```
 
-Reply drafts are saved for you to read and send.
+Drafted replies are saved as pending replies. They are sent when you submit your review.
 
 ### Tidy your own review before you submit it
 

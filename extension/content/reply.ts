@@ -1,15 +1,12 @@
-// Draft reply with AI, the drafts your coding session saved, Check with AI and Review new commits with AI.
-// Reply is the one thing here that others see. It goes only from a real press of that button, and is never sent again by itself.
+// Check with AI, Review new commits with AI, the bulk draft action and the points a review bot keeps in its summary.
+// Nothing here posts anything.
 interface Prr { reply: PrrReplyApi }
 interface PrrReplyApi {
   comment(key: string, facts: any, viewer?: string | null): any;
   flags(): PrrReplyFlags;
-  footer(row: PrrBlockRow): { draft: boolean; saved: boolean; posted: boolean; check: boolean; shut: boolean };
+  footer(row: PrrBlockRow): { draft: boolean; posted: boolean; check: boolean; shut: boolean };
   sig(row: PrrBlockRow): string;
-  /** The drafts an AI agent changed: a box with nothing unsaved is read again */
-  synced(nodes: string[]): void;
   box(node: string): HTMLDivElement | null;
-  draft(node: string): void;
   draftAll(only?: string[]): Promise<void>;
   posted(): string[];
   commitWords(message?: string): { title: string; description: string };
@@ -27,18 +24,18 @@ interface PrrReplyApi {
   remove(): void;
   reset(): void;
 }
-interface PrrReplyFlags { draft: boolean; check: boolean; improve: boolean }
+interface PrrReplyFlags { draft: boolean; check: boolean }
 type PrrReplyEnded = 'answered' | 'failed' | undefined;
 interface PrrReplyBulk { facts?: () => Promise<PrrReplyFactsReply> }
 type PrrReplyRow = PrrBlockRow;
-interface PrrBlockReply { reason?: string; drafts?: Record<string, { text: string }> }
+interface PrrBlockReply { reason?: string }
 type PrrReplyData = PrrBlockData;
 interface PrrReplySince {
   head: string; review?: unknown; new_commits: number; force_pushed?: boolean; since_command?: unknown;
   comments: Record<string, { newer_commits: number; newer_reply?: boolean } | undefined>;
 }
 interface PrrReplyFacts {
-  id: string | number; path?: string; line?: number | null; start_line?: number | null; diff_hunk?: string; made_at?: string; missing?: string; notes?: string;
+  id: string | number; path?: string; line?: number | null; start_line?: number | null; diff_hunk?: string; made_at?: string; missing?: string;
   thread: { author?: string | null; body?: string | null }[];
   commits?: { sha: string; message: string }[];
 }
@@ -46,31 +43,23 @@ interface PrrReplyFactsReply { ok: boolean; facts: Record<string, PrrReplyFacts 
 interface PrrReplyAnswer { key: string; text?: string; error?: string; note?: string; answer?: string }
 interface PrrReplyJob { ok: boolean; state?: string; detail?: string; job?: string; result?: any; [key: string]: any }
 interface PrrReplyOutcome { results?: PrrReplyAnswer[]; problem?: PrrReplyProblem & { unsaved?: boolean } }
-interface PrrReplyDraft extends Omit<PrrDraftState, 'undo' | 'problem' | 'text'> {
-  text: string; drawn: string; undo: string | null; ran: boolean; job: string | null; jobState?: string | null; edited: boolean;
-  problem: (PrrReplyProblem & { unsaved?: boolean }) | null;
-  wrote: string | null; token: number; timer: ReturnType<typeof setTimeout> | 0; hidden: boolean; action?: string;
-  stored: string; saving: Promise<void>;   // what this tab last knew to be kept, and its writes in order
-}
 interface PrrReplyCheck extends PrrCheckState { job: string | null; jobState: string | null; token: number }
 interface PrrReplyHeld {
-  draft: PrrReplyDraft | null; check: PrrReplyCheck | null; node: HTMLDivElement | null;
+  check: PrrReplyCheck | null; node: HTMLDivElement | null;
   body?: HTMLDivElement; said?: ReturnType<PrrKit['announcer']>; want?: string;
 }
-type PrrReplyReady = PrrReplyItem & { facts: PrrReplyFacts };
-type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; facts?: PrrReplyFacts };
 (function (PRR: Prr) {
   'use strict';
   if ((PRR as Partial<Prr>).reply) return;
   const UI = self.PRRUI;
   const { el, announcer } = UI.kit;
   const R = (PRR.reply = {} as PrrReplyApi);
-  const ASK_AGAIN_MS = 60000, BATCH = 10, SAVE_AFTER_MS = 600;
+  const ASK_AGAIN_MS = 60000, BATCH = 10;
   const BOT = /coderabbit|\[bot\]$|\bbot\b/i;
   const HIDDEN = /(nitpick|outside diff range|duplicate|additional) comments? \(\d+\)/i;
 
-  let ctx: PrrPageCtx | null = null, available = { draft: false, check: false, improve: false }, askedAt = 0, since: PrrReplySince | null = null;
-  const held = new Map<string, PrrReplyHeld>();          // node id -> { draft, check, node, body, said }
+  let ctx: PrrPageCtx | null = null, available = { draft: false, check: false }, askedAt = 0, since: PrrReplySince | null = null;
+  const held = new Map<string, PrrReplyHeld>();          // node id -> { check, node, body, said }
 
   const op = () => PRR.contract.op;
 
@@ -86,7 +75,7 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
       const reply = await message('hello', {});
       const jobs = reply.ok && reply.ai && reply.ai.state === 'ready' ? reply.ai.jobs : [];
       if (reply.ok && reply.ai) PRR.agentName = reply.ai.state === 'ready' ? reply.ai.name || '' : '';
-      return { draft: jobs.includes('reply'), check: jobs.includes('check'), improve: jobs.includes('improve') };
+      return { draft: jobs.includes('reply'), check: jobs.includes('check') };
     },
     start: (job: string, comments: object[], head: string) => {
       const pr: { url: string; head_sha?: string } = { url: 'https://github.com/' + ctx!.owner + '/' + ctx!.repo + '/pull/' + ctx!.pr };
@@ -112,11 +101,11 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
   function commentFrom(key: string, facts: PrrReplyFacts, viewer?: string | null) {
     const out: { key: string; start_line?: number | null; [field: string]: unknown; thread: { author: string; mine: boolean; body: string }[] } = { key, id: facts.id, path: facts.path, line: facts.line, made_at: facts.made_at, diff_hunk: facts.diff_hunk,
       thread: facts.thread.map((c) => ({ author: c.author || 'unknown', mine: !!viewer && c.author === viewer, body: c.body || '' })) };
-    // the person's notes to their agent: what is saved for the comment, and what was typed in its reply box
+    // the person's notes to their agent: what is saved for the comment
     // annotations on any comment of the same thread count, not only the one the action was run from
     const row = rowOf(key), rows = !row ? [] : row.thread ? data()!.comments.filter((r) => r.thread === row.thread) : [row];
     const saved = rows.map((r) => (data()!.data[r.node_id] || {}).request || '');
-    out.annotations = saved.concat(facts.notes || '').filter(Boolean).join('\n\n') || null;
+    out.annotations = saved.filter(Boolean).join('\n\n') || null;
     if (facts.line) out.start_line = facts.start_line;
     return out;
   }
@@ -130,16 +119,13 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
 
   R.flags = () => {
     const live = helper() && !PRR.isOff();
-    return { draft: live && available.draft, check: live && available.check, improve: live && available.improve };
+    return { draft: live && available.draft, check: live && available.check };
   };
 
   function entry(node: string): PrrReplyHeld {
-    if (!held.has(node)) held.set(node, { draft: null, check: null, node: null });
+    if (!held.has(node)) held.set(node, { check: null, node: null });
     return held.get(node)!;
   }
-  // a draft is shown even with no AI command: a session's saved draft still waits
-  const shows = (at: PrrReplyHeld) => ({ draft: !!at.draft && !at.draft.hidden, check: R.flags().check });
-
   function savedAnswer(node: string) {
     const ai = data() && (data()!.data[node] || {}).ai;
     return ai ? Object.assign({}, ai, { old: !!since && since.head !== ai.sha, url: 'https://github.com/' + ctx!.owner + '/' + ctx!.repo + '/commit/' + ai.sha }) : null;
@@ -158,11 +144,6 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     const kinds = PRR.block.kinds(data()!);
     const theirs = new Set(data()!.comments.filter((r) => !r.pending && !r.mine).map((r) => r.thread));
     return data()!.comments.filter((r) => r.thread && !r.pending && !r.resolved && kinds.get(r.node_id) !== 'earlier' && theirs.has(r.thread));
-  }
-  // the comment itself, while its thread can still be replied to
-  function replyRow(node: string): PrrReplyRow | null {
-    const row = rowOf(node);
-    return row && draftable().some((r) => r.thread === row.thread) ? row : null;
   }
   // the comment that opened each unresolved thread, when it is yours
   function submitted(): PrrReplyRow[] {
@@ -190,8 +171,7 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     const flags = R.flags(), at = held.get(row.node_id);
     const mine = sort().mine.has(row.node_id);
     return {
-      draft: flags.draft && !(at && at.draft && !at.draft.hidden) && sort().drafts.has(row.node_id),
-      saved: !!(at && at.draft && at.draft.hidden),
+      draft: flags.draft && sort().drafts.has(row.node_id),
       posted: mine, check: mine && flags.check && isNewer(row) && !(at && at.check && at.check.running),
       // a check you closed: it can be read again without another run
       shut: mine && flags.check && dismissed(row.node_id) && !(at && at.check)
@@ -206,8 +186,7 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     const saved = R.flags().check && !!savedAnswer(node) && !dismissed(node);
     if (!at && !saved) return null;
     const have = entry(node);
-    const show = shows(have);
-    if (!show.draft && !(show.check && (have.check || saved))) return null;
+    if (!(R.flags().check && (have.check || saved))) return null;
     if (!have.node) make(node);
     fill(node);
     return have.node;
@@ -220,30 +199,19 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
   }
   function fill(node: string) {
     const at = held.get(node)!;
-    const show = shows(at);
-    const answer = show.check && !dismissed(node) ? (at.check && at.check.running ? null : savedAnswer(node)) : null;
+    const on = R.flags().check;
+    const answer = on && !dismissed(node) ? (at.check && at.check.running ? null : savedAnswer(node)) : null;
     const about = rowOf(node), folded = !!about && doneWith(about);
-    const check = show.check && (at.check || answer) ? Object.assign({ running: false, problem: null }, at.check, { answer, folded }) : null;
-    const want = JSON.stringify([show.draft && Object.assign({}, at.draft, { text: at.draft!.drawn }), check, R.flags().draft]);
+    const check = on && (at.check || answer) ? Object.assign({ running: false, problem: null }, at.check, { answer, folded }) : null;
+    const want = JSON.stringify(check);
     if (at.want === want) return;
     at.want = want;
     const where = at.node!.getRootNode() as ShadowRoot;
     const active = where.activeElement as HTMLElement | null;
-    const focused = active && at.body!.contains(active) ? [active.closest<HTMLElement>('[data-kind]')!.dataset.kind, active.dataset.at] : null;
-    const parts: HTMLDivElement[] = [];
-    if (check) parts.push(el('div', { 'data-kind': 'check' }, UI.replyPanel.check(Object.assign({ agent: PRR.agentName }, check), { cancel: () => cancelCheck(node), dismiss: () => dismissCheck(node), prefs: openPreferences, again: () => R.check(node) })));
-    if (show.draft) parts.push(el('div', { 'data-kind': 'draft' }, UI.replyPanel.draft(Object.assign({ canDraft: R.flags().draft, canImprove: R.flags().improve }, at.draft) as unknown as PrrDraftState, draftHandlers(node))));
-    const fresh = parts.find((part) => part.dataset.kind === 'draft');
-    if (fresh) UI.replyPanel.keep(at.body!, fresh, at.draft, (was, now) => was.prrBuilt !== now.value);
-    at.body!.replaceChildren(...parts);
-    if (fresh) {
-      const field = fresh.querySelector('textarea');
-      const button = fresh.querySelector<HTMLButtonElement>('[data-at="send"]');
-      if (field && button) UI.kit.off(button, !!at.draft!.sending || !field.value.trim());
-    }
-    if (focused) {
-      const box = at.body!.querySelector('[data-kind="' + focused[0] + '"]');
-      const next = box && (box.querySelector<HTMLElement>('[data-at="' + focused[1] + '"]:not(:disabled)') || box.querySelector<HTMLElement>('textarea, button:not(:disabled):not([data-at="close"])'));
+    const focused = active && at.body!.contains(active) ? active.dataset.at : null;
+    at.body!.replaceChildren(...(check ? [el('div', { 'data-kind': 'check' }, UI.replyPanel.check(Object.assign({ agent: PRR.agentName }, check), { cancel: () => cancelCheck(node), dismiss: () => dismissCheck(node), prefs: openPreferences, again: () => R.check(node) }))] : []));
+    if (focused !== null) {
+      const next = at.body!.querySelector<HTMLElement>('[data-at="' + focused + '"]:not(:disabled)') || at.body!.querySelector<HTMLElement>('button:not(:disabled):not([data-at="close"])');
       if (next) next.focus({ preventScroll: true });
     }
   }
@@ -280,244 +248,6 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
   }
   const say = (node: string, words: string) => { const at = held.get(node); if (at && at.said) at.said.say(words); };
 
-  // ---- the draft ------------------------------------------------------------------------------------------------------------------
-
-  // `drawn` is the text the box was last built with: typing changes `text` alone, so nothing is rebuilt under the cursor
-  const blank = (): PrrReplyDraft => ({ text: '', drawn: '', ai: null, running: false, improving: false, undo: null, ran: false, job: null, problem: null, edited: false, sending: false, sent: null, wrote: null, token: 0, timer: 0, hidden: false, stored: '', saving: Promise.resolve() });
-  const setText = (state: PrrReplyDraft, text: string) => { state.text = text; state.drawn = text; };
-  const current = (node: string, state: PrrReplyDraft, token: number) => held.has(node) && held.get(node)!.draft === state && state.token === token;
-
-  // two versions of one reply: neither is dropped. With the text both started from, only what each changed is taken,
-  // a paragraph at a time, so that an earlier merge is not added again.
-  const paragraphs = (text: string) => text.split(/\n{2,}/).filter(Boolean);
-  const union = (a: string[], b: string[]) => a.concat(b.filter((p) => !a.includes(p)));
-  // what one version did to each paragraph of the base: what it added before it, and what it put in its place
-  function changes(base: string[], next: string[]) {
-    const same = Array.from({ length: base.length + 1 }, () => new Array<number>(next.length + 1).fill(0));
-    for (let i = base.length - 1; i >= 0; i--) for (let j = next.length - 1; j >= 0; j--) same[i][j] = base[i] === next[j] ? same[i + 1][j + 1] + 1 : Math.max(same[i + 1][j], same[i][j + 1]);
-    const added: string[][] = [], put: (string[] | null)[] = base.map(() => null);
-    for (let i = 0, j = 0; i < base.length || j < next.length;) {
-      if (i < base.length && base[i] === next[j]) { i++; j++; continue; }
-      const from = i, start = j;
-      while ((i < base.length || j < next.length) && !(i < base.length && base[i] === next[j])) {
-        if (j >= next.length || (i < base.length && same[i + 1][j] >= same[i][j + 1])) i++; else j++;
-      }
-      const words = next.slice(start, j);
-      if (i === from) added[from] = words;
-      else for (let k = from; k < i; k++) put[k] = k === i - 1 ? words.slice(k - from) : words.slice(k - from, k - from + 1);
-    }
-    return { added, put };
-  }
-  function both(mine: string, theirs: string, was: string) {
-    if (!mine && !was) return theirs;
-    const base = paragraphs(was);
-    if (!base.length) return ('\n\n' + mine + '\n\n').includes('\n\n' + theirs + '\n\n') ? mine : mine + '\n\n' + theirs;
-    const a = changes(base, paragraphs(mine)), b = changes(base, paragraphs(theirs));
-    const out: string[] = [];
-    for (let i = 0; i <= base.length; i++) {
-      out.push(...union(a.added[i] || [], b.added[i] || []));
-      if (i === base.length) break;
-      const x = a.put[i], y = b.put[i];
-      out.push(...(x && y ? union(x, y) : x || y || [base[i]]));
-    }
-    return out.join('\n\n');
-  }
-
-  // One write at a time for each draft, so that a write is never refused because of the one before it.
-  // `at` is read when this is called: the page may be left before the write runs.
-  function keep(node: string, state: PrrReplyDraft, at: object = place({ node_id: node })) {
-    clearTimeout(state.timer);
-    state.timer = 0;
-    return (state.saving = state.saving.then(() => write(node, state, at)).catch(() => {}));
-  }
-
-  async function write(node: string, state: PrrReplyDraft, at: object) {
-    const text = state.text;
-    const reply = await PRR.block.ask(op().REPLY_DRAFT_SAVE, Object.assign({ text, was: state.stored }, at));
-    const shown = () => held.has(node) && held.get(node)!.draft === state;
-    if (reply.ok && typeof reply.conflict === 'string') {
-      // another tab wrote first: its words join yours, and the two are saved together
-      const theirs: string = reply.conflict;
-      const was = state.stored;
-      state.stored = theirs;
-      if (state.sent) return;
-      if (theirs) {
-        setText(state, both(state.text, theirs, was));
-        Object.assign(state, { undo: null, edited: true, problem: { tone: 'warning', text: 'This draft changed in another tab. Both versions are here. Check them before you send.' } });
-        if (shown()) draw(node);
-      }
-      await write(node, state, at);
-      return;
-    }
-    if (reply.ok) state.stored = text;
-    // what is kept is not known: read with the next look at the comments
-    else loadedFor = '';
-    if (!shown() || state.sent) return;
-    if (reply.ok) {
-      if (!state.problem || !state.problem.unsaved) return;
-      state.problem = null;
-    } else {
-      state.problem = { tone: 'error', unsaved: true, text: 'Your draft was not saved. Copy it before you reload. ' + UI.errors.words(reply) };
-    }
-    draw(node);
-  }
-
-  function draftHandlers(node: string): PrrDraftOn {
-    const state = held.get(node)!.draft!;
-    return {
-      text: (value: string) => {
-        state.text = value;
-        state.edited = true;
-        if (state.undo !== null) { state.undo = null; draw(node); }
-        clearTimeout(state.timer);
-        state.timer = setTimeout(() => keep(node, state), SAVE_AFTER_MS);
-      },
-      again: () => generate(node),
-      remove: () => remove(node),
-      improve: () => improve(node),
-      undo: () => undo(node),
-      prefs: openPreferences,
-      cancel: () => cancelDraft(node),
-      dismiss: () => dismiss(node),
-      send: (event: MouseEvent, button: HTMLButtonElement) => send(event, button, node, state)
-    };
-  }
-
-  function dropJob(job: string | null) {
-    const shared = Array.from(held.values()).some((at) => at.draft && at.draft.running && at.draft.job === job);
-    if (job && !shared) client().cancel(job);
-  }
-  function cancelDraft(node: string) {
-    const state = held.get(node)!.draft!;
-    state.token++;
-    state.running = false;
-    state.improving = false;
-    dropJob(state.job);
-    draw(node);
-    focusOn(node, 'text');
-  }
-  // X hides the box and keeps the words; only Delete draft removes them
-  function dismiss(node: string) {
-    const state = held.get(node)!.draft!;
-    state.token++;
-    if (state.running) { state.running = false; state.improving = false; dropJob(state.job); }
-    if (state.sent || (!state.text && !state.ai)) {
-      clearTimeout(state.timer);
-      held.get(node)!.draft = null;
-    } else {
-      state.hidden = true;
-      if (state.timer) keep(node, state);
-    }
-    draw(node);
-    back(node, 'draft');
-  }
-  function remove(node: string) {
-    const state = held.get(node)!.draft!;
-    state.token++;
-    if (state.running) { state.running = false; dropJob(state.job); }
-    setText(state, '');
-    keep(node, state);
-    held.get(node)!.draft = null;
-    say(node, 'Draft deleted');
-    draw(node);
-    back(node, 'draft');
-  }
-  // whether the keyboard is in this comment's box, so that an answer arriving does not take it from elsewhere
-  const inside = (node: string) => {
-    const at = held.get(node);
-    return !!(at && at.node && at.node.contains((at.node!.getRootNode() as ShadowRoot).activeElement));
-  };
-
-  // rewrites what is in the box; Undo puts your words back
-  async function improve(node: string) {
-    const state = held.get(node)!.draft!;
-    const before = state.text;
-    if (state.running || state.sending || !before.trim()) return;
-    const token = ++state.token;
-    const stale = () => !current(node, state, token);
-    Object.assign(state, { action: 'improve', running: true, improving: true, job: null, jobState: null, problem: null, undo: null, drawn: before });
-    draw(node);
-    focusOn(node, 'cancel');
-    say(node, 'The agent is writing a suggestion');
-    // the thread and the code go with your words, so that the AI knows what they are about
-    const row = rowOf(node);
-    const facted = row ? await PRR.block.ask(op().REPLY_FACTS, place({ comment_ids: [row.id] })) : { ok: false };
-    if (stale()) return;
-    const facts = facted.ok ? (facted as unknown as PrrReplyFactsReply).facts[String(row!.id)] : null;
-    if (!facts || facts.missing) {
-      state.improving = false;
-      fail(node, state, { tone: 'error', text: (facts && facts.missing) || (row ? facted.message || UI.errors.words(facted) : 'That comment could not be read.') });
-      return;
-    }
-    const comment = commentFrom(node, facts, facted.viewer);
-    comment.thread.push({ author: facted.viewer || 'me', mine: true, body: before });
-    const sent = await client().start('improve', [comment], facted.head!);
-    let got: PrrReplyOutcome | null = sent.ok ? null : { problem: failure(sent) };
-    if (sent.ok) {
-      if (stale()) { client().cancel(sent.job!); return; }
-      state.job = sent.job!;
-      state.jobState = sent.state;
-      got = await client().wait(sent.job, { stopped: stale, onState: (now: string) => { state.jobState = now; } });
-    }
-    if (!got || stale()) return;
-    Object.assign(state, { running: false, improving: false });
-    if (got.problem) { fail(node, state, got.problem); return; }
-    const answer = only(got.results!, node);
-    if (answer.error || !answer.text) { fail(node, state, { tone: 'error', text: answer.error || 'The agent gave no suggestion. Your text is unchanged.' }); return; }
-    state.undo = before;
-    setText(state, answer.text);
-    keep(node, state);
-    say(node, 'Suggestion ready');
-    const mine = inside(node);
-    draw(node);
-    if (mine) focusOn(node, 'text');
-  }
-  function undo(node: string) {
-    const state = held.get(node)!.draft!;
-    setText(state, state.undo!);
-    state.undo = null;
-    keep(node, state);
-    draw(node);
-    focusOn(node, 'text');
-  }
-
-  async function send(event: MouseEvent, button: HTMLButtonElement, node: string, state: PrrReplyDraft) {
-    if (!event.isTrusted || state.sending || state.sent) return;
-    const row = rowOf(node);
-    // what is sent is what the box shows
-    state.text = button.closest('[data-kind="draft"]')!.querySelector('textarea')!.value;
-    const text = state.text.trim();
-    if (!row || !text) return;
-    UI.kit.off(button, true);
-    state.sending = true;
-    state.problem = null;
-    state.token++;
-    if (state.running) { state.running = false; state.improving = false; dropJob(state.job); }
-    state.undo = null;
-    state.drawn = state.text;
-    draw(node);
-    const fields = place({ comment_id: row.id, text });
-    // another pull request may be open by the time GitHub answers
-    const kept = place({ node_id: node });
-    const reply = await PRR.block.ask(op().REPLY_SEND, fields);
-    state.sending = false;
-    const mine = inside(node);
-    if (reply.ok && reply.sent) {
-      clearTimeout(state.timer);
-      state.sent = { message: reply.message, url: /^https:\/\/github\.com\//.test(reply.url!) ? reply.url! : '' };
-      setText(state, '');
-      keep(node, state, kept);   // removes the kept copy, unless another tab has changed it since
-      say(node, reply.message || 'Reply sent.');
-      draw(node);
-      if (mine) focusOn(node, 'close');
-      await PRR.block.refresh();
-      return;
-    }
-    state.problem = { tone: reply.reason === 'pending-review' ? 'warning' : 'error', text: reply.message || UI.errors.words(reply) };
-    draw(node);
-    if (mine) focusOn(node, 'send');
-  }
-
   const openPreferences = () => self.PRR_SWITCH.send({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS, section: 'h-ai' });
 
   function failure(reply: PrrReplyJob): PrrReplyProblem {
@@ -526,123 +256,11 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     return { tone: 'error', text: detail || UI.errors.words(reply), prefs: UI.errors.inPreferences(reply.state) };
   }
 
-  function begin(node: string) {
-    const at = entry(node);
-    const state = at.draft && !at.draft.sent ? at.draft : (at.draft = blank());
-    Object.assign(state, { action: 'draft', running: true, improving: false, ran: true, job: null, jobState: null, problem: null, hidden: false, token: state.token + 1 });
-    draw(node);
-    drawnThen(() => say(node, 'The agent is drafting a reply'));
-    return state;
-  }
-  function fail(node: string, state: PrrReplyDraft, problem: PrrReplyProblem) {
-    state.running = false;
-    state.problem = Object.assign({ retry: state.action }, problem);
-    draw(node);
-  }
-  function land(node: string, state: PrrReplyDraft, answer: PrrReplyAnswer) {
-    state.running = false;
-    if (answer.error) { fail(node, state, { tone: 'error', text: answer.error }); return; }
-    const reply = answer.text || '', why = reply ? '' : answer.note || 'The agent gave no reply. Write the reply yourself.';
-    state.ai = { why, note: answer.note || '' };
-    if (reply) {
-      // an Undo still offered means the box was not typed in since, so it still leads to the person's words
-      if (state.undo === null && state.text.trim() && state.text !== reply) state.undo = state.text;
-      // the box is brought up to what was typed first, or an answer like the last one would not replace it
-      state.drawn = state.text;
-      draw(node);
-      setText(state, reply);
-      state.wrote = reply;
-      keep(node, state);
-    }
-    draw(node);
-    drawnThen(() => say(node, reply ? 'Draft reply ready' : why));
-  }
-
-  const stale = (x: PrrReplyItem) => !current(x.row.node_id, x.state, x.token);
-  const following = new Map<string, PrrReplyReady[]>();     // job id -> the drafts that wait for it
-  // pull request -> its jobs that were running when you left it. Their answers are put in the boxes when you come back.
-  const left = new Map<string, Map<string, PrrReplyReady[]>>();
-  const pageKey = () => ctx!.owner + '/' + ctx!.repo + '#' + ctx!.pr;
-
-  async function follow(job: string, ready: PrrReplyReady[]) {
-    following.set(job, ready);
-    const answer = await client().wait(job, { stopped: () => ready.every(stale), onState: (now: string) => ready.forEach((x) => { if (!stale(x)) x.state.jobState = now; }) });
-    if (following.get(job) === ready) following.delete(job);
-    if (answer) hand(ready, answer);
-  }
-  function hand(ready: PrrReplyReady[], answer: PrrReplyOutcome) {
-    atOnce(() => ready.filter((x) => !stale(x)).forEach((x) => {
-      if (answer.problem) fail(x.row.node_id, x.state, answer.problem);
-      else land(x.row.node_id, x.state, only(answer.results!, x.row.node_id));
-    }));
-  }
-  function pickUp() {
-    const jobs = helper() && left.get(pageKey());
-    if (!jobs) return;
-    left.delete(pageKey());
-    jobs.forEach((list, job) => {
-      const ready: PrrReplyReady[] = [];
-      atOnce(() => list.forEach(({ row: was, state, facts }) => {
-        const row = replyRow(was.node_id);
-        // a draft begun since you came back is not replaced
-        if (!row || held.get(row.node_id)?.draft) return;
-        entry(row.node_id).draft = state;
-        ready.push({ row, state, facts, token: ++state.token });
-        draw(row.node_id);
-      }));
-      if (ready.length) follow(job, ready);
-    });
-  }
-
-  // one job of at most ten comments
-  async function run(list: PrrReplyItem[]) {
-    const got = await PRR.block.ask(op().REPLY_FACTS, place({ comment_ids: list.map((x) => x.row.id) }));
-    const ready: PrrReplyReady[] = [];
-    atOnce(() => list.filter((x) => !stale(x)).forEach((x) => {
-      if (!got.ok) { fail(x.row.node_id, x.state, { tone: 'error', text: got!.message || UI.errors.words(got!) }); return; }
-      const f = (got as unknown as PrrReplyFactsReply).facts[String(x.row.id)];
-      if (!f || f.missing) { fail(x.row.node_id, x.state, { tone: 'error', text: (f && f.missing) || 'That comment could not be read.' }); return; }
-      ready.push(Object.assign(x, { facts: f }));
-    }));
-    if (!ready.length) return;
-    // words in the box that the AI did not write are your notes for it
-    const only1 = list.length === 1 ? ready[0].state : null;
-    const notes = only1 && only1.text.trim() && only1.text !== only1.wrote ? only1.text.trim() : '';
-    if (notes) ready[0].facts.notes = notes;
-    const sent = await client().start('reply', ready.map((x) => commentFrom(x.row.node_id, x.facts, got.viewer)), got.head!);
-    if (!sent.ok) { hand(ready, { problem: failure(sent) }); return; }
-    if (ready.every(stale)) { client().cancel(sent.job!); return; }
-    ready.forEach((x) => { if (!stale(x)) Object.assign(x.state, { job: sent.job, jobState: sent.state }); });
-    await follow(sent.job!, ready);
-  }
-
-  // opens the box, so that notes can be written first
-  R.draft = function (node: string) {
-    const at = entry(node);
-    const state = at.draft && !at.draft.sent ? at.draft : (at.draft = blank());
-    Object.assign(state, { hidden: false });
-    draw(node);
-    focusOn(node, 'text');
-  };
-
-  async function generate(node: string) {
-    const at = held.get(node);
-    if (at && at.draft && at.draft.running) return;
-    const state = begin(node), token = state.token;
-    focusOn(node, 'cancel');
-    await PRR.block.refresh();
-    if (!current(node, state, token)) return;
-    const row = replyRow(node);
-    if (!row) { fail(node, state, { tone: 'warning', text: helper() ? 'This thread can no longer be replied to.' : 'GitHub could not be reached.' }); return; }
-    await run([{ row, state, token }]);
-  }
-
-  const undrafted = () => (isOpen() ? PRR.block.toDraft(data()!) : []).filter((r) => { if (!r.thread) return false; const at = held.get(r.node_id); return !(at && at.draft && (at.draft.running || at.draft.text || at.draft.sent)); });
   R.draftAll = async function (only?: string[]) {
     const here = ctx, halts = PRR.agent.halts();
     await PRR.block.refresh();
     if (!here || !PRR.block.on(here) || PRR.agent.halts() !== halts) return;
-    const list = undrafted().map((row) => row.node_id).filter((node) => !only || only.includes(node));
+    const list = PRR.block.toDraft(data()!).filter((r) => r.thread).map((row) => row.node_id).filter((node) => !only || only.includes(node));
     await Promise.all(Array.from({ length: Math.ceil(list.length / BATCH) }, (_, n) => PRR.agent.start('draft', list.slice(n * BATCH, (n + 1) * BATCH))));
   };
 
@@ -745,12 +363,8 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
   R.posted = () => posted().map((r) => r.node_id).concat(pointKeys());
   // what a bulk run waits for, and its Stop
   R.failed = (node: string) => !!held.get(node)?.check?.problem;
-  R.busy = (node: string) => { const at = held.get(node); return !!(at && ((at.draft && at.draft.running) || (at.check && at.check.running))); };
-  R.stop = (node: string) => {
-    const at = held.get(node);
-    if (at && at.check && at.check.running) cancelCheck(node);
-    if (at && at.draft && at.draft.running) cancelDraft(node);
-  };
+  R.busy = (node: string) => !!held.get(node)?.check?.running;
+  R.stop = (node: string) => { if (held.get(node)?.check?.running) cancelCheck(node); };
   const pointKeys = (open?: boolean) => {
     const out: string[] = [];
     document.querySelectorAll('.js-comment-body').forEach((body) => {
@@ -910,7 +524,7 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
   // comments read again change nothing. An answer that failed is asked for again sooner.
   const LOAD_MS = 300000, LOAD_FAILED_MS = 60000;
   let loadedFor = '', loadAt = 0, loads = 0, read: { data: PrrReplyData | null; about: string } = { data: null, about: '' };
-  // another tab or a session may have saved a draft while you were away
+  // commits may have been pushed while you were away
   document.addEventListener('visibilitychange', () => { if (!document.hidden) loadAt = Math.min(loadAt, Date.now()); });
   function aboutNow(now: PrrReplyData) {
     if (read.data !== now) read = { data: now, about: JSON.stringify([now.state, now.ai, now.comments]) };
@@ -918,29 +532,11 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
   }
   async function load(now: PrrReplyData) {
     const mine = ++loads;
-    const ids = submitted().concat(draftable()).map((r) => r.id);
-    const [drafts, found] = await Promise.all([
-      PRR.block.ask(op().REPLY_DRAFTS, place()),
-      PRR.block.ask(op().CHANGES_CHECK, place({ comment_ids: ids }))
-    ]);
+    const found = await PRR.block.ask(op().CHANGES_CHECK, place({ comment_ids: submitted().map((r) => r.id) }));
     // asked again since, or another pull request is open by now
     if (mine !== loads) return;
-    loadAt = Date.now() + (found.ok && drafts.ok ? LOAD_MS : LOAD_FAILED_MS);
+    loadAt = Date.now() + (found.ok ? LOAD_MS : LOAD_FAILED_MS);
     since = found.ok ? found as unknown as PrrReplySince : null;
-    if (drafts.ok) {
-      Object.keys(drafts.drafts!).forEach((node: string) => {
-        // shown where it was written, even if someone has replied under it since
-        if (!replyRow(node)) return;
-        const at = entry(node);
-        const state = at.draft || (at.draft = blank());
-        if (state.running || state.sending || state.sent || state.edited) return;
-        if (state.text === drafts.drafts![node].text) { state.stored = state.text; return; }
-        // the AI's words stay in the box; the kept draft is still noted, so that saving over it is not read as another tab
-        if (state.text && state.ran) { state.stored ||= String(drafts.drafts![node].text); return; }
-        state.stored = String(drafts.drafts![node].text);
-        setText(state, String(drafts.drafts![node].text));
-      });
-    }
     PRR.block.redraw();
   }
 
@@ -957,38 +553,16 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     drawPoints();
     if (before !== JSON.stringify([available, PRR.agentName])) { loadedFor = ''; PRR.block.redraw(); }
     if (!helper()) return;
-    pickUp();
     const about = aboutNow(data()!);
     if (loadedFor === about && (Date.now() < loadAt || document.hidden)) return;
     loadedFor = about;
     loadAt = Date.now() + LOAD_MS;
     await load(data()!);
   };
-  R.synced = (nodes: string[]) => {
-    nodes.forEach((node) => {
-      const at = held.get(node), state = at && at.draft;
-      if (state && !state.running && !state.sending && !state.sent && !state.timer && state.text === state.stored) at!.draft = null;
-    });
-    loadedFor = '';
-  };
   R.remove = () => document.querySelectorAll('[data-prr-points], [data-prr-elsewhere]').forEach((n) => n.remove());
   R.reset = function () {
     R.remove();
-    const off = PRR.flag && PRR.flag.on === false;
-    const running = new Map<string, PrrReplyReady[]>();
-    following.forEach((list, job) => {
-      const kept = list.filter((x) => !stale(x));
-      if (kept.length) running.set(job, kept);
-    });
-    if (ctx && !off && running.size) left.set(pageKey(), running);
-    held.forEach((at, node) => {
-      if (at.draft) {
-        if (at.draft.timer && !at.draft.sent) keep(node, at.draft);
-        at.draft.token++;
-        clearTimeout(at.draft.timer);
-      }
-      if (at.check && at.check.running) at.check.token++;
-    });
+    held.forEach((at) => { if (at.check && at.check.running) at.check.token++; });
     held.clear();
     checked.clear();
     since = null; loadedFor = ''; loads++; read = { data: null, about: '' }; ctx = null; askedAt = 0;

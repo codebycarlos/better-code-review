@@ -10,7 +10,6 @@ export const live = (name: string, answer: Answer, ...children: (Node | null)[])
   if (said !== undefined) return said;
   if (message.type === 'ai.hello') return CLAUDE;
   if (message.type === 'ai.addresses') return { ok: true, output: { runs: [] } };
-  if (message.op === 'reply_drafts') return { ok: true, drafts: {} };
   if (message.op === 'since_check') return { ok: true, head: HEAD, new_commits: 0, comments: {} };
   return undefined;
 }, true);

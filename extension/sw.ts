@@ -173,11 +173,11 @@ function callerOf(sender: chrome.runtime.MessageSender) {
 // Some only read: facts from gh and git, or from the saved review.
 const ROW_OPS = [C.op.START_REVIEW, C.op.CANCEL_REVIEW, C.op.REVIEW_STATUS, C.op.GITHUB_INFO, C.op.GET_REVIEW,
   C.op.PR_CHECKS, C.op.PR_COMMENTS, C.op.PR_FILES, C.op.COMMENT_SAVE, C.op.PENDING_COMMENTS, C.op.COMMENT_UPDATE,
-  C.op.PR_SEEN, C.op.REPLY_SEND, C.op.REPLY_PENDING, C.op.REVERT, C.op.REPLY_DRAFTS, C.op.REPLY_DRAFT_SAVE, C.op.REPLY_FACTS, C.op.CHANGES_CHECK,
+  C.op.PR_SEEN, C.op.REPLY_PENDING, C.op.REVERT, C.op.REPLY_FACTS, C.op.CHANGES_CHECK,
   C.op.FIND_CHECKOUTS, C.op.SYNC_PULL];
 
 // What you keep is answered here, from this browser's storage, with or without the helper.
-const KEPT: Record<string, (fields: any) => unknown> = { [C.op.COMMENT_SAVE]: (fields) => KEEP.save(fields), [C.op.REPLY_DRAFTS]: (fields) => KEEP.drafts(fields), [C.op.REPLY_DRAFT_SAVE]: (fields) => KEEP.saveDraft(fields),
+const KEPT: Record<string, (fields: any) => unknown> = { [C.op.COMMENT_SAVE]: (fields) => KEEP.save(fields),
   [C.op.PR_SEEN]: (fields) => self.PRR_SEEN.update(fields) };
 async function kept(op: string, fields: any) {
   try {
@@ -211,9 +211,6 @@ async function withKept(op: string, fields: any, reply: any) {
   try {
     if (op === C.op.PR_COMMENTS) return Object.assign({}, reply, { data: await KEEP.shown(fields) });
     if (op === C.op.COMMENT_UPDATE && reply.ok && reply.updated) await KEEP.save(Object.assign({}, fields, { suggestion: null, note: undefined, ai: undefined }));
-    if (op === C.op.REPLY_SEND && reply.ok && Array.isArray(reply.thread_nodes)) {
-      for (const node_id of reply.thread_nodes) await KEEP.saveDraft(Object.assign({}, fields, { node_id, text: '', was: fields.text }));   // a newer draft stays
-    }
   } catch (e) { /* GitHub has the change; what is kept here stays as it was */ }
   return reply;
 }
@@ -331,7 +328,7 @@ function answer(msg: any, caller: string, sendResponse: (reply?: unknown) => voi
   if (msg.type === C.message.ROW_OP) {
     if (ROW_OPS.indexOf(msg.op) < 0) { sendResponse(bad('bad-op', 'A page may not ask for ' + String(msg.op).slice(0, 40))); return false; }
     // a tab that moves on still saves the words typed on the pull request it left: those stay in this browser
-    if (caller === 'github' && msg.op !== C.op.COMMENT_SAVE && msg.op !== C.op.REPLY_DRAFT_SAVE && otherPage(msg.fields, sender)) { sendResponse(bad('refused', 'This tab shows another pull request.')); return false; }
+    if (caller === 'github' && msg.op !== C.op.COMMENT_SAVE && otherPage(msg.fields, sender)) { sendResponse(bad('refused', 'This tab shows another pull request.')); return false; }
     if (msg.op === C.op.SYNC_PULL) { sync(msg.fields || {}, caller).then(sendResponse); return true; }
     (msg.op === C.op.PENDING_COMMENTS ? pendingReply(msg.fields || {}, msg.fields?.fresh === true, caller) : sendOp(msg.op, msg.fields, caller)).then((reply) => (caller === 'github' ? withAi(msg.op, reply) : reply))
       .then(sendResponse, (e) => sendResponse(bad('host-error', e)));
@@ -401,6 +398,8 @@ chrome.runtime.onInstalled.addListener(panelSetup);
 chrome.runtime.onInstalled.addListener((details) => {
   if (details && details.reason === 'install') chrome.tabs.create({ url: chrome.runtime.getURL('consent/consent.html') });
 });
+// reply drafts an earlier version kept are deleted: there is no box to show them in
+chrome.runtime.onInstalled.addListener(() => { KEEP.dropDrafts().catch(() => {}); });
 chrome.runtime.onStartup.addListener(panelSetup);
 chrome.runtime.onStartup.addListener(() => { self.PRR_PROVIDER.hello(true); });
 if (chrome.tabs && chrome.tabs.onUpdated) {

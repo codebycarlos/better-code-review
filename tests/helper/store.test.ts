@@ -12,23 +12,22 @@ beforeEach(() => { process.env.HOME = mkdtempSync(path.join(tmpdir(), 'bcr-')); 
 afterAll(() => { close(); process.env.HOME = before; });
 
 const pr = { owner: 'O', repo: 'R', pr: 1, caller: 'github' };
-const draft = (v: string, at: string, was?: string) => ({ ...pr, entries: { n1: { fields: { draft: { v, at, was } } } } });
-const pulled = () => (shared.OPS['sync.pull']!(pr).entries as any).n1.fields.draft.v;
+const status = (v: string, at: string) => ({ ...pr, entries: { n1: { fields: { status: { v, at } } } } });
+const pulled = () => (shared.OPS['sync.pull']!(pr).entries as any).n1.fields.status.v;
 
-test('the newest write wins, and a draft written unseen is joined', () => {
+test('the newest write wins', () => {
   const push = shared.OPS['sync.push']!;
-  push(draft('one', '2026-01-01T00:00:00Z'));
-  push(draft('two', '2026-01-02T00:00:00Z', 'one'));
-  expect(pulled()).toBe('two');
-  push(draft('three', '2025-01-01T00:00:00Z'));
-  expect(pulled()).toBe('three\n\ntwo');
+  push(status('ready', '2026-01-01T00:00:00Z'));
+  push(status('improve', '2026-01-02T00:00:00Z'));
+  push(status('ready', '2025-01-01T00:00:00Z'));
+  expect(pulled()).toBe('improve');
   expect(() => push({ ...pr, caller: 'nobody', entries: {} })).toThrow(HostError);
 });
 
 test('one bad field keeps the whole push out', () => {
   const push = shared.OPS['sync.push']!;
   const at = '2026-01-01T00:00:00Z';
-  expect(() => push({ ...pr, entries: { n1: { fields: { draft: { v: 'x', at } } }, n2: { fields: { status: { v: 'nope', at } } } } })).toThrow(HostError);
+  expect(() => push({ ...pr, entries: { n1: { fields: { status: { v: 'ready', at } } }, n2: { fields: { status: { v: 'nope', at } } } } })).toThrow(HostError);
   expect(shared.OPS['sync.pull']!(pr).entries).toEqual({});
 });
 

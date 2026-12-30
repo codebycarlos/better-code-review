@@ -26,7 +26,6 @@ interface PrrCommentData { others?: boolean; agent?: string;
   reply?: PrrStatusData['reply'];
   busy?: boolean;
   draft?: unknown;
-  saved?: unknown;
   improve?: unknown;
   canAgent?: unknown;
   addressing?: unknown;
@@ -222,7 +221,7 @@ interface PrrUi { commentBlock: PrrCommentBlock }
       rows.push(row1('explain', 'Explain', 'book', 'explain', data.canAgent && on.explain ? () => on.explain!() : null),
         row1('address', 'Address', 'check', 'address', data.canAgent && on.address ? () => on.address!() : null, !!data.addressing),
         row1('check', 'Check changes', 'code-review', 'check', data.check ? () => on.check() : null));
-      if (!mine) rows.push(row1('draft', data.saved ? 'Show draft' : 'Draft reply', 'comment', 'draft-reply', data.draft ? () => on.draft() : null));
+      if (!mine) rows.push(row1('draft', 'Draft reply', 'comment', 'draft-reply', data.draft ? () => on.draft() : null));
     }
     const menu = rows.length ? UI.agentMenu.build({ agent, rows, start: true, setup: on.setup ? () => on.setup!() : null, failed: on.failed }) : null;
     // where the focus goes back to after what a row opened is closed

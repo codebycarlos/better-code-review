@@ -35,13 +35,11 @@ const fresh = () => context(storage());
 const PR = { owner: 'Acme', repo: 'widgets', pr: 7 };
 const at = (node_id: any, more: any) => Object.assign({}, PR, { node_id }, more);
 
-test('a status and a draft are kept and read back, whatever the case of the repository', async () => {
+test('a status is kept and read back, whatever the case of the repository', async () => {
   const { PRR_KEEP: keep } = fresh();
   assert.deepEqual(plain(await keep.save(at('PRRC_a', { status: 'ready' }))), { node_id: 'PRRC_a', status: 'ready' });
-  await keep.saveDraft(at('PRRC_a', { text: ' Done.\r\n<!-- ai-pr-review x --> ' }));
   const lower = { owner: 'acme', repo: 'widgets', pr: '7' };
   assert.deepEqual(plain(await keep.shown(lower)), { PRRC_a: { status: 'ready' } });
-  assert.equal((await keep.drafts(lower)).drafts.PRRC_a.text, 'Done.');
 });
 
 test('a new helper is sent what an older one already had', async () => {

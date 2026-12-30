@@ -20,7 +20,7 @@
 <table>
 <thead><tr><th>What</th><th>Where</th><th>How long</th></tr></thead>
 <tbody>
-<tr><td>Statuses, drafts, annotations, settings and prompts, the latest comment you had seen when you marked a thread <strong>Addressed</strong> or <strong>To reply</strong>, and what you agreed to, and when</td><td>Chrome's storage for this extension</td><td>Until you remove the extension or delete all data</td></tr>
+<tr><td>Statuses, annotations, settings and prompts, the latest comment you had seen when you marked a thread <strong>Addressed</strong> or <strong>To reply</strong>, and what you agreed to, and when</td><td>Chrome's storage for this extension</td><td>Until you remove the extension or delete all data</td></tr>
 <tr><td>For each pull request with something unfinished: its repository, number, title, your pending comments' count and ids, and your GitHub login, for the side panel</td><td>Chrome's storage for this extension</td><td>Until a visit finds nothing unfinished, or you delete all data. Removing a card only hides it</td></tr>
 <tr><td>Your inbox: each pull request's repository, number, title, author and why it is listed</td><td>Chrome's memory for this extension</td><td>Until you close Chrome or reload the extension</td></tr>
 <tr><td>The last read of your 10 latest pull requests, if you use the helper: comments, their authors and files</td><td>Chrome's memory for this extension</td><td>Until you close Chrome or reload the extension</td></tr>
@@ -33,7 +33,7 @@
 <tbody>
 <tr><td>Explanations and the answers from <strong>Check changes</strong></td><td>Chrome's storage for this extension</td><td>Until you dismiss or delete them</td></tr>
 <tr><td>Recent agent answers</td><td>Chrome's memory for this extension</td><td>Until you close Chrome or reload the extension</td></tr>
-<tr><td>Your statuses, drafts, annotations and comment numbers; what your agent changed, with the old text; your pending comments and checks as last read; what each <strong>Address</strong> and agent review run was asked, and each <strong>Address</strong> result; where your copies of a repository are</td><td><code>~/.local/share/better-code-review/helper.db</code></td><td>Until you delete them</td></tr>
+<tr><td>Your statuses, annotations and comment numbers; what your agent changed, with the old text; your pending comments and checks as last read; what each <strong>Address</strong> and agent review run was asked, and each <strong>Address</strong> result; where your copies of a repository are</td><td><code>~/.local/share/better-code-review/helper.db</code></td><td>Until you delete them</td></tr>
 <tr><td>Logs of Claude Code runs</td><td><code>~/.local/share/better-code-review/claude/</code></td><td>Until you delete them</td></tr>
 <tr><td>Agent reviews</td><td><code>~/.local/share/better-code-review/reviews/</code>, or the reviews folder you set</td><td>Until you delete them</td></tr>
 <tr><td>The helper's log: requests, errors and your adapter's error messages. The helper does not add comment text, prompts, code or tokens</td><td><code>~/.local/state/ai-pr-review/helper.log</code></td><td>Starts again at 1 MB, keeping one older file</td></tr>
@@ -52,7 +52,7 @@
 <li><strong>Open in editor</strong> looks, when you press it, at the names and git remotes of the folders in your home folder. That stays on your computer.</li>
 <li>If the helper is missing or out of date, opening Preferences asks GitHub whether this version has a download, without your sign-in.</li>
 <li>When you open a pull request, the helper asks GitHub for its comments, facts, and files with your Viewed marks, using your <code>gh</code> sign-in, without a press. The side panel also asks <code>gh</code> whether you are signed in.</li>
-<li>Installing the helper also adds it to Claude Code, if you have it. Claude Code, or any agent you add it to, can then read a pull request's comments with your statuses, drafts and annotations, and change them, without a press in the extension. It can also resolve or reopen a conversation. What it reads goes to its AI company.</li>
+<li>Installing the helper also adds it to Claude Code, if you have it. Claude Code, or any agent you add it to, can then read a pull request's comments with your statuses and annotations, and change them, without a press in the extension. It can also resolve or reopen a conversation. What it reads goes to its AI company.</li>
 </ul>
 <h2>What goes to your agent</h2>
 <p>The agent buttons send nothing until you connect an adapter and press one. The text then goes to your agent, which may send it to an AI company under that company's terms and prices. Other people wrote some of it, so check that you may share it.</p>

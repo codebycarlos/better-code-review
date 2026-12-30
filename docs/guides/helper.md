@@ -13,7 +13,7 @@ To install it, see [Install the helper](getting-started.md#install-the-helper).
 | The program | `~/.local/share/ai-pr-review/helper/<version>/` |
 | Agent reviews | `~/.local/share/better-code-review/reviews/`, unless you set another reviews folder |
 | Your reviews folder setting | `~/.config/better-code-review/config.json` |
-| What the helper keeps, such as statuses, drafts and comment numbers | `~/.local/share/better-code-review/helper.db` |
+| What the helper keeps, such as statuses, annotations and comment numbers | `~/.local/share/better-code-review/helper.db` |
 | The log | `~/.local/state/ai-pr-review/helper.log` |
 
 Each review is one JSON file. Your own tools can save one there too: see the [reviewer contract](../reviewer-contract.md).

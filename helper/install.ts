@@ -130,7 +130,7 @@ function agentTools(launcher?: string): void {
   if (path.resolve(home()) !== path.resolve(userInfo().homedir)) return;
   if (!launcher) return mcp.unregister();
   const added = mcp.register(launcher);
-  if (added.length) console.log(`Your agent can now read your comments, set statuses, write drafts, and resolve conversations (added to ${added.join(' and ')}).`);
+  if (added.length) console.log(`Your agent can now read your comments, set statuses, and resolve conversations (added to ${added.join(' and ')}).`);
 }
 
 /** The readme and interface for a person's own adapter: [where, text]. */
@@ -177,7 +177,7 @@ function doUninstall(): void {
   for (const [file] of guides()) rmSync(file, { force: true });
   console.log(`The helper is removed.
 Kept: your reviews, comments, settings and your own adapters, in ${share()} and ${data()}.
-Removing the extension on chrome://extensions deletes what the browser holds, including your statuses and drafts.`);
+Removing the extension on chrome://extensions deletes what the browser holds, including your statuses and annotations.`);
 }
 
 function guarded(work: () => void): number {

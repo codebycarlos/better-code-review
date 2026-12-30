@@ -12,7 +12,7 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
   const { el } = UI.kit;
   const none = () => {};
 
-  const card = (pr: number, title: string, more?: object) => ({ owner: 'acme', repo: 'widgets', pr: String(pr), title, pending: 0, improve: 0, ready: 0, drafts: 0, ...more }) as unknown as PrrSeenCard;
+  const card = (pr: number, title: string, more?: object) => ({ owner: 'acme', repo: 'widgets', pr: String(pr), title, pending: 0, improve: 0, ready: 0, ...more }) as unknown as PrrSeenCard;
   const row = (pr: number, title: string, author: string, reason = '') => ({ owner: 'acme', repo: 'widgets', pr, title, author, reason });
   const TITLE = 'Keep the cart total right';
   const BODY = '`find` returns nothing when the item has left the cart, and the next line reads its price.';
@@ -132,11 +132,8 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
     state.cancel = scene.after(ms, then);
   }
 
-  const draftReply = (scene: PrrTourScene, state: State, text: string) => put(state, UI.replyPanel.draft({ text, canDraft: true, ran: true, ai: null }, {
-    dismiss: () => state.under.replaceChildren(), cancel: none, text: none, remove: () => state.under.replaceChildren(), improve: none, undo: none,
-    again: () => work(scene, state, 'Draft reply', 'drafting a reply', () => draftReply(scene, state, text)),
-    send: () => { state.under.replaceChildren(); scene.say('Sent in this example only.'); }
-  }));
+  // what the agent saved in your pending review
+  const draftReply = (state: State, text: string) => put(state, UI.resultBox.box({ tone: 'info', title: 'Saved as a pending reply', sub: 'only visible to you until you submit', text }, { dismiss: () => state.under.replaceChildren() }));
 
   // one comment with its own buttons, pending or (submitted) on your own pull request; choosing a status redraws it from what is held here
   function comment(scene: PrrTourScene, state: State, show: Show = {}) {
@@ -167,7 +164,7 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
         improve: edit, address,
         explain: () => work(scene, state, 'Explain', 'explaining this', () => put(state, UI.resultBox.box({ tone: 'info', title: 'Explanation', sub: 'only visible to you', text: '`find` gives back `undefined` for an item that has gone, so `item.price` throws. An early `return` avoids it.' }, { dismiss: () => state.under.replaceChildren() }))),
         check: () => work(scene, state, 'Check changes', 'checking what changed', () => put(state, UI.resultBox.box({ tone: 'info', title: AGENT + ' check', verdict: 'Looks addressed.', text: 'The new line returns early.', small: 'Checked commit', commits: [commit()] }, { dismiss: () => state.under.replaceChildren() }))),
-        draft: () => work(scene, state, 'Draft reply', 'drafting a reply', () => draftReply(scene, state, 'Good catch. I now return early when the item has gone.'))
+        draft: () => work(scene, state, 'Draft reply', 'drafting a reply', () => draftReply(state, 'Good catch. I now return early when the item has gone.'))
       } as unknown as PrrCommentOn;
       const foot = UI.commentBlock.footer(data, on)!;
       const parts: (Node | null)[] = [el('div', { class: 'tour-head' }, el('strong', {}, submitted ? 'jo-lee' : 'you'), UI.commentBlock.label(data)), words_,
@@ -287,7 +284,7 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
         box(AGENT + ' is working: ' + (i + 1) + ' of 3 done');
       }));
       scene.after(3300, () => {
-        draftReply(scene, states[2], 'The summary no longer adds delivery, so it is counted once.');
+        draftReply(states[2], 'The summary no longer adds delivery, so it is counted once.');
         view!.show(2);
         under.replaceChildren(shadowed('tour-block', UI.resultBox.box({ tone: 'done', title: '2 addressed, 1 reply drafted' }, {})));
         finished = true;
@@ -324,7 +321,7 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
     scene.point(() => (sent ? null : send));
   }
 
-  const UNFINISHED = [card(42, TITLE, { pending: 3, ready: 2, ai: { state: 'done', findings: 3 } }), card(44, 'Show a note with each order', { drafts: 2 })];
+  const UNFINISHED = [card(42, TITLE, { pending: 3, ready: 2, ai: { state: 'done', findings: 3 } }), card(44, 'Show a note with each order', { pending: 2 })];
   const OTHERS = [row(48, 'Show prices with two decimals', 'alex-r')];
   const CONFLICT = [row(39, 'Round the delivery cost', 'jo-lee', 'Merge conflicts')];
 
@@ -351,12 +348,12 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
     },
     {
       title: 'Answer a review', body: 'On your own pull request, your agent can Explain, Address, Check changes or Draft reply.',
-      turn: 'Press the **sparkle button**, then **Address**.', done: 'Committed and marked Addressed. Try the other actions too.', uses: ['tracker.build', 'commentBlock.footer', 'resultBox.box', 'replyPanel.draft'],
+      turn: 'Press the **sparkle button**, then **Address**.', done: 'Committed and marked Addressed. Try the other actions too.', uses: ['tracker.build', 'commentBlock.footer', 'resultBox.box'],
       draw: respond
     },
     {
       title: 'Or do them all at once', body: 'One button handles every marked comment.',
-      turn: 'Press the **sparkle button** at the top, then **Marked comments**.', done: 'Two addressed and a reply waiting for you.', uses: ['agentMenu.build', 'tracker.build', 'resultBox.box', 'replyPanel.draft'],
+      turn: 'Press the **sparkle button** at the top, then **Marked comments**.', done: 'Two addressed and a reply waiting for you.', uses: ['agentMenu.build', 'tracker.build', 'resultBox.box'],
       draw: bulk
     },
     {

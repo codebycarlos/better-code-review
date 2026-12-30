@@ -21,5 +21,4 @@ You can also name comments by [number or link](comment-numbers.md):
 - Read every comment, with its status, your annotations and the code around it
 - Set statuses and annotations
 - Rewrite your pending comments. Their status stays the same
-- Write reply drafts for you to send
 - Resolve or reopen conversations on GitHub, which everyone sees at once

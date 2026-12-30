@@ -15,11 +15,11 @@ In the diagrams, green is the extension, blue is the helper and what it provides
 - **MCP server.** Part of the helper, giving the agent you work in [tools for your comments](guides/work-with-your-agent.md). Your agent may also reach GitHub in other ways, such as `gh`, which its own permission settings control.
 - **Copy prompt.** Copies a comment as text to paste into any agent, without the helper.
 
-## Statuses, annotations and drafts
+## Statuses and annotations
 
-![The extension and your agent share the helper's copy of your statuses, annotations and drafts](images/sync.svg)
+![The extension and your agent share the helper's copy of your statuses and annotations](images/sync.svg)
 
-The extension saves these in Chrome. The helper keeps a second copy, because your agent can't read Chrome's storage. The two sync while a pull request page is open. The later change to each field is kept, except that a draft written without seeing the other is joined to it.
+The extension saves these in Chrome. The helper keeps a second copy, because your agent can't read Chrome's storage. The two sync while a pull request page is open. The later change to each field is kept.
 
 ## Data and versions
 

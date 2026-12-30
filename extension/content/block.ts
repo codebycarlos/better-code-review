@@ -358,11 +358,9 @@ interface Prr {
     const ctx = last.ctx, mine = turn;
     if (!ctx) return;
     if (!document.hidden && !away && !PRR.isOff() && held.data && !held.data.partial) {
-      const reply = await B.ask(PRR.contract.op.SYNC_PULL, { owner: ctx.owner, repo: ctx.repo, pr: ctx.pr }) as PrrBlockReply & { changed?: boolean; agent?: string[] };
+      const reply = await B.ask(PRR.contract.op.SYNC_PULL, { owner: ctx.owner, repo: ctx.repo, pr: ctx.pr }) as PrrBlockReply & { changed?: boolean };
       if (mine !== turn) return;
       if (reply.ok && reply.changed) {
-        const fields = (reply.agent || []).map((one) => one.split(' ') as [string, string]);
-        if (PRR.reply) PRR.reply.synced(fields.filter(([, name]) => name === 'draft').map(([node]) => node));
         await B.refresh();
         if (mine !== turn) return;
         PRR.loop.schedule();
@@ -531,11 +529,9 @@ interface Prr {
     });
     B.redraw();
   };
-  // a draft you have not sent opens in its box; otherwise the agent writes a pending reply
-  const requestedDraft = (node: string) => !!(held.data && (held.data.data[node] as { draft?: unknown } | undefined)?.draft);
   function handlersFor(ctx: PrrPageCtx, row: PrrBlockRow, said: HTMLElement, rootOf: () => ShadowRoot | undefined) {
     return {
-      draft: () => { if (requestedDraft(row.node_id)) PRR.reply.draft(row.node_id); else PRR.agent.start('draft', [row.node_id]); },
+      draft: () => PRR.agent.start('draft', [row.node_id]),
       // your posted comment is checked against the newer commits; someone else's is a job like Explain
       check: () => { if (PRR.reply.footer(row).check) PRR.reply.check(row.node_id); else PRR.agent.start('check', [row.node_id]); },
       explain: () => PRR.agent.explain(row.node_id),
@@ -1262,13 +1258,7 @@ interface Prr {
     const states = new Map(Array.from(threads.keys(), (card) => [card, A.resolve.state(card)]));
     threads.forEach((last, card) => { const fitted = paintBar(ctx, data!, card, last.p, last.row, last.kind, states.get(card)!); if (fitted) barFits.push(fitted); });
     bars.forEach((bar, card) => { if (!threads.has(card)) dropBar(card); });
-    // a draft box brings its own buttons, so the thread's row steps aside as the comment's own footer does
-    const writing = [...drawn.values()].filter((d) => d.root.querySelector('.prr-reply:not(.prr-reply-sent)'));
-    A.resolve.coverAll(Array.from(bars, ([card, bar]) => {
-      const drafting = writing.some((d) => card.contains(d.node)), display = drafting ? 'none' : '';
-      [bar.node, bar.pops].forEach((n) => { if (n && n.style.display !== display) n.style.display = display; });
-      return [card, bar.offers];
-    }));
+    A.resolve.coverAll(Array.from(bars, ([card, bar]) => [card, bar.offers]));
     together(barFits);
     const shown = [...drawn.values(), ...bars.values()].filter((d) => d.node.isConnected);
     return { comments: pages.length, blocks: new Set(shown.map((d) => d.node.dataset.prrBlock)).size };

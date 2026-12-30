@@ -7,7 +7,7 @@ const panel = (options?: object) => ({
   loaders: [async () => { await import('../extension/lib/protocol.js' as string); return {}; }],
   render: (args: unknown, { globals }: { globals: Record<string, string> }) => extensionPage('panel/panel.html', { width: '360px', height: 580, theme: globals.theme, ...options })
 });
-const unsent = { 'prr.login': 'sam', 'prr.seen.sam acme/widgets#42': { schema: 1, login: 'sam', owner: 'acme', repo: 'widgets', pr: '42', title: 'Keep the cart total right', pending: 2, ids: [], kept: 0, seen: Date.now() } };
+const unsent = { 'prr.login': 'sam', 'prr.seen.sam acme/widgets#42': { schema: 1, login: 'sam', owner: 'acme', repo: 'widgets', pr: '42', title: 'Keep the cart total right', pending: 2, ids: [], seen: Date.now() } };
 
 export const On = { ...panel(), parameters: { sections: ['prr-head', 'status', 'reviews', 'inbox', 'prr-agent', 'prr-foot'] } };
 export const NotAgreed = { ...panel({ stored: { 'prr.consent': null, 'prr.consent.ai': null } }), parameters: { sections: ['consent'] } };

@@ -1,4 +1,4 @@
-// The message contract, version 3: one file for both sides. The service worker loads it with importScripts and the
+// The message contract, version 4: one file for both sides. The service worker loads it with importScripts and the
 // content scripts list it first in manifest.json. CONTRACT.md is the prose; tests/helper/contract.test.ts keeps the version in step.
 declare var PRR_CONTRACT: Readonly<{
   protocolWords(reply?: { helper?: unknown; detail?: unknown } | null): string;
@@ -8,7 +8,7 @@ declare var PRR_CONTRACT: Readonly<{
   version: number;
   oldest: number;
   message: Readonly<Record<'LOAD' | 'ROW_OP' | 'OPEN_OPTIONS' | 'INBOX' | 'AI_RUNNING', string>>;
-  op: Readonly<Record<'HELLO' | 'LIST_REVIEWS' | 'GET_REVIEW' | 'PR_SEEN' | 'PENDING_COMMENTS' | 'START_REVIEW' | 'CANCEL_REVIEW' | 'REVIEW_STATUS' | 'GITHUB_INFO' | 'PR_CHECKS' | 'PR_COMMENTS' | 'PR_FILES' | 'COMMENT_SAVE' | 'COMMENT_UPDATE' | 'REPLY_SEND' | 'REPLY_PENDING' | 'REVERT' | 'OPEN_LOGS' | 'SET_REVIEWS_FOLDER' | 'DELETE_DATA' | 'REPLY_DRAFTS' | 'REPLY_DRAFT_SAVE' | 'REPLY_FACTS' | 'CHANGES_CHECK' | 'FIND_CHECKOUTS' | 'SYNC_PUSH' | 'SYNC_PULL', string>>;
+  op: Readonly<Record<'HELLO' | 'LIST_REVIEWS' | 'GET_REVIEW' | 'PR_SEEN' | 'PENDING_COMMENTS' | 'START_REVIEW' | 'CANCEL_REVIEW' | 'REVIEW_STATUS' | 'GITHUB_INFO' | 'PR_CHECKS' | 'PR_COMMENTS' | 'PR_FILES' | 'COMMENT_SAVE' | 'COMMENT_UPDATE' | 'REPLY_PENDING' | 'REVERT' | 'OPEN_LOGS' | 'SET_REVIEWS_FOLDER' | 'DELETE_DATA' | 'REPLY_FACTS' | 'CHANGES_CHECK' | 'FIND_CHECKOUTS' | 'SYNC_PUSH' | 'SYNC_PULL', string>>;
   state: readonly string[];
   OUTDATED: readonly string[];
   hostName: string;
@@ -45,7 +45,7 @@ declare var PRR_CONTRACT: Readonly<{
     speaks,
     ask,
     allowed: () => Boolean(root.chrome.runtime.sendNativeMessage),   // absent until the permission is given
-    version: 3,
+    version: 4,
     // The oldest contract still spoken. The store updates the extension before the helper, so a release that raises
     // `version` leaves this at the number before it (CONTRACT.md, Versions).
     oldest: 3,
@@ -57,8 +57,8 @@ declare var PRR_CONTRACT: Readonly<{
                          PR_CHECKS: 'pr_checks',
                          PR_COMMENTS: 'pr_comments', PR_FILES: 'pr_files', COMMENT_SAVE: 'comment_save',
                          COMMENT_UPDATE: 'comment_update',
-                         REPLY_SEND: 'reply_send', REPLY_PENDING: 'reply_pending', REVERT: 'revert', OPEN_LOGS: 'open_logs',
-                         SET_REVIEWS_FOLDER: 'set_reviews_folder', DELETE_DATA: 'delete_data', REPLY_DRAFTS: 'reply_drafts', REPLY_DRAFT_SAVE: 'reply_draft_save', REPLY_FACTS: 'reply_facts', CHANGES_CHECK: 'since_check',
+                         REPLY_PENDING: 'reply_pending', REVERT: 'revert', OPEN_LOGS: 'open_logs',
+                         SET_REVIEWS_FOLDER: 'set_reviews_folder', DELETE_DATA: 'delete_data', REPLY_FACTS: 'reply_facts', CHANGES_CHECK: 'since_check',
                          FIND_CHECKOUTS: 'find_checkouts',
                          SYNC_PUSH: 'sync.push', SYNC_PULL: 'sync.pull' }),
     // Every failed reply carries one of these in `state`.

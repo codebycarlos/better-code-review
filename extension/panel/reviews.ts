@@ -54,8 +54,6 @@ interface PrrUi { reason(text: string): HTMLElement; reviews: { mount(host: HTML
       const marks = [c.improve && c.improve + ' marked Needs editing', c.ready && c.ready + ' marked Ready'].filter(Boolean);
       lines.push([many(c.pending, 'pending comment', 'pending comments'), ...marks]);
     }
-    const kept = [c.drafts && many(c.drafts, 'unsent reply', 'unsent replies')].filter(Boolean);
-    if (kept.length) lines.push(kept);
     if (c.ai) lines.push([aiLine(c.ai)]);
     return lines;
   }
@@ -95,7 +93,7 @@ interface PrrUi { reason(text: string): HTMLElement; reviews: { mount(host: HTML
         const link = body.querySelector<HTMLElement>('[data-key="' + CSS.escape(keyOf(c.owner, c.repo, c.pr)) + '"]');
         if (link) link.focus();
       });
-      gone.replaceChildren(el('span', '', 'Removed ' + name + '. Your unsent replies are kept.'), undo);
+      gone.replaceChildren(el('span', '', 'Removed ' + name + '.'), undo);
       gone.hidden = false;
     }
 

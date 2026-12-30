@@ -1,15 +1,14 @@
-// The copy of your statuses and drafts that the extension and your agent (mcp.ts) share: sync.push and sync.pull.
+// The copy of your statuses that the extension and your agent (mcp.ts) share: sync.push and sync.pull.
 //
 // Kept by pull request, entries keyed by GitHub node id as in extension/lib/keep.ts. Each field carries when it was written
-// (`at`) and `by` ("you" or "agent"). The newest write of a field wins, except that a draft written without seeing the one
-// kept is joined to it, so no unsent words are lost.
+// (`at`) and `by` ("you" or "agent"). The newest write of a field wins.
 import { db, tx } from '../db.ts';
 import { HostError } from './index.ts';
 
 // "note" is no longer used; it stays so that notes saved by an earlier version are not dropped
-export const FIELDS: readonly SharedField[] = ['status', 'seen_id', 'note', 'draft', 'request'];
+export const FIELDS: readonly SharedField[] = ['status', 'seen_id', 'note', 'request'];
 export const STATUSES: readonly string[] = ['improve', 'ready', 'addressed', 'reply'];
-export const NOTE_MAX = 4000, DRAFT_MAX = 65000, REQUEST_MAX = 65000; // request: what you said should change in a pending comment
+export const NOTE_MAX = 4000, REQUEST_MAX = 65000; // request: what you said should change in a pending comment
 const SIZE_MAX = 4 * 1024 * 1024;                                 // one pull request's entries
 const REPLY_MAX = 900 * 1000;                                     // Chrome refuses a reply over 1 MB
 const ENTRIES_MAX = 2000;
@@ -31,7 +30,7 @@ export function where(msg: Msg): PrKey {
 export function valid(name: SharedField, value: unknown): value is string | null {
   if (name === 'status') return value === null || STATUSES.includes(value as string);
   if (name === 'seen_id') return value === null || (typeof value === 'string' && /^[0-9]{1,15}$/.test(value));
-  const limit = name === 'note' ? NOTE_MAX : name === 'request' ? REQUEST_MAX : DRAFT_MAX;
+  const limit = name === 'note' ? NOTE_MAX : REQUEST_MAX;
   return typeof value === 'string' && [...value].length <= limit;
 }
 
@@ -57,18 +56,10 @@ export function write(key: PrKey, entries: Entries): void {
   }
 }
 
-export const joined = (mine: string, old: string): string => (mine.includes(old) ? mine : mine + '\n\n' + old);
-
 /** Puts one field into the entry, unless what is kept is newer. Returns whether the entry changed. */
-export function apply(entry: Entry, name: SharedField, value: string | null, at: string, by: Held['by'], was?: unknown): boolean {
+export function apply(entry: Entry, name: SharedField, value: string | null, at: string, by: Held['by']): boolean {
   const held = entry[name];
-  if (held && held.v === value) return false;
-  if (name === 'draft' && held?.v && value && was !== held.v) {
-    value = [...joined(value, held.v)].slice(0, DRAFT_MAX).join('');      // written without seeing the other: keep both
-    if (held.at > at) at = held.at;
-  } else if (held && held.at > at) {
-    return false;
-  }
+  if (held && (held.v === value || held.at > at)) return false;
   entry[name] = { v: value, at, by };
   return true;
 }
@@ -83,7 +74,7 @@ export function log(record: { pr: string; id: string; field: string; old: unknow
 
 const isObject = (value: unknown): value is Msg => typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** entries: {node_id: {updated_at, fields: {name: {v, at, was}}}}. Only fields you changed are sent. */
+/** entries: {node_id: {updated_at, fields: {name: {v, at}}}}. Only fields you changed are sent. */
 function push(msg: Msg): Record<string, unknown> {
   const key = where(msg), sent = msg.entries;
   if (!isObject(sent) || Object.keys(sent).length > ENTRIES_MAX) throw new HostError('bad-message', 'entries are needed');
@@ -100,7 +91,7 @@ function push(msg: Msg): Record<string, unknown> {
         if (!AT.test(at)) throw new HostError('bad-message', 'a field needs its time');
         if (at.length === 20) at = at.slice(0, -1) + '.000000Z';          // so that times compare as text
         const latest = now();
-        apply(entry, field, change.v as string | null, at < latest ? at : latest, 'you', change.was);
+        apply(entry, field, change.v as string | null, at < latest ? at : latest, 'you');
       }
       if (Object.keys(entry).length) entries[node] = entry;
     }

@@ -154,7 +154,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
   // what Delete all data removes, in the row and in its warning. A reviews folder you chose yourself stays.
   let kept: OptHello | null = null;
   function deletes() {
-    const words = 'Deleting removes your statuses, unsent drafts and preferences from this browser';
+    const words = 'Deleting removes your statuses, annotations and preferences from this browser';
     if (!kept || !kept.default_reviews_folder) return words + '.';
     return words + ', and the helper\u2019s saved reviews and log. ' + (kept.reviews_folder !== kept.default_reviews_folder
       ? 'Your reviews folder, ' + kept.reviews_folder + ', is left alone.'

@@ -8,7 +8,7 @@ type Ops = Record<string, Op>;
 /** owner, repo (both lower case in the database) and the pull request's number. */
 type PrKey = [owner: string, repo: string, pr: number];
 
-type SharedField = 'status' | 'seen_id' | 'note' | 'draft' | 'request';
+type SharedField = 'status' | 'seen_id' | 'note' | 'request';
 type Held = { v: string | null; at: string; by: 'you' | 'agent' };
 type Entry = Partial<Record<SharedField, Held>>;
 type Entries = Record<string, Entry>;

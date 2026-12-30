@@ -53,6 +53,6 @@ The placeholders are `{{pr_url}}`, `{{repo}}` and `{{pr_number}}`, filled in whe
 
 ## Your data
 
-Your preferences, statuses, annotations and unsent drafts are kept in this browser. Removing the extension deletes them. If you use the helper, it keeps a copy of your statuses, annotations and drafts, which stays.
+Your preferences, statuses and annotations are kept in this browser. Removing the extension deletes them. If you use the helper, it keeps a copy of your statuses and annotations, which stays.
 
 **Delete all data** clears this browser and what the helper keeps, including its log and the default reviews folder. It leaves a reviews folder you set yourself.

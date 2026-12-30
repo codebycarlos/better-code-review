@@ -281,7 +281,7 @@ async function draw(root: Wired) {
     flags: () => at.offers || {},
     offers: () => at.offers || {}, footer: (row: { node_id: string }) => { const c: Partial<Drawn> = byNode.get(row.node_id) || {}; return { posted: c.kind === 'posted', draft: c.draft !== undefined ? c.draft : !alone && c.kind === 'waiting' && !c.under, check: !!c.check }; },
     box: (id: string) => (improveOf(id) ? null : under(id)),
-    sig: () => '', draft: nothing, check: nothing, synced: nothing, refresh: nothing, reset: nothing, remove: nothing
+    sig: () => '', check: nothing, synced: nothing, refresh: nothing, reset: nothing, remove: nothing
   } as unknown as Prr['reply'];
   const flags = () => ({ improve: list.some((c) => c.ai && c.ai.improve) });
   const suggestions = new Map(list.filter((c) => c.rewrite).map((c) => ['c' + c.id, c.under!()]));

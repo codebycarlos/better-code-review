@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The extension's own reply box under a comment is gone, with its **Reply** button. **Draft reply** saves a pending reply on GitHub, which is sent when you submit your review. Reply drafts you had not sent are deleted.
+- The `write_draft` tool is gone. Update the helper to remove it.
 - **Needs rewording** is now **Needs editing**, and the agent action **Reword** is now **Edit**.
 - Pills and the round buttons now look the same on Files changed as on the Overview page, and every pill has the same tooltip.
 - The box for an annotation is headed **Annotate**.

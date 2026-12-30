@@ -49,7 +49,6 @@ const SHOTS: [name: string, ...story: Story][] = [
   ['panel', 'Side panel page', 'NotSubmittedNoHelper', { width: 360, height: 580 }],
   ['preferences', 'Preferences', 'NoHelper', { whole: true }],
   ['progress', 'New features/Next and previous comment', 'NewPendingAi', { to: '.gh-comment', from: '.gh-bar, [class*="Toolbar"], [class*="toolbar"]' }],
-  ['reply-draft', '6 and 7/Replies and coming back', 'Draft'],
   ['review-row', 'Reviewers row', 'Reviewed', { width: 340 }],
   ['review-running', 'Reviewers row', 'Reviewing', { width: 340 }],
   ['side-panel', 'Side panel', 'Listed', { width: 360 }],

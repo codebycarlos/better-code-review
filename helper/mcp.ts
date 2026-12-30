@@ -1,7 +1,7 @@
 // The helper's `mcp` mode: a stdio MCP server for your own agent.
 //
-// It gives the agent what you can do in the extension, one comment at a time: read comments with their status and draft; set
-// a status and what should change; resolve or reopen a conversation on GitHub; write a draft. The tools are this fixed list.
+// It gives the agent what you can do in the extension, one comment at a time: read comments with their status; set
+// a status and what should change; resolve or reopen a conversation on GitHub. The tools are this fixed list.
 import { tx } from './db.ts';
 import * as gc from './ops/github_comments.ts';
 import { HostError } from './ops/index.ts';
@@ -14,7 +14,7 @@ const PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 const LINE_MAX = 1024 * 1024;
 const INSTRUCTIONS = '`change_request` holds the user\'s notes to you on a comment, theirs or not: follow them in whatever they ask. On their pending comment it says what should change: follow it with update_pending_comment. '
   + 'The user may name comments by number, such as "#1 - address, 2 - edit": match them to `number` in list_comments, '
-  + 'and write them to the user as #1. Never put such a number in a draft or a comment: only the user sees it, and GitHub links #1 to an issue. '
+  + 'and write them to the user as #1. Never put such a number in a comment: only the user sees it, and GitHub links #1 to an issue. '
   + 'They may also paste a comment\'s link: the owner, repo and pr are in it, and the whole link works as `id`. '
   + 'Guide to working with Better Code Review: https://github.com/codebycarlos/better-code-review/blob/main/docs/agent-guide.md';
 
@@ -23,15 +23,14 @@ type Property = { type: string | string[]; description?: string; enum?: string[]
 const PR: Record<string, Property> = { owner: { type: 'string' }, repo: { type: 'string' }, pr: { type: 'integer' } };
 const ID: Record<string, Property> = { ...PR, id: { type: ['string', 'integer'], description: "The comment's id from list_comments, its number, such as 2 or \"#2\", or its link on GitHub." } };
 const LAST: Property = { type: 'integer', description: 'last_comment_id from your latest read of this comment.' };
-const VERSION: Property = { type: ['string', 'null'], description: 'draft_version from your latest read, null when there was none.' };
 
 function tool(name: string, description: string, properties: Record<string, Property>, required: string[]) {
   return { name, description, inputSchema: { type: 'object', properties, required, additionalProperties: false } };
 }
 
 export const TOOLS = [
-  tool('list_comments', 'Every comment of a pull request with its status and unsent draft.', PR, Object.keys(PR)),
-  tool('get_comment', 'One comment with its status, unsent draft and diff hunk.', ID, Object.keys(ID)),
+  tool('list_comments', 'Every comment of a pull request with its status.', PR, Object.keys(PR)),
+  tool('get_comment', 'One comment with its status and diff hunk.', ID, Object.keys(ID)),
   tool('set_status', "Sets one comment's status, which only the user and you see. Nothing changes on GitHub. A pending comment of the user's is draft, "
     + "improve (Needs editing) or ready; a submitted one is none (To address) or addressed, "
     + "or reply (To reply) where someone else started the thread. "
@@ -44,8 +43,6 @@ export const TOOLS = [
   tool('update_pending_comment', "Rewrites one of the user's own pending comments on GitHub. Only the user sees it until they submit. "
     + 'Its status stays as it is.', { ...ID, text: { type: 'string' },
     body_seen: { type: 'string', description: "The comment's body from your latest read." } }, [...Object.keys(ID), 'text', 'body_seen']),
-  tool('write_draft', 'Writes the unsent reply draft on one comment (empty removes it). It is not sent.',
-    { ...ID, text: { type: 'string' }, version: VERSION }, [...Object.keys(ID), 'text', 'version']),
 ];
 
 export class Refused extends Error {}
@@ -80,7 +77,6 @@ function shown(found: any, comment: any, entry: Entry, hunk = false): Record<str
     outdated: comment.outdated, line: comment.line, thread: comment.thread,
     status: comment.resolved ? 'resolved' : value('status') || (comment.mine && comment.pending ? 'draft' : 'none'),
     last_comment_id: latest(found, comment),
-    draft: value('draft') || '', draft_version: entry.draft?.at ?? null,
     untrusted_github_text: untrusted,
   };
   if (comment.number) out.number = comment.number;
@@ -184,7 +180,7 @@ export function call(name: unknown, args: any): Record<string, unknown> {
       shared.log({ pr: prName(key), id: node, field: 'resolved', old: was, new: wanted });
     }
   } else if (name === 'update_pending_comment') {
-    if (!(comment.mine && comment.pending)) throw new Refused("Only your user's own pending comments can be changed. For any other comment, use write_draft.");
+    if (!(comment.mine && comment.pending)) throw new Refused("Only your user's own pending comments can be changed.");
     const old = comment.body ?? '';
     const done: any = threads.commentUpdate({ caller: 'mcp', owner: args.owner, repo: args.repo, pr: args.pr,
       node_id: node, text: args.text, seen: args.body_seen });
@@ -214,14 +210,6 @@ export function call(name: unknown, args: any): Record<string, unknown> {
         });
       }
     }
-  } else if (name === 'write_draft') {
-    const text = gc.stripMarker(args.text.replaceAll('\r\n', '\n').trim()).trim();
-    if (!shared.valid('draft', text)) throw new Refused(`That is too long. The limit is ${shared.DRAFT_MAX} characters.`);
-    change(key, node, (entry) => {
-      const held = entry.draft?.v || '';
-      if (args.version !== (entry.draft?.at ?? null) && held !== text) throw new Refused('The draft changed since you read it. Read the comment again.');
-      record(key, entry, node, 'draft', text);
-    });
   }
   return shown(found, comment, shared.read(key)[node] ?? {}, true);
 }

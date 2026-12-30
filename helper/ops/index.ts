@@ -7,7 +7,7 @@ import { lstatSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import * as store from './store.ts';
 
-export const PROTOCOL = 3;
+export const PROTOCOL = 4;
 export const SHA = /^[0-9a-f]{40}$/;
 
 export class HostError extends Error {

@@ -6,7 +6,7 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 
 const SCHEMA = `
--- your statuses and drafts, shared with your agent (ops/shared.ts)
+-- your statuses, shared with your agent (ops/shared.ts)
 CREATE TABLE IF NOT EXISTS entry (owner TEXT, repo TEXT, pr INTEGER, node TEXT, field TEXT, v TEXT, at TEXT NOT NULL, by TEXT NOT NULL,
   PRIMARY KEY (owner, repo, pr, node, field));
 -- comment numbers (ops/numbers.ts). Rows are never removed, so a number is never given twice.
@@ -40,7 +40,11 @@ export function db(): Database {
   const made = new Database(file, { strict: true });
   made.run('PRAGMA busy_timeout = 5000');
   useWal(made);
-  made.transaction(() => made.run(SCHEMA)).immediate();
+  made.transaction(() => {
+    made.run(SCHEMA);
+    made.run("DELETE FROM entry WHERE field = 'draft'");        // reply drafts an earlier version shared: nothing shows them now
+    made.run("DELETE FROM agent_log WHERE field = 'draft'");
+  }).immediate();
   open = { file, db: made };
   return made;
 }

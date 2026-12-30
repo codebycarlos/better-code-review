@@ -21,7 +21,7 @@ The pull requests you have something unfinished on, newest first:
 
 Only pull requests you have opened in this browser are listed. If a card is out of date, open the pull request to update it.
 
-**×** removes a card but keeps your replies. The card returns when you select **Undo** or open the pull request again.
+**×** removes a card but keeps your statuses and annotations. The card returns when you select **Undo** or open the pull request again.
 
 ## Inbox
 

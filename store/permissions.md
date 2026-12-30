@@ -11,7 +11,7 @@ Shows the side panel that lists the user's unfinished reviews and their GitHub p
 ## storage
 
 ```text
-Saves comment statuses, annotations, unsent drafts, settings, agent answers, the list of unfinished reviews and the user's consent in the browser.
+Saves comment statuses, annotations, settings, agent answers, the list of unfinished reviews and the user's consent in the browser.
 ```
 
 ## nativeMessaging (optional)

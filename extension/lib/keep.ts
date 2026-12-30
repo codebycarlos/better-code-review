@@ -1,13 +1,12 @@
-// What you keep on a comment (status, what should change, waiting suggestion, AI check and unsent draft) in chrome.storage.local,
+// What you keep on a comment (status, what should change, waiting suggestion and AI check) in chrome.storage.local,
 // one entry per pull request. Every write holds one lock, shared by the worker and the extension's pages, so two tabs never
 // write over each other.
 interface PrrWhere { owner?: unknown; repo?: unknown; pr?: unknown; node_id?: unknown }
 interface PrrAiCheck { answer: string; why: string; sha: string; title?: string; description?: string }
-interface PrrDraft { text: string; at: string }
 // `seen_id` goes with Addressed: the number of the latest comment in the thread when it was marked (lib/marks.ts).
 interface PrrKeptShown { status?: string | null; seen_id?: string | null; suggestion?: string | null; ai?: PrrAiCheck | null; request?: string | null; job?: string | null; explain?: string | null }
 // `note`: a private note saved by an earlier version. It is no longer shown, and is left where it is.
-interface PrrKeptEntry extends PrrKeptShown { note?: string; status_at?: string; draft?: PrrDraft; updated_at?: string }
+interface PrrKeptEntry extends PrrKeptShown { note?: string; status_at?: string; updated_at?: string }
 // `was` is what the writer believes is kept: a write made from older words is refused, and the reply carries the newer ones.
 interface PrrSaveFields extends PrrKeptShown { owner?: unknown; repo?: unknown; pr?: unknown; node_id?: unknown; request_was?: string }
 declare var PRR_KEEP: {
@@ -21,8 +20,7 @@ declare var PRR_KEEP: {
   put(items: Record<string, unknown>, limit?: number): Promise<void>;
   shown(where: PrrWhere): Promise<Record<string, PrrKeptShown>>;
   save(fields: PrrSaveFields): Promise<PrrKeptShown & { node_id: string; status: string | null; conflict?: string }>;
-  drafts(where: PrrWhere): Promise<{ drafts: Record<string, PrrDraft> }>;
-  saveDraft(fields: PrrWhere & { text?: unknown; was?: unknown }): Promise<{ node_id: string; saved: boolean; conflict?: string }>;
+  dropDrafts(): Promise<void>;
   used(): Promise<number>;
 };
 (function (root: typeof globalThis) {
@@ -30,7 +28,7 @@ declare var PRR_KEEP: {
   const PREFIX = 'prr.comments.';
   const CLEARED = 'prr.cleared', CLEARED_MAX = 2000;   // "<pull request key> <node id>" -> when its last thing was removed
   const LIMIT = 8 * 1024 * 1024;          // Chrome allows 10 MB; the rest is left for settings
-  const FULL = 'Your drafts have used all the space the extension has. Remove some drafts, or delete your data in Preferences.';
+  const FULL = 'What you keep here has used all the space the extension has. Delete your data in Preferences.';
   const STATUSES = ['improve', 'ready', 'addressed', 'reply'];
   const AI_ANSWERS = ['addressed', 'partly', 'not_addressed', 'unsure'];
   const DRAFT_MAX = 65000, REQUEST_MAX = DRAFT_MAX;
@@ -118,7 +116,6 @@ declare var PRR_KEEP: {
     const both = (x: string, y: string) => (('\n\n' + x + '\n\n').includes('\n\n' + y + '\n\n') ? x : x + '\n\n' + y);
     if (old.note && young.note) out.note = both(young.note, old.note);
     if (old.request && young.request) out.request = both(young.request, old.request).slice(0, REQUEST_MAX);
-    if (old.draft && young.draft) out.draft = { text: both(young.draft.text, old.draft.text), at: young.draft.at };
     return out;
   }
 
@@ -187,27 +184,23 @@ declare var PRR_KEEP: {
     return out;
   }
 
-  async function drafts(where: PrrWhere) {
-    const out: Record<string, PrrDraft> = {};
-    Object.entries(await entries(keyOf(where))).forEach(([node, entry]) => { if (entry.draft) out[node] = entry.draft; });
-    return { drafts: out };
-  }
-
-  // An empty text removes the draft. The hidden mark of an AI comment is never part of a reply.
-  async function saveDraft(fields: PrrWhere & { text?: unknown; was?: unknown }) {
-    if (!fields || typeof fields.text !== 'string') refuse('text is needed');
-    const clean = (words: string) => words.replace(/\r\n/g, '\n').replace(/<!--\s*ai-pr-review\b[\s\S]*?-->/g, '').trim();
-    const text = clean(fields.text);
-    if (text.length > DRAFT_MAX) refuse('text must be up to ' + DRAFT_MAX + ' characters');
-    let conflict: string | null = null;
-    await change(fields, (held) => {
-      const kept = held.draft ? held.draft.text : '';
-      if (typeof fields.was === 'string' && kept !== clean(fields.was) && kept !== text) { conflict = kept; return; }
-      if (text) held.draft = { text, at: now() }; else delete held.draft;
+  // Reply drafts from an earlier version, which kept them beside the statuses. An entry holding nothing else goes.
+  function dropDrafts() {
+    return locked(async () => {
+      for (const [key, held] of Object.entries(await chrome.storage.local.get(null))) {
+        if (!key.startsWith(PREFIX)) continue;
+        const all = entriesIn(held);
+        const drafted = Object.keys(all).filter((node) => 'draft' in all[node]!);
+        if (!drafted.length) continue;
+        drafted.forEach((node) => {
+          delete (all[node] as { draft?: unknown }).draft;
+          if (!Object.keys(all[node]!).some((name) => name !== 'updated_at' && name !== 'status_at')) delete all[node];
+        });
+        if (Object.keys(all).length) await chrome.storage.local.set({ [key]: { schema: 1, comments: all } });
+        else await chrome.storage.local.remove(key);
+      }
     });
-    if (conflict !== null) return { node_id: fields.node_id as string, saved: false, conflict: conflict as string };
-    return { node_id: fields.node_id as string, saved: !!text };
   }
 
-  root.PRR_KEEP = { PREFIX, CLEARED, adopt, LIMIT, Refused, keyOf, locked, put, shown, save, drafts, saveDraft, used };
+  root.PRR_KEEP = { PREFIX, CLEARED, adopt, LIMIT, Refused, keyOf, locked, put, shown, save, dropDrafts, used };
 })(self);

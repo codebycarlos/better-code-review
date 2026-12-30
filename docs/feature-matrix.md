@@ -32,7 +32,6 @@
 | Explain or address a comment or summary point | No | Yes | Yes |
 | Stop, or revert what it committed | No | Yes | No |
 | Draft reply, one or all | No | Yes | Yes |
-| Show a reply draft your agent saved | No | Yes | No |
 
 ## Both
 
