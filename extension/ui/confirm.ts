@@ -15,6 +15,7 @@ interface PrrConfirmOptions {
   steps?: { title: string; items: string[] } | null;     // a numbered list under the lines, in a wider dialog
   footnote?: unknown;
   wide?: boolean;
+  plain?: boolean;                // the confirm button is not green
   confirmLabel?: unknown;
   cancelLabel?: unknown;
   danger?: boolean;
@@ -26,7 +27,7 @@ interface PrrConfirmOptions {
   check?: (() => unknown) | null;
   mark?: string | null;
 }
-interface PrrConfirmReady { title: string; lines: string[]; warning: string; steps: { title: string; items: string[] } | null; footnote: string; wide: boolean; confirmLabel: string; cancelLabel: string; danger: boolean; run: (() => unknown) | null; runningLabel: string; content: Node | null }
+interface PrrConfirmReady { title: string; lines: string[]; warning: string; steps: { title: string; items: string[] } | null; footnote: string; wide: boolean; confirmLabel: string; cancelLabel: string; danger: boolean; plain: boolean; run: (() => unknown) | null; runningLabel: string; content: Node | null }
 interface PrrConfirm {
   ask(given: PrrConfirmOptions): Promise<boolean>;
   say(message: string, tone?: 'success' | 'error', again?: () => void): boolean;
@@ -129,7 +130,7 @@ interface PrrUi { confirm: PrrConfirm }
     const { button, icon } = UI.kit;
     const cancel = button(options.cancelLabel, { class: 'no' });
     cancel.autofocus = true;
-    const go = button(options.confirmLabel, { class: options.danger ? 'go danger' : 'go' });
+    const go = button(options.confirmLabel, { class: options.danger ? 'go danger' : options.plain ? '' : 'go' });
     const foot = node('div', 'foot');
     foot.append(cancel, go);
     const said = node('span', 'said');
@@ -194,6 +195,7 @@ interface PrrUi { confirm: PrrConfirm }
       confirmLabel: String(given.confirmLabel ?? 'Run agent review'),
       cancelLabel: String(given.cancelLabel ?? 'Cancel'),
       danger: given.danger === true,
+      plain: given.plain === true,
       run: typeof given.run === 'function' ? given.run : null,
       runningLabel: given.runningLabel ? String(given.runningLabel) : '',
       content: given.content ?? null

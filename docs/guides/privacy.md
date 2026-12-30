@@ -24,7 +24,7 @@ Only if you add the helper or an agent:
 
 | What | Where | How long |
 |---|---|---|
-| Explanations and the answers from **Check changes** | Chrome's storage for this extension, and `~/.local/share/better-code-review/helper.db` | Until you dismiss or delete them |
+| Explanations and the answers from **Check changes** | Chrome's storage for this extension | Until you dismiss or delete them |
 | A copy of your statuses, drafts and annotations, [comment numbers](comment-numbers.md), and a log of what your agent changed, with the old text | `~/.local/share/better-code-review/helper.db` | Until you delete them |
 | What each **Address** and agent review run was asked and what came of it, and where your copies of a repository are | `~/.local/share/better-code-review/helper.db` | Until you delete them |
 | Agent reviews | `~/.local/share/better-code-review/reviews/`, or the reviews folder you set | Until you delete them |

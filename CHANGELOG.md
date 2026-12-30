@@ -2,7 +2,7 @@
 
 ## 0.2.0 beta
 
-This version has a new helper and no data migration: uninstall the old helper, then install the new one. See [The helper](docs/guides/helper.md). Adapters you wrote need updating to [interface 2](interface/INTERFACE.md).
+This version has a new helper and no data migration: uninstall the old helper, then install the new one. See [The helper](docs/guides/helper.md). Adapters you wrote need updating to [interface 2](interface/INTERFACE.md). To use an agent again, press **Connect** under **Your agent adapter** in Preferences, and agree again.
 
 ### Comments
 
@@ -37,10 +37,6 @@ This version has a new helper and no data migration: uninstall the old helper, t
 ### Adapters
 
 - Interface 2. `hello` returns `name`, `version` and `problem`. Each comment carries `annotations`, and `request` and `style` are gone.
-
-### Extension
-
-- A store install links to **Rate us** (in the Chrome Web Store) at the bottom of the side panel and Preferences.
 
 ## 0.1.1
 
@@ -96,6 +92,7 @@ This version has a new helper and no data migration: uninstall the old helper, t
 - Removed private notes. Notes you already saved stay in your browser, but are no longer shown.
 - Removed **Comments to track**. The bar counts your pending comments and every submitted conversation together.
 - Removed export and import of your data. **Delete all data** stays.
+- A store install links to **Rate us** (in the Chrome Web Store) at the bottom of the side panel and Preferences.
 
 ## 0.1.0
 

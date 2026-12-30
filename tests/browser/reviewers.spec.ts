@@ -21,8 +21,8 @@ function installStub(fx: any) {
   chrome.runtime.sendNativeMessage = (((_name: any, msg: any, cb: any) => {
     const f = self.__fx;
     self.__calls.push({ op: msg.op, caller: msg.caller, at: Date.now(), fields: msg });
-    const ok = (extra: any) => Object.assign({ v: 2, ok: true }, extra);
-    const bad = (state: string, detail: string) => ({ v: 2, ok: false, state, detail });
+    const ok = (extra: any) => Object.assign({ v: 3, ok: true }, extra);
+    const bad = (state: string, detail: string) => ({ v: 3, ok: false, state, detail });
     const copy = (value: any) => JSON.parse(JSON.stringify(value));
     let reply;
     if (f.down) reply = bad(f.down, 'down');

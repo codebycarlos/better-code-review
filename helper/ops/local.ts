@@ -21,7 +21,7 @@ function fromExtension(msg: Msg, op: string): void {
 }
 
 export const folders = (): Record<string, string> => ({
-  reviews_folder: store.reviewsFolder(), install_folder: path.join(store.dataFolder(), 'helper', manifest.version), log_file: store.logFile(),
+  reviews_folder: store.reviewsFolder(), default_reviews_folder: store.defaultReviewsFolder(), install_folder: path.join(store.dataFolder(), 'helper', manifest.version), log_file: store.logFile(),
 });
 
 /** Takes no path: it only ever opens the helper's log. */

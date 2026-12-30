@@ -43,3 +43,14 @@ test('a status and a draft are kept and read back, whatever the case of the repo
   assert.deepEqual(plain(await keep.shown(lower)), { PRRC_a: { status: 'ready' } });
   assert.equal((await keep.drafts(lower)).drafts.PRRC_a.text, 'Done.');
 });
+
+test('a new helper is sent what an older one already had', async () => {
+  const store = storage();
+  const page = context(store);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', '..', 'extension', 'lib', 'sync.js'), 'utf8'), page);
+  await page.PRR_KEEP.save(at('PRRC_a', { status: 'ready' }));
+  store.held['prr.sync.' + page.PRR_KEEP.keyOf(PR).slice(page.PRR_KEEP.PREFIX.length)] = { PRRC_a: { status: 'ready' } };   // the older helper's memory
+  const pushed: any[] = [];
+  await page.PRR_SYNC.run(PR, async (op: string, fields: any) => { if (op === 'sync.push') pushed.push(plain(fields.entries)); return { ok: true, entries: {} }; });
+  assert.equal(pushed[0].PRRC_a.fields.status.v, 'ready');
+});

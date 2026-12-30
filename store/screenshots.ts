@@ -72,7 +72,7 @@ function helper(login: string) {
       review_status: { running: null, last: null, review: null, comments: null, unreadable: [], commands: 'ok' },
       list_reviews: { reviews: [], pick: '', pick_matches_head: false, unreadable: [], cards: [], error: '', checked_at: '' }
     };
-    setTimeout(() => done(replies[msg.op] ? { v: 2, ok: true, ...replies[msg.op] } : { v: 2, ok: false, state: 'bad-op' }), 5);
+    setTimeout(() => done(replies[msg.op] ? { v: 3, ok: true, ...replies[msg.op] } : { v: 3, ok: false, state: 'bad-op' }), 5);
   };
 }
 const shot = (p: Page, name: string) => p.screenshot({ path: path.join(OUT, name + '.png'), animations: 'disabled' });

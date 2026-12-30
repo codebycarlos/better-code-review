@@ -26,7 +26,7 @@ function talk(message: object): any {
 
 test('hello reports the version of the extension', () => {
   const want = JSON.parse(read('extension', 'manifest.json')).version;
-  const reply = talk({ v: 2, op: 'hello' });
+  const reply = talk({ v: 3, op: 'hello' });
   expect(want).toBeTruthy();
   expect([reply.extension_version, reply.host_version]).toEqual([want, want]);
 });
@@ -39,11 +39,11 @@ test('all three places name the same contract version', () => {
   const extension = Number(/version:\s*(\d+)/.exec(read('extension', 'lib', 'protocol.ts'))![1]);
   const title = Number(/contract, version (\d+)/.exec(read('extension', 'CONTRACT.md'))![1]);
   expect([extension, PROTOCOL]).toEqual([title, title]);
-  expect(read('helper', 'install.ts')).not.toMatch(/\bv: 2\b/);
+  expect(read('helper', 'install.ts')).not.toMatch(/\bv: 3\b/);
 });
 
 test('a newer extension is told to update the helper', () => {
-  const reply = talk({ v: 3, op: 'hello' });
-  expect([reply.ok, reply.state, reply.v]).toEqual([false, 'protocol', 2]);
+  const reply = talk({ v: 4, op: 'hello' });
+  expect([reply.ok, reply.state, reply.v]).toEqual([false, 'protocol', 3]);
   expect(reply.detail).toBe('This needs a newer helper. To update it, open Preferences, then Helper.');
 });

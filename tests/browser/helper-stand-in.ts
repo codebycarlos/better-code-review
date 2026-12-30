@@ -10,8 +10,8 @@ function install(fx: any) {
     const f = scope.__fx;
     scope.__calls.push({ op: msg.op, caller: msg.caller, at: Date.now(), fields: msg });
     const copy = (value: unknown) => JSON.parse(JSON.stringify(value));
-    const ok = (extra?: unknown) => Object.assign({ v: 2, ok: true }, copy(extra));
-    const bad = (state: string, detail: unknown) => ({ v: 2, ok: false, state, detail });
+    const ok = (extra?: unknown) => Object.assign({ v: 3, ok: true }, copy(extra));
+    const bad = (state: string, detail: unknown) => ({ v: 3, ok: false, state, detail });
     const at = '2026-12-20T10:00:00Z';
     const head = f.reviewHead ?? f.head;
     const findings = f.findings ?? [];

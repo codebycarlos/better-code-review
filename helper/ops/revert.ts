@@ -62,11 +62,15 @@ function revert(msg: Msg): Record<string, unknown> {
   if (UNDER_WAY.some((name) => existsSync(path.resolve(folder, git(folder, ['rev-parse', '--git-path', name]).out)))) {
     return failed('A revert, cherry-pick, merge or rebase is in progress in this folder.');
   }
+  // a failed revert is aborted, which would take staged work with it
+  if (!git(folder, ['diff', '--cached', '--quiet']).ok) return failed('You have staged changes. Commit or stash them first.');
   // the push below must publish the reverts and nothing else
   for (const url of at[2]) {
     const fetched = git(folder, ['fetch', '-q', url, `refs/heads/${at[1]}`]);
     if (!fetched.ok) return failed(fetched.err);
-    if (git(folder, ['rev-list', '--count', 'FETCH_HEAD..HEAD']).out !== '0') {
+    // the run's own commits may be unpushed: it was stopped before its push
+    const unpushed = git(folder, ['rev-list', 'FETCH_HEAD..HEAD']).out.split('\n').filter(Boolean);
+    if (unpushed.some((commit) => !full.includes(commit))) {
       return failed('This branch has commits that are not on GitHub. Push them first.');
     }
   }

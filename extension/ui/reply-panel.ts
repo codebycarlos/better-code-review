@@ -1,7 +1,7 @@
 // The parts of replying and of coming back to a review. No state is kept here.
 // draft(state, on), check(state, on), points(list, on). `on.send(event)` gets the press itself, so that only a real one sends.
 interface PrrReplyProblem { tone?: string; text: string; retry?: string | null; prefs?: boolean }
-interface PrrReplyAi { view: string; proof: { sha: string; path: string; start?: number | null; url?: string | null }[]; why?: string | null; note?: string | null }
+interface PrrReplyAi { why?: string | null; note?: string | null }
 interface PrrDraftState {
   running?: boolean;
   improving?: boolean;
@@ -26,7 +26,7 @@ interface PrrDraftOn {
   undo(): void;
   prefs?(): void;
 }
-interface PrrCheckState { running?: boolean; agent?: string; started?: number; problem?: PrrReplyProblem | null; answer?: { answer: string; why?: string | null; sha: string; old?: boolean; title?: string; url?: string } | null; folded?: boolean }
+interface PrrCheckState { running?: boolean; agent?: string; started?: number; problem?: PrrReplyProblem | null; answer?: { answer: string; why?: string | null; sha: string; old?: boolean; title?: string; description?: string; url?: string } | null; folded?: boolean }
 interface PrrPoint { where: string; title: string }
 type PrrKeptField = (HTMLInputElement | HTMLTextAreaElement) & { prrOwner?: unknown; prrBuilt?: string };
 interface PrrReplyPanel {
@@ -57,24 +57,10 @@ interface PrrUi { replyPanel: PrrReplyPanel }
   }
   const link = (href: string, text: string) => el('a', { href, target: '_blank', rel: 'noopener noreferrer' }, text);
 
-  const VIEWS: Record<string, string> = { agrees: 'The agent agrees with this comment.', disagrees: 'The agent disagrees with this comment.', unsure: 'The agent is not sure about this comment.' };
-  function proofLine(ai: PrrReplyAi) {
-    const line = el('p', { class: 'prr-answer' }, ai.view === '' ? '' : VIEWS[ai.view] || VIEWS.unsure);
-    if (ai.proof.length) {
-      line.append(' See: ');
-      ai.proof.forEach((p, i) => {
-        if (i) line.append(', ');
-        const words = p.sha.slice(0, 7) + ', ' + p.path + (p.start ? ' line ' + p.start : '');
-        line.append(p.url ? link(p.url, words) : words);
-      });
-    }
-    return line;
-  }
-
   // `code` between backticks is drawn as code
   const coded = (text: string) => text.split(/`([^`\n]+)`/).map((piece, i) => (i % 2 ? el('code', {}, piece) : piece));
 
-  // {running, improving, undo, text, ai: {view, proof, why, note} | null, problem, sending, sent: {message, url} | null, canDraft}
+  // {running, improving, undo, text, ai: {why, note} | null, problem, sending, sent: {message, url} | null, canDraft}
   function draft(state: PrrDraftState, on: PrrDraftOn) {
     const titleId = id('prr-reply'), noteId = id('prr-reply');
     const box = el('div', { class: 'prr-note prr-ai prr-reply' + (state.sent ? ' prr-reply-sent' : ''), role: 'group', 'aria-labelledby': titleId });
@@ -92,7 +78,6 @@ interface PrrUi { replyPanel: PrrReplyPanel }
       if (!state.text) return box;
     }
     if (state.ai) {
-      if (state.ai.view !== '' || state.ai.proof.length) box.append(proofLine(state.ai));
       if (state.ai.why) box.append(el('p', { class: 'prr-muted' }, ...coded(state.ai.why)));
       if (state.ai.note && state.ai.note !== state.ai.why) box.append(el('p', { class: 'prr-muted' }, ...coded('Note from the agent: ' + state.ai.note)));
     }
@@ -137,8 +122,8 @@ interface PrrUi { replyPanel: PrrReplyPanel }
     if (a) {
       verdict = ANSWERS[a.answer] || agent + ' could not tell.';
       body = [el('p', { class: a.old ? 'prr-muted' : null }, verdict, ...coded(a.why ? ' ' + a.why : '')),
-        el('p', { class: 'prr-muted prr-help' }, 'Checked commit ' + a.sha.slice(0, 7) + '.', a.old ? ' Commits were pushed since this check.' : '')];
-      if (a.url) body.push(UI.resultBox.commits([{ hash: a.sha, title: a.title || 'Commit ' + a.sha.slice(0, 7), url: a.url }]) as unknown as HTMLParagraphElement);
+        el('p', { class: 'prr-muted prr-help' }, 'Checked commit', a.old ? ' Commits were pushed since this check.' : '')];
+      if (a.url) body.push(UI.resultBox.commits([{ hash: a.sha, title: a.title || 'Commit ' + a.sha.slice(0, 7), description: a.description, url: a.url }]) as unknown as HTMLParagraphElement);
     }
     const end = () => el('span', { class: 'prr-head-end' }, UI.kit.tip(close!, 'Close'));
     if (state.folded && verdict && !state.problem) box.append(el('div', { class: 'prr-note-head' }, el('details', {}, el('summary', {}, title + ': ' + verdict), ...body), end()));

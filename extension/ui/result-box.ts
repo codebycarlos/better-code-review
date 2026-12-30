@@ -40,7 +40,9 @@ interface PrrUi { resultBox: PrrResultBox }
         el('div', { class: 'prr-commit-text' },
           link(c.url, { class: 'prr-commit-title' }, c.title), ' ',
           link(c.url, { class: 'prr-commit-hash', 'aria-label': 'Commit ' + hash + ', opens in a new tab' }, el('code', {}, hash)),
-          c.description ? el('p', { class: 'prr-commit-description' }, c.description) : null),
+          // a hash in the description is a link too: a word of hex with both letters and digits
+          c.description ? el('p', { class: 'prr-commit-description' }, ...c.description.split(/\b((?=[a-f]*\d)(?=\d*[a-f])[0-9a-f]{7,40})\b/)
+            .map((piece, i) => (i % 2 ? link(c.url.replace(/[^/]+$/, piece), {}, piece) : piece))) : null),
         link(c.url, { class: 'prr-button prr-button-small prr-commit-open', 'aria-label': 'Open commit ' + hash + ' in a new tab' }, 'Open', icon('link-external')));
     }));
   }

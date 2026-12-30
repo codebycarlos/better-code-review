@@ -26,7 +26,8 @@ declare var PRR_SYNC: {
 
   // `takes` says whether the helper knows a field: an older one refuses a whole push that has a field it does not know
   async function run(where: PrrWhere, send: PrrSyncSend, takes?: (name: string) => Promise<boolean>) {
-    const baseKey = 'prr.sync.' + root.PRR_KEEP.keyOf(where).slice(root.PRR_KEEP.PREFIX.length);
+    const baseKey = 'prr.sync3.' + root.PRR_KEEP.keyOf(where).slice(root.PRR_KEEP.PREFIX.length);
+    // the number is the helper contract's: a new helper starts empty, so what an older one was sent is sent again
     const base = ((await chrome.storage.local.get(baseKey))[baseKey] || {}) as Values;
     const before = await local(where);
     const was = (node: string, name: string) => (base[node] && base[node][name] !== undefined ? base[node][name] : empty(name));

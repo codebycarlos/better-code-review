@@ -21,7 +21,7 @@ function chromeStub(helper: string, version: number, stored: Stored, host: Recor
   const answer = (message: Message) => {
     if (absent() || helper === 'other-copy') return undefined;
     const v = helper === 'old' ? version - 1 : version;
-    if (message.op === 'hello') return { v, ok: true, host_version: helper === 'behind' ? '0.1.0' : '0.1.1', tools: { gh: helper !== 'no-gh' }, ais: helper === 'no-ai' ? [] : ['claude'] };
+    if (message.op === 'hello') return { v, ok: true, host_version: helper === 'behind' ? '0.2.0' : '0.2.0', tools: { gh: helper !== 'no-gh' }, ais: helper === 'no-ai' ? [] : ['claude'] };
     if (message.op === 'github_signed_in') return { v, ok: true, signed_in: helper !== 'signed-out' };
     return { v, ok: true, repos: [], running: 0, ...host };
   };
@@ -55,7 +55,7 @@ function chromeStub(helper: string, version: number, stored: Stored, host: Recor
       },
       connect: () => ({ onDisconnect: { addListener: () => {} } }),
       getURL: (file: string) => '/ext/' + file,
-      getManifest: () => ({ version: '0.1.1' }),
+      getManifest: () => ({ version: '0.2.0' }),
       getPlatformInfo: () => Promise.resolve({ os: helper === 'windows' ? 'win' : 'mac' }),
       // 'silent' never answers, which shows what is drawn while the helper is being asked
       sendNativeMessage: (name: string, message: Message, done: (value: unknown) => void) => helper !== 'silent' && setTimeout(() => {

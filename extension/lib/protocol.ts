@@ -1,4 +1,4 @@
-// The message contract, version 2: one file for both sides. The service worker loads it with importScripts and the
+// The message contract, version 3: one file for both sides. The service worker loads it with importScripts and the
 // content scripts list it first in manifest.json. CONTRACT.md is the prose; tests/helper/contract.test.ts keeps the version in step.
 declare var PRR_CONTRACT: Readonly<{
   protocolWords(reply?: { helper?: unknown; detail?: unknown } | null): string;
@@ -45,10 +45,10 @@ declare var PRR_CONTRACT: Readonly<{
     speaks,
     ask,
     allowed: () => Boolean(root.chrome.runtime.sendNativeMessage),   // absent until the permission is given
-    version: 2,
+    version: 3,
     // The oldest contract still spoken. The store updates the extension before the helper, so a release that raises
     // `version` leaves this at the number before it (CONTRACT.md, Versions).
-    oldest: 2,
+    oldest: 3,
     // Content script -> service worker (chrome.runtime.sendMessage).
     message: Object.freeze({ LOAD: 'review.load', ROW_OP: 'row.op', OPEN_OPTIONS: 'open.options', INBOX: 'inbox.read', AI_RUNNING: 'ai.running' }),
     // Service worker -> helper (chrome.runtime.sendNativeMessage).

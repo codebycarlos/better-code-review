@@ -125,6 +125,23 @@ test('revert does not publish commits of yours', () => {
   expect([git('rev-parse', 'HEAD'), git('rev-parse', 'origin/topic')]).toEqual([head, two]);
 });
 
+test('revert refuses staged changes, which a failed revert would wipe', () => {
+  const { folder, git, commit, two, run } = clone();
+  commit('three');
+  git('push', '-q');
+  writeFileSync(path.join(folder, 'b.txt'), 'mine\n');
+  git('add', 'b.txt');
+  expect(run(two)).toMatchObject({ reverted: false, details: expect.stringContaining('staged') });
+  expect(git('status', '--porcelain')).toBe('A  b.txt');
+});
+
+test("revert takes the run's own commit that was never pushed", () => {
+  const { git, commit, run } = clone();
+  const fix = commit('fix');
+  expect(run(fix)).toMatchObject({ reverted: true });
+  expect(git('rev-parse', 'origin/topic')).toBe(git('rev-parse', 'HEAD'));
+});
+
 test('revert refuses a push address of another repository', () => {
   const { git, two, run } = clone();
   git('config', '--add', 'remote.origin.pushurl', 'git@github.com:acme/widgets.git');

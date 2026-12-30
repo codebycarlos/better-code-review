@@ -42,7 +42,7 @@ interface Prr {
     onPage(): PrrOnPage[];
     kinds(data: PrrBlockData): Map<string, PrrKind>;
     linkTo(ctx: PrrPageCtx, row: { id: number | string; thread?: unknown }): string;
-    copy(ctx: PrrPageCtx, kind: PrrPromptKind, pick: (data: PrrBlockData) => PrrBlockRow[]): Promise<boolean>;
+    copy(ctx: PrrPageCtx, kind: PrrPromptKind, pick: (data: PrrBlockData) => PrrBlockRow[], points?: PrrPromptComment[]): Promise<boolean>;
     copyMarked(ctx: PrrPageCtx, plan: (data: PrrBlockData) => { row: PrrBlockRow; action: PrrAction }[], points: PrrPromptComment[]): Promise<boolean>;
     toAddress(data: PrrBlockData): PrrBlockRow[];
     waiting(data: PrrBlockData): PrrBlockRow[];
@@ -298,14 +298,14 @@ interface Prr {
       replies: rest.map((r) => ({ author: r.author, body: r.body || '', about: reply && r === row, pending: r.pending, annotations: wish(r) })), about: reply, convention: convention ? convention.title : '' };
   }
   // Several comments to address, reply to or reword go in the bulk prompt, under a heading for the action.
-  function promptText(ctx: PrrPageCtx, data: PrrBlockData, kind: PrrPromptKind, rows: PrrBlockRow[], prompts?: Record<string, string>) {
-    if (!rows.length) throw new Error('nothing to copy');
+  function promptText(ctx: PrrPageCtx, data: PrrBlockData, kind: PrrPromptKind, rows: PrrBlockRow[], prompts?: Record<string, string>, points: PrrPromptComment[] = []) {
+    if (!rows.length && !points.length) throw new Error('nothing to copy');
     const whole = kind === 'address' || kind === 'draft-reply' || kind === 'explain';
     const bulk = rows.length > 1 && (kind === 'address' || kind === 'draft-reply' || kind === 'reword');
     return self.PRR_PROMPTS.build(bulk ? 'bulk-marked' : kind, { repo: ctx.owner + '/' + ctx.repo, pr: ctx.pr, comments: rows.map((r) => {
       const c: PrrPromptComment = Object.assign(entry(data, r, whole), bulk ? { action: kind as PrrAction } : {});
       return c.body ? c : Object.assign(c, { body: '(The text of this comment was not loaded.)' });
-    }) }, prompts);
+    }).concat(points) }, prompts);
   }
   // The write starts inside the click, so the text may still be on its way.
   async function write(ctx: PrrPageCtx, make: (data: PrrBlockData, prompts: Record<string, string>) => string) {
@@ -320,7 +320,7 @@ interface Prr {
     } catch (e) { return false; }
   }
   // `pick` names the rows from a fresh read.
-  B.copy = (ctx: PrrPageCtx, kind: PrrPromptKind, pick: (data: PrrBlockData) => PrrBlockRow[]) => write(ctx, (data, prompts) => promptText(ctx, data, kind, pick(data), prompts));
+  B.copy = (ctx: PrrPageCtx, kind: PrrPromptKind, pick: (data: PrrBlockData) => PrrBlockRow[], points?: PrrPromptComment[]) => write(ctx, (data, prompts) => promptText(ctx, data, kind, pick(data), prompts, points));
   // One prompt for every marked comment, a section for each action, the summary points still to address among them.
   B.copyMarked = (ctx: PrrPageCtx, plan: (data: PrrBlockData) => { row: PrrBlockRow; action: PrrAction }[], points: PrrPromptComment[]) => write(ctx, (data, prompts) => {
     const comments = plan(data).map(({ row, action }) => {
@@ -426,7 +426,7 @@ interface Prr {
     if (PRR.reply) Object.assign(view, PRR.reply.footer(row));
     view.agent = PRR.agentName || '';
     view.canAgent = !!(PRR.agent && PRR.reply.flags().check);
-    if (view.kind === 'waiting' && view.canAgent) view.check = true;
+    if (view.canAgent) view.check = true;
     view.agentBusy = !!((PRR.agent && PRR.agent.busy(row.node_id)) || (PRR.reply && PRR.reply.busy(row.node_id)));
     view.addressing = !!(PRR.agent && PRR.agent.addressing());
     view.replying = !!row.pending && threadOf(data, row)[0] !== row;
@@ -1105,7 +1105,7 @@ interface Prr {
     const footers = PRR.reply ? rows.map((r) => [r, PRR.reply.footer(r)] as const) : [];
     const checked = (footers.find(([, f]) => f.check) || [])[0];
     view.posted = footers.some(([, f]) => f.posted);
-    view.check = !!checked || (view.kind === 'waiting' && !!view.canAgent);
+    view.check = !!checked || !!view.canAgent;
     const shut = (footers.find(([, f]) => f.shut) || [])[0];
     view.shut = !!shut;
     // Improve with AI is for the last comment of yours here that has annotations

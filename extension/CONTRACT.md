@@ -1,6 +1,6 @@
-# Message contract, version 2
+# Message contract, version 3
 
-The content script (on github.com) asks the **service worker** (`sw.ts`), which asks the **helper** (`helper/host.ts`, started by Chrome through native messaging). Every request and reply carries `"v": 2`, the sender's contract number.
+The content script (on github.com) asks the **service worker** (`sw.ts`), which asks the **helper** (`helper/host.ts`, started by Chrome through native messaging). Every request and reply carries `"v": 3`, the sender's contract number.
 
 - Helper name: `com.better_code_review.helper`
 - Launcher: `install` copies the helper program to `~/.local/share/ai-pr-review/helper/<version>/`, and writes a launcher there and the helper manifest `com.better_code_review.helper.json` that points at it
@@ -14,8 +14,8 @@ The number is in `lib/protocol.ts` (`version`), `helper/ops/index.ts` (`PROTOCOL
 ## Replies
 
 ```json
-{"v": 2, "ok": true}
-{"v": 2, "ok": false, "state": "no-review", "detail": "owner/repo#12"}
+{"v": 3, "ok": true}
+{"v": 3, "ok": false, "state": "no-review", "detail": "owner/repo#12"}
 ```
 
 A failed reply has a `state` from this table and a `detail` of at most 200 characters. `ai.*` messages have [states of their own](../interface/INTERFACE.md), and `crash`.
@@ -187,7 +187,7 @@ All of it is in `chrome.storage.local`, up to 8 MB. A write past that answers `s
 
 ## Service worker to helper
 
-Sent with `chrome.runtime.sendNativeMessage` as `{"v": 2, "op": "...", "caller": "...", ...}`. The helper also answers several requests on one connection. Unless a row says otherwise, a request is open to both [callers](#rules-for-the-helper-requests).
+Sent with `chrome.runtime.sendNativeMessage` as `{"v": 3, "op": "...", "caller": "...", ...}`. The helper also answers several requests on one connection. Unless a row says otherwise, a request is open to both [callers](#rules-for-the-helper-requests).
 
 | `op` | Request | Reply |
 |---|---|---|
@@ -205,7 +205,7 @@ Sent with `chrome.runtime.sendNativeMessage` as `{"v": 2, "op": "...", "caller":
 | `comment_update` | `owner`, `repo`, `pr`, `node_id`, `text`, `seen` | Edits one of the viewer's own pending comments of this pull request in place, only while GitHub still holds `seen`, keeps the hidden mark, reads it back and leaves the status as it is. `updated: true` with `body` (and `message` when the review was submitted at that moment), or `updated: false` with `reason` (`changed`, `submitted`, `gone`, `elsewhere`, `not-yours`, `busy` or `newer`) and `message`. A saved edit also has `html`, GitHub's rendering of the text, when GitHub gives it. A second identical request writes nothing. `github` as a failed reply when GitHub could not be reached |
 | `reply_send` | `owner`, `repo`, `pr`, `comment_id`, `text` (at most 65 000 characters) | Posts one reply in the thread. With a pending review of yours, the reply goes into that review instead (`where` is `pending`, with `html` when GitHub gives it). `sent: true` with `reply_id`, `node_id`, `url`, `thread`, `where` (`thread`, `pending`, `elsewhere`, `unchecked`), `message`, and `thread_nodes` (the node ids of the thread) when `where` is `thread`, or `sent: false` with `reason` (`not-found`, `pending-reply`, `busy`, `github`) and `message`. Never sends again by itself |
 | `reply_pending` | `owner`, `repo`, `pr`, `comment_id`, `text` | Adds a reply to your pending review, starting one if there is none. It never posts at once. `added: true` with `reply_id`, `node_id`, `url`, `thread`, `html` (when GitHub gives it) and `message`, or `added: false` with `reason` (`not-found`, `pending-reply`, `busy`, `github`) and `message` |
-| `revert` | `owner`, `repo`, `pr`, `folder` (full path), `commits[]` (hashes) | On the pull request's branch in `folder`: `git revert --no-edit`, newest first, then push. Refused while a revert, cherry-pick, merge or rebase is in progress, with commits not yet pushed, or when a push address is not the repository's. `reverted: true` with `commits[] {hash, title, description, url}`, or `reverted: false` with `message` and `details` (what git said). A conflict is aborted and a failed push is taken back with `git reset --keep` |
+| `revert` | `owner`, `repo`, `pr`, `folder` (full path), `commits[]` (hashes) | On the pull request's branch in `folder`: `git revert --no-edit`, newest first, then push. Refused while a revert, cherry-pick, merge or rebase is in progress, with staged changes, with commits of yours not yet pushed (the run's own may be), or when a push address is not the repository's. `reverted: true` with `commits[] {hash, title, description, url}`, or `reverted: false` with `message` and `details` (what git said). A conflict is aborted and a failed push is taken back with `git reset --keep` |
 | `open_logs` | none. Extension pages only | Opens the helper's log (`open -t` or `xdg-open`). `opened`, `path` |
 | `set_reviews_folder` | `folder`: a full path, one that starts with `~/`, or `null` for the default. Extension pages only | `saved: true` with `reviews_folder`, or `saved: false` with `message` (the old folder stays). Refused while a review runs. Moves nothing |
 | `delete_data` | none. Extension pages only | Deletes what the helper and the Claude adapter keep, and the log. The program and your own adapters stay. The reviews folder is cleared only when it is the default one. `deleted`, `message`. Refused while a review runs |

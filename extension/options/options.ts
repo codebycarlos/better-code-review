@@ -7,7 +7,7 @@ type OptFeature = 'hide_copilot'
 interface OptHello {
   v?: number; ok?: boolean; state?: string; detail?: string; host_version?: string; helper?: number; signed_in?: boolean
   tools?: { gh?: boolean }
-  reviews_folder?: string; install_folder?: string; log_file?: string
+  reviews_folder?: string; default_reviews_folder?: string; install_folder?: string; log_file?: string
   saved?: boolean; opened?: boolean; path?: string; message?: string; deleted?: boolean
   ais?: string[]
 }
@@ -23,7 +23,6 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
   const TROUBLE = 'https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/troubleshooting.md';
   const SWITCHES: OptFeature[] = ['hide_copilot'];
   const REPO = 'https://github.com/codebycarlos/better-code-review';
-  const HELPER_GUIDE = REPO + '/blob/main/docs/guides/getting-started.md#install-the-helper';
   // the AIs the helper can run, with what each needs
   const AIS = {
     claude: { name: 'Claude Code', needs: 'You also need Claude Code, signed in.' },
@@ -160,9 +159,21 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     list.replaceChildren(...rows);
   }
 
+  // what Delete all data removes, in the row and in its warning. A reviews folder you chose yourself stays.
+  let kept: OptHello | null = null;
+  function deletes() {
+    const words = 'Deleting removes your statuses, unsent drafts and preferences from this browser';
+    if (!kept || !kept.default_reviews_folder) return words + '.';
+    return words + ', and the helper\u2019s saved reviews and log. ' + (kept.reviews_folder !== kept.default_reviews_folder
+      ? 'Your reviews folder, ' + kept.reviews_folder + ', is left alone.'
+      : 'It also removes everything in ' + kept.default_reviews_folder + ', including any files you added there.');
+  }
+
   // where the helper is and what it keeps, from its hello
   function helperCard(hello: OptHello | null) {
     $('helper-card').hidden = !hello;
+    kept = hello;
+    $('delete-words').textContent = deletes();
     if (!hello) return;
     $('card-version').textContent = hello.host_version || 'Unknown';
     $('card-install').textContent = hello.install_folder || 'Unknown';
@@ -178,6 +189,8 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     const reply = await callHost('set_reviews_folder', { folder });
     if (!reply.saved) { say('card-note', reply.message || 'Could not save the reviews folder.', 'error'); return; }
     $('reviews-folder').value = reply.reviews_folder || '';
+    if (kept) kept.reviews_folder = reply.reviews_folder;
+    $('delete-words').textContent = deletes();
     say('card-note', 'Saved. Nothing already there was moved.');
   }
 
@@ -378,7 +391,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
   function deleteData() {
     self.PRRUI.confirm.ask({
       title: 'Delete all data?',
-      lines: ['Deletes your statuses, drafts and preferences from this browser' + (status ? ', and what the helper keeps on this computer' : '') + '. You cannot undo it.',
+      lines: [deletes() + ' You cannot undo it.',
         'Nothing on GitHub changes. You will be asked to agree again before anything is sent to an agent.'],
       confirmLabel: 'Delete all data', danger: true, runningLabel: 'Deleting\u2026',
       opener: $('delete-data'),

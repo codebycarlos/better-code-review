@@ -2,7 +2,7 @@
 // one entry per pull request. Every write holds one lock, shared by the worker and the extension's pages, so two tabs never
 // write over each other.
 interface PrrWhere { owner?: unknown; repo?: unknown; pr?: unknown; node_id?: unknown }
-interface PrrAiCheck { answer: string; why: string; sha: string; title?: string }
+interface PrrAiCheck { answer: string; why: string; sha: string; title?: string; description?: string }
 interface PrrDraft { text: string; at: string }
 // `seen_id` goes with Addressed: the number of the latest comment in the thread when it was marked (lib/marks.ts).
 interface PrrKeptShown { status?: string | null; seen_id?: string | null; suggestion?: string | null; ai?: PrrAiCheck | null; request?: string | null; job?: string | null; explain?: string | null }
@@ -33,7 +33,7 @@ declare var PRR_KEEP: {
   const FULL = 'Your drafts have used all the space the extension has. Remove some drafts, or delete your data in Preferences.';
   const STATUSES = ['improve', 'ready', 'addressed', 'reply'];
   const AI_ANSWERS = ['addressed', 'partly', 'not_addressed', 'unsure'];
-  const DRAFT_MAX = 65000, WHY_MAX = 300, REQUEST_MAX = DRAFT_MAX;
+  const DRAFT_MAX = 65000, REQUEST_MAX = DRAFT_MAX;
   const NODE = /^[A-Za-z0-9_+\/=:.-]{1,120}$/;
   const OWNER = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,99}$/, REPO = /^(?!\.\.?$)[A-Za-z0-9_.][A-Za-z0-9._-]{0,99}$/;
   const SHOWN = ['status', 'seen_id', 'suggestion', 'ai', 'request', 'job', 'explain'];
@@ -150,7 +150,7 @@ declare var PRR_KEEP: {
     return out;
   }
 
-  const isAi = (ai: unknown) => isObject(ai) && AI_ANSWERS.includes(ai.answer as string) && typeof ai.why === 'string' && ai.why.length <= WHY_MAX && /^[0-9a-f]{40}$/.test(ai.sha as string) && (ai.title === undefined || (typeof ai.title === 'string' && ai.title.length <= 200));
+  const isAi = (ai: unknown) => isObject(ai) && AI_ANSWERS.includes(ai.answer as string) && typeof ai.why === 'string' && ai.why.length <= DRAFT_MAX && /^[0-9a-f]{40}$/.test(ai.sha as string) && (ai.title === undefined || (typeof ai.title === 'string' && ai.title.length <= 200)) && (ai.description === undefined || (typeof ai.description === 'string' && ai.description.length <= DRAFT_MAX));
   const VALID: Record<string, (v: unknown) => boolean> = {
     status: (v) => v === null || STATUSES.includes(v as string),
     seen_id: (v) => v === null || (typeof v === 'string' && /^[0-9]{1,15}$/.test(v)),
@@ -174,7 +174,7 @@ declare var PRR_KEEP: {
       names.forEach((name) => {
       if (name === 'status' && (held.status || null) !== fields.status) { held.status_at = now(); delete held.seen_id; }
       if (name === 'seen_id' && (held.seen_id || null) !== fields.seen_id) held.status_at = now();   // marked again after a newer reply
-      const value = name === 'ai' && fields.ai ? { answer: fields.ai.answer, why: fields.ai.why, sha: fields.ai.sha, ...(fields.ai.title ? { title: fields.ai.title } : {}) } : fields[name as keyof PrrSaveFields];
+      const value = name === 'ai' && fields.ai ? { answer: fields.ai.answer, why: fields.ai.why, sha: fields.ai.sha, ...(fields.ai.title ? { title: fields.ai.title } : {}), ...(fields.ai.description ? { description: fields.ai.description } : {}) } : fields[name as keyof PrrSaveFields];
       if (value) (held as Record<string, unknown>)[name] = value; else delete (held as Record<string, unknown>)[name];
       });
     });

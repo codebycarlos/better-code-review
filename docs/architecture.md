@@ -2,9 +2,9 @@
 
 Better Code Review is a Chrome extension. A helper program and an agent are optional.
 
-In the diagrams, green is the extension, blue is the helper and what it provides, purple is AI, and grey is outside this project. Dashed boxes and arrows are optional.
+In the diagrams, green is the extension, blue is the helper and what it provides, purple is the agent, and grey is outside this project. Dashed boxes and arrows are optional.
 
-![The extension works with GitHub on its own. An optional helper talks to GitHub and to an optional AI, and has an MCP server for your agent.](images/architecture.svg)
+![The extension works with GitHub on its own. An optional helper talks to GitHub and to an optional agent, and has an MCP server for your agent.](images/architecture.svg)
 
 To install it, see [Getting started](guides/getting-started.md).
 

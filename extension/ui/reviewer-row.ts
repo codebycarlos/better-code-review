@@ -194,6 +194,7 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
     function details(v: PrrView) {
       extra.replaceChildren();
       why.replaceChildren();
+      if (v.commit) why.appendChild(el('div', 'prr-rr-line')).appendChild(UI.shadow('div', 'prr-block', UI.resultBox.commits([v.commit])).host);
       if (v.reason && v.reason !== state.error) why.appendChild(PRR.inline(el('p', 'prr-rr-line'), v.reason));
       v.written.forEach((words) => why.appendChild(el('p', 'prr-rr-line', words)));
       // under the words: beside the name it would not fit a narrow sidebar

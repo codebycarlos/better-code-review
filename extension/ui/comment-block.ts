@@ -146,8 +146,8 @@ interface PrrUi { commentBlock: PrrCommentBlock }
     if (!pending && !waiting && !tracked && !data.draft) return null;
     // a resolved thread keeps only its status
     if (tracked && data.resolved) data = { ...data, improve: null, check: null, shut: null, draft: null };
-    // your own pull request: a conversation where you spoke last still has code to change
-    const mine = !!data.ownPullRequest && data.kind === 'posted' && !!(data.submitted || (data.posted && data.aiReview));
+    // a conversation where you spoke last still has code to change; on someone else's pull request, only one you started
+    const mine = data.kind === 'posted' && (data.ownPullRequest ? !!(data.submitted || (data.posted && data.aiReview)) : !data.others && !!(data.submitted || data.posted));
     const ask = (label: string, name: string, run: () => unknown) => {
       const button = UI.kit.button(label, { 'data-act': name }, 'small');
       button.addEventListener('click', () => { if (button.getAttribute('aria-disabled') !== 'true') run(); });

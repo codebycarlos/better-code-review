@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Better Code Review",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "minimum_chrome_version": "116",
   "description": "Stay on top of GitHub review comments: see what's dealt with, what needs work and what changed since you looked. In beta.",
   "icons": {
@@ -97,8 +97,7 @@
         "content/anchors/unfinished.js",
         "content/anchors/timeline.js",
         "lib/loop.js",
-        "content/ai.js", "content/reply.js", "content/agent.js", "content/agent.js",
-        "content/block.js",
+        "content/ai.js", "content/reply.js", "content/agent.js", "content/block.js",
         "content/seen.js",
         "content/since-review.js",
         "content/track-files.js",

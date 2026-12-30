@@ -49,7 +49,7 @@ interface Prr { agent?: any }
     announced!.say(text);
   }
 
-  const titles = new Map<string, string>();      // commit -> its first line, for a check's commit card
+  const messages = new Map<string, string>();      // commit -> its message, for a check's commit card
 
   // the comments as the adapter takes them, with their annotations
   async function comments(nodes: string[]) {
@@ -71,7 +71,7 @@ interface Prr { agent?: any }
       list.push(PRR.reply.comment(row.node_id, facts, got.viewer));
       keys.push(row.node_id);
       const newest = (facts.commits || []).find((c: any) => c.sha === got.head);
-      if (newest) titles.set(got.head, String(newest.message).split('\n')[0]!.slice(0, 200));
+      if (newest) messages.set(got.head, String(newest.message));
     }
     return { list: list.concat(own), keys: keys.concat(own.map((o) => o.key)), head: got.head };
   }
@@ -150,7 +150,6 @@ interface Prr { agent?: any }
     return Object.assign(made, { items });
   }
 
-  const jobs = new Map<string, any>();      // node -> the job it waits for
   async function start(kind: string, nodes: string[]) {
     const mine = nodes.filter((node) => !busy(node) && !(PRR.reply && PRR.reply.busy(node)));
     if (!mine.length) return;
@@ -203,7 +202,7 @@ interface Prr { agent?: any }
     const applied = result.applied && result.applied[node];
     if (kind === 'check') {
       const sha = head || PRR.anchors.head();
-      const ai = { answer: one.answer, why: String(one.text || '').slice(0, 300), sha, title: titles.get(sha) };
+      const ai = { answer: one.answer, why: String(one.text || ''), sha, ...PRR.reply.commitWords(messages.get(sha)) };
       save(node, { ai });
       return put(node, checked(ai));
     }
@@ -226,8 +225,8 @@ interface Prr { agent?: any }
     put(node, { tone: 'done', title: 'Reworded', old: box.seen, now: applied.body, undo: typeof box.seen === 'string' });
   }
   const explained = (text: string) => ({ kind: 'explain', tone: 'info', title: 'Explanation', sub: 'only visible to you', text });
-  const checked = (ai: any) => ({ kind: 'check', tone: 'info', title: agentName() + ' check', verdict: ANSWERS[ai.answer] || 'Unsure.', text: ai.why, small: 'Checked commit ' + String(ai.sha).slice(0, 7) + '.', commits: /^[0-9a-f]{40}$/.test(ai.sha) ? [commit(ai.sha, ai.title)] : null });
-  const commit = (sha: string, title?: string) => ({ hash: sha, title: title || 'Commit ' + sha.slice(0, 7), description: '', url: 'https://github.com/' + ctx!.owner + '/' + ctx!.repo + '/commit/' + sha });
+  const checked = (ai: any) => ({ kind: 'check', tone: 'info', title: agentName() + ' check', verdict: ANSWERS[ai.answer] || 'Unsure.', text: ai.why, small: 'Checked commit', commits: [commit(ai.sha, ai.title, ai.description)] });
+  const commit = (sha: string, title?: string, description?: string) => ({ hash: sha, title: title || 'Commit ' + sha.slice(0, 7), description: description || '', url: 'https://github.com/' + ctx!.owner + '/' + ctx!.repo + '/commit/' + sha });
 
   async function undo(node: string) {
     const box = boxes.get(node);
@@ -254,7 +253,10 @@ interface Prr { agent?: any }
     redraw();
     const over = (state: () => object) => { mine.forEach((node) => { if (busy(node)) put(node, state()); }); starting = null; addressing = false; redraw(); mineStarting.end(true); };
     const failed = (error: string) => over(() => failure('address', error));
+    const boxed = new Map(mine.map((node) => [node, boxes.get(node)]));
     const made: any = await comments(mine);
+    // another pull request is on the page now: these comments must not be sent for it
+    if (mine.some((node) => boxes.get(node) !== boxed.get(node))) { if (starting === mineStarting) starting = null; return mineStarting.end(true); }
     if (mineStarting.stop) return over(unchanged);
     if (made.problem) return failed(made.problem);
     if (!made.list.length) return failed('No comment could be read.');
@@ -417,7 +419,7 @@ interface Prr { agent?: any }
       title: 'Keep what ' + agentName() + ' committed?', wide: true,
       lines: [(one ? 'It was' : 'They were') + ' committed before you pressed Stop.'],
       content: el('div', {}, UI.resultBox.commits(found.commits), el('p', {}, 'Revert makes a new commit that undoes ' + (one ? 'it.' : 'them.'))),
-      confirmLabel: 'Revert', cancelLabel: 'Leave it', runningLabel: 'Reverting\u2026',
+      confirmLabel: 'Revert', cancelLabel: 'Leave it', plain: true, runningLabel: 'Reverting\u2026',
       run: () => revert(found),
     });
     if (!revertIt) redraw();

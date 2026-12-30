@@ -15,13 +15,9 @@ const under = (node: () => HTMLElement, mine?: boolean) => () => {
   return screen('ai', file('src/cart/total.ts', card));
 };
 const draft = (state: object) => under(() => UI.replyPanel.draft({ canDraft: true, ran: true, text: '', ...state }, on as unknown as PrrDraftOn));
-const proof = [{ sha: HEAD, path: 'src/cart/total.ts', start: 12, url: 'https://github.com/acme/widgets/blob/' + HEAD + '/src/cart/total.ts#L12' }];
-const agrees = { view: 'agrees', proof, why: '' };
-
 export const DraftWaiting = { render: draft({ running: true }) };
-export const Draft = { render: draft({ text: REPLY, ai: agrees }) };
-export const Disagrees = { render: draft({ text: 'The caller already checks this.', ai: { view: 'disagrees', proof: [], why: '' } }) };
-export const NothingFound = { render: draft({ ai: { view: 'unsure', proof: [], why: 'The agent found no change for this comment, so it wrote nothing. Write your reply, or notes for the agent.' } }) };
+export const Draft = { render: draft({ text: REPLY }) };
+export const NothingFound = { render: draft({ ai: { why: 'The agent found no change for this comment, so it wrote nothing. Write your reply, or notes for the agent.' } }) };
 export const Sending = { render: draft({ text: REPLY, sending: true }) };
 export const Sent = { render: draft({ sent: { message: 'Reply sent.', url: 'https://github.com/acme/widgets/pull/42' } }) };
 export const PendingReview = { render: draft({ text: REPLY, problem: { tone: 'warning', text: 'You have a pending review, so nothing was sent.' } }) };

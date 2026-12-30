@@ -385,7 +385,6 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     unsay();
   }
 
-  const notReadyRows = (data: PrrPageData) => pendingRows(data).filter((r) => statusOf(data, r) !== 'ready');
   const needsWorkRows = (data: PrrPageData) => pendingRows(data).filter((r) => statusOf(data, r) === 'improve');
   // every marked comment and what its status asks for: Needs rewording is reworded, To address addressed, To reply drafted.
   // Draft, Ready, Addressed and Resolved are left out.
@@ -412,7 +411,8 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     failures = 0;
     const count = el('span', { role: 'status' }), halt = UI.kit.button('Stop', { 'aria-label': 'Stop ' + (PRR.agentName || 'the agent') }, 'small');
     const began = Date.now(), time = UI.resultBox.timer(began);
-    const drawn = UI.shadow('div', 'prr-page-actions', el('p', {}, count, ' ', time, ' ', halt)), row = drawn.host;
+    const spinner = el('span', { class: 'prr-spinner', 'aria-hidden': 'true' });
+    const drawn = UI.shadow('div', 'prr-page-actions', el('p', {}, spinner, ' ', count, ' ', time, ' ', halt)), row = drawn.host;
     row.dataset.prrBulk = '';
     slot.parent.insertBefore(row, slot.before);
     PRR.block.redrawBar();
@@ -445,6 +445,7 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     const close = UI.kit.button('Dismiss', {}, 'small');
     close.addEventListener('click', () => { row.remove(); failures = 0; PRR.block.redrawBar(); copyButton?.focus(); });
     time.remove();
+    spinner.remove();
     halt.replaceWith(close);
     count.textContent = summary;
     PRR.block.redrawBar();
@@ -473,8 +474,9 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
         copy: () => PRR.block.copyMarked(ctx, planned, found) },
       { id: 'check', label: 'Check changes', count: data.partial ? null : posted.length, sub: posted.length ? 'All posted comments' : 'No posted comments to check.',
         tip: 'Check changes', disabled: !posted.length || (!!agent && bulking), why: !!agent && bulking ? agent + ' is already running' : null, copyOff: !posted.length,
-        run: flags.check ? () => bulk(agent + ' is checking changes', posted, (node) => PRR.reply.busy(node), (node) => PRR.reply.stop(node), () => PRR.reply.checkAll(true), (node) => PRR.reply.failed(node)) : null,
-        copy: () => PRR.block.copy(ctx, 'bulk-check', (fresh) => fresh.comments.filter((r) => posted.includes(r.node_id))) },
+        run: flags.check ? () => bulk(agent + ' is checking changes', posted, (node) => PRR.reply.busy(node) || !!PRR.agent?.busy(node), (node) => (PRR.agent?.busy(node) ? PRR.agent.stop(node) : PRR.reply.stop(node)), () => PRR.reply.checkAll(true),
+          (node) => PRR.reply.failed(node) || !!PRR.agent?.failed(node)) : null,
+        copy: () => PRR.block.copy(ctx, 'bulk-check', (fresh) => fresh.comments.filter((r) => posted.includes(r.node_id)), PRR.reply.openPoints(true)) },
     ];
   }
   const menuOpen = () => !!bar && bar.parts.some((part) => part.querySelector('[aria-expanded="true"]'));
