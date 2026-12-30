@@ -27,6 +27,8 @@ interface Prr { trackFiles: PrrTrackFiles }
   const onPage = new Map<string, boolean>(), ticked = new Map<string, { on: boolean; at: number }>();
   // the file the reader was taken to, until they scroll away; how often they have touched the page, and that count when taken
   let chosen = '', touched = 0, takenAt = 0, latest = 0, lastAt = -1;
+  // where the page was once taken there, null on the way: the window's scrollbar scrolls without a touch
+  let landed: number | null = null;
   let stop: (() => void) | null = null, settle: ReturnType<typeof setTimeout> | undefined;
   const heard = UI.kit.announcer();
   let ear: HTMLElement | null = null, told: HTMLElement | null = null;
@@ -218,7 +220,7 @@ interface Prr { trackFiles: PrrTrackFiles }
     marks.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
     const touch = () => { touched++; };
     const scrolled = () => {
-      if (touched !== takenAt) chosen = '';
+      if (touched !== takenAt || (landed !== null && Math.abs(scrollY - landed) > innerHeight / 2)) chosen = '';
       clearTimeout(settle);
       settle = setTimeout(() => {
         const list = here() && items();
@@ -282,6 +284,7 @@ interface Prr { trackFiles: PrrTrackFiles }
     const mine = ++latest, was = now.at;
     chosen = file.path;
     takenAt = touched;
+    landed = null;
     if (told) PRR.pageActions.unsay(told);
     told = null;
     redraw();
@@ -300,6 +303,7 @@ interface Prr { trackFiles: PrrTrackFiles }
     // going round the end is shown as well as said
     if (how.wrapped) told = PRR.pageActions.say('muted', index === was ? 'There are no other files to view.' : index < was ? 'Back to the top of the files.' : 'Back to the end of the files.');
     land(found);
+    landed = scrollY;
     if (how.from === 'cell') {
       if (!found.hasAttribute('tabindex')) found.setAttribute('tabindex', '-1');
       found.focus({ preventScroll: true });
@@ -309,7 +313,7 @@ interface Prr { trackFiles: PrrTrackFiles }
     heard.say('File ' + (index + 1) + ' of ' + now.items.length + '. ' + file.path + '. ' + STATES[file.state]);
     // GitHub draws more as it scrolls, so look once more, unless the reader has moved
     await pause(300);
-    if (mine === latest && touched === takenAt && found.isConnected) land(found);
+    if (mine === latest && touched === takenAt && chosen === file.path && found.isConnected) { land(found); landed = scrollY; }
   }
 
   PRR.trackFiles = { side, waiting, go, order, rest, remove() { if (stop) stop(); forget(); if (ear) ear.remove(); } };

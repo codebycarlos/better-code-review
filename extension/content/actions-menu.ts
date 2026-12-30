@@ -738,7 +738,8 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     const widened = drawTrack(ctx, data);
     join(classicBar(ctx));
     watch(!!track);
-    if (widened) fit(ctx);
+    // tidy-github.ts has laid GitHub's bar out again for a move within Files changed: ours may be as before, so nothing else fits it
+    if (widened || (ctx.onFiles && self.PRR_TIDY?.holding())) fit(ctx);
     show();
     warnUnread(data);
     resized();

@@ -166,6 +166,8 @@ interface Prr { menu: PrrPageMenu }
     if (!hit) { mine.forEach((n) => n.remove()); return; }
     const kebab = C.kebab(hit.comment);
     if (!kebab || kebab.button !== button) { mine.forEach((n) => n.remove()); return; }     // another menu of the comment, such as its reactions
+    const items: PrrMenuEntry[] = PRR.actions.items(hit);
+    if (!items.length) { mine.forEach((n) => n.remove()); mended(); return; }
     const template = Array.from(menu.querySelectorAll<HTMLElement>('li[role="menuitem"]')).find((li: HTMLElement) => usable(li) && labelOf(li));
     if (!template) {
       const said = mine.length === 1 && mine[0]!.dataset.prrItem === 'miss' && mine[0] === menu.lastElementChild;
@@ -173,7 +175,6 @@ interface Prr { menu: PrrPageMenu }
       report('the three-dot menu of comment ' + (hit.comment.id || hit.comment.nodeId) + ' has no item to copy');
       return;
     }
-    const items: PrrMenuEntry[] = PRR.actions.items(hit);
     const want = hit.finding.id + '\u0003' + shape(items);
     const intact = mine.length === items.length + 1 && mine[0]!.dataset.prrSignature === want && inARow(mine);
     if (intact) { mine.filter((n) => n.classList.contains(ITEM)).forEach((n, i) => relabelReact(n, items[i]!)); mended(); return; }
@@ -238,6 +239,7 @@ interface Prr { menu: PrrPageMenu }
     // GitHub fetches its own items on the first open. Ours do not wait for them: they go in at once, in GitHub's default classes, and
     // are drawn again from a real sibling when the fetch lands (the observer calls this again, and the signature differs).
     const items: PrrMenuEntry[] = PRR.actions.items(hit);
+    if (!items.length) { mine.forEach((n) => n.remove()); mended(); return; }
     const want = hit.finding.id + '\u0003' + shape(items) + '\u0003' + (template ? template.className : '');
     const intact = mine.length === items.length + 1 && mine[0]!.dataset.prrSignature === want && mine[0] === menu.firstElementChild && inARow(mine);
     if (intact) {
