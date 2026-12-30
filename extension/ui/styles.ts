@@ -128,6 +128,11 @@ ${MD}
 @media (forced-colors: active) { .prr-ann-tip { border: 1px solid CanvasText; } }
 .prr-ann-failed { margin: 0; color: var(--fgColor-danger, #d1242f); }
 .prr-ann-failed:empty { display: none; }
+.prr-ann-lost { padding: var(--base-size-8, 8px) var(--base-size-16, 16px); }
+.prr-ann-lost:empty { display: none; }
+.prr-ann-lost ul { display: flex; flex-direction: column; gap: var(--base-size-8, 8px); margin: var(--base-size-4, 4px) 0 0; padding: 0; list-style: none; }
+.prr-ann-lost li { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--base-size-8, 8px); }
+.prr-ann-lost span { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .prr-ann-editor, .prr-ann-picker { display: flex; flex-direction: column; gap: var(--base-size-8, 8px); margin: var(--base-size-8, 8px) 0; padding: var(--base-size-12, 12px); border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: var(--borderRadius-medium, 6px); background: var(--bgColor-default, #ffffff); }
 .prr-ann-editor label { font-weight: 600; }
 .prr-ann-editor textarea { box-sizing: border-box; width: 100%; padding: var(--base-size-8, 8px) var(--base-size-12, 12px); border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: var(--borderRadius-medium, 6px); background: var(--bgColor-default, #ffffff); color: inherit; font: inherit; resize: vertical; }
