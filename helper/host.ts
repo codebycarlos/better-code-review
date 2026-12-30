@@ -152,7 +152,7 @@ function adapter(name: unknown): string[] | null {
   return pull.runnable(own) ? [own] : null;
 }
 
-const failed = (code: string, message: string) => ({ ok: false, error: { code, message }, interface: 1 });
+const failed = (code: string, message: string) => ({ ok: false, error: { code, message }, interface: 2 });
 
 /** Hands one AI request to its adapter and passes the answer back. Closing our input closes the adapter's, which cancels. */
 async function relay(msg: Msg, read: Read): Promise<void> {

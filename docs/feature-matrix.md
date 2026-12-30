@@ -19,7 +19,7 @@
 | Improve with AI | No | Yes | Yes |
 | Check changes with AI | No | Yes | Yes |
 | Run or re-run AI review | No | Yes | Yes |
-| Review new commits with AI | No | Yes | Yes, with `review_since` |
+| Review new commits with AI | No | Yes | Yes |
 | From AI review label and Convention box | No | Yes | A saved AI review |
 
 ## When you respond to a review

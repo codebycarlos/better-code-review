@@ -48,4 +48,3 @@ This needs the [helper](getting-started.md#install-the-helper) and an AI. When t
 
 After a force push, it reviews the whole pull request again.
 
-If the button is missing, your connected AI has to offer [`review_since`](../../interface/INTERFACE.md).

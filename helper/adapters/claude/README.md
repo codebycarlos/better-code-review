@@ -12,11 +12,19 @@ Install the helper again if your `PATH` or `CLAUDE_CONFIG_DIR` changes.
 
 ## Reviews
 
-Claude gets your review request and runs as you set it up, with your plugins, skills, model and permissions. It isn't told where your local copy of the repository is. The adapter turns what it finds into comments on your pending review and never submits it.
+Claude gets your review request and runs as you set it up, with your plugins, skills, model and permissions, in auto permission mode. It isn't told where your local copy of the repository is. The adapter turns what it finds into comments on your pending review and never submits it.
 
-Nobody is there to approve a prompt, so allow what your review needs, at least reading the pull request: `"Bash(gh pr view:*)"` and `"Bash(gh pr diff:*)"` in `permissions.allow`.
+Stop ends Claude and everything it started. A background program that moved to its own process group and lost its parent is not found, and keeps running. A run whose process died shows as failed.
+
+## Address
+
+One run changes the code for all the comments, in your own copy of the repository, which Claude finds. It reports each result and commit as it goes. Nothing limits how long it takes.
 
 The other jobs run with your own setup too.
+
+## Permissions
+
+Every job runs `claude -p --permission-mode auto`. Nobody is there to approve a prompt, so what auto mode refuses is shown as the run's error. Commit and push can still be refused or fail: allow what your work needs in `permissions.allow`.
 
 ## Prompts
 

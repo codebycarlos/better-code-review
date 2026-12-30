@@ -46,8 +46,8 @@ function installStub(fx: any) {
         const f = self.__fx;
         self.__calls.push({ op: job, at: Date.now(), fields: input });
         if (job === 'review') f.made = [{ format: 2, id: 'made-1', pr: input.pr.url, head_sha: 'a'.repeat(40), created_at: new Date().toISOString().slice(0, 19) + 'Z', state: 'running', findings: null, message: null, progress: null, since_sha: null, summary: null, verdict: null, checks: null, conventions: null, files: null, ticket: null, updated_at: null, details: null }];
-        const output = ({ hello: { name: 'Test AI', version: '1', jobs: ['review', 'reviews', 'stop'] }, review: { id: 'made-1' }, reviews: { reviews: f.made ?? [] }, stop: {} } as any)[job];
-        setTimeout(() => heard.forEach((one) => one({ interface: 1, ok: true, output })), 5);
+        const output = ({ hello: { name: 'Test AI', version: '1', problem: null }, review: { id: 'made-1' }, reviews: { reviews: f.made ?? [] }, stop: {} } as any)[job];
+        setTimeout(() => heard.forEach((one) => one({ interface: 2, ok: true, output })), 5);
       }
     } as any;
   }) as any;
@@ -125,7 +125,7 @@ test('confirming starts one review for this pull request, shows the stage and of
     await until(s.page, () => (document.querySelector('[data-prr-row="claude"]') as HTMLElement)!.dataset.prrState === 'reviewing');
     const started = await s.calls('review');
     assert.equal(started.length, 1);
-    assert.deepEqual(started[0].fields.pr, { url: PR_URL }, 'the address only: no folder');
+    assert.deepEqual(started[0].fields.pr, { url: PR_URL, head_sha: null }, 'the address only: no folder');
     assert.match(await stateText(s), /^Reviewing…/);
     await s.worker.evaluate(() => { self.__fx.made[0].progress = { done: 2, total: 5 }; });
     await s.poke();

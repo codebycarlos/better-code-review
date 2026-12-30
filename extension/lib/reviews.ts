@@ -25,13 +25,9 @@ declare var PRR_REVIEWS: {
     const none = { reviews: [] as any[], unread: [] as string[] };
     if (!named(fields)) return none;
     const got = await root.PRR_PROVIDER.begin('reviews', { pr: { url: urlOf(fields) } });
-    return got.ok ? Object.assign({}, got.output, { reviews: got.output.reviews.map(ended) }) : Object.assign(none, { failed: got });
+    return got.ok ? Object.assign({}, got.output, { reviews: got.output.reviews }) : Object.assign(none, { failed: got });
   }
 
-  // a review that says it is running and has been quiet this long is never going to finish
-  const LOST_MS = 2 * 60 * 60 * 1000;
-  const ended = (r: any) => (r.state === 'running' && Date.now() - Date.parse(r.updated_at || r.created_at) >= LOST_MS
-    ? Object.assign({}, r, { state: 'failed', message: 'The review ended without saying why.' }) : r);
   // the provider answered and said it went wrong. An AI that is not there or not answering is not mentioned on GitHub.
   const broke = (failed?: PrrJobResult) => !!failed && ['failed', 'setup', 'version', 'form'].includes(failed.state!);
 

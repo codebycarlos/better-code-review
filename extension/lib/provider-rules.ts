@@ -70,14 +70,16 @@ declare var PRR_RULES: {
   // One result of a comment job: the result itself, or {key, error} when it has a mistake.
   function result(job: string, given: any, comment: any): any {
     const bad = { key: comment.key, error: UNREADABLE };
-    if (has(given, 'error')) {
+    if ((given.error ?? null) !== null) {
       const one = trim(DEFS.result_error, given);
       return fits(DEFS.result_error, one) ? one : bad;
     }
     const schema = DEFS['result_' + job];
     // a rewrite is never cut short: an over-long one is refused
-    const one: any = job === 'improve' ? Object.fromEntries(['key', 'text'].filter((k) => has(given, k)).map((k) => [k, given[k]])) : trim(schema, given);
-    return fits(schema, one) ? one : bad;
+    const one: any = job === 'improve' ? Object.fromEntries(['key', 'text', 'error'].filter((k) => has(given, k)).map((k) => [k, given[k]])) : trim(schema, given);
+    if (!fits(schema, one)) return bad;
+    const { error, ...kept } = one;
+    return kept;
   }
 
   // Exactly one result for each comment asked about.

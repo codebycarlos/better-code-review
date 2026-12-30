@@ -18,6 +18,7 @@ declare var PRR_PROVIDER: {
   const HELLO_MS = 60000, KEPT = 10;
   const FAILED_MS = 2000;                 // a failed check is asked again soon, so that Try again can work
   const LONG = ['improve', 'reply', 'check'];
+  // every adapter does every job; `review_since` is a review with since_sha
   const KNOWN = ['review', 'review_since', 'reviews', 'stop'].concat(LONG);
   const WORDS: Record<string, string> = {
     none: 'No AI is connected.',
@@ -103,17 +104,10 @@ declare var PRR_PROVIDER: {
   const view = (state: string, extra?: Partial<PrrAiView>): PrrAiView => Object.assign({ state, id: '', name: '', version: '', jobs: [] as string[], problem: '', detail: WORDS[state] || '' }, extra);
   let asking: { id: string; promise?: Promise<PrrAiView> } | null = null;      // {id, promise}: one hello at a time
 
-  function jobsOf(words: string[]) {
-    const jobs = KNOWN.filter((job) => words.includes(job));
-    // a review nothing could show is ignored
-    const shows = (job: string) => (job !== 'review' && job !== 'review_since') || (jobs.includes('reviews') && jobs.includes('review'));
-    return jobs.filter(shows);
-  }
-
   async function ask(id: string): Promise<PrrAiView> {
     const got = await exchange(id, 'hello', {});
     const found = got.ok
-      ? view('ready', { id, name: got.output.name, version: got.output.version, jobs: jobsOf(got.output.jobs), problem: got.output.problem || '' })
+      ? view('ready', { id, name: got.output.name, version: got.output.version, jobs: KNOWN.slice(), problem: got.output.problem || '' })
       : view(got.state!, { id, detail: got.detail });
     // a Disconnect or another Connect while this one ran wins
     const now = await get(chrome.storage.local, CONNECTION);
@@ -237,7 +231,9 @@ declare var PRR_PROVIDER: {
   const pick = (value: any, names: string[]): Record<string, any> => Object.fromEntries(names.filter((name) => value && value[name] !== undefined && value[name] !== null && value[name] !== '').map((name) => [name, value[name]]));
 
   function commentOf(given: unknown) {
-    const out = pick(given, ['key', 'thread', 'id', 'path', 'line', 'start_line', 'side', 'diff_hunk', 'convention']);
+    const names = ['id', 'path', 'line', 'start_line', 'side', 'diff_hunk', 'convention'];
+    // every key is sent, null when there is nothing
+    const out: Record<string, any> = Object.assign(Object.fromEntries(names.map((name) => [name, null])), pick(given, ['key', 'thread', ...names]));
     if (Array.isArray(out.thread)) {
       out.thread = out.thread.map((m: any) => ({ author: m && m.author, mine: m && m.mine, body: RULES.visible(root.PRR_ANSWERS.hide(m && m.body).text) }));
     }
@@ -247,10 +243,10 @@ declare var PRR_PROVIDER: {
 
   async function inputFor(job: string, given: any): Promise<{ refused: PrrJobResult; input?: undefined } | { refused?: undefined; input: Record<string, any> }> {
     const held: Record<string, any> = await root.PRR_SETTINGS.read();
-    const pr = pick(given && given.pr, ['url', 'head_sha']);
+    const pr: Record<string, any> = Object.assign({ head_sha: null }, pick(given && given.pr, ['url', 'head_sha']));
     const input: Record<string, any> = { pr };
     if (job === 'review') {
-      Object.assign(input, pick(given, ['since_sha']));
+      Object.assign(input, { since_sha: null }, pick(given, ['since_sha']));
       const values: PrrTexts = { pr_url: pr.url };
       // a review of new commits has a prompt of its own, which can hold this one
       for (const id of input.since_sha ? ['review', 'review-since'] : ['review']) {
@@ -265,6 +261,7 @@ declare var PRR_PROVIDER: {
     if (LONG.includes(job)) {
       input.comments = Array.isArray(given && given.comments) ? given.comments.map(commentOf) : [];
       if (new Set(input.comments.map((c: any) => c.key)).size !== input.comments.length) return { refused: no('bad-message') };
+      Object.assign(input, { request: null, style: null });
       if (job === 'improve' || job === 'reply') Object.assign(input, pick(given, ['request']));
       // the person's wording for this job, or the default, as Preferences shows it
       const prompt = { improve: 'ai-improve', reply: input.comments.length > 1 ? 'ai-replies' : 'ai-reply', check: 'ai-addressed' }[job as 'improve' | 'reply' | 'check'];

@@ -14,8 +14,8 @@ To use another AI, open Preferences and, under **Your AI adapter**, choose **Oth
 - `<name>` has up to 40 lower-case letters, numbers and underscores. `claude` is taken.
 - The file is executable (`chmod +x`) and starts with a line such as `#!/usr/bin/env python3`.
 - It reads one request on standard input and writes one answer on standard output. Each is a 4-byte length in the computer's byte order, then that many bytes of JSON.
-- Every answer has `"interface": 1`. Print nothing else on standard output.
-- It must answer `hello` with its name, version and jobs. List only the jobs that work.
+- Every answer has `"interface": 2`. Print nothing else on standard output.
+- It must answer `hello` with your AI's name, its version and `problem` (or `null`), and do every job.
 - Send your AI the `instructions` from the request and the data, with no prompt of your own. People change prompts in Preferences.
 - Don't add steps of your own that post or submit. The person's AI setup decides that.
 
@@ -23,15 +23,17 @@ Follow all of `~/.local/share/better-code-review/adapter-kit/INTERFACE.md`: the 
 
 ## Worked example
 
-This one has no AI: **Improve with AI** removes extra spaces. Change `improve` to send the comment to your AI and return its answer.
+This one has no AI: **Improve with AI** removes extra spaces, and it says it cannot do the rest. Change each job to ask your AI.
 
 ````python
 #!/usr/bin/env python3
-"""An adapter that can do one job: it tidies the spaces in a comment."""
+"""An adapter with no AI: Improve with AI tidies the spaces in a comment. It says it cannot do the other jobs."""
 import json
 import re
 import struct
 import sys
+
+NOT_HERE = "This example does not do that."
 
 
 def read():
@@ -40,13 +42,13 @@ def read():
 
 
 def send(message):
-    data = json.dumps(dict(message, interface=1)).encode("utf-8")
+    data = json.dumps(dict(message, interface=2)).encode("utf-8")
     sys.stdout.buffer.write(struct.pack("=I", len(data)) + data)
     sys.stdout.buffer.flush()
 
 
 def hello(data):
-    return {"name": "Tidy spaces", "version": "1.0.0", "jobs": ["improve"]}
+    return {"name": "Tidy spaces", "version": "1.0.0", "problem": None}
 
 
 # code fences, indented lines, indentation and inline code are kept as they are; other runs of spaces become one
@@ -54,11 +56,16 @@ KEPT = re.compile(r"(```[\s\S]*?(?:```|\Z)|~~~[\s\S]*?(?:~~~|\Z)|(?<!`)(`+)(?!`)
 
 
 def improve(data):
-    return {"results": [{"key": c["key"], "text": KEPT.sub(lambda m: m.group(1) or " ", c["thread"][-1]["body"]).strip("\n").rstrip()}
-                        for c in data["comments"]]}
+    return {"results": [{"key": c["key"], "text": KEPT.sub(lambda m: m.group(1) or " ", c["thread"][-1]["body"]).strip("\n").rstrip(),
+                         "error": None} for c in data["comments"]]}
 
 
-JOBS = {"hello": hello, "improve": improve}
+def cannot(data):
+    return {"results": [{"key": c["key"], "error": NOT_HERE} for c in data["comments"]]}
+
+
+JOBS = {"hello": hello, "improve": improve, "reply": cannot, "check": cannot, "explain": cannot,
+        "reviews": lambda data: {"reviews": []}, "addresses": lambda data: {"runs": []}}
 
 try:
     request = read()
@@ -66,7 +73,7 @@ try:
     if job:
         send({"ok": True, "output": job(request["input"])})
     else:
-        send({"ok": False, "error": {"code": "unsupported", "message": "This adapter cannot do that."}})
+        send({"ok": False, "error": {"code": "unsupported", "message": NOT_HERE}})
 except Exception as err:  # the person must always get an answer
     print(repr(err), file=sys.stderr)
     send({"ok": False, "error": {"code": "failed", "message": "The request could not be done. Try again."}})

@@ -114,6 +114,8 @@ A bad value in a field that can be `null` shows as `null`. A missing or bad `pat
 
 Save the file as soon as you start, with `state` set to `running`. Save it again as you go.
 
+A review an adapter runs is watched by that adapter: if its process dies, it shows as failed. Anything else that writes a review file saves the final state itself.
+
 | `state` | Row on the page |
 |---|---|
 | `running` | Reviewing, with `progress` |
@@ -127,7 +129,6 @@ Save the file as soon as you start, with `state` set to `running`. Save it again
 | `message` | text, up to 200 | One plain sentence under the row, shown as written, for any `state`. Always give one for `failed`: what happened and what to do |
 
 - **Not saved for 10 minutes.** The row says Still running, with the time of the last update. Save at least that often, even if nothing changed.
-- **Not saved for 2 hours.** The row says the AI review ended without saying why.
 - **Finish last.** Set `done` only after you have added your comments. Findings show only then.
 - **`done` with something missing** is not a failure. A `failed` entry in `checks` says so on the row.
 
@@ -198,7 +199,7 @@ Accepted, not shown.
 - **Too long.** Cut at the limit.
 - **Unknown field.** Ignored.
 - **Unknown word**, such as another `state`. A mistake.
-- **Nothing to say.** Write `null`, for lists and objects too. A missing field, empty text and an empty list are mistakes. `0` stays `0`.
+- **Nothing to say.** Write `null`, for lists and objects too. `0` stays `0`.
 - **Paths** use `/` and do not start with it.
 
 ## Adding comments to GitHub

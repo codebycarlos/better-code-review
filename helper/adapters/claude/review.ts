@@ -2,6 +2,7 @@
 // permissions. What it finds goes into your pending review, which is never submitted by this code.
 import { createHash } from 'node:crypto';
 import { ask, Failure, gh } from './common.ts';
+import { shape } from './jobs.ts';
 import * as pulls from './pulls.ts';
 import * as reviews from './reviews.ts';
 
@@ -18,7 +19,6 @@ const ADD = `mutation($review:ID!,$body:String!,$path:String!,$line:Int!,$side:D
 pullRequestReviewId:$review,body:$body,path:$path,line:$line,side:$side}){thread{comments(first:1){nodes{id fullDatabaseId}}}}}`;
 const TEXT = { type: 'string' };
 
-const shape = (properties: Obj) => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false });
 const SCHEMA = shape({ reviewed: { type: 'boolean' }, problem: TEXT, summary: TEXT, findings: { type: 'array', items: shape({
   path: TEXT, side: { type: 'string', enum: ['RIGHT', 'LEFT'] }, line: { type: 'integer' }, title: TEXT, body: TEXT,
   convention: TEXT }) } });
@@ -142,8 +142,8 @@ export async function review(reviewId: string): Promise<void> {
   const given = reviews.given(reviewId);
   const url: string = given.pr.url;
   reviews.save(reviewId, { head_sha: (await pulls.view(url)).headRefOid });
-  const since: string | undefined = given.since_sha;
-  const answer = await ask(given.instructions, SCHEMA, [], false);
+  const since: string | null = given.since_sha;
+  const answer = (await ask(given.instructions, { schema: SCHEMA, group: false })).structured_output;
   if (!answer.reviewed) {
     throw new Failure(('Claude could not review this. ' + String(answer.problem ?? '').trim().slice(0, 150)).trim().slice(0, 200));
   }

@@ -9,7 +9,10 @@ switch (command) {
   case 'adapter':      // the built-in adapter, started by the host
     await (await import('./adapters/claude/adapter.ts')).main();
     break;
-  case 'runner':       // one review, detached so that Chrome can quit
+  case 'record':       // the tool an Address run records its work with, started by claude
+    await (await import('./adapters/claude/record.ts')).serve(args[0]!);
+    break;
+  case 'runner':       // one review or Address run, detached so that Chrome can quit
     await (await import('./adapters/claude/runner.ts')).main(args[0]!);
     break;
   case 'install':
