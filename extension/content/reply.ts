@@ -40,6 +40,7 @@ interface PrrReplySince {
 interface PrrReplyFacts {
   id: string | number; path?: string; line?: number | null; start_line?: number | null; diff_hunk?: string; made_at?: string; missing?: string; notes?: string;
   thread: { author?: string | null; body?: string | null }[];
+  commits?: { sha: string; message: string }[];
 }
 interface PrrReplyFactsReply { ok: boolean; facts: Record<string, PrrReplyFacts | undefined>; viewer?: string | null; head: string; message?: string }
 interface PrrReplyAnswer { key: string; text?: string; error?: string; view?: string; proof?: { sha: string; path: string; line?: number; end_line?: number }[]; note?: string; answer?: string }
@@ -138,7 +139,7 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
 
   function savedAnswer(node: string) {
     const ai = data() && (data()!.data[node] || {}).ai;
-    return ai ? Object.assign({}, ai, { old: !!since && since.head !== ai.sha }) : null;
+    return ai ? Object.assign({}, ai, { old: !!since && since.head !== ai.sha, url: 'https://github.com/' + ctx!.owner + '/' + ctx!.repo + '/commit/' + ai.sha }) : null;
   }
 
   // ---- which comments -------------------------------------------------------------------------------------------------------------
@@ -634,9 +635,9 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
 
   const undrafted = () => (isOpen() ? PRR.block.toDraft(data()!) : []).filter((r) => { if (!r.thread) return false; const at = held.get(r.node_id); return !(at && at.draft && (at.draft.running || at.draft.text || at.draft.sent)); });
   R.draftAll = async function (only?: string[]) {
-    const here = ctx;
+    const here = ctx, halts = PRR.agent.halts();
     await PRR.block.refresh();
-    if (!here || !PRR.block.on(here)) return;
+    if (!here || !PRR.block.on(here) || PRR.agent.halts() !== halts) return;
     const list = undrafted().map((row) => row.node_id).filter((node) => !only || only.includes(node));
     await Promise.all(Array.from({ length: Math.ceil(list.length / BATCH) }, (_, n) => PRR.agent.start('draft', list.slice(n * BATCH, (n + 1) * BATCH))));
   };
@@ -718,7 +719,8 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     if (reply.problem) { stop({ problem: reply.problem }); return ended; }
     const answer = only(reply.results!, node);
     if (answer.error) { stop({ problem: { tone: 'error', text: answer.error } }); return ended; }
-    const saved = await PRR.block.save(ctx!, { node_id: node }, { ai: { answer: answer.answer!, why: (answer.text || '').slice(0, 300), sha: got!.head } });
+    const saved = await PRR.block.save(ctx!, { node_id: node }, { ai: { answer: answer.answer!, why: (answer.text || '').slice(0, 300), sha: got!.head,
+      title: (facts.commits || []).find((c) => c.sha === got!.head)?.message.split('\n')[0]!.slice(0, 200) } });
     if (saved) checked.set(node, last as number);
     stop(saved ? {} : { problem: { tone: 'error', text: 'The agent answered, but it could not be saved. Try again.' } });
     return ended;
@@ -917,8 +919,10 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
       }));
       made.host.dataset.prrPoints = held;
       if (drawn) {
+        const focused = drawn.shadowRoot!.activeElement?.getAttribute('aria-label');
         made.host.shadowRoot!.querySelector('details')!.open = !!drawn.shadowRoot!.querySelector('details')!.open;
         drawn.replaceWith(made.host);
+        if (focused) Array.from(made.host.shadowRoot!.querySelectorAll('button')).find((b) => b.getAttribute('aria-label') === focused)?.focus({ preventScroll: true });
       } else at.after(made.host);
     });
   }

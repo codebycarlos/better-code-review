@@ -7,9 +7,9 @@ interface PrrResultState {
   words?: string;                                                          // what the agent is doing
   tone?: 'done' | 'bad' | 'info'; title?: string; sub?: string; loc?: string;
   text?: string | null; error?: string | null; details?: string | null; verdict?: string; small?: string; old?: boolean;
-  commits?: PrrResultCommit[] | null; undo?: boolean;
+  commits?: PrrResultCommit[] | null; undo?: boolean; retry?: string;
 }
-interface PrrResultOn { stop?(): void; dismiss?(): void; undo?(): void }
+interface PrrResultOn { stop?(): void; dismiss?(): void; undo?(): void; retry?(): void }
 interface PrrResultBox {
   box(state: PrrResultState, on: PrrResultOn): HTMLDivElement;
   commits(list: PrrResultCommit[]): HTMLUListElement;
@@ -70,12 +70,21 @@ interface PrrUi { resultBox: PrrResultBox }
       head.append(close);
     }
     made.append(head);
-    if (state.verdict) made.append(el('p', { class: state.old ? 'prr-muted' : null }, el('strong', {}, state.verdict), state.text ? ' ' + state.text : ''));
-    else if (state.text) made.append(el('p', { class: 'prr-result-text', role: 'status' }, state.text));
+    // answers are Markdown: UI.markdown builds them from text nodes, never from HTML
+    if (state.verdict) {
+      const said = el('p', { class: state.old ? 'prr-muted' : null }, el('strong', {}, state.verdict), ' ');
+      if (state.text) UI.markdown.inline(said, state.text);
+      made.append(said);
+    } else if (state.text) made.append(el('div', { class: 'prr-result-text', role: 'status' }, UI.markdown(state.text)));
     if (state.small) made.append(el('p', { class: 'prr-muted prr-help' }, state.small));
     if (state.error) made.append(el('p', { role: 'alert' }, state.error));
     if (state.details) made.append(el('details', {}, el('summary', {}, 'Read details'), el('pre', {}, state.details)));
     if (state.commits && state.commits.length) made.append(commits(state.commits));
+    if (state.retry) {
+      const retry = UI.kit.button(state.retry, { 'data-act': 'retry-result' }, 'small');
+      retry.addEventListener('click', () => on.retry!());
+      made.append(el('div', { class: 'prr-actions' }, retry));
+    }
     return made;
   }
 

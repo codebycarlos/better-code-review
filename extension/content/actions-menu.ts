@@ -404,7 +404,7 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
   // one row over a bulk run: how many are done, how long it has taken, and Stop. One failure does not stop the others, and
   // the row then says how many failed, as the header button does, until it is dismissed.
   let bulking = false, failures = 0;
-  async function bulk(words: string, nodes: string[], busy: (node: string) => boolean, stop: (node: string) => void, start: () => unknown, failed: (node: string) => boolean) {
+  async function bulk(words: string, nodes: string[], busy: (node: string) => boolean, stop: (node: string) => unknown, start: () => unknown, failed: (node: string) => boolean) {
     const slot = H.actions();
     if (!slot) { await start(); return; }
     document.querySelector('[data-prr-bulk]')?.remove();
@@ -417,7 +417,14 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     slot.parent.insertBefore(row, slot.before);
     PRR.block.redrawBar();
     let started = false, stopped = false, said = '', done = 0;
-    halt.addEventListener('click', () => { stopped = true; done = nodes.length - nodes.filter(busy).length; nodes.filter(busy).forEach(stop); });
+    let stops: Promise<unknown[]> = Promise.resolve([]);
+    halt.addEventListener('click', () => {
+      if (stopped) return;
+      stopped = true; done = nodes.length - nodes.filter(busy).length;
+      halt.setAttribute('aria-disabled', 'true');
+      PRR.agent?.halt();
+      stops = Promise.all(nodes.filter(busy).map(stop));
+    });
     Promise.resolve(start()).finally(() => { started = true; });
     for (;;) {
       const left = nodes.filter(busy).length, seconds = Math.round((Date.now() - began) / 1000);
@@ -426,10 +433,14 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
       if (stopped || (!left && (started || seconds > 2))) break;
       await new Promise((next) => setTimeout(next, 500));
     }
+    if (stopped) count.textContent = 'Stopping\u2026';
+    const still = (await stops).includes(false);
     bulking = false;
     failures = nodes.filter(failed).length;
     const rest = nodes.length - done;
-    const summary = stopped ? 'Stopped. ' + done + ' of ' + nodes.length + ' finished. ' + (rest === 1 ? 'The other one wasn\u2019t changed.' : 'The other ' + rest + ' weren\u2019t changed.')
+    const summary = still ? 'Couldn\u2019t stop. ' + (PRR.agentName || 'The agent') + ' is still working.'
+      : stopped && PRR.agent?.committed(nodes) ? 'Stopped. The commit was kept.'
+      : stopped ? 'Stopped. ' + done + ' of ' + nodes.length + ' finished. ' + (rest === 1 ? 'The other one wasn\u2019t changed.' : 'The other ' + rest + ' weren\u2019t changed.')
       : failures ? (nodes.length - failures) + ' done, ' + failures + ' failed.' : UI.kit.plural(nodes.length, 'comment', 'comments') + ' done.';
     const close = UI.kit.button('Dismiss', {}, 'small');
     close.addEventListener('click', () => { row.remove(); failures = 0; PRR.block.redrawBar(); copyButton?.focus(); });

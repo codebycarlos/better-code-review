@@ -26,7 +26,7 @@ interface PrrDraftOn {
   undo(): void;
   prefs?(): void;
 }
-interface PrrCheckState { running?: boolean; agent?: string; started?: number; problem?: PrrReplyProblem | null; answer?: { answer: string; why?: string | null; sha: string; old?: boolean } | null; folded?: boolean }
+interface PrrCheckState { running?: boolean; agent?: string; started?: number; problem?: PrrReplyProblem | null; answer?: { answer: string; why?: string | null; sha: string; old?: boolean; title?: string; url?: string } | null; folded?: boolean }
 interface PrrPoint { where: string; title: string }
 type PrrKeptField = (HTMLInputElement | HTMLTextAreaElement) & { prrOwner?: unknown; prrBuilt?: string };
 interface PrrReplyPanel {
@@ -138,6 +138,7 @@ interface PrrUi { replyPanel: PrrReplyPanel }
       verdict = ANSWERS[a.answer] || agent + ' could not tell.';
       body = [el('p', { class: a.old ? 'prr-muted' : null }, verdict, ...coded(a.why ? ' ' + a.why : '')),
         el('p', { class: 'prr-muted prr-help' }, 'Checked commit ' + a.sha.slice(0, 7) + '.', a.old ? ' Commits were pushed since this check.' : '')];
+      if (a.url) body.push(UI.resultBox.commits([{ hash: a.sha, title: a.title || 'Commit ' + a.sha.slice(0, 7), url: a.url }]) as unknown as HTMLParagraphElement);
     }
     const end = () => el('span', { class: 'prr-head-end' }, UI.kit.tip(close!, 'Close'));
     if (state.folded && verdict && !state.problem) box.append(el('div', { class: 'prr-note-head' }, el('details', {}, el('summary', {}, title + ': ' + verdict), ...body), end()));
@@ -173,7 +174,7 @@ interface PrrUi { replyPanel: PrrReplyPanel }
         made.menu?.button.setAttribute('aria-label', made.menu.button.textContent!.trim() + ', ' + point.where);
         return made.root;
       };
-      return el('li', { class: 'prr-point' }, el('div', { class: 'prr-point-words' }, el('code', {}, point.where), el('span', {}, point.title)), state(on.status(point)), menu.root, on.result?.(point) || null);
+      return el('li', { class: 'prr-point' }, el('div', { class: 'prr-point-words' }, el('code', {}, point.where), el('span', {}, point.title), el('span', { class: 'prr-muted prr-help' }, 'In a bot\u2019s summary')), state(on.status(point)), menu.root, on.result?.(point) || null);
     });
     return el('details', { class: 'prr-points' }, el('summary', {}, UI.kit.icon('closed'), plural(list.length, 'more point', 'more points') + ' folded inside this summary'), el('ul', {}, ...items), failed);
   }

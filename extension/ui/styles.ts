@@ -458,7 +458,7 @@ a.prr-finish-review:hover { text-decoration: none; }
 .prr-bulk-failed { color: var(--fgColor-danger, #d1242f); font-size: 12px; }
 .prr-added-reply { margin: var(--base-size-8, 8px) var(--base-size-16, 16px); overflow-wrap: anywhere; }
 .prr-result-private { font-size: var(--text-body-size-small, 12px); font-weight: 400; color: var(--fgColor-muted, #59636e); }
-.prr-result-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.prr-result-text { overflow-wrap: anywhere; }
 `;
   // Tooltips go in the top layer: GitHub's sticky bars cover or clip anything that is not
   function liftTips(shadow: ShadowRoot) {

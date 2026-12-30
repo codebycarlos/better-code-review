@@ -45,11 +45,11 @@ interface Prr {
   P.rewrite = (node: string) => { PRR.agent.start('reword', [node]); };
   // one job for all of them, up to the most one request holds at a time
   P.improveAll = async function () {
-    const here = ctx;
+    const here = ctx, halts = PRR.agent.halts();
     await PRR.block.refresh();
     if (!here || !PRR.block.on(here)) return;
     const all = marked().map((r) => r.node_id);
-    for (let done = 0; done < all.length && PRR.block.on(here); done += 50) await PRR.agent.start('reword', all.slice(done, done + 50));
+    for (let done = 0; done < all.length && PRR.block.on(here) && PRR.agent.halts() === halts; done += 50) await PRR.agent.start('reword', all.slice(done, done + 50));
   };
   // `p` is a comment the page shows, as PRR.block.onPage() lists them, or its row or node id
   P.open = function (p: PrrAiTarget | null | undefined, kind: string) {
