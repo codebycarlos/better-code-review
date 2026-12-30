@@ -24,11 +24,6 @@ interface PrrUi { setStatus: PrrSetStatus }
   if (UI.setStatus) return;
   const { el, icon, id } = UI.kit;
   const WORDS: Record<PrrThreadStatus, string> = { draft: 'Draft', improve: 'Needs editing', ready: 'Ready', open: 'To address', reply: 'To reply', addressed: 'Addressed', resolved: 'Resolved' };
-  const HINTS: Record<PrrThreadStatus, string | null> = {
-    draft: null, improve: 'You want to change it', ready: 'You are happy to submit your review with it',
-    open: null, reply: 'Private to you', addressed: 'Private to you', resolved: 'Everyone sees this on GitHub'
-  };
-
   // GitHub's resolved wins over a saved status, and a status of the other kind of comment counts as none
   function of(data: PrrStatusData): PrrThreadStatus | null {
     if (data.resolved) return 'resolved';
@@ -66,12 +61,10 @@ interface PrrUi { setStatus: PrrSetStatus }
       const kept = to === 'addressed' || to === 'reply' ? to : null;
       if (status === 'resolved') on.unresolve!(kept); else on.set(kept);
     };
-    // on a resolved thread either of the others presses GitHub's Unresolve, which everyone sees: the hint says so
-    const hint = (value: PrrThreadStatus) => (status !== 'resolved' ? HINTS[value] : value === 'open' ? 'Unresolves this on GitHub' : value === 'addressed' || value === 'reply' ? 'Unresolves on GitHub. Private to you' : HINTS[value]);
-    const groups: PrrMenuGroup[] = fixed ? [] : [{ title: reply ? 'This conversation' : undefined, items: offered.map((value) => ({ label: WORDS[value], hint: why(value) || (!submitted && value === 'resolved' ? null : hint(value)), selected: status === value, disabled: !!data.busy || !!why(value), onSelect: choose(value) })) }];
+    const groups: PrrMenuGroup[] = fixed ? [] : [{ title: reply ? 'This conversation' : undefined, items: offered.map((value) => ({ label: WORDS[value], hint: why(value), selected: status === value, disabled: !!data.busy || !!why(value), onSelect: choose(value) })) }];
     if (reply) {
       const drafted: PrrThreadStatus[] = ['draft', 'improve', 'ready'], chosen = of({ status: reply.status });
-      groups.push({ title: 'Your pending reply', items: drafted.map((value) => ({ label: WORDS[value], hint: HINTS[value], selected: chosen === value, onSelect: () => on.setReply!(value === 'draft' ? null : value as PrrStatusName) })) });
+      groups.push({ title: 'Your pending reply', items: drafted.map((value) => ({ label: WORDS[value], selected: chosen === value, onSelect: () => on.setReply!(value === 'draft' ? null : value as PrrStatusName) })) });
     }
     const done = status === 'resolved';
     const menu = UI.menu.build({ label: status ? (data.prefix || 'Status') + ': ' + WORDS[status] : 'Set status', icon: done ? 'check' : null, dot: done ? null : status,
