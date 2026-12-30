@@ -79,7 +79,8 @@ This also needs the helper and an AI. After you push, open the **Copy prompt** m
 
 | Message | What to do |
 |---|---|
-| You have a pending review, so nothing was sent. | Submit or discard your review first |
+| Added to your pending review. Others see it when you submit. | Submit your review when you are ready |
+| You already have a pending reply here. | Edit or submit the pending reply |
 | GitHub did not answer. | Check the thread before you send it again |
 | We could not confirm it was sent. | Check the thread before you try again |
 | GitHub refused the reply, so nothing was sent. | Check that you can comment on this pull request |

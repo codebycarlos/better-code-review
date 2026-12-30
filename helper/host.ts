@@ -17,12 +17,15 @@ import * as comments from './ops/comments.ts';
 import * as files from './ops/files.ts';
 import * as github from './ops/github.ts';
 import { HostError, PROTOCOL } from './ops/index.ts';
+import * as local from './ops/local.ts';
 import * as pull from './ops/pull.ts';
 import * as replies from './ops/replies.ts';
 import * as reviews from './ops/reviews.ts';
+import * as revert from './ops/revert.ts';
 import * as shared from './ops/shared.ts';
 import * as since from './ops/since.ts';
 import * as status from './ops/status.ts';
+import * as store from './ops/store.ts';
 import * as threads from './ops/threads.ts';
 
 const MAX_REPLY = 1000 * 1000;                  // Chrome refuses a reply over 1 MB
@@ -53,13 +56,14 @@ function hello(): Record<string, unknown> {
     tools: Object.fromEntries(TOOLS.map((name) => [name, Boolean(pull.which(name))])),
     ais: checklist.ais(),
     shared: [...shared.FIELDS],
+    ...local.folders(),
   };
 }
 
 /** hello, and the OPS of every module in ops/. Listed by hand: a compiled program has no folder to read. */
 function collectOps(): Ops {
   const found: Ops = { hello };
-  for (const module of [checkouts, checks, comments, files, github, replies, reviews, shared, since, status, threads]) {
+  for (const module of [checkouts, checks, comments, files, github, local, replies, reviews, revert, shared, since, status, threads]) {
     for (const [name, handler] of Object.entries(module.OPS)) {
       if (Object.hasOwn(found, name)) throw new Error(`request ${name} is defined twice`);
       found[name] = handler;
@@ -69,6 +73,26 @@ function collectOps(): Ops {
 }
 
 const isObject = (value: unknown): value is Msg => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const NAMED = /^[a-z_.]{1,40}$/i;
+const PR_NAMED = /^(https:\/\/github\.com\/)?[\w.-]+\/[\w.-]+(#|\/pull\/)\d+$/;
+
+/** One line of the log: version, request or job, pull request, duration and how it went. Only names that match a pattern go
+ *  in, so no words of a comment, prompt or file can. */
+function record(msg: unknown, started: number, outcome: string): void {
+  const given: any = isObject(msg) ? msg : {};
+  const name = String(given.op ?? given.job ?? '');
+  if (name === 'delete_data') return;      // it removes the log
+  const about = given.input?.pr;
+  const pr = String(given.owner ? `${given.owner}/${given.repo}#${given.pr}` : about?.url ?? about ?? '');
+  store.writeLog(`${manifest.version} ${NAMED.test(name) ? name : '-'} ${PR_NAMED.test(pr) ? pr : '-'} ${Date.now() - started}ms ${outcome}`);
+}
+
+/** Where a bug happened, without its message, which can quote what was being read. */
+function trace(err: unknown): void {
+  const { name, stack } = err as Error;
+  store.writeLog([name, ...String(stack).split('\n').filter((line) => line.startsWith('    at '))].join('\n'));
+}
 
 /** One reply for one request. Never throws: a failure becomes {ok: false, state, detail}. */
 function answer(ops: Ops, msg: unknown): Record<string, unknown> {
@@ -83,6 +107,7 @@ function answer(ops: Ops, msg: unknown): Record<string, unknown> {
   } catch (err) {
     if (err instanceof HostError) return { ...base, ok: false, state: err.state, detail: err.detail.slice(0, 200) };
     // a bug in the helper must reach the extension as one line, not as a dead process
+    trace(err);
     const { name, message } = err as Error;
     return { ...base, ok: false, state: 'host-error', detail: `${name}: ${message}`.slice(0, 200) };
   }
@@ -158,12 +183,14 @@ const failed = (code: string, message: string) => ({ ok: false, error: { code, m
 async function relay(msg: Msg, read: Read): Promise<void> {
   const { ai: name, ...request } = msg;
   const command = adapter(name);
+  const started = Date.now();
   if (!command) {
+    record(msg, started, 'error missing');
     const own = typeof name === 'string' && ADAPTER_NAME.test(name)
       ? ` If you are adding your own, its program goes at ~/.local/share/better-code-review/adapters/${name}/adapter.` : '';
     return send(failed('missing', 'That AI is not set up on this computer. Open Preferences, then Your AI adapter, to choose another.' + own));
   }
-  let reply: unknown;
+  let reply: any;
   try {
     const child = spawn(command[0]!, command.slice(1), { stdio: ['pipe', 'pipe', 'inherit'], detached: true });
     child.on('error', () => { /* its output ends, which is answered below */ });
@@ -188,9 +215,12 @@ async function relay(msg: Msg, read: Read): Promise<void> {
     const head = await output(4);
     const size = head.readUInt32LE();
     reply = JSON.parse((await output(size)).toString('utf8'));
-  } catch {
+  } catch (err) {
+    trace(err);
     reply = failed('failed', 'Your AI did not answer. Try again.');
   }
+  // not the details: they can hold code
+  record(msg, started, reply?.ok === false ? `error ${`${reply.error?.code}: ${reply.error?.message}`.slice(0, 2000)}` : 'ok');
   await send(reply);
 }
 
@@ -214,6 +244,9 @@ export async function serve(): Promise<number> {
       await relay(msg, read);
       return 0;
     }
-    await send(answer(ops, msg));
+    const started = Date.now();
+    const reply = answer(ops, msg);
+    record(msg, started, reply.ok ? 'ok' : `error ${reply.state}`);
+    await send(reply);
   }
 }

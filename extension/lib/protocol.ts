@@ -8,7 +8,7 @@ declare var PRR_CONTRACT: Readonly<{
   version: number;
   oldest: number;
   message: Readonly<Record<'LOAD' | 'ROW_OP' | 'OPEN_OPTIONS' | 'INBOX' | 'AI_RUNNING', string>>;
-  op: Readonly<Record<'HELLO' | 'LIST_REVIEWS' | 'GET_REVIEW' | 'PR_SEEN' | 'PENDING_COMMENTS' | 'START_REVIEW' | 'CANCEL_REVIEW' | 'REVIEW_STATUS' | 'GITHUB_INFO' | 'PR_CHECKS' | 'PR_COMMENTS' | 'PR_FILES' | 'COMMENT_SAVE' | 'COMMENT_UPDATE' | 'REPLY_SEND' | 'REPLY_DRAFTS' | 'REPLY_DRAFT_SAVE' | 'REPLY_FACTS' | 'CHANGES_CHECK' | 'FIND_CHECKOUTS' | 'SYNC_PUSH' | 'SYNC_PULL', string>>;
+  op: Readonly<Record<'HELLO' | 'LIST_REVIEWS' | 'GET_REVIEW' | 'PR_SEEN' | 'PENDING_COMMENTS' | 'START_REVIEW' | 'CANCEL_REVIEW' | 'REVIEW_STATUS' | 'GITHUB_INFO' | 'PR_CHECKS' | 'PR_COMMENTS' | 'PR_FILES' | 'COMMENT_SAVE' | 'COMMENT_UPDATE' | 'REPLY_SEND' | 'REPLY_PENDING' | 'REVERT' | 'OPEN_LOGS' | 'SET_REVIEWS_FOLDER' | 'DELETE_DATA' | 'REPLY_DRAFTS' | 'REPLY_DRAFT_SAVE' | 'REPLY_FACTS' | 'CHANGES_CHECK' | 'FIND_CHECKOUTS' | 'SYNC_PUSH' | 'SYNC_PULL', string>>;
   state: readonly string[];
   OUTDATED: readonly string[];
   hostName: string;
@@ -57,7 +57,8 @@ declare var PRR_CONTRACT: Readonly<{
                          PR_CHECKS: 'pr_checks',
                          PR_COMMENTS: 'pr_comments', PR_FILES: 'pr_files', COMMENT_SAVE: 'comment_save',
                          COMMENT_UPDATE: 'comment_update',
-                         REPLY_SEND: 'reply_send', REPLY_DRAFTS: 'reply_drafts', REPLY_DRAFT_SAVE: 'reply_draft_save', REPLY_FACTS: 'reply_facts', CHANGES_CHECK: 'since_check',
+                         REPLY_SEND: 'reply_send', REPLY_PENDING: 'reply_pending', REVERT: 'revert', OPEN_LOGS: 'open_logs',
+                         SET_REVIEWS_FOLDER: 'set_reviews_folder', DELETE_DATA: 'delete_data', REPLY_DRAFTS: 'reply_drafts', REPLY_DRAFT_SAVE: 'reply_draft_save', REPLY_FACTS: 'reply_facts', CHANGES_CHECK: 'since_check',
                          FIND_CHECKOUTS: 'find_checkouts',
                          SYNC_PUSH: 'sync.push', SYNC_PULL: 'sync.pull' }),
     // Every failed reply carries one of these in `state`.

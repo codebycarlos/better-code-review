@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS number (owner TEXT, repo TEXT, pr INTEGER, node TEXT,
   PRIMARY KEY (owner, repo, pr, node), UNIQUE (owner, repo, pr, number));
 -- what the agent changed, with the old value (JSON), so it can be put back by hand
 CREATE TABLE IF NOT EXISTS agent_log (id INTEGER PRIMARY KEY, time TEXT NOT NULL, pr TEXT, node TEXT, field TEXT, old TEXT, new TEXT);
--- reply records: a 'sending' row is committed before GitHub is called
+-- a 'sending' row is committed before GitHub is called, so two presses cannot write at once
 CREATE TABLE IF NOT EXISTS reply (owner TEXT, repo TEXT, pr INTEGER, comment INTEGER, state TEXT NOT NULL, data TEXT, at TEXT NOT NULL,
   PRIMARY KEY (owner, repo, pr, comment));
 CREATE TABLE IF NOT EXISTS cache (name TEXT, key TEXT, at REAL NOT NULL, reply TEXT NOT NULL, PRIMARY KEY (name, key));

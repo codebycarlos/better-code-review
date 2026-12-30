@@ -1,6 +1,8 @@
 // review_status: what the saved reviews of a pull request say is running, how the last one ended, and the review to show.
 import { statSync } from 'node:fs';
 import path from 'node:path';
+import { cacheRead, cacheWrite } from '../db.ts';
+import * as gc from './github_comments.ts';
 import { HostError, readReport, reviewPath } from './index.ts';
 import * as pull from './pull.ts';
 import * as store from './store.ts';
@@ -27,6 +29,23 @@ function quiet(name: string): number {
   } catch {
     return 0;
   }
+}
+
+/** The reviewed commit's message, as the commit block shows it, or null when GitHub cannot be read. A commit never changes. */
+function commitOf(slug: string, sha: string): Record<string, unknown> | null {
+  const key = `${slug}@${sha}`.toLowerCase();
+  let message = cacheRead('commit', key, 30 * 24 * 3600)?.message as string | undefined;
+  if (message === undefined) {
+    try {
+      message = gc.gh(['api', `repos/${slug}/commits/${sha}`, '--jq', '.commit.message']).trim().slice(0, 4000);
+    } catch {
+      return null;
+    }
+    if (!message) return null;
+    cacheWrite('commit', key, { message });
+  }
+  const [title = '', ...rest] = message.split('\n');
+  return { hash: sha, title, description: rest.join('\n').trim() || null, url: `https://github.com/${slug}/commit/${sha}` };
 }
 
 function runningReply(startedAt: string, data: any, name: string): Record<string, unknown> {
@@ -77,6 +96,7 @@ function reviewStatus(msg: Msg): Record<string, unknown> {
     review = {
       id: row.id, head_sha: row.head_sha, created_at: row.created_at, findings: row.findings, matches_head: head ? same : null,
       decision: row.verdict, rules: data.conventions?.count ?? null, message: data.message || '',
+      commit: commitOf(`${owner}/${repo}`, row.head_sha),
     };
     comments = commentsOf(data);
     if (skipped.length && !last && !running) {

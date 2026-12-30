@@ -20,6 +20,13 @@ const SKIP = ['node_modules', 'Library', 'Applications', 'Movies', 'Music', 'Pic
 // macOS asks before a program reads these, so they are read only when nothing was found elsewhere
 const ASKS = ['Documents', 'Desktop', 'Downloads'];
 
+/** A pattern for any kind of address of github.com/<repo>, between `before` and `after`. */
+export function urlOf(repo: string, before = '^', after = '$', flags = 'i'): RegExp {
+  const escaped = repo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // github.com-work is a host name of your own from ~/.ssh/config
+  return new RegExp(`${before}\\S*\\bgithub\\.com[^/:\\s]*(:\\d+)?[:/]/*${escaped}(\\.git)?/?${after}`, flags);
+}
+
 /** Whether this folder is a clone with github.com/<repo> as one of its remotes, by any kind of address. */
 export function isClone(folder: string, repo: string): boolean {
   let text: string;
@@ -34,9 +41,7 @@ export function isClone(folder: string, repo: string): boolean {
   } catch {
     return false;
   }
-  const escaped = repo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  // github.com-work is a host name of your own from ~/.ssh/config
-  return new RegExp(`^\\s*url\\s*=\\s*\\S*\\bgithub\\.com[^/:\\s]*(:\\d+)?[:/]/*${escaped}(\\.git)?/?\\s*$`, 'im').test(text);
+  return urlOf(repo, '^\\s*url\\s*=\\s*', '\\s*$', 'im').test(text);
 }
 
 /** Nearest folders first, so a clone near the home folder is found even when the time runs out. */

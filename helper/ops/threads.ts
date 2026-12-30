@@ -174,7 +174,7 @@ const words = (text: string): string => text.replaceAll('\r\n', '\n').split('\n'
 type State = 'ok' | 'gone' | 'elsewhere' | 'not-yours' | 'submitted';
 
 /** [state, body] of one comment on a fresh read. elsewhere: it is on another pull request. */
-function onGithub(nodeId: string, slug: string, pr: number): [State, string] {
+function onGithub(nodeId: string, slug: string, pr: number): [State, string, string?] {
   let data: any;
   try {
     data = gc.graphql(gc.ONE, { id: nodeId }).data || {};
@@ -187,7 +187,7 @@ function onGithub(nodeId: string, slug: string, pr: number): [State, string] {
   if (node.author?.login !== data.viewer?.login) return ['not-yours', ''];
   const where = node.pullRequest || {};
   if (where.number !== pr || String(where.repository?.nameWithOwner).toLowerCase() !== slug.toLowerCase()) return ['elsewhere', ''];
-  return [node.pullRequestReview?.state === 'PENDING' ? 'ok' : 'submitted', node.body || ''];
+  return [node.pullRequestReview?.state === 'PENDING' ? 'ok' : 'submitted', node.body || '', node.bodyHTML];
 }
 
 const REFUSED = {
@@ -195,7 +195,7 @@ const REFUSED = {
   'not-yours': 'Only your own pending comments can be changed.',
   submitted: 'Your review was submitted. Nothing was written.',
   elsewhere: 'This comment is on another pull request. Nothing was written.',
-  changed: 'Your comment changed after this suggestion. Nothing was written.',
+  changed: 'The comment changed, so nothing was saved.',
   busy: 'This comment is already being updated. Your text is kept.',
 };
 
@@ -240,7 +240,8 @@ export function commentUpdate(msg: Msg): Record<string, unknown> {
   if (no) return no;
   const out: Record<string, unknown> = { updated: true, node_id: node, body: text };
   try {
-    const [state, body] = onGithub(node, slug, pr);
+    const [state, body, html] = onGithub(node, slug, pr);
+    if (html) out.html = html;
     if (state === 'submitted') out.message = SUBMITTED_SAME_MOMENT;
     if (body) out.body = gc.stripMarker(body);
   } catch (err) {

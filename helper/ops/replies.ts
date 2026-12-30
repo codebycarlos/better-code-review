@@ -1,17 +1,27 @@
-// Replies to review threads: reply_send.
+// Replies to review threads: reply_send and reply_pending.
 //
-// reply_send is the only request of the extension that writes something others can see. It reads GitHub first. A pending
-// review of the viewer's stops it. It never sends a second time by itself.
+// reply_send is the only request of the extension that writes something others can see. It reads GitHub first. With a pending
+// review of the viewer's the reply goes into that review. reply_pending only ever adds to a pending review, and starts one if
+// there is none. Neither sends a second time by itself.
 import { db, tx } from '../db.ts';
 import * as gc from './github_comments.ts';
 import { HostError } from './index.ts';
 import * as pull from './pull.ts';
+import { pages } from './threads.ts';
 
 const CALLERS = ['github', 'extension'];
 const TEXT_MAX = 65000;
 const STALE_MS = 10 * 60 * 1000;
 const ROWS = '.[] | {id: .id, node_id: .node_id, in_reply_to_id: .in_reply_to_id, body: .body, user: .user.login, '
   + 'review: .pull_request_review_id, url: .html_url}';
+const ADDED = 'Added to your pending review. Others see it when you submit.';
+const PENDING_COMMENT = 'databaseId pullRequestReview{state}';
+const PENDING_THREADS = `query($owner:String!,$repo:String!,$pr:Int!,$after:String){repository(owner:$owner,name:$repo){pullRequest(number:$pr){
+id reviews(states:PENDING,first:1){nodes{id}} reviewThreads(first:50,after:$after){pageInfo{hasNextPage endCursor} nodes{id
+comments(first:100){nodes{${PENDING_COMMENT}}} tail:comments(last:20){nodes{${PENDING_COMMENT}}}}}}}}`;
+const START = 'mutation($pr:ID!){addPullRequestReview(input:{pullRequestId:$pr}){pullRequestReview{id}}}';
+const ADD = 'mutation($review:ID!,$thread:ID!,$body:String!){addPullRequestReviewThreadReply(input:{pullRequestReviewId:$review,'
+  + 'pullRequestReviewThreadId:$thread,body:$body}){comment{id databaseId url bodyHTML}}}';
 type Where = 'thread' | 'pending' | 'elsewhere' | 'unchecked';
 const WHERE_WORDS: Record<Where, string> = {
   thread: '',
@@ -93,14 +103,55 @@ function post(slug: string, pr: number, root: number, text: string): { id: numbe
   return { id: answer.id, node_id: answer.node_id || '', url: answer.html_url || '' };
 }
 
-function send(slug: string, pr: number, comment: number, text: string): Record<string, unknown> {
+/** Adds the reply to your pending review, starting one if there is none. The reply is never sent without a review's id:
+ *  GitHub would post it at once. */
+function addPending(key: PrKey, comment: number, text: string): Record<string, any> {
+  const no = (reason: string, message: string): Record<string, unknown> => ({ added: false, reason, message });
+  const [owner, repo, pr] = key;
+  return sending(key, 0, () => no('busy', 'A reply on this pull request is already being added.'), () => {
+    let thread: any, pullId = '', review = '';
+    try {
+      for (const [, found, threads] of pages(PENDING_THREADS, `${owner}/${repo}`, pr, 'reviewThreads')) {
+        pullId = found.id;
+        review = found.reviews.nodes[0]?.id || '';
+        thread = threads.find((t) => [...t.comments.nodes, ...t.tail.nodes].some((c: any) => c.databaseId === comment));
+        if (thread) break;
+      }
+      if (!thread) return no('not-found', 'That comment is not on this pull request. Nothing was added.');
+      const root: number = thread.comments.nodes[0].databaseId;
+      if ([...thread.comments.nodes, ...thread.tail.nodes].some((c: any) => c.databaseId !== root && c.pullRequestReview?.state === 'PENDING')) {
+        return no('pending-reply', 'You already have a pending reply here.');
+      }
+      review ||= gc.graphql(START, { pr: pullId }).data?.addPullRequestReview?.pullRequestReview?.id || '';
+      if (!review) return no('github', 'GitHub did not start a review, so nothing was added.');
+    } catch (err) {
+      if (!(err instanceof gc.GitHubError)) throw err;
+      return no('github', `GitHub did not answer, so nothing was added. (${err.message.slice(0, 120)})`);
+    }
+    try {
+      const reply = gc.graphql(ADD, { review, thread: thread.id, body: text }).data?.addPullRequestReviewThreadReply?.comment;
+      if (!reply?.id) throw new gc.GitHubError('GitHub gave no id');
+      return {
+        added: true, reply_id: reply.databaseId, node_id: reply.id, url: reply.url || '', thread: thread.comments.nodes[0].databaseId,
+        ...(reply.bodyHTML ? { html: reply.bodyHTML } : {}), message: ADDED,
+      };
+    } catch (err) {
+      if (!(err instanceof gc.GitHubError)) throw err;
+      return no('github', `GitHub did not confirm the reply. Look at the thread before you try again. (${err.message.slice(0, 120)})`);
+    }
+  });
+}
+
+function send([owner, repo, pr]: PrKey, comment: number, text: string): Record<string, unknown> {
+  const slug = `${owner}/${repo}`;
   let root: number | null, thread: any[];
   try {
     const viewer = gc.readViewer();
     [root, thread] = threadOf(slug, pr, comment);
     if (root === null) return refused('not-found', 'That comment is not on this pull request. Nothing was sent.');
     if (hasPending(slug, pr, viewer)) {
-      return refused('pending-review', 'You have a pending review, so nothing was sent. Submit or discard it, then press Reply.');
+      const { added, ...rest } = addPending([owner, repo, pr], comment, text);
+      return { sent: added, ...rest, ...(added ? { where: 'pending' } : {}) };
     }
   } catch (err) {
     if (!(err instanceof gc.GitHubError)) throw err;
@@ -121,15 +172,22 @@ function send(slug: string, pr: number, comment: number, text: string): Record<s
   return out;
 }
 
-function replySend(msg: Msg): Record<string, unknown> {
-  if (!CALLERS.includes(msg?.caller as string)) throw new HostError('not-allowed', 'reply_send is not open to this caller.');
+function replyOf(msg: Msg, op: string): [PrKey, number, string] {
+  if (!CALLERS.includes(msg?.caller as string)) throw new HostError('not-allowed', `${op} is not open to this caller.`);
   const [owner, repo, pr] = pull.target(msg);
   const text = cleanText(msg.text), comment = positive(msg.comment_id);
   if (!text) throw new HostError('bad-message', `text of up to ${TEXT_MAX} characters is needed`);
   if (!comment) throw new HostError('bad-message', 'comment_id is needed');
-  return sending([owner, repo, pr], comment,
-    () => refused('busy', 'A reply to this comment is already being sent. Look at the thread before you send it again.'),
-    () => send(`${owner}/${repo}`, pr, comment, text));
+  return [[owner, repo, pr], comment, text];
 }
 
-export const OPS: Ops = { reply_send: replySend };
+function replySend(msg: Msg): Record<string, unknown> {
+  const [key, comment, text] = replyOf(msg, 'reply_send');
+  return sending(key, comment,
+    () => refused('busy', 'A reply to this comment is already being sent. Look at the thread before you send it again.'),
+    () => send(key, comment, text));
+}
+
+const replyPending = (msg: Msg): Record<string, unknown> => addPending(...replyOf(msg, 'reply_pending'));
+
+export const OPS: Ops = { reply_send: replySend, reply_pending: replyPending };

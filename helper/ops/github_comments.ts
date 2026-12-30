@@ -9,7 +9,7 @@ export const SAFE = /^[A-Za-z0-9._:/#@+-]{1,120}$/;
 export const MARK = /<!--[ \t]*pr-review:([0-9]+)((?:[ \t]+[a-z_]+=[^ \t\n\r\f\v>]+)+)[ \t]*-->/g;
 const REVIEWS = '.[] | {id: .id, node_id: .node_id, state: .state, user: .user.login}';
 const COMMENTS = '.[] | {id: .id, node_id: .node_id, path: .path, line: .line, start_line: .start_line, side: .side, body: .body, user: .user.login}';
-export const ONE = `query($id:ID!){viewer{login} node(id:$id){... on PullRequestReviewComment{body author{login} pullRequestReview{state} pullRequest{number repository{nameWithOwner}}}}}`;
+export const ONE = `query($id:ID!){viewer{login} node(id:$id){... on PullRequestReviewComment{body bodyHTML author{login} pullRequestReview{state} pullRequest{number repository{nameWithOwner}}}}}`;
 const EDIT = `mutation($id:ID!,$body:String!){updatePullRequestReviewComment(input:{pullRequestReviewCommentId:$id,body:$body}){clientMutationId}}`;
 
 export class GitHubError extends Error {

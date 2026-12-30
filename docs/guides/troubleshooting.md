@@ -21,6 +21,8 @@
 
 ## The helper and AI adapter (optional)
 
+See also [The helper](helper.md).
+
 | Message | What to do |
 |---|---|
 | The helper is not installed. | Open Preferences, then **Helper**, and follow the steps, then restart Chrome |
@@ -35,7 +37,7 @@ For messages on the AI review row, see [When something goes wrong](ai-review.md#
 | Message | What to do |
 |---|---|
 | The AI is not signed in. | Open a terminal and sign in to your AI command |
-| Your comment changed after this suggestion. Nothing was written. | Ask for a new suggestion |
+| The comment changed, so nothing was saved. | Ask for a new suggestion |
 | Your review was submitted. Nothing was written. | Copy the suggestion and edit the posted comment |
 | Your review was submitted at the same moment, so this edit is public. | Check the comment on GitHub |
 
