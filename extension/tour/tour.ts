@@ -119,7 +119,7 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
   // what the step on screen has to stop before the next one is drawn
   const drawn: (() => void)[] = [];
 
-  interface State { status: string | null; body: string; under: HTMLElement; cancel?: () => void }
+  interface State { status: string | null; body: string; under: HTMLElement; cancel?: () => void; draw?: () => void }
   interface Show { place?: string; submitted?: boolean; number?: number; convention?: { title: string; text: string }; changed?: () => void; edited?: () => void; addressed?: () => void }
   const fresh = (body = BODY, status: string | null = null): State => ({ status, body, under: el('div', { class: 'tour-under' }) });
   const put = (state: State, node: Node) => state.under.replaceChildren(shadowed('tour-block', node as HTMLElement));
@@ -149,13 +149,13 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
       const edit = () => work(scene, state, 'Edit', 'editing this', () => {
         const was = state.body;
         state.body = REWORDED;
-        draw();
-        put(state, UI.resultBox.box({ tone: 'done', title: 'Edited', undo: true }, { undo: () => { state.body = was; draw(); state.under.replaceChildren(); } }));
+        state.draw!();
+        put(state, UI.resultBox.box({ tone: 'done', title: 'Edited', undo: true }, { undo: () => { state.body = was; state.draw!(); state.under.replaceChildren(); } }));
         show.edited?.();
       });
       const address = () => work(scene, state, 'Address', 'addressing this', () => {
         state.status = 'addressed';
-        draw();
+        state.draw!();
         put(state, UI.resultBox.box({ tone: 'done', title: 'Addressed', commits: [commit()] }, { dismiss: () => state.under.replaceChildren() }));
         changed();
         show.addressed?.();
@@ -183,6 +183,8 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
       if (to) UI.kit.returnFocus(to);
       else if (held) foot.menu?.button.focus();
     }
+    // work that finishes later redraws through this: the card on screen, not the one its button was pressed on
+    state.draw = draw;
     draw();
     return { node: el('div', { class: 'tour-comment' }, slot), draw };
   }
