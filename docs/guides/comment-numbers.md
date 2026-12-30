@@ -2,19 +2,19 @@
 
 There are two ways to tell your agent which comment you mean:
 
-- **Say its number.** Every comment on a pull request gets one, shown in its header as **Comment #2**. It's quickest when you have several comments to go through.
-- **Paste its link.** Press the copy button on the **Comment #2** label to copy the comment's link in one click, then paste it into your agent's chat. It's handy for one comment, because the link also says which pull request it's on.
+- **Say its number**, shown in the comment's header as **Comment #2**. Best when you have several to go through.
+- **Paste its link.** Press the copy button on that label. Best for one comment, because the link also says which pull request it's on.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/comment-number-dark.png">
-  <img src="../images/comment-number-light.png" width="800" alt="A pending comment whose header has a Comment #1 label.">
+  <img src="../images/comment-number-light.png" width="800" alt="A pending comment with a Comment #1 label and its copy button in the header.">
 </picture>
 
-You need [the helper](getting-started.md#install-the-helper) and an agent connected to it. See [Work with your agent](work-with-your-agent.md).
+You need the [helper](getting-started.md#install-the-helper) and an [agent connected to it](work-with-your-agent.md).
 
 ## Examples
 
-To use numbers, start with the pull request's link, so your agent knows where to look. After that, the numbers are enough. You can leave out the `#`. The words are yours: your agent reads them as it would any other request.
+Start with the pull request's link. After that, the numbers are enough, with or without the `#`. Use your own words.
 
 ### Go through a review you received
 
@@ -27,7 +27,7 @@ Go through the comments on https://github.com/octocat/hello-world/pull/42
 #5 - already done, mark it addressed
 ```
 
-Your agent changes code only if it is running in your copy of the repository. It saves reply drafts for you to read and send.
+Reply drafts are saved for you to read and send.
 
 ### Tidy your own review before you submit it
 
@@ -39,43 +39,23 @@ On https://github.com/octocat/hello-world/pull/42
 #4 - mark as ready
 ```
 
-Your agent can only rewrite your own pending comments.
-
-### Ask about one comment
-
-```text
-Is comment #3 on https://github.com/octocat/hello-world/pull/42 right? Check the code before you answer.
-```
-
-Or paste the comment's link:
+### Other things to ask
 
 ```text
 Is this right? https://github.com/octocat/hello-world/pull/42#discussion_r1234567890
-```
-
-### Compare or group comments
-
-```text
 Do comments #2 and #6 ask for the same thing? If so, fix both in one commit.
-```
-
-### Leave some out
-
-```text
 Address every open comment except #4 and #7.
 ```
 
 ## How numbers work
 
-- The first time the helper reads a pull request, it numbers the comments from oldest to newest. Later comments get the next number.
-- Numbers follow age, not place on the page, so comment #4 can be above comment #1.
+- Comments are numbered oldest first, so #4 can be above #1 on the page. Later ones get the next number.
 - Replies, pending comments and general comments get numbers too.
-- A number stays the same when you reload, edit the comment or submit your review.
-- A deleted comment's number is never used again. If you delete comment #2, comment #3 is still comment #3.
+- A number never changes and is never reused, even if the comment is deleted.
 
 ## Limits
 
-- **Numbers are private to your computer.** A colleague can see different ones, so don't use them in comments on GitHub. There, `#2` links to issue or pull request 2. To point a colleague at a comment, send its link. They can't open a link to a pending comment until you submit your review.
+- **Numbers are private to your computer.** Don't use them in comments on GitHub, where `#2` links to issue or pull request 2. Send a colleague the comment's link instead. A link to a pending comment works for them only after you submit.
 - Review summaries have no number. Neither do comments after the first 100 in one conversation.
 - **Delete all data** in Preferences starts the numbers again.
 
@@ -84,6 +64,7 @@ Address every open comment except #4 and #7.
 | What you see | What to do |
 |---|---|
 | No number on a comment | Check that the helper is [installed and up to date](getting-started.md#install-the-helper), then reload the page. A new comment gets its number the next time the helper reads the pull request |
-| "Comment #2 is no longer on this pull request." | The comment was deleted. Use another number |
+| "Comment #2 is no longer on this pull request." | The comment was deleted |
 | "There is no comment #9 on this pull request." | Check the number, and that your agent has the right pull request |
-| "The comment in that link is not on this pull request." | The comment was deleted, or the link was shortened. Copy it again |
+| "The comment in that link is not on this pull request. It may have been deleted." | Copy the link again |
+| "That link is to a comment on another pull request" | Give your agent that pull request's link |

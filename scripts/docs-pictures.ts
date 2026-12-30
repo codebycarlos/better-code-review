@@ -25,7 +25,7 @@ const STEADY = ['--disable-gpu', '--disable-partial-raster', '--disable-skia-run
 interface ShotOptions { from?: string; to?: string; crop?: number; tallest?: number; press?: string; hover?: string; height?: number; width?: number; whole?: boolean; alone?: boolean; above?: number }
 type Story = [title: string, story: string, opts?: ShotOptions];
 const card: ShotOptions = { from: 'section.file' };
-// no helper and no agent: the pictures under "Only the extension"
+// no helper and no agent: what the extension shows on its own
 const only: ShotOptions = { alone: true };
 const onlyCard: ShotOptions = { ...card, ...only };
 const SHOTS: [name: string, ...story: Story][] = [
@@ -79,9 +79,7 @@ const SCENES: Record<string, Scene> = {
     { x: 30, y: 130, story: ['Reviewers row', 'Reviewed', { from: '#storybook-root > *', to: '#storybook-root > *', crop: 0, width: 288 }] },
     { x: 332, y: 28, story: ['5a/1 Comment blocks', 'YourPendingAiComment', box(540)] }] },
   improve: { panels: [{ x: 84, y: 28, story: ['5b/1 Edit', 'Edited', box(720)] }] },
-  follow: { panels: [
-    { x: 24, y: 46, story: ['6 and 7/Replies and coming back', 'LooksAddressed', box(420)] },
-    { x: 452, y: 20, story: ['6 and 7/Replies and coming back', 'Draft', box(420)] }] }
+  follow: { panels: [{ x: 180, y: 28, story: ['6 and 7/Replies and coming back', 'LooksAddressed', box(520)] }] }
 };
 const README = 'readme/';
 const NAMES = [...SHOTS.map(([name]) => name), ...Object.keys(SCENES).map((name) => README + name)];

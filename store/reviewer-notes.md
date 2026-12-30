@@ -9,15 +9,16 @@ Without any extra software:
 1. Install. A tab opens: press "Agree and turn on".
 2. Open a pull request you can comment on, ideally in your own test repository, then the "Files changed" tab.
 3. Add a line comment and press "Start a review". The comment stays pending.
-4. Under the comment, press "Set status" and choose "Ready". The progress bar above the files counts it, and the arrows beside the bar move between comments.
+4. Under the comment, open "Status: Draft" and choose "Ready". The progress bar above the files counts it, and the arrows beside the bar move between comments.
 5. Press the "Copy prompt" icon. It puts text on the clipboard.
-6. Submit the review with GitHub's own button. The status menu then has "Open", "Addressed" and "Resolved". "Addressed" stays in the browser. "Resolved" presses GitHub's own "Resolve conversation" button.
+6. Submit the review with GitHub's own button. The status menu then has "To address", "Addressed" and "Resolved". "Addressed" stays in the browser. "Resolved" presses GitHub's own "Resolve conversation" button.
 7. Click the toolbar icon to open the side panel: unfinished reviews and your inbox.
 
-Some features need a helper that you install yourself: counting the comments to address on your own pull request, jumping to any file you haven't viewed, reply drafts and checking changes with an agent. When a pull request opens, it reads comments, which conversations are resolved, and the changed files with your "Viewed" marks, using your GitHub command line sign-in. It changes something on GitHub only when you press a button for it, such as "Draft reply", or when an agent you connected resolves or reopens a conversation, or rewrites one of your pending comments.
+Some features need a helper that you install yourself, such as counting comments to address and jumping to files you haven't viewed. When a pull request opens, it reads the comments and changed files with your GitHub command line sign-in. It changes GitHub only when you press a button for it, or when an agent you connected resolves or reopens a conversation or rewrites one of your pending comments.
 It runs on macOS or Linux, with the GitHub command line tool:
 1. Run "gh auth login".
 2. In the extension's Preferences, under "Helper", press "Allow the helper".
 3. Copy the command shown there and run it in a terminal.
-No AI account is needed to test the agent buttons: interface/example/README.md connects a sample adapter whose Edit button only tidies spaces.
+No AI account is needed to test the agent buttons. The "Worked example" on the adapters page below is a sample adapter whose Edit button only tidies spaces. It needs Python 3:
+https://github.com/codebycarlos/better-code-review/blob/main/helper/adapters/README.md
 ```

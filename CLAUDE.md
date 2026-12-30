@@ -1,7 +1,1 @@
-# Better Code Review
-
-Read [docs/ways-of-working.md](docs/ways-of-working.md) before changing anything.
-
-All UI follows Primer, GitHub's design system, and WCAG 2.2 AA.
-
-@docs/ways-of-working.md
+@AGENTS.md

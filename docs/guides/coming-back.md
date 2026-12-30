@@ -4,9 +4,9 @@ For when the author has pushed again after your review.
 
 ## See the changes since your review
 
-On the **Conversation** tab of an open pull request, press **View changes since my review**, beside GitHub's **View reviewed changes** on your newest review. It opens the commits added since on GitHub, where you can comment.
+On the **Conversation** tab of an open pull request, press **View changes since my review** on your newest review. It opens the new commits on GitHub, where you can comment.
 
-There is no link when nothing is new, or when the branch was rewritten (rebase, amend or squash) after your review.
+There is no link when nothing is new, when the branch was rewritten (rebase, amend or squash), or while GitHub hides later items behind **Load more**.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/changes-since-dark.png">
@@ -15,36 +15,30 @@ There is no link when nothing is new, or when the branch was rewritten (rebase, 
 
 ## See the changes since a comment
 
-On the **Conversation** tab, open the three-dot menu of a comment you posted and choose **View changes since this comment**. Replies do not have it, and the same limits apply.
-
-## Set the status
-
-| Status | Meaning |
-|---|---|
-| To address | Not dealt with yet |
-| Addressed | You are happy with it. Private to you |
-| Resolved | Resolved on GitHub, for everyone |
-
-If someone replies after you choose **Addressed**, a **New reply** tag appears and the bar counts the conversation as not done.
-
-To unresolve, choose **To address** or **Addressed**.
+On the **Conversation** tab, open the three-dot menu of a comment you posted and choose **View changes since this comment**. Replies don't have it, and the same limits apply.
 
 ## Check if a comment was addressed
 
 This needs the [helper](getting-started.md#install-the-helper) and an [agent adapter](getting-started.md#connect-an-agent-adapter).
 
-Once there is a newer commit or reply, press the agent button beside the emoji button on a comment, then **Check changes**. To check every posted comment, choose it from the button at the top.
+Press the agent button on a posted comment, then **Check changes**. To check all of them, choose it from the button at the top.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/coming-back-dark.png">
+  <img src="../images/coming-back-light.png" width="800" alt="The menu at the top of a pull request, with Marked comments and Check changes.">
+</picture>
+
+The answer is **Looks addressed**, **Partly addressed**, **Not addressed yet** or **Unsure**. Only you see it.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/looks-addressed-dark.png">
-  <img src="../images/looks-addressed-light.png" width="800" alt="A posted comment with an agent answer saying it looks addressed.">
+  <img src="../images/looks-addressed-light.png" width="800" alt="A posted comment with an Agent check box that says Looks addressed and names the commit.">
 </picture>
 
-The answer is one of: looks addressed, partly addressed, not addressed yet, unsure. Only you see it.
+Then [set its status](replying.md#mark-what-you-have-addressed).
 
 ## Review only the new commits
 
-This needs the [helper](getting-started.md#install-the-helper) and an agent adapter. When there are commits since your last submitted review, press **Review new commits** under **Reviewers**.
+This needs the helper and an agent adapter. If you have run an agent review before and there are commits since your last submitted review, press **Review new commits** under **Reviewers**.
 
 After a force push, it reviews the whole pull request again.
-

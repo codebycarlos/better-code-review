@@ -1,4 +1,4 @@
-// Adds the helper's `mcp` mode to the AI coding tools on this computer, and takes it off. A tool that is missing is skipped.
+// Adds the helper's `mcp` mode to the coding agents on this computer, and takes it off. A tool that is missing is skipped.
 import { spawnSync } from 'node:child_process';
 import * as pull from './ops/pull.ts';
 

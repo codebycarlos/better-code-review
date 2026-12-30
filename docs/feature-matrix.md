@@ -9,7 +9,6 @@
 |---|---|---|---|
 | Mark pending comments Draft, Needs editing or Ready | Yes | Yes | No |
 | Annotations on any comment | Yes | Yes | No |
-| The agent you work in rewrites a pending comment | No | Yes | An agent |
 | Step through your pending comments | When the page shows them all | Yes | No |
 | Step through files you haven't viewed | When the page holds every file | Yes | No |
 | Finish your review | Yes | Yes | No |
@@ -39,7 +38,7 @@
 
 | Feature | Without the helper | With the helper | Uses your agent |
 |---|---|---|---|
-| Mark a conversation To address or Addressed (private to you) | Where GitHub shows its Resolve button | Yes | No |
+| Mark a conversation To address, To reply (someone else's) or Addressed (private to you) | Where GitHub shows its Resolve button | Yes | No |
 | Mark a conversation Resolved (everyone sees it) | Where GitHub shows its Resolve button | Where GitHub shows its Resolve button | No |
 | New reply tag on an Addressed conversation | For replies on the open page | Yes | No |
 | Open in your editor | No | Yes | No |
@@ -48,5 +47,5 @@
 | Hide GitHub Copilot | Yes | Yes | No |
 | Whether a failed check also fails on the base branch | No | Yes | No |
 | Delete your data | Yes | Yes | No |
-| Tools for the agent you work in | No | Yes | An agent |
-| [A number and a link to copy on every comment](guides/comment-numbers.md), to point your agent at it | No | Yes | No |
+| Tools for the agent you work in | No | Yes | The one you work in |
+| [A number and a copy-link button on every comment](guides/comment-numbers.md) | No | Yes | No |

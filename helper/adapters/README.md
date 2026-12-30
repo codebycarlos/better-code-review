@@ -1,25 +1,20 @@
 # Adapters
 
-An adapter connects the Better Code Review Helper to one agent. One is built in:
+An adapter is the small program that connects the Better Code Review Helper to one agent, on macOS and Linux. [Claude Code](https://github.com/codebycarlos/better-code-review/tree/main/helper/adapters/claude) is built in.
 
-- [Claude Code](https://github.com/codebycarlos/better-code-review/tree/main/helper/adapters/claude)
-
-The helper and its adapters run on macOS and Linux only.
-
-To use another agent, open Preferences and, under **Your agent adapter**, choose **Other** and press **Copy prompt**. Paste it into your agent, which writes the adapter.
+To use another agent, open Preferences and, under **Your agent adapter**, choose **Other** and press **Copy prompt**. Paste it into your coding tool. It writes the adapter and tells you the name to type. The code runs on your computer, so read it first.
 
 ## Requirements
 
 - Your adapter is one program at `~/.local/share/better-code-review/adapters/<name>/adapter`. Updating the helper keeps it.
 - `<name>` has up to 40 lower-case letters, numbers and underscores. `claude` is taken.
 - The file is executable (`chmod +x`) and starts with a line such as `#!/usr/bin/env python3`.
-- It reads one request on standard input and writes one answer on standard output. Each is a 4-byte length in the computer's byte order, then that many bytes of JSON.
-- Every answer has `"interface": 2`. Print nothing else on standard output.
+- It reads one request on standard input and writes one answer on standard output, in the form the interface describes. Print nothing else there.
 - It must answer `hello` with your agent's name, its version and `problem` (or `null`), and do every job.
 - Send your agent the `instructions` from the request and the data, with no prompt of your own. People change prompts in Preferences.
 - Don't add steps of your own that post or submit. The person's own setup decides that.
 
-Follow all of `~/.local/share/better-code-review/adapter-kit/INTERFACE.md`: the jobs, fields and limits.
+Follow all of [the adapter interface](https://github.com/codebycarlos/better-code-review/blob/main/interface/INTERFACE.md): the jobs, fields and limits. The helper installs a copy as `~/.local/share/better-code-review/adapter-kit/INTERFACE.md`.
 
 ## Worked example
 

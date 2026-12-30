@@ -1,19 +1,24 @@
 # Better Code Review
 
-Read [docs/ways-of-working.md](docs/ways-of-working.md) before changing anything.
+- For a UI change, follow [CONTRIBUTING-UI.md](CONTRIBUTING-UI.md).
+- For tests, follow [docs/testing.md](docs/testing.md).
+- For how the parts fit, read [docs/architecture.md](docs/architecture.md).
+- Before adding a feature, read [docs/scope.md](docs/scope.md).
+- Before changing how we draw on GitHub, read [docs/github-views.md](docs/github-views.md). When a first fix fails, or the tests pass and GitHub still breaks, add one line there or to [docs/testing.md](docs/testing.md).
+- For the store listing, see [store/README.md](store/README.md).
 
-All UI follows Primer, GitHub's design system, and WCAG 2.2 AA.
+## Wording
 
-For a UI change, follow [CONTRIBUTING-UI.md](CONTRIBUTING-UI.md).
+Say "agent review", "convention" and "agent", not "AI". Name an AI company only where the user chooses one. Keep text short and plain.
 
-For tests, follow [docs/testing.md](docs/testing.md).
+## GitHub actions
 
-Before changing how we draw on GitHub or how we test it, read the index in [docs/learnings/](docs/learnings/README.md). When a first fix fails, or the tests pass and GitHub still breaks, add a learning in the same commit.
+Leave GitHub's save, send and submit buttons to the user. The extension presses Resolve only when the user changes a conversation's status.
 
-## Product screenshots
+## Removing a feature
 
-Regenerating the screenshots means all of them: `docs/images/`, `docs/images/readme/` and `store/images/`. Look at the results before saying they are updated.
+In the same commit, show, export or delete its saved data.
 
-## The helper only passes messages
+## Releases
 
-The helper carries the person's request and its data to their agent. Their agent changes the code with its own permissions: the helper needs no write access to the repository.
+Pushing a `v*` tag only drafts the release on GitHub. Publish it before sending that version to the store, or the install command in Preferences has nothing to download.

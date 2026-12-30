@@ -6,6 +6,13 @@
 - Pills and the round buttons now look the same on Files changed as on the Overview page, and every pill has the same tooltip.
 - The box for an annotation is headed **Annotate**.
 - Every agent action now gets the annotations from the whole thread, and the fixed first line tells your agent to take them into account.
+- Review files now start with `"version": 1` in place of `"format": 2`. Reviews saved by 0.2.0 no longer show.
+- Copied prompts tell your agent where to save a review, and every prompt links to a guide for agents.
+- The tour is seven short steps, each with one thing to try.
+- The agent review row says when the review ran, and links its commit.
+- The annotate buttons show a highlighter in place of a pencil.
+- Review files the helper can't read are no longer listed on the pull request.
+- Helper errors say what to do next.
 
 ## 0.2.0 beta
 
@@ -38,7 +45,7 @@ This version has a new helper and no data migration: uninstall the old helper, t
 - You can choose the reviews folder. It writes a log, with **Open logs** in Preferences.
 - **Delete all data** clears the helper's copy too.
 - Removed `install --rollback` and the adapter checker.
-- Review files have `"version": 1`.
+- Review files use format 2.
 - Windows is not supported.
 
 ### Adapters

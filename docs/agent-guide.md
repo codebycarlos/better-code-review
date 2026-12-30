@@ -1,6 +1,6 @@
 # Guide for agents
 
-You are working with someone who uses Better Code Review, a Chrome extension that adds code review tools to GitHub pull requests. This page is what you need to work with them. Follow the links when a task needs more.
+You are working with someone who uses Better Code Review, a Chrome extension that adds code review tools to GitHub pull requests.
 
 If they have their own instructions for handling code reviews, those come first.
 
@@ -9,7 +9,6 @@ If they have their own instructions for handling code reviews, those come first.
 | Task | Where |
 |---|---|
 | Read and change comments | The [tools](#tools) below |
-| Save a review so it shows on the pull request | [Reviewer contract](reviewer-contract.md), with a [JSON Schema](../format/review.schema.json) and [examples](../format/examples/) |
 | Add review findings to GitHub | [Adding comments to GitHub](reviewer-contract.md#adding-comments-to-github) |
 | Understand statuses and annotations | [Checking comments](guides/checking-comments.md) |
 | Replies | [Replying](guides/replying.md) |
@@ -22,12 +21,12 @@ The helper's MCP server is called `better-code-review`.
 
 | Tool | What it does |
 |---|---|
-| `list_comments` | Every comment on a pull request, with its number, status, unsent draft and annotations |
+| `list_comments` | The comments on a pull request, with number, status, unsent draft and annotations. Leaves out review summaries and any comment after the first 100 in a conversation |
 | `get_comment` | One comment, with the code around it |
 | `set_status` | Sets a status. With `change_request`, sets or clears the annotations |
 | `update_pending_comment` | Rewrites one of the user's pending comments on GitHub |
 | `write_draft` | Writes or removes an unsent reply draft |
-| `set_resolved` | Resolves or reopens a conversation on GitHub straight away, for everyone |
+| `set_resolved` | Resolves or reopens a conversation on GitHub |
 
 Read a comment before you change it: the tools that write ask for what you last saw, such as `body_seen` or `last_comment_id`, so nobody's newer words are lost.
 
@@ -47,14 +46,15 @@ The user may say "#1 - address, #2 - edit". Match each to `number` in `list_comm
 | `none` | To address | A submitted thread still to deal with |
 | `reply` | To reply | Someone else's thread waiting for an answer |
 | `addressed` | Addressed | Dealt with |
+| `resolved` | Resolved | Read only. Change it with `set_resolved` |
 
-Statuses are private to the user and you. Resolving is the one change everyone sees. A rewrite keeps the status as it is.
+Statuses are private to the user and you. Of these tools, only `set_resolved` changes something everyone can see. A rewrite keeps the status.
 
 ## What people ask for
 
 | They say | Do |
 |---|---|
-| Address | Deal with the comment in the code. If you change nothing, say why. A comment that only asks a question gets a draft reply |
+| Address | Deal with the comment in the code. If you change nothing, say why. A comment that only asks a question gets a draft reply. Then commit and push |
 | Edit | Rewrite the pending comment with `update_pending_comment`, following their annotations |
 | Draft reply | Write it with `write_draft` |
 | Explain | Say what the comment means and whether it holds. Change nothing |
@@ -68,4 +68,4 @@ Write the way a person talks to a colleague: friendly, plain words, short senten
 
 ## Reviews
 
-When you write a code review, save it as a file in the reviews folder, so it shows on the pull request. The folder is `reviews_folder` in `~/.config/better-code-review/config.json`, or `~/.local/share/better-code-review/reviews/` if that is not set. The [reviewer contract](reviewer-contract.md) has the format.
+Save a code review as a file in the reviews folder, so it shows on the pull request: `reviews_folder` in `~/.config/better-code-review/config.json`, or `~/.local/share/better-code-review/reviews/`. Format: [reviewer contract](reviewer-contract.md), with a [JSON Schema](../format/review.schema.json) and [examples](../format/examples/).

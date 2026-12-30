@@ -7,7 +7,7 @@
 | [data-use.md](data-use.md) | Data use answers |
 | [reviewer-notes.md](reviewer-notes.md) | How a Google reviewer tests it |
 
-Build the zip with `npm run store:zip`. It writes `store/dist/better-code-review.zip`, without the manifest `key`.
+`npm run store:zip` writes `store/dist/better-code-review.zip`, without the manifest `key`.
 
 ## Upload steps
 
@@ -17,9 +17,9 @@ Build the zip with `npm run store:zip`. It writes `store/dist/better-code-review
 3. Turn on 2-step verification for that account.
 4. Run `npm run store:zip`, add a new item and upload the zip. Leave it as a draft. This gives the item its store ID.
 5. In the dashboard, open the item, then **Package**, then **View public key**. Put that key, on one line without the
-   `BEGIN` and `END` lines, in `key` in `extension/manifest.json`. `./install` works out the ID the helper allows from it.
+   `BEGIN` and `END` lines, in `key` in `extension/manifest.json`. `npm run local` works out the ID the helper allows from it.
    - This changes the ID of unpacked copies too, and they start with empty storage.
-6. Run `./install` and `npm run store:zip` again. If the package changed since step 4, upload the new zip with a higher
+6. Run `npm run local` and `npm run store:zip` again. If the package changed since step 4, upload the new zip with a higher
    `version` in the manifest.
 7. Fill in the listing and privacy tabs from the files above. Make the repository public, and check that these open
    without signing in to GitHub:

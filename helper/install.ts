@@ -177,7 +177,7 @@ function doUninstall(): void {
   for (const [file] of guides()) rmSync(file, { force: true });
   console.log(`The helper is removed.
 Kept: your reviews, comments, settings and your own adapters, in ${share()} and ${data()}.
-Your statuses and drafts are in the browser: to keep them, export them in Preferences before you remove the extension on chrome://extensions.`);
+Removing the extension on chrome://extensions deletes what the browser holds, including your statuses and drafts.`);
 }
 
 function guarded(work: () => void): number {

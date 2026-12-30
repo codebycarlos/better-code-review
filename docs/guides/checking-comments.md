@@ -4,12 +4,12 @@ Check your pending comments before you submit your review.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/comment-dark.png">
-  <img src="../images/comment-light.png" width="800" alt="A pending comment with the From agent review label, a Convention box, the annotate and agent buttons, and Status: Ready.">
+  <img src="../images/comment-light.png" width="800" alt="A pending comment with the emoji, highlighter and copy buttons, and Status: Ready.">
 </picture>
 
 ## Run or copy a prompt
 
-Each comment has one button beside the emoji button. With an [agent connected](getting-started.md#connect-an-agent-adapter), press a row to run it, or the copy icon beside it to copy its prompt. With no agent, it is a copy button: press a row, then paste into your AI coding tool.
+Each comment has one button beside the highlighter. With an [agent connected](getting-started.md#connect-an-agent-adapter), press a row to run it, or its copy icon to copy the prompt. With no agent, press a row to copy its prompt, then paste it into your coding tool.
 
 | On | Choices |
 |---|---|
@@ -17,27 +17,36 @@ Each comment has one button beside the emoji button. With an [agent connected](g
 | Your posted comment | **Explain**, **Address** (change the code if the comment is right, or say why not), **Check changes** |
 | Someone else's comment | **Explain**, **Address**, **Check changes**, **Draft reply** |
 
+**Explain** shows an explanation that only you can see.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/comment-copy-prompt-dark.png">
-  <img src="../images/comment-copy-prompt-light.png" width="800" alt="The choices open on a comment's button.">
+  <img src="../images/comment-copy-prompt-light.png" width="800" alt="The agent button open on a pending comment, with Edit and a copy icon.">
 </picture>
 
-The prompt includes the thread and its convention. You can change the wording in Preferences, under [**Prompts**](settings.md#prompts).
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/comment-ai-dark.png">
+  <img src="../images/comment-ai-light.png" width="800" alt="The choices on someone else's comment: Explain, Address, Check changes and Draft reply.">
+</picture>
+
+The prompt includes the thread, its convention and your annotations. You can [change the wording](settings.md#prompts).
 
 The button at the top of the pull request has two rows:
 
-- **Marked comments:** edit those marked **Needs editing**, draft replies to those marked **To reply**, and address those still to address.
+- **Marked comments:** edits those marked **Needs editing**, drafts replies to those marked **To reply**, and addresses those marked **To address**.
 - **Check changes:** every posted comment.
 
 ## Set status
 
-Each thread has a status, at the end of its bottom row. Each of your pending comments and replies has its own. A pending one starts as **Draft**, and its status can't be cleared. On a submitted thread the status is optional.
+The status is at the end of a thread's bottom row. Each pending comment and reply has its own.
 
 | Your comment is | Choose from |
 |---|---|
-| Pending | **Draft**: where it starts. **Needs editing**: you want to change it. **Ready**: you are happy to submit it. |
-| Submitted, yours | [**To address**, **Addressed** or **Resolved**](replying.md#mark-what-you-have-addressed) |
+| Pending | **Draft**: where it starts. **Needs editing**: you want to change it. **Ready**: you are happy to submit your review with it. |
+| Submitted, yours | **To address**, **Addressed** or **Resolved** |
 | Someone else's | **To address**, **To reply**, **Addressed** or **Resolved** |
+
+See [what each one means](replying.md#mark-what-you-have-addressed).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/status-menu-dark.png">
@@ -48,13 +57,13 @@ A point in a bot's summary can be **To address** or **Addressed**. Only you see 
 
 ## Say what should change
 
-Annotations are notes to your agent. Add them to any comment or reply, yours or someone else's. Select words in the comment, press the highlighter, type what you want, then press Enter. One selection makes one annotation, and the words stay highlighted while you type. Select a highlight to edit or delete its annotation. Only you and your agent see annotations.
+Annotations are notes to your agent, and only you and your agent see them. You can add them to any comment or reply. Select some words, press the highlighter, type what you want, then press Enter. Select a highlight to edit or delete its annotation.
 
-To annotate the whole comment, press the highlighter beside its reactions. It replaces the annotations already there with one, and keeps what they say.
+To annotate the whole comment, press the highlighter beside the emoji button. This merges any annotations already there into one.
 
-With the keyboard, Tab to the comment and press Enter to choose sentences with the arrow keys, or press Cmd+A (Ctrl+A on Linux) to annotate the whole comment.
+With the keyboard, Tab to the comment and press Enter to choose sentences, or Cmd+A (Ctrl+A on Linux) for the whole comment.
 
-Whatever sends a comment to your agent sends its annotations too: every agent action, **Copy prompt** and [your agent](work-with-your-agent.md) over MCP. Adding one doesn't change the comment's status.
+Annotations go with the comment to your agent, whether you run an action, copy a prompt or use [MCP](work-with-your-agent.md). They don't change its status.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/annotations-dark.png">
@@ -67,42 +76,41 @@ Whatever sends a comment to your agent sends its annotations too: every agent ac
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/progress-dark.png">
-  <img src="../images/progress-light.png" width="800" alt="The progress bar of pending comments, with arrows to move between them.">
+  <img src="../images/progress-light.png" width="800" alt="The progress bar in Files changed, with one grey, one green and one yellow cell, the file and comment switch, and the arrows.">
 </picture>
 
-- **The bar** has a cell for each comment: green for Ready, yellow for Needs editing. Hover over a cell to see the comment, or press it to go there.
+- **The bar** has a cell for each comment: grey for Draft, yellow for Needs editing, green for Ready. Hover over a cell to preview the comment, or press it to go there. On a long list, a cell holds several.
 - **The arrows** go to the previous and next comment.
-- **The file and comment switch** swaps the bar between comments and files. With files chosen, the arrows go to the files you have not viewed, including any that changed since you viewed them.
-
-The comment side counts your pending comments. With the [helper](getting-started.md#install-the-helper), it also counts every [submitted conversation](replying.md#see-how-many-are-left), including the ones already addressed or resolved.
-
-## Jump between unviewed files
-
-Switch the progress bar to files and the arrows jump between the files you haven't viewed, including any changed since you viewed them. It uses GitHub's own **Viewed** marks. Without the [helper](getting-started.md#install-the-helper), this works when the page holds every file.
+- **The file and comment switch** swaps the bar to files. The arrows then go to files you haven't marked **Viewed** on GitHub, or that changed since. Without the [helper](getting-started.md#install-the-helper), this works only when the page holds every file.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/files-viewed-bar-dark.png">
   <img src="../images/files-viewed-bar-light.png" width="800" alt="The progress bar showing files, with arrows to the next one not viewed.">
 </picture>
 
+The comment side counts your pending comments. With the [helper](getting-started.md#install-the-helper), it also counts [submitted conversations](replying.md#see-how-many-are-left) on an open pull request, including the ones already done.
+
 ## Comments you haven't submitted
 
-On **Conversation**, **Finish your review** takes you to **Files changed** to submit your pending comments.
+On **Conversation**, **Finish your review** takes you to **Files changed**. The [side panel](side-panel.md) lists the pull requests where you have pending comments.
 
-The side panel lists the pull requests where you have pending comments. If a card is out of date, open the pull request to update it, or select **x** to remove it.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/finish-warning-dark.png">
+  <img src="../images/finish-warning-light.png" width="800" alt="The Conversation tab with a Finish your review button and a pending comment.">
+</picture>
 
 ## Open the file
 
-Select the three dots on a comment, then **Open in** to open the file in your [editor](settings.md#editor). This needs the [helper](getting-started.md#install-the-helper), which finds your copy of the repository. The item is hidden without it.
+Select the three dots on a comment, then **Open in** followed by your [editor](settings.md#editor). This needs the [helper](getting-started.md#install-the-helper).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/comment-menu-dark.png">
-  <img src="../images/comment-menu-light.png" width="800" alt="The three dots menu on a comment.">
+  <img src="../images/comment-menu-light.png" width="800" alt="The three-dot menu on a comment, with Open in VS Code.">
 </picture>
 
 ## Submit your review
 
-Use GitHub's own **Submit review**. If you use statuses, a line tells you how many pending comments aren't marked Ready.
+Use GitHub's own **Submit review**. A line there tells you how many pending comments aren't marked Ready. You can still submit.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/submit-check-dark.png">
@@ -113,13 +121,13 @@ Use GitHub's own **Submit review**. If you use statuses, a line tells you how ma
 
 This needs the [helper](getting-started.md#install-the-helper) and an [agent adapter](getting-started.md#connect-an-agent-adapter).
 
-On a pending comment, press the agent button, then **Edit**, or select the three dots, then **Edit**. To say what should change, [add annotations](#say-what-should-change) first.
+On a pending comment, press the agent button, then **Edit**. **Edit with agent** in the three-dot menu does the same. Your agent follows any [annotations](#say-what-should-change).
 
-The new wording is saved to your pending comment at once. Press **Undo** to put the old text back.
+The new wording is saved to your pending comment at once. **Undo** puts the old text back.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/improve-dark.png">
-  <img src="../images/improve-light.png" width="800" alt="An edited comment.">
+  <img src="../images/improve-light.png" width="800" alt="A pending comment after an edit, with an Edited box and an Undo button.">
 </picture>
 
-To edit several at once, mark each one **Needs editing**. Then open the button at the top and choose **Marked comments**.
+To edit several, mark each one **Needs editing**, then choose **Marked comments** from the button at the top.

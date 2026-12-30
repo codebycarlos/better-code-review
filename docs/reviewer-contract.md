@@ -2,10 +2,9 @@
 
 Any program can be the reviewer: a script, a coding agent or a CI job, in any language.
 
-- The **reviewer** reads the pull request, saves one JSON file, and may add comments to GitHub.
-- The **extension** reads that file and draws it on the pull request.
+The reviewer reads the pull request, saves one JSON file and may add comments to GitHub. The extension draws the file on the pull request.
 
-Each file has `"version": 1`. Every field on this page is required. Where there is nothing, write `null`: never leave a field out, and never write empty text or an empty list.
+Each file has `"version": 1`. Every field is required: write `null` where there is nothing, never empty text or an empty list.
 
 ## The smallest review
 
@@ -46,7 +45,7 @@ Save this as `~/.local/share/better-code-review/reviews/acme-app-12-a.json`:
 }
 ```
 
-Open that pull request. Under Reviewers, the agent review row says Reviewed commit 4f1c2ab. Any `null` above can hold a value instead.
+Open that pull request. Under Reviewers, the agent review row says Reviewed, how long ago, and 4f1c2ab. Any `null` above can hold a value instead.
 
 `format/review.schema.json` is a JSON Schema for your editor or tests.
 
@@ -64,7 +63,7 @@ Open that pull request. Under Reviewers, the agent review row says Reviewed comm
 
 ### When the extension looks
 
-It looks when a pull request page opens and when the user comes back to its tab. While a review of that pull request is running, it looks every 5 seconds.
+It looks when a pull request page opens and when the user comes back to its tab. While a review of that pull request is running, it looks every 5 seconds. Otherwise it looks about once a minute.
 
 ### Which review it shows
 
@@ -74,7 +73,7 @@ It looks when a pull request page opens and when the user comes back to its tab.
 | The review and its findings | Of those that are `done`, the newest one made at the commit on the page. With none at that commit, the newest `done` one |
 | The convention under a comment | The `convention` of the finding that the comment’s hidden mark names |
 
-## Fields that cannot be null
+## Main fields
 
 | Field | Type | What the extension does with it |
 |---|---|---|
@@ -88,7 +87,7 @@ It looks when a pull request page opens and when the user comes back to its tab.
 
 An **id** has 1 to 120 characters: letters, digits and `. _ : / # @ + -`. It cannot start or end with `-`, or hold two in a row.
 
-If one of these fields is missing or wrong, the extension leaves out the whole file. It names the file and the reason on the pull request that `pr` gives, and the other reviews still show.
+If one of these fields is missing or wrong, the extension leaves out the whole file. The other reviews still show.
 
 ## A finding
 
@@ -119,14 +118,16 @@ A review an adapter runs is watched by that adapter: if its process dies, it sho
 | `state` | Row on the page |
 |---|---|
 | `running` | Reviewing, with `progress` |
-| `done` | Reviewed commit, and the commit. No problems found, when `findings` is `null` |
-| `failed` | The review failed, with `message` and Try again |
+| `done` | Reviewed, how long ago, and the commit. No problems found, when `findings` is `null` |
+| `failed` | The agent review failed, with `message` and Try again |
 | `stopped` | Stopped, with `message` |
 
 | Field | Type | What the extension does with it |
 |---|---|---|
 | `progress` | object | `done` and `total` are numbers, shown as 2 of 5. Used only while `running` |
 | `message` | text, up to 200 | One plain sentence under the row, shown as written, for any `state`. Always give one for `failed`: what happened and what to do |
+| `updated_at` | UTC time | Not used for a saved file: the time the file was last written counts |
+| `details` | text, up to 20,000 | Not shown for a saved file |
 
 - **Not saved for 10 minutes.** The row says Still running, with the time of the last update. Save at least that often, even if nothing changed.
 - **Finish last.** Set `done` only after you have added your comments. Findings show only then.
@@ -142,7 +143,7 @@ A mistake in one of these shows that whole part as `null`, and nothing else.
 | `verdict` | `approve`, `comment` or `request_changes` | Accepted, not shown. The extension never picks one |
 | `since_sha` | full commit id | Says that only the commits after this one were reviewed |
 | `checks` | list, up to 50 | Accepted and otherwise ignored. A `failed` one makes the row say the review ran without that check |
-| `conventions` | object | Says whether the reviewer had written team conventions to check against. The review row shows the count. See [Conventions](#conventions) |
+| `conventions` | object | Says whether the reviewer had written team conventions to check against. Accepted, not shown. See [Conventions](#conventions) |
 | `files` | object | `total` is how many files the pull request changes. `not_read` lists the ones you did not read, up to 3,000, each with `path` and `why` (up to 200, or `null`) |
 | `ticket` | object | Accepted, not shown |
 
@@ -152,7 +153,7 @@ A mistake in one of these shows that whole part as `null`, and nothing else.
 |---|---|---|---|
 | `name` | text, up to 60 | No | Named on the row when `failed` |
 | `state` | `ran`, `skipped` or `failed` | No | `failed` means it should have run and did not |
-| `note` | text, up to 300 | Yes | Shown after the name when `failed` |
+| `note` | text, up to 300 | Yes | Shown after the name only when an adapter returns the review |
 | `findings` | list of finding ids | Yes | Ignored |
 
 ### Conventions
@@ -164,33 +165,15 @@ A mistake in one of these shows that whole part as `null`, and nothing else.
 | `note` | text, up to 300 | Yes | One line. For `not_loaded`, say why |
 | `list` | list, up to 1,000 | Yes | Accepted, not shown. Its fields are below |
 
-Each entry of `list`:
-
-| Field | Type | Can be null | What the extension does with it |
-|---|---|---|---|
-| `title` | text, up to 200 | No | Ignored |
-| `state` | `followed`, `broken`, `not_applicable` or `tool` | No | Ignored |
-| `section` | text, up to 100 | Yes | Ignored |
-| `source` | text, up to 100 | Yes | Ignored |
-| `url` | `https://` link, up to 2,000 | Yes | Ignored |
-| `text` | text, up to 4,000 | Yes | Ignored |
-| `findings` | list of finding ids | Yes | Ignored |
+Each entry of `list` has `title`, `state` (`followed`, `broken`, `not_applicable` or `tool`), `section`, `text`, `source`, `url` and `findings` (ids). Only `title` and `state` cannot be `null`.
 
 Say `followed` only when the reviewer was given that convention and finished without a finding that rests on it, including findings you then left out. Otherwise leave the row out of `list`.
 
-Never report `none` when reading them failed. For `none`, and for a `count` of 0, the review row shows nothing.
+Never report `none` when reading them failed.
 
 ### The ticket
 
-Accepted, not shown.
-
-| Field | Type | Can be null | What the extension does with it |
-|---|---|---|---|
-| `state` | `read`, `none` or `not_read` | No | Ignored |
-| `title` | text, up to 300 | Yes | Ignored |
-| `url` | `https://` address | Yes | Ignored |
-| `answer` | text, up to 1,000 | Yes | Ignored |
-| `points` | list, up to 100 | Yes | Ignored |
+Accepted, not shown: `state` (`read`, `none` or `not_read`, never `null`), `title`, `url`, `answer` and `points`, each with `text`, `state` (`met`, `partly`, `missing` or `unsure`) and `note`.
 
 ## Rules for every value
 
@@ -199,7 +182,7 @@ Accepted, not shown.
 - **Too long.** Cut at the limit.
 - **Unknown field.** Ignored.
 - **Unknown word**, such as another `state`. A mistake.
-- **Nothing to say.** Write `null`, for lists and objects too. `0` stays `0`.
+- **Zero** stays `0`.
 - **Paths** use `/` and do not start with it.
 
 ## Adding comments to GitHub
@@ -263,9 +246,9 @@ If you changed the text when you added it, save the new text in `body`.
 ## Versions
 
 - `version` is a whole number. It goes up only when an old reader would get something wrong: a field is added that cannot be left out, or a field or word is removed or changes its meaning.
-- A file with a newer version is left out: “This review was saved by a newer version. Update the extension to see it.”
+- A file with a newer version is left out.
 - The number in the hidden mark is separate. Every version stays recognised.
 
 ## Examples
 
-`format/examples/valid/` has the smallest review, a running one, one with everything, one with no conventions set up and one with a list of conventions. `format/examples/invalid/` has nine common mistakes, and `expected.json` says what is wrong with each.
+See [`format/examples/`](../format/examples/): `valid/`, and `invalid/` with the mistake in each named in `expected.json`.

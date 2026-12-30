@@ -26,7 +26,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
   // the AIs the helper can run, with what each needs
   const AIS = {
     claude: { name: 'Claude Code', needs: 'You also need Claude Code, signed in.' },
-    other: { name: 'Another agent adapter', needs: 'After you install the helper, choose Other under Your agent adapter and press Copy prompt. Your AI coding tool then writes the adapter.' },
+    other: { name: 'Another agent adapter', needs: 'After you install the helper, choose Other under Your agent adapter and press Copy prompt. Your coding tool then writes the adapter.' },
     none: { name: 'No agent', needs: '' }
   };
   type HelperAi = keyof typeof AIS;
@@ -230,7 +230,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     return lines;
   }
 
-  // which AI to connect, then the steps for it
+  // which agent to connect, then the steps for it
   function installer(parent: HTMLElement) {
     const set = el('fieldset', 'opt-set'), after = el('div', 'opt-help-steps');
     const draw = () => {

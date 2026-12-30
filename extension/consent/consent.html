@@ -29,18 +29,17 @@
     </div>
     </div>
     <h2>What it reads</h2>
-    <p>On the pull requests you open on github.com: comments, usernames, code and your own username. In the side panel: your GitHub inbox, with your browser’s sign-in. It does not read passwords, tokens or cookies. If you set up the helper, opening a pull request fetches its comments with your <code>gh</code> sign-in.</p>
+    <p>On the pull requests you open on github.com: comments, usernames, code and your own username. In the side panel: your GitHub inbox, with your browser’s sign-in. It does not read passwords, tokens or cookies. If you set up the helper, opening a pull request fetches its comments with your <code>gh</code> sign-in. Installing the helper also adds it to Claude Code, if you have it. Claude Code can then read and change those comments without a press here, and what it reads goes to its AI company.</p>
     <h2>Where it is kept</h2>
     <p>Your statuses, annotations, drafts and settings are saved in this browser. We do not receive them.</p>
     <h2>If you connect an agent adapter later (optional)</h2>
     <p>Everything above works without AI. Agent buttons are off until you connect an agent adapter on this computer, such as the one for Claude Code. When you then press an agent button, that program gets what the button needs, and may send it to an AI company. This can include:</p>
     <ul>
-      <li>the pull request’s address, title, description, commit messages and ticket points</li>
-      <li>comments, replies and usernames</li>
-      <li>related code</li>
+      <li>the pull request’s address and latest commit</li>
+      <li>comments, replies and usernames, with their file, lines and the changed code around them</li>
       <li>your annotations and prompts</li>
     </ul>
-    <p>An agent review starts your agent with your own settings, and those decide what it can read. The Claude Code adapter gives it your review request and the pull request’s address. For the other buttons, it sends the comments and your prompt, and Claude reads what else it needs, as your settings allow.</p>
+    <p>An agent review starts your agent with your own settings, and those decide what it can read. The Claude Code adapter gives it your review request and the pull request’s address. For the other buttons, it gives Claude the comments and your prompt, and Claude reads what else it needs, as your settings allow.</p>
     <p>Address changes code in your copy of the repository, then commits and pushes it. Edit and Draft reply save to GitHub as soon as the agent answers.</p>
     <div id="choice" class="con-actions">
       <a href="../pages/privacy.html" target="_blank">Privacy policy</a>
