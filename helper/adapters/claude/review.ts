@@ -141,20 +141,34 @@ async function addComments(reviewId: string, url: string, found: [Obj, string][]
 export async function review(reviewId: string): Promise<void> {
   const given = reviews.given(reviewId);
   const url: string = given.pr.url;
-  reviews.save(reviewId, { head_sha: (await pulls.view(url)).headRefOid });
+  const head = (await pulls.view(url)).headRefOid;
+  reviews.save(reviewId, { head_sha: head });
   const since: string | null = given.since_sha;
   const answer = (await ask(given.instructions + (since ? `\n\nReview only the commits after ${since}.` : ''), { schema: SCHEMA, group: false })).structured_output;
   if (!answer.reviewed) {
     throw new Failure(('Claude could not review this. ' + String(answer.problem ?? '').trim().slice(0, 150)).trim().slice(0, 200));
   }
-  const found = findingsOf(answer, pulls.parse(await pulls.diff(url)));
-  await addComments(reviewId, url, found.filter(([, match]) => match));
+  // Claude's line numbers are those of the commit it reviewed: they are never put on a diff of another one
+  let files: pulls.File[] = [], why = '', changed = false;
+  try {
+    files = await pulls.files(url);
+    changed = (await pulls.view(url)).headRefOid !== head;       // read after the diff, so a push before either shows
+    if (changed) why = 'The pull request changed during the review.';
+  } catch {
+    why = 'The changes could not be read from GitHub.';
+  }
+  const found = findingsOf(answer, files);
+  if (why) for (const [finding] of found) finding.comment = notAdded(why);
+  else await addComments(reviewId, url, found.filter(([, match]) => match));
   const done: Obj = {
     state: 'done', findings: found.length ? found.map(([finding]) => finding) : null, summary: String(answer.summary ?? '').trim().slice(0, 4000) || null,
   };
+  const notes: string[] = [];
   if (since) {
     done.since_sha = since;
-    done.message = `Claude was asked to review only the commits after ${since.slice(0, 7)}.`;
+    notes.push(`Claude was asked to review only the commits after ${since.slice(0, 7)}.`);
   }
+  if (changed && found.length) notes.push('The pull request changed during the review, so no comments were added.');
+  if (notes.length) done.message = notes.join(' ');
   reviews.save(reviewId, done);
 }

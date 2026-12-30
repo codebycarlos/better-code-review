@@ -17,9 +17,33 @@ export async function view(url: string): Promise<{ headRefOid: string }> {
   return JSON.parse(await gh(['pr', 'view', String(number), '--repo', slug, '--json', 'headRefOid,baseRefOid,title,body,state,id']));
 }
 
-export async function diff(url: string): Promise<string> {
+/** The files the pull request changes. GitHub refuses the whole diff of a very large one, so then it is read file by file. */
+export async function files(url: string): Promise<File[]> {
   const [slug, number] = target(url);
-  return gh(['pr', 'diff', String(number), '--repo', slug]);
+  try {
+    return parse(await gh(['pr', 'diff', String(number), '--repo', slug]));
+  } catch {
+    const out = await gh(['api', '--paginate', `repos/${slug}/pulls/${number}/files?per_page=100`, '--jq', '.[] | {filename, patch}']);
+    return out.split('\n').filter(Boolean).flatMap((row) => {
+      const { filename, patch } = JSON.parse(row);
+      const text = String(patch ?? '').replaceAll('\r\n', '\n');
+      return parse('diff --git a/file b/file\n' + text).map((one) => ({ ...one, path: String(filename) }));
+    });
+  }
+}
+
+const ESCAPES: Record<string, number> = { a: 7, b: 8, t: 9, n: 10, v: 11, f: 12, r: 13 };
+
+/** A path as Git writes it: in quotes, with C escapes and the bytes of other letters in octal, when it is not plain ASCII. */
+function unquote(path: string): string {
+  if (path.length < 2 || !path.startsWith('"') || !path.endsWith('"')) return path;
+  const bytes: number[] = [];
+  for (const [part, escape] of path.slice(1, -1).matchAll(/\\([0-7]{3}|.)|[^\\]+/g)) {
+    if (!escape) bytes.push(...Buffer.from(part));
+    else if (escape.length === 3) bytes.push(parseInt(escape, 8));
+    else bytes.push(ESCAPES[escape] ?? escape.charCodeAt(0));
+  }
+  return Buffer.from(bytes).toString('utf8');
 }
 
 /** One entry per file: path, status, hunks (as GitHub wrote them) and lines as (side, number, mark, text). */
@@ -42,7 +66,8 @@ export function parse(text: string): File[] {
         old++; fresh++; left--; right--;
       }
     } else if (line.startsWith('diff --git ')) {
-      const path = line.slice(line.lastIndexOf(' b/') < 0 ? 0 : line.lastIndexOf(' b/') + 3).replace(/^"+|"+$/g, '');
+      const at = line.lastIndexOf(line.endsWith('"') ? ' "b/' : ' b/');
+      const path = at < 0 ? line : unquote(line.slice(at + 1)).slice(2);
       one = { path, status: 'changed', hunks: [], lines: [] };
       files.push(one);
     } else if (!one) {
@@ -59,7 +84,7 @@ export function parse(text: string): File[] {
       one.status = 'removed';
     } else if (line.startsWith('rename to ')) {
       one.status = 'renamed';
-      one.path = line.slice(10);
+      one.path = unquote(line.slice(10));
     }
   }
   return files;

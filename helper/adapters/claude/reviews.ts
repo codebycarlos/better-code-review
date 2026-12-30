@@ -83,9 +83,9 @@ function claim(request: Obj, head: string): [string, boolean] {
     const running = every(url).find((r) => r.state === 'running');
     if (running) return [running.id, false];
     const [slug, number] = pulls.target(url);
-    // the helper reads only names of letters, digits, . _ and -
+    // the helper reads only names of letters, digits, . _ and -, and the interface takes no two - in a row
     const id = `${slug.replaceAll('/', '_')}_${number}_${randomUUID().replaceAll('-', '').slice(0, 12)}`
-      .slice(-120).replace(/^[.-]+/, '');
+      .replace(/-{2,}/g, '-').slice(-120).replace(/^[.-]+/, '');
     const time = now();
     db().query('INSERT INTO adapter_job (id, pr, state, data, updated_at) VALUES (?, ?, ?, ?, ?)')
       .run(id, url.toLowerCase(), 'running', JSON.stringify({ ...request, id }), time);
