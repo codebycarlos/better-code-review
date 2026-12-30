@@ -41,6 +41,8 @@ interface PrrAnchorsComments {
   raw(c: PrrComment): string;
   isPending(c: PrrComment): boolean;
   pendingLabels(): HTMLElement[];
+  /** diff-<sha256 of the path>, or '' until that hash has been worked out, which this starts */
+  anchorOf(path: string): string;
   pathOf(c: PrrComment): string;
   lineOf(c: PrrComment): number;
   after(c: PrrComment): HTMLElement | null;
@@ -69,7 +71,7 @@ interface PrrAnchorsComments {
   const ownText = (n: Node) => Array.from(n.childNodes).filter((k) => k.nodeType === 3).map((k) => k.textContent).join(' ').replace(/\s+/g, ' ').trim();
   const isReact = (n: Element) => !!(n.hasAttribute('data-marker-navigation-comment-id') || /(^| )ReviewThreadContainer__/.test(n.getAttribute('class') || '') || n.closest(REACT_BOX));
 
-  // The sha-256 of each finding's path, hex: the React page names a file only by this. Filled by C.learnPaths.
+  // The sha-256 of each known path, hex: the React page names a file only by this. Filled by C.learnPaths.
   const paths = new Map<string, string>();
   C.learnPaths = async function (list) {
     const enc = new TextEncoder();
@@ -79,6 +81,18 @@ interface PrrAnchorsComments {
       paths.set('diff-' + hex, p);
     }
   };
+
+  C.anchorOf = function (path) {
+    for (const [anchor, known] of paths) if (known === path) return anchor;
+    void C.learnPaths([path]);
+    return '';
+  };
+  // Hashes the names a comment's file header shows. Only a name that gives the anchor's hash is used, so a shortened
+  // name or a renamed file's two never stand in for the path. The page is drawn again once the path is known.
+  function learnShown(anchor: string, cell: Element) {
+    const header = PRR.anchors.header.fileHeader(cell);
+    if (header) void C.learnPaths(PRR.anchors.header.names(header)).then(() => { if (paths.has(anchor)) PRR.loop.schedule(); });
+  }
 
   // One entry for each review comment on the page, outermost element first: {id, nodeId, flavour, container, bodyEl, insertAfter}.
   const isBox = (n: Element) => (ID.test(n.id) || n.hasAttribute('data-marker-navigation-comment-id')) && !n.hasAttribute('data-marker-navigation-thread-reply');
@@ -146,7 +160,11 @@ interface PrrAnchorsComments {
       const cell = c.container.closest('[data-line-anchor]');
       // diff-<sha256 of the path>, and on a line's cell the side and the line after it (R37)
       const anchor = cell ? cell.getAttribute('data-line-anchor')!.replace(/^(diff-[0-9a-f]{64})[LR]\d+$/, '$1') : '';
-      if (anchor) return paths.get(anchor) || '';
+      if (anchor) {
+        const known = paths.get(anchor);
+        if (!known) learnShown(anchor, cell!);
+        return known || '';
+      }
       const heading = panelHeading(c);
       const link = heading ? heading.querySelector('a') : null;
       return link ? text(link).replace(/[\u200e\u200f]/g, '').trim() : '';
@@ -158,7 +176,13 @@ interface PrrAnchorsComments {
     const link = card ? card.querySelector('a.text-mono') : null;
     return link ? text(link) : '';
   };
-  // The line of the thread: the new-file number of the nearest diff line above it, or on the React page the number in the cell's line key.
+  // The column a table cell starts in.
+  const columnOf = (cell: HTMLTableCellElement) => {
+    let at = 0;
+    for (let n = cell.previousElementSibling as HTMLTableCellElement | null; n; n = n.previousElementSibling as HTMLTableCellElement | null) at += n.colSpan;
+    return at;
+  };
+  // The line of the thread: the number of the nearest diff line above it, from the comment's own side in split view, or on the React page the number in the cell's line key.
   // A card of the Comments side panel names its line in an element of its own after the path ("Line 37", or "Lines 30 to 37"), and the
   // heading's text runs the two together with no space ("src/file.tsLine 37"). The element is read alone, and its last number is the commented line.
   const LINE_LABEL = /^\s*Lines? (\d+)(?:\D+(\d+))?\s*$/;
@@ -182,8 +206,13 @@ interface PrrAnchorsComments {
       const cells = card.querySelectorAll('table.diff-table td[data-line-number]');
       return cells.length ? parseInt(cells[cells.length - 1]!.getAttribute('data-line-number')!, 10) || 0 : 0;
     }
+    // in split view the comment's cell covers one side's columns; in unified it covers both, and the new number is last
+    const own = c.container.closest('td');
+    const from = own ? columnOf(own) : 0, to = own ? from + own.colSpan : Infinity;
     for (let row = c.container.closest('tr'); row; row = row.previousElementSibling as HTMLTableRowElement | null) {
-      const cells = row.querySelectorAll('td[data-line-number]');
+      const numbered = Array.from(row.querySelectorAll<HTMLTableCellElement>('td[data-line-number]'));
+      const under = numbered.filter((cell) => columnOf(cell) >= from && columnOf(cell) < to);
+      const cells = under.length ? under : numbered;
       if (cells.length) return parseInt(cells[cells.length - 1]!.getAttribute('data-line-number')!, 10) || 0;
     }
     return 0;

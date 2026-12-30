@@ -11,6 +11,8 @@ interface PrrAnchorsHeader {
   /** the whole path the classic page states on a file, or '': the newer page states only a name to read */
   statedPath(file: Element): string;
   fileName(file: Element): string;
+  /** the names a file or its header shows, as headings and links */
+  names(node: Element): string[];
   fileIndex(): Map<string, HTMLElement>;
   file(path: string): HTMLElement | undefined;
   expander(file: Element): HTMLElement | null;
@@ -77,13 +79,20 @@ interface PrrAnchorsHeader {
   H.statedPath = (file) => file.getAttribute('data-tagsearch-path') || '';
   H.fileName = (file) => H.statedPath(file) || bare(file.querySelector('h3') || {});
   // Path -> the first file that states it. Reads every file once: build it once to look up many paths.
+  H.names = (node) => Array.from(node.querySelectorAll('h3, a'), bare).filter(Boolean);
   H.fileIndex = () => {
     const index = new Map<string, HTMLElement>();
-    H.files().forEach((n) => [n.getAttribute('data-tagsearch-path'), ...Array.from(n.querySelectorAll('h3, a'), bare)]
+    H.files().forEach((n) => [n.getAttribute('data-tagsearch-path'), ...H.names(n)]
       .forEach((name) => { if (name && !index.has(name)) index.set(name, n); }));
     return index;
   };
-  H.file = (path) => H.fileIndex().get(path);
+  // A header that does not show the path as it is (a renamed or shortened name) is found by the hash in the file's id.
+  H.file = (path) => {
+    const named = H.fileIndex().get(path);
+    if (named || !path) return named;
+    const anchor = PRR.anchors.comments.anchorOf(path);
+    return anchor ? H.files().find((n) => n.id === anchor) : undefined;
+  };
   // the control that opens a closed file, never the one that expands every line of an open one
   const named = (button: Element) => button.getAttribute('aria-label') || (document.getElementById(button.getAttribute('aria-labelledby') || '') || {}).textContent || '';
   H.expander = (file) => file.querySelector<HTMLElement>('.js-details-target[aria-expanded="false"]') || Array.from(file.querySelectorAll('button')).find((b) => named(b).trim() === 'Expand file') || null;
