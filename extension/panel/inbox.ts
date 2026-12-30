@@ -202,10 +202,11 @@ interface PrrUi { inbox: { mount(host: HTMLElement, ctx: PanelInboxCtx): PanelIn
 
     return {
       load,
-      // these were just dealt with here, so GitHub is asked again and they are held back until it has answered
+      // these were just dealt with here, so GitHub is asked again and they are held back until it has answered.
+      // A wait GitHub asked for still holds: only Refresh and Try again are the person asking
       async reread(keys: string[]) {
         keys.forEach((key) => leaving.add(key));
-        await load(true);
+        await load(!(result && result.waitUntil > Date.now()));
         keys.forEach((key) => leaving.delete(key));
         render();
       },

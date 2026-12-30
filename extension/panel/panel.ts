@@ -43,7 +43,8 @@
   // The card of the pull request in the tab says so, so the panel hears when the tab moves
   const onTab = (changed: () => void) => {
     if (!chrome.tabs || !chrome.tabs.onUpdated) return;
-    chrome.tabs.onUpdated.addListener((_id: number, info: { url?: string }) => { if (info.url) changed(); });
+    // without the tabs permission Chrome leaves out the address of a page outside github.com, so a page load counts too
+    chrome.tabs.onUpdated.addListener((_id: number, info: { url?: string; status?: string }) => { if (info.url || info.status) changed(); });
     chrome.tabs.onActivated.addListener(changed);
   };
   const SEEN = self.PRR_SEEN;
