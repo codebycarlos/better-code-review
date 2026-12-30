@@ -168,3 +168,27 @@ for (const removed of [false, true]) {
     await at.done();
   });
 }
+
+for (const dark of [false, true]) {
+  test('the pencil and the agent button look like the emoji button and both take a hover, ' + (dark ? 'dark' : 'light'), { skip: S.skip }, async () => {
+    const at = await load('overview', { pending: true, needsWork: true, dark });
+    await at.page.locator('[data-prr-block]').first().waitFor({ state: 'attached' });
+    await at.page.evaluate((border: string) => document.querySelector('[class*="BodyHTMLContainer__"]')!.insertAdjacentHTML('beforeend',
+      '<div role="toolbar" aria-label="Reactions for me\'s comment"><button type="button" aria-label="Add or remove reactions" style="width:26px;height:26px;border-radius:100px;background:transparent;border:1px solid ' + border + ';color:rgb(89, 99, 110)">+</button></div>'), dark ? 'rgb(61, 68, 77)' : 'rgb(209, 217, 224)');
+    const buttons = at.page.locator('[role="toolbar"][aria-label^="Reactions"] .prr-button.prr-react');
+    await buttons.nth(1).waitFor({ timeout: 5000 });
+    assert.equal(await buttons.count(), 2);
+    const look = (l: any) => l.evaluate((n: Element) => { const s = getComputedStyle(n); return [s.width, s.height, s.backgroundColor, s.borderTopColor, s.color]; });
+    const emoji = await look(at.page.getByRole('button', { name: 'Add or remove reactions' }));
+    for (const button of await buttons.all()) {
+      assert.deepEqual(await look(button), emoji);
+      const fill = () => button.evaluate((n: Element) => getComputedStyle(n).backgroundImage);
+      await at.page.mouse.move(0, 0);
+      assert.equal(await fill(), 'none');
+      await button.hover();
+      assert.match(await fill(), /gradient/);
+      if (process.env.PRR_SHOTS) await at.page.locator('[role="toolbar"][aria-label^="Reactions"]').screenshot({ path: path.join(process.env.PRR_SHOTS, 'buttons-' + (dark ? 'dark-' : 'light-') + (await buttons.evaluateAll((all: Element[]) => all.findIndex((n) => n.matches(':hover')))) + '.png') });
+    }
+    await at.done();
+  });
+}

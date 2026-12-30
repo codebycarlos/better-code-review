@@ -175,6 +175,7 @@ interface PrrUi { commentBlock: PrrCommentBlock }
     }
     const menu = rows.length ? UI.agentMenu.build({ agent, rows, start: true, setup: on.setup ? () => on.setup!() : null, failed: on.failed }) : null;
     // where the focus goes back to after what a row opened is closed
+    menu?.button.classList.add('prr-react');
     if (menu) menu.button.setAttribute('data-acts', rows.map((r) => r.id).join(' '));
     const row = el('div', { class: 'prr-actions' }, data.shut ? ask('Show agent check', 'check-show', on.showCheck) : null,
       // the tag says why the status is worth a look, so the two go to a new line together

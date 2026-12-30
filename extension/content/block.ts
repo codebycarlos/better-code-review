@@ -472,11 +472,14 @@ interface Prr {
     const row = reactions ? reactions.querySelector('.js-comment-reactions-options') || reactions : ours && ours.querySelector('.prr-actions');
     const add = reactions && row ? Array.from(row.children).find((n) => !n.matches('.prr-ann-pen, .prr-pops') && (n.matches(ADD) || !!n.querySelector(ADD))) : null;
     // GitHub's emoji button is not one size on every page
-    const emoji = add && [add, ...add.querySelectorAll('button, summary')].filter((n) => n.matches('button, summary')).map((n) => n.getBoundingClientRect().height).find((h) => h > 0);
+    const emoji = add && [add, ...add.querySelectorAll('button, summary')].find((n) => n.matches('button, summary') && n.getBoundingClientRect().height > 0);
+    // nor one colour: copied at rest, so that a hover is not taken for it
+    const look = emoji && !emoji.matches(':hover, :focus-visible, [aria-expanded="true"], [open] > summary') ? getComputedStyle(emoji) : null;
     let after = add || null;
     [made && made.pencil, pops].forEach((node) => {
       if (!node) return;
-      if (emoji) node.style.setProperty('--prr-pen', emoji + 'px');
+      if (emoji) node.style.setProperty('--prr-pen', emoji.getBoundingClientRect().height + 'px');
+      if (look) Object.entries({ bg: look.backgroundColor, border: look.borderTopColor, fg: look.color }).forEach(([name, value]) => node.style.setProperty('--prr-react-' + name, value));
       // with no reaction row the pencil is in our block, under the convention
       if (!reactions && made && node === made.pencil) { if (node.parentNode !== made.root) made.root.append(node); return; }
       if (!row) return;

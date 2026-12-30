@@ -168,7 +168,8 @@ interface PrrUi { annotate: PrrAnnotate }
     const at = data.place ? ', ' + data.place : '';
     // a shortcut for selecting all of the text; it sits beside GitHub's reaction buttons
     const pencil = button('', { 'data-act': 'annotate-comment', 'aria-label': 'Annotate whole comment' + at }, 'small');
-    pencil.append(UI.kit.icon('pencil'));
+    pencil.classList.add('prr-react');
+  pencil.append(UI.kit.icon('pencil'));
     pencil.addEventListener('click', () => annotate());
     holdOpen(pencil);
     const tipped = UI.kit.tip(pencil, 'Annotate', true);
