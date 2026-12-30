@@ -90,7 +90,7 @@ interface Prr { agent?: any }
     if (at && at.kind === 'address' && at.run) locked(() => add(DISMISSED, at.run.id + ' ' + node));
     if (points.has(node) && savedOf(node).ai && (!at || at.kind === 'check')) { delete savedOf(node).ai; save(node, { ai: null }); }
     // the answer is saved, so it is cleared there too
-    // saving a job drops `explain` from the page's copy, so a dismissed explanation is cleared whatever the copy holds
+    // an open explanation is cleared whatever the page's copy holds
     if (at ? at.kind === 'explain' : savedOf(node).explain) { delete savedOf(node).explain; save(node, { explain: null }); }
     redraw();
     if (PRR.block.focusBack) PRR.block.focusBack(node, 'ai');
@@ -271,7 +271,7 @@ interface Prr { agent?: any }
     if (!made.list.length) return failed('No comment could be read.');
     const reply = await send('address', { input: { pr: prInput(made.head), comments: made.list } });
     // the page moved on while the run was starting: it is saved on the pull request it was started for
-    if (moved()) {
+    if (!ctx || ctx.owner !== at.owner || ctx.repo !== at.repo || ctx.pr !== at.pr) {
       if (reply.ok) mine.forEach((node) => PRR.block.save(at, { node_id: node }, { job: 'address:' + reply.output.id }));
       return left(!reply.ok);
     }
